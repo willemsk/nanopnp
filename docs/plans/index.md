@@ -21,6 +21,7 @@ Written by `.claude/scripts/index_records.py`; re-run it when a file is added or
 - [WP6.09 — The kernel's design](phase-6/wp6.09-the-kernels-design.md): delivered, 26 November 2026.
 - [WP6.10 — The composition](phase-6/wp6.10-the-composition.md): delivered, 27 November 2026.
 - [WP6.11 — Switches as data and the forces](phase-6/wp6.11-switches-as-data-and-the-forces.md): delivered, 28 November 2026.
+- [WP6.12 — A model as a list of terms, and the full check](phase-6/wp6.12-a-model-as-a-list-of-terms.md): planned, not started.
 
 ## Phase 5
 
