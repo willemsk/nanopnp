@@ -276,6 +276,11 @@ run*), its cap included, its log at `"$(git rev-parse --git-dir)/wp6.12/walks.lo
   > header, its reports left unedited; `modularity.md`'s measured tables, dated `97f2b3d`, keep the old path; the
   > knowledge base's §8.7 gains the single-field models' measurements; and the decisions pages.
 
+  > **Outcome — the review (CODE_REVIEW_105).** It confirmed every finding of the hunt, fixed them in `cbb820b` and
+  > dropped one test outside the test scope in `9a68c7b`; none was left to the author, so no `REV` row. The package's
+  > measured cost to the review: 1 session, 7 sub-agents, 1.9 agent hours and 3 touches, against the estimate of 3 to 5
+  > hours and 5 to 7 touches.
+
 ### Verification
 
 Rows 1 to 3 are `tests/tier1/test_model_interface.py`, with its `pore_mesh`, `case_text`, `_run` and `_state`.

@@ -4,29 +4,28 @@ Updated 28 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged br
 
 ## In brief
 
-**What changes.** The third and last package that rebuilds the model's equations is built and waits for its
-review: each of the six shipped models is a named list of registered pieces, the equations the workbench displays
+**What changes.** The third and last package that rebuilds the model's equations is built and reviewed: each of the six shipped models is a named list of registered pieces, the equations the workbench displays
 are read from the list the solver assembles, and the three models that solve for the potential alone are assembled
 from the pieces too. A user notices nothing: the thirteen stored runs repeated to round-off, and no number moved.
 
-**Cost.** This package: 1 session carried, about 1.5 agent hours and 2 touches so far; the rest of the phase about
+**Cost.** This package: 1 session carried, 1.9 agent hours and 3 touches; the rest of the phase about
 15 sessions, 12 to 21 agent hours and 23 times you act, the 3D pore's machine time unmeasured.
 
-**What could go wrong.** The review may find a piece that moved between modules under the wrong name; each model's
-assembled equations were compared entry by entry after each step and were equal.
+**What could go wrong.** The review closed its gaps in the model lists (a switch whose terms a list leaves out is
+refused); each model's assembled equations were compared entry by entry after each step and were equal.
 
-**Your call.** None until the review is done; then merge the pull request, tag it, and delete the trial branch of
-the kernel's design.
+**Your call.** Merge the pull request once its checks are green, tag it, and delete the trial branch of the
+kernel's design.
 
 ## Position
 
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.11 merged**,
-  tagged to `v0.7.0-alpha.11`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.12, a model as a list of terms and the full check, is implemented**
+  tagged to `v0.7.0-alpha.11`; **WP6.12 reviewed**, merged and tagged `v0.7.0-alpha.12` with the author's merge. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
+- **WP6.12, a model as a list of terms and the full check, is delivered and reviewed**
   ([the plan](phase-6/wp6.12-a-model-as-a-list-of-terms.md); VER-56 and QR-14 restated; MOD-10 fixed), its pull
-  request open for review; it takes `v0.7.0-alpha.12` once merged. **By scope:** WP6.13 to WP6.16 and the close.
-- **Next:** `/np-ship wp 6.12` reviews it (Sonnet 5.5, medium), within `/np-carry wp 6.12`; then `/np-plan wp 6.13`.
+  request awaiting CI and the merge; it takes `v0.7.0-alpha.12`. **By scope:** WP6.13 to WP6.16 and the close.
+- **Next:** `/np-plan wp 6.13` (VER-13 on a 3D mesh) after the merge.
 
 ## Not to be re-decided
 
