@@ -30,8 +30,8 @@ with a plan of its own (``docs/plans/phase-<n>/wp*.md``) or a heading ``WPn — 
 plan or record, so a package planned by scope shows before its plan is written. Its body is its
 plan's status paragraph, or its heading's first paragraph, with a link to the plan and the merged
 pull requests whose titles name it. It is closed as completed when its plan's status says
-delivered or merged, or its phase's plan no longer says it is in progress; a package gone from the
-plans is closed as not planned.
+delivered or merged, when its phase's plan no longer says the phase is planned or in progress, or
+when only the phase's record names it; a package gone from the plans is closed as not planned.
 
 Only an issue whose title, body, labels, milestone or state differ is written, so a run with nothing
 changed writes nothing. A run stops after ``WRITE_BUDGET`` writes, under GitHub's limit of 500
@@ -73,6 +73,7 @@ WP_ID_RE = re.compile(r"\bWP(\d+(?:\.\d+)?)\b")
 WP_HEADING_RE = re.compile(r"^#{1,3} WP(\d+(?:\.\d+)?) — (.+)$")
 STATUS_RE = re.compile(r"^\*\*Status:.*?(?=\n\s*\n|\Z)", re.MULTILINE | re.DOTALL)
 DELIVERED_RE = re.compile(r"^\*\*Status:\s*(delivered|merged)\b", re.IGNORECASE)
+OPEN_PHASE_RE = re.compile(r"\*\*Status:\s*(planned|in progress)\b", re.IGNORECASE)
 PHASE_LABEL_RE = re.compile(r"^phase-\d+$")
 PHASE_MILESTONE_RE = re.compile(r"^Phase \d+$")
 CLOSED_AS = {"fixed": "completed", "declined": "not_planned", "wontfix": "not_planned"}
@@ -537,12 +538,16 @@ def heading_sections(text: str) -> list[tuple[str, str, str]]:
 
 
 def in_progress(phase_dir: Path) -> bool:
-    """Say whether a phase's plan, not its record, says it is in progress."""
+    """Say whether a phase's plan, not its record, says it is planned or in progress.
+
+    A phase is planned (``Status: planned, not started``) before its first package starts, and its
+    packages are open then too.
+    """
     for path in phase_dir.glob("phase-*.md"):
         if path.stem.endswith("-record"):
             continue
         status = STATUS_RE.search(path.read_text(encoding="utf-8"))
-        if status and re.match(r"\*\*Status:\s*in progress\b", status.group(0), re.IGNORECASE):
+        if status and OPEN_PHASE_RE.match(status.group(0)):
             return True
     return False
 
@@ -573,7 +578,10 @@ def read_work_packages() -> list[WorkPackage]:
             for id_, title, paragraph in heading_sections(path.read_text(encoding="utf-8")):
                 if id_ in found:
                     continue
-                delivered = not open_phase or bool(re.search(r"\*\*(merged|delivered)\b", title))
+                # The record states nothing that holds now, so a package only it names is closed.
+                record = path.stem.endswith("-record")
+                merged = re.search(r"\*\*(merged|delivered)\b", title)
+                delivered = not open_phase or record or bool(merged)
                 source = path.relative_to(ROOT).as_posix()
                 found[id_] = WorkPackage(
                     id_, phase, clean_title(title), source, paragraph, delivered
@@ -592,7 +600,10 @@ def pulls_naming(pulls: list[tuple[dict[str, object], str | None]]) -> dict[str,
 
 def work_package_body(wp: WorkPackage, pulls: list[int], branch: str, repo: str) -> str:
     plan = blob(wp.source, branch, repo)
-    where = "its plan" if wp.source.rsplit("/", 1)[-1].startswith("wp") else "its phase's plan"
+    name = wp.source.rsplit("/", 1)[-1]
+    where = "its phase's record" if name.endswith("-record.md") else "its phase's plan"
+    if name.startswith("wp"):
+        where = "its plan"
     merged = ", ".join(f"#{n}" for n in pulls) if pulls else "none merged yet"
     text = quiet_mentions(unwrap(absolute_links(wp.text, wp.source, branch, repo)))
     body = (
