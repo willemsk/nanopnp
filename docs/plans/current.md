@@ -4,28 +4,29 @@ Updated 28 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged br
 
 ## In brief
 
-**What changes.** The third and last package that rebuilds the model's equations is built and reviewed: each of the six shipped models is a named list of registered pieces, the equations the workbench displays
-are read from the list the solver assembles, and the three models that solve for the potential alone are assembled
-from the pieces too. A user notices nothing: the thirteen stored runs repeated to round-off, and no number moved.
+**What changes.** The first of three packages that solve in 3D is planned. A textbook case, the potential inside
+a charged cylinder, is solved on three meshes of tetrahedra and compared with its exact formula, so the promise
+that nothing rules out 3D becomes a test that can fail. The code that integrates over a mesh refuses a mesh of
+the wrong dimension. A user notices nothing: no case file can ask for 3D.
 
-**Cost.** This package: 1 session carried, 1.9 agent hours and 3 touches; the rest of the phase about
-15 sessions, 12 to 21 agent hours and 23 times you act, the 3D pore's machine time unmeasured.
+**Cost.** This package: about 1 session carried, 1 to 2 agent hours and 3 touches; the rest of the phase about
+12 sessions, 10 to 17 agent hours and 18 times you act, the 3D pore's machine time unmeasured. Every push's checks
+grow by about 10 seconds.
 
-**What could go wrong.** The review closed its gaps in the model lists (a switch whose terms a list leaves out is
-refused); each model's assembled equations were compared entry by entry after each step and were equal.
+**What could go wrong.** The 3D solve might converge more slowly than theory says: the pass mark is fixed before
+the test has ever run, and a miss comes to you. The cylinder is 1 nm long, as the 4 nm one ran out of memory.
 
-**Your call.** Merge the pull request once its checks are green, tag it, and delete the trial branch of the
-kernel's design.
+**Your call.** Approve the plan, which leaves no decision open.
 
 ## Position
 
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
-- **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.11 merged**,
-  tagged to `v0.7.0-alpha.11`; **WP6.12 reviewed**, merged and tagged `v0.7.0-alpha.12` with the author's merge. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.12, a model as a list of terms and the full check, is delivered and reviewed**
-  ([the plan](phase-6/wp6.12-a-model-as-a-list-of-terms.md); VER-56 and QR-14 restated; MOD-10 fixed), its pull
-  request awaiting CI and the merge; it takes `v0.7.0-alpha.12`. **By scope:** WP6.13 to WP6.16 and the close.
-- **Next:** `/np-plan wp 6.13` (VER-13 on a 3D mesh) after the merge.
+- **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.12 merged**,
+  tagged to `v0.7.0-alpha.12`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
+- **WP6.13, VER-13 on a 3D mesh, is planned** ([the plan](phase-6/wp6.13-ver-13-on-a-3d-mesh.md); CON-01; VER-83
+  claimed), no decision the author's; its pull request opens after the land. **By scope:** WP6.14 to WP6.16
+  and the close.
+- **Next:** `/np-plan wp 6.13 review` (the self-check, run already), then `/np-implement wp 6.13`.
 
 ## Not to be re-decided
 
@@ -34,10 +35,9 @@ kernel's design.
   Linux** (AY4; AZ8). **No touches target** (BL10).
 - **A session may restructure code while the push gate passes, its nightly walks not asked** (BA7, BA14). **The more
   modular structure comes before a held number** (BL1).
-- **A VER-62 miss is reverted or re-pinned by ruling** (G10); **in WP6.10 to WP6.12 a stored number the kernel moves is
-  re-pinned once explained** (VER-62; BL2). **The full check ran at WP6.12** (BC4; BL3).
-- **No term names the backend or a dimension** (BL6). **The wind reads every drift** (BL5). **The log branch is a case
-  key** (BL7; BM1 to BM3). **An installed package registers through one registrar** (BL8).
+- **A VER-62 miss is reverted or re-pinned by ruling** (G10).
+- **No term names the backend or a dimension** (BL6). **An installed package registers through one registrar**
+  (BL8).
 - **3D is in benchmarks alone, before the installed packages** (BL4, BL9; N4).
 - **The schema and `nanopnp.PUBLIC` may change until v1.0** (F4); **from v1.0 the case file and the run record are
   converted** (BC20).

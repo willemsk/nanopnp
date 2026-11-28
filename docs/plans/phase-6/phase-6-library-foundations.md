@@ -101,7 +101,7 @@ package's plan claims its proposed clause, numbered on from VER-80.
 
 ### WP6.13 — VER-13 on a 3D mesh (CON-01; BL4)
 
-*Planned by scope.* A planar 3D symmetry in `Measures`, with rules for tetrahedra, and the axisymmetric measure
+*Planned:* [the plan](wp6.13-ver-13-on-a-3d-mesh.md). A planar 3D symmetry in `Measures`, with rules for tetrahedra, and the axisymmetric measure
 refused on a 3D mesh. The benchmark meshes its cylinder in its own fixture and checks criterion 13.
 Proposed VER-83, Tier 2: Debye–Hückel in a cylinder on a 3D mesh. About 3 sessions, 2 to 4 agent hours and 5 touches.
 
@@ -139,7 +139,7 @@ The end-of-phase report, the three platforms' full run and `v0.7.0`; `/np-ship p
 | 15, 16 | The touches target; the kernel's design, its packages, the 3D benchmark | **Settled by the author, 27 November 2026**: no target (BL10); BL1 to BL9 |
 | 19 | The slots' cut, each slot's rule, and the names of the context's operators | **Settled**, WP6.10's plan (D2, D3) |
 | 20 | The path of the log branch's case key; where the records live for `io/` (VER-61) | **Settled**, WP6.11's plan: `numerics.log_variables` (BM1); `io/switches.py` (D1) |
-| 21 | The floor of VER-13's observed order on a 3D mesh, and its three sizes | WP6.13's plan, argued before any run |
+| 21 | The floor of VER-13's observed order on a 3D mesh, and its three sizes | **Settled**, WP6.13's plan, before any run: 2.5, against the meshes' own sizes; 0.4, 0.2 and 0.1 nm on a cylinder 1 nm long (D5, D6) |
 | 22 | The marks of the 3D direct solve, on CI's runners: peak memory and time; the benchmark's marker | WP6.14's plan, before any run; a miss is the author's |
 | 23 | Whether the flow in 3D is built | **Author**, after WP6.15's trial, on its price |
 | 24 | Whether a script may take the registrar | WP6.16's plan |
