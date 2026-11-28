@@ -1,4 +1,4 @@
-"""Integration measures for the (r, z) half-plane (NUM-04, NUM-07)."""
+"""Integration measures: the (r, z) half-plane, a planar 2D domain and a planar 3D domain."""
 
 from __future__ import annotations
 
@@ -8,7 +8,9 @@ from typing import Literal, TypeAlias
 
 from nanopnp.core.typing import Expression, IntegralTerm, Mesh, Numeric, Option
 
-Symmetry: TypeAlias = Literal["axisymmetric", "planar"]
+Symmetry: TypeAlias = Literal["axisymmetric", "planar", "planar3d"]
+
+_DIMENSION: dict[Symmetry, int] = {"axisymmetric": 2, "planar": 2, "planar3d": 3}
 
 # The minimum order on a form carrying 1/r: SPECIFICATION.md NUM-07.
 SINGULAR_MIN_ORDER = 3
@@ -69,8 +71,32 @@ class Measures:
         return self.symmetry == "axisymmetric"
 
     @property
+    def dimension(self) -> int:
+        """The dimension of the mesh this symmetry integrates over."""
+        return _DIMENSION[self.symmetry]
+
+    def require_dimension(self, mesh: Mesh) -> None:
+        """Raise ``ValueError`` if ``mesh`` is not of this symmetry's dimension."""
+        if int(mesh.dim) != self.dimension:
+            raise ValueError(
+                f"the {self.symmetry} measure integrates over a {self.dimension}D mesh; "
+                f"this mesh is {int(mesh.dim)}D"
+            )
+
+    @property
     def coordinate_names(self) -> tuple[str, str]:
-        """Names of the two mesh coordinates, for diagnostics naming a location."""
+        """Names of the two mesh coordinates, for diagnostics naming a location.
+
+        Raises
+        ------
+        ValueError
+            Under ``planar3d``: the gates sample a two-dimensional mesh.
+        """
+        if self.dimension != 2:
+            raise ValueError(
+                f"the gates sample a two-dimensional mesh; the {self.symmetry} measure's is "
+                f"{self.dimension}D"
+            )
         return ("r", "z") if self.is_axisymmetric else ("x", "y")
 
     @property
@@ -125,10 +151,11 @@ class Measures:
             raise ValueError("pass extra_order, not bonus_intorder, so the 1/r guarantee holds")
         if rule_order is not None:
             _check_rule_order(rule_order, singular=singular, extra_order=extra_order)
-            # Every element type, SEGM included: a missing one falls back to NGSolve's estimate.
+            # Every element type a project mesh holds, SEGM and TET included: a missing one
+            # falls back to NGSolve's estimate. Prisms, pyramids and hexahedra are not meshed.
             intrules = {
                 kind: ngs.IntegrationRule(kind, rule_order)
-                for kind in (ngs.SEGM, ngs.TRIG, ngs.QUAD)
+                for kind in (ngs.SEGM, ngs.TRIG, ngs.QUAD, ngs.TET)
             }
             return integrand * self.radial_weight * ngs.dx(intrules=intrules, **kwargs)
         bonus = self._form_bonus(singular=singular, extra=extra_order)
@@ -161,9 +188,16 @@ class Measures:
         what: str = "integral",
         **kwargs: Option,
     ) -> float:
-        """Evaluate a weighted integral; ValueError on a non-finite result."""
+        """Evaluate a weighted integral.
+
+        Raises
+        ------
+        ValueError
+            On a non-finite value, or a mesh of another dimension than the symmetry's.
+        """
         import ngsolve as ngs
 
+        self.require_dimension(mesh)
         if rule_order is not None:
             _check_rule_order(rule_order, singular=singular, extra_order=extra_order)
             order = rule_order
@@ -182,6 +216,8 @@ class Measures:
 AXISYMMETRIC = Measures(symmetry="axisymmetric", element_order=2)
 
 PLANAR = Measures(symmetry="planar", element_order=2)
+
+PLANAR_3D = Measures(symmetry="planar3d", element_order=2)
 
 
 @dataclass(frozen=True)
