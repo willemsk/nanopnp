@@ -1,6 +1,6 @@
 # GitHub's issues, projects and wiki: what they would change here
 
-**Status: decided by the author, 28 November 2026, at a `/np-chore`: the review register is mirrored to issues, one way, with a milestone per phase for a Projects board the author sets up; no wiki.**
+**Status: decided by the author, 28 November 2026, at a `/np-chore`: the review register is mirrored to issues, one way, with a milestone per phase for a Projects board the author sets up; on the author's second ruling the same day, the archive is mirrored as closed issues and each merged pull request gets its phase's milestone, so the board shows the whole record; no wiki.**
 
 The question was whether moving the project's records (the review register, plans, reviews) onto GitHub, partly or
 wholly, would lighten what each session reads and ease collaboration.
@@ -35,8 +35,15 @@ wholly, would lighten what each session reads and ease collaboration.
   single-select or iteration field). A row whose ruling names no phase, a chore's or a `post-1.0` one, has none.
   Auto-add takes only issues created or updated after it is switched on, so the project is set up before the mirror's
   first run, or its existing issues are added once by hand.
-  **Not yet mirrored:** the work packages themselves. Those are in `docs/plans/current.md`; a second mirror would put
-  them on the same board.
+- **The record before the mirror.** The author asked to see the whole development record. Its delivered work is
+  already on GitHub as the merged pull requests, one or more per work package, so none is re-created: the mirror gives
+  each the milestone of the phase its title names (an undotted `WPnn` is looked up in `docs/plans/phase-*/`), or else
+  that of the pull request merged before it. **Ruled too:** the 220 archived review items become issues, opened and
+  closed at once, their phase read from their ruling, else from the section's *Found* line or first paragraph; 14 name
+  none and stay without a milestone. The first mirror makes some 780 writes, above GitHub's limit of 500 content
+  writes an hour, so a run stops at 400 and the daily run finishes it; the archived issues notify watchers once each.
+  The author adds the merged pull requests to the board once by hand (search `is:pr is:merged`); auto-add takes
+  issues only, one rule on the free plan. A work package still in progress has no item until its pull request opens.
 - **Wiki.** A separate repository, not reviewed in pull requests, not versioned with the code, and out of the agents'
   reach. **Ruled: no wiki;** the documentation site stays the one home of pages. The author disables the wiki under the
   repository's *Settings → Features*.
@@ -44,4 +51,5 @@ wholly, would lighten what each session reads and ease collaboration.
 ## When to look again
 
 When a second person contributes regularly, or the issues' comments start to carry decisions, a two-way flow may earn
-its cost; when the board should show the work packages too, a second mirror from `docs/plans/current.md`.
+its cost; when the board should show work packages before their pull requests open, a mirror of
+`docs/plans/current.md`.

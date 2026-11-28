@@ -17,10 +17,20 @@ opened by the workflow, so an edit to its title or labels is overwritten. Labels
 and ``phase-<n>``, and a milestone not named ``Phase <n>``, are left as they are; comments are
 never read.
 
+The archive, ``review-archive.md``, is mirrored too, so the whole record shows: each archived row
+is opened and closed at once. Each merged pull request gets the milestone of its phase, from the
+work package or phase its title names (an undotted ``WPnn`` is looked up in ``docs/plans/phase-*/``)
+or else from the pull request merged before it; a pull request's labels and body are not touched.
+A phase is also read from a link into ``docs/plans/phase-<n>/``, and for a closed row whose ruling
+names none, from its section's *Found* line.
+
 Only an issue whose title, body, labels, milestone or state differ is written, so a run with nothing
-changed writes nothing. ``.github/workflows/mirror-items.yml`` runs it on each push to ``main`` that
-changes the register. Run it as ``uv run .github/scripts/mirror_items.py --dry-run`` to print what
-it would do; without ``GITHUB_TOKEN`` the dry run takes the repository as having no issues.
+changed writes nothing. A run stops after ``WRITE_BUDGET`` writes, under GitHub's limit of 500
+content writes an hour, and the next run carries on: the first mirror takes two runs.
+``.github/workflows/mirror-items.yml`` runs it on each push to ``main`` that changes the register
+and once a day. Run it as ``uv run .github/scripts/mirror_items.py --dry-run`` to print what it
+would do; without ``GITHUB_TOKEN`` the dry run takes the repository as having no issues and no
+pull requests.
 """
 
 from __future__ import annotations
@@ -62,6 +72,25 @@ BODY_LIMIT = 60_000
 # A pause between writes keeps a first run of some sixty issues under GitHub's secondary limit.
 WRITE_PAUSE_S = 1.0
 RATE_LIMIT_WAIT_S = 60.0
+WRITE_BUDGET = 400
+FOUND_RE = re.compile(r"\*Found:\*(.*)$", re.MULTILINE)
+
+
+class BudgetSpentError(Exception):
+    """A run's writes reached ``WRITE_BUDGET``; the next run carries on."""
+
+
+def wp_phases() -> dict[int, int]:
+    """Map each undotted work-package number with a plan to its phase, from the plans' folders."""
+    found: dict[int, int] = {}
+    for path in (ROOT / "docs/plans").glob("phase-*/wp*.md"):
+        number = re.match(r"wp(\d+)(?![.\d])", path.name)
+        if number:
+            found[int(number.group(1))] = int(path.parent.name.removeprefix("phase-"))
+    return found
+
+
+WP_PHASES = wp_phases()
 
 
 @dataclass(frozen=True)
@@ -74,6 +103,12 @@ class Row:
     status: str
     ruling: str
     title: str
+    source: str = REGISTER
+
+    @property
+    def items(self) -> str:
+        """Name the file that holds the row's section: the register's, or the archive itself."""
+        return ITEMS if self.source == REGISTER else ARCHIVE
 
     @property
     def number(self) -> int:
@@ -106,7 +141,8 @@ def split_cells(line: str) -> list[str]:
     return [cell.strip() for cell in CELL_RE.findall(f"{inner}|")]
 
 
-def read_rows(path: Path) -> dict[str, Row]:
+def read_rows(source: str) -> dict[str, Row]:
+    path = ROOT / source
     rows: dict[str, Row] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         if not ROW_RE.match(line):
@@ -116,15 +152,15 @@ def read_rows(path: Path) -> dict[str, Row]:
             raise SystemExit(f"{path.name}: a row of {len(cells)} cells, not 6: {line[:80]}")
         id_, area, severity, status, ruling, finding = cells
         title = re.sub(r"^\[(.*)\]\([^)]*\)$", r"\1", finding)
-        rows[id_] = Row(id_, area, severity, status, ruling, title)
+        rows[id_] = Row(id_, area, severity, status, ruling, title, source)
     return rows
 
 
-def read_sections(path: Path) -> dict[str, str]:
+def read_sections(source: str) -> dict[str, str]:
     """Each item's section of the register, keyed by its identifier, without its heading."""
     sections: dict[str, str] = {}
     current: str | None = None
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in (ROOT / source).read_text(encoding="utf-8").splitlines():
         heading = re.match(r"^#{2,3} (REV-\d+)\b", line)
         if heading:
             current = heading.group(1)
@@ -149,28 +185,57 @@ def clauses(ruling: str) -> list[str]:
     return [*parts, part]
 
 
-def phase_numbers(ruling: str) -> list[int]:
-    """Name the phases a ruling gives the item to; failing those, the one that fixed or left it."""
+def phases_in(text: str) -> set[int]:
+    """Read the phases a text names: ``Phase n``, a work package, or a link into a phase's plans."""
+    found = {int(n) for n in re.findall(r"\bPhase (\d+)", text)}
+    found |= {int(n) for n in re.findall(r"\bplans/phase-(\d+)/", text)}
+    for major, minor in re.findall(r"\bWP(\d+)(\.\d+)?\b", text):
+        if minor:
+            found.add(int(major))
+        elif (phase := wp_phase(int(major))) is not None:
+            found.add(phase)
+    return found
+
+
+def wp_phase(number: int) -> int | None:
+    """Give an undotted work package's phase; one without a plan takes the next planned one's."""
+    later = [wp for wp in WP_PHASES if wp >= number]
+    return WP_PHASES[min(later)] if later else None
+
+
+def phase_numbers(ruling: str, found_line: str = "") -> list[int]:
+    """Name the phases a ruling gives the item to; failing those, the one that fixed or left it.
+
+    ``found_line``, a closed row's *Found* line, is the last resort.
+    """
     parts = clauses(ruling)
     owners = [p for p in parts if not PROVENANCE_RE.match(p)]
     fixed = [p for p in parts if re.match(r"\s*fixed by\b", p, re.IGNORECASE)]
     left = [p for p in parts if re.match(r"\s*left by\b", p, re.IGNORECASE)]
-    for group in (owners, fixed, left):
-        text = " ".join(group)
-        found = {int(n) for n in re.findall(r"\bPhase (\d+)", text)}
-        found |= {int(n) for n in re.findall(r"\bWP(\d+)\.\d+", text)}
-        if found:
+    for group in (owners, fixed, left, [found_line]):
+        if found := phases_in(" ".join(group)):
             return sorted(found)
     return []
 
 
-def phases(ruling: str) -> list[str]:
-    return [f"phase-{n}" for n in phase_numbers(ruling)]
+def found_line(row: Row, section: str) -> str:
+    """Say where a closed row was found: its *Found* line, or else its section's first paragraph.
+
+    An open row's finder does not own it, so an open row gives nothing.
+    """
+    if row.status in OPEN_STATUSES:
+        return ""
+    match = FOUND_RE.search(section)
+    return match.group(1) if match else section.split("\n\n", 1)[0]
 
 
-def milestone(row: Row) -> str | None:
+def phases(row: Row, section: str) -> list[str]:
+    return [f"phase-{n}" for n in phase_numbers(row.ruling, found_line(row, section))]
+
+
+def milestone(row: Row, section: str) -> str | None:
     """Name the milestone of the first phase the row's ruling gives it to, which meets it first."""
-    found = phase_numbers(row.ruling)
+    found = phase_numbers(row.ruling, found_line(row, section))
     return f"Phase {found[0]}" if found else None
 
 
@@ -211,15 +276,15 @@ def quiet_mentions(text: str) -> str:
 
 
 def issue_body(row: Row, section: str, branch: str, repo: str) -> str:
-    ruling = quiet_mentions(absolute_links(row.ruling, REGISTER, branch, repo))
+    ruling = quiet_mentions(absolute_links(row.ruling, row.source, branch, repo))
     text = (
-        quiet_mentions(unwrap(absolute_links(section, ITEMS, branch, repo)))
+        quiet_mentions(unwrap(absolute_links(section, row.items, branch, repo)))
         if section
         else "_No section in the register._"
     )
     body = (
         f"{MARKER.format(id=row.id)}\n"
-        f"> Mirrored from [the review register]({blob(REGISTER, branch, repo)}), "
+        f"> Mirrored from [the review register]({blob(row.source, branch, repo)}), "
         "which is the record (§8.4.6). Edit the register, not this issue: the next change to it "
         "on the default branch rewrites this issue's title, body, labels, milestone and state. "
         "A comment here is "
@@ -236,8 +301,9 @@ def issue_body(row: Row, section: str, branch: str, repo: str) -> str:
 class GitHub:
     """The few REST calls the mirror makes; ``dry`` prints each write instead of sending it."""
 
-    def __init__(self, repo: str, token: str | None, dry: bool) -> None:
-        self.repo, self.token, self.dry = repo, token, dry
+    def __init__(self, repo: str, token: str | None, dry: bool, budget: int = WRITE_BUDGET) -> None:
+        self.repo, self.token, self.dry, self.budget = repo, token, dry, budget
+        self.writes = 0
 
     def call(
         self, method: str, url: str, payload: dict[str, object] | None = None
@@ -280,6 +346,9 @@ class GitHub:
         return items
 
     def write(self, method: str, url: str, payload: dict[str, object], what: str) -> object:
+        if self.writes >= self.budget and not self.dry:
+            raise BudgetSpentError
+        self.writes += 1
         print(f"{'would ' if self.dry else ''}{what}")
         if self.dry:
             return None
@@ -309,8 +378,30 @@ def issues_by_id(gh: GitHub) -> dict[str, dict[str, object]]:
     return by_id
 
 
-def ensure_labels(gh: GitHub, rows: dict[str, Row]) -> None:
-    wanted = {LABEL} | {p for r in rows.values() for p in phases(r.ruling)}
+@dataclass(frozen=True)
+class Item:
+    """A row with its section, title and body, as its issue should read."""
+
+    row: Row
+    section: str
+    title: str
+    body: str
+
+    @property
+    def phases(self) -> list[str]:
+        return phases(self.row, self.section)
+
+    @property
+    def milestone(self) -> str | None:
+        return milestone(self.row, self.section)
+
+    @property
+    def is_open(self) -> bool:
+        return self.row.status in OPEN_STATUSES
+
+
+def ensure_labels(gh: GitHub, items: list[Item]) -> None:
+    wanted = {LABEL} | {p for item in items for p in item.phases}
     labels = gh.pages(f"/repos/{gh.repo}/labels?per_page=100") if gh.token else []
     existing = {str(label["name"]) for label in labels}
     for name in sorted(wanted - existing):
@@ -319,13 +410,13 @@ def ensure_labels(gh: GitHub, rows: dict[str, Row]) -> None:
         gh.write("POST", f"/repos/{gh.repo}/labels", payload, f"create label {name}")
 
 
-def ensure_milestones(gh: GitHub, rows: dict[str, Row]) -> dict[str, int]:
-    """Map each ``Phase <n>`` milestone the rows name to its number, creating the missing ones."""
-    wanted = {name for r in rows.values() if (name := milestone(r))}
+def ensure_milestones(gh: GitHub, wanted: set[str]) -> dict[str, int]:
+    """Map each ``Phase <n>`` milestone wanted to its number, creating the missing ones."""
     found = gh.pages(f"/repos/{gh.repo}/milestones?state=all&per_page=100") if gh.token else []
     numbers = {str(m["title"]): int(str(m["number"])) for m in found}
-    for name in sorted(wanted - set(numbers)):
-        payload: dict[str, object] = {"title": name, "description": f"Review items {name} owns."}
+    for name in sorted(wanted - set(numbers), key=lambda n: int(n.split()[1])):
+        description = f"{name}: its review items and pull requests."
+        payload: dict[str, object] = {"title": name, "description": description}
         created = gh.write("POST", f"/repos/{gh.repo}/milestones", payload, f"create {name}")
         # A dry run creates nothing; a negative number stands in for the one it would get.
         numbers[name] = (
@@ -334,78 +425,132 @@ def ensure_milestones(gh: GitHub, rows: dict[str, Row]) -> dict[str, int]:
     return numbers
 
 
-def changes(
-    issue: dict[str, object], row: Row, title: str, body: str, milestones: dict[str, int]
+def milestone_change(
+    current: object, wanted: str | None, milestones: dict[str, int]
 ) -> dict[str, object]:
+    """Move a milestone the mirror owns, or none, to the one wanted; leave a person's alone."""
+    old_title = str(current["title"]) if isinstance(current, dict) else None
+    if old_title != wanted and (old_title is None or PHASE_MILESTONE_RE.match(old_title)):
+        return {"milestone": milestones[wanted] if wanted else None}
+    return {}
+
+
+def changes(issue: dict[str, object], item: Item, milestones: dict[str, int]) -> dict[str, object]:
     """Return the fields of an existing issue that differ from what the row makes of it."""
     old_labels = {str(label["name"]) for label in issue["labels"]}  # type: ignore[attr-defined]
     kept = {name for name in old_labels if name != LABEL and not PHASE_LABEL_RE.match(name)}
-    labels = sorted(kept | {LABEL, *phases(row.ruling)})
-    state = "open" if row.status in OPEN_STATUSES else "closed"
+    labels = sorted(kept | {LABEL, *item.phases})
+    state = "open" if item.is_open else "closed"
     payload: dict[str, object] = {}
-    if issue["title"] != title:
-        payload["title"] = title
-    if str(issue.get("body") or "").replace("\r\n", "\n").strip() != body.strip():
-        payload["body"] = body
+    if issue["title"] != item.title:
+        payload["title"] = item.title
+    if str(issue.get("body") or "").replace("\r\n", "\n").strip() != item.body.strip():
+        payload["body"] = item.body
     if set(labels) != old_labels:
         payload["labels"] = labels
     if issue["state"] != state:
         payload["state"] = state
         if state == "closed":
-            payload["state_reason"] = CLOSED_AS[row.status]
-    old = issue.get("milestone")
-    old_title = str(old["title"]) if isinstance(old, dict) else None
-    new_title = milestone(row)
-    if old_title != new_title and (old_title is None or PHASE_MILESTONE_RE.match(old_title)):
-        payload["milestone"] = milestones[new_title] if new_title else None
-    return payload
+            payload["state_reason"] = CLOSED_AS[item.row.status]
+    return payload | milestone_change(issue.get("milestone"), item.milestone, milestones)
+
+
+def read_items(branch: str, repo: str) -> list[Item]:
+    """Read the register's rows, open first, then the archive's, each in number order."""
+    rows = read_rows(REGISTER)
+    archived = {k: r for k, r in read_rows(ARCHIVE).items() if k not in rows}
+    for source, found in ((REGISTER, rows), (ARCHIVE, archived)):
+        known = OPEN_STATUSES | set(CLOSED_AS) if source == REGISTER else set(CLOSED_AS)
+        unknown = sorted({r.status for r in found.values()} - known)
+        if unknown:
+            raise SystemExit(f"{source}: statuses the mirror does not know: {', '.join(unknown)}")
+    sections = {**read_sections(ARCHIVE), **read_sections(ITEMS)}
+    ordered = sorted(
+        [*rows.values(), *archived.values()],
+        key=lambda r: (r.source != REGISTER or r.status not in OPEN_STATUSES, r.number),
+    )
+    items = []
+    for row in ordered:
+        section = sections.get(row.id, "")
+        title = f"{row.id}: {row.title}"
+        items.append(Item(row, section, title, issue_body(row, section, branch, repo)))
+    return items
+
+
+def merged_pulls(gh: GitHub) -> list[tuple[dict[str, object], str | None]]:
+    """List the merged pull requests in merge order, each with its phase's milestone.
+
+    A pull request whose title names no work package or phase takes the phase of the one merged
+    before it, and those before the first that names one take that one's.
+    """
+    if gh.token is None:
+        return []
+    url = f"/repos/{gh.repo}/pulls?state=closed&sort=created&direction=asc&per_page=100"
+    merged = sorted(
+        (pull for pull in gh.pages(url) if pull.get("merged_at")),
+        key=lambda pull: str(pull["merged_at"]),
+    )
+    out: list[tuple[dict[str, object], str | None]] = []
+    phase: int | None = None
+    for pull in merged:
+        found = phases_in(str(pull["title"]))
+        phase = min(found) if found else phase
+        out.append((pull, f"Phase {phase}" if phase is not None else None))
+    first = next((name for _, name in out if name), None)
+    return [(pull, name or first) for pull, name in out]
 
 
 def mirror(gh: GitHub, branch: str) -> int:
-    rows = read_rows(ROOT / REGISTER)
-    archived = read_rows(ROOT / ARCHIVE)
-    sections = read_sections(ROOT / ITEMS)
-    unknown = sorted({r.status for r in rows.values()} - OPEN_STATUSES - set(CLOSED_AS))
-    if unknown:
-        raise SystemExit(f"{REGISTER}: statuses the mirror does not know: {', '.join(unknown)}")
+    items = read_items(branch, gh.repo)
     by_id = issues_by_id(gh)
-    ensure_labels(gh, rows)
-    milestones = ensure_milestones(gh, rows)
-
-    writes = 0
-    for row in sorted(rows.values(), key=lambda r: r.number):
-        title = f"{row.id}: {row.title}"
-        body = issue_body(row, sections.get(row.id, ""), branch, gh.repo)
-        issue = by_id.get(row.id)
-        if issue is None and row.status in OPEN_STATUSES:
-            payload: dict[str, object] = {
-                "title": title,
-                "body": body,
-                "labels": [LABEL, *phases(row.ruling)],
-            }
-            if name := milestone(row):
-                payload["milestone"] = milestones[name]
-            gh.write("POST", f"/repos/{gh.repo}/issues", payload, f"open {title}")
-            writes += 1
-        elif issue is not None and (payload := changes(issue, row, title, body, milestones)):
-            number = issue["number"]
-            what = f"update #{number} {row.id}: {', '.join(payload)}"
-            gh.write("PATCH", f"/repos/{gh.repo}/issues/{number}", payload, what)
-            writes += 1
-
-    for id_, issue in sorted(by_id.items()):
-        if id_ in rows or issue["state"] == "closed":
-            continue
-        reason = (
-            CLOSED_AS.get(archived[id_].status, "completed") if id_ in archived else "completed"
-        )
-        payload = {"state": "closed", "state_reason": reason}
-        what = f"close #{issue['number']} {id_}: archived or gone"
-        gh.write("PATCH", f"/repos/{gh.repo}/issues/{issue['number']}", payload, what)
-        writes += 1
+    pulls = merged_pulls(gh)
+    try:
+        ensure_labels(gh, items)
+        wanted = {name for item in items if (name := item.milestone)}
+        milestones = ensure_milestones(gh, wanted | {m for _, m in pulls if m})
+        for item in items:
+            issue = by_id.get(item.row.id)
+            if issue is None:
+                payload: dict[str, object] = {
+                    "title": item.title,
+                    "body": item.body,
+                    "labels": [LABEL, *item.phases],
+                }
+                if name := item.milestone:
+                    payload["milestone"] = milestones[name]
+                created = gh.write(
+                    "POST", f"/repos/{gh.repo}/issues", payload, f"open {item.title}"
+                )
+                if not item.is_open:
+                    number = created["number"] if isinstance(created, dict) else "?"
+                    close: dict[str, object] = {
+                        "state": "closed",
+                        "state_reason": CLOSED_AS[item.row.status],
+                    }
+                    what = f"close #{number} {item.row.id}: {item.row.status}"
+                    gh.write("PATCH", f"/repos/{gh.repo}/issues/{number}", close, what)
+            elif payload := changes(issue, item, milestones):
+                number = issue["number"]
+                what = f"update #{number} {item.row.id}: {', '.join(payload)}"
+                gh.write("PATCH", f"/repos/{gh.repo}/issues/{number}", payload, what)
+        known = {item.row.id for item in items}
+        for id_, issue in sorted(by_id.items()):
+            if id_ not in known and issue["state"] != "closed":
+                payload = {"state": "closed", "state_reason": "completed"}
+                what = f"close #{issue['number']} {id_}: gone from the register"
+                gh.write("PATCH", f"/repos/{gh.repo}/issues/{issue['number']}", payload, what)
+        for pull, name in pulls:
+            if change := milestone_change(pull.get("milestone"), name, milestones):
+                what = f"milestone #{pull['number']}: {name}"
+                gh.write("PATCH", f"/repos/{gh.repo}/issues/{pull['number']}", change, what)
+    except BudgetSpentError:
+        print(f"stopped at {gh.budget} writes; the next run carries on")
 
     planned = " planned" if gh.dry else ""
-    print(f"{len(rows)} rows; {len(by_id)} issues found; {writes} issue writes{planned}")
+    print(
+        f"{len(items)} rows; {len(by_id)} issues and {len(pulls)} merged pull requests found; "
+        f"{gh.writes} writes{planned}"
+    )
     return 0
 
 
@@ -414,7 +559,7 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="print the writes and send none")
     parser.add_argument(
         "--branch",
-        default=os.environ.get("MIRROR_BRANCH", "main"),
+        default=os.environ.get("MIRROR_BRANCH") or "main",
         help="the branch links point at",
     )
     args = parser.parse_args()
