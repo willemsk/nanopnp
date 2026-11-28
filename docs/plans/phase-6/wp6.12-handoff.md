@@ -2,41 +2,44 @@
 
 ## Step
 
-Plan, finished in one helper: the plan is written, grounded, self-checked and committed. No question went to the
-author, so there was no `ASK` and no second plan helper.
+Implement, at the compaction checkpoint: items 1 and 2 are committed, item 3 ticks itself. The package's pull
+request is open, [#231](https://github.com/willemsk/nanopnp/pull/231), head `claude/clever-lamport-4y01q3`.
 
 ## Done
 
-- `fc5e8de` docs: WP6.12 implementation plan
-  ([the plan](wp6.12-a-model-as-a-list-of-terms.md), `docs/plans/current.md`, the Phase 6 plan's WP6.12 entry,
-  `docs/plans/index.md`, `docs/project/decisions.md`).
+- `3ef64e4` feat: each registered model a list of kernel terms, its declared terms derived
+- `52d9ac1` feat: poisson, pb and pb-linear composed from their terms
+- This commit: the ticks of items 1 to 3, two *Grounding* D3 facts corrected, this note.
 
 ## Measured
 
-On the cylinder of `tests/tier1/test_kernel.py` (118 elements), at `3404d47`, by
-`"$(git rev-parse --git-dir)/wp6.12/ground.py"`, which is uncommitted and may be absent on another machine:
-
-- `pb` and `pb-linear` composed by hand from the kernel against today's residual and Jacobian: 0, bit for bit.
-- `poisson` composed, with a fixed charge at the estimated rule and at rule 8 and a surface charge, on slots one
-  order above the estimate: 0, bit for bit; on the coupled slots' rule: 9.5 × 10⁻⁴ relative.
-- `pb-linear`, one linear step on the residual against `solve_linear`'s state: 2.1 × 10⁻¹⁵ relative.
-- `pnp-ns` with the term Variable density in force or out: 0, bit for bit.
-- The plan's words: 3,131 in all, 1,641 outside *Grounding* and *Implementation details*, the In brief 273.
-- `docs/plans/current.md`: 755 words by `wc`, 762 before this step; its rule says 700.
+- The comparison, `.git/wp6.12/compare.py --against .git/wp6.12/stored.pkl` (uncommitted; the operators stored
+  from `4ba384f` before the first edit), on the 118-element cylinder: after item 1 and after item 2, residual and
+  Jacobian of `pb`, `pb-linear`, `poisson` (estimated rule and rule 8), `pnp`, `pnp-ns` and `epnp-ns` all 0
+  difference, bit for bit.
+- Each derived display tuple equalled the deleted one field by field before the five were deleted.
+- Item 1's six test files: 91 passed, 142 skipped (the screen tests skip here). Item 2's eleven files, the two
+  Tier 2 files among them: 154 passed in 30 s.
 
 ## Decided
 
-- The planning model is Fable 5.2 at high effort, the author's choice (§8.2.56 BF9).
-- No decision is the author's. §5.5's table and ADR-005's NOTE end the one-class model at WP6.12 (BL1), BL2 rules
-  a moved number, BL6 closes MOD-10 here, and §8.2.6 F4 covers `ModelDeclaration`'s changed signature.
-- The package claims no new `VER` clause: VER-56 and QR-14 are restated, as the phase plan's verification row has
-  it.
-- Three close calls the plan's text holds as decisions: the registry moves to `physics/registry.py` and
-  `physics/models.py` goes, as the design page has it (D4); the two single-field classes stay two, each taking its
-  list (D3; *Out of scope*); `poisson`'s slots keep their own quadrature rule, because sharing the coupled models'
-  would move it by 9.5 × 10⁻⁴ (D3).
-- The branch `claude/clever-lamport-4y01q3` was at `origin/main` (`3404d47`, `v0.7.0-alpha.11`) and not on
-  `origin` when this step began, so no pull request is open.
+- `physics/pb.py:potential_context(space, measures, inputs, *, fluid=None)` is public: `screened_residual`,
+  `PoissonModel.residual_form`, `tests/tier2/test_maxwell_sphere.py` and `test_charge_quadrature.py` build their
+  context through it, in place of copying `ground.py:context`.
+- `kernel.Side` is a frozen dataclass with its own `__init__` (`functions, variables=None, coefficients=None,
+  density=None`); its fields `given_variables` and `given_coefficients` back the properties `variables` and
+  `coefficients`, which raise a `RuntimeError` when absent.
+- `potential_slots` gives the mobile-charge slot the bonus too; `poisson` adds nothing to it.
+- `coupled_builder` passes `flow=False` itself for `pnp`, so a `flow=` option there is still a `TypeError`; for the
+  other two `flow` stays a build option.
+- VER-41's walk (`test_qr03_every_fixed_charge_source_carries_the_charge_s_rule`) reads every `physics/*.py` but
+  `coupled.py` and `poisson.py`, a call with a literal `None` rule skipped, so item 4's split needs no edit there.
+- For item 6: `docs/design/kernel.md` lines 71 to 74 and `docs/project/physics-models.md` lines 89 to 93 still name
+  the deleted forms, and `knowledge/06-numerics-fem/09-ngsolve-traps-found-by-implementing.md` line 290 names
+  `charge_source`. `CHANGELOG.md` lists `ModelDeclaration(kernel_terms=)`, `coupled_builder`, the five deleted
+  forms (`poisson_operator`, `charge_source`, `surface_charge_term`, `linear_pb_operator`,
+  `nonlinear_pb_residual`), the five deleted tuples, `solve_step`, `screened_residual`, `potential_context` and
+  `Side`'s optional fields. Appendix A's FR-20, FR-40, QR-13 and QR-14 rows and §5.4.4's NOTE are not yet edited.
 
 ## Open
 
@@ -44,11 +47,8 @@ None.
 
 ## Next
 
-1. After the land, open the package's pull request, as `.claude/skills/np-plan/wp.md` *Finishing* step 4 and
-   `.claude/workflow/finish.md` say: title `feat: WP6.12 — a model as a list of terms, and the full check`, base
-   `main`, head this branch, the body's In brief the plan's. `gh pr create` is refused here; use
-   `gh api repos/willemsk/nanopnp/pulls -f title=... -f head=... -f base=main -f body=...`.
-2. Then `/np-implement wp 6.12`, at item 1 of the plan: write the comparison script beside `ground.py`, store the
-   six models' operators from the unedited tree with `--write`, and only then edit `src/nanopnp/physics/terms.py`.
-3. Item 5 is a `RUN` hand-back: WP6.08's command for the thirteen walks, its log at
-   `"$(git rev-parse --git-dir)/wp6.12/walks.log"`.
+`/np-implement wp 6.12` at item 4, the split of `src/nanopnp/physics/models.py` by the plan's *Implementation
+details* table: first run `uv run python .git/wp6.12/compare.py --against .git/wp6.12/stored.pkl` to confirm 0,
+then create `src/nanopnp/physics/interface.py`. The comparison script imports `create` from
+`nanopnp.physics.registry` once that module exists. Item 5 is a `RUN` hand-back; the next model is Opus 5.5 at high
+effort.
