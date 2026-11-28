@@ -247,6 +247,14 @@ Phase 6 plan: the status line, the delivered row, *True of the codebase today*'s
 - [x] `ce948a8` 3. The records of *Implementation details*, `CHANGELOG.md`, this plan and `docs/plans/current.md`; done
   when the code and review say so. **Executor:** main
 
+  > **Outcome — the review (CODE_REVIEW_106).** It confirmed four findings of the hunt and fixed them in `d3b6ad2`:
+  > `Measures` refuses a misspelled symmetry with a `ValueError`; the 1D-mesh test asserts that `PLANAR.integrate`
+  > refuses it; CON-01's NOTE and the CHANGELOG say the refusal covers a measure given a mesh, not `volume` or
+  > `surface`; `current.md` keeps BL5 and BL7. One finding was refuted: D4's refusal of `planar3d` at the gates'
+  > sampler already stops the nonlinear 3D solve before any Newton iterate. No test fell outside the test scope and
+  > none was left to the author, so no `REV` row. The package's measured cost to the review: 1 session, 5
+  > sub-agents, 0.9 agent hours and 3 touches, against the estimate of 1 to 2 hours.
+
 ### Verification
 
 Rows 2 and 3 are `tests/tier1/test_measures.py`, on the cube and the flat mesh of *Implementation details*.
