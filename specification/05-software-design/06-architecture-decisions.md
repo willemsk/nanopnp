@@ -150,6 +150,6 @@ and the manifest names it (§5.5); PNP-NS is a configuration of ePNP-NS rather t
 PHY-21); Poisson–Boltzmann is a distinct model rather than the PNP solver at zero bias (PHY-24);
 correction-by-correction differential testing is a sweep (§7.4).
 
-NOTE (§8.2.62 BL1, BL3, BL9): the author ruled the kernel's design on 27 November 2026. WP6.10 to WP6.12
-build levels 2 and 3 and WP6.16 the installed packages; until then a physics model is one class.
+NOTE (§8.2.62 BL1, BL3, BL9): the author ruled the kernel's design on 27 November 2026. A physics model
+is a registered list of kernel terms with its builder (levels 2 and 3); WP6.16 builds the installed packages.
 

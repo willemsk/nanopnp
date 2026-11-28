@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import replace
 
 from nanopnp.core.typing import Expression
+from nanopnp.io.switches import governing
 from nanopnp.io.vocabulary import (
     POTENTIAL,
     PRESSURE,
@@ -22,17 +24,22 @@ from nanopnp.physics.stabilisation import (
     flow_contribution,
     transport_contribution,
 )
-from nanopnp.physics.terms import EPNP_NS_TERMS, Term
+from nanopnp.physics.terms import CLASSICAL, EPNP_NS_TERMS, WITHOUT_FLOW, Term
 
 __all__ = [
     "BODY_FORCE",
     "COUPLED_TERMS",
     "DIELECTRIC_FORCE",
+    "EPNP_NS",
+    "PNP",
+    "PNP_NS",
     "PRESSURE_CONSTRAINT",
     "SOURCES",
     "STABILISATION",
+    "VARIABLE_DENSITY",
     "coupled_slots",
     "term",
+    "variant",
 ]
 
 BODY_FORCE = "Body force"
@@ -40,6 +47,7 @@ DIELECTRIC_FORCE = "Dielectric-gradient force"
 PRESSURE_CONSTRAINT = "Pressure constraint"
 STABILISATION = "Stabilisation"
 SOURCES = "Sources"
+VARIABLE_DENSITY = "Variable density"
 
 
 def _times_test(total: Expression, context: Context) -> Expression:
@@ -264,7 +272,7 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         _display("Velocity continuity"),
         (Contribution("continuity", flow.continuity),),
     ),
-    KernelTerm("Variable density", "NUM-04", _display("Variable density")),
+    KernelTerm(VARIABLE_DENSITY, "NUM-04", _display(VARIABLE_DENSITY)),
     KernelTerm(BODY_FORCE, "PHY-08", _display(BODY_FORCE), force=flow.ionic_force),
     KernelTerm(
         DIELECTRIC_FORCE,
@@ -301,3 +309,52 @@ def term(name: str) -> KernelTerm:
             return each
     known = ", ".join(each.name for each in COUPLED_TERMS)
     raise KeyError(f"no coupled term {name!r}; the terms are {known}")
+
+
+def variant(
+    terms: Sequence[KernelTerm],
+    *,
+    without: Collection[str] = (),
+    displays: Mapping[str, Term] | None = None,
+) -> tuple[KernelTerm, ...]:
+    """Return ``terms`` without those named, each one ``displays`` names written as its record.
+
+    A rebuilt term takes the record's name, clause and display and keeps its own contributions,
+    drift and force.
+    """
+    shown = dict(displays or {})
+    unknown = (set(without) | set(shown)) - {each.name for each in terms}
+    if unknown:
+        raise KeyError(f"no term {', '.join(sorted(unknown))} in the list to vary")
+    return tuple(
+        replace(each, name=record.name, clause=record.clause, display=record)
+        if (record := shown.get(each.name)) is not None
+        else each
+        for each in terms
+        if each.name not in without
+    )
+
+
+EPNP_NS: tuple[KernelTerm, ...] = COUPLED_TERMS
+"""``epnp-ns``'s terms: every coupled term."""
+
+PNP_NS: tuple[KernelTerm, ...] = variant(
+    COUPLED_TERMS,
+    without=("Steric flux", "Dielectric decrement", VARIABLE_DENSITY, DIELECTRIC_FORCE),
+    displays=CLASSICAL,
+)
+"""``pnp-ns``'s terms: the coupled ones without the corrections' own, written classically."""
+
+PNP: tuple[KernelTerm, ...] = variant(
+    COUPLED_TERMS,
+    without=(
+        *(
+            each.name
+            for each in COUPLED_TERMS
+            if any(record.name == "flow" for record in governing(each.name))
+        ),
+        PRESSURE_CONSTRAINT,
+    ),
+    displays=WITHOUT_FLOW,
+)
+"""``pnp``'s terms: the coupled ones without each term the flow brings in."""
