@@ -1,6 +1,6 @@
 # WP6.13 — VER-13 on a 3D mesh
 
-**Status: planned, not started.** Written 28 November 2026 by Fable 5.2 at high effort, on the code at `52d69fc`.
+**Status: implemented, awaiting its ship.** Written 28 November 2026 by Fable 5.2 at high effort, on the code at `52d69fc`.
 Inherits §8.2.62 BL4 and BL6, CON-01's NOTE, [the kernel's design](../../design/kernel.md) with its 3D trial,
 [WP6.12](wp6.12-a-model-as-a-list-of-terms.md)'s composed single-field models and the test scope (§8.2.13 N1). Its
 last commit on `main` takes `v0.7.0-alpha.13` (§8.4.1).
@@ -219,7 +219,7 @@ Phase 6 plan: the status line, the delivered row, *True of the codebase today*'s
   CON-01's NOTE (D1 to D4); done when `tests/tier1/test_measures.py`, `tests/tier1/test_kernel.py`,
   `tests/tier1/test_charge_quadrature.py` and `tests/tier2/test_electrostatic_benchmarks.py` pass, and the land's
   push gate. **Executor:** main
-- [ ] 2. `tests/tier2/test_three_d_benchmarks.py`; VER-83's row and NOTE, CON-01's NOTE,
+- [x] `0f40007` 2. `tests/tier2/test_three_d_benchmarks.py`; VER-83's row and NOTE, CON-01's NOTE,
   `specification/a-traceability-matrix.md` (D5, D6); done when `tests/tier2/test_three_d_benchmarks.py` passes.
   The Outcome lists each mesh's tetrahedra, unknowns, `h` and error, both orders, and the test's time and peak
   memory. **Executor:** main

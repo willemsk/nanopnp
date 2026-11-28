@@ -1,6 +1,6 @@
 # Phase 6 (Cleanup and the kernel): a physics model composed of registered terms, on records a session can read
 
-**Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Release: v0.7 (`v0.7.0`).**
+**Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12, WP6.13. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Release: v0.7 (`v0.7.0`).**
 
 ## In brief
 
@@ -45,8 +45,9 @@ True of the codebase today:
   `physics/stabilisation.py` `advective_velocity` writes the drifts again and leaves out PHY-23's decrement
   (REV-300).
 - **Two dimensions are written into the forms.** `ngs.Id(2)` in `stabilisation.py` and `post/forces.py`, the axis
-  as `ngs.y` in `post/indicator.py`; `mesh/adapter.py` `from_ngsolve` refuses a 3D mesh, and
-  `numerics/measures.py` `Measures.volume` has no rule for tetrahedra and falls back without a word.
+  as `ngs.y` in `post/indicator.py`; `mesh/adapter.py` `from_ngsolve` refuses a 3D mesh. Since WP6.13
+  `numerics/measures.py` has a planar 3D measure with a stated rule on tetrahedra, and each measure refuses a mesh
+  of another dimension.
 - **Nothing finds a registration in an installed package** (REV-67); `core/public.py` `PUBLIC` holds
   `register_model` and `registered_models` alone.
 - **Thirteen walks are stored** (VER-62's seven, VER-80's six). None takes PHY-23's switch with a stabilised mode,
@@ -82,7 +83,7 @@ with the published results (BC8).
 WP6.10 to WP6.16 take `v0.7.0-alpha.10` to `v0.7.0-alpha.16`; the close takes `v0.7.0` alone (§8.4.1; BD1). A
 package's plan claims its proposed clause, numbered on from VER-80.
 
-### WP6.01 to WP6.12 — delivered
+### WP6.01 to WP6.13 — delivered
 
 | Package | Live |
 |---|---|
@@ -98,12 +99,7 @@ package's plan claims its proposed clause, numbered on from VER-80.
 | [WP6.10](wp6.10-the-composition.md), the composition (FR-40; §5.4.4; BL1, BL5, BL6; REV-300; VER-81), 27 November 2026 | No term names the backend, its module on `term_modules:` (VER-65); `CoupledModel.terms_in_force()` decides from the switch records since WP6.11; PHY-23 under a stabilised mode assembled fifty times slower until WP6.11's ship compiled each slot (REV-302, fixed) |
 | [WP6.11](wp6.11-switches-as-data-and-the-forces.md), switches as data and the forces (FR-40; FR-25; NUM-02; BL7; BM1 to BM3; REV-298; VER-82), 28 November 2026 | Readers take `io/switches.py`'s records; `numerics.log_variables` is a deviation the ladder refuses (BM2) |
 | [WP6.12](wp6.12-a-model-as-a-list-of-terms.md), a model as a list of terms, and the full check (FR-20; QR-13; QR-14; VER-56, VER-65; BC1, BC4; BL1 to BL3, BL6; MOD-10), 28 November 2026 | A model is a registered list of terms, its declared terms derived (VER-56); `CoupledModel` builds the three coupled lists; `physics/models.py` is five modules, no re-export; every model's terms name no backend (VER-65) |
-
-### WP6.13 — VER-13 on a 3D mesh (CON-01; BL4)
-
-*Planned:* [the plan](wp6.13-ver-13-on-a-3d-mesh.md). A planar 3D symmetry in `Measures`, with rules for tetrahedra, and the axisymmetric measure
-refused on a 3D mesh. The benchmark meshes its cylinder in its own fixture and checks criterion 13.
-Proposed VER-83, Tier 2: Debye–Hückel in a cylinder on a 3D mesh. About 3 sessions, 2 to 4 agent hours and 5 touches.
+| [WP6.13](wp6.13-ver-13-on-a-3d-mesh.md), VER-13 on a 3D mesh (CON-01; BL4; VER-83), 28 November 2026 | VER-83 on every push, at orders 2.86 and 3.04 against a floor of 2.5; a measure refuses a mesh of another dimension |
 
 ### WP6.14 — The pore's 3D mesh, its solve measured first (BL4; REV-301)
 
@@ -168,7 +164,7 @@ uv sync --all-extras --group docs && uv run docs/scripts/generate.py && uv run m
 | WP6.10 | 1, 2 | VER-81; VER-65; VER-14 to VER-18, VER-42, VER-77; VER-62's and VER-80's thirteen walks |
 | WP6.11 | 1, 2 | VER-82; VER-22; VER-80's dielectric and log guards |
 | WP6.12 | 1, 2 | VER-56 and QR-14's one class restated; VER-12, VER-13, VER-31; criterion 3's full check |
-| WP6.13 | 2 | VER-83, proposed |
+| WP6.13 | 1, 2 | VER-83; CON-01's two tests in `tests/tier1/test_measures.py`; VER-07, VER-12, VER-13 unchanged |
 | WP6.14 | 1 | VER-10, restated for a 3D mesh |
 | WP6.15 | 2 | VER-84, proposed |
 | WP6.16 | 2 | VER-85, proposed, its fixture distribution found by a fresh process |
@@ -204,6 +200,8 @@ uv sync --all-extras --group docs && uv run docs/scripts/generate.py && uv run m
     the error against the closed form falls at an observed order above a floor that WP6.13's plan argues before
     any run. Prediction: order 3, for elements of order 2 on a curved mesh; the trial measured 3.8 × 10⁻³ at size
     0.4. A miss is investigated, and the floor stands.
+   Met by WP6.13: relative `L²` errors 3.765 × 10⁻³, 4.586 × 10⁻⁴ and 6.055 × 10⁻⁵ at `h` 0.2559, 0.1225 and
+   0.0630 nm; orders 2.86 and 3.04 against a floor of 2.5 (VER-83).
 14. **VER-17 on a 3D mesh holds VER-17's 2 %**, with the potential and the ions (BL4), after WP6.14's measure of
     the direct solve meets the marks its plan registered. A measure that misses goes to the author: a coarser
     mesh, another solver, or the benchmark stops at its mesh. A conductance outside 2 % is investigated, on a finer
