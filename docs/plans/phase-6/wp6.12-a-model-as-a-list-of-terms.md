@@ -108,9 +108,9 @@ Verified at `3404d47`, on the cylinder of `tests/tier1/test_kernel.py` (118 elem
   (VER-12, VER-13), `test_stern_layer.py` (VER-31, with `ions=`), `test_electroosmosis.py` and
   `tests/tier1/test_linear_solver.py` and `test_ngsolve_traps.py`. `solve/continuation.py:default_ladder`
   builds its first two rungs by `create`, so every ladder walk passes through it.
-- The deleted forms are called by `tests/tier1/test_scaling.py`, `test_charge_quadrature.py`, `test_newton.py`,
+- The deleted forms are called by `tests/tier1/test_charge_quadrature.py`, `test_newton.py`,
   `test_ngsolve_traps.py`, and `tests/tier2/test_maxwell_sphere.py` (VER-20) and
-  `test_electrostatic_benchmarks.py`. `numerics/linear.py:solve_linear` keeps `physics/distance.py` and two tests.
+  `test_electrostatic_benchmarks.py`. `numerics/linear.py:solve_linear` keeps `physics/distance.py` and `tests/tier2/test_electroosmosis.py`.
 - `surface_charge_term`'s `load` side has one caller, `solve_pb_recorded`'s linear branch.
 
 **D4**
@@ -231,14 +231,14 @@ run*), its cap included, its log at `"$(git rev-parse --git-dir)/wp6.12/walks.lo
   (D1, D2, D5, D8); done when each derived tuple equals today's before the five are deleted, the
   comparison is within 10⁻¹² and `tests/tier1/test_model_interface.py`, `test_switches.py`, `test_kernel.py`,
   `test_physics_models.py`, `test_gui_screens.py` and `test_backend_guard.py` pass. **Executor:** main
-- [ ] 2. `physics/poisson.py`, `pb.py`, `kernel.py`, `coupled.py`, `models.py`, `numerics/linear.py`,
+- [x] 2. 52d9ac1 `physics/poisson.py`, `pb.py`, `kernel.py`, `coupled.py`, `models.py`, `numerics/linear.py`,
   `docs/project/modularity-layering.yaml`, the tests *Grounding* D3 names, `tests/tier1/test_backend_guard.py`;
   VER-65's row and §5.4.1's NOTE (D3, D6); done when the comparison is within 10⁻¹² and
   `tests/tier1/test_backend_guard.py`, `test_scaling.py`, `test_charge_quadrature.py`, `test_newton.py`,
   `test_ngsolve_traps.py`, `test_linear_solver.py`, `test_model_interface.py`,
   `tests/tier2/test_electrostatic_benchmarks.py`, `test_stern_layer.py` and `test_maxwell_sphere.py` pass.
   **Executor:** main
-- [ ] 3. Compaction checkpoint. **Executor:** main
+- [x] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. The split of *Implementation details*, every importer of *Grounding* D4 and the 41 test files (D4);
   done when the comparison is within 10⁻¹², `tests/tier1/test_model_interface.py`, `test_layering.py`,
   `test_backend_guard.py` and `test_public_api.py` pass, and the land's push gate. **Executor:** main
