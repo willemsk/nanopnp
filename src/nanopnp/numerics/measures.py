@@ -55,6 +55,10 @@ class Measures:
     weight_extra_order: int = 0
 
     def __post_init__(self) -> None:
+        if self.symmetry not in _DIMENSION:
+            raise ValueError(
+                f"symmetry is {self.symmetry!r}; it must be one of {', '.join(_DIMENSION)}"
+            )
         if self.weight_extra_order < 0:
             raise ValueError(
                 f"weight_extra_order is {self.weight_extra_order}; it adds orders for the r "

@@ -197,3 +197,5 @@ def test_qr03_an_explicit_rule_holds_on_a_one_dimensional_mesh() -> None:
     integrand = ngs.x**9
     form = ngs.LinearForm(PLANAR.volume(integrand * test, rule_order=9)).Assemble()
     assert sum(form.vec) == pytest.approx(0.1, rel=1.0e-12)
+    with pytest.raises(ValueError, match="1D"):
+        PLANAR.integrate(integrand, mesh, rule_order=9)

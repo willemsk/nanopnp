@@ -37,9 +37,11 @@ moves, and no case file reaches 3D.
 - **Added** (the Python interface): `numerics.measures.PLANAR_3D`, the symmetry `"planar3d"`, and
   `Measures.dimension` and `Measures.require_dimension`. `Measures.volume(rule_order=)` states its rule on
   tetrahedra too.
-- **Changed** (the Python interface): `Measures.integrate` and `physics.backend.geometry_of`, and so every solve,
-  raise `ValueError` on a mesh whose dimension is not the measure's symmetry's; `AXISYMMETRIC` on a 3D mesh
-  integrated `∫x dV` without a word. `Measures.coordinate_names` raises under `"planar3d"`.
+- **Changed** (the Python interface): `Measures.integrate` and `physics.backend.geometry_of`, and so every
+  model's solve through the kernel's context, raise `ValueError` on a mesh whose dimension is not the measure's
+  symmetry's; `AXISYMMETRIC` on a 3D mesh integrated `∫x dV` without a word. A form built by `Measures.volume`
+  or `surface` takes no mesh and is not checked. `Measures.coordinate_names` raises under `"planar3d"`, and a
+  `Measures` of an unknown symmetry raises at its construction, where it integrated as planar.
 
 ## [0.7.0-alpha.12]
 
