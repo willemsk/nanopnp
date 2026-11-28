@@ -360,9 +360,14 @@ def test_ver56_a_term_left_out_of_the_list_is_not_assembled_whatever_its_switch(
     with registered("pnp-without-steric", builder, replace(declared, kernel_terms=terms)):
         without = cast("CoupledModel", registry.create("pnp-without-steric"))
     with_steric = cast("CoupledModel", registry.create("pnp"))
-    assert without.steric and with_steric.steric
+    assert without.electrolyte.switches.steric == with_steric.electrolyte.switches.steric != "none"
     assert "Steric flux" not in {term.name for term in without.terms_in_force()}
     assert "Steric flux" in {term.name for term in with_steric.terms_in_force()}
+    assert with_steric.steric and not without.steric
+    deviations = without.provenance["deviations_from_validated_default"]
+    assert "electrolyte.corrections.steric.model" in deviations
+    with pytest.raises(ValueError, match="lists no term"):
+        registry.create("pnp-ns", dielectric_gradient_forces=True)
 
 
 # PHY-21

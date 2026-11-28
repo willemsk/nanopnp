@@ -190,8 +190,15 @@ terms, its corrections as the case sets them. A variant is a difference: a list 
 subclass. `ModelDeclaration.terms` is derived from the list, so the workbench's equations and the assembled operator
 read one source.
 
-The single-field models, `poisson`, `pb` and `pb-linear`, become compositions in the kernel's packages; the prototype
-did not compose them (BJ1), and their checks are VER-12, VER-13 and VER-31.
+As built by WP6.12, the three display tuples are gone: `ModelDeclaration.kernel_terms` holds each model's list and
+its `terms` are the list's display records. `EPNP_NS` is `COUPLED_TERMS`; `PNP_NS` is `variant(COUPLED_TERMS)`
+without Steric flux, Dielectric decrement, Variable density and Dielectric-gradient force, written with the
+classical records (`CLASSICAL`), its electrolyte classical; `PNP` is the variant without each term the `flow`
+record governs and Pressure constraint, written with `WITHOUT_FLOW`'s records. A switch set true off its default
+whose terms the list lacks is refused, so a manifest names no deviation the run did not assemble.
+
+The single-field models, `poisson`, `pb` and `pb-linear`, are compositions since WP6.12, one term each in
+`physics/poisson.py`; the prototype did not compose them (BJ1), and their checks are VER-12, VER-13 and VER-31.
 
 **`physics/models.py`** (2,076 lines) loses `residual_form`'s body, `_flow_residual` and the second writing of the
 drift and the force, 265 lines in the prototype, which a context builder of about 160 replaces while the terms'

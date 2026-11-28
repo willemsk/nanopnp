@@ -56,7 +56,9 @@ def _context(
     coefficients: _UnitCoefficients | None = None,
 ) -> kernel.Context:
     side = kernel.Side(
-        functions=trial, variables=None, coefficients=coefficients or _UnitCoefficients()
+        functions=trial,
+        given_variables=None,
+        given_coefficients=coefficients or _UnitCoefficients(),
     )
     return kernel.Context(
         ops=NGSOLVE_OPERATORS,

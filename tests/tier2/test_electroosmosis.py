@@ -33,8 +33,8 @@ def _stokes_context(
     test_u, test_p = space.TestFunction()
     side = kernel.Side(
         functions={VELOCITY: trial_u, PRESSURE: trial_p, POTENTIAL: applied},
-        variables=None,
-        coefficients=_UnitViscosity(),
+        given_variables=None,
+        given_coefficients=_UnitViscosity(),
     )
     return kernel.Context(
         ops=NGSOLVE_OPERATORS,

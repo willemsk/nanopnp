@@ -134,6 +134,15 @@ class CoupledModel:
         refused = conflicts(self.switch_values())
         if refused:
             raise ValueError("; ".join(str(conflict) for conflict in refused))
+        listed = {term.name for term in self.terms}
+        for record in away(self.switch_values()):
+            missing = [name for name in record.terms if name not in listed]
+            if getattr(self, record.name) and missing:
+                raise ValueError(
+                    f"{record.path} is true, but {self.name!r} lists no term "
+                    f"{', '.join(map(repr, missing))}; the manifest would record a deviation "
+                    "the run never assembled"
+                )
 
     def switch_values(self) -> dict[str, bool]:
         """Return the value of each switch record, by its name."""
@@ -151,14 +160,16 @@ class CoupledModel:
 
     @property
     def steric(self) -> bool:
-        """Whether ``beta_i`` is active; owned by the electrolyte's switches."""
-        return self.electrolyte.switches.steric != NO_STERIC_MODEL
+        """Whether ``beta_i`` is assembled: its switch on and a listed term reading it."""
+        return self.electrolyte.switches.steric != NO_STERIC_MODEL and any(
+            term.display is not None and term.display.correction == _STERIC_LEAF
+            for term in self.terms
+        )
 
     @property
     def steric_form(self) -> StericForm | None:
         """The registered form of ``beta_i``, or None when it is off."""
-        name = self.electrolyte.switches.steric
-        return None if name == NO_STERIC_MODEL else steric_form(name)
+        return steric_form(self.electrolyte.switches.steric) if self.steric else None
 
     @property
     def species(self) -> tuple[str, ...]:
@@ -264,7 +275,7 @@ class CoupledModel:
 
     def _deviations(self) -> set[str]:
         deviations = {record.path for record in away(self.switch_values())}
-        if self.electrolyte.switches.steric != VALIDATED_STERIC_MODEL:
+        if not self.steric or self.electrolyte.switches.steric != VALIDATED_STERIC_MODEL:
             deviations.add("electrolyte.corrections.steric.model")
         return deviations
 
@@ -506,8 +517,8 @@ class CoupledModel:
         variable_density = any(term.name == VARIABLE_DENSITY for term in self.terms_in_force())
         return Side(
             functions=functions,
-            variables=variables,
-            coefficients=coefficients,
+            given_variables=variables,
+            given_coefficients=coefficients,
             density=coefficients.mass_density() if variable_density else None,
         )
 

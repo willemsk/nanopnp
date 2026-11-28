@@ -69,8 +69,8 @@ def _hand_context(mesh: ngs.Mesh, space: ngs.FESpace) -> kernel.Context:
     )
     side = kernel.Side(
         functions={"phi": potential, "c": concentration},
-        variables=variables,
-        coefficients=coefficients,
+        given_variables=variables,
+        given_coefficients=coefficients,
     )
     return kernel.Context(
         ops=OPS,

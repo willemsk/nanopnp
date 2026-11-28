@@ -19,8 +19,8 @@ RING = REPOSITORY / "examples" / "02-charged-pore" / "ring.field.yaml"
 PHYSICS = REPOSITORY / "src" / "nanopnp" / "physics"
 SLOT_MODULES = frozenset({"coupled.py", "poisson.py"})
 """The modules that define the slots, which pass the rule through."""
-RULES = {"coupled_slots": 2, "potential_slots": 0}
-"""Each slot builder, by the position of its fixed charge's rule."""
+SLOT_BUILDERS = frozenset({"coupled_slots", "potential_slots"})
+"""The functions that build the slots a fixed charge is assembled in."""
 PORE = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_radius_nm=10.0)
 
 
@@ -76,18 +76,20 @@ def test_qr03_every_fixed_charge_source_carries_the_charge_s_rule() -> None:
         if path.name in SLOT_MODULES:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        calls += [
-            (path.name, node)
+        named = [
+            node
             for node in ast.walk(tree)
-            if isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id in RULES
-            and not (
-                isinstance(rule := node.args[RULES[node.func.id]], ast.Constant)
-                and rule.value is None
-            )
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
         ]
-    assert {node.func.id for _, node in calls} == set(RULES), "a model assembles no fixed charge"
+        # A module that hands no fixed charge to the kernel has no rule to pass to its slots.
+        if not any(
+            node.func.id == "Inputs"
+            and any(keyword.arg == "fixed_charge" for keyword in node.keywords)
+            for node in named
+        ):
+            continue
+        calls += [(path.name, node) for node in named if node.func.id in SLOT_BUILDERS]
+    assert {node.func.id for _, node in calls} == SLOT_BUILDERS, "a model assembles no fixed charge"
     for name, call in calls:
         assert "fixed_charge.rule_order" in ast.unparse(call), (
             f"physics/{name}:{call.lineno} omits the fixed charge's rule"
