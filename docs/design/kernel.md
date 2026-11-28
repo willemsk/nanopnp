@@ -6,7 +6,10 @@ changes of *As ruled* below.** ADR-005, §5.4.1, §5.4.4 and §5.5 state the des
 the slots, the switch records, the names the workbench reads and what the prototype showed. WP6.10 to WP6.12 build it.
 WP6.10 built the terms, the slots, `compose` and the readers of the drifts and densities;
 [its plan](../plans/phase-6/wp6.10-the-composition.md)'s item 2 lists the slots as built, the inertia and the two
-forces one slot, `momentum.force`. Where this page says *today*, it means the tree before WP6.10, at `5332fbd`.
+forces one slot, `momentum.force`. WP6.11 built the switch records. WP6.12 made each registered model a list of
+terms, composed the single-field models and split `physics/models.py` in five;
+[its plan](../plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md)'s D4 lists the modules. Where this page says
+*today*, it means the tree before WP6.10, at `5332fbd`.
 
 The prototype is the branch
 [`prototype/wp6.09-kernel`](https://github.com/willemsk/nanopnp/tree/prototype/wp6.09-kernel), at `1b5f5e3`, forked
@@ -192,8 +195,11 @@ did not compose them (BJ1), and their checks are VER-12, VER-13 and VER-31.
 
 **`physics/models.py`** (2,076 lines) loses `residual_form`'s body, `_flow_residual` and the second writing of the
 drift and the force, 265 lines in the prototype, which a context builder of about 160 replaces while the terms'
-expressions move to the kernel. It splits in three: the coupled model's class, the
-registry with `create`, `declaration`, `case_model` and `role_conditions`, and the shipped models' term lists.
+expressions move to the kernel. As built by WP6.12 it splits in five: the protocols and the declaration
+(`physics/interface.py`), the coupled model's class (`coupled_model.py`), the single-field models' classes
+(`single_field.py`), the registry with `create`, `declaration`, `case_model`, `role_conditions` and the six
+registrations (`registry.py`), and the permittivity field (`dielectric.py`); the shipped models' term lists sit
+beside their terms, in `coupled.py` and `poisson.py`.
 **`default_ladder`** (293 lines) keeps naming models, as §5.4.3's NOTE allows: §6.5 defines the ladder as a path
 through named models. Its rungs past the second already call `create`; they read their terms from the registry, and
 its body shrinks by the builder it shares with `create`, not by a redesign.
@@ -207,9 +213,9 @@ and derives one:
 |---|---|---|
 | `SWITCHES` | `physics.models`, a tuple of four | `io.switches`, a tuple of the switch records (WP6.11) |
 | `Term` | `physics.terms`, re-exported by `physics.models` | Kept: the display part of a kernel term |
-| `case_model` | `physics.models` | Moved to the registry's module |
-| `declaration` | `physics.models` | Moved to the registry's module; its `terms` derived |
-| `role_conditions` | `physics.models` | Moved to the registry's module |
+| `case_model` | `physics.models` | Moved to `physics.registry` (WP6.12) |
+| `declaration` | `physics.models` | Moved to `physics.registry`; its `terms` derived (WP6.12) |
+| `role_conditions` | `physics.models` | Moved to `physics.registry` (WP6.12) |
 | `CONDITIONS` | `physics.terms` | Kept |
 | `Symbol` | `physics.terms` | Kept |
 | `symbols_in` | `physics.terms` | Kept |

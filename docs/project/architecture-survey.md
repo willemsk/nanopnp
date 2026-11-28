@@ -10,7 +10,10 @@ agents' inferences.
 
 The author ruled on 21 November 2026 that the restructure they propose opens Phase 6, after a scope round and a
 cleanup of the records and instructions, and that Phase 5 closes as soon as it can (REV-272). For a finding's
-outcome, read REV-272 and the plans of Phase 7, for the library, and Phase 8, for the workbench (§8.2.49 AY1; §8.2.53 BC7); the numbers below are those of `8f4b09a`.
+outcome, read REV-272 and the plans of Phase 7, for the library, and Phase 8, for the workbench (§8.2.49 AY1; §8.2.53 BC7); the numbers below are those of `8f4b09a`. `physics/models.py`, which the reports
+cite, no longer exists: WP6.12 split it into `physics/interface.py`, `coupled_model.py`, `single_field.py`,
+`registry.py` and `dielectric.py` ([its plan](../plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md), D4), and
+WP6.11 moved `SWITCHES` to `io/switches.py`.
 
 ## The workbench
 

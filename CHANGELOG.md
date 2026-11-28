@@ -25,6 +25,38 @@ evidence is in the work package's plan under [docs/plans/](docs/plans), not here
 
 ## [Unreleased]
 
+## [0.7.0-alpha.12]
+
+WP6.12: a model as a list of terms, and the full check; tag `v0.7.0-alpha.12` once merged (FR-20; FR-40 in part;
+QR-13; QR-14; VER-56, VER-65; §8.2.62 BL1 to BL3, BL6; MOD-10). The
+[plan](docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md) records the work. No number changes: each model's
+residual and Jacobian are equal bit for bit before and after, and the thirteen stored walks hold to 2.9 × 10⁻¹².
+
+- **Changed** (the physics, §5.4.3, §5.4.4): each of the six registered models is a list of kernel terms. `epnp-ns`,
+  `pnp-ns` and `pnp` are `physics.coupled.EPNP_NS`, `PNP_NS` and `PNP`, the last two built from the first by
+  `variant`; `poisson`, `pb` and `pb-linear` are `physics.poisson.POISSON`, `PB` and `PB_LINEAR`, one term each, and
+  their residuals are composed by the kernel as the coupled models' are. A declaration's displayed terms are derived
+  from its list, and `create` refuses a built model whose list is not its declaration's. The workbench shows the same
+  equations.
+- **Changed** (the Python interface): `ModelDeclaration` takes `kernel_terms=`, the model's list of `KernelTerm`s, in
+  place of `terms=`; `terms` is a property derived from it. `register_model` refuses an empty list and a term named
+  twice. A physics model is added by registering a list of terms with a builder, `registry.coupled_builder(name,
+  terms)` for a coupled one; `CoupledModel` takes `terms=`, and every model has the property `terms`.
+- **Removed** (the Python interface): the module `nanopnp.physics.models`, with no re-export. Its names are in
+  `physics.interface` (`Field`, `ModelSolution`, `ModelDeclaration`, `PhysicsModel`, `TransportModel`,
+  `ModelBuilder` and the four constants), `physics.coupled_model` (`CoupledModel`), `physics.single_field`
+  (`ElectrostaticModel`, `PoissonModel`, `RADIAL_WEIGHT_ORDER`), `physics.registry` (the registry's functions, the
+  builders and the declarations) and `physics.dielectric` (`relative_permittivity_field`, `solid_branch`,
+  `solid_blend`); `inf_sup_problem` and `equal_order_stabilisations` are in `physics.stabilisation`. The names of
+  `nanopnp.PUBLIC` are unchanged.
+- **Removed** (the Python interface): `physics.terms`' `PNP_NS_TERMS`, `PNP_TERMS`, `PB_TERMS`, `PB_LINEAR_TERMS` and
+  `POISSON_TERMS`, read a declaration's `terms`; `physics.poisson`'s `poisson_operator`, `charge_source` and
+  `surface_charge_term`, and `physics.pb`'s `linear_pb_operator` and `nonlinear_pb_residual`, built through
+  `compose` or `pb.screened_residual`. `solve_pb_recorded` keeps its signature and gains `terms=`;
+  `numerics.linear.solve_step` takes one linear step on an assembled form.
+- **Changed** (the tests, §7.2): VER-56 asserts a registered list of terms, not a class; VER-65's `term_modules:`
+  gains `physics/poisson.py` and covers every registered model's terms.
+
 ## [0.7.0-alpha.11]
 
 WP6.11: switches as data and the forces; tag `v0.7.0-alpha.11` once merged (FR-40 in part; FR-25; NUM-02; NUM-28;

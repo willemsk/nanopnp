@@ -345,6 +345,14 @@ at WP6.12. That it fits a second backend stays unshown.
 terms in `coupled.py`, `nernst_planck.py`, `flow.py` and `stabilisation.py` name no backend, which VER-65 asserts
 through `term_modules:`. The single-field models remain for WP6.12.
 
+**Fixed** (WP6.12, `v0.7.0-alpha.12`; [its plan](../plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md)): `poisson`,
+`pb` and `pb-linear` are composed from their terms, which `physics/poisson.py` states against the context with no
+backend import, and their NGSolve forms are gone. VER-65's `term_modules:` are the modules defining a function of
+any registered model's terms or a closing of the coupled or the potential's slots, `physics/poisson.py` among them.
+The modules of `physics/` that still import it, the model classes, the solves, `backend.py` and `distance.py`
+among them, hold no term (VER-65). That the
+layer fits a second backend stays unshown (§5.4.1's NOTE).
+
 ### MOD-11 — with_section and register are outside PUBLIC
 
 *Area:* surface. *Severity:* low.

@@ -50,7 +50,7 @@ to `core`, without the root package.
 
 The eight are all inside `if TYPE_CHECKING:`: `core.stages` to `io.artefact` and `io.defaults`;
 `geometry.analyte` to `mesh.primitives`; `io.artefact`, `io.manifest` and `io.resolved` to
-`materials.electrolyte`; `io.resolved` to `numerics.newton` and to `physics.models`. Each pair is
+`materials.electrolyte`; `io.resolved` to `numerics.newton` and to `physics.models` (`physics.interface` since WP6.12). Each pair is
 already a row of `modularity-layering.yaml` with its finding (for example `core` to `io`, MOD-15;
 `geometry` to `mesh`, MOD-03; WP5.17 removed that import and its row). [verified][^run]
 

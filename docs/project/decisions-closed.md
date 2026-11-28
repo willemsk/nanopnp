@@ -1,6 +1,6 @@
 # Decisions register, closed
 
-The 1,201 decisions of [the register](decisions.md) that bind nothing now, written by `uv run .claude/scripts/decisions.py`.
+The 1,210 decisions of [the register](decisions.md) that bind nothing now, written by `uv run .claude/scripts/decisions.py`.
 
 | Source | Decided by | Where | Date | Package | What was decided | Holds now | Status |
 |---|---|---|---|---|---|---|---|
@@ -952,6 +952,14 @@ The 1,201 decisions of [the register](decisions.md) that bind nothing now, writt
 | WP6.11 D9 | author | `docs/plans/phase-6/wp6.11-switches-as-data-and-the-forces.md` | 2026-11-28 | WP6.11 | Predicted: none. The forces of eight variants are stored before the edit and equal after within 10⁻¹²; the stored walks hold 10⁻⁸ \| Ruled by the author, BL2; no stored walk holds a force \| | unstated | delivered plan |
 | WP6.11 D10 | session, own call | `docs/plans/phase-6/wp6.11-switches-as-data-and-the-forces.md` | 2026-11-28 | WP6.11 | `analyte_force` beside the key is refused at resolution where the permittivity's concentration fit applies \| It fails today after the solve. Decided by the plan \| | unstated | delivered plan |
 | WP6.11 D11 | session, own call | `docs/plans/phase-6/wp6.11-switches-as-data-and-the-forces.md` | 2026-11-28 | WP6.11 | VER-82, Tier 1, `tests/tier1/test_switches.py`; VER-81 (c) gains the forces; VER-80's `guard-log` enters by the key \| §5.4.4's tests. Decided by the plan \| | VER-82, VER-81, VER-80, §5.4.4 | delivered plan |
+| WP6.12 D1 | session, own call | `docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md` | 2026-11-28 | WP6.12 | A declaration holds its model's list of kernel terms, `kernel_terms`; its `terms`, the display records, are derived. A built model holds the same list as `terms`. Registration refuses an empty list or a repeated term na… | §5.4.4 | delivered plan |
+| WP6.12 D2 | session, own call | `docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md` | 2026-11-28 | WP6.12 | `epnp-ns` is `COUPLED_TERMS`. `pnp-ns` is it without Steric flux, Dielectric decrement, Variable density and Dielectric-gradient force, with the classical display records. `pnp` is it without each term the `flow` record… | §5.4.4 | delivered plan |
+| WP6.12 D3 | session, own call | `docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md` | 2026-11-28 | WP6.12 | Their residual is `compose` over their list. `physics/poisson.py` becomes a term module with Poisson's four contributions and the two screenings; its three NGSolve forms and `pb.py`'s two are deleted, no alias. `solve_p…` | QR-13 | delivered plan |
+| WP6.12 D4 | session, own call | `docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md` | 2026-11-28 | WP6.12 | `physics/models.py` goes. `interface.py` holds the protocols and the declaration, `coupled_model.py` and `single_field.py` the classes, `registry.py` the registry, the builders and the six registrations, `dielectric.py`… | unstated | delivered plan |
+| WP6.12 D5 | author | `docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md` | 2026-11-28 | WP6.12 | QR-14 and VER-56 are restated: a physics model is added by registering a list of terms with a builder. The forwarding class's test becomes a registered list's \| Ruled by the author, BL1: §5.5's table ("one class until W… | QR-14, VER-56, §5.5, ADR-005 | delivered plan |
+| WP6.12 D6 | author | `docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md` | 2026-11-28 | WP6.12 | VER-65's `term_modules:` are the modules defining a function of any registered model's terms or a slot's closing: `physics/poisson.py` joins. MOD-10 is `fixed` \| Ruled by the author, BL6 ("MOD-10 closes at WP6.12") \| | VER-65, MOD-10 | delivered plan |
+| WP6.12 D7 | author | `docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md` | 2026-11-28 | WP6.12 | Predicted: none. Each model's operator is stored before the first edit and equal after items 1, 2 and 4 within 10⁻¹². Before the merge the thirteen stored walks hold 10⁻⁸ in one run, and the push gate passes VER-12 to V… | VER-12, VER-22, VER-31, VER-42, VER-77, VER-62 | delivered plan |
+| WP6.12 D8 | session, own call | `docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md` | 2026-11-28 | WP6.12 | Nothing at a case file or a screen. `ModelDeclaration` takes `kernel_terms=` in place of `terms=`, listed in `CHANGELOG.md`; `nanopnp.PUBLIC`'s names stay, their modules in `core/public.py` moving \| §8.2.6 F4. Decided b… | §8.2.6 F4 | delivered plan |
 | REV-01 | session, own call | `docs/project/review-archive.md` |  | WP37 | TOL_NM's home loaded pydantic and yaml | WP37 | fixed |
 | REV-02 | session, own call | `docs/project/review-archive.md` |  | WP37 | cli/errors.py was a re-export nothing imported | WP37 | fixed |
 | REV-03 | session, own call | `docs/project/review-archive.md` |  | WP38 | The solution-field names lived in two layers | WP38 | fixed |
@@ -1198,6 +1206,7 @@ The 1,201 decisions of [the register](decisions.md) that bind nothing now, writt
 | MOD-06 | session, own call | `docs/project/modularity-findings.md` |  | WP39 | The mesher is a branch, not a registry | WP39 | fixed |
 | MOD-07 | session, own call | `docs/project/modularity-findings.md` |  | WP39 | The linear solver is a branch, and the schema reads its list | WP39 | fixed |
 | MOD-09 | session, own call | `docs/project/modularity-findings.md` |  | WP5.06 | Outputs and steric models are closed enumerations in the assembler | WP5.06 | fixed |
+| MOD-10 | author | `docs/project/modularity-findings.md` |  | WP6.12 | The backend interface of section 5.4.1 does not exist | WP6.12; §8.2.8 H3; §8.2.50 AZ1; §8.2.53 BC2; §8.2.54 BD1; §8.2.62 BL6: no term names the backend, the coupled models' terms from WP6.10 | fixed |
 | MOD-11 | author | `docs/project/modularity-findings.md` |  |  | with_section and register are outside PUBLIC | §8.2.8 H2; §8.2.23 Y5 | fixed |
 | MOD-12 | session, own call | `docs/project/modularity-findings.md` |  | WP36 | PUBLIC is mirrored by hand for the type checker | WP36 | fixed |
 | MOD-13 | session, own call | `docs/project/modularity-findings.md` |  | WP38 | Three modules and two functions are past review size | WP38; WP5.08 | fixed |
