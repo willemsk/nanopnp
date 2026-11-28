@@ -21,6 +21,9 @@ for a row whose code or bundle leaves before it is fixed). **Severity** is
 `high` for a SHALL the code does not meet, `medium` for a property held only by convention, and
 `low` for size or tidiness. No test checks the rows: each is read at review (§8.2.13 N3). The log
 is a rolling register, and its header stays `open`.
+Each open row also shows on GitHub as an issue labelled `rev`, which
+`.github/workflows/mirror-items.yml` writes from this page on each change to it on `main`; the page
+is the record, and a comment on an issue is not.
 
 | ID | Area | Severity | Status | Ruling | Finding |
 |---|---|---|---|---|---|
