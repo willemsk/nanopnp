@@ -1,0 +1,45 @@
+# GitHub's issues, projects and wiki: what they would change here
+
+**Status: decided by the author, 28 November 2026, at a `/np-chore`: the review register is mirrored to issues, one way, with a milestone per phase for a Projects board the author sets up; no wiki.**
+
+The question was whether moving the project's records (the review register, plans, reviews) onto GitHub, partly or
+wholly, would lighten what each session reads and ease collaboration.
+
+## What a session reads
+
+- **A file in the tree costs nothing until it is opened.** Some 1.4 million words of records sit under `docs/plans/`,
+  `docs/code_reviews/` and `docs/project/`, but [the reading baseline](reading-baseline.md) counts what sessions
+  actually read before their first edit: a median of about 8,000 words of project text in a build window, and 10,000 to
+  32,000 in a planning window, of which `CLAUDE.md` is 2,330.
+- **Most of a session's opening context is not the repository's.** The same record puts the context at a session's
+  start at 92,000 to 98,000 tokens, mostly the app's and the account's plug-ins (their tool and skill lists). Plug-ins
+  this project does not use are switched off in the account's settings on claude.ai, not in the tree; that is the larger
+  lever.
+- **The same records read through GitHub would cost more, not less.** An issue arrives through the GitHub tools as
+  JSON with its metadata, and only while that connection works; it failed at the start of the session that wrote this
+  page.
+
+## What each GitHub feature would add
+
+- **Issues.** Already used: two issue forms, `CONTRIBUTING.md` asks for an issue first, and a failed nightly run opens
+  one. The register stays the record because the gate, `decisions.py`, `archive_items.py` and `duplicates.py` read it,
+  and a row is set `fixed` in the commit that fixes it (§8.4.6). **Ruled:** `.github/workflows/mirror-items.yml` copies
+  each open row to an issue labelled `rev` and its phases, and closes it when the row is fixed, declined, wontfix or
+  archived. People comment there; a comment is not a record, and what it settles goes into the register.
+- **Projects.** The author asked for a visual board of what is being done and planned. A workflow's own token cannot
+  write to a project, and one owned by a personal account takes a classic personal access token with the `project`
+  scope. None is needed: a project's built-in *auto-add* workflow (one on the free plan) takes in every issue matching
+  `is:issue label:rev`, and its default *item closed* workflow sets them *Done*. A board cannot group by label, so the
+  mirror also gives each issue the milestone `Phase <n>` of the first phase its ruling names; a board grouped by
+  milestone has a column per phase. Auto-add takes only issues created or updated after it is switched on, so the
+  project is set up before the mirror's first run, or its existing issues are added once by hand.
+  **Not yet mirrored:** the work packages themselves. Those are in `docs/plans/current.md`; a second mirror would put
+  them on the same board.
+- **Wiki.** A separate repository, not reviewed in pull requests, not versioned with the code, and out of the agents'
+  reach. **Ruled: no wiki;** the documentation site stays the one home of pages. The author disables the wiki under the
+  repository's *Settings → Features*.
+
+## When to look again
+
+When a second person contributes regularly, or the issues' comments start to carry decisions, a two-way flow may earn
+its cost; when the board should show the work packages too, a second mirror from `docs/plans/current.md`.

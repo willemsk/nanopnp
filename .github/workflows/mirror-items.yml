@@ -1,0 +1,44 @@
+# Mirrors the review register's rows to GitHub issues, one way (SPECIFICATION.md
+# section 8.4.6): one issue per REV row, labelled `rev` and its phases, its
+# milestone the first of them, for a Projects board to group by; open while the
+# row is, closed when it is fixed, declined, wontfix or archived. The
+# register stays the record; the script, .github/scripts/mirror_items.py, says
+# what it writes. It runs when the register changes on the default branch, and
+# on a dispatch to rebuild the issues after a hand edit.
+name: Mirror open items
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/project/review-findings.md
+      - docs/project/review-items.md
+      - docs/project/review-archive.md
+      - .github/scripts/mirror_items.py
+      - .github/workflows/mirror-items.yml
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time; a queued run reads the register afresh, so none is lost.
+concurrency:
+  group: mirror-items
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14"
+      - run: uv run --no-project .github/scripts/mirror_items.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          MIRROR_BRANCH: ${{ github.event.repository.default_branch }}
