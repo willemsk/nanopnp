@@ -1,6 +1,16 @@
 # WP6.12 — A model as a list of terms, and the full check
 
-**Status: planned, not started.** Written 28 November 2026 by Fable 5.2 at high effort, on the code at `3404d47`.
+**Status: delivered, 28 November 2026.** Each of the six registered models is a list of kernel terms, which its
+declaration holds as `kernel_terms`; its displayed terms are derived, and `create` refuses a built model holding
+another list (D1, D2; FR-20; §5.4.3, §5.4.4). `pnp-ns` and `pnp` are `variant`s of `epnp-ns`'s list; `poisson`, `pb`
+and `pb-linear` are one term each in `physics/poisson.py`, composed by the kernel, their NGSolve forms deleted (D3;
+QR-13). `physics/models.py` is split into five modules with no re-export (D4). VER-56 and QR-14 restated: a model is
+a registered list of terms (D5; BL1); VER-65's `term_modules:` cover every model, MOD-10 fixed (D6; BL6). Each
+operator equal bit for bit after items 1, 2 and 4; the thirteen walks hold to 2.9 × 10⁻¹², none re-pinned (D7; BC4;
+BL2, BL3; item 5). Live: `CoupledModel` builds the three coupled lists; `default_ladder` names models (§6.5); the
+prototype's branch may be deleted after the merge (BJ3).
+
+Written 28 November 2026 by Fable 5.2 at high effort, on the code at `3404d47`.
 Inherits §8.2.53 BC1 and BC4, §8.2.62 BL1 to BL3 and BL6, [the kernel's design](../../design/kernel.md),
 [WP6.10](wp6.10-the-composition.md)'s kernel, [WP6.11](wp6.11-switches-as-data-and-the-forces.md)'s switch records,
 MOD-10 and the test scope (§8.2.13 N1). Its last commit on `main` takes `v0.7.0-alpha.12` (§8.4.1).
@@ -242,14 +252,29 @@ run*), its cap included, its log at `"$(git rev-parse --git-dir)/wp6.12/walks.lo
 - [x] 4. 4984881 The split of *Implementation details*, every importer of *Grounding* D4 and the 41 test files (D4);
   done when the comparison is within 10⁻¹², `tests/tier1/test_model_interface.py`, `test_layering.py`,
   `test_backend_guard.py` and `test_public_api.py` pass, and the land's push gate. **Executor:** main
-- [ ] 5. The thirteen walks, a `RUN` hand-back with no commit (D7); done when the log shows thirteen walks,
+- [x] 5. The thirteen walks, a `RUN` hand-back with no commit (D7); done when the log shows thirteen walks,
   none failed or skipped. The Outcome lists each walk's largest drift. **Executor:** main, the run by the main
   session
-- [ ] 6. The records: `CHANGELOG.md`, `specification/05-software-design/04-component-design.md` (§5.4.4's
+
+  > **Outcome — the thirteen walks hold, the largest drift 2.9 × 10⁻¹².** On the tree at `13e8996`, on
+  > linux-x86_64/X86_V3, VER-62's walks (`.git/wp6.12/walks.log`): 43 passed in 308 s, none failed or skipped,
+  > every walk on the same mesh. The largest relative drift of each: `2wcd-charged` 2.898 × 10⁻¹²
+  > (`currents_A[Cl-]`), `2wcd-shell` 1.347 × 10⁻¹² (`currents_A[Cl-]`), `example-01` 1.650 × 10⁻¹³ (`eof_m3_s`),
+  > `example-02-classical` 1.684 × 10⁻¹⁶, `example-02-epnpns` 4.493 × 10⁻¹⁶, `example-03-charged` 6.892 × 10⁻¹⁶,
+  > `example-07` 1.739 × 10⁻¹⁵, `guard-constant-density` 2.246 × 10⁻¹⁶, `guard-dielectric` 1.778 × 10⁻¹⁶,
+  > `guard-log` 1.783 × 10⁻¹⁶, `guard-no-inertia` 3.566 × 10⁻¹⁶, `guard-reference` 6.727 × 10⁻¹⁶, `guard-supg`
+  > 2.264 × 10⁻¹⁶. All within VER-62's 10⁻⁸, and at WP6.10's run's order; no stored value is re-pinned (D7).
+- [x] 6. The records: `CHANGELOG.md`, `specification/05-software-design/04-component-design.md` (§5.4.4's
   NOTE), `specification/a-traceability-matrix.md`, `docs/design/kernel.md`, `docs/project/physics-models.md`,
   `architecture-survey.md`, `modularity-findings.md` and `modularity.md` (MOD-10 `fixed`), the two knowledge
   pages of *Grounding* D4 with `knowledge/log.md`, `specification/history/holds-now.yaml`, this plan, the
   Phase 6 plan, `docs/plans/current.md`; done when the code and review say so. **Executor:** main
+
+  > **Outcome — the records follow the tree.** Beyond the list: QR-13's text loses "until the kernel's packages
+  > compose them"; `holds-now.yaml` holds BC1, BC4, BL1 and BL6 with WP6.12's clauses and no package open;
+  > `architecture-survey.md`, a dated survey, gains a pointer from `physics/models.py` to its five modules in its
+  > header, its reports left unedited; `modularity.md`'s measured tables, dated `97f2b3d`, keep the old path; the
+  > knowledge base's §8.7 gains the single-field models' measurements; and the decisions pages.
 
 ### Verification
 

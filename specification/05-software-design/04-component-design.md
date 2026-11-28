@@ -113,5 +113,8 @@ NOTE (§8.2.62 BL1, BL3): WP6.10 to WP6.12 build the kernel. WP6.10 built the te
 (VER-82): `CoupledModel.terms_in_force()` decides from them and the correction leaves which terms are in force,
 a term being in force when each record naming it is true, with each switch those records require, and a model
 refuses at its construction, as the case check does, a record true beside one it requires false or one it
-excludes true. Until WP6.12's model records `CoupledModel` holds the three coupled models in one class. [The kernel's design](../../docs/design/kernel.md) holds the
+excludes true. WP6.12 made each of the six registered models a list of terms (VER-56): a declaration holds its
+model's list, its displayed terms derived from it, and `create` refuses a built model that holds another list.
+`epnp-ns`, `pnp-ns` and `pnp` are three lists built by one class, `CoupledModel`; `poisson`, `pb` and `pb-linear`
+are one term each, composed as the coupled models are. [The kernel's design](../../docs/design/kernel.md) holds the
 slots, the switch records, the names the workbench reads and what the prototype showed.

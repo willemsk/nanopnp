@@ -737,7 +737,9 @@ Phase-1 headline gate. Recorded for whoever owns it next.
   (`validation/attribution.py`).
 - `validation/mms.py` imports `sympy` at module scope (about 150 ms) because nothing on the CLI, GUI or
   sweep-dispatch path imports `nanopnp.validation`: `import nanopnp.cli` stays at 34 ms and
-  `import nanopnp.physics.models` at 28 ms with the module present. Revisit if stage introspection reaches it.
+  `import nanopnp.physics.models` at 28 ms with the module present. WP6.12 split that module into
+  `physics.interface`, `coupled_model`, `single_field`, `registry` and `dielectric`, none of which imports
+  `nanopnp.validation` or `sympy`. Revisit if stage introspection reaches it.
 
 ### 8.6 Measured: locating the gate sample points costs 100× evaluating on them **[tested: tests/tier1/test_gates.py::test_sampler_locates_its_points_once]** **[verified][^wp45-numerics-strip]** {#86-measured-locating-the-gate-sample-points-costs-100-evaluating-on-them}
 
@@ -767,7 +769,8 @@ cycle is collected with the mesh. **[tested: tests/tier1/test_ngsolve_traps.py::
 WP6.09's prototype composed `CoupledModel.residual_form` from terms that add expressions to slots, one integral each
 (the design: `docs/design/kernel.md`), and compared it with the form before it on ten variants at one smooth state on
 a 118-element cylinder; WP6.10 built the kernel (`physics/kernel.py`, §5.4.4) and compared it with the operator stored
-from the tree before its first edit.
+from the tree before its first edit. WP6.12 composed the single-field models the same way and compared them
+likewise.
 
 - **One integral per slot holds the operator; a slot split term by term moves it.** With each integral a slot, and a
   slot's contributions summed before it is integrated once, the composed residual and Jacobian equal the stored ones
@@ -805,6 +808,13 @@ from the tree before its first edit.
   rule for `SEGM`, `TRIG` and `QUAD` alone and falls back to NGSolve's estimate on a tetrahedron (at order 20 an
   explicit `TET` rule moves the vector by 8.5 × 10⁻⁴), and `AXISYMMETRIC` weights by `ngs.x` on any mesh. Only
   `mesh/adapter.py:from_ngsolve` refuses the mesh (CON-01).
+- **The single-field models keep their own rule.** `pb` and `pb-linear` with a surface charge, and `poisson` with a
+  surface charge and a fixed charge at the estimated rule and at rule 8, composed from one term each over Poisson's
+  four slots, equal the forms they replace bit for bit in the residual and the Jacobian, as do the six variants
+  after `physics/models.py`'s split. `poisson`'s slots add the `r` weight's order, 1, where its charge states no
+  rule; on the coupled slots' rule, with no bonus, it differs by 9.5 × 10⁻⁴. `pb-linear`'s one Newton step on the
+  composed residual differs from the linear solve's state by 2.1 × 10⁻¹⁵. The thirteen walks repeat their stored
+  values to 2.9 × 10⁻¹² (`2wcd-charged`).[^wp612-lists]
 
 ---
 
@@ -815,5 +825,6 @@ from the tree before its first edit.
 [^wp3-singular-system]: `git show 0f8b57b:.knowledge/06-numerics-fem.md`, trap 9 (singular five-field block system, solver norms and residuals, WP3 review).
 [^wp609-prototype]: `git show 1b5f5e3` on the branch `prototype/wp6.09-kernel` (WP6.09, 26 November 2026): `uv run python prototype/compare_operators.py --slots` at `0867e2d` and `uv run python prototype/three_d.py`; the control's run is item 5's Outcome in `docs/plans/phase-6/wp6.09-the-kernels-design.md`.
 [^wp610-composition]: WP6.10, 27 November 2026: the Outcomes of items 2 and 6 in `docs/plans/phase-6/wp6.10-the-composition.md` (`750c63f`; the walks at `5eeb55e3`), and its *Grounding* D2, measured at `5332fbd` on NGSolve 6.2.2606.
+[^wp612-lists]: WP6.12, 28 November 2026: its *Grounding* D3, measured at `3404d47` on the 118-element cylinder of `tests/tier1/test_kernel.py`, and the Outcome of item 5 in `docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md` (the walks at `13e8996`).
 [^rev302-compile]: REV-302's section in `docs/project/review-items.md` and the `perf:` commit that fixes it (WP6.11's ship, 28 November 2026): `CylinderGeometry(radius_nm=2.0, length_nm=4.0).generate(maxh_nm=0.4)`, 118 elements, WP6.09's `compare_operators.py` state with the wall distance a P2 field, one thread, NGSolve 6.2.2606; one `Apply` and one `AssembleLinearization` timed.
 [^wp11-sweep-timings]: `git show 5abcf42:.knowledge/06-numerics-fem.md`, section 8.4 (WP11 toy-pore setup, one thread per worker, worker counts 1/2/4 and pool lifetime).

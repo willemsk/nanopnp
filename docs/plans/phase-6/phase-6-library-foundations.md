@@ -1,6 +1,6 @@
 # Phase 6 (Cleanup and the kernel): a physics model composed of registered terms, on records a session can read
 
-**Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.12 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Release: v0.7 (`v0.7.0`).**
+**Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Release: v0.7 (`v0.7.0`).**
 
 ## In brief
 
@@ -82,7 +82,7 @@ with the published results (BC8).
 WP6.10 to WP6.16 take `v0.7.0-alpha.10` to `v0.7.0-alpha.16`; the close takes `v0.7.0` alone (§8.4.1; BD1). A
 package's plan claims its proposed clause, numbered on from VER-80.
 
-### WP6.01 to WP6.11 — delivered
+### WP6.01 to WP6.12 — delivered
 
 | Package | Live |
 |---|---|
@@ -96,13 +96,8 @@ package's plan claims its proposed clause, numbered on from VER-80.
 | [WP6.08](wp6.08-the-guard-numbers.md), the guard numbers (BC3; BI1, BI2; VER-80), 26 November 2026 | Six guard walks held at 10⁻⁸, nightly, in the reference environment alone |
 | [WP6.09](wp6.09-the-kernels-design.md), the kernel's design (BC2, BC5; BJ1 to BJ3), 26 November 2026 | The prototype's branch, `prototype/wp6.09-kernel` at `1b5f5e3`, stays until WP6.12 merges (BJ3) |
 | [WP6.10](wp6.10-the-composition.md), the composition (FR-40; §5.4.4; BL1, BL5, BL6; REV-300; VER-81), 27 November 2026 | No term names the backend, its module on `term_modules:` (VER-65); `CoupledModel.terms_in_force()` decides from the switch records since WP6.11; PHY-23 under a stabilised mode assembled fifty times slower until WP6.11's ship compiled each slot (REV-302, fixed) |
-| [WP6.11](wp6.11-switches-as-data-and-the-forces.md), switches as data and the forces (FR-40; FR-25; NUM-02; BL7; BM1 to BM3; REV-298; VER-82), 28 November 2026 | Readers take `io/switches.py`'s records; `numerics.log_variables` is a deviation the ladder refuses (BM2); `CoupledModel` holds the three coupled models until WP6.12 |
-
-### WP6.12 — A model as a list of terms, and the full check (BC1, BC4; BL2, BL3; MOD-10)
-
-*Planned:* [the plan](wp6.12-a-model-as-a-list-of-terms.md). `pnp`, `pnp-ns` and `epnp-ns` as registered lists; `poisson`, `pb` and `pb-linear` composed;
-the declaration's terms derived; `physics/models.py` split, the shell following a moved name. It is the kernel's last package: criterion 3's check runs before it merges, and MOD-10 closes. About 3
-sessions, 3 to 5 agent hours and 5 touches.
+| [WP6.11](wp6.11-switches-as-data-and-the-forces.md), switches as data and the forces (FR-40; FR-25; NUM-02; BL7; BM1 to BM3; REV-298; VER-82), 28 November 2026 | Readers take `io/switches.py`'s records; `numerics.log_variables` is a deviation the ladder refuses (BM2) |
+| [WP6.12](wp6.12-a-model-as-a-list-of-terms.md), a model as a list of terms, and the full check (FR-20; QR-13; QR-14; VER-56, VER-65; BC1, BC4; BL1 to BL3, BL6; MOD-10), 28 November 2026 | A model is a registered list of terms, its declared terms derived (VER-56); `CoupledModel` builds the three coupled lists; `physics/models.py` is five modules, no re-export; every model's terms name no backend (VER-65) |
 
 ### WP6.13 — VER-13 on a 3D mesh (CON-01; BL4)
 
@@ -190,6 +185,8 @@ uv sync --all-extras --group docs && uv run docs/scripts/generate.py && uv run m
    otherwise may move a walk by its quadrature error. A move that fails one of the three stops the package for the
    author; any other miss is fixed or reverted.
    Met by WP6.10 for the coupled models: the thirteen walks at most 2.898 × 10⁻¹² (`2wcd-charged`), none re-pinned.
+   Met by WP6.12 at its last land: the thirteen walks at most 2.898 × 10⁻¹² (`2wcd-charged`), none re-pinned; the
+   benchmarks unchanged on the land's push gate.
 4. **A fresh package session starts under the reading limit** of 8,000 words (AZ18; BD3). A miss continues the
    cleanup.
 5. **The author rules the kernel's design before its packages are planned** (BC2). Met by §8.2.62.

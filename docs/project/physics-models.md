@@ -1,9 +1,9 @@
 # Adding a physics model
 
-This page is about the registered model class. A physics model file (`models.physics`,
-`nanopnp/physics-model/v0.6`) names one of these classes with its switches and values.
+This page is about the registered model. A physics model file (`models.physics`,
+`nanopnp/physics-model/v0.6`) names one of these models with its switches and values.
 
-A physics model is one class and one registration (FR-20, QR-14). The geometry, mesh, charge,
+A physics model is a registered list of terms with a builder (FR-20, QR-14; §5.4.4). The geometry, mesh, charge,
 solver, post-processing, sweep, provenance and interface layers read what the model declares and
 nothing else, so a model added this way runs from a case file to the report with no other edit.
 This page is for developers; the normative statement is §5.4.3 of the
@@ -18,10 +18,11 @@ other, and it must be verified before it is trusted.
 **The declaration** is a frozen `ModelDeclaration`, registered with the model's name. It is read
 before anything is built, because case validation decides whether a case can run before a mesh is
 read. It is per *name*, not per class: `epnp-ns`, `pnp-ns` and `pnp` share one class and differ in
-what they admit.
+their lists of terms and in what they admit.
 
 | Field | What reads it | What it decides |
 |---|---|---|
+| `kernel_terms` | `create`, the workbench | The model's list of kernel terms, `physics.coupled.EPNP_NS`, `PNP_NS` or `PNP`, or `physics.poisson.POISSON`, `PB` or `PB_LINEAR`; `terms`, the equations a reader shows, is derived from it, and `create` refuses a built model whose `terms` are another list |
 | `options` | `resolve` | Which of the case-derived keywords reach the builder (the resolved `model_options`) |
 | `switches` | `resolve` | The values of each switch record of `io/switches.py` the model honours (`flow`, `variable_density`, `inertia`, `dielectric_gradient_forces`, `log_variables`); any other value is refused |
 | `solids` | `resolve`, the mesh gate | Whether `physics.solid_permittivities` means anything, and whether a mesh may carry a solid domain |
@@ -37,7 +38,7 @@ The declaration names no outputs: an output states what it needs of a declaratio
 
 **The built model** satisfies the `PhysicsModel` protocol: its `name` (the registered name), its
 `fields`, `species` (empty for one field), `boundary_conditions`, `scales` (the NUM-09 scale set),
-`provenance`, `essential_boundaries(boundaries)`, `relative_permittivity(solution)`, `space`,
+`provenance`, `terms`, `essential_boundaries(boundaries)`, `relative_permittivity(solution)`, `space`,
 `cold_state`, `residual_form` and `solve`. A model declaring `transport` also satisfies
 `TransportModel`, the members of the coupled models that QoI extraction, the NUM-18 ladder, the
 IF-07 export and the MMS harness read. Consumers reach it through `transport_model(solution)`,
@@ -75,23 +76,40 @@ assign a solid differently.
 
 **The class.** `PoissonModel` is a frozen dataclass carrying the electrolyte (for `ε_r,f⁰` and the
 temperature of the scale set), the concentration, the element order, the fluid pattern and
-`solid_permittivities`. Its `residual_form` is the stiffness term less the source. The snippet is
-abridged: `PoissonModel.residual_form` in `physics/models.py` also takes the surface charge and
-checks the element order.
+`solid_permittivities`. Its terms are `physics.poisson.POISSON`, one kernel term whose three
+contributions are the stiffness, the fixed charge and the surface charge, each written in
+`physics/poisson.py` against the kernel's context and naming no backend (§5.4.1). Its `residual_form`
+builds the context and composes the terms over Poisson's slots. The snippet is abridged:
+`PoissonModel.residual_form` in `physics/single_field.py` also checks the element order and the
+fixed charge.
 
 ```python
 def residual_form(
-    self, space, measures, *, fixed_charge=None, solid_fraction=None, state=None, **kwargs
+    self,
+    space,
+    measures,
+    *,
+    fixed_charge=None,
+    solid_fraction=None,
+    surface_charge=None,
+    surface_charge_boundary="wall",
+    state=None,
+    **kwargs,
 ):
     _reject_unknown(kwargs, f"{self.name!r}.residual_form")
-    trial, test = space.TnT()
-    permittivity = self.permittivity(space.mesh, solid_fraction=solid_fraction)
-    residual = poisson_operator(
-        trial, test, measures, permittivity=permittivity, extra_order=RADIAL_WEIGHT_ORDER
+    inputs = Inputs(
+        permittivity=self.permittivity(space.mesh, solid_fraction=solid_fraction),
+        fixed_charge=fixed_charge,
+        surface_charge=surface_charge,
+        surface_region=None
+        if surface_charge is None
+        else surface_charge_region(space.mesh, surface_charge_boundary),
     )
-    if fixed_charge is not None:
-        residual -= charge_source(fixed_charge, test, measures, extra_order=RADIAL_WEIGHT_ORDER)
-    return residual
+    context = potential_context(space, measures, inputs)
+    slots = potential_slots(
+        None if fixed_charge is None else fixed_charge.rule_order, RADIAL_WEIGHT_ORDER
+    )
+    return compose(self.terms, slots, context)
 ```
 
 Three conventions carry over to any model:
@@ -103,16 +121,15 @@ Three conventions carry over to any model:
   state, which a stabilised coupled model needs and `poisson` ignores.
 - **Say what the quadrature is.** NGSolve estimates an integrand's order from its trial and test
   functions and does not see the `r` weight, so at P2 an axisymmetric stiffness term is integrated
-  one order short. `poisson` adds that order, `RADIAL_WEIGHT_ORDER`, to its stiffness, its
-  volumetric source and its surface charge alike; without it the three-layer
+  one order short. `poisson`'s slots add that order, `RADIAL_WEIGHT_ORDER`, to its stiffness, its
+  volumetric source and its surface charge alike, the source only where its charge states no rule; without it the three-layer
   capacitor is 3 % off next to the axis, and with it the error is round-off.
 
 `solve` assembles the Jacobian of that same residual and takes one exact step from the essential
 data. The source is then integrated by the same form as the operator, as the coupled models carry
 `ρ̃_pore` inside their residual.
 
-**The builder and the declaration.** Abridged: the live `poisson` registration in
-`physics/models.py` passes the electrostatic models' shared switches and coefficients.
+**The builder and the declaration.** The live `poisson` registration in `physics/registry.py`:
 
 ```python
 register_model(
@@ -120,11 +137,11 @@ register_model(
     _build_poisson,
     ModelDeclaration(
         options=("order", "solid_permittivities"),
-        switches={record.name: (False,) for record in SWITCHES},
+        switches=_ELECTROSTATIC_SWITCHES,
         solids=True,
         coefficients=COEFFICIENTS,
         unread=ELECTROSTATIC | LINEAR | frozenset({"electrolyte.concentration_M"}),
-        terms=POISSON_TERMS,
+        kernel_terms=POISSON,
     ),
 )
 ```
@@ -132,8 +149,10 @@ register_model(
 Every builder receives `electrolyte` and `concentration_M` beside the declared options, and may
 refuse a configuration by raising `ValueError` or `TypeError`: `resolve` builds the model once and
 reports the refusal naming `physics.model`. The model it returns must answer to the name it is
-registered by, because every consumer finds the declaration by that name; `create` refuses one
-that does not. Building must not import NGSolve, because resolving a
+registered by, because every consumer finds the declaration by that name, and hold the declaration's
+list of terms; `create` refuses one that does not. A coupled variant needs no builder of its own:
+`registry.coupled_builder(name, terms)` builds a `CoupledModel` on the list, and
+`physics.coupled.variant` makes a list from another by leaving terms out. Building must not import NGSolve, because resolving a
 case is how the command line validates it. The declaration above then decides the rest without
 further code:
 
@@ -159,9 +178,10 @@ ladder names them. It is a strategy a model admits, not a branch on the model. T
 `physics.model` and the validated default case write the validated model down as data, and may
 spell its name.
 
-The same file proves the claim end to end. A forwarding class, defined in the test, subclassing no
-shipped model and registered at run time, runs stages 10 to 12 from a case file and reproduces
-`pnp` bit for bit.
+The same file proves the claim end to end. `pnp`'s list of terms, registered at run time under a
+name of its own through `coupled_builder` with `pnp`'s declaration, runs stages 10 to 12 from a case
+file and reproduces `pnp` bit for bit; and each registered model's declared terms are shown to be the
+ones its built model assembles.
 
 ## Before a model is trusted
 

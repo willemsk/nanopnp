@@ -4,30 +4,29 @@ Updated 28 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged br
 
 ## In brief
 
-**What changes.** The third and last package that rebuilds the model's equations is planned: each of the six
-shipped models becomes a named list of registered pieces, the equations the workbench displays are read from the
-list the solver assembles, and the three models that solve for the potential alone are assembled from the pieces
-too. A user notices nothing: no case file, screen or stored number is expected to change.
+**What changes.** The third and last package that rebuilds the model's equations is built and waits for its
+review: each of the six shipped models is a named list of registered pieces, the equations the workbench displays
+are read from the list the solver assembles, and the three models that solve for the potential alone are assembled
+from the pieces too. A user notices nothing: the thirteen stored runs repeated to round-off, and no number moved.
 
-**Cost.** This package: about 1 session carried, 3 to 5 agent hours and 5 to 7 touches; the rest of the phase about
+**Cost.** This package: 1 session carried, about 1.5 agent hours and 2 touches so far; the rest of the phase about
 15 sessions, 12 to 21 agent hours and 23 times you act, the 3D pore's machine time unmeasured.
 
-**What could go wrong.** A piece could be lost in the move: each model's assembled equations are stored first and
-compared after each step, and all thirteen stored runs are repeated before the merge, the six guard runs for the
-first time on the compiled assembly.
+**What could go wrong.** The review may find a piece that moved between modules under the wrong name; each model's
+assembled equations were compared entry by entry after each step and were equal.
 
-**Your call.** Approve the third package's plan, which leaves no decision open. After its merge, delete the trial
-branch of the kernel's design.
+**Your call.** None until the review is done; then merge the pull request, tag it, and delete the trial branch of
+the kernel's design.
 
 ## Position
 
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.11 merged**,
   tagged to `v0.7.0-alpha.11`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.12, a model as a list of terms and the full check, is planned**
-  ([the plan](phase-6/wp6.12-a-model-as-a-list-of-terms.md); VER-56 and QR-14 restated; MOD-10), no decision the
-  author's; its pull request opens after the first land. **By scope:** WP6.13 to WP6.16 and the close.
-- **Next:** `/np-plan wp 6.12 review` (the self-check, run with the plan), then `/np-implement wp 6.12`.
+- **WP6.12, a model as a list of terms and the full check, is implemented**
+  ([the plan](phase-6/wp6.12-a-model-as-a-list-of-terms.md); VER-56 and QR-14 restated; MOD-10 fixed), its pull
+  request open for review; it takes `v0.7.0-alpha.12` once merged. **By scope:** WP6.13 to WP6.16 and the close.
+- **Next:** `/np-ship wp 6.12` reviews it (Sonnet 5.5, medium), within `/np-carry wp 6.12`; then `/np-plan wp 6.13`.
 
 ## Not to be re-decided
 
@@ -37,7 +36,7 @@ branch of the kernel's design.
 - **A session may restructure code while the push gate passes, its nightly walks not asked** (BA7, BA14). **The more
   modular structure comes before a held number** (BL1).
 - **A VER-62 miss is reverted or re-pinned by ruling** (G10); **in WP6.10 to WP6.12 a stored number the kernel moves is
-  re-pinned once explained** (VER-62; BL2). **The full check runs at WP6.12** (BC4; BL3).
+  re-pinned once explained** (VER-62; BL2). **The full check ran at WP6.12** (BC4; BL3).
 - **No term names the backend or a dimension** (BL6). **The wind reads every drift** (BL5). **The log branch is a case
   key** (BL7; BM1 to BM3). **An installed package registers through one registrar** (BL8).
 - **3D is in benchmarks alone, before the installed packages** (BL4, BL9; N4).
