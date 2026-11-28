@@ -25,6 +25,22 @@ evidence is in the work package's plan under [docs/plans/](docs/plans), not here
 
 ## [Unreleased]
 
+## [0.7.0-alpha.13]
+
+WP6.13: VER-13 on a 3D mesh; tag `v0.7.0-alpha.13` once merged (CON-01; VER-83; §8.2.62 BL4). The
+[plan](docs/plans/phase-6/wp6.13-ver-13-on-a-3d-mesh.md) records the work. No stored number changes: no 2D vector
+moves, and no case file reaches 3D.
+
+- **Added** (verification, §7.3): VER-83, VER-13's charged cylinder solved on three tetrahedral meshes under the
+  planar 3D measure, on every push; the error falls at orders 2.86 and 3.04 against a floor of 2.5. That the
+  architecture does not preclude 3D is now a test that can fail (CON-01's NOTE).
+- **Added** (the Python interface): `numerics.measures.PLANAR_3D`, the symmetry `"planar3d"`, and
+  `Measures.dimension` and `Measures.require_dimension`. `Measures.volume(rule_order=)` states its rule on
+  tetrahedra too.
+- **Changed** (the Python interface): `Measures.integrate` and `physics.backend.geometry_of`, and so every solve,
+  raise `ValueError` on a mesh whose dimension is not the measure's symmetry's; `AXISYMMETRIC` on a 3D mesh
+  integrated `∫x dV` without a word. `Measures.coordinate_names` raises under `"planar3d"`.
+
 ## [0.7.0-alpha.12]
 
 WP6.12: a model as a list of terms, and the full check; tag `v0.7.0-alpha.12` once merged (FR-20; FR-40 in part;

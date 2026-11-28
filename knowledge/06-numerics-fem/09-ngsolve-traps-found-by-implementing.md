@@ -804,10 +804,19 @@ likewise.
   apart, dropping the steric flux alone from example 02's ePNP-NS walk stopped the run at NUM-26's route check, 6.5 ×
   10⁻³ against 10⁻³. Since WP6.10 the indicator integrates the composed `flux` slot, so the route check no longer sees
   a dropped term; the stored walks and VER-81's term-left-out test do. **[tested: tests/tier1/test_kernel.py::test_ver81_a_term_left_out_changes_its_own_slots_alone]**
-- **A 3D mesh is mishandled without a word below the adapters.** `Measures.volume(rule_order=)` builds an explicit
-  rule for `SEGM`, `TRIG` and `QUAD` alone and falls back to NGSolve's estimate on a tetrahedron (at order 20 an
-  explicit `TET` rule moves the vector by 8.5 × 10⁻⁴), and `AXISYMMETRIC` weights by `ngs.x` on any mesh. Only
-  `mesh/adapter.py:from_ngsolve` refuses the mesh (CON-01).
+- **A measure refuses a mesh of another dimension, and its stated rule is exact on tetrahedra.** Before WP6.13
+  `AXISYMMETRIC.integrate(1, cube)` returned 0.5, `∫x dV`, and a PB solve under it on the unit cube returned a
+  potential; now `Measures.integrate` and `geometry_of` raise on a mesh whose dimension is not the symmetry's
+  (`planar3d` is 3, the others 2), and `coordinate_names` raises under `planar3d`, the gates' sampler being
+  written for triangles. `Measures.volume(rule_order=)` states a rule on `TET` beside `SEGM`, `TRIG` and `QUAD`:
+  at order 20 on the unit cube's 28 tetrahedra the fallback missed `∫x⁸y⁶z⁴` = 1/315 by 3.3 × 10⁻², the `TET`
+  rule by 4 × 10⁻¹⁴. Only `mesh/adapter.py:from_ngsolve` keeps a case's mesh two-dimensional (CON-01).
+  **[tested: tests/tier1/test_measures.py::test_con01_a_measure_refuses_a_mesh_of_another_dimension]**
+  **[tested: tests/tier1/test_measures.py::test_con01_a_stated_rule_is_exact_on_tetrahedra]**
+- **UMFPACK's memory bounds the 3D benchmarks.** One order-2 linear solve on a tetrahedral mesh: 76,192 unknowns
+  (50,334 tetrahedra, VER-83's finest) peaks at 1.5 GiB and solves in 4.7 s; 293,324 unknowns, the 4 nm cylinder
+  at 0.1 nm, was killed for want of memory on a machine of 16 GiB. VER-83's whole test, three meshes, takes 9.3 s
+  and peaks at 1.52 GiB, and converges at orders 2.86 and 3.04 against `h = (V/N)^(1/3)`.[^wp613-3d]
 - **The single-field models keep their own rule.** `pb` and `pb-linear` with a surface charge, and `poisson` with a
   surface charge and a fixed charge at the estimated rule and at rule 8, composed from one term each over Poisson's
   four slots, equal the forms they replace bit for bit in the residual and the Jacobian, as do the six variants
@@ -825,6 +834,8 @@ likewise.
 [^wp3-singular-system]: `git show 0f8b57b:.knowledge/06-numerics-fem.md`, trap 9 (singular five-field block system, solver norms and residuals, WP3 review).
 [^wp609-prototype]: `git show 1b5f5e3` on the branch `prototype/wp6.09-kernel` (WP6.09, 26 November 2026): `uv run python prototype/compare_operators.py --slots` at `0867e2d` and `uv run python prototype/three_d.py`; the control's run is item 5's Outcome in `docs/plans/phase-6/wp6.09-the-kernels-design.md`.
 [^wp610-composition]: WP6.10, 27 November 2026: the Outcomes of items 2 and 6 in `docs/plans/phase-6/wp6.10-the-composition.md` (`750c63f`; the walks at `5eeb55e3`), and its *Grounding* D2, measured at `5332fbd` on NGSolve 6.2.2606.
+[^wp613-3d]: WP6.13, 28 November 2026: its *Grounding* D2, D3 and D5, measured at `52d69fc` on NGSolve 6.2.2606 with
+    four cores, and the Outcome of item 2 in `docs/plans/phase-6/wp6.13-ver-13-on-a-3d-mesh.md`.
 [^wp612-lists]: WP6.12, 28 November 2026: its *Grounding* D3, measured at `3404d47` on the 118-element cylinder of `tests/tier1/test_kernel.py`, and the Outcome of item 5 in `docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md` (the walks at `13e8996`).
 [^rev302-compile]: REV-302's section in `docs/project/review-items.md` and the `perf:` commit that fixes it (WP6.11's ship, 28 November 2026): `CylinderGeometry(radius_nm=2.0, length_nm=4.0).generate(maxh_nm=0.4)`, 118 elements, WP6.09's `compare_operators.py` state with the wall distance a P2 field, one thread, NGSolve 6.2.2606; one `Apply` and one `AssembleLinearization` timed.
 [^wp11-sweep-timings]: `git show 5abcf42:.knowledge/06-numerics-fem.md`, section 8.4 (WP11 toy-pore setup, one thread per worker, worker counts 1/2/4 and pool lifetime).

@@ -4,29 +4,30 @@ Updated 28 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged br
 
 ## In brief
 
-**What changes.** The first of three packages that solve in 3D is planned. A textbook case, the potential inside
-a charged cylinder, is solved on three meshes of tetrahedra and compared with its exact formula, so the promise
-that nothing rules out 3D becomes a test that can fail. The code that integrates over a mesh refuses a mesh of
-the wrong dimension. A user notices nothing: no case file can ask for 3D.
+**What changes.** The first of three packages that solve in 3D is built and waits for its review. A textbook case,
+the potential inside a charged cylinder, is solved on three meshes of tetrahedra and compared with its exact
+formula, so the promise that nothing rules out 3D is a test that can fail; it passed at its first run. The code
+that integrates over a mesh refuses a mesh of the wrong dimension. A user notices nothing: no case file can ask
+for 3D.
 
 **Cost.** This package: about 1 session carried, 1 to 2 agent hours and 3 touches; the rest of the phase about
 12 sessions, 10 to 17 agent hours and 18 times you act, the 3D pore's machine time unmeasured. Every push's checks
 grow by about 10 seconds.
 
-**What could go wrong.** The 3D solve might converge more slowly than theory says: the pass mark is fixed before
-the test has ever run, and a miss comes to you. The cylinder is 1 nm long, as the 4 nm one ran out of memory.
+**What could go wrong.** The review may find a caller that integrates a mesh of another dimension, which now
+raises. The error fell at orders 2.86 and 3.04 against the pass mark of 2.5, fixed before the first run; the test
+takes 9.3 s and 1.5 GB.
 
-**Your call.** Approve the plan, which leaves no decision open.
+**Your call.** None until the ship: the package's review runs next.
 
 ## Position
 
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.12 merged**,
   tagged to `v0.7.0-alpha.12`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.13, VER-13 on a 3D mesh, is planned** ([the plan](phase-6/wp6.13-ver-13-on-a-3d-mesh.md); CON-01; VER-83
-  claimed), no decision the author's; its pull request opens after the land. **By scope:** WP6.14 to WP6.16
-  and the close.
-- **Next:** `/np-plan wp 6.13 review` (the self-check, run already), then `/np-implement wp 6.13`.
+- **WP6.13, VER-13 on a 3D mesh, is implemented** ([the plan](phase-6/wp6.13-ver-13-on-a-3d-mesh.md); CON-01;
+  VER-83; [PR #232](https://github.com/willemsk/nanopnp/pull/232)). **By scope:** WP6.14 to WP6.16 and the close.
+- **Next:** `/np-ship wp 6.13`.
 
 ## Not to be re-decided
 
