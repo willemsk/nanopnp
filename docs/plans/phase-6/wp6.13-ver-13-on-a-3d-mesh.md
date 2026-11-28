@@ -81,6 +81,9 @@ error of the 3D solve was evaluated**: the scripts meshed, counted, timed a solv
 - The other callers of the three integrals (`charge/fields.py`, `charge/dielectric.py`, `physics/distance.py`,
   `post/forces.py`, `post/qoi.py`, `solve/stage.py`) take a case's mesh, which `mesh/adapter.py:from_ngsolve`
   holds to two dimensions with a `MeshFormatError`; `validation/mms.py` builds its own 2D one.
+- Corrected in item 1: `tests/tier1/test_charge_quadrature.py::test_qr03_an_explicit_rule_holds_on_a_one_dimensional_mesh`
+  integrated a 1D mesh under `PLANAR`, which D2 refuses. Its `SEGM` rule's form is now asserted against the
+  closed form 0.1 directly; the integral it compared with is the refused route.
 
 **D3**
 
@@ -212,7 +215,7 @@ Phase 6 plan: the status line, the delivered row, *True of the codebase today*'s
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/numerics/measures.py`, `src/nanopnp/physics/backend.py`, `tests/tier1/test_measures.py`;
+- [x] `41242be` 1. `src/nanopnp/numerics/measures.py`, `src/nanopnp/physics/backend.py`, `tests/tier1/test_measures.py`;
   CON-01's NOTE (D1 to D4); done when `tests/tier1/test_measures.py`, `tests/tier1/test_kernel.py`,
   `tests/tier1/test_charge_quadrature.py` and `tests/tier2/test_electrostatic_benchmarks.py` pass, and the land's
   push gate. **Executor:** main
@@ -220,6 +223,18 @@ Phase 6 plan: the status line, the delivered row, *True of the codebase today*'s
   `specification/a-traceability-matrix.md` (D5, D6); done when `tests/tier2/test_three_d_benchmarks.py` passes.
   The Outcome lists each mesh's tetrahedra, unknowns, `h` and error, both orders, and the test's time and peak
   memory. **Executor:** main
+
+  > **Outcome — VER-83 passes at its first run, at orders 2.86 and 3.04 against `h`.** NGSolve 6.2.2606, four
+  > cores, no stabilisation (a single-field linear solve), UMFPACK, the extra order 3:
+  >
+  > | `maxh` | Tetrahedra | Order-2 unknowns | `h` | Relative `L²` error |
+  > |---|---|---|---|---|
+  > | 0.4 | 750 | 1,523 | 0.2559 | 3.765 × 10⁻³ |
+  > | 0.2 | 6,829 | 11,311 | 0.1225 | 4.586 × 10⁻⁴ |
+  > | 0.1 | 50,334 | 76,192 | 0.0630 | 6.055 × 10⁻⁵ |
+  >
+  > Against the nominal ratio 2 the orders would read 3.04 and 2.92. The errors at the extra order 6 agree to
+  > four digits. The test takes 9.3 s and its process peaks at 1,598,256 KiB (1.52 GiB), as predicted.
 - [ ] 3. The records of *Implementation details*, `CHANGELOG.md`, this plan and `docs/plans/current.md`; done
   when the code and review say so. **Executor:** main
 
