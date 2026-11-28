@@ -1,6 +1,15 @@
 # WP6.13 — VER-13 on a 3D mesh
 
-**Status: implemented, awaiting its ship.** Written 28 November 2026 by Fable 5.2 at high effort, on the code at `52d69fc`.
+**Status: delivered, 28 November 2026.** `Measures` has a third symmetry, `planar3d` (`PLANAR_3D`), with a
+dimension per symmetry; `Measures.integrate` and `geometry_of` refuse a mesh of another dimension, and
+`coordinate_names` refuses `planar3d` (D1, D2, D4; CON-01's NOTE amended). `Measures.volume(rule_order=)` states its
+rule on tetrahedra (D3). VER-83, new in §7.3 on every push: VER-13's cylinder, 1 nm long, on three tetrahedral meshes
+under `PLANAR_3D`, at orders 2.86 and 3.04 against `h` and a floor of 2.5 fixed before the run; 9.3 s and 1.52 GiB
+(D5, D6; item 2's Outcome). Appendix A's CON-01 row holds VER-83 and the two Tier 1 tests; 67 of 87 covered. One
+grounding fact corrected: a Tier 1 test integrated a 1D mesh under `PLANAR` (*Grounding* D2). Live: no case reaches
+3D; the gates' sampler in 3D and the pore's 3D mesh are WP6.14's and WP6.15's.
+
+Written 28 November 2026 by Fable 5.2 at high effort, on the code at `52d69fc`.
 Inherits §8.2.62 BL4 and BL6, CON-01's NOTE, [the kernel's design](../../design/kernel.md) with its 3D trial,
 [WP6.12](wp6.12-a-model-as-a-list-of-terms.md)'s composed single-field models and the test scope (§8.2.13 N1). Its
 last commit on `main` takes `v0.7.0-alpha.13` (§8.4.1).
@@ -235,7 +244,7 @@ Phase 6 plan: the status line, the delivered row, *True of the codebase today*'s
   >
   > Against the nominal ratio 2 the orders would read 3.04 and 2.92. The errors at the extra order 6 agree to
   > four digits. The test takes 9.3 s and its process peaks at 1,598,256 KiB (1.52 GiB), as predicted.
-- [ ] 3. The records of *Implementation details*, `CHANGELOG.md`, this plan and `docs/plans/current.md`; done
+- [x] `ce948a8` 3. The records of *Implementation details*, `CHANGELOG.md`, this plan and `docs/plans/current.md`; done
   when the code and review say so. **Executor:** main
 
 ### Verification
