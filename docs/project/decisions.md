@@ -583,7 +583,7 @@ This page lists the 580 that bind now. The 1,216 of a delivered plan, fixed, spe
 | current.md bullet | author | `docs/plans/current.md` |  |  | Process rules** are §8.4: two lanes at most (S15); the reading limit is 8,000 words (AZ18); the author picks the | §8.4 | in force (cache) |
 | current.md bullet | author | `docs/plans/current.md` |  |  | A session may restructure code while the push gate passes, its nightly walks not asked** (BA7, BA14). **The more | unstated | in force (cache) |
 | current.md bullet | author | `docs/plans/current.md` |  |  | A VER-62 miss is reverted or re-pinned by ruling** (G10). | VER-62 | in force (cache) |
-| current.md bullet | author | `docs/plans/current.md` |  |  | No term names the backend or a dimension** (BL6). **An installed package registers through one registrar | unstated | in force (cache) |
+| current.md bullet | author | `docs/plans/current.md` |  |  | No term names the backend or a dimension** (BL6). **The wind reads every drift** (BL5). **The log branch is a case | unstated | in force (cache) |
 | current.md bullet | author | `docs/plans/current.md` |  |  | 3D is in benchmarks alone, before the installed packages** (BL4, BL9; N4). | unstated | in force (cache) |
 | current.md bullet | author | `docs/plans/current.md` |  |  | The schema and `nanopnp.PUBLIC` may change until v1.0** (F4); **from v1.0 the case file and the run record are | unstated | in force (cache) |
 | current.md bullet | author | `docs/plans/current.md` |  |  | The front end is NiceGUI, tried on its hardest view before the rebuild** (AF4; BC13); **the workbench's layout | unstated | in force (cache) |

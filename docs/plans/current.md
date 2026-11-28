@@ -11,11 +11,9 @@ that integrates over a mesh refuses a mesh of the wrong dimension. A user notice
 for 3D.
 
 **Cost.** This package: about 1 session carried, 1 to 2 agent hours and 3 touches; the rest of the phase about
-12 sessions, 10 to 17 agent hours and 18 times you act, the 3D pore's machine time unmeasured. Every push's checks
-grow by about 10 seconds.
+12 sessions, 10 to 17 agent hours and 18 times you act, the 3D pore's machine time unmeasured.
 
-**What could go wrong.** The review may find a caller that integrates a mesh of another dimension, which now
-raises. The error fell at orders 2.86 and 3.04 against the pass mark of 2.5, fixed before the first run; the test
+**What could go wrong.** A caller that integrates a mesh of another dimension now raises. The error fell at orders 2.86 and 3.04 against the pass mark of 2.5, fixed before the first run; the test
 takes 9.3 s and 1.5 GB.
 
 **Your call.** None until the ship: the package's review runs next.
@@ -37,8 +35,8 @@ takes 9.3 s and 1.5 GB.
 - **A session may restructure code while the push gate passes, its nightly walks not asked** (BA7, BA14). **The more
   modular structure comes before a held number** (BL1).
 - **A VER-62 miss is reverted or re-pinned by ruling** (G10).
-- **No term names the backend or a dimension** (BL6). **An installed package registers through one registrar**
-  (BL8).
+- **No term names the backend or a dimension** (BL6). **The wind reads every drift** (BL5). **The log branch is a case
+  key** (BL7; BM1 to BM3). **An installed package registers through one registrar** (BL8).
 - **3D is in benchmarks alone, before the installed packages** (BL4, BL9; N4).
 - **The schema and `nanopnp.PUBLIC` may change until v1.0** (F4); **from v1.0 the case file and the run record are
   converted** (BC20).
