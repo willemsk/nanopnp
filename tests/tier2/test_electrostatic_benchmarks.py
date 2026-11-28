@@ -19,9 +19,10 @@ from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR
 from nanopnp.physics.pb import (
     ELECTROLYTE_PERMITTIVITY,
     debye_length_nm,
-    nonlinear_pb_residual,
+    screened_residual,
     solve_pb_recorded,
 )
+from nanopnp.physics.poisson import PB
 from nanopnp.post.reaction_flux import boundary_reaction_flux
 
 
@@ -133,9 +134,8 @@ def test_ver12_grahame_surface_charge() -> None:
     # which solve_pb_recorded owns; it is rebuilt here from the same term rather than
     # duplicating the driver, so the damped Newton replaces it in one place.
     space = solution.space
-    trial, test = space.TnT()
     residual = ngs.BilinearForm(space)
-    residual += nonlinear_pb_residual(trial, test, PLANAR, debye_length_nm=lam)
+    residual += screened_residual(space, PLANAR, PB, debye_length_nm=lam)
 
     permittivity = VACUUM_PERMITTIVITY * ELECTROLYTE_PERMITTIVITY
     concentration_SI = concentration_M * 1e3

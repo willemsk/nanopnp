@@ -7,7 +7,9 @@ from pathlib import Path
 import pytest
 
 from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, PRESSURE_MEAN, VELOCITY
-from nanopnp.physics.coupled import COUPLED_TERMS, coupled_slots
+from nanopnp.physics.coupled import coupled_slots
+from nanopnp.physics.models import declaration, registered_models
+from nanopnp.physics.poisson import potential_slots
 from nanopnp.validation.modularity import (
     PACKAGE,
     BackendImport,
@@ -121,10 +123,12 @@ def test_ver65_accepted_backend_refuses_a_repeated_entry(tmp_path: Path) -> None
 def _defining_modules() -> set[str]:
     fields = {POTENTIAL, "c_Na+", VELOCITY, PRESSURE, PRESSURE_MEAN}
     functions: list[object] = []
-    for term in COUPLED_TERMS:
-        functions += [contribution.build for contribution in term.contributions]
-        functions += [f for f in (term.drift, term.force) if f is not None]
+    for name in registered_models():
+        for term in declaration(name).kernel_terms:
+            functions += [contribution.build for contribution in term.contributions]
+            functions += [f for f in (term.drift, term.force) if f is not None]
     functions += [slot.close for slot in coupled_slots(("Na+",), fields, None, fields)]
+    functions += [slot.close for slot in potential_slots(None, 0)]
     return {
         f"{function.__module__.removeprefix('nanopnp.').replace('.', '/')}.py"
         for function in functions

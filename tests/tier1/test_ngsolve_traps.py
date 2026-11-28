@@ -29,7 +29,8 @@ from nanopnp.numerics.gates import (
 )
 from nanopnp.numerics.linear import create_solver, to_scipy
 from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR
-from nanopnp.physics.pb import debye_length_nm, nonlinear_pb_residual, solve_pb_recorded
+from nanopnp.physics.pb import debye_length_nm, screened_residual, solve_pb_recorded
+from nanopnp.physics.poisson import PB
 from nanopnp.post.reaction_flux import boundary_reaction_flux
 
 
@@ -306,8 +307,7 @@ def test_ngsolve_trap_gouy_chapman_reaction_flux_and_solver_facts() -> None:
         nonlinear=True,
     )[0]
     res = ngs.BilinearForm(sol.space)
-    tr, te = sol.space.TnT()
-    res += nonlinear_pb_residual(tr, te, PLANAR, debye_length_nm=lam)
+    res += screened_residual(sol.space, PLANAR, PB, debye_length_nm=lam)
     flux_grad = boundary_reaction_flux(res, sol, "wall") / lam
     pw_grad = -float(ngs.grad(sol)(gmesh(0.0, 0.5 * lam))[0])
     err_flux = abs(flux_grad - exact_grad) / exact_grad

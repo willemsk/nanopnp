@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import logging
-from typing import Literal
+from collections.abc import Sequence
 
 from nanopnp.core.scaling import REFERENCE_PERMITTIVITY, debye_length_nm
-from nanopnp.core.typing import Expression, GridFunction, IntegralTerm, Mesh, Option
+from nanopnp.core.typing import Expression, FESpace, GridFunction, IntegralTerm, Mesh
+from nanopnp.io.vocabulary import POTENTIAL
 from nanopnp.numerics.gates import FieldSampler, PotentialIncrementGate
-from nanopnp.numerics.linear import DEFAULT_SOLVER, solve_linear
+from nanopnp.numerics.linear import DEFAULT_SOLVER, solve_step
 from nanopnp.numerics.measures import Measures
 from nanopnp.numerics.newton import (
     DEFAULT_SETTINGS,
@@ -16,18 +17,17 @@ from nanopnp.numerics.newton import (
     NewtonSettings,
     damped_newton,
 )
-from nanopnp.physics.poisson import (
-    poisson_operator,
-    surface_charge_region,
-    surface_charge_term,
-)
+from nanopnp.physics.backend import NGSOLVE_OPERATORS, geometry_of
+from nanopnp.physics.kernel import Context, Inputs, KernelTerm, Side, compose
+from nanopnp.physics.poisson import PB, PB_LINEAR, potential_slots, surface_charge_region
 from nanopnp.physics.spaces import set_boundary_values
+from nanopnp.physics.stabilisation import create as create_stabilisation
 
 __all__ = [
     "ELECTROLYTE_PERMITTIVITY",
     "debye_length_nm",
-    "linear_pb_operator",
-    "nonlinear_pb_residual",
+    "potential_context",
+    "screened_residual",
     "solve_pb_recorded",
 ]
 
@@ -38,40 +38,59 @@ logger = logging.getLogger(__name__)
 ELECTROLYTE_PERMITTIVITY = REFERENCE_PERMITTIVITY
 
 
-def linear_pb_operator(
-    trial: Expression,
-    test: Expression,
-    measures: Measures,
-    *,
-    debye_length_nm: float,
-    ions: Option | None = None,
-) -> IntegralTerm:
-    """Return the Debye-Hueckel operator ``int (grad phi~ . grad v + phi~ v / lambda^2) r``."""
-    screening = 1.0 / debye_length_nm**2
-    return poisson_operator(trial, test, measures) + measures.volume(
-        screening * trial * test, **_ion_region(ions)
+def potential_context(
+    space: FESpace, measures: Measures, inputs: Inputs, *, fluid: Expression | None = None
+) -> Context:
+    """Return the kernel context of a model that solves the potential alone.
+
+    Parameters
+    ----------
+    fluid
+        The region the mobile charge is posed on; None takes every material.
+    """
+    trial, test = space.TnT()
+    side = Side(functions={POTENTIAL: trial})
+    return Context(
+        ops=NGSOLVE_OPERATORS,
+        geometry=geometry_of(space.mesh, measures),
+        measures=measures,
+        fluid=space.mesh.Materials(".*") if fluid is None else fluid,
+        trial=side,
+        lagged=side,
+        tests={POTENTIAL: test},
+        inputs=inputs,
+        steric=None,
+        stabilisation=create_stabilisation("none"),
     )
 
 
-def _ion_region(ions: Option | None) -> dict[str, Option]:
-    return {} if ions is None else {"definedon": ions}
-
-
-def nonlinear_pb_residual(
-    potential: Expression,
-    test: Expression,
+def screened_residual(
+    space: FESpace,
     measures: Measures,
+    terms: Sequence[KernelTerm],
     *,
     debye_length_nm: float,
-    ions: Option | None = None,
+    ions: Expression | None = None,
+    surface_charge: Expression | None = None,
+    surface_region: Expression | None = None,
 ) -> IntegralTerm:
-    """Return the nonlinear Poisson-Boltzmann residual, in the trial function."""
-    import ngsolve as ngs
+    """Return a screened model's residual, composed from ``terms``, in the trial function.
 
-    screening = 1.0 / debye_length_nm**2
-    return poisson_operator(potential, test, measures) + measures.volume(
-        screening * ngs.sinh(potential) * test, **_ion_region(ions)
+    Parameters
+    ----------
+    ions
+        The region the screening is posed on; None takes every material.
+    surface_charge, surface_region
+        A dimensionless surface charge and the boundary carrying it.
+    """
+    inputs = Inputs(
+        permittivity=1.0,
+        surface_charge=surface_charge,
+        surface_region=surface_region,
+        screening=1.0 / debye_length_nm**2,
     )
+    context = potential_context(space, measures, inputs, fluid=ions)
+    return compose(terms, potential_slots(None, 0), context)
 
 
 def solve_pb_recorded(  # noqa: PLR0913
@@ -89,8 +108,16 @@ def solve_pb_recorded(  # noqa: PLR0913
     solver: str = DEFAULT_SOLVER,
     settings: NewtonSettings = DEFAULT_SETTINGS,
     initial: GridFunction | None = None,
+    terms: Sequence[KernelTerm] | None = None,
 ) -> tuple[GridFunction, NewtonResult | None]:
-    """Solve Poisson-Boltzmann, returning the potential and its convergence record."""
+    """Solve Poisson-Boltzmann, returning the potential and its convergence record.
+
+    Parameters
+    ----------
+    terms
+        The terms assembled; None takes Poisson-Boltzmann's or its linearisation's by
+        ``nonlinear``.
+    """
     import ngsolve as ngs
 
     if measures.element_order != order:
@@ -116,36 +143,22 @@ def solve_pb_recorded(  # noqa: PLR0913
             f"{', '.join(sorted(set(mesh.GetMaterials())))}. A screening term restricted to "
             "nothing would solve Laplace's equation and converge"
         )
-    charged = (
-        None if surface_charge == 0.0 else surface_charge_region(mesh, surface_charge_boundary)
-    )
-
-    def _charge_term(test: Expression, *, side: Literal["load", "residual"]) -> IntegralTerm | None:
-        if charged is None:
-            return None
-        return surface_charge_term(surface_charge, test, measures, side=side, definedon=charged)
-
-    if not nonlinear:
-        trial, test = space.TnT()
-        a = ngs.BilinearForm(
-            linear_pb_operator(trial, test, measures, debye_length_nm=debye_length_nm, ions=region)
-        ).Assemble()
-        f = ngs.LinearForm(space)
-        term = _charge_term(test, side="load")
-        if term is not None:
-            f += term
-        f.Assemble()
-        solve_linear(a, f, potential, solver=solver)
-        return potential, None
-
-    trial, test = space.TnT()
+    charge = None if surface_charge == 0.0 else ngs.CF(surface_charge)
     residual = ngs.BilinearForm(space)
-    residual += nonlinear_pb_residual(
-        trial, test, measures, debye_length_nm=debye_length_nm, ions=region
+    residual += screened_residual(
+        space,
+        measures,
+        (PB if nonlinear else PB_LINEAR) if terms is None else terms,
+        debye_length_nm=debye_length_nm,
+        ions=region,
+        surface_charge=charge,
+        surface_region=None
+        if charge is None
+        else surface_charge_region(mesh, surface_charge_boundary),
     )
-    term = _charge_term(test, side="residual")
-    if term is not None:
-        residual += term
+    if not nonlinear:
+        solve_step(residual, potential, solver=solver)
+        return potential, None
 
     increment = ngs.GridFunction(space, name="delta_phi_tilde")
     sampler = FieldSampler.shared(mesh, coordinates=measures.coordinate_names)

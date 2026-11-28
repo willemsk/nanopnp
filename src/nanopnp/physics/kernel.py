@@ -46,7 +46,7 @@ FORCE = "momentum.force"
 Domain = Literal["omega", "fluid", "surface"]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class Side:
     """One side of an assembly, trial or lagged: the fields and what is built from them.
 
@@ -54,14 +54,43 @@ class Side:
     ----------
     functions
         Each solved field's function, by field name.
+    variables, coefficients
+        The concentrations' variables and the corrected coefficients; None for a model that
+        solves no concentration, where reading either raises.
     density
         ``rho~`` where the variable density is in force; None holds ``rho~ = 1``.
     """
 
     functions: Mapping[str, Expression]
-    variables: ConcentrationVariables
-    coefficients: NondimensionalCoefficients
-    density: Expression | None = None
+    given_variables: ConcentrationVariables | None
+    given_coefficients: NondimensionalCoefficients | None
+    density: Expression | None
+
+    def __init__(
+        self,
+        functions: Mapping[str, Expression],
+        variables: ConcentrationVariables | None = None,
+        coefficients: NondimensionalCoefficients | None = None,
+        density: Expression | None = None,
+    ) -> None:
+        object.__setattr__(self, "functions", functions)
+        object.__setattr__(self, "given_variables", variables)
+        object.__setattr__(self, "given_coefficients", coefficients)
+        object.__setattr__(self, "density", density)
+
+    @property
+    def variables(self) -> ConcentrationVariables:
+        """Return the concentrations' variables; RuntimeError on a side that has none."""
+        if self.given_variables is None:
+            raise RuntimeError("a term read the concentrations' variables of a side that has none")
+        return self.given_variables
+
+    @property
+    def coefficients(self) -> NondimensionalCoefficients:
+        """Return the corrected coefficients; RuntimeError on a side that has none."""
+        if self.given_coefficients is None:
+            raise RuntimeError("a term read the corrected coefficients of a side that has none")
+        return self.given_coefficients
 
 
 @dataclass(frozen=True)
@@ -76,6 +105,8 @@ class Inputs:
         The blend's solid side where a solid fraction is supplied and the dielectric forces are on.
     surface_region
         The boundary the surface charge is applied to.
+    screening
+        ``lambda_D^-2`` in nm^-2, for a Boltzmann screening.
     sources
         A manufactured source per field, by field name.
     """
@@ -86,6 +117,7 @@ class Inputs:
     surface_charge: Expression | None = None
     surface_region: Expression | None = None
     sources: Mapping[str, Expression] = field(default_factory=dict)
+    screening: float | None = None
 
 
 @dataclass(frozen=True)

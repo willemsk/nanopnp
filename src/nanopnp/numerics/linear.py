@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     import numpy as np
     from scipy.sparse import csr_matrix
 
-from nanopnp.core.typing import Expression, GridFunction, Mesh, Option
+from nanopnp.core.typing import AssembledForm, Expression, GridFunction, Mesh, Option
 
 DEFAULT_SOLVER = "umfpack"
 
@@ -137,6 +137,22 @@ def solve_linear(
     correction = linear.vec.CreateVector()
     solve_correction(bilinear.mat, residual, correction, space.FreeDofs(), solver=solver)
     solution.vec.data += correction
+
+
+def solve_step(form: AssembledForm, state: GridFunction, *, solver: str = DEFAULT_SOLVER) -> None:
+    """Take one undamped Newton step on ``form``'s residual from ``state``, in place.
+
+    A residual linear in its trial function is solved by the one step from any state that holds
+    its essential data.
+    """
+    form.AssembleLinearization(state.vec)
+    rhs = state.vec.CreateVector()
+    form.Apply(state.vec, rhs)
+    rhs.data *= -1.0
+    correction = state.vec.CreateVector()
+    correction[:] = 0.0
+    solve_correction(form.mat, rhs, correction, state.space.FreeDofs(), solver=solver)
+    state.vec.data += correction
 
 
 def solve_correction(

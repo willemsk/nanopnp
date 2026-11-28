@@ -22,7 +22,8 @@ from nanopnp.numerics.newton import (
     NewtonSettings,
     damped_newton,
 )
-from nanopnp.physics.pb import debye_length_nm, nonlinear_pb_residual
+from nanopnp.physics.pb import debye_length_nm, screened_residual
+from nanopnp.physics.poisson import PB
 
 CONCENTRATION_M = 0.1
 
@@ -45,9 +46,8 @@ def problem() -> tuple[ngs.Mesh, ngs.FESpace, float]:
 
 
 def _residual_form(space: ngs.FESpace, screening_nm: float) -> ngs.BilinearForm:
-    trial, test = space.TnT()
     form = ngs.BilinearForm(space)
-    form += nonlinear_pb_residual(trial, test, PLANAR, debye_length_nm=screening_nm)
+    form += screened_residual(space, PLANAR, PB, debye_length_nm=screening_nm)
     return form
 
 

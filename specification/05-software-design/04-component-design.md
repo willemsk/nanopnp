@@ -28,10 +28,10 @@ mesh adapters; continuation, warm start and linear-solver selection, held by `so
 caching, held by `core/` and `io/`; any construct required by only one backend.
 
 NOTE (QR-13; §8.2.8 H3; §8.2.50 AZ1; §8.2.62 BL6): the kernel's packages of Phase 6, WP6.10 to WP6.12,
-build this layer. Since WP6.10 the coupled models' terms take their operators and geometry from the
+build this layer. Every registered model's terms take their operators and geometry from the
 context, `physics/operators.py` stating them and `physics/backend.py` holding NGSolve's, and VER-65 holds
-the term modules to no backend import. The single-field models assemble theirs directly against NGSolve
-until WP6.12, their reach pinned by VER-65's `backend:` list alone. The layer's geometry is
+the term modules to no backend import; the single-field models' residuals are composed from their terms
+as the coupled models' are. The layer's geometry is
 tested under a second measure by Phase 6's benchmarks in 3D
 (CON-01's NOTE). That the layer fits a second backend, DOLFINx for 3D and MPI, is not shown: with one
 backend it cannot be tested for that, and it is the shape such a backend would take when N4 is planned.
