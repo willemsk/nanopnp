@@ -100,7 +100,7 @@ package's plan claims its proposed clause, numbered on from VER-80.
 
 ### WP6.12 — A model as a list of terms, and the full check (BC1, BC4; BL2, BL3; MOD-10)
 
-*Planned by scope.* `pnp`, `pnp-ns` and `epnp-ns` as registered lists; `poisson`, `pb` and `pb-linear` composed;
+*Planned:* [the plan](wp6.12-a-model-as-a-list-of-terms.md). `pnp`, `pnp-ns` and `epnp-ns` as registered lists; `poisson`, `pb` and `pb-linear` composed;
 the declaration's terms derived; `physics/models.py` split, the shell following a moved name. It is the kernel's last package: criterion 3's check runs before it merges, and MOD-10 closes. About 3
 sessions, 3 to 5 agent hours and 5 touches.
 
