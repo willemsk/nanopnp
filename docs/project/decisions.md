@@ -2,11 +2,11 @@
 
 Every decision the records hold, one row each, written by `.claude/scripts/decisions.py` from the tree; `uv run .claude/scripts/decisions.py` rewrites it, and the gate refuses a page that differs from the records. A ruling's *Holds now* is read from `specification/history/holds-now.yaml`. Each row names the file that holds the decision in full.
 
-Rows: 1,790. By source: history ruling 517; plan decision row 856; REV row 303; MOD row 18; OPN row 9; WB row 63; knowledge-base ruling 14; not-to-be-re-decided bullet 10.
+Rows: 1,796. By source: history ruling 517; plan decision row 862; REV row 303; MOD row 18; OPN row 9; WB row 63; knowledge-base ruling 14; not-to-be-re-decided bullet 10.
 
-By decider: author 871; open 5; session, own call 911; session, put to the author 3.
+By decider: author 871; open 5; session, own call 917; session, put to the author 3.
 
-This page lists the 580 that bind now. The 1,210 of a delivered plan, fixed, spent, superseded, declined, closed or `wontfix` are in [the closed decisions](decisions-closed.md) (§8.2.50 AZ12).
+This page lists the 586 that bind now. The 1,210 of a delivered plan, fixed, spent, superseded, declined, closed or `wontfix` are in [the closed decisions](decisions-closed.md) (§8.2.50 AZ12).
 
 | Source | Decided by | Where | Date | Package | What was decided | Holds now | Status |
 |---|---|---|---|---|---|---|---|
@@ -446,6 +446,12 @@ This page lists the 580 that bind now. The 1,210 of a delivered plan, fixed, spe
 | §8.2.63 BM1 | author | `specification/history/63-wp611s-plan-switches-as-data-and-the-forces.md` | 2026-11-28 | WP6.11 | The log branch's key is `numerics.log_variables`, with the numerical settings.** BL7 left the key's path open. The two places behave the same and differ in what the key is filed as: a way of computing, or a part of the… | §5.3.1; NUM-02 | in force |
 | §8.2.63 BM2 | author | `specification/history/63-wp611s-plan-switches-as-data-and-the-forces.md` | 2026-11-28 | WP6.11 | The continuation ladder refuses the log key.** NUM-18's NOTE has the ladder read no switch of the model and refuse a case that sets one differently; neither it nor the phase entry names the new key, and the stored guard… | NUM-18's NOTE | in force |
 | §8.2.63 BM3 | author | `specification/history/63-wp611s-plan-switches-as-data-and-the-forces.md` | 2026-11-28 | WP6.11 | The workbench shows the log key with the other switches.** The Equations tool lists the model's four switches from a list written in the code. The package reads that list from the records, so a fifth appears unless it i… | the workbench's Equations tool, `gui/web/tools.py:FIELDS` | in force |
+| WP6.13 D1 | session, own call | `docs/plans/phase-6/wp6.13-ver-13-on-a-3d-mesh.md` | 2026-11-28 | WP6.13 | A third symmetry, `planar3d`, with the constant `PLANAR_3D`: unit weight, no radial direction. A symmetry states its mesh's dimension, `Measures.dimension`: 2, 2 and 3 \| BL4 and CON-01's NOTE name a planar 3D measure. T… | CON-01 | plan in flight |
+| WP6.13 D2 | session, own call | `docs/plans/phase-6/wp6.13-ver-13-on-a-3d-mesh.md` | 2026-11-28 | WP6.13 | `Measures.require_dimension(mesh)` raises a `ValueError` naming the symmetry and both dimensions. `Measures.integrate` and `physics/backend.py:geometry_of` call it first: each point where a measure takes a mesh. Every m… | CON-01 | plan in flight |
+| WP6.13 D3 | session, own call | `docs/plans/phase-6/wp6.13-ver-13-on-a-3d-mesh.md` | 2026-11-28 | WP6.13 | `Measures.volume(rule_order=)` gives the stated rule to `TET` beside `SEGM`, `TRIG` and `QUAD`, so no element of a mesh the project builds falls back to NGSolve's estimate. No 2D vector moves \| BL4's "rules for tetrahed… | unstated | plan in flight |
+| WP6.13 D4 | session, own call | `docs/plans/phase-6/wp6.13-ver-13-on-a-3d-mesh.md` | 2026-11-28 | WP6.13 | One linear solve of a single-field list, and the measure's three integrals. `coordinate_names` raises under `planar3d`, so the gates' sampler, written for triangles, is refused wherever `src/` builds one. No case reache… | CON-01 | plan in flight |
+| WP6.13 D5 | session, own call | `docs/plans/phase-6/wp6.13-ver-13-on-a-3d-mesh.md` | 2026-11-28 | WP6.13 | VER-83, Tier 2, on every push, in `tests/tier2/test_three_d_benchmarks.py`. VER-13's cylinder (radius 2 nm, `λ_D` 0.5 nm, `ζ̃` 1), 1 nm long, meshed by `netgen.occ` in the test at 0.4, 0.2 and 0.1 nm and curved to order… | VER-83, VER-13, §7.6 | plan in flight |
+| WP6.13 D6 | session, own call | `docs/plans/phase-6/wp6.13-ver-13-on-a-3d-mesh.md` | 2026-11-28 | WP6.13 | The relative `L²` error over the cylinder, by `PLANAR_3D.integrate`. The order between consecutive meshes is taken against `h = (V/N)^(1/3)`. Both orders exceed **2.5**, a floor argued here before any run of the benchma… | VER-83 | plan in flight |
 | REV-35 | author | `docs/project/review-findings.md` |  |  | _second_crossings loops in Python | §8.2.9 I3 | post-1.0 |
 | REV-41 | author | `docs/project/review-findings.md` |  |  | No prepare command, upto on reproduce, or region export | §8.2.18 T3; §8.2.46 AV5; §8.2.49 AY6; §8.2.50 AZ4; §8.2.53 BC7: Phase 7's tolerances and exports package | deferred |
 | REV-45 | author | `docs/project/review-findings.md` |  |  | The derived χ field has no export | §8.2.18 T3; §8.2.46 AV5; §8.2.49 AY6; §8.2.50 AZ4; §8.2.53 BC7: Phase 7's tolerances and exports package | deferred |
@@ -582,8 +588,8 @@ This page lists the 580 that bind now. The 1,210 of a delivered plan, fixed, spe
 | WB-63 | author | `docs/design/workbench.md` |  | WP5.01 | Two runs in one view, and a run's name / "Mirrored first, all three kept"; "A label, else by what differs" (*against the recommendation*, by what differs alone) | docs/design/workbench.md | in the design document |
 | current.md bullet | author | `docs/plans/current.md` |  |  | Process rules** are §8.4: two lanes at most (S15); the reading limit is 8,000 words (AZ18); the author picks the | §8.4 | in force (cache) |
 | current.md bullet | author | `docs/plans/current.md` |  |  | A session may restructure code while the push gate passes, its nightly walks not asked** (BA7, BA14). **The more | unstated | in force (cache) |
-| current.md bullet | author | `docs/plans/current.md` |  |  | A VER-62 miss is reverted or re-pinned by ruling** (G10); **in WP6.10 to WP6.12 a stored number the kernel moves is | VER-62 | in force (cache) |
-| current.md bullet | author | `docs/plans/current.md` |  |  | No term names the backend or a dimension** (BL6). **The wind reads every drift** (BL5). **The log branch is a case | unstated | in force (cache) |
+| current.md bullet | author | `docs/plans/current.md` |  |  | A VER-62 miss is reverted or re-pinned by ruling** (G10). | VER-62 | in force (cache) |
+| current.md bullet | author | `docs/plans/current.md` |  |  | No term names the backend or a dimension** (BL6). **An installed package registers through one registrar | unstated | in force (cache) |
 | current.md bullet | author | `docs/plans/current.md` |  |  | 3D is in benchmarks alone, before the installed packages** (BL4, BL9; N4). | unstated | in force (cache) |
 | current.md bullet | author | `docs/plans/current.md` |  |  | The schema and `nanopnp.PUBLIC` may change until v1.0** (F4); **from v1.0 the case file and the run record are | unstated | in force (cache) |
 | current.md bullet | author | `docs/plans/current.md` |  |  | The front end is NiceGUI, tried on its hardest view before the rebuild** (AF4; BC13); **the workbench's layout | unstated | in force (cache) |
