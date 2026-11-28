@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, Protocol, TypeAlias, cast
+from typing import Any, Literal, Protocol, TypeAlias
 
 from nanopnp.core.scaling import Scales
 from nanopnp.core.typing import (
@@ -137,9 +137,14 @@ class ModelSolution:
         import ngsolve as ngs
 
         field = self.component(concentration_field_name(species))
-        if cast(TransportModel, self.model).log_variables:
-            return ngs.exp(field)
-        return field
+        log_variables = getattr(self.model, "log_variables", None)
+        if not isinstance(log_variables, bool):
+            raise TypeError(
+                f"{self.model.name!r} states no concentration branch, so it is no transport "
+                "model; the quantities of NUM-27 and NUM-28 are defined for a model that "
+                "declares transport"
+            )
+        return ngs.exp(field) if log_variables else field
 
 
 @dataclass(frozen=True)

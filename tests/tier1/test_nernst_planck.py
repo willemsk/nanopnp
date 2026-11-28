@@ -74,7 +74,7 @@ def _species_flux(
     # J~_i, the negated sum of the contributions to the species' flux slot.
     mesh = potential.space.mesh
     side = kernel.Side(
-        functions={POTENTIAL: potential}, variables=variables, coefficients=coefficients
+        functions={POTENTIAL: potential}, given_variables=variables, given_coefficients=coefficients
     )
     measures = Measures(symmetry="planar")
     context = kernel.Context(

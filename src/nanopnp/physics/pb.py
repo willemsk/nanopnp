@@ -127,6 +127,12 @@ def solve_pb_recorded(  # noqa: PLR0913
             "under-integrates the forms it is meant to protect"
         )
 
+    if not nonlinear and terms is not None and tuple(terms) != PB_LINEAR:
+        raise ValueError(
+            "nonlinear=False solves by one undamped step, which is the solution only of the "
+            "linearised list PB_LINEAR; another list is solved by damped Newton, nonlinear=True"
+        )
+
     space = ngs.H1(mesh, order=order, dirichlet=dirichlet)
     potential = ngs.GridFunction(space, name="phi_tilde")
     if initial is not None:

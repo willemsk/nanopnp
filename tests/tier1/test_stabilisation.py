@@ -73,7 +73,9 @@ def _built(
     functions = {POTENTIAL: potential, **{f"c_{name}": f for name, f in fields.items()}}
     if velocity is not None:
         functions[VELOCITY] = velocity
-    side = kernel.Side(functions=functions, variables=variables, coefficients=coefficients)
+    side = kernel.Side(
+        functions=functions, given_variables=variables, given_coefficients=coefficients
+    )
     context = kernel.Context(
         ops=NGSOLVE_OPERATORS,
         geometry=geometry_of(mesh, Measures(symmetry="planar")),

@@ -46,7 +46,7 @@ FORCE = "momentum.force"
 Domain = Literal["omega", "fluid", "surface"]
 
 
-@dataclass(frozen=True, init=False)
+@dataclass(frozen=True)
 class Side:
     """One side of an assembly, trial or lagged: the fields and what is built from them.
 
@@ -54,29 +54,18 @@ class Side:
     ----------
     functions
         Each solved field's function, by field name.
-    variables, coefficients
-        The concentrations' variables and the corrected coefficients; None for a model that
-        solves no concentration, where reading either raises.
+    given_variables, given_coefficients
+        The concentrations' variables and the corrected coefficients, read as ``variables`` and
+        ``coefficients``; None for a model that solves no concentration, where reading either
+        raises.
     density
         ``rho~`` where the variable density is in force; None holds ``rho~ = 1``.
     """
 
     functions: Mapping[str, Expression]
-    given_variables: ConcentrationVariables | None
-    given_coefficients: NondimensionalCoefficients | None
-    density: Expression | None
-
-    def __init__(
-        self,
-        functions: Mapping[str, Expression],
-        variables: ConcentrationVariables | None = None,
-        coefficients: NondimensionalCoefficients | None = None,
-        density: Expression | None = None,
-    ) -> None:
-        object.__setattr__(self, "functions", functions)
-        object.__setattr__(self, "given_variables", variables)
-        object.__setattr__(self, "given_coefficients", coefficients)
-        object.__setattr__(self, "density", density)
+    given_variables: ConcentrationVariables | None = None
+    given_coefficients: NondimensionalCoefficients | None = None
+    density: Expression | None = None
 
     @property
     def variables(self) -> ConcentrationVariables:

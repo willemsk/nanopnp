@@ -42,6 +42,11 @@ residual and Jacobian are equal bit for bit before and after, and the thirteen s
   place of `terms=`; `terms` is a property derived from it. `register_model` refuses an empty list and a term named
   twice. A physics model is added by registering a list of terms with a builder, `registry.coupled_builder(name,
   terms)` for a coupled one; `CoupledModel` takes `terms=`, and every model has the property `terms`.
+  `CoupledModel` refuses a switch set true off its default whose terms its list lacks
+  (`create("pnp-ns", dielectric_gradient_forces=True)` among them), and its `steric` is true only where a listed term
+  reads the steric correction. `kernel.Side` takes `given_variables=` and `given_coefficients=`, each None for a
+  model that solves no concentration, in place of `variables=` and `coefficients=`; it is copied by `replace`.
+  `solve_pb_recorded(nonlinear=False)` refuses a list other than `PB_LINEAR`.
 - **Removed** (the Python interface): the module `nanopnp.physics.models`, with no re-export. Its names are in
   `physics.interface` (`Field`, `ModelSolution`, `ModelDeclaration`, `PhysicsModel`, `TransportModel`,
   `ModelBuilder` and the four constants), `physics.coupled_model` (`CoupledModel`), `physics.single_field`
