@@ -20,13 +20,15 @@ never read.
 The archive, ``review-archive.md``, is mirrored too, so the whole record shows: each archived row
 is opened and closed at once. Each merged pull request gets the milestone of its phase, from the
 work package or phase its title names (an undotted ``WPnn`` is looked up in ``docs/plans/phase-*/``)
-or else from the pull request merged before it; a pull request's labels and body are not touched.
+or else from the pull request merged before it; a pull request's labels and body are not touched,
+and a ``Phase <n>`` milestone set on one by hand is overwritten, so its title is what moves it.
 A phase is also read from a link into ``docs/plans/phase-<n>/``, and for a closed row whose ruling
-names none, from its section's *Found* line.
+names none, from its section's *Found* line or else its first paragraph.
 
 Only an issue whose title, body, labels, milestone or state differ is written, so a run with nothing
 changed writes nothing. A run stops after ``WRITE_BUDGET`` writes, under GitHub's limit of 500
-content writes an hour, and the next run carries on: the first mirror takes two runs.
+content writes an hour, or where a run before it in the hour spent that limit, and the next run
+carries on: the first mirror takes two runs.
 ``.github/workflows/mirror-items.yml`` runs it on each push to ``main`` that changes the register
 and once a day. Run it as ``uv run .github/scripts/mirror_items.py --dry-run`` to print what it
 would do; without ``GITHUB_TOKEN`` the dry run takes the repository as having no issues and no
@@ -69,7 +71,7 @@ MENTION_RE = re.compile(r"(`[^`\n]*`)|(?<![\w`])@(?=[A-Za-z0-9])")
 BOT = "github-actions[bot]"
 RETRIES = 3
 BODY_LIMIT = 60_000
-# A pause between writes keeps a first run of some sixty issues under GitHub's secondary limit.
+# A pause between writes keeps a run under GitHub's secondary limit of 80 content writes a minute.
 WRITE_PAUSE_S = 1.0
 RATE_LIMIT_WAIT_S = 60.0
 WRITE_BUDGET = 400
@@ -234,7 +236,7 @@ def phases(row: Row, section: str) -> list[str]:
 
 
 def milestone(row: Row, section: str) -> str | None:
-    """Name the milestone of the first phase the row's ruling gives it to, which meets it first."""
+    """Name the milestone of the first of the row's phases, which meets it first."""
     found = phase_numbers(row.ruling, found_line(row, section))
     return f"Phase {found[0]}" if found else None
 
@@ -329,6 +331,9 @@ class GitHub:
                 limited = error.code == 429 or (
                     error.code == 403 and "rate limit" in detail.lower()
                 )
+                if limited and attempt == RETRIES - 1 and method != "GET":
+                    # Another run in the same hour spent the limit: stop as at the budget.
+                    raise BudgetSpentError from error
                 if not limited or attempt == RETRIES - 1:
                     raise SystemExit(f"{method} {url}: {error.code} {detail[:500]}") from error
                 time.sleep(float(error.headers.get("Retry-After") or RATE_LIMIT_WAIT_S))
@@ -544,7 +549,7 @@ def mirror(gh: GitHub, branch: str) -> int:
                 what = f"milestone #{pull['number']}: {name}"
                 gh.write("PATCH", f"/repos/{gh.repo}/issues/{pull['number']}", change, what)
     except BudgetSpentError:
-        print(f"stopped at {gh.budget} writes; the next run carries on")
+        print(f"stopped at write {gh.writes} of a budget of {gh.budget}; the next run carries on")
 
     planned = " planned" if gh.dry else ""
     print(

@@ -38,12 +38,13 @@ wholly, would lighten what each session reads and ease collaboration.
 - **The record before the mirror.** The author asked to see the whole development record. Its delivered work is
   already on GitHub as the merged pull requests, one or more per work package, so none is re-created: the mirror gives
   each the milestone of the phase its title names (an undotted `WPnn` is looked up in `docs/plans/phase-*/`), or else
-  that of the pull request merged before it. **Ruled too:** the 220 archived review items become issues, opened and
+  that of the pull request merged before it. A pull request filed under the wrong phase is moved by naming its work
+  package or phase in its title: the mirror rewrites a `Phase <n>` milestone set by hand. **Ruled too:** the 220 archived review items become issues, opened and
   closed at once, their phase read from their ruling, else from the section's *Found* line or first paragraph; 14 name
   none and stay without a milestone. The first mirror makes some 780 writes, above GitHub's limit of 500 content
   writes an hour, so a run stops at 400 and the daily run finishes it; the archived issues notify watchers once each.
-  The author adds the merged pull requests to the board once by hand (search `is:pr is:merged`); auto-add takes
-  issues only, one rule on the free plan. A work package still in progress has no item until its pull request opens.
+  The author adds the merged pull requests to the board once by hand (search `is:pr is:merged`): the free plan's one
+  auto-add rule filters on the `rev` label, which no pull request carries. A work package still in progress has no item until its pull request opens.
 - **Wiki.** A separate repository, not reviewed in pull requests, not versioned with the code, and out of the agents'
   reach. **Ruled: no wiki;** the documentation site stays the one home of pages. The author disables the wiki under the
   repository's *Settings → Features*.
