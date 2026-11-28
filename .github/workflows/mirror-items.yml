@@ -1,14 +1,16 @@
-# Mirrors the review register's rows to GitHub issues, one way (SPECIFICATION.md
-# section 8.4.6): one issue per REV row, labelled `rev` and its phases, its
-# milestone the first of them, for a Projects board to group by; open while the
-# row is, closed when it is fixed, declined, wontfix or archived. The
-# register stays the record; the script, .github/scripts/mirror_items.py, says
-# what it writes. It runs when the register changes on the default branch, and
-# on a dispatch to rebuild the issues after a hand edit; a dispatch on any other
-# branch is skipped, so an unmerged register or script never writes an issue.
-# The archive is mirrored as closed issues, and each merged pull request gets
-# its phase's milestone. A run stops after 400 writes, under GitHub's hourly
-# limit, so the daily run finishes a first mirror and milestones new merges.
+# Mirrors the review register's rows and the work packages to GitHub issues,
+# one way (SPECIFICATION.md section 8.4.6): one issue per REV row, labelled
+# `rev` and its phases, its milestone the first of them, for a Projects board
+# to group by; open while the row is, closed when it is fixed, declined, wontfix
+# or archived. The archive is mirrored as closed issues; each work package in
+# the plans as an issue labelled `wp` and its phase, closed when delivered; and
+# each merged pull request gets its phase's milestone. The register and the
+# plans stay the record; the script, .github/scripts/mirror_items.py, says what
+# it writes. It runs when the register or a plan changes on the default branch,
+# and on a dispatch to rebuild the issues after a hand edit; a dispatch on any
+# other branch is skipped, so an unmerged register or script never writes an
+# issue. A run stops after 400 writes, under GitHub's hourly limit, so the daily
+# run finishes a first mirror and milestones new merges.
 name: Mirror open items
 
 on:
@@ -18,6 +20,7 @@ on:
       - docs/project/review-findings.md
       - docs/project/review-items.md
       - docs/project/review-archive.md
+      - docs/plans/phase-*/*.md
       - .github/scripts/mirror_items.py
       - .github/workflows/mirror-items.yml
   workflow_dispatch:

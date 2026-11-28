@@ -24,10 +24,11 @@ more than a green test suite.
 
 Issues labelled `rev` are the project's review items, the open ones and those closed, copied from
 [`docs/project/review-findings.md`](docs/project/review-findings.md) and its archive by a workflow,
-each with the milestone of the phase that owns it where its record names one; merged pull requests
-carry their phase's milestone too. Comment on one to ask or add
-evidence; the maintainer brings what it settles into the register, which is the record, and the
-next copy overwrites any edit to the issue itself.
+each with the milestone of the phase that owns it where its record names one. Issues labelled `wp`
+are the work packages, copied from their plans under [`docs/plans/`](docs/plans/), open until
+delivered; merged pull requests carry their phase's milestone too. Comment on one to ask or add
+evidence; the maintainer brings what it settles into the register or the plan, which is the record,
+and the next copy overwrites any edit to the issue itself.
 
 ## Setting up
 
