@@ -20,7 +20,7 @@ from nanopnp.io.artefact import Artefact, CaseArtefact, QoIArtefact, ReportArtef
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics.models import declaration
+from nanopnp.physics.registry import declaration
 from nanopnp.post import qoi as qoi_post
 from nanopnp.post.export import export_fields, restored
 from nanopnp.post.indicator import axial_indicator

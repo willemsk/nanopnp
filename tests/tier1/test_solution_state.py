@@ -16,9 +16,9 @@ from nanopnp.io.artefact import CASE_SCHEMA, SOLUTION_SCHEMA, Artefact, StageInp
 from nanopnp.io.case import CaseDocument
 from nanopnp.io.resolved import ResolvedCase
 from nanopnp.mesh.ingest import ingest
-from nanopnp.mesh.primitives import mesh_cylinder_pore
+from nanopnp.mesh.primitives import CoupledBoundaries, mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics.models import CoupledBoundaries, ModelSolution
+from nanopnp.physics.interface import ModelSolution
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.post.indicator import axial_indicator
 from nanopnp.post.qoi import indicator_currents, reaction_flux_currents, total_current

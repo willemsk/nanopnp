@@ -7,7 +7,8 @@ import pytest
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics import models
+from nanopnp.physics.interface import ModelSolution
+from nanopnp.physics.registry import create
 from nanopnp.post import qoi
 
 PORE = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=13.0, reservoir_radius_nm=25.0)
@@ -19,9 +20,9 @@ WITHIN_RANGE_M = 1.0
 MEMBRANE_PERMITTIVITY = {"membrane": 2.0}
 
 
-def _converged(concentration_M: float) -> models.ModelSolution:
+def _converged(concentration_M: float) -> ModelSolution:
     mesh = mesh_cylinder_pore(PORE, maxh_nm=6.0, wall_h_nm=0.6)
-    model = models.create(
+    model = create(
         "pnp",
         classical=True,
         concentration_M=concentration_M,

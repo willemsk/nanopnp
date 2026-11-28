@@ -144,12 +144,12 @@ def test_qr03_a_supplied_and_a_deposited_charge_each_name_their_rule() -> None:
     from nanopnp.charge.fields import FIELD_QUADRATURE_ORDER, ChargeField, load_field
     from nanopnp.materials.electrolyte import Electrolyte
     from nanopnp.numerics.measures import FixedCharge
-    from nanopnp.physics import models
+    from nanopnp.physics.registry import create
 
     ring = load_field(RING)
     supplied = ChargeField(document=ring.document, grid=ring.grid, source=ring.source)
     assert supplied.fixed_charge_C_m3().rule_order == FIELD_QUADRATURE_ORDER
-    scales = models.create(
+    scales = create(
         "poisson", electrolyte=Electrolyte.from_parameter_file("willems2020_nacl")
     ).scales
     assert supplied.assemble(scales).rule_order == FIELD_QUADRATURE_ORDER
@@ -167,12 +167,10 @@ def test_qr03_a_bare_density_is_refused_by_the_model_that_takes_a_fixed_charge()
 
     from nanopnp.materials.electrolyte import Electrolyte
     from nanopnp.numerics.measures import AXISYMMETRIC
-    from nanopnp.physics import models
+    from nanopnp.physics.registry import create
 
     mesh = mesh_cylinder_pore(PORE, maxh_nm=4.0)
-    model = models.create(
-        "poisson", electrolyte=Electrolyte.from_parameter_file("willems2020_nacl")
-    )
+    model = create("poisson", electrolyte=Electrolyte.from_parameter_file("willems2020_nacl"))
     space = ngs.H1(mesh, order=AXISYMMETRIC.element_order)
     with pytest.raises(TypeError, match="FixedCharge"):
         model.residual_form(space, AXISYMMETRIC, fixed_charge=ngs.CF(1.0))

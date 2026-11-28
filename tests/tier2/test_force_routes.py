@@ -4,9 +4,10 @@ import ngsolve as ngs
 import pytest
 
 from nanopnp.geometry.analyte import AnalyteInBoxGeometry, SphereBody
+from nanopnp.mesh.primitives import CoupledBoundaries
 from nanopnp.numerics.measures import AXISYMMETRIC, FixedCharge
-from nanopnp.physics import models
-from nanopnp.physics.models import CoupledBoundaries, CoupledModel
+from nanopnp.physics.coupled_model import CoupledModel
+from nanopnp.physics.registry import create
 from nanopnp.post.forces import FORCE_ROUTE_TOLERANCE_N, AnalyteForces, axial_extension, extract
 
 RADIUS_NM, OUTER_NM = 2.0, 12.0
@@ -30,7 +31,7 @@ ORACLE_TOLERANCE_N = 1e-15
 @pytest.fixture(scope="module")
 def forces() -> tuple[CoupledModel, AnalyteForces]:
     body = SphereBody(radius_nm=RADIUS_NM)
-    model = models.create(
+    model = create(
         "pnp-ns",
         concentration_M=CONCENTRATION_M,
         inertia=False,

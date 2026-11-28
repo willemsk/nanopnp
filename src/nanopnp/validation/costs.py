@@ -80,9 +80,9 @@ CHARGED_CASE = Path("examples/07-pdb-to-charged-run/2wcd.case.yaml")
 A8_BUILD: tuple[str, ...] = (
     "ngsolve.BilinearForm",
     "ngsolve.BilinearForm.__iadd__",
-    "nanopnp.physics.models.CoupledModel.residual_form",
-    "nanopnp.physics.models.ElectrostaticModel.residual_form",
-    "nanopnp.physics.models.PoissonModel.residual_form",
+    "nanopnp.physics.coupled_model.CoupledModel.residual_form",
+    "nanopnp.physics.single_field.ElectrostaticModel.residual_form",
+    "nanopnp.physics.single_field.PoissonModel.residual_form",
     "nanopnp.solve.continuation.create",
     "nanopnp.materials.electrolyte.Electrolyte.with_switches",
     "nanopnp.solve.state.ladder",

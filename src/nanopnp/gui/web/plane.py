@@ -25,7 +25,7 @@ from nanopnp.io.case import Membrane, Reservoir
 from nanopnp.mesh.adapter import detect_format, read
 from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY, FLUID_MATERIALS, apply_groups, deployed_mesh
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
-from nanopnp.physics.models import case_model, role_conditions
+from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk
 from nanopnp.plot.data import (

@@ -885,7 +885,7 @@ class _Point:
 EXTENSION_POINTS: tuple[_Point, ...] = (
     _Point("stages", "registry", "core/stages.py", "stages"),
     _Point("corrections", "registry", "materials/models.py", "files:corrections"),
-    _Point("physics models", "registry", "physics/models.py", "call:register_model"),
+    _Point("physics models", "registry", "physics/registry.py", "call:register_model"),
     _Point("stabilisation", "registry", "physics/stabilisation.py", "call:register"),
     _Point("charge forms", "registry", "charge/fields.py", "call:register_form"),
     _Point("mesher", "registry", "mesh/meshers.py", "call:register_mesher"),

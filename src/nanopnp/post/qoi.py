@@ -8,17 +8,14 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from nanopnp.core.typing import AssembledForm, Expression, GridFunction, Option
+from nanopnp.io.vocabulary import concentration_field_name
 from nanopnp.numerics.gates import FieldSampler
 from nanopnp.numerics.measures import Measures
 from nanopnp.physics import kernel
 from nanopnp.physics.coefficients import species_concentrations_SI
 from nanopnp.physics.coupled import coupled_slots
-from nanopnp.physics.models import (
-    ModelSolution,
-    TransportModel,
-    concentration_field_name,
-    transport_model,
-)
+from nanopnp.physics.interface import ModelSolution, TransportModel
+from nanopnp.physics.registry import transport_model
 from nanopnp.physics.stabilisation import TRANSPORT_SLOTS
 from nanopnp.post.reaction_flux import boundary_reaction_flux
 

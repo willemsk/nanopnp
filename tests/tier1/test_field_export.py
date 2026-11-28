@@ -14,8 +14,8 @@ from nanopnp.core.scaling import Scales
 from nanopnp.core.typing import Expression, Mesh, Numeric, Option
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore
-from nanopnp.physics import models
-from nanopnp.physics.models import ModelSolution
+from nanopnp.physics.interface import ModelSolution
+from nanopnp.physics.registry import create
 from nanopnp.post.export import (
     OMEGA_STEM,
     OMEGA_W_STEM,
@@ -73,7 +73,7 @@ def mesh() -> Mesh:
 def _populated(mesh: Mesh, **options: Option) -> ModelSolution:
     import ngsolve as ngs
 
-    model = models.create("epnp-ns", solid_permittivities=MEMBRANE_PERMITTIVITY, **options)
+    model = create("epnp-ns", solid_permittivities=MEMBRANE_PERMITTIVITY, **options)
     space = model.space(mesh)
     state = model.cold_state(mesh)
     fluid = mesh.Materials(ELECTROLYTE_DOMAINS)

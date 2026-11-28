@@ -13,19 +13,13 @@ from nanopnp.core.constants import thermal_voltage
 from nanopnp.core.hashing import Canonicalisable, content_hash
 from nanopnp.io.artefact import SOLUTION_SCHEMA, Artefact
 from nanopnp.mesh.ingest import deployed_mesh
-from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS
+from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES, ELECTROLYTE_DOMAINS, CoupledBoundaries
 from nanopnp.numerics.gates import FieldSampler, WallDistanceGate, WallDistanceMeasurement
 from nanopnp.numerics.measures import AXISYMMETRIC, Measures
 from nanopnp.physics.coefficients import SATURATED_WALL_DISTANCE_NM
 from nanopnp.physics.distance import wall_distance
-from nanopnp.physics.models import (
-    DEFAULT_BOUNDARIES,
-    CoupledBoundaries,
-    ModelSolution,
-    PhysicsModel,
-    case_model,
-    declaration,
-)
+from nanopnp.physics.interface import ModelSolution, PhysicsModel
+from nanopnp.physics.registry import case_model, declaration
 from nanopnp.solve.continuation import (
     ELECTRODES,
     Rung,

@@ -13,7 +13,7 @@ from nanopnp.post import forces as force_post
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.numerics.measures import Measures
-    from nanopnp.physics.models import ModelDeclaration, ModelSolution
+    from nanopnp.physics.interface import ModelDeclaration, ModelSolution
     from nanopnp.post.qoi import QuantitiesOfInterest
 
 __all__ = [

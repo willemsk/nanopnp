@@ -7,7 +7,7 @@ import pytest
 from nanopnp.core.constants import VACUUM_PERMITTIVITY, thermal_voltage
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.numerics.measures import AXISYMMETRIC, FixedCharge
-from nanopnp.physics import models
+from nanopnp.physics.registry import create
 
 LENGTH_NM = 10.0
 LOWER_NM = 4.0
@@ -91,9 +91,7 @@ def test_ver56_poisson_reproduces_the_three_layer_capacitor_to_round_off() -> No
     electrolyte = Electrolyte.from_parameter_file("willems2020_nacl")
     assert electrolyte.permittivity_0 == FLUID
     assert electrolyte.temperature_K == TEMPERATURE_K
-    model = models.create(
-        "poisson", electrolyte=electrolyte, solid_permittivities={"membrane": SOLID}
-    )
+    model = create("poisson", electrolyte=electrolyte, solid_permittivities={"membrane": SOLID})
     scales = model.scales
     thermal = scales.potential_V
     solution = model.solve(
@@ -122,7 +120,7 @@ def test_ver56_the_capacitor_distinguishes_the_permittivity_it_was_given() -> No
 
     mesh = _capacitor()
     electrolyte = Electrolyte.from_parameter_file("willems2020_nacl")
-    model = models.create("poisson", electrolyte=electrolyte)
+    model = create("poisson", electrolyte=electrolyte)
     scales = model.scales
     solution = model.solve(
         mesh,

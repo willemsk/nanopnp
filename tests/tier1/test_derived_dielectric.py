@@ -209,7 +209,7 @@ def test_ver59_a_consumer_reads_stage_7s_chi_with_the_means_it_recorded(
 def test_ver59_the_blend_takes_the_derived_chi_inside_the_protein_and_in_the_fluid(
     derived,
 ) -> None:
-    from nanopnp.physics.models import relative_permittivity_field
+    from nanopnp.physics.dielectric import relative_permittivity_field
 
     _, _, ingested, field, _ = derived
     mesh = ingested.mesh

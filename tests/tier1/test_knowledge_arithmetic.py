@@ -22,15 +22,16 @@ from nanopnp.geometry import contour
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.mesh.primitives import mesh_cylinder_pore
-from nanopnp.physics import models
 from nanopnp.physics.backend import NGSOLVE_OPERATORS
 from nanopnp.physics.coefficients import (
     SATURATED_WALL_DISTANCE_NM,
     NondimensionalCoefficients,
     mesh_unit_scales,
 )
+from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.nernst_planck import ConcentrationVariables, excess_potential_gradient
 from nanopnp.physics.operators import strain
+from nanopnp.physics.registry import create
 from nanopnp.solve.continuation import transfer
 from nanopnp.validation.attribution import Attribution
 from nanopnp.validation.geometry import pqr2grid_radius
@@ -142,12 +143,12 @@ def test_concentration_rung_transfer_copies_vector_entries() -> None:
         CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_radius_nm=10.0),
         maxh_nm=4.0,
     )
-    low = models.create("pnp", concentration_M=0.05, classical=True)
-    high = models.create("pnp", concentration_M=1.0, classical=True)
+    low = create("pnp", concentration_M=0.05, classical=True)
+    high = create("pnp", concentration_M=1.0, classical=True)
     space = low.space(mesh)
     state = low.cold_state(mesh)
     state.vec.FV().NumPy()[:] = np.linspace(0.1, 1.5, space.ndof)
-    sol = models.ModelSolution(model=low, space=space, state=state)
+    sol = ModelSolution(model=low, space=space, state=state)
     moved = transfer(sol, high, mesh)
     assert low.scales.debye_length_nm != high.scales.debye_length_nm
     assert np.array_equal(moved.state.vec.FV().NumPy(), state.vec.FV().NumPy())

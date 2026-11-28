@@ -485,12 +485,12 @@ def test_num11_supg_assembles_no_flow_term(mesh: ngs.Mesh) -> None:
 
 def _coupled(mode: str) -> tuple[object, ngs.Mesh, object, ngs.GridFunction]:
     from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, VELOCITY
-    from nanopnp.mesh.primitives import CylinderGeometry
-    from nanopnp.physics import models
+    from nanopnp.mesh.primitives import CoupledBoundaries, CylinderGeometry
+    from nanopnp.physics.registry import create
 
     mesh = CylinderGeometry(radius_nm=2.0, length_nm=4.0).generate(maxh_nm=1.0)
-    model = models.create("pnp-ns", fluid="electrolyte", stabilisation=mode)
-    boundaries = models.CoupledBoundaries(
+    model = create("pnp-ns", fluid="electrolyte", stabilisation=mode)
+    boundaries = CoupledBoundaries(
         potential="end", concentration="end", velocity="wall", velocity_axis="axis"
     )
     space = model.space(mesh, boundaries)
@@ -555,15 +555,15 @@ def test_num14_the_stabilisation_leaves_the_poisson_row_untouched() -> None:
 
 # NUM-18
 def test_num14_every_term_vanishes_at_a_state_with_no_wind() -> None:
-    from nanopnp.mesh.primitives import CylinderGeometry
-    from nanopnp.physics import models
+    from nanopnp.mesh.primitives import CoupledBoundaries, CylinderGeometry
+    from nanopnp.physics.registry import create
 
     mesh = CylinderGeometry(radius_nm=2.0, length_nm=4.0).generate(maxh_nm=1.0)
-    boundaries = models.CoupledBoundaries(
+    boundaries = CoupledBoundaries(
         potential="end", concentration="end", velocity="wall", velocity_axis="axis"
     )
-    plain = models.create("pnp-ns", fluid="electrolyte")
-    stabilised = models.create("pnp-ns", fluid="electrolyte", stabilisation="reference")
+    plain = create("pnp-ns", fluid="electrolyte")
+    stabilised = create("pnp-ns", fluid="electrolyte", stabilisation="reference")
     space = plain.space(mesh, boundaries)
     cold = plain.cold_state(mesh, boundaries)
     difference = _applied(stabilised, space, cold, lagged=True) - _applied(plain, space, cold)
@@ -575,15 +575,15 @@ def test_num14_every_term_vanishes_at_a_state_with_no_wind() -> None:
 def test_ver41_the_linearisation_is_finite_at_the_zero_wind_cold_state(mode: str) -> None:
     import numpy as np
 
-    from nanopnp.mesh.primitives import CylinderGeometry
+    from nanopnp.mesh.primitives import CoupledBoundaries, CylinderGeometry
     from nanopnp.numerics.measures import AXISYMMETRIC
-    from nanopnp.physics import models
+    from nanopnp.physics.registry import create
 
     mesh = CylinderGeometry(radius_nm=2.0, length_nm=4.0).generate(maxh_nm=1.0)
-    boundaries = models.CoupledBoundaries(
+    boundaries = CoupledBoundaries(
         potential="end", concentration="end", velocity="wall", velocity_axis="axis"
     )
-    model = models.create("pnp-ns", fluid="electrolyte", stabilisation=mode)
+    model = create("pnp-ns", fluid="electrolyte", stabilisation=mode)
     space = model.space(mesh, boundaries)
     cold = model.cold_state(mesh, boundaries)
 

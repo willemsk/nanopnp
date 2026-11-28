@@ -15,18 +15,15 @@ from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.vocabulary import (
     POTENTIAL,
     VELOCITY,
+    concentration_field_name,
 )
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
-from nanopnp.mesh.primitives import CylinderGeometry, mesh_cylinder_pore
+from nanopnp.mesh.primitives import CoupledBoundaries, CylinderGeometry, mesh_cylinder_pore
 from nanopnp.numerics.gates import GateViolationError
 from nanopnp.numerics.measures import AXISYMMETRIC, Measures
 from nanopnp.physics import stabilisation as stabilisation_module
-from nanopnp.physics.models import (
-    CoupledBoundaries,
-    CoupledModel,
-    ModelSolution,
-    concentration_field_name,
-)
+from nanopnp.physics.coupled_model import CoupledModel
+from nanopnp.physics.interface import ModelSolution
 from nanopnp.post import qoi
 from nanopnp.solve.continuation import LadderResult, default_ladder, run_ladder
 from nanopnp.validation.mms import (

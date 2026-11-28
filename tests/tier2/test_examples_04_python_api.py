@@ -11,8 +11,8 @@ from nanopnp.io.vocabulary import (
     POTENTIAL,
     PRESSURE,
     VELOCITY,
+    concentration_field_name,
 )
-from nanopnp.physics.models import concentration_field_name
 from nanopnp.post.export import (
     WALL_DISTANCE,
     attribute_name,

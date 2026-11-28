@@ -30,7 +30,7 @@ from nanopnp.io.vocabulary import (
 )
 from nanopnp.mesh.primitives import CylinderGeometry
 from nanopnp.numerics.measures import AXISYMMETRIC, Measures
-from nanopnp.physics.models import ModelSolution
+from nanopnp.physics.interface import ModelSolution
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
 from nanopnp.solve import state as solve_state
 from nanopnp.validation.examples import copy_example

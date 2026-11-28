@@ -31,8 +31,8 @@ from nanopnp.io.switches import SWITCHES, Conflict, Switch, conflicts, governing
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.mesh.ingest import SOLID_MATERIALS
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
-from nanopnp.physics.models import Term, case_model, declaration, role_conditions
-from nanopnp.physics.terms import CONDITIONS, Symbol, symbols_in, written
+from nanopnp.physics.registry import case_model, declaration, role_conditions
+from nanopnp.physics.terms import CONDITIONS, Symbol, Term, symbols_in, written
 from nanopnp.pipeline.checks import APPLIED_WALLS, options_at
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only

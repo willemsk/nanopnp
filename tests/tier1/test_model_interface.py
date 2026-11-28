@@ -33,9 +33,10 @@ from nanopnp.mesh.ingest import MeshVocabularyError, deployed_mesh, ingest
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.mesh.sizing import case_debye_length_nm
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics import models, steric
+from nanopnp.physics import registry, steric
 from nanopnp.physics.coefficients import SATURATED_WALL_DISTANCE_NM
-from nanopnp.physics.models import ModelSolution
+from nanopnp.physics.interface import ModelBuilder, ModelDeclaration, ModelSolution
+from nanopnp.physics.single_field import ElectrostaticModel
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.checks import options_at
 from nanopnp.post import outputs
@@ -46,7 +47,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
     from nanopnp.io.resolved import ResolvedCase
-    from nanopnp.physics.models import CoupledModel
+    from nanopnp.physics.coupled_model import CoupledModel
     from nanopnp.pipeline.run import RunResult
 
 PACKAGE = Path(nanopnp.__file__).parent
@@ -118,7 +119,7 @@ branch (WP26 Outcomes)."""
 
 
 def _registered_names() -> frozenset[str]:
-    return frozenset(models.registered_models())
+    return frozenset(registry.registered_models())
 
 
 def _lines_of(tree: ast.Module, relative: str, scopes: tuple[tuple[str, str], ...]) -> set[int]:
@@ -208,14 +209,14 @@ def test_ver56_no_layer_outside_physics_names_a_model_or_its_class() -> None:
 
 
 def test_ver56_the_source_walk_fires_where_it_should() -> None:
-    registry = (PACKAGE / "physics" / "models.py").read_text(encoding="utf-8")
-    assert model_dispatch(registry, "physics/models.py")
+    source = (PACKAGE / "physics" / "registry.py").read_text(encoding="utf-8")
+    assert model_dispatch(source, "physics/registry.py")
     for snippet in (
         'if resolved.model == "pnp":\n    pass',
         'if model in ("epnp-ns", "pnp-ns"):\n    pass',
         "isinstance(model, CoupledModel)",
-        "from nanopnp.physics.models import ElectrostaticModel",
-        "import nanopnp.physics.models as m\nm.PoissonModel",
+        "from nanopnp.physics.single_field import ElectrostaticModel",
+        "import nanopnp.physics.single_field as m\nm.PoissonModel",
         'match name:\n    case "pb":\n        pass',
         'model = create("poisson", order=2)',
     ):
@@ -270,8 +271,8 @@ def test_ver56_every_registered_model_states_its_terms() -> None:
         text = (REPOSITORY / "specification" / chapter).read_text(encoding="utf-8")
         defined |= set(re.findall(r"^\*\*((?:PHY|NUM)-\d+)\.\*\*", text, flags=re.MULTILINE))
     assert {"PHY-03", "PHY-04", "PHY-21", "NUM-04"} <= defined
-    for name in models.registered_models():
-        declared = models.declaration(name)
+    for name in registry.registered_models():
+        declared = registry.declaration(name)
         assert declared.terms, name
         for term in declared.terms:
             assert term.clause in defined, (name, term)
@@ -324,10 +325,10 @@ DECLARED_TERMS = {
 
 # FR-40, section 5.4.4
 def test_ver56_the_declared_terms_are_the_ones_the_built_model_assembles() -> None:
-    assert sorted(models.registered_models()) == sorted(DECLARED_TERMS)
+    assert sorted(registry.registered_models()) == sorted(DECLARED_TERMS)
     for name, table in DECLARED_TERMS.items():
-        declared = models.declaration(name)
-        built = models.create(name, concentration_M=0.1)
+        declared = registry.declaration(name)
+        built = registry.create(name, concentration_M=0.1)
         assert built.terms == declared.kernel_terms, name
         shown = tuple(term.display for term in built.terms if term.display is not None)
         assert declared.terms == shown, name
@@ -335,30 +336,30 @@ def test_ver56_the_declared_terms_are_the_ones_the_built_model_assembles() -> No
 
 
 def test_ver56_a_model_whose_list_is_not_its_declaration_is_refused() -> None:
-    declared = models.declaration("pnp")
-    others = models.declaration("epnp-ns").kernel_terms
+    declared = registry.declaration("pnp")
+    others = registry.declaration("epnp-ns").kernel_terms
     with (
-        registered("mislisted", models.coupled_builder("mislisted", others), declared),
+        registered("mislisted", registry.coupled_builder("mislisted", others), declared),
         pytest.raises(ValueError, match="its declaration lists"),
     ):
-        models.create("mislisted")
-    builder = models.coupled_builder("unlisted", ())
+        registry.create("mislisted")
+    builder = registry.coupled_builder("unlisted", ())
     with pytest.raises(ValueError, match="declares no term"):
-        models.register_model("unlisted", builder, replace(declared, kernel_terms=()))
+        registry.register_model("unlisted", builder, replace(declared, kernel_terms=()))
     twice = (*declared.kernel_terms, declared.kernel_terms[0])
     with pytest.raises(ValueError, match="more than once"):
-        models.register_model("twice", builder, replace(declared, kernel_terms=twice))
-    assert "unlisted" not in models.registered_models()
-    assert "twice" not in models.registered_models()
+        registry.register_model("twice", builder, replace(declared, kernel_terms=twice))
+    assert "unlisted" not in registry.registered_models()
+    assert "twice" not in registry.registered_models()
 
 
 def test_ver56_a_term_left_out_of_the_list_is_not_assembled_whatever_its_switch() -> None:
-    declared = models.declaration("pnp")
+    declared = registry.declaration("pnp")
     terms = tuple(term for term in declared.kernel_terms if term.name != "Steric flux")
-    builder = models.coupled_builder("pnp-without-steric", terms, flow=False)
+    builder = registry.coupled_builder("pnp-without-steric", terms, flow=False)
     with registered("pnp-without-steric", builder, replace(declared, kernel_terms=terms)):
-        without = cast("CoupledModel", models.create("pnp-without-steric"))
-    with_steric = cast("CoupledModel", models.create("pnp"))
+        without = cast("CoupledModel", registry.create("pnp-without-steric"))
+    with_steric = cast("CoupledModel", registry.create("pnp"))
     assert without.steric and with_steric.steric
     assert "Steric flux" not in {term.name for term in without.terms_in_force()}
     assert "Steric flux" in {term.name for term in with_steric.terms_in_force()}
@@ -409,18 +410,18 @@ def test_fr19_poisson_boltzmann_refuses_a_salt_that_is_not_symmetric_monovalent(
     divalent = _divalent()
     for name in ("pb", "pb-linear"):
         with pytest.raises(ValueError, match=r"symmetric monovalent.*z = \+2"):
-            models.create(name, electrolyte=divalent)
-    assert models.create("poisson", electrolyte=divalent).name == "poisson"
+            registry.create(name, electrolyte=divalent)
+    assert registry.create("poisson", electrolyte=divalent).name == "poisson"
 
 
 # NUM-18
 def test_fr19_the_ladder_initialisers_state_their_own_debye_length_for_any_salt() -> None:
     divalent = _divalent()
-    stated = models.create("pb", electrolyte=divalent, debye_length_nm=0.5)
-    assert isinstance(stated, models.ElectrostaticModel)
+    stated = registry.create("pb", electrolyte=divalent, debye_length_nm=0.5)
+    assert isinstance(stated, ElectrostaticModel)
     assert stated.debye_length_nm == 0.5
     with pytest.raises(ValueError, match="finite and positive"):
-        models.create("pb-linear", debye_length_nm=0.0)
+        registry.create("pb-linear", debye_length_nm=0.0)
     mesh = mesh_cylinder_pore(CylinderPore(), maxh_nm=4.0)
     rungs = default_ladder(mesh, electrolyte=divalent, solid_permittivities={"membrane": 3.2})
     assert [rung.model.name for rung in rungs[:2]] == ["pb-linear", "pb"]
@@ -525,7 +526,7 @@ def test_ver56_each_model_provides_the_outputs_its_declaration_needs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     six = ["analyte_force", "current", "eof_rate", "fields", "rectification", "transport_numbers"]
-    offered = {name: list(outputs.provided(models.declaration(name))) for name in SOLVE_HASHES}
+    offered = {name: list(outputs.provided(registry.declaration(name))) for name in SOLVE_HASHES}
     assert offered == {
         "epnp-ns": six,
         "pnp-ns": six,
@@ -533,11 +534,11 @@ def test_ver56_each_model_provides_the_outputs_its_declaration_needs(
         "pb": ["fields"],
         "pb-linear": ["fields"],
     }
-    assert list(outputs.provided(models.declaration("poisson"))) == ["fields"]
+    assert list(outputs.provided(registry.declaration("poisson"))) == ["fields"]
     monkeypatch.setattr(outputs, "_REGISTRY", dict(outputs._REGISTRY))
     outputs.register_output("probe", needs={"transport"})
-    assert "probe" in outputs.provided(models.declaration("pnp"))
-    assert "probe" not in outputs.provided(models.declaration("pb"))
+    assert "probe" in outputs.provided(registry.declaration("pnp"))
+    assert "probe" not in outputs.provided(registry.declaration("pb"))
     refusal = _refusal(case_text(physics=ELECTROSTATIC_PHYSICS % "pb", outputs="[probe]"))
     assert "probe" in refusal
     assert "'pb'" in refusal
@@ -578,20 +579,18 @@ LISTED = "listed-pnp"
 
 
 @contextmanager
-def registered(
-    name: str, builder: models.ModelBuilder, declared: models.ModelDeclaration
-) -> Iterator[str]:
-    models.register_model(name, builder, declared)
+def registered(name: str, builder: ModelBuilder, declared: ModelDeclaration) -> Iterator[str]:
+    registry.register_model(name, builder, declared)
     try:
         yield name
     finally:
-        del models._REGISTRY[name]
+        del registry._REGISTRY[name]
 
 
 @pytest.fixture
 def listed_model() -> Iterator[str]:
-    declared = models.declaration("pnp")
-    builder = models.coupled_builder(LISTED, declared.kernel_terms, flow=False)
+    declared = registry.declaration("pnp")
+    builder = registry.coupled_builder(LISTED, declared.kernel_terms, flow=False)
     with registered(LISTED, builder, declared) as name:
         yield name
 
@@ -657,7 +656,7 @@ def test_ver56_a_registered_list_of_terms_runs_from_a_case_file_to_stage_twelve(
         resolved=resolve(loads_case(texts[listed_model])),
     )
     assert restored.model.name == listed_model
-    assert restored.model.terms == models.declaration("pnp").kernel_terms
+    assert restored.model.terms == registry.declaration("pnp").kernel_terms
 
 
 # VER-71
@@ -876,7 +875,7 @@ def _direct(
 ) -> tuple[ResolvedCase, ModelSolution]:
     resolved = resolve(loads_case(text))
     mesh = deployed_mesh(resolved, None).mesh
-    model = models.create(
+    model = registry.create(
         resolved.model,
         electrolyte=resolved.electrolyte,
         concentration_M=resolved.concentration_M,

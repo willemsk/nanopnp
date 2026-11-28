@@ -80,7 +80,7 @@ from nanopnp.io.store import LOCKS, StaleEntry, Store, StoreUsage, atomic_write_
 from nanopnp.io.switches import SWITCHES
 from nanopnp.io.variables import field_unit
 from nanopnp.materials.corrections import load_corrections
-from nanopnp.physics.models import declaration
+from nanopnp.physics.registry import declaration
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk, selected_stages
 from nanopnp.sweep.plan import PLAN_FILENAME

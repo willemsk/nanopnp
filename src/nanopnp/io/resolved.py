@@ -23,7 +23,7 @@ from nanopnp.io.case import (
 if TYPE_CHECKING:
     from nanopnp.materials.electrolyte import Electrolyte
     from nanopnp.numerics.newton import NewtonSettings
-    from nanopnp.physics.models import ModelDeclaration
+    from nanopnp.physics.interface import ModelDeclaration
 
 
 SOLVE_IRRELEVANT_PROVENANCE = frozenset({"name", "outputs", "schema"})

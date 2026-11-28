@@ -54,7 +54,8 @@ API_SECTIONS: dict[str, str] = {
     "nanopnp.io.artefact": "The artefact store",
     "nanopnp.io.store": "The artefact store",
     "nanopnp.structure.orient": "Structures and meshes",
-    "nanopnp.physics.models": "Physics models",
+    "nanopnp.physics.interface": "Physics models",
+    "nanopnp.physics.registry": "Physics models",
     "nanopnp.core.stages": "Stages, progress and cancellation",
 }
 

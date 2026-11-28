@@ -49,7 +49,7 @@ from nanopnp.io.manifest import (
     read,
 )
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics.models import CoupledModel
+from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.checks import registry_options
 

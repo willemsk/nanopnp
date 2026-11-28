@@ -8,8 +8,8 @@ import pytest
 
 from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, PRESSURE_MEAN, VELOCITY
 from nanopnp.physics.coupled import coupled_slots
-from nanopnp.physics.models import declaration, registered_models
 from nanopnp.physics.poisson import potential_slots
+from nanopnp.physics.registry import declaration, registered_models
 from nanopnp.validation.modularity import (
     PACKAGE,
     BackendImport,

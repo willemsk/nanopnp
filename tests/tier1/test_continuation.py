@@ -8,7 +8,8 @@ import pytest
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics import models
+from nanopnp.physics.interface import ModelSolution
+from nanopnp.physics.registry import create
 from nanopnp.solve.continuation import (
     BIAS_ONSET_V,
     COARSE_BIAS_STEP_V,
@@ -250,21 +251,17 @@ def test_fr25_the_mesh_report_names_what_the_run_was_solved_on(mesh: object) -> 
 
 
 def test_num18_transfer_refuses_to_cross_a_mesh(mesh: object) -> None:
-    model = models.create("pnp", classical=True)
+    model = create("pnp", classical=True)
     other = mesh_cylinder_pore(PORE, maxh_nm=4.0)
-    previous = models.ModelSolution(
-        model=model, space=model.space(mesh), state=model.cold_state(mesh)
-    )
+    previous = ModelSolution(model=model, space=model.space(mesh), state=model.cold_state(mesh))
     with pytest.raises(TransferError, match="stay on one mesh"):
         transfer(previous, model, other)
 
 
 def test_num18_transfer_refuses_two_models_with_nothing_in_common(mesh: object) -> None:
-    source = models.create("pnp", classical=True)
+    source = create("pnp", classical=True)
     target = replace(source, order=3)
-    previous = models.ModelSolution(
-        model=source, space=source.space(mesh), state=source.cold_state(mesh)
-    )
+    previous = ModelSolution(model=source, space=source.space(mesh), state=source.cold_state(mesh))
     with pytest.raises(TransferError, match="share no field"):
         transfer(previous, target, mesh)
 

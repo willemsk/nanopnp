@@ -49,7 +49,7 @@ if TYPE_CHECKING:
 
     from conftest import Prepared2WCD, Seed2WCD
     from nanopnp.density.grid import RadialGrid
-    from nanopnp.physics.models import ModelSolution
+    from nanopnp.physics.interface import ModelSolution
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +126,7 @@ def walked(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> Walked:
     from nanopnp.density.grid import read_grid
-    from nanopnp.physics.models import PoissonModel
+    from nanopnp.physics.single_field import PoissonModel
 
     root = tmp_path_factory.mktemp("2wcd-val06")
     store = Store(seeded_protonated_2wcd(root / "store"))

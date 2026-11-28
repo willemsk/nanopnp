@@ -56,7 +56,7 @@ PERMITTIVITY_EXEMPT: frozenset[str] = frozenset({"exclusion"})
 for the flow, so the no-slip surface sits at its outer edge — the conventional
 hydrodynamic shear plane — and **water** for Poisson. Ions do not exist in it,
 so ``<c>`` has no meaning there and the water is ion-free: ``eps_r,f^0``, which
-:meth:`nanopnp.physics.models.CoupledModel.permittivity` gives every material off
+:meth:`nanopnp.physics.coupled_model.CoupledModel.permittivity` gives every material off
 the fluid that has no entry of its own (§5.3.1 NOTE, author ruling 13). Demanding
 a value for it would invite one to be invented.
 

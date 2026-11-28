@@ -12,8 +12,9 @@ from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.coefficients import SATURATED_WALL_DISTANCE_NM
+from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.distance import wall_distance
-from nanopnp.physics.models import CoupledModel, ModelSolution
+from nanopnp.physics.interface import ModelSolution
 from nanopnp.post import qoi
 from nanopnp.post.indicator import axial_indicator, lumen_band
 from nanopnp.solve.continuation import (

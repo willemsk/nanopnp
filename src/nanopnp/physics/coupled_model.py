@@ -1,0 +1,741 @@
+"""The coupled model of Poisson, Nernst-Planck and flow: the ``epnp-ns`` family."""
+
+from __future__ import annotations
+
+import logging
+import math
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from nanopnp.core.scaling import NM_PER_M, Scales
+from nanopnp.core.typing import Expression, FESpace, GridFunction, IntegralTerm, Mesh, Option
+from nanopnp.io.switches import SWITCHES, away, conflicts, in_force
+from nanopnp.io.vocabulary import (
+    POTENTIAL,
+    PRESSURE,
+    PRESSURE_MEAN,
+    VELOCITY,
+    VELOCITY_AXIS,
+    concentration_field_name,
+)
+from nanopnp.materials.electrolyte import NO_STERIC_MODEL, VALIDATED_STERIC_MODEL, Electrolyte
+from nanopnp.materials.fields import SolidBlend
+from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES, ELECTROLYTE_DOMAINS, CoupledBoundaries
+from nanopnp.numerics.gates import (
+    FieldSampler,
+    Gate,
+    PackingFractionGate,
+    PositivityGate,
+    PotentialIncrementGate,
+)
+from nanopnp.numerics.linear import DEFAULT_SOLVER
+from nanopnp.numerics.measures import FixedCharge, Measures
+from nanopnp.numerics.newton import DEFAULT_SETTINGS, NewtonSettings, NewtonStep, damped_newton
+from nanopnp.physics.backend import NGSOLVE_OPERATORS, geometry_of
+from nanopnp.physics.coefficients import (
+    SATURATED_WALL_DISTANCE_NM,
+    NondimensionalCoefficients,
+    mesh_unit_scales,
+    species_concentrations_SI,
+)
+from nanopnp.physics.coupled import (
+    COUPLED_TERMS,
+    PRESSURE_CONSTRAINT,
+    SOURCES,
+    STABILISATION,
+    VARIABLE_DENSITY,
+    coupled_slots,
+)
+from nanopnp.physics.dielectric import relative_permittivity_field, solid_blend
+from nanopnp.physics.interface import (
+    DIRICHLET_BULK,
+    Field,
+    ModelSolution,
+    _check_fixed_charge,
+    _reject_unknown,
+)
+from nanopnp.physics.kernel import Context, Inputs, KernelTerm, Side, compose
+from nanopnp.physics.nernst_planck import ConcentrationVariables, StericForm
+from nanopnp.physics.poisson import surface_charge_region
+from nanopnp.physics.spaces import set_boundary_values
+from nanopnp.physics.stabilisation import (
+    StabilisationModel,
+    inf_sup_problem,
+    registered_stabilisations,
+    transport_state,
+)
+from nanopnp.physics.stabilisation import cell_peclet as species_cell_peclet
+from nanopnp.physics.stabilisation import create as create_stabilisation
+from nanopnp.physics.steric import steric_form
+
+__all__ = [
+    "CoupledModel",
+]
+
+logger = logging.getLogger(__name__)
+
+_STERIC_LEAF = "electrolyte.corrections.steric.model"
+
+
+@dataclass(frozen=True)
+class CoupledModel:
+    """Poisson with Nernst-Planck, and optionally flow: the ``epnp-ns`` family.
+
+    Parameters
+    ----------
+    flow
+        Whether the Navier-Stokes block is solved; False gives ``pnp``.
+    dielectric_gradient_forces
+        Assembled together and never alone; a deviation from the validated model, default off.
+    velocity_order
+        Element order of ``u``; None means ``order``.
+    pressure_order
+        Element order of ``p``; equal order is selectable only with a stabilisation that permits it.
+    terms
+        The model's terms; the switches decide which are assembled.
+    """
+
+    electrolyte: Electrolyte
+    concentration_M: float = 1.0
+    name: str = "epnp-ns"
+    flow: bool = True
+    variable_density: bool = True
+    inertia: bool = True
+    dielectric_gradient_forces: bool = False
+    log_variables: bool = False
+    order: int = 2
+    velocity_order: int | None = None
+    pressure_order: int = 1
+    fluid: str = ELECTROLYTE_DOMAINS
+    solid_permittivities: Mapping[str, float] = field(default_factory=dict)
+    pressure_constraint: bool = False
+    stabilisation: str = "none"
+    terms: tuple[KernelTerm, ...] = COUPLED_TERMS
+
+    def __post_init__(self) -> None:
+        if self.stabilisation not in registered_stabilisations():
+            known = ", ".join(registered_stabilisations())
+            raise ValueError(
+                f"stabilisation {self.stabilisation!r} is not a registered mode; the available "
+                f"modes are {known}. Recording a mode the solver does not apply would make the "
+                "FR-25 manifest describe a run that never happened"
+            )
+        if self.flow:
+            problem = inf_sup_problem(
+                velocity_order=self.resolved_velocity_order,
+                pressure_order=self.pressure_order,
+                stabilisation=self.stabilisation,
+            )
+            if problem is not None:
+                raise ValueError(problem)
+        if self.pressure_constraint and not self.flow:
+            raise ValueError("pressure_constraint has no meaning without a flow block")
+        refused = conflicts(self.switch_values())
+        if refused:
+            raise ValueError("; ".join(str(conflict) for conflict in refused))
+
+    def switch_values(self) -> dict[str, bool]:
+        """Return the value of each switch record, by its name."""
+        return {record.name: bool(getattr(self, record.name)) for record in SWITCHES}
+
+    @property
+    def resolved_velocity_order(self) -> int:
+        """Return the element order of ``u``: :attr:`velocity_order`, else :attr:`order`."""
+        return self.order if self.velocity_order is None else self.velocity_order
+
+    @property
+    def stabilisation_model(self) -> StabilisationModel:
+        """Return the resolved stabilisation mode, read from the registry on each access."""
+        return create_stabilisation(self.stabilisation)
+
+    @property
+    def steric(self) -> bool:
+        """Whether ``beta_i`` is active; owned by the electrolyte's switches."""
+        return self.electrolyte.switches.steric != NO_STERIC_MODEL
+
+    @property
+    def steric_form(self) -> StericForm | None:
+        """The registered form of ``beta_i``, or None when it is off."""
+        name = self.electrolyte.switches.steric
+        return None if name == NO_STERIC_MODEL else steric_form(name)
+
+    @property
+    def species(self) -> tuple[str, ...]:
+        """Names of the solved ionic species."""
+        return tuple(ion.name for ion in self.electrolyte.species)
+
+    @property
+    def fields(self) -> tuple[Field, ...]:
+        """The solved fields, in the order of the product space."""
+        declared = [Field(POTENTIAL, "h1", self.order, None)]
+        declared += [
+            Field(concentration_field_name(name), "h1", self.order, self.fluid)
+            for name in self.species
+        ]
+        if self.flow:
+            declared.append(Field(VELOCITY, "vector_h1", self.resolved_velocity_order, self.fluid))
+            declared.append(Field(PRESSURE, "h1", self.pressure_order, self.fluid))
+            if self.pressure_constraint:
+                declared.append(Field(PRESSURE_MEAN, "number", 0, self.fluid))
+        return tuple(declared)
+
+    @property
+    def boundary_conditions(self) -> Mapping[str, Mapping[str, str]]:
+        """The boundary-condition vocabulary, per field (PHY-09)."""
+        vocabulary: dict[str, Mapping[str, str]] = {
+            POTENTIAL: {
+                "cis": "phi = 0",
+                "trans": "phi = V_bias",
+                "membrane": "n.D = 0, zero charge",
+                "wall": "continuity of n.D; n.(D_s - D_f) = sigma_s where a wall charge is set",
+                "axis": "natural",
+            }
+        }
+        for name in self.species:
+            vocabulary[concentration_field_name(name)] = {
+                "cis": "c_i = c_bulk",
+                "trans": "c_i = c_bulk",
+                "wall": "n.J_i = 0, natural",
+                "membrane": "n.J_i = 0, natural",
+                "axis": "natural",
+            }
+        if self.flow:
+            vocabulary[VELOCITY] = {
+                "cis": "sigma.n = 0, natural",
+                "trans": "sigma.n = 0, natural",
+                "wall": "u = 0",
+                "membrane": "u = 0",
+                "axis": "u_r = 0 essential, u_z natural",
+            }
+        return vocabulary
+
+    def essential_boundaries(
+        self, boundaries: CoupledBoundaries = DEFAULT_BOUNDARIES
+    ) -> dict[str, str]:
+        """Return the pattern of every essential condition :meth:`space` imposes."""
+        essential = {POTENTIAL: boundaries.potential}
+        for name in self.species:
+            essential[concentration_field_name(name)] = boundaries.concentration_boundary(name)
+        if self.flow:
+            essential[VELOCITY] = boundaries.velocity
+            essential[VELOCITY_AXIS] = boundaries.velocity_axis
+        return essential
+
+    @property
+    def scales(self) -> Scales:
+        """The scale set of this case, on the mesh's nanometre unit."""
+        return mesh_unit_scales(self.electrolyte, self.concentration_M)
+
+    @property
+    def provenance(self) -> Mapping[str, Any]:
+        """Everything a result manifest must record about the model (FR-25)."""
+        return {
+            "model": self.name,
+            "fields": {
+                f.name: {"element": f.element, "order": f.order, "domain": f.domain}
+                for f in self.fields
+            },
+            "switches": {
+                "flow": self.flow,
+                "variable_density_flow": self.variable_density,
+                "inertia": self.inertia,
+                "steric": self.steric,
+                "dielectric_gradient_forces": self.dielectric_gradient_forces,
+                "log_variables": self.log_variables,
+                "pressure_constraint": self.pressure_constraint,
+            },
+            "deviations_from_validated_default": sorted(self._deviations()),
+            "elements": {
+                "potential": self.order,
+                "concentration": self.order,
+                "velocity": self.resolved_velocity_order,
+                "pressure": self.pressure_order,
+            },
+            "stabilisation": self.stabilisation,
+            # The mode name alone does not identify the operator: ``reference``
+            # with ``C_cw = 1`` and ``reference`` with ``C_cw = 0.35`` are
+            # different discretisations (FR-25, section 5.3.3).
+            "stabilisation_parameters": dict(self.stabilisation_model.parameters),
+            "stabilisation_provenance": dict(self.stabilisation_model.provenance),
+            "scales": self.scales.summary(),
+            "materials": dict(self.electrolyte.provenance),
+        }
+
+    def _deviations(self) -> set[str]:
+        deviations = {record.path for record in away(self.switch_values())}
+        if self.electrolyte.switches.steric != VALIDATED_STERIC_MODEL:
+            deviations.add("electrolyte.corrections.steric.model")
+        return deviations
+
+    def space(self, mesh: Mesh, boundaries: CoupledBoundaries = DEFAULT_BOUNDARIES) -> FESpace:
+        """Return the product space of the declared fields, with ``u_r = 0`` on the axis."""
+        import ngsolve as ngs
+
+        fluid = mesh.Materials(self.fluid)
+        spaces = [ngs.H1(mesh, order=self.order, dirichlet=boundaries.potential)]
+        spaces += [
+            ngs.H1(
+                mesh,
+                order=self.order,
+                dirichlet=boundaries.concentration_boundary(name),
+                definedon=fluid,
+            )
+            for name in self.species
+        ]
+        if self.flow:
+            spaces.append(
+                ngs.VectorH1(
+                    mesh,
+                    order=self.resolved_velocity_order,
+                    dirichlet=boundaries.velocity,
+                    dirichletx=boundaries.velocity_axis,
+                    definedon=fluid,
+                )
+            )
+            spaces.append(ngs.H1(mesh, order=self.pressure_order, definedon=fluid))
+            if self.pressure_constraint:
+                spaces.append(ngs.NumberSpace(mesh, definedon=fluid))
+        product = spaces[0]
+        for component in spaces[1:]:
+            product = product * component
+        return product
+
+    def _split(self, functions: Sequence[Expression]) -> dict[str, Expression]:
+        return {f.name: g for f, g in zip(self.fields, functions, strict=True)}
+
+    def coefficients(
+        self, variables: ConcentrationVariables, wall_distance_nm: Expression
+    ) -> NondimensionalCoefficients:
+        """Return the nondimensional material coefficients for a state."""
+        return NondimensionalCoefficients(
+            electrolyte=self.electrolyte,
+            scales=self.scales,
+            concentrations=variables.values,
+            wall_distance_nm=wall_distance_nm,
+        )
+
+    def concentration_variables(
+        self, functions: Mapping[str, Expression]
+    ) -> ConcentrationVariables:
+        """Return the concentration variables for the current branch."""
+        fields = {name: functions[concentration_field_name(name)] for name in self.species}
+        if self.log_variables:
+            return ConcentrationVariables.logarithmic_branch(fields, NGSOLVE_OPERATORS)
+        return ConcentrationVariables.primitive(fields, NGSOLVE_OPERATORS)
+
+    def cell_peclet(
+        self,
+        state: GridFunction,
+        measures: Measures,
+        wall_distance_nm: Expression,
+        *,
+        solid_fraction: Expression | None = None,
+        solid_fraction_gradient: Expression | None = None,
+    ) -> dict[str, Expression]:
+        """Return ``Pe_K`` per species at ``state``, the cell-Peclet diagnostic.
+
+        The wind is the sum of the drifts of the terms in force, as the solve assembled it.
+
+        Parameters
+        ----------
+        state
+            A grid function on this model's product space, normally the converged one.
+        solid_fraction
+            The solid fraction the solve assembled with, which the decrement's drift blends.
+        """
+        context = self.context(
+            state.space.mesh,
+            measures,
+            trial=self._split(list(state.components)),
+            wall_distance_nm=wall_distance_nm,
+            solid_fraction=solid_fraction,
+            solid_fraction_gradient=solid_fraction_gradient,
+        )
+        return {
+            name: species_cell_peclet(transport_state(context, context.trial, name))
+            for name in self.species
+        }
+
+    def permittivity(
+        self,
+        mesh: Mesh,
+        coefficients: NondimensionalCoefficients,
+        *,
+        solid_fraction: Expression | None = None,
+    ) -> Expression:
+        """Return ``eps~_r`` over all of Omega, corrected in the fluid.
+
+        Parameters
+        ----------
+        solid_fraction
+            The supplied solid fraction, if any; it replaces the sharp split by a blend.
+        """
+        return relative_permittivity_field(
+            mesh,
+            model_name=self.name,
+            fluid=self.fluid,
+            fluid_permittivity=coefficients.relative_permittivity(),
+            permittivity_0=self.electrolyte.permittivity_0,
+            scale_permittivity=coefficients.scales.relative_permittivity,
+            solid_permittivities=self.solid_permittivities,
+            solid_fraction=solid_fraction,
+        )
+
+    def solid_blend(
+        self, mesh: Mesh, solid_fraction: Expression | None, gradient: Expression | None
+    ) -> SolidBlend | None:
+        """Return what PHY-23's terms need of the blend; None for the sharp split."""
+        return solid_blend(
+            mesh,
+            solid_fraction,
+            gradient,
+            solid_permittivities=self.solid_permittivities,
+            permittivity_0=self.electrolyte.permittivity_0,
+        )
+
+    def relative_permittivity(self, solution: ModelSolution) -> Expression:
+        """Return ``eps~_r`` as the solve used it, at the converged state."""
+        values = {field.name: solution.component(field.name) for field in self.fields}
+        coefficients = self.coefficients(
+            self.concentration_variables(values), solution.wall_distance_nm
+        )
+        return self.permittivity(
+            solution.space.mesh, coefficients, solid_fraction=solution.solid_fraction
+        )
+
+    def residual_form(  # noqa: PLR0913
+        self,
+        space: FESpace,
+        measures: Measures,
+        *,
+        wall_distance_nm: Expression = SATURATED_WALL_DISTANCE_NM,
+        fixed_charge: FixedCharge | None = None,
+        solid_fraction: Expression | None = None,
+        solid_fraction_gradient: Expression | None = None,
+        surface_charge: Expression | None = None,
+        surface_charge_boundary: str = "wall",
+        sources: Mapping[str, Expression] | None = None,
+        state: GridFunction | None = None,
+        **kwargs: Option,
+    ) -> IntegralTerm:
+        """Return the coupled weak residual, written in the trial functions.
+
+        Parameters
+        ----------
+        measures
+            Symmetry and quadrature policy; its element order must match the model's.
+        fixed_charge
+            The dimensionless protein space charge, if any.
+        solid_fraction_gradient
+            The gradient of ``solid_fraction``; the dielectric-gradient terms need it.
+        """
+        _reject_unknown(kwargs, f"{self.name!r}.residual_form")
+        if measures.element_order != self.order:
+            raise ValueError(
+                f"measures.element_order is {measures.element_order} but the model is order "
+                f"{self.order}; the NUM-07 quadrature bonus is computed from the element order, "
+                "so a mismatch under-integrates the 1/r forms it exists to protect"
+            )
+        trials = self._split(list(space.TrialFunction()))
+        sources = dict(sources or {})
+        unknown = set(sources) - set(trials)
+        if unknown:
+            raise ValueError(
+                f"sources name fields {', '.join(sorted(unknown))} that {self.name!r} does not "
+                f"solve for; it solves {', '.join(trials)}"
+            )
+        stabilisation = self.stabilisation_model
+        if stabilisation.terms and state is None:
+            raise ValueError(
+                f"the {stabilisation.name!r} stabilisation assembles "
+                f"{', '.join(stabilisation.terms)} and needs the solve state to evaluate its "
+                "parameters at the iterate; pass state=. Building them from the trial functions "
+                "instead would put max(0, .) and 1/||grad c~|| into the Jacobian, which the "
+                "NUM-16 damping policy is not tuned for"
+            )
+        if fixed_charge is not None:
+            _check_fixed_charge(fixed_charge)
+        context = self.context(
+            space.mesh,
+            measures,
+            trial=trials,
+            tests=self._split(list(space.TestFunction())),
+            lagged=self._split(list(state.components)) if state is not None else None,
+            wall_distance_nm=wall_distance_nm,
+            fixed_charge=fixed_charge,
+            solid_fraction=solid_fraction,
+            solid_fraction_gradient=solid_fraction_gradient,
+            surface_charge=surface_charge,
+            surface_charge_boundary=surface_charge_boundary,
+            sources=sources,
+        )
+        slots = coupled_slots(
+            self.species,
+            [field.name for field in self.fields],
+            None if fixed_charge is None else fixed_charge.rule_order,
+            sources,
+        )
+        return compose(context.terms, slots, context)
+
+    def terms_in_force(self) -> tuple[KernelTerm, ...]:
+        """Return the kernel terms the model assembles, in order: each record's switches decide."""
+        return tuple(term for term in self.terms if self._in_force(term))
+
+    def _in_force(self, term: KernelTerm) -> bool:
+        if term.name == PRESSURE_CONSTRAINT:
+            return self.pressure_constraint
+        if term.name == STABILISATION:
+            return bool(self.stabilisation_model.terms)
+        if term.name == SOURCES:
+            return True
+        display = term.display
+        if display is None:
+            raise ValueError(f"the term {term.name!r} has no display record and no rule")
+        if not in_force(display.name, self.switch_values()):
+            return False
+        if display.correction is None:
+            return True
+        if display.correction != _STERIC_LEAF:
+            raise ValueError(f"no switch of {self.name!r} reads the leaf {display.correction!r}")
+        return self.steric
+
+    def _side(self, functions: Mapping[str, Expression], wall_distance_nm: Expression) -> Side:
+        variables = self.concentration_variables(functions)
+        coefficients = self.coefficients(variables, wall_distance_nm)
+        variable_density = any(term.name == VARIABLE_DENSITY for term in self.terms_in_force())
+        return Side(
+            functions=functions,
+            variables=variables,
+            coefficients=coefficients,
+            density=coefficients.mass_density() if variable_density else None,
+        )
+
+    def context(  # noqa: PLR0913
+        self,
+        mesh: Mesh,
+        measures: Measures,
+        *,
+        trial: Mapping[str, Expression],
+        tests: Mapping[str, Expression] | None = None,
+        lagged: Mapping[str, Expression] | None = None,
+        wall_distance_nm: Expression = SATURATED_WALL_DISTANCE_NM,
+        fixed_charge: FixedCharge | None = None,
+        solid_fraction: Expression | None = None,
+        solid_fraction_gradient: Expression | None = None,
+        surface_charge: Expression | None = None,
+        surface_charge_boundary: str = "wall",
+        sources: Mapping[str, Expression] | None = None,
+    ) -> Context:
+        """Return the kernel context of one assembly, bound to the terms in force.
+
+        Parameters
+        ----------
+        trial
+            Each field's function by name: the trial functions, or a state's components.
+        tests
+            Each field's test function by name; the permittivity is built only with the potential's.
+        lagged
+            The side the stabilisation parameters are read from; None takes the trial side.
+        """
+        trial_side = self._side(trial, wall_distance_nm)
+        lagged_side = trial_side if lagged is None else self._side(lagged, wall_distance_nm)
+        solid = (
+            self.solid_blend(mesh, solid_fraction, solid_fraction_gradient)
+            if self.dielectric_gradient_forces
+            else None
+        )
+        # Only Poisson's slots read it, and building it reports each solid it lacks once a call.
+        permittivity = (
+            self.permittivity(mesh, trial_side.coefficients, solid_fraction=solid_fraction)
+            if tests is not None and POTENTIAL in tests
+            else None
+        )
+        inputs = Inputs(
+            permittivity=permittivity,
+            solid=solid,
+            fixed_charge=fixed_charge,
+            surface_charge=surface_charge,
+            surface_region=None
+            if surface_charge is None
+            else surface_charge_region(mesh, surface_charge_boundary),
+            sources=dict(sources or {}),
+        )
+        return Context(
+            ops=NGSOLVE_OPERATORS,
+            geometry=geometry_of(mesh, measures),
+            measures=measures,
+            fluid=mesh.Materials(self.fluid),
+            trial=trial_side,
+            lagged=lagged_side,
+            tests=dict(tests or {}),
+            inputs=inputs,
+            steric=self.steric_form,
+            stabilisation=self.stabilisation_model,
+            terms=self.terms_in_force(),
+        )
+
+    def gates(
+        self,
+        mesh: Mesh,
+        state: GridFunction,
+        measures: Measures,
+        *,
+        increment: GridFunction | None = None,
+    ) -> tuple[Sequence[Gate], Sequence[Gate]]:
+        """Return the state and increment gates for a solve.
+
+        Parameters
+        ----------
+        increment
+            The Newton direction; the increment gates are returned only if it is given.
+        """
+        fields = self._split(list(state.components))
+        fluid_sampler = FieldSampler.shared(
+            mesh, coordinates=measures.coordinate_names, materials=self.fluid
+        )
+        variables = self.concentration_variables(fields)
+        concentrations_SI = species_concentrations_SI(self.scales, variables.values)
+        diameters = {ion.name: ion.steric_diameter * NM_PER_M for ion in self.electrolyte.species}
+        state_gates: list[Gate] = [
+            PositivityGate(fluid_sampler, concentrations_SI),
+            PackingFractionGate(fluid_sampler, concentrations_SI, diameters_nm=diameters),
+        ]
+        if increment is None:
+            return state_gates, []
+        potential_sampler = FieldSampler.shared(mesh, coordinates=measures.coordinate_names)
+        potential_increment = self._split(list(increment.components))[POTENTIAL]
+        return state_gates, [PotentialIncrementGate(potential_sampler, potential_increment)]
+
+    def solve(  # noqa: PLR0913
+        self,
+        mesh: Mesh,
+        measures: Measures,
+        *,
+        boundaries: CoupledBoundaries = DEFAULT_BOUNDARIES,
+        potential_values: Expression = 0.0,
+        concentration_values: Mapping[str, Expression] | None = None,
+        initial_concentrations: Mapping[str, float] | None = None,
+        velocity_values: Expression | None = None,
+        wall_distance_nm: Expression = SATURATED_WALL_DISTANCE_NM,
+        fixed_charge: FixedCharge | None = None,
+        solid_fraction: Expression | None = None,
+        solid_fraction_gradient: Expression | None = None,
+        surface_charge: Expression | None = None,
+        surface_charge_boundary: str = "wall",
+        sources: Mapping[str, Expression] | None = None,
+        initial: ModelSolution | None = None,
+        settings: NewtonSettings = DEFAULT_SETTINGS,
+        solver: str = DEFAULT_SOLVER,
+        callback: Callable[[NewtonStep], None] | None = None,
+        **kwargs: Option,
+    ) -> ModelSolution:
+        """Solve the coupled system by damped Newton, gated at every iterate.
+
+        Parameters
+        ----------
+        potential_values
+            Essential data for phi~, in units of V_T.
+        concentration_values
+            Essential data for each c~_i, dimensionless; bulk, that is 1, by default.
+        velocity_values
+            Essential data for u~; zero (no-slip) by default.
+        """
+        import ngsolve as ngs
+
+        _reject_unknown(kwargs, f"{self.name!r}.solve")
+        if initial is not None:
+            space = initial.space
+            state = ngs.GridFunction(space, name=f"{self.name}_state")
+            state.vec.data = initial.state.vec
+        else:
+            state = self.cold_state(mesh, boundaries, initial_concentrations=initial_concentrations)
+            space = state.space
+        self._apply_essential(
+            state, mesh, boundaries, potential_values, concentration_values, velocity_values
+        )
+
+        residual = ngs.BilinearForm(space)
+        residual += self.residual_form(
+            space,
+            measures,
+            wall_distance_nm=wall_distance_nm,
+            fixed_charge=fixed_charge,
+            solid_fraction=solid_fraction,
+            solid_fraction_gradient=solid_fraction_gradient,
+            surface_charge=surface_charge,
+            surface_charge_boundary=surface_charge_boundary,
+            sources=sources,
+            state=state,
+        )
+        increment = ngs.GridFunction(space, name=f"{self.name}_increment")
+        state_gates, increment_gates = self.gates(mesh, state, measures, increment=increment)
+        result = damped_newton(
+            residual,
+            state,
+            settings=settings,
+            solver=solver,
+            state_gates=state_gates,
+            increment=increment,
+            increment_gates=increment_gates,
+            callback=callback,
+        )
+        logger.debug("%s converged: %s", self.name, result.summary())
+        return ModelSolution(
+            model=self,
+            space=space,
+            state=state,
+            newton=result,
+            residual=residual,
+            wall_distance_nm=wall_distance_nm,
+            solid_fraction=solid_fraction,
+            solid_fraction_gradient=solid_fraction_gradient,
+        )
+
+    def cold_state(
+        self,
+        mesh: Mesh,
+        boundaries: CoupledBoundaries = DEFAULT_BOUNDARIES,
+        *,
+        initial_concentrations: Mapping[str, float] | None = None,
+    ) -> GridFunction:
+        """Return a fresh state on this model's space: bulk ions, zero potential and flow."""
+        import ngsolve as ngs
+
+        state = ngs.GridFunction(self.space(mesh, boundaries), name=f"{self.name}_state")
+        values = initial_concentrations or {}
+        fields = self._split(list(state.components))
+        for name in self.species:
+            bulk = float(values.get(name, 1.0))
+            target = math.log(bulk) if self.log_variables else bulk
+            fields[concentration_field_name(name)].Set(ngs.CF(target))
+        return state
+
+    def _apply_essential(
+        self,
+        state: GridFunction,
+        mesh: Mesh,
+        boundaries: CoupledBoundaries,
+        potential_values: Expression,
+        concentration_values: Mapping[str, Expression] | None,
+        velocity_values: Expression | None,
+    ) -> None:
+        import ngsolve as ngs
+
+        fields = self._split(list(state.components))
+        set_boundary_values(
+            fields[POTENTIAL], potential_values, mesh.Boundaries(boundaries.potential)
+        )
+        values = concentration_values or {}
+        for name in self.species:
+            bulk = values.get(name, DIRICHLET_BULK)
+            target = ngs.log(ngs.CF(bulk)) if self.log_variables else ngs.CF(bulk)
+            set_boundary_values(
+                fields[concentration_field_name(name)],
+                target,
+                mesh.Boundaries(boundaries.concentration_boundary(name)),
+            )
+        if self.flow and velocity_values is not None:
+            set_boundary_values(
+                fields[VELOCITY], velocity_values, mesh.Boundaries(boundaries.velocity)
+            )

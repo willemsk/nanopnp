@@ -179,7 +179,7 @@ def fingerprint(document: dict[str, Any]) -> tuple[object, ...]:
     from nanopnp.charge.stage import case_fields
     from nanopnp.mesh.ingest import deployed_mesh
     from nanopnp.numerics.measures import AXISYMMETRIC
-    from nanopnp.physics.models import solves_transport
+    from nanopnp.physics.registry import solves_transport
     from nanopnp.pipeline.case import loads_case, resolve
     from nanopnp.solve.state import ladder, residual_keywords, wall_distance_field
 
@@ -249,7 +249,7 @@ def probes(model: str, meshes: dict[str, Path]) -> Iterator[tuple[str, object, d
 
 
 def test_ver71_the_switch_sets_honour_only_what_changes_the_operator() -> None:
-    from nanopnp.physics.models import declaration
+    from nanopnp.physics.registry import declaration
 
     pnp = declaration("pnp").switches
     assert pnp["flow"] == (False,)
@@ -395,7 +395,7 @@ def test_ver71_the_newton_settings_reach_every_model_that_reads_them(
 ) -> None:
     from dataclasses import replace
 
-    from nanopnp.physics import models as models_module
+    from nanopnp.physics import coupled_model
     from nanopnp.physics import pb as pb_module
     from nanopnp.pipeline.case import loads_case, resolve
     from nanopnp.solve.continuation import run_ladder
@@ -406,7 +406,7 @@ def test_ver71_the_newton_settings_reach_every_model_that_reads_them(
     def stop(*args: object, settings: object, **kwargs: object) -> None:
         raise ReachedError(settings)
 
-    monkeypatch.setattr(models_module, "damped_newton", stop)
+    monkeypatch.setattr(coupled_model, "damped_newton", stop)
     monkeypatch.setattr(pb_module, "damped_newton", stop)
     document = base(model, meshes)
     if model not in ("poisson", "pb-linear"):
@@ -1006,7 +1006,7 @@ def test_ver71_a_leaf_added_to_the_schema_and_classified_nowhere_fails() -> None
 
 @pytest.mark.parametrize("model", MODELS)
 def test_ver71_each_model_declares_the_leaves_it_does_not_read(model: str) -> None:
-    from nanopnp.physics.models import declaration
+    from nanopnp.physics.registry import declaration
 
     assert declaration(model).unread == UNREAD[model]
 
@@ -1014,7 +1014,7 @@ def test_ver71_each_model_declares_the_leaves_it_does_not_read(model: str) -> No
 @pytest.mark.parametrize("model", MODELS)
 def test_ver71_every_unread_path_is_a_schema_leaf(model: str) -> None:
     from nanopnp.io.case_paths import case_fields
-    from nanopnp.physics.models import declaration
+    from nanopnp.physics.registry import declaration
 
     walked = {reference.path for reference in case_fields()}
     unread = declaration(model).unread
@@ -1022,6 +1022,6 @@ def test_ver71_every_unread_path_is_a_schema_leaf(model: str) -> None:
 
 
 def test_ver71_the_shipped_models_are_the_ones_the_leaf_tests_cover() -> None:
-    from nanopnp.physics.models import registered_models
+    from nanopnp.physics.registry import registered_models
 
     assert set(registered_models()) == set(MODELS)

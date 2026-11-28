@@ -39,9 +39,11 @@ __all__ = [
     "create",
     "crosswind_projector",
     "crosswind_viscosity",
+    "equal_order_stabilisations",
     "flow_contribution",
     "flow_state",
     "grad_div_parameter",
+    "inf_sup_problem",
     "momentum_parameter",
     "momentum_residual",
     "register",
@@ -593,6 +595,32 @@ def create(name: str) -> StabilisationModel:
             f"unknown stabilisation mode {name!r}; registered modes are {known}"
         ) from None
     return builder()
+
+
+def equal_order_stabilisations() -> tuple[str, ...]:
+    """Return the registered modes that permit an equal-order velocity-pressure pair."""
+    return tuple(name for name in registered_stabilisations() if create(name).permits_equal_order)
+
+
+def inf_sup_problem(*, velocity_order: int, pressure_order: int, stabilisation: str) -> str | None:
+    """Return why a velocity-pressure order pair is inadmissible, or None.
+
+    Parameters
+    ----------
+    stabilisation
+        Registered mode name; an unregistered name returns None.
+    """
+    if pressure_order < velocity_order:
+        return None
+    if stabilisation in registered_stabilisations() and create(stabilisation).permits_equal_order:
+        return None
+    permitting = ", ".join(equal_order_stabilisations()) or "no registered mode"
+    return (
+        f"velocity order {velocity_order} with pressure order {pressure_order} is not inf-sup "
+        "stable; NUM-03 allows equal order only together with the flow stabilisation of "
+        f"section 6.4.2, which the {permitting} stabilisation supplies and {stabilisation!r} "
+        "does not"
+    )
 
 
 register("none", NoStabilisation)

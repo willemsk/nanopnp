@@ -15,11 +15,11 @@ from nanopnp.geometry.analyte import (
     SpheroidBody,
 )
 from nanopnp.geometry.pore import CylinderPore
-from nanopnp.mesh.primitives import mesh_pore_with_analyte
+from nanopnp.mesh.primitives import CoupledBoundaries, mesh_pore_with_analyte
 from nanopnp.numerics.measures import AXISYMMETRIC, FixedCharge
-from nanopnp.physics import models
+from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.distance import wall_distance
-from nanopnp.physics.models import CoupledBoundaries, CoupledModel
+from nanopnp.physics.registry import create
 from nanopnp.post.forces import FORCE_ROUTE_TOLERANCE_N, AnalyteForces, axial_extension, extract
 from nanopnp.solve.continuation import default_ladder, mesh_report, run_ladder
 
@@ -60,7 +60,7 @@ class Refinement:
 
 # VER-22
 def _charged_sphere_model() -> CoupledModel:
-    model = models.create(
+    model = create(
         "pnp-ns",
         concentration_M=CONCENTRATION_M,
         inertia=False,

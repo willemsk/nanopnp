@@ -11,9 +11,9 @@ from nanopnp.geometry.analyte import AnalyteInBoxGeometry, SphereBody
 from nanopnp.numerics.linear import solve_step
 from nanopnp.numerics.measures import AXISYMMETRIC, FixedCharge
 from nanopnp.physics.kernel import Inputs, compose
-from nanopnp.physics.models import set_boundary_values
 from nanopnp.physics.pb import potential_context
 from nanopnp.physics.poisson import POISSON, potential_slots
+from nanopnp.physics.spaces import set_boundary_values
 from nanopnp.post.forces import (
     axial_extension,
     electrostatic_domain_force,

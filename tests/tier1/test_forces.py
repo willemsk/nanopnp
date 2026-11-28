@@ -13,8 +13,8 @@ from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, VELOCITY
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore, mesh_pore_with_analyte
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics import models
-from nanopnp.physics.models import ModelSolution
+from nanopnp.physics.interface import ModelSolution
+from nanopnp.physics.registry import create
 from nanopnp.post import qoi
 from nanopnp.post.forces import (
     FORCE_ROUTE_TOLERANCE_N,
@@ -243,7 +243,7 @@ def test_fr25_the_summary_records_the_convention_and_the_routes() -> None:
 
 
 def test_num28_a_model_without_a_flow_block_has_no_hydrodynamic_force() -> None:
-    solution = ModelSolution(model=models.create("pnp"), space=None, state=None)
+    solution = ModelSolution(model=create("pnp"), space=None, state=None)
     with pytest.raises(TypeError) as raised:
         reaction_force(solution)
     assert "no flow block" in str(raised.value)
@@ -251,7 +251,7 @@ def test_num28_a_model_without_a_flow_block_has_no_hydrodynamic_force() -> None:
 
 # NUM-25
 def test_num28_the_reaction_route_needs_the_residual_the_solve_assembled() -> None:
-    solution = ModelSolution(model=models.create("pnp-ns"), space=None, state=None)
+    solution = ModelSolution(model=create("pnp-ns"), space=None, state=None)
     with pytest.raises(ValueError, match="no residual form"):
         reaction_force(solution)
 
@@ -346,7 +346,7 @@ def _smooth_solution(
     from nanopnp.mesh.primitives import CoupledBoundaries
     from nanopnp.physics.coefficients import SATURATED_WALL_DISTANCE_NM
 
-    model = models.create(
+    model = create(
         "epnp-ns",
         concentration_M=0.1,
         solid_permittivities={"analyte": 20.0},

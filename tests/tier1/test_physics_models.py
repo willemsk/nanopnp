@@ -12,20 +12,20 @@ from nanopnp.io.vocabulary import (
     VELOCITY,
 )
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
-from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS
-from nanopnp.physics import models
-from nanopnp.physics.models import CoupledModel
+from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, CoupledBoundaries
+from nanopnp.physics.coupled_model import CoupledModel
+from nanopnp.physics.registry import create, registered_models
 
 SPECIFIED_MODELS = ("epnp-ns", "pnp-ns", "pnp", "pb", "pb-linear", "poisson")
 
 
 def test_phy21_every_specified_model_is_registered() -> None:
-    assert set(SPECIFIED_MODELS) <= set(models.registered_models())
+    assert set(SPECIFIED_MODELS) <= set(registered_models())
 
 
 def test_create_rejects_an_unknown_model_and_lists_the_known_ones() -> None:
     with pytest.raises(KeyError) as raised:
-        models.create("epnpns")
+        create("epnpns")
     message = str(raised.value)
     assert "epnpns" in message
     for name in SPECIFIED_MODELS:
@@ -33,8 +33,8 @@ def test_create_rejects_an_unknown_model_and_lists_the_known_ones() -> None:
 
 
 def test_phy21_pnp_ns_is_epnp_ns_with_every_correction_off() -> None:
-    extended = models.create("epnp-ns")
-    classical = models.create("pnp-ns")
+    extended = create("epnp-ns")
+    classical = create("pnp-ns")
     assert type(classical) is type(extended) is CoupledModel
 
     assert classical.steric is False
@@ -48,8 +48,8 @@ def test_phy21_pnp_ns_is_epnp_ns_with_every_correction_off() -> None:
 
 
 def test_phy21_pnp_is_the_coupled_model_without_the_flow_block() -> None:
-    with_flow = models.create("epnp-ns")
-    without = models.create("pnp")
+    with_flow = create("epnp-ns")
+    without = create("pnp")
     assert type(without) is CoupledModel
     assert without.flow is False
     names = [field.name for field in without.fields]
@@ -58,7 +58,7 @@ def test_phy21_pnp_is_the_coupled_model_without_the_flow_block() -> None:
 
 
 def test_num01_field_set_matches_the_specified_discretisation() -> None:
-    model = models.create("epnp-ns")
+    model = create("epnp-ns")
     declared = {field.name: field for field in model.fields}
     assert declared[POTENTIAL].element == "h1"
     assert declared[POTENTIAL].order == 2
@@ -112,7 +112,7 @@ def test_num03_velocity_order_defaults_to_the_shared_element_order() -> None:
 
 
 def test_num06_axis_carries_only_the_radial_velocity_condition() -> None:
-    model = models.create("epnp-ns")
+    model = create("epnp-ns")
     vocabulary = model.boundary_conditions
     assert vocabulary[POTENTIAL]["axis"] == "natural"
     for species in model.species:
@@ -123,7 +123,7 @@ def test_num06_axis_carries_only_the_radial_velocity_condition() -> None:
 
 # PHY-08
 def test_phy23_dielectric_gradient_forces_is_one_switch_and_defaults_off() -> None:
-    model = models.create("epnp-ns")
+    model = create("epnp-ns")
     assert model.dielectric_gradient_forces is False, "PHY-22 default is off"
     switches = [
         field.name for field in dataclass_fields(CoupledModel) if "dielectric" in field.name
@@ -211,7 +211,7 @@ def test_fr25_provenance_records_the_three_element_orders() -> None:
 
 def test_fr20_a_model_declares_fields_boundaries_and_a_solve_strategy() -> None:
     for name in SPECIFIED_MODELS:
-        model = models.create(name)
+        model = create(name)
         assert model.name == name
         assert model.fields
         assert set(model.boundary_conditions) <= {field.name for field in model.fields}
@@ -223,7 +223,7 @@ def test_fr20_a_model_declares_fields_boundaries_and_a_solve_strategy() -> None:
 
 
 def test_unknown_keywords_are_rejected_rather_than_dropped() -> None:
-    model = models.create("pb")
+    model = create("pb")
     with pytest.raises(TypeError, match="unexpected keyword"):
         model.residual_form(None, None, debye_length_nm=1.0, tractions={})
 
@@ -243,9 +243,9 @@ def test_num18_cold_state_starts_the_ions_at_bulk_not_at_zero() -> None:
 
     from nanopnp.mesh.primitives import CylinderGeometry
 
-    model = models.create("pnp", classical=True, fluid="electrolyte")
+    model = create("pnp", classical=True, fluid="electrolyte")
     mesh = CylinderGeometry(radius_nm=2.0, length_nm=4.0).generate(maxh_nm=2.0)
-    boundaries = models.CoupledBoundaries(potential="end", concentration="end")
+    boundaries = CoupledBoundaries(potential="end", concentration="end")
     state = model.cold_state(mesh, boundaries)
     fields = {f.name: c for f, c in zip(model.fields, state.components, strict=True)}
     # Compared as *functions*, never coefficient by coefficient: the P2 basis is
@@ -261,9 +261,9 @@ def test_num18_cold_state_starts_the_ions_at_bulk_not_at_zero() -> None:
 def test_cold_state_rejects_concentrations_on_a_model_that_solves_none() -> None:
     from nanopnp.mesh.primitives import CylinderGeometry
 
-    model = models.create("pb")
+    model = create("pb")
     mesh = CylinderGeometry(radius_nm=2.0, length_nm=4.0).generate(maxh_nm=2.0)
-    boundaries = models.CoupledBoundaries(potential="end")
+    boundaries = CoupledBoundaries(potential="end")
     with pytest.raises(TypeError, match="initial_concentrations"):
         model.cold_state(mesh, boundaries, initial_concentrations={"Na": 1.0})
 
@@ -275,9 +275,9 @@ def test_num18_surface_charge_enters_poisson_as_its_boundary_term() -> None:
     from nanopnp.numerics.measures import AXISYMMETRIC
 
     surface_density = 0.37
-    model = models.create("pnp", classical=True, fluid="electrolyte")
+    model = create("pnp", classical=True, fluid="electrolyte")
     mesh = CylinderGeometry(radius_nm=2.0, length_nm=4.0).generate(maxh_nm=1.0)
-    boundaries = models.CoupledBoundaries(potential="end", concentration="end")
+    boundaries = CoupledBoundaries(potential="end", concentration="end")
     state = model.cold_state(mesh, boundaries)
     space = state.space
 
@@ -309,9 +309,9 @@ def test_fr23_a_solve_carries_its_residual_and_distance_field_on_the_solution() 
     from nanopnp.numerics.measures import AXISYMMETRIC
 
     distance = ngs.x + 0.25
-    model = models.create("pnp", classical=True, fluid="electrolyte")
+    model = create("pnp", classical=True, fluid="electrolyte")
     mesh = CylinderGeometry(radius_nm=2.0, length_nm=4.0).generate(maxh_nm=1.0)
-    boundaries = models.CoupledBoundaries(potential="end", concentration="end")
+    boundaries = CoupledBoundaries(potential="end", concentration="end")
     steps: list[object] = []
     solution = model.solve(
         mesh,

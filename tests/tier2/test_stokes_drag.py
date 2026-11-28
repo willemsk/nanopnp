@@ -8,9 +8,11 @@ import ngsolve as ngs
 import pytest
 
 from nanopnp.geometry.analyte import AnalyteInBoxGeometry, SphereBody
+from nanopnp.mesh.primitives import CoupledBoundaries
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics import models
-from nanopnp.physics.models import CoupledBoundaries, CoupledModel, ModelSolution
+from nanopnp.physics.coupled_model import CoupledModel
+from nanopnp.physics.interface import ModelSolution
+from nanopnp.physics.registry import create
 from nanopnp.post.forces import AnalyteForces, axial_extension, extract
 
 RADIUS_NM = 1.0
@@ -46,7 +48,7 @@ def _exact_stokes(radius_nm: float, velocity: float) -> ngs.CoefficientFunction:
 
 # VER-19
 def _model() -> CoupledModel:
-    model = models.create(
+    model = create(
         "pnp-ns",
         concentration_M=0.3,
         inertia=False,

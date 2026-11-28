@@ -9,9 +9,11 @@ import ngsolve as ngs
 import pytest
 
 from nanopnp.geometry.analyte import ANALYTE_BOUNDARY, AnalyteInBoxGeometry, SphereBody
+from nanopnp.mesh.primitives import CoupledBoundaries
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics import models
-from nanopnp.physics.models import CoupledBoundaries, CoupledModel, ModelSolution
+from nanopnp.physics.coupled_model import CoupledModel
+from nanopnp.physics.interface import ModelSolution
+from nanopnp.physics.registry import create
 from nanopnp.post.forces import axial_extension, extract
 
 logger = logging.getLogger(__name__)
@@ -64,7 +66,7 @@ def _surface_mean_potential(solution: ModelSolution, mesh: ngs.Mesh) -> float:
 
 
 def _measure(case: Case) -> Mobility:
-    model = models.create(
+    model = create(
         "pnp-ns",
         concentration_M=case.concentration_M,
         inertia=False,
