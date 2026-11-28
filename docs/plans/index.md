@@ -134,7 +134,7 @@ Written by `.claude/scripts/index_records.py`; re-run it when a file is added or
 ## Sessions
 
 - [The browser-path count (WP6.05, D7)](sessions/browser-path-count.md): measured 24 November 2026 at WP6.05 item 6. The author ruled the rule and its threshold as BD4 / BC15.
-- [GitHub's issues, projects and wiki: what they would change here](sessions/github-platform.md): decided by the author, 28 November 2026, at a `/np-chore`: the review register is mirrored to issues, one way, with a milestone per phase for a Projects board the author sets up; no wiki.
+- [GitHub's issues, projects and wiki: what they would change here](sessions/github-platform.md): decided by the author, 28 November 2026, at a `/np-chore`: the review register is mirrored to issues, one way, with a milestone per phase for a Projects board the author sets up; on the author's second ruling the same d…
 - [Historical prose in nanopnp: keep or remove](sessions/history-prose-review.md): decided and done, 4 October 2026.
 - [The instructions audit: `CLAUDE.md` and `.claude/`](sessions/instructions-audit.md): report, written 22 November 2026 at WP6.02 item 3 (§8.2.49 AY8); its proposed changes are WP6.03's, and this package applies no hunk.
 - [Audit nanopnp's written knowledge](sessions/kb-audit-brief.md): brief, not started.
