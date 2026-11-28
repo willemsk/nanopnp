@@ -83,6 +83,7 @@ def geometry_of(mesh: Mesh, measures: Measures) -> Geometry:
     """Return ``mesh``'s geometry: the last coordinate axial, the first radial if axisymmetric."""
     import ngsolve as ngs
 
+    measures.require_dimension(mesh)
     dimension = int(mesh.dim)
     coordinates = (ngs.x, ngs.y, ngs.z)[:dimension]
     return Geometry(

@@ -196,6 +196,4 @@ def test_qr03_an_explicit_rule_holds_on_a_one_dimensional_mesh() -> None:
     test = ngs.H1(mesh, order=1).TestFunction()
     integrand = ngs.x**9
     form = ngs.LinearForm(PLANAR.volume(integrand * test, rule_order=9)).Assemble()
-    gate = PLANAR.integrate(integrand, mesh, rule_order=9)
-    assert sum(form.vec) == pytest.approx(gate, rel=1.0e-12)
-    assert gate == pytest.approx(0.1, rel=1.0e-12)
+    assert sum(form.vec) == pytest.approx(0.1, rel=1.0e-12)
