@@ -32,8 +32,9 @@ from nanopnp.io.artefact import FIELD_NORMS, Artefact, SolutionArtefact, StageIn
 from nanopnp.io.workspace import require_workspace, scratch_directory
 from nanopnp.materials.stage import MaterialsStage
 from nanopnp.mesh.ingest import IngestedMesh, MeshStage, deployed_mesh
+from nanopnp.mesh.primitives import CoupledBoundaries
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics.models import CoupledBoundaries, declaration
+from nanopnp.physics.registry import declaration
 from nanopnp.solve.continuation import Rung, RungResult, run_ladder
 from nanopnp.solve.state import (
     NEWTON_HISTORY_FILENAME,
@@ -58,7 +59,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.numerics.gates import WallDistanceMeasurement
     from nanopnp.numerics.measures import Measures
     from nanopnp.numerics.newton import NewtonStep
-    from nanopnp.physics.models import ModelSolution
+    from nanopnp.physics.interface import ModelSolution
 
 logger = logging.getLogger(__name__)
 

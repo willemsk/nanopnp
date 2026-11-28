@@ -15,7 +15,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.case import CaseDocument
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.io.store import Store
-    from nanopnp.physics.models import ModelSolution
+    from nanopnp.physics.interface import ModelSolution
 
 __all__ = ["ReopenedRun", "RunError", "reopen"]
 

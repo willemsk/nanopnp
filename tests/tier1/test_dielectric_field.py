@@ -23,9 +23,8 @@ from nanopnp.charge.fields import (
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.materials.fields import blend
-from nanopnp.mesh.primitives import SlabGeometry, mesh_cylinder_pore
+from nanopnp.mesh.primitives import CoupledBoundaries, SlabGeometry, mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics import models
 from nanopnp.physics.backend import NGSOLVE_OPERATORS
 from nanopnp.physics.coefficients import (
     SATURATED_WALL_DISTANCE_NM,
@@ -33,6 +32,7 @@ from nanopnp.physics.coefficients import (
     mesh_unit_scales,
 )
 from nanopnp.physics.nernst_planck import ConcentrationVariables
+from nanopnp.physics.registry import create
 
 PORE = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_radius_nm=8.0)
 
@@ -247,7 +247,7 @@ def _coefficients(mesh) -> NondimensionalCoefficients:
 def test_ver30_the_sharp_solid_fraction_reproduces_the_piecewise_assignment(mesh) -> None:
     import ngsolve as ngs
 
-    model = models.create("epnp-ns", solid_permittivities=MEMBRANE_PERMITTIVITY)
+    model = create("epnp-ns", solid_permittivities=MEMBRANE_PERMITTIVITY)
     coefficients = _coefficients(mesh)
     piecewise = model.permittivity(mesh, coefficients)
     indicator = mesh.MaterialCF({"membrane": 1.0}, default=0.0)
@@ -263,7 +263,7 @@ def test_ver30_the_sharp_solid_fraction_reproduces_the_piecewise_assignment(mesh
 def test_ver30_the_blend_is_a_convex_combination_of_the_two_branches(mesh) -> None:
     import ngsolve as ngs
 
-    model = models.create("epnp-ns", solid_permittivities=MEMBRANE_PERMITTIVITY)
+    model = create("epnp-ns", solid_permittivities=MEMBRANE_PERMITTIVITY)
     coefficients = _coefficients(mesh)
     fluid = model.permittivity(mesh, coefficients, solid_fraction=ngs.CF(0.0))
     solid = model.permittivity(mesh, coefficients, solid_fraction=ngs.CF(1.0))
@@ -279,8 +279,8 @@ def test_ver30_the_blend_is_a_convex_combination_of_the_two_branches(mesh) -> No
 
 def test_ver30_water_off_the_fluid_is_ion_free_water() -> None:
     mesh = SlabGeometry(width_nm=5.0, exclusion_nm=0.3).generate(maxh_nm=0.2)
-    model = models.create("pnp", concentration_M=3.0, fluid="electrolyte")
-    boundaries = models.CoupledBoundaries(
+    model = create("pnp", concentration_M=3.0, fluid="electrolyte")
+    boundaries = CoupledBoundaries(
         potential="bulk", concentration="bulk", velocity="wall", velocity_axis="lateral"
     )
     state = model.cold_state(mesh, boundaries)
@@ -300,7 +300,7 @@ def test_ver30_the_blend_goes_to_ion_free_water_in_a_solid_and_eps_p_in_the_flui
 ) -> None:
     import ngsolve as ngs
 
-    model = models.create("epnp-ns", solid_permittivities=MEMBRANE_PERMITTIVITY)
+    model = create("epnp-ns", solid_permittivities=MEMBRANE_PERMITTIVITY)
     coefficients = _coefficients(mesh)
     reference = model.electrolyte.permittivity_0
     chi = 0.3

@@ -20,7 +20,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     from nanopnp.core.scaling import Scales
     from nanopnp.core.typing import FESpace
-    from nanopnp.physics.models import ModelSolution
+    from nanopnp.physics.interface import ModelSolution
 
 __all__ = [
     "FieldComparison",

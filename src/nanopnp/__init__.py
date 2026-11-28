@@ -22,11 +22,11 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only; resolved lazily below
     from nanopnp.core.stages import StageHook as StageHook
     from nanopnp.io.artefact import Artefact as Artefact
     from nanopnp.io.store import Store as Store
-    from nanopnp.physics.models import ModelDeclaration as ModelDeclaration
-    from nanopnp.physics.models import PhysicsModel as PhysicsModel
-    from nanopnp.physics.models import TransportModel as TransportModel
-    from nanopnp.physics.models import register_model as register_model
-    from nanopnp.physics.models import registered_models as registered_models
+    from nanopnp.physics.interface import ModelDeclaration as ModelDeclaration
+    from nanopnp.physics.interface import PhysicsModel as PhysicsModel
+    from nanopnp.physics.interface import TransportModel as TransportModel
+    from nanopnp.physics.registry import register_model as register_model
+    from nanopnp.physics.registry import registered_models as registered_models
     from nanopnp.pipeline.run import RunResult as RunResult
     from nanopnp.structure.orient import orient_pore as orient_pore
 

@@ -17,7 +17,7 @@ from nanopnp.charge.stage import frame_shift_nm
 from nanopnp.core.paths import REFERENCE_DATA_VARIABLE, reference_file
 from nanopnp.density.grid import read_grid
 from nanopnp.io.store import Store
-from nanopnp.physics.models import PoissonModel
+from nanopnp.physics.single_field import PoissonModel
 from nanopnp.pipeline.case import load_case, resolve
 from nanopnp.solve.state import restore, warm_start_payload
 from nanopnp.validation.apbs import (

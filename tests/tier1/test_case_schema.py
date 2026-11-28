@@ -367,7 +367,7 @@ def test_num03_an_unstable_pair_is_refused_at_load_naming_inf_sup() -> None:
 
 def test_phy21_the_resolved_declaration_and_boundaries_are_the_registry_s() -> None:
     from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES
-    from nanopnp.physics.models import case_model, declaration
+    from nanopnp.physics.registry import case_model, declaration
 
     resolved = resolve(loads_case(REFERENCE_CASE))
     assert resolved.declaration == declaration("epnp-ns")

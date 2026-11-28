@@ -17,7 +17,7 @@ from nanopnp.core.constants import ELEMENTARY_CHARGE, VACUUM_PERMITTIVITY
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.mesh.adapter import MeshData, from_ngsolve, to_ngsolve
 from nanopnp.numerics.measures import AXISYMMETRIC, FixedCharge
-from nanopnp.physics import models
+from nanopnp.physics.registry import create
 
 if TYPE_CHECKING:
     from nanopnp.charge.kernel import RadialGrid
@@ -185,7 +185,7 @@ def solve_error(
     data, mesh = _mesh(r_i, near_nm)
     reference = _reference(r_i, width_nm, near_nm, beyond_nm)
     found = deposit(_lattice(r_i, width_nm), data, deposit_order)
-    model = models.create("poisson", electrolyte=_electrolyte())
+    model = create("poisson", electrolyte=_electrolyte())
     scales = model.scales
     solution = model.solve(
         mesh,

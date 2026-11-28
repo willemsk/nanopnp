@@ -22,8 +22,9 @@ from nanopnp.physics.coefficients import (
     mesh_unit_scales,
 )
 from nanopnp.physics.coupled import coupled_slots
-from nanopnp.physics.models import CoupledModel, create
+from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.nernst_planck import ConcentrationVariables
+from nanopnp.physics.registry import create
 from nanopnp.physics.stabilisation import create as create_stabilisation
 
 FLUID = "electrolyte"

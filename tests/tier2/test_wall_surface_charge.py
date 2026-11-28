@@ -14,8 +14,8 @@ import yaml
 from nanopnp import Case, Session
 from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES, AxialSlabGeometry
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics import models
 from nanopnp.physics.pb import debye_length_nm
+from nanopnp.physics.registry import create
 
 CONCENTRATION_M = 0.1
 ZETA = 2.0
@@ -23,7 +23,7 @@ ZETA = 2.0
 
 def _wall_potential(sign: float, divisions: int, sigma_C_m2: float) -> float:
     lam = debye_length_nm(CONCENTRATION_M)
-    model = models.create("pb", concentration_M=CONCENTRATION_M, order=2, debye_length_nm=lam)
+    model = create("pb", concentration_M=CONCENTRATION_M, order=2, debye_length_nm=lam)
     mesh = AxialSlabGeometry(radius_nm=lam, length_nm=20.0 * lam).generate(maxh_nm=lam / divisions)
     solution = model.solve(
         mesh,
@@ -85,7 +85,7 @@ def test_ver77_gauss_balance_in_a_long_charged_lumen(tmp_path: Path) -> None:
     from nanopnp.core.constants import FARADAY
     from nanopnp.io.artefact import StageInputs
     from nanopnp.io.store import Store
-    from nanopnp.physics.models import concentration_field_name
+    from nanopnp.io.vocabulary import concentration_field_name
     from nanopnp.pipeline.run import offered
     from nanopnp.post.export import restored
 
@@ -149,7 +149,7 @@ def test_ver77_zero_wall_charge_adds_no_term() -> None:
     from nanopnp.charge.stage import ResolvedFields
     from nanopnp.geometry.pore import CylinderPore
     from nanopnp.mesh.primitives import mesh_cylinder_pore
-    from nanopnp.physics.models import case_model
+    from nanopnp.physics.registry import case_model
     from nanopnp.pipeline.case import loads_case, resolve
     from nanopnp.solve.state import residual_keywords, single_rung
 

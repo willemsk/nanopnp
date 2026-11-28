@@ -48,7 +48,7 @@ from nanopnp.gui.web.tools import (
 )
 from nanopnp.io.case_paths import case_fields, schema_default, value_at
 from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, Kind
-from nanopnp.physics.models import case_model, role_conditions
+from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.physics.terms import CONDITIONS
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME
 from nanopnp.sweep.document import Axis, load_sweep

@@ -10,7 +10,7 @@ from nanopnp.geometry.pore import CylinderPore
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics import models
+from nanopnp.physics.registry import create
 from nanopnp.post import qoi
 from nanopnp.post.indicator import axial_indicator, lumen_band
 
@@ -52,7 +52,7 @@ def _solve(reservoir_radius_nm: float) -> float:
         membrane_thickness_nm=MEMBRANE_THICKNESS_NM,
         reservoir_radius_nm=reservoir_radius_nm,
     )
-    model = models.create(
+    model = create(
         "pnp",
         classical=True,
         concentration_M=CONCENTRATION_M,

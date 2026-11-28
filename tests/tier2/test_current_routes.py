@@ -12,7 +12,7 @@ import pytest
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
-from nanopnp.physics import models
+from nanopnp.physics.interface import ModelSolution
 from nanopnp.post import qoi
 from nanopnp.post.indicator import axial_indicator, lumen_band
 from nanopnp.solve.continuation import default_ladder, run_ladder
@@ -35,9 +35,9 @@ MEMBRANE_PERMITTIVITY = {"membrane": 2.0}
 
 # NUM-18
 @pytest.fixture(scope="module")
-def solutions() -> dict[float, models.ModelSolution]:
+def solutions() -> dict[float, ModelSolution]:
     mesh = mesh_cylinder_pore(PORE, maxh_nm=5.0, wall_h_nm=0.4)
-    converged: dict[float, models.ModelSolution] = {}
+    converged: dict[float, ModelSolution] = {}
     for bias in (BIAS_V, -BIAS_V):
         ladder = default_ladder(
             mesh,
@@ -64,7 +64,7 @@ def solutions() -> dict[float, models.ModelSolution]:
 
 
 def _indicator(
-    solution: models.ModelSolution, *, fraction: float = 0.8, shift_nm: float = 0.0
+    solution: ModelSolution, *, fraction: float = 0.8, shift_nm: float = 0.0
 ) -> ngs.GridFunction:
     lower, upper = lumen_band(PORE, fraction=fraction)
     return axial_indicator(
@@ -78,7 +78,7 @@ def _indicator(
 # NUM-24, NUM-25, NUM-26
 @pytest.mark.parametrize("sign", [1.0, -1.0])
 def test_ver11_the_two_current_routes_agree_at_the_lowest_envelope_bias(
-    solutions: dict[float, models.ModelSolution], sign: float
+    solutions: dict[float, ModelSolution], sign: float
 ) -> None:
     solution = solutions[sign * BIAS_V]
     indicator = _indicator(solution)
@@ -109,7 +109,7 @@ def test_ver11_the_two_current_routes_agree_at_the_lowest_envelope_bias(
 
 
 def test_ver11_a_symmetric_pore_shows_no_rectification_the_extraction_invented(
-    solutions: dict[float, models.ModelSolution],
+    solutions: dict[float, ModelSolution],
 ) -> None:
     forward = qoi.extract(
         solutions[BIAS_V], AXISYMMETRIC, _indicator(solutions[BIAS_V]), bias_V=BIAS_V
@@ -140,7 +140,7 @@ def test_ver11_a_symmetric_pore_shows_no_rectification_the_extraction_invented(
 
 # NUM-24
 def test_ver11_conductance_is_positive_at_both_signs_of_the_bias(
-    solutions: dict[float, models.ModelSolution],
+    solutions: dict[float, ModelSolution],
 ) -> None:
     for bias in (BIAS_V, -BIAS_V):
         solution = solutions[bias]
@@ -150,7 +150,7 @@ def test_ver11_conductance_is_positive_at_both_signs_of_the_bias(
 
 
 def test_ver11_a_negatively_charged_pore_is_cation_selective(
-    solutions: dict[float, models.ModelSolution],
+    solutions: dict[float, ModelSolution],
 ) -> None:
     solution = solutions[BIAS_V]
     quantities = qoi.extract(solution, AXISYMMETRIC, _indicator(solution), bias_V=BIAS_V)
@@ -172,7 +172,7 @@ def test_ver11_a_negatively_charged_pore_is_cation_selective(
     ids=["centred", "shifted-up", "shifted-down", "narrow", "whole-lumen"],
 )
 def test_num24_the_indicator_current_does_not_depend_on_the_band(
-    solutions: dict[float, models.ModelSolution], fraction: float, shift_nm: float
+    solutions: dict[float, ModelSolution], fraction: float, shift_nm: float
 ) -> None:
     solution = solutions[BIAS_V]
     reference = qoi.total_current(qoi.reaction_flux_currents(solution, "cis"))
@@ -356,7 +356,7 @@ STABILISED_CONTRIBUTION = -1.906e-11
 
 # NUM-26
 @pytest.fixture(scope="module")
-def stabilised() -> models.ModelSolution:
+def stabilised() -> ModelSolution:
     mesh = mesh_cylinder_pore(PORE, maxh_nm=5.0, wall_h_nm=0.4)
     ladder = default_ladder(
         mesh,
@@ -382,7 +382,7 @@ def stabilised() -> models.ModelSolution:
 
 # NUM-11, NUM-14, NUM-24, NUM-25, NUM-27, QR-04, VER-11
 def test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term(
-    stabilised: models.ModelSolution,
+    stabilised: ModelSolution,
 ) -> None:
     indicator = _indicator(stabilised)
     by_indicator = qoi.indicator_currents(stabilised, AXISYMMETRIC, indicator)
@@ -442,7 +442,7 @@ def test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term(
 
 # NUM-26, PHY-22
 def test_num11_the_stabilisation_current_is_the_bias_and_is_exactly_zero_in_none(
-    solutions: dict[float, models.ModelSolution], stabilised: models.ModelSolution
+    solutions: dict[float, ModelSolution], stabilised: ModelSolution
 ) -> None:
     unstabilised = solutions[BIAS_V]
     bare_none = qoi.stabilisation_currents(unstabilised, AXISYMMETRIC, _indicator(unstabilised))

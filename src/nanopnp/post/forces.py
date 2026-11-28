@@ -26,12 +26,9 @@ from nanopnp.numerics.measures import Measures, require_boundary
 from nanopnp.physics.coefficients import NondimensionalCoefficients
 from nanopnp.physics.coupled import BODY_FORCE, DIELECTRIC_FORCE, term
 from nanopnp.physics.distance import wall_distance
+from nanopnp.physics.interface import ModelSolution, TransportModel
 from nanopnp.physics.kernel import Context, force_density
-from nanopnp.physics.models import (
-    ModelSolution,
-    TransportModel,
-    transport_model,
-)
+from nanopnp.physics.registry import transport_model
 from nanopnp.post.indicator import smoothstep
 from nanopnp.post.qoi import TWO_PI
 from nanopnp.post.reaction_flux import boundary_reaction_flux

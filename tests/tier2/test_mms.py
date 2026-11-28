@@ -10,12 +10,9 @@ from nanopnp.io.vocabulary import (
     VELOCITY,
 )
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
-from nanopnp.mesh.primitives import CylinderGeometry
+from nanopnp.mesh.primitives import CoupledBoundaries, CylinderGeometry
 from nanopnp.numerics.measures import Measures
-from nanopnp.physics.models import (
-    CoupledBoundaries,
-    CoupledModel,
-)
+from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.validation.mms import (
     ManufacturedSolution,
     constant_coefficients,

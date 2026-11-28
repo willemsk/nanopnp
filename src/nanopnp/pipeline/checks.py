@@ -44,13 +44,9 @@ from nanopnp.materials.models import PropertyKind, applies_part
 from nanopnp.mesh.ingest import SOLID_MATERIALS, fluid_permittivity_refusal
 from nanopnp.mesh.meshers import registered_meshers
 from nanopnp.numerics.linear import registered_solvers, rejection
-from nanopnp.physics.models import (
-    LADDER_STRATEGY,
-    declaration,
-    inf_sup_problem,
-    registered_models,
-    registered_stabilisations,
-)
+from nanopnp.physics.interface import LADDER_STRATEGY
+from nanopnp.physics.registry import declaration, registered_models
+from nanopnp.physics.stabilisation import inf_sup_problem, registered_stabilisations
 from nanopnp.physics.steric import registered_steric_models
 from nanopnp.post.outputs import provided, registered_outputs
 

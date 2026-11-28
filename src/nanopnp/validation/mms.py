@@ -16,6 +16,7 @@ from nanopnp.io.vocabulary import (
     PRESSURE,
     PRESSURE_MEAN,
     VELOCITY,
+    concentration_field_name,
 )
 from nanopnp.materials.electrolyte import VALIDATED_STERIC_MODEL
 from nanopnp.materials.forms import NUMPY_OPS
@@ -24,10 +25,7 @@ from nanopnp.physics.coefficients import (
     SATURATED_WALL_DISTANCE_NM,
     NondimensionalCoefficients,
 )
-from nanopnp.physics.models import (
-    TransportModel,
-    concentration_field_name,
-)
+from nanopnp.physics.interface import TransportModel
 
 __all__ = [
     "AXIAL",

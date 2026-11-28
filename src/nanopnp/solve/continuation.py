@@ -11,23 +11,15 @@ from dataclasses import dataclass, field, replace
 from nanopnp.core.scaling import debye_length_nm
 from nanopnp.core.stages import Cancelled
 from nanopnp.core.typing import Expression, GridFunction, Mesh, Option
+from nanopnp.io.vocabulary import concentration_field_name
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
+from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES, CoupledBoundaries
 from nanopnp.numerics.gates import FieldSampler, PecletDiagnostic, PecletMeasurement
 from nanopnp.numerics.measures import AXISYMMETRIC, FixedCharge, Measures
 from nanopnp.physics.coefficients import SATURATED_WALL_DISTANCE_NM
+from nanopnp.physics.interface import LADDER_TARGETS, ModelSolution, PhysicsModel
 from nanopnp.physics.kernel import wind_text
-from nanopnp.physics.models import (
-    DEFAULT_BOUNDARIES,
-    LADDER_TARGETS,
-    CoupledBoundaries,
-    ModelSolution,
-    PhysicsModel,
-    concentration_field_name,
-    create,
-    declaration,
-    solves_transport,
-    transport_model,
-)
+from nanopnp.physics.registry import create, declaration, solves_transport, transport_model
 
 __all__ = [
     "LadderResult",

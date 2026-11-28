@@ -8,22 +8,27 @@ import pytest
 from nanopnp.core.scaling import REFERENCE_DIFFUSIVITY_M2_S, debye_length_nm
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.materials.electrolyte import Electrolyte, IonSpecies
-from nanopnp.mesh.primitives import CylinderGeometry, SlabGeometry, mesh_cylinder_pore
+from nanopnp.mesh.primitives import (
+    CoupledBoundaries,
+    CylinderGeometry,
+    SlabGeometry,
+    mesh_cylinder_pore,
+)
 from nanopnp.numerics.gates import GateViolationError, maximum_packing_M
 from nanopnp.numerics.measures import PLANAR, Measures
-from nanopnp.physics import models
+from nanopnp.physics.registry import create
 
 AXISYMMETRIC = Measures(symmetry="axisymmetric", element_order=2)
 
 
 # PHY-05
 def test_num17_packing_gate_aborts_a_coupled_solve_at_high_salt() -> None:
-    model = models.create("pnp-ns", concentration_M=5.0, fluid="electrolyte")
+    model = create("pnp-ns", concentration_M=5.0, fluid="electrolyte")
     screening_nm = debye_length_nm(5.0)
     mesh = CylinderGeometry(radius_nm=2.0, length_nm=4.0).generate(
         maxh_nm=0.3, wall_h_nm=screening_nm / 5.0
     )
-    boundaries = models.CoupledBoundaries(
+    boundaries = CoupledBoundaries(
         potential="wall|end", concentration="end", velocity="wall", velocity_axis="axis"
     )
 
@@ -63,11 +68,11 @@ def test_num17_positivity_gate_aborts_an_under_resolved_pnp_solve() -> None:
             for ion in base.species
         ),
     )
-    model = models.create(
+    model = create(
         "pnp", electrolyte=electrolyte, classical=True, concentration_M=1.0, fluid="electrolyte"
     )
     cation, anion = model.species
-    boundaries = models.CoupledBoundaries(
+    boundaries = CoupledBoundaries(
         potential="wall|bulk", concentration={cation: "wall|bulk", anion: "bulk"}
     )
     screening_nm = debye_length_nm(1.0)
@@ -108,7 +113,7 @@ def test_num17_positivity_gate_aborts_an_under_resolved_pnp_solve() -> None:
 
 
 def test_num17_gates_sample_the_fluid_only() -> None:
-    model = models.create("epnp-ns", concentration_M=0.1)
+    model = create("epnp-ns", concentration_M=0.1)
     mesh = mesh_cylinder_pore(CylinderPore(reservoir_radius_nm=20.0), maxh_nm=6.0)
     space = model.space(mesh)
     state = ngs.GridFunction(space)

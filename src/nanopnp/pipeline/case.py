@@ -46,7 +46,7 @@ from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.electrolyte import CorrectionChoice, CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES
 from nanopnp.numerics.newton import DEFAULT_SETTINGS, NewtonSettings
-from nanopnp.physics.models import build_case_model, declaration
+from nanopnp.physics.registry import build_case_model, declaration
 from nanopnp.pipeline.checks import (
     check_document,
     check_exclusion_offset,

@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
     from nanopnp.core.typing import Expression, FESpace, Mesh
     from nanopnp.density.grid import RadialGrid
-    from nanopnp.physics.models import ModelSolution
+    from nanopnp.physics.interface import ModelSolution
 
 __all__ = [
     "APBS_GROUP",

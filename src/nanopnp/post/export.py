@@ -17,15 +17,11 @@ from nanopnp.io.vocabulary import (
     POTENTIAL,
     PRESSURE,
     VELOCITY,
+    concentration_field_name,
 )
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS
-from nanopnp.physics.models import (
-    DIRICHLET_BULK,
-    ModelSolution,
-    PhysicsModel,
-    concentration_field_name,
-    transport_model,
-)
+from nanopnp.physics.interface import DIRICHLET_BULK, ModelSolution, PhysicsModel
+from nanopnp.physics.registry import transport_model
 from nanopnp.solve.state import STATE_FILENAME, STATE_KEY, restore
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only

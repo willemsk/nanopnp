@@ -65,7 +65,7 @@ the machinery the other names already use rather than a third kind of domain: a
 solid for Nernst-Planck and for the flow, so the no-slip surface sits at the
 outer edge of the shell — the conventional hydrodynamic shear plane — and
 ion-free water, ``eps_r,f^0``, for Poisson, which is what
-:meth:`nanopnp.physics.models.CoupledModel.permittivity` gives every material off
+:meth:`nanopnp.physics.coupled_model.CoupledModel.permittivity` gives every material off
 the fluid with no entry of its own. It is therefore exempt from
 :func:`check_solid_permittivities`, and its presence is a deviation from the
 validated model: ePNP-NS has no explicit Stern layer (section 5.3.1 NOTE).
@@ -180,7 +180,7 @@ def _options(pattern: str) -> tuple[str, ...]:
     return parts
 
 
-# What the diagnostic says each essential set is for, keyed by field (physics.models' vocabulary),
+# What the diagnostic says each essential set is for, keyed by field (the models' vocabulary),
 # not by model; a key missing here, such as a species' concentration, is described generically.
 _ESSENTIAL_PURPOSES: dict[str, str] = {
     POTENTIAL: "the essential potential (PHY-09)",

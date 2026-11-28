@@ -8,9 +8,9 @@ import pytest
 
 from nanopnp.core.scaling import REFERENCE_DIFFUSIVITY_M2_S, debye_length_nm
 from nanopnp.materials.electrolyte import Electrolyte, IonSpecies
-from nanopnp.mesh.primitives import SlabGeometry
+from nanopnp.mesh.primitives import CoupledBoundaries, SlabGeometry
 from nanopnp.numerics.measures import PLANAR
-from nanopnp.physics import models
+from nanopnp.physics.registry import create
 from nanopnp.post.reaction_flux import boundary_reaction_flux
 
 # Film thickness: measured classical-PNP current against the closed form at delta = 1e-3.
@@ -43,7 +43,7 @@ def _equal_diffusivity_electrolyte() -> Electrolyte:
 @pytest.fixture(scope="module")
 def sweep() -> tuple[list[float], float]:
     electrolyte = _equal_diffusivity_electrolyte()
-    model = models.create(
+    model = create(
         "pnp",
         electrolyte=electrolyte,
         # Classical by construction: ``create`` rebuilds the resolved corrections; the factor 2
@@ -57,7 +57,7 @@ def sweep() -> tuple[list[float], float]:
     # The reaction flux is taken block-wise, so the cation's position in the
     # product space is read off the model rather than assumed.
     cation_block = [f.name for f in model.fields].index(f"c_{cation}")
-    boundaries = models.CoupledBoundaries(
+    boundaries = CoupledBoundaries(
         potential="wall|bulk",
         concentration={cation: "wall|bulk", anion: "bulk"},
     )

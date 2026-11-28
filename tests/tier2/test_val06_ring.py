@@ -19,7 +19,7 @@ from nanopnp.density.grid import RadialGrid
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.mesh.adapter import from_ngsolve, to_ngsolve
 from nanopnp.numerics.measures import AXISYMMETRIC, FixedCharge
-from nanopnp.physics import models
+from nanopnp.physics.registry import create
 from nanopnp.validation.apbs import (
     TOLERANCE,
     ApbsProblem,
@@ -231,7 +231,7 @@ def ring() -> Ring:
     data = from_ngsolve(mesh)
     found = deposit(lattice, data, 2)
     electrolyte = Electrolyte.from_parameter_file("willems2020_nacl")
-    model = models.create(
+    model = create(
         "poisson", electrolyte=electrolyte, solid_permittivities={"protein": SPHERE_PERMITTIVITY}
     )
     scales = model.scales

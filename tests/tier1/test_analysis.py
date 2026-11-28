@@ -15,8 +15,8 @@ from nanopnp.geometry.pore import CylinderPore
 from nanopnp.gui.web.analysis import UNKNOWN_DEVIATIONS, AnalysisModel
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore
-from nanopnp.physics import models
-from nanopnp.physics.models import ModelSolution
+from nanopnp.physics.interface import ModelSolution
+from nanopnp.physics.registry import create
 from nanopnp.post.export import (
     SolutionFields,
     field_scale,
@@ -85,7 +85,7 @@ QUANTITIES: tuple[tuple[str, str], ...] = (
 def _populated(mesh: Mesh, values: dict[str, Linear]) -> ModelSolution:
     import ngsolve as ngs
 
-    model = models.create("epnp-ns")
+    model = create("epnp-ns")
     space = model.space(mesh)
     state = model.cold_state(mesh)
     fluid = mesh.Materials(ELECTROLYTE_DOMAINS)
