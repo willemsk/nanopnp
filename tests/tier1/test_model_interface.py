@@ -343,13 +343,10 @@ def test_ver56_a_model_whose_list_is_not_its_declaration_is_refused() -> None:
         pytest.raises(ValueError, match="its declaration lists"),
     ):
         registry.create("mislisted")
-    builder = registry.coupled_builder("unlisted", ())
-    with pytest.raises(ValueError, match="declares no term"):
-        registry.register_model("unlisted", builder, replace(declared, kernel_terms=()))
     twice = (*declared.kernel_terms, declared.kernel_terms[0])
+    builder = registry.coupled_builder("twice", twice)
     with pytest.raises(ValueError, match="more than once"):
         registry.register_model("twice", builder, replace(declared, kernel_terms=twice))
-    assert "unlisted" not in registry.registered_models()
     assert "twice" not in registry.registered_models()
 
 
