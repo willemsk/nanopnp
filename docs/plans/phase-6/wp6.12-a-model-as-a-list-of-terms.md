@@ -226,7 +226,7 @@ run*), its cap included, its log at `"$(git rev-parse --git-dir)/wp6.12/walks.lo
 
 ### Work items
 
-- [ ] 1. The stored operators, then `src/nanopnp/physics/terms.py`, `coupled.py`, `models.py` and
+- [x] 1. 3ef64e4 The stored operators, then `src/nanopnp/physics/terms.py`, `coupled.py`, `models.py` and
   `tests/tier1/test_model_interface.py`; QR-14, VER-56's row, §5.4.3's NOTE, §5.5's table, ADR-005's NOTE
   (D1, D2, D5, D8); done when each derived tuple equals today's before the five are deleted, the
   comparison is within 10⁻¹² and `tests/tier1/test_model_interface.py`, `test_switches.py`, `test_kernel.py`,

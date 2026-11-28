@@ -12,10 +12,15 @@ from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.vocabulary import POTENTIAL
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.physics.coupled import coupled_slots
+from nanopnp.physics.poisson import potential_slots
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 RING = REPOSITORY / "examples" / "02-charged-pore" / "ring.field.yaml"
-MODELS = REPOSITORY / "src" / "nanopnp" / "physics" / "models.py"
+PHYSICS = REPOSITORY / "src" / "nanopnp" / "physics"
+SLOT_MODULES = frozenset({"coupled.py", "poisson.py"})
+"""The modules that define the slots, which pass the rule through."""
+RULES = {"coupled_slots": 2, "potential_slots": 0}
+"""Each slot builder, by the position of its fixed charge's rule."""
 PORE = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_radius_nm=10.0)
 
 
@@ -24,8 +29,10 @@ def test_qr03_the_gate_measures_the_charge_the_solve_assembles(quantity: str) ->
     import ngsolve as ngs
 
     from nanopnp.charge.fields import FIELD_QUADRATURE_ORDER, ChargeField, load_field
-    from nanopnp.numerics.measures import AXISYMMETRIC
-    from nanopnp.physics.poisson import charge_source
+    from nanopnp.numerics.measures import AXISYMMETRIC, FixedCharge
+    from nanopnp.physics.kernel import Inputs, compose
+    from nanopnp.physics.pb import potential_context
+    from nanopnp.physics.poisson import POISSON, potential_slots
 
     ring = load_field(RING)
     units = "C/m^2" if quantity == "areal_charge_density" else "C/m^3"
@@ -38,17 +45,17 @@ def test_qr03_the_gate_measures_the_charge_the_solve_assembles(quantity: str) ->
 
     mesh = mesh_cylinder_pore(PORE, maxh_nm=1.0, wall_h_nm=0.35)
     space = ngs.H1(mesh, order=AXISYMMETRIC.element_order)
-    source = ngs.LinearForm(space)
-    source += charge_source(
-        field.volume_density_C_m3(),
-        space.TestFunction(),
-        AXISYMMETRIC,
-        rule_order=field.quadrature_order,
-    )
-    source.Assemble()
+    charge = FixedCharge(density=field.volume_density_C_m3(), rule_order=field.quadrature_order)
+    context = potential_context(space, AXISYMMETRIC, Inputs(permittivity=1.0, fixed_charge=charge))
+    residual = ngs.BilinearForm(space)
+    residual += compose(POISSON, potential_slots(charge.rule_order, 0), context)
+    # At zero potential the residual is the fixed charge's load alone, negated.
+    zero = ngs.GridFunction(space)
+    source = zero.vec.CreateVector()
+    residual.Apply(zero.vec, source)
     one = ngs.GridFunction(space)
     one.Set(1.0)
-    assembled_C = 2.0 * math.pi * 1e-27 * ngs.InnerProduct(source.vec, one.vec)
+    assembled_C = -2.0 * math.pi * 1e-27 * ngs.InnerProduct(source, one.vec)
 
     assert assembled_C == pytest.approx(field.mesh_integral_C(mesh, AXISYMMETRIC), rel=1e-12)
     refined = (
@@ -64,41 +71,30 @@ def test_qr03_the_gate_measures_the_charge_the_solve_assembles(quantity: str) ->
 
 # VER-41
 def test_qr03_every_fixed_charge_source_carries_the_charge_s_rule() -> None:
-    tree = ast.parse(MODELS.read_text(encoding="utf-8"))
-    calls = [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "charge_source"
-        and node.args
-        and isinstance(node.args[0], ast.Attribute)
-        and isinstance(node.args[0].value, ast.Name)
-        and node.args[0].value.id == "fixed_charge"
-    ]
-    assert len(calls) >= 1, "poisson assembles a fixed charge"
-    for call in calls:
-        keywords = {keyword.arg for keyword in call.keywords}
-        assert "rule_order" in keywords, f"physics/models.py:{call.lineno} omits rule_order"
-    # The coupled models assemble it in the kernel's slot, which takes the charge's rule.
-    slots = [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "coupled_slots"
-    ]
-    assert slots, "the coupled models assemble no slots"
-    for call in slots:
+    calls = []
+    for path in sorted(PHYSICS.glob("*.py")):
+        if path.name in SLOT_MODULES:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        calls += [
+            (path.name, node)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id in RULES
+            and not (
+                isinstance(rule := node.args[RULES[node.func.id]], ast.Constant)
+                and rule.value is None
+            )
+        ]
+    assert {node.func.id for _, node in calls} == set(RULES), "a model assembles no fixed charge"
+    for name, call in calls:
         assert "fixed_charge.rule_order" in ast.unparse(call), (
-            f"physics/models.py:{call.lineno} omits the fixed charge's rule"
+            f"physics/{name}:{call.lineno} omits the fixed charge's rule"
         )
-    fixed = [
-        slot
-        for slot in coupled_slots((), {POTENTIAL}, 7, ())
-        if slot.family == "poisson.fixed_charge"
-    ]
-    assert [slot.rule_order for slot in fixed] == [7]
+    for slots in (coupled_slots((), {POTENTIAL}, 7, ()), potential_slots(7, 1)):
+        fixed = [slot for slot in slots if slot.family == "poisson.fixed_charge"]
+        assert [(slot.rule_order, slot.extra_order) for slot in fixed] == [(7, 0)]
 
 
 def test_qr03_an_explicit_rule_below_num07_s_floor_is_refused() -> None:

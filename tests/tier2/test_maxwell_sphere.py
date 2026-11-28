@@ -8,10 +8,12 @@ import pytest
 from nanopnp.core.constants import ELEMENTARY_CHARGE
 from nanopnp.core.scaling import REFERENCE_PERMITTIVITY, Scales
 from nanopnp.geometry.analyte import AnalyteInBoxGeometry, SphereBody
-from nanopnp.numerics.linear import solve_linear
-from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.numerics.linear import solve_step
+from nanopnp.numerics.measures import AXISYMMETRIC, FixedCharge
+from nanopnp.physics.kernel import Inputs, compose
 from nanopnp.physics.models import set_boundary_values
-from nanopnp.physics.poisson import charge_source, poisson_operator
+from nanopnp.physics.pb import potential_context
+from nanopnp.physics.poisson import POISSON, potential_slots
 from nanopnp.post.forces import (
     axial_extension,
     electrostatic_domain_force,
@@ -48,14 +50,15 @@ def _solve(
     space = ngs.H1(mesh, order=2, dirichlet="outer")
     potential = ngs.GridFunction(space, name="phi_tilde")
     set_boundary_values(potential, -FIELD * ngs.y, mesh.Boundaries("outer"))
-    trial, test = space.TnT()
-    operator = ngs.BilinearForm(
-        poisson_operator(trial, test, AXISYMMETRIC, permittivity=permittivity)
-    ).Assemble()
-    source = ngs.LinearForm(space)
-    source += charge_source(charge_density, test, AXISYMMETRIC)
-    source.Assemble()
-    solve_linear(operator, source, potential)
+    inputs = Inputs(
+        permittivity=permittivity,
+        fixed_charge=FixedCharge(density=charge_density, rule_order=None),
+    )
+    residual = ngs.BilinearForm(space)
+    residual += compose(
+        POISSON, potential_slots(None, 0), potential_context(space, AXISYMMETRIC, inputs)
+    )
+    solve_step(residual, potential)
     return potential
 
 

@@ -14,9 +14,10 @@ from nanopnp.io.vocabulary import (
     VELOCITY,
     concentration_field_name,
 )
-from nanopnp.physics import flow, nernst_planck
+from nanopnp.physics import flow, nernst_planck, poisson
 from nanopnp.physics.kernel import FLUX, FORCE, Close, Context, Contribution, KernelTerm, Slot
 from nanopnp.physics.operators import divergence, hoop, strain
+from nanopnp.physics.poisson import dot_test_gradient, potential_slots, times_test
 from nanopnp.physics.stabilisation import (
     CROSSWIND_BONUS_ORDER,
     FLOW_BONUS_ORDER,
@@ -50,20 +51,12 @@ SOURCES = "Sources"
 VARIABLE_DENSITY = "Variable density"
 
 
-def _times_test(total: Expression, context: Context) -> Expression:
-    return total * context.tests[context.require_field()]
-
-
 def _dot_test(total: Expression, context: Context) -> Expression:
     return context.ops.dot(total, context.tests[context.require_field()])
 
 
-def _dot_test_gradient(total: Expression, context: Context) -> Expression:
-    return context.ops.dot(total, context.ops.grad(context.tests[context.require_field()]))
-
-
 def _negated_flux(total: Expression, context: Context) -> Expression:
-    return -_dot_test_gradient(total, context)
+    return -dot_test_gradient(total, context)
 
 
 def _identity(total: Expression, context: Context) -> Expression:
@@ -95,7 +88,7 @@ def _force_on_test(total: Expression, context: Context) -> Expression:
 
 
 def _source_close(field: str) -> Close:
-    return _dot_test if field == VELOCITY else _times_test
+    return _dot_test if field == VELOCITY else times_test
 
 
 def coupled_slots(
@@ -115,12 +108,7 @@ def coupled_slots(
     sources
         The fields a manufactured source is given for.
     """
-    slots = [
-        Slot("poisson.stiffness", POTENTIAL, "omega", _dot_test_gradient),
-        Slot("poisson.mobile_charge", POTENTIAL, "fluid", _times_test),
-        Slot("poisson.fixed_charge", POTENTIAL, "omega", _times_test, rule_order=fixed_charge_rule),
-        Slot("poisson.surface_charge", POTENTIAL, "surface", _times_test, kind="surface"),
-    ]
+    slots = list(potential_slots(fixed_charge_rule, 0))
     for name in species:
         field = concentration_field_name(name)
         slots += [
@@ -174,32 +162,6 @@ def coupled_slots(
     return tuple(slot for slot in slots if slot.test in fields)
 
 
-def _permittivity_flux(context: Context) -> Expression:
-    permittivity = context.inputs.permittivity
-    if permittivity is None:
-        raise ValueError(
-            "Poisson's stiffness needs the permittivity among the inputs; a context built "
-            "without the potential's test function holds none"
-        )
-    return permittivity * context.ops.grad(context.trial.functions[POTENTIAL])
-
-
-def _mobile_charge(context: Context) -> Expression:
-    coefficients = context.trial.coefficients
-    return -(coefficients.screening * coefficients.ionic_charge_density())
-
-
-def _fixed_charge(context: Context) -> Expression | None:
-    charge = context.inputs.fixed_charge
-    return None if charge is None else -charge.density
-
-
-def _surface_charge(context: Context) -> Expression | None:
-    charge = context.inputs.surface_charge
-    # The residual's sign, which poisson.surface_charge_term(side="residual") writes too.
-    return None if charge is None else -1.0 * charge
-
-
 def _source(context: Context) -> Expression | None:
     source = context.inputs.sources.get(context.require_field())
     return None if source is None else -source
@@ -220,10 +182,10 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         "PHY-03",
         _display("Poisson"),
         (
-            Contribution("poisson.stiffness", _permittivity_flux),
-            Contribution("poisson.mobile_charge", _mobile_charge),
-            Contribution("poisson.fixed_charge", _fixed_charge),
-            Contribution("poisson.surface_charge", _surface_charge),
+            Contribution("poisson.stiffness", poisson.permittivity_flux),
+            Contribution("poisson.mobile_charge", poisson.mobile_charge),
+            Contribution("poisson.fixed_charge", poisson.fixed_charge),
+            Contribution("poisson.surface_charge", poisson.surface_charge),
         ),
     ),
     KernelTerm(

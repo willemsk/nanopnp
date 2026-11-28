@@ -47,7 +47,7 @@ from nanopnp.numerics.gates import (
     PositivityGate,
     PotentialIncrementGate,
 )
-from nanopnp.numerics.linear import DEFAULT_SOLVER, solve_correction
+from nanopnp.numerics.linear import DEFAULT_SOLVER, solve_step
 from nanopnp.numerics.measures import FixedCharge, Measures
 from nanopnp.numerics.newton import (
     DEFAULT_SETTINGS,
@@ -76,16 +76,13 @@ from nanopnp.physics.coupled import (
 )
 from nanopnp.physics.kernel import Context, Inputs, KernelTerm, Side, compose
 from nanopnp.physics.nernst_planck import ConcentrationVariables, StericForm
-from nanopnp.physics.pb import (
-    linear_pb_operator,
-    nonlinear_pb_residual,
-    solve_pb_recorded,
-)
+from nanopnp.physics.pb import potential_context, screened_residual, solve_pb_recorded
 from nanopnp.physics.poisson import (
-    charge_source,
-    poisson_operator,
+    PB,
+    PB_LINEAR,
+    POISSON,
+    potential_slots,
     surface_charge_region,
-    surface_charge_term,
 )
 from nanopnp.physics.spaces import set_boundary_values
 from nanopnp.physics.stabilisation import (
@@ -96,12 +93,7 @@ from nanopnp.physics.stabilisation import (
 from nanopnp.physics.stabilisation import cell_peclet as species_cell_peclet
 from nanopnp.physics.stabilisation import create as create_stabilisation
 from nanopnp.physics.steric import steric_form
-from nanopnp.physics.terms import (
-    LINEARISED_POISSON_BOLTZMANN,
-    POISSON_ALONE,
-    POISSON_BOLTZMANN,
-    Term,
-)
+from nanopnp.physics.terms import Term
 
 if TYPE_CHECKING:
     from nanopnp.io.resolved import ResolvedCase
@@ -1275,15 +1267,6 @@ class CoupledModel:
             )
 
 
-def _display_only(record: Term) -> tuple[KernelTerm, ...]:
-    return (KernelTerm(record.name, record.clause, record),)
-
-
-PB = _display_only(POISSON_BOLTZMANN)
-PB_LINEAR = _display_only(LINEARISED_POISSON_BOLTZMANN)
-POISSON = _display_only(POISSON_ALONE)
-
-
 class _SingleFieldModel:
     name: str
     electrolyte: Electrolyte
@@ -1407,21 +1390,16 @@ class ElectrostaticModel(_SingleFieldModel):
             A uniform surface charge, dimensionless, and the boundary carrying it.
         """
         _reject_unknown(kwargs, f"{self.name!r}.residual_form")
-        trial, test = space.TnT()
-        screening_nm = self.debye_length_nm if debye_length_nm is None else debye_length_nm
-        if self.screening == "linear":
-            residual = linear_pb_operator(trial, test, measures, debye_length_nm=screening_nm)
-        else:
-            residual = nonlinear_pb_residual(trial, test, measures, debye_length_nm=screening_nm)
-        if surface_charge is not None:
-            residual += surface_charge_term(
-                surface_charge,
-                test,
-                measures,
-                side="residual",
-                definedon=surface_charge_region(space.mesh, surface_charge_boundary),
-            )
-        return residual
+        return screened_residual(
+            space,
+            measures,
+            self.terms,
+            debye_length_nm=self.debye_length_nm if debye_length_nm is None else debye_length_nm,
+            surface_charge=surface_charge,
+            surface_region=None
+            if surface_charge is None
+            else surface_charge_region(space.mesh, surface_charge_boundary),
+        )
 
     def solve(  # noqa: PLR0913
         self,
@@ -1456,6 +1434,7 @@ class ElectrostaticModel(_SingleFieldModel):
             solver=solver,
             settings=settings,
             initial=None if initial is None else initial.state,
+            terms=self.terms,
         )
         # The residual is rebuilt rather than returned by ``solve_pb_recorded``, which
         # owns its own; it is written in the same trial function and on the same
@@ -1575,32 +1554,23 @@ class PoissonModel(_SingleFieldModel):
         """
         _reject_unknown(kwargs, f"{self.name!r}.residual_form")
         self._check_order(measures)
-        trial, test = space.TnT()
-        permittivity = self.permittivity(space.mesh, solid_fraction=solid_fraction)
-        residual = poisson_operator(
-            trial, test, measures, permittivity=permittivity, extra_order=RADIAL_WEIGHT_ORDER
-        )
         if fixed_charge is not None:
             _check_fixed_charge(fixed_charge)
-            # An explicit rule replaces the bonus, so the r-weight order is added only
-            # where NGSolve's estimate is still the base.
-            residual -= charge_source(
-                fixed_charge.density,
-                test,
-                measures,
-                rule_order=fixed_charge.rule_order,
-                extra_order=0 if fixed_charge.rule_order is not None else RADIAL_WEIGHT_ORDER,
-            )
-        if surface_charge is not None:
-            residual += surface_charge_term(
-                surface_charge,
-                test,
-                measures,
-                side="residual",
-                definedon=surface_charge_region(space.mesh, surface_charge_boundary),
-                extra_order=RADIAL_WEIGHT_ORDER,
-            )
-        return residual
+        inputs = Inputs(
+            permittivity=self.permittivity(space.mesh, solid_fraction=solid_fraction),
+            fixed_charge=fixed_charge,
+            surface_charge=surface_charge,
+            surface_region=None
+            if surface_charge is None
+            else surface_charge_region(space.mesh, surface_charge_boundary),
+        )
+        context = potential_context(space, measures, inputs)
+        # An explicit rule replaces the bonus, so the r-weight order is added only where
+        # NGSolve's estimate is still the base.
+        slots = potential_slots(
+            None if fixed_charge is None else fixed_charge.rule_order, RADIAL_WEIGHT_ORDER
+        )
+        return compose(self.terms, slots, context)
 
     def solve(  # noqa: PLR0913
         self,
@@ -1638,16 +1608,7 @@ class PoissonModel(_SingleFieldModel):
             surface_charge=surface_charge,
             surface_charge_boundary=surface_charge_boundary,
         )
-        # Linear, so one undamped step from any state with the right essential
-        # data is the solution: J delta = -R(u), with R(u) = A u - f.
-        residual.AssembleLinearization(state.vec)
-        rhs = state.vec.CreateVector()
-        residual.Apply(state.vec, rhs)
-        rhs.data *= -1.0
-        correction = state.vec.CreateVector()
-        correction[:] = 0.0
-        solve_correction(residual.mat, rhs, correction, space.FreeDofs(), solver=solver)
-        state.vec.data += correction
+        solve_step(residual, state, solver=solver)
         return ModelSolution(
             model=self,
             space=space,
