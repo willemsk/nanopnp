@@ -11,14 +11,14 @@ from nanopnp.io.switches import governing
 from nanopnp.materials.electrolyte import CONCENTRATION_FLOOR_M
 
 __all__ = [
+    "CLASSICAL",
     "CONDITIONS",
     "EPNP_NS_TERMS",
-    "PB_LINEAR_TERMS",
-    "PB_TERMS",
-    "PNP_NS_TERMS",
-    "PNP_TERMS",
-    "POISSON_TERMS",
+    "LINEARISED_POISSON_BOLTZMANN",
+    "POISSON_ALONE",
+    "POISSON_BOLTZMANN",
     "SYMBOLS",
+    "WITHOUT_FLOW",
     "Symbol",
     "Term",
     "Written",
@@ -358,79 +358,73 @@ EPNP_NS_TERMS: tuple[Term, ...] = (
     ),
 )
 
-PNP_NS_TERMS: tuple[Term, ...] = (
-    Term(
+CLASSICAL: dict[str, Term] = {
+    "Poisson": Term(
         "Poisson",
         "PHY-03",
         r"-\nabla \cdot \left( \varepsilon_0\, \varepsilon_r(\mathbf{x})\, \nabla \phi \right) = "
         rf"{_SPACE_CHARGE}",
         note=r"In the electrolyte, $\varepsilon_{r,f} = \varepsilon_{r,f}^0$.",
     ),
-    Term(
+    "Nernst–Planck": Term(
         "Nernst–Planck",
         "PHY-04",
         _FLUX.replace("{bracket}", r"D_i^0\, \nabla c_i + z_i\, \mu_i^0\, c_i \nabla \phi"),
     ),
-    _ADVECTION,
-    _momentum(r"\eta^0"),
-    _inertia(r"\varrho^0"),
-    Term("Velocity continuity", "NUM-04", r"\varrho^0\, \nabla \cdot \mathbf{u} = 0"),
-    _BODY_FORCE,
-    Term(
+    "Momentum": _momentum(r"\eta^0"),
+    "Inertia": _inertia(r"\varrho^0"),
+    "Velocity continuity": Term(
+        "Velocity continuity", "NUM-04", r"\varrho^0\, \nabla \cdot \mathbf{u} = 0"
+    ),
+    "Corrections": Term(
         "No corrections",
         "PHY-21",
         r"\beta_i = 0, \qquad f^c = f^w = 1",
         note="The model reads no correction and no steric flux.",
     ),
-)
+}
+"""The classical model's records, by the name of the term each stands in for."""
 
-PNP_TERMS: tuple[Term, ...] = (
-    _POISSON,
-    Term(
+WITHOUT_FLOW: dict[str, Term] = {
+    "Nernst–Planck": Term(
         "Nernst–Planck",
         "PHY-04",
         _NERNST_PLANCK.equation,
         note=r"The model solves no flow: $\mathbf{u} \equiv \mathbf{0}$.",
     ),
-    _STERIC,
-    Term(
+    "Corrections": Term(
         "Corrections",
         "PHY-10",
         _CORRECTIONS_LAW,
         note=r"$X$ is $D_i$, $\mu_i$ and $\varepsilon_{r,f}$." + _CLAMPS,
     ),
+}
+"""The records of a model with no flow, by the name of the term each stands in for."""
+
+POISSON_BOLTZMANN = Term(
+    "Poisson–Boltzmann",
+    "PHY-21",
+    r"\nabla^2 \tilde{\phi} = \frac{\sinh \tilde{\phi}}{\lambda_D^2}, \qquad "
+    r"\tilde{\phi} = \frac{\phi}{V_T}",
+    defines=(_DEBYE,),
+    note=r"It is solved on all of $\Omega$, for a symmetric salt of unit valence.",
 )
 
-PB_TERMS: tuple[Term, ...] = (
-    Term(
-        "Poisson–Boltzmann",
-        "PHY-21",
-        r"\nabla^2 \tilde{\phi} = \frac{\sinh \tilde{\phi}}{\lambda_D^2}, \qquad "
-        r"\tilde{\phi} = \frac{\phi}{V_T}",
-        defines=(_DEBYE,),
-        note=r"It is solved on all of $\Omega$, for a symmetric salt of unit valence.",
-    ),
+LINEARISED_POISSON_BOLTZMANN = Term(
+    "Linearised Poisson–Boltzmann",
+    "PHY-21",
+    r"\nabla^2 \tilde{\phi} = \frac{\tilde{\phi}}{\lambda_D^2}, \qquad "
+    r"\tilde{\phi} = \frac{\phi}{V_T}",
+    defines=(_DEBYE,),
+    note=r"It is solved on all of $\Omega$, for a symmetric salt of unit valence.",
 )
 
-PB_LINEAR_TERMS: tuple[Term, ...] = (
-    Term(
-        "Linearised Poisson–Boltzmann",
-        "PHY-21",
-        r"\nabla^2 \tilde{\phi} = \frac{\tilde{\phi}}{\lambda_D^2}, \qquad "
-        r"\tilde{\phi} = \frac{\phi}{V_T}",
-        defines=(_DEBYE,),
-        note=r"It is solved on all of $\Omega$, for a symmetric salt of unit valence.",
-    ),
-)
-
-POISSON_TERMS: tuple[Term, ...] = (
-    Term(
-        "Poisson",
-        "PHY-21",
-        r"-\nabla \cdot \left( \varepsilon_0\, \varepsilon_r(\mathbf{x})\, \nabla \phi \right) = "
-        r"\rho_{\mathrm{pore}}(\mathbf{x})",
-        note=r"The electrolyte is water with no ions, at $\varepsilon_{r,f}^0$.",
-    ),
+POISSON_ALONE = Term(
+    "Poisson",
+    "PHY-21",
+    r"-\nabla \cdot \left( \varepsilon_0\, \varepsilon_r(\mathbf{x})\, \nabla \phi \right) = "
+    r"\rho_{\mathrm{pore}}(\mathbf{x})",
+    note=r"The electrolyte is water with no ions, at $\varepsilon_{r,f}^0$.",
 )
 
 CONDITIONS: dict[str, tuple[str, str]] = {

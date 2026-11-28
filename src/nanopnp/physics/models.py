@@ -65,9 +65,13 @@ from nanopnp.physics.coefficients import (
 )
 from nanopnp.physics.coupled import (
     COUPLED_TERMS,
+    EPNP_NS,
+    PNP,
+    PNP_NS,
     PRESSURE_CONSTRAINT,
     SOURCES,
     STABILISATION,
+    VARIABLE_DENSITY,
     coupled_slots,
 )
 from nanopnp.physics.kernel import Context, Inputs, KernelTerm, Side, compose
@@ -93,12 +97,9 @@ from nanopnp.physics.stabilisation import cell_peclet as species_cell_peclet
 from nanopnp.physics.stabilisation import create as create_stabilisation
 from nanopnp.physics.steric import steric_form
 from nanopnp.physics.terms import (
-    EPNP_NS_TERMS,
-    PB_LINEAR_TERMS,
-    PB_TERMS,
-    PNP_NS_TERMS,
-    PNP_TERMS,
-    POISSON_TERMS,
+    LINEARISED_POISSON_BOLTZMANN,
+    POISSON_ALONE,
+    POISSON_BOLTZMANN,
     Term,
 )
 
@@ -122,6 +123,7 @@ __all__ = [
     "Term",
     "TransportModel",
     "concentration_field_name",
+    "coupled_builder",
     "create",
     "declaration",
     "equal_order_stabilisations",
@@ -285,7 +287,12 @@ class ModelDeclaration:
     transport: bool = False
     reports_newton: bool = False
     unread: frozenset[str] = frozenset()
-    terms: tuple[Term, ...] = ()
+    kernel_terms: tuple[KernelTerm, ...] = ()
+
+    @property
+    def terms(self) -> tuple[Term, ...]:
+        """Return the display records of :attr:`kernel_terms` in order, those with none left out."""
+        return tuple(term.display for term in self.kernel_terms if term.display is not None)
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -338,6 +345,11 @@ class PhysicsModel(Protocol):
     @property
     def boundary_conditions(self) -> Mapping[str, Mapping[str, str]]:
         """The boundary-condition vocabulary, per field (PHY-09)."""
+        ...
+
+    @property
+    def terms(self) -> tuple[KernelTerm, ...]:
+        """The model's terms, its declaration's list."""
         ...
 
     @property
@@ -614,6 +626,8 @@ class CoupledModel:
         Element order of ``u``; None means ``order``.
     pressure_order
         Element order of ``p``; equal order is selectable only with a stabilisation that permits it.
+    terms
+        The model's terms; the switches decide which are assembled.
     """
 
     electrolyte: Electrolyte
@@ -631,6 +645,7 @@ class CoupledModel:
     solid_permittivities: Mapping[str, float] = field(default_factory=dict)
     pressure_constraint: bool = False
     stabilisation: str = "none"
+    terms: tuple[KernelTerm, ...] = COUPLED_TERMS
 
     def __post_init__(self) -> None:
         if self.stabilisation not in registered_stabilisations():
@@ -999,7 +1014,7 @@ class CoupledModel:
 
     def terms_in_force(self) -> tuple[KernelTerm, ...]:
         """Return the kernel terms the model assembles, in order: each record's switches decide."""
-        return tuple(term for term in COUPLED_TERMS if self._in_force(term))
+        return tuple(term for term in self.terms if self._in_force(term))
 
     def _in_force(self, term: KernelTerm) -> bool:
         if term.name == PRESSURE_CONSTRAINT:
@@ -1022,7 +1037,7 @@ class CoupledModel:
     def _side(self, functions: Mapping[str, Expression], wall_distance_nm: Expression) -> Side:
         variables = self.concentration_variables(functions)
         coefficients = self.coefficients(variables, wall_distance_nm)
-        variable_density = self.flow and self.variable_density
+        variable_density = any(term.name == VARIABLE_DENSITY for term in self.terms_in_force())
         return Side(
             functions=functions,
             variables=variables,
@@ -1260,6 +1275,15 @@ class CoupledModel:
             )
 
 
+def _display_only(record: Term) -> tuple[KernelTerm, ...]:
+    return (KernelTerm(record.name, record.clause, record),)
+
+
+PB = _display_only(POISSON_BOLTZMANN)
+PB_LINEAR = _display_only(LINEARISED_POISSON_BOLTZMANN)
+POISSON = _display_only(POISSON_ALONE)
+
+
 class _SingleFieldModel:
     name: str
     electrolyte: Electrolyte
@@ -1352,6 +1376,11 @@ class ElectrostaticModel(_SingleFieldModel):
             "stabilisation_provenance": dict(create_stabilisation("none").provenance),
             "deviations_from_validated_default": [],
         }
+
+    @property
+    def terms(self) -> tuple[KernelTerm, ...]:
+        """The model's terms: Poisson-Boltzmann's, or its linearisation's."""
+        return PB if self.screening == "sinh" else PB_LINEAR
 
     def relative_permittivity(self, solution: ModelSolution) -> Expression | None:
         """Return ``None``: the screened models carry no material permittivity."""
@@ -1496,6 +1525,11 @@ class PoissonModel(_SingleFieldModel):
             "stabilisation_provenance": dict(create_stabilisation("none").provenance),
             "deviations_from_validated_default": [],
         }
+
+    @property
+    def terms(self) -> tuple[KernelTerm, ...]:
+        """The model's terms: Poisson's alone."""
+        return POISSON
 
     def permittivity(self, mesh: Mesh, *, solid_fraction: Expression | None = None) -> Expression:
         """Return ``eps~_r`` over all of Omega: 1 in the fluid, each solid its own ratio."""
@@ -1644,9 +1678,20 @@ _REGISTRY: dict[str, _Registration] = {}
 
 
 def register_model(name: str, builder: ModelBuilder, declaration: ModelDeclaration) -> None:
-    """Register a physics model under ``name``, with what it admits (section 5.4.3)."""
+    """Register a physics model under ``name``: what it admits and its terms (section 5.4.3)."""
     if name in _REGISTRY:
         raise ValueError(f"physics model {name!r} is already registered")
+    names = [term.name for term in declaration.kernel_terms]
+    if not names:
+        raise ValueError(
+            f"physics model {name!r} declares no term; a model is the list of terms it assembles"
+        )
+    repeated = sorted({each for each in names if names.count(each) > 1})
+    if repeated:
+        raise ValueError(
+            f"physics model {name!r} declares the term {', '.join(map(repr, repeated))} more than "
+            "once; each term adds its contributions once"
+        )
     if LADDER_STRATEGY in declaration.strategies and name not in LADDER_TARGETS:
         raise ValueError(
             f"physics model {name!r} declares numerics.continuation {LADDER_STRATEGY!r}, but "
@@ -1676,12 +1721,21 @@ def declaration(name: str) -> ModelDeclaration:
 
 def create(name: str, **kwargs: Option) -> PhysicsModel:
     """Build the physics model registered as ``name``; ValueError on a name mismatch."""
-    model = _registration(name).builder(**kwargs)
+    registration = _registration(name)
+    model = registration.builder(**kwargs)
     if model.name != name:
         raise ValueError(
             f"the builder registered as {name!r} built a model named {model.name!r}; the "
             "declaration is found by the built model's own name, so the two must agree "
             "(section 5.4.3)"
+        )
+    declared = registration.declaration.kernel_terms
+    if tuple(model.terms) != declared:
+        raise ValueError(
+            f"the builder registered as {name!r} built a model whose terms are "
+            f"{', '.join(term.name for term in model.terms)}; its declaration lists "
+            f"{', '.join(term.name for term in declared)}, and the declared terms are the ones "
+            "assembled (section 5.4.4)"
         )
     return model
 
@@ -1765,45 +1819,41 @@ def _coupled_electrolyte(
     return Electrolyte.from_parameter_file(corrections, switches=switches)
 
 
-def _build_epnp_ns(
+def coupled_builder(
+    name: str,
+    terms: tuple[KernelTerm, ...],
     *,
-    electrolyte: Electrolyte | None = None,
-    corrections: str = "willems2020_nacl",
-    **kwargs: Option,
-) -> PhysicsModel:
-    return CoupledModel(
-        electrolyte=_coupled_electrolyte(electrolyte, corrections, classical=False),
-        name="epnp-ns",
-        **kwargs,
-    )
+    flow: bool = True,
+    classical: bool | None = None,
+) -> ModelBuilder:
+    """Return the builder of a coupled model named ``name`` that assembles ``terms``.
 
+    Parameters
+    ----------
+    flow
+        False fixes the model without the flow block; True leaves ``flow`` a build option.
+    classical
+        Whether the electrolyte's corrections are off; None leaves it a build option, off by
+        default.
+    """
 
-def _build_pnp_ns(
-    *,
-    electrolyte: Electrolyte | None = None,
-    corrections: str = "willems2020_nacl",
-    **kwargs: Option,
-) -> PhysicsModel:
-    return CoupledModel(
-        electrolyte=_coupled_electrolyte(electrolyte, corrections, classical=True),
-        name="pnp-ns",
-        **kwargs,
-    )
+    def build(
+        *,
+        electrolyte: Electrolyte | None = None,
+        corrections: str = "willems2020_nacl",
+        **kwargs: Option,
+    ) -> PhysicsModel:
+        chosen = bool(kwargs.pop("classical", False)) if classical is None else classical
+        fixed: dict[str, Option] = {} if flow else {"flow": False}
+        return CoupledModel(
+            electrolyte=_coupled_electrolyte(electrolyte, corrections, classical=chosen),
+            name=name,
+            terms=terms,
+            **fixed,
+            **kwargs,
+        )
 
-
-def _build_pnp(
-    *,
-    electrolyte: Electrolyte | None = None,
-    corrections: str = "willems2020_nacl",
-    classical: bool = False,
-    **kwargs: Option,
-) -> PhysicsModel:
-    return CoupledModel(
-        electrolyte=_coupled_electrolyte(electrolyte, corrections, classical=classical),
-        name="pnp",
-        flow=False,
-        **kwargs,
-    )
+    return build
 
 
 def _symmetric_monovalent(name: str, electrolyte: Electrolyte) -> Electrolyte:
@@ -1911,17 +1961,17 @@ _COUPLED = ModelDeclaration(
     strategies=(LADDER_STRATEGY, "none"),
     transport=True,
     reports_newton=True,
-    terms=EPNP_NS_TERMS,
+    kernel_terms=EPNP_NS,
 )
 
 _ELECTROSTATIC_SWITCHES: dict[str, tuple[bool, ...]] = {
     record.name: (False,) for record in SWITCHES
 }
 
-register_model("epnp-ns", _build_epnp_ns, _COUPLED)
+register_model("epnp-ns", coupled_builder("epnp-ns", EPNP_NS, classical=False), _COUPLED)
 register_model(
     "pnp-ns",
-    _build_pnp_ns,
+    coupled_builder("pnp-ns", PNP_NS, classical=True),
     replace(
         _COUPLED,
         switches={
@@ -1930,12 +1980,12 @@ register_model(
             "dielectric_gradient_forces": (False,),
         },
         unread=CORRECTION_LEAVES | WALL_DISTANCE_LEAVES,
-        terms=PNP_NS_TERMS,
+        kernel_terms=PNP_NS,
     ),
 )
 register_model(
     "pnp",
-    _build_pnp,
+    coupled_builder("pnp", PNP, flow=False),
     replace(
         _COUPLED,
         options=_COUPLED_OPTIONS,
@@ -1951,7 +2001,7 @@ register_model(
             {f"electrolyte.corrections.{p}.{k}" for p in ("viscosity", "density") for k in PARTS}
             | VELOCITY_PRESSURE
         ),
-        terms=PNP_TERMS,
+        kernel_terms=PNP,
     ),
 )
 register_model(
@@ -1962,7 +2012,7 @@ register_model(
         switches=_ELECTROSTATIC_SWITCHES,
         solids=False,
         unread=ELECTROSTATIC,
-        terms=PB_TERMS,
+        kernel_terms=PB,
     ),
 )
 register_model(
@@ -1973,7 +2023,7 @@ register_model(
         switches=_ELECTROSTATIC_SWITCHES,
         solids=False,
         unread=ELECTROSTATIC | LINEAR,
-        terms=PB_LINEAR_TERMS,
+        kernel_terms=PB_LINEAR,
     ),
 )
 register_model(
@@ -1985,6 +2035,6 @@ register_model(
         solids=True,
         coefficients=COEFFICIENTS,
         unread=ELECTROSTATIC | LINEAR | frozenset({"electrolyte.concentration_M"}),
-        terms=POISSON_TERMS,
+        kernel_terms=POISSON,
     ),
 )

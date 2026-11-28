@@ -58,8 +58,9 @@ together with a declaration that can be read without building it. The declaratio
 case-derived options its builder takes, which are the resolved `model_options`; the value set of each
 switch record (§5.4.4) it honours; whether it carries solid materials, and which supplied coefficients it
 accepts (the fixed charge, `χ`); whether it reads the PHY-02 distance field; the values of
-`numerics.continuation` it admits; whether it solves ionic transport; and its terms, each the PHY or
-NUM clause it is written from, its equation in that clause's symbols as the model assembles it, the
+`numerics.continuation` it admits; whether it solves ionic transport; and its list of kernel terms
+(§5.4.4), which `create` requires the built model to hold. Its displayed terms are derived from the list,
+each term's display record: the PHY or NUM clause it is written from, its equation in that clause's symbols as the model assembles it, the
 switches it is assembled under, read from the switch records and each one the model honours true, and the correction
 leaf, one the model reads, whose `none` model leaves it out, so a reader shows the equations a case
 solves without building the model (WP5.18). It lists no quantities of

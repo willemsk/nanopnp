@@ -7,10 +7,11 @@ import math
 import re
 import subprocess
 import sys
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 import yaml
@@ -34,7 +35,7 @@ from nanopnp.mesh.sizing import case_debye_length_nm
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics import models, steric
 from nanopnp.physics.coefficients import SATURATED_WALL_DISTANCE_NM
-from nanopnp.physics.models import ModelSolution, PhysicsModel
+from nanopnp.physics.models import ModelSolution
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.checks import options_at
 from nanopnp.post import outputs
@@ -44,9 +45,8 @@ from nanopnp.solve.state import WALL_DISTANCE_ENTRY, ladder, restore
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
-    from nanopnp.core.typing import Mesh, Option
     from nanopnp.io.resolved import ResolvedCase
-    from nanopnp.numerics.measures import Measures
+    from nanopnp.physics.models import CoupledModel
     from nanopnp.pipeline.run import RunResult
 
 PACKAGE = Path(nanopnp.__file__).parent
@@ -284,6 +284,86 @@ def test_ver56_every_registered_model_states_its_terms() -> None:
                 assert options_at(term.correction), (name, term)
 
 
+DECLARED_TERMS = {
+    "epnp-ns": (
+        ("Poisson", "PHY-03"),
+        ("Nernst\N{EN DASH}Planck", "PHY-04"),
+        ("Steric flux", "PHY-05"),
+        ("Advection", "PHY-04"),
+        ("Dielectric decrement", "PHY-23"),
+        ("Momentum", "PHY-07"),
+        ("Inertia", "NUM-04"),
+        ("Velocity continuity", "NUM-04"),
+        ("Variable density", "NUM-04"),
+        ("Body force", "PHY-08"),
+        ("Dielectric-gradient force", "PHY-23"),
+        ("Corrections", "PHY-10"),
+    ),
+    "pnp-ns": (
+        ("Poisson", "PHY-03"),
+        ("Nernst\N{EN DASH}Planck", "PHY-04"),
+        ("Advection", "PHY-04"),
+        ("Momentum", "PHY-07"),
+        ("Inertia", "NUM-04"),
+        ("Velocity continuity", "NUM-04"),
+        ("Body force", "PHY-08"),
+        ("No corrections", "PHY-21"),
+    ),
+    "pnp": (
+        ("Poisson", "PHY-03"),
+        ("Nernst\N{EN DASH}Planck", "PHY-04"),
+        ("Steric flux", "PHY-05"),
+        ("Corrections", "PHY-10"),
+    ),
+    "pb": (("Poisson\N{EN DASH}Boltzmann", "PHY-21"),),
+    "pb-linear": (("Linearised Poisson\N{EN DASH}Boltzmann", "PHY-21"),),
+    "poisson": (("Poisson", "PHY-21"),),
+}
+"""Each registered model's display records, by name and clause, as section 5.4.4 lists them."""
+
+
+# FR-40, section 5.4.4
+def test_ver56_the_declared_terms_are_the_ones_the_built_model_assembles() -> None:
+    assert sorted(models.registered_models()) == sorted(DECLARED_TERMS)
+    for name, table in DECLARED_TERMS.items():
+        declared = models.declaration(name)
+        built = models.create(name, concentration_M=0.1)
+        assert built.terms == declared.kernel_terms, name
+        shown = tuple(term.display for term in built.terms if term.display is not None)
+        assert declared.terms == shown, name
+        assert tuple((term.name, term.clause) for term in declared.terms) == table, name
+
+
+def test_ver56_a_model_whose_list_is_not_its_declaration_is_refused() -> None:
+    declared = models.declaration("pnp")
+    others = models.declaration("epnp-ns").kernel_terms
+    with (
+        registered("mislisted", models.coupled_builder("mislisted", others), declared),
+        pytest.raises(ValueError, match="its declaration lists"),
+    ):
+        models.create("mislisted")
+    builder = models.coupled_builder("unlisted", ())
+    with pytest.raises(ValueError, match="declares no term"):
+        models.register_model("unlisted", builder, replace(declared, kernel_terms=()))
+    twice = (*declared.kernel_terms, declared.kernel_terms[0])
+    with pytest.raises(ValueError, match="more than once"):
+        models.register_model("twice", builder, replace(declared, kernel_terms=twice))
+    assert "unlisted" not in models.registered_models()
+    assert "twice" not in models.registered_models()
+
+
+def test_ver56_a_term_left_out_of_the_list_is_not_assembled_whatever_its_switch() -> None:
+    declared = models.declaration("pnp")
+    terms = tuple(term for term in declared.kernel_terms if term.name != "Steric flux")
+    builder = models.coupled_builder("pnp-without-steric", terms, flow=False)
+    with registered("pnp-without-steric", builder, replace(declared, kernel_terms=terms)):
+        without = cast("CoupledModel", models.create("pnp-without-steric"))
+    with_steric = cast("CoupledModel", models.create("pnp"))
+    assert without.steric and with_steric.steric
+    assert "Steric flux" not in {term.name for term in without.terms_in_force()}
+    assert "Steric flux" in {term.name for term in with_steric.terms_in_force()}
+
+
 # PHY-21
 def test_ver56_an_unhonoured_switch_is_refused_naming_model_key_and_values() -> None:
     message = _refusal(
@@ -494,40 +574,26 @@ def test_ver56_every_ladder_rung_builds_the_model_main_built(model: str) -> None
     assert rungs[-1].model.scales.concentration_M == pytest.approx(0.1, rel=1e-12)
 
 
-class ForwardingModel:
-    def __init__(self, inner: PhysicsModel) -> None:
-        self._inner = inner
-
-    @property
-    def name(self) -> str:
-        return FORWARDING
-
-    @property
-    def provenance(self) -> Mapping[str, Any]:
-        return {**self._inner.provenance, "model": FORWARDING}
-
-    def solve(self, mesh: Mesh, measures: Measures, **kwargs: Option) -> ModelSolution:
-        solution = self._inner.solve(mesh, measures, **kwargs)
-        return replace(solution, model=self)
-
-    def __getattr__(self, attribute: str) -> Option:
-        return getattr(self._inner, attribute)
+LISTED = "listed-pnp"
 
 
-FORWARDING = "forwarding-pnp"
+@contextmanager
+def registered(
+    name: str, builder: models.ModelBuilder, declared: models.ModelDeclaration
+) -> Iterator[str]:
+    models.register_model(name, builder, declared)
+    try:
+        yield name
+    finally:
+        del models._REGISTRY[name]
 
 
 @pytest.fixture
-def forwarding_model() -> Iterator[str]:
-    models.register_model(
-        FORWARDING,
-        lambda **options: ForwardingModel(models.create("pnp", **options)),
-        models.declaration("pnp"),
-    )
-    try:
-        yield FORWARDING
-    finally:
-        del models._REGISTRY[FORWARDING]
+def listed_model() -> Iterator[str]:
+    declared = models.declaration("pnp")
+    builder = models.coupled_builder(LISTED, declared.kernel_terms, flow=False)
+    with registered(LISTED, builder, declared) as name:
+        yield name
 
 
 @pytest.fixture(scope="module")
@@ -556,8 +622,8 @@ def _state(result: RunResult) -> dict[str, np.ndarray]:
 
 
 # FR-20, QR-14
-def test_ver56_a_model_defined_as_one_class_runs_from_a_case_file_to_stage_twelve(
-    forwarding_model: str, pore_mesh: Path, tmp_path: Path
+def test_ver56_a_registered_list_of_terms_runs_from_a_case_file_to_stage_twelve(
+    listed_model: str, pore_mesh: Path, tmp_path: Path
 ) -> None:
     import numpy as np
 
@@ -573,24 +639,25 @@ def test_ver56_a_model_defined_as_one_class_runs_from_a_case_file_to_stage_twelv
             groups="{default: interface}",
             name=f"interface-{name}",
         )
-        for name in ("pnp", forwarding_model)
+        for name in ("pnp", listed_model)
     }
     runs = {name: _run(text, tmp_path / name) for name, text in texts.items()}
 
-    reference, forwarded = runs["pnp"], runs[forwarding_model]
-    assert [record.name for record in forwarded.stages][-3:] == ["solve", "qoi", "report"]
-    assert forwarded.artefacts["qoi"].summary == reference.artefacts["qoi"].summary
-    assert forwarded.artefacts["report"].summary["exports"] == ["fields"]
+    reference, listed = runs["pnp"], runs[listed_model]
+    assert [record.name for record in listed.stages][-3:] == ["solve", "qoi", "report"]
+    assert listed.artefacts["qoi"].summary == reference.artefacts["qoi"].summary
+    assert listed.artefacts["report"].summary["exports"] == ["fields"]
     states = {name: _state(run) for name, run in runs.items()}
-    assert sorted(states["pnp"]) == sorted(states[forwarding_model])
+    assert sorted(states["pnp"]) == sorted(states[listed_model])
     for field, values in states["pnp"].items():
-        assert np.array_equal(values, states[forwarding_model][field]), field
+        assert np.array_equal(values, states[listed_model][field]), field
 
     restored = restore(
-        Path(forwarded.artefacts["solve"].payload["state"]),
-        resolved=resolve(loads_case(texts[forwarding_model])),
+        Path(listed.artefacts["solve"].payload["state"]),
+        resolved=resolve(loads_case(texts[listed_model])),
     )
-    assert type(restored.model) is ForwardingModel
+    assert restored.model.name == listed_model
+    assert restored.model.terms == models.declaration("pnp").kernel_terms
 
 
 # VER-71

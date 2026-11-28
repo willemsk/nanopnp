@@ -64,7 +64,7 @@ so a stage whose `deviations` takes no `inputs` is found by the test and not ski
 |---|---|---|---|
 | 1, correction models | A versioned data file naming a registered model and its coefficients | No code | Recording of the model version on every result; correction-by-correction switching as a configuration sweep |
 | 2, terms | One registered term of the kernel (§5.4.4), within electrolyte transport (N1) | One function, which names no backend (§5.4.1) | Every reader of the term: the weak form, the stabilisation, the indicator current, the forces, the displayed equations and the manifest |
-| 3, physics models | A registered list of terms with a field set, a boundary vocabulary and a strategy (§5.4.3); one class until WP6.12 | One file | Meshing, geometry, charge assembly, continuation, QoI extraction, sweeps, provenance and the GUI |
+| 3, physics models | A registered list of terms with a field set, a boundary vocabulary and a strategy (§5.4.3) | One file | Meshing, geometry, charge assembly, continuation, QoI extraction, sweeps, provenance and the GUI |
 
 NOTE (an installed package; FR-40; §8.2.53 BC5; §8.2.62 BL8): an installed package declares its terms,
 corrections, shapes or solvers through one entry point in the group `nanopnp.extensions`, which resolves to
