@@ -6,13 +6,16 @@
 
 The register, ``docs/project/review-findings.md`` with its sections in ``review-items.md``, is the
 record. This script makes GitHub show it: one issue per ``REV`` row, labelled ``rev`` and
-``phase-<n>`` for each phase its ruling names, its milestone ``Phase <n>`` for the first of them (a
-Projects board groups by milestone, not by label), its body the row and the item's section. A row
-that is ``open``, ``accepted``, ``deferred`` or ``post-1.0`` keeps its issue open; ``fixed`` closes
-it as completed, ``declined`` and ``wontfix`` as not planned, and a row archived or gone closes it.
-The issue is found by the marker its body starts with, so an edit to its title is overwritten.
-Labels other than ``rev`` and ``phase-<n>``, and a milestone not named ``Phase <n>``, are left as
-they are; comments are never read.
+``phase-<n>`` for each phase its ruling gives the item to, its milestone ``Phase <n>`` for the first
+of them (a Projects board groups by milestone, not by label), its body the row and the item's
+section. The package that left or fixed an item names its phase only where the ruling names no
+other: an open row is its phase's until ruled, and a fixed one is archived at its phase's close. A
+row that is ``open``, ``accepted``, ``deferred`` or ``post-1.0`` keeps its issue open; ``fixed``
+closes it as completed, ``declined`` and ``wontfix`` as not planned, and a row archived or gone
+closes it. The issue is found by the marker its body starts with, on an issue labelled ``rev`` or
+opened by the workflow, so an edit to its title or labels is overwritten. Labels other than ``rev``
+and ``phase-<n>``, and a milestone not named ``Phase <n>``, are left as they are; comments are
+never read.
 
 Only an issue whose title, body, labels, milestone or state differ is written, so a run with nothing
 changed writes nothing. ``.github/workflows/mirror-items.yml`` runs it on each push to ``main`` that
@@ -49,9 +52,16 @@ CLOSED_AS = {"fixed": "completed", "declined": "not_planned", "wontfix": "not_pl
 OPEN_STATUSES = {"open", "accepted", "deferred", "post-1.0"}
 ROW_RE = re.compile(r"^\| (REV-\d+) \|(.*)\|\s*$")
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
+# A cell ends at a ``|`` outside a code span and not escaped, as ``decisions.py`` reads it.
+CELL_RE = re.compile(r"((?:`[^`\n]*`|\\\||[^|])*)\|")
+PROVENANCE_RE = re.compile(r"^\s*(left|fixed) by\b", re.IGNORECASE)
+MENTION_RE = re.compile(r"(`[^`\n]*`)|(?<![\w`])@(?=[A-Za-z0-9])")
+BOT = "github-actions[bot]"
+RETRIES = 3
 BODY_LIMIT = 60_000
 # A pause between writes keeps a first run of some sixty issues under GitHub's secondary limit.
 WRITE_PAUSE_S = 1.0
+RATE_LIMIT_WAIT_S = 60.0
 
 
 @dataclass(frozen=True)
@@ -91,22 +101,9 @@ def absolute_links(text: str, source: str, branch: str, repo: str) -> str:
 
 
 def split_cells(line: str) -> list[str]:
-    """Split a Markdown table row into cells; a ``|`` in a link's text or a code span stays."""
-    cells, depth, code, cell = [], 0, False, ""
-    for char in line.strip().strip("|"):
-        if char == "`":
-            code = not code
-        elif char == "[" and not code:
-            depth += 1
-        elif char == "]" and not code:
-            depth = max(0, depth - 1)
-        if char == "|" and depth == 0 and not code:
-            cells.append(cell.strip())
-            cell = ""
-        else:
-            cell += char
-    cells.append(cell.strip())
-    return cells
+    """Split a Markdown table row into cells; a ``|`` in a code span or escaped stays."""
+    inner = line.strip().removeprefix("|").removesuffix("|")
+    return [cell.strip() for cell in CELL_RE.findall(f"{inner}|")]
 
 
 def read_rows(path: Path) -> dict[str, Row]:
@@ -139,10 +136,32 @@ def read_sections(path: Path) -> dict[str, str]:
     return {key: text.strip() for key, text in sections.items()}
 
 
+def clauses(ruling: str) -> list[str]:
+    """Split a ruling at each ``;`` outside parentheses and brackets."""
+    parts, depth, part = [], 0, ""
+    for char in ruling:
+        depth = max(0, depth + (char in "([") - (char in ")]"))
+        if char == ";" and depth == 0:
+            parts.append(part)
+            part = ""
+        else:
+            part += char
+    return [*parts, part]
+
+
 def phase_numbers(ruling: str) -> list[int]:
-    found = {int(n) for n in re.findall(r"\bPhase (\d+)", ruling)}
-    found |= {int(n) for n in re.findall(r"\bWP(\d+)\.\d+", ruling)}
-    return sorted(found)
+    """Name the phases a ruling gives the item to; failing those, the one that fixed or left it."""
+    parts = clauses(ruling)
+    owners = [p for p in parts if not PROVENANCE_RE.match(p)]
+    fixed = [p for p in parts if re.match(r"\s*fixed by\b", p, re.IGNORECASE)]
+    left = [p for p in parts if re.match(r"\s*left by\b", p, re.IGNORECASE)]
+    for group in (owners, fixed, left):
+        text = " ".join(group)
+        found = {int(n) for n in re.findall(r"\bPhase (\d+)", text)}
+        found |= {int(n) for n in re.findall(r"\bWP(\d+)\.\d+", text)}
+        if found:
+            return sorted(found)
+    return []
 
 
 def phases(ruling: str) -> list[str]:
@@ -150,7 +169,7 @@ def phases(ruling: str) -> list[str]:
 
 
 def milestone(row: Row) -> str | None:
-    """Name the milestone of the first phase the row's ruling names, the one that meets it first."""
+    """Name the milestone of the first phase the row's ruling gives it to, which meets it first."""
     found = phase_numbers(row.ruling)
     return f"Phase {found[0]}" if found else None
 
@@ -180,10 +199,21 @@ def unwrap(text: str) -> str:
     return "\n".join(out)
 
 
+def quiet_mentions(text: str) -> str:
+    """Break each ``@name`` outside code with a zero-width space, so a body notifies no one."""
+    out: list[str] = []
+    fenced = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        out.append(line if fenced else MENTION_RE.sub(lambda m: m.group(1) or "@\u200b", line))
+    return "\n".join(out)
+
+
 def issue_body(row: Row, section: str, branch: str, repo: str) -> str:
-    ruling = absolute_links(row.ruling, REGISTER, branch, repo)
+    ruling = quiet_mentions(absolute_links(row.ruling, REGISTER, branch, repo))
     text = (
-        unwrap(absolute_links(section, ITEMS, branch, repo))
+        quiet_mentions(unwrap(absolute_links(section, ITEMS, branch, repo)))
         if section
         else "_No section in the register._"
     )
@@ -191,7 +221,8 @@ def issue_body(row: Row, section: str, branch: str, repo: str) -> str:
         f"{MARKER.format(id=row.id)}\n"
         f"> Mirrored from [the review register]({blob(REGISTER, branch, repo)}), "
         "which is the record (§8.4.6). Edit the register, not this issue: the next change to it "
-        "on the default branch rewrites this issue's title, body and labels. A comment here is "
+        "on the default branch rewrites this issue's title, body, labels, milestone and state. "
+        "A comment here is "
         "read by no session and is not a record; bring what it settles into the register.\n\n"
         "| Area | Severity | Status | Ruling |\n|---|---|---|---|\n"
         f"| {row.area} | {row.severity} | {row.status} | {ruling} |\n\n"
@@ -222,14 +253,20 @@ class GitHub:
                 **({"Authorization": f"Bearer {self.token}"} if self.token else {}),
             },
         )
-        try:
-            with urllib.request.urlopen(request, timeout=30) as response:
-                text = response.read().decode()
-                return (json.loads(text) if text else None), response.headers.get("Link", "")
-        except urllib.error.HTTPError as error:
-            raise SystemExit(
-                f"{method} {url}: {error.code} {error.read().decode()[:500]}"
-            ) from error
+        for attempt in range(RETRIES):
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    text = response.read().decode()
+                    return (json.loads(text) if text else None), response.headers.get("Link", "")
+            except urllib.error.HTTPError as error:
+                detail = error.read().decode()
+                limited = error.code == 429 or (
+                    error.code == 403 and "rate limit" in detail.lower()
+                )
+                if not limited or attempt == RETRIES - 1:
+                    raise SystemExit(f"{method} {url}: {error.code} {detail[:500]}") from error
+                time.sleep(float(error.headers.get("Retry-After") or RATE_LIMIT_WAIT_S))
+        raise AssertionError("unreachable")
 
     def pages(self, url: str) -> list[dict[str, object]]:
         items: list[dict[str, object]] = []
@@ -252,13 +289,22 @@ class GitHub:
 
 
 def issues_by_id(gh: GitHub) -> dict[str, dict[str, object]]:
-    """Find the mirror's issues by the marker their bodies start with; none without a token."""
+    """Find the mirror's issues by the marker their bodies start with; none without a token.
+
+    An issue counts where it is labelled ``rev`` or the workflow opened it, so a label removed by
+    hand opens no second issue and a marker pasted into another's issue takes none over; of two,
+    the older is kept.
+    """
     if gh.token is None:
         return {}
     by_id: dict[str, dict[str, object]] = {}
-    for issue in gh.pages(f"/repos/{gh.repo}/issues?labels={LABEL}&state=all&per_page=100"):
-        found = MARKER_RE.search(str(issue.get("body") or ""))
-        if "pull_request" not in issue and found and found.group(1) not in by_id:
+    url = f"/repos/{gh.repo}/issues?state=all&sort=created&direction=asc&per_page=100"
+    for issue in gh.pages(url):
+        found = MARKER_RE.match(str(issue.get("body") or ""))
+        labels = {str(label["name"]) for label in issue["labels"]}  # type: ignore[attr-defined]
+        user = issue.get("user")
+        ours = LABEL in labels or (isinstance(user, dict) and user.get("login") == BOT)
+        if "pull_request" not in issue and found and ours and found.group(1) not in by_id:
             by_id[found.group(1)] = issue
     return by_id
 

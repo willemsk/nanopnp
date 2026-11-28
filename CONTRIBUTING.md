@@ -24,9 +24,9 @@ more than a green test suite.
 
 Issues labelled `rev` are the project's open review items, copied from
 [`docs/project/review-findings.md`](docs/project/review-findings.md) by a workflow, each with the
-milestone of the phase that owns it. Comment on one to ask or add evidence; the maintainer brings
-what it settles into the register, which is the record, and the next copy overwrites any edit to
-the issue itself.
+milestone of the phase that owns it where its ruling names one. Comment on one to ask or add
+evidence; the maintainer brings what it settles into the register, which is the record, and the
+next copy overwrites any edit to the issue itself.
 
 ## Setting up
 

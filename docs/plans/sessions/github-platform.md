@@ -30,9 +30,11 @@ wholly, would lighten what each session reads and ease collaboration.
   write to a project, and one owned by a personal account takes a classic personal access token with the `project`
   scope. None is needed: a project's built-in *auto-add* workflow (one on the free plan) takes in every issue matching
   `is:issue label:rev`, and its default *item closed* workflow sets them *Done*. A board cannot group by label, so the
-  mirror also gives each issue the milestone `Phase <n>` of the first phase its ruling names; a board grouped by
-  milestone has a column per phase. Auto-add takes only issues created or updated after it is switched on, so the
-  project is set up before the mirror's first run, or its existing issues are added once by hand.
+  mirror also gives each issue the milestone `Phase <n>` of the first phase its ruling gives it to; a board grouped by
+  milestone has a horizontal section per phase, its columns still the status (a board's columns take only a
+  single-select or iteration field). A row whose ruling names no phase, a chore's or a `post-1.0` one, has none.
+  Auto-add takes only issues created or updated after it is switched on, so the project is set up before the mirror's
+  first run, or its existing issues are added once by hand.
   **Not yet mirrored:** the work packages themselves. Those are in `docs/plans/current.md`; a second mirror would put
   them on the same board.
 - **Wiki.** A separate repository, not reviewed in pull requests, not versioned with the code, and out of the agents'

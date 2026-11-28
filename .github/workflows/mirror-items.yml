@@ -4,7 +4,8 @@
 # row is, closed when it is fixed, declined, wontfix or archived. The
 # register stays the record; the script, .github/scripts/mirror_items.py, says
 # what it writes. It runs when the register changes on the default branch, and
-# on a dispatch to rebuild the issues after a hand edit.
+# on a dispatch to rebuild the issues after a hand edit; a dispatch on any other
+# branch is skipped, so an unmerged register or script never writes an issue.
 name: Mirror open items
 
 on:
@@ -27,6 +28,7 @@ concurrency:
 
 jobs:
   mirror:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -34,6 +36,8 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.14"
