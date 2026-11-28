@@ -239,7 +239,7 @@ run*), its cap included, its log at `"$(git rev-parse --git-dir)/wp6.12/walks.lo
   `tests/tier2/test_electrostatic_benchmarks.py`, `test_stern_layer.py` and `test_maxwell_sphere.py` pass.
   **Executor:** main
 - [x] 3. Compaction checkpoint. **Executor:** main
-- [ ] 4. The split of *Implementation details*, every importer of *Grounding* D4 and the 41 test files (D4);
+- [x] 4. 4984881 The split of *Implementation details*, every importer of *Grounding* D4 and the 41 test files (D4);
   done when the comparison is within 10⁻¹², `tests/tier1/test_model_interface.py`, `test_layering.py`,
   `test_backend_guard.py` and `test_public_api.py` pass, and the land's push gate. **Executor:** main
 - [ ] 5. The thirteen walks, a `RUN` hand-back with no commit (D7); done when the log shows thirteen walks,
