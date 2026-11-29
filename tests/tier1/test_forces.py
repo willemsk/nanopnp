@@ -246,7 +246,7 @@ def test_fr25_the_summary_records_the_convention_and_the_routes() -> None:
 def test_num28_a_model_without_a_flow_block_has_no_hydrodynamic_force() -> None:
     solution = ModelSolution(model=create("pnp"), space=None, state=None)
     with pytest.raises(TypeError) as raised:
-        reaction_force(solution)
+        reaction_force(solution, measures=AXISYMMETRIC)
     assert "no flow block" in str(raised.value)
 
 
@@ -254,13 +254,15 @@ def test_num27_the_forces_refuse_the_planar_measure_rather_than_put_two_pi_on_it
     solution = ModelSolution(model=create("pnp-ns"), space=None, state=None)
     with pytest.raises(ValueError, match="axisymmetric measure alone"):
         domain_force(solution, PLANAR, extension=None)
+    with pytest.raises(ValueError, match="axisymmetric measure alone"):
+        reaction_force(solution, measures=PLANAR)
 
 
 # NUM-25
 def test_num28_the_reaction_route_needs_the_residual_the_solve_assembled() -> None:
     solution = ModelSolution(model=create("pnp-ns"), space=None, state=None)
     with pytest.raises(ValueError, match="no residual form"):
-        reaction_force(solution)
+        reaction_force(solution, measures=AXISYMMETRIC)
 
 
 # VER-70

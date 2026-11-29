@@ -41,7 +41,8 @@ were, and no case file can ask for 3D.
   refuses the planar 2D measure. `post.qoi.reaction_flux_currents` takes `measures=`, a required keyword, and
   refuses a mesh of another dimension.
 - **Changed** (forces, NUM-27; CON-01): `post.forces` refuses any measure but the axisymmetric one, whose `2π` every
-  route restores, until the forces are built in 3D (REV-306).
+  route restores, until the forces are built in 3D (REV-306). `post.forces.reaction_force` takes `measures=`, a
+  required keyword.
 - **Added** (Tier 2, VER-84): VER-17's conductance on the pore's 3D mesh, under the planar 3D measure and NUM-22's
   iterative solver, within 2 % of the closed form: 0.194 % at `R/6` on every push and at `R/12` under `slow`.
 - **Measured** (CON-01): a trial on the unmerged branch `prototype/wp6.16-flow-3d`, at `a63c036`, solved
