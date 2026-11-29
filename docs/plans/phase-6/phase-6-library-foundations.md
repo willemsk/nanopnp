@@ -1,6 +1,6 @@
 # Phase 6 (Cleanup and the kernel): a physics model composed of registered terms, on records a session can read
 
-**Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12, WP6.13, WP6.14, WP6.15. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Amended 29 November 2026 at WP6.14's implementation (§8.2.64 BN1), by Opus 5.5 at high effort: NUM-22's iterative solver is WP6.15, VER-17 in 3D WP6.16 and the installed packages WP6.17. Amended 29 November 2026 at WP6.15's plan (§8.2.65 BO1), by Fable 5.2 at high effort: WP6.15 builds both blocks of the solver. Amended 29 November 2026 at WP6.16's plan (§8.2.66 BP1), by Fable 5.2 at high effort: VER-17's pore in 3D runs on a coarse mesh on every push and on the planned mesh each night. Release: v0.7 (`v0.7.0`).**
+**Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12, WP6.13, WP6.14, WP6.15, WP6.16. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Amended 29 November 2026 at WP6.14's implementation (§8.2.64 BN1), by Opus 5.5 at high effort: NUM-22's iterative solver is WP6.15, VER-17 in 3D WP6.16 and the installed packages WP6.17. Amended 29 November 2026 at WP6.15's plan (§8.2.65 BO1), by Fable 5.2 at high effort: WP6.15 builds both blocks of the solver. Amended 29 November 2026 at WP6.16's plan (§8.2.66 BP1), by Fable 5.2 at high effort: VER-17's pore in 3D runs on a coarse mesh on every push and on the planned mesh each night. Release: v0.7 (`v0.7.0`).**
 
 ## In brief
 
@@ -46,13 +46,15 @@ True of the codebase today:
   `electrical_body_force`, `CoupledModel._flow_state` and `post/forces.py` `_integrands`;
   `physics/stabilisation.py` `advective_velocity` writes the drifts again and leaves out PHY-23's decrement
   (REV-300).
-- **Two dimensions are written into the forms.** `ngs.Id(2)` in `stabilisation.py` and `post/forces.py`, the axis
-  as `ngs.y` in `post/indicator.py`; `mesh/adapter.py` `from_ngsolve` refuses a 3D mesh. Since WP6.13
+- **Two dimensions are written into the forms.** `ngs.Id(2)` in `stabilisation.py` and `post/forces.py`;
+  `mesh/adapter.py` `from_ngsolve` refuses a 3D mesh. Since WP6.13
   `numerics/measures.py` has a planar 3D measure with a stated rule on tetrahedra, and each measure refuses a mesh
   of another dimension. Since WP6.14 `mesh/primitives.py` `mesh_cylinder_pore_3d` meshes the pore's fluid in 3D,
   gated on its tetrahedra; one step of the direct solve on it takes 6.00 GiB and 51.5 s. Since WP6.15
   `numerics/iterative.py` `SplitGmres`, NUM-22's split-preconditioned GMRES, takes the step in 0.64 GiB and 9.0 s;
-  a solve takes it as `solver=SplitGmres`, and no case file can choose it.
+  a solve takes it as `solver=SplitGmres`, and no case file can choose it. Since WP6.16 NUM-17's gates sample a
+  tetrahedral mesh, the indicator steps along the mesh's last coordinate and `Measures.azimuthal_factor` restores
+  NUM-27's factor, so `CoupledModel.solve` and `qoi.extract` run on the pore's 3D mesh (VER-84).
 - **Nothing finds a registration in an installed package** (REV-67); `core/public.py` `PUBLIC` holds
   `register_model` and `registered_models` alone.
 - **Thirteen walks are stored** (VER-62's seven, VER-80's six). None takes PHY-23's switch with a stabilised mode,
@@ -89,7 +91,7 @@ with the published results (BC8).
 WP6.10 to WP6.17 take `v0.7.0-alpha.10` to `v0.7.0-alpha.17`; the close takes `v0.7.0` alone (§8.4.1; BD1). A
 package's plan claims its proposed clause, numbered on from VER-80.
 
-### WP6.01 to WP6.15 — delivered
+### WP6.01 to WP6.16 — delivered
 
 | Package | Live |
 |---|---|
@@ -108,15 +110,7 @@ package's plan claims its proposed clause, numbered on from VER-80.
 | [WP6.13](wp6.13-ver-13-on-a-3d-mesh.md), VER-13 on a 3D mesh (CON-01; BL4; VER-83), 28 November 2026 | VER-83 on every push, at orders 2.86 and 3.04 against a floor of 2.5; a measure refuses a mesh of another dimension |
 | [WP6.14](wp6.14-the-pores-3d-mesh.md), the pore's 3D mesh, its solve measured first (CON-01; VER-10; BL4; BN1; REV-301), 29 November 2026 | `mesh_cylinder_pore_3d` gates its tetrahedra at the triangle's floor, `optsteps3d` 8: 212,466 unknowns at `R/12`. One direct step there takes 6.00 GiB and 51.5 s against marks of 4 GiB and 10 s, so NUM-22's solver comes first (BN1) |
 | [WP6.15](wp6.15-the-iterative-solver.md), NUM-22's iterative solver, measured on the pore's 3D mesh (NUM-22; CON-07; BN1; BO1), 29 November 2026 | `SplitGmres` takes one step at `R/12` in 0.64 GiB and 9.02 s, 21 iterations, within 2.7 × 10⁻¹⁰ of the direct step; the flow's block is checked in 2D alone; no case file or screen offers it (D5) |
-
-### WP6.16 — VER-17 on a 3D mesh, and the flow in 3D priced (BL4; BP1)
-
-*Planned* ([the plan](wp6.16-ver-17-on-a-3d-mesh.md)). NUM-17's gates, the indicator current and the factor NUM-27
-restores take a mesh of either dimension. Then VER-17's conductance on the pore's 3D mesh with the potential and
-the ions (criterion 14), solved by WP6.15's solver with the gates at every iterate: at `R/6`, 85,317 unknowns, on
-every push, and on WP6.14's planned mesh, `R/12`, under `slow`, each night and before a release (BP1). Then a
-bounded trial prices the flow in 3D on a branch that is never merged, as BJ3 has it. VER-84, Tier 2: the access
-conductance on a 3D mesh. About 1 session carried, 3 to 4 agent hours and 5 touches.
+| [WP6.16](wp6.16-ver-17-on-a-3d-mesh.md), VER-17 on a 3D mesh, and the flow in 3D priced (CON-01; NUM-17; NUM-24; NUM-27; BL4; BP1; VER-84), 29 November 2026 | VER-84 on every push at `R/6` and under `slow` at `R/12`, each 0.194 % from the closed form; the flow in 3D runs with no change to the code, priced for decision 23; the prototype's branch, `prototype/wp6.16-flow-3d` at `a63c036`, stays until the author rules (BJ3) |
 
 ### WP6.17 — The installed packages (BC5; BL8; REV-67; QR-14)
 
@@ -140,7 +134,7 @@ The end-of-phase report, the three platforms' full run and `v0.7.0`; `/np-ship p
 | 20 | The path of the log branch's case key; where the records live for `io/` (VER-61) | **Settled**, WP6.11's plan: `numerics.log_variables` (BM1); `io/switches.py` (D1) |
 | 21 | The floor of VER-13's observed order on a 3D mesh, and its three sizes | **Settled**, WP6.13's plan, before any run: 2.5, against the meshes' own sizes; 0.4, 0.2 and 0.1 nm on a cylinder 1 nm long (D5, D6) |
 | 22 | The marks of the 3D direct solve, on CI's runners: peak memory and time; the benchmark's marker | **Settled**, WP6.14's plan, before any run: a peak of at most 4 GiB and a step of at most 10 s, the benchmark then on every push with no marker (D5); a miss is the author's, with three coarser meshes measured (D6). **Missed, and ruled by the author, 29 November 2026** (§8.2.64 BN1): 6.00 GiB and 51.5 s at `R/12`; NUM-22's iterative solver first, WP6.15, measured on the same mesh against the same marks. **Met by WP6.15's solver**: 0.64 GiB and 9.02 s. **The marker ruled by the author, 29 November 2026** (§8.2.66 BP1), at WP6.16's plan: the whole test takes 60 s at `R/12`, NUM-17's gates 15 s of it, and 19 s at `R/6`; `R/6` on every push with no marker, `R/12` under `slow` |
-| 23 | Whether the flow in 3D is built | **Author**, after WP6.16's trial, on its price |
+| 23 | Whether the flow in 3D is built | **Author**, on WP6.16's price (its item 5): a Tier 2 benchmark of the flow on the small charged pore, held to its 2D twin at 0.30 % in the current and 0.75 % in the flow rate, takes 71 s and 1.2 GiB a push and one package, 1 session, 2 to 4 agent hours and 3 to 5 touches; the corrections in 3D a second such package, their wall distance needing a finer wall and their solve 13 times the flow's |
 | 24 | Whether a script may take the registrar | WP6.17's plan |
 | 25 | NUM-22's route within CON-07: PETSc's `PCFIELDSPLIT`, on NUM-21's source-build path, or the same blocks from NGSolve's own Krylov methods and multigrid; its tolerance against the direct solve | **Settled**, WP6.15's plan, before any run at a rung: NGSolve's own GMRES, block smoother and UMFPACK (D2), both blocks built (§8.2.65 BO1; D1), a coupled two-level multigrid and the pressure mass matrix (D3), NUM-22 amended in its commit; 10⁻⁸ per field against the direct solve (D4) |
 
@@ -218,7 +212,11 @@ uv sync --all-extras --group docs && uv run docs/scripts/generate.py && uv run m
    WP6.14's direct solve missed both at the planned mesh, `R/12` with 212,466 unknowns: 6.00 GiB and 51.5 s, the
    factor 89 % of it; of the three coarser meshes only `R/6` met both, at 1.71 GiB and 9.98 s. The author ruled
    NUM-22's iterative solver first, measured on the planned mesh (§8.2.64 BN1; criterion 16).
+   Met by WP6.16 with WP6.15's solver: VER-84's conductance is 0.194 % from the closed form on `R/6`, 85,317
+   unknowns in 19 s, and on `R/12`, 212,466 unknowns in 61 s.
 15. **The flow in 3D is priced** by WP6.16's trial, in §8.3's units with its numbers; the author rules on it.
+   Met by WP6.16: `pnp-ns` solves on the pore's 3D mesh with no change to the code, in 117 s and 1.64 GiB at `R/6`,
+   and a step at `R/12` takes 54 s and 3.1 GiB; the price is open decision 23's.
 16. **NUM-22's iterative solver is built and measured on the pore's planned 3D mesh** (BN1): one Newton step of
     VER-17's three fields at `R/12` against WP6.14's marks, which stand, and its answer against the direct solve's
     at a tolerance WP6.15's plan argues before any run. A miss goes to the author again.

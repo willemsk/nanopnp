@@ -125,12 +125,31 @@ iterations under both solvers and 28 to 33 GMRES iterations a step; the charged 
 states agree to 1.0 × 10⁻¹⁵ or better. The true residual at the stop is at most 5.0 × 10⁻⁹ of the right-hand
 side's, rising over a solve's last three Newton steps; UMFPACK's is 7.4 × 10⁻¹⁶.
 
+**The five fields in 3D.** **[verified]**[^wp616-measure] The flow's step under `pnp-ns`, with a surface
+charge of −0.5, on VER-17's pore with 0.5 nm on the wall. Each step was a cold one, one thread, on an Intel Xeon
+at 2.30 GHz:
+
+| Mesh | Unknowns (free) | Assembly s | Tables s | GMRES s | Iterations | Step s | Peak GiB |
+|---|---|---|---|---|---|---|---|
+| `R/6` | 174,759 (151,809) | 5.5 | 2.8 | 10.9 | 27 | 19.2 | 1.29 |
+| `R/12` | 435,028 (383,866) | 15.1 | 8.3 | 30.8 | 29 | 54.2 | 3.12 |
+
+The count stays near the three fields' 21. The flow's step at `R/12` is six times §6.3's three-field step and
+takes five times its memory. A whole `pnp-ns` solve at `R/6` took 6 Newton iterations and 27 to 48 GMRES
+iterations a step, in 117 s and 1.64 GiB. On the small pore (`CylinderPore(2.0, 6.0, 10.0)`, wall 0.5 nm,
+127,162 unknowns) it took 67 s and 1.17 GiB, and the current and flow rate lie 0.30 % and 0.75 % from the 2D
+axisymmetric solve.
+
 **The smoother presumes §5.2.2's gate.** On VER-16's strip with the gate off, elements stretched about a
 thousand to one, it takes 25 to 300 iterations for 1,794 unknowns.
 
 [^wp615-measure]: WP6.15, 29 November 2026: the Outcome of item 3 in
     `docs/plans/phase-6/wp6.15-the-iterative-solver.md`, its script and log kept outside the tree, and its
     *Grounding* D3, D4 and D6, measured at `b840708` on NGSolve 6.2.2606.
+
+[^wp616-measure]: WP6.16, 29 November 2026: the Outcome of item 5 in
+    `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md`, the prototype `a63c036` on the branch
+    `prototype/wp6.16-flow-3d`, measured on NGSolve 6.2.2606.
 
 [^wp614-measure]: WP6.14, 29 November 2026: the Outcome of item 2 in
     `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md`, its script and log kept outside the tree.

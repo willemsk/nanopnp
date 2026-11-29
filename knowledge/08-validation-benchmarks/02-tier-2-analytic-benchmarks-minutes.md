@@ -25,6 +25,8 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier2/test_pnp_benchmarks.py::test_ver16_current_saturates_at_the_limiting_value
   at: '2026-11-09T00:00:00Z'
+- by: process:tests/tier2/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall
+  at: '2026-11-29T00:00:00Z'
 ---
 
 ## Tier 2 — Analytic benchmarks (minutes)
@@ -86,6 +88,19 @@ largest bias the current reaches the electroneutral limiting value to 3 %. **[te
 ### 2.6 Maxwell–Hall access conductance
 VER-17, with its NOTE on Hall's factor of two: the frequently copied access term is wrong by 2×, so
 a correct solver would fail a gate set on it.
+
+**On a 3D mesh, VER-84.** **[tested: tests/tier2/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall]**
+VER-17's pore is solved on §5.2.2's tetrahedral mesh with 0.5 nm on the wall: `pnp`, classical, 1 M and 25 mV
+under the planar 3D measure, with NUM-22's iterative solver and NUM-17's gates. Against the closed form
+9.840818 × 10⁻⁹ S, on one thread:
+
+| Mesh | Unknowns | Newton | `G` S | Error | `t₊` | Routes | Test s |
+|---|---|---|---|---|---|---|---|
+| `R/6`, every push | 85,317 | 5 | 9.821775 × 10⁻⁹ | 0.194 % | 0.3963 | 6.3 × 10⁻¹⁵ | 19.0 |
+| `R/12`, `slow` | 212,466 | 5 | 9.821721 × 10⁻⁹ | 0.194 % | 0.3963 | 9.5 × 10⁻¹⁵ | 60.6 |
+
+The 3D conductance at `R/12` is 0.040 % from VER-17's 2D solve at the same 50 nm reservoir, so the 0.19 %
+is the finite reservoir's and not the dimension's.
 
 ### 2.7 Method of manufactured solutions
 VER-18, on the full coupled axisymmetric system with `r`-weighted forms: **the only way to verify

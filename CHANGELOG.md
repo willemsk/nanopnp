@@ -25,6 +25,27 @@ evidence is in the work package's plan under [docs/plans/](docs/plans), not here
 
 ## [Unreleased]
 
+## [0.7.0-alpha.16]
+
+WP6.16: VER-17 on a 3D mesh, and the flow in 3D priced; tag `v0.7.0-alpha.16` once merged (CON-01; NUM-17;
+NUM-24; NUM-27; QR-12; VER-84; §8.2.62 BL4; §8.2.66 BP1). The [plan](docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md)
+records the work. No stored number changes: a 2D mesh's sample points and every axisymmetric quantity are as they
+were, and no case file can ask for 3D.
+
+- **Changed** (numerics, NUM-17; QR-12): `numerics.gates.FieldSampler` samples a tetrahedral mesh, its four
+  vertices, six edge midpoints and centroid, and refuses coordinate names that do not number the mesh's dimension;
+  every gate's location and message name each coordinate. `Measures.coordinate_names` is `("x", "y", "z")` under
+  the planar 3D measure, where it raised before.
+- **Changed** (quantities of interest, NUM-24; NUM-27): `post.indicator.axial_indicator` steps along the mesh's
+  last coordinate. `Measures.azimuthal_factor` is the restored factor, `2π` axisymmetric and 1 in planar 3D, and
+  refuses the planar 2D measure. `post.qoi.reaction_flux_currents` takes `measures=`, the axisymmetric measure by
+  default, and refuses a mesh of another dimension.
+- **Added** (Tier 2, VER-84): VER-17's conductance on the pore's 3D mesh, under the planar 3D measure and NUM-22's
+  iterative solver, within 2 % of the closed form: 0.194 % at `R/6` on every push and at `R/12` under `slow`.
+- **Measured** (CON-01): a trial on the unmerged branch `prototype/wp6.16-flow-3d`, at `a63c036`, solved
+  `pnp-ns` on the pore's 3D mesh with no change to the code. A solve of VER-17's charged pore at `R/6` takes 117 s
+  and 1.64 GiB, and one step at `R/12` 54 s and 3.1 GiB. The author rules whether the flow in 3D is built.
+
 ## [0.7.0-alpha.15]
 
 WP6.15: NUM-22's iterative solver, measured on the pore's 3D mesh; tag `v0.7.0-alpha.15` once merged (NUM-22;

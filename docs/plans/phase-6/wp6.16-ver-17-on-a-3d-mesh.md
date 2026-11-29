@@ -1,6 +1,6 @@
 # WP6.16 — VER-17 on a 3D mesh, and the flow in 3D priced
 
-**Status: in progress.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0cd601d`.
+**Status: implemented; VER-84 holds on both meshes and the flow in 3D is priced (D6).** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0cd601d`.
 Inherits §8.2.62 BL4, §8.2.64 BN1, §8.2.66 BP1, §8.2.60 BJ3, CON-01's NOTE,
 [WP6.14](wp6.14-the-pores-3d-mesh.md)'s mesh and marks, [WP6.15](wp6.15-the-iterative-solver.md)'s solver and the
 test scope (§8.2.13 N1). Its last commit on `main` takes `v0.7.0-alpha.16` (§8.4.1).
@@ -279,7 +279,7 @@ the delivered row, *True of the codebase today*, criteria 14 and 15, open decisi
   > Without `--slow` the `planned` case is deselected (2 of 3 collected). The conductivity is the model's own,
   > `model.electrolyte`'s, as VER-17's file computes it.
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. The trial of *Implementation details*, by a `RUN`, and its branch on `origin` (D6); done when this
+- [x] `c144380` 5. The trial of *Implementation details*, by a `RUN`, and its branch on `origin` (D6); done when this
   item's Outcome holds each child's row, the list, the price and the prototype's sha, and `git ls-remote`
   prints that sha: the code and review say so. **Executor:** main, the push by the author where the session's
   is refused
@@ -345,6 +345,10 @@ the delivered row, *True of the codebase today*, criteria 14 and 15, open decisi
   >   not in the list; they are Phase 11's.
 - [ ] 6. The records of *Implementation details*; done when `uv run just docs` passes and the code and review
   say so. **Executor:** main
+
+  > **Outcome — the records name the trial.** The factor and the axis are in the quantities-of-interest concept,
+  > VER-84 in the Tier 2 concept, and the five-field step in 3D in §6.3 of the linear solvers'. CON-01's NOTE states
+  > the flow's cost. BL4 stays open for the author's ruling alone, and BP1 holds by VER-84. No `src/` changes.
 
 ### Verification
 
