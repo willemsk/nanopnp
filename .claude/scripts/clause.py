@@ -32,6 +32,8 @@ from pathlib import Path
 
 import yaml
 
+from nanopnp.validation.findings import ITEM_ID
+
 BUNDLE = Path(__file__).resolve().parents[2] / "specification"
 # A ruling row's first cell is its letter alone or the letter and an italic annotation
 # (`| P4 *Its FR-28 sentence is amended by W3.* |`), so the letter is the cell's first token.
@@ -44,8 +46,7 @@ PARAGRAPH_DEFINITION = re.compile(r"\*\*[A-Z]+-\d+\.\*\*")
 BOLD = re.compile(r"\*\*(.+?)\*\*")
 HOLDS_NOW = BUNDLE / "history" / "holds-now.yaml"
 REVIEW = BUNDLE.parent / "docs" / "project" / "review"
-# A review item is serial or named after its unit, a package or a pull request (§8.2.67 BQ9).
-ITEM_ID = re.compile(r"^REV-(?:p\d+-\d+|\d+(?:\.\d+)?-\d+|\d+)$")
+ITEM_NAME = re.compile(rf"^{ITEM_ID}$")
 
 
 def _pattern(identifier: str) -> re.Pattern[str]:
@@ -317,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
     for identifier in arguments.identifiers:
         searched = texts
         item = REVIEW / f"{identifier}.md"
-        if ITEM_ID.match(identifier) and not item.is_file():
+        if ITEM_NAME.match(identifier) and not item.is_file():
             # The first items are named with a leading zero, REV-01 to REV-09.
             number = _without_zeros(identifier)
             spelled = [
@@ -325,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
             ]
             if spelled:
                 item, identifier = spelled[0], spelled[0].stem
-        if ITEM_ID.match(identifier) and item.is_file():
+        if ITEM_NAME.match(identifier) and item.is_file():
             searched = texts | {item: item.read_text(encoding="utf-8").splitlines()}
         found = clause(
             searched,

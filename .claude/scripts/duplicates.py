@@ -31,6 +31,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from nanopnp.validation.findings import ITEM_ID
+
 ROOT = Path(__file__).resolve().parents[2]
 BUNDLE = ROOT / "specification"
 DEFINITION_ROW = re.compile(r"^\|\s*\*\*([A-Z]+-\d+)\*\*\s*\|")
@@ -41,7 +43,7 @@ UNIT = r"(?:\d+(?:\.\d+)?|P\d+\.\d+|p\d+)"
 RULING_ROW = re.compile(rf"^\|\s*([A-Z]+\d+|RUL-{UNIT}-\d+)(?=[\s|])[^|]*\|")
 # A record is numbered (`8.2.67`) or named after its unit (`8.2 7.03:`, `8.2 P7.2:`, `8.2 p641:`).
 RECORD_HEADING = re.compile(rf"^#+\s+(8\.2\.\d+(?=\s)|8\.2 {UNIT}(?=:))")
-REV_FILE = re.compile(r"^REV-(p?\d+(?:[.-]\d+)*)\.md$")
+REV_FILE = re.compile(rf"^({ITEM_ID})\.md$")
 REPORT = re.compile(r"CODE_REVIEW_(\d+)")
 PLAN = re.compile(r"^wp(\d+(?:\.\d+)?)-")
 
@@ -73,7 +75,7 @@ def _items(folder: Path) -> dict[str, list[str]]:
         match = REV_FILE.match(path.name)
         if match:
             key = re.sub(r"\d+", lambda number: str(int(number.group())), match.group(1))
-            found[f"REV-{key}"].append(str(path.relative_to(ROOT)))
+            found[key].append(str(path.relative_to(ROOT)))
     return found
 
 

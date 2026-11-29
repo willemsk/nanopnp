@@ -25,13 +25,15 @@ from pathlib import Path
 
 import yaml
 
+from nanopnp.validation.findings import ITEM_ID, item_order
+
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "docs/_generated/project"
 REVIEW = ROOT / "docs/project/review"
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 LINK = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)((?:\s+\"[^\"]*\")?)\)")
 CODE = re.compile(r"(```.*?```|`[^`\n]*`)", re.DOTALL)
-ITEM_FILE = re.compile(r"^(REV-p?[\d.-]+)\.md$")
+ITEM_FILE = re.compile(rf"^({ITEM_ID})\.md$")
 
 STATUS = re.compile(r"\*\*Status:\s*(.*?)\*\*", re.DOTALL)
 HEADING = re.compile(r"^#\s+(.*)$", re.MULTILINE)
@@ -170,13 +172,6 @@ def index(folder: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _item_number(path: Path) -> tuple[int, ...]:
-    numbers = tuple(int(part) for part in re.findall(r"\d+", path.stem))
-    if path.stem.startswith("REV-p"):
-        return (2, *numbers)
-    return (1 if len(numbers) > 1 else 0, *numbers)
-
-
 def _item_links(text: str) -> str:
     # An item's links are written from its file; the register's page is in OUTPUT.
 
@@ -205,7 +200,7 @@ def register() -> str:
     rows: list[str] = []
     sections: list[str] = []
     statuses: dict[str, int] = {}
-    for path in sorted(REVIEW.glob("REV-*.md"), key=_item_number):
+    for path in sorted(REVIEW.glob("REV-*.md"), key=lambda path: item_order(path.stem)):
         text = path.read_text(encoding="utf-8")
         match = FRONT_MATTER.match(text)
         if match is None:
