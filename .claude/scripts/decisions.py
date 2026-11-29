@@ -2,9 +2,9 @@
 
 Reads every ruling row of ``specification/history/*.md``, with where it holds now from
 ``specification/history/holds-now.yaml``; every ``Dn`` row of a plan under ``docs/plans/``; every
-``REV`` and ``MOD`` row of ``docs/project/review-findings.md``, ``review-archive.md`` and
-``modularity-findings.md``; every ``OPN`` row of ``specification/10-open-items.md``; every ``WB``
-row of ``docs/design/workbench.md``; the knowledge base's rulings of
+item of the review register, a file of ``docs/project/review/``, and every ``MOD`` row of
+``docs/project/modularity-findings.md``; every ``OPN`` row of ``specification/10-open-items.md``;
+every ``WB`` row of ``docs/design/workbench.md``; the knowledge base's rulings of
 ``knowledge/00-orientation/05-*.md``; and the *Not to be re-decided* bullets of
 ``docs/plans/current.md``. Writes one row per decision in eight columns (source; decided by; where;
 date; package; what was decided; where it holds now; status), ordered by date, undated last, then
@@ -35,6 +35,8 @@ CLOSED_PAGE = ROOT / "docs/project/decisions-closed.md"
 CLOSED = {"delivered plan", "fixed", "spent", "superseded", "declined", "wontfix", "closed"}
 HISTORY = ROOT / "specification/history"
 HOLDS_NOW = HISTORY / "holds-now.yaml"
+REVIEW = ROOT / "docs/project/review"
+FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 COMMAND = "uv run .claude/scripts/decisions.py"
 
 MONTH_NAMES = (
@@ -61,7 +63,7 @@ OPENING_MARK = re.compile(r"\*(?:Added|Ruled)[^*]*\*")
 D_ROW = re.compile(r"^\|\s*\*{0,2}(D\d+[a-z]?)\b\.?[^|]*\|(.*)$")
 WB_ROW = re.compile(r"^\|\s*(WB-\d+)\s*\|(.*)$")
 OPN_ROW = re.compile(r"^\|\s*\*{0,2}(OPN-\d+)\*{0,2}\s*\|(.*)$")
-REGISTER_ROW = re.compile(r"^\|\s*((?:REV|MOD)-\d+)\s*\|(.*)$")
+REGISTER_ROW = re.compile(r"^\|\s*(MOD-\d+)\s*\|(.*)$")
 KB_ROW = re.compile(r"^\|\s*(\d+)\s*\|(.*)$")
 AUTHOR_MARK = re.compile(r"\((author[^)]*|my call[^)]*)\)")
 CLAUSE_ID = re.compile(
@@ -319,36 +321,66 @@ def plans() -> list[Decision]:
     return rows
 
 
-def registers() -> list[Decision]:
-    """Return the ruling and status of every REV and MOD row."""
+def _item_number(path: Path) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", path.stem))
+
+
+def review_items() -> list[Decision]:
+    """Return the ruling and status of every item of the review register, one file each."""
     rows: list[Decision] = []
-    for name in ("review-findings.md", "review-archive.md", "modularity-findings.md"):
-        path = ROOT / "docs/project" / name
-        header: list[str] = []
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if line.startswith("| ID |"):
-                header = [cell.lower() for cell in _cells(line.strip().removeprefix("|"))]
-                continue
-            match = REGISTER_ROW.match(line)
-            if not match or not header:
-                continue
-            values = dict(zip(header[1:], _cells(match.group(2)), strict=False))
-            ruling = values.get("ruling", "")
-            by_author = "§8.2" in ruling or "ruled" in ruling.lower()
-            rows.append(
-                Decision(
-                    source_id=match.group(1),
-                    decided_by="author" if by_author else "session, own call",
-                    where=_relative(path),
-                    date="",
-                    package=_package_of(path, ruling),
-                    decided=_clean(values.get("finding", "")),
-                    holds_now=_clean(ruling, 160) or "unstated",
-                    status=_clean(values.get("status", "")),
-                    kind=f"{match.group(1)[:3]} row",
-                    order=len(rows),
-                )
+    for path in sorted(REVIEW.glob("REV-*.md"), key=_item_number):
+        match = FRONT_MATTER.match(path.read_text(encoding="utf-8"))
+        item = yaml.safe_load(match.group(1)) if match else None
+        if not isinstance(item, dict):
+            continue
+        ruling = str(item.get("ruling", ""))
+        by_author = "§8.2" in ruling or "ruled" in ruling.lower()
+        rows.append(
+            Decision(
+                source_id=str(item.get("id", path.stem)),
+                decided_by="author" if by_author else "session, own call",
+                where=_relative(path),
+                date="",
+                package=_package_of(path, ruling),
+                decided=_clean(str(item.get("title", ""))),
+                holds_now=_clean(ruling, 160) or "unstated",
+                status=_clean(str(item.get("status", ""))),
+                kind="REV row",
+                order=len(rows),
             )
+        )
+    return rows
+
+
+def registers() -> list[Decision]:
+    """Return the ruling and status of every REV item and MOD row."""
+    rows: list[Decision] = review_items()
+    path = ROOT / "docs/project/modularity-findings.md"
+    header: list[str] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("| ID |"):
+            header = [cell.lower() for cell in _cells(line.strip().removeprefix("|"))]
+            continue
+        match = REGISTER_ROW.match(line)
+        if not match or not header:
+            continue
+        values = dict(zip(header[1:], _cells(match.group(2)), strict=False))
+        ruling = values.get("ruling", "")
+        by_author = "§8.2" in ruling or "ruled" in ruling.lower()
+        rows.append(
+            Decision(
+                source_id=match.group(1),
+                decided_by="author" if by_author else "session, own call",
+                where=_relative(path),
+                date="",
+                package=_package_of(path, ruling),
+                decided=_clean(values.get("finding", "")),
+                holds_now=_clean(ruling, 160) or "unstated",
+                status=_clean(values.get("status", "")),
+                kind="MOD row",
+                order=len(rows),
+            )
+        )
     return rows
 
 

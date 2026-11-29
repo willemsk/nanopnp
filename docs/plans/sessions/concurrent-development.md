@@ -126,7 +126,7 @@ helper; the next stretch starts a new one with the land's last line.
 
 **Stretch B: the records, moved**
 
-- [ ] 4. D1, the move. A one-off `.claude/scripts/convert_records.py` writes the 306 item files from the three
+- [x] 4. D1, the move. A one-off `.claude/scripts/convert_records.py` writes the 306 item files from the three
   register files, rewrites each relative link inside a moved text for its new folder, rewrites every link to
   `review-items.md#rev-…` and `review-archive.md#rev-…` in the tracked Markdown and in
   `docs/code_reviews/CODE_REVIEW_039/decisions.json` to the item's file, and writes the three pointer pages. It

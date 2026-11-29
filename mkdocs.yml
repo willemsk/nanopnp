@@ -26,6 +26,7 @@ exclude_docs: |
   project/review-findings.md
   project/review-items.md
   project/review-archive.md
+  project/review/
   project/modularity.md
   project/modularity-findings.md
   user-testing/

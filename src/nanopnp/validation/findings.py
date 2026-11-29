@@ -1,4 +1,4 @@
-"""Read the findings logs under ``docs/``, for the layering guard (VER-61)."""
+"""Read the findings logs and the review items under ``docs/``, for the layering guard (VER-61)."""
 
 from __future__ import annotations
 
@@ -58,6 +58,52 @@ def front_matter(text: str) -> dict[str, object] | None:
     except yaml.YAMLError:
         return None
     return loaded if isinstance(loaded, dict) else None
+
+
+@dataclass(frozen=True)
+class ReviewItem:
+    """One item of the review register, a file of ``docs/project/review/``."""
+
+    path: Path
+    id: str
+    title: str
+    area: str
+    severity: str
+    status: str
+    ruling: str
+
+
+ITEM_FIELDS: tuple[str, ...] = ("id", "title", "area", "severity", "status", "ruling")
+
+REVIEW_ITEMS = REPOSITORY / "docs" / "project" / "review"
+
+
+def read_item(path: Path) -> ReviewItem:
+    """Parse one review item's front matter.
+
+    Raises
+    ------
+    LogFormatError
+        If the front matter lacks a field or adds one, a field is not text, or the
+        identifier is not the file's name.
+    """
+    header = front_matter(path.read_text(encoding="utf-8"))
+    if header is None or tuple(header) != ITEM_FIELDS:
+        raise LogFormatError(f"{path}: the front matter must hold {', '.join(ITEM_FIELDS)}")
+    if not all(isinstance(header[field], str) for field in ITEM_FIELDS):
+        raise LogFormatError(f"{path}: every field of the front matter must be text")
+    if header["id"] != path.stem:
+        raise LogFormatError(f"{path}: the id {header['id']} is not the file's name")
+    return ReviewItem(path, *(str(header[field]) for field in ITEM_FIELDS))
+
+
+def read_items(folder: Path = REVIEW_ITEMS) -> tuple[ReviewItem, ...]:
+    """Parse every item of the review register, in the order of their numbers."""
+
+    def number(path: Path) -> tuple[int, ...]:
+        return tuple(int(part) for part in re.findall(r"\d+", path.stem))
+
+    return tuple(read_item(path) for path in sorted(folder.glob("REV-*.md"), key=number))
 
 
 def _cells(line: str) -> tuple[str, ...]:
