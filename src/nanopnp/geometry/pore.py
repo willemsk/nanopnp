@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -108,6 +109,43 @@ class CylinderPore:
             for edge in glued.edges:
                 if edge.name is None:
                     edge.name = MOUTH
+        return glued
+
+    def solid(self) -> Shape:
+        """Return the fluid in three dimensions, glued and named, unmeshed.
+
+        The lumen ``electrolyte`` and two half-ball reservoirs ``cis`` and ``trans``, with
+        faces ``wall``, ``interface``, ``membrane``, ``cis`` and ``trans``; no membrane solid.
+        """
+        import netgen.occ as occ
+
+        half = self.half_thickness_nm
+        radius = self.reservoir_radius_nm
+        lumen = occ.Cylinder(
+            occ.Pnt(0, 0, -half), occ.Z, r=self.pore_radius_nm, h=self.membrane_thickness_nm
+        )
+        lumen.solids[0].name = "electrolyte"
+        parts = [lumen]
+        for side, centre_z, low in (("cis", half, half), ("trans", -half, -half - radius)):
+            box = occ.Box(
+                occ.Pnt(-2 * radius, -2 * radius, low),
+                occ.Pnt(2 * radius, 2 * radius, low + radius),
+            )
+            reservoir = occ.Sphere(occ.Pnt(0, 0, centre_z), radius) * box
+            reservoir.solids[0].name = side
+            parts.append(reservoir)
+        glued = occ.Glue(parts)
+        mouth_area = math.pi * self.pore_radius_nm**2
+        for face in glued.faces:
+            z_c = face.center[2]
+            if abs(z_c) < half - TOL_NM:
+                face.name = "wall"
+            elif abs(abs(z_c) - half) < TOL_NM:
+                face.name = (
+                    MOUTH if abs(face.mass - mouth_area) <= 1e-6 * mouth_area else "membrane"
+                )
+            else:
+                face.name = "cis" if z_c > 0 else "trans"
         return glued
 
 

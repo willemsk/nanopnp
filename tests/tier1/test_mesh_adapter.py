@@ -197,7 +197,7 @@ def test_if06_the_hash_ignores_a_file_meshio_rewrote(tmp_path: Path) -> None:
     assert read(second).content_hash == SQUARE.content_hash
 
 
-# CON-04
+# CON-01
 def test_if06_a_mesh_off_the_half_plane_is_refused(tmp_path: Path) -> None:
     path = write_msh41(SQUARE, tmp_path / "flat.msh")
     head, marker, rest = path.read_text().partition("$EndNodes")
