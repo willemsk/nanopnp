@@ -2,34 +2,33 @@
 
 ## Step
 
-Ship, after the green report. PR #640 is green and mergeable at d905c58. The author has not merged and
-said: "Resolve the open items with me here in this PR." This round puts REV-304, REV-305 and REV-306
-to the author (ASK).
+Ship, after the green report. PR #640 was green and mergeable at d905c58. The author answered the ASK: all
+three rows (REV-304, REV-305, REV-306) are pulled into this PR. This step hands back one `WORKER`
+(np-builder) for the three fixes.
 
 ## Done
 
-Nothing new this step beyond this note. Last head: d905c58 (docs: fix the REV-305 and REV-306 anchors
-for the strict build).
+Nothing new beyond this note. Last head: b93fd3f (docs: WP6.16 hand-off, ship ask on REV-304 to REV-306).
 
 ## Measured
 
-None this step.
+None.
 
 ## Decided
 
-Nothing yet. The three REV sections in `docs/project/review-items.md` carry the reviewer's
-recommendations: REV-304 bound the GMRES count in the Tier 2 tests (60 with flow, 40 without);
-REV-305 make `measures` a required keyword of `reaction_flux_currents` (eleven test call sites pass
-`AXISYMMETRIC`); REV-306 refuse any non-axisymmetric measure in `forces._integrands`.
+The author's answers: REV-306 "Fix now (Recommended)", REV-305 "Fix now (Recommended)", REV-304 "Fix now".
+Fixes follow each section's recommendation in `docs/project/review-items.md`: REV-304 bound the GMRES
+count (about 60 with flow, 40 without) in the Tier 2 iterative-solver tests; REV-305 make `measures` a
+required keyword of `reaction_flux_currents`; REV-306 refuse any non-axisymmetric measure in
+`forces._integrands`. Each of the three rows is set `fixed` in `docs/project/review-findings.md` in the
+fixing commit (§8.4.6).
 
 ## Open
 
-Three questions, one per row, each: pull into this PR now, or leave open as a row. See the ASK body.
+None.
 
 ## Next
 
-Read the author's answers. For each row pulled in: hand back `WORKER`, `agent: np-builder`, with the
-row's section as the task and its recommendation as the fix, then `REVIEW` of its diff alone,
-`np-reviewer` at `effort: medium`, then set the row `fixed` in `docs/project/review-findings.md` in the
-fixing commit (§8.4.6), land, and `WAIT` on CI (np-ship/wp.md §5). For a row left open, change nothing.
-Then report once (§6) with the tag commands.
+The builder's reply comes back. Then hand back `REVIEW` of its diff alone (`np-reviewer`, `effort:
+medium`), set any row not yet `fixed` in `docs/project/review-findings.md`, commit, `land: yes`, then
+`WAIT` on CI of PR #640 (np-ship/wp.md §5). Then report once (§6) with the tag commands.
