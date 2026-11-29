@@ -1,0 +1,14 @@
+# The paths that steer the agents, the checks, the dependencies and the
+# specification are the owner's (SPECIFICATION.md section 7.6; section 8.2.67
+# BQ1, BQ2). The `protected paths` job of .github/workflows/guard.yml fails a
+# pull request by anyone else that changes one of them; this file asks the
+# owner's review of it. Keep the two lists equal.
+/.claude/            @willemsk
+/.github/            @willemsk
+/.githooks/          @willemsk
+/justfile            @willemsk
+/pyproject.toml      @willemsk
+/uv.lock             @willemsk
+/data/corrections/   @willemsk
+/SPECIFICATION.md    @willemsk
+/specification/      @willemsk

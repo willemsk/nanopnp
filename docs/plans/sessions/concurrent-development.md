@@ -118,7 +118,7 @@ helper; the next stretch starts a new one with the land's last line.
   `origin/main`, its `index.md` line and `holds-now.yaml` lines, a pointer in the first cell of each superseded
   ruling, and the *Not to be re-decided* bullets of `docs/plans/current.md`. Later items bring each clause to its
   ruling.
-- [ ] 2. D11: `guard.yml`, `CODEOWNERS`, `SECURITY.md`; `labels: [triage]` on both issue forms; the comment rule in
+- [x] 2. D11: `guard.yml`, `CODEOWNERS`, `SECURITY.md`; `labels: [triage]` on both issue forms; the comment rule in
   `steward/SKILL.md` (*Bounded wakes*), `np-carry/SKILL.md` (§4 `WAIT`) and `np-ship/wp.md` (§5); §7.6 names the job.
 - [ ] 3. The pull request templates: `.github/pull_request_template.md` becomes the outside contributor's (what
   changes, how it was tested, the note's name, no register or plan); the present one moves to
