@@ -29,8 +29,9 @@ A pull request through the outside door:
   review item or ruling under a number of its own. Name an existing identifier freely; where the change
   needs a new one, or changes what a clause says, say so in the pull request, and the maintainer's
   session writes it;
-- **changes no protected path**: `.claude/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`,
-  `uv.lock`, `data/corrections/`, `SPECIFICATION.md` and `specification/` fail the required check
+- **changes no protected path**: `.claude/`, `.github/`, `.githooks/`, `CLAUDE.md`, `AGENTS.md`,
+  `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `docs/plans/`, `SPECIFICATION.md` and
+  `specification/` fail the required check
   `protected paths` ([`SECURITY.md`](SECURITY.md)). Describe such a change in an issue instead;
 - **fills in the template**: what changes, how it was tested, the note's name.
 
