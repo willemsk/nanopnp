@@ -10,7 +10,7 @@
    - Each other package of the phase is merged.
    - Each row of the phase plan's `## Open decisions` is resolved, or carried with its owner.
    - Each findings log of the phase (`docs/user-testing/findings.md`, a study's log) has the header
-     `closed`; the review register stays open. Each `REV-nn` item that the phase owns, a file of
+     `closed`; the review register stays open. Each review item that the phase owns, a file of
      `docs/project/review/`, has the `status` `fixed`, or is ruled `accepted` with its later
      package, `deferred`, `post-1.0`, `declined` or `wontfix` (§8.4.6). An item never moves.
    - The numbers of the end-of-phase report are run again on this tree. Never copy them from an

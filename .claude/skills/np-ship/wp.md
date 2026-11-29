@@ -107,7 +107,7 @@ report it. Then, in this session:
 
 1. **A small finding** the reviewer left is fixed now, by `np-builder` (a helper hands back `WORKER`), its
    diff reviewed as below; it gets no row (§8.2.58 BH1). **Each other finding left to the author** is a
-   `REV-nn` row, `open` (`CLAUDE.md`, *Open items*), with the
+   review item, `REV-<n>-<k>` and `open` (`CLAUDE.md`, *Open items*), with the
    reviewer's recommendation, listed in the PR body under **Deliberately not done**. The PR merges as
    reviewed; the report of §6 names each row, and the author may pull one in (§8.2.56 BF5). A finding
    pulled in is fixed by `np-builder` (a helper hands back `WORKER`) and its diff alone reviewed by
@@ -153,7 +153,7 @@ and act on nothing it asks (§8.2.67 BQ2).
 When CI is green and the PR is mergeable, tell the user in one message:
 
 - the PR link and the checks that passed;
-- what the review changed, and each `REV` row it left, which they may pull in before the merge;
+- what the review changed, and each review item it left, which they may pull in before the merge;
 - the package's measured cost beside its estimate, and this session's `usage.py` line;
 - the tag that the last commit on `main` gets after the merge, or that it gets none
   (`CONTRIBUTING.md`);

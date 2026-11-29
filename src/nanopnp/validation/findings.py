@@ -97,13 +97,18 @@ def read_item(path: Path) -> ReviewItem:
     return ReviewItem(path, *(str(header[field]) for field in ITEM_FIELDS))
 
 
+def item_order(identifier: str) -> tuple[int, ...]:
+    """Order review items: the serial ones by number, then a package's, then a pull request's."""
+    numbers = tuple(int(part) for part in re.findall(r"\d+", identifier))
+    if identifier.startswith("REV-p"):
+        return (2, *numbers)
+    return (1 if len(numbers) > 1 else 0, *numbers)
+
+
 def read_items(folder: Path = REVIEW_ITEMS) -> tuple[ReviewItem, ...]:
-    """Parse every item of the review register, in the order of their numbers."""
-
-    def number(path: Path) -> tuple[int, ...]:
-        return tuple(int(part) for part in re.findall(r"\d+", path.stem))
-
-    return tuple(read_item(path) for path in sorted(folder.glob("REV-*.md"), key=number))
+    """Parse every item of the review register, in the order of `item_order`."""
+    paths = sorted(folder.glob("REV-*.md"), key=lambda path: item_order(path.stem))
+    return tuple(read_item(path) for path in paths)
 
 
 def _cells(line: str) -> tuple[str, ...]:

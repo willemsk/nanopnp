@@ -304,17 +304,21 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 
 * An open item of an implementation or a review is one that outlives the session that found it: a
   deferral to a later package, a doubt only the author can settle, or a finding whose fix is more than a
-  small edit. It is a `REV-nn` item, one file `docs/project/review/REV-nn.md` whose front matter holds
+  small edit. It is a review item, one file `docs/project/review/<id>.md` whose front matter holds
   its `id`, `title`, `area`, `severity`, `status` and `ruling`, added in the commit that leaves it open.
+  A new item is named after its unit, `REV-<unit>-<k>` with k from 1: the unit is the package's number
+  (`REV-6.17-1`), or `p` and the pull request's number for a chore or an adopted change (`REV-p641-1`).
+  The serial items, `REV-01` to `REV-306`, keep their names.
   The commit that resolves it sets its `status` to `fixed`. A pull request body is never its only record. A small finding, a doubt among them
   whose fix moves no ruling, is fixed in the session that finds it and gets no row; a review, a ship and
   a chore are not done until each is fixed. (§8.2.8 H12; §8.2.58 BH1)
 * An item never moves: a `fixed`, `declined` or `wontfix` item keeps its file, and its `status` says
-  that it is closed. No `REV` number is reused. (§8.2.67 BQ5)
+  that it is closed. No item's name is reused. (§8.2.67 BQ5, BQ9)
 * A phase closes when each item it owns is `fixed`, or ruled `accepted` with its later package,
   `deferred`, `post-1.0`, `declined` or `wontfix`. A phase's own findings log then closes; the review
   register stays open. `/np-ship phase` checks it. (§8.2.37 AM4)
 * Findings of a user-testing session come only from the author's sessions. An agent may dry-run a
   script to debug it and records no finding. (§8.2.7 G7; §8.2.13 N4)
-* Review reports go to `docs/code_reviews/CODE_REVIEW_NNN.md`, numbered one above the highest present.
-  (`CLAUDE.md`)
+* A review report is named after its unit: `docs/code_reviews/wp6.17.md` for a package, `pr641.md` for a
+  chore or an adopted change; a second report of one unit ends `-2`, a third `-3`. The serial reports,
+  `CODE_REVIEW_001` to `CODE_REVIEW_113`, keep their names. (§8.2.67 BQ9; `CLAUDE.md`)

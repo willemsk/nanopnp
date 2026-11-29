@@ -3,8 +3,10 @@
 The registers are the requirement identifiers that the current specification defines, as a table
 row ``| **VER-62** |`` or a ``**PHY-11.**`` paragraph; the ruling letters and the §8.2 numbers of
 ``specification/history/``; the review items, one file each under ``docs/project/review/``, whose
-numbers are compared without their leading zeros; the code-review reports; and the work-package
-plans of ``docs/plans/``, without a helper's ``*-handoff.md``. Two lanes that each add an item can
+numbers are compared without their leading zeros; the serial code-review reports; and the
+work-package plans of ``docs/plans/``, without a helper's ``*-handoff.md``. A review item or report
+named after its unit (``REV-6.17-1``, ``REV-p641-1``, ``wp6.17.md``, ``pr641.md``; §8.2.67 BQ9) has
+one writer, so only the leading zeros can make two of one name. Two lanes that each add an item can
 merge one number twice without a textual conflict, so ``/np-ship`` runs this after it merges
 ``main``. The exit status is non-zero when any number is shared.
 
@@ -25,7 +27,7 @@ DEFINITION_PARAGRAPH = re.compile(r"^\*\*([A-Z]+-\d+)\.\*\*")
 # The letter is the first cell's first token: the cell may carry an italic annotation.
 RULING_ROW = re.compile(r"^\|\s*([A-Z]+\d+)(?=[\s|])[^|]*\|")
 RECORD_HEADING = re.compile(r"^#+\s+(8\.2\.\d+)\s")
-REV_FILE = re.compile(r"^REV-(\d+(?:[.-]\d+)*)\.md$")
+REV_FILE = re.compile(r"^REV-(p?\d+(?:[.-]\d+)*)\.md$")
 REPORT = re.compile(r"CODE_REVIEW_(\d+)")
 PLAN = re.compile(r"^wp(\d+(?:\.\d+)?)-")
 
@@ -57,8 +59,7 @@ def _items(folder: Path) -> dict[str, list[str]]:
     for path in sorted(folder.glob("REV-*.md")):
         match = REV_FILE.match(path.name)
         if match:
-            parts = re.split(r"([.-])", match.group(1))
-            key = "".join(part if part in ".-" else str(int(part)) for part in parts)
+            key = re.sub(r"\d+", lambda number: str(int(number.group())), match.group(1))
             found[f"REV-{key}"].append(str(path.relative_to(ROOT)))
     return found
 

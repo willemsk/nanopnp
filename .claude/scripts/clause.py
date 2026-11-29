@@ -6,7 +6,9 @@ every NOTE that names it and every ruling row of ``specification/history/`` that
 section that runs on past the end of its file, such as §5.3 or §8.2, continues into the files after
 it. The current files are searched before the history, each in path order with ``index.md`` first.
 Matching is on whole identifiers, so ``VER-6`` never matches ``VER-62``. An identifier with no
-definition is named on standard error and the exit status is non-zero.
+definition is named on standard error and the exit status is non-zero. A review item
+(``REV-12``, ``REV-6.17-1``, ``REV-p641-1``) is defined by its file of ``docs/project/review/``,
+which is read after the bundle.
 
 A ruling row whose text opens with *Superseded* is labelled ``ruling [superseded]``. A ruling row
 that only names the identifier, and that ``history/holds-now.yaml`` gives as ``spent`` or
@@ -36,6 +38,9 @@ SUPERSEDED_ROW = re.compile(r"^\|\s*[A-Z]+\d+(?=[\s|])[^|]*\|\s*\*?Superseded")
 PARAGRAPH_DEFINITION = re.compile(r"\*\*[A-Z]+-\d+\.\*\*")
 BOLD = re.compile(r"\*\*(.+?)\*\*")
 HOLDS_NOW = BUNDLE / "history" / "holds-now.yaml"
+REVIEW = BUNDLE.parent / "docs" / "project" / "review"
+# A review item is serial or named after its unit, a package or a pull request (§8.2.67 BQ9).
+ITEM_ID = re.compile(r"^REV-(?:p\d+-\d+|\d+(?:\.\d+)?-\d+|\d+)$")
 
 
 def _pattern(identifier: str) -> re.Pattern[str]:
@@ -75,7 +80,7 @@ def _paragraph_end(lines: list[str], start: int) -> int:
 
 
 def _in_history(path: Path) -> bool:
-    return path.relative_to(BUNDLE).parts[0] == "history"
+    return path.is_relative_to(BUNDLE / "history")
 
 
 def _continue_section(
@@ -258,7 +263,9 @@ def clause(
 def main(argv: list[str] | None = None) -> int:
     """Run the command line and return the process exit status."""
     parser = argparse.ArgumentParser(description="Print specification clauses by identifier.")
-    parser.add_argument("identifiers", nargs="+", help="e.g. VER-62, FR-16, PHY-11, §7.6, J8")
+    parser.add_argument(
+        "identifiers", nargs="+", help="e.g. VER-62, FR-16, PHY-11, §7.6, J8, REV-12"
+    )
     parser.add_argument(
         "--no-history",
         action="store_true",
@@ -279,7 +286,11 @@ def main(argv: list[str] | None = None) -> int:
     holds_now = None if arguments.all else _holds_now()
     status = 0
     for identifier in arguments.identifiers:
-        if not clause(texts, identifier, history=not arguments.no_history, holds_now=holds_now):
+        searched = texts
+        item = REVIEW / f"{identifier}.md"
+        if ITEM_ID.match(identifier) and item.is_file():
+            searched = texts | {item: item.read_text(encoding="utf-8").splitlines()}
+        if not clause(searched, identifier, history=not arguments.no_history, holds_now=holds_now):
             sys.stderr.write(f"clause.py: no definition of {identifier} in {BUNDLE.name}/\n")
             status = 1
     return status

@@ -1,9 +1,11 @@
 # Review findings
 
-The review register is a folder: [`review/`](review/), one file per item, `REV-<id>.md` (§8.2.8 H12;
-§8.2.67 BQ5). A file's front matter holds the item's `id`, `title`, `area`, `severity`, `status`
-and `ruling`, and its body says where the item was found, what was measured and what resolves it.
-An item never moves: the commit that resolves one sets its `status`.
+The review register is a folder: [`review/`](review/), one file per item (§8.2.8 H12; §8.2.67 BQ5).
+The serial items keep their names, `REV-01.md` to `REV-306.md`; a new one is named after its unit,
+`REV-6.17-1.md` for a package's first, `REV-p641-1.md` for a pull request's (§8.2.67 BQ9; §8.4.6).
+A file's front matter holds the item's `id`, `title`, `area`, `severity`, `status` and `ruling`, and
+its body says where the item was found, what was measured and what resolves it. An item never moves:
+the commit that resolves one sets its `status`.
 
 The documentation site, https://nanopnp.readthedocs.io/, shows the register as one page, under
 *Project*, *Review register*: the table of every item, then each item in full. It is not committed

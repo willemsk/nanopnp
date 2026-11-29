@@ -32,7 +32,7 @@ REVIEW = ROOT / "docs/project/review"
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 LINK = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)((?:\s+\"[^\"]*\")?)\)")
 CODE = re.compile(r"(```.*?```|`[^`\n]*`)", re.DOTALL)
-ITEM_FILE = re.compile(r"^(REV-[\d.-]+)\.md$")
+ITEM_FILE = re.compile(r"^(REV-p?[\d.-]+)\.md$")
 
 STATUS = re.compile(r"\*\*Status:\s*(.*?)\*\*", re.DOTALL)
 HEADING = re.compile(r"^#\s+(.*)$", re.MULTILINE)
@@ -49,7 +49,8 @@ FOLDERS: dict[str, tuple[str, str, str]] = {
     "docs/code_reviews": (
         "code-reviews.md",
         "The code reviews",
-        "One report per review, numbered in order (CLAUDE.md, *Code review reports*). Each line "
+        "One report per review: numbered in order up to the last serial one, then named after "
+        "its package or pull request (CLAUDE.md, *Code review reports*). Each line "
         "quotes the report's own header line: date, commit, scope, focus and status.",
     ),
     "docs/design/reviews": (
@@ -162,7 +163,11 @@ def index(folder: str) -> str:
 
 
 def _item_number(path: Path) -> tuple[int, ...]:
-    return tuple(int(part) for part in re.findall(r"\d+", path.stem))
+    """Order the serial items by number, then a package's, then a pull request's."""
+    numbers = tuple(int(part) for part in re.findall(r"\d+", path.stem))
+    if path.stem.startswith("REV-p"):
+        return (2, *numbers)
+    return (1 if len(numbers) > 1 else 0, *numbers)
 
 
 def _item_links(text: str) -> str:

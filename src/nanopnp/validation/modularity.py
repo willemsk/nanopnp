@@ -36,7 +36,7 @@ VERSION_LITERAL = re.compile(r"(?<![\w/.-])v(\d+)\.(\d+)(?!\d)")
 
 REQUIREMENT_ROW = re.compile(r"^\| \*\*(FR-\d+)\*\* \|.*\| (v\d+\.\d+|post-1\.0) \|$", re.MULTILINE)
 FR_ID = re.compile(r"\bFR-\d+\b")
-REVIEW_ROW = re.compile(r"\bREV-\d+\b")
+REVIEW_ROW = re.compile(r"\bREV-(?:p\d+-\d+|\d+(?:\.\d+)?-\d+|\d+)\b")
 MILESTONE = re.compile(r"^## \[(\d+)\.(\d+)\.0\]", re.MULTILINE)
 
 BACKEND_PACKAGES: frozenset[str] = frozenset({"ngsolve", "netgen"})

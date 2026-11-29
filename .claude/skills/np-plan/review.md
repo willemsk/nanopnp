@@ -16,18 +16,19 @@ runs before the commit (§8.2.56 BF3).
    another level, call the skill directly from this session, never inside an `Agent`:
 
    ```
-   Skill(skill="code-review", args="medium --fix --max-findings all <head branch> -- Write the report to docs/code_reviews/CODE_REVIEW_NNN.md, NNN one above the highest present. Review of a plan commit. Check each claim the plan makes about the code against the code at this head, each decision against SPECIFICATION.md and the author's rulings, each verification row for how its test gets the object it checks, and the plan against its level's caps and sections in .claude/skills/np-plan/. Run no tests and no gate.sh: the review turn gates afterwards.")
+   Skill(skill="code-review", args="medium --fix --max-findings all <head branch> -- Write the report to docs/code_reviews/<unit>.md, the unit as section 8.4.6 names it. Review of a plan commit. Check each claim the plan makes about the code against the code at this head, each decision against SPECIFICATION.md and the author's rulings, each verification row for how its test gets the object it checks, and the plan against its level's caps and sections in .claude/skills/np-plan/. Run no tests and no gate.sh: the review turn gates afterwards.")
    ```
 
-   If the review wrote no report, write `docs/code_reviews/CODE_REVIEW_NNN.md` in the shape of the
-   latest one, with NNN one above the highest present. A self-check that finds nothing writes no
+   If the review wrote no report, write `docs/code_reviews/<unit>.md` in the shape of the latest one:
+   `wp<n>.md` for a package's plan, `pr<number>.md`, the plan's pull request, for another level, with
+   `-2` where the unit has a report (§8.4.6). A self-check that finds nothing writes no
    report and commits nothing: go to step 5.
 3. **The fixes.**
    - A fix keeps every ruling of the author. A finding that would change one goes to the author as
      *Putting a choice to the author* in `.claude/workflow/author.md` says, before the commit; the ruling is recorded as
      `rulings.md` says.
    - A small finding is fixed (§8.2.58 BH1). A finding not fixed, which outlives the session, is a
-     `REV-nn` row with its section (`CLAUDE.md`, *Open items*), or one of the plan's open questions if
+     review item (`CLAUDE.md`, *Open items*), or one of the plan's open questions if
      it blocks the implementation.
    - A fix that changes specified behaviour amends the specification in the same commit (the core's
      *Normativity*).

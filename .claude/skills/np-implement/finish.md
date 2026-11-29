@@ -38,7 +38,7 @@ The core's *Records* table says what each record gets.
 
 Confirm these yourself:
 
-- Each work item is done and ticked, or deferred with a reason in the plan and a `REV-nn` row.
+- Each work item is done and ticked, or deferred with a reason in the plan and a review item.
 - Each in-scope `VER-`/`VAL-` that the plan claims has a passing test (N3). Check each other claimed
   identifier against the code, and say so in the PR.
 - The specification, the knowledge base and the Outcome annotations are committed.
@@ -69,5 +69,5 @@ monitor CI in this turn. Then pause (§8.2.33 AI4):
    - If it printed `on`, the author set `NANOPNP_AUTO_SHIP=1`: run the `np-ship` skill with `wp <n>`
      in this turn. The hooks carry the prompt across the compaction that comes when the context
      fills, as at a checkpoint. `/np-ship` still records each finding against this session's
-     decisions that the review leaves, and that outlives the session, as an open `REV` row
+     decisions that the review leaves, and that outlives the session, as an open review item
      (§8.2.56 BF5; §8.2.58 BH1).
