@@ -763,6 +763,7 @@ def check_force_surface(data: MeshData, boundary: str = ANALYTE_BOUNDARY) -> tup
 def reaction_force(
     solution: ModelSolution,
     *,
+    measures: Measures,
     boundary: str = ANALYTE_BOUNDARY,
     load_form: AssembledForm | None = None,
 ) -> float:
@@ -776,14 +777,17 @@ def reaction_force(
     Raises
     ------
     ValueError
-        If the solution carries no residual form.
+        If the measure is not axisymmetric, the solution carries no residual form, or its
+        mesh is not of the measure's dimension.
     """
+    _require_axisymmetric(measures)
     model = _coupled(solution)
     if solution.residual is None:
         raise ValueError(
             "this solution carries no residual form, so the NUM-28 reaction force cannot be "
             "taken from it; solve through the model's own solve, which records it"
         )
+    measures.require_dimension(solution.space.mesh)
     block = [field.name for field in model.fields].index(VELOCITY)
     traction = boundary_reaction_flux(
         solution.residual,
@@ -843,7 +847,9 @@ def extract(  # noqa: PLR0913
         agreement = ForceAgreement(
             domain=forces,
             surface=surface,
-            reaction_hd_N=reaction_force(solution, boundary=boundary, load_form=load_form),
+            reaction_hd_N=reaction_force(
+                solution, measures=measures, boundary=boundary, load_form=load_form
+            ),
         )
         agreement.check(tolerance_N)
     return AnalyteForces(forces=forces, dielectric_gradient_N=residual, agreement=agreement)
