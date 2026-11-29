@@ -111,7 +111,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   the reviewer or a worker hands the chore back; a stream or another chore in flight stops none. It
   opens its pull request as a draft at its first commit, the chore's claim, whose number names its
   record, review items and report, and marks it ready after the review. A package is claimed by its
-  plan on `main`, and while an open pull request's title names it, the mirror labels its issue
+  plan on `main`, and while the title of an open pull request of the owner names it, the mirror labels its issue
   `in-progress` (`.github/scripts/mirror_items.py`). Of a failed land or a red CI the session fixes
   only format and lint, and `np-builder` every other failure. It runs on Sonnet 5.5 at medium effort,
   and on Opus 5.5 at high where it touches `src/` or `tests/`. An open package is brought up to date

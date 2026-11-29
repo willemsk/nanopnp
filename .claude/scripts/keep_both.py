@@ -4,8 +4,9 @@ Takes the conflicted paths of a rebase onto ``main`` and resolves each file whos
 region, written in the ``diff3`` style, has an empty base: both sides only added lines, so both are
 kept, ``main``'s first (in a rebase ``ours`` is ``main``). A Markdown or YAML record outside
 ``.github/`` qualifies; ``uv.lock`` is ``land.sh``'s own. A file with a region whose base holds a
-line, a file of another kind, or a path the conflict deleted or added on one side alone is left as
-it is and named. The exit status is 1 when any path is left.
+line, even a blank one, a file of another kind, a path the conflict deleted on one side, and a
+file both sides created, which has no base to rebuild the conflict from, are left as they are and
+named. The exit status is 1 when any path is left.
 
 Run it as ``uv run .claude/scripts/keep_both.py <path>...`` during a rebase, from the repository's
 root; it stages each file it resolves.
@@ -21,7 +22,6 @@ RECORD_SUFFIXES = {".md", ".yaml", ".yml"}
 
 
 def _resolve(text: str) -> str | None:
-    """Return ``text`` with each conflict region kept on both sides, or None where one cannot be."""
     out: list[str] = []
     state = "outside"
     ours: list[str] = []
@@ -46,7 +46,8 @@ def _resolve(text: str) -> str | None:
             else:
                 base.append(line)
         elif line.startswith(">>>>>>> "):
-            if any(row.strip() for row in base):
+            # A base line, blank or not, is one that a side changed or deleted.
+            if base:
                 return None
             out.extend(ours + theirs)
             state = "outside"
@@ -65,6 +66,14 @@ def main(paths: list[str]) -> int:
     for name in paths:
         path = Path(name)
         if path.suffix not in RECORD_SUFFIXES or path.parts[0] == ".github":
+            left.append(name)
+            continue
+        # Without the base stage git rebuilds an add/add conflict against an empty base, which
+        # would glue the two files together.
+        stages = {
+            line.split()[2] for line in _git("ls-files", "-u", "--", name).stdout.splitlines()
+        }
+        if stages != {"1", "2", "3"}:
             left.append(name)
             continue
         if _git("checkout", "--conflict=diff3", "--", name).returncode != 0 or not path.is_file():

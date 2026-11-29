@@ -31,8 +31,9 @@ plan's status paragraph, or its heading's first paragraph, with a link to the pl
 pull requests whose titles name it. It is closed as completed when its plan's status says
 delivered or merged, when its phase's plan no longer says the phase is planned or in progress, or
 when only the phase's record names it; a package gone from the plans is closed as not planned.
-While the title of an open pull request names a package that is not delivered, its issue is
-labelled ``in-progress``: the claim that two sessions read before they take a package (§8.4.4).
+While the title of an open pull request of the owner names a package that is not delivered, its
+issue is labelled ``in-progress``: the claim that two sessions read before they take a package
+(§8.4.4); another's title claims nothing.
 
 Only an issue whose title, body, labels, milestone or state differ is written, so a run with nothing
 changed writes nothing. A run stops after ``WRITE_BUDGET`` writes, under GitHub's limit of 500
@@ -626,11 +627,21 @@ def read_work_package_items(
 
 
 def open_pull_claims(gh: GitHub) -> set[str]:
-    """Name each work package that the title of an open pull request names."""
+    """Name each work package that the title of an open pull request of the owner names.
+
+    Only the owner's pull request claims a package: another's title is not the author's word, and
+    an outside pull request touches no plan (§8.2.67 BQ2).
+    """
     if gh.token is None:
         return set()
+    owner = gh.repo.split("/", 1)[0]
     pulls = gh.pages(f"/repos/{gh.repo}/pulls?state=open&per_page=100")
-    return {f"WP{n}" for pull in pulls for n in WP_ID_RE.findall(str(pull["title"]))}
+    return {
+        f"WP{n}"
+        for pull in pulls
+        if isinstance(pull.get("user"), dict) and pull["user"].get("login") == owner
+        for n in WP_ID_RE.findall(str(pull["title"]))
+    }
 
 
 def merged_pulls(gh: GitHub) -> list[tuple[dict[str, object], str | None]]:

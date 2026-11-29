@@ -23,7 +23,9 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
    `origin/<that branch>` is absent or holds no commit past `origin/main`: `just land` rebases on
    `origin/<branch>` and would bring that branch's commits into the chore unreviewed. Otherwise
    `git switch -c chore/<slug> origin/main`, with a slug no branch on `origin` has. Read the open
-   pull requests' titles (`gh pr list`): where one already makes this change, stop and name it.
+   pull requests' titles (`list_pull_requests`, or `gh api "repos/{owner}/{repo}/pulls?state=open"`; a
+   cloud session's `gh` reaches no GraphQL, which `gh pr` uses): where one already makes this change,
+   stop and name it.
 4. Make the change. A change to specified behaviour edits its clause in the same commit
    (`CLAUDE.md`); `src/` changes keep the test scope (§8.2.13 N1) and, for a public-surface break,
    its changelog note, `changelog.d/<name>.md`. A choice for the author follows
@@ -33,7 +35,7 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
    chore's pull request (§8.4.6). A new requirement identifier takes the next number on
    `origin/main`; run `uv run .claude/scripts/duplicates.py` until it passes.
 5. Commit with a conventional subject, the identifiers in the body. **At the first commit**, land
-   (step 7's command) and open the pull request as a draft (`gh pr create --draft`), titled and
+   (step 7's command) and open the pull request as a draft (`create_pull_request` with `draft: true`), titled and
    written as step 8 says: the draft is the chore's claim, and its number names the chore's record,
    review items and report.
 6. **Review**, unless every changed path is `*.md`. Always review a change to
@@ -72,7 +74,8 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
 8. The PR, titled `chore: <what>`, is written from `.claude/workflow/pr-template.md`: keep *What
    this delivers* (with each permission line the change adds), *Specification changes* (`None.`
    where so) and *Verification*; drop the other sections. Bring the draft of step 5 to the tree's
-   state, with the review's outcome and the commit hash, and mark it ready (`gh pr ready`). End it
+   state, with the review's outcome and the commit hash, and mark it ready (`update_pull_request` with
+   `draft: false`; `gh pr ready` where `gh` reaches GraphQL). End it
    with the attribution lines the session was given.
 9. Report the PR and stop. A chore is not a stream: an open package is brought up to date with `main`
    at its ship (`np-ship/wp.md` §1; core, step 7), and a tick names no commit, so none moves. Ask the

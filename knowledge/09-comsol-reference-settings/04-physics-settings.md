@@ -288,4 +288,4 @@ Pore averages use `is_inside_pore`, `is_inside_pore_bulk` (`wdf.wd > 0.5 nm`) an
 ---
 
 [^comsol-report]: COMSOL model report (5.4), §1.1 and §2.1 to §2.6, pp. 3–122, and §5.1, pp. 143–145, each part's heading naming its subsection; pages as in [the document map](01-document-map.md), the PDF as [the overview](00-overview.md) says.
-[^author-2026-11]: The author, 10 November 2026, at WP5.12's source checklist (REV-227, `docs/project/review-items.md`).
+[^author-2026-11]: The author, 10 November 2026, at WP5.12's source checklist (REV-227, `docs/project/review/REV-227.md`).

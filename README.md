@@ -123,7 +123,7 @@ back, and re-solves it to check that every number reproduces. The
 reference geometry on a cluster, and a PDB entry taken to a mesh and then to a charged run.
 
 To run the test suite: `uv run pytest`. To build the documentation: `uv sync --all-extras --group
-docs && uv run docs/scripts/generate.py && uv run mkdocs build --strict` (`uv sync` is exact, so
+docs && uv run docs/scripts/generate.py && uv run mkdocs build --strict -f mkdocs.generated.yml` (`uv sync` is exact, so
 naming only `--group docs` would uninstall the extras).
 
 ## Documentation

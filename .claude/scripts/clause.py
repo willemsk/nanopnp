@@ -38,7 +38,7 @@ BUNDLE = Path(__file__).resolve().parents[2] / "specification"
 # A ruling is lettered (`J8`) or named after its record's unit (`RUL-7.03-1`; §8.2.67 BQ9).
 RULING_ID = r"(?:[A-Z]+\d+|RUL-(?:\d+(?:\.\d+)?|P\d+\.\d+|p\d+)-\d+)"
 RULING_ROW = re.compile(rf"^\|\s*({RULING_ID})(?=[\s|])[^|]*\|")
-HOLDS_KEY = re.compile(rf"^({RULING_ID}):")
+HOLDS_KEY = re.compile(rf"^(['\"]?)({RULING_ID})\1:")
 SUPERSEDED_ROW = re.compile(rf"^\|\s*{RULING_ID}(?=[\s|])[^|]*\|\s*\*?Superseded")
 PARAGRAPH_DEFINITION = re.compile(r"\*\*[A-Z]+-\d+\.\*\*")
 BOLD = re.compile(r"\*\*(.+?)\*\*")
@@ -110,7 +110,8 @@ def _definitions(
 ) -> dict[Path, list[tuple[int, int]]]:
     """Return, per file, the 0-based half-open line ranges defining ``identifier``."""
     section = identifier.startswith("§")
-    heading = rf"#+ {re.escape(identifier[1:] if section else identifier)}(\s|$)"
+    # A review item's heading is `# REV-302: title` or `# REV-05 — title`.
+    heading = rf"#+ {re.escape(identifier[1:] if section else identifier)}(\s|:|$)"
     paragraph = f"**{identifier}.**"
     paths = list(texts)
     found: dict[Path, list[tuple[int, int]]] = {path: [] for path in paths}
@@ -199,17 +200,13 @@ def _emit(path: Path, lines: list[str], label: str, start: int, end: int) -> Non
 
 
 def _holds_now() -> dict[str, tuple[Path, int, str]]:
-    """Map each ruling to its holds file, the line of its entry and the entry.
-
-    A lettered ruling is held in ``holds-now.yaml``, a unit's in its record's ``*.holds.yaml``.
-    """
     found: dict[str, tuple[Path, int, str]] = {}
     for path in [HOLDS_NOW, *sorted(HOLDS_NOW.parent.glob("*.holds.yaml"))]:
         if not path.exists():
             continue
         text = path.read_text(encoding="utf-8")
         rows = {
-            match.group(1): row
+            match.group(2): row
             for row, line in enumerate(text.splitlines())
             if (match := HOLDS_KEY.match(line))
         }
@@ -287,6 +284,10 @@ def clause(
     return True
 
 
+def _without_zeros(identifier: str) -> str:
+    return re.sub(r"\d+", lambda number: str(int(number.group())), identifier)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the command line and return the process exit status."""
     parser = argparse.ArgumentParser(description="Print specification clauses by identifier.")
@@ -316,6 +317,14 @@ def main(argv: list[str] | None = None) -> int:
     for identifier in arguments.identifiers:
         searched = texts
         item = REVIEW / f"{identifier}.md"
+        if ITEM_ID.match(identifier) and not item.is_file():
+            # The first items are named with a leading zero, REV-01 to REV-09.
+            number = _without_zeros(identifier)
+            spelled = [
+                path for path in REVIEW.glob("REV-*.md") if _without_zeros(path.stem) == number
+            ]
+            if spelled:
+                item, identifier = spelled[0], spelled[0].stem
         if ITEM_ID.match(identifier) and item.is_file():
             searched = texts | {item: item.read_text(encoding="utf-8").splitlines()}
         found = clause(

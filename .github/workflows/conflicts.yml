@@ -8,7 +8,9 @@
 # It checks out nothing and runs none of a pull request's code: it reads each
 # open pull request's mergeability through the API, which GitHub computes after
 # the push, so an unknown state is asked again a few times. One comment is left
-# per head commit: a pull request whose head already carries one is skipped.
+# per head commit: a pull request whose head already carries one is skipped. A
+# failed call for one pull request is reported as a warning and the pass goes
+# on to the next; the run then fails, so the miss is seen.
 name: Conflicts
 
 on:
@@ -38,22 +40,38 @@ jobs:
           set -euo pipefail
           gh pr list --repo "$REPO" --base main --state open --limit 200 \
             --json number,headRefOid --jq '.[] | "\(.number) \(.headRefOid)"' > "$RUNNER_TEMP/open"
+          failed=0
           while read -r number head; do
             state=UNKNOWN
             for wait in 0 5 10 20 30; do
               sleep "$wait"
-              state=$(gh pr view "$number" --repo "$REPO" --json mergeable --jq .mergeable)
+              state=$(gh pr view "$number" --repo "$REPO" --json mergeable --jq .mergeable) ||
+                state=FAILED
               if [ "$state" != UNKNOWN ]; then break; fi
             done
+            if [ "$state" = FAILED ]; then
+              echo "::warning::#$number: its mergeability could not be read"
+              failed=1
+              continue
+            fi
             [ "$state" = CONFLICTING ] || continue
             marker="<!-- conflicts: $head -->"
-            gh api --paginate "repos/$REPO/issues/$number/comments" --jq '.[].body' \
-              > "$RUNNER_TEMP/comments"
+            if ! gh api --paginate "repos/$REPO/issues/$number/comments" --jq '.[].body' \
+              > "$RUNNER_TEMP/comments"; then
+              echo "::warning::#$number: its comments could not be read"
+              failed=1
+              continue
+            fi
             if grep -qF -- "$marker" "$RUNNER_TEMP/comments"; then
               continue
             fi
             body="This pull request conflicts with \`main\` at ${SHA:0:7}. On the author's word, a session brings it up to date with \`uv run just land <log> --onto-main\`, or GitHub's *Update branch* button where it offers one; a conflict that command cannot repair is resolved by hand and reviewed on its own diff (SPECIFICATION.md section 8.4.4).
           $marker"
-            gh pr comment "$number" --repo "$REPO" --body "$body"
+            if ! gh pr comment "$number" --repo "$REPO" --body "$body"; then
+              echo "::warning::#$number: the comment could not be left"
+              failed=1
+              continue
+            fi
             echo "commented on #$number"
           done < "$RUNNER_TEMP/open"
+          exit "$failed"

@@ -6,7 +6,7 @@
 # the plans as an issue labelled `wp` and its phase, closed when delivered; and
 # each merged pull request gets its phase's milestone. A package that an open
 # pull request's title names is labelled `in-progress`, its claim (section
-# 8.4.4); a pull request opened, retitled, reopened or closed runs the mirror
+# 8.4.4), an owner's alone; a pull request opened, retitled, reopened or closed runs the mirror
 # on pull_request_target, which runs the default branch's copy of this file
 # and of the script and checks out the default branch, never the pull
 # request's code. The register and the

@@ -19,7 +19,6 @@ calls ``render``, and ``uv run .claude/scripts/index_records.py`` writes them to
 
 from __future__ import annotations
 
-import posixpath
 import re
 import sys
 from pathlib import Path
@@ -125,9 +124,18 @@ def _files(directory: Path) -> list[Path]:
     ]
 
 
+def _relative(target: Path, start: Path) -> str:
+    common = 0
+    while common < min(len(target.parts), len(start.parts)) and (
+        target.parts[common] == start.parts[common]
+    ):
+        common += 1
+    up = [".."] * (len(start.parts) - common)
+    return "/".join([*up, *target.parts[common:]]) or "."
+
+
 def _from_output(path: Path) -> str:
-    """Return the link from a page of ``OUTPUT`` to ``path``."""
-    return posixpath.relpath(path.as_posix(), OUTPUT.as_posix())
+    return _relative(path, OUTPUT)
 
 
 def index(folder: str) -> str:
@@ -163,7 +171,6 @@ def index(folder: str) -> str:
 
 
 def _item_number(path: Path) -> tuple[int, ...]:
-    """Order the serial items by number, then a package's, then a pull request's."""
     numbers = tuple(int(part) for part in re.findall(r"\d+", path.stem))
     if path.stem.startswith("REV-p"):
         return (2, *numbers)
@@ -171,7 +178,7 @@ def _item_number(path: Path) -> tuple[int, ...]:
 
 
 def _item_links(text: str) -> str:
-    """Point the links of an item's text, written from its file, at the register's page."""
+    # An item's links are written from its file; the register's page is in OUTPUT.
 
     def replace(match: re.Match[str]) -> str:
         label, target, title = match.groups()
@@ -180,8 +187,7 @@ def _item_links(text: str) -> str:
         path, _, anchor = target.partition("#")
         if item := ITEM_FILE.match(path):
             return f"{label}(#{item.group(1)}{title})"
-        resolved = posixpath.normpath(posixpath.join(REVIEW.as_posix(), path))
-        moved = posixpath.relpath(resolved, OUTPUT.as_posix())
+        moved = _relative((REVIEW / path).resolve(), OUTPUT)
         return f"{label}({moved}{'#' + anchor if anchor else ''}{title})"
 
     spans: list[str] = []

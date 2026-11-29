@@ -13,10 +13,12 @@ requirement can merge one number twice without a textual conflict, so CI and ``l
 
 ``--renumber <ref>`` repairs the requirement identifiers of a branch rebased on ``<ref>``
 (``origin/main``; the concurrent-development plan, D17): each identifier that the current tree
-defines twice, once on a line the branch added since ``<ref>``, takes the next number free of its
-prefix, in order, and is rewritten as ``VER-85`` and as a test's ``test_ver85_`` in every line the
-branch added, in every tracked text file; a line ``<ref>`` holds is left as it is. It prints each
-move and writes the tree; ``land.sh`` commits it.
+defines more than once, on a line ``<ref>`` holds and on a line the branch added since ``<ref>``,
+takes the next number free of its prefix, in order, and is rewritten as ``VER-85`` and as a test's
+``test_ver85_`` in every line the branch added, in every tracked text file; a line ``<ref>`` holds
+is left as it is. An identifier the branch defines twice itself is not moved, and the check names
+it. It prints each move, and each tracked file named after a moved number, which it does not
+rename; it writes the tree, and ``land.sh`` commits it.
 
 Run it as ``uv run .claude/scripts/duplicates.py [--renumber <ref>]``.
 """
@@ -66,7 +68,6 @@ def _names(paths: list[Path], pattern: re.Pattern[str]) -> dict[str, list[str]]:
 
 
 def _items(folder: Path) -> dict[str, list[str]]:
-    """Map each review item's number, without leading zeros, to the files that carry it."""
     found: dict[str, list[str]] = defaultdict(list)
     for path in sorted(folder.glob("REV-*.md")):
         match = REV_FILE.match(path.name)
@@ -111,10 +112,29 @@ def main() -> int:
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
+def _lines(text: str) -> list[str]:
+    # Git numbers lines at "\n" alone; str.splitlines also splits at a form feed or U+2028.
+    return text.split("\n")
+
+
 def _added_lines(ref: str) -> dict[Path, set[int]]:
-    """Map each tracked text file to the numbers of the lines the branch added since ``ref``."""
+    # The prefixes and the quoting are set here, so a user's diff.noprefix, diff.mnemonicPrefix or
+    # core.quotePath cannot change the paths read back.
     diff = subprocess.run(
-        ["git", "diff", "-U0", "--no-color", "--no-renames", ref, "HEAD"],
+        [
+            "git",
+            "-c",
+            "core.quotePath=false",
+            "diff",
+            "-U0",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-renames",
+            "--src-prefix=a/",
+            "--dst-prefix=b/",
+            ref,
+            "HEAD",
+        ],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -122,9 +142,10 @@ def _added_lines(ref: str) -> dict[Path, set[int]]:
     ).stdout
     added: dict[Path, set[int]] = defaultdict(set)
     path: Path | None = None
-    for line in diff.splitlines():
+    for line in _lines(diff):
         if line.startswith("+++ "):
-            name = line[4:]
+            # Git ends the name with a tab where it holds a space.
+            name = line[4:].removesuffix("\t")
             path = None if name == "/dev/null" else ROOT / name.removeprefix("b/")
         elif (hunk := HUNK.match(line)) and path is not None:
             start, count = int(hunk.group(1)), int(hunk.group(2) or "1")
@@ -133,13 +154,12 @@ def _added_lines(ref: str) -> dict[Path, set[int]]:
 
 
 def _moves(added: dict[Path, set[int]]) -> dict[str, str]:
-    """Map each identifier defined twice, once on an added line, to its prefix's next number."""
     current = sorted(
         p for p in BUNDLE.rglob("*.md") if "history" not in p.relative_to(BUNDLE).parts
     )
     places: dict[str, list[tuple[Path, int]]] = defaultdict(list)
     for path in current:
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        for number, line in enumerate(_lines(path.read_bytes().decode("utf-8")), 1):
             match = DEFINITION_ROW.match(line) or DEFINITION_PARAGRAPH.match(line)
             if match:
                 places[match.group(1)].append((path, number))
@@ -149,8 +169,8 @@ def _moves(added: dict[Path, set[int]]) -> dict[str, str]:
         highest[prefix] = max(highest[prefix], int(number))
     moves: dict[str, str] = {}
     for key in sorted(places, key=lambda k: (k.rsplit("-", 1)[0], int(k.rsplit("-", 1)[1]))):
-        spots = places[key]
-        if len(spots) > 1 and any(number in added.get(path, set()) for path, number in spots):
+        new = [number in added.get(path, set()) for path, number in places[key]]
+        if any(new) and not all(new):
             prefix, number = key.rsplit("-", 1)
             highest[prefix] += 1
             moves[key] = f"{prefix}-{highest[prefix]:0{len(number)}d}"
@@ -158,9 +178,8 @@ def _moves(added: dict[Path, set[int]]) -> dict[str, str]:
 
 
 def _rewrite(path: Path, numbers: set[int], patterns: list[tuple[re.Pattern[str], str]]) -> None:
-    """Apply the patterns to the numbered lines of one file."""
     try:
-        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        lines = _lines(path.read_bytes().decode("utf-8"))
     except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError):
         return
     changed = False
@@ -171,7 +190,7 @@ def _rewrite(path: Path, numbers: set[int], patterns: list[tuple[re.Pattern[str]
         if line != lines[index - 1]:
             lines[index - 1], changed = line, True
     if changed:
-        path.write_text("".join(lines), encoding="utf-8")
+        path.write_bytes("\n".join(lines).encode("utf-8"))
 
 
 def renumber(ref: str) -> int:
@@ -191,8 +210,16 @@ def renumber(ref: str) -> int:
     for path, numbers in sorted(added.items()):
         if patterns:
             _rewrite(path, numbers, patterns)
+    tracked = subprocess.run(
+        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.split("\0")
     for old, new in moves.items():
         print(f"renumbered {old} to {new}")
+        prefix, number = old.rsplit("-", 1)
+        named = re.compile(rf"\btest_{prefix.lower()}{number}_")
+        for name in tracked:
+            if named.search(Path(name).name):
+                print(f"  named after {old}, not renamed: {name}")
     return 0
 
 

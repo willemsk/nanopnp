@@ -15,7 +15,10 @@
 # - else it earns none: a chore's or an outside change's note, any other change.
 #
 # Counted from the last tag rather than from the push, a merge whose run never
-# ran is tagged at the next push, on that push's commit. The series is counted
+# ran is tagged at the next push, on that push's commit. Where two packages'
+# notes were added since the last tag, as when a cancelled run left one merge
+# untagged, it refuses rather than give two packages one alpha: each is then
+# tagged on its own merge by a dispatch of tag.yml, in merge order. The series is counted
 # from the highest version tag among <commit>'s ancestors, an alpha below its
 # release: after vX.Y.Z-alpha.N the next alpha is vX.Y.Z-alpha.(N+1) and the
 # release is vX.Y.Z; after the release vX.Y.Z the next alpha is
@@ -91,8 +94,11 @@ if [[ $released != "$(cited "$since")" && $released =~ ^[0-9]+\.[0-9]+\.[0-9]+$ 
   if [[ -z $alpha && $(printf '%s\n' "$tag" "$last" | top) != "$tag" ]]; then
     refuse "CITATION.cff names $released, not above the last release, $last"
   fi
-elif grep -qE '^changelog\.d/wp[0-9][^/]*\.md$' \
-  <<<"$(git diff --name-only --diff-filter=A "$since" "$after" -- changelog.d)"; then
+elif packages=$(grep -E '^changelog\.d/wp[0-9][^/]*\.md$' \
+  <<<"$(git diff --name-only --diff-filter=A "$since" "$after" -- changelog.d)"); then
+  if (($(wc -l <<<"$packages") > 1)); then
+    refuse "$(tr '\n' ' ' <<<"$packages")are added since $last: an alpha counts one package; tag each package's merge in order by a dispatch of tag.yml"
+  fi
   tag=$next_alpha
 else
   exit 0
