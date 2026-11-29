@@ -383,7 +383,7 @@ def _read_meshio(path: Path) -> MeshData:
     if points.shape[1] > 2 and not bool(np.all(np.abs(points[:, 2]) <= TOL_NM)):
         raise MeshFormatError(
             f"{path}: this is a three-dimensional mesh; nanopnp solves the (r, z) half-plane "
-            "and reads a mesh whose third coordinate is zero throughout (CON-04)"
+            "and reads a mesh whose third coordinate is zero throughout (CON-01)"
         )
     vertices = np.ascontiguousarray(points[:, :2])
 
@@ -468,7 +468,7 @@ def from_ngsolve(mesh: Mesh) -> MeshData:
         np.all(np.abs(points[:, 2]) <= TOL_NM)
     ):  # pragma: no cover - 3D mesh in ngsolve adapter
         raise MeshFormatError(
-            "this is a three-dimensional mesh; nanopnp solves the (r, z) half-plane (CON-04)"
+            "this is a three-dimensional mesh; nanopnp solves the (r, z) half-plane (CON-01)"
         )
     vertices = np.ascontiguousarray(points[:, :2])
 

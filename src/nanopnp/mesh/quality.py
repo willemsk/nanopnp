@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
+    from nanopnp.core.typing import Mesh
     from nanopnp.mesh.adapter import MeshData
 
 QUALITY_FLOOR = 0.3
@@ -76,9 +77,9 @@ class QualityReport:
 
         return int(np.argmin(self.gamma))
 
-    def centroid(self, element: int) -> tuple[float, float]:
-        """Return the ``(r, z)`` centroid of one element, in nm."""
-        return float(self.centroids[element, 0]), float(self.centroids[element, 1])
+    def centroid(self, element: int) -> tuple[float, ...]:
+        """Return the centroid of one element in nm, ``(r, z)`` or ``(x, y, z)``."""
+        return tuple(float(value) for value in self.centroids[element])
 
     def summary(self) -> dict[str, object]:
         """Return the figures the provenance manifest carries."""
@@ -148,29 +149,157 @@ def check_quality(
     MeshQualityError
         If any element is inverted, or either measure falls to or below ``floor``.
     """
+    return _gate(
+        element_quality(data),
+        floor=floor,
+        where=where,
+        axes="r, z",
+        inverted_detail="an element wound clockwise contributes negative area under the r weight "
+        "of the axisymmetric forms and nothing downstream complains (NUM-01)",
+    )
+
+
+def tetrahedron_quality(vertices: np.ndarray, tetrahedra: np.ndarray) -> QualityReport:
+    """Return the SICN and gamma of every straight-sided tetrahedron.
+
+    ``vertices`` is ``(n, 3)`` in nm and ``tetrahedra`` ``(m, 4)`` vertex indices. SICN takes
+    the sign of ``det[p0 - p3, p1 - p3, p2 - p3]``. A degenerate element scores 0 on both.
+    """
     import numpy as np
 
-    report = element_quality(data)
+    points = np.asarray(vertices, dtype=np.float64)[np.asarray(tetrahedra)]  # (m, 4, 3)
+    edges = points[:, :3] - points[:, 3:4]  # rows p0 - p3, p1 - p3, p2 - p3
+    # J = A W^-1, A the edges as columns and W those of a unit regular tetrahedron of positive
+    # det W, so that SICN = 3 det J / (|J|_F |cof J|_F), since |J^-1|_F = |cof J|_F / |det J|.
+    root_three = np.sqrt(3.0)
+    regular = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.5, root_three / 2.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.5, root_three / 6.0, np.sqrt(2.0 / 3.0)],
+        ]
+    )
+    regular_inverse = np.linalg.inv((regular[:3] - regular[3]).T)
+    jacobian = np.einsum("mki,kj->mij", edges, regular_inverse)
+    columns = np.swapaxes(jacobian, 1, 2)
+    det_j = np.einsum("mi,mi->m", columns[:, 0], np.cross(columns[:, 1], columns[:, 2]))
+    frobenius = np.sqrt((jacobian**2).sum(axis=(1, 2)))
+    cofactor = np.sqrt(
+        sum(
+            (np.cross(columns[:, i], columns[:, j]) ** 2).sum(axis=1)
+            for i, j in ((1, 2), (2, 0), (0, 1))
+        )
+    )
+    denominator = frobenius * cofactor
+    with np.errstate(divide="ignore", invalid="ignore"):
+        sicn = np.where(denominator > 0.0, 3.0 * det_j / denominator, 0.0)
+
+    volume = np.abs(np.einsum("mi,mi->m", edges[:, 0], np.cross(edges[:, 1], edges[:, 2]))) / 6.0
+    face_area = sum(
+        0.5
+        * np.linalg.norm(np.cross(points[:, j] - points[:, i], points[:, k] - points[:, i]), axis=1)
+        for i, j, k in ((0, 1, 2), (0, 1, 3), (0, 2, 3), (1, 2, 3))
+    )
+    products = [
+        np.linalg.norm(points[:, i] - points[:, j], axis=1)
+        * np.linalg.norm(points[:, m] - points[:, n], axis=1)
+        for (i, j), (m, n) in (((0, 1), (2, 3)), ((0, 2), (1, 3)), ((0, 3), (1, 2)))
+    ]
+    first, second, third = products
+    heron = (
+        (first + second + third)
+        * (first + second - third)
+        * (first - second + third)
+        * (-first + second + third)
+    )
+    # gamma = 3 r_in / R_circ with r_in = 3V / sum(A) and R_circ = sqrt(heron) / (24 V).
+    denominator = face_area * np.sqrt(np.clip(heron, 0.0, None))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        gamma = np.where(denominator > 0.0, 216.0 * volume**2 / denominator, 0.0)
+
+    return QualityReport(
+        element_count=int(points.shape[0]),
+        sicn=np.nan_to_num(sicn),
+        gamma=np.nan_to_num(gamma),
+        inverted=tuple(int(index) for index in np.flatnonzero(sicn <= 0.0)),
+        centroids=points.mean(axis=1),
+    )
+
+
+def check_tetrahedra(
+    vertices: np.ndarray,
+    tetrahedra: np.ndarray,
+    *,
+    floor: float = QUALITY_FLOOR,
+    where: str = "this mesh",
+) -> QualityReport:
+    """Gate a tetrahedral mesh on both quality measures and return the report.
+
+    Raises
+    ------
+    MeshQualityError
+        If any element is inverted, or either measure falls to or below ``floor``.
+    """
+    return _gate(
+        tetrahedron_quality(vertices, tetrahedra),
+        floor=floor,
+        where=where,
+        axes="x, y, z",
+        inverted_detail="a tetrahedron with SICN <= 0 is flat or wound against the mesher's "
+        "vertex order, and section 5.2.2 fails it on its own",
+    )
+
+
+def mesh_tetrahedra(mesh: Mesh) -> tuple[np.ndarray, np.ndarray]:
+    """Return the vertices ``(n, 3)`` and zero-based tetrahedra ``(m, 4)`` of a 3D mesh.
+
+    Raises
+    ------
+    MeshQualityError
+        If the mesh has no volume element, or one that is not a four-vertex tetrahedron.
+    """
+    import numpy as np
+
+    ngmesh = mesh.ngmesh
+    vertices = np.array([point.p for point in ngmesh.Points()], dtype=np.float64)
+    elements = [[vertex.nr - 1 for vertex in element.vertices] for element in ngmesh.Elements3D()]
+    if not elements or any(len(element) != 4 for element in elements):
+        raise MeshQualityError(
+            gate="tetrahedra",
+            quantity=f"{len(elements)} volume element(s), not all four-vertex tetrahedra",
+            location="this mesh",
+            detail="the gate scores straight-sided tetrahedra of a three-dimensional mesh",
+        )
+    return vertices, np.array(elements, dtype=np.int64)
+
+
+def _gate(
+    report: QualityReport, *, floor: float, where: str, axes: str, inverted_detail: str
+) -> QualityReport:
+    import numpy as np
+
+    def located(element: int) -> str:
+        centre = ", ".join(f"{value:.6g}" for value in report.centroid(element))
+        return f"element {element} of {where}, centroid ({axes}) = ({centre}) nm"
+
     if report.inverted:
         worst = report.inverted[0]
-        r, z = report.centroid(worst)
         raise MeshQualityError(
             gate="inverted element",
             quantity=f"{len(report.inverted)} element(s) with SICN <= 0, first "
             f"{report.sicn[worst]:.6g}",
-            location=f"element {worst} of {where}, centroid (r, z) = ({r:.6g}, {z:.6g}) nm",
-            detail="an element wound clockwise contributes negative area under the r weight of "
-            "the axisymmetric forms and nothing downstream complains (NUM-01)",
+            location=located(worst),
+            detail=inverted_detail,
         )
     for name, values in (("minimum SICN", report.sicn), ("minimum gamma", report.gamma)):
         worst = int(np.argmin(values))
         value = float(values[worst])
         if not value > floor:
-            r, z = report.centroid(worst)
             raise MeshQualityError(
                 gate=name,
                 quantity=f"{value:.6g}, at or below the floor of {floor:g}",
-                location=f"element {worst} of {where}, centroid (r, z) = ({r:.6g}, {z:.6g}) nm",
+                location=located(worst),
                 detail="section 5.2.2 requires minimum element quality above 0.3 on both SICN and "
                 "gamma; refine or re-mesh around that location",
             )
@@ -197,5 +326,5 @@ def check_radii(data: MeshData, *, where: str = "this mesh") -> None:
         location=f"vertex {worst} of {where}, (r, z) = "
         f"({float(data.vertices[worst, 0]):.6g}, {float(data.vertices[worst, 1]):.6g}) nm",
         detail="nanopnp solves the half-plane r >= 0; a mesh mirrored about the axis integrates "
-        "to negative volume under the r weight (CON-04, NUM-01)",
+        "to negative volume under the r weight (CON-01, NUM-01)",
     )

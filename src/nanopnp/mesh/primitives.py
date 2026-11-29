@@ -1,4 +1,4 @@
-"""Analytic benchmark and spike geometries in the (r, z) half-plane."""
+"""Analytic benchmark and spike geometries in the (r, z) half-plane, and the pore's 3D fluid."""
 
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ from nanopnp.geometry.pore import CylinderPore
 from nanopnp.geometry.tolerance import TOL_NM
 from nanopnp.mesh.adapter import from_ngsolve
 from nanopnp.mesh.quality import check_quality as _check_quality
-from nanopnp.mesh.sizing import size_wall
+from nanopnp.mesh.quality import check_tetrahedra, mesh_tetrahedra
+from nanopnp.mesh.sizing import GRADING, PORE_3D_OPTIMISATION_STEPS, size_wall
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Mapping
@@ -234,6 +235,45 @@ def mesh_cylinder_pore(
         check=check_quality,
         where=f"a {pore.pore_radius_nm:g} nm x {pore.membrane_thickness_nm:g} nm pore",
     )
+
+
+def mesh_cylinder_pore_3d(
+    pore: CylinderPore = _DEFAULT_PORE,
+    *,
+    maxh_nm: float,
+    wall_h_nm: float | None = None,
+    curve_order: int = 2,
+) -> Mesh:
+    """Return the pore's fluid meshed in 3D, gated on its tetrahedra, then curved.
+
+    The domains and faces are those of :meth:`CylinderPore.solid`. No case reaches it.
+
+    Parameters
+    ----------
+    maxh_nm, wall_h_nm
+        Global and pore-wall element sizes, in nm.
+    curve_order
+        The geometry order the mesh is curved to after the gate.
+    """
+    import netgen.occ as occ
+    import ngsolve as ngs
+
+    shape = pore.solid()
+    if wall_h_nm is not None:
+        for face in shape.faces:
+            if face.name == "wall":
+                face.maxh = wall_h_nm
+    mesh = ngs.Mesh(
+        occ.OCCGeometry(shape).GenerateMesh(
+            maxh=maxh_nm, grading=GRADING, optsteps3d=PORE_3D_OPTIMISATION_STEPS
+        )
+    )
+    check_tetrahedra(
+        *mesh_tetrahedra(mesh),
+        where=f"a {pore.pore_radius_nm:g} nm x {pore.membrane_thickness_nm:g} nm pore in 3D",
+    )
+    mesh.Curve(curve_order)
+    return mesh
 
 
 def mesh_pore_with_analyte(

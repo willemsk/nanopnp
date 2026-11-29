@@ -15,8 +15,10 @@ from nanopnp.mesh.quality import (
     MeshQualityError,
     check_quality,
     check_radii,
+    check_tetrahedra,
     element_quality,
     inverted_elements,
+    tetrahedron_quality,
 )
 
 CHECK_TOL = 1e-12
@@ -37,6 +39,55 @@ def isoceles_sicn(height: float) -> float:
 def isoceles_gamma(height: float) -> float:
     leg = np.sqrt(0.25 + height**2)
     return 4.0 * height**2 / ((1.0 + 2.0 * leg) * (0.25 + height**2))
+
+
+# The unit equilateral base, the apex at ``height`` over its centroid, in NGSolve's order.
+def apex_tetrahedron(height: float) -> np.ndarray:
+    return np.array(
+        [
+            (0.0, 0.0, 0.0),
+            (0.5, ROOT_THREE_HALF, 0.0),
+            (1.0, 0.0, 0.0),
+            (0.5, ROOT_THREE_HALF / 3.0, height),
+        ]
+    )
+
+
+def apex_sicn(height: float) -> float:
+    s = height * np.sqrt(1.5)
+    return 3.0 / np.sqrt((2.0 + s**2) * (2.0 + s**-2))
+
+
+def apex_gamma(height: float) -> float:
+    quarter_root_three = np.sqrt(3.0) / 4.0
+    inradius = (
+        quarter_root_three * height / (quarter_root_three + 1.5 * np.sqrt(height**2 + 1.0 / 12.0))
+    )
+    circumradius = (height**2 + 1.0 / 3.0) / (2.0 * height)
+    return 3.0 * inradius / circumradius
+
+
+REGULAR_HEIGHT = np.sqrt(2.0 / 3.0)
+
+ONE_TETRAHEDRON = np.array([[0, 1, 2, 3]])
+
+TETRAHEDRA = [
+    ("regular", apex_tetrahedron(REGULAR_HEIGHT), 1.0, 1.0),
+    (
+        "regular x1000, moved",
+        1000.0 * apex_tetrahedron(REGULAR_HEIGHT) + np.array([3.0, -7.0, 11.0]),
+        1.0,
+        1.0,
+    ),
+    (
+        "corner",
+        np.array([(0.0, 0.0, 0.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)]),
+        np.sqrt(6.0) / 3.0,
+        np.sqrt(3.0) - 1.0,
+    ),
+    *((f"apex t={t}", apex_tetrahedron(t), apex_sicn(t), apex_gamma(t)) for t in (0.3, 0.2, 0.1)),
+    ("regular, two vertices exchanged", apex_tetrahedron(REGULAR_HEIGHT)[[1, 0, 2, 3]], -1.0, 1.0),
+]
 
 
 def triangle_mesh(*corners: tuple[float, float]) -> MeshData:
@@ -115,6 +166,43 @@ def test_ver10_the_two_measures_are_not_interchangeable() -> None:
     assert height_at_gamma_floor / height_at_sicn_floor == pytest.approx(1.6208, abs=1e-4)
 
 
+@pytest.mark.parametrize(("label", "corners", "sicn", "gamma"), TETRAHEDRA)
+def test_ver10_sicn_and_gamma_check_values_on_tetrahedra(label, corners, sicn, gamma) -> None:
+    report = tetrahedron_quality(corners, ONE_TETRAHEDRON)
+    assert report.sicn[0] == pytest.approx(sicn, abs=CHECK_TOL), label
+    assert report.gamma[0] == pytest.approx(gamma, abs=CHECK_TOL), label
+
+
+def test_qr12_a_bad_tetrahedron_aborts_naming_its_gate_element_and_centroid() -> None:
+    with pytest.raises(MeshQualityError) as raised:
+        check_tetrahedra(apex_tetrahedron(0.2), ONE_TETRAHEDRON)
+    assert raised.value.gate == "minimum gamma"
+    assert "0.290026" in raised.value.quantity
+    assert tetrahedron_quality(apex_tetrahedron(0.2), ONE_TETRAHEDRON).sicn[0] == pytest.approx(
+        0.483787, abs=1e-6
+    )
+
+    with pytest.raises(MeshQualityError) as raised:
+        check_tetrahedra(apex_tetrahedron(0.1), ONE_TETRAHEDRON)
+    assert raised.value.gate == "minimum SICN"
+    assert "0.255041" in raised.value.quantity
+
+    with pytest.raises(MeshQualityError) as raised:
+        check_tetrahedra(apex_tetrahedron(REGULAR_HEIGHT)[[1, 0, 2, 3]], ONE_TETRAHEDRON)
+    assert raised.value.gate == "inverted element"
+    assert "r weight" not in raised.value.detail
+
+    shifted = apex_tetrahedron(0.1) + np.array([10.0, 0.0, 0.0])
+    vertices = np.vstack([apex_tetrahedron(REGULAR_HEIGHT), shifted])
+    with pytest.raises(MeshQualityError) as raised:
+        check_tetrahedra(vertices, np.array([[0, 1, 2, 3], [4, 5, 6, 7]]), where="two elements")
+    centroid = shifted.mean(axis=0)
+    assert "element 1 of two elements" in raised.value.location
+    assert f"centroid (x, y, z) = ({centroid[0]:.6g}, {centroid[1]:.6g}, {centroid[2]:.6g})" in (
+        raised.value.location
+    )
+
+
 def test_qr12_a_sliver_aborts_naming_the_element_and_its_centroid() -> None:
     sliver = triangle_mesh((1.0, 0.0), (2.0, 0.0), (1.5, 0.05))
     with pytest.raises(MeshQualityError) as raised:
@@ -134,7 +222,7 @@ def test_qr12_an_inverted_element_aborts_under_its_own_name() -> None:
     assert "SICN <= 0" in raised.value.quantity
 
 
-# CON-04
+# CON-01
 def test_qr12_a_negative_radius_aborts_naming_the_vertex() -> None:
     with pytest.raises(MeshQualityError) as raised:
         check_radii(triangle_mesh((-0.5, 0.0), (1.0, 0.0), (0.5, 1.0)))
@@ -209,6 +297,27 @@ def test_ver10_gmsh_agrees_on_the_magnitude_of_both_measures(gmsh_module: Module
             for name, mine in (("minSICN", ours.sicn[0]), ("gamma", ours.gamma[0])):
                 theirs = gmsh.model.mesh.getElementQualities(elements, name)[0]
                 assert abs(mine) == pytest.approx(theirs, abs=1e-9)
+            gmsh.model.remove()
+    finally:
+        gmsh.finalize()
+
+
+# CON-10
+def test_ver10_gmsh_agrees_on_tetrahedra(gmsh_module: ModuleType) -> None:
+    gmsh = gmsh_module
+    gmsh.initialize()
+    try:
+        for index, (label, corners, _, _) in enumerate(TETRAHEDRA):
+            gmsh.model.add(f"tetrahedron-{index}")
+            volume = gmsh.model.addDiscreteEntity(3)
+            gmsh.model.mesh.addNodes(3, volume, [1, 2, 3, 4], corners.ravel().tolist())
+            gmsh.model.mesh.addElementsByType(volume, 4, [1], [1, 2, 3, 4])
+            elements = gmsh.model.mesh.getElementsByType(4)[0]
+            ours = tetrahedron_quality(corners, ONE_TETRAHEDRON)
+            # Gmsh signs SICN by det[p1 - p0, p2 - p0, p3 - p0], the negative of NGSolve's.
+            for name, mine in (("minSICN", -ours.sicn[0]), ("gamma", ours.gamma[0])):
+                theirs = gmsh.model.mesh.getElementQualities(elements, name)[0]
+                assert mine == pytest.approx(theirs, abs=1e-9), (label, name)
             gmsh.model.remove()
     finally:
         gmsh.finalize()

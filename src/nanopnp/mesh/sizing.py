@@ -43,6 +43,9 @@ GRADING = 0.2
 OPTIMISATION_STEPS = 5
 """``optsteps2d``: netgen's own optimisation pass, which section 5.2.2 requires."""
 
+PORE_3D_OPTIMISATION_STEPS = 8
+"""``optsteps3d`` of the idealised pore's 3D mesh: the fewest that hold the gates, plus one."""
+
 GMSH_ALGORITHM = 6
 """``Mesh.Algorithm`` on the Gmsh backend: Frontal-Delaunay.
 

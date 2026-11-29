@@ -486,6 +486,17 @@ two different meshes. Gamma is unsigned — an inverted equilateral element scor
 `SICN = −1` — so gamma alone cannot detect inversion, and `SICN ≤ 0` SHALL be reported as its own
 failure ("inverted element") rather than folded into the quality gate. Under the axisymmetric
 `r`-weighted forms an inverted element contributes negative volume and nothing else raises.
+For a straight-sided tetrahedron they are the same two measures: SICN is `3/(‖J‖_F ‖J⁻¹‖_F)` with the sign of
+`det J`, `J` the Jacobian against the regular tetrahedron in the mesher's vertex order, and gamma is
+`3 r_in / R_circ`. Both equal Gmsh's, and the floor is the triangle's. On a unit equilateral base with the
+apex at height `t` over its centroid, `SICN = 0.3` at `t = 0.118496`, where gamma is 0.116545, and
+`gamma = 0.3` at `t = 0.204269`, where SICN is 0.492667.
+
+NOTE (the pore's 3D mesh; CON-01's NOTE; §8.2.62 BL4): the 3D benchmarks' pore is the fluid alone, the lumen
+and two half-ball reservoirs, meshed by netgen at the idealised pore's grading with `optsteps3d` 8, gated on
+its straight-sided tetrahedra and then curved to the solve's order. At VER-17's sizes netgen's default of 3
+steps leaves two of 58,445 tetrahedra at a gamma of 0.2701, and 8 steps give a minimum of 0.4162 on 46,443. A
+straight-sided lumen misses its volume by 0.88 % there.
 
 Anisotropic boundary layers are an optional element-count optimisation (FR-11, post-1.0), not a
 dependency of the default path.
