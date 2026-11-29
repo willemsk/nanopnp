@@ -14,18 +14,18 @@ sessions, 10 to 18 agent hours and 18 times you act.
 
 **What could go wrong.** The iterative solver may miss the same marks; that comes to you again.
 
-**Your call.** None now: the package ships next.
+**Your call.** Merge PR #234 once its checks pass; no ruling is open.
 
 ## Position
 
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.13 merged**,
-  tagged to `v0.7.0-alpha.13`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.14, the pore's 3D mesh, is implemented** ([the plan](phase-6/wp6.14-the-pores-3d-mesh.md);
+  tagged to `v0.7.0-alpha.13`; WP6.14 reviewed, merging as `v0.7.0-alpha.14`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
+- **WP6.14, the pore's 3D mesh, is delivered** ([the plan](phase-6/wp6.14-the-pores-3d-mesh.md);
   [PR #234](https://github.com/willemsk/nanopnp/pull/234)): the registered mesh missed both marks (6.00 GiB, 51.5 s a
   step), and the author ruled NUM-22's iterative solver first (§8.2.64 BN1). **By ruling:** WP6.15, NUM-22's
   solver. **By scope:** WP6.16, VER-17 in 3D; WP6.17, the installed packages; the close.
-- **Next:** WP6.14's ship; then `/np-plan wp 6.15`.
+- **Next:** the author merges PR #234 (tag `v0.7.0-alpha.14`); then `/np-plan wp 6.15`.
 
 ## Not to be re-decided
 
