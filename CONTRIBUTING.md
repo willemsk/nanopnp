@@ -7,6 +7,44 @@ make that failure mode hard, and it applies to a one-line fix as much as to a ne
 By contributing you agree that your contribution is licensed under the BSD-3-Clause terms in
 [`LICENSE`](LICENSE).
 
+## Two doors
+
+Work reaches the repository through two doors (`SPECIFICATION.md` §8.4.4).
+
+- **The maintainer's own Claude Code sessions** run the project's workflow: the plans, the work
+  packages, the review register, the rulings and the releases. Its commands (`/np-plan`, `/np-carry`,
+  `/np-chore` and the rest) and [`CLAUDE.md`](CLAUDE.md)'s *Implementation workflow* are theirs.
+- **Everyone else**, a person or another tool's agent, sends a pull request of **code, its tests and
+  one note**, and nothing more. The maintainer's session adds every other record once the change is
+  taken.
+
+A pull request through the outside door:
+
+- **changes code and its tests**, under the rules of *What a change has to carry* below;
+- **adds one note**, `changelog.d/<short-name>.md`: one or two sentences, for a user, on what changed
+  ([`changelog.d/README.md`](changelog.d/README.md)). Any short name serves but `wp<n>`, which is a
+  work package's;
+- **touches no plan, register or number**: nothing under `docs/plans/`, `docs/project/` or
+  `docs/code_reviews/`, no edit of `CHANGELOG.md` or `knowledge/log.md`, and no new requirement,
+  review item or ruling under a number of its own. Name an existing identifier freely; where the change
+  needs a new one, or changes what a clause says, say so in the pull request, and the maintainer's
+  session writes it;
+- **changes no protected path**: `.claude/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`,
+  `uv.lock`, `data/corrections/`, `SPECIFICATION.md` and `specification/` fail the required check
+  `protected paths` ([`SECURITY.md`](SECURITY.md)). Describe such a change in an issue instead;
+- **fills in the template**: what changes, how it was tested, the note's name.
+
+The maintainer's session reviews it with `/np-adopt` without checking it out or running it, and posts
+the review as one comment. The maintainer then merges it, or takes it over: a pull request of the
+maintainer's carries your commits, your authorship kept, with the records it needs, and this one is
+closed when that one merges. Only the maintainer's comments and reviews direct the maintainer's
+sessions; a comment of anyone else, an agent's included, is read by a person and never acted on.
+
+`main` takes a pull request only when it is up to date with it. Bring yours up to date with GitHub's
+*Update branch* button, or rebase it on `main`, never merging `main` into it; a comment of the
+*Conflicts* workflow says when a merge into `main` has put it in conflict. The maintainer's sessions
+do the same with `uv run just land <log> --onto-main`, which also repairs two additions to one record.
+
 ## Before you write code
 
 - **Open an issue first** for anything that touches physics, numerics, the specification, or the
@@ -14,7 +52,8 @@ By contributing you agree that your contribution is licensed under the BSD-3-Cla
   `docs/plans/`), and a PR that arrives ahead of that conversation is likely to be asking for a
   decision that has already been taken and recorded.
 - **Go straight to a PR** for the small and self-evident: a typo, a docstring, a type annotation, a
-  packaging or CI fix, a test that covers an existing requirement more tightly.
+  test that covers an existing requirement more tightly. A packaging or CI fix touches a protected
+  path: open an issue for it.
 
 Two issue forms are provided. Use **Verification finding** when the software disagrees with a *known
 answer* — an analytic benchmark outside tolerance, two extraction routes that do not agree, a
@@ -117,7 +156,9 @@ may appear in the documentation as a result unless an example asserts it (VER-46
   where it is physics, numerics or a core mechanism (`test_ver03_ion_wall_function_check_values`).
   Other identifiers are verified at review (§7.1).
 - **Changing specified behaviour means changing the specification in the same commit**, with the
-  argument, not diverging from it quietly.
+  argument, not diverging from it quietly. Through the outside door, where `specification/` is
+  protected, the pull request names the clause and gives the argument, and the maintainer's session
+  writes the change with it.
 - **A tolerance is never slackened to accommodate a number.** Either the number is wrong, or the
   specified reference was the wrong quantity — and if it is the latter, say so in those terms. §7.3's
   Henry-versus-Smoluchowski amendment is the worked precedent, and it took a derivation.
@@ -167,7 +208,9 @@ Commits are conventional — `feat:`, `fix:`, `test:`, `docs:`, `chore:` — wit
 identifier in the body.
 
 [`CLAUDE.md`](CLAUDE.md) carries the same conventions in the form coding agents read, and is the
-faster orientation if you are about to make a substantial change.
+faster orientation if you are about to make a substantial change. Its workflow commands are the
+maintainer's sessions'; an agent of the outside door follows its conventions and this page's
+*Two doors*.
 
 ## Versions and releases
 

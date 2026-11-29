@@ -143,7 +143,7 @@ model pages render the specification and the knowledge base verbatim.
 | [`data/corrections/`](data/corrections) | Fitted correction parameters, one file per electrolyte |
 | [`docs/validation/`](docs/validation) | The COMSOL field-comparison surface, kept but not required: the frozen cases, the probe grid, and the export contract |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to report a finding, set up, and get a change accepted |
-| [`CLAUDE.md`](CLAUDE.md) | Working instructions for coding agents and new contributors |
+| [`CLAUDE.md`](CLAUDE.md) | Working instructions for coding agents and new contributors; its workflow commands are the maintainer's |
 
 ## Citing
 
@@ -166,7 +166,9 @@ paper is:
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md). Findings are more welcome than fixes. If a benchmark
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). A pull request is code, its tests and one note; the
+maintainer's sessions add the plans, the review records and the rulings, and review an outside pull
+request without running it. Findings are more welcome than fixes. If a benchmark
 disagrees with a known answer, or two extraction routes disagree with each other, please open a
 **Verification finding** issue. That is evidence, and it is worth more than a green test suite.
 
