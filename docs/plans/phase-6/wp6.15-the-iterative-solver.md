@@ -251,7 +251,11 @@ criterion 16 and a miss's ruling. `CHANGELOG.md`, this plan and `docs/plans/curr
   `tests/tier1/test_iterative_solver.py` (D3, D4, D5); done when `tests/tier1/test_iterative_solver.py`,
   `tests/tier1/test_linear_solver.py`, `tests/tier1/test_newton.py` and
   `tests/tier1/test_backend_registries.py` pass, and the land's push gate. **Executor:** main
-- [ ] 2. `tests/tier2/test_iterative_solver.py` (D1); done when it passes. **Executor:** main
+- [ ] 2. `tests/tier2/test_iterative_solve_2d.py` (D1); done when it passes. **Executor:** main
+  > **Outcome — the file is `test_iterative_solve_2d.py`.** The tests directories hold no `__init__.py`, so
+  > pytest refuses a second module named `test_iterative_solver.py` ("import file mismatch"). The counts are
+  > *Grounding*'s: 5, 11, 11 and 11 Newton iterations, 23 to 44 GMRES iterations a step, the states within
+  > 1.6 × 10⁻¹⁶ to 1.0 × 10⁻¹⁵.
 - [ ] 3. The measure of *Implementation details*, by a `RUN` (D6); done when this item's Outcome holds each
   child's row and the verdict, and on a miss the `ASK` is handed back: the code and review say so.
   **Executor:** main
@@ -261,7 +265,7 @@ criterion 16 and a miss's ruling. `CHANGELOG.md`, this plan and `docs/plans/curr
 ### Verification
 
 Rows 1 and 2: `tests/tier1/test_iterative_solver.py`, on the small pore, built as WP6.14's measure builds its
-own. Rows 3 to 5: `tests/tier2/test_iterative_solver.py`, each solve as
+own. Rows 3 to 5: `tests/tier2/test_iterative_solve_2d.py`, each solve as
 `tests/tier2/test_access_conductance.py:_solve` writes its own, with `solver=`; the charged pore is
 *Grounding*'s, row 5's solver `partial(SplitGmres, measures=AXISYMMETRIC)`.
 
@@ -276,7 +280,7 @@ own. Rows 3 to 5: `tests/tier2/test_iterative_solver.py`, each solve as
 ```bash
 uv run pytest tests/tier1/test_iterative_solver.py tests/tier1/test_linear_solver.py \
   tests/tier1/test_newton.py tests/tier1/test_backend_registries.py \
-  tests/tier2/test_iterative_solver.py -q --durations=5
+  tests/tier2/test_iterative_solve_2d.py -q --durations=5
 ```
 
 ### Out of scope
