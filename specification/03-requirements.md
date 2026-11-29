@@ -324,7 +324,7 @@ pore with the potential and the ions and no flow, each under a planar 3D measure
 pore's is VER-84. 3D is reached by those benchmarks alone: the case schema offers
 no 3D geometry, stage 6's adapters refuse a 3D mesh of a case, and a measure SHALL refuse a mesh of another
 dimension than its symmetry's wherever it is given one, the axisymmetric measure a 3D mesh. No kept test solves the
-flow, the forces or the corrections in 3D. A trial measured the flow's cost: `pnp-ns` solves on a 3D mesh with no
+flow, the forces or the corrections in 3D, and the forces refuse any measure but the axisymmetric one. A trial measured the flow's cost: `pnp-ns` solves on a 3D mesh with no
 change to the code, and `epnp-ns` runs there, its wall distance converging only as the wall's mesh is refined. A `pnp-ns` solve on VER-17's pore at `R/6` takes 117 s and 1.6 GiB, and one
 step at `R/12` 54 s and 3.1 GiB (`knowledge/06-numerics-fem/06-linear-solvers.md` §6.3). Whether the flow is
 built is the author's ruling.

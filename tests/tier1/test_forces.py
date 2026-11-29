@@ -12,7 +12,7 @@ from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, VELOCITY
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore, mesh_pore_with_analyte
-from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create
 from nanopnp.post import qoi
@@ -27,6 +27,7 @@ from nanopnp.post.forces import (
     axial_extension,
     check_extension,
     check_force_surface,
+    domain_force,
     hydrodynamic_stress,
     maxwell_stress,
     reaction_force,
@@ -249,6 +250,12 @@ def test_num28_a_model_without_a_flow_block_has_no_hydrodynamic_force() -> None:
     assert "no flow block" in str(raised.value)
 
 
+def test_num27_the_forces_refuse_the_planar_measure_rather_than_put_two_pi_on_it() -> None:
+    solution = ModelSolution(model=create("pnp-ns"), space=None, state=None)
+    with pytest.raises(ValueError, match="axisymmetric measure alone"):
+        domain_force(solution, PLANAR, extension=None)
+
+
 # NUM-25
 def test_num28_the_reaction_route_needs_the_residual_the_solve_assembled() -> None:
     solution = ModelSolution(model=create("pnp-ns"), space=None, state=None)
@@ -390,7 +397,7 @@ def test_ver81_the_force_split_reads_each_density_in_force(
     import ngsolve as ngs
     from tests.conftest import PERMITTIVITY_WALL_FIT
 
-    from nanopnp.post.forces import dielectric_gradient_residual, domain_force
+    from nanopnp.post.forces import dielectric_gradient_residual
 
     mesh, extension, fraction = sphere_in_a_box
     options, solid, wall = SPLIT_VARIANTS[variant]

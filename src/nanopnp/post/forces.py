@@ -236,6 +236,7 @@ def electrostatic_domain_force(
     """Return the electrostatic force on the body from the domain integral, in newtons."""
     import ngsolve as ngs
 
+    _require_axisymmetric(measures)
     stress = maxwell_stress(potential_gradient, permittivity)
     work = measures.integrate(
         ngs.InnerProduct(stress, ngs.grad(extension)),
@@ -266,10 +267,12 @@ def electrostatic_surface_force(
     Raises
     ------
     ValueError
-        If the boundary matches nothing or the normal's orientation is undetermined.
+        If the measure is not axisymmetric, the boundary matches nothing or the normal's
+        orientation is undetermined.
     """
     import ngsolve as ngs
 
+    _require_axisymmetric(measures)
     region, arc = _boundary_region(mesh, boundary)
     lift = ngs.BoundaryFromVolumeCF
     fluid_permittivity = lift(permittivity)
@@ -435,11 +438,22 @@ class _Integrands:
         return all(each.name != DIELECTRIC_FORCE for each in self.context.terms)
 
 
+def _require_axisymmetric(measures: Measures) -> None:
+    # Every route multiplies by the azimuthal 2π and the tensors are in-plane, 2 by 2.
+    if not measures.is_axisymmetric:
+        raise ValueError(
+            f"the forces are built under the axisymmetric measure alone, and this is the "
+            f"{measures.symmetry} measure: the factor 2π would be put on its integral (NUM-27). "
+            "They are axisymmetric-only until they are built in 3D (CON-01)"
+        )
+
+
 def _integrands(
     solution: ModelSolution, measures: Measures, wall_distance_nm: Expression | None
 ) -> _Integrands:
     import ngsolve as ngs
 
+    _require_axisymmetric(measures)
     model = _coupled(solution)
     mesh = solution.space.mesh
     functions = {field.name: solution.component(field.name) for field in model.fields}
