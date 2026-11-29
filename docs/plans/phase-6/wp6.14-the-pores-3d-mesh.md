@@ -1,6 +1,6 @@
 # WP6.14 — The pore's 3D mesh, its solve measured first
 
-**Status: in progress; item 1 done.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0309966`.
+**Status: in progress; items 1 and 2 done, the ruling of a miss awaited.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0309966`.
 Inherits §8.2.62 BL4, CON-01's NOTE, [WP6.13](wp6.13-ver-13-on-a-3d-mesh.md)'s planar 3D measure and measured
 solves, §5.2.2's quality gate and the test scope (§8.2.13 N1). Its last commit on `main` takes
 `v0.7.0-alpha.14` (§8.4.1).
@@ -260,7 +260,7 @@ measure, and a miss's ruling in *What the author supplies*. `docs/project/review
   `specification/a-traceability-matrix.md` (D1, D2, D3, D7); done when `tests/tier1/test_mesh_quality.py`,
   `tests/tier1/test_primitives.py` and `tests/tier1/test_mesh_adapter.py` pass, and the land's push gate.
   **Executor:** main
-- [ ] 2. The measure of *Implementation details*, by a `RUN` (D4, D5, D6); done when this item's Outcome holds
+- [x] `c75e11c` 2. The measure of *Implementation details*, by a `RUN` (D4, D5, D6); done when this item's Outcome holds
   each rung's row and the verdict, and on a miss the `ASK` is handed back: the code and review say so.
   **Executor:** main
 

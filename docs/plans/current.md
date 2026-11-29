@@ -24,9 +24,9 @@ a nightly test, another solver and no 3D pore test.
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.13 merged**,
   tagged to `v0.7.0-alpha.13`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
 - **WP6.14, the pore's 3D mesh, is in implementation** ([the plan](phase-6/wp6.14-the-pores-3d-mesh.md), approved;
-  [PR #234](https://github.com/willemsk/nanopnp/pull/234)): item 1, the mesh and its gates, is done. **By scope:**
-  WP6.15, WP6.16 and the close.
-- **Next:** item 2, the measure, by a `RUN`; then item 3.
+  [PR #234](https://github.com/willemsk/nanopnp/pull/234)): items 1 and 2 are done: the registered mesh missed both marks (6.00 GiB, 51.5 s a step), the
+  coarsest rung met both. **By scope:** WP6.15, WP6.16 and the close.
+- **Next:** the author's ruling on the miss; then item 3, the records.
 
 ## Not to be re-decided
 
