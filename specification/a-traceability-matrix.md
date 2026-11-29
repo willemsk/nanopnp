@@ -86,7 +86,7 @@ needed.
 | QR-14 | VER-03 (a correction is a data file), VER-56 (a physics model is one registered list of terms, from WP6.12), VER-66 (a backend registry is one registration) |
 | QR-15 | VER-45, VER-46 — the documentation part only, delivered incrementally by the §8.1 documentation track; the JOSS submission and the DOI-archived release remain unverified until v0.13 |
 | QR-16 | None yet as a test of its own. `/np-gui render shell` and `mockups` measure text contrast, non-text contrast (WCAG 2.2 1.4.11) and target size over the shipped themes, and VER-78 loads every screen in every state and drives the shortcuts; a user's theme is not measured (§8.2.33 AI1); each workbench package reviews its screens against it. v0.6 ships with the keyboard gaps of QR-16's NOTE (§8.2.47 AW8) |
-| CON-01 | VER-83 (VER-13's cylinder on three tetrahedral meshes under the planar 3D measure, at an observed order above 2.5), with `tests/tier1/test_measures.py`'s `test_con01_a_measure_refuses_a_mesh_of_another_dimension` and `test_con01_a_stated_rule_is_exact_on_tetrahedra`; VER-10's gates on a tetrahedral mesh; WP6.16's of VER-17, whose plan claims its clause (CON-01's NOTE; §8.2.62 BL4) |
+| CON-01 | VER-83 (VER-13's cylinder on three tetrahedral meshes under the planar 3D measure, at an observed order above 2.5), with `tests/tier1/test_measures.py`'s `test_con01_a_measure_refuses_a_mesh_of_another_dimension` and `test_con01_a_stated_rule_is_exact_on_tetrahedra`; VER-10's gates on a tetrahedral mesh; VER-84 (VER-17's pore on a tetrahedral mesh, within 2 %) (CON-01's NOTE; §8.2.62 BL4) |
 | CON-02 | VER-20, VER-22 |
 | CON-03 | None yet |
 | CON-04 | VER-50 (axisymmetric inputs read no variance, and a Cₙ turn leaves the reduction unchanged) |
