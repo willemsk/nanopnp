@@ -1,6 +1,6 @@
 # Phases 6 to 12: the input to each phase's round
 
-**Status: input note, written 22 November 2026 at `/np-plan project` (§8.2.49), Phase 6's section planned the same day (§8.2.50), rescoped 23 November 2026 (§8.2.51), and written again on 24 November 2026 after the rulings on the ground-up review (§8.2.53), Phase 6's packages numbered the same day (§8.2.54), and Phase 6's section amended on 27 November 2026 after the rulings on the kernel's design (§8.2.62); each `/np-plan phase <n>` reads its
+**Status: input note, written 22 November 2026 at `/np-plan project` (§8.2.49), Phase 6's section planned the same day (§8.2.50), rescoped 23 November 2026 (§8.2.51), and written again on 24 November 2026 after the rulings on the ground-up review (§8.2.53), Phase 6's packages numbered the same day (§8.2.54), and Phase 6's section amended on 27 November 2026 after the rulings on the kernel's design (§8.2.62) and on 29 November 2026 after the ruling on the 3D direct solve's miss (§8.2.64); each `/np-plan phase <n>` reads its
 section, numbers and orders its packages, may regroup them (§8.2.46 AV5) and estimates the phase again.**
 
 Planning, not requirements: `SPECIFICATION.md` governs. §8.1 holds each phase's deliverable, gate and estimate, §2.7
@@ -20,8 +20,8 @@ follows, in this order (BC3; BL9), numbered as the packages are built (§8.2.54 
 | The guard numbers, WP6.08 (BC3; BI1, BI2) | Reference numbers stored for six settings off their default: PHY-23's terms, the log branch, NUM-14's mode, SUPG, and a constant density and no inertia with the flow solved. Its plan checked that none of VER-62's walks takes one; the numbers are held on Linux |
 | The kernel's design, WP6.09 (BC2) | A design page and a throwaway prototype: the term, a correction as a shared coefficient, the rule that binds terms (PHY-08), each flux integrated once, the nine names the workbench reads, how an installed package registers. The prototype holds example 01's walk to 10⁻⁸ or the miss goes to the author. It prices the benchmark on a coarse 3D mesh (BC5). The author rules the design; it rewrites ADR-005, §5.4 and §5.5 |
 | The kernel, WP6.10 to WP6.12 (BC1, BC4; BL1 to BL3, BL5 to BL7) | FR-40's library half as §5.4.4 states it, the more modular structure before a held number: the composition, with no term naming the backend (MOD-10) and the wind reading every drift (REV-300); switches as data, the log branch a case key (REV-298), and the forces' share of the terms; a model as a list of terms. WP6.12 holds all seven walks of VER-62 and the guard numbers within 10⁻⁸ of their pins before it merges, a walk the kernel moved re-pinned once explained |
-| The 3D benchmarks, WP6.13 to WP6.15 (BL4) | VER-13 on a 3D mesh; the pore's 3D mesh, its direct solve measured first against marks registered before any run; VER-17 on a 3D mesh, potential and ions, and the flow in 3D priced by a trial |
-| The installed packages, WP6.16 (BC5; BL8, BL9) | A term, a correction, a shape or a solver found in any installed package through one registrar and named in the manifest; a term with no analytic case marked unverified; REV-67; QR-14 and §5.5 |
+| The 3D benchmarks, WP6.13 to WP6.16 (BL4; BN1) | VER-13 on a 3D mesh; the pore's 3D mesh, its direct solve measured first against marks registered before any run, which it missed; NUM-22's iterative solver, measured on that mesh against the same marks; VER-17 on a 3D mesh, potential and ions, and the flow in 3D priced by a trial |
+| The installed packages, WP6.17 (BC5; BL8, BL9) | A term, a correction, a shape or a solver found in any installed package through one registrar and named in the manifest; a term with no analytic case marked unverified; REV-67; QR-14 and §5.5 |
 | The close | The end-of-phase report; `v0.7.0` |
 
 ## Phase 7 — the library's foundations (`v0.8`)
@@ -93,7 +93,7 @@ fixed: from v1.0 the case file and the run record are converted (BC20).
 
 | Item | Needed by | If it does not arrive |
 |---|---|---|
-| A ruling if the 3D direct solve misses its marks; the ruling on the flow in 3D (BL4) | WP6.15; after WP6.15's trial | WP6.15 waits and WP6.16 is built meanwhile; the flow in 3D is not built |
+| A ruling if the 3D iterative solve misses its marks (BN1); the ruling on the flow in 3D (BL4) | WP6.16; after WP6.16's trial | WP6.16 waits and WP6.17 is built meanwhile; the flow in 3D is not built |
 | The paper's figure data (D6) | Phase 7's close, for the recorded comparison | The table holds the values the paper states in its text, and no curve |
 | The boundary conditions of unequal reservoirs | The plan of Phase 7's reservoirs package | The package waits; §4 is not amended on a guess |
 | A session on a machine with a GPU | Phase 8's performance package | The headless numbers stand and the measure is carried |
@@ -111,7 +111,7 @@ fixed: from v1.0 the case file and the run record are converted (BC20).
 | Decision | Owner |
 |---|---|
 | The kernel's design, its packages and their numbers, and the benchmarks in 3D | Settled by the author, 27 November 2026 (§8.2.62 BL1 to BL9) |
-| Whether the flow in 3D is built | The author, after WP6.15's trial, on its price (BL4) |
+| Whether the flow in 3D is built | The author, after WP6.16's trial, on its price (BL4) |
 | Whether the push gate chooses the browser tests by path | WP6.05, by its count (BC15) |
 | The target for the author's touches a package | Settled by the author, 27 November 2026: none (BL10) |
 | What the reading limit counts once an orchestrator carries a package | Settled by the author, 24 November 2026: every helper that implements (BD3) |

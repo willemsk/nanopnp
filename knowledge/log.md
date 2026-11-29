@@ -2,6 +2,10 @@
 
 Entries are the dated events the notes record, newest first; git holds every earlier edit.
 
+## 2026-11-29
+* **Update**: One Newton step of VER-17's three fields on the pore's 3D mesh under UMFPACK: 6.00 GiB and 51.5 s at 212,466 unknowns, the factor 83 to 89 % of each step; only `R/6`, 85,317 unknowns, met 4 GiB and 10 s, and the author ruled NUM-22's iterative solver first (WP6.14; §8.2.64 BN1). ([6. Linear solvers](06-numerics-fem/06-linear-solvers.md))
+* **Update**: SICN and gamma of a straight-sided tetrahedron equal Gmsh's; netgen's vertex order gives a positive `det[p₀−p₃, p₁−p₃, p₂−p₃]`; the pore's 3D mesh needs `optsteps3d` 8 to hold the floor of 0.3 (WP6.14). ([Tier-1 test evidence: the domain indicator and the quality measures](06-numerics-fem/13-tier-1-test-evidence-the-domain.md))
+
 ## 2026-11-28
 * **Update**: A measure refuses a mesh of another dimension and states its rule on tetrahedra; an order-2 solve on 76,192 tetrahedral unknowns peaks at 1.5 GiB, and 293,324 run out of 16 GiB; VER-83 converges at 2.86 and 3.04 (WP6.13). ([NGSolve traps and measured numerics facts](06-numerics-fem/09-ngsolve-traps-found-by-implementing.md))
 * **Update**: `poisson`, `pb` and `pb-linear` composed from one term each equal the forms they replace bit for bit; `poisson`'s slots keep the `r` weight's order, without which it moves by 9.5e-4; the thirteen walks hold to 2.9e-12 (WP6.12). ([NGSolve traps and measured numerics facts](06-numerics-fem/09-ngsolve-traps-found-by-implementing.md))

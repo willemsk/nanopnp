@@ -25,6 +25,23 @@ evidence is in the work package's plan under [docs/plans/](docs/plans), not here
 
 ## [Unreleased]
 
+## [0.7.0-alpha.14]
+
+WP6.14: the pore's 3D mesh, its solve measured first; tag `v0.7.0-alpha.14` once merged (CON-01; VER-10; QR-12;
+§8.2.62 BL4; §8.2.64 BN1; REV-301). The [plan](docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md) records the work. No
+stored number changes: no 2D mesh or gate moves, and no case file reaches 3D.
+
+- **Added** (meshing, §5.2.2): `mesh.primitives.mesh_cylinder_pore_3d` and `geometry.pore.CylinderPore.solid`, the
+  idealised pore's fluid in 3D, meshed by netgen with `optsteps3d` 8 (`mesh.sizing.PORE_3D_OPTIMISATION_STEPS`),
+  gated on its straight-sided tetrahedra and then curved. A benchmark alone reaches it.
+- **Added** (the quality gate, VER-10): `mesh.quality.tetrahedron_quality`, `check_tetrahedra` and
+  `mesh_tetrahedra`. SICN and gamma of a tetrahedron equal Gmsh's, at the triangle's floor of 0.3; a failure names
+  the element and its centroid in (x, y, z). `QualityReport.centroid` returns a tuple of the mesh's dimension.
+- **Fixed** (messages): the refusals of a 3D mesh and of a negative radius cite CON-01, not CON-04 (REV-301).
+- **Measured** (NUM-21): one Newton step of VER-17's three fields on the pore's 3D mesh, 212,466 unknowns, takes
+  6.00 GiB and 51.5 s under UMFPACK, against marks of 4 GiB and 10 s. The author ruled that NUM-22's iterative
+  solver is built first, as WP6.15; VER-17 in 3D becomes WP6.16 and the installed packages WP6.17 (§8.2.64 BN1).
+
 ## [0.7.0-alpha.13]
 
 WP6.13: VER-13 on a 3D mesh; tag `v0.7.0-alpha.13` once merged (CON-01; VER-83; §8.2.62 BL4). The

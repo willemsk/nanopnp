@@ -816,7 +816,9 @@ likewise.
 - **UMFPACK's memory bounds the 3D benchmarks.** One order-2 linear solve on a tetrahedral mesh: 76,192 unknowns
   (50,334 tetrahedra, VER-83's finest) peaks at 1.5 GiB and solves in 4.7 s; 293,324 unknowns, the 4 nm cylinder
   at 0.1 nm, was killed for want of memory on a machine of 16 GiB. VER-83's whole test, three meshes, takes 9.3 s
-  and peaks at 1.52 GiB, and converges at orders 2.86 and 3.04 against `h = (V/N)^(1/3)`.[^wp613-3d]
+  and peaks at 1.52 GiB, and converges at orders 2.86 and 3.04 against `h = (V/N)^(1/3)`.[^wp613-3d] Three coupled fields on the pore's 3D
+  mesh cost more: one Newton step on 212,466 unknowns peaks at 6.00 GiB and takes 51.5 s, the factor 89 % of it
+  (`06-linear-solvers.md` §6.2).
 - **The single-field models keep their own rule.** `pb` and `pb-linear` with a surface charge, and `poisson` with a
   surface charge and a fixed charge at the estimated rule and at rule 8, composed from one term each over Poisson's
   four slots, equal the forms they replace bit for bit in the residual and the Jacobian, as do the six variants

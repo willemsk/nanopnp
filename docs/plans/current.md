@@ -4,29 +4,28 @@ Updated 29 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged br
 
 ## In brief
 
-**What changes.** The second of three packages that solve in 3D is planned. It builds the 3D mesh of an
-uncharged pore, with every 2D mesh's quality checks, then measures what one step of the solve on it
-costs in memory and time, before the pore's 3D test is written. A user notices nothing. The mesh your ruling
-counted fails the quality check on two elements; with more smoothing it passes, a fifth smaller.
+**What changes.** The 3D mesh of an uncharged pore is built, with every 2D mesh's quality checks, and one step of
+the direct solve on it is measured: 6 GB and 51 seconds, against marks of 4 GB and 10 seconds. You ruled that the
+iterative solver the specification requires before any 3D work comes first, as WP6.15, measured on the same mesh. A
+user notices nothing.
 
-**Cost.** This package: about 1 session carried, 1 to 2 agent hours and 3 touches, 4 at a miss. The
-rest of the phase: about 9 sessions, 7 to 12 agent hours and 13 times you act.
+**Cost.** This package: about 1 session carried, 1 to 2 agent hours and 4 touches. The rest of the phase: about 12
+sessions, 10 to 18 agent hours and 18 times you act.
 
-**What could go wrong.** The measure will probably miss its marks, fixed before any run: 4 GB and 10 seconds a
-step, against a prediction of 8 to 12 GB and minutes.
+**What could go wrong.** The iterative solver may miss the same marks; that comes to you again.
 
-**Your call.** Approve the plan; no decision is open. At a miss you choose between a coarser mesh,
-a nightly test, another solver and no 3D pore test.
+**Your call.** None now: the package ships next.
 
 ## Position
 
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.13 merged**,
   tagged to `v0.7.0-alpha.13`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.14, the pore's 3D mesh, is in implementation** ([the plan](phase-6/wp6.14-the-pores-3d-mesh.md), approved;
-  [PR #234](https://github.com/willemsk/nanopnp/pull/234)): items 1 and 2 are done: the registered mesh missed both marks (6.00 GiB, 51.5 s a step), the
-  coarsest rung met both. **By scope:** WP6.15, WP6.16 and the close.
-- **Next:** the author's ruling on the miss; then item 3, the records.
+- **WP6.14, the pore's 3D mesh, is implemented** ([the plan](phase-6/wp6.14-the-pores-3d-mesh.md);
+  [PR #234](https://github.com/willemsk/nanopnp/pull/234)): the registered mesh missed both marks (6.00 GiB, 51.5 s a
+  step), and the author ruled NUM-22's iterative solver first (§8.2.64 BN1). **By ruling:** WP6.15, NUM-22's
+  solver. **By scope:** WP6.16, VER-17 in 3D; WP6.17, the installed packages; the close.
+- **Next:** WP6.14's ship; then `/np-plan wp 6.15`.
 
 ## Not to be re-decided
 
@@ -38,7 +37,8 @@ a nightly test, another solver and no 3D pore test.
 - **A VER-62 miss is reverted or re-pinned by ruling** (G10).
 - **No term names the backend or a dimension** (BL6). **The wind reads every drift** (BL5). **The log branch is a case
   key** (BL7; BM1 to BM3). **An installed package registers through one registrar** (BL8).
-- **3D is in benchmarks alone, before the installed packages** (BL4, BL9; N4).
+- **3D is in benchmarks alone, before the installed packages** (BL4, BL9; N4). **NUM-22's iterative solver comes
+  before VER-17 in 3D** (BN1).
 - **The schema and `nanopnp.PUBLIC` may change until v1.0** (F4); **from v1.0 the case file and the run record are
   converted** (BC20).
 - **The front end is NiceGUI, tried on its hardest view before the rebuild** (AF4; BC13); **the workbench's layout
@@ -51,7 +51,8 @@ a nightly test, another solver and no 3D pore test.
 
 ## Somebody else's
 
-- **A ruling if the 3D solve misses its marks** (WP6.14), **and on the flow in 3D after its trial** (WP6.15; BL4);
+- **A ruling if the iterative 3D solve misses its marks** (WP6.15; BN1), **and on the flow in 3D after its trial**
+  (WP6.16; BL4);
   **the boundary conditions of unequal reservoirs** (BC21); **the paper's figure data**, by Phase 7's close (D6; BC8);
   **verdicts at each design round and on the kit's trial** (AJ8; BC13); **whether shapes replace the sketcher**, at
   Phase 10's round (BC14).
