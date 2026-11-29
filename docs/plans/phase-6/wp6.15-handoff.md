@@ -1,29 +1,33 @@
 # WP6.15 hand-off
 
-**Step.** Implement, done: items 1 to 4 committed and ticked; PR #423's body brought to the tree. The ship is next.
+**Step.** Ship, §0 to §4: PR #423 resolved, preflight done, rebased on `main`; the review is next.
 
 **Done.**
 
-- `39012cc` docs: NUM-22's split meets WP6.15's marks on the pore's 3D mesh (item 3's Outcome).
-- `0190243` docs: WP6.15 records (item 4).
-- This commit: item 4's tick and the hand-off.
+- Rebased the branch on `origin/main` (994e290, ten commits: the mirror workflows and code reviews 108 to 110;
+  none touches `src/`). `duplicates.py`, `decisions.py` and `index_records.py` pass with nothing to write.
+- Preflight: `CHANGELOG.md` carries `## [0.7.0-alpha.15]`; the Outcomes, the specification and `knowledge/` are
+  committed.
+- This commit: the hand-off.
 
-**Measured.**
-
-- `R/12`, 212,466 unknowns, one `pnp` step: iterative steps 9.29, 9.01, 9.02 s (median 9.02); peaks 658 to 659 MiB
-  (0.64 GiB); 21 GMRES iterations each; per-field differences 2.7 × 10⁻¹⁰, 8.2 × 10⁻¹², 8.2 × 10⁻¹². Direct
-  child 47.34 s, 6.00 GiB. Free residual 340.5 to 2.57 × 10⁻⁷ under both.
-- `uv run just docs`: green on `0190243`, 19 s.
+**Measured.** Numbers only, the PR's: 212,466 unknowns, 9.02 s, 0.64 GiB, 21 GMRES iterations (item 3's Outcome).
 
 **Decided.**
 
-- No miss, so no `ASK` and no ruling; the coarser rungs did not run.
-- The WP plan's status is "implemented", as WP6.14's was at this step; the ship makes it "delivered".
-- Trap 22 (`GMResSolver` silent at its cap) opens §8.1 as "Twenty-two numbered ways ... was, or would have been,
-  wrong": the trap is one the code guards against, not one it fell into.
-- The branch is still behind `main` (no `src/` commits there); not rebased.
+- The rebase rewrote the branch: the land is `lease 6c7ef71`. The PR's head moves, so the **Verification** head
+  and base SHAs are written after the land, from `origin/main` (994e290) and the pushed head.
+- The PR's `Measured` lines to carry into the Outcome (plan and implement, summed with the ship's):
+  - Measured (plan): 1 session, 2 sub-agents, 1.1 agent hours, 3 touches; claude-fable-5-2 0.29 M out, 23 M cached,
+    claude-opus-5-5 0.00 M out, 1 M cached
+  - Measured (implement): 1 session, 2 sub-agents, 0.6 agent hours, 0 touches; claude-opus-5-5 0.08 M out, 12 M cached
+  - Reading (agent-a8170a8d2a1083d87, first window): 8,949 words of project text before the first edit (instructions
+    2,333; records 4,901; CLAUDE.md 1,715); code 1,994; commands 6,221; 13,274 tokens at the start, 83,782 at the edit
+  - Reading (agent-a4cf71b87bbae6ce0, first window): 9,049 words (instructions 3,005; records 4,329; CLAUDE.md
+    1,715); code 0; commands 317; 13,224 tokens at the start, 44,893 at the edit
 
 **Open.** None.
 
-**Next.** `/np-ship wp 6.15` on Sonnet 5.5 at medium effort: read `.claude/skills/np-ship/SKILL.md`, then its
-`wp.md` §0, which resumes from PR #423 (head `ccr-a8f5529a-gq95fv`).
+**Next.** The reviewer runs on the landed head (main session: hunt, then `np-reviewer`). Then a fresh
+ship helper goes on at `wp.md` §4 after the reply: write the PR's Verification head and base SHAs, fix small
+findings through `WORKER`, delete this note, bring `docs/plans/current.md` and the Status lines to merged,
+commit `docs: WP6.15 review recorded`, hand back `WAIT` with `land: yes`.
