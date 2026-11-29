@@ -19,11 +19,12 @@ own, so the reports that matter most are:
 
 - The owner alone merges and rules (`SPECIFICATION.md` §8.2.67 BQ7).
 - A pull request by anyone but the owner fails the required check `protected paths`
-  (`.github/workflows/guard.yml`) where it changes `.claude/`, `.github/`, `.githooks/`, `CLAUDE.md`,
-  `AGENTS.md`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `docs/plans/`, `SPECIFICATION.md`
-  or `specification/`. Those paths steer the agents that work on the repository, the checks, the dependencies,
-  the fitted parameters and the plans, and
-  `.github/CODEOWNERS` names the same paths. The job runs from the base branch and checks out nothing.
+  (`.github/workflows/guard.yml`) where it changes `.claude/`, `CLAUDE.md` or `AGENTS.md` at any depth,
+  `.github/`, `.githooks/`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `docs/plans/`,
+  `SPECIFICATION.md` or `specification/`. Those paths steer the agents that work on the repository, the checks,
+  the dependencies, the fitted parameters and the plans, and `.github/CODEOWNERS` names the same paths. It also
+  fails where such a pull request changes a package's note, `changelog.d/wp*`, which earns a version tag at the
+  merge. The job runs from the base branch and checks out nothing.
 - The agents that work on the repository take the owner's comments and reviews as instructions, and no one
   else's: any other comment is reported to the owner and never acted on.
 - A new issue is labelled `triage` until the owner has read it.
