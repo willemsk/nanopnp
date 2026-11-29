@@ -1,6 +1,6 @@
 # WP6.15 — NUM-22's iterative solver, measured on the pore's 3D mesh
 
-**Status: implemented; the measure met its marks at `R/12` (D6).** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `b840708`.
+**Status: delivered; the measure met its marks at `R/12` (D6).** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `b840708`.
 Inherits §8.2.64 BN1, §8.2.65 BO1, NUM-21's NOTE on the direct solve in 3D,
 [WP6.14](wp6.14-the-pores-3d-mesh.md)'s mesh, measure and marks, and the test scope (§8.2.13 N1). Its last commit
 on `main` takes `v0.7.0-alpha.15` (§8.4.1).
@@ -314,3 +314,19 @@ uv run pytest tests/tier1/test_iterative_solver.py tests/tier1/test_linear_solve
 ### Open questions
 
 None.
+
+## Outcome
+
+**Review.** [CODE_REVIEW_111](../../code_reviews/CODE_REVIEW_111.md), head `be2b718` on base `994e290`: nine
+findings, eight fixed in `3a64b20`, one left as REV-304 (no test bounds the preconditioner's iteration count). The
+first was a false `iteration cap` refusal at an Arnoldi breakdown; the gates now refuse a NaN, and
+`IterativeSolveError` is a class-four exit (VER-70's count 40 to 41).
+
+**Measured cost** against the In brief's estimate of 1 session, 3 to 4 agent hours and 4 touches:
+
+- Plan: 1 session, 2 sub-agents, 1.1 agent hours, 3 touches; claude-fable-5-2 0.29 M out, 23 M cached, claude-opus-5-5
+  0.00 M out, 1 M cached.
+- Implement: 1 session, 2 sub-agents, 0.6 agent hours, 0 touches; claude-opus-5-5 0.08 M out, 12 M cached.
+- Carry to the review: 1 session, 7 sub-agents, 2.1 agent hours, 4 touches; claude-fable-5-2 0.29 M out, 23 M cached,
+  claude-opus-5-5 0.15 M out, 21 M cached, claude-sonnet-5-5 0.00 M out, 0 M cached. The carry's line includes the
+  plan's and implement's work.

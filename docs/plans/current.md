@@ -4,8 +4,7 @@ Updated 29 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged br
 
 ## In brief
 
-**What changes.** The iterative solver the specification requires before any 3D work is built and waits for its
-review. On the 3D pore's mesh one step takes 9 seconds and 0.64 GB, against the direct solver's 47 seconds and
+**What changes.** The iterative solver the specification requires before any 3D work is built and reviewed; it waits for your merge. On the 3D pore's mesh one step takes 9 seconds and 0.64 GB, against the direct solver's 47 seconds and
 6 GB: the marks of 10 seconds and 4 GB are met, the answers alike to 3 parts in 10 billion. A user notices nothing.
 
 **Cost.** This package: about 1 session carried, 3 to 4 agent hours and 4 touches. The rest of the phase: about 9
@@ -14,19 +13,19 @@ sessions, 7 to 12 agent hours and 13 times you act.
 **What could go wrong.** A slower runner may come closer to the 10-second mark once the 3D benchmark runs on every
 push. The flow's part is checked in 2D alone.
 
-**Your call.** None until the ship: the review runs next.
+**Your call.** Merge the package once CI is green; one open item, a test that bounds the solver's iteration count, may be pulled in first.
 
 ## Position
 
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.14 merged**,
-  tagged to `v0.7.0-alpha.14`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.15, NUM-22's iterative solver, is implemented** ([the plan](phase-6/wp6.15-the-iterative-solver.md);
+  tagged to `v0.7.0-alpha.14`; **WP6.15 reviewed, tagged `v0.7.0-alpha.15` after its merge**. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
+- **WP6.15, NUM-22's iterative solver, is delivered** ([the plan](phase-6/wp6.15-the-iterative-solver.md);
   [PR #423](https://github.com/willemsk/nanopnp/pull/423)): both blocks (§8.2.65 BO1), NUM-22 amended; one step on
   the 3D pore's mesh in 0.64 GiB and 9.02 s, the marks met. It builds on WP6.14's mesh and marks
   ([its plan](phase-6/wp6.14-the-pores-3d-mesh.md); BN1). **By scope:** WP6.16, VER-17 in 3D; WP6.17, the
   installed packages; the close.
-- **Next:** `/np-ship wp 6.15` on Sonnet 5.5 at medium effort.
+- **Next:** the author merges PR #423; then `/np-ship wp 6.15` pushes the tag. Then WP6.16, VER-17 in 3D.
 
 ## Not to be re-decided
 
