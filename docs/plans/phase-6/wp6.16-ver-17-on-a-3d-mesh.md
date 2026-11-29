@@ -259,7 +259,7 @@ the delivered row, *True of the codebase today*, criteria 14 and 15, open decisi
   `src/nanopnp/post/qoi.py`; `tests/tier1/test_gates.py`, `tests/tier1/test_measures.py` (D1); done when
   `tests/tier1/test_gates.py`, `tests/tier1/test_measures.py`, `tests/tier1/test_wall_distance.py` and
   `tests/tier1/test_qoi.py` pass, and the land's push gate. **Executor:** main
-- [ ] 2. `src/nanopnp/post/indicator.py`, `src/nanopnp/numerics/measures.py`, `src/nanopnp/post/qoi.py`;
+- [x] `cbfd44b` 2. `src/nanopnp/post/indicator.py`, `src/nanopnp/numerics/measures.py`, `src/nanopnp/post/qoi.py`;
   `tests/tier1/test_indicator.py`, `tests/tier1/test_measures.py`, `tests/tier1/test_qoi.py`; NUM-27's NOTE
   (D2, D3); done when those three files and `tests/tier1/test_solution_state.py` pass, and the land's push
   gate. **Executor:** main
@@ -267,6 +267,17 @@ the delivered row, *True of the codebase today*, criteria 14 and 15, open decisi
   `specification/a-traceability-matrix.md` (D4, D5); done when `tests/tier2/test_three_d_benchmarks.py`
   passes under `--slow`, about 95 s in the foreground, and this item's Outcome holds both meshes' numbers.
   **Executor:** main
+
+  > **Outcome — VER-84 passes on both meshes.** `uv run pytest tests/tier2/test_three_d_benchmarks.py --slow`,
+  > 3 passed in 89 s on *Grounding*'s machine, one thread. Against the closed form 9.840818 × 10⁻⁹ S:
+  >
+  > | Mesh | Unknowns | Newton | `G` S | Error | `t₊` | Routes | Test s |
+  > |---|---|---|---|---|---|---|---|
+  > | `coarse`, `R/6` | 85,317 | 5 | 9.821775 × 10⁻⁹ | 0.194 % | 0.3963 | 6.3 × 10⁻¹⁵ | 19.0 |
+  > | `planned`, `R/12` | 212,466 | 5 | 9.821721 × 10⁻⁹ | 0.194 % | 0.3963 | 9.5 × 10⁻¹⁵ | 60.6 |
+  >
+  > Without `--slow` the `planned` case is deselected (2 of 3 collected). The conductivity is the model's own,
+  > `model.electrolyte`'s, as VER-17's file computes it.
 - [ ] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. The trial of *Implementation details*, by a `RUN`, and its branch on `origin` (D6); done when this
   item's Outcome holds each child's row, the list, the price and the prototype's sha, and `git ls-remote`

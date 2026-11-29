@@ -321,7 +321,7 @@ comparison would, which is why the Tier-2 benchmarks, which localise to a single
 NOTE (CON-01, what stands for the 3D extension; §8.2.53 BC5; §8.2.62 BL4): that the architecture does not
 preclude 3D is held by benchmarks of Tier 2 that solve on a 3D mesh: VER-13's cylinder, and VER-17's uncharged
 pore with the potential and the ions and no flow, each under a planar 3D measure. The cylinder's is VER-83; the
-pore's takes its clause in §7.3 with its package. 3D is reached by those benchmarks alone: the case schema offers
+pore's is VER-84. 3D is reached by those benchmarks alone: the case schema offers
 no 3D geometry, stage 6's adapters refuse a 3D mesh of a case, and a measure SHALL refuse a mesh of another
 dimension than its symmetry's wherever it is given one, the axisymmetric measure a 3D mesh. The flow, the forces
 and the corrections are not solved in 3D; the flow's cost there is measured by a trial, and whether it is built is
