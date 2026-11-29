@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from nanopnp.core.typing import Expression, GridFunction, Option
 from nanopnp.numerics.defaults import DEFAULT_NONLINEAR_MAX_ITER, DEFAULT_NONLINEAR_RTOL
 from nanopnp.numerics.gates import Gate, GateViolationError, check_all
-from nanopnp.numerics.linear import DEFAULT_SOLVER, check_solver, solve_correction
+from nanopnp.numerics.linear import DEFAULT_SOLVER, SpaceSolverBuilder, build_solver
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +140,7 @@ def damped_newton(  # noqa: C901, PLR0913
     solution: GridFunction,
     *,
     settings: NewtonSettings = DEFAULT_SETTINGS,
-    solver: str = DEFAULT_SOLVER,
+    solver: str | SpaceSolverBuilder = DEFAULT_SOLVER,
     state_gates: Sequence[Gate] = (),
     increment: GridFunction | None = None,
     increment_gates: Sequence[Gate] = (),
@@ -176,13 +176,13 @@ def damped_newton(  # noqa: C901, PLR0913
     """
     import ngsolve as ngs
 
-    check_solver(solver)
     if increment_gates and increment is None:
         raise ValueError(
             "increment_gates were given without an increment; the gates would inspect a grid "
             "function this loop never writes and the NUM-17 cap would pass unconditionally"
         )
     space = solution.space
+    linear = build_solver(solver, space)
     if freedofs is None:
         freedofs = space.FreeDofs()
     projector = ngs.Projector(freedofs, True)
@@ -219,7 +219,7 @@ def damped_newton(  # noqa: C901, PLR0913
 
     for iteration in range(1, settings.max_iterations + 1):
         residual_form.AssembleLinearization(solution.vec)
-        solve_correction(residual_form.mat, residual, direction, freedofs, solver=solver)
+        linear.solve(residual_form.mat, residual, direction, freedofs)
         if not math.isfinite(float(ngs.Norm(direction))):
             raise NewtonDivergenceError(
                 f"damped Newton step {iteration}: the linear solve returned a non-finite "

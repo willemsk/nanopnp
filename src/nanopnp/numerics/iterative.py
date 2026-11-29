@@ -1,0 +1,271 @@
+"""GMRES preconditioned by a multiplicative split over the coupled system's blocks."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from nanopnp.core.typing import Expression, FESpace, Option
+from nanopnp.numerics.measures import Measures
+
+RESIDUAL_REDUCTION = 1.0e-10
+TRUE_RESIDUAL_REDUCTION = 1.0e-6
+MAX_ITERATIONS = 200
+
+_SCALAR, _VELOCITY, _NUMBER = "scalar", "velocity", "number"
+
+
+class IterativeSolveError(RuntimeError):
+    """An iterative solve that missed its iteration cap or its true-residual gate."""
+
+
+def _kind(component: FESpace) -> str | None:
+    import ngsolve as ngs
+
+    if type(component) is ngs.H1:
+        return _SCALAR
+    if isinstance(component, ngs.VectorH1):
+        return _VELOCITY
+    if isinstance(component, ngs.NumberSpace):
+        return _NUMBER
+    return None
+
+
+def _components(space: FESpace) -> list[FESpace]:
+    import ngsolve as ngs
+
+    # A VectorH1 is a ProductSpace too; it is one field here, and the layout refuses it alone.
+    if isinstance(space, ngs.ProductSpace) and not isinstance(space, ngs.VectorH1):
+        return list(space.components)
+    return [space]
+
+
+def _velocity_index(space: FESpace) -> int | None:
+    kinds = [_kind(component) for component in _components(space)]
+    scalars = 0
+    while scalars < len(kinds) and kinds[scalars] == _SCALAR:
+        scalars += 1
+    rest = kinds[scalars:]
+    if scalars and not rest:
+        return None
+    if scalars and rest[:2] == [_VELOCITY, _SCALAR] and rest[2:] in ([], [_NUMBER]):
+        return scalars
+    position = next((i for i, kind in enumerate(kinds) if kind is None), scalars)
+    raise ValueError(
+        f"the split preconditioner takes scalar H1 fields, then optionally a VectorH1 velocity, "
+        f"an H1 pressure and a NumberSpace multiplier (NUM-22); component {position} is "
+        f"{type(_components(space)[position]).__name__} in the layout {kinds}"
+    )
+
+
+@dataclass
+class _Layout:
+    """The unknowns each stage of the split owns."""
+
+    potential_blocks: list[list[int]]
+    velocity_blocks: list[list[int]]
+    potential_vertices: Option
+    velocity_vertices: Option
+    pressure: Option
+
+
+def _layout(space: FESpace, lo: int, hi: int) -> _Layout:
+    import ngsolve as ngs
+
+    free = space.FreeDofs()
+    potential_blocks: list[list[int]] = []
+    velocity_blocks: list[list[int]] = []
+    numbered: list[int] = []
+    for block in space.CreateSmoothingBlocks(blocktype=["vertex", "edge", "face"]):
+        entries = list(block)
+        below = [dof for dof in entries if dof < lo]
+        inside = [dof for dof in entries if lo <= dof < hi]
+        if below:
+            potential_blocks.append(below)
+        if inside:
+            velocity_blocks.append(inside)
+        numbered += below + inside
+    expected = [dof for dof in range(hi) if free[dof]]
+    if sorted(numbered) != expected:
+        raise ValueError(
+            f"the smoothing blocks number {len(numbered)} unknowns, not the {len(expected)} free "
+            "unknowns of the potential, the ions and the velocity once each (NUM-22)"
+        )
+
+    potential_vertices = ngs.BitArray(space.ndof)
+    potential_vertices.Clear()
+    velocity_vertices = ngs.BitArray(space.ndof)
+    velocity_vertices.Clear()
+    for block in space.CreateSmoothingBlocks(blocktype="vertex"):
+        for dof in block:
+            if dof < lo:
+                potential_vertices.Set(dof)
+            elif dof < hi:
+                velocity_vertices.Set(dof)
+    pressure = ngs.BitArray(space.ndof)
+    pressure.Clear()
+    for dof in range(hi, space.ndof):
+        if free[dof]:
+            pressure.Set(dof)
+    return _Layout(
+        potential_blocks, velocity_blocks, potential_vertices, velocity_vertices, pressure
+    )
+
+
+class SplitGmres:
+    """GMRES with a multiplicative block preconditioner, built for one space.
+
+    Parameters
+    ----------
+    measures
+        The measure of the pressure's mass matrix; needed where the space has a velocity.
+
+    Attributes
+    ----------
+    iterations
+        Each solve's GMRES iteration count, in order.
+
+    Raises
+    ------
+    ValueError
+        For a layout of fields the split does not take, or a velocity without ``measures``.
+    """
+
+    name: str = "split-gmres"
+
+    def __init__(self, space: FESpace, measures: Measures | None = None) -> None:
+        import ngsolve as ngs
+
+        self.space = space
+        self.measures = measures
+        self.iterations: list[int] = []
+        velocity = _velocity_index(space)
+        self._mass: Expression | None = None
+        if velocity is None:
+            self._lo = self._hi = space.ndof
+        else:
+            if measures is None:
+                raise ValueError(
+                    "a space with a velocity needs the measures of its pressure mass matrix "
+                    "(NUM-22)"
+                )
+            span = space.Range(velocity)
+            self._lo, self._hi = span.start, span.stop
+            pressure = space.TrialFunction()[velocity + 1]
+            test = space.TestFunction()[velocity + 1]
+            self._mass = ngs.BilinearForm(space)
+            self._mass += measures.volume(pressure * test)
+            self._mass.Assemble()
+        self._free = space.FreeDofs()
+        self._layout = _layout(space, self._lo, self._hi)
+
+    def solve(
+        self,
+        matrix: Expression,
+        rhs: Expression,
+        correction: Expression,
+        freedofs: Option,
+    ) -> None:
+        """Solve ``matrix @ correction = rhs`` on the space's free unknowns, in place.
+
+        Raises
+        ------
+        ValueError
+            Where ``freedofs`` is not the space's own set.
+        IterativeSolveError
+            Where GMRES stops at its cap, or the true residual misses its reduction.
+        """
+        import ngsolve as ngs
+
+        if not freedofs == self._free:
+            raise ValueError(
+                "the split preconditioner solves on its space's own free unknowns (NUM-22)"
+            )
+        projector = ngs.Projector(self._free, True)
+        correction[:] = 0.0
+        right = rhs.CreateVector()
+        right.data = projector * rhs
+        right_norm = float(ngs.Norm(right))
+        if right_norm == 0.0:
+            self.iterations.append(0)
+            return
+
+        cycle = self._cycle(matrix)
+        gmres = ngs.krylovspace.GMResSolver(
+            mat=matrix,
+            pre=cycle,
+            tol=RESIDUAL_REDUCTION,
+            maxiter=MAX_ITERATIONS,
+            printrates=False,
+        )
+        gmres.Solve(rhs=right, sol=correction)
+        self.iterations.append(gmres.iterations)
+        reached = gmres.residuals[-1] / gmres.residuals[0]
+        if reached > RESIDUAL_REDUCTION:
+            raise IterativeSolveError(
+                f"iteration cap: GMRES stopped after {gmres.iterations} iterations at a "
+                f"preconditioned residual reduced by {reached:.3e}, against "
+                f"{RESIDUAL_REDUCTION:.0e} (NUM-22)"
+            )
+        residual = rhs.CreateVector()
+        residual.data = right - matrix * correction
+        residual.data = projector * residual
+        true = float(ngs.Norm(residual)) / right_norm
+        if true > TRUE_RESIDUAL_REDUCTION:
+            raise IterativeSolveError(
+                f"true residual: after {gmres.iterations} iterations the residual on the free "
+                f"unknowns is reduced by {true:.3e}, against {TRUE_RESIDUAL_REDUCTION:.0e} "
+                "(NUM-22)"
+            )
+
+    def _cycle(self, matrix: Expression) -> Expression:
+        import ngsolve as ngs
+
+        layout = self._layout
+        coarse = matrix.Inverse(layout.potential_vertices, inverse="umfpack")
+        smoother = matrix.CreateBlockSmoother(layout.potential_blocks)
+        flow = None
+        if self._mass is not None:
+            mass = self._mass.mat
+            if mass.nze != matrix.nze:
+                raise IterativeSolveError(
+                    f"the pressure mass matrix has {mass.nze} entries and the Jacobian "
+                    f"{matrix.nze}; the Schur approximation needs one pattern (NUM-22)"
+                )
+            shifted = matrix.CreateMatrix()
+            shifted.AsVector().data = matrix.AsVector() - mass.AsVector()
+            flow = (
+                matrix.Inverse(layout.velocity_vertices, inverse="umfpack"),
+                matrix.CreateBlockSmoother(layout.velocity_blocks),
+                shifted.Inverse(layout.pressure, inverse="umfpack"),
+            )
+        scratch = matrix.CreateColVector()
+
+        class _Cycle(ngs.BaseMatrix):  # type: ignore[misc]
+            def __init__(self) -> None:
+                super().__init__()
+
+            def Height(self) -> int:
+                return int(matrix.height)
+
+            def Width(self) -> int:
+                return int(matrix.width)
+
+            def CreateColVector(self) -> Expression:
+                return matrix.CreateColVector()
+
+            def CreateRowVector(self) -> Expression:
+                return matrix.CreateRowVector()
+
+            def Mult(self, x: Expression, y: Expression) -> None:
+                y.data = coarse * x
+                smoother.SmoothBack(y, x, 1)
+                if flow is None:
+                    return
+                velocity_coarse, velocity_smoother, schur = flow
+                scratch.data = x - matrix * y
+                y.data += velocity_coarse * scratch
+                velocity_smoother.SmoothBack(y, x, 1)
+                scratch.data = x - matrix * y
+                y.data += schur * scratch
+
+        return _Cycle()
