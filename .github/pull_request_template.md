@@ -3,10 +3,11 @@ Thank you for the change. An outside pull request is code, its tests and one
 note (CONTRIBUTING.md). It touches no plan under docs/plans/, no review
 register under docs/project/, no ruling record and no numbered identifier:
 the maintainer's session adds those records once the change is taken. A change
-to .claude/, CLAUDE.md or AGENTS.md at any depth, .github/, .githooks/,
-justfile, pyproject.toml, uv.lock, data/corrections/, docs/plans/,
-SPECIFICATION.md, specification/ or a note named changelog.d/wp* fails the
-`protected paths` check; describe it in an issue instead.
+to .claude/, CLAUDE.md, CLAUDE.local.md or AGENTS.md at any depth, .mcp.json,
+.devcontainer/, .github/, .githooks/, justfile, pyproject.toml, uv.lock,
+data/corrections/, docs/plans/, SPECIFICATION.md, specification/ or a note
+named changelog.d/wp* fails the `protected paths` check; describe it in an
+issue instead.
 -->
 
 ## What changes

@@ -46,10 +46,11 @@ than `main`, or is the owner's: an owner's pull request is a package's or a chor
 
 From the changed paths, list against the outside door:
 
-- **The guard**: `protected paths`' conclusion, and each changed path that is `.claude/`, `CLAUDE.md`
-  or `AGENTS.md` at any depth, under `.github/`, `.githooks/`, `data/corrections/`, `docs/plans/` or
-  `specification/`, `justfile`, `pyproject.toml`, `uv.lock`, `SPECIFICATION.md` or a
-  `changelog.d/wp*` (`.github/workflows/guard.yml`). Such a change is described in an issue instead.
+- **The guard**: `protected paths`' conclusion, and each changed path that is `.claude/`, `CLAUDE.md`,
+  `CLAUDE.local.md` or `AGENTS.md` at any depth, `.mcp.json`, under `.devcontainer/`, `.github/`,
+  `.githooks/`, `data/corrections/`, `docs/plans/` or `specification/`, `justfile`, `pyproject.toml`,
+  `uv.lock`, `SPECIFICATION.md` or a `changelog.d/wp*` (`.github/workflows/guard.yml`). Such a change
+  is described in an issue instead.
 - **The records**: a path under `docs/project/` or `docs/code_reviews/`, an edit of
   `CHANGELOG.md` or `knowledge/log.md`, and a requirement identifier, review item or ruling the diff
   adds under a number. A needed record is named in the review for this session to add at a take-over.
