@@ -42,8 +42,10 @@ or a doubt. Then:
 Never slacken a tolerance, skip a test, or add a test outside the test scope to close a finding. Never
 soften a finding to be agreeable.
 
-Write the report to `docs/code_reviews/CODE_REVIEW_NNN.md`, NNN one above the highest present, in
-the shape of the latest one, and commit it with your fixes, or alone as `docs: code review <NNN>`.
+Write the report to `docs/code_reviews/<unit>.md`, named after the package (`wp6.17.md`) or, for a
+chore or an adopted change, its pull request (`pr641.md`), `-2` where the unit has one already
+(§8.4.6), in the shape of the latest one, and commit it with your fixes, or alone as
+`docs: code review <unit>`.
 Your reply: the reviewed base and
 head, the commits you made, and each finding with its outcome: fixed (with the commit), left to the
 author (with your recommendation), or, for one of the hunt's, refuted (with the reason). Nothing more.

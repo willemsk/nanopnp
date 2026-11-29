@@ -19,7 +19,7 @@ one, and most of them repeat each other (WP5.15's collect, 11 November 2026).
    - each decision of the package a screen shows (the plan's D-rows), once, on its richest state:
      2WCD over a fixture, the dense screen over the empty one;
    - each reviewer finding the package fixed, where the fix is visible;
-   - each open `REV-nn` or reviewer question the author can answer from a picture;
+   - each open review item or reviewer question the author can answer from a picture;
    - each describer defect you confirmed;
    - one dark shot of the frame, and dark again only where dark is the question (a menu's edge);
    - the empty state a new user meets.

@@ -16,7 +16,9 @@ The two pages are built with the site and never committed (§8.2.67 BQ6):
 ``docs/scripts/generate.py`` calls ``render``, and ``uv run .claude/scripts/decisions.py`` writes
 them to ``docs/_generated/project/`` for a local read. ``--check`` checks the records alone and
 writes nothing: each ruling of the history has one ``holds-now.yaml`` entry, and each item file of
-the review register parses with its six fields. Either exits 1, and writes nothing, on a problem.
+the review register parses with its six fields, its id the file's name: ``REV-<n>`` for a serial
+item, ``REV-<package>-<k>`` or ``REV-p<pr>-<k>`` for a later one (§8.2.67 BQ9). Either exits 1,
+and writes nothing, on a problem.
 """
 
 from __future__ import annotations
@@ -69,8 +71,11 @@ OPN_ROW = re.compile(r"^\|\s*\*{0,2}(OPN-\d+)\*{0,2}\s*\|(.*)$")
 REGISTER_ROW = re.compile(r"^\|\s*(MOD-\d+)\s*\|(.*)$")
 KB_ROW = re.compile(r"^\|\s*(\d+)\s*\|(.*)$")
 AUTHOR_MARK = re.compile(r"\((author[^)]*|my call[^)]*)\)")
+# A review item is serial (`REV-12`) or named after its unit (`REV-6.17-1`, `REV-p641-1`, D2).
+ITEM_ID = r"REV-(?:p\d+-\d+|\d+(?:\.\d+)?-\d+|\d+)"
+ITEM_NAME = re.compile(rf"^{ITEM_ID}$")
 CLAUSE_ID = re.compile(
-    r"\b(?:FR|QR|CON|IF|PHY|NUM|VER|VAL|ADR|RSK|OPN|REV|MOD|WB)-\d+\b"
+    rf"\b(?:{ITEM_ID}|(?:FR|QR|CON|IF|PHY|NUM|VER|VAL|ADR|RSK|OPN|MOD|WB)-\d+)\b"
     r"|§\d+(?:\.\d+)*(?: [A-Z]{1,2}\d+)?"
 )
 # A plan whose head says it was delivered, merged, implemented or closed is no longer in flight.
@@ -181,6 +186,12 @@ def _package_of(path: Path, text: str = "") -> str:
     return ""
 
 
+def _unit_of(item: str) -> str:
+    """Return the package a unit-named item came from: ``REV-6.17-1`` gives ``WP6.17``."""
+    match = re.fullmatch(r"REV-(\d+(?:\.\d+)?)-\d+", item)
+    return f"WP{match.group(1)}" if match else ""
+
+
 def _records() -> list[Path]:
     return sorted(path for path in HISTORY.glob("*.md") if path.name != "index.md")
 
@@ -235,6 +246,8 @@ def item_problems(folder: Path = REVIEW) -> list[str]:
             problems.append(f"{where}: every field of the front matter must be text")
         elif item["id"] != path.stem:
             problems.append(f"{where}: the id {item['id']} is not the file's name")
+        elif not ITEM_NAME.match(path.stem):
+            problems.append(f"{where}: the id is not REV-<n>, REV-<package>-<k> or REV-p<pr>-<k>")
     return problems
 
 
@@ -344,7 +357,11 @@ def plans() -> list[Decision]:
 
 
 def _item_number(path: Path) -> tuple[int, ...]:
-    return tuple(int(part) for part in re.findall(r"\d+", path.stem))
+    """Order the serial items by number, then a package's, then a pull request's."""
+    numbers = tuple(int(part) for part in re.findall(r"\d+", path.stem))
+    if path.stem.startswith("REV-p"):
+        return (2, *numbers)
+    return (1 if len(numbers) > 1 else 0, *numbers)
 
 
 def review_items() -> list[Decision]:
@@ -363,7 +380,7 @@ def review_items() -> list[Decision]:
                 decided_by="author" if by_author else "session, own call",
                 where=_relative(path),
                 date="",
-                package=_package_of(path, ruling),
+                package=_package_of(path, ruling) or _unit_of(path.stem),
                 decided=_clean(str(item.get("title", ""))),
                 holds_now=_clean(ruling, 160) or "unstated",
                 status=_clean(str(item.get("status", ""))),

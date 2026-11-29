@@ -69,7 +69,9 @@ WP_LABEL = "wp"
 KIND_LABELS = {LABEL, WP_LABEL}
 LABEL_COLOURS = {LABEL: "5319e7", WP_LABEL: "0e8a16", "phase": "c5def5"}
 MARKER = "<!-- {kind}-mirror: {id} -->"
-MARKER_RE = re.compile(r"<!-- (?:rev|wp)-mirror: (REV-\d+|WP\d+(?:\.\d+)?) -->")
+MARKER_RE = re.compile(
+    r"<!-- (?:rev|wp)-mirror: (REV-(?:p\d+-\d+|\d+(?:\.\d+)?-\d+|\d+)|WP\d+(?:\.\d+)?) -->"
+)
 WP_ID_RE = re.compile(r"\bWP(\d+(?:\.\d+)?)\b")
 WP_HEADING_RE = re.compile(r"^#{1,3} WP(\d+(?:\.\d+)?) — (.+)$")
 STATUS_RE = re.compile(r"^\*\*Status:.*?(?=\n\s*\n|\Z)", re.MULTILINE | re.DOTALL)
@@ -123,7 +125,11 @@ class Row:
 
     @property
     def number(self) -> tuple[int, ...]:
-        return tuple(int(part) for part in re.findall(r"\d+", self.id))
+        """Order the serial items by number, then a package's (``REV-6.17-1``), then a PR's."""
+        numbers = tuple(int(part) for part in re.findall(r"\d+", self.id))
+        if self.id.startswith("REV-p"):
+            return (2, *numbers)
+        return (1 if len(numbers) > 1 else 0, *numbers)
 
 
 def blob(path: str, branch: str, repo: str) -> str:

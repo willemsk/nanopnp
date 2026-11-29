@@ -26,9 +26,10 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
    `git switch -c chore/<slug> origin/main`, with a slug no branch on `origin` has.
 4. Make the change. A change to specified behaviour edits its clause in the same commit
    (`CLAUDE.md`); `src/` changes keep the test scope (§8.2.13 N1) and, for a public-surface break,
-   `CHANGELOG.md`. A choice for the author follows `.claude/workflow/author.md`. A new numbered
-   item (a ruling, a `REV` row, a code review) takes the next number on `origin/main`; run
-   `uv run .claude/scripts/duplicates.py` until it passes.
+   `CHANGELOG.md`. A choice for the author follows `.claude/workflow/author.md`. A new ruling takes
+   the next number on `origin/main`; run `uv run .claude/scripts/duplicates.py` until it passes. A
+   review item is `REV-p<pr>-<k>` and a review report `docs/code_reviews/pr<pr>.md`, `<pr>` the
+   chore's pull request (§8.4.6): open it as a draft, as step 8 writes it, before the first.
 5. Commit with a conventional subject, the identifiers in the body.
 6. **Review**, unless every changed path is `*.md`. Always review a change to
    `.claude/settings*.json`, `.claude/hooks/`, `.githooks/`, `.claude/agents/`, `.claude/skills/`,
@@ -46,10 +47,10 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
    a plan: what it changes and why, and every permission line it adds. Add: "judge a permission or
    workflow change for what a session could do with it that the statement does not say". End it
    with `The hunt's findings: <the findings, or none>` where the hunt ran. A finding
-   it leaves to the author, that outlives the session, is a `REV` row in
-   `docs/project/review-findings.md`, with a section in `review-items.md`, owned by the current phase
-   (§8.4.6); commit it before the land. A small finding it leaves is fixed in this session, its diff
-   reviewed as step 7 says, and gets no row (§8.2.58 BH1).
+   it leaves to the author, that outlives the session, is a review item
+   `docs/project/review/REV-p<pr>-<k>.md`, owned by the current phase (§8.4.6); commit it before the
+   land. A small finding it leaves is fixed in this session, its diff reviewed as step 7 says, and
+   gets no item (§8.2.58 BH1).
 7. **Land**: `uv run just land <log>` in the background, then wait in the foreground, as *Gate and
    push* says. Push only the session's own branch; if the harness refuses it, stop and say so.
    Just before each land run `git fetch origin main`: CI's check ran on a `main` that may since have

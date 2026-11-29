@@ -132,14 +132,15 @@ main session. Every session and agent names
 its effort. A scoped item goes to a Sonnet 5.5 sub-agent; Haiku 5.5 takes only mechanical, repetitive
 work that is fully specified and needs under 100k tokens of context.
 
-**Code review reports** go to `docs/code_reviews/CODE_REVIEW_NNN.md`, with NNN one above the highest
-present.
+**Code review reports** go to `docs/code_reviews/`, named after their unit: `wp6.17.md` for a package,
+`pr641.md` for a chore, `-2` on a second report of one unit (§8.4.6). `CODE_REVIEW_001` to `_113` keep
+their names.
 
 **Open items** are a deferral to a later package, a doubt only the author can settle, or a finding
 whose fix is more than a small edit: an item that outlives the session that found it. Each is a
-`REV-nn` row in `docs/project/review-findings.md` with a section in `review-items.md`, until the
-commit that resolves it sets it `fixed` (§8.4.6). A small finding, a doubt among them whose fix moves
-no ruling, is fixed in the session that finds it and gets no row; a review, a ship and a chore are not
+file `docs/project/review/REV-<unit>-<k>.md`, `REV-6.17-1` for a package's or `REV-p641-1` for a
+chore's, until the commit that resolves it sets its `status` to `fixed` (§8.4.6). A small finding, a
+doubt among them whose fix moves no ruling, is fixed in the session that finds it and gets no item; a review, a ship and a chore are not
 done until each is fixed (§8.2.58 BH1). A PR body is never the only record of an open item.
 
 ## Git
