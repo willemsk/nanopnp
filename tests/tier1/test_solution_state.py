@@ -219,8 +219,10 @@ def test_ver34_every_component_coefficient_returns_bit_for_bit(solved: Solved) -
 
 # NUM-25
 def test_ver34_the_restored_operator_gives_the_same_reaction_flux(solved: Solved) -> None:
-    live = reaction_flux_currents(solved.solution)
-    recovered = reaction_flux_currents(restore(solved.path, resolved=resolve(solved.document)))
+    live = reaction_flux_currents(solved.solution, measures=AXISYMMETRIC)
+    recovered = reaction_flux_currents(
+        restore(solved.path, resolved=resolve(solved.document)), measures=AXISYMMETRIC
+    )
     assert set(recovered) == set(live)
     for species, value in live.items():
         assert recovered[species] == value, species
@@ -230,9 +232,9 @@ def test_ver34_the_restored_operator_gives_the_same_reaction_flux(solved: Solved
 def test_ver34_a_stabilised_state_restores_with_the_operator_it_converged_on(
     stabilised: Solved,
 ) -> None:
-    live = reaction_flux_currents(stabilised.solution)
+    live = reaction_flux_currents(stabilised.solution, measures=AXISYMMETRIC)
     recovered = reaction_flux_currents(
-        restore(stabilised.path, resolved=resolve(stabilised.document))
+        restore(stabilised.path, resolved=resolve(stabilised.document)), measures=AXISYMMETRIC
     )
     assert set(recovered) == set(live)
     for species, value in live.items():
@@ -269,7 +271,7 @@ def test_ver34_the_stage_payload_is_a_state_file_this_module_can_restore(
 
     restored = restore(payload, resolved=resolve(solved.document))
     assert restored.residual is not None
-    assert set(reaction_flux_currents(restored)) == {"Na+", "Cl-"}
+    assert set(reaction_flux_currents(restored, measures=AXISYMMETRIC)) == {"Na+", "Cl-"}
 
 
 # NUM-26, QR-04, NUM-24, NUM-25
@@ -282,7 +284,7 @@ def test_ver34_the_restored_operator_agrees_with_a_route_that_never_sees_it(
     order = int(resolve(solved.document).model_options.get("order", AXISYMMETRIC.element_order))
     psi = axial_indicator(restored.space.mesh, lower_nm=-BAND_NM, upper_nm=BAND_NM, order=order)
     measures = replace(AXISYMMETRIC, element_order=order)
-    reaction = total_current(reaction_flux_currents(restored))
+    reaction = total_current(reaction_flux_currents(restored, measures=AXISYMMETRIC))
     indicator = total_current(indicator_currents(restored, measures, psi))
     assert indicator != 0.0
     assert abs(reaction - indicator) / abs(indicator) < ROUTE_TOLERANCE

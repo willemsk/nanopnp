@@ -539,7 +539,9 @@ def test_ver42_the_two_modes_currents_converge_to_each_other_under_refinement(
                 if (wall_h_nm, mode) == (RESOLVED_WALL_H_NM, "reference")
                 else _climb(wall_h_nm, mode, charge_C_m2=-0.05)
             )
-            currents[mode] = qoi.total_current(qoi.reaction_flux_currents(result.solution, "cis"))
+            currents[mode] = qoi.total_current(
+                qoi.reaction_flux_currents(result.solution, "cis", measures=AXISYMMETRIC)
+            )
         difference = abs(currents["reference"] - currents["none"]) / abs(currents["none"])
         differences.append(difference)
         logger.info(

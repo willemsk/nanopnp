@@ -83,7 +83,7 @@ def test_ver11_the_two_current_routes_agree_at_the_lowest_envelope_bias(
     solution = solutions[sign * BIAS_V]
     indicator = _indicator(solution)
     by_indicator = qoi.indicator_currents(solution, AXISYMMETRIC, indicator)
-    by_reaction = qoi.reaction_flux_currents(solution, "cis")
+    by_reaction = qoi.reaction_flux_currents(solution, "cis", measures=AXISYMMETRIC)
 
     agreement = qoi.RouteAgreement(
         indicator_A=qoi.total_current(by_indicator),
@@ -175,7 +175,9 @@ def test_num24_the_indicator_current_does_not_depend_on_the_band(
     solutions: dict[float, ModelSolution], fraction: float, shift_nm: float
 ) -> None:
     solution = solutions[BIAS_V]
-    reference = qoi.total_current(qoi.reaction_flux_currents(solution, "cis"))
+    reference = qoi.total_current(
+        qoi.reaction_flux_currents(solution, "cis", measures=AXISYMMETRIC)
+    )
     current = qoi.total_current(
         qoi.indicator_currents(
             solution, AXISYMMETRIC, _indicator(solution, fraction=fraction, shift_nm=shift_nm)
@@ -304,7 +306,7 @@ def test_ver40_the_plausible_mesh_passes_num26_and_is_still_refused(tmp_path) ->
     psi = axial_indicator(solution.space.mesh, lower_nm=-2.4, upper_nm=2.4, order=order)
     agreement = qoi.RouteAgreement(
         indicator_A=qoi.total_current(qoi.indicator_currents(solution, measures, psi)),
-        reaction_A=qoi.total_current(qoi.reaction_flux_currents(solution)),
+        reaction_A=qoi.total_current(qoi.reaction_flux_currents(solution, measures=measures)),
     )
     error = abs(agreement.reaction_A - RESOLVED_CURRENT_A) / RESOLVED_CURRENT_A
     logger.info(
@@ -386,7 +388,7 @@ def test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term(
 ) -> None:
     indicator = _indicator(stabilised)
     by_indicator = qoi.indicator_currents(stabilised, AXISYMMETRIC, indicator)
-    by_reaction = qoi.reaction_flux_currents(stabilised, "cis")
+    by_reaction = qoi.reaction_flux_currents(stabilised, "cis", measures=AXISYMMETRIC)
     contribution = qoi.stabilisation_currents(stabilised, AXISYMMETRIC, indicator)
 
     agreement = qoi.RouteAgreement(
@@ -456,8 +458,10 @@ def test_num11_the_stabilisation_current_is_the_bias_and_is_exactly_zero_in_none
     contribution = qoi.total_current(
         qoi.stabilisation_currents(stabilised, AXISYMMETRIC, indicator)
     )
-    plain = qoi.total_current(qoi.reaction_flux_currents(unstabilised, "cis"))
-    biased = qoi.total_current(qoi.reaction_flux_currents(stabilised, "cis"))
+    plain = qoi.total_current(
+        qoi.reaction_flux_currents(unstabilised, "cis", measures=AXISYMMETRIC)
+    )
+    biased = qoi.total_current(qoi.reaction_flux_currents(stabilised, "cis", measures=AXISYMMETRIC))
     measured_bias = biased - plain
     logger.info(
         "current in none %.6e A, in reference %.6e A: bias %.6e A (%.2f %%); reported "
