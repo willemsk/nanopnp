@@ -143,9 +143,10 @@ helper; the next stretch starts a new one with the land's last line.
   `tests/tier1/test_written_architecture.py`, `land.sh` step 1 (it checks and commits nothing), the gate's label,
   `justfile`'s `records`, `core.md`'s *Gate and push* step 1, `np-ship/wp.md` §0.3, §8.4.4's two bullets on the
   decisions page and the indexes. Done when `uv run just docs` passes and `git status` is clean after it.
-- [ ] 7. Only where the site is GitHub Pages: `.github/workflows/site.yml` builds the strict site on each push to
+- [x] 7. Only where the site is GitHub Pages: `.github/workflows/site.yml` builds the strict site on each push to
   `main` and deploys it, and `mkdocs.yml`'s `site_url` names it. The pointer pages of items 4 and 6 name the live
-  site's address either way.
+  site's address either way. *Not built: the author named Read the Docs, which builds `main` and each pull
+  request (BQ6); `site_url` already names it, and the pointer pages name https://nanopnp.readthedocs.io/.*
 **Stretch C: names, notes and lists**
 
 - [ ] 8. D2 and D3: the identifier patterns in `decisions.py`, `duplicates.py`, `mirror_items.py` and `clause.py`;
