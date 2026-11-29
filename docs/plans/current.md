@@ -22,7 +22,8 @@ you. The flow's part is checked in 2D alone.
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.14 merged**,
   tagged to `v0.7.0-alpha.14`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.15, NUM-22's iterative solver, is planned** ([the plan](phase-6/wp6.15-the-iterative-solver.md)): both
+- **WP6.15, NUM-22's iterative solver, is planned** ([the plan](phase-6/wp6.15-the-iterative-solver.md);
+  [PR #423](https://github.com/willemsk/nanopnp/pull/423)): both
   blocks (§8.2.65 BO1), NUM-22 amended. It builds on WP6.14's mesh and marks
   ([its plan](phase-6/wp6.14-the-pores-3d-mesh.md); BN1). **By scope:** WP6.16, VER-17 in 3D; WP6.17, the
   installed packages; the close.
