@@ -1,7 +1,7 @@
 name: Verification finding
 description: A benchmark, gate or route-agreement check disagrees with what the specification says it should give.
 title: "[VER] "
-labels: ["verification"]
+labels: ["verification", "triage"]
 body:
   - type: markdown
     attributes:

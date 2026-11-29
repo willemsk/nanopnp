@@ -1,0 +1,71 @@
+# Refuses a pull request whose author is not the repository's owner where it
+# changes a protected path (SPECIFICATION.md section 7.6; section 8.2.67 BQ1,
+# BQ2; the concurrent-development plan's D11). The paths are the ones that
+# steer the agents, the checks, the dependencies and the specification; the
+# same paths are named in .github/CODEOWNERS.
+#
+# It runs on pull_request_target, so it runs this file as it is on the base
+# branch, never a pull request's copy, and it checks out nothing: it reads
+# the changed paths through the API and runs none of the pull request's code.
+# Every value from the event reaches the shell through the environment, and the
+# paths are printed with workflow commands stopped, so a crafted file name is
+# printed and never interpreted.
+name: Guard
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: protected paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+      OWNER: ${{ github.repository_owner }}
+      CHANGED: ${{ github.event.pull_request.changed_files }}
+    steps:
+      - name: Refuse a protected path changed by anyone but the owner
+        run: |
+          set -euo pipefail
+          if [ "$AUTHOR" = "$OWNER" ]; then
+            echo "The pull request is the owner's: every path is open to it."
+            exit 0
+          fi
+          # The files API lists at most 3000 paths; a longer list is refused unread.
+          if [ "$CHANGED" -gt 3000 ]; then
+            echo "::error::The pull request changes $CHANGED files, more than the API lists."
+            exit 1
+          fi
+          gh api --paginate "repos/$REPO/pulls/$NUMBER/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/paths"
+          protected=0
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          while IFS= read -r path; do
+            case "$path" in
+              .claude/* | .github/* | .githooks/* | justfile | pyproject.toml | uv.lock \
+                | data/corrections/* | SPECIFICATION.md | specification/*)
+                printf 'protected: %s\n' "$path"
+                protected=$((protected + 1))
+                ;;
+            esac
+          done < "$RUNNER_TEMP/paths"
+          echo "::$token::"
+          if [ "$protected" -gt 0 ]; then
+            echo "::error::$protected protected path(s) changed by $AUTHOR, who is not the owner. Only the owner changes .claude/, .github/, .githooks/, justfile, pyproject.toml, uv.lock, data/corrections/, SPECIFICATION.md and specification/ (CONTRIBUTING.md)."
+            exit 1
+          fi
+          echo "No protected path is changed."
