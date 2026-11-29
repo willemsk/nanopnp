@@ -1,6 +1,6 @@
 # Phase 6 (Cleanup and the kernel): a physics model composed of registered terms, on records a session can read
 
-**Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12, WP6.13, WP6.14, WP6.15. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Amended 29 November 2026 at WP6.14's implementation (§8.2.64 BN1), by Opus 5.5 at high effort: NUM-22's iterative solver is WP6.15, VER-17 in 3D WP6.16 and the installed packages WP6.17. Amended 29 November 2026 at WP6.15's plan (§8.2.65 BO1), by Fable 5.2 at high effort: WP6.15 builds both blocks of the solver. Release: v0.7 (`v0.7.0`).**
+**Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12, WP6.13, WP6.14, WP6.15. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Amended 29 November 2026 at WP6.14's implementation (§8.2.64 BN1), by Opus 5.5 at high effort: NUM-22's iterative solver is WP6.15, VER-17 in 3D WP6.16 and the installed packages WP6.17. Amended 29 November 2026 at WP6.15's plan (§8.2.65 BO1), by Fable 5.2 at high effort: WP6.15 builds both blocks of the solver. Amended 29 November 2026 at WP6.16's plan (§8.2.66 BP1), by Fable 5.2 at high effort: VER-17's pore in 3D runs on a coarse mesh on every push and on the planned mesh each night. Release: v0.7 (`v0.7.0`).**
 
 ## In brief
 
@@ -109,12 +109,14 @@ package's plan claims its proposed clause, numbered on from VER-80.
 | [WP6.14](wp6.14-the-pores-3d-mesh.md), the pore's 3D mesh, its solve measured first (CON-01; VER-10; BL4; BN1; REV-301), 29 November 2026 | `mesh_cylinder_pore_3d` gates its tetrahedra at the triangle's floor, `optsteps3d` 8: 212,466 unknowns at `R/12`. One direct step there takes 6.00 GiB and 51.5 s against marks of 4 GiB and 10 s, so NUM-22's solver comes first (BN1) |
 | [WP6.15](wp6.15-the-iterative-solver.md), NUM-22's iterative solver, measured on the pore's 3D mesh (NUM-22; CON-07; BN1; BO1), 29 November 2026 | `SplitGmres` takes one step at `R/12` in 0.64 GiB and 9.02 s, 21 iterations, within 2.7 × 10⁻¹⁰ of the direct step; the flow's block is checked in 2D alone; no case file or screen offers it (D5) |
 
-### WP6.16 — VER-17 on a 3D mesh, and the flow in 3D priced (BL4)
+### WP6.16 — VER-17 on a 3D mesh, and the flow in 3D priced (BL4; BP1)
 
-*Planned by scope.* The indicator current along a 3D axis, and VER-17's conductance on WP6.14's mesh with the
-potential and the ions (criterion 14), solved by WP6.15's solver. Then a bounded trial prices the flow in 3D on a
-branch that is never merged, as BJ3 has it. Proposed VER-84, Tier 2: the access conductance on a 3D mesh. About 3
-sessions, 3 to 6 agent hours and 5 touches.
+*Planned* ([the plan](wp6.16-ver-17-on-a-3d-mesh.md)). NUM-17's gates, the indicator current and the factor NUM-27
+restores take a mesh of either dimension. Then VER-17's conductance on the pore's 3D mesh with the potential and
+the ions (criterion 14), solved by WP6.15's solver with the gates at every iterate: at `R/6`, 85,317 unknowns, on
+every push, and on WP6.14's planned mesh, `R/12`, under `slow`, each night and before a release (BP1). Then a
+bounded trial prices the flow in 3D on a branch that is never merged, as BJ3 has it. VER-84, Tier 2: the access
+conductance on a 3D mesh. About 1 session carried, 3 to 4 agent hours and 5 touches.
 
 ### WP6.17 — The installed packages (BC5; BL8; REV-67; QR-14)
 
@@ -137,7 +139,7 @@ The end-of-phase report, the three platforms' full run and `v0.7.0`; `/np-ship p
 | 19 | The slots' cut, each slot's rule, and the names of the context's operators | **Settled**, WP6.10's plan (D2, D3) |
 | 20 | The path of the log branch's case key; where the records live for `io/` (VER-61) | **Settled**, WP6.11's plan: `numerics.log_variables` (BM1); `io/switches.py` (D1) |
 | 21 | The floor of VER-13's observed order on a 3D mesh, and its three sizes | **Settled**, WP6.13's plan, before any run: 2.5, against the meshes' own sizes; 0.4, 0.2 and 0.1 nm on a cylinder 1 nm long (D5, D6) |
-| 22 | The marks of the 3D direct solve, on CI's runners: peak memory and time; the benchmark's marker | **Settled**, WP6.14's plan, before any run: a peak of at most 4 GiB and a step of at most 10 s, the benchmark then on every push with no marker (D5); a miss is the author's, with three coarser meshes measured (D6). **Missed, and ruled by the author, 29 November 2026** (§8.2.64 BN1): 6.00 GiB and 51.5 s at `R/12`; NUM-22's iterative solver first, WP6.15, measured on the same mesh against the same marks. **Met by WP6.15's solver**: 0.64 GiB and 9.02 s |
+| 22 | The marks of the 3D direct solve, on CI's runners: peak memory and time; the benchmark's marker | **Settled**, WP6.14's plan, before any run: a peak of at most 4 GiB and a step of at most 10 s, the benchmark then on every push with no marker (D5); a miss is the author's, with three coarser meshes measured (D6). **Missed, and ruled by the author, 29 November 2026** (§8.2.64 BN1): 6.00 GiB and 51.5 s at `R/12`; NUM-22's iterative solver first, WP6.15, measured on the same mesh against the same marks. **Met by WP6.15's solver**: 0.64 GiB and 9.02 s. **The marker ruled by the author, 29 November 2026** (§8.2.66 BP1), at WP6.16's plan: the whole test takes 60 s at `R/12`, NUM-17's gates 15 s of it, and 19 s at `R/6`; `R/6` on every push with no marker, `R/12` under `slow` |
 | 23 | Whether the flow in 3D is built | **Author**, after WP6.16's trial, on its price |
 | 24 | Whether a script may take the registrar | WP6.17's plan |
 | 25 | NUM-22's route within CON-07: PETSc's `PCFIELDSPLIT`, on NUM-21's source-build path, or the same blocks from NGSolve's own Krylov methods and multigrid; its tolerance against the direct solve | **Settled**, WP6.15's plan, before any run at a rung: NGSolve's own GMRES, block smoother and UMFPACK (D2), both blocks built (§8.2.65 BO1; D1), a coupled two-level multigrid and the pressure mass matrix (D3), NUM-22 amended in its commit; 10⁻⁸ per field against the direct solve (D4) |
@@ -150,6 +152,7 @@ The end-of-phase report, the three platforms' full run and `v0.7.0`; `/np-ship p
 | A ruling, if WP6.14's measure misses its marks | WP6.15 | **Ruled 29 November 2026** (§8.2.64 BN1): "First build the iterative solver the specification already requires before any 3D capability (NUM-22). Then measure the planned mesh again." |
 | How much of NUM-22's solver WP6.15 builds | WP6.15's plan | **Ruled 29 November 2026** (§8.2.65 BO1): "Both parts now" |
 | A ruling, if WP6.15's measure misses the same marks | WP6.16 | **Not needed**: the measure met them, 29 November 2026 |
+| How large the 3D pore's benchmark is on every push | WP6.16's plan | **Ruled 29 November 2026** (§8.2.66 BP1): "Coarse every push, planned nightly" |
 | The ruling on the flow in 3D | After WP6.16 | It is not built; the price stays in WP6.16's record |
 | The prototype's branch deleted | After WP6.12 merges (BJ3) | It stays on `origin` |
 
@@ -171,7 +174,7 @@ uv sync --all-extras --group docs && uv run docs/scripts/generate.py && uv run m
 | WP6.13 | 1, 2 | VER-83; CON-01's two tests in `tests/tier1/test_measures.py`; VER-07, VER-12, VER-13 unchanged |
 | WP6.14 | 1 | VER-10, restated for a 3D mesh |
 | WP6.15 | 1, 2 | NUM-22's two Tier 1 tests in `tests/tier1/test_iterative_solver.py` and three Tier 2, one run twice, in `tests/tier2/test_iterative_solve_2d.py`; VER-17 at `R` 50 under both solvers |
-| WP6.16 | 2 | VER-84, proposed |
+| WP6.16 | 1, 2 | VER-84 in `tests/tier2/test_three_d_benchmarks.py`, on `R/6` and, under `slow`, on `R/12`; five Tier 1 tests of the gates, the indicator and the restored factor on a 3D mesh, and CON-01's refusal test restated |
 | WP6.17 | 2 | VER-85, proposed, its fixture distribution found by a fresh process |
 
 **The phase is complete when** (§8.1's gate):
@@ -210,7 +213,8 @@ uv sync --all-extras --group docs && uv run docs/scripts/generate.py && uv run m
 14. **VER-17 on a 3D mesh holds VER-17's 2 %**, with the potential and the ions (BL4), after a measure of its solve
     meets the marks WP6.14's plan registered: a peak of at most 4 GiB and a step of at most 10 s. A measure that
     misses goes to the author: a coarser mesh, another solver, or the benchmark stops at its mesh. A conductance
-    outside 2 % is investigated, on a finer mesh where the measure allows; the tolerance stands.
+    outside 2 % is investigated, on a finer mesh where the measure allows; the tolerance stands. It is held on
+    two meshes: `R/6` on every push, and the planned mesh under `slow` (§8.2.66 BP1).
    WP6.14's direct solve missed both at the planned mesh, `R/12` with 212,466 unknowns: 6.00 GiB and 51.5 s, the
    factor 89 % of it; of the three coarser meshes only `R/6` met both, at 1.71 GiB and 9.98 s. The author ruled
    NUM-22's iterative solver first, measured on the planned mesh (§8.2.64 BN1; criterion 16).

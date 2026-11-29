@@ -777,3 +777,20 @@ open decision 25: the route, the preconditioner and the tolerance against the di
 
 Open decision 25's status read "WP6.15's plan, before any run; NUM-22 amended in its commit if the second", and
 *What the author supplies* had no row for how much of the solver WP6.15 builds.
+
+## Amended 29 November 2026 (§8.2.66 BP1)
+
+At WP6.16's plan the author ruled that VER-17's pore in 3D runs on the coarse mesh, `R/6`, on every push, and on the
+planned mesh, `R/12`, under `slow`: the whole test takes 60 s on the planned mesh, where WP6.14's plan had registered
+it on every push with no marker. The package entry read:
+
+> ### WP6.16 — VER-17 on a 3D mesh, and the flow in 3D priced (BL4)
+>
+> *Planned by scope.* The indicator current along a 3D axis, and VER-17's conductance on WP6.14's mesh with the
+> potential and the ions (criterion 14), solved by WP6.15's solver. Then a bounded trial prices the flow in 3D on a
+> branch that is never merged, as BJ3 has it. Proposed VER-84, Tier 2: the access conductance on a 3D mesh. About 3
+> sessions, 3 to 6 agent hours and 5 touches.
+
+Open decision 22's status ended "**Met by WP6.15's solver**: 0.64 GiB and 9.02 s"; criterion 14 named no mesh for
+every push; *What the author supplies* had no row for the benchmark's size on every push; and *Verification*'s row
+for WP6.16 read "VER-84, proposed", in Tier 2 alone.
