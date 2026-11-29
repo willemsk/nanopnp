@@ -135,15 +135,14 @@ class CylinderPore:
             reservoir.solids[0].name = side
             parts.append(reservoir)
         glued = occ.Glue(parts)
-        mouth_area = math.pi * self.pore_radius_nm**2
         for face in glued.faces:
             z_c = face.center[2]
             if abs(z_c) < half - TOL_NM:
                 face.name = "wall"
             elif abs(abs(z_c) - half) < TOL_NM:
-                face.name = (
-                    MOUTH if abs(face.mass - mouth_area) <= 1e-6 * mouth_area else "membrane"
-                )
+                # Both flat faces are centred on the axis; the membrane's alone passes the lumen.
+                outer = max(math.hypot(vertex.p[0], vertex.p[1]) for vertex in face.vertices)
+                face.name = MOUTH if outer <= self.pore_radius_nm + TOL_NM else "membrane"
             else:
                 face.name = "cis" if z_c > 0 else "trans"
         return glued

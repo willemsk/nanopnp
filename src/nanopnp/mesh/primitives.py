@@ -268,10 +268,8 @@ def mesh_cylinder_pore_3d(
             maxh=maxh_nm, grading=GRADING, optsteps3d=PORE_3D_OPTIMISATION_STEPS
         )
     )
-    check_tetrahedra(
-        *mesh_tetrahedra(mesh),
-        where=f"a {pore.pore_radius_nm:g} nm x {pore.membrane_thickness_nm:g} nm pore in 3D",
-    )
+    where = f"a {pore.pore_radius_nm:g} nm x {pore.membrane_thickness_nm:g} nm pore in 3D"
+    check_tetrahedra(*mesh_tetrahedra(mesh, where=where), where=where)
     mesh.Curve(curve_order)
     return mesh
 

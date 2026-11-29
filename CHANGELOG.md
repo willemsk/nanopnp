@@ -37,6 +37,7 @@ stored number changes: no 2D mesh or gate moves, and no case file reaches 3D.
 - **Added** (the quality gate, VER-10): `mesh.quality.tetrahedron_quality`, `check_tetrahedra` and
   `mesh_tetrahedra`. SICN and gamma of a tetrahedron equal Gmsh's, at the triangle's floor of 0.3; a failure names
   the element and its centroid in (x, y, z). `QualityReport.centroid` returns a tuple of the mesh's dimension.
+  `check_tetrahedra` given no tetrahedron fails the gate `element count`.
 - **Fixed** (messages): the refusals of a 3D mesh and of a negative radius cite CON-01, not CON-04 (REV-301).
 - **Measured** (NUM-21): one Newton step of VER-17's three fields on the pore's 3D mesh, 212,466 unknowns, takes
   6.00 GiB and 51.5 s under UMFPACK, against marks of 4 GiB and 10 s. The author ruled that NUM-22's iterative

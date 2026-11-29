@@ -147,7 +147,8 @@ def check_quality(
     Raises
     ------
     MeshQualityError
-        If any element is inverted, or either measure falls to or below ``floor``.
+        If there is no element, any element is inverted, or either measure falls to or below
+        ``floor``.
     """
     return _gate(
         element_quality(data),
@@ -239,7 +240,8 @@ def check_tetrahedra(
     Raises
     ------
     MeshQualityError
-        If any element is inverted, or either measure falls to or below ``floor``.
+        If there is no element, any element is inverted, or either measure falls to or below
+        ``floor``.
     """
     return _gate(
         tetrahedron_quality(vertices, tetrahedra),
@@ -251,7 +253,7 @@ def check_tetrahedra(
     )
 
 
-def mesh_tetrahedra(mesh: Mesh) -> tuple[np.ndarray, np.ndarray]:
+def mesh_tetrahedra(mesh: Mesh, *, where: str = "this mesh") -> tuple[np.ndarray, np.ndarray]:
     """Return the vertices ``(n, 3)`` and zero-based tetrahedra ``(m, 4)`` of a 3D mesh.
 
     Raises
@@ -268,7 +270,7 @@ def mesh_tetrahedra(mesh: Mesh) -> tuple[np.ndarray, np.ndarray]:
         raise MeshQualityError(
             gate="tetrahedra",
             quantity=f"{len(elements)} volume element(s), not all four-vertex tetrahedra",
-            location="this mesh",
+            location=where,
             detail="the gate scores straight-sided tetrahedra of a three-dimensional mesh",
         )
     return vertices, np.array(elements, dtype=np.int64)
@@ -278,6 +280,14 @@ def _gate(
     report: QualityReport, *, floor: float, where: str, axes: str, inverted_detail: str
 ) -> QualityReport:
     import numpy as np
+
+    if report.element_count == 0:
+        raise MeshQualityError(
+            gate="element count",
+            quantity="0 elements",
+            location=where,
+            detail="the gate has no element to score, so it cannot pass the mesh",
+        )
 
     def located(element: int) -> str:
         centre = ", ".join(f"{value:.6g}" for value in report.centroid(element))
@@ -300,8 +310,8 @@ def _gate(
                 gate=name,
                 quantity=f"{value:.6g}, at or below the floor of {floor:g}",
                 location=located(worst),
-                detail="section 5.2.2 requires minimum element quality above 0.3 on both SICN and "
-                "gamma; refine or re-mesh around that location",
+                detail=f"the gate requires minimum element quality above {floor:g} on both SICN "
+                "and gamma (section 5.2.2); refine or re-mesh around that location",
             )
     return report
 
