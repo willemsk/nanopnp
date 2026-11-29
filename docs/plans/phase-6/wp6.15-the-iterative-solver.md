@@ -1,6 +1,6 @@
 # WP6.15 — NUM-22's iterative solver, measured on the pore's 3D mesh
 
-**Status: planned, not started.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `b840708`.
+**Status: in progress: items 1 and 2 built, the measure running.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `b840708`.
 Inherits §8.2.64 BN1, §8.2.65 BO1, NUM-21's NOTE on the direct solve in 3D,
 [WP6.14](wp6.14-the-pores-3d-mesh.md)'s mesh, measure and marks, and the test scope (§8.2.13 N1). Its last commit
 on `main` takes `v0.7.0-alpha.15` (§8.4.1).
@@ -246,12 +246,12 @@ criterion 16 and a miss's ruling. `CHANGELOG.md`, this plan and `docs/plans/curr
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/numerics/iterative.py`, `src/nanopnp/numerics/linear.py`,
+- [x] `3a14a07` 1. `src/nanopnp/numerics/iterative.py`, `src/nanopnp/numerics/linear.py`,
   `src/nanopnp/numerics/newton.py`, `src/nanopnp/physics/coupled_model.py`;
   `tests/tier1/test_iterative_solver.py` (D3, D4, D5); done when `tests/tier1/test_iterative_solver.py`,
   `tests/tier1/test_linear_solver.py`, `tests/tier1/test_newton.py` and
   `tests/tier1/test_backend_registries.py` pass, and the land's push gate. **Executor:** main
-- [ ] 2. `tests/tier2/test_iterative_solve_2d.py` (D1); done when it passes. **Executor:** main
+- [x] `fad00e2` 2. `tests/tier2/test_iterative_solve_2d.py` (D1); done when it passes. **Executor:** main
   > **Outcome — the file is `test_iterative_solve_2d.py`.** The tests directories hold no `__init__.py`, so
   > pytest refuses a second module named `test_iterative_solver.py` ("import file mismatch"). The counts are
   > *Grounding*'s: 5, 11, 11 and 11 Newton iterations, 23 to 44 GMRES iterations a step, the states within
