@@ -1,28 +1,28 @@
 # Concurrent development: streams, unattended sessions and an outside door
 
 **Status: planned 29 November 2026 on Fable 5.2 at high effort, for one `/np-chore` after WP6.16's pull request
-merges; not started.**
+merges, built by helpers; not started.**
 
 ## In brief
 
 **What changes.** Today almost every package rewrites the same dozen record files, so two pieces of work in flight
 collide. After this chore, up to three phases can be built side by side, your own sessions can work unattended
 without taking each other's task or number, and an outside agent or person can send a fix with its test and one short
-note. Each review item becomes a file of its own. The changelog and the knowledge log are assembled from small notes
-at a release. The pages built from the records move to the documentation site. Versions count releases in the order
-they merge. The files that steer the agents and the checks are closed to everyone but you.
+note. Each review item becomes its own file. The changelog and the knowledge log are assembled from small notes
+at a release. The pages built from the records move to the documentation site. Versions count releases in merge
+order. The files that steer the agents are closed to everyone but you.
 
-**Cost.** About five sessions, four to six agent hours and eight actions of yours, judged from two earlier workflow
-packages, plus six settings on GitHub that only you can change. No work package can be open while it runs, about a
-day. A user of the program notices nothing.
+**Cost.** One session that hands the building to helpers, four to six agent hours and six actions of yours,
+judged from two earlier workflow packages, plus six settings that only you can change. No work package can be open
+while it runs, about a day. A user notices nothing.
 
 **What could go wrong.** A review item could lose text in the move: the script counts the words before and after, and
 the link check reads every link. The one review is large and could miss a slip in a workflow file: the first package
 built afterwards would stop on it. The issue list is rewritten once, over a day.
 
 **Your call.** Which documentation site is live. *Recommendation:* publish from GitHub itself unless Read the Docs
-already builds, because the generated pages need a home on the day this merges. Whether you approve a plan by merging
-it. *Recommendation:* yes; a plan on the main line is what keeps two sessions from taking the same task or number.
+already builds, because the generated pages need a home. Whether you approve a plan by merging
+it. *Recommendation:* yes; a plan on the main line keeps two sessions from taking the same task or number.
 
 ## What was measured
 
@@ -49,7 +49,7 @@ Ruled on 29 November 2026 in the planning session's dialogs. Item 1 transcribes 
 | R5 | Every review item, live and archived, is one file. The changelog's sections and the knowledge log's entries written before this chore stay where they are | AZ12's archive |
 | R6 | The pages generated from the records are built with the documentation site and are not committed | AL3 and AL4 in part |
 | R7 | The author alone merges and rules, and the repository stays under the author's account, for the foreseeable future. `main` takes a pull request only when it is up to date with it | — |
-| R8 | One chore and one pull request carry all of it | — |
+| R8 | One chore and one pull request carry all of it. Its session carries it as `/np-carry` carries a package: a fresh `np-builder` builds each stretch and commits, the session lands, and `np-reviewer` reviews once | For this chore alone, the rule that a helper makes no chore (BG1 to BG6) and `np-builder`'s "started by `/np-carry`'s main session only" |
 
 ## Decisions of this plan
 
@@ -79,15 +79,31 @@ The author:
 1. merges WP6.16's pull request and has it tagged, and opens no other pull request and no plan of WP6.17;
 2. merges this plan;
 3. says which site is live. Where Read the Docs does not build `main`: Settings, Pages, Source "GitHub Actions";
-4. starts the session on Opus 5.5 at high effort, as the chore changes `src/` and `tests/` (§8.4.5), with
+4. starts the session on Sonnet 5.5 at medium effort, as a carry's main session runs (§8.4.5): the helpers build on
+   Opus 5.5 at high effort, which their file sets. The command is
    `/np-chore execute docs/plans/sessions/concurrent-development.md, the site on <Read the Docs | GitHub Pages>`.
 
 ## Work items
 
-One commit per item, the gate green at each, ticked `[x]` here in the item's commit. The session reads each file it
-changes before it changes it: this plan names files and rules, not lines.
+One commit per item, the gate green at each, ticked `[x]` here in the item's commit. Whoever changes a file reads it
+first: this plan names files and rules, not lines.
 
-**The rulings and the protection**
+**Who builds (R8).** The session builds nothing itself. Each group below is one stretch, built by a fresh
+`np-builder` started in the foreground, one at a time, with no `model` and no `effort`:
+
+```text
+Build stretch <letter> of docs/plans/sessions/concurrent-development.md as a helper of this chore. Read
+.claude/workflow/helper.md, then that plan; its Work items stand in for np-implement's files and for a work
+package's plan. Build the stretch's items in order, one commit each, tick each, and hand back DONE with land: yes.
+```
+
+A helper that follows a hand-back gets the note and the answer in place of the plan, as `np-carry/SKILL.md` §3
+writes it. The note is `docs/plans/sessions/concurrent-development-handoff.md`. The session serves each hand-back as
+`np-carry/SKILL.md` §4 says: it lands first with `uv run just land <log>`, puts an `ASK` to the author unchanged,
+starts a `WORKER`, runs a `RUN`, and gives a failed land to a fresh `np-builder` with its log. A stretch ends its
+helper; the next stretch starts a new one with the land's last line.
+
+**Stretch A: the rulings and the protection**
 
 - [ ] 1. The ruling record of R1 to R8: the next record number and letter on `origin/main`, its `index.md` line and
   `holds-now.yaml` lines, a pointer in the first cell of each superseded ruling, and the *Not to be re-decided*
@@ -98,7 +114,7 @@ changes before it changes it: this plan names files and rules, not lines.
   changes, how it was tested, the note's name, no register or plan); the present one moves to
   `.claude/workflow/pr-template.md`, which `finish.md`'s *PR contract* and `np-chore` step 8 then name.
 
-**The records**
+**Stretch B: the records, moved**
 
 - [ ] 4. D1, the move. A one-off `.claude/scripts/convert_records.py` writes the 304 item files from the three
   register files, rewrites each relative link inside a moved text for its new folder, rewrites every link to
@@ -120,6 +136,8 @@ changes before it changes it: this plan names files and rules, not lines.
 - [ ] 7. Only where the site is GitHub Pages: `.github/workflows/site.yml` builds the strict site on each push to
   `main` and deploys it, and `mkdocs.yml`'s `site_url` names it. The pointer pages of items 4 and 6 name the live
   site's address either way.
+**Stretch C: the records' names and notes**
+
 - [ ] 8. D2 and D3: the identifier patterns in `decisions.py`, `duplicates.py`, `mirror_items.py` and `clause.py`;
   `duplicates.py` also names a note number that two notes of one `knowledge/` directory share; `np-reviewer`'s
   file, `np-ship/wp.md` §4, `np-chore` steps 4 and 6, `CLAUDE.md` (*Code review reports*, *Open items*), §8.4.6.
@@ -129,39 +147,42 @@ changes before it changes it: this plan names files and rules, not lines.
   `knowledge/00-orientation/04-provenance-and-how-to-extend-this.md`, `np-implement/finish.md`, `np-ship/wp.md` §1,
   `np-ship/phase.md`, `CONTRIBUTING.md`. Done when the script, run on a scratch copy with two notes and a tag, writes
   the two sections and deletes the notes.
-- [ ] 10. Compaction checkpoint.
 
-**Versions**
+**Stretch D: versions**
 
-- [ ] 11. D6 in `tag.yml` and `release.yml`. Done when the tag step's shell, run by hand against this clone,
+- [ ] 10. D6 in `tag.yml` and `release.yml`. Done when the tag step's shell, run by hand against this clone,
   accepts `v0.7.0-alpha.17` and `v0.7.0` on `origin/main` and refuses `v0.7.0-alpha.18`, `v0.8.0-alpha.1` and a
   commit before the last tag.
-- [ ] 12. R4's text: §8.4.1 rewritten, the Versioning NOTE of §2.7, `CONTRIBUTING.md` (*Versions and releases*),
+- [ ] 11. R4's text: §8.4.1 rewritten, the Versioning NOTE of §2.7, `CONTRIBUTING.md` (*Versions and releases*),
   `CHANGELOG.md`'s header, `np-ship/wp.md` §6 and §7, `np-implement/finish.md`, `CLAUDE.md` (*Git*). The table of
   one version per phase stays as history up to v0.7.
 
-**Streams**
+**Stretch E: streams**
 
-- [ ] 13. R3 and D8: §8.4.4's lanes bullet becomes the streams rule (three; one package at a time in each; the
+- [ ] 12. R3 and D8: §8.4.4's lanes bullet becomes the streams rule (three; one package at a time in each; the
   project plan says which phases run together, and a phase plan names what it needs from another stream);
   `core.md`'s *Two lanes* becomes *Streams*; `docs/plans/phase-6/current.md` takes Phase 6's In brief and Position;
   `np-plan/SKILL.md` (*The pause*), `np-plan/wp.md`, `np-implement/finish.md`, `np-ship/wp.md` §4, the
   session-start hook's line, `current.md`'s *Handoff Rules*.
-- [ ] 14. D4: `np-plan/wp.md` (the plan's pull request and its title), `np-carry/SKILL.md` (§2's table; §4, where a
+- [ ] 13. D4: `np-plan/wp.md` (the plan's pull request and its title), `np-carry/SKILL.md` (§2's table; §4, where a
   plan's `DONE` prints the summary, hands the author the pull request to merge and waits; on the merge the branch
   restarts from `origin/main` and the build starts), `core.md` (*The package's PR and branch*), `rulings.md`.
-- [ ] 15. D9 and D10: `land.sh` and `justfile` (`--onto-main`), `core.md`'s *Gate and push* step 7,
+- [ ] 14. D9 and D10: `land.sh` and `justfile` (`--onto-main`), `core.md`'s *Gate and push* step 7,
   `np-implement/wp.md`, §8.4.4's bullet on ticks, `np-ship/wp.md` §1 and §6, `np-chore` steps 7 and 9.
-- [ ] 16. D13: `np-chore` steps 2, 3 and 8, §8.4.4's chore bullet, the `in-progress` label in `mirror_items.py`.
-- [ ] 17. Compaction checkpoint.
+- [ ] 15. D13: `np-chore` steps 2, 3 and 8, §8.4.4's chore bullet, the `in-progress` label in `mirror_items.py`.
 
-**The outside door**
+**Stretch F: the outside door**
 
-- [ ] 18. D12: `.claude/skills/np-adopt/SKILL.md`; `CONTRIBUTING.md` rewritten for the two doors (an outside change
+- [ ] 16. D12: `.claude/skills/np-adopt/SKILL.md`; `CONTRIBUTING.md` rewritten for the two doors (an outside change
   is code, tests and one note, and touches no plan, register or number); §8.4.4 and §8.4.5; `CLAUDE.md`
   (*Implementation workflow*); `README.md` where it names the process.
-- [ ] 19. Delete `convert_records.py`. Then the chore's own steps 6 to 9: the hunt, `np-reviewer` with this plan as
-  the statement, the land, the pull request.
+- [ ] 17. Delete `convert_records.py`.
+
+**The session**
+
+- [ ] 18. The chore's own steps 6 to 9 (`np-chore/SKILL.md`): the hunt on the landed head, `np-reviewer` once with
+  this plan as the statement, a small finding it leaves to a fresh `np-builder`, the hand-off note deleted, the
+  land, the pull request.
 
 ## After the merge
 
