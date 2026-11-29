@@ -312,7 +312,9 @@ T_zz ∂_z w_z`. The integrals still go through `Measures` for the `r` weight an
 reason. **[tested: tests/tier1/test_knowledge_arithmetic.py::test_axisymmetric_strain_rate_omits_hoop_component_and_stress_contraction_is_2x2]**
 
 **The `2π` is restored once**, in `post/forces.py`, as `post/qoi.py` restores the axisymmetric measure's
-factor: every solver integral is `∫ f r dr dz`. The forces have not been tried in 3D. **[tested: tests/tier1/test_forces.py::test_num27_the_azimuthal_factor_is_defined_in_one_place]**
+factor: every solver integral is `∫ f r dr dz`. The constant is one object, `numerics/measures.py:TWO_PI`, which
+`Measures.azimuthal_factor` returns and the forces reach through `post/qoi.py`. The forces restore it under any
+measure and have not been tried in 3D. **[tested: tests/tier1/test_forces.py::test_num27_the_azimuthal_factor_is_defined_in_one_place]**
 The force scale is `ε V_T² = 4.5677 × 10⁻¹³ N` — `p₀ a²` with the `a²`
 cancelling, so it does **not** depend on the reference length. NUM-29's 0.1 pN is 0.219 in those
 units. **[tested: tests/tier1/test_forces.py::test_num28_force_scale_is_eps_vt_squared_and_carries_no_length]** **[tested: tests/tier1/test_forces.py::test_num29_the_route_tolerance_is_a_fifth_of_a_force_unit]**
