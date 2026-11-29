@@ -28,7 +28,9 @@ Primary sources: the thesis LaTeX (CC-BY-4.0, `github.com/willemsk/phdthesis-tex
 
 **When you learn something durable, write it here as a concept:** a discrepancy between sources, a
 library behaviour found by testing, a numerical result that took effort to establish. Put it in the
-directory of its note, list it in that directory's `index.md`, and add a dated line to `knowledge/log.md`.
+directory of its note, list it in that directory's `index.md`, and write its dated log line as a note,
+`knowledge/log.d/<date>-<name>.md`, which a phase's close folds into `knowledge/log.md`
+([the rule](../log.d/README.md)).
 Mark each claim `[tested: <test>]` or `[verified]` with a footnote to its source, and keep the header's
 `verified` list equal to the tests the claims name. **Do not record** status, task lists or scope
 opinions; those belong in the specification.

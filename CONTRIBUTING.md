@@ -178,15 +178,15 @@ Phase 11 (the analyte forces)
 and v0.13 Phase 12 (the validated release). The stable v1.0 follows, its content the author's to
 define (`SPECIFICATION.md` §8.2.6, §8.2.49, §8.2.51, §8.2.53, OPN-08).
 
-- **A work package's PR writes its own [`CHANGELOG.md`](CHANGELOG.md) section** under the version
-  it will be tagged, `vX.Y.Z-alpha.N`, where `vX.Y.Z` is the phase's release and N is the package's
-  number within its phase (`WP5.02` takes `v0.6.0-alpha.2`; Phase 4's flat-numbered packages count
-  the phase's packages). **After it merges**, tag its last commit on `main` with that version, so
-  that the tagged commit already carries its own entry. A package of the next phase's design study
-  that merges before the current phase's release takes no tag: its entry goes under
-  `## [Unreleased]` at the top of the changelog, and the next tagged package of its phase moves it
-  into its own section (`SPECIFICATION.md` §8.4.1). A phase's close package takes the release tag
-  `vX.Y.0` alone, with no alpha tag on the same commit, and its section is headed `## [X.Y.0]`.
+- **A change writes its changelog entry as a note**, [`changelog.d/`](changelog.d/README.md)`<name>.md`:
+  `wp<n>.md` for a work package, any other short name for a chore or an outside change. It never edits
+  [`CHANGELOG.md`](CHANGELOG.md), and a knowledge-log line is a note of
+  [`knowledge/log.d/`](knowledge/log.d/README.md) in the same way. **After a package merges**, tag
+  its last commit on `main` with its version, `vX.Y.Z-alpha.N`, where `vX.Y.Z` is the phase's release
+  and N is the package's number within its phase (`WP5.02` takes `v0.6.0-alpha.2`). A phase's close
+  package runs `uv run .github/scripts/fold_notes.py X.Y.0`, which folds each note into the section of
+  the first tag that holds it, `## [X.Y.Z-alpha.N]`, or of the release, and deletes the notes; it takes
+  the release tag `vX.Y.0` alone, with no alpha tag on the same commit (`SPECIFICATION.md` §8.4.1).
 - **To cut a release** `vX.Y.Z`, commit the changelog section and `CITATION.cff`'s `version` and
   `date-released`, then tag and push the tag. `.github/workflows/release.yml` builds it and
   publishes a GitHub Release, whose notes are that version's section of

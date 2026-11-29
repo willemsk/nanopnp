@@ -25,6 +25,9 @@ evidence is in the work package's plan under [docs/plans/](docs/plans), not here
 
 ## [Unreleased]
 
+The entries of changes not yet folded are notes in [`changelog.d/`](changelog.d/README.md), one per
+change; a phase's close folds them into their sections here (`SPECIFICATION.md` §8.2.67 BQ9).
+
 ## [0.7.0-alpha.16]
 
 WP6.16: VER-17 on a 3D mesh, and the flow in 3D priced; tag `v0.7.0-alpha.16` once merged (CON-01; NUM-17;

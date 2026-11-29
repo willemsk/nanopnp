@@ -158,7 +158,7 @@ helper; the next stretch starts a new one with the land's last line.
   opening paragraph and `specification/history/index.md`'s say how a ruling is cited. Done when
   `uv run .claude/scripts/clause.py RUL-0.00-1` finds a scratch record with its holds line, and the scratch record is
   removed.
-- [ ] 10. D5: `changelog.d/` and `knowledge/log.d/`, each with a `README.md` that states the rule;
+- [x] 10. D5: `changelog.d/` and `knowledge/log.d/`, each with a `README.md` that states the rule;
   `.github/scripts/fold_notes.py`; the pending notes in `generate.py`'s copies of the two files; a pointer under
   `CHANGELOG.md`'s `## [Unreleased]`; `CLAUDE.md` (*Durable learnings*), `np-implement/finish.md`,
   `np-ship/wp.md` §1, `np-ship/phase.md`, `CONTRIBUTING.md`. Done when the script, run on a scratch copy with two

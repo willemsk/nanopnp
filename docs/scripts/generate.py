@@ -13,7 +13,9 @@ Seven kinds of file, all derived:
 - **The examples.** Each ``examples/NN-slug/README.md``, so the site shows the exact
   text whose tagged commands VER-46 executes.
 - **The release notes.** ``CHANGELOG.md``, copied verbatim, as the versions it records are the
-  git tags themselves (``SPECIFICATION.md`` section 2.7, Versioning).
+  git tags themselves (``SPECIFICATION.md`` section 2.7, Versioning), with the notes of
+  ``changelog.d/`` not yet folded shown in place, as ``.github/scripts/fold_notes.py`` would fold
+  them; and ``knowledge/log.md`` with the notes of ``knowledge/log.d/``, which are not copied.
 - **The references.** The case-file, field-document, command-line, exit-code and API pages, rendered
   from the live objects by :mod:`nanopnp.cli.reference`.
 - **The case schema.** ``reference/case.schema.json``, the case document's JSON Schema (VER-76).
@@ -91,7 +93,9 @@ def _copies() -> dict[Path, Path]:
     }
     bundle = ROOT / "knowledge"
     for source in sorted(bundle.rglob("*.md")):
-        pages[source] = OUTPUT / "model" / "knowledge" / source.relative_to(bundle)
+        # The log's notes are shown in the log's copy, not as pages of their own.
+        if source.relative_to(bundle).parts[0] != "log.d":
+            pages[source] = OUTPUT / "model" / "knowledge" / source.relative_to(bundle)
     specification = ROOT / "specification"
     for source in sorted(specification.rglob("*.md")):
         pages[source] = OUTPUT / "model" / "specification" / source.relative_to(specification)
@@ -222,9 +226,10 @@ def main() -> int:
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
     pages = _copies()
+    notes = _load(ROOT / ".github" / "scripts" / "fold_notes.py")
     for source, destination in pages.items():
         destination.parent.mkdir(parents=True, exist_ok=True)
-        text = source.read_text(encoding="utf-8")
+        text = notes.preview(source, source.read_text(encoding="utf-8"))
         destination.write_text(rewrite_links(text, source, destination, pages), encoding="utf-8")
     rendered = {
         "reference/correction-files.md": _correction_files(),
