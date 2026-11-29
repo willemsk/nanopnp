@@ -60,6 +60,14 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/test_indicator.py::test_num24_the_indicator_is_built_on_the_fluid_and_that_is_load_bearing
   at: '2026-10-18T00:00:00Z'
+- by: process:tests/tier1/test_indicator.py::test_num24_the_indicator_steps_along_a_3d_meshs_axis
+  at: '2026-11-29T00:00:00Z'
+- by: process:tests/tier1/test_measures.py::test_num27_the_restored_factor_is_the_measures
+  at: '2026-11-29T00:00:00Z'
+- by: process:tests/tier1/test_qoi.py::test_num27_a_3d_flow_rate_and_current_carry_no_two_pi
+  at: '2026-11-29T00:00:00Z'
+- by: process:tests/tier2/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall
+  at: '2026-11-29T00:00:00Z'
 ---
 
 ## 7. Quantities of interest — and the flux trap
@@ -112,6 +120,21 @@ discretisation and not the truncation of the domain. The transport number comes 
 NaCl value `D_Na/(D_Na + D_Cl)`. This is the only Tier-2 benchmark that pins an *absolute* current,
 so it is what verifies the `2π` convention and the NUM-09 current scale `F D₀ c₀ a`; route agreement
 alone would not notice both routes being scaled by the same wrong constant.
+
+**On a 3D mesh the factor is 1 and the indicator steps along `z`.** The restored factor belongs to the
+measure: `Measures.azimuthal_factor` is `2π` under the axisymmetric measure and 1 under `planar3d`, whose
+integral is over the volume already. It refuses `planar`, whose integral is per unit depth (NUM-27's
+NOTE). **[tested: tests/tier1/test_measures.py::test_num27_the_restored_factor_is_the_measures]** On the
+small pore's 3D mesh (`CylinderPore(2.0, 6.0, 10.0)`, 2,939 tetrahedra) with its velocity set to (0, 0, 1),
+`indicator_eof` under `PLANAR_3D` is `πa²` in the flow-rate scale within 1.3 × 10⁻⁴. A 2D reaction-flux
+current taken under the axisymmetric default on that mesh is refused.
+**[tested: tests/tier1/test_qoi.py::test_num27_a_3d_flow_rate_and_current_carry_no_two_pi]** The indicator
+steps along the mesh's last coordinate, the axial one. A step along `y` on the 3D mesh fails
+`check_indicator`, and along `z` the fluid's `∫ ∂_z ψ dV` is `πa²` within 1.3 × 10⁻⁴.
+**[tested: tests/tier1/test_indicator.py::test_num24_the_indicator_steps_along_a_3d_meshs_axis]** The two
+together give VER-17's conductance on the pore's 3D mesh, 0.194 % from the closed form on `R/6` and `R/12`:
+a `2π` left in would be a factor of 6.3.
+**[tested: tests/tier2/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall]**
 
 **Force on an embedded body.** `F = ∮_S (T_M + T_H)·n dS` with `T_M = ε(E⊗E − ½|E|²I)` and
 `T_H = −pI + η(∇u + ∇uᵀ)`, but **evaluate in domain form** for the same superconvergence reason:
@@ -288,8 +311,8 @@ T_zz ∂_z w_z`. The integrals still go through `Measures` for the `r` weight an
 `physics/operators.strain`'s documented omission of `ε_θθ = u_r/r` is harmless here for the same
 reason. **[tested: tests/tier1/test_knowledge_arithmetic.py::test_axisymmetric_strain_rate_omits_hoop_component_and_stress_contraction_is_2x2]**
 
-**The `2π` is restored once**, in `post/forces.py`, exactly as `post/qoi.py` does it: every solver
-integral is `∫ f r dr dz`. **[tested: tests/tier1/test_forces.py::test_num27_the_azimuthal_factor_is_defined_in_one_place]**
+**The `2π` is restored once**, in `post/forces.py`, as `post/qoi.py` restores the axisymmetric measure's
+factor: every solver integral is `∫ f r dr dz`. The forces have not been tried in 3D. **[tested: tests/tier1/test_forces.py::test_num27_the_azimuthal_factor_is_defined_in_one_place]**
 The force scale is `ε V_T² = 4.5677 × 10⁻¹³ N` — `p₀ a²` with the `a²`
 cancelling, so it does **not** depend on the reference length. NUM-29's 0.1 pN is 0.219 in those
 units. **[tested: tests/tier1/test_forces.py::test_num28_force_scale_is_eps_vt_squared_and_carries_no_length]** **[tested: tests/tier1/test_forces.py::test_num29_the_route_tolerance_is_a_fifth_of_a_force_unit]**

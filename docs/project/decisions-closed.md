@@ -1,6 +1,6 @@
 # Decisions register, closed
 
-The 1,230 decisions of [the register](decisions.md) that bind nothing now, written by `uv run .claude/scripts/decisions.py`.
+The 1,236 decisions of [the register](decisions.md) that bind nothing now, written by `uv run .claude/scripts/decisions.py`.
 
 | Source | Decided by | Where | Date | Package | What was decided | Holds now | Status |
 |---|---|---|---|---|---|---|---|
@@ -979,6 +979,12 @@ The 1,230 decisions of [the register](decisions.md) that bind nothing now, writt
 | WP6.15 D4 | session, own call | `docs/plans/phase-6/wp6.15-the-iterative-solver.md` | 2026-11-29 | WP6.15 | A solve stops at a preconditioned residual reduced by 10⁻¹⁰, and is accepted only if the true residual on the free unknowns is reduced by 10⁻⁶; otherwise, and at the iteration cap, it raises naming the gate, the iterati… | NUM-16, VER-62 | delivered plan |
 | WP6.15 D5 | session, own call | `docs/plans/phase-6/wp6.15-the-iterative-solver.md` | 2026-11-29 | WP6.15 | A solve takes a solver's name, as today, or a builder called with the space: `solver=SplitGmres`, or `partial(SplitGmres, measures=AXISYMMETRIC)` where the space has a velocity, whose mass matrix needs the measure. `dam…` | unstated | delivered plan |
 | WP6.15 D6 | session, own call | `docs/plans/phase-6/wp6.15-the-iterative-solver.md` | 2026-11-29 | WP6.15 | As WP6.14's D4, on its mesh at `R/12`: one Newton step of `pnp`, one thread, a child a run. One direct child stores its direction; three iterative children compare with it. **Marks, unchanged: a peak of at most 4 GiB, t… | unstated | delivered plan |
+| WP6.16 D1 | session, own call | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | `FieldSampler` samples a mesh of either dimension: a tetrahedron's four vertices, six edge midpoints and centroid, pulled in as a triangle's are. The measure names the coordinates, `x`, `y`, `z` under `planar3d`; every… | NUM-17, QR-12 | delivered plan |
+| WP6.16 D2 | session, own call | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | `axial_indicator` steps along the mesh's last coordinate, the one `geometry_of` calls axial. Its signature stays \| NUM-24. On a 3D mesh a step along `y` fails `check_indicator` (*Grounding*). Decided by the plan \| | NUM-24 | delivered plan |
+| WP6.16 D3 | session, own call | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | `Measures.azimuthal_factor`: 2π under the axisymmetric measure, 1 under `planar3d`, and a refusal under `planar`, whose integral is per unit depth. The indicator currents, the flow rate and the reaction-flux currents re… | NUM-27 | delivered plan |
+| WP6.16 D4 | session, own call | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | VER-84, Tier 2, in `tests/tier2/test_three_d_benchmarks.py`: the pore's fluid at VER-17's sizes, `pnp`, classical, 1 M, 25 mV, by `CoupledModel.solve` under `PLANAR_3D` and `SplitGmres`, the gates on. `qoi.extract` chec… | VER-84, VER-17 | delivered plan |
+| WP6.16 D5 | author | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | One test over two meshes, each held to D4's 2 %. `R/6`, 85,317 unknowns, carries no marker: 19 s, 0.49 GiB. `R/12`, WP6.14's planned mesh, carries `slow`: 60 s, 1.1 GiB, each night on the three platforms and before a re… | §7.6, §8.2.66 BP1 | delivered plan |
+| WP6.16 D6 | session, own call | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | One script on `prototype/wp6.16-flow-3d`, forked from this package's branch after item 3 and never merged. It solves five fields on the small charged pore in 3D against its 2D twin, measures one step at `R/6` and `R/12`… | §8.3 | delivered plan |
 | REV-01 | session, own call | `docs/project/review-archive.md` |  | WP37 | TOL_NM's home loaded pydantic and yaml | WP37 | fixed |
 | REV-02 | session, own call | `docs/project/review-archive.md` |  | WP37 | cli/errors.py was a re-export nothing imported | WP37 | fixed |
 | REV-03 | session, own call | `docs/project/review-archive.md` |  | WP38 | The solution-field names lived in two layers | WP38 | fixed |
