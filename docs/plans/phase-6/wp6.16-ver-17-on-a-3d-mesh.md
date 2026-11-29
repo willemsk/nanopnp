@@ -263,7 +263,7 @@ the delivered row, *True of the codebase today*, criteria 14 and 15, open decisi
   `tests/tier1/test_indicator.py`, `tests/tier1/test_measures.py`, `tests/tier1/test_qoi.py`; NUM-27's NOTE
   (D2, D3); done when those three files and `tests/tier1/test_solution_state.py` pass, and the land's push
   gate. **Executor:** main
-- [ ] 3. `tests/tier2/test_three_d_benchmarks.py`; VER-84's row and NOTE, CON-01's NOTE and
+- [x] `064f52b` 3. `tests/tier2/test_three_d_benchmarks.py`; VER-84's row and NOTE, CON-01's NOTE and
   `specification/a-traceability-matrix.md` (D4, D5); done when `tests/tier2/test_three_d_benchmarks.py`
   passes under `--slow`, about 95 s in the foreground, and this item's Outcome holds both meshes' numbers.
   **Executor:** main
@@ -278,7 +278,7 @@ the delivered row, *True of the codebase today*, criteria 14 and 15, open decisi
   >
   > Without `--slow` the `planned` case is deselected (2 of 3 collected). The conductivity is the model's own,
   > `model.electrolyte`'s, as VER-17's file computes it.
-- [ ] 4. Compaction checkpoint. **Executor:** main
+- [x] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. The trial of *Implementation details*, by a `RUN`, and its branch on `origin` (D6); done when this
   item's Outcome holds each child's row, the list, the price and the prototype's sha, and `git ls-remote`
   prints that sha: the code and review say so. **Executor:** main, the push by the author where the session's
