@@ -1,6 +1,6 @@
 # WP6.15 — NUM-22's iterative solver, measured on the pore's 3D mesh
 
-**Status: in progress: items 1 and 2 built, the measure met at `R/12`.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `b840708`.
+**Status: implemented; the measure met its marks at `R/12` (D6).** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `b840708`.
 Inherits §8.2.64 BN1, §8.2.65 BO1, NUM-21's NOTE on the direct solve in 3D,
 [WP6.14](wp6.14-the-pores-3d-mesh.md)'s mesh, measure and marks, and the test scope (§8.2.13 N1). Its last commit
 on `main` takes `v0.7.0-alpha.15` (§8.4.1).
@@ -256,7 +256,7 @@ criterion 16 and a miss's ruling. `CHANGELOG.md`, this plan and `docs/plans/curr
   > pytest refuses a second module named `test_iterative_solver.py` ("import file mismatch"). The counts are
   > *Grounding*'s: 5, 11, 11 and 11 Newton iterations, 23 to 44 GMRES iterations a step, the states within
   > 1.6 × 10⁻¹⁶ to 1.0 × 10⁻¹⁵.
-- [ ] 3. The measure of *Implementation details*, by a `RUN` (D6); done when this item's Outcome holds each
+- [x] `39012cc` 3. The measure of *Implementation details*, by a `RUN` (D6); done when this item's Outcome holds each
   child's row and the verdict, and on a miss the `ASK` is handed back: the code and review say so.
   **Executor:** main
   > **Outcome — the marks are met at `R/12`, so no coarser rung ran.** One Newton step of `pnp`, classical,
@@ -278,6 +278,9 @@ criterion 16 and a miss's ruling. `CHANGELOG.md`, this plan and `docs/plans/curr
   > times faster, 9.3 times less memory. The prediction held: 21 iterations, 0.64 GiB, 9.0 s, at its low end.
 - [ ] 4. The records of *Implementation details*, with the ruling of a miss; done when the code and review
   say so. **Executor:** main
+  > **Outcome — no miss, so no ruling.** The concept's new section is §6.3 of
+  > `knowledge/06-numerics-fem/06-linear-solvers.md`; `GMResSolver`'s silent cap is trap 22. NUM-22's NOTEs cite
+  > §6.3, and the one on BN1 states the measure.
 
 ### Verification
 

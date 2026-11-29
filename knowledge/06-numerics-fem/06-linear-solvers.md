@@ -1,7 +1,7 @@
 ---
 type: Numerics
 title: 6. Linear solvers
-description: "UMFPACK and SuperLU measured at production size, and UMFPACK on the pore's 3D mesh, which NUM-21's NOTEs cite; NUM-21 and NUM-22 state the solver choices."
+description: "UMFPACK and SuperLU measured at production size, UMFPACK on the pore's 3D mesh, which NUM-21's NOTEs cite, and NUM-22's split-preconditioned GMRES on the same mesh; NUM-21 and NUM-22 state the solver choices."
 tags:
 - numerics
 generated:
@@ -12,12 +12,21 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier2/test_factorisation_benchmark.py::test_criterion3_umfpack_factorises_a_production_sized_problem
   at: '2026-10-16T00:00:00Z'
+- by: process:tests/tier1/test_iterative_solver.py::test_num22_the_iterative_step_matches_the_direct_step_on_a_3d_pore
+  at: '2026-11-29T00:00:00Z'
+- by: process:tests/tier2/test_iterative_solve_2d.py::test_num22_the_iterative_solve_reproduces_ver17s_direct_solve_in_2d
+  at: '2026-11-29T00:00:00Z'
+- by: process:tests/tier2/test_iterative_solve_2d.py::test_num22_the_iterative_solve_reproduces_a_charged_pores_direct_solve
+  at: '2026-11-29T00:00:00Z'
+- by: process:tests/tier2/test_iterative_solve_2d.py::test_num22_the_split_reproduces_a_five_field_direct_solve
+  at: '2026-11-29T00:00:00Z'
 ---
 
 ## 6. Linear solvers
 
 NUM-21 states the solver per path, why direct is right in 2D, and the wheel's missing MUMPS; §6.1
-and §6.2 below are the measurements its NOTEs cite.
+and §6.2 below are the measurements its NOTEs cite. NUM-22 states the iterative fallback; §6.3 is the
+measurement its NOTEs cite.
 
 ### 6.1 Measured: UMFPACK and SuperLU at production size **[tested: tests/tier2/test_factorisation_benchmark.py::test_criterion3_umfpack_factorises_a_production_sized_problem]** **[tested: tests/tier2/test_factorisation_benchmark.py::test_criterion3_superlu_is_a_licence_fallback_not_a_performance_one]** {#61-measured-umfpack-and-superlu-at-production-size}
 
@@ -49,7 +58,8 @@ works but is ten times slower; at the reference size it does not run on a 15 GB 
 the copyleft dependency has to go, the replacement is the iterative `PCFIELDSPLIT` path, not
 SuperLU.
 
-**Iterative path (held in reserve, required for 3D):** NUM-22. FEniCSx-pctools (arXiv:2402.02523)
+**Iterative path (required for 3D):** NUM-22's split-preconditioned GMRES, built from the pip wheel's own
+objects (§6.3), not `PCFIELDSPLIT`, which needs NUM-21's source build. FEniCSx-pctools (arXiv:2402.02523)
 shows how such nested field-split specifications are automated.
 
 ### 6.2 Measured: UMFPACK on the pore's 3D mesh **[verified]** {#62-measured-umfpack-on-the-pores-3d-mesh}
@@ -76,7 +86,51 @@ fewer unknowns than `R/8`.
 
 The 3D benchmark on every push needs a step of at most 4 GiB and 10 s (WP6.14's D5); only `R/6` met both, by 0.02
 s on this machine. The author ruled for NUM-22's iterative fallback, measured on the `R/12` mesh against the same
-marks (§8.2.64 BN1).
+marks (§8.2.64 BN1); §6.3 measures it.
+
+### 6.3 Measured: NUM-22's split on the pore's 3D mesh **[tested: tests/tier1/test_iterative_solver.py::test_num22_the_iterative_step_matches_the_direct_step_on_a_3d_pore]** **[tested: tests/tier2/test_iterative_solve_2d.py::test_num22_the_iterative_solve_reproduces_ver17s_direct_solve_in_2d]** **[tested: tests/tier2/test_iterative_solve_2d.py::test_num22_the_iterative_solve_reproduces_a_charged_pores_direct_solve]** **[tested: tests/tier2/test_iterative_solve_2d.py::test_num22_the_split_reproduces_a_five_field_direct_solve]** **[verified]** {#63-measured-num-22s-split-on-the-pores-3d-mesh}
+
+§6.2's step at `R/12`, solved by `numerics/iterative.py` `SplitGmres`: GMRES, left-preconditioned by one
+multiplicative pass of NUM-22's blocks, stopped at a preconditioned residual reduced by 10⁻¹⁰. One direct child
+stored its direction, and three iterative children compared with it; the machine, the measure and the threads
+are §6.2's. A step is the assembly, the solver's tables or the factor, and the solve with its update; the
+difference is per field on NUM-16's measure, `‖d_it − d_dir‖ / max(‖s‖, floor)`.[^wp615-measure]
+
+| Solver | Assembly s | Tables or factor s | Solve s | Iterations | Step s | Peak MiB |
+|---|---|---|---|---|---|---|
+| UMFPACK | 3.46 | 41.66 | 2.22 | — | 47.34 | 6,139 |
+| Split, three runs | 3.48 to 3.61 | 0.36 to 0.42 | 5.06 to 5.36 | 21 | 9.01 to 9.29, median 9.02 | 658 to 659 |
+
+Each run's step lies 2.7 × 10⁻¹⁰, 8.2 × 10⁻¹² and 8.2 × 10⁻¹² from the direct step for `φ`, `c₊` and `c₋`, and
+lowers the free residual from 340.5 to 2.57 × 10⁻⁷, as UMFPACK's does. **The split takes a fifth of the direct
+step's time and about a ninth of its memory, and meets the marks of 4 GiB and 10 s**; the solve is 57 % of its step.
+The direct child here took 47.3 s against §6.2's 51.5 s: the same machine, another run.
+
+**The iteration count does not grow with the mesh.** On four pores of the same kind, `R` 10, 25, 40 and 50 nm:
+26 iterations at 14,691 unknowns, 21 at 94,152, 155,217 and 212,466; a step of 0.39, 3.34, 7.22 and 9.02 s; a
+peak of 170, 349, 483 and 658 MiB. Solved exactly, the scalar blocks of
+`φ`, `c₊` and `c₋` with Gauss–Seidel between them take 43 and 70 iterations at 14,691 and 94,152 unknowns, with
+Jacobi 112 and 218; a point smoother around the same coarse solve does not converge in 200. At 1 M the ions
+screen the potential within 0.3 nm, so the fields do not decouple. One backward sweep after the coarse solve takes
+21 iterations at 94,152 unknowns in 1.24 s; a sweep each side 23 in 2.19 s; a forward sweep before it 31.
+
+**The flow's block, in 2D.** On a charged pore, 0.15 M and 0.1 V, the Stokes Schur complement taken as the
+pressure mass matrix takes 43 to 47 iterations at both 14,110 and 40,044 unknowns; `selfp` takes 55 to 70, then
+75 to 100. Weighting the mass matrix by the state's `1/η̃` saves a fifth on the corrected model: 40 to 43
+iterations against 45 to 54.
+
+**Against the direct solve, to Newton's convergence**: VER-17's solve at `R` 50, 5,618 unknowns, 5 Newton
+iterations under both solvers and 28 to 33 GMRES iterations a step; the charged pore under `pnp`, 8,304, 11 and
+23 to 25; under `pnp-ns`, 14,110, 11 and 41 to 44, with the pressure's mean constraint the same. The converged
+states agree to 1.0 × 10⁻¹⁵ or better. The true residual at the stop is at most 5.0 × 10⁻⁹ of the right-hand
+side's, rising over a solve's last three Newton steps; UMFPACK's is 7.4 × 10⁻¹⁶.
+
+**The smoother presumes §5.2.2's gate.** On VER-16's strip with the gate off, elements stretched about a
+thousand to one, it takes 25 to 300 iterations for 1,794 unknowns.
+
+[^wp615-measure]: WP6.15, 29 November 2026: the Outcome of item 3 in
+    `docs/plans/phase-6/wp6.15-the-iterative-solver.md`, its script and log kept outside the tree, and its
+    *Grounding* D3, D4 and D6, measured at `b840708` on NGSolve 6.2.2606.
 
 [^wp614-measure]: WP6.14, 29 November 2026: the Outcome of item 2 in
     `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md`, its script and log kept outside the tree.

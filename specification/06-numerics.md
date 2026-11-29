@@ -432,25 +432,27 @@ unless its true residual on the free unknowns is reduced by 10⁻⁶.
 
 Rationale: the multiplicative split reflects the weak PNP-to-NS coupling direction.
 
-NOTE (NUM-22; §8.2.64 BN1): the fallback is built in Phase 6, before VER-17 is solved on a 3D mesh, and is
-measured on the pore's planned 3D mesh, 212,466 unknowns, against the marks the direct solve missed there: a peak
-of at most 4 GiB and at most 10 s for one Newton step (NUM-21's NOTE on the direct solve in 3D). A miss is the
-author's. `PCFIELDSPLIT` is on NUM-21's source-build path, not the pip wheel's, so the fallback is built from the
-pip wheel's own objects (CON-07): NGSolve's GMRES, its block smoother and UMFPACK.
+NOTE (NUM-22; §8.2.64 BN1): the fallback is built in Phase 6, before VER-17 is solved on a 3D mesh, and is measured
+on the pore's planned 3D mesh, 212,466 unknowns, against the marks the direct solve missed there: a peak of at most
+4 GiB and at most 10 s for one Newton step (NUM-21's NOTE on the direct solve in 3D). It meets them, at 0.64 GiB
+and 9.0 s in 21 iterations, each field's step within 2.7 × 10⁻¹⁰ of the direct step's
+(`knowledge/06-numerics-fem/06-linear-solvers.md` §6.3). `PCFIELDSPLIT` is on NUM-21's source-build path, not the
+pip wheel's, so the fallback is built from the pip wheel's own objects (CON-07): NGSolve's GMRES, its block
+smoother and UMFPACK.
 
 NOTE (NUM-22, the preconditioner; §8.2.65 BO1): both blocks are built, the flow's checked against the direct solve
-in 2D. The numbers are those of the package's plan (`docs/plans/phase-6/wp6.15-the-iterative-solver.md`,
-*Grounding*), GMRES to 10⁻¹⁰. Algebraic multigrid per scalar block is not built: at 1 M the ions screen the
-potential within 0.3 nm, so the scalar blocks do not decouple. Solved exactly, with Gauss–Seidel between them, they
-take 43 and 70 iterations on 3D pores of 14,691 and 94,152 unknowns, and the coupled two-level multigrid 26 and 21.
-`selfp` is not built: on a charged 2D pore with the flow it takes 55 to 70 iterations at 14,110 unknowns and 75 to
-100 at 40,044, and the pressure mass matrix 43 to 47 at both. The mass matrix is at the reference viscosity, which
-needs no state: on the corrected model with its wall function, 45 to 54 iterations against 40 to 43 with the
-viscosity's weight. The coarse solves are direct, so the fallback carries a mesh whose vertex system a direct solve
-carries. The smoother presumes §5.2.2's gate: on elements stretched a thousand to one it reaches 300 iterations. At
-the stop, the true residual is at most 5.0 × 10⁻⁹ of the right-hand side's; a preconditioner that fails leaves it
-near 1, and 10⁻⁶ refuses that. The answer is held to the direct solve's at 10⁻⁸ per field, a hundredth of NUM-16's
-tolerance: the two solvers' converged states agree to 10⁻¹⁵, at equal Newton counts.
+in 2D. The numbers are measured (`knowledge/06-numerics-fem/06-linear-solvers.md` §6.3), GMRES to 10⁻¹⁰. Algebraic
+multigrid per scalar block is not built: at 1 M the ions screen the potential within 0.3 nm, so the scalar blocks
+do not decouple. Solved exactly, with Gauss–Seidel between them, they take 43 and 70 iterations on 3D pores of
+14,691 and 94,152 unknowns, and the coupled two-level multigrid 26 and 21. `selfp` is not built: on a charged 2D
+pore with the flow it takes 55 to 70 iterations at 14,110 unknowns and 75 to 100 at 40,044, and the pressure mass
+matrix 43 to 47 at both. The mass matrix is at the reference viscosity, which needs no state: on the corrected
+model with its wall function, 45 to 54 iterations against 40 to 43 with the viscosity's weight. The coarse solves
+are direct, so the fallback carries a mesh whose vertex system a direct solve carries. The smoother presumes
+§5.2.2's gate: on elements stretched a thousand to one it reaches 300 iterations. At the stop, the true residual is
+at most 5.0 × 10⁻⁹ of the right-hand side's; a preconditioner that fails leaves it near 1, and 10⁻⁶ refuses that.
+The answer is held to the direct solve's at 10⁻⁸ per field, a hundredth of NUM-16's tolerance: the two solvers'
+converged states agree to 10⁻¹⁵, at equal Newton counts.
 
 ### 6.7 Quantity-of-interest extraction
 

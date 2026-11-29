@@ -25,6 +25,26 @@ evidence is in the work package's plan under [docs/plans/](docs/plans), not here
 
 ## [Unreleased]
 
+## [0.7.0-alpha.15]
+
+WP6.15: NUM-22's iterative solver, measured on the pore's 3D mesh; tag `v0.7.0-alpha.15` once merged (NUM-22;
+CON-07; QR-12; §8.2.64 BN1; §8.2.65 BO1). The [plan](docs/plans/phase-6/wp6.15-the-iterative-solver.md) records
+the work. No stored number changes: the direct solve stays every case's default, and no case file can choose the
+new solver.
+
+- **Added** (numerics, NUM-22): `numerics.iterative.SplitGmres`, GMRES preconditioned by a multiplicative split
+  over `(φ, c_i)` and `(u, p)` from the pip wheel's own objects: a two-level multigrid that keeps the potential and
+  the ions coupled, the same cycle on the velocity, and the pressure mass matrix for the Stokes Schur complement,
+  with the pressure's mean constraint. A solve that stops short of 10⁻¹⁰ or whose true residual is not reduced by
+  10⁻⁶ raises `IterativeSolveError`, naming the gate. Not registered: a case file or screen does not offer it.
+- **Added** (the Python interface): `numerics.linear.SpaceSolverBuilder` and `build_solver`. `solve_step`,
+  `solve_linear`, `numerics.newton.damped_newton` and `CoupledModel.solve` take a builder called with the space,
+  `solver=SplitGmres`, beside a registered name.
+- **Measured** (NUM-22): one Newton step of VER-17's three fields on the pore's 3D mesh, 212,466 unknowns, takes
+  0.64 GiB and 9.02 s in 21 iterations, against UMFPACK's 6.00 GiB and 47.3 s, and lies within 2.7 × 10⁻¹⁰ of the
+  direct step per field: the marks of 4 GiB and 10 s are met. In 2D the two solvers' converged states agree to
+  1.0 × 10⁻¹⁵ at equal Newton counts, with and without the flow.
+
 ## [0.7.0-alpha.14]
 
 WP6.14: the pore's 3D mesh, its solve measured first; tag `v0.7.0-alpha.14` once merged (CON-01; VER-10; QR-12;

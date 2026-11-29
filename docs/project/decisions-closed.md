@@ -1,6 +1,6 @@
 # Decisions register, closed
 
-The 1,224 decisions of [the register](decisions.md) that bind nothing now, written by `uv run .claude/scripts/decisions.py`.
+The 1,230 decisions of [the register](decisions.md) that bind nothing now, written by `uv run .claude/scripts/decisions.py`.
 
 | Source | Decided by | Where | Date | Package | What was decided | Holds now | Status |
 |---|---|---|---|---|---|---|---|
@@ -973,6 +973,12 @@ The 1,224 decisions of [the register](decisions.md) that bind nothing now, writt
 | WP6.14 D5 | session, own call | `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md` | 2026-11-29 | WP6.14 | Registered by this plan's commit, before a solve at any rung: **a peak of at most 4 GiB and a step of at most 10 s**. Met: WP6.16's benchmark runs on every push, unmarked, in VER-83's file. Predicted: a miss, at 8 to 12… | VER-83, §7.6 | delivered plan |
 | WP6.14 D6 | session, own call | `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md` | 2026-11-29 | WP6.14 | The script then measures `R/10`, `R/8` and `R/6` in turn and stops at the first rung that meets both marks. The helper hands back `ASK` with the table: criterion 14's three options, and `slow` at a rung that holds the m… | unstated | delivered plan |
 | WP6.14 D7 | session, own call | `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md` | 2026-11-29 | WP6.14 | The three refusals and their two test comments cite CON-01 \| REV-301's recommendation. Decided by the plan \| | CON-01, REV-301 | delivered plan |
+| WP6.15 D1 | author | `docs/plans/phase-6/wp6.15-the-iterative-solver.md` | 2026-11-29 | WP6.15 | Both blocks, `(φ, c_i)` and `(u, p)`, the pressure's mean constraint with the second. Tier 1: one step of three fields on the small 3D pore against the direct step, and each refusal of D4. Tier 2, to Newton's convergenc… | VER-17, CON-01, §8.2.65 BO1 | delivered plan |
+| WP6.15 D2 | session, own call | `docs/plans/phase-6/wp6.15-the-iterative-solver.md` | 2026-11-29 | WP6.15 | NGSolve's own objects from the pip wheel: `krylovspace.GMResSolver`, a block Gauss–Seidel smoother and UMFPACK. No new dependency \| BN1 leaves the route to this plan. `PCFIELDSPLIT` needs a source build (NUM-21), which… | NUM-21, CON-07 | delivered plan |
+| WP6.15 D3 | session, own call | `docs/plans/phase-6/wp6.15-the-iterative-solver.md` | 2026-11-29 | WP6.15 | One multiplicative pass of three stages, each on the residual the earlier ones leave. `(φ, c_i)`: a two-level multigrid on the coupled block, UMFPACK on its fields' unknowns at the mesh's vertices, then one backward Gau… | unstated | delivered plan |
+| WP6.15 D4 | session, own call | `docs/plans/phase-6/wp6.15-the-iterative-solver.md` | 2026-11-29 | WP6.15 | A solve stops at a preconditioned residual reduced by 10⁻¹⁰, and is accepted only if the true residual on the free unknowns is reduced by 10⁻⁶; otherwise, and at the iteration cap, it raises naming the gate, the iterati… | NUM-16, VER-62 | delivered plan |
+| WP6.15 D5 | session, own call | `docs/plans/phase-6/wp6.15-the-iterative-solver.md` | 2026-11-29 | WP6.15 | A solve takes a solver's name, as today, or a builder called with the space: `solver=SplitGmres`, or `partial(SplitGmres, measures=AXISYMMETRIC)` where the space has a velocity, whose mass matrix needs the measure. `dam…` | unstated | delivered plan |
+| WP6.15 D6 | session, own call | `docs/plans/phase-6/wp6.15-the-iterative-solver.md` | 2026-11-29 | WP6.15 | As WP6.14's D4, on its mesh at `R/12`: one Newton step of `pnp`, one thread, a child a run. One direct child stores its direction; three iterative children compare with it. **Marks, unchanged: a peak of at most 4 GiB, t… | unstated | delivered plan |
 | REV-01 | session, own call | `docs/project/review-archive.md` |  | WP37 | TOL_NM's home loaded pydantic and yaml | WP37 | fixed |
 | REV-02 | session, own call | `docs/project/review-archive.md` |  | WP37 | cli/errors.py was a re-export nothing imported | WP37 | fixed |
 | REV-03 | session, own call | `docs/project/review-archive.md` |  | WP38 | The solution-field names lived in two layers | WP38 | fixed |

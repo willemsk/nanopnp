@@ -3,6 +3,8 @@
 Entries are the dated events the notes record, newest first; git holds every earlier edit.
 
 ## 2026-11-29
+* **Update**: NUM-22's split-preconditioned GMRES takes one Newton step of VER-17's three fields on the pore's 3D mesh, 212,466 unknowns, in 9.02 s and 0.64 GiB at 21 iterations, against UMFPACK's 47.3 s and 6.0 GiB, each field within 2.7e-10 of the direct step; the count stays at 21 from 94,152 unknowns, and the converged 2D solves agree to 1.0e-15 (WP6.15). ([6. Linear solvers](06-numerics-fem/06-linear-solvers.md))
+* **Update**: `GMResSolver` returns its iterate at `maxiter` without a word, and its stop reads the preconditioned residual alone; NUM-22's solver checks both (WP6.15). ([NGSolve traps and measured numerics facts](06-numerics-fem/09-ngsolve-traps-found-by-implementing.md))
 * **Update**: One Newton step of VER-17's three fields on the pore's 3D mesh under UMFPACK: 6.00 GiB and 51.5 s at 212,466 unknowns, the factor 83 to 89 % of each step; only `R/6`, 85,317 unknowns, met 4 GiB and 10 s, and the author ruled NUM-22's iterative solver first (WP6.14; §8.2.64 BN1). ([6. Linear solvers](06-numerics-fem/06-linear-solvers.md))
 * **Update**: SICN and gamma of a straight-sided tetrahedron equal Gmsh's; netgen's vertex order gives a positive `det[p₀−p₃, p₁−p₃, p₂−p₃]`; the pore's 3D mesh needs `optsteps3d` 8 to hold the floor of 0.3 (WP6.14). ([Tier-1 test evidence: the domain indicator and the quality measures](06-numerics-fem/13-tier-1-test-evidence-the-domain.md))
 
