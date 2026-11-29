@@ -22,16 +22,16 @@ A pull request through the outside door:
 
 - **changes code and its tests**, under the rules of *What a change has to carry* below;
 - **adds one note**, `changelog.d/<short-name>.md`: one or two sentences, for a user, on what changed
-  ([`changelog.d/README.md`](changelog.d/README.md)). Any short name serves but `wp<n>`, which is a
-  work package's;
+  ([`changelog.d/README.md`](changelog.d/README.md)). Any short name serves but one that starts
+  with `wp`, which is a work package's;
 - **touches no plan, register or number**: nothing under `docs/plans/`, `docs/project/` or
   `docs/code_reviews/`, no edit of `CHANGELOG.md` or `knowledge/log.md`, and no new requirement,
   review item or ruling under a number of its own. Name an existing identifier freely; where the change
   needs a new one, or changes what a clause says, say so in the pull request, and the maintainer's
   session writes it;
-- **changes no protected path**: `.claude/`, `.github/`, `.githooks/`, `CLAUDE.md`, `AGENTS.md`,
-  `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `docs/plans/`, `SPECIFICATION.md` and
-  `specification/` fail the required check
+- **changes no protected path**: `.claude/`, `CLAUDE.md` and `AGENTS.md` at any depth, `.github/`,
+  `.githooks/`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `docs/plans/`,
+  `SPECIFICATION.md`, `specification/` and a note named `changelog.d/wp*` fail the required check
   `protected paths` ([`SECURITY.md`](SECURITY.md)). Describe such a change in an issue instead;
 - **fills in the template**: what changes, how it was tested, the note's name.
 

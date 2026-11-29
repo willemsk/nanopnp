@@ -4,12 +4,13 @@
 # .github/workflows/guard.yml fails a pull request by anyone else that changes
 # one of them; this file asks the owner's review of it. Keep the two lists
 # equal, but for a package's note, changelog.d/wp*, which the guard alone
-# refuses.
-/.claude/            @willemsk
+# refuses. The first three patterns are not anchored, so they match at any
+# depth, as Claude Code loads a nested CLAUDE.md and a nested .claude/.
+.claude/             @willemsk
+CLAUDE.md            @willemsk
+AGENTS.md            @willemsk
 /.github/            @willemsk
 /.githooks/          @willemsk
-/CLAUDE.md           @willemsk
-/AGENTS.md           @willemsk
 /justfile            @willemsk
 /pyproject.toml      @willemsk
 /uv.lock             @willemsk
