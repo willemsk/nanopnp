@@ -108,8 +108,8 @@ the validated default**. A result whose manifest cannot reconstruct the run is n
 
 ## Implementation workflow
 
-One work package per PR, green on tiers 1–2 before the next one in its lane (at most two lanes,
-§8.4.4).
+One work package per PR, green on tiers 1–2 before the next one in its stream: up to three streams, one
+phase each, each with its position page `docs/plans/phase-<n>/current.md` (§8.4.4).
 
 - `/np-plan <project | phase n | amend n | wp n>` puts the decisions to the author and commits the
   plan; with `review` after the level it reviews the plan and summarises it for approval.

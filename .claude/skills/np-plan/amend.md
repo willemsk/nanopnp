@@ -18,7 +18,7 @@ ruling round.
    (`rulings.md`).
 4. In one commit, `docs: amend the Phase <n> plan — <what changed>`, update the plan's **Status**,
    `## Open decisions`, `## What the author supplies` and `## Verification`, the Execution brief of
-   each planned package that the change moves, and `docs/plans/current.md`.
+   each planned package that the change moves, and the stream's `docs/plans/phase-<n>/current.md`.
 5. Gate, push and open its PR as `rulings.md`'s *Finishing* says. Report the paths, the PR, the
    rulings, the packages as they now are, the open decisions and their owners, and the next step.
    Then pause as `SKILL.md`'s *The pause* says.

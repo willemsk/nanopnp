@@ -5,7 +5,9 @@ Each level of `/np-plan`, `/np-implement` and `/np-ship` reads this file, then i
 ## Reading order
 
 Read the plan of the level, then what the level's file lists. `/np-plan` reads
-`docs/plans/current.md` first; `/np-implement` and `/np-ship` open it when they update it.
+`docs/plans/current.md` first, then the position page of the stream it plans for,
+`docs/plans/phase-<p>/current.md`; `/np-implement` and `/np-ship` open the stream's page when they
+update it.
 
 ## The branch
 
@@ -20,7 +22,7 @@ On `main`, switch to this session's development branch. With none, stop and ask 
    and an em dash after it; with none, a title that names a package.
    - One match: take it. Several: ask.
    - None, and the plan is on `main`: `/np-implement` works on the session's branch, on the package
-     `current.md` names next if `wp <n>` is absent.
+     the stream's `current.md` names next if `wp <n>` is absent.
    - None otherwise: ask for the PR or branch.
 2. Run `git fetch origin <head>`. If a local `<head>` has commits that `origin/<head>` lacks, check it
    out, keep them, and gate and push them; otherwise run `git checkout -B <head> origin/<head>`.
@@ -28,14 +30,20 @@ On `main`, switch to this session's development branch. With none, stop and ask 
 3. The command authorises pushes to that head, whatever a session instruction says about its own
    branch. If the harness refuses the push, stop and say so.
 
-## Two lanes
+## Streams
 
-§8.4.4 rules the two lanes. While two package PRs are open:
+§8.4.4 rules the streams: up to three, each one phase, built one package at a time, with one close
+open at a time. While more than one stream is open:
 
-- `/np-implement` and `/np-ship` take `wp <n>`. Without it, ask which package.
-- Edit only your lane's position line of `current.md`.
-- After a rebase on `main`, renumber each new item of every register §8.4.4 lists from one above the
-  highest on `main`, with every reference, until `uv run .claude/scripts/duplicates.py` passes.
+- `/np-implement`, `/np-ship` and `/np-carry` take `wp <n>`. Without it, ask which package.
+- Edit only your stream's position page, `docs/plans/phase-<p>/current.md`. `docs/plans/current.md`
+  holds one line per open stream: a phase plan adds its stream's line, and its close removes it.
+- What your package needs from another stream is named in your phase plan. Where it is not merged,
+  the package waits for it, or the phase plan is amended (`/np-plan amend`).
+- After a rebase on `main`, run `uv run .claude/scripts/duplicates.py`; renumber each requirement
+  identifier the branch adds under a number `main` already holds, with every reference, until it
+  passes. A review item, a review report and a ruling record are named after their unit and need
+  none.
 
 ## Normativity
 

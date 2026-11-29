@@ -25,8 +25,9 @@ argument-hint: <project | phase n | amend n | wp n> [review]
 
 ## The pause
 
-The level's commit names, in `docs/plans/current.md`, `/np-plan <level> [n] review` as the next step,
-before the level's own next step. After the level's report:
+The level's commit names `/np-plan <level> [n] review` as the next step, before the level's own next
+step: for `wp` and `amend`, in the stream's position page, `docs/plans/phase-<p>/current.md`; for
+`phase`, in the new stream's page; for `project`, in `docs/plans/current.md`. After the level's report:
 
 1. Print a prompt in a `text` block. It holds `/compact`, the level and n, the plan's path, the PR, the
    commit, the close calls that the plan's text does not hold, the model of the next step (the core's

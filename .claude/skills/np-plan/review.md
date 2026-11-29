@@ -11,7 +11,8 @@ runs before the commit (§8.2.56 BF3).
 
 1. **The head.** For `wp`, take the package's PR as the core's *The package's PR and branch* says. For
    another level, take the open PR whose title is the level's commit subject. Fetch it and check out
-   its head as the core says. The tree is clean. Read the plan and `docs/plans/current.md` from it.
+   its head as the core says. The tree is clean. Read the plan, `docs/plans/current.md` and the
+   stream's `docs/plans/phase-<p>/current.md` from it.
 2. **The review.** For `wp`, run *The self-check* below and write its result as the report. For
    another level, call the skill directly from this session, never inside an `Agent`:
 
@@ -36,7 +37,8 @@ runs before the commit (§8.2.56 BF3).
      only beyond it; never drop a required check or a grounding fact. If the caps cannot hold the
      fixes, split the package.
 4. **The commit.** Commit `docs: <the level's commit subject>, review fixes`, with the identifiers in
-   the body. `docs/plans/current.md` names the level's own next step. Gate and push (the core). Bring
+   the body. The page that `SKILL.md`'s *The pause* names holds the level's own next step. Gate and
+   push (the core). Bring
    the PR's body to the tree's state (`.claude/workflow/finish.md`, *The PR contract*): its In brief if a decision moved, and
    under **Verification** the review's report and its findings' outcomes.
 5. **The summary.** Report the manager's summary below. Then stop.

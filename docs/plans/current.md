@@ -2,31 +2,13 @@
 
 Updated 29 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
 
-## In brief
+## Streams
 
-**What changes.** The second 3D check is built and waits for its review. An uncharged pore's conductance, solved
-on a 3D mesh with the iterative solver, lands within a fifth of a percent of the textbook formula on both meshes.
-A short trial then solved the fluid flow in 3D with no change to the program: on the larger pore a whole solve
-takes two minutes and 1.6 GB. A user notices nothing.
-
-**Cost.** This package: about 1 session carried, 3 to 4 agent hours and 5 touches. The rest of the phase: about 6
-sessions, 4 to 6 agent hours and 8 touches.
-
-**What could go wrong.** A fault that shows only on the planned mesh is caught the night after its merge.
-
-**Your call.** None until the ship: the review runs next. After it, whether the flow in 3D is built, on its price.
-
-## Position
+Up to three streams are open, one phase each, built one package at a time (§8.4.4). Each keeps its In brief and its
+Position on its own page; only its packages edit it.
 
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
-- **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.15 merged**,
-  tagged to `v0.7.0-alpha.15`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.16, VER-17 in 3D and the flow's price, is reviewed and delivered**
-  ([the plan](phase-6/wp6.16-ver-17-on-a-3d-mesh.md); [PR #640](https://github.com/willemsk/nanopnp/pull/640)):
-  VER-84 at 0.194 % on `R/6` every push and `R/12` under `slow` (§8.2.66 BP1); the flow's price is open decision 23's,
-  its prototype `prototype/wp6.16-flow-3d` at `a63c036`. It builds on WP6.14's mesh ([its plan](phase-6/wp6.14-the-pores-3d-mesh.md)) and WP6.15's solver
-  ([its plan](phase-6/wp6.15-the-iterative-solver.md)). **By scope:** WP6.17, the installed packages; the close.
-- **Next:** the author merges PR #640; the last commit takes `v0.7.0-alpha.16`. Then decide the flow in 3D (open decision 23) and plan WP6.17. REV-304 to REV-306 are fixed in it.
+- **Phase 6, library foundations**, `v0.7` series: [its position](phase-6/current.md).
 
 ## Not to be re-decided
 
@@ -77,6 +59,7 @@ sessions, 4 to 6 agent hours and 8 touches.
 
 ## Handoff Rules
 
-Planning or finishing a package replaces the position and live dependencies. At most 700 words;
-an In brief of at most 250 (no backticks or identifiers) ending in **Your call**. Measurements
-stay in their records.
+A stream's page, `phase-<n>/current.md`, holds its In brief and its Position: planning or finishing one of its
+packages replaces both, and only that stream's packages edit it. At most 500 words; an In brief of at most 250 (no
+backticks or identifiers) ending in **Your call**. This page holds one line per open stream, which a phase plan adds
+and its close removes, and the sections that rarely change, at most 700 words. Measurements stay in their records.

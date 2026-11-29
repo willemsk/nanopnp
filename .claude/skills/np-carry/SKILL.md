@@ -17,9 +17,9 @@ commits nothing either. Each step runs in a helper:
 
 An argument other than `wp <n>` (`54` or `5.01`): print `Usage: /np-carry wp n` and stop.
 
-Read the core, `${CLAUDE_SKILL_DIR}/../../workflow/core.md`, the
-*Position* of `docs/plans/current.md`, and the package's entry in its phase plan. A package absent
-from the phase plan, or marked **Provisional**, stops: it needs `/np-plan amend <phase>` first.
+Read the core, `${CLAUDE_SKILL_DIR}/../../workflow/core.md`, the *Position* of the stream's page,
+`docs/plans/phase-<p>/current.md`, and the package's entry in its phase plan. A package absent from the
+phase plan, or marked **Provisional**, stops: it needs `/np-plan amend <phase>` first.
 
 ## 2. The stage
 

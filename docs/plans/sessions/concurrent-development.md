@@ -186,7 +186,7 @@ helper; the next stretch starts a new one with the land's last line.
 
 **Stretch E: streams**
 
-- [ ] 14. R3 and D8: §8.4.4's lanes bullet becomes the streams rule (three; one package at a time in each; one
+- [x] 14. R3 and D8: §8.4.4's lanes bullet becomes the streams rule (three; one package at a time in each; one
   close open at a time; the project plan says which phases run together, and a phase plan names what it needs from
   another stream); `core.md`'s *Two lanes* becomes *Streams*; `docs/plans/phase-6/current.md` takes Phase 6's In
   brief and Position; `np-plan/SKILL.md` (*The pause*), `np-plan/wp.md`, `np-implement/finish.md`, `np-ship/wp.md`

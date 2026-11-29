@@ -29,8 +29,8 @@ The core's *Records* table says what each record gets.
   identifiers, live inherited constraints and links to evidence. The phase plan's `### WP<n>` section
   becomes one line: *Delivered <date>.*, the link to the plan, and `Live:` the constraints for later
   packages (§8.4.4).
-- Update `docs/plans/current.md` in place. With two lanes open, update only your lane's position line
-  (the core's *Two lanes*). Its word target is in its *Handoff Rules*.
+- Update the stream's position page, `docs/plans/phase-<p>/current.md`, in place, and no other stream's
+  (the core's *Streams*). Its word target is in the *Handoff Rules* of `docs/plans/current.md`.
 - Change both plans' **Status** lines with the summary. The WP plan's line becomes
   `**Status: delivered, <date>.**`. The phase plan's roll-up moves `WP<n>` to the delivered list.
 
@@ -42,7 +42,7 @@ Confirm these yourself:
 - Each in-scope `VER-`/`VAL-` that the plan claims has a passing test (N3). Check each other claimed
   identifier against the code, and say so in the PR.
 - The specification, the knowledge base and the Outcome annotations are committed.
-- Both **Status** lines and `current.md` are updated.
+- Both **Status** lines and the stream's `current.md` are updated.
 - The package's changelog note, `changelog.d/wp<n>.md`, holds its entry, and each knowledge-log line is a
   note, `knowledge/log.d/<date>-wp<n>.md`; neither `CHANGELOG.md` nor `knowledge/log.md` changes
   (`changelog.d/README.md`, `knowledge/log.d/README.md`).
