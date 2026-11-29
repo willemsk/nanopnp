@@ -2074,6 +2074,12 @@ right today: the Schur complement is `−B A⁻¹ Bᵀ ≈ −M_p`.
 without, by capturing the solver instance through the builder. A new tolerance is the plan's to set, so the review
 added none.
 
+**Fixed** (WP6.16, at its ship, the author's pull-in, 29 November 2026): `tests/tier2/test_iterative_solve_2d.py`
+captures each `SplitGmres` through the builder and bounds every Newton step's GMRES count at 60 with the flow and 40
+without. Measured: 28 to 33 a step on VER-17's access solve, 23 to 25 on the charged pore under `pnp`, 41 to 44 under
+`pnp-ns` with and without the pressure constraint. With the Schur approximation's sign flipped (`A + M_p`), both
+five-field tests fail on the bound.
+
 ### REV-305: `reaction_flux_currents` defaults to the axisymmetric measure and would put 2π on a planar 2D solution
 
 Left by `/np-ship`'s review of WP6.16, [CODE_REVIEW_112](../code_reviews/CODE_REVIEW_112.md), finding 4 (the hunt's H2).
