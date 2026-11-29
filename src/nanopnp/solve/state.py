@@ -217,7 +217,7 @@ def check_wall_distance(
     mesh: Mesh,
     distance: Expression,
     *,
-    coordinates: tuple[str, str] = ("r", "z"),
+    coordinates: tuple[str, ...] = ("r", "z"),
 ) -> WallDistanceMeasurement | None:
     """Gate the discrete distance field this run will read; None if it reads none.
 

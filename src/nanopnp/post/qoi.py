@@ -482,7 +482,7 @@ def report_clamp_activations(solution: ModelSolution, measures: Measures) -> int
     variables = model.concentration_variables(_functions(solution))
     concentrations_SI = species_concentrations_SI(model.scales, variables.values)
     sampled = [sampler.evaluate(concentrations_SI[name]) for name in model.species]
-    coordinates = [(float(point[0]), float(point[1])) for point in sampler.points]
+    coordinates = [tuple(map(float, point)) for point in sampler.points]
     return model.electrolyte.report_clamp_activations(sampled, coordinates=coordinates)
 
 

@@ -39,11 +39,12 @@ def test_con01_a_measure_refuses_a_mesh_of_another_dimension() -> None:
         lambda: geometry_of(cube, PLANAR),
         lambda: PLANAR_3D.integrate(ngs.CF(1.0), flat),
         lambda: geometry_of(flat, PLANAR_3D),
-        lambda: PLANAR_3D.coordinate_names,
     ]
     for call in refused:
-        with pytest.raises(ValueError, match=r"D mesh|two-dimensional mesh"):
+        with pytest.raises(ValueError, match=r"D mesh"):
             call()
+
+    assert PLANAR_3D.coordinate_names == ("x", "y", "z")
 
     assert PLANAR_3D.integrate(ngs.CF(1.0), cube) == pytest.approx(1.0, rel=1e-12)
     geometry = geometry_of(cube, PLANAR_3D)

@@ -88,20 +88,11 @@ class Measures:
             )
 
     @property
-    def coordinate_names(self) -> tuple[str, str]:
-        """Names of the two mesh coordinates, for diagnostics naming a location.
-
-        Raises
-        ------
-        ValueError
-            Under ``planar3d``: the gates sample a two-dimensional mesh.
-        """
-        if self.dimension != 2:
-            raise ValueError(
-                f"the gates sample a two-dimensional mesh; the {self.symmetry} measure's is "
-                f"{self.dimension}D"
-            )
-        return ("r", "z") if self.is_axisymmetric else ("x", "y")
+    def coordinate_names(self) -> tuple[str, ...]:
+        """Names of the mesh's coordinates, one a dimension, for diagnostics naming a location."""
+        if self.is_axisymmetric:
+            return ("r", "z")
+        return ("x", "y", "z")[: self.dimension]
 
     @property
     def radial_weight(self) -> Numeric:

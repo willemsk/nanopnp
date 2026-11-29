@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -30,6 +31,12 @@ INTERIOR_OFFSET = 1e-4
 PACKING_WARNING = 0.8
 
 
+def _where(coordinates: Sequence[str], location: Sequence[float], digits: int = 6) -> str:
+    return ", ".join(
+        f"{name} = {value:.{digits}g} nm" for name, value in zip(coordinates, location, strict=True)
+    )
+
+
 class GateViolationError(RuntimeError):
     """A numerical gate failed (NUM-17); the solve must stop."""
 
@@ -38,8 +45,8 @@ class GateViolationError(RuntimeError):
         gate: str,
         quantity: str,
         value: float,
-        location: tuple[float, float] | None = None,
-        coordinates: tuple[str, str] = ("r", "z"),
+        location: tuple[float, ...] | None = None,
+        coordinates: tuple[str, ...] = ("r", "z"),
         detail: str = "",
     ) -> None:
         self.gate = gate
@@ -47,14 +54,7 @@ class GateViolationError(RuntimeError):
         self.value = value
         self.location = location
         self.detail = detail
-        where = (
-            ""
-            if location is None
-            else (
-                f" at {coordinates[0]} = {location[0]:.6g} nm, "
-                f"{coordinates[1]} = {location[1]:.6g} nm"
-            )
-        )
+        where = "" if location is None else f" at {_where(coordinates, location)}"
         clause = f"; {detail}" if detail else ""
         super().__init__(f"{gate} gate failed: {quantity} = {value:.6g}{where}{clause}")
 
@@ -67,7 +67,7 @@ class FieldSampler:
     """Evaluate coefficient functions at a mesh's P2 nodal set, restricted to ``materials``."""
 
     mesh: Mesh
-    coordinates: tuple[str, str] = ("r", "z")
+    coordinates: tuple[str, ...] = ("r", "z")
     materials: str | None = None
     _points: np.ndarray | None = field(default=None, init=False, repr=False, compare=False)
     _located: Expression | None = field(default=None, init=False, repr=False, compare=False)
@@ -77,11 +77,11 @@ class FieldSampler:
         cls,
         mesh: Mesh,
         *,
-        coordinates: tuple[str, str] = ("r", "z"),
+        coordinates: tuple[str, ...] = ("r", "z"),
         materials: str | None = None,
     ) -> FieldSampler:
         """Return the one sampler of this mesh and material set, cached on the mesh."""
-        cache: dict[tuple[tuple[str, str], str | None], FieldSampler] | None = getattr(
+        cache: dict[tuple[tuple[str, ...], str | None], FieldSampler] | None = getattr(
             mesh, _SAMPLER_CACHE, None
         )
         if cache is None:
@@ -95,7 +95,7 @@ class FieldSampler:
 
     @property
     def points(self) -> np.ndarray:
-        """Return the sample points as an ``(n, 2)`` array, computed once."""
+        """Return the sample points as an ``(n, dimension)`` array, computed once."""
         if self._points is None:
             self._points = self._build_points()
         return self._points
@@ -104,14 +104,19 @@ class FieldSampler:
     def located(self) -> Expression:
         """Return the sample points located in the mesh, computed once."""
         if self._located is None:
-            points = self.points
-            self._located = self.mesh(points[:, 0], points[:, 1])
+            self._located = self.mesh(*self.points.T)
         return self._located
 
     def _build_points(self) -> np.ndarray:
         import ngsolve as ngs
         import numpy as np
 
+        dimension = int(self.mesh.dim)
+        if len(self.coordinates) != dimension:
+            raise ValueError(
+                f"the sampler names {len(self.coordinates)} coordinates, "
+                f"{', '.join(self.coordinates)}, for a {dimension}D mesh"
+            )
         elements = self.mesh.Elements(ngs.VOL)
         if self.materials is not None:
             selected = self.mesh.Materials(self.materials).Mask()
@@ -123,19 +128,18 @@ class FieldSampler:
             elements = [el for el in elements if selected[el.index]]
         corners = np.array([[self.mesh[v].point for v in el.vertices] for el in elements])
         centroids = corners.mean(axis=1)
-        midpoints = np.concatenate(
-            [0.5 * (corners[:, a, :] + corners[:, b, :]) for a, b in ((0, 1), (1, 2), (2, 0))]
-        )
+        edges = list(itertools.combinations(range(corners.shape[1]), 2))
+        midpoints = np.concatenate([0.5 * (corners[:, a, :] + corners[:, b, :]) for a, b in edges])
+        pull = np.concatenate([corners.reshape(-1, dimension), midpoints, centroids])
         if self.materials is None:
-            stacked = np.concatenate([corners.reshape(-1, 2), midpoints, centroids])
+            stacked = pull
         else:
-            pull = np.concatenate([corners.reshape(-1, 2), midpoints, centroids])
             owners = np.concatenate(
                 [
                     # corners run element by element, midpoints edge by edge over all
                     # elements, so the centroid array repeats differently for each.
                     np.repeat(centroids, corners.shape[1], axis=0),
-                    np.tile(centroids, (3, 1)),
+                    np.tile(centroids, (len(edges), 1)),
                     centroids,
                 ]
             )
@@ -156,29 +160,33 @@ class FieldSampler:
             )
         return values[:, 0]
 
-    def minimum(self, expression: Expression) -> tuple[float, tuple[float, float]]:
+    def point(self, index: int) -> tuple[float, ...]:
+        """Return the sample point at ``index``, one coordinate a dimension."""
+        return tuple(float(value) for value in self.points[index])
+
+    def minimum(self, expression: Expression) -> tuple[float, tuple[float, ...]]:
         """Return the smallest sampled value of ``expression`` and where it occurred."""
         import numpy as np
 
         values = self.evaluate(expression)
         index = int(np.argmin(values))
-        return float(values[index]), (float(self.points[index, 0]), float(self.points[index, 1]))
+        return float(values[index]), self.point(index)
 
-    def maximum(self, expression: Expression) -> tuple[float, tuple[float, float]]:
+    def maximum(self, expression: Expression) -> tuple[float, tuple[float, ...]]:
         """Return the largest sampled value of ``expression`` and where it occurred."""
         import numpy as np
 
         values = self.evaluate(expression)
         index = int(np.argmax(values))
-        return float(values[index]), (float(self.points[index, 0]), float(self.points[index, 1]))
+        return float(values[index]), self.point(index)
 
-    def maximum_magnitude(self, expression: Expression) -> tuple[float, tuple[float, float]]:
+    def maximum_magnitude(self, expression: Expression) -> tuple[float, tuple[float, ...]]:
         """Return the largest sampled ``|expression|`` and where it occurred."""
         import numpy as np
 
         values = np.abs(self.evaluate(expression))
         index = int(np.argmax(values))
-        return float(values[index]), (float(self.points[index, 0]), float(self.points[index, 1]))
+        return float(values[index]), self.point(index)
 
 
 class Gate(Protocol):
@@ -261,13 +269,10 @@ class PackingFractionGate:
             )
         if value >= PACKING_WARNING:
             logger.warning(
-                "packing fraction Phi = %.4g at %s = %.6g nm, %s = %.6g nm, approaching the "
+                "packing fraction Phi = %.4g at %s, approaching the "
                 "singularity of the steric flux at Phi = 1 (PHY-06)",
                 value,
-                self.sampler.coordinates[0],
-                location[0],
-                self.sampler.coordinates[1],
-                location[1],
+                _where(self.sampler.coordinates, location),
             )
 
 
@@ -301,7 +306,7 @@ class WallDistanceMeasurement:
     """What the wall-distance gate measured, whether or not it passed."""
 
     minimum_nm: float
-    location: tuple[float, float]
+    location: tuple[float, ...]
     negative_fraction: float
     samples: int
 
@@ -309,7 +314,7 @@ class WallDistanceMeasurement:
         """Return this measurement as plain data, for the manifest and the dataset."""
         return {
             "minimum_nm": self.minimum_nm,
-            "location_nm": [self.location[0], self.location[1]],
+            "location_nm": list(self.location),
             "negative_fraction": self.negative_fraction,
             "samples": self.samples,
         }
@@ -339,7 +344,7 @@ class WallDistanceGate:
         index = int(np.argmin(values))
         return WallDistanceMeasurement(
             minimum_nm=float(values[index]),
-            location=(float(self.sampler.points[index, 0]), float(self.sampler.points[index, 1])),
+            location=self.sampler.point(index),
             negative_fraction=float(np.count_nonzero(values < 0.0) / values.size),
             samples=int(values.size),
         )
@@ -368,10 +373,9 @@ class WallDistanceGate:
                 ),
             )
         logger.debug(
-            "wall-distance gate: min d = %.6g nm at (%.4g, %.4g) over %d fluid samples",
+            "wall-distance gate: min d = %.6g nm at %s over %d fluid samples",
             found.minimum_nm,
-            found.location[0],
-            found.location[1],
+            _where(self.sampler.coordinates, found.location, digits=4),
             found.samples,
         )
         return found
@@ -389,7 +393,7 @@ class PecletMeasurement:
 
     maximum: float
     species: str
-    location: tuple[float, float]
+    location: tuple[float, ...]
     exceeding: int
     samples: int
     per_species: Mapping[str, float]
@@ -405,7 +409,7 @@ class PecletMeasurement:
         return {
             "maximum": self.maximum,
             "species": self.species,
-            "location_nm": [self.location[0], self.location[1]],
+            "location_nm": list(self.location),
             "exceeding": self.exceeding,
             "exceeding_fraction": self.exceeding_fraction,
             "samples": self.samples,
@@ -436,7 +440,7 @@ class PecletDiagnostic:
             )
         best = -1.0
         best_species = ""
-        best_location = (0.0, 0.0)
+        best_location = (0.0,) * len(self.sampler.coordinates)
         exceeding = 0
         samples = 0
         per_species: dict[str, float] = {}
@@ -449,10 +453,7 @@ class PecletDiagnostic:
             if float(values[index]) > best:
                 best = float(values[index])
                 best_species = species
-                best_location = (
-                    float(self.sampler.points[index, 0]),
-                    float(self.sampler.points[index, 1]),
-                )
+                best_location = self.sampler.point(index)
         return PecletMeasurement(
             maximum=best,
             species=best_species,
@@ -468,7 +469,7 @@ class PecletDiagnostic:
         found = self.measure()
         if found.maximum >= self.threshold:
             logger.warning(
-                "%s diagnostic: Pe_K = %.4g for %s at %s = %.4g nm, %s = %.4g nm, over "
+                "%s diagnostic: Pe_K = %.4g for %s at %s, over "
                 "%d of %d fluid samples at or above %.4g (NUM-12). The mesh does not resolve "
                 "the double layer at the NUM-30 rate there; the transport operator is "
                 "under-resolved and the NUM-17 positivity gate is what will fail if it has "
@@ -476,10 +477,7 @@ class PecletDiagnostic:
                 self.name,
                 found.maximum,
                 found.species,
-                self.sampler.coordinates[0],
-                found.location[0],
-                self.sampler.coordinates[1],
-                found.location[1],
+                _where(self.sampler.coordinates, found.location, digits=4),
                 found.exceeding,
                 found.samples,
                 self.threshold,
