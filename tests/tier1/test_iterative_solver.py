@@ -8,19 +8,19 @@ import ngsolve as ngs
 import pytest
 
 from nanopnp.geometry.pore import CylinderPore
-from nanopnp.mesh.primitives import mesh_cylinder_pore_3d
+from nanopnp.mesh.primitives import mesh_cylinder_pore, mesh_cylinder_pore_3d
 from nanopnp.numerics import iterative
 from nanopnp.numerics.iterative import IterativeSolveError, SplitGmres
 from nanopnp.numerics.linear import solve_step
-from nanopnp.numerics.measures import PLANAR_3D
+from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR_3D
 from nanopnp.numerics.newton import DEFAULT_SETTINGS
 from nanopnp.physics.registry import create
 from nanopnp.physics.spaces import set_boundary_values
 
 SMALL_PORE = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_radius_nm=10.0)
 BIAS_V = 0.025
+# Per-field agreement with the direct step, on Newton's update measure (the plan's D4).
 TOLERANCE = 1.0e-8
-"""Per-field agreement with the direct step, on NUM-16's measure (the plan's D4)."""
 
 Step = tuple[ngs.BilinearForm, ngs.GridFunction]
 
@@ -91,3 +91,32 @@ def test_num22_a_solve_short_of_its_tolerance_raises_naming_its_gate(
         solve_step(form, state, solver=SplitGmres)
 
     assert list(state.vec.FV().NumPy()) == start
+
+
+def test_num22_a_solve_whose_gmres_breaks_down_converged_is_accepted() -> None:
+    # At order 1 without the flow every free unknown is at a vertex, so the coarse solve is exact
+    # and GMRES ends on an Arnoldi breakdown before it records a reduced residual.
+    pore = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_radius_nm=10.0)
+    mesh = mesh_cylinder_pore(pore, maxh_nm=2.0, wall_h_nm=0.5)
+    model = create(
+        "pnp",
+        classical=True,
+        concentration_M=1.0,
+        order=1,
+        solid_permittivities={"membrane": 2.0},
+    )
+    bias = mesh.BoundaryCF({"cis": 0.0, "trans": BIAS_V / model.scales.potential_V})
+    states = []
+    for solver in ("umfpack", SplitGmres):
+        state = model.cold_state(mesh)
+        set_boundary_values(state.components[0], bias, mesh.Boundaries("cis|trans"))
+        form = ngs.BilinearForm(state.space)
+        form += model.residual_form(state.space, AXISYMMETRIC.at_order(1), state=state)
+        solve_step(form, state, solver=solver)
+        states.append(state)
+
+    direct, split = states
+    for d, s in zip(direct.components, split.components, strict=True):
+        difference = s.vec.CreateVector()
+        difference.data = s.vec - d.vec
+        assert float(ngs.Norm(difference)) <= TOLERANCE * float(ngs.Norm(d.vec))

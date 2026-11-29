@@ -70,6 +70,7 @@ EXIT_CODES: Final[dict[str, int]] = {
     "nanopnp.io.manifest:ManifestHashError": EXIT_CASE,
     # -- 4, the gates --------------------------------------------------------
     "nanopnp.numerics.gates:GateViolationError": EXIT_GATE,
+    "nanopnp.numerics.iterative:IterativeSolveError": EXIT_GATE,
     "nanopnp.post.qoi:RouteDisagreementError": EXIT_GATE,
     "nanopnp.post.forces:ForceDisagreementError": EXIT_GATE,
     "nanopnp.post.indicator:IndicatorError": EXIT_GATE,

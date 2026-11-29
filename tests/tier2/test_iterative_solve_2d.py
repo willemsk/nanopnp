@@ -17,15 +17,15 @@ from nanopnp.physics.registry import create
 from nanopnp.post import qoi
 from nanopnp.post.indicator import axial_indicator, lumen_band
 
+# Per-field agreement of the converged states, relative to the direct one (the plan's D4).
 TOLERANCE = 1.0e-8
-"""Per-field agreement of the converged states, relative to the direct one (the plan's D4)."""
 
 PORE = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=13.0, reservoir_radius_nm=50.0)
 MEMBRANE_PERMITTIVITY = {"membrane": 2.0}
 
 
 def _access_solve(solver: str | SpaceSolverBuilder) -> tuple[ModelSolution, float]:
-    # VER-17's solve at R 50 (tests/tier2/test_access_conductance.py).
+    # The access-conductance benchmark's solve at R 50 (tests/tier2/test_access_conductance.py).
     bias_V = 0.025
     model = create(
         "pnp", classical=True, concentration_M=1.0, solid_permittivities=MEMBRANE_PERMITTIVITY

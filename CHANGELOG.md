@@ -40,6 +40,9 @@ new solver.
 - **Added** (the Python interface): `numerics.linear.SpaceSolverBuilder` and `build_solver`. `solve_step`,
   `solve_linear`, `numerics.newton.damped_newton` and `CoupledModel.solve` take a builder called with the space,
   `solver=SplitGmres`, beside a registered name.
+- **Removed** (the Python interface): `numerics.linear.solve_correction`, which no caller used once every solve
+  went through `build_solver`; call `build_solver(solver, space).solve(...)`.
+- **Changed** (exit codes, IF-02): `IterativeSolveError` exits with `4`, a numerical gate's code.
 - **Measured** (NUM-22): one Newton step of VER-17's three fields on the pore's 3D mesh, 212,466 unknowns, takes
   0.64 GiB and 9.02 s in 21 iterations, against UMFPACK's 6.00 GiB and 47.3 s, and lies within 2.7 × 10⁻¹⁰ of the
   direct step per field: the marks of 4 GiB and 10 s are met. In 2D the two solvers' converged states agree to
