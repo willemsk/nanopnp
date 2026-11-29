@@ -2,7 +2,7 @@
 
 2026-11-29 · PR #640, branch `ccr-c673cc9f-c36jx2`, head `af07ce0` on base `b93fd3f` · scope: the builder's three
 commits `2c769ff`, `4fcca9a` and `af07ce0`, read from `git diff b93fd3f...af07ce0`, against
-[the hand-off](../plans/phase-6/wp6.16-handoff.md), REV-304, REV-305 and REV-306's sections in
+the hand-off `docs/plans/phase-6/wp6.16-handoff.md` at `fd628b2`, since deleted, REV-304, REV-305 and REV-306's sections in
 [review-items.md](../project/review-items.md), the plan's D3, NUM-22, NUM-27 and its NOTEs, NUM-28 and CON-01's NOTE ·
 reviewer: `np-reviewer`, Opus 5.5 at high effort, no `/code-review` hunt on this diff · status: completed.
 
