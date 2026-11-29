@@ -85,7 +85,8 @@ must settle it.
   the unit `P7.2`, `7.03` or `p641`, a paragraph on how the round was taken, and the table
   `| # | Decision | Consequence | Clause changed, and when |`. Its rulings are `RUL-<unit>-<k>`, k from
   1 (`RUL-P7.2-1`), and a citation is that name alone. The lettered records and their citations stay.
-- `specification/history/index.md` lists the record as `* [title](file) - description`. The record's
+- `specification/history/index.md` takes no line: the site lists the record from its front matter,
+  and a phase's close writes its line (`uv run just listing specification/history`). The record's
   own `<record>.holds.yaml`, beside it, gets one `<id>: <where it holds now>` line per ruling, in
   order: the ruling's clause, `open: <the package that lands it>`, `spent` or `superseded by <id>`.
   A value that holds `: ` is single-quoted, as YAML needs (`RUL-7.03-1: 'open: WP7.04''s spike'`).

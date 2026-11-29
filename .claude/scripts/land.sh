@@ -7,7 +7,8 @@
 # 1. Checks the records (`decisions.py --check`), and commits nothing: the decisions pages, the
 #    review register and the indexes are built with the site (§8.2.67 BQ6). 2. Checks that the
 #    tree is clean. 3. Runs the strict documentation build when a documentation source changed
-#    since the last push, and commits the navigation it rewrote.
+#    since the last push, and checks that it left the tree clean: the navigation goes to the
+#    ignored `mkdocs.generated.yml` (§8.2.67 BQ9).
 # 4. Rebases on `origin/<branch>` where it exists. 5. Runs the push gate. 6. Pushes, retrying
 #    after 2, 4, 8 and 16 s.
 #
@@ -57,11 +58,7 @@ changed=$(git diff --name-only "$since"...HEAD | grep -E "$sources" | grep -vE '
 if [[ -n $changed ]]; then
     echo "land: the documentation build"
     uv run just docs || fail "the documentation build"
-    if [[ -n $(git status --porcelain -- mkdocs.yml) ]]; then
-        git add mkdocs.yml
-        git commit -q --no-verify -m "docs: the navigation" || fail "the navigation's commit"
-    fi
-    [[ -z $(git status --porcelain) ]] || fail "the documentation build: it left changes besides mkdocs.yml"
+    [[ -z $(git status --porcelain) ]] || fail "the documentation build: it left changes in the tree"
 fi
 
 # 4. The rebase.

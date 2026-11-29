@@ -16,7 +16,8 @@ package, `phase-7.2-<slug>.md` for the second plan or amendment of Phase 7, `pr6
 project plan or a chore, by its pull request. It is headed `#### 8.2 <unit>: <title>, agreed <date>`,
 the unit `7.03`, `P7.2` or `p641`; its rulings are `RUL-<unit>-<k>`, k from 1, cited by that name
 alone (`RUL-7.03-1`); and where each holds now is a line of its own `<record>.holds.yaml` beside it,
-in `holds-now.yaml`'s form. `holds-now.yaml` keeps the lettered rulings.
+in `holds-now.yaml`'s form. `holds-now.yaml` keeps the lettered rulings. Such a record is listed
+below by a phase's close, and the site lists it from its front matter until then.
 
 * [8.2 Phase 0 exit criteria](00-phase-0-exit-criteria.md) - States the four Phase 0 exit criteria, all four of which SHALL be met.
 * [8.2.1 Amendments to Phase 0, agreed 19 August 2026](01-amendments-to-phase-0-agreed-19-august-2026.md) - Records the amendments to Phase 0 agreed on 19 August 2026, with the consequence of each.

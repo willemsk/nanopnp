@@ -17,7 +17,7 @@
      Outcome.
    - The notes are folded: `uv run .github/scripts/fold_notes.py X.Y.0`, committed as
      `docs: fold the notes into the X.Y.0 release`, leaves `changelog.d/` and `knowledge/log.d/` their
-     READMEs alone. `CHANGELOG.md` has the `[X.Y.0]` section, and `CITATION.cff` has its `version` and
+     READMEs alone, and writes each folder's missing `index.md` lines and `mkdocs.yml`'s navigation. `CHANGELOG.md` has the `[X.Y.0]` section, and `CITATION.cff` has its `version` and
      `date-released` (`CONTRIBUTING.md`, *Versions and releases*). The fold runs here alone, and one
      close is open at a time, so the two files have one writer.
    - `docs/plans/current.md` points at the next phase.

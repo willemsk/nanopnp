@@ -163,7 +163,7 @@ helper; the next stretch starts a new one with the land's last line.
   `CHANGELOG.md`'s `## [Unreleased]`; `CLAUDE.md` (*Durable learnings*), `np-implement/finish.md`,
   `np-ship/wp.md` §1, `np-ship/phase.md`, `CONTRIBUTING.md`. Done when the script, run on a scratch copy with two
   notes and a tag, writes the two sections and deletes the notes.
-- [ ] 11. D16: the listing in `src/nanopnp/validation/okf.py`; `generate.py` (the copies of each `index.md`, the
+- [x] 11. D16: the listing in `src/nanopnp/validation/okf.py`; `generate.py` (the copies of each `index.md`, the
   navigation into `mkdocs.generated.yml`, nothing written to `mkdocs.yml`); `.gitignore`; the build commands of
   `justfile`, `ci.yml`, `land.sh` step 3, `.readthedocs.yaml` and `CONTRIBUTING.md`, which read the generated
   configuration; `justfile`'s `listing`; the fold's two steps in `fold_notes.py`;

@@ -41,13 +41,18 @@ docs:
     uv run .claude/scripts/decisions.py --check
     uv run docs/scripts/generate.py
     uv run .claude/scripts/links.py
-    uv run mkdocs build --strict
+    uv run mkdocs build --strict -f mkdocs.generated.yml
 
 # Write the decisions pages, the review register and the indexes of the plans and reviews into
 # docs/_generated/project/ for a local read; the site builds them, and none is committed
 records:
     uv run .claude/scripts/decisions.py
     uv run .claude/scripts/index_records.py
+
+# Print a folder's full listing: its index.md's lines, then each file it does not list yet, which a
+# phase's close adds (SPECIFICATION.md §8.2.67 BQ9)
+listing folder:
+    uv run python -m nanopnp.validation.okf {{folder}}
 
 # Check the records: the holds files' entries and the review items, numbers two items share, links
 check-records:

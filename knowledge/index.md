@@ -4,7 +4,9 @@ okf_version: "0.2"
 
 # nanopnp knowledge base
 
-Each line says when to read the directory; `00-orientation/01-files.md` holds the same map.
+Each line says when to read the directory; `00-orientation/01-files.md` holds the same map. A
+folder's `index.md` lists its notes up to the last phase's close, and the site lists a later note
+after them, from its front matter (`uv run just listing <folder>`; `SPECIFICATION.md` §8.2.67 BQ9).
 
 * [Orientation](00-orientation/index.md) - Read first: the traps, the conventions, the author rulings, the open items, and when to read each note.
 * [ePNP-NS — the physics behind §4](01-physics-epnpns/index.md) - Read first for physics work, before implementing, testing or reviewing model behaviour: the concepts behind `SPECIFICATION.md` §4, which governs — the weak form, the measured Einstein ratio, the rationale and the errata. Workflow-only and mechanical tasks need not load it.

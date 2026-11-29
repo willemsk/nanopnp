@@ -83,8 +83,8 @@ only on a push. The steps it runs, which a session runs by hand where `land` can
    indexes of the plans and reviews are built with the site and never committed; `uv run just
    records` writes them for a local read (§8.2.67 BQ6).
 2. `git status` is clean.
-3. If the change touches a documentation source, run `uv run just docs` first, and commit the
-   navigation it rewrites in `mkdocs.yml`. The sources are `SPECIFICATION.md`, `specification/`,
+3. If the change touches a documentation source, run `uv run just docs` first; it writes the
+   navigation to the ignored `mkdocs.generated.yml` and leaves the tree clean. The sources are `SPECIFICATION.md`, `specification/`,
    `knowledge/`, `CHANGELOG.md`, `examples/*/README.md`, `data/corrections/`, `docs/` outside `plans/`
    and `code_reviews/`, `mkdocs.yml`, and docstrings in `src/`.
 4. Rebase on an existing `origin/<head>`, unless step 7 rewrote the branch on `main`.

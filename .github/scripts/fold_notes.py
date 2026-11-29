@@ -1,8 +1,4 @@
-# /// script
-# requires-python = ">=3.11"
-# dependencies = []
-# ///
-"""Fold the changelog's and the knowledge log's notes into their files at a phase's close (§8.4.1).
+"""Fold the notes and complete the lists at a phase's close (§8.4.1; §8.2.67 BQ9).
 
 A change writes no line of ``CHANGELOG.md`` or ``knowledge/log.md``: it adds a note,
 ``changelog.d/<name>.md`` (``wp6.17.md`` for a package, any other short name for a chore or an
@@ -15,8 +11,12 @@ section of the first version tag whose commit holds the note, ``## [0.7.0-alpha.
 no tag holds under ``## [<version>]``; a section is added below ``## [Unreleased]``, newest first,
 or extended where it is there, a package's note before the others. Each log note's lines go to the
 top of its date's section of ``knowledge/log.md``, which is added where it is missing, newest first.
-The links are rewritten for the file they land in, and the notes are deleted. The close commits
-the result.
+The links are rewritten for the file they land in, and the notes are deleted.
+
+The fold then completes the lists: each folder's ``index.md`` of ``knowledge/`` and
+``specification/`` gains the line of each file it does not list, from the file's front matter
+(:func:`nanopnp.validation.okf.listing`), as no change writes one, and ``mkdocs.yml``'s navigation
+is brought up to date from them. The close commits the result.
 
 ``docs/scripts/generate.py`` calls ``preview`` for the site's copies of the two files: the notes not
 yet folded show where the fold would put them, a note no tag holds under ``## [Unreleased]``.
@@ -30,6 +30,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from nanopnp.validation.okf import complete_index, listed_folders, site_navigation
 
 ROOT = Path(__file__).resolve().parents[2]
 CHANGELOG = ROOT / "CHANGELOG.md"
@@ -206,8 +208,8 @@ def preview(path: Path, text: str) -> str:
     return text
 
 
-def fold(version: str, root: Path = ROOT) -> list[Path]:
-    """Fold the notes of ``root`` into its two files, delete them, and return them."""
+def fold(version: str, root: Path = ROOT) -> tuple[list[Path], list[Path]]:
+    """Fold the notes of ``root`` and complete its lists; return the notes and the lists written."""
     changelog, log = root / CHANGELOG.relative_to(ROOT), root / LOG.relative_to(ROOT)
     sections = changelog_sections(version.removeprefix("v"), root)
     entries = log_entries(root)
@@ -222,7 +224,27 @@ def fold(version: str, root: Path = ROOT) -> list[Path]:
     )
     for note in notes:
         note.unlink()
-    return notes
+    return notes, complete_lists(root)
+
+
+def complete_lists(root: Path = ROOT) -> list[Path]:
+    """Write the missing lines into each ``index.md`` and the navigation into ``mkdocs.yml``.
+
+    Returns the files written.
+    """
+    written = []
+    for folder in listed_folders(root):
+        index = folder / "index.md"
+        text = index.read_text(encoding="utf-8")
+        if (completed := complete_index(folder, text)) != text:
+            index.write_text(completed, encoding="utf-8")
+            written.append(index)
+    config = root / "mkdocs.yml"
+    text = config.read_text(encoding="utf-8")
+    if (navigated := site_navigation(text, root)) != text:
+        config.write_text(navigated, encoding="utf-8")
+        written.append(config)
+    return written
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -233,8 +255,11 @@ def main(argv: list[str] | None = None) -> int:
     if not VERSION_TAG.match(f"v{arguments.version.removeprefix('v')}"):
         sys.stderr.write(f"fold_notes.py: {arguments.version} is not a version\n")
         return 2
-    for note in fold(arguments.version):
+    notes, lists = fold(arguments.version)
+    for note in notes:
         sys.stdout.write(f"folded {note.relative_to(ROOT).as_posix()}\n")
+    for path in lists:
+        sys.stdout.write(f"completed {path.relative_to(ROOT).as_posix()}\n")
     return 0
 
 
