@@ -276,7 +276,7 @@ criterion 16 and a miss's ruling. `CHANGELOG.md`, this plan and `docs/plans/curr
   > largest iterative peak is 0.64 GiB against 4 GiB, the median step 9.02 s against 10 s, the worst difference
   > 2.7 × 10⁻¹⁰ against 10⁻⁸; each child ended and lowered the residual by 10⁹. Against the direct step: 5.1
   > times faster, 9.3 times less memory. The prediction held: 21 iterations, 0.64 GiB, 9.0 s, at its low end.
-- [ ] 4. The records of *Implementation details*, with the ruling of a miss; done when the code and review
+- [x] `0190243` 4. The records of *Implementation details*, with the ruling of a miss; done when the code and review
   say so. **Executor:** main
   > **Outcome — no miss, so no ruling.** The concept's new section is §6.3 of
   > `knowledge/06-numerics-fem/06-linear-solvers.md`; `GMResSolver`'s silent cap is trap 22. NUM-22's NOTEs cite
