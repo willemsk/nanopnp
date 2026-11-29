@@ -48,9 +48,9 @@ open at a time. While more than one stream is open:
   holds one line per open stream: a phase plan adds its stream's line, and its close removes it.
 - What your package needs from another stream is named in your phase plan. Where it is not merged,
   the package waits for it, or the phase plan is amended (`/np-plan amend`).
-- After a rebase on `main`, run `uv run .claude/scripts/duplicates.py`; renumber each requirement
-  identifier the branch adds under a number `main` already holds, with every reference, until it
-  passes. A review item, a review report and a ruling record are named after their unit and need
+- A branch behind `main` is brought up to date by `just land <log> --onto-main` (*Gate and push*,
+  step 7), which renumbers each requirement identifier the branch adds under a number `main` already
+  holds. A review item, a review report and a ruling record are named after their unit and need
   none.
 
 ## Normativity
@@ -85,9 +85,11 @@ returns before you use it. Physics and numerics decisions stay in this session.
 **A main session lands; a helper commits** (§8.2.56 BF11). `/np-carry`'s main session, or the
 session that runs `/np-plan`, `/np-implement` or `/np-ship` itself, runs `just land` and waits on it.
 A helper of `/np-carry`, the reviewer and a worker commit under the commit hook and land nothing: a
-helper hands back with `land: yes` (`helper.md`). Steps 1 and 7 are the committer's.
+helper hands back with `land: yes`, or `land: onto-main` where the branch is behind `main`
+(`helper.md`). Step 1 and a rewrite by hand of step 7 are the committer's.
 
-**`just land` runs steps 1 to 6** and stops at the first failure (§8.2.56; `.claude/scripts/land.sh`).
+**`just land` runs steps 1 to 6**, with `--onto-main` step 7's update first, and stops at the first
+failure (§8.2.56; `.claude/scripts/land.sh`).
 Start it with Bash `run_in_background`, `uv run just land <log>`, then wait in the same turn, in the
 foreground, `until grep -q '^exit ' <log>; do sleep 10; done`, waiting again if the 10-minute limit
 ends the wait. Its last lines are `land: pushed <sha>` or `land: failed at <step>`, and `exit <status>`.
@@ -113,12 +115,17 @@ only on a push. The steps it runs, which a session runs by hand where `land` can
    3. Push when the log ends in `exit 0`, and end the turn only then: a turn that ends on an
       unpushed commit trips the environment's stop hook.
 6. Run `git push -u origin <branch>`. On a network failure, retry after 2, 4, 8 and 16 s.
-7. `main` keeps a linear history. Bring a branch up to it with `git rebase origin/main`, never a
-   merge. Where the branch carries commits that `main` took in another form, as a plan's PR merged
-   before its build, rebuild it on `origin/main` from its own new commits
-   (`git cherry-pick`). Push a rewritten branch with
-   `git push --force-with-lease=<branch>:<the sha last pushed>`, on the package's own branch only, or
-   land it with `uv run just land <log> --lease <the sha last pushed>`, the log first. A tick names its commit's sha, so the next commit corrects the ticks a rewrite moved.
+7. `main` keeps a linear history, and takes a pull request only when it is up to date with it
+   (§8.4.4). Bring a branch up to it with `uv run just land <log> --onto-main`, the log first, never a
+   merge: it rebases on `origin/main`, keeps both sides of a Markdown or YAML record where both only
+   added lines, takes `main`'s `uv.lock` and locks again, renumbers each requirement identifier `main`
+   took (`duplicates.py --renumber`), and pushes with a lease. It stops on any other conflict, naming
+   its paths: resolve it by hand, then land with `--lease <the sha last pushed>`; a conflict resolved
+   by hand in code is reviewed on its own diff at medium effort. Where the branch carries commits that
+   `main` took in another form, as a plan's PR merged before its build, rebuild it on `origin/main`
+   from its own new commits (`git cherry-pick`) and land it with
+   `uv run just land <log> --lease <the sha last pushed>`, on the package's own branch only. A tick
+   names no commit (§8.4.4), so a rewrite moves none.
 
 ## Finishing
 

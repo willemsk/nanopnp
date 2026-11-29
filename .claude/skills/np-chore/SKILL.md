@@ -54,8 +54,10 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
 7. **Land**: `uv run just land <log>` in the background, then wait in the foreground, as *Gate and
    push* says. Push only the session's own branch; if the harness refuses it, stop and say so.
    Just before each land run `git fetch origin main`: CI's check ran on a `main` that may since have
-   moved. If `main` moved, rebase on it (core, step 7), then run `duplicates.py` on the rebased tree,
-   which it alone reads, and land with `--lease <the sha last pushed>` where the branch was pushed.
+   moved. If `main` moved, land with `uv run just land <log> --onto-main` (core, step 7): it rebases on
+   `main`, repairs what it can, renumbers and runs `duplicates.py` on the rebased tree, and pushes with
+   a lease where the branch was pushed. A conflict it stops on is resolved by hand, and in code its
+   diff is reviewed at `effort: "medium"`.
    Of a failed land or a red CI, this session fixes only format and lint, with `uv run ruff format .`
    and `uv run ruff check --fix .`; any other failure goes to a fresh `np-builder` in the foreground,
    with the failing log (§8.2.57 BG3; §8.2.58 BH1). A commit made after the review, for a failed
@@ -66,6 +68,7 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
    delivers* (with each permission line the change adds), *Specification changes* (`None.` where
    so) and *Verification*; drop the other sections. Give the review's outcome and the commit
    hash. End it with the attribution lines the session was given.
-9. Report the PR and stop. A chore is not a lane: an open package rebases on `main` at its ship
-   (`np-ship/wp.md` §1; core, step 7), as `just land` never rebases on `main`, and corrects its
-   ticks. Ask the author whether to watch the PR.
+9. Report the PR and stop. A chore is not a stream: an open package is brought up to date with `main`
+   at its ship (`np-ship/wp.md` §1; core, step 7), and a tick names no commit, so none moves. Ask the
+   author whether to watch the PR; a comment of `conflicts.yml` on it is told to the author and starts
+   nothing (§8.4.4).

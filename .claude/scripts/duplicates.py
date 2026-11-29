@@ -1,4 +1,4 @@
-"""Name every number that two items of one register share (SPECIFICATION.md §8.4.4, §8.2.17 S20).
+"""Name every number that two items of one register share, or renumber the branch's (§8.4.4).
 
 The registers are the requirement identifiers that the current specification defines, as a table
 row ``| **VER-62** |`` or a ``**PHY-11.**`` paragraph; the ruling letters and the §8.2 numbers of
@@ -7,16 +7,24 @@ row ``| **VER-62** |`` or a ``**PHY-11.**`` paragraph; the ruling letters and th
 numbers are compared without their leading zeros; the serial code-review reports; and the
 work-package plans of ``docs/plans/``, without a helper's ``*-handoff.md``. A review item or report
 named after its unit (``REV-6.17-1``, ``REV-p641-1``, ``wp6.17.md``, ``pr641.md``; §8.2.67 BQ9) has
-one writer, so only the leading zeros can make two of one name. Two lanes that each add an item can
-merge one number twice without a textual conflict, so ``/np-ship`` runs this after it merges
-``main``. The exit status is non-zero when any number is shared.
+one writer, so only the leading zeros can make two of one name. Two streams that each add a
+requirement can merge one number twice without a textual conflict, so CI and ``land.sh
+--onto-main`` run this. The exit status is non-zero when any number is shared.
 
-Run it as ``uv run .claude/scripts/duplicates.py``.
+``--renumber <ref>`` repairs the requirement identifiers of a branch rebased on ``<ref>``
+(``origin/main``; the concurrent-development plan, D17): each identifier that the current tree
+defines twice, once on a line the branch added since ``<ref>``, takes the next number free of its
+prefix, in order, and is rewritten as ``VER-85`` and as a test's ``test_ver85_`` in every line the
+branch added, in every tracked text file; a line ``<ref>`` holds is left as it is. It prints each
+move and writes the tree; ``land.sh`` commits it.
+
+Run it as ``uv run .claude/scripts/duplicates.py [--renumber <ref>]``.
 """
 
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -100,5 +108,97 @@ def main() -> int:
     return 1 if shared else 0
 
 
+HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+
+
+def _added_lines(ref: str) -> dict[Path, set[int]]:
+    """Map each tracked text file to the numbers of the lines the branch added since ``ref``."""
+    diff = subprocess.run(
+        ["git", "diff", "-U0", "--no-color", "--no-renames", ref, "HEAD"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    added: dict[Path, set[int]] = defaultdict(set)
+    path: Path | None = None
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            name = line[4:]
+            path = None if name == "/dev/null" else ROOT / name.removeprefix("b/")
+        elif (hunk := HUNK.match(line)) and path is not None:
+            start, count = int(hunk.group(1)), int(hunk.group(2) or "1")
+            added[path].update(range(start, start + count))
+    return added
+
+
+def _moves(added: dict[Path, set[int]]) -> dict[str, str]:
+    """Map each identifier defined twice, once on an added line, to its prefix's next number."""
+    current = sorted(
+        p for p in BUNDLE.rglob("*.md") if "history" not in p.relative_to(BUNDLE).parts
+    )
+    places: dict[str, list[tuple[Path, int]]] = defaultdict(list)
+    for path in current:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            match = DEFINITION_ROW.match(line) or DEFINITION_PARAGRAPH.match(line)
+            if match:
+                places[match.group(1)].append((path, number))
+    highest: dict[str, int] = defaultdict(int)
+    for key in places:
+        prefix, number = key.rsplit("-", 1)
+        highest[prefix] = max(highest[prefix], int(number))
+    moves: dict[str, str] = {}
+    for key in sorted(places, key=lambda k: (k.rsplit("-", 1)[0], int(k.rsplit("-", 1)[1]))):
+        spots = places[key]
+        if len(spots) > 1 and any(number in added.get(path, set()) for path, number in spots):
+            prefix, number = key.rsplit("-", 1)
+            highest[prefix] += 1
+            moves[key] = f"{prefix}-{highest[prefix]:0{len(number)}d}"
+    return moves
+
+
+def _rewrite(path: Path, numbers: set[int], patterns: list[tuple[re.Pattern[str], str]]) -> None:
+    """Apply the patterns to the numbered lines of one file."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError):
+        return
+    changed = False
+    for index in sorted(n for n in numbers if n <= len(lines)):
+        line = lines[index - 1]
+        for pattern, replacement in patterns:
+            line = pattern.sub(replacement, line)
+        if line != lines[index - 1]:
+            lines[index - 1], changed = line, True
+    if changed:
+        path.write_text("".join(lines), encoding="utf-8")
+
+
+def renumber(ref: str) -> int:
+    """Move each identifier the branch added under a number ``ref`` holds to the next free one."""
+    added = _added_lines(ref)
+    moves = _moves(added)
+    patterns: list[tuple[re.Pattern[str], str]] = []
+    for old, new in moves.items():
+        (prefix, number), (_, renumbered) = old.rsplit("-", 1), new.rsplit("-", 1)
+        patterns.append((re.compile(rf"\b{re.escape(old)}\b"), new))
+        patterns.append(
+            (
+                re.compile(rf"\btest_{prefix.lower()}{number}_"),
+                f"test_{prefix.lower()}{renumbered}_",
+            )
+        )
+    for path, numbers in sorted(added.items()):
+        if patterns:
+            _rewrite(path, numbers, patterns)
+    for old, new in moves.items():
+        print(f"renumbered {old} to {new}")
+    return 0
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--renumber":
+        sys.exit(renumber(sys.argv[2]))
+    if len(sys.argv) > 1:
+        sys.exit("usage: duplicates.py [--renumber <ref>]")
     sys.exit(main())

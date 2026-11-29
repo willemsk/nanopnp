@@ -74,8 +74,8 @@ of the same agent with the answer, as §3 says. Never resume a helper with `Send
 
 **Land first** (§8.2.56 BF11). A hand-back whose `land:` is not `no`, an `np-builder` worker's
 included, is landed before it is served: this session holds the 1-hour prompt cache, a helper the
-5-minute one. Run `uv run just land <log>`, with `--lease <sha>` for `lease <sha>`, and wait as the
-core's *Gate and push* says. On `land: pushed <sha>`, serve the hand-back; where a `REVIEW` prompt
+5-minute one. Run `uv run just land <log>`, with `--lease <sha>` for `lease <sha>` and `--onto-main`
+for `onto-main`, and wait as the core's *Gate and push* says. On `land: pushed <sha>`, serve the hand-back; where a `REVIEW` prompt
 names another head than that sha, give it that sha, as the land's own commits or its rebase moved
 it. On `land: failed at <step>`, keep the hand-back and start a fresh `np-builder` in the foreground:
 

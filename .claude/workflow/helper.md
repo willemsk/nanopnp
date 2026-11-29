@@ -60,12 +60,13 @@ A hand-back is your last message:
 HANDBACK <kind>
 step: <plan | implement | ship>
 note: <the note's path, or none>
-land: <yes | no | lease <sha>>
+land: <yes | no | lease <sha> | onto-main>
 <body>
 ```
 
 `land:` is `yes` where you committed since the branch's last push, `lease <sha>` where you rewrote
-the branch on `main` (the core's *Gate and push*, step 7, with the sha last pushed), and `no`
+the branch on `main` (the core's *Gate and push*, step 7, with the sha last pushed), `onto-main` where
+the branch is behind `main` and the land brings it up to date (step 7's `--onto-main`), and `no`
 otherwise. The main session runs `just land` on any but `no` before it serves the hand-back, and the
 prompt of the helper after it ends with the land's last line, `land: pushed <sha>`: the branch is
 pushed at that sha, its `HEAD`.

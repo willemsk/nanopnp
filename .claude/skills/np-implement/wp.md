@@ -50,8 +50,9 @@ Items marked `main` stay in this session.
 
 **One commit per work item.** An item is done when the tests of its done-criterion pass; where it
 names the land's push gate, when the test files the item touches pass, and the land runs the rest. Use a
-conventional prefix, and put the requirement identifier in the body. Tick each item
-`[x] <short sha>` in the next commit. A checkpoint ticks itself and the item before it. A later
+conventional prefix, end the subject with `(WP<n> item <k>)`, and put the requirement identifier in
+the body. Tick the item `[x]` in its own commit: a tick names no commit, so a rebase moves none
+(§8.4.4). A checkpoint ticks itself. A later
 session then resumes from the first unticked item. Set an item's task `in_progress` when you start it
 and `completed` when its commit lands; a deferred item's task is `deleted`, its reason in the plan. The gate hook refuses a failing commit and
 remembers a pass, so you can split a gated tree into several commits. Where this file or

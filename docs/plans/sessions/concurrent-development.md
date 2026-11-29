@@ -194,7 +194,7 @@ helper; the next stretch starts a new one with the land's last line.
 - [x] 15. D4: `np-plan/wp.md` (the plan's pull request and its title), `np-carry/SKILL.md` (§2's table; §4, where a
   plan's `DONE` prints the summary, hands the author the pull request to merge and waits; on the merge the branch
   restarts from `origin/main` and the build starts), `core.md` (*The package's PR and branch*).
-- [ ] 16. D9, D10 and D17: `land.sh` and `justfile` (`--onto-main` with the repair), `duplicates.py --renumber`,
+- [x] 16. D9, D10 and D17: `land.sh` and `justfile` (`--onto-main` with the repair), `duplicates.py --renumber`,
   `.github/workflows/conflicts.yml`; `core.md`'s *Gate and push* step 7, `np-implement/wp.md`, §8.4.4's bullet on
   ticks, `np-ship/wp.md` §1 and §6, `np-chore` steps 7 and 9, `steward/SKILL.md` (the workflow's comment tells the
   author and starts nothing). Done when the rehearsals of *Done when* pass in a scratch clone.
