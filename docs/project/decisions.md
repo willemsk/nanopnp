@@ -2,11 +2,11 @@
 
 Every decision the records hold, one row each, written by `.claude/scripts/decisions.py` from the tree; `uv run .claude/scripts/decisions.py` rewrites it, and the gate refuses a page that differs from the records. A ruling's *Holds now* is read from `specification/history/holds-now.yaml`. Each row names the file that holds the decision in full.
 
-Rows: 1,796. By source: history ruling 517; plan decision row 862; REV row 303; MOD row 18; OPN row 9; WB row 63; knowledge-base ruling 14; not-to-be-re-decided bullet 10.
+Rows: 1,803. By source: history ruling 517; plan decision row 869; REV row 303; MOD row 18; OPN row 9; WB row 63; knowledge-base ruling 14; not-to-be-re-decided bullet 10.
 
-By decider: author 871; open 5; session, own call 917; session, put to the author 3.
+By decider: author 871; open 5; session, own call 924; session, put to the author 3.
 
-This page lists the 580 that bind now. The 1,216 of a delivered plan, fixed, spent, superseded, declined, closed or `wontfix` are in [the closed decisions](decisions-closed.md) (§8.2.50 AZ12).
+This page lists the 587 that bind now. The 1,216 of a delivered plan, fixed, spent, superseded, declined, closed or `wontfix` are in [the closed decisions](decisions-closed.md) (§8.2.50 AZ12).
 
 | Source | Decided by | Where | Date | Package | What was decided | Holds now | Status |
 |---|---|---|---|---|---|---|---|
@@ -446,6 +446,13 @@ This page lists the 580 that bind now. The 1,216 of a delivered plan, fixed, spe
 | §8.2.63 BM1 | author | `specification/history/63-wp611s-plan-switches-as-data-and-the-forces.md` | 2026-11-28 | WP6.11 | The log branch's key is `numerics.log_variables`, with the numerical settings.** BL7 left the key's path open. The two places behave the same and differ in what the key is filed as: a way of computing, or a part of the… | §5.3.1; NUM-02 | in force |
 | §8.2.63 BM2 | author | `specification/history/63-wp611s-plan-switches-as-data-and-the-forces.md` | 2026-11-28 | WP6.11 | The continuation ladder refuses the log key.** NUM-18's NOTE has the ladder read no switch of the model and refuse a case that sets one differently; neither it nor the phase entry names the new key, and the stored guard… | NUM-18's NOTE | in force |
 | §8.2.63 BM3 | author | `specification/history/63-wp611s-plan-switches-as-data-and-the-forces.md` | 2026-11-28 | WP6.11 | The workbench shows the log key with the other switches.** The Equations tool lists the model's four switches from a list written in the code. The package reads that list from the records, so a fifth appears unless it i… | the workbench's Equations tool, `gui/web/tools.py:FIELDS` | in force |
+| WP6.14 D1 | session, own call | `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md` | 2026-11-29 | WP6.14 | `CylinderPore.solid()` builds the fluid alone: the lumen `electrolyte` and two half-ball reservoirs `cis` and `trans`, with faces `wall`, `interface`, `membrane`, `cis` and `trans`. `mesh/primitives.py:mesh_cylinder_por…` | CON-01 | plan in flight |
+| WP6.14 D2 | session, own call | `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md` | 2026-11-29 | WP6.14 | The triangle's two measures in three dimensions: SICN `3/(‖J‖_F ‖J⁻¹‖_F)` with the sign of `det J`, `J` against the regular tetrahedron in the backend's vertex order, and gamma `3 r_in/R_circ`. The floor is 0.3 on each,… | §5.2.2, VER-10, QR-12 | plan in flight |
+| WP6.14 D3 | session, own call | `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md` | 2026-11-29 | WP6.14 | `optsteps3d` 8. Netgen's default of 3 gives the trial's mesh of 260,406 unknowns, which fails gamma on two tetrahedra (0.2701). The floor stands, so the registered size has 46,443 tetrahedra and **212,466 unknowns**; BL… | unstated | plan in flight |
+| WP6.14 D4 | session, own call | `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md` | 2026-11-29 | WP6.14 | After item 1, on D1's mesh at VER-17's sizes (`a` 2, `L` 13, `R` 50 nm; `maxh` `R/12`, wall 0.5 nm): one Newton step of `pnp`, classical, 1 M, 25 mV, from the cold state under `PLANAR_3D` and UMFPACK, one BLAS thread, i… | VER-17 | plan in flight |
+| WP6.14 D5 | session, own call | `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md` | 2026-11-29 | WP6.14 | Registered by this plan's commit, before a solve at any rung: **a peak of at most 4 GiB and a step of at most 10 s**. Met: WP6.15's benchmark runs on every push, unmarked, in VER-83's file. Predicted: a miss, at 8 to 12… | VER-83, §7.6 | plan in flight |
+| WP6.14 D6 | session, own call | `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md` | 2026-11-29 | WP6.14 | The script then measures `R/10`, `R/8` and `R/6` in turn and stops at the first rung that meets both marks. The helper hands back `ASK` with the table: criterion 14's three options, and `slow` at a rung that holds the m… | unstated | plan in flight |
+| WP6.14 D7 | session, own call | `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md` | 2026-11-29 | WP6.14 | The three refusals and their two test comments cite CON-01 \| REV-301's recommendation. Decided by the plan \| | CON-01, REV-301 | plan in flight |
 | REV-35 | author | `docs/project/review-findings.md` |  |  | _second_crossings loops in Python | §8.2.9 I3 | post-1.0 |
 | REV-41 | author | `docs/project/review-findings.md` |  |  | No prepare command, upto on reproduce, or region export | §8.2.18 T3; §8.2.46 AV5; §8.2.49 AY6; §8.2.50 AZ4; §8.2.53 BC7: Phase 7's tolerances and exports package | deferred |
 | REV-45 | author | `docs/project/review-findings.md` |  |  | The derived χ field has no export | §8.2.18 T3; §8.2.46 AV5; §8.2.49 AY6; §8.2.50 AZ4; §8.2.53 BC7: Phase 7's tolerances and exports package | deferred |

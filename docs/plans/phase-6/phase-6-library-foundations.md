@@ -103,10 +103,12 @@ package's plan claims its proposed clause, numbered on from VER-80.
 
 ### WP6.14 — The pore's 3D mesh, its solve measured first (BL4; REV-301)
 
-*Planned by scope.* First, a bounded measure of the direct solve of VER-17's three fields at the coarsest size,
-260,406 unknowns: its peak memory and its time, against marks the plan registers before any run. A miss goes to the
-author. Then a 3D path in the mesher for an idealised pore, with its quality gates, reached by a benchmark alone;
-REV-301's three citations with it. About 3 sessions, 3 to 5 agent hours and 5 touches.
+*Planned* ([the plan](wp6.14-the-pores-3d-mesh.md)). A 3D path in the mesher for the idealised pore's fluid, with
+the quality gates on tetrahedra, reached by a benchmark alone; REV-301's three citations with it. Then a bounded
+measure of the direct solve of VER-17's three fields at the coarsest size: its peak memory and its time, against the
+marks of open decision 22. A miss goes to the author. The gated mesh has 212,466 unknowns: BL4's 260,406 is netgen's
+default mesh, which fails gamma on two tetrahedra, so the mesh is built before the measure. About 1 session carried,
+1 to 2 agent hours and 3 touches, 4 at a miss.
 
 ### WP6.15 — VER-17 on a 3D mesh, and the flow in 3D priced (BL4)
 
@@ -136,7 +138,7 @@ The end-of-phase report, the three platforms' full run and `v0.7.0`; `/np-ship p
 | 19 | The slots' cut, each slot's rule, and the names of the context's operators | **Settled**, WP6.10's plan (D2, D3) |
 | 20 | The path of the log branch's case key; where the records live for `io/` (VER-61) | **Settled**, WP6.11's plan: `numerics.log_variables` (BM1); `io/switches.py` (D1) |
 | 21 | The floor of VER-13's observed order on a 3D mesh, and its three sizes | **Settled**, WP6.13's plan, before any run: 2.5, against the meshes' own sizes; 0.4, 0.2 and 0.1 nm on a cylinder 1 nm long (D5, D6) |
-| 22 | The marks of the 3D direct solve, on CI's runners: peak memory and time; the benchmark's marker | WP6.14's plan, before any run; a miss is the author's |
+| 22 | The marks of the 3D direct solve, on CI's runners: peak memory and time; the benchmark's marker | **Settled**, WP6.14's plan, before any run: a peak of at most 4 GiB and a step of at most 10 s, the benchmark then on every push with no marker (D5); a miss is the author's, with three coarser meshes measured (D6) |
 | 23 | Whether the flow in 3D is built | **Author**, after WP6.15's trial, on its price |
 | 24 | Whether a script may take the registrar | WP6.16's plan |
 

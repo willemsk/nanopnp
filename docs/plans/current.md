@@ -1,29 +1,31 @@
 # Current work
 
-Updated 28 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
+Updated 29 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
 
 ## In brief
 
-**What changes.** The first of three packages that solve in 3D is built and reviewed. A
-textbook case, the potential inside a charged cylinder, is solved on three meshes of tetrahedra and compared with
-its exact formula; it passed at its first run. Code that integrates over a mesh refuses a mesh of the wrong
-dimension. A user notices nothing: no case file can ask for 3D.
+**What changes.** The second of three packages that solve in 3D is planned. It builds the 3D mesh of an
+uncharged pore, with every 2D mesh's quality checks, then measures what one step of the solve on it
+costs in memory and time, before the pore's 3D test is written. A user notices nothing. The mesh your ruling
+counted fails the quality check on two elements; with more smoothing it passes, a fifth smaller.
 
-**Cost.** This package: 1 session carried, 0.9 agent hours and 3 touches. The rest of the phase: about 12
-sessions, 10 to 17 agent hours and 18 times you act.
+**Cost.** This package: about 1 session carried, 1 to 2 agent hours and 3 touches, 4 at a miss. The
+rest of the phase: about 9 sessions, 7 to 12 agent hours and 13 times you act.
 
-**What could go wrong.** A caller that integrates a mesh of another dimension now raises.
+**What could go wrong.** The measure will probably miss its marks, fixed before any run: 4 GB and 10 seconds a
+step, against a prediction of 8 to 12 GB and minutes.
 
-**Your call.** None until the next plan.
+**Your call.** Approve the plan; no decision is open. At a miss you choose between a coarser mesh,
+a nightly test, another solver and no 3D pore test.
 
 ## Position
 
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.13 merged**,
   tagged to `v0.7.0-alpha.13`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.13, VER-13 on a 3D mesh, is merged and tagged `v0.7.0-alpha.13`** ([the plan](phase-6/wp6.13-ver-13-on-a-3d-mesh.md); CON-01;
-  VER-83; [PR #232](https://github.com/willemsk/nanopnp/pull/232)). **By scope:** WP6.14 to WP6.16 and the close.
-- **Next:** `/np-plan wp 6.14`.
+- **WP6.14, the pore's 3D mesh, is planned** ([the plan](phase-6/wp6.14-the-pores-3d-mesh.md); VER-10 restated;
+  REV-301), no decision the author's. **By scope:** WP6.15, WP6.16 and the close.
+- **Next:** `/np-plan wp 6.14 review` (its self-check ran), then `/np-implement wp 6.14`.
 
 ## Not to be re-decided
 
