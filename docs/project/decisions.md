@@ -2,11 +2,11 @@
 
 Every decision the records hold, one row each, written by `.claude/scripts/decisions.py` from the tree; `uv run .claude/scripts/decisions.py` rewrites it, and the gate refuses a page that differs from the records. A ruling's *Holds now* is read from `specification/history/holds-now.yaml`. Each row names the file that holds the decision in full.
 
-Rows: 1,812. By source: history ruling 519; plan decision row 875; REV row 304; MOD row 18; OPN row 9; WB row 63; knowledge-base ruling 14; not-to-be-re-decided bullet 10.
+Rows: 1,818. By source: history ruling 519; plan decision row 881; REV row 304; MOD row 18; OPN row 9; WB row 63; knowledge-base ruling 14; not-to-be-re-decided bullet 10.
 
-By decider: author 874; open 5; session, own call 930; session, put to the author 3.
+By decider: author 875; open 5; session, own call 935; session, put to the author 3.
 
-This page lists the 582 that bind now. The 1,230 of a delivered plan, fixed, spent, superseded, declined, closed or `wontfix` are in [the closed decisions](decisions-closed.md) (§8.2.50 AZ12).
+This page lists the 588 that bind now. The 1,230 of a delivered plan, fixed, spent, superseded, declined, closed or `wontfix` are in [the closed decisions](decisions-closed.md) (§8.2.50 AZ12).
 
 | Source | Decided by | Where | Date | Package | What was decided | Holds now | Status |
 |---|---|---|---|---|---|---|---|
@@ -448,6 +448,12 @@ This page lists the 582 that bind now. The 1,230 of a delivered plan, fixed, spe
 | §8.2.63 BM3 | author | `specification/history/63-wp611s-plan-switches-as-data-and-the-forces.md` | 2026-11-28 | WP6.11 | The workbench shows the log key with the other switches.** The Equations tool lists the model's four switches from a list written in the code. The package reads that list from the records, so a fifth appears unless it i… | the workbench's Equations tool, `gui/web/tools.py:FIELDS` | in force |
 | §8.2.64 BN1 | author | `specification/history/64-wp614s-measure-ruled-the-iterative-solver-first.md` | 2026-11-29 | WP6.14 | NUM-22's iterative fallback is built before VER-17 is solved in 3D, then measured on the planned mesh.** NUM-22 requires the fallback before any 3D capability, and WP6.14's direct solve missed both of its marks on the p… | NUM-22's NOTE; §8.1's Phase 6 row; §8.3; the Phase 6 plan | in force |
 | §8.2.65 BO1 | author | `specification/history/65-wp615s-plan-both-parts-of-the-iterative-solver.md` | 2026-11-29 | WP6.15 | WP6.15 builds both blocks of NUM-22's fallback: the potential with the ions, and the flow.** The phase entry lists both, and the author chose the whole solver over the block the 3D benchmarks read | NUM-22 and its NOTE on the preconditioner; the Phase 6 plan's WP6.15 entry | in force |
+| WP6.16 D1 | session, own call | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | `FieldSampler` samples a mesh of either dimension: a tetrahedron's four vertices, six edge midpoints and centroid, pulled in as a triangle's are. The measure names the coordinates, `x`, `y`, `z` under `planar3d`; every… | NUM-17, QR-12 | plan in flight |
+| WP6.16 D2 | session, own call | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | `axial_indicator` steps along the mesh's last coordinate, the one `geometry_of` calls axial. Its signature stays \| NUM-24. On a 3D mesh a step along `y` fails `check_indicator` (*Grounding*). Decided by the plan \| | NUM-24 | plan in flight |
+| WP6.16 D3 | session, own call | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | `Measures.azimuthal_factor`: 2π under the axisymmetric measure, 1 under `planar3d`, and a refusal under `planar`, whose integral is per unit depth. The indicator currents, the flow rate and the reaction-flux currents re… | NUM-27 | plan in flight |
+| WP6.16 D4 | session, own call | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | VER-84, Tier 2, in `tests/tier2/test_three_d_benchmarks.py`: the pore's fluid at VER-17's sizes, `pnp`, classical, 1 M, 25 mV, by `CoupledModel.solve` under `PLANAR_3D` and `SplitGmres`, the gates on. `qoi.extract` chec… | VER-84, VER-17 | plan in flight |
+| WP6.16 D5 | author | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | The author's, open.** (a) `R/12`, WP6.14's planned mesh, unmarked: 60 s, 1.1 GiB. (b) `R/6` unmarked, 19 s, with `R/12` marked `slow`. (c) `R/6` alone. The plan recommends (a) \| WP6.14's D5 registered (a) expecting unde… | §7.6 | plan in flight |
+| WP6.16 D6 | session, own call | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | One script on `prototype/wp6.16-flow-3d`, forked from this package's branch after item 3 and never merged. It solves five fields on the small charged pore in 3D against its 2D twin, measures one step at `R/6` and `R/12`… | §8.3 | plan in flight |
 | REV-35 | author | `docs/project/review-findings.md` |  |  | _second_crossings loops in Python | §8.2.9 I3 | post-1.0 |
 | REV-41 | author | `docs/project/review-findings.md` |  |  | No prepare command, upto on reproduce, or region export | §8.2.18 T3; §8.2.46 AV5; §8.2.49 AY6; §8.2.50 AZ4; §8.2.53 BC7: Phase 7's tolerances and exports package | deferred |
 | REV-45 | author | `docs/project/review-findings.md` |  |  | The derived χ field has no export | §8.2.18 T3; §8.2.46 AV5; §8.2.49 AY6; §8.2.50 AZ4; §8.2.53 BC7: Phase 7's tolerances and exports package | deferred |
