@@ -47,7 +47,7 @@ than `main`, or is the owner's: an owner's pull request is a package's or a chor
 From the changed paths, list against the outside door:
 
 - **The guard**: `protected paths`' conclusion, and each changed path that is `.claude/`, `CLAUDE.md`,
-  `CLAUDE.local.md` or `AGENTS.md` at any depth, `.mcp.json`, under `.devcontainer/`, `.github/`,
+  `CLAUDE.local.md` or `AGENTS.md` at any depth, `.mcp.json` or `.devcontainer.json`, under `.devcontainer/`, `.github/`,
   `.githooks/`, `data/corrections/`, `docs/plans/` or `specification/`, `justfile`, `pyproject.toml`,
   `uv.lock`, `SPECIFICATION.md` or a `changelog.d/wp*` (`.github/workflows/guard.yml`). Such a change
   is described in an issue instead.

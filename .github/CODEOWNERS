@@ -12,6 +12,7 @@ CLAUDE.local.md      @willemsk
 AGENTS.md            @willemsk
 /.mcp.json           @willemsk
 /.devcontainer/      @willemsk
+/.devcontainer.json  @willemsk
 /.github/            @willemsk
 /.githooks/          @willemsk
 /justfile            @willemsk
