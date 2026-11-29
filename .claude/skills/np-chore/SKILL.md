@@ -62,7 +62,7 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
    land, a red CI or the author's word on the PR, is reviewed on its own diff by `np-reviewer` at
    `effort: "medium"` unless it is Markdown alone outside the paths step 6 always reviews. Then land
    again.
-8. Open a PR titled `chore: <what>` from `.github/pull_request_template.md`: keep *What this
+8. Open a PR titled `chore: <what>` from `.claude/workflow/pr-template.md`: keep *What this
    delivers* (with each permission line the change adds), *Specification changes* (`None.` where
    so) and *Verification*; drop the other sections. Give the review's outcome and the commit
    hash. End it with the attribution lines the session was given.

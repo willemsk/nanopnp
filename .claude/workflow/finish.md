@@ -18,7 +18,7 @@ create the PR, report the blocker and the pushed branch.
 Titles: `feat: WP<n> — <what it delivers>`, or `fix:` for a package that fixes findings. A plan
 level's PR takes its commit's subject.
 
-The body starts with `## In brief` (`author.md`). It then fills in `.github/pull_request_template.md`, and ticks the
+The body starts with `## In brief` (`author.md`). It then fills in `pr-template.md` beside this file, and ticks the
 Verification checklist only for what ran. Give numbers, not adjectives: rates with their meshes, route
 agreement, timings, each with its stabilisation mode. Never omit "Specification changes"; "None." is
 an answer. Link derivations and tables; do not copy them. End with this session's attribution footer.
