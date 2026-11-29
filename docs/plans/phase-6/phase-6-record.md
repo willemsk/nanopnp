@@ -760,3 +760,20 @@ WP6.15's trial and WP6.16's plan, and there was no 25. *What the author supplies
 built meanwhile (BL9)" for a miss of WP6.14's measure. Criterion 14 read "after WP6.14's measure of the direct solve
 meets the marks its plan registered", there was no criterion 16, and the In brief's cost was about 24 sessions, 20 to
 37 agent hours and 38 times the author acts, for seven packages and the close.
+
+## Amended 29 November 2026 (§8.2.65 BO1)
+
+At WP6.15's plan the author ruled that the package builds both blocks of NUM-22's fallback, and the plan settled
+open decision 25: the route, the preconditioner and the tolerance against the direct solve. The package entry read:
+
+> ### WP6.15 — NUM-22's iterative solver, measured on the pore's 3D mesh (BN1; NUM-22)
+>
+> *Planned by ruling.* NUM-22's iterative fallback, which the specification requires before any 3D capability: a
+> Krylov method with a multiplicative block preconditioner over `(φ, c_i)` and `(u, p)`, algebraic multigrid on each
+> scalar block, the Stokes Schur complement by `selfp` or the pressure mass matrix. It is checked against the direct
+> solve in 2D, then measured as WP6.14's item 2 was: one Newton step of VER-17's three fields on WP6.14's planned mesh,
+> 212,466 unknowns, against WP6.14's marks, 4 GiB and 10 s, which stand. A miss goes to the author again. Its plan
+> settles the route within CON-07 (open decision 25). About 3 sessions, 3 to 6 agent hours and 5 touches.
+
+Open decision 25's status read "WP6.15's plan, before any run; NUM-22 amended in its commit if the second", and
+*What the author supplies* had no row for how much of the solver WP6.15 builds.
