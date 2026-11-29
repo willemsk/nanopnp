@@ -111,10 +111,11 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   tree, commits past `origin/main` or another worktree whose branch holds commits past `origin/main`, and
   a helper, the reviewer or a worker hands the chore back. Of a failed land or a red CI the session fixes
   only format and lint, and `np-builder` every other failure. It runs on Sonnet 5.5 at medium effort,
-  and on Opus 5.5 at high where it touches `src/` or `tests/`. An open package rebases on `main` at its
-  ship, as `just land` never rebases on `main`. A numbered item that a chore adds takes the next number on `origin/main`; CI runs `duplicates.py`, and the
-  chore runs it again after a rebase on a `main` that moved before its land. (§8.2.57 BG1 to BG6;
-  §8.2.58 BH1; §8.2.61 BK3 to BK5; `.claude/skills/np-chore/`)
+  and on Opus 5.5 at high where it touches `src/` or `tests/`. An open package is brought up to date
+  with `main` at its ship, as below. A numbered item that a chore adds takes the next number on
+  `origin/main`; CI runs `duplicates.py`, and a chore behind a `main` that moved before its land
+  lands with `--onto-main`. (§8.2.57 BG1 to BG6; §8.2.58 BH1; §8.2.61 BK3 to BK5;
+  `.claude/skills/np-chore/`)
 * A pull request's CI tests on Linux, and a package's `/np-ship` reads no platform leg. `/np-ship phase`
   dispatches `ci.yml` on the close's head and stops while a `platforms` leg on ubuntu, macOS or Windows is
   not `success`. (§7.6; §8.2.49 AY4; §8.2.50 AZ8; `.claude/skills/np-ship/phase.md`)
@@ -164,6 +165,18 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   documentation build where a source changed, the rebase, the push gate and the push with retries
   (`.claude/scripts/land.sh`; `.claude/workflow/core.md`, *Gate and push*). A main session runs it,
   `/np-carry`'s or one that runs a command itself; a helper never does. (§8.2.56 BF1, BF11)
+* `main` takes a pull request only when it is up to date with it. A pull request behind `main` is
+  brought up to date with GitHub's *Update branch* button, or with `just land <log> --onto-main` where
+  the button refuses: it rebases on `origin/main`; where both sides of a conflict in a Markdown or YAML
+  record only added lines it keeps both, `main`'s first; it takes `main`'s `uv.lock` and runs
+  `uv lock`; it stops on any other conflict, naming its paths; it gives each requirement identifier
+  the branch added under a number `main` holds the next free one, in the lines the branch added
+  (`duplicates.py --renumber`); then it runs the push gate and pushes with a lease. An update without
+  a conflict, or with one it repaired, needs no review; a conflict resolved by hand in code is
+  reviewed on its own diff at medium effort. A push to `main` that puts an open pull request in
+  conflict leaves one comment on it, naming the command (`.github/workflows/conflicts.yml`); it is
+  repaired on the author's word, and a session that reads the comment tells the author and starts
+  nothing. (§8.2.67 BQ7, BQ9, BQ10; the concurrent-development plan, D10, D17)
 * An implementing session may restructure any code it works with, beyond what its plan names, as long
   as every test of the push gate passes: Tiers 1 and 2 as a push selects them, without the `nightly`
   and `slow` tests (§7.6), with the number-stability golden's per-push walks (VER-62), the layering
@@ -183,8 +196,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   which a phase plan adds and its close removes, and the sections that rarely change. While more than
   one stream is open, `/np-implement`, `/np-ship` and `/np-carry` take `wp <n>`. A new review item,
   review report and ruling record is named after its unit, so two streams cannot take one name; a
-  requirement identifier that two pull requests add under one number is renumbered, with every
-  reference to it, by the one that merges second, and `.claude/scripts/duplicates.py` checks it.
+  requirement identifier that two pull requests add under one number is renumbered in the one that
+  merges second, as it is brought up to date, and `.claude/scripts/duplicates.py` checks it.
   (§8.2.17 S16; §8.2.67 BQ3, BQ9)
 * A phase plan, a work-package plan and a work-package pull request open with `## In brief`, about
   250 words, up to 10% over, and readable without code or identifiers. It says what changes and why, what it costs,
@@ -205,8 +218,9 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   words its seven decisions need (§8.2.33 AI11).
 * Each work item names its executor: the main session, or a sub-agent by type and model. The plan's
   status line names the model and effort that wrote it; the models of the build and the ship are
-  the agents' (§8.4.5). One commit per work item, ticked `[x] <short sha>`. (§8.2.11 L7; §8.2.16 R11;
-  §8.2.56 BF1, BF9)
+  the agents' (§8.4.5). One commit per work item, ticked `[x]`, its commit's subject ending
+  `(WP<n> item <k>)`: a tick names no commit, so a rebase moves none. (§8.2.11 L7; §8.2.16 R11;
+  §8.2.56 BF1, BF9; the concurrent-development plan, D9)
 * Each level of `/np-plan` first asks the author which model plans: Fable 5.2 at high effort, or Opus
   5.5 at `xhigh` when Fable's quota is spent. It pushes its plan, opens its pull request, reports and
   pauses for a compaction. `/np-plan <level> [n] review` then reviews the plan, fixes or records each

@@ -1,0 +1,59 @@
+# Leaves one comment on each open pull request that a push to the default
+# branch put in conflict (SPECIFICATION.md section 8.4.4; section 8.2.67 BQ7,
+# BQ10; the concurrent-development plan's D17). The comment names the command
+# that repairs it, and repairs nothing: a pull request is brought up to date on
+# the author's word, and a session that reads the comment tells the author and
+# starts nothing.
+#
+# It checks out nothing and runs none of a pull request's code: it reads each
+# open pull request's mergeability through the API, which GitHub computes after
+# the push, so an unknown state is asked again a few times. One comment is left
+# per head commit: a pull request whose head already carries one is skipped.
+name: Conflicts
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: conflicts
+  cancel-in-progress: true
+
+jobs:
+  conflicts:
+    name: note the conflicts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Comment on each open pull request that conflicts with main
+        run: |
+          set -euo pipefail
+          gh pr list --repo "$REPO" --base main --state open --limit 200 \
+            --json number,headRefOid --jq '.[] | "\(.number) \(.headRefOid)"' > "$RUNNER_TEMP/open"
+          while read -r number head; do
+            state=UNKNOWN
+            for wait in 0 5 10 20 30; do
+              sleep "$wait"
+              state=$(gh pr view "$number" --repo "$REPO" --json mergeable --jq .mergeable)
+              if [ "$state" != UNKNOWN ]; then break; fi
+            done
+            [ "$state" = CONFLICTING ] || continue
+            marker="<!-- conflicts: $head -->"
+            gh api --paginate "repos/$REPO/issues/$number/comments" --jq '.[].body' \
+              > "$RUNNER_TEMP/comments"
+            if grep -qF -- "$marker" "$RUNNER_TEMP/comments"; then
+              continue
+            fi
+            body="This pull request conflicts with \`main\` at ${SHA:0:7}. On the author's word, a session brings it up to date with \`uv run just land <log> --onto-main\`, or GitHub's *Update branch* button where it offers one; a conflict that command cannot repair is resolved by hand and reviewed on its own diff (SPECIFICATION.md section 8.4.4).
+          $marker"
+            gh pr comment "$number" --repo "$REPO" --body "$body"
+            echo "commented on #$number"
+          done < "$RUNNER_TEMP/open"

@@ -6,7 +6,7 @@ session after its compaction where that runs on the same model (§8.2.33 AI4), o
 under `/np-carry`. Of code and tests it fixes only a red CI's format and lint: the reviewer and
 `np-builder` write every other fix. Where this file says to gate and push, a session run directly
 lands as the core says; `np-shipper` commits, goes on to its next hand-back and gives it `land: yes`,
-or `lease <sha>` after a rebase on `main`, and the main session lands (§8.2.56 BF11).
+or `onto-main` where the branch is behind `main`, and the main session lands (§8.2.56 BF11).
 Usually `/np-implement` has opened the PR: reuse it. If there is no PR and the author names the branch,
 this invocation authorises you to open the PR without asking again. The review, the fixes and the CI
 watch need no further prompt.
@@ -41,9 +41,11 @@ Confirm these:
   are notes of `knowledge/log.d/`: `git diff origin/main... -- CHANGELOG.md knowledge/log.md` is
   empty but at a phase's close, whose fold writes both (`np-ship/phase.md`).
 
-If the branch is `main` or equals `origin/main`, stop and ask. If it is behind `main`, rebase it on
-`main` (the core's *Gate and push*, step 7) and renumber as the core's *Streams* says. Then run
-`uv run .claude/scripts/duplicates.py` and renumber until it passes.
+If the branch is `main` or equals `origin/main`, stop and ask. If it is behind `main`, it is brought up
+to date by `uv run just land <log> --onto-main` (the core's *Gate and push*, step 7): run directly, run
+it now; a helper goes on, and its next hand-back carries `land: onto-main` (`helper.md`). Where
+the land stops on a conflict it cannot repair, the conflict is resolved by hand on the author's word,
+and a resolution in code is reviewed on its own diff at medium effort (§8.4.4).
 
 ## 2. Push
 
@@ -120,8 +122,7 @@ report it. Then, in this session:
    `/np-carry`/`/np-ship` line from *Next*, names the next step and rewrites its In brief for that step
    (`author.md`). It edits no other stream's page (the core's *Streams*). The package's and the phase
    plan's **Status** lines read delivered, as `np-implement/finish.md` says, with no "awaiting its
-   merge". The ticks name this
-   branch's commits (the core's *Gate and push*, step 7); an item left unticked stays unticked.
+   merge". A tick names no commit (§8.4.4); an item left unticked stays unticked.
 4. Commit the rows, the deletion, the plan's Outcome and those records as
    `docs: WP<n> review recorded`, with the identifiers in the body. The Outcome takes the package's
    measured cost: the PR's **Measured** lines and this session's so far, summed, beside the In
@@ -163,7 +164,9 @@ When CI is green and the PR is mergeable, tell the user in one message:
   stream that merges first takes that number, and this one the next.
 
 While another stream has a PR open, say that whichever merges second is brought up to date with the new
-`main` before its merge (§8.4.4). The merge is theirs, and the repository tags it (§8.4.1).
+`main` before its merge, by GitHub's *Update branch* button or, on the author's word, by
+`uv run just land <log> --onto-main`; a conflict that puts it out of date gets a comment from
+`conflicts.yml`, and no session watches for it (§8.4.4). The merge is theirs, and the repository tags it (§8.4.1).
 Cancel each open fallback check-in and unsubscribe from the PR's activity, so that the merge does not
 wake a cold session. Then stop. A later `/np-ship` resumes, and subscribes again if the PR is still
 open.
