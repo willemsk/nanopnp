@@ -1,6 +1,6 @@
 # Decisions register, closed
 
-The 1,236 decisions of [the register](decisions.md) that bind nothing now, written by `uv run .claude/scripts/decisions.py`.
+The 1,237 decisions of [the register](decisions.md) that bind nothing now, written by `uv run .claude/scripts/decisions.py`.
 
 | Source | Decided by | Where | Date | Package | What was decided | Holds now | Status |
 |---|---|---|---|---|---|---|---|
@@ -1224,6 +1224,7 @@ The 1,236 decisions of [the register](decisions.md) that bind nothing now, writt
 | REV-301 | session, own call | `docs/project/review-findings.md` |  | WP6.14 | Three messages in mesh/ cite CON-04 for the half-plane where CON-01 is meant | fixed by WP6.14 (CON-01); left by `/np-ship`'s review of WP6.09, CODE_REVIEW_097 | fixed |
 | REV-302 | session, own call | `docs/project/review-findings.md` |  | WP6.11 | PHY-23 under a stabilised mode assembles fifty times slower | fixed by WP6.11 at its ship, the author's pull-in; left by WP6.10, item 2 | fixed |
 | REV-303 | session, own call | `docs/project/review-findings.md` |  | WP6.11 | A solvent-permittivity wall fit leaves its gradient out of PHY-23's force | fixed by WP6.11 at its ship, the author's ruling (PHY-23; NUM-28); left by `/np-ship`'s review of WP6.11, CODE_REVIEW_103 | fixed |
+| REV-306 | session, own call | `docs/project/review-findings.md` |  | WP6.16 | The forces multiply by 2π under any measure | fixed by WP6.16 at its ship, the author's pull-in (NUM-27; CON-01); left by `/np-ship`'s review of WP6.16, CODE_REVIEW_112, finding 5 | fixed |
 | MOD-01 | session, own call | `docs/project/modularity-findings.md` |  | WP36 | Two stages have no key, and the protocol declares none | WP36 | fixed |
 | MOD-02 | session, own call | `docs/project/modularity-findings.md` |  | WP36 | The walk holds what the stages should declare | WP36 | fixed |
 | MOD-03 | session, own call | `docs/project/modularity-findings.md` |  | WP38 | Ten subpackages form one import cycle | WP38 | fixed |

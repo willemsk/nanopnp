@@ -2095,3 +2095,10 @@ out-of-scope list keep the forces outside WP6.16.
 
 *Recommendation:* refuse any non-axisymmetric measure in `forces._integrands` until the forces are built in 3D, in the
 package open decision 23 opens or in a chore before it.
+
+**Fixed** (WP6.16, at its ship, the author's pull-in, 29 November 2026): `post/forces.py` refuses any measure but the
+axisymmetric one with a `ValueError` saying the forces are axisymmetric-only until built in 3D, in `_integrands`, which
+the domain, surface and dielectric-residual routes and `extract` all pass through, and in
+`electrostatic_domain_force` and `electrostatic_surface_force`. `reaction_force` takes no measure and is reached from
+`extract` only after the refusal. CON-01's NOTE says so; `tests/tier1/test_forces.py` checks the planar measure is
+refused.
