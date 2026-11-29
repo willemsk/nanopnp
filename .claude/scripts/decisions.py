@@ -373,7 +373,7 @@ def plans() -> list[Decision]:
     rows: list[Decision] = []
     plans_root = ROOT / "docs/plans"
     for path in sorted(plans_root.rglob("*.md")):
-        if path.parent == plans_root and path.name in {"current.md", "index.md"}:
+        if path.name == "current.md" or (path.parent == plans_root and path.name == "index.md"):
             continue
         text = path.read_text(encoding="utf-8")
         lines = text.splitlines()

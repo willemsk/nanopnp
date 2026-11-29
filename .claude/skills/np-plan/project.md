@@ -47,8 +47,8 @@ In one commit, `docs: re-plan the project (p<number>)`:
 - §8.1's rows, §3's Release column, §2.7's Versioning NOTE and §8.3, where the rulings move them;
 - each later phase plan or input note that the rulings move. Change the phase in flight only through
   `/np-plan amend`, named as the next step;
-- `docs/plans/current.md`: its position, its "not to be re-decided" entries and its In brief, within
-  its *Handoff Rules*.
+- `docs/plans/current.md`: its stream lines, its "not to be re-decided" entries and its other sections,
+  within its *Handoff Rules*; the project plan says which phases run together, at most three (§8.4.4).
 
 Gate, push and open its PR as `rulings.md`'s *Finishing* says; its body names the phases as planned
 again.

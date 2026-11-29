@@ -38,7 +38,7 @@ Read what `rulings.md`'s *What a phase inherits* lists. Keep a list of each item
 
 ### Breaking the phase into packages
 
-- **One PR per package**, green on tiers 1 and 2 before the next in its lane. If a package cannot be
+- **One PR per package**, green on tiers 1 and 2 before the next in its stream. If a package cannot be
   verified by the end of its own PR, it is two packages.
 - **Order by evidence** (§7.1): a closed form before 2WCD, 2WCD before the ensemble.
 - **An opening study goes first and fixes only itself.** Plan it in full. List the other packages as
@@ -75,12 +75,14 @@ estimate moved.
 Target 2,500 words, up to 10% over, without the report (§8.4.4). Review checks each phase plan from Phase 4 on against these
 caps (§8.2.11 L7).
 
-**`docs/plans/current.md`**:
+**`docs/plans/current.md` and the stream's page** (the core's *Streams*):
 
-- Replace the position with Phase n planned and `/np-plan wp <n>` next. While Phase n−1 is open, add
-  that line beside Phase n−1's instead (the core's *Two lanes*).
-- Replace the "not to be re-decided" entries that the rulings supersede.
-- Keep its In brief and its word target (its *Handoff Rules*).
+- Write `docs/plans/phase-<n>/current.md`, the stream's position page: its In brief, and its Position
+  with Phase n planned and `/np-plan wp <n>` next, within the *Handoff Rules* of `current.md`.
+- In `docs/plans/current.md`, add Phase n's stream line beside those of the streams still open, up to
+  three (§8.4.4), and replace the "not to be re-decided" entries that the rulings supersede.
+- The plan names, for each package, what it needs from another open stream and the package that
+  delivers it.
 - Change `CLAUDE.md`, `.claude/workflow/` and the skills only if a ruling changes the workflow.
 
 ### Finishing

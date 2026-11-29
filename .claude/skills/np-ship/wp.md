@@ -42,7 +42,7 @@ Confirm these:
   empty but at a phase's close, whose fold writes both (`np-ship/phase.md`).
 
 If the branch is `main` or equals `origin/main`, stop and ask. If it is behind `main`, rebase it on
-`main` (the core's *Gate and push*, step 7) and renumber as the core's *Two lanes* says. Then run
+`main` (the core's *Gate and push*, step 7) and renumber as the core's *Streams* says. Then run
 `uv run .claude/scripts/duplicates.py` and renumber until it passes.
 
 ## 2. Push
@@ -115,11 +115,12 @@ report it. Then, in this session:
    `np-reviewer` at `effort: "medium"` (BF8), never a full pass.
 2. Delete the hand-off note, `docs/plans/phase-<p>/wp<n>-handoff.md`, if there is one.
 3. Bring these records to their merged state now, so that no commit is needed after the merge; the
-   repository tags the merge (§8.4.1). `docs/plans/current.md` says the package is merged and tagged (the tag of
-   §6, or that it gets none), drops the `/np-carry`/`/np-ship` line from *Next*, names the next step
-   and rewrites its In brief for that step (`author.md`). With two lanes open it edits only its lane's
-   position line (the core's *Two lanes*). The package's and the phase plan's **Status** lines read
-   delivered, as `np-implement/finish.md` says, with no "awaiting its merge". The ticks name this
+   repository tags the merge (§8.4.1). The stream's position page, `docs/plans/phase-<p>/current.md`,
+   says the package is merged and tagged (the tag of §6, or that it gets none), drops the
+   `/np-carry`/`/np-ship` line from *Next*, names the next step and rewrites its In brief for that step
+   (`author.md`). It edits no other stream's page (the core's *Streams*). The package's and the phase
+   plan's **Status** lines read delivered, as `np-implement/finish.md` says, with no "awaiting its
+   merge". The ticks name this
    branch's commits (the core's *Gate and push*, step 7); an item left unticked stays unticked.
 4. Commit the rows, the deletion, the plan's Outcome and those records as
    `docs: WP<n> review recorded`, with the identifiers in the body. The Outcome takes the package's
@@ -161,7 +162,7 @@ When CI is green and the PR is mergeable, tell the user in one message:
   and the release where it is a phase's close. The alpha is counted at the merge, so a package of another
   stream that merges first takes that number, and this one the next.
 
-While the other lane has a PR open, say that whichever merges second needs `/np-ship` again on the new
+While another stream has a PR open, say that whichever merges second is brought up to date with the new
 `main` before its merge (§8.4.4). The merge is theirs, and the repository tags it (§8.4.1).
 Cancel each open fallback check-in and unsubscribe from the PR's activity, so that the merge does not
 wake a cold session. Then stop. A later `/np-ship` resumes, and subscribes again if the PR is still

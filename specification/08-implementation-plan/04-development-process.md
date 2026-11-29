@@ -101,7 +101,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   `.claude/skills/np-carry/`)
 * Beside them, `/np-chore <what>` makes one change that no package owns: a branch from `origin/main`, the
   change, a review, `just land` and a `chore:` pull request that the author merges, and that nothing tags.
-  Its content has no limit and it is no lane; a change that is not Markdown alone is reviewed once by
+  Its content has no limit and it is no stream; a change that is not Markdown alone is reviewed once by
   `np-reviewer`, with the chore's statement for its plan, and always where it touches `.claude/settings*.json`,
   the hooks, the agents, the skills or the workflows of `.claude/` and `.github/`; where a changed path is
   under `src/`, `tests/`, `.githooks/` or `.claude/scripts/`, is a `.py`, `.sh` or `.cjs` file, or is
@@ -146,7 +146,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * The gate and CI run `decisions.py --check`, which checks the records alone: each ruling of
   `specification/history/` has its one `holds-now.yaml` entry, and each review item's file parses.
   (§8.2.36 AL3; §8.2.67 BQ6)
-* One work package makes one pull request, green on Tiers 1 and 2 before the next package of its lane
+* One work package makes one pull request, green on Tiers 1 and 2 before the next package of its stream
   starts. `/np-implement` stops at the pull request and pauses for a compaction; `/np-ship` then runs
   in a fresh session, or in the implementing session where that runs on the ship's model. Its review
   is one pass by `np-reviewer` (§8.4.5), which fixes and commits each finding it confirms and each small
@@ -174,19 +174,18 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   maintainable structure is taken; in the kernel's packages, WP6.10 to WP6.12, a stored number it moves is
   re-pinned once the move is explained, as VER-62 says, and elsewhere a miss of VER-62 is still reverted or
   re-pinned by ruling. (§8.2.51 BA7, BA13, BA14; §8.2.7 G10; §8.2.62 BL1, BL2; `.claude/rules/python.md`)
-* At most two lanes are in flight. The current phase runs one package at a time; the second lane is
-  the next phase's design study, which changes no `src/`, `tests/`, case schema or public API before
-  the current phase's release. A clause that the study restates before that release is added beside
-  the clause, tagged for the study's release, and replaces it only when that release ships, or, for a
-  clause gating code that the study's phase removes, in the package that removes it. While two
-  pull requests are open, `/np-implement` and `/np-ship` take `wp <n>`, `docs/plans/current.md` holds
-  one position line per lane, and each package edits only its own. The pull request that merges
-  second renumbers every new item of every numbered register (`REV-nn` rows, requirement identifiers
-  of every prefix, history records with their §8.2 number and ruling letters, code-review reports),
-  each kind in order from one above the highest on `main`, with every reference to them. `/np-ship`
-  runs `.claude/scripts/duplicates.py` after merging `main`, and the author merges a second-lane pull
-  request only after `/np-ship` has run on it against the current `main`. (§8.2.17 S1, S15 to S18,
-  S20; §8.2.18 T5)
+* Up to three streams are in flight. A stream is one phase, built one package at a time, and every
+  stream may change code. One phase's close is open at a time, as its fold of the notes has one
+  writer. The project plan says which phases run together, and a phase plan names what it needs from
+  another stream: the clause, stage or interface, and the package that delivers it. Each stream keeps
+  its position on its own page, `docs/plans/phase-<n>/current.md`, its In brief and its Position,
+  which only that stream's packages edit; `docs/plans/current.md` holds one line per open stream,
+  which a phase plan adds and its close removes, and the sections that rarely change. While more than
+  one stream is open, `/np-implement`, `/np-ship` and `/np-carry` take `wp <n>`. A new review item,
+  review report and ruling record is named after its unit, so two streams cannot take one name; a
+  requirement identifier that two pull requests add under one number is renumbered, with every
+  reference to it, by the one that merges second, and `.claude/scripts/duplicates.py` checks it.
+  (§8.2.17 S16; §8.2.67 BQ3, BQ9)
 * A phase plan, a work-package plan and a work-package pull request open with `## In brief`, about
   250 words, up to 10% over, and readable without code or identifiers. It says what changes and why, what it costs,
   what could go wrong and how it would be noticed. Its *Your call* gives each decision that waits for

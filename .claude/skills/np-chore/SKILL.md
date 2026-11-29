@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Chore: `$ARGUMENTS`
 
-A chore is one change with no plan, no package number and no lane (§8.2.57 BG1 to BG6). The author
+A chore is one change with no plan, no package number and no stream (§8.2.57 BG1 to BG6). The author
 merges it; nothing tags it. The author starts the session for it on Sonnet 5.5 at medium effort, or on
 Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
 

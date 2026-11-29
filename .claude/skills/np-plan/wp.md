@@ -78,7 +78,7 @@ rulings, writes the rest, runs the self-check and finishes.
 
 ## Scope of one work package
 
-One PR, green on tiers 1 and 2 before the next package of its lane starts. If a package cannot be
+One PR, green on tiers 1 and 2 before the next package of its stream starts. If a package cannot be
 verified by the end of its own PR, it is two packages. Prefer the split that lets an analytic benchmark
 localise an error to one term (§7.1).
 
@@ -132,9 +132,11 @@ The plan commits no tests. The implementer writes each test with its item, from 
 rows. If a decision says *never*, *always* or *every*, its verification row lists each point of failure,
 with one assertion each. An oracle looser than its decision is a defect.
 
-### `docs/plans/current.md`
+### The stream's `current.md`
 
-Link the planned package and its live dependencies. Its word target is in its *Handoff Rules*.
+In the stream's position page, `docs/plans/phase-<p>/current.md`, link the planned package and its live
+dependencies, those on another stream among them; edit no other stream's page (the core's *Streams*).
+Its word target is in the *Handoff Rules* of `docs/plans/current.md`.
 
 ## Finishing
 

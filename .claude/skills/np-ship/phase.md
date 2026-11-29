@@ -23,7 +23,8 @@
      READMEs alone, and writes each folder's missing `index.md` lines and `mkdocs.yml`'s navigation. `CHANGELOG.md` has the `[X.Y.0]` section, and `CITATION.cff` has its `version` and
      `date-released` (`CONTRIBUTING.md`, *Versions and releases*). The fold runs here alone, and one
      close is open at a time, so the two files have one writer.
-   - `docs/plans/current.md` points at the next phase.
+   - `docs/plans/current.md` drops the stream's line, and the stream's `phase-<n>/current.md` says the
+     phase is closed and points at the next.
    - The three platforms pass on this tree (§8.2.50 AZ8): dispatch `ci.yml` on the close's branch
      with no inputs (`mcp__github__actions_run_trigger`, `run_workflow`), confirm the run's head
      SHA, and stop while a `platforms` leg or its self-test is not `success`. A red leg is fixed at
