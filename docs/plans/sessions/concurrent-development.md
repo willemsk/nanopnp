@@ -114,7 +114,7 @@ helper; the next stretch starts a new one with the land's last line.
 
 **Stretch A: the rulings and the protection**
 
-- [ ] 1. The ruling record of R1 to R11, the last with a letter: the next record number and letter on
+- [x] 1. The ruling record of R1 to R11, the last with a letter: the next record number and letter on
   `origin/main`, its `index.md` line and `holds-now.yaml` lines, a pointer in the first cell of each superseded
   ruling, and the *Not to be re-decided* bullets of `docs/plans/current.md`. Later items bring each clause to its
   ruling.
