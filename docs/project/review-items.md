@@ -2073,3 +2073,25 @@ right today: the Schur complement is `−B A⁻¹ Bᵀ ≈ −M_p`.
 *Recommendation:* in the Tier 2 tests assert a bound on each step's GMRES count, for example 60 with the flow and 40
 without, by capturing the solver instance through the builder. A new tolerance is the plan's to set, so the review
 added none.
+
+### REV-305: `reaction_flux_currents` defaults to the axisymmetric measure and would put 2π on a planar 2D solution
+
+Left by `/np-ship`'s review of WP6.16, [CODE_REVIEW_112](../code_reviews/CODE_REVIEW_112.md), finding 4 (the hunt's H2).
+`post/qoi.py`'s `reaction_flux_currents` takes `measures=AXISYMMETRIC` by default, and a solution does not record its
+measure. A planar 2D solution would get the factor 2π with no error, against NUM-27's NOTE, which says the extraction
+refuses that measure. No stage solves under the planar 2D measure today, so it is unreachable. The default is the plan's
+decision D3, so the review left it.
+
+*Recommendation:* make `measures` a required keyword, as `indicator_currents`, `indicator_eof` and `extract` already
+take it. Eleven test call sites would then pass `AXISYMMETRIC`.
+
+### REV-306: The forces multiply by 2π under any measure
+
+Left by `/np-ship`'s review of WP6.16, [CODE_REVIEW_112](../code_reviews/CODE_REVIEW_112.md), finding 5 (the hunt's H3;
+it predates the package). `post/forces.py` multiplies by `qoi.TWO_PI` at lines 246, 283, 511, 564, 589 and 782 whatever
+the measure. Under the planar 2D measure that is a silent wrong answer. Under the planar 3D measure the 2D-only pieces
+(`ngs.Id(2)`, `(ngs.x, ngs.y)`) probably make NGSolve raise, which the review did not confirm. D3 and the plan's
+out-of-scope list keep the forces outside WP6.16.
+
+*Recommendation:* refuse any non-axisymmetric measure in `forces._integrands` until the forces are built in 3D, in the
+package open decision 23 opens or in a chore before it.
