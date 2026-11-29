@@ -290,7 +290,7 @@ measure, and a miss's ruling in *What the author supplies*. `docs/project/review
   > NUM-22's fallback is WP6.15, measured on the `R/12` mesh as this item measured the direct solve; VER-17 in 3D is
   > WP6.16 and the installed packages WP6.17. The measure is `knowledge/06-numerics-fem/06-linear-solvers.md` §6.2,
   > which NUM-21's NOTE on the direct solve in 3D cites.
-- [ ] 3. The records of *Implementation details*, with the ruling of a miss; done when the code and review say
+- [x] `0179787` 3. The records of *Implementation details*, with the ruling of a miss; done when the code and review say
   so. **Executor:** main
 
 ### Verification

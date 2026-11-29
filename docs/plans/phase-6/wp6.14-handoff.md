@@ -2,52 +2,40 @@
 
 ## Step
 
-Implement: items 1 and 2 done. The measure missed D5's marks at the registered mesh. The `ASK` of D6 went to
-the author. Item 3 waits on the ruling.
+Implement: done. Items 1 to 3 are ticked; the author's ruling on the miss is recorded. The ship comes next.
 
 ## Done
 
-- `51386fe` feat: the pore's 3D mesh, gated on its tetrahedra (item 1).
-- `c75e11c` docs: WP6.14 item 2, the measure's outcome (the Outcome table under item 2).
-- This commit: docs: WP6.14 hand-off, implement (the tick of item 2, the plan's status line, `docs/plans/current.md`).
-- PR #234's body still says "to come with item 1" under *Identifiers discharged* and *Specification changes*.
+- `0179787` docs: WP6.14 item 3, the records and the ruling on the miss.
+- This commit: docs: WP6.14 hand-off, implement (the tick of item 3).
+- PR #234's body brought to the tree with `gh api -X PATCH repos/willemsk/nanopnp/pulls/234 -F body=@<file>`.
 
 ## Measured
 
-The plan's Outcome under item 2 holds the table. The run's log is `/home/user/nanopnp/.git/wp6.14/measure.log`.
-It ended `exit 0`, with no child killed.
+- The strict documentation build, `uv run just docs`, on the item 3 tree: exit 0, 9.06 s; its `mkdocs.yml` navigation
+  is in `0179787`.
+- Plan-to-implement cost: not measured by this helper (`usage.py` is the main session's).
 
 ## Decided
 
-- The author approved the plan as written.
-- The inverted-tetrahedron diagnostic says "flat or wound against the mesher's vertex order". It makes no volume
-  claim.
-- The recommendation follows D6 to the letter: the first rung that met both marks, `R/6`. The question names its
-  margin, 0.02 s on this machine, as what would change it.
+- The author's answer, verbatim: "Another solver first" — "First build the iterative solver the specification
+  already requires before any 3D capability (NUM-22). Then measure the planned mesh again." Recorded as §8.2.64 BN1,
+  `specification/history/64-wp614s-measure-ruled-the-iterative-solver-first.md`, against the recommendation.
+- The helper numbered the new package by insertion, as §8.2.10 J1 did: NUM-22's solver is WP6.15, VER-17 in 3D
+  WP6.16, the installed packages WP6.17, tags following. Live texts were renumbered; history records, code reviews
+  and delivered plans keep their numbers, BL4 and BL9 gaining a pointer to BN1.
+- NUM-22's route (PETSc's `PCFIELDSPLIT` on NUM-21's source-build path, or NGSolve's own Krylov methods and AMG in
+  the same blocks) is the Phase 6 plan's open decision 25, WP6.15's plan's, within CON-07. Criterion 16 is new.
+- WP6.14's plan status reads "implemented", so `decisions.py` moved its D1 to D7 to the closed page.
 
 ## Open
 
-The question handed back, verbatim:
-
-> The plan set two limits before any run, so that the 3D pore's conductance check can run on every change: at most
-> 4 GB of memory, and at most 10 seconds for each solver step. On the planned mesh one step took 6.0 GB and
-> 51 seconds, so it misses both. Three coarser meshes were then measured. Only the coarsest met both, and its time
-> was 9.98 s. The limits stand (Phase 6 criterion 14; D5, D6). How should the 3D check go?
->
-> | Mesh | Unknowns | Memory | Step |
-> |---|---|---|---|
-> | planned, R/12 | 212,466 | 6.00 GB | 51.5 s |
-> | R/10 | 147,927 | 3.74 GB | 27.3 s |
-> | R/8 | 98,250 | 1.82 GB | 11.9 s |
-> | R/6 | 85,317 | 1.71 GB | 9.98 s |
-
-The options were: the coarser mesh `R/6` on every push (recommended); `slow` at `R/10`; another solver
-(NUM-22); the benchmark stops at its mesh.
+None.
 
 ## Next
 
-1. Record the answer as `.claude/skills/np-plan/rulings.md` says. It goes in item 3's commit, under item 2's
-   Outcome in `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md` and in the Phase 6 plan's *What the author
-   supplies* and open decision 22. A deferred answer is a `REV` row for WP6.15's plan.
-2. Do item 3 as the plan's *Implementation details* says, and use the Outcome's table for knowledge §6.2.
-3. Bring PR #234's body to the tree with `gh pr edit 234 --body-file <file>`, then hand back with `land: yes`.
+1. `/np-ship wp 6.14` on PR #234 (`.claude/skills/np-ship/SKILL.md`), from its §0: the review of the package's
+   three commits `51386fe`, `c75e11c`, `0179787` against the plan. The ship deletes this note in its commit after
+   the review.
+2. After the merge, `/np-plan wp 6.15`: NUM-22's iterative solver, from the Phase 6 plan's WP6.15 entry, open
+   decision 25 and criterion 16.
