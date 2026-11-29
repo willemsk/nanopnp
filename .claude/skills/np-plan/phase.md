@@ -66,7 +66,7 @@ estimate moved.
 | `## Context` | The question the phase answers; its gate; the "true of the codebase today" list; the `RSK-` it retires; what it excludes and where each goes |
 | `## Design decisions` | `Decision \| Choice \| Why`, each citing its ruling, `RUL-P<n>.<k>-<j>` |
 | `## Conventions established by earlier phases` | Inherited rules no package re-decides, each with its pointer |
-| `## Work packages` | `### WP<n> — <name> (<identifiers>)`: scope, identifiers, proposed `VER-`/`VAL-` with oracle, Tier 3 legs. Provisional ones say so and what they wait on. Close last. Tags `v0.<n+1>.0-alpha.N` |
+| `## Work packages` | `### WP<n> — <name> (<identifiers>)`: scope, identifiers, proposed `VER-`/`VAL-` with oracle, Tier 3 legs. Provisional ones say so and what they wait on. Close last. The repository tags each merge in merge order (§8.4.1) |
 | `## Open decisions` | `# \| Decision \| Owner and status`, with the rulings just taken as **Settled by the author, <date>** |
 | `## What the author supplies` | `Item \| Needed by \| If it does not arrive` |
 | `## Verification` | Gate commands; a `Package \| Tier \| Identifiers` table listing in-scope tests only (N1); **The phase is complete when:** the numbered criteria with test, tolerance, prediction and ruled fallback |

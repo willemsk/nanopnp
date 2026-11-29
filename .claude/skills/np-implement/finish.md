@@ -53,8 +53,9 @@ Then read `.claude/workflow/finish.md`, and open or reuse the PR by its *PR cont
 `.claude/workflow/author.md` says. A new PR states under **Verification** that the review waits for
 `/np-ship`. A helper does this before its hand-back, as `helper.md` says.
 
-Report the PR link, the identifiers discharged, the tag that the last commit gets after the merge
-(or that it gets none), and that the package is ready for `/np-ship`. Do not start the review or
+Report the PR link, the identifiers discharged, the tag the repository gives the merge, counted in
+merge order from the last version tag, so that a package merged first takes it (or that it gets none;
+§8.4.1), and that the package is ready for `/np-ship`. Do not start the review or
 monitor CI in this turn. Then pause (§8.2.33 AI4):
 
 1. Write a prompt. It holds `/compact`, the package, the PR, its head, each decision this session took

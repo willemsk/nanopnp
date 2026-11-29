@@ -295,7 +295,7 @@ AL10: §5.1; §5.2
 AL11: §5.3.1
 AL12: §5.4.1; ADR-001
 AL13: '`docs/guide/charge.md`, `concepts.md` and `geometry.md`'
-AL14: '§8.4.1; `CONTRIBUTING.md`, *Versions and releases*'
+AL14: '`CONTRIBUTING.md`, *Versions and releases*; its heading check superseded by BQ9 and BQ11'
 AL15: spent
 AL16: '`CLAUDE.md`; `knowledge/01-physics-epnpns/00-overview.md`'
 AL17: '`knowledge/00-orientation/04-provenance-and-how-to-extend-this.md`'
@@ -523,11 +523,11 @@ BP1: 'VER-84; its NOTE; the Phase 6 plan'
 BQ1: 'open: the concurrent-development chore (§8.4.4; §8.4.5)'
 BQ2: 'open: the concurrent-development chore (§8.4.4; §8.4.5; `CONTRIBUTING.md`); AY5 stands'
 BQ3: 'open: the concurrent-development chore (§8.4.4; `core.md`; `current.md`)'
-BQ4: 'open: the concurrent-development chore (§8.4.1; §2.7''s Versioning NOTE; `CONTRIBUTING.md`)'
+BQ4: '§8.4.1; §2.7''s Versioning NOTE; `CONTRIBUTING.md`, *Versions and releases*; `CHANGELOG.md`''s head'
 BQ5: '§8.4.6; `docs/project/review/`; `findings.py`, `decisions.py`, `duplicates.py`, `mirror_items.py`'
 BQ6: '§8.4.4, §8.4.5, VER-79; `decisions.py`, `index_records.py`, `generate.py`; the site is Read the Docs'
 BQ7: 'open: the concurrent-development chore (§8.4.4); the repository''s settings'
 BQ8: 'open: the concurrent-development chore; spent at its merge'
 BQ9: 'open: the concurrent-development chore (`np-plan/rulings.md`; §8.4; §8.4.4; §8.4.6)'
 BQ10: 'open: the concurrent-development chore (§8.4.4; `steward/SKILL.md`)'
-BQ11: 'open: the concurrent-development chore (§8.4.1; `tag.yml`)'
+BQ11: '§8.4.1; `tag.yml`, `next_tag.sh`, `release.yml`'

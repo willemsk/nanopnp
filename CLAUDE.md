@@ -147,8 +147,9 @@ done until each is fixed (§8.2.58 BH1). A PR body is never the only record of a
 
 - Use conventional commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`). Name the identifier in the
   body (`VER-03`).
-- A version is a git tag, never a number in `pyproject.toml` or the package (§2.7). The procedure is
-  in `CONTRIBUTING.md`, *Versions and releases*.
+- A version is a git tag, never a number in `pyproject.toml` or the package (§2.7). It counts releases
+  in the order they merge, and the repository tags each merge itself: a session tags nothing (§8.4.1).
+  The procedure is in `CONTRIBUTING.md`, *Versions and releases*.
 - `main` keeps a linear history. Rebase a branch on `main`, never merge `main` into it, and push a
   rebased branch with `--force-with-lease` (`.claude/workflow/core.md`, *Gate and push*).
 

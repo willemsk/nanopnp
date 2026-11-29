@@ -4,16 +4,15 @@ Every notable change to nanopnp, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions are the git tags of
 [SPECIFICATION.md](SPECIFICATION.md) §2.7:
 
-- a **release** `vX.Y.Z` closes a phase, one minor version per phase: v0.1 is Phase 0, v0.2 is
-  Phase 1, v0.3 is Phase 2, v0.4 is Phase 3, v0.5 is Phase 4 (polish and user testing), v0.6 is
-  Phase 5 (the graphical interface), v0.7 is Phase 6 (the cleanup and the kernel),
-  v0.8 is Phase 7 (the library's foundations), v0.9 is Phase 8 (the workbench rebuilt, with the
-  composer's tool), v0.10 and v0.11 are Phases 9 and 10 (the structural mutator, the sketcher),
-  v0.12 is Phase 11 (the analyte forces) and v0.13 is Phase 12 (the validated release), before the
-  stable v1.0 (§8.2.6; §8.2.49; §8.2.51; §8.2.53);
-- a **work-package pre-release** `vX.Y.Z-alpha.N` marks the merge of the N-th work package toward
-  that release; from Phase 5, the package `WP5.N` (`WP5.02` is `v0.6.0-alpha.2`). A package merged
-  before the previous release takes no tag, and its entry waits under `## [Unreleased]` (§8.4.1).
+- a **release** `vX.Y.Z` closes a phase. A version counts releases in the order they merge, and a
+  phase's close takes the next minor version, whichever phase it is (§8.2.67 BQ4). Up to v0.7 one minor
+  version is one phase: v0.1 is Phase 0, v0.2 is Phase 1, v0.3 is Phase 2, v0.4 is Phase 3, v0.5 is
+  Phase 4 (polish and user testing), v0.6 is Phase 5 (the graphical interface) and v0.7 is Phase 6
+  (the cleanup and the kernel) (§8.2.6; §8.2.49; §8.2.51; §8.2.53);
+- a **work-package pre-release** `vX.Y.Z-alpha.N` marks a merged work package, which the repository
+  tags itself, N counting the merged packages of the open series in merge order (§8.4.1; §8.2.67 BQ11).
+  Up to `v0.7.0-alpha.16`, N was the package's number within its phase from Phase 5 (`WP5.02` is
+  `v0.6.0-alpha.2`), and a package merged before the previous release took no tag.
 
 The package version comes from the tag (hatch-vcs). A commit between two tags installs as a
 development version that names it, for example `0.2.0a11.dev3+g1a2b3c4`, and that is the version

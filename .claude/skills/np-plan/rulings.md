@@ -50,9 +50,8 @@ Always cover these:
   waive and carry.
 - **What the author supplies**: archive data, rulings that only the author can give, and observations
   by a person (QR-10). Give each the package that needs it and what happens if it does not arrive.
-- **Who merges and who tags.** The author merges. A session can be unable to push tags, so say whether
-  the close tags or prints the commands. Say whether it takes the release tag alone, with no `-alpha.N`
-  (as §8.2.5 E5 ruled for Phase 3).
+- **Who merges.** The author merges, and the repository tags each merge in merge order, the close's
+  with the release tag alone (§8.4.1; §8.2.67 BQ11). Say whether the phase's close cuts a release.
 
 Draft each decision as one question with its identifiers. Give two to four options. For each option,
 give its consequence for correctness, scope and gate cost, and the clause it amends. Put the
