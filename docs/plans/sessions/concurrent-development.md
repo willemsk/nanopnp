@@ -132,7 +132,7 @@ helper; the next stretch starts a new one with the land's last line.
   `docs/code_reviews/CODE_REVIEW_039/decisions.json` to the item's file, and writes the three pointer pages. It
   exits 1 unless every item's body has its section's word count and the item count is the row count. Commit the
   script, then its result; done when `uv run .claude/scripts/links.py` passes.
-- [ ] 5. D1, the readers: `nanopnp.validation.modularity.parse_log`'s callers in `tests/tier1/test_layering.py`
+- [x] 5. D1, the readers: `nanopnp.validation.modularity.parse_log`'s callers in `tests/tier1/test_layering.py`
   (VER-61 reads the item ids), `decisions.py` (the `REV` rows), `duplicates.py`, `.github/scripts/mirror_items.py`
   (`read_rows`, `read_sections`, the links in an issue's body). Delete `archive_items.py`; rewrite §8.4.6's second
   bullet and `np-ship/phase.md` step 3. Done when `tests/tier1/test_layering.py` passes and

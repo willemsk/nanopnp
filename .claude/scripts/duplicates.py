@@ -2,11 +2,11 @@
 
 The registers are the requirement identifiers that the current specification defines, as a table
 row ``| **VER-62** |`` or a ``**PHY-11.**`` paragraph; the ruling letters and the §8.2 numbers of
-``specification/history/``; the ``REV-nn`` rows of ``docs/project/review-findings.md`` and
-``review-archive.md``; the code-review reports; and the work-package plans of ``docs/plans/``,
-without a helper's ``*-handoff.md``. Two
-lanes that each add an item can merge one number twice without a textual conflict, so ``/np-ship``
-runs this after it merges ``main``. The exit status is non-zero when any number is shared.
+``specification/history/``; the review items, one file each under ``docs/project/review/``, whose
+numbers are compared without their leading zeros; the code-review reports; and the work-package
+plans of ``docs/plans/``, without a helper's ``*-handoff.md``. Two lanes that each add an item can
+merge one number twice without a textual conflict, so ``/np-ship`` runs this after it merges
+``main``. The exit status is non-zero when any number is shared.
 
 Run it as ``uv run .claude/scripts/duplicates.py``.
 """
@@ -25,7 +25,7 @@ DEFINITION_PARAGRAPH = re.compile(r"^\*\*([A-Z]+-\d+)\.\*\*")
 # The letter is the first cell's first token: the cell may carry an italic annotation.
 RULING_ROW = re.compile(r"^\|\s*([A-Z]+\d+)(?=[\s|])[^|]*\|")
 RECORD_HEADING = re.compile(r"^#+\s+(8\.2\.\d+)\s")
-REV_ROW = re.compile(r"^\|\s*(REV-\d+)\s*\|")
+REV_FILE = re.compile(r"^REV-(\d+(?:[.-]\d+)*)\.md$")
 REPORT = re.compile(r"CODE_REVIEW_(\d+)")
 PLAN = re.compile(r"^wp(\d+(?:\.\d+)?)-")
 
@@ -51,6 +51,18 @@ def _names(paths: list[Path], pattern: re.Pattern[str]) -> dict[str, list[str]]:
     return found
 
 
+def _items(folder: Path) -> dict[str, list[str]]:
+    """Map each review item's number, without leading zeros, to the files that carry it."""
+    found: dict[str, list[str]] = defaultdict(list)
+    for path in sorted(folder.glob("REV-*.md")):
+        match = REV_FILE.match(path.name)
+        if match:
+            parts = re.split(r"([.-])", match.group(1))
+            key = "".join(part if part in ".-" else str(int(part)) for part in parts)
+            found[f"REV-{key}"].append(str(path.relative_to(ROOT)))
+    return found
+
+
 def main() -> int:
     """Print each shared number with its places, and return 1 if there is one."""
     history = sorted((BUNDLE / "history").glob("*.md"))
@@ -61,10 +73,7 @@ def main() -> int:
         "requirement identifier": _scan(current, DEFINITION_ROW),
         "ruling letter": _scan(history, RULING_ROW),
         "history record": _scan(history, RECORD_HEADING),
-        "review finding": _scan(
-            [ROOT / "docs/project/review-findings.md", ROOT / "docs/project/review-archive.md"],
-            REV_ROW,
-        ),
+        "review finding": _items(ROOT / "docs/project/review"),
         "code-review report": _names(sorted((ROOT / "docs/code_reviews").glob("*.md")), REPORT),
         "work package": _names(
             sorted(

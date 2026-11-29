@@ -267,14 +267,13 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   reviewer, both read-only and on Opus at high effort (§8.2.38 AN9); and the CI-log classifier, on
   Haiku. A plugin of the author's account is the author's to disable: a project's settings do not
   reach it, and a helper's tool list keeps its tools out (§8.2.56 BF6).
-  Nine scripts are kept in `.claude/scripts/`,
+  Eight scripts are kept in `.claude/scripts/`,
   beside `/np-gui`'s own in `.claude/scripts/gui/`: `clause.py` prints a clause by identifier,
   `duplicates.py` names a number that two items of one register share (§8.4.4), `same_tree.py`
   checks that changed Python files differ only in prose (§8.2.11 L5), `decisions.py` writes the
   decisions register and with `--check` compares it, `index_records.py` writes the indexes of the
   plans and reviews (§8.4.4), `links.py` checks every relative link of the tracked Markdown
-  (§7.6), `archive_items.py` moves the closed review items to their archive (§8.4.6), `land.sh` runs
-  `just land` (§8.4.4), and
+  (§7.6), `land.sh` runs `just land` (§8.4.4), and
   `usage.py` measures a session in §8.3's units, with its tokens by model, from its Claude Code
   transcript. It takes the agent hours from the main transcript and its sub-agents' as one
   timeline and names the count of sub-agents; the sessions and touches stay the main transcript's.
@@ -299,18 +298,16 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 
 * An open item of an implementation or a review is one that outlives the session that found it: a
   deferral to a later package, a doubt only the author can settle, or a finding whose fix is more than a
-  small edit. It is a `REV-nn` row in `docs/project/review-findings.md` with a section in
-  `docs/project/review-items.md`, added in the commit that leaves it open. The commit that resolves it
-  sets it `fixed`. A pull request body is never its only record. A small finding, a doubt among them
+  small edit. It is a `REV-nn` item, one file `docs/project/review/REV-nn.md` whose front matter holds
+  its `id`, `title`, `area`, `severity`, `status` and `ruling`, added in the commit that leaves it open.
+  The commit that resolves it sets its `status` to `fixed`. A pull request body is never its only record. A small finding, a doubt among them
   whose fix moves no ruling, is fixed in the session that finds it and gets no row; a review, a ship and
   a chore are not done until each is fixed. (§8.2.8 H12; §8.2.58 BH1)
-* A `fixed`, `declined` or `wontfix` row moves, with its section, to `docs/project/review-archive.md`
-  at the close of the phase that closed it: `/np-ship phase` runs `.claude/scripts/archive_items.py`,
-  which rewrites every link to it. The register keeps the rows that are open or owned by a later
-  package, and no `REV` number is reused. (§8.2.50 AZ12)
-* A phase closes when each row it owns is `fixed`, or ruled `accepted` with its later package,
-  `deferred`, `post-1.0`, `declined` or `wontfix`. A phase's own findings log then closes;
-  `docs/project/review-findings.md` stays open. `/np-ship phase` checks it. (§8.2.37 AM4)
+* An item never moves: a `fixed`, `declined` or `wontfix` item keeps its file, and its `status` says
+  that it is closed. No `REV` number is reused. (§8.2.67 BQ5)
+* A phase closes when each item it owns is `fixed`, or ruled `accepted` with its later package,
+  `deferred`, `post-1.0`, `declined` or `wontfix`. A phase's own findings log then closes; the review
+  register stays open. `/np-ship phase` checks it. (§8.2.37 AM4)
 * Findings of a user-testing session come only from the author's sessions. An agent may dry-run a
   script to debug it and records no finding. (§8.2.7 G7; §8.2.13 N4)
 * Review reports go to `docs/code_reviews/CODE_REVIEW_NNN.md`, numbered one above the highest present.
