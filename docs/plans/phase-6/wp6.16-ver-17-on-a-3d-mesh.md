@@ -399,3 +399,12 @@ multiply by `2π` under any measure).
 review, 1 session, 9 sub-agents, 2.2 agent hours, 4 touches; claude-fable-5-2 0.16 M out, 19 M cached,
 claude-opus-5-5 0.17 M out, 29 M cached, claude-sonnet-5-5 0.00 M out, 0 M cached. The line includes the plan's and
 implement's work.
+
+**The pulled-in findings.** REV-304 to REV-306 were fixed by `np-builder` in `2c769ff`, `4fcca9a` and `af07ce0`, and
+their diff reviewed alone at medium effort ([CODE_REVIEW_113](../../code_reviews/CODE_REVIEW_113.md), base `b93fd3f`,
+head `af07ce0`): two findings, both fixed in `4a57650` (`reaction_force` took no measure and put `2π` on any; this
+plan's D3 contradicted itself), none left.
+
+**Measured cost, whole package** (`usage.py --label carry`, no `--since`): 1 session, 18 sub-agents, 3.4 agent hours,
+6 touches; claude-fable-5-2 0.16 M out, 19 M cached, claude-opus-5-5 0.23 M out, 42 M cached, claude-sonnet-5-5
+0.02 M out, 2 M cached.
