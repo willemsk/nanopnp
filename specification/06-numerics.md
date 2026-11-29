@@ -549,6 +549,9 @@ current routes above — is `∫ f r dr dz`. The `2π` is restored **once**, in 
 extraction, so every SI quantity reported (`I`, `Q_EOF`, and everything derived from them) is a true
 three-dimensional quantity and includes the full Jacobian. Because both routes inherit the same
 convention, their NUM-26 agreement is independent of it while their SI values are not.
+Under the planar 3D measure (CON-01's NOTE) the integral is over the volume itself: nothing is restored, and
+the quantity reported is three-dimensional as it stands. A planar 2D integral is per unit depth and has no
+SI current, so the extraction refuses that measure.
 
 NOTE (NUM-27, zero bias): at `V_bias = 0` exactly, as on the equilibrium rung of §6.5 or the 0 V member of an
 I–V sweep, every current is round-off (1e-27 A against 1e-25 A for the two routes on a coarse

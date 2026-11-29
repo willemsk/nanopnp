@@ -95,6 +95,25 @@ class Measures:
         return ("x", "y", "z")[: self.dimension]
 
     @property
+    def azimuthal_factor(self) -> float:
+        """The factor that makes this measure's integral three-dimensional: 2π, or 1 in 3D.
+
+        Raises
+        ------
+        ValueError
+            Under the planar 2D measure, whose integral is per unit depth.
+        """
+        if self.is_axisymmetric:
+            return 2.0 * math.pi
+        if self.symmetry == "planar3d":
+            return 1.0
+        raise ValueError(
+            f"the {self.symmetry} measure's integral is per unit depth, so it has no "
+            "three-dimensional quantity to report (NUM-27); extract under the axisymmetric or "
+            "the planar 3D measure"
+        )
+
+    @property
     def radial_weight(self) -> Numeric:
         """The ``r`` weight itself: the radial coordinate, or 1 in planar geometry."""
         if not self.is_axisymmetric:

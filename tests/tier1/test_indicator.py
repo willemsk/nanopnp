@@ -6,8 +6,8 @@ import ngsolve as ngs
 import pytest
 
 from nanopnp.geometry.pore import CylinderPore
-from nanopnp.mesh.primitives import mesh_cylinder_pore
-from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore, mesh_cylinder_pore_3d
+from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR_3D
 from nanopnp.post.indicator import (
     IndicatorError,
     axial_indicator,
@@ -127,3 +127,15 @@ def test_num27_the_two_pi_convention_makes_an_integral_three_dimensional(
     volume = TWO_PI * AXISYMMETRIC.integrate(ngs.CF(1.0), mesh, definedon=mesh.Materials("trans"))
     hemisphere = 2.0 / 3.0 * math.pi * PORE.reservoir_radius_nm**3
     assert volume == pytest.approx(hemisphere, rel=0.02)
+
+
+def test_num24_the_indicator_steps_along_a_3d_meshs_axis() -> None:
+    # A step along y on the 3D mesh fails check_indicator; its integral is the lumen's area only
+    # when it steps along z.
+    solid = mesh_cylinder_pore_3d(PORE, maxh_nm=2.5, wall_h_nm=1.0)
+    lower, upper = lumen_band(PORE)
+    psi = axial_indicator(solid, lower_nm=lower, upper_nm=upper)
+    area = PLANAR_3D.integrate(
+        ngs.grad(psi)[2], solid, definedon=solid.Materials(ELECTROLYTE_DOMAINS)
+    )
+    assert area == pytest.approx(math.pi * PORE.pore_radius_nm**2, rel=5e-3)

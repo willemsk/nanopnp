@@ -82,7 +82,9 @@ def axial_indicator(
         else ngs.H1(mesh, order=order, definedon=mesh.Materials(fluid))
     )
     indicator = ngs.GridFunction(space, name="psi")
-    indicator.Set(smoothstep(ngs.y, lower_nm=lower_nm, upper_nm=upper_nm))
+    # The axial coordinate is the mesh's last: y in the (r, z) half-plane, z on a 3D mesh.
+    axial = (ngs.x, ngs.y, ngs.z)[int(mesh.dim) - 1]
+    indicator.Set(smoothstep(axial, lower_nm=lower_nm, upper_nm=upper_nm))
     if check and has_boundary(mesh, cis) and has_boundary(mesh, trans):
         # Matched by the boundary mask: a regular-expression pattern is not itself a boundary name.
         check_indicator(indicator, mesh, cis=cis, trans=trans)

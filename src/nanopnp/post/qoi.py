@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from nanopnp.core.typing import AssembledForm, Expression, GridFunction, Option
 from nanopnp.io.vocabulary import concentration_field_name
 from nanopnp.numerics.gates import FieldSampler
-from nanopnp.numerics.measures import Measures
+from nanopnp.numerics.measures import AXISYMMETRIC, Measures
 from nanopnp.physics import kernel
 from nanopnp.physics.coefficients import species_concentrations_SI
 from nanopnp.physics.coupled import coupled_slots
@@ -100,7 +100,7 @@ def _indicator_integrals(
         (slot.family, slot.species): slot
         for slot in coupled_slots(model.species, functions, None, ())
     }
-    scale = TWO_PI * model.scales.current_A
+    scale = measures.azimuthal_factor * model.scales.current_A
     currents: dict[str, float] = {}
     for name in model.species:
         valence = float(model.electrolyte.ion(name).valence)
@@ -195,13 +195,14 @@ def indicator_eof(solution: ModelSolution, measures: Measures, indicator: GridFu
         definedon=mesh.Materials(model.fluid),
         what="the indicator volumetric flow",
     )
-    return TWO_PI * model.scales.volumetric_flow_m3_s * integral
+    return measures.azimuthal_factor * model.scales.volumetric_flow_m3_s * integral
 
 
 def reaction_flux_currents(
     solution: ModelSolution,
     boundary: str = "cis",
     *,
+    measures: Measures = AXISYMMETRIC,
     load_form: AssembledForm | None = None,
 ) -> dict[str, float]:
     """Return the per-species current in amperes by the reaction flux.
@@ -210,12 +211,15 @@ def reaction_flux_currents(
     ----------
     boundary
         The electrode the current is referenced to; cis by this module's sign convention.
+    measures
+        The measure the solution was solved under; it sets the restored azimuthal factor.
 
     Raises
     ------
     ValueError
-        If the solution carries no residual form.
+        If the solution carries no residual form, or its mesh is not of the measure's dimension.
     """
+    measures.require_dimension(solution.space.mesh)
     model = _coupled(solution)
     if solution.residual is None:
         raise ValueError(
@@ -223,7 +227,7 @@ def reaction_flux_currents(
             "taken from it; solve through the model's own solve, which records it"
         )
     names = [field.name for field in model.fields]
-    scale = TWO_PI * model.scales.current_A
+    scale = measures.azimuthal_factor * model.scales.current_A
     currents: dict[str, float] = {}
     for species in model.species:
         block = names.index(concentration_field_name(species))
@@ -445,7 +449,9 @@ def extract(  # noqa: PLR0913
             current,
         )
     elif check_routes:
-        reaction = reaction_flux_currents(solution, boundary, load_form=load_form)
+        reaction = reaction_flux_currents(
+            solution, boundary, measures=measures, load_form=load_form
+        )
         agreement = RouteAgreement(indicator_A=current, reaction_A=total_current(reaction))
         agreement.check(tolerance)
         # Two errors that cancel in the sum would pass the total and invert the transport number.
