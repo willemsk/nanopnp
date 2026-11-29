@@ -263,6 +263,25 @@ measure, and a miss's ruling in *What the author supplies*. `docs/project/review
 - [ ] 2. The measure of *Implementation details*, by a `RUN` (D4, D5, D6); done when this item's Outcome holds
   each rung's row and the verdict, and on a miss the `ASK` is handed back: the code and review say so.
   **Executor:** main
+
+  > **Outcome — the registered mesh misses both marks of D5; `R/6` meets both, by 0.02 s.** Four cores, Intel Xeon
+  > at 2.10 GHz, 15 GiB, no swap; NGSolve 6.2.2606; no stabilisation, UMFPACK, one thread. One Newton step of
+  > `pnp`, classical, 1 M, 25 mV, from the cold state; the step is the assembly, the factor and the update; the
+  > peak is the larger of the child's `ru_maxrss` and its sampled `VmRSS`. No child was killed and every gate
+  > passed:
+  >
+  > | `maxh` | Tetrahedra | Unknowns | Non-zeros | Mesh s | Assembly s | Factor s | Update s | Step s | Peak GiB | Free residual | Verdict |
+  > |---|---|---|---|---|---|---|---|---|---|---|---|
+  > | `R/12` | 46,443 | 212,466 | 16,908,516 | 7.3 | 3.32 | 45.68 | 2.45 | 51.46 | 6.00 | 341 → 2.6 × 10⁻⁷ | misses both |
+  > | `R/10` | 31,797 | 147,927 | 11,656,341 | 4.8 | 2.34 | 23.50 | 1.48 | 27.31 | 3.74 | 350 → 2.8 × 10⁻⁷ | misses the time |
+  > | `R/8` | 20,681 | 98,250 | 7,648,470 | 2.8 | 1.41 | 9.72 | 0.76 | 11.89 | 1.82 | 346 → 2.6 × 10⁻⁷ | misses the time |
+  > | `R/6` | 18,316 | 85,317 | 6,716,619 | 2.5 | 1.25 | 8.07 | 0.66 | 9.98 | 1.71 | 313 → 2.7 × 10⁻⁷ | meets both |
+  >
+  > The prediction of D5, 8 to 12 GiB and one to four minutes, was high: the registered mesh took 6.00 GiB and
+  > 51.5 s. The factor is 83 to 89 % of each step, and the peak comes after the assembly (`ru_maxrss` 402, 323, 265
+  > and 255 MiB there). `R/6` meets the time mark by 0.2 % on this machine, and its mesh saves 13 % of `R/8`'s
+  > unknowns: the reservoirs set the count (*Grounding* D6). A miss: the `ASK` of D6 went to the author with this
+  > table.
 - [ ] 3. The records of *Implementation details*, with the ruling of a miss; done when the code and review say
   so. **Executor:** main
 
