@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from nanopnp.validation.findings import REPOSITORY, parse_log
+from nanopnp.validation.findings import REPOSITORY, parse_log, read_items
 from nanopnp.validation.modularity import (
     DEFERRED_UPWARD,
     LAYER_ORDER,
@@ -41,12 +41,8 @@ def test_ver61_live_relation_equals_the_recorded_layering() -> None:
 
 @pytest.mark.records
 def test_ver61_every_annotated_edge_names_a_finding_of_the_log() -> None:
-    project = REPOSITORY / "docs" / "project"
-    ids = {
-        row.id
-        for name in ("modularity-findings.md", "review-findings.md", "review-archive.md")
-        for row in parse_log(project / name).rows
-    }
+    modularity = parse_log(REPOSITORY / "docs" / "project" / "modularity-findings.md")
+    ids = {row.id for row in modularity.rows} | {item.id for item in read_items()}
     recorded = (*accepted_relation(), *(e for r in RATCHETS for e in accepted_upward(ratchet=r)))
     named = {edge.finding for edge in recorded} - {None}
     assert named <= ids, sorted(named - ids)

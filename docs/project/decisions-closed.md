@@ -990,248 +990,248 @@ The 1,244 decisions of [the register](decisions.md) that bind nothing now, writt
 | WP6.16 D4 | session, own call | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | VER-84, Tier 2, in `tests/tier2/test_three_d_benchmarks.py`: the pore's fluid at VER-17's sizes, `pnp`, classical, 1 M, 25 mV, by `CoupledModel.solve` under `PLANAR_3D` and `SplitGmres`, the gates on. `qoi.extract` chec… | VER-84, VER-17 | delivered plan |
 | WP6.16 D5 | author | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | One test over two meshes, each held to D4's 2 %. `R/6`, 85,317 unknowns, carries no marker: 19 s, 0.49 GiB. `R/12`, WP6.14's planned mesh, carries `slow`: 60 s, 1.1 GiB, each night on the three platforms and before a re… | §7.6, §8.2.66 BP1 | delivered plan |
 | WP6.16 D6 | session, own call | `docs/plans/phase-6/wp6.16-ver-17-on-a-3d-mesh.md` | 2026-11-29 | WP6.16 | One script on `prototype/wp6.16-flow-3d`, forked from this package's branch after item 3 and never merged. It solves five fields on the small charged pore in 3D against its 2D twin, measures one step at `R/6` and `R/12`… | §8.3 | delivered plan |
-| REV-01 | session, own call | `docs/project/review-archive.md` |  | WP37 | TOL_NM's home loaded pydantic and yaml | WP37 | fixed |
-| REV-02 | session, own call | `docs/project/review-archive.md` |  | WP37 | cli/errors.py was a re-export nothing imported | WP37 | fixed |
-| REV-03 | session, own call | `docs/project/review-archive.md` |  | WP38 | The solution-field names lived in two layers | WP38 | fixed |
-| REV-04 | session, own call | `docs/project/review-archive.md` |  | WP37 | VER-61's ratchet did not see an import moved into a function | WP37 | fixed |
-| REV-05 | session, own call | `docs/project/review-archive.md` |  | WP39 | The shells read the nanopnp facade | WP39 | fixed |
-| REV-06 | session, own call | `docs/project/review-archive.md` |  | WP41 | A supplied charge or permittivity field has no stated frame beside a moved structure | WP41 | fixed |
-| REV-07 | session, own call | `docs/project/review-archive.md` |  | WP41 | The conservation gate and the Poisson source integrate an areal charge differently | WP41 | fixed |
-| REV-08 | session, own call | `docs/project/review-archive.md` |  | WP41 | Newton's update test takes one norm over every field | WP41 | fixed |
-| REV-09 | session, own call | `docs/project/review-archive.md` |  | WP41 | A driver clamp under the ionic-strength driver is never logged | WP41 | fixed |
-| REV-10 | session, own call | `docs/project/review-archive.md` |  | WP37 | The prose rule let a ruling or a report heading change without VER-63 | WP37 | fixed |
-| REV-11 | session, own call | `docs/project/review-archive.md` |  | WP42 | No check catches a NaN-permissive gate comparison | WP42 | fixed |
-| REV-12 | session, own call | `docs/project/review-archive.md` |  | WP42 | No test shows every case leaf changes the forms or is provenance-only | WP42 | fixed |
-| REV-13 | session, own call | `docs/project/review-archive.md` |  | WP42 | Example 06's key test cannot see a stage-7 key change | WP42 | fixed |
-| REV-14 | session, own call | `docs/project/review-archive.md` |  | WP46 | A radial grid's .npz does not round-trip its spacing exactly | WP46 | fixed |
-| REV-15 | session, own call | `docs/project/review-archive.md` |  | WP46 | Example 05 quotes #SBATCH directives as shell words | WP46 | fixed |
-| REV-16 | session, own call | `docs/project/review-archive.md` |  | WP46 | A salt sweep regenerates an identical mesh at each concentration | WP46 | fixed |
-| REV-17 | session, own call | `docs/project/review-archive.md` |  | WP41 | A warm start is gated on free prose in the stabilisation provenance | WP41 | fixed |
-| REV-18 | session, own call | `docs/project/review-archive.md` |  | WP46 | Concurrent sweep members may write the same store key | WP46 | fixed |
-| REV-19 | session, own call | `docs/project/review-archive.md` |  | WP46 | A zero-frame trajectory raises a bare IndexError | WP46 | fixed |
-| REV-20 | author | `docs/project/review-archive.md` |  |  | The desktop shell has no multiprocessing.freeze_support | §8.2.18 T1 | wontfix |
-| REV-21 | author | `docs/project/review-archive.md` |  |  | numerics/linear.py imports scipy inside its functions | §8.2.8 H12 | declined |
-| REV-22 | author | `docs/project/review-archive.md` |  |  | write_dx formats with % | §8.2.8 H12 | declined |
-| REV-23 | session, own call | `docs/project/review-archive.md` |  | WP42 | The corrections test bounds both ions by one range | WP42 | fixed |
-| REV-24 | session, own call | `docs/project/review-archive.md` |  | WP46 | Sampler construction may still be duplicated | WP46 | fixed |
-| REV-25 | session, own call | `docs/project/review-archive.md` |  | WP46 | A post stage run without a solve writes scratch to the default store | WP46 | fixed |
-| REV-26 | session, own call | `docs/project/review-archive.md` |  | WP41 | stabilisation_parameters returns an empty mapping off the coupled model | WP41 | fixed |
-| REV-27 | session, own call | `docs/project/review-archive.md` |  | WP38 | The inf-sup check ran at resolve, not at validation | WP38 | fixed |
-| REV-28 | session, own call | `docs/project/review-archive.md` |  | WP5.21 | The viewer renders every finished run eagerly | WP5.21 | fixed |
-| REV-29 | session, own call | `docs/project/review-archive.md` |  | WP42 | The cylindrical-pore fixture is copied into four test modules | WP42 | fixed |
-| REV-30 | session, own call | `docs/project/review-archive.md` |  | WP5.21 | The viewer's scene is written twice | WP5.21 | fixed |
-| REV-31 | author | `docs/project/review-archive.md` |  |  | The bundle's size is not recorded | §8.2.18 T1 | wontfix |
-| REV-32 | author | `docs/project/review-archive.md` |  |  | Old store entries are neither migrated nor removed | §8.2.18 T2 | fixed |
-| REV-33 | author | `docs/project/review-archive.md` |  |  | writable_formats assumes the extra's floor | §8.2.9 I3 | declined |
-| REV-34 | session, own call | `docs/project/review-archive.md` |  | WP42 | Two reference tests duplicate the frozen case | WP42 | fixed |
-| REV-36 | session, own call | `docs/project/review-archive.md` |  | WP39 | The gmsh session stops a caller's logger | WP39 | fixed |
-| REV-37 | session, own call | `docs/project/review-archive.md` |  | WP39 | A broken gmsh wheel is not a refusal | WP39 | fixed |
-| REV-38 | session, own call | `docs/project/review-archive.md` |  | WP39 | gmsh.model.remove() can mask the error it follows | WP39 | fixed |
-| REV-39 | author | `docs/project/review-archive.md` |  | WP5.17 | A case supplying inputs.profile gets no contour editor | §8.2.18 T2; WP5.17 | fixed |
-| REV-40 | session, own call | `docs/project/review-archive.md` |  | WP46 | DensityMap.read accepts a file written in nm | WP46 | fixed |
-| REV-42 | session, own call | `docs/project/review-archive.md` |  | WP42 | pnp carries inert flow keys | WP42 | fixed |
-| REV-43 | session, own call | `docs/project/review-archive.md` |  | WP46 | chain_characters duplicates the export's mapping | WP46 | fixed |
-| REV-44 | session, own call | `docs/project/review-archive.md` |  | WP42 | The Stern-layer test re-solves the drawn slab | WP42 | fixed |
-| REV-47 | author | `docs/project/review-archive.md` |  | WP60 | The test-duration targets are missed | WP60; §8.2.9 I3 | fixed |
-| REV-48 | session, own call | `docs/project/review-archive.md` |  | WP42 | The 2WCD walk test copies its constants | WP42 | fixed |
-| REV-49 | session, own call | `docs/project/review-archive.md` |  | WP46 | AXISYMMETRIC is replaced repeatedly | WP46 | fixed |
-| REV-50 | session, own call | `docs/project/review-archive.md` |  | WP46 | _inner_wall_nm re-implements innermost_crossings | WP46 | fixed |
-| REV-51 | session, own call | `docs/project/review-archive.md` |  | WP46 | A redundant reopen and resolve in WP34's walk | WP46 | fixed |
-| REV-52 | author | `docs/project/review-archive.md` |  |  | deviations and SolveReporting are off the stage protocol | §8.2.18 T2 | fixed |
-| REV-53 | author | `docs/project/review-archive.md` |  |  | Some walk rules stay as case logic | §8.2.9 I3 | declined |
-| REV-54 | session, own call | `docs/project/review-archive.md` |  | WP38 | The MOD-12 check compared names, not modules | WP38 | fixed |
-| REV-55 | session, own call | `docs/project/review-archive.md` |  | WP46 | Per-stage mkdtemp fallbacks | WP46 | fixed |
-| REV-56 | author | `docs/project/review-archive.md` |  |  | The geometry editor's simplicity check runs on the Qt thread | §8.2.18 T1 | wontfix |
-| REV-57 | session, own call | `docs/project/review-archive.md` |  | WP46 | frame_times decodes every frame | WP46 | fixed |
-| REV-59 | session, own call | `docs/project/review-archive.md` |  | WP46 | attribute_to_construction raises the wrong error on a lax comparison | WP46 | fixed |
-| REV-62 | session, own call | `docs/project/review-archive.md` |  | WP5.05 | A mesh named by store key is refused | WP5.05 | fixed |
-| REV-63 | session, own call | `docs/project/review-archive.md` |  | WP38 | The protonation stage walked through meshing | WP38 | fixed |
-| REV-65 | author | `docs/project/review-archive.md` |  |  | The Windows bundle exposes no mesh command | §8.2.18 T1 | wontfix |
-| REV-66 | session, own call | `docs/project/review-archive.md` |  | WP42 | A model without flow is refused on its element pair before its flow switch | WP42 | fixed |
-| REV-68 | session, own call | `docs/project/review-archive.md` |  | WP40 | The spec still promises a refusal that D8 removed | WP40 | fixed |
-| REV-69 | session, own call | `docs/project/review-archive.md` |  | WP40 | VER-67 defers its refusal texts to a plan | WP40 | fixed |
-| REV-70 | session, own call | `docs/project/review-archive.md` |  | WP40 | WP40 D5 and D8 go beyond MOD-14's letter | WP40 | fixed |
-| REV-71 | session, own call | `docs/project/review-archive.md` |  | WP42 | Stage 10's cache key does not move when the solver's algorithm does | WP42 | fixed |
-| REV-72 | session, own call | `docs/project/review-archive.md` |  | WP42 | A supplied field's rule order travels beside its source as a second argument | WP42 | fixed |
-| REV-73 | session, own call | `docs/project/review-archive.md` |  | WP42 | Cross-leaf inertness is not checked | WP42 | fixed |
-| REV-74 | session, own call | `docs/project/review-archive.md` |  | WP42 | An untested raise in the force extension carries a coverage pragma | WP42 | fixed |
-| REV-75 | session, own call | `docs/project/review-archive.md` |  | WP42 | The two defaults modules duplicate the specs' defaults | WP42 | fixed |
-| REV-76 | session, own call | `docs/project/review-archive.md` |  | WP42 | `ModelDeclaration.unread` paths are not validated against the schema | WP42 | fixed |
-| REV-77 | session, own call | `docs/project/review-archive.md` |  | WP42 | Pinning every artefact schema at v0.5 removes the cache-bust a payload change needs | WP42 | fixed |
-| REV-78 | session, own call | `docs/project/review-archive.md` |  | WP42 | The threads flag re-lists the thread variables and writes the environment for good | WP42 | fixed |
-| REV-79 | session, own call | `docs/project/review-archive.md` |  | WP42 | The exclusion shell raises a bare ValueError for a NaN ring coordinate | WP42 | fixed |
-| REV-80 | session, own call | `docs/project/review-archive.md` |  | WP44 | A source change selects every process-starting test file, so the commit hook misses its 60 s budget | WP44 | fixed |
-| REV-81 | session, own call | `docs/project/review-archive.md` |  | WP44 | Most past commits would fall back to the development selection | WP44 | fixed |
-| REV-82 | session, own call | `docs/project/review-archive.md` |  | WP43 | The push gate takes over 9 minutes against its 5-minute budget | WP43 | fixed |
-| REV-83 | session, own call | `docs/project/review-archive.md` |  | WP43 | The longest-first test order is inert under xdist file scheduling | WP43 | fixed |
-| REV-84 | session, own call | `docs/project/review-archive.md` |  | WP43 | A Markdown file that a WP43 test reads is classed as prose, so its test does not run on a change to it | WP43 | fixed |
-| REV-85 | session, own call | `docs/project/review-archive.md` |  | WP43 | tests/impact.py uses os.path against the coding conventions | WP43 | fixed |
-| REV-86 | session, own call | `docs/project/review-archive.md` |  | WP43 | ci.yml repeats the steps of the platforms job in the full-matrix job | WP43 | fixed |
-| REV-87 | session, own call | `docs/project/review-archive.md` |  | WP44 | The plan word cap counts the Outcome that /wp-implement appends | WP44 | fixed |
-| REV-88 | session, own call | `docs/project/review-archive.md` |  | WP44 | No check remains that the public API carries its docstrings | WP44 | fixed |
-| REV-89 | session, own call | `docs/project/review-archive.md` |  | WP44 | The shard partition test ignores collection errors and recollects the tree on every commit | WP44 | fixed |
-| REV-90 | session, own call | `docs/project/review-archive.md` |  | WP44 | VER-72 (d) and the planned-xfail logic guard a marker the workflow no longer writes | WP44 | fixed |
-| REV-92 | author | `docs/project/review-archive.md` |  |  | src prose share is 10.6 %, above the 10 % prediction | §8.2.11 L10 | declined |
-| REV-93 | session, own call | `docs/project/review-archive.md` |  | WP45 | VER-75 (a) says leading underscore; dunder methods count as public | WP45 | fixed |
-| REV-94 | session, own call | `docs/project/review-archive.md` |  | WP45 | 47 public functions and methods carry no docstring, and nothing checks them | WP45 | fixed |
-| REV-95 | session, own call | `docs/project/review-archive.md` |  | WP45 | VER-75 (a) states a check on derivations and history that no test makes | WP45 | fixed |
-| REV-96 | session, own call | `docs/project/review-archive.md` |  | WP45 | About 157 prose lines in src and tests still carry identifiers or plan history | WP45 | fixed |
-| REV-97 | session, own call | `docs/project/review-archive.md` |  | WP45 | A directive comment is defined twice, differently | WP45 | fixed |
-| REV-98 | session, own call | `docs/project/review-archive.md` |  | WP46 | The scratch directory is the workspace itself, where the specification says fresh per run | WP46 | fixed |
-| REV-99 | session, own call | `docs/project/review-archive.md` |  | WP46 | A put killed before the rename leaves a hidden staging directory nothing reclaims | WP46 | fixed |
-| REV-100 | session, own call | `docs/project/review-archive.md` |  | WP46 | A put copies and hashes a payload before learning the key is already stored | WP46 | fixed |
-| REV-101 | session, own call | `docs/project/review-archive.md` |  | WP46 | A pre-WP46 charge-grid npz in a store is served under an unchanged key | WP46 | fixed |
-| REV-102 | session, own call | `docs/project/review-archive.md` |  | WP46 | frame_times reads a private MDAnalysis attribute | WP46 | fixed |
-| REV-103 | session, own call | `docs/project/review-archive.md` |  | WP48 | A verified-only claim outside the test-evidence concepts is not yet classed as executable arithmetic or a source reading | WP48 | fixed |
-| REV-104 | session, own call | `docs/project/review-archive.md` |  | WP47 | A correction file keeps a dead citation to the removed flat knowledge file | WP47 | fixed |
-| REV-105 | session, own call | `docs/project/review-archive.md` |  | WP47 | SPECIFICATION G12 (7) says the navigation is generated from the index files; the build has one static entry | WP47 | fixed |
-| REV-106 | session, own call | `docs/project/review-archive.md` |  | WP47 | The heading-slug function differs from the table-of-contents slugger for emphasis, entities and images | WP47 | fixed |
-| REV-107 | session, own call | `docs/project/review-archive.md` |  | WP47 | About 40 log entries are fragments | WP47 | fixed |
-| REV-108 | session, own call | `docs/project/review-archive.md` |  | WP48 | WP48 omitted sourced arithmetic from its audit | WP48 plan amendment | fixed |
-| REV-109 | session, own call | `docs/project/review-archive.md` |  | WP48 | WP48 omitted version metadata coverage and refusal checks | WP48 plan amendment | fixed |
-| REV-110 | session, own call | `docs/project/review-archive.md` |  | WP48 | WP48 lacked an evidence route for historical numerical experiments | WP48 plan amendment | fixed |
-| REV-111 | author | `docs/project/review-archive.md` |  |  | The no-MPI-symbols claim is backed only by the lock file | §8.2.22 X7 | fixed |
-| REV-112 | session, own call | `docs/project/review-archive.md` |  | WP49 | Three suspected costs were never measured | WP49 plan | fixed |
-| REV-113 | session, own call | `docs/project/review-archive.md` |  | WP49 | The case schema has no JSON Schema export | WP49 plan | fixed |
-| REV-114 | author | `docs/project/review-archive.md` |  |  | The shell moves from Qt to a browser | §8.2.18 T5 | fixed |
-| REV-115 | author | `docs/project/review-archive.md` |  |  | The architecture review's already-met claims | §8.2.12 M1 | declined |
-| REV-116 | session, own call | `docs/project/review-archive.md` |  | WP60 | The cost record predates the harness fixes | WP60 | fixed |
-| REV-117 | session, own call | `docs/project/review-archive.md` |  |  | Tooling left without tests by the test scope | — | fixed |
-| REV-118 | author | `docs/project/review-archive.md` |  |  | Gate and mechanism tests the pruning removed | §8.2.13 N1 | fixed |
-| REV-119 | session, own call | `docs/project/review-archive.md` |  |  | The analyte benchmark meshes skip the quality gate | CODE_REVIEW_010 | declined |
-| REV-120 | author | `docs/project/review-archive.md` |  |  | The force-traction normal needs one material on the left along the whole surface | §8.2.22 X6 | fixed |
-| REV-121 | session, own call | `docs/project/review-archive.md` |  | WP5.16 | Stage 1 checks no axis for a monomeric or hetero-oligomeric pore | WP5.16 | fixed |
-| REV-122 | author | `docs/project/review-archive.md` |  |  | A case cannot load a correction file from outside the installed package | §8.2.22 X6 | fixed |
-| REV-123 | author | `docs/project/review-archive.md` |  |  | The library has no plotting helpers or notebook display | §8.2.14 P6 | fixed |
-| REV-124 | session, own call | `docs/project/review-archive.md` |  |  | The specification's site navigation is listed by hand | CODE_REVIEW_013 | fixed |
-| REV-125 | session, own call | `docs/project/review-archive.md` |  | WP53 | The workflow files exceed the plan's word caps | WP53 | fixed |
-| REV-126 | author | `docs/project/review-archive.md` |  |  | Package numbers can collide between the two lanes | §8.2.17 S16 | fixed |
-| REV-127 | author | `docs/project/review-archive.md` |  |  | WP57 may restate the Qt shell's gating clauses before v0.5.0 | §8.2.17 S17 | fixed |
-| REV-128 | author | `docs/project/review-archive.md` |  |  | The renumbering list leaves out other identifier kinds and the ruling letters | §8.2.17 S18 | fixed |
-| REV-129 | author | `docs/project/review-archive.md` |  |  | WP58's tag and the place of a held changelog entry are undefined | §8.2.17 S19 | fixed |
-| REV-130 | author | `docs/project/review-archive.md` |  |  | Nothing checks that identifiers stay unique after both lanes merge | §8.2.17 S20 | fixed |
-| REV-131 | session, own call | `docs/project/review-archive.md` |  |  | The charge-level mutator has no library step or tier row | Phase 5 plan | fixed |
-| REV-132 | session, own call | `docs/project/review-archive.md` |  |  | The Phase 5 end-of-phase report names no source for its numbers | Phase 5 plan | fixed |
-| REV-133 | session, own call | `docs/project/review-archive.md` |  |  | The Phase 5 plan and the core exceed their word caps | CODE_REVIEW_015 | fixed |
-| REV-134 | session, own call | `docs/project/review-archive.md` |  | WP5.27 | The Qt shell's Result tab prints the stored float wrapper, not the number | WP5.27 | fixed |
-| REV-135 | session, own call | `docs/project/review-archive.md` |  | WP5.03 | The density does not see the protonation chosen at the charge stage | WP5.03 | fixed |
-| REV-136 | session, own call | `docs/project/review-archive.md` |  | WP5.21 | The organisation round's rulings need library capabilities v0.5 lacks | WP5.21 | fixed |
-| REV-137 | session, own call | `docs/project/review-archive.md` |  | WP5.02 | No renderer is chosen for the molecule in 3D or for the explorer's controls | WP5.02 | fixed |
-| REV-138 | session, own call | `docs/project/review-archive.md` |  | WP5.02 | The render check measures text contrast but not the contrast of controls and graphics | WP5.02 | fixed |
-| REV-139 | session, own call | `docs/project/review-archive.md` |  | WP5.07 | The sweep needs a design round: any value, user-defined variables, rebuilds detected | WP5.07 | fixed |
-| REV-140 | author | `docs/project/review-archive.md` |  |  | Two of the author's marks on the mockups ask what is not yet said | §8.2.18 T6, T7 | fixed |
-| REV-141 | session, own call | `docs/project/review-archive.md` |  | WP5.02 | CON-08 and CON-11 name a bundle and a desktop path the browser shell removes | WP5.02 | fixed |
-| REV-142 | author | `docs/project/review-archive.md` |  |  | FR-38 drops the charge and radius edits of the charge-level mutator | §8.2.19 U6 | fixed |
-| REV-143 | session, own call | `docs/project/review-archive.md` |  | WP5.02 | The light theme's control edge is under 3:1 on a selected row | WP5.02 | fixed |
-| REV-144 | author | `docs/project/review-archive.md` |  |  | Case.cylinder takes a charge field, not a uniform wall surface charge | §8.2.22 X3 | fixed |
-| REV-145 | author | `docs/project/review-archive.md` |  |  | No case builders by section before Phase 5 | §8.2.21 W7; §8.2.23 Y2 | fixed |
-| REV-146 | author | `docs/project/review-archive.md` |  |  | The cylinder's default wall size is coarser than NUM-30's first layer | §8.2.20 V9 | fixed |
-| REV-147 | author | `docs/project/review-archive.md` |  |  | The lumen window is fixed, not read from the region | §8.2.20 V16 | fixed |
-| REV-148 | author | `docs/project/review-archive.md` |  |  | A concentration panel's bulk is the case's salt for every species | §8.2.20 V16 | fixed |
-| REV-150 | author | `docs/project/review-archive.md` |  |  | `wall_h_nm="debye"` is not capped at NUM-30's 0.05 nm ceiling | §8.2.20 V14 | fixed |
-| REV-152 | author | `docs/project/review-archive.md` |  |  | WP54 review items: cache key, restores, duplicated helpers, edge cases | §8.2.20 V17 | fixed |
-| REV-153 | author | `docs/project/review-archive.md` |  |  | Latent gaps the second WP54 review left: the bulk's source, the Debye length twice, two hand-kept lists | §8.2.22 X6 | fixed |
-| REV-154 | author | `docs/project/review-archive.md` |  |  | NUM-34's refusal names a setting that a supplied mesh ignores | §8.2.21 W5 | fixed |
-| REV-155 | author | `docs/project/review-archive.md` |  |  | WP55 review items the author rules on: the rectification claim's source, session 04's variation, a duplicated parser | §8.2.22 X6, X8 | fixed |
-| REV-157 | author | `docs/project/review-archive.md` |  |  | WP56 review items left open: the last rung's time, two readers of a run directory, the manifest read twice | §8.2.22 X6 | fixed |
-| REV-158 | session, own call | `docs/project/review-archive.md` |  |  | A correction file named by path puts its absolute path in the stage-8 and stage-10 keys | CODE_REVIEW_021 | fixed |
-| REV-159 | session, own call | `docs/project/review-archive.md` |  |  | Three in-memory routes read a relative path against the working directory, not beside the case | CODE_REVIEW_021 | fixed |
-| REV-160 | session, own call | `docs/project/review-archive.md` |  |  | StageInputs.options is unreachable, so three QoI settings and their deviation are dead | CODE_REVIEW_021 | fixed |
-| REV-161 | session, own call | `docs/project/review-archive.md` |  |  | The manifest records a null hash for a correction file it cannot find | CODE_REVIEW_021 | fixed |
-| REV-162 | session, own call | `docs/project/review-archive.md` |  |  | The wall surface charge's sign is written at four sites; Grahame's sigma and the sigma scale twice each | CODE_REVIEW_021 | fixed |
-| REV-163 | session, own call | `docs/project/review-archive.md` |  |  | check_force_surface refuses a legitimate body straddling the lumen and reservoir seam | CODE_REVIEW_021 | fixed |
-| REV-164 | session, own call | `docs/project/review-archive.md` |  |  | default_ladder accepts a zeta-Dirichlet wall and a sigma_s wall together with no diagnostic | CODE_REVIEW_021 | fixed |
-| REV-165 | session, own call | `docs/project/review-archive.md` |  |  | The Gauss-balance test's own quadrature error is not bounded against the physics bound it resolves | CODE_REVIEW_021 | fixed |
-| REV-169 | session, own call | `docs/project/review-archive.md` |  | WP59 | The Phase-1 reference sweep's base case writes its mesh path against the working directory | WP59 | fixed |
-| REV-170 | author | `docs/project/review-archive.md` |  | WP5.17 | Five callers pick the stage-5 region's kind | §8.2.28 AD4; §8.2.31 AG1; §8.2.36 AL22; WP5.17 | fixed |
-| REV-172 | session, own call | `docs/project/review-archive.md` |  |  | A non-finite trial residual at minimum damping is reported before the state gates name its location | CODE_REVIEW_025 | fixed |
-| REV-173 | session, own call | `docs/project/review-archive.md` |  |  | Plotting a run reads its record twice through the session | CODE_REVIEW_025 | fixed |
-| REV-174 | session, own call | `docs/project/review-archive.md` |  | WP5.02 | The command line names the workbench's server by string | WP5.02 | fixed |
-| REV-175 | session, own call | `docs/project/review-archive.md` |  | WP5.02 | pdb2pqr 3.8 is not read, and 3.7.1 pins docutils against the gui extra | WP5.02 | fixed |
-| REV-176 | session, own call | `docs/project/review-archive.md` |  | WP5.02 | The design mockups fail the non-text contrast measure | WP5.02 | fixed |
-| REV-177 | session, own call | `docs/project/review-archive.md` |  | WP5.02 | The workbench's link failures end the server at startup | WP5.02 | fixed |
-| REV-178 | session, own call | `docs/project/review-archive.md` |  | WP5.02 | The selected-fill measure does not read the strip's pressed item | WP5.02 | fixed |
-| REV-179 | session, own call | `docs/project/review-archive.md` |  | WP5.02 | `nanopnp gui` has no smoke test and takes no common flags | WP5.02 | fixed |
-| REV-184 | session, own call | `docs/project/review-archive.md` |  | WP5.04 | Stage 4's probe-radius gate ignores a `charge.edits` radius scale | WP5.04 review | fixed |
-| REV-185 | session, own call | `docs/project/review-archive.md` |  | WP5.04 | A charge-only edit moves stage 2's key and rebuilds the mesh | WP5.04 review | fixed |
-| REV-187 | session, own call | `docs/project/review-archive.md` |  | WP5.05 | A study that drops a mixed block writes a study form it cannot read | WP5.05 review | fixed |
-| REV-188 | session, own call | `docs/project/review-archive.md` |  | WP5.05 | The COMSOL comparison keys a stored mesh without a store | WP5.05 review | fixed |
-| REV-189 | session, own call | `docs/project/review-archive.md` |  | WP5.05 | A relative model path reads beside the study in `with_`, and against the working directory in `plan_sweep` | WP5.05 review | fixed |
-| REV-190 | session, own call | `docs/project/review-archive.md` |  | WP5.05 | `CaseDocument` equality counts `models` and the model record | WP5.05 review | fixed |
-| REV-191 | session, own call | `docs/project/review-archive.md` |  | WP5.05 | A stored generated mesh skips the field-frame check | WP5.05 review | fixed |
-| REV-192 | session, own call | `docs/project/review-archive.md` |  | WP5.05 | A run on a stored mesh records the generating case's Debye sizing | WP5.05 review | fixed |
-| REV-193 | session, own call | `docs/project/review-archive.md` |  | WP5.06 | An output that needs nothing and extracts is skipped for a model with no transport | WP5.06 review | fixed |
-| REV-194 | session, own call | `docs/project/review-archive.md` |  | WP5.06 | A registered steric form or output enters the key by name only | WP5.06 review | fixed |
-| REV-195 | session, own call | `docs/project/review-archive.md` |  | WP5.06 | The manufactured source builds the Borukhov flux whatever steric model is named | WP5.06 review | fixed |
-| REV-196 | session, own call | `docs/project/review-archive.md` |  | WP5.06 | The case JSON Schema no longer lists the steric models and the outputs | WP5.06 review | fixed |
-| REV-197 | session, own call | `docs/project/review-archive.md` |  | WP5.07 | Rectification does not pair a bias set through a variable | WP5.07; WP5.19 | fixed |
-| REV-198 | session, own call | `docs/project/review-archive.md` |  | WP5.07 | A sweep plan is not tied to the variables as written | WP5.07 review | fixed |
-| REV-199 | session, own call | `docs/project/review-archive.md` |  | WP5.07 | The sweep forecast resolves every point again | WP5.07 review | fixed |
-| REV-200 | session, own call | `docs/project/review-archive.md` |  | WP5.07 | A second type repeats the variable resolution | WP5.07 review | fixed |
-| REV-201 | session, own call | `docs/project/review-archive.md` |  | WP5.07 | `sweep plan --json` drops the reason a forecast could not be made, and the case JSON Schema does not describe variables | WP5.07 review | fixed |
-| REV-202 | session, own call | `docs/project/review-archive.md` |  | WP5.21 | The problems list leads to a suite, not to the field, and the suites' tools are not built | WP5.21 | fixed |
-| REV-203 | session, own call | `docs/project/review-archive.md` |  | WP5.15 | The frame's accessibility and layout limits | WP5.15 | fixed |
-| REV-204 | session, own call | `docs/project/review-archive.md` |  | WP5.15 | The settings and the changed list lack some guards and units | WP5.15 | fixed |
-| REV-205 | session, own call | `docs/project/review-archive.md` |  | WP5.19 | The Study page shows fixture names, and the charge screen lacks a colour bar and axes | WP5.19 | fixed |
-| REV-206 | session, own call | `docs/project/review-archive.md` |  | WP5.08 | An exported project can lose a result file of the same name, and keeps the run record's old paths | WP5.08 review (WP5.19) | fixed |
-| REV-207 | session, own call | `docs/project/review-archive.md` |  | WP5.15 | The frame writes the layout on every drag step, rereads the theme files, and keeps its dialogs | WP5.15 | fixed |
-| REV-208 | session, own call | `docs/project/review-archive.md` |  | WP5.15 | The palette finds commands by title only, has no active row, and lists commands that cannot run | WP5.15 | fixed |
-| REV-209 | session, own call | `docs/project/review-archive.md` |  | WP5.19 | The charge screen in the frame shows a link where none exists, and its map ignores the dark theme | WP5.19 | fixed |
-| REV-210 | session, own call | `docs/project/review-archive.md` |  | WP5.15 | The frame lacks icons, headings and some states in the render set | WP5.15 | fixed |
-| REV-211 | session, own call | `docs/project/review-archive.md` |  | WP5.15 | The palette opens as a full command list, not a bare input that suggests as you type | WP5.15 | fixed |
-| REV-212 | session, own call | `docs/project/review-archive.md` |  | WP5.15 | The settings need a searchable section list beside the panel, and which settings exist is undecided | WP5.15 | fixed |
-| REV-213 | session, own call | `docs/project/review-archive.md` |  | WP5.15 | The suites may need to separate those that build models from those that use them | WP5.15 | fixed |
-| REV-214 | session, own call | `docs/project/review-archive.md` |  | WP5.15 | The changed list is loosely spaced, and the project name reads as a menu | WP5.15 | fixed |
-| REV-215 | session, own call | `docs/project/review-archive.md` |  | WP5.19 | The charge screen needs its design and its function settled together | WP5.19 | fixed |
-| REV-216 | session, own call | `docs/project/review-archive.md` |  |  | The Phase 5 plan exceeds its word target again | CODE_REVIEW_034 | fixed |
-| REV-217 | session, own call | `docs/project/review-archive.md` |  | WP5.13 | Case reading, substitution and input-path discovery are split across five modules | WP5.13 | fixed |
-| REV-218 | session, own call | `docs/project/review-archive.md` |  | WP5.16 | Effective atom radii and atom-to-residue indexing are split across four subpackages | WP5.16 | fixed |
-| REV-219 | session, own call | `docs/project/review-archive.md` |  | WP5.13 | A model file's validated body is discarded and parsed again by the project | WP5.13 | fixed |
-| REV-220 | session, own call | `docs/project/review-archive.md` |  | WP5.14 | The upstream lookup and the forecast re-implement the walk's stage keying | WP5.14 | fixed |
-| REV-221 | session, own call | `docs/project/review-archive.md` |  | WP5.14 | Planning a sweep from a case drops the members it resolved | WP5.14 | fixed |
-| REV-222 | session, own call | `docs/project/review-archive.md` |  |  | The agentic instructions cite identifiers without their words and state two procedures in several places | CODE_REVIEW_038 | fixed |
-| REV-226 | session, own call | `docs/project/review-archive.md` |  | WP5.12 | Refusal messages in src/ cite the §5.3.1 NOTEs whose stage rules moved to §5.2 | WP5.12 | fixed |
-| REV-227 | author | `docs/project/review-archive.md` |  | WP5.12 | The source checklist: six findings that rest on the ESI or the COMSOL report | ruled by the author, 10 November 2026 (WP5.12) | fixed |
-| REV-228 | session, own call | `docs/project/review-archive.md` |  | WP5.27 | The site's links from the project registers to the plans and reviews lead nowhere | WP5.27 | fixed |
-| REV-231 | session, own call | `docs/project/review-archive.md` |  | WP5.16 | axis.py's comment sends the stage-1 margins to an index | WP5.16 | fixed |
-| REV-233 | session, own call | `docs/project/review-archive.md` |  | WP5.13 | Importing a case leaves a model without a value the study writes as an expression | WP5.13 | fixed |
-| REV-234 | session, own call | `docs/project/review-archive.md` |  | WP5.16 | The frame shows a tool's 3D view to the left of its settings | WP5.16 | fixed |
-| REV-239 | author | `docs/project/review-archive.md` |  | WP5.16 | The channel axis's two limits rest on 2WCD alone, and a ragged pore may be refused | ruled by the author, 11 November 2026 (WP5.16) | fixed |
-| REV-246 | author | `docs/project/review-archive.md` |  | WP5.19 | A saved outline's exclusion shell takes the default grid | §8.2.40 AP5; §8.2.42 AR6 (WP5.19) | fixed |
-| REV-247 | author | `docs/project/review-archive.md` |  | WP5.19 | The solid-share gate's reach against an outline in another frame is not measured | ruled by the author, 13 November 2026; §8.2.42 AR5 (WP5.19) | fixed |
-| REV-248 | author | `docs/project/review-archive.md` |  | WP5.17 | What the code review of the Continuum suite left open | ruled by the author, 13 November 2026 (WP5.17) | fixed |
-| REV-250 | author | `docs/project/review-archive.md` |  | WP5.18 | PHY-23's terms under a solid fraction and without the flow | ruled by the author, 16 November 2026 (WP5.18) | fixed |
-| REV-251 | session, own call | `docs/project/review-archive.md` |  | WP5.18 | A project whose first study deposits no charge opens with a failed walk | WP5.18; WP5.19 | fixed |
-| REV-252 | session, own call | `docs/project/review-archive.md` |  | WP5.19 | Where a value is exposed in the Molecular and Continuum suites | WP5.19 | fixed |
-| REV-253 | session, own call | `docs/project/review-archive.md` |  | WP5.21 | A plot's axes the user tunes | WP5.21 | fixed |
-| REV-256 | session, own call | `docs/project/review-archive.md` |  | WP5.19 | A field's message, its text size and a field of several boxes, in every suite | WP5.19 | fixed |
-| REV-259 | author | `docs/project/review-archive.md` |  | WP5.20 | A bridge suite between Molecular and Continuum | WP5.20, §8.2.42 AR8 and §8.2.43 AS1 (WP5.19) | fixed |
-| REV-260 | session, own call | `docs/project/review-archive.md` |  | WP5.21 | A recorded run's convergence, picked in Runs | WP5.21 | fixed |
-| REV-264 | author | `docs/project/review-archive.md` |  | WP5.21 | A reproduction of a record stopped at its solve compares no number of the solve | WP5.21, ruled by the author on 20 November 2026 (WP5.19) | fixed |
-| REV-271 | author | `docs/project/review-archive.md` |  | WP6.02 | The Phase 5 plan exceeds its word target a third time | WP6.02, ruled by the author on 22 November 2026 (§8.2.50 AZ14) | fixed |
-| REV-277 | session, own call | `docs/project/review-archive.md` |  | WP6.01 | The Windows test leg has not passed since 10 November | WP6.01 | fixed |
-| REV-166 | author | `docs/project/review-findings.md` |  | WP6.03 | The Copilot hook probes are incomplete | §8.2.25 AA6; §8.2.46 AV6; §8.2.49 AY5; §8.2.50 AZ4: WP6.03, which retires the Copilot host | declined |
-| REV-167 | author | `docs/project/review-findings.md` |  | WP6.03 | Six Copilot app behaviours the substitutes assume are unchecked | §8.2.25 AA6; §8.2.46 AV6; §8.2.49 AY5; §8.2.50 AZ4: WP6.03, which retires the Copilot host | declined |
-| REV-168 | author | `docs/project/review-findings.md` |  | WP6.03 | The Copilot host has not been verified live | §8.2.25 AA6; §8.2.46 AV6; §8.2.49 AY5; §8.2.50 AZ4: WP6.03, which retires the Copilot host | declined |
-| REV-278 | author | `docs/project/review-findings.md` |  | WP6.03 | `/np-plan project` as written cannot hold the rescoping round | §8.2.50 AZ7; proposed by review 073; fixed by WP6.03 | fixed |
-| REV-279 | author | `docs/project/review-findings.md` |  | WP6.06 | At a ragged rim the channel's axis can lock about 0.6° off, as rounding decides | fixed by WP6.06 (§8.2.55 BE1, BE2, BE4); ruled by the author, 22 November 2026, at WP6.01; placed by §8.2.51 BA8 and §8.2.52 BB1 | fixed |
-| REV-280 | author | `docs/project/review-findings.md` |  |  | The ground-up review's proposals wait for the author's rulings | ruled by the author, 24 November 2026 (§8.2.53 BC1 to BC24): each of the 25 proposals is ruled or carried with its owner | fixed |
-| REV-288 | author | `docs/project/review-findings.md` |  | WP6.07 | Nothing names the model of a carried package's main session | fixed by WP6.07 (§8.2.56 BF1, BF4); ruled by the author, 24 November 2026: left open until the round after WP6.09 | fixed |
-| REV-289 | session, own call | `docs/project/review-findings.md` |  | WP6.07 | The four helper agents of WP6.07 are not probed | fixed by WP6.07, the probe in the next session | fixed |
-| REV-290 | session, own call | `docs/project/review-findings.md` |  | WP6.07 | The builder and the planner agents list no GitHub tool | fixed by WP6.07 in `ac4fb37`; left by its review, CODE_REVIEW_090 | fixed |
-| REV-291 | author | `docs/project/review-findings.md` |  | WP6.07 | A red CI that is neither a test nor a gate has no owner | fixed by WP6.07 in `5806145` (§8.2.56 BF1, the author's ruling); left by its review, CODE_REVIEW_090 | fixed |
-| REV-292 | author | `docs/project/review-findings.md` |  | WP6.07 | The lean carry's tag number conflicts with §8.4.1 | fixed by WP6.07 in `f9f4554` (§8.2.56 BF10, the author's ruling); left by its review, CODE_REVIEW_090 | fixed |
-| REV-293 | session, own call | `docs/project/review-findings.md` |  | WP6.07 | Hand-off notes enter the plans index | fixed by WP6.07 in `5806145`; left by its review, CODE_REVIEW_090 | fixed |
-| REV-296 | author | `docs/project/review-findings.md` |  |  | A failed land of a chore is fixed by the session, a red CI by np-builder | fixed by `/np-chore` with §8.2.58 BH1; left by `/np-chore`'s review of its ruled doubts, CODE_REVIEW_093 | fixed |
-| REV-297 | author | `docs/project/review-findings.md` |  |  | The chore's worktree refusal names a branch pattern that package branches lack | fixed by `/np-chore` with §8.2.58 BH1; left by `/np-chore`'s review of its ruled doubts, CODE_REVIEW_093 | fixed |
-| REV-298 | author | `docs/project/review-findings.md` |  | WP6.11 | The log branch has no case key and no line in the manifest | fixed by WP6.11 (§8.2.62 BL7; VER-82); left by WP6.08's plan, D4 | fixed |
-| REV-300 | author | `docs/project/review-findings.md` |  | WP6.10 | The stabilisation's wind leaves out PHY-23's decrement | fixed by WP6.10 (§8.2.62 BL5; VER-81); left by WP6.09's prototype | fixed |
-| REV-301 | session, own call | `docs/project/review-findings.md` |  | WP6.14 | Three messages in mesh/ cite CON-04 for the half-plane where CON-01 is meant | fixed by WP6.14 (CON-01); left by `/np-ship`'s review of WP6.09, CODE_REVIEW_097 | fixed |
-| REV-302 | session, own call | `docs/project/review-findings.md` |  | WP6.11 | PHY-23 under a stabilised mode assembles fifty times slower | fixed by WP6.11 at its ship, the author's pull-in; left by WP6.10, item 2 | fixed |
-| REV-303 | session, own call | `docs/project/review-findings.md` |  | WP6.11 | A solvent-permittivity wall fit leaves its gradient out of PHY-23's force | fixed by WP6.11 at its ship, the author's ruling (PHY-23; NUM-28); left by `/np-ship`'s review of WP6.11, CODE_REVIEW_103 | fixed |
-| REV-304 | session, own call | `docs/project/review-findings.md` |  | WP6.16 | No test checks the iterative solver's preconditioner quality | fixed by WP6.16 at its ship, the author's pull-in (NUM-22); left by `/np-ship`'s review of WP6.15, CODE_REVIEW_111, finding 9 | fixed |
-| REV-305 | session, own call | `docs/project/review-findings.md` |  | WP6.16 | `reaction_flux_currents` defaults to the axisymmetric measure and would put 2π on a planar 2D solution | fixed by WP6.16 at its ship, the author's pull-in (NUM-27); left by `/np-ship`'s review of WP6.16, CODE_REVIEW_112, finding 4 | fixed |
-| REV-306 | session, own call | `docs/project/review-findings.md` |  | WP6.16 | The forces multiply by 2π under any measure | fixed by WP6.16 at its ship, the author's pull-in (NUM-27; CON-01); left by `/np-ship`'s review of WP6.16, CODE_REVIEW_112, finding 5 | fixed |
+| REV-01 | session, own call | `docs/project/review/REV-01.md` |  | WP37 | TOL_NM's home loaded pydantic and yaml | WP37 | fixed |
+| REV-02 | session, own call | `docs/project/review/REV-02.md` |  | WP37 | cli/errors.py was a re-export nothing imported | WP37 | fixed |
+| REV-03 | session, own call | `docs/project/review/REV-03.md` |  | WP38 | The solution-field names lived in two layers | WP38 | fixed |
+| REV-04 | session, own call | `docs/project/review/REV-04.md` |  | WP37 | VER-61's ratchet did not see an import moved into a function | WP37 | fixed |
+| REV-05 | session, own call | `docs/project/review/REV-05.md` |  | WP39 | The shells read the nanopnp facade | WP39 | fixed |
+| REV-06 | session, own call | `docs/project/review/REV-06.md` |  | WP41 | A supplied charge or permittivity field has no stated frame beside a moved structure | WP41 | fixed |
+| REV-07 | session, own call | `docs/project/review/REV-07.md` |  | WP41 | The conservation gate and the Poisson source integrate an areal charge differently | WP41 | fixed |
+| REV-08 | session, own call | `docs/project/review/REV-08.md` |  | WP41 | Newton's update test takes one norm over every field | WP41 | fixed |
+| REV-09 | session, own call | `docs/project/review/REV-09.md` |  | WP41 | A driver clamp under the ionic-strength driver is never logged | WP41 | fixed |
+| REV-10 | session, own call | `docs/project/review/REV-10.md` |  | WP37 | The prose rule let a ruling or a report heading change without VER-63 | WP37 | fixed |
+| REV-100 | session, own call | `docs/project/review/REV-100.md` |  | WP46 | A put copies and hashes a payload before learning the key is already stored | WP46 | fixed |
+| REV-101 | session, own call | `docs/project/review/REV-101.md` |  | WP46 | A pre-WP46 charge-grid npz in a store is served under an unchanged key | WP46 | fixed |
+| REV-102 | session, own call | `docs/project/review/REV-102.md` |  | WP46 | frame_times reads a private MDAnalysis attribute | WP46 | fixed |
+| REV-103 | session, own call | `docs/project/review/REV-103.md` |  | WP48 | A verified-only claim outside the test-evidence concepts is not yet classed as executable arithmetic or a source reading | WP48 | fixed |
+| REV-104 | session, own call | `docs/project/review/REV-104.md` |  | WP47 | A correction file keeps a dead citation to the removed flat knowledge file | WP47 | fixed |
+| REV-105 | session, own call | `docs/project/review/REV-105.md` |  | WP47 | SPECIFICATION G12 (7) says the navigation is generated from the index files; the build has one static entry | WP47 | fixed |
+| REV-106 | session, own call | `docs/project/review/REV-106.md` |  | WP47 | The heading-slug function differs from the table-of-contents slugger for emphasis, entities and images | WP47 | fixed |
+| REV-107 | session, own call | `docs/project/review/REV-107.md` |  | WP47 | About 40 log entries are fragments | WP47 | fixed |
+| REV-108 | session, own call | `docs/project/review/REV-108.md` |  | WP48 | WP48 omitted sourced arithmetic from its audit | WP48 plan amendment | fixed |
+| REV-109 | session, own call | `docs/project/review/REV-109.md` |  | WP48 | WP48 omitted version metadata coverage and refusal checks | WP48 plan amendment | fixed |
+| REV-11 | session, own call | `docs/project/review/REV-11.md` |  | WP42 | No check catches a NaN-permissive gate comparison | WP42 | fixed |
+| REV-110 | session, own call | `docs/project/review/REV-110.md` |  | WP48 | WP48 lacked an evidence route for historical numerical experiments | WP48 plan amendment | fixed |
+| REV-111 | author | `docs/project/review/REV-111.md` |  |  | The no-MPI-symbols claim is backed only by the lock file | §8.2.22 X7 | fixed |
+| REV-112 | session, own call | `docs/project/review/REV-112.md` |  | WP49 | Three suspected costs were never measured | WP49 plan | fixed |
+| REV-113 | session, own call | `docs/project/review/REV-113.md` |  | WP49 | The case schema has no JSON Schema export | WP49 plan | fixed |
+| REV-114 | author | `docs/project/review/REV-114.md` |  |  | The shell moves from Qt to a browser | §8.2.18 T5 | fixed |
+| REV-115 | author | `docs/project/review/REV-115.md` |  |  | The architecture review's already-met claims | §8.2.12 M1 | declined |
+| REV-116 | session, own call | `docs/project/review/REV-116.md` |  | WP60 | The cost record predates the harness fixes | WP60 | fixed |
+| REV-117 | session, own call | `docs/project/review/REV-117.md` |  |  | Tooling left without tests by the test scope | — | fixed |
+| REV-118 | author | `docs/project/review/REV-118.md` |  |  | Gate and mechanism tests the pruning removed | §8.2.13 N1 | fixed |
+| REV-119 | session, own call | `docs/project/review/REV-119.md` |  |  | The analyte benchmark meshes skip the quality gate | CODE_REVIEW_010 | declined |
+| REV-12 | session, own call | `docs/project/review/REV-12.md` |  | WP42 | No test shows every case leaf changes the forms or is provenance-only | WP42 | fixed |
+| REV-120 | author | `docs/project/review/REV-120.md` |  |  | The force-traction normal needs one material on the left along the whole surface | §8.2.22 X6 | fixed |
+| REV-121 | session, own call | `docs/project/review/REV-121.md` |  | WP5.16 | Stage 1 checks no axis for a monomeric or hetero-oligomeric pore | WP5.16 | fixed |
+| REV-122 | author | `docs/project/review/REV-122.md` |  |  | A case cannot load a correction file from outside the installed package | §8.2.22 X6 | fixed |
+| REV-123 | author | `docs/project/review/REV-123.md` |  |  | The library has no plotting helpers or notebook display | §8.2.14 P6 | fixed |
+| REV-124 | session, own call | `docs/project/review/REV-124.md` |  |  | The specification's site navigation is listed by hand | CODE_REVIEW_013 | fixed |
+| REV-125 | session, own call | `docs/project/review/REV-125.md` |  | WP53 | The workflow files exceed the plan's word caps | WP53 | fixed |
+| REV-126 | author | `docs/project/review/REV-126.md` |  |  | Package numbers can collide between the two lanes | §8.2.17 S16 | fixed |
+| REV-127 | author | `docs/project/review/REV-127.md` |  |  | WP57 may restate the Qt shell's gating clauses before v0.5.0 | §8.2.17 S17 | fixed |
+| REV-128 | author | `docs/project/review/REV-128.md` |  |  | The renumbering list leaves out other identifier kinds and the ruling letters | §8.2.17 S18 | fixed |
+| REV-129 | author | `docs/project/review/REV-129.md` |  |  | WP58's tag and the place of a held changelog entry are undefined | §8.2.17 S19 | fixed |
+| REV-13 | session, own call | `docs/project/review/REV-13.md` |  | WP42 | Example 06's key test cannot see a stage-7 key change | WP42 | fixed |
+| REV-130 | author | `docs/project/review/REV-130.md` |  |  | Nothing checks that identifiers stay unique after both lanes merge | §8.2.17 S20 | fixed |
+| REV-131 | session, own call | `docs/project/review/REV-131.md` |  |  | The charge-level mutator has no library step or tier row | Phase 5 plan | fixed |
+| REV-132 | session, own call | `docs/project/review/REV-132.md` |  |  | The Phase 5 end-of-phase report names no source for its numbers | Phase 5 plan | fixed |
+| REV-133 | session, own call | `docs/project/review/REV-133.md` |  |  | The Phase 5 plan and the core exceed their word caps | CODE_REVIEW_015 | fixed |
+| REV-134 | session, own call | `docs/project/review/REV-134.md` |  | WP5.27 | The Qt shell's Result tab prints the stored float wrapper, not the number | WP5.27 | fixed |
+| REV-135 | session, own call | `docs/project/review/REV-135.md` |  | WP5.03 | The density does not see the protonation chosen at the charge stage | WP5.03 | fixed |
+| REV-136 | session, own call | `docs/project/review/REV-136.md` |  | WP5.21 | The organisation round's rulings need library capabilities v0.5 lacks | WP5.21 | fixed |
+| REV-137 | session, own call | `docs/project/review/REV-137.md` |  | WP5.02 | No renderer is chosen for the molecule in 3D or for the explorer's controls | WP5.02 | fixed |
+| REV-138 | session, own call | `docs/project/review/REV-138.md` |  | WP5.02 | The render check measures text contrast but not the contrast of controls and graphics | WP5.02 | fixed |
+| REV-139 | session, own call | `docs/project/review/REV-139.md` |  | WP5.07 | The sweep needs a design round: any value, user-defined variables, rebuilds detected | WP5.07 | fixed |
+| REV-14 | session, own call | `docs/project/review/REV-14.md` |  | WP46 | A radial grid's .npz does not round-trip its spacing exactly | WP46 | fixed |
+| REV-140 | author | `docs/project/review/REV-140.md` |  |  | Two of the author's marks on the mockups ask what is not yet said | §8.2.18 T6, T7 | fixed |
+| REV-141 | session, own call | `docs/project/review/REV-141.md` |  | WP5.02 | CON-08 and CON-11 name a bundle and a desktop path the browser shell removes | WP5.02 | fixed |
+| REV-142 | author | `docs/project/review/REV-142.md` |  |  | FR-38 drops the charge and radius edits of the charge-level mutator | §8.2.19 U6 | fixed |
+| REV-143 | session, own call | `docs/project/review/REV-143.md` |  | WP5.02 | The light theme's control edge is under 3:1 on a selected row | WP5.02 | fixed |
+| REV-144 | author | `docs/project/review/REV-144.md` |  |  | Case.cylinder takes a charge field, not a uniform wall surface charge | §8.2.22 X3 | fixed |
+| REV-145 | author | `docs/project/review/REV-145.md` |  |  | No case builders by section before Phase 5 | §8.2.21 W7; §8.2.23 Y2 | fixed |
+| REV-146 | author | `docs/project/review/REV-146.md` |  |  | The cylinder's default wall size is coarser than NUM-30's first layer | §8.2.20 V9 | fixed |
+| REV-147 | author | `docs/project/review/REV-147.md` |  |  | The lumen window is fixed, not read from the region | §8.2.20 V16 | fixed |
+| REV-148 | author | `docs/project/review/REV-148.md` |  |  | A concentration panel's bulk is the case's salt for every species | §8.2.20 V16 | fixed |
+| REV-15 | session, own call | `docs/project/review/REV-15.md` |  | WP46 | Example 05 quotes #SBATCH directives as shell words | WP46 | fixed |
+| REV-150 | author | `docs/project/review/REV-150.md` |  |  | `wall_h_nm="debye"` is not capped at NUM-30's 0.05 nm ceiling | §8.2.20 V14 | fixed |
+| REV-152 | author | `docs/project/review/REV-152.md` |  |  | WP54 review items: cache key, restores, duplicated helpers, edge cases | §8.2.20 V17 | fixed |
+| REV-153 | author | `docs/project/review/REV-153.md` |  |  | Latent gaps the second WP54 review left: the bulk's source, the Debye length twice, two hand-kept lists | §8.2.22 X6 | fixed |
+| REV-154 | author | `docs/project/review/REV-154.md` |  |  | NUM-34's refusal names a setting that a supplied mesh ignores | §8.2.21 W5 | fixed |
+| REV-155 | author | `docs/project/review/REV-155.md` |  |  | WP55 review items the author rules on: the rectification claim's source, session 04's variation, a duplicated parser | §8.2.22 X6, X8 | fixed |
+| REV-157 | author | `docs/project/review/REV-157.md` |  |  | WP56 review items left open: the last rung's time, two readers of a run directory, the manifest read twice | §8.2.22 X6 | fixed |
+| REV-158 | session, own call | `docs/project/review/REV-158.md` |  |  | A correction file named by path puts its absolute path in the stage-8 and stage-10 keys | CODE_REVIEW_021 | fixed |
+| REV-159 | session, own call | `docs/project/review/REV-159.md` |  |  | Three in-memory routes read a relative path against the working directory, not beside the case | CODE_REVIEW_021 | fixed |
+| REV-16 | session, own call | `docs/project/review/REV-16.md` |  | WP46 | A salt sweep regenerates an identical mesh at each concentration | WP46 | fixed |
+| REV-160 | session, own call | `docs/project/review/REV-160.md` |  |  | StageInputs.options is unreachable, so three QoI settings and their deviation are dead | CODE_REVIEW_021 | fixed |
+| REV-161 | session, own call | `docs/project/review/REV-161.md` |  |  | The manifest records a null hash for a correction file it cannot find | CODE_REVIEW_021 | fixed |
+| REV-162 | session, own call | `docs/project/review/REV-162.md` |  |  | The wall surface charge's sign is written at four sites; Grahame's sigma and the sigma scale twice each | CODE_REVIEW_021 | fixed |
+| REV-163 | session, own call | `docs/project/review/REV-163.md` |  |  | check_force_surface refuses a legitimate body straddling the lumen and reservoir seam | CODE_REVIEW_021 | fixed |
+| REV-164 | session, own call | `docs/project/review/REV-164.md` |  |  | default_ladder accepts a zeta-Dirichlet wall and a sigma_s wall together with no diagnostic | CODE_REVIEW_021 | fixed |
+| REV-165 | session, own call | `docs/project/review/REV-165.md` |  |  | The Gauss-balance test's own quadrature error is not bounded against the physics bound it resolves | CODE_REVIEW_021 | fixed |
+| REV-166 | author | `docs/project/review/REV-166.md` |  | WP6.03 | The Copilot hook probes are incomplete | §8.2.25 AA6; §8.2.46 AV6; §8.2.49 AY5; §8.2.50 AZ4: WP6.03, which retires the Copilot host | declined |
+| REV-167 | author | `docs/project/review/REV-167.md` |  | WP6.03 | Six Copilot app behaviours the substitutes assume are unchecked | §8.2.25 AA6; §8.2.46 AV6; §8.2.49 AY5; §8.2.50 AZ4: WP6.03, which retires the Copilot host | declined |
+| REV-168 | author | `docs/project/review/REV-168.md` |  | WP6.03 | The Copilot host has not been verified live | §8.2.25 AA6; §8.2.46 AV6; §8.2.49 AY5; §8.2.50 AZ4: WP6.03, which retires the Copilot host | declined |
+| REV-169 | session, own call | `docs/project/review/REV-169.md` |  | WP59 | The Phase-1 reference sweep's base case writes its mesh path against the working directory | WP59 | fixed |
+| REV-17 | session, own call | `docs/project/review/REV-17.md` |  | WP41 | A warm start is gated on free prose in the stabilisation provenance | WP41 | fixed |
+| REV-170 | author | `docs/project/review/REV-170.md` |  | WP5.17 | Five callers pick the stage-5 region's kind | §8.2.28 AD4; §8.2.31 AG1; §8.2.36 AL22; WP5.17 | fixed |
+| REV-172 | session, own call | `docs/project/review/REV-172.md` |  |  | A non-finite trial residual at minimum damping is reported before the state gates name its location | CODE_REVIEW_025 | fixed |
+| REV-173 | session, own call | `docs/project/review/REV-173.md` |  |  | Plotting a run reads its record twice through the session | CODE_REVIEW_025 | fixed |
+| REV-174 | session, own call | `docs/project/review/REV-174.md` |  | WP5.02 | The command line names the workbench's server by string | WP5.02 | fixed |
+| REV-175 | session, own call | `docs/project/review/REV-175.md` |  | WP5.02 | pdb2pqr 3.8 is not read, and 3.7.1 pins docutils against the gui extra | WP5.02 | fixed |
+| REV-176 | session, own call | `docs/project/review/REV-176.md` |  | WP5.02 | The design mockups fail the non-text contrast measure | WP5.02 | fixed |
+| REV-177 | session, own call | `docs/project/review/REV-177.md` |  | WP5.02 | The workbench's link failures end the server at startup | WP5.02 | fixed |
+| REV-178 | session, own call | `docs/project/review/REV-178.md` |  | WP5.02 | The selected-fill measure does not read the strip's pressed item | WP5.02 | fixed |
+| REV-179 | session, own call | `docs/project/review/REV-179.md` |  | WP5.02 | `nanopnp gui` has no smoke test and takes no common flags | WP5.02 | fixed |
+| REV-18 | session, own call | `docs/project/review/REV-18.md` |  | WP46 | Concurrent sweep members may write the same store key | WP46 | fixed |
+| REV-184 | session, own call | `docs/project/review/REV-184.md` |  | WP5.04 | Stage 4's probe-radius gate ignores a `charge.edits` radius scale | WP5.04 review | fixed |
+| REV-185 | session, own call | `docs/project/review/REV-185.md` |  | WP5.04 | A charge-only edit moves stage 2's key and rebuilds the mesh | WP5.04 review | fixed |
+| REV-187 | session, own call | `docs/project/review/REV-187.md` |  | WP5.05 | A study that drops a mixed block writes a study form it cannot read | WP5.05 review | fixed |
+| REV-188 | session, own call | `docs/project/review/REV-188.md` |  | WP5.05 | The COMSOL comparison keys a stored mesh without a store | WP5.05 review | fixed |
+| REV-189 | session, own call | `docs/project/review/REV-189.md` |  | WP5.05 | A relative model path reads beside the study in `with_`, and against the working directory in `plan_sweep` | WP5.05 review | fixed |
+| REV-19 | session, own call | `docs/project/review/REV-19.md` |  | WP46 | A zero-frame trajectory raises a bare IndexError | WP46 | fixed |
+| REV-190 | session, own call | `docs/project/review/REV-190.md` |  | WP5.05 | `CaseDocument` equality counts `models` and the model record | WP5.05 review | fixed |
+| REV-191 | session, own call | `docs/project/review/REV-191.md` |  | WP5.05 | A stored generated mesh skips the field-frame check | WP5.05 review | fixed |
+| REV-192 | session, own call | `docs/project/review/REV-192.md` |  | WP5.05 | A run on a stored mesh records the generating case's Debye sizing | WP5.05 review | fixed |
+| REV-193 | session, own call | `docs/project/review/REV-193.md` |  | WP5.06 | An output that needs nothing and extracts is skipped for a model with no transport | WP5.06 review | fixed |
+| REV-194 | session, own call | `docs/project/review/REV-194.md` |  | WP5.06 | A registered steric form or output enters the key by name only | WP5.06 review | fixed |
+| REV-195 | session, own call | `docs/project/review/REV-195.md` |  | WP5.06 | The manufactured source builds the Borukhov flux whatever steric model is named | WP5.06 review | fixed |
+| REV-196 | session, own call | `docs/project/review/REV-196.md` |  | WP5.06 | The case JSON Schema no longer lists the steric models and the outputs | WP5.06 review | fixed |
+| REV-197 | session, own call | `docs/project/review/REV-197.md` |  | WP5.07 | Rectification does not pair a bias set through a variable | WP5.07; WP5.19 | fixed |
+| REV-198 | session, own call | `docs/project/review/REV-198.md` |  | WP5.07 | A sweep plan is not tied to the variables as written | WP5.07 review | fixed |
+| REV-199 | session, own call | `docs/project/review/REV-199.md` |  | WP5.07 | The sweep forecast resolves every point again | WP5.07 review | fixed |
+| REV-20 | author | `docs/project/review/REV-20.md` |  |  | The desktop shell has no multiprocessing.freeze_support | §8.2.18 T1 | wontfix |
+| REV-200 | session, own call | `docs/project/review/REV-200.md` |  | WP5.07 | A second type repeats the variable resolution | WP5.07 review | fixed |
+| REV-201 | session, own call | `docs/project/review/REV-201.md` |  | WP5.07 | `sweep plan --json` drops the reason a forecast could not be made, and the case JSON Schema does not describe variables | WP5.07 review | fixed |
+| REV-202 | session, own call | `docs/project/review/REV-202.md` |  | WP5.21 | The problems list leads to a suite, not to the field, and the suites' tools are not built | WP5.21 | fixed |
+| REV-203 | session, own call | `docs/project/review/REV-203.md` |  | WP5.15 | The frame's accessibility and layout limits | WP5.15 | fixed |
+| REV-204 | session, own call | `docs/project/review/REV-204.md` |  | WP5.15 | The settings and the changed list lack some guards and units | WP5.15 | fixed |
+| REV-205 | session, own call | `docs/project/review/REV-205.md` |  | WP5.19 | The Study page shows fixture names, and the charge screen lacks a colour bar and axes | WP5.19 | fixed |
+| REV-206 | session, own call | `docs/project/review/REV-206.md` |  | WP5.08 | An exported project can lose a result file of the same name, and keeps the run record's old paths | WP5.08 review (WP5.19) | fixed |
+| REV-207 | session, own call | `docs/project/review/REV-207.md` |  | WP5.15 | The frame writes the layout on every drag step, rereads the theme files, and keeps its dialogs | WP5.15 | fixed |
+| REV-208 | session, own call | `docs/project/review/REV-208.md` |  | WP5.15 | The palette finds commands by title only, has no active row, and lists commands that cannot run | WP5.15 | fixed |
+| REV-209 | session, own call | `docs/project/review/REV-209.md` |  | WP5.19 | The charge screen in the frame shows a link where none exists, and its map ignores the dark theme | WP5.19 | fixed |
+| REV-21 | author | `docs/project/review/REV-21.md` |  |  | numerics/linear.py imports scipy inside its functions | §8.2.8 H12 | declined |
+| REV-210 | session, own call | `docs/project/review/REV-210.md` |  | WP5.15 | The frame lacks icons, headings and some states in the render set | WP5.15 | fixed |
+| REV-211 | session, own call | `docs/project/review/REV-211.md` |  | WP5.15 | The palette opens as a full command list, not a bare input that suggests as you type | WP5.15 | fixed |
+| REV-212 | session, own call | `docs/project/review/REV-212.md` |  | WP5.15 | The settings need a searchable section list beside the panel, and which settings exist is undecided | WP5.15 | fixed |
+| REV-213 | session, own call | `docs/project/review/REV-213.md` |  | WP5.15 | The suites may need to separate those that build models from those that use them | WP5.15 | fixed |
+| REV-214 | session, own call | `docs/project/review/REV-214.md` |  | WP5.15 | The changed list is loosely spaced, and the project name reads as a menu | WP5.15 | fixed |
+| REV-215 | session, own call | `docs/project/review/REV-215.md` |  | WP5.19 | The charge screen needs its design and its function settled together | WP5.19 | fixed |
+| REV-216 | session, own call | `docs/project/review/REV-216.md` |  |  | The Phase 5 plan exceeds its word target again | CODE_REVIEW_034 | fixed |
+| REV-217 | session, own call | `docs/project/review/REV-217.md` |  | WP5.13 | Case reading, substitution and input-path discovery are split across five modules | WP5.13 | fixed |
+| REV-218 | session, own call | `docs/project/review/REV-218.md` |  | WP5.16 | Effective atom radii and atom-to-residue indexing are split across four subpackages | WP5.16 | fixed |
+| REV-219 | session, own call | `docs/project/review/REV-219.md` |  | WP5.13 | A model file's validated body is discarded and parsed again by the project | WP5.13 | fixed |
+| REV-22 | author | `docs/project/review/REV-22.md` |  |  | write_dx formats with % | §8.2.8 H12 | declined |
+| REV-220 | session, own call | `docs/project/review/REV-220.md` |  | WP5.14 | The upstream lookup and the forecast re-implement the walk's stage keying | WP5.14 | fixed |
+| REV-221 | session, own call | `docs/project/review/REV-221.md` |  | WP5.14 | Planning a sweep from a case drops the members it resolved | WP5.14 | fixed |
+| REV-222 | session, own call | `docs/project/review/REV-222.md` |  |  | The agentic instructions cite identifiers without their words and state two procedures in several places | CODE_REVIEW_038 | fixed |
+| REV-226 | session, own call | `docs/project/review/REV-226.md` |  | WP5.12 | Refusal messages in src/ cite the §5.3.1 NOTEs whose stage rules moved to §5.2 | WP5.12 | fixed |
+| REV-227 | author | `docs/project/review/REV-227.md` |  | WP5.12 | The source checklist: six findings that rest on the ESI or the COMSOL report | ruled by the author, 10 November 2026 (WP5.12) | fixed |
+| REV-228 | session, own call | `docs/project/review/REV-228.md` |  | WP5.27 | The site's links from the project registers to the plans and reviews lead nowhere | WP5.27 | fixed |
+| REV-23 | session, own call | `docs/project/review/REV-23.md` |  | WP42 | The corrections test bounds both ions by one range | WP42 | fixed |
+| REV-231 | session, own call | `docs/project/review/REV-231.md` |  | WP5.16 | axis.py's comment sends the stage-1 margins to an index | WP5.16 | fixed |
+| REV-233 | session, own call | `docs/project/review/REV-233.md` |  | WP5.13 | Importing a case leaves a model without a value the study writes as an expression | WP5.13 | fixed |
+| REV-234 | session, own call | `docs/project/review/REV-234.md` |  | WP5.16 | The frame shows a tool's 3D view to the left of its settings | WP5.16 | fixed |
+| REV-239 | author | `docs/project/review/REV-239.md` |  | WP5.16 | The channel axis's two limits rest on 2WCD alone, and a ragged pore may be refused | ruled by the author, 11 November 2026 (WP5.16) | fixed |
+| REV-24 | session, own call | `docs/project/review/REV-24.md` |  | WP46 | Sampler construction may still be duplicated | WP46 | fixed |
+| REV-246 | author | `docs/project/review/REV-246.md` |  | WP5.19 | A saved outline's exclusion shell takes the default grid | §8.2.40 AP5; §8.2.42 AR6 (WP5.19) | fixed |
+| REV-247 | author | `docs/project/review/REV-247.md` |  | WP5.19 | The solid-share gate's reach against an outline in another frame is not measured | ruled by the author, 13 November 2026; §8.2.42 AR5 (WP5.19) | fixed |
+| REV-248 | author | `docs/project/review/REV-248.md` |  | WP5.17 | What the code review of the Continuum suite left open | ruled by the author, 13 November 2026 (WP5.17) | fixed |
+| REV-25 | session, own call | `docs/project/review/REV-25.md` |  | WP46 | A post stage run without a solve writes scratch to the default store | WP46 | fixed |
+| REV-250 | author | `docs/project/review/REV-250.md` |  | WP5.18 | PHY-23's terms under a solid fraction and without the flow | ruled by the author, 16 November 2026 (WP5.18) | fixed |
+| REV-251 | session, own call | `docs/project/review/REV-251.md` |  | WP5.18 | A project whose first study deposits no charge opens with a failed walk | WP5.18; WP5.19 | fixed |
+| REV-252 | session, own call | `docs/project/review/REV-252.md` |  | WP5.19 | Where a value is exposed in the Molecular and Continuum suites | WP5.19 | fixed |
+| REV-253 | session, own call | `docs/project/review/REV-253.md` |  | WP5.21 | A plot's axes the user tunes | WP5.21 | fixed |
+| REV-256 | session, own call | `docs/project/review/REV-256.md` |  | WP5.19 | A field's message, its text size and a field of several boxes, in every suite | WP5.19 | fixed |
+| REV-259 | author | `docs/project/review/REV-259.md` |  | WP5.20 | A bridge suite between Molecular and Continuum | WP5.20, §8.2.42 AR8 and §8.2.43 AS1 (WP5.19) | fixed |
+| REV-26 | session, own call | `docs/project/review/REV-26.md` |  | WP41 | stabilisation_parameters returns an empty mapping off the coupled model | WP41 | fixed |
+| REV-260 | session, own call | `docs/project/review/REV-260.md` |  | WP5.21 | A recorded run's convergence, picked in Runs | WP5.21 | fixed |
+| REV-264 | author | `docs/project/review/REV-264.md` |  | WP5.21 | A reproduction of a record stopped at its solve compares no number of the solve | WP5.21, ruled by the author on 20 November 2026 (WP5.19) | fixed |
+| REV-27 | session, own call | `docs/project/review/REV-27.md` |  | WP38 | The inf-sup check ran at resolve, not at validation | WP38 | fixed |
+| REV-271 | author | `docs/project/review/REV-271.md` |  | WP6.02 | The Phase 5 plan exceeds its word target a third time | WP6.02, ruled by the author on 22 November 2026 (§8.2.50 AZ14) | fixed |
+| REV-277 | session, own call | `docs/project/review/REV-277.md` |  | WP6.01 | The Windows test leg has not passed since 10 November | WP6.01 | fixed |
+| REV-278 | author | `docs/project/review/REV-278.md` |  | WP6.03 | `/np-plan project` as written cannot hold the rescoping round | §8.2.50 AZ7; proposed by review 073; fixed by WP6.03 | fixed |
+| REV-279 | author | `docs/project/review/REV-279.md` |  | WP6.06 | At a ragged rim the channel's axis can lock about 0.6° off, as rounding decides | fixed by WP6.06 (§8.2.55 BE1, BE2, BE4); ruled by the author, 22 November 2026, at WP6.01; placed by §8.2.51 BA8 and §8.2.52 BB1 | fixed |
+| REV-28 | session, own call | `docs/project/review/REV-28.md` |  | WP5.21 | The viewer renders every finished run eagerly | WP5.21 | fixed |
+| REV-280 | author | `docs/project/review/REV-280.md` |  |  | The ground-up review's proposals wait for the author's rulings | ruled by the author, 24 November 2026 (§8.2.53 BC1 to BC24): each of the 25 proposals is ruled or carried with its owner | fixed |
+| REV-288 | author | `docs/project/review/REV-288.md` |  | WP6.07 | Nothing names the model of a carried package's main session | fixed by WP6.07 (§8.2.56 BF1, BF4); ruled by the author, 24 November 2026: left open until the round after WP6.09 | fixed |
+| REV-289 | session, own call | `docs/project/review/REV-289.md` |  | WP6.07 | The four helper agents of WP6.07 are not probed | fixed by WP6.07, the probe in the next session | fixed |
+| REV-29 | session, own call | `docs/project/review/REV-29.md` |  | WP42 | The cylindrical-pore fixture is copied into four test modules | WP42 | fixed |
+| REV-290 | session, own call | `docs/project/review/REV-290.md` |  | WP6.07 | The builder and the planner agents list no GitHub tool | fixed by WP6.07 in `ac4fb37`; left by its review, CODE_REVIEW_090 | fixed |
+| REV-291 | author | `docs/project/review/REV-291.md` |  | WP6.07 | A red CI that is neither a test nor a gate has no owner | fixed by WP6.07 in `5806145` (§8.2.56 BF1, the author's ruling); left by its review, CODE_REVIEW_090 | fixed |
+| REV-292 | author | `docs/project/review/REV-292.md` |  | WP6.07 | The lean carry's tag number conflicts with §8.4.1 | fixed by WP6.07 in `f9f4554` (§8.2.56 BF10, the author's ruling); left by its review, CODE_REVIEW_090 | fixed |
+| REV-293 | session, own call | `docs/project/review/REV-293.md` |  | WP6.07 | Hand-off notes enter the plans index | fixed by WP6.07 in `5806145`; left by its review, CODE_REVIEW_090 | fixed |
+| REV-296 | author | `docs/project/review/REV-296.md` |  |  | A failed land of a chore is fixed by the session, a red CI by np-builder | fixed by `/np-chore` with §8.2.58 BH1; left by `/np-chore`'s review of its ruled doubts, CODE_REVIEW_093 | fixed |
+| REV-297 | author | `docs/project/review/REV-297.md` |  |  | The chore's worktree refusal names a branch pattern that package branches lack | fixed by `/np-chore` with §8.2.58 BH1; left by `/np-chore`'s review of its ruled doubts, CODE_REVIEW_093 | fixed |
+| REV-298 | author | `docs/project/review/REV-298.md` |  | WP6.11 | The log branch has no case key and no line in the manifest | fixed by WP6.11 (§8.2.62 BL7; VER-82); left by WP6.08's plan, D4 | fixed |
+| REV-30 | session, own call | `docs/project/review/REV-30.md` |  | WP5.21 | The viewer's scene is written twice | WP5.21 | fixed |
+| REV-300 | author | `docs/project/review/REV-300.md` |  | WP6.10 | The stabilisation's wind leaves out PHY-23's decrement | fixed by WP6.10 (§8.2.62 BL5; VER-81); left by WP6.09's prototype | fixed |
+| REV-301 | session, own call | `docs/project/review/REV-301.md` |  | WP6.14 | Three messages in mesh/ cite CON-04 for the half-plane where CON-01 is meant | fixed by WP6.14 (CON-01); left by `/np-ship`'s review of WP6.09, CODE_REVIEW_097 | fixed |
+| REV-302 | session, own call | `docs/project/review/REV-302.md` |  | WP6.11 | PHY-23 under a stabilised mode assembles fifty times slower | fixed by WP6.11 at its ship, the author's pull-in; left by WP6.10, item 2 | fixed |
+| REV-303 | session, own call | `docs/project/review/REV-303.md` |  | WP6.11 | A solvent-permittivity wall fit leaves its gradient out of PHY-23's force | fixed by WP6.11 at its ship, the author's ruling (PHY-23; NUM-28); left by `/np-ship`'s review of WP6.11, CODE_REVIEW_103 | fixed |
+| REV-304 | session, own call | `docs/project/review/REV-304.md` |  | WP6.16 | No test checks the iterative solver's preconditioner quality | fixed by WP6.16 at its ship, the author's pull-in (NUM-22); left by `/np-ship`'s review of WP6.15, CODE_REVIEW_111, finding 9 | fixed |
+| REV-305 | session, own call | `docs/project/review/REV-305.md` |  | WP6.16 | `reaction_flux_currents` defaults to the axisymmetric measure and would put 2π on a planar 2D solution | fixed by WP6.16 at its ship, the author's pull-in (NUM-27); left by `/np-ship`'s review of WP6.16, CODE_REVIEW_112, finding 4 | fixed |
+| REV-306 | session, own call | `docs/project/review/REV-306.md` |  | WP6.16 | The forces multiply by 2π under any measure | fixed by WP6.16 at its ship, the author's pull-in (NUM-27; CON-01); left by `/np-ship`'s review of WP6.16, CODE_REVIEW_112, finding 5 | fixed |
+| REV-31 | author | `docs/project/review/REV-31.md` |  |  | The bundle's size is not recorded | §8.2.18 T1 | wontfix |
+| REV-32 | author | `docs/project/review/REV-32.md` |  |  | Old store entries are neither migrated nor removed | §8.2.18 T2 | fixed |
+| REV-33 | author | `docs/project/review/REV-33.md` |  |  | writable_formats assumes the extra's floor | §8.2.9 I3 | declined |
+| REV-34 | session, own call | `docs/project/review/REV-34.md` |  | WP42 | Two reference tests duplicate the frozen case | WP42 | fixed |
+| REV-36 | session, own call | `docs/project/review/REV-36.md` |  | WP39 | The gmsh session stops a caller's logger | WP39 | fixed |
+| REV-37 | session, own call | `docs/project/review/REV-37.md` |  | WP39 | A broken gmsh wheel is not a refusal | WP39 | fixed |
+| REV-38 | session, own call | `docs/project/review/REV-38.md` |  | WP39 | gmsh.model.remove() can mask the error it follows | WP39 | fixed |
+| REV-39 | author | `docs/project/review/REV-39.md` |  | WP5.17 | A case supplying inputs.profile gets no contour editor | §8.2.18 T2; WP5.17 | fixed |
+| REV-40 | session, own call | `docs/project/review/REV-40.md` |  | WP46 | DensityMap.read accepts a file written in nm | WP46 | fixed |
+| REV-42 | session, own call | `docs/project/review/REV-42.md` |  | WP42 | pnp carries inert flow keys | WP42 | fixed |
+| REV-43 | session, own call | `docs/project/review/REV-43.md` |  | WP46 | chain_characters duplicates the export's mapping | WP46 | fixed |
+| REV-44 | session, own call | `docs/project/review/REV-44.md` |  | WP42 | The Stern-layer test re-solves the drawn slab | WP42 | fixed |
+| REV-47 | author | `docs/project/review/REV-47.md` |  | WP60 | The test-duration targets are missed | WP60; §8.2.9 I3 | fixed |
+| REV-48 | session, own call | `docs/project/review/REV-48.md` |  | WP42 | The 2WCD walk test copies its constants | WP42 | fixed |
+| REV-49 | session, own call | `docs/project/review/REV-49.md` |  | WP46 | AXISYMMETRIC is replaced repeatedly | WP46 | fixed |
+| REV-50 | session, own call | `docs/project/review/REV-50.md` |  | WP46 | _inner_wall_nm re-implements innermost_crossings | WP46 | fixed |
+| REV-51 | session, own call | `docs/project/review/REV-51.md` |  | WP46 | A redundant reopen and resolve in WP34's walk | WP46 | fixed |
+| REV-52 | author | `docs/project/review/REV-52.md` |  |  | deviations and SolveReporting are off the stage protocol | §8.2.18 T2 | fixed |
+| REV-53 | author | `docs/project/review/REV-53.md` |  |  | Some walk rules stay as case logic | §8.2.9 I3 | declined |
+| REV-54 | session, own call | `docs/project/review/REV-54.md` |  | WP38 | The MOD-12 check compared names, not modules | WP38 | fixed |
+| REV-55 | session, own call | `docs/project/review/REV-55.md` |  | WP46 | Per-stage mkdtemp fallbacks | WP46 | fixed |
+| REV-56 | author | `docs/project/review/REV-56.md` |  |  | The geometry editor's simplicity check runs on the Qt thread | §8.2.18 T1 | wontfix |
+| REV-57 | session, own call | `docs/project/review/REV-57.md` |  | WP46 | frame_times decodes every frame | WP46 | fixed |
+| REV-59 | session, own call | `docs/project/review/REV-59.md` |  | WP46 | attribute_to_construction raises the wrong error on a lax comparison | WP46 | fixed |
+| REV-62 | session, own call | `docs/project/review/REV-62.md` |  | WP5.05 | A mesh named by store key is refused | WP5.05 | fixed |
+| REV-63 | session, own call | `docs/project/review/REV-63.md` |  | WP38 | The protonation stage walked through meshing | WP38 | fixed |
+| REV-65 | author | `docs/project/review/REV-65.md` |  |  | The Windows bundle exposes no mesh command | §8.2.18 T1 | wontfix |
+| REV-66 | session, own call | `docs/project/review/REV-66.md` |  | WP42 | A model without flow is refused on its element pair before its flow switch | WP42 | fixed |
+| REV-68 | session, own call | `docs/project/review/REV-68.md` |  | WP40 | The spec still promises a refusal that D8 removed | WP40 | fixed |
+| REV-69 | session, own call | `docs/project/review/REV-69.md` |  | WP40 | VER-67 defers its refusal texts to a plan | WP40 | fixed |
+| REV-70 | session, own call | `docs/project/review/REV-70.md` |  | WP40 | WP40 D5 and D8 go beyond MOD-14's letter | WP40 | fixed |
+| REV-71 | session, own call | `docs/project/review/REV-71.md` |  | WP42 | Stage 10's cache key does not move when the solver's algorithm does | WP42 | fixed |
+| REV-72 | session, own call | `docs/project/review/REV-72.md` |  | WP42 | A supplied field's rule order travels beside its source as a second argument | WP42 | fixed |
+| REV-73 | session, own call | `docs/project/review/REV-73.md` |  | WP42 | Cross-leaf inertness is not checked | WP42 | fixed |
+| REV-74 | session, own call | `docs/project/review/REV-74.md` |  | WP42 | An untested raise in the force extension carries a coverage pragma | WP42 | fixed |
+| REV-75 | session, own call | `docs/project/review/REV-75.md` |  | WP42 | The two defaults modules duplicate the specs' defaults | WP42 | fixed |
+| REV-76 | session, own call | `docs/project/review/REV-76.md` |  | WP42 | `ModelDeclaration.unread` paths are not validated against the schema | WP42 | fixed |
+| REV-77 | session, own call | `docs/project/review/REV-77.md` |  | WP42 | Pinning every artefact schema at v0.5 removes the cache-bust a payload change needs | WP42 | fixed |
+| REV-78 | session, own call | `docs/project/review/REV-78.md` |  | WP42 | The threads flag re-lists the thread variables and writes the environment for good | WP42 | fixed |
+| REV-79 | session, own call | `docs/project/review/REV-79.md` |  | WP42 | The exclusion shell raises a bare ValueError for a NaN ring coordinate | WP42 | fixed |
+| REV-80 | session, own call | `docs/project/review/REV-80.md` |  | WP44 | A source change selects every process-starting test file, so the commit hook misses its 60 s budget | WP44 | fixed |
+| REV-81 | session, own call | `docs/project/review/REV-81.md` |  | WP44 | Most past commits would fall back to the development selection | WP44 | fixed |
+| REV-82 | session, own call | `docs/project/review/REV-82.md` |  | WP43 | The push gate takes over 9 minutes against its 5-minute budget | WP43 | fixed |
+| REV-83 | session, own call | `docs/project/review/REV-83.md` |  | WP43 | The longest-first test order is inert under xdist file scheduling | WP43 | fixed |
+| REV-84 | session, own call | `docs/project/review/REV-84.md` |  | WP43 | A Markdown file that a WP43 test reads is classed as prose, so its test does not run on a change to it | WP43 | fixed |
+| REV-85 | session, own call | `docs/project/review/REV-85.md` |  | WP43 | tests/impact.py uses os.path against the coding conventions | WP43 | fixed |
+| REV-86 | session, own call | `docs/project/review/REV-86.md` |  | WP43 | ci.yml repeats the steps of the platforms job in the full-matrix job | WP43 | fixed |
+| REV-87 | session, own call | `docs/project/review/REV-87.md` |  | WP44 | The plan word cap counts the Outcome that /wp-implement appends | WP44 | fixed |
+| REV-88 | session, own call | `docs/project/review/REV-88.md` |  | WP44 | No check remains that the public API carries its docstrings | WP44 | fixed |
+| REV-89 | session, own call | `docs/project/review/REV-89.md` |  | WP44 | The shard partition test ignores collection errors and recollects the tree on every commit | WP44 | fixed |
+| REV-90 | session, own call | `docs/project/review/REV-90.md` |  | WP44 | VER-72 (d) and the planned-xfail logic guard a marker the workflow no longer writes | WP44 | fixed |
+| REV-92 | author | `docs/project/review/REV-92.md` |  |  | src prose share is 10.6 %, above the 10 % prediction | §8.2.11 L10 | declined |
+| REV-93 | session, own call | `docs/project/review/REV-93.md` |  | WP45 | VER-75 (a) says leading underscore; dunder methods count as public | WP45 | fixed |
+| REV-94 | session, own call | `docs/project/review/REV-94.md` |  | WP45 | 47 public functions and methods carry no docstring, and nothing checks them | WP45 | fixed |
+| REV-95 | session, own call | `docs/project/review/REV-95.md` |  | WP45 | VER-75 (a) states a check on derivations and history that no test makes | WP45 | fixed |
+| REV-96 | session, own call | `docs/project/review/REV-96.md` |  | WP45 | About 157 prose lines in src and tests still carry identifiers or plan history | WP45 | fixed |
+| REV-97 | session, own call | `docs/project/review/REV-97.md` |  | WP45 | A directive comment is defined twice, differently | WP45 | fixed |
+| REV-98 | session, own call | `docs/project/review/REV-98.md` |  | WP46 | The scratch directory is the workspace itself, where the specification says fresh per run | WP46 | fixed |
+| REV-99 | session, own call | `docs/project/review/REV-99.md` |  | WP46 | A put killed before the rename leaves a hidden staging directory nothing reclaims | WP46 | fixed |
 | MOD-01 | session, own call | `docs/project/modularity-findings.md` |  | WP36 | Two stages have no key, and the protocol declares none | WP36 | fixed |
 | MOD-02 | session, own call | `docs/project/modularity-findings.md` |  | WP36 | The walk holds what the stages should declare | WP36 | fixed |
 | MOD-03 | session, own call | `docs/project/modularity-findings.md` |  | WP38 | Ten subpackages form one import cycle | WP38 | fixed |

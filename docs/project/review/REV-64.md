@@ -1,0 +1,23 @@
+---
+id: REV-64
+title: A sweep's plan-time NUM-34 gate skips generated meshes
+area: verification
+severity: low
+status: deferred
+ruling: '§8.2.9 I3; §8.2.46 AV5; §8.2.49 AY2; §8.2.51 BA5: Phase 12, the validation runs'
+---
+
+# REV-64 — A sweep's plan-time NUM-34 gate skips generated meshes
+
+*Area:* verification. *Severity:* low. *Found:* PR #42 (WP21); verified open at `5559c7e`.
+
+**Measured.** `sweep/plan.py` skips a generated mesh, which does not exist until the member's stage
+6, so a NUM-34 violation on one surfaces at the member's solve rather than in seconds at plan time.
+
+**Deferred.** Phase 6, with the envelope sweeps (§8.2.9 I3). The violation is loud, at the member's solve.
+
+**Placed** (§8.2.46 AV5, 20 November 2026): Phase 6's provisional package *the validation runs*, with the envelope sweeps.
+
+**Placed** (§8.2.49 AY2, 22 November 2026): Phase 11, the validation runs.
+
+**Placed** (§8.2.51 BA5, 23 November 2026): Phase 12, the validation runs.
