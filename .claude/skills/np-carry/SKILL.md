@@ -23,16 +23,18 @@ phase plan, or marked **Provisional**, stops: it needs `/np-plan amend <phase>` 
 
 ## 2. The stage
 
-Find the package's PR and branch as the core says, and read the stage from the branch's commit
-subjects, the plan's ticks and the hand-off note, `docs/plans/phase-<p>/wp<n>-handoff.md`:
+Find the package's PR and branch as the core says, and read the stage from `main`, the plan's PR
+(`docs: plan WP<n>: <title>`), the branch's commit subjects, the plan's ticks and the hand-off note,
+`docs/plans/phase-<p>/wp<n>-handoff.md`:
 
-| The branch shows | Stage |
+| The branch and `main` show | Stage |
 |---|---|
 | no plan of the package, or only its draft (`docs: WP<n> plan draft`) | plan; a hand-off note of the plan goes on from its **Next** |
-| the commit `docs: WP<n> implementation plan`, no item ticked | approval, then implement |
+| the commit `docs: WP<n> implementation plan`, the plan's PR open | approval: the author merges the plan's PR |
+| the plan on `main`, no item ticked | implement, on the branch restarted from `origin/main` (§4, *plan*) |
 | an item unticked | implement, from the first unticked item |
-| every item ticked, the PR open | ship (`np-ship/wp.md` §0 resumes) |
-| the PR merged | after the merge |
+| every item ticked, the package's PR open | ship (`np-ship/wp.md` §0 resumes) |
+| the package's PR merged | after the merge |
 
 With neither a PR nor a plan the stage is plan: ask for no branch.
 
@@ -113,9 +115,13 @@ first; a second failure at the same step is `BLOCKED`.
   at 2 hours. Start a fresh helper with §3's prompt after a hand-back and the log's path.
 - `BLOCKED`: tell the author the reason and the command that continues, and stop.
 - `DONE`: go on by its stage:
-  - **plan**: print the manager's summary it carries and ask the author, with `AskUserQuestion`, to
-    approve the plan or name the decision to change. A change goes to a fresh `np-planner`, on the
-    planning model, in the author's words; on approval, start implement.
+  - **plan**: print the manager's summary it carries, and hand the author the plan's PR,
+    `docs: plan WP<n>: <title>`: the author approves the plan by merging it, or names the decision to
+    change (§8.4.4). Subscribe to that PR and end the turn. A change goes to a fresh `np-planner`, on
+    the planning model, in the author's words. On the merge, note the branch's pushed sha, restart
+    the branch from `origin/main` (`git fetch origin main`, `git checkout -B <branch> origin/main`),
+    unsubscribe from the plan's PR and start implement; the first `np-builder`'s prompt ends
+    `The branch restarted from origin/main; its first hand-back lands with lease <the noted sha>.`
   - **implement**: a `DONE` at a checkpoint starts a fresh `np-builder` with §3's prompt after a
     hand-back, its note and `Start at item <k>.` for the next item; the last `DONE` starts the ship.
   - **ship**: print its report, cancel the check-in and stay subscribed. On the merge, or on the

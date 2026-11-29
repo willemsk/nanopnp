@@ -191,7 +191,7 @@ helper; the next stretch starts a new one with the land's last line.
   another stream); `core.md`'s *Two lanes* becomes *Streams*; `docs/plans/phase-6/current.md` takes Phase 6's In
   brief and Position; `np-plan/SKILL.md` (*The pause*), `np-plan/wp.md`, `np-implement/finish.md`, `np-ship/wp.md`
   §4, the session-start hook's line, `current.md`'s *Handoff Rules*.
-- [ ] 15. D4: `np-plan/wp.md` (the plan's pull request and its title), `np-carry/SKILL.md` (§2's table; §4, where a
+- [x] 15. D4: `np-plan/wp.md` (the plan's pull request and its title), `np-carry/SKILL.md` (§2's table; §4, where a
   plan's `DONE` prints the summary, hands the author the pull request to merge and waits; on the merge the branch
   restarts from `origin/main` and the build starts), `core.md` (*The package's PR and branch*).
 - [ ] 16. D9, D10 and D17: `land.sh` and `justfile` (`--onto-main` with the repair), `duplicates.py --renumber`,

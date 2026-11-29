@@ -18,11 +18,19 @@ On `main`, switch to this session's development branch. With none, stop and ask 
 `/np-implement` and `/np-ship` work on the head of the package's PR, never inferred from
 `git branch --show-current`. `WP<n>` reads `WP54` in Phase 4 and `WP5.01` from Phase 5 (§8.4.4).
 
+A package has two pull requests (§8.4.4). The plan's, `docs: plan WP<n>: <title>`, with no em dash,
+carries the plan, its new requirement identifiers and its ruling record; the author approves the plan
+by merging it. The package's, `feat: WP<n> — <what it delivers>`, carries the build from `main` and is
+the one the steps below find.
+
 1. Find the PR among the open PRs against `main`. With `wp <n>`, a match is a title that has `WP<n>`
    and an em dash after it; with none, a title that names a package.
    - One match: take it. Several: ask.
    - None, and the plan is on `main`: `/np-implement` works on the session's branch, on the package
-     the stream's `current.md` names next if `wp <n>` is absent.
+     the stream's `current.md` names next if `wp <n>` is absent. Where that branch still holds the
+     merged plan's commits, restart it from `origin/main` (`git checkout -B <branch> origin/main`)
+     and land its first commit with `--lease <the sha last pushed>` (step 7 of *Gate and push*).
+   - None, and the plan's PR is open: the plan waits for the author's merge. Stop and say so.
    - None otherwise: ask for the PR or branch.
 2. Run `git fetch origin <head>`. If a local `<head>` has commits that `origin/<head>` lacks, check it
    out, keep them, and gate and push them; otherwise run `git checkout -B <head> origin/<head>`.
@@ -107,7 +115,7 @@ only on a push. The steps it runs, which a session runs by hand where `land` can
 6. Run `git push -u origin <branch>`. On a network failure, retry after 2, 4, 8 and 16 s.
 7. `main` keeps a linear history. Bring a branch up to it with `git rebase origin/main`, never a
    merge. Where the branch carries commits that `main` took in another form, as a plan's PR merged
-   before its implementation, rebuild it on `origin/main` from its own new commits
+   before its build, rebuild it on `origin/main` from its own new commits
    (`git cherry-pick`). Push a rewritten branch with
    `git push --force-with-lease=<branch>:<the sha last pushed>`, on the package's own branch only, or
    land it with `uv run just land <log> --lease <the sha last pushed>`, the log first. A tick names its commit's sha, so the next commit corrects the ticks a rewrite moved.

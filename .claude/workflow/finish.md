@@ -15,8 +15,9 @@ Open or reuse the branch's PR against `main` without asking. Reuse one only afte
 repository, its exact head and its base `main`. Keep human edits and review evidence. If you cannot
 create the PR, report the blocker and the pushed branch.
 
-Titles: `feat: WP<n> — <what it delivers>`, or `fix:` for a package that fixes findings. A plan
-level's PR takes its commit's subject.
+Titles: `feat: WP<n> — <what it delivers>`, or `fix:` for a package that fixes findings. A
+work-package plan's PR is `docs: plan WP<n>: <title>`, with no em dash, so that the core's search does
+not take it for the package's (§8.4.4); another plan level's PR takes its commit's subject.
 
 The body starts with `## In brief` (`author.md`). It then fills in `pr-template.md` beside this file, and ticks the
 Verification checklist only for what ran. Give numbers, not adjectives: rates with their meshes, route

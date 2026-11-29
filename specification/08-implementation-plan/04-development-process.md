@@ -214,6 +214,13 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   written for a reader who does not code. A work-package plan's review is a fixed self-check, which
   its writer also runs before the commit; another level's is `/code-review medium --fix`. (§8.2.33
   AI2, AI3; §8.2.56 BF3, BF9; `.claude/skills/np-plan/review.md`)
+* A work-package plan merges before its build. Its pull request is titled `docs: plan WP<n>: <title>`,
+  with no em dash, and the author approves the plan by merging it; the merge claims the package on
+  `main`, and the build opens the package's own pull request from `main`. A requirement identifier the
+  package adds is born in the plan's pull request, with its rows in its tier's table and the
+  traceability matrix, and so is the package's ruling record; a ruling taken at the build or the ship
+  is a row of that record. (§8.2.67 BQ3, BQ9; the concurrent-development plan, D4;
+  `.claude/workflow/core.md`, *The package's PR and branch*)
 * A choice put to the author carries what a reader who does not code needs to judge it: what is
   decided and why it is open, and for each option what the user gets, what it costs, how hard it is
   to undo and what it touches, with the recommendation's reason and what would change it. A
