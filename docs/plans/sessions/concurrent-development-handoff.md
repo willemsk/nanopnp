@@ -3,47 +3,47 @@
 ## Step
 
 Implement, the `/np-chore` of `docs/plans/sessions/concurrent-development.md` on branch
-`ccr-49323598-zcbsm8`. Stretches A to D, items 1 to 13, are built, ticked and committed; stretches E and F and
-item 20 remain.
+`ccr-49323598-zcbsm8`. Stretches A to E, items 1 to 17, are built, ticked and committed; stretch F (items 18, 19)
+and item 20 remain.
 
 ## Done
 
-- `a04424f` chore: the repository tags a merge, counted in merge order (item 12)
-- `db1c39f` chore: versions count releases in merge order, and no session tags (item 13)
+- `ffee811` chore: up to three streams, each with its own position page (item 14)
+- `67ba067` chore: a package's plan merges before its build (item 15)
+- `4bbcfe8` chore: a branch behind main is brought up to date, and repaired where it can be (item 16)
+- `90712da` chore: a package is claimed on main, and a chore by its draft (item 17)
 
 ## Measured
 
-- `.github/scripts/next_tag.sh <commit>` in a scratch clone of this branch: `v0.7.0-alpha.17` for a commit adding
-  `changelog.d/wp6.17.md`; `v0.7.0` for one setting `CITATION.cff` to 0.7.0 with a `## [0.7.0]` section; nothing
-  for `changelog.d/a-fix.md` or for today's branch head; exit 1 for `v0.7.0-alpha.16^` (before the last tag), for
-  the tagged commit itself, for 0.7.0 without its section and for 0.8.0 while the series is 0.7.0. After a tagged
-  alpha.17, an untagged `wp6.18.md` then a chore gives `v0.7.0-alpha.18` on the chore; after `v0.7.0`,
-  `v0.8.0-alpha.1`.
-- `release.yml`'s notes step, run by hand: an alpha with two notes gives the package's first, links made absolute
-  at the tag; `v0.7.0-alpha.16` has none and is built, not released.
-- `links.py`: 1,744 relative links, none broken; `decisions.py --check` passes.
+- Item 16's rehearsal, in a scratch clone with a bare remote, the gate and `just docs` stubbed to `exit 0`:
+  two branches that each add a review item (`REV-6.17-1`, `REV-p700-1`), a changelog note, a log note, a ruling
+  record and a note in `knowledge/02-electrokinetics-background/` rebase in turn with no conflict (10 files,
+  44 lines). Two branches that each add `VER-85` to `03-tier-2.md` and the matrix: `just land <log> --onto-main`
+  on the second kept both sides of both files and ended with `VER-85` and `VER-86`, its test `test_ver86_second`,
+  `duplicates.py` passing, a leased push. A third branch changing a line the first changed stopped at
+  `the repair`, rebase aborted, tree clean.
+- `links.py`: 1,747 relative links, none broken; `decisions.py --check` and `duplicates.py` pass.
+- `mirror_items.py --dry-run`: 306 rows, 100 packages, 307 writes planned; no open PR names a package today.
 
 ## Decided
 
-- **Counted from the last tag, not from the push.** `next_tag.sh` takes one commit and reads the changes since the
-  highest version tag among its ancestors, which must be the repository's highest. A merge whose run GitHub
-  cancelled (one pending run per concurrency group) is tagged at the next push, on that push's commit. So
-  `tag.yml` runs on every push to `main`, with no `paths` filter, in one concurrency group `tag`.
-- A release must be the open series' (`X.Y.Z` after `vX.Y.Z-alpha.N`), or above the last release; a release beats
-  a package's note in the same changes.
-- **An alpha is a pre-release.** `release.yml` publishes each alpha as a GitHub pre-release whose notes are the
-  `changelog.d/` notes added since `git describe` of the tag's parent; a tag with none is built only, as every tag
-  up to `v0.7.0-alpha.16`. §2.7 says so.
-- The dispatch of `tag.yml` keeps `tag` and `sha`; it checks the `CHANGELOG.md` section for a release only.
-  `np-ship/wp.md` §7 only reports the tag (the lowest that `git tag --contains` lists) and prints the dispatch for
-  the author where none holds the merge; `.claude/settings.json` still allows `gh workflow run tag.yml`, untouched.
-- `holds-now.yaml`: BQ4 and BQ11 now hold in §8.4.1 (no longer `open`); AL14's heading check is marked superseded
-  by BQ9 and BQ11 in its first cell, its holds line and BQ11's row of record 67.
-- Beyond item 13's list, for BQ4: `np-plan/phase.md`'s *Work packages* row, `np-plan/rulings.md`'s *Who merges*
-  bullet and `README.md`'s release table's note.
-- Left for later items, as the last note said: §8.4.4's lanes bullet and `np-ship/wp.md` §4's and §6's lane lines
-  (items 14, 16); `np-chore` step 8's draft (item 17); `CONTRIBUTING.md`'s two doors (item 18); BQ9's holds entry
-  (item 16). The *Done when* grep and its quoting files stay item 20's.
+- `docs/plans/phase-6/current.md` took Phase 6's In brief and Position, brought to WP6.16 merged and tagged
+  `v0.7.0-alpha.16` and to this chore next. A stream's page holds 500 words (its *Handoff Rules*); `decisions.py`
+  skips every `current.md`.
+- §8.4.4 gained two bullets: the plan merges before its build (D4), and the up-to-date rule with `--onto-main`
+  and `conflicts.yml` (D10, D17). The streams bullet, the chore bullet and the ticks bullet were rewritten.
+- `land.sh --onto-main` rebases first, before the docs build and the gate; it refuses where `origin/<branch>`
+  holds commits the checkout lacks, and leases on that sha. The record repair is `.claude/scripts/keep_both.py`
+  (any `.md`, `.yaml`, `.yml` outside `.github/`). `duplicates.py --renumber <ref>` rewrites `P-N` and
+  `test_<p>N_` in the branch's added lines only.
+- `helper.md` gained `land: onto-main`, served by `np-carry` §4 with `--onto-main`; the ship's §1 uses it.
+- `conflicts.yml` comments once per PR head (a marker `<!-- conflicts: <head sha> -->`).
+- The mirror's `in-progress` label covers a plan's PR too (`docs: plan WP<n>:`); `mirror-items.yml` runs also on
+  `pull_request_target` (opened, reopened, edited, closed).
+- BQ3, BQ7, BQ9 and BQ10 now hold in `holds-now.yaml`; BQ2 stays open for item 18. BG2's "where no carry is
+  running" is marked amended by BQ3, BG4's rebase by BQ7.
+- Left for item 18: `CLAUDE.md` *Implementation workflow* (the plan's PR merge, `--onto-main`), `CONTRIBUTING.md`'s
+  two doors and its mention of `--onto-main`; §7.6 names neither `conflicts.yml` nor `tag.yml`.
 
 ## Open
 
@@ -51,6 +51,6 @@ None.
 
 ## Next
 
-Stretch E: read `docs/plans/sessions/concurrent-development.md`, *Work items*, item 14 with R3 and D8, then
-`specification/08-implementation-plan/04-development-process.md` §8.4.4 and `.claude/workflow/core.md`'s
-*Two lanes*.
+Stretch F: read `docs/plans/sessions/concurrent-development.md`, *Work items*, item 18 with R2 and D12, then
+`.claude/skills/np-chore/SKILL.md` as the nearest model for `.claude/skills/np-adopt/SKILL.md`, and
+`uv run .claude/scripts/clause.py BQ2`.
