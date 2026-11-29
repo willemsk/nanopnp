@@ -61,8 +61,8 @@ def _velocity_index(space: FESpace) -> int | None:
 class _Layout:
     """The unknowns each stage of the split owns."""
 
-    potential_blocks: list[list[int]]
-    velocity_blocks: list[list[int]]
+    potential_blocks: Option
+    velocity_blocks: Option
     potential_vertices: Option
     velocity_vertices: Option
     pressure: Option
@@ -70,44 +70,48 @@ class _Layout:
 
 def _layout(space: FESpace, lo: int, hi: int) -> _Layout:
     import ngsolve as ngs
+    import numpy as np
 
-    free = space.FreeDofs()
-    potential_blocks: list[list[int]] = []
-    velocity_blocks: list[list[int]] = []
-    numbered: list[int] = []
-    for block in space.CreateSmoothingBlocks(blocktype=["vertex", "edge", "face"]):
-        entries = list(block)
-        below = [dof for dof in entries if dof < lo]
-        inside = [dof for dof in entries if lo <= dof < hi]
-        if below:
-            potential_blocks.append(below)
-        if inside:
-            velocity_blocks.append(inside)
-        numbered += below + inside
-    expected = [dof for dof in range(hi) if free[dof]]
-    if sorted(numbered) != expected:
+    free = np.array(list(space.FreeDofs()), dtype=bool)
+    table = space.CreateSmoothingBlocks(blocktype=["vertex", "edge", "face"])
+    rows = [row.NumPy().copy() for row in table]
+    numbered = np.sort(np.concatenate(rows)) if rows else np.zeros(0, dtype=np.int64)
+    numbered = numbered[numbered < hi]
+    expected = np.flatnonzero(free[:hi])
+    if not np.array_equal(numbered, expected):
         raise ValueError(
-            f"the smoothing blocks number {len(numbered)} unknowns, not the {len(expected)} free "
+            f"the smoothing blocks number {numbered.size} unknowns, not the {expected.size} free "
             "unknowns of the potential, the ions and the velocity once each (NUM-22)"
         )
+    if lo == space.ndof:
+        # No velocity: every block is the first stage's, and the smoother takes the table.
+        potential_blocks: Option = table
+        velocity_blocks: Option = []
+    else:
+        potential_blocks = [row[row < lo].tolist() for row in rows if (row < lo).any()]
+        velocity_blocks = [
+            row[(row >= lo) & (row < hi)].tolist()
+            for row in rows
+            if ((row >= lo) & (row < hi)).any()
+        ]
 
-    potential_vertices = ngs.BitArray(space.ndof)
-    potential_vertices.Clear()
-    velocity_vertices = ngs.BitArray(space.ndof)
-    velocity_vertices.Clear()
-    for block in space.CreateSmoothingBlocks(blocktype="vertex"):
-        for dof in block:
-            if dof < lo:
-                potential_vertices.Set(dof)
-            elif dof < hi:
-                velocity_vertices.Set(dof)
-    pressure = ngs.BitArray(space.ndof)
-    pressure.Clear()
-    for dof in range(hi, space.ndof):
-        if free[dof]:
-            pressure.Set(dof)
+    vertices = np.zeros(space.ndof, dtype=bool)
+    # NumPy() views the table's memory, so the table is held and each row copied.
+    vertex_table = space.CreateSmoothingBlocks(blocktype="vertex")
+    vertex_rows = [row.NumPy().copy() for row in vertex_table]
+    if vertex_rows:
+        vertices[np.concatenate(vertex_rows)] = True
+    index = np.arange(space.ndof)
+
+    def bits(mask: Option) -> Option:
+        return ngs.BitArray(mask.tolist())
+
     return _Layout(
-        potential_blocks, velocity_blocks, potential_vertices, velocity_vertices, pressure
+        potential_blocks,
+        velocity_blocks,
+        bits(vertices & (index < lo)),
+        bits(vertices & (index >= lo) & (index < hi)),
+        bits(free & (index >= hi)),
     )
 
 
