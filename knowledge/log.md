@@ -3,6 +3,7 @@
 Entries are the dated events the notes record, newest first; git holds every earlier edit.
 
 ## 2026-11-29
+* **Update**: The axisymmetric `2π` is one object, `numerics/measures.py:TWO_PI`, which `Measures.azimuthal_factor` returns and the forces reach through `post/qoi.py`; the forces restore it under any measure (WP6.16's review). ([7. Quantities of interest — and the flux trap](06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md))
 * **Update**: One cold `pnp-ns` step of five fields on VER-17's pore in 3D takes 19.2 s and 1.29 GiB at `R/6` and 54.2 s and 3.12 GiB at `R/12`, 435,028 unknowns, at 27 and 29 GMRES iterations; the small charged pore's 3D solve lies 0.30 % and 0.75 % from its 2D twin in current and flow rate (WP6.16's prototype, `a63c036`). ([6. Linear solvers](06-numerics-fem/06-linear-solvers.md))
 * **Update**: VER-84, VER-17's conductance on the pore's 3D mesh, is 0.194 % from the closed form at `R/6` and `R/12` (WP6.16). ([Tier 2 — Analytic benchmarks (minutes)](08-validation-benchmarks/02-tier-2-analytic-benchmarks-minutes.md))
 * **Update**: The restored factor is the measure's, `2π` axisymmetric and 1 in planar 3D, and the indicator steps along the mesh's last coordinate (WP6.16). ([7. Quantities of interest — and the flux trap](06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md))
