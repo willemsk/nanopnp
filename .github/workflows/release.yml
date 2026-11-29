@@ -1,9 +1,11 @@
-# Builds every version tag and publishes a GitHub Release for a milestone
-# (SPECIFICATION.md section 2.7, Versioning). A milestone tag is vX.Y.Z, and it
-# gets a Release whose notes are that version's CHANGELOG.md section. A
-# work-package tag, vX.Y.Z-alpha.N, is only built, so a tag that no longer
-# builds fails here rather than at the milestone. Nothing goes to PyPI: that is
-# the DOI-archived v0.13 of QR-15.
+# Builds every version tag and publishes a GitHub Release for it
+# (SPECIFICATION.md section 2.7, Versioning; section 8.4.1). A milestone tag is
+# vX.Y.Z, and its Release's notes are that version's CHANGELOG.md section. A
+# work-package tag, vX.Y.Z-alpha.N, gets a pre-release whose notes are the
+# changelog notes, changelog.d/*.md, added since the version tag before it
+# (section 8.2.67 BQ11); a tag older than the notes has none and is only built,
+# so a tag that no longer builds fails here rather than at the milestone.
+# Nothing goes to PyPI: that is the DOI-archived v0.13 of QR-15.
 #
 # A single push of more than three tags triggers no workflow, so a Release for a
 # tag pushed in bulk (the retroactive history) is made by dispatching this
@@ -132,21 +134,49 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-      - if: steps.check.outputs.milestone == 'true'
-        shell: bash
+      # A milestone's notes are its CHANGELOG.md section on the default branch. An
+      # alpha's are its notes, a package's first, each as the tag holds it, with
+      # the links written from changelog.d/ made absolute at the tag.
+      - shell: bash
         env:
           VERSION: ${{ steps.check.outputs.version }}
+          MILESTONE: ${{ steps.check.outputs.milestone }}
           DISTS: ${{ steps.check.outputs.dists }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          git show "origin/$DEFAULT_BRANCH:CHANGELOG.md" |
-            awk -v v="$VERSION" '/^## \[/ { f = index($0, "## [" v "]") == 1; next }
-                                 /^\[[^]]+\]: / { f = 0 } f' > notes.md
-          if [[ ! -s notes.md ]] || ! grep -q '[^[:space:]]' notes.md; then
-            echo "::error::CHANGELOG.md on $DEFAULT_BRANCH has no section for [$VERSION]"
-            exit 1
+          if [[ $MILESTONE == true ]]; then
+            git show "origin/$DEFAULT_BRANCH:CHANGELOG.md" |
+              awk -v v="$VERSION" '/^## \[/ { f = index($0, "## [" v "]") == 1; next }
+                                   /^\[[^]]+\]: / { f = 0 } f' > notes.md
+            if [[ ! -s notes.md ]] || ! grep -q '[^[:space:]]' notes.md; then
+              echo "::error::CHANGELOG.md on $DEFAULT_BRANCH has no section for [$VERSION]"
+              exit 1
+            fi
+            kind=()
+          else
+            previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$TAG^" 2>/dev/null) ||
+              previous=""
+            added=""
+            if [[ -n $previous ]]; then
+              added=$(git diff --name-only --diff-filter=A "$previous" "$TAG" -- changelog.d |
+                      { grep -E '^changelog\.d/[^/]+\.md$' || true; } |
+                      { grep -v '/README\.md$' || true; } |
+                      awk '{ print (match($0, /^changelog\.d\/wp[0-9]/) ? 0 : 1), $0 }' |
+                      sort | cut -d' ' -f2-)
+            fi
+            if [[ -z $added ]]; then
+              echo "::notice::$TAG adds no changelog note since ${previous:-the first tag}; it is built, not released"
+              exit 0
+            fi
+            : > notes.md
+            while IFS= read -r note; do
+              git show "$TAG:$note" |
+                sed "s#](\.\./#](https://github.com/$GH_REPO/blob/$TAG/#g" >> notes.md
+              echo >> notes.md
+            done <<<"$added"
+            kind=(--prerelease)
           fi
           files=()
           if [[ $DISTS == true ]]; then files=(dist/*); fi
@@ -154,6 +184,6 @@ jobs:
             gh release edit "$TAG" --notes-file notes.md
             if (( ${#files[@]} )); then gh release upload "$TAG" "${files[@]}" --clobber; fi
           else
-            gh release create "$TAG" --verify-tag --title "nanopnp $TAG" \
+            gh release create "$TAG" --verify-tag "${kind[@]}" --title "nanopnp $TAG" \
               --notes-file notes.md "${files[@]}"
           fi

@@ -175,7 +175,7 @@ helper; the next stretch starts a new one with the land's last line.
 
 **Stretch D: versions**
 
-- [ ] 12. D6 in `tag.yml` and `release.yml`. Done when the tag step's shell, run by hand against this clone, gives
+- [x] 12. D6 in `tag.yml` and `release.yml`. Done when the tag step's shell, run by hand against this clone, gives
   `v0.7.0-alpha.17` for a push that adds `changelog.d/wp6.17.md`, gives `v0.7.0` for a push that sets that version
   with its section, gives nothing for a push that adds `changelog.d/a-fix.md`, and refuses a commit before the last
   tag.
