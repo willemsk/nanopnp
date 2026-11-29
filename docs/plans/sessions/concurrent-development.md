@@ -120,7 +120,7 @@ helper; the next stretch starts a new one with the land's last line.
   ruling.
 - [x] 2. D11: `guard.yml`, `CODEOWNERS`, `SECURITY.md`; `labels: [triage]` on both issue forms; the comment rule in
   `steward/SKILL.md` (*Bounded wakes*), `np-carry/SKILL.md` (§4 `WAIT`) and `np-ship/wp.md` (§5); §7.6 names the job.
-- [ ] 3. The pull request templates: `.github/pull_request_template.md` becomes the outside contributor's (what
+- [x] 3. The pull request templates: `.github/pull_request_template.md` becomes the outside contributor's (what
   changes, how it was tested, the note's name, no register or plan); the present one moves to
   `.claude/workflow/pr-template.md`, which `finish.md`'s *PR contract* and `np-chore` step 8 then name.
 
