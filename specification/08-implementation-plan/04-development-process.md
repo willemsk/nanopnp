@@ -18,19 +18,26 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
 
 * A version is a git tag, never a number in `pyproject.toml` or in the package. The procedure is
   `CONTRIBUTING.md`, *Versions and releases*. (§2.7; §8.2.4 D1)
-* Each merged work package takes `vX.Y.Z-alpha.N` on its last commit on `main`. The session pushes the
-  tag if its GitHub access allows it; a cloud session's does not, so after the merge `/np-ship`
-  dispatches `.github/workflows/tag.yml`, which pushes the tag and starts the release with the full
-  matrix. `/np-ship` ends with the full commands either way. Its `CHANGELOG.md` section is headed
-  `## [X.Y.Z-alpha.N]`, the line `tag.yml` reads and `/np-ship`'s preflight checks. (§8.2.33 AI5,
-  AI8; §8.2.36 AL14)
-  From Phase 5, N is the package's number within its phase: WP5.02 takes `v0.6.0-alpha.2`. (§8.2.7
-  G11; §8.2.17 S19)
-* A phase's close package takes the release tag alone, with no alpha tag on the same commit; Phase 4's
-  is `v0.5.0`. (§8.2.5 E5; §8.2.7 G11)
-* A package merged before its previous phase's release takes no alpha tag, so versions on `main` only
-  increase. Its `CHANGELOG.md` entry goes under `## [Unreleased]` at the top of the file, and the next
-  tagged package of its phase moves it into its own section. (§8.2.17 S15, S19)
+* A version counts releases in the order they merge. A phase is a planning label: a release `vX.Y.0`
+  is cut when a stream closes a phase, and it takes the next minor version, whichever stream closes.
+  Up to v0.7 one minor version was one phase (§2.7). An alpha `vX.Y.Z-alpha.N` counts the merged
+  packages of the open series `vX.Y.Z` in the order they merge, not a package's number within its
+  phase. (§8.2.4 D1 and §8.2.7 G11 in part; §8.2.67 BQ4)
+* The repository tags a merge. `.github/workflows/tag.yml` runs on each push to `main`, one run at a
+  time, and `.github/scripts/next_tag.sh` reads the changes since the highest version tag among the
+  push's last commit's ancestors. Where they add a package's changelog note, `changelog.d/wp<n>.md`,
+  the commit takes the next alpha of the open series; where they set `CITATION.cff`'s version to a
+  release whose `CHANGELOG.md` section the commit carries, that release's tag alone, so a phase's close
+  takes no alpha tag on the same commit; any other change takes none. A commit that the last version
+  tag does not precede is refused, so versions on `main` only increase. The workflow then starts the
+  release with the full matrix: a release's notes are its `CHANGELOG.md` section, an alpha's
+  pre-release notes the changelog notes added since the tag before it. A dispatch of `tag.yml` with the
+  tag and the commit stays for a repair by hand. `/np-ship` has no step after the merge, and a later
+  one reports the tag the repository gave. (§8.2.5 E5; §8.2.33 AI5 and AI8 in part; §8.2.67 BQ11)
+* A change writes its changelog entry as a note, `changelog.d/<name>.md`, never a line of
+  `CHANGELOG.md`. A phase's close package folds the notes with `.github/scripts/fold_notes.py`, each
+  into the section of the first tag that holds it or of the release the close cuts, and sets
+  `CITATION.cff`'s version and `date-released`. (§8.2.36 AL14 in part; §8.2.67 BQ9, BQ11)
 
 #### 8.4.2 The loop
 

@@ -1,6 +1,7 @@
 # Close a phase
 
-`/np-ship phase <n>` ships the close package of Phase n and tags the release (§8.2.16 R5; §8.4.1).
+`/np-ship phase <n>` ships the close package of Phase n, whose merge the repository tags as the release
+(§8.2.16 R5; §8.4.1).
 
 1. **Find the close package** in the phase plan, `docs/plans/phase-<n>/phase-<n>-*.md`: its
    `### The close package`, or else the last package of `## Work packages`. From here, `wp.md` works
@@ -15,7 +16,9 @@
      package, `deferred`, `post-1.0`, `declined` or `wontfix` (§8.4.6). An item never moves.
    - The numbers of the end-of-phase report are run again on this tree. Never copy them from an
      Outcome.
-   - The notes are folded: `uv run .github/scripts/fold_notes.py X.Y.0`, committed as
+   - The notes are folded: `uv run .github/scripts/fold_notes.py X.Y.0`, `X.Y.0` being the open
+     series' release, counted from the last version tag on `main` and not from the phase's number
+     (§8.4.1; §8.2.67 BQ4), committed as
      `docs: fold the notes into the X.Y.0 release`, leaves `changelog.d/` and `knowledge/log.d/` their
      READMEs alone, and writes each folder's missing `index.md` lines and `mkdocs.yml`'s navigation. `CHANGELOG.md` has the `[X.Y.0]` section, and `CITATION.cff` has its `version` and
      `date-released` (`CONTRIBUTING.md`, *Versions and releases*). The fold runs here alone, and one
@@ -26,7 +29,10 @@
      SHA, and stop while a `platforms` leg or its self-test is not `success`. A red leg is fixed at
      its cause in this package, as the steward's rules say; never by a skip or a raised bound.
 4. **Run `wp.md`** §4 to §6, or §5 and §6 if `wp.md` §0.3 sent you to §5.
-5. **The tag.** The close takes the tag that `CONTRIBUTING.md`, *Versions and releases* gives. After
-   the author merges, `/np-ship phase <n>` runs `wp.md` §7 with this tag.
+5. **The tag.** The push that merges the close sets `CITATION.cff`'s version with its section, so
+   `tag.yml` tags its last commit `vX.Y.0` alone and publishes the Release (`CONTRIBUTING.md`,
+   *Versions and releases*). It refuses a release that is not the open series'; one close is open at a
+   time (§8.4.4), so no other release can take the version the fold named first. Nothing is
+   pushed or dispatched after the merge; a later `/np-ship phase <n>` reports the tag as `wp.md` §7 does.
 
-Report as `wp.md` §6 does. Add the confirmations of the close, and the tag, pushed or printed.
+Report as `wp.md` §6 does. Add the confirmations of the close, and the tag the merge will take.

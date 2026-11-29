@@ -75,8 +75,9 @@ The case schema and the Python API may still change until the stable v1.0 (`SPEC
 | v0.13 | 12 | Validated release: the published results reproduced, V&V suite in CI, tutorials, JOSS submission, DOI archive | planned |
 | v1.0 | — | Stable release: the API stability promise; its content is the author's to define | planned |
 
-Each merged work package is tagged `vX.Y.Z-alpha.N` toward its phase's release, and the package
-version is derived from the tag. The history is in [`CHANGELOG.md`](CHANGELOG.md), and the full
+From v0.8, a phase's close takes the next minor version in the order the phases close, so a planned
+number can move. The repository tags each merged work package `vX.Y.Z-alpha.N` toward the next release,
+in the order they merge, and the package version is derived from the tag. The history is in [`CHANGELOG.md`](CHANGELOG.md), and the full
 release plan is in [`SPECIFICATION.md`](SPECIFICATION.md) §2.7 and §8.
 
 ## Installation

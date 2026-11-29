@@ -175,32 +175,32 @@ Versions are git tags (`SPECIFICATION.md` §2.7, the Versioning NOTE), and the p
 derived from them by hatch-vcs. Neither `pyproject.toml` nor the package names a version, so there
 is no version to bump.
 
-There is one minor version per phase: v0.1 is Phase 0, v0.2 Phase 1, v0.3 Phase 2, v0.4 Phase 3,
-v0.5 Phase 4 (polish and user testing), v0.6 Phase 5 (the graphical interface), v0.7 Phase 6 (the
-cleanup and the kernel), v0.8 Phase 7 (the library's foundations), v0.9 Phase 8 (the workbench rebuilt,
-with the composer's tool), v0.10 and v0.11 Phases 9 and 10 (the structural mutator, the sketcher), v0.12
-Phase 11 (the analyte forces)
-and v0.13 Phase 12 (the validated release). The stable v1.0 follows, its content the author's to
-define (`SPECIFICATION.md` §8.2.6, §8.2.49, §8.2.51, §8.2.53, OPN-08).
+A version counts releases in the order they merge (`SPECIFICATION.md` §8.4.1). A release `vX.Y.0` is
+cut when a phase closes, and takes the next minor version, whichever phase it is; a phase is a planning
+label, and up to three are built side by side. Up to v0.7 one minor version is one phase: v0.1 is
+Phase 0, v0.2 Phase 1, v0.3 Phase 2, v0.4 Phase 3, v0.5 Phase 4 (polish and user testing), v0.6
+Phase 5 (the graphical interface) and v0.7 Phase 6 (the cleanup and the kernel). The phases after it
+and the stable v1.0 are planned in `SPECIFICATION.md` §2.7.
 
 - **A change writes its changelog entry as a note**, [`changelog.d/`](changelog.d/README.md)`<name>.md`:
   `wp<n>.md` for a work package, any other short name for a chore or an outside change. It never edits
   [`CHANGELOG.md`](CHANGELOG.md), and a knowledge-log line is a note of
-  [`knowledge/log.d/`](knowledge/log.d/README.md) in the same way. **After a package merges**, tag
-  its last commit on `main` with its version, `vX.Y.Z-alpha.N`, where `vX.Y.Z` is the phase's release
-  and N is the package's number within its phase (`WP5.02` takes `v0.6.0-alpha.2`). A phase's close
-  package runs `uv run .github/scripts/fold_notes.py X.Y.0`, which folds each note into the section of
-  the first tag that holds it, `## [X.Y.Z-alpha.N]`, or of the release, and deletes the notes; it takes
-  the release tag `vX.Y.0` alone, with no alpha tag on the same commit (`SPECIFICATION.md` §8.4.1).
-- **To cut a release** `vX.Y.Z`, commit the changelog section and `CITATION.cff`'s `version` and
-  `date-released`, then tag and push the tag. `.github/workflows/release.yml` builds it and
-  publishes a GitHub Release, whose notes are that version's section of
-  [`CHANGELOG.md`](CHANGELOG.md). The workflow refuses a milestone whose `CITATION.cff` names a
-  different version.
-- Tags are annotated: `git tag -a v0.2.0 -m "…"`, then `git push origin v0.2.0`. Or dispatch
-  `.github/workflows/tag.yml` with the tag and the merge commit: it checks them and the changelog
-  section, pushes the tag and starts the release with the full matrix, as a tag push would. A cloud
-  session cannot push a tag itself, so `/np-ship` uses it.
+  [`knowledge/log.d/`](knowledge/log.d/README.md) in the same way.
+- **The repository tags a merge.** `.github/workflows/tag.yml` runs on each push to `main`, one at a
+  time, and tags the push's last commit by `.github/scripts/next_tag.sh`, counted from the last version
+  tag: the next alpha of the open series, `vX.Y.Z-alpha.N`, where the changes since that tag add a
+  package's note, `changelog.d/wp<n>.md`, and none where they add only another note. It then starts
+  `.github/workflows/release.yml` with the full matrix, which builds the tag and publishes it as a
+  pre-release whose notes are the notes added since the tag before it. Nobody tags a package by hand.
+- **To cut a release** `vX.Y.0`, a phase's close package runs
+  `uv run .github/scripts/fold_notes.py X.Y.0`, which folds each note into the section of the first
+  tag that holds it, `## [X.Y.Z-alpha.N]`, or of the release, and deletes the notes, and sets
+  `CITATION.cff`'s `version` and `date-released`. The push that merges it gets the release tag
+  `vX.Y.0` alone, with no alpha tag on the same commit, and a GitHub Release whose notes are that
+  version's section of [`CHANGELOG.md`](CHANGELOG.md). The workflow refuses a release that is not
+  the open series' and a milestone whose `CITATION.cff` names a different version.
+- **A repair by hand** dispatches `tag.yml` with the tag and the commit on `main`: it checks them, and a
+  release's changelog section, pushes the annotated tag and starts the release as a push would.
 
 A shallow clone (`--depth 1`, or a hosted session that clones shallow) has no tag in reach and
 installs under a meaningless development version. `git fetch --unshallow --tags` puts that right,

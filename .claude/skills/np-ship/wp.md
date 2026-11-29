@@ -115,7 +115,7 @@ report it. Then, in this session:
    `np-reviewer` at `effort: "medium"` (BF8), never a full pass.
 2. Delete the hand-off note, `docs/plans/phase-<p>/wp<n>-handoff.md`, if there is one.
 3. Bring these records to their merged state now, so that no commit is needed after the merge; the
-   tag itself stays §7's. `docs/plans/current.md` says the package is merged and tagged (the tag of
+   repository tags the merge (§8.4.1). `docs/plans/current.md` says the package is merged and tagged (the tag of
    §6, or that it gets none), drops the `/np-carry`/`/np-ship` line from *Next*, names the next step
    and rewrites its In brief for that step (`author.md`). With two lanes open it edits only its lane's
    position line (the core's *Two lanes*). The package's and the phase plan's **Status** lines read
@@ -156,53 +156,35 @@ When CI is green and the PR is mergeable, tell the user in one message:
 - the PR link and the checks that passed;
 - what the review changed, and each review item it left, which they may pull in before the merge;
 - the package's measured cost beside its estimate, and this session's `usage.py` line;
-- the tag that the last commit on `main` gets after the merge, or that it gets none
-  (`CONTRIBUTING.md`);
-- the full tag commands, each in its own `bash` block, ending the message (step 4 of *7. After the merge*, below), with
-  `origin/main` for the merge commit: they are right only if run before anything else merges.
+- the tag the repository gives the merge, or that it gives none (`CONTRIBUTING.md`, *Versions and
+  releases*): the next alpha of the open series where the package adds its note, `changelog.d/wp<n>.md`,
+  and the release where it is a phase's close. The alpha is counted at the merge, so a package of another
+  stream that merges first takes that number, and this one the next.
 
 While the other lane has a PR open, say that whichever merges second needs `/np-ship` again on the new
-`main` before its merge (§8.4.4). The merge is theirs; `/np-ship` after the merge pushes the tag (*7. After the merge*, below).
+`main` before its merge (§8.4.4). The merge is theirs, and the repository tags it (§8.4.1).
 Cancel each open fallback check-in and unsubscribe from the PR's activity, so that the merge does not
 wake a cold session. Then stop. A later `/np-ship` resumes, and subscribes again if the PR is still
 open.
 
 ## 7. After the merge
 
-The tag is the one `CONTRIBUTING.md`'s *Versions and releases* gives, or none. With none, report that,
-and stop.
+`/np-ship` has no step after the merge: `.github/workflows/tag.yml` tags the merged commit and starts
+its release (§8.4.1; §8.2.67 BQ11). A later `/np-ship` that finds the PR merged reports the tag the
+repository gave, and pushes or dispatches nothing.
 
-1. Fetch `main`: a hosted clone is shallow. The merge sha is the `merge_commit_sha` of the merged PR.
-2. If `git ls-remote --tags origin <tag>` lists the tag, report it and stop.
-3. Dispatch `.github/workflows/tag.yml` on `main` with `tag` and `sha` (`actions_run_trigger`, or
-   `gh workflow run tag.yml --ref main -f tag=<tag> -f sha=<merge sha>` where `gh` is installed). Both are
-   allowed in `.claude/settings.json`; if one is refused, use the other before you hand back `BLOCKED`. A
-   rebase merge gives the PR no `merge_commit_sha`: the sha is the PR's last commit on `main`. It checks the
-   tag, the commit and its changelog section, pushes the annotated tag and starts `release.yml` with the
-   full matrix (§8.2.33 AI8). Wait for its run, as the steward's *Bounded wakes* say, and read its
-   result. A cloud session never pushes a tag itself: its git credentials push only its own branch, and
-   GitHub refuses a `refs/tags/` push with HTTP 403 (AI5). Only if the dispatch is refused, and the
-   session is not a cloud session (`CLAUDE_CODE_REMOTE` is not `true`), push the tag as the commands
-   below do.
-4. Report the tag: pushed by the workflow, by this session, or not pushed and why, with the run's link.
-   Always end the report with the full commands, the merge sha written out, each in its own `bash`
-   block, so that the author can copy them. The first dispatches the workflow; the other three push the
-   tag by hand from the author's own clone, if the workflow cannot:
+1. Fetch `main` and its tags, `git fetch origin main --tags`: a hosted clone is shallow. The merged
+   commit is the merged PR's `merge_commit_sha`, or under a rebase merge the PR's last commit on `main`.
+2. Report the lowest version tag that `git tag --contains <merged commit>` lists, with
+   the run of `tag.yml` that pushed it (`gh run list --workflow tag.yml`, or the Actions API) and the
+   run of `release.yml` it started. A merge whose run was cancelled is tagged at the next push, on that
+   push's commit; say so where the tag stands on a later commit.
+3. Where the package added `changelog.d/wp<n>.md` and no tag holds the merged commit, or the run
+   failed, report it with the run's link and end the report with the repair, the author's to run, the
+   tag being the one `.github/scripts/next_tag.sh <merged commit>` prints in a clone with the tags:
 
    ```bash
-   gh workflow run tag.yml --ref main -f tag=<tag> -f sha=<merge sha>
-   ```
-
-   ```bash
-   git fetch origin main
-   ```
-
-   ```bash
-   git tag -a <tag> <merge sha> -m "<tag>"
-   ```
-
-   ```bash
-   git push origin <tag>
+   gh workflow run tag.yml --ref main -f tag=<tag> -f sha=<merged commit>
    ```
 
    Then stop.

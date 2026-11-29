@@ -112,21 +112,25 @@ reference-solution generation; MD trajectories are supplied as input.
 A requirement's release in §3 is a release of the table above, or "a later phase", which takes a number when a
 round places it (§8.2.48 AX1; §8.2.49 AY2; §8.2.51 BA9).
 
-NOTE (Versioning; §8.2.4 D1): the
-releases above are git tags `vX.Y.Z`, one minor version per phase, on the commit that merges the
-phase's end-of-phase report (§8.1): `v0.1.0` for Phase 0, `v0.2.0` for Phase 1, `v0.3.0` for
-Phase 2, `v0.4.0` for Phase 3, `v0.5.0` for Phase 4, `v0.6.0` for Phase 5, `v0.7.0` for Phase 6 and so on to `v0.13.0` for Phase 12
-(§8.2.5 E2, §8.2.6 F1 and F2; §8.2.49 AY1, AY2; §8.2.51 BA5; §8.2.53 BC7). Each merged work package is tagged
-`vX.Y.Z-alpha.N` on its last commit on `main`, where N counts the phase's work packages toward
-that release; from Phase 5, N is the package's number within its phase (`WP5.02` takes
-`v0.6.0-alpha.2`), and a package merged before its previous phase's release takes no tag (§8.4.1;
-§8.2.17 S15, S16, S19). The tag names are SemVer, and PEP 440 reads them as
+NOTE (Versioning; §8.2.4 D1; §8.2.67 BQ4): the
+releases above are git tags `vX.Y.Z` on the commit that merges a phase's close (§8.1). Up to v0.7 one
+minor version is one phase: `v0.1.0` for Phase 0, `v0.2.0` for Phase 1, `v0.3.0` for
+Phase 2, `v0.4.0` for Phase 3, `v0.5.0` for Phase 4, `v0.6.0` for Phase 5 and `v0.7.0` for Phase 6
+(§8.2.5 E2, §8.2.6 F1 and F2; §8.2.49 AY1, AY2; §8.2.51 BA5; §8.2.53 BC7). From then a version counts
+releases in the order they merge, since up to three phases are built side by side: a phase's close
+takes the next minor version, whichever phase it is, so the versions from v0.8 in the table above are
+the order the plan expects, and a requirement's release in §3 is its phase's, whatever number that
+release takes. Each merged work package is tagged `vX.Y.Z-alpha.N` on its last commit on `main` by
+the repository itself, where N counts the merged packages of the open series in merge order; a phase's
+close takes its release tag alone (§8.4.1; §8.2.67 BQ11). The tag names are SemVer, and PEP 440 reads them as
 `X.Y.ZaN` (`0.2.0a10`). The package version is derived from the tag (hatch-vcs), so a commit between
 tags installs as a development version naming that commit, and the provenance manifest's recorded
 `nanopnp` version identifies the code that produced a result (FR-25). The version enters no artefact
 key: the environment is recorded beside an artefact, never hashed into it (§5.3.2). `CHANGELOG.md`
-records every tag, and a milestone tag publishes a GitHub Release with its section as the notes. A tag name is never moved to another commit once published and never reused for
-another phase. A manifest that records a version from before the renumbering of 30 September 2026 is
+records every tag, its sections folded from the changes' notes at a phase's close; a milestone tag
+publishes a GitHub Release with its section as the notes, and a work-package tag a pre-release whose
+notes are the changes' notes added since the tag before it. A tag name is never moved to another commit
+once published and never reused for another release. A manifest that records a version from before the renumbering of 30 September 2026 is
 decoded in `CHANGELOG.md`'s head; `v0.9.0-alpha.1` to `v0.9.0-alpha.9` were Phase 2's names then and are Phase 8's
 now, told apart by the manifest's `created_at` (§8.2.49 AY2). A milestone tag's
 release workflow enforces that `CITATION.cff` names its version only for the highest milestone

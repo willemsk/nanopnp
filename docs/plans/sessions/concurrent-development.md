@@ -179,7 +179,7 @@ helper; the next stretch starts a new one with the land's last line.
   `v0.7.0-alpha.17` for a push that adds `changelog.d/wp6.17.md`, gives `v0.7.0` for a push that sets that version
   with its section, gives nothing for a push that adds `changelog.d/a-fix.md`, and refuses a commit before the last
   tag.
-- [ ] 13. R4's and R11's text: §8.4.1 rewritten, the Versioning NOTE of §2.7, `CONTRIBUTING.md` (*Versions and
+- [x] 13. R4's and R11's text: §8.4.1 rewritten, the Versioning NOTE of §2.7, `CONTRIBUTING.md` (*Versions and
   releases*), `CHANGELOG.md`'s header, `np-ship/wp.md` §6 and §7 (no step after the merge; a later `/np-ship`
   reports the tag the repository gave), `np-ship/phase.md` step 5, `np-implement/finish.md`, `CLAUDE.md` (*Git*).
   The table of one version per phase stays as history up to v0.7.
