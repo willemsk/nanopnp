@@ -283,6 +283,66 @@ the delivered row, *True of the codebase today*, criteria 14 and 15, open decisi
   item's Outcome holds each child's row, the list, the price and the prototype's sha, and `git ls-remote`
   prints that sha: the code and review say so. **Executor:** main, the push by the author where the session's
   is refused
+
+  > **Outcome — the flow runs in 3D with no edit to `src/`; a benchmark of it costs 71 s and 1.2 GiB a push.**
+  > The prototype is `a63c036` on `origin/prototype/wp6.16-flow-3d`, `prototype/flow_3d.py` alone, pushed by
+  > the session after `gate.sh run` passed on its tree (412 s). Nothing refused, so the trial edited no `src/`.
+  > The log is `<git dir>/wp6.16/flow.log`: an Intel Xeon at 2.30 GHz, 4 cores, 15.7 GiB, Python 3.14.6,
+  > NGSolve 6.2.2606, one thread a child, none killed. Each `pnp-ns` at 1 M, 25 mV, a surface charge of −0.5,
+  > `SplitGmres` under `PLANAR_3D` in 3D; every solve took 6 Newton iterations at a least damping of 0.2.
+  >
+  > | Child | Mesh | Unknowns | GMRES a step | Solve s | Peak GiB | `I` A | `Q_EOF` m³/s | `t₊` | Routes |
+  > |---|---|---|---|---|---|---|---|---|---|
+  > | `solve`, small pore | `maxh` 2.5, wall 1.0, 2,939 tetrahedra | 30,136 | 34 to 41 | 13.7 | 0.37 | 4.4861 × 10⁻¹⁰ | 5.751 × 10⁻²⁰ | 0.4245 | 9.2 × 10⁻¹⁶ |
+  > | `solve`, small pore | `maxh` 1.25, wall 0.5, 12,718 tetrahedra | 127,162 | 28 to 40 | 67.4 | 1.17 | 4.4618 × 10⁻¹⁰ | 6.030 × 10⁻²⁰ | 0.4251 | 1.0 × 10⁻¹⁵ |
+  > | `flat`, its 2D twin | `maxh` 0.3, wall 0.125, 6,010 triangles, UMFPACK | 55,398 | — | 6.6 | 0.49 | 4.4484 × 10⁻¹⁰ | 6.076 × 10⁻²⁰ | 0.4253 | 2.9 × 10⁻¹¹ |
+  > | `solve 6`, VER-17's pore | `R/6`, wall 0.5, 18,316 tetrahedra | 174,759 | 27 to 48 | 117.2 | 1.64 | 2.4412 × 10⁻¹⁰ | 3.880 × 10⁻²⁰ | 0.4299 | 6.1 × 10⁻¹⁵ |
+  >
+  > Against the 2D twin, the coarse 3D solve is 0.85 % off in `I` and −5.3 % in `Q_EOF`, the finer 0.30 % and
+  > −0.75 %: the flow rate needs the wall at 0.5 nm. One cold step of five fields on VER-17's pore, timed apart:
+  >
+  > | Step | Unknowns (free) | Nonzeros | Assembly s | Tables s | GMRES s, iterations | Step s | Peak GiB, at assembly |
+  > |---|---|---|---|---|---|---|---|
+  > | `R/6`, 18,316 tetrahedra | 174,759 (151,809) | 29.5 M | 5.5 | 2.8 | 10.9, 27 | 19.2 | 1.29, 0.51 |
+  > | `R/12`, 46,443 tetrahedra | 435,028 (383,866) | 74.3 M | 15.1 | 8.3 | 30.8, 29 | 54.2 | 3.12, 1.05 |
+  >
+  > Each step takes the free residual from about 3 × 10² to 0.6. *Grounding* scaled `R/12` to about 50 s and
+  > 3 to 4 GiB.
+  >
+  > The list, on the small pore at `maxh` 2.5 and wall 1.0, each entry run and none refused:
+  >
+  > - a cold step without stabilisation, the reference for the next: assembly 0.74 s, GMRES 1.24 s and 34
+  >   iterations, the free residual from 57.0 to 0.45;
+  > - the same step with `stabilisation="reference"`: assembly 5.4 s, seven times the unstabilised, GMRES 32
+  >   iterations, 57.0 to 0.72;
+  > - `wall_distance(mesh, "wall", order=2)`: runs, and converges with the wall's mesh size. Against 2, 1, 0.5
+  >   and 1 nm at (0, 0), (1, 0), (1.5, 0) and (0, 1) on the mid-plane, it gives 4.86, 1.57, −0.20 and 2.28
+  >   at wall 1.0; 2.74, 1.03, 0.47 and 1.05 at wall 0.5; 1.60, 0.94, 0.47 and 0.93 at wall 0.25; and the 2D
+  >   twin at wall 0.125 gives 1.86, 1.00 and 0.50. That is a limit of the wall's resolution, the diffusion
+  >   length being 0.2 nm, not a fault of the dimension;
+  > - `create("epnp-ns")` with that distance at wall 1.0: 6 Newton iterations, solve 176 s, 13 times `pnp-ns`'s on
+  >   the same mesh, the corrections' assembly; `I` 2.465 × 10⁻¹⁰, `Q_EOF` 3.551 × 10⁻²⁰, on the wrong
+  >   distance above;
+  > - `pressure_constraint=True`: 30,137 unknowns, 6 Newton iterations, solve 14.6 s, `I` 4.4941 × 10⁻¹⁰,
+  >   `Q_EOF` 5.747 × 10⁻²⁰, both within 0.1 % of the unconstrained solve.
+  >
+  > The list's peak is the child's high-water mark across its entries, 0.58 GiB.
+  >
+  > **The price**, for open decision 23, in §8.3's units:
+  >
+  > - **A Tier 2 benchmark of the flow in 3D.** The trial found no analytic oracle for a charged pore's
+  >   flow. The bench it measured is the small pore at `maxh` 1.25 and wall 0.5, held to its 2D twin, the
+  >   trial's `flat`: 71 s and 1.2 GiB in 3D plus 8 s in 2D, on every push, on one of four workers. That is
+  >   four times VER-84's coarse case, and within the 600 s bound. The 3D solve is 0.30 % from the twin in `I`
+  >   and 0.75 % in `Q_EOF`. An analytic oracle in 3D would be VER-14's Rice and Whitehead profile on VER-83's
+  >   3D cylinder, and the trial did not measure it. VER-17's pore at `R/6`, at 121 s and 1.6 GiB, has no
+  >   oracle for the flow. It is one package, carried: 1 session, 2 to 4 agent hours and 3 to 5 touches, the
+  >   rate of the carried packages (§8.3) and of this one.
+  > - **The list.** `stabilisation="reference"` and `pressure_constraint=True` run as they are and add nothing.
+  >   `epnp-ns` runs, but a kept test of it needs the wall at 0.25 nm or finer for its distance, and its solve
+  >   takes 13 times `pnp-ns`'s on one mesh. That is a second package, 1 session, 2 to 4 agent hours and 3 to 5
+  >   touches, its machine time not measured on the finer wall. The forces (`post/forces.py`, `ngs.Id(2)`) were
+  >   not in the list; they are Phase 11's.
 - [ ] 6. The records of *Implementation details*; done when `uv run just docs` passes and the code and review
   say so. **Executor:** main
 
