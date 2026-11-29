@@ -2085,6 +2085,10 @@ decision D3, so the review left it.
 *Recommendation:* make `measures` a required keyword, as `indicator_currents`, `indicator_eof` and `extract` already
 take it. Eleven test call sites would then pass `AXISYMMETRIC`.
 
+**Fixed** (WP6.16, at its ship, the author's pull-in, 29 November 2026): `measures` is a required keyword of
+`reaction_flux_currents`, so a planar 2D caller meets `Measures.azimuthal_factor`'s refusal; `qoi.extract` passes its
+own, and every test call site passes `AXISYMMETRIC`. D3 and `CHANGELOG.md` say so.
+
 ### REV-306: The forces multiply by 2π under any measure
 
 Left by `/np-ship`'s review of WP6.16, [CODE_REVIEW_112](../code_reviews/CODE_REVIEW_112.md), finding 5 (the hunt's H3;

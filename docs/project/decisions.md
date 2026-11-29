@@ -6,7 +6,7 @@ Rows: 1,821. By source: history ruling 520; plan decision row 881; REV row 306; 
 
 By decider: author 876; open 5; session, own call 937; session, put to the author 3.
 
-This page lists the 584 that bind now. The 1,237 of a delivered plan, fixed, spent, superseded, declined, closed or `wontfix` are in [the closed decisions](decisions-closed.md) (§8.2.50 AZ12).
+This page lists the 583 that bind now. The 1,238 of a delivered plan, fixed, spent, superseded, declined, closed or `wontfix` are in [the closed decisions](decisions-closed.md) (§8.2.50 AZ12).
 
 | Source | Decided by | Where | Date | Package | What was decided | Holds now | Status |
 |---|---|---|---|---|---|---|---|
@@ -514,7 +514,6 @@ This page lists the 584 that bind now. The 1,237 of a delivered plan, fixed, spe
 | REV-295 | session, own call | `docs/project/review-findings.md` |  |  | A pull request's duplicates check goes stale when main moves | left by `/np-chore`'s review, CODE_REVIEW_092 | open |
 | REV-299 | session, own call | `docs/project/review-findings.md` |  |  | A rebase merge rewrites the shas that a package's ticks and Outcome name | left by `/np-chore`'s review, CODE_REVIEW_096 | open |
 | REV-304 | session, own call | `docs/project/review-findings.md` |  | WP6.15 | No test checks the iterative solver's preconditioner quality | left by `/np-ship`'s review of WP6.15, CODE_REVIEW_111, finding 9 | open |
-| REV-305 | session, own call | `docs/project/review-findings.md` |  | WP6.16 | `reaction_flux_currents` defaults to the axisymmetric measure and would put 2π on a planar 2D solution | left by `/np-ship`'s review of WP6.16, CODE_REVIEW_112, finding 4 | open |
 | MOD-08 | author | `docs/project/modularity-findings.md` |  |  | Five registries in four shapes | §8.2.8 H5; brought forward by REV-272 and §8.2.50 AZ4; §8.2.53 BC3, BC7: Phase 7's library-shape package, its switches as data Phase 6's kernel | post-1.0 |
 | MOD-17 | author | `docs/project/modularity-findings.md` |  |  | The validated correction set is a default in eight signatures | §8.2.8 H5 | post-1.0 |
 | OPN-01 | open | `specification/10-open-items.md` |  |  | Radial potential at 0.15 M: the paper's text (T L1117–1118) quotes −14/−47 mV, its table `tab:radial_potential` −29/−57 mV (`knowledge/04-clya-geometry-and-charge/08-gaps-and-ambiguities-questions-for-the.md`, G7) | open | open |

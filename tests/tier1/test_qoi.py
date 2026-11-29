@@ -7,7 +7,7 @@ import pytest
 
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import mesh_cylinder_pore_3d
-from nanopnp.numerics.measures import PLANAR_3D
+from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR_3D
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create
 from nanopnp.post.indicator import axial_indicator, lumen_band
@@ -202,4 +202,4 @@ def test_num27_a_3d_flow_rate_and_current_carry_no_two_pi() -> None:
     assert flow == pytest.approx(through_the_lumen, rel=5e-3)
 
     with pytest.raises(ValueError, match=r"this mesh is 3D"):
-        reaction_flux_currents(solution)
+        reaction_flux_currents(solution, measures=AXISYMMETRIC)

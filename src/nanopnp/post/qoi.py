@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from nanopnp.core.typing import AssembledForm, Expression, GridFunction, Option
 from nanopnp.io.vocabulary import concentration_field_name
 from nanopnp.numerics.gates import FieldSampler
-from nanopnp.numerics.measures import AXISYMMETRIC, TWO_PI, Measures
+from nanopnp.numerics.measures import TWO_PI, Measures
 from nanopnp.physics import kernel
 from nanopnp.physics.coefficients import species_concentrations_SI
 from nanopnp.physics.coupled import coupled_slots
@@ -200,7 +200,7 @@ def reaction_flux_currents(
     solution: ModelSolution,
     boundary: str = "cis",
     *,
-    measures: Measures = AXISYMMETRIC,
+    measures: Measures,
     load_form: AssembledForm | None = None,
 ) -> dict[str, float]:
     """Return the per-species current in amperes by the reaction flux.
