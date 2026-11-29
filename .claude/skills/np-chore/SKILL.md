@@ -28,8 +28,7 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
    (`CLAUDE.md`); `src/` changes keep the test scope (§8.2.13 N1) and, for a public-surface break,
    `CHANGELOG.md`. A choice for the author follows `.claude/workflow/author.md`. A new numbered
    item (a ruling, a `REV` row, a code review) takes the next number on `origin/main`; run
-   `uv run .claude/scripts/decisions.py` and `index_records.py` where *Gate and push* step 1
-   says, and `uv run .claude/scripts/duplicates.py` until it passes.
+   `uv run .claude/scripts/duplicates.py` until it passes.
 5. Commit with a conventional subject, the identifiers in the body.
 6. **Review**, unless every changed path is `*.md`. Always review a change to
    `.claude/settings*.json`, `.claude/hooks/`, `.githooks/`, `.claude/agents/`, `.claude/skills/`,

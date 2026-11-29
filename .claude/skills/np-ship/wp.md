@@ -23,7 +23,7 @@ Run `.claude/hooks/checkpoint.sh clear`: an automatic pause that led here is spe
    not show that the package was implemented.
 3. **Resuming after a review.** Suppose the PR's **Verification** records a completed review, and
    the only commits after its reviewed head are a helper's `docs: WP<n> hand-off, …`, the
-   reviewer's commits, `just land`'s own (`docs: the decisions page and the indexes`, `docs: the
+   reviewer's commits, `just land`'s own (`docs: the
    navigation`) and `docs: WP<n> review recorded`. Then subscribe to the PR's activity (§4) and go to §5. A review adds its own commits, so
    the current head is never the reviewed head.
 

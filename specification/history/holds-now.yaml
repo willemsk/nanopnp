@@ -525,7 +525,7 @@ BQ2: 'open: the concurrent-development chore (§8.4.4; §8.4.5; `CONTRIBUTING.md
 BQ3: 'open: the concurrent-development chore (§8.4.4; `core.md`; `current.md`)'
 BQ4: 'open: the concurrent-development chore (§8.4.1; §2.7''s Versioning NOTE; `CONTRIBUTING.md`)'
 BQ5: '§8.4.6; `docs/project/review/`; `findings.py`, `decisions.py`, `duplicates.py`, `mirror_items.py`'
-BQ6: 'open: the concurrent-development chore (§8.4.4; VER-79); the site is Read the Docs'
+BQ6: '§8.4.4, §8.4.5, VER-79; `decisions.py`, `index_records.py`, `generate.py`; the site is Read the Docs'
 BQ7: 'open: the concurrent-development chore (§8.4.4); the repository''s settings'
 BQ8: 'open: the concurrent-development chore; spent at its merge'
 BQ9: 'open: the concurrent-development chore (`np-plan/rulings.md`; §8.4; §8.4.4; §8.4.6)'

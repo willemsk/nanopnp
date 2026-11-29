@@ -137,7 +137,7 @@ helper; the next stretch starts a new one with the land's last line.
   (`read_rows`, `read_sections`, the links in an issue's body). Delete `archive_items.py`; rewrite §8.4.6's second
   bullet and `np-ship/phase.md` step 3. Done when `tests/tier1/test_layering.py` passes and
   `uv run .github/scripts/mirror_items.py --dry-run` prints one issue per item.
-- [ ] 6. D7: the output folder of `decisions.py` and `index_records.py`, the register page, the call from
+- [x] 6. D7: the output folder of `decisions.py` and `index_records.py`, the register page, the call from
   `docs/scripts/generate.py` in place of its copies of the three register files, static navigation entries, the
   pointer pages, `--check`, VER-79's row in `specification/07-verification/02-tier-1.md` and
   `tests/tier1/test_written_architecture.py`, `land.sh` step 1 (it checks and commits nothing), the gate's label,

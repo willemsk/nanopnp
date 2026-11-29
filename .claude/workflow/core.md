@@ -78,10 +78,10 @@ ends the wait. Its last lines are `land: pushed <sha>` or `land: failed at <step
 Fix a failure and run it again, or under `/np-carry` give it to a fresh `np-builder`; end the turn
 only on a push. The steps it runs, which a session runs by hand where `land` cannot:
 
-1. Before a commit that adds or changes a decision (a ruling, a plan's `Dn` row, a `REV`, `MOD`,
-   `OPN` or `WB` row), run `uv run .claude/scripts/decisions.py`; before one that adds a plan or a
-   review, `uv run .claude/scripts/index_records.py`. Commit what they write: the gate refuses a
-   decisions page that differs from the records.
+1. `uv run .claude/scripts/decisions.py --check` passes: each ruling has its one `holds-now.yaml`
+   entry and each review item's file parses. The decisions pages, the review register and the
+   indexes of the plans and reviews are built with the site and never committed; `uv run just
+   records` writes them for a local read (§8.2.67 BQ6).
 2. `git status` is clean.
 3. If the change touches a documentation source, run `uv run just docs` first, and commit the
    navigation it rewrites in `mkdocs.yml`. The sources are `SPECIFICATION.md`, `specification/`,

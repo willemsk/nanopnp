@@ -50,12 +50,12 @@ if you would rather not install anything locally.
 
 ## The gate
 
-Before a commit: `uv lock --check`, lint, format, the decisions page's check
+Before a commit: `uv lock --check`, lint, format, the records' check
 (`uv run .claude/scripts/decisions.py --check`), types and Tier 1
 (`uv run pytest -m 'tier1 and not slow'`). Under Claude Code the commit hook runs these, so do not run
 them by hand.
 
-Before a push, run `.claude/hooks/gate.sh run`: lint, format, the decisions page's check and types, then the per-push selection
+Before a push, run `.claude/hooks/gate.sh run`: lint, format, the records' check and types, then the per-push selection
 (`SPECIFICATION.md` §7.6). That selection is Tier 1, the Tier 2 tests that neither walk the pipeline
 nor carry `slow`, example 01 while it solves in under 60 seconds, and the charged ePNP-NS walk of example 02. The tests marked `nightly` walk the pipeline end
 to end (the executed worked examples and the vendored 2WCD entry) and the rest of Tiers 1 and 2; the nightly run
@@ -96,7 +96,7 @@ uv run docs/scripts/generate.py     # the generated references and verbatim mode
 uv run mkdocs build --strict        # fails on any broken link or cross-reference
 ```
 
-`uv run just docs` runs the same three steps with CI's checks of the decisions page and the links.
+`uv run just docs` runs the same three steps with CI's checks of the records and the links.
 
 The case-file, command-line, exit-code and API references are rendered from the code, and the
 specification and the knowledge base are copied in verbatim. None of it is committed; do not edit

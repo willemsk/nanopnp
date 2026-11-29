@@ -6,7 +6,7 @@
 # `git commit --no-verify` (or `-n`) skips the commit gate, matching git's own convention.
 #
 #   gate.sh        hook mode, payload on stdin. On a `git commit`: uv lock --check, ruff
-#                  check, ruff format --check, the decisions page's check (prose-only too),
+#                  check, ruff format --check, the records' check (prose-only too),
 #                  mypy, then every Tier 1 test without `slow` or
 #                  `nightly` (the GUI file serially, apart, where QtWidgets
 #                  imports). On a `git push`: runs nothing and goes through only when
@@ -36,7 +36,7 @@
 # the stamp is the tree id of the working copy and the selection that passed, so any edit
 # invalidates it, and a commit-hook pass never stands in for `run`. When every changed path is
 # prose (.github/scripts/prose-only.sh, which CI uses too: Markdown, and the workflow under
-# .claude/ but the one script a test loads), only ruff, the decisions page's check and the
+# .claude/ but the one script a test loads), only ruff, the records' check and the
 # `records` tests run.
 #
 # pytest runs as CI runs it: -n auto --dist loadfile, one BLAS thread per worker.
@@ -583,7 +583,7 @@ $(printf '%s' "$output" | tail -40)${remedy}"
 $docs_only || check "uv lock --check" uv lock --check
 check "ruff check"          uv run ruff check .
 check "ruff format --check" uv run ruff format --check .
-check "decisions page"      uv run .claude/scripts/decisions.py --check
+check "records"             uv run .claude/scripts/decisions.py --check
 if $docs_only; then
     # A few tests hold code to a Markdown record (the clauses a model cites, the findings an
     # accepted edge names, section 5.1's module rows); a prose edit can break them, and they

@@ -14,11 +14,10 @@ against a written specification. It is pre-alpha and single-maintainer.
 | [Ground-up review](ground-up-review.md) | How the program would be built from nothing, given only the paper's physics, and each difference from today's program with a verdict: the evidence behind REV-280. Complete, awaiting the author's rulings |
 | [Modularity measurements](../_generated/project/modularity-measurements.md) | The report's measurements, run on the tree this site was built from |
 | [Architecture](../_generated/project/architecture.md) | The modules, their layers and stages, generated from the tree this site was built from |
-| [Review register](../_generated/project/review-items.md) | Every item a work package's implementation or review left open, with what was measured and how it was resolved |
-| [Review findings](../_generated/project/review-findings.md) | The register's log: each `REV-nn`, its status and the ruling behind it |
-| [Review archive](../_generated/project/review-archive.md) | The register's closed items, each `fixed`, `declined` or `wontfix`, moved there at a phase's close |
-| [Decisions register](decisions.md) | The decisions that bind now, one row each, with where each holds: generated from the tree |
-| [Decisions register, closed](decisions-closed.md) | The decisions that bind nothing now: those of a delivered plan, and the fixed, spent, superseded, declined and closed ones |
+| [Review register](../_generated/project/review-register.md) | Every item a work package's implementation or review left open, open or closed: its status, the ruling behind it, what was measured and how it was resolved |
+| [Decisions register](../_generated/project/decisions.md) | The decisions that bind now, one row each, with where each holds: generated from the tree |
+| [Decisions register, closed](../_generated/project/decisions-closed.md) | The decisions that bind nothing now: those of a delivered plan, and the fixed, spent, superseded, declined and closed ones |
+| [Plans](../_generated/project/plans.md), [code reviews](../_generated/project/code-reviews.md), [design reviews](../_generated/project/design-reviews.md) | The index of each record folder, one line per file with its own status line: generated from the tree |
 | [Workbench design](../design/workbench.md) | The design of the Phase 5 browser workbench, and the rulings behind it |
 | [Citing](citing.md) | How to cite the software and the paper it implements |
 | [Release notes](../_generated/project/changelog.md) | Every tagged version, and what each work package delivered |

@@ -27,6 +27,8 @@ exclude_docs: |
   project/review-items.md
   project/review-archive.md
   project/review/
+  project/decisions.md
+  project/decisions-closed.md
   project/modularity.md
   project/modularity-findings.md
   user-testing/
@@ -426,11 +428,12 @@ nav:
           - The challenge: project/ground-up-review/challenge.md
       - Modularity measurements: _generated/project/modularity-measurements.md
       - Architecture: _generated/project/architecture.md
-      - Review register: _generated/project/review-items.md
-      - Review findings: _generated/project/review-findings.md
-      - Review archive: _generated/project/review-archive.md
-      - Decisions register: project/decisions.md
-      - Decisions register, closed: project/decisions-closed.md
+      - Review register: _generated/project/review-register.md
+      - Decisions register: _generated/project/decisions.md
+      - Decisions register, closed: _generated/project/decisions-closed.md
+      - Plans: _generated/project/plans.md
+      - Code reviews: _generated/project/code-reviews.md
+      - Design reviews: _generated/project/design-reviews.md
       - Workbench design: design/workbench.md
       - Kernel design: design/kernel.md
       - Citing: project/citing.md

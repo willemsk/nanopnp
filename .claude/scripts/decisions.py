@@ -1,4 +1,4 @@
-"""Write the decisions register, ``docs/project/decisions.md``, from the records (§8.2.36 AL3).
+"""Write the decisions register from the records, for the documentation site (§8.2.36 AL3).
 
 Reads every ruling row of ``specification/history/*.md``, with where it holds now from
 ``specification/history/holds-now.yaml``; every ``Dn`` row of a plan under ``docs/plans/``; every
@@ -9,13 +9,14 @@ every ``WB`` row of ``docs/design/workbench.md``; the knowledge base's rulings o
 ``docs/plans/current.md``. Writes one row per decision in eight columns (source; decided by; where;
 date; package; what was decided; where it holds now; status), ordered by date, undated last, then
 by source, path and reading order, under the counts by source and by decider. A decision of a
-delivered plan, fixed, spent, superseded, declined, closed or ``wontfix`` goes to
-``docs/project/decisions-closed.md`` instead (§8.2.50 AZ12). Nothing is read but the tree, and
-*Where* names a file without a line, so an edit elsewhere leaves the page as it is.
+delivered plan, fixed, spent, superseded, declined, closed or ``wontfix`` goes to the closed page
+instead (§8.2.50 AZ12). Nothing is read but the tree.
 
-Run it as ``uv run .claude/scripts/decisions.py`` to rewrite both pages, or with ``--check`` to
-compare them with the tree and write nothing; the check exits 1 on a difference. Either exits 1, and
-writes nothing, while a ruling of the history lacks its one ``holds-now.yaml`` entry.
+The two pages are built with the site and never committed (§8.2.67 BQ6):
+``docs/scripts/generate.py`` calls ``render``, and ``uv run .claude/scripts/decisions.py`` writes
+them to ``docs/_generated/project/`` for a local read. ``--check`` checks the records alone and
+writes nothing: each ruling of the history has one ``holds-now.yaml`` entry, and each item file of
+the review register parses with its six fields. Either exits 1, and writes nothing, on a problem.
 """
 
 from __future__ import annotations
@@ -29,14 +30,16 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGE = ROOT / "docs/project/decisions.md"
-CLOSED_PAGE = ROOT / "docs/project/decisions-closed.md"
+OUTPUT = ROOT / "docs/_generated/project"
+PAGE = OUTPUT / "decisions.md"
+CLOSED_PAGE = OUTPUT / "decisions-closed.md"
 # A decision with one of these statuses binds nothing now; it is listed on the second page.
 CLOSED = {"delivered plan", "fixed", "spent", "superseded", "declined", "wontfix", "closed"}
 HISTORY = ROOT / "specification/history"
 HOLDS_NOW = HISTORY / "holds-now.yaml"
 REVIEW = ROOT / "docs/project/review"
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
+ITEM_FIELDS = ("id", "title", "area", "severity", "status", "ruling")
 COMMAND = "uv run .claude/scripts/decisions.py"
 
 MONTH_NAMES = (
@@ -213,6 +216,25 @@ def holds_now_problems() -> list[str]:
         problems.append(f"rulings without a holds-now entry: {missing}")
     if extra := sorted(set(entries) - set(letters)):
         problems.append(f"holds-now entries without a ruling: {extra}")
+    return problems
+
+
+def item_problems(folder: Path = REVIEW) -> list[str]:
+    """Return each item file of the review register that does not parse with its six fields."""
+    problems = []
+    for path in sorted(folder.glob("*.md")):
+        where = _relative(path) if path.is_relative_to(ROOT) else str(path)
+        match = FRONT_MATTER.match(path.read_text(encoding="utf-8"))
+        try:
+            item = yaml.safe_load(match.group(1)) if match else None
+        except yaml.YAMLError:
+            item = None
+        if not isinstance(item, dict) or tuple(item) != ITEM_FIELDS:
+            problems.append(f"{where}: the front matter must hold {', '.join(ITEM_FIELDS)}")
+        elif not all(isinstance(item[field], str) for field in ITEM_FIELDS):
+            problems.append(f"{where}: every field of the front matter must be text")
+        elif item["id"] != path.stem:
+            problems.append(f"{where}: the id {item['id']} is not the file's name")
     return problems
 
 
@@ -525,9 +547,10 @@ def render() -> dict[Path, str]:
         "# Decisions register",
         "",
         "Every decision the records hold, one row each, written by `.claude/scripts/decisions.py` "
-        f"from the tree; `{COMMAND}` rewrites it, and the gate refuses a page that differs from "
-        "the records. A ruling's *Holds now* is read from `specification/history/holds-now.yaml`. "
-        "Each row names the file that holds the decision in full.",
+        "from the tree this site was built from; it is never committed, and "
+        f"`{COMMAND}` writes it for a local read. A ruling's *Holds now* is read from "
+        "`specification/history/holds-now.yaml`. Each row names the file that holds the decision "
+        "in full.",
         "",
         f"Rows: {len(rows):,}. By source: {_counts(by_kind)}.",
         "",
@@ -554,38 +577,19 @@ def render() -> dict[Path, str]:
     return {PAGE: "\n".join(lines) + "\n", CLOSED_PAGE: "\n".join(closed_lines) + "\n"}
 
 
-def _differs(path: Path, page: str) -> bool:
-    expected = page.splitlines()
-    written = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
-    for number, (want, have) in enumerate(zip(expected, written, strict=False), 1):
-        if want != have:
-            print(f"{_relative(path)}:{number} differs from the records; run `{COMMAND}`.")
-            print(f"  expected: {want[:200]}")
-            print(f"  found:    {have[:200]}")
-            return True
-    if len(expected) != len(written):
-        print(
-            f"{_relative(path)} has {len(written)} lines, the records give {len(expected)}; "
-            f"run `{COMMAND}`."
-        )
-        return True
-    return False
-
-
 def main(argv: list[str] | None = None) -> int:
-    """Write both pages, or with ``--check`` compare them, and return the exit status."""
+    """Write both pages, or with ``--check`` check the records, and return the exit status."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="compare the pages, write nothing")
+    parser.add_argument("--check", action="store_true", help="check the records, write nothing")
     arguments = parser.parse_args(argv)
-    if problems := holds_now_problems():
+    if problems := holds_now_problems() + item_problems():
         print("\n".join(problems))
         return 1
-    pages = render()
     if not arguments.check:
-        for path, page in pages.items():
+        OUTPUT.mkdir(parents=True, exist_ok=True)
+        for path, page in render().items():
             path.write_text(page, encoding="utf-8")
-        return 0
-    return int(any([_differs(path, page) for path, page in pages.items()]))
+    return 0
 
 
 if __name__ == "__main__":

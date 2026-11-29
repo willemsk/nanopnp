@@ -21,6 +21,9 @@ Seven kinds of file, all derived:
   on this tree by :func:`nanopnp.validation.modularity.render_measurements` (WP35 D1).
 - **The architecture.** ``project/architecture.md``, each subpackage's modules, stages and
   import edges against section 5.1's module table, by ``docs/scripts/architecture.py``.
+- **The records' pages.** The two decisions pages, by ``.claude/scripts/decisions.py``, and the
+  review register and the indexes of the plans, code reviews and design reviews, by
+  ``.claude/scripts/index_records.py``, each rendered from the tree and never committed.
 
 Only links are touched in the copies. A relative link to another copied page is
 pointed at its copy, and one to any other repository file is pointed at the file on
@@ -31,12 +34,14 @@ rather than an MkDocs hook so that the configuration stays readable by Zensical
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import logging
 import re
 import shutil
 import sys
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 from architecture import render as render_architecture
@@ -68,14 +73,11 @@ REPOSITORY = "https://github.com/willemsk/nanopnp/blob/main"
 LINK = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)\)")
 """An inline Markdown link or image, capturing its text and its target."""
 
-REGISTERS = (
-    "review-findings.md",
-    "review-items.md",
-    "review-archive.md",
-    "modularity.md",
-    "modularity-findings.md",
-)
+REGISTERS = ("modularity.md", "modularity-findings.md")
 """The project pages copied so that their links into the plans and reviews reach the repository."""
+
+RECORD_SCRIPTS = ("decisions.py", "index_records.py")
+"""The scripts of ``.claude/scripts/`` whose ``render`` gives the records' pages."""
 
 CODE = re.compile(r"(```.*?```|`[^`\n]*`)", re.DOTALL)
 """A fenced block or an inline code span, whose text is shown verbatim, never a link."""
@@ -170,6 +172,25 @@ def rewrite_links(text: str, source: Path, destination: Path, pages: dict[Path, 
     return re.sub(r"\0(\d+)\0", lambda match: spans[int(match.group(1))], masked)
 
 
+def _load(path: Path) -> ModuleType:
+    """Import a script that is not on the path."""
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    # A dataclass looks its module up by name while the module runs.
+    sys.modules.setdefault(path.stem, module)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _record_pages() -> dict[Path, str]:
+    """Return the records' pages by the path each is written to, under ``OUTPUT``."""
+    pages: dict[Path, str] = {}
+    for name in RECORD_SCRIPTS:
+        pages |= _load(ROOT / ".claude" / "scripts" / name).render()
+    return pages
+
+
 def _correction_files() -> str:
     """Return every shipped correction parameter file, verbatim, as one page."""
     lines = [
@@ -219,6 +240,11 @@ def main() -> int:
         path = OUTPUT / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
+    records = _record_pages()
+    targets = pages | {path: path for path in records}
+    for path, text in records.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(rewrite_links(text, path, path, targets), encoding="utf-8")
     schema = OUTPUT / "reference" / "case.schema.json"
     schema.write_text(
         json.dumps(_schema_with_registered_names(), indent=2) + "\n", encoding="utf-8"
@@ -240,7 +266,8 @@ def main() -> int:
     spliced = splice_navigation(spliced, nav, "specification")
     if spliced != current:
         config.write_text(spliced, encoding="utf-8")
-    logger.info("wrote %d pages to %s", len(pages) + len(rendered) + 1, OUTPUT.relative_to(ROOT))
+    written = len(pages) + len(rendered) + len(records) + 1
+    logger.info("wrote %d pages to %s", written, OUTPUT.relative_to(ROOT))
     return 0
 
 

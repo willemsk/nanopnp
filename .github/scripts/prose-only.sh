@@ -3,7 +3,7 @@
 #
 # The one definition both the commit gate (.claude/hooks/gate.sh) and CI's
 # `changes` job use to skip the lock check, mypy and pytest; both still run ruff
-# and the decisions page's check, and the gate the `records` tests, which hold
+# and the records' check, and the gate the `records` tests, which hold
 # code to a Markdown record (the specification's clauses, the findings
 # registers). A path is prose when it is Markdown that no other test reads: *.md,
 # except under

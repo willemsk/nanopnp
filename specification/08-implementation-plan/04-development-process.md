@@ -37,7 +37,7 @@ here once.
   it has not passed. A pass of the commit hook never stands in for it. (§7.6; §8.2.11 L2, L3)
 * A prose-only change, one confined to Markdown, `holds-now.yaml` and the workflow under `.claude/`
   but `.claude/scripts/decisions.py`, which a test loads, skips the lock check, `mypy` and the tests
-  in the commit hook, the push gate and CI alike; ruff and the decisions page's check still run, and
+  in the commit hook, the push gate and CI alike; ruff and the records' check still run, and
   the gate's `records` tests. `.github/scripts/prose-only.sh` is the one definition. (§7.6; §8.2.56
   BF11)
 * The gate refuses with its reason on standard error and one JSON object carrying the deny
@@ -127,9 +127,15 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * A plan is written in its phase's folder, `docs/plans/phase-<n>/`, from the commit that adds it, and
   a standalone brief or review in `docs/plans/sessions/`; `current.md` and `index.md` stay at the
   top, and a phase close moves nothing. (§8.2.36 AL5, AL28)
-* A commit that adds or changes a decision re-runs `.claude/scripts/decisions.py`, and one that adds
-  a plan or a review re-runs `index_records.py`; the gate refuses a decisions page that differs from
-  the tree. (§8.2.36 AL3, AL4)
+* The decisions pages, the review register and the indexes of the plans, code reviews and design
+  reviews are built with the documentation site, by `.claude/scripts/decisions.py` and
+  `index_records.py`, and are not committed; `uv run just records` writes them to
+  `docs/_generated/project/` for a local read. The committed `decisions.md`, `decisions-closed.md`
+  and the three folders' `index.md` are short pages that point to the site. (§8.2.36 AL3, AL4;
+  §8.2.67 BQ6)
+* The gate and CI run `decisions.py --check`, which checks the records alone: each ruling of
+  `specification/history/` has its one `holds-now.yaml` entry, and each review item's file parses.
+  (§8.2.36 AL3; §8.2.67 BQ6)
 * One work package makes one pull request, green on Tiers 1 and 2 before the next package of its lane
   starts. `/np-implement` stops at the pull request and pauses for a compaction; `/np-ship` then runs
   in a fresh session, or in the implementing session where that runs on the ship's model. Its review
@@ -144,7 +150,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   lint, with `ruff format` and `ruff check --fix`, and reruns a flaky runner once; `np-builder` fixes
   every other failure. (§8.2.11 L7; §8.2.16 R5; §8.2.33 AI4; §8.2.56 BF1, BF4, BF5, BF8; §8.2.58 BH1;
   §8.2.61 BK1, BK2; `.claude/workflow/finish.md`)
-* `just land` runs the push's mechanics in one command: the registers and their commit, the
+* `just land` runs the push's mechanics in one command: the records' check, the
   documentation build where a source changed, the rebase, the push gate and the push with retries
   (`.claude/scripts/land.sh`; `.claude/workflow/core.md`, *Gate and push*). A main session runs it,
   `/np-carry`'s or one that runs a command itself; a helper never does. (§8.2.56 BF1, BF11)
@@ -270,9 +276,9 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   Eight scripts are kept in `.claude/scripts/`,
   beside `/np-gui`'s own in `.claude/scripts/gui/`: `clause.py` prints a clause by identifier,
   `duplicates.py` names a number that two items of one register share (§8.4.4), `same_tree.py`
-  checks that changed Python files differ only in prose (§8.2.11 L5), `decisions.py` writes the
-  decisions register and with `--check` compares it, `index_records.py` writes the indexes of the
-  plans and reviews (§8.4.4), `links.py` checks every relative link of the tracked Markdown
+  checks that changed Python files differ only in prose (§8.2.11 L5), `decisions.py` renders the
+  decisions register and with `--check` checks the records, `index_records.py` renders the review
+  register and the indexes of the plans and reviews (§8.4.4), `links.py` checks every relative link of the tracked Markdown
   (§7.6), `land.sh` runs `just land` (§8.4.4), and
   `usage.py` measures a session in §8.3's units, with its tokens by model, from its Claude Code
   transcript. It takes the agent hours from the main transcript and its sub-agents' as one

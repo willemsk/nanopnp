@@ -51,8 +51,12 @@ def test_ver79_section_5_1_module_rows_equal_the_subpackages() -> None:
     assert "plot" in subpackages - _module_rows(without_plot)
 
 
-def test_ver79_the_decisions_page_equals_what_the_script_renders() -> None:
-    # The check also holds every ruling to one holds-now entry; its output names which failed.
-    assert decisions.main(["--check"]) == 0, (
-        f"docs/project/decisions.md or holds-now.yaml disagrees with the records; run `{COMMAND}`"
-    )
+def test_ver79_every_ruling_has_one_holds_now_entry_and_every_review_item_parses() -> None:
+    assert decisions.main(["--check"]) == 0, f"`{COMMAND} --check` names the problem"
+
+
+def test_ver79_a_review_item_without_its_status_fails_the_check(tmp_path: Path) -> None:
+    item = tmp_path / "REV-1.md"
+    item.write_text("---\nid: REV-1\ntitle: t\narea: a\nseverity: low\nruling: r\n---\n")
+    problems = decisions.item_problems(tmp_path)
+    assert problems == [f"{item}: the front matter must hold {', '.join(decisions.ITEM_FIELDS)}"]
