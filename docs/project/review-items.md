@@ -2061,3 +2061,15 @@ term carry `(∂ε~_r/∂d) ∇d`. A wall fit alone now satisfies the check that
 VER-81's force split holds to 10⁻¹² relative against the Maxwell stress with a permittivity wall fit built in the
 test, the switch off and on, and PHY-23's finite-difference check of both terms takes the same fit; PHY-23's and
 NUM-28's NOTEs say so. Without such a fit the derivative in `d` is NGSolve's zero and the expression is unchanged.
+
+### REV-304: No test checks the iterative solver's preconditioner quality
+
+Left by `/np-ship`'s review of WP6.15, [CODE_REVIEW_111](../code_reviews/CODE_REVIEW_111.md), finding 9. The tests of
+`SplitGmres` (`tests/tier1/test_iterative_solver.py`, `tests/tier2/test_iterative_solve_2d.py`) check the answer, not
+the work. A Schur approximation with the wrong sign would still converge within the 200-iteration cap and every test
+would pass, while NUM-22's NOTE on the preconditioner (about 21 to 44 iterations a step) no longer held. The sign is
+right today: the Schur complement is `−B A⁻¹ Bᵀ ≈ −M_p`.
+
+*Recommendation:* in the Tier 2 tests assert a bound on each step's GMRES count, for example 60 with the flow and 40
+without, by capturing the solver instance through the builder. A new tolerance is the plan's to set, so the review
+added none.
