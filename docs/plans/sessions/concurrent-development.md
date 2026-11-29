@@ -209,7 +209,7 @@ helper; the next stretch starts a new one with the land's last line.
 
 **The session**
 
-- [ ] 20. The chore's own steps 6 to 9 (`np-chore/SKILL.md`): the hunt on the landed head, `np-reviewer` once with
+- [x] 20. The chore's own steps 6 to 9 (`np-chore/SKILL.md`): the hunt on the landed head, `np-reviewer` once with
   this plan as the statement, a small finding it leaves to a fresh `np-builder`, the hand-off note deleted, the
   land, the pull request.
 
