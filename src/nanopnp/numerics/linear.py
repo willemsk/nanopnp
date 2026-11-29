@@ -1,4 +1,4 @@
-"""Linear solves of the assembled system (NUM-10, NUM-21, NUM-22)."""
+"""Linear solves of the assembled system."""
 
 from __future__ import annotations
 
@@ -167,19 +167,6 @@ def solve_step(
     space = state.space
     build_solver(solver, space).solve(form.mat, rhs, correction, space.FreeDofs())
     state.vec.data += correction
-
-
-def solve_correction(
-    matrix: Expression,
-    rhs: Expression,
-    correction: Expression,
-    freedofs: Option,
-    *,
-    solver: str = DEFAULT_SOLVER,
-) -> None:
-    """Solve ``matrix @ correction = rhs`` on the free degrees of freedom, in place."""
-    check_solver(solver)
-    create_solver(solver).solve(matrix, rhs, correction, freedofs)
 
 
 def to_scipy(matrix: Expression) -> csr_matrix:

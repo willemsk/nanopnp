@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from nanopnp.core.typing import Expression, FESpace, Option
@@ -12,10 +13,11 @@ TRUE_RESIDUAL_REDUCTION = 1.0e-6
 MAX_ITERATIONS = 200
 
 _SCALAR, _VELOCITY, _NUMBER = "scalar", "velocity", "number"
+_FLOW = (_VELOCITY, _SCALAR, _NUMBER)
 
 
 class IterativeSolveError(RuntimeError):
-    """An iterative solve that missed its iteration cap or its true-residual gate."""
+    """An iterative solve that missed its preconditioned or its true-residual gate."""
 
 
 def _kind(component: FESpace) -> str | None:
@@ -40,27 +42,30 @@ def _components(space: FESpace) -> list[FESpace]:
 
 
 def _velocity_index(space: FESpace) -> int | None:
-    kinds = [_kind(component) for component in _components(space)]
+    components = _components(space)
+    kinds = [_kind(component) for component in components]
     scalars = 0
     while scalars < len(kinds) and kinds[scalars] == _SCALAR:
         scalars += 1
     rest = kinds[scalars:]
     if scalars and not rest:
         return None
-    if scalars and rest[:2] == [_VELOCITY, _SCALAR] and rest[2:] in ([], [_NUMBER]):
+    broken = next(
+        (j for j, kind in enumerate(rest) if j >= len(_FLOW) or kind != _FLOW[j]), len(rest)
+    )
+    if scalars and broken == len(rest) and len(rest) >= 2:
         return scalars
-    position = next((i for i, kind in enumerate(kinds) if kind is None), scalars)
+    position = scalars + broken if scalars else 0
+    found = type(components[position]).__name__ if position < len(components) else "missing"
     raise ValueError(
         f"the split preconditioner takes scalar H1 fields, then optionally a VectorH1 velocity, "
         f"an H1 pressure and a NumberSpace multiplier (NUM-22); component {position} is "
-        f"{type(_components(space)[position]).__name__} in the layout {kinds}"
+        f"{found} in the layout {kinds}"
     )
 
 
 @dataclass
 class _Layout:
-    """The unknowns each stage of the split owns."""
-
     potential_blocks: Option
     velocity_blocks: Option
     potential_vertices: Option
@@ -109,8 +114,8 @@ def _layout(space: FESpace, lo: int, hi: int) -> _Layout:
     return _Layout(
         potential_blocks,
         velocity_blocks,
-        bits(vertices & (index < lo)),
-        bits(vertices & (index >= lo) & (index < hi)),
+        bits(vertices & free & (index < lo)),
+        bits(vertices & free & (index >= lo) & (index < hi)),
         bits(free & (index >= hi)),
     )
 
@@ -203,10 +208,20 @@ class SplitGmres:
         )
         gmres.Solve(rhs=right, sol=correction)
         self.iterations.append(gmres.iterations)
-        reached = gmres.residuals[-1] / gmres.residuals[0]
-        if reached > RESIDUAL_REDUCTION:
+        first = float(gmres.residuals[0])
+        reached = float(gmres.residuals[-1]) / first if first > 0.0 else math.inf
+        capped = gmres.iterations >= MAX_ITERATIONS
+        if not capped and not reached <= RESIDUAL_REDUCTION:
+            # GMRES ends on an Arnoldi breakdown before it records the residual it reached.
+            remainder = rhs.CreateVector()
+            remainder.data = right - matrix * correction
+            preconditioned = rhs.CreateVector()
+            preconditioned.data = cycle * remainder
+            reached = float(ngs.Norm(preconditioned)) / first if first > 0.0 else math.inf
+        if not reached <= RESIDUAL_REDUCTION:
+            gate = "iteration cap" if capped else "preconditioned residual"
             raise IterativeSolveError(
-                f"iteration cap: GMRES stopped after {gmres.iterations} iterations at a "
+                f"{gate}: GMRES stopped after {gmres.iterations} iterations at a "
                 f"preconditioned residual reduced by {reached:.3e}, against "
                 f"{RESIDUAL_REDUCTION:.0e} (NUM-22)"
             )
@@ -214,7 +229,7 @@ class SplitGmres:
         residual.data = right - matrix * correction
         residual.data = projector * residual
         true = float(ngs.Norm(residual)) / right_norm
-        if true > TRUE_RESIDUAL_REDUCTION:
+        if not true <= TRUE_RESIDUAL_REDUCTION:
             raise IterativeSolveError(
                 f"true residual: after {gmres.iterations} iterations the residual on the free "
                 f"unknowns is reduced by {true:.3e}, against {TRUE_RESIDUAL_REDUCTION:.0e} "
