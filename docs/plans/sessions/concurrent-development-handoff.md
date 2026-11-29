@@ -3,47 +3,37 @@
 ## Step
 
 Implement, the `/np-chore` of `docs/plans/sessions/concurrent-development.md` on branch
-`ccr-49323598-zcbsm8`. Stretches A to E, items 1 to 17, are built, ticked and committed; stretch F (items 18, 19)
-and item 20 remain.
+`ccr-49323598-zcbsm8`. Stretches A to F, items 1 to 19, are built, ticked and committed; item 20, the session's
+own steps 6 to 9 of `np-chore/SKILL.md`, remains.
 
 ## Done
 
-- `ffee811` chore: up to three streams, each with its own position page (item 14)
-- `67ba067` chore: a package's plan merges before its build (item 15)
-- `4bbcfe8` chore: a branch behind main is brought up to date, and repaired where it can be (item 16)
-- `90712da` chore: a package is claimed on main, and a chore by its draft (item 17)
+- `704d82d` chore: an outside pull request is reviewed by /np-adopt, and taken over by a chore (item 18)
+- `69b80f8` chore: the one-off record converter goes (item 19)
 
 ## Measured
 
-- Item 16's rehearsal, in a scratch clone with a bare remote, the gate and `just docs` stubbed to `exit 0`:
-  two branches that each add a review item (`REV-6.17-1`, `REV-p700-1`), a changelog note, a log note, a ruling
-  record and a note in `knowledge/02-electrokinetics-background/` rebase in turn with no conflict (10 files,
-  44 lines). Two branches that each add `VER-85` to `03-tier-2.md` and the matrix: `just land <log> --onto-main`
-  on the second kept both sides of both files and ended with `VER-85` and `VER-86`, its test `test_ver86_second`,
-  `duplicates.py` passing, a leased push. A third branch changing a line the first changed stopped at
-  `the repair`, rebase aborted, tree clean.
-- `links.py`: 1,747 relative links, none broken; `decisions.py --check` and `duplicates.py` pass.
-- `mirror_items.py --dry-run`: 306 rows, 100 packages, 307 writes planned; no open PR names a package today.
+- `links.py`: 1,750 relative links, none broken; `decisions.py --check` and `duplicates.py` pass.
 
 ## Decided
 
-- `docs/plans/phase-6/current.md` took Phase 6's In brief and Position, brought to WP6.16 merged and tagged
-  `v0.7.0-alpha.16` and to this chore next. A stream's page holds 500 words (its *Handoff Rules*); `decisions.py`
-  skips every `current.md`.
-- §8.4.4 gained two bullets: the plan merges before its build (D4), and the up-to-date rule with `--onto-main`
-  and `conflicts.yml` (D10, D17). The streams bullet, the chore bullet and the ticks bullet were rewritten.
-- `land.sh --onto-main` rebases first, before the docs build and the gate; it refuses where `origin/<branch>`
-  holds commits the checkout lacks, and leases on that sha. The record repair is `.claude/scripts/keep_both.py`
-  (any `.md`, `.yaml`, `.yml` outside `.github/`). `duplicates.py --renumber <ref>` rewrites `P-N` and
-  `test_<p>N_` in the branch's added lines only.
-- `helper.md` gained `land: onto-main`, served by `np-carry` §4 with `--onto-main`; the ship's §1 uses it.
-- `conflicts.yml` comments once per PR head (a marker `<!-- conflicts: <head sha> -->`).
-- The mirror's `in-progress` label covers a plan's PR too (`docs: plan WP<n>:`); `mirror-items.yml` runs also on
-  `pull_request_target` (opened, reopened, edited, closed).
-- BQ3, BQ7, BQ9 and BQ10 now hold in `holds-now.yaml`; BQ2 stays open for item 18. BG2's "where no carry is
-  running" is marked amended by BQ3, BG4's rebase by BQ7.
-- Left for item 18: `CLAUDE.md` *Implementation workflow* (the plan's PR merge, `--onto-main`), `CONTRIBUTING.md`'s
-  two doors and its mention of `--onto-main`; §7.6 names neither `conflicts.yml` nor `tag.yml`.
+- `/np-adopt <pr> [take]` (`.claude/skills/np-adopt/SKILL.md`) runs in a session of its own on Sonnet 5.5 at
+  medium; its take-over runs as a chore, on Opus 5.5 at high where it touches `src/` or `tests/`. It writes the
+  diff under `<git dir>/adopt/`, from `gh pr diff`, and checks the head did not move. Its comment opens with
+  `<!-- np-adopt: <head sha> -->`, one per head; a head already commented is not reviewed again.
+- `np-reviewer`'s file gained a read-only mode, keyed by **read-only** in the prompt: no fetch, no run, no edit,
+  no report file; the reply is the review.
+- The take-over refuses unless a comment names the present head, refuses any protected path (they run in the
+  checkout) and any merge commit, fetches `pull/<pr>/head` without a checkout, and cherry-picks
+  `origin/main..FETCH_HEAD`. The chore's title is the session's own words, never the outside title; its step 6
+  review takes the adoption's comment as leads.
+- §8.4.4 gained a two-doors bullet after the chore bullet; AY5's bullet points to it. §8.4.5 names the adoption's
+  model and the reviewer's read-only review. BQ2 now holds in `holds-now.yaml`; BQ1 and BQ8 stay open for the
+  session (BQ8 is spent at the merge).
+- `CLAUDE.md`'s *Implementation workflow*: the plan's PR merge, no tag commands at the ship, `--onto-main`,
+  `/np-adopt`. `CONTRIBUTING.md` gained *Two doors* (with the up-to-date rule and `--onto-main`); a packaging or
+  CI fix now goes to an issue, as it touches a protected path.
+- §7.6 left without `conflicts.yml` and `tag.yml`: its table lists checks a change must pass, and neither is one.
 
 ## Open
 
@@ -51,6 +41,5 @@ None.
 
 ## Next
 
-Stretch F: read `docs/plans/sessions/concurrent-development.md`, *Work items*, item 18 with R2 and D12, then
-`.claude/skills/np-chore/SKILL.md` as the nearest model for `.claude/skills/np-adopt/SKILL.md`, and
-`uv run .claude/scripts/clause.py BQ2`.
+Item 20, the session's: the `/code-review` hunt on the landed head, per `.claude/skills/np-chore/SKILL.md` step 6,
+then `np-reviewer` once with `docs/plans/sessions/concurrent-development.md` as the statement.
