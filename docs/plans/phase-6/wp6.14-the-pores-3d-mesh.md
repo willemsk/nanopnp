@@ -1,6 +1,6 @@
 # WP6.14 — The pore's 3D mesh, its solve measured first
 
-**Status: implemented; the measure missed, and the author ruled NUM-22's iterative solver first (§8.2.64 BN1).** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0309966`.
+**Status: delivered; the measure missed, and the author ruled NUM-22's iterative solver first (§8.2.64 BN1).** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0309966`.
 Inherits §8.2.62 BL4, CON-01's NOTE, [WP6.13](wp6.13-ver-13-on-a-3d-mesh.md)'s planar 3D measure and measured
 solves, §5.2.2's quality gate and the test scope (§8.2.13 N1). Its last commit on `main` takes
 `v0.7.0-alpha.14` (§8.4.1).
@@ -179,7 +179,8 @@ planning session's scripts, uncommitted. **No solve ran at any rung of D4 or D6.
   `occ.Sphere(occ.Pnt(0, 0, ±half), R)` times `occ.Box(occ.Pnt(-2R, -2R, low), occ.Pnt(2R, 2R, low + R))`, `low`
   being `half` for `cis` and `−half − R` for `trans`: the trial's construction, on which each count here rests.
   Name each `solids[0]`, `occ.Glue` the three, then name every face: `wall` where `|center[2]| < half − TOL_NM`; at `|center[2]| = half`,
-  `MOUTH` where `mass` is within 10⁻⁶ relative of `πa²`, else `membrane`; otherwise `cis` or `trans` by the
+  `MOUTH` where the face's outermost vertex lies within `TOL_NM` of the pore radius (the review replaced the area
+  rule, which at `R = √2·a` also matched the membrane annulus), else `membrane`; otherwise `cis` or `trans` by the
   sign of `center[2]`.
 - `mesh/sizing.py`: `PORE_3D_OPTIMISATION_STEPS = 8`, its docstring one line.
 - `mesh/quality.py`: `tetrahedron_quality(vertices, tetrahedra) -> QualityReport` with
@@ -292,6 +293,16 @@ measure, and a miss's ruling in *What the author supplies*. `docs/project/review
   > which NUM-21's NOTE on the direct solve in 3D cites.
 - [x] `0179787` 3. The records of *Implementation details*, with the ruling of a miss; done when the code and review say
   so. **Executor:** main
+
+  > **Outcome — the review (PR #234, base `0309966`, head `897cff6`): five findings fixed in `a887660`, two of the
+  > hunt's refuted, none left.** [Report](../../code_reviews/CODE_REVIEW_107.md) (`d7f0e9d`). Fixed: a flat face is
+  > `interface` only by its outermost vertex within `TOL_NM` of the pore radius (at `R = √2·a` no `membrane` face
+  > existed); `mesh_tetrahedra` takes `where`; `_gate` names the actual floor and raises `MeshQualityError` on an
+  > empty input; the knowledge page's marks are `[verified]` or cover only the unoptimised small pore. Refuted: no
+  > check after `Curve` (§5.2.2's NOTE fixes the order; a probe found no negative `det J`); the test's exact gate name
+  > `minimum SICN` stays. **Cost, measured whole (carry):** 1 session, 7 sub-agents, 1.5 agent hours, 4 touches;
+  > claude-fable-5-2 0.13 M out, 15 M cached, claude-opus-5-5 0.16 M out, 22 M cached, claude-sonnet-5-5 0.00 M out;
+  > the estimate was about 1 session, 1 to 2 agent hours and 4 touches.
 
 ### Verification
 
