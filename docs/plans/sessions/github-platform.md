@@ -50,8 +50,8 @@ wholly, would lighten what each session reads and ease collaboration.
   own plan (`docs/plans/phase-<n>/wp*.md`), or for one planned by scope or before the plans had files, its heading
   `WPn — title` in its phase's plan or record. Its body is the plan's status paragraph, a link to the plan and the
   merged pull requests whose titles name it; it closes as completed when its plan says delivered or merged, when its
-  phase's plan no longer says the phase is planned or in progress, or when only the record names it. Ninety-nine
-  packages, three of them open (WP6.14 to WP6.16); the first mirror's writes grow to some 985, so it takes three daily
+  phase's plan no longer says the phase is planned or in progress, or when only the record names it. A hundred
+  packages, three of them open (WP6.15 to WP6.17); the first mirror's writes grow to some 990, so it takes three daily
   runs, or a dispatch an hour after each run.
 - **Wiki.** A separate repository, not reviewed in pull requests, not versioned with the code, and out of the agents'
   reach. **Ruled: no wiki;** the documentation site stays the one home of pages. The author disables the wiki under the
