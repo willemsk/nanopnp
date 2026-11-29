@@ -31,8 +31,9 @@ number (BL1). Where the rest of this page differs, this list holds:
 - **Readers take the switch records**; no name is kept for compatibility alone. The log branch is a fifth record, a
   case key that excludes PHY-23's switch (BL7; REV-298).
 - **Three packages**, WP6.10 to WP6.12, the full check in the third (BL3).
-- **Two benchmarks in 3D** after them, WP6.13 to WP6.15, with the flow in 3D priced by a trial (BL4), then **the
-  installed packages through one registrar**, WP6.16 (BL8, BL9).
+- **Two benchmarks in 3D** after them, WP6.13, WP6.14 and WP6.16, with NUM-22's iterative solver between them,
+  WP6.15 (§8.2.64 BN1), and the flow in 3D priced by a trial (BL4), then **the installed packages through one
+  registrar**, WP6.17 (BL8, BL9).
 
 ## The kernel in brief
 
@@ -318,7 +319,10 @@ CON-01 says that nothing may preclude 3D, and no test can fail it (BC5). The bou
   triangles and 267 unknowns.
 - **VER-17's fluid counted.** The lumen and two half-ball reservoirs of 50 nm at VER-17's sizes (`maxh=50/12`, the
   wall at 0.5 nm, grading 0.2), the membrane not meshed: 58,445 tetrahedra in 5.4 s, 86,802 order-2 `H1` degrees of
-  freedom, and 260,406 unknowns for VER-17's three fields. Not solved.
+  freedom, and 260,406 unknowns for VER-17's three fields. Not solved. Two of its tetrahedra fail the quality gate
+  at a gamma of 0.2701; WP6.14 gates the mesh and takes netgen's `optsteps3d` at 8, which gives 46,443 tetrahedra
+  and 212,466 unknowns, minimum gamma 0.4162. One Newton step on it under UMFPACK takes 6.00 GiB and 51.5 s, which
+  misses the 4 GiB and 10 s registered beforehand, so NUM-22's iterative solver comes first (BN1).
 - **What refuses or mishandles a 3D mesh.** `mesh/adapter.py:from_ngsolve` refuses it (CON-01; its message cites
   CON-04), and so every quality
   gate. `Measures.volume(rule_order=)` has no `TET` rule and falls back to NGSolve's estimate without a word (at

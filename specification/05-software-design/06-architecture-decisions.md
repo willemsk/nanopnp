@@ -151,5 +151,5 @@ PHY-21); Poisson–Boltzmann is a distinct model rather than the PNP solver at z
 correction-by-correction differential testing is a sweep (§7.4).
 
 NOTE (§8.2.62 BL1, BL3, BL9): the author ruled the kernel's design on 27 November 2026. A physics model
-is a registered list of kernel terms with its builder (levels 2 and 3); WP6.16 builds the installed packages.
+is a registered list of kernel terms with its builder (levels 2 and 3); WP6.17 builds the installed packages.
 

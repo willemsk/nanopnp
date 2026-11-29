@@ -415,11 +415,23 @@ reproduced on the default path. The converged solution does not depend on this c
 The engine's code loads PARDISO from pip's `mkl` on Windows and Linux x86-64, read and not run; MKL is
 closed, so it is at most a solver a user registers (CON-08; REV-281; §8.2.53 BC12).
 
+NOTE (NUM-21, the direct solve in 3D): on the pore's 3D mesh at VER-17's sizes, 212,466 unknowns of three
+fields, one Newton step under UMFPACK on one thread peaks at 6.00 GiB and takes 51.5 s, the factor 89 % of it
+(`knowledge/06-numerics-fem/06-linear-solvers.md` §6.2). It misses the 4 GiB and 10 s that the 3D benchmark on
+every push needs, so the direct default does not carry 3D (NUM-22).
+
 **NUM-22.** An iterative fallback SHALL be implemented before any 3D capability: multiplicative
 `PCFIELDSPLIT` over the blocks `{(φ, c_i), (u, p)}`, algebraic multigrid per scalar block, and a
 Stokes Schur complement approximated by `selfp` or the pressure mass matrix `S ≈ −μ⁻¹ M_p`.
 
 Rationale: the multiplicative split reflects the weak PNP-to-NS coupling direction.
+
+NOTE (NUM-22; §8.2.64 BN1): the fallback is built in Phase 6, before VER-17 is solved on a 3D mesh, and is
+measured on the pore's planned 3D mesh, 212,466 unknowns, against the marks the direct solve missed there: a peak
+of at most 4 GiB and at most 10 s for one Newton step (NUM-21's NOTE on the direct solve in 3D). A miss is the
+author's. `PCFIELDSPLIT` is on NUM-21's source-build path, not the pip wheel's, so the package's plan settles the
+route within CON-07, and amends this clause where the route builds the same block structure from NGSolve's own
+Krylov methods and multigrid.
 
 ### 6.7 Quantity-of-interest extraction
 

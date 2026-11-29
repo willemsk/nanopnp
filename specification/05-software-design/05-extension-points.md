@@ -75,7 +75,7 @@ version, and never skipped: a run that silently lacks a term is a plausible wron
 is recorded with its package and version, and a run's manifest names every extension whose registration
 the run used (FR-25). A term states the analytic case that verifies it, a `VER-` identifier or a
 manufactured solution; one that states none is marked unverified in the manifest and beside the displayed
-equations. WP6.16 builds this; until it merges nothing reads the group.
+equations. WP6.17 builds this; until it merges nothing reads the group.
 
 Shipped physics models (PHY-21, FR-18, FR-19).
 

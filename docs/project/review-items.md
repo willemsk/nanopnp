@@ -169,7 +169,7 @@ registrar handed to each entry point of the group `nanopnp.extensions`, the regi
 installed packages' package settles it.
 
 **Ruled** (§8.2.62 BL8, 27 November 2026): one registrar, as proposed; `register_model` and `registered_models` leave
-`nanopnp.PUBLIC` for it. WP6.16 builds it, and its plan says whether a script may take the registrar.
+`nanopnp.PUBLIC` for it. WP6.17 builds it, and its plan says whether a script may take the registrar.
 
 ### REV-91 — About 400 tests name their requirement only in a comment
 
@@ -2010,6 +2010,10 @@ moves.
 
 **Placed** (the Phase 6 plan as amended, 27 November 2026): WP6.14, which gives the mesher its 3D path, changes the
 three citations.
+
+**Fixed** (WP6.14, item 1, `51386fe`): the two refusals of `mesh/adapter.py` and the radius check of
+`mesh/quality.py` cite CON-01, as do the comments over their tests in `tests/tier1/test_mesh_adapter.py` and
+`tests/tier1/test_mesh_quality.py`. No behaviour moved.
 
 ### REV-302: PHY-23 under a stabilised mode assembles fifty times slower
 

@@ -1,6 +1,6 @@
 # WP6.14 — The pore's 3D mesh, its solve measured first
 
-**Status: in progress; items 1 and 2 done, the ruling of a miss awaited.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0309966`.
+**Status: implemented; the measure missed, and the author ruled NUM-22's iterative solver first (§8.2.64 BN1).** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0309966`.
 Inherits §8.2.62 BL4, CON-01's NOTE, [WP6.13](wp6.13-ver-13-on-a-3d-mesh.md)'s planar 3D measure and measured
 solves, §5.2.2's quality gate and the test scope (§8.2.13 N1). Its last commit on `main` takes
 `v0.7.0-alpha.14` (§8.4.1).
@@ -52,7 +52,7 @@ the numbers (D6).
 | **D2 The gates on tetrahedra** | The triangle's two measures in three dimensions: SICN `3/(‖J‖_F ‖J⁻¹‖_F)` with the sign of `det J`, `J` against the regular tetrahedron in the backend's vertex order, and gamma `3 r_in/R_circ`. The floor is 0.3 on each, an inverted element is its own failure, and the diagnostic names the element and its centroid in (x, y, z). The mesher takes no argument that skips them | §5.2.2's gate and NOTE; VER-10; QR-12. Both equal Gmsh's to 12 digits. Decided by the plan |
 | **D3 The optimisation steps** | `optsteps3d` 8. Netgen's default of 3 gives the trial's mesh of 260,406 unknowns, which fails gamma on two tetrahedra (0.2701). The floor stands, so the registered size has 46,443 tetrahedra and **212,466 unknowns**; BL4's count is the ungated mesh's | No gate is slackened. 6 steps fail at a wall of 0.7 nm; from 7 the floor holds at each wall tried, and 8 is one more. Decided by the plan |
 | **D4 The measure** | After item 1, on D1's mesh at VER-17's sizes (`a` 2, `L` 13, `R` 50 nm; `maxh` `R/12`, wall 0.5 nm): one Newton step of `pnp`, classical, 1 M, 25 mV, from the cold state under `PLANAR_3D` and UMFPACK, one BLAS thread, in a child process. It records the child's peak resident memory and the step's time. The child is killed at 12 GiB or 900 s, and a rung counts only if the step lowers the free residual by 10³. The script stays outside the tree | BL4; criterion 14. The mesh comes first because the trial's fails D2; no solve on a pore's 3D mesh precedes the measure. Decided by the plan |
-| **D5 The marks** | Registered by this plan's commit, before a solve at any rung: **a peak of at most 4 GiB and a step of at most 10 s**. Met: WP6.15's benchmark runs on every push, unmarked, in VER-83's file. Predicted: a miss, at 8 to 12 GiB and 1 to 4 minutes | Open decision 22. 4 GiB fits macOS's runner of 7 GB, which criterion 1 does not waive; 10 s keeps five steps and the mesh under `slow`'s minute (§7.6). Decided by the plan |
+| **D5 The marks** | Registered by this plan's commit, before a solve at any rung: **a peak of at most 4 GiB and a step of at most 10 s**. Met: WP6.16's benchmark runs on every push, unmarked, in VER-83's file. Predicted: a miss, at 8 to 12 GiB and 1 to 4 minutes | Open decision 22. 4 GiB fits macOS's runner of 7 GB, which criterion 1 does not waive; 10 s keeps five steps and the mesh under `slow`'s minute (§7.6). Decided by the plan |
 | **D6 A miss** | The script then measures `R/10`, `R/8` and `R/6` in turn and stops at the first rung that meets both marks. The helper hands back `ASK` with the table: criterion 14's three options, and `slow` at a rung that holds the memory mark alone. The marks stand; no rung is adopted without the ruling | Criterion 14; the Phase 6 plan, *What the author supplies*. Decided by the plan |
 | **D7 REV-301** | The three refusals and their two test comments cite CON-01 | REV-301's recommendation. Decided by the plan |
 
@@ -216,7 +216,7 @@ A new NOTE after it:
 VER-10's criterion, `specification/07-verification/02-tier-1.md`, gains: "On a tetrahedral mesh the same two
 gates fire at the same floor on the tetrahedron's measures (§5.2.2's NOTE), the diagnostic naming the centroid
 in (x, y, z), and the pore's 3D mesher has no path around them." Appendix A's CON-01 row gains "VER-10's gates
-on a tetrahedral mesh" before WP6.15's clause.
+on a tetrahedral mesh" before WP6.16's clause.
 
 **Item 2, the measure.** One script, `<git dir>/wp6.14/measure.py`, untracked.
 
@@ -239,7 +239,7 @@ on a tetrahedral mesh" before WP6.15's clause.
 - On a miss that helper hands back `ASK` as `.claude/workflow/author.md` says, the table in the question. It
   recommends the first rung that met both marks; with none, `slow` at the finest rung under 4 GiB; with none of
   those, that the benchmark stops at its mesh. The answer is recorded as `np-plan/rulings.md` says, in item 3.
-  A deferred answer is a `REV` row for WP6.15's plan.
+  A deferred answer is a `REV` row for WP6.16's plan.
 - A rung that the gate refuses, or a child that fails otherwise, is a defect of item 1: fix it and run again.
 
 **Item 3, the records.** `knowledge/06-numerics-fem/06-linear-solvers.md`: a section 6.2, UMFPACK on the pore's
@@ -282,6 +282,14 @@ measure, and a miss's ruling in *What the author supplies*. `docs/project/review
   > and 255 MiB there). `R/6` meets the time mark by 0.2 % on this machine, and its mesh saves 13 % of `R/8`'s
   > unknowns: the reservoirs set the count (*Grounding* D6). A miss: the `ASK` of D6 went to the author with this
   > table.
+
+  > **Outcome — the author ruled the miss: NUM-22's iterative solver first (§8.2.64 BN1).** Offered `R/6` on every
+  > push (the recommendation), `slow` at `R/10`, another solver (NUM-22) and the benchmark stopping at its mesh, the
+  > author chose "Another solver first": "First build the iterative solver the specification already requires before
+  > any 3D capability (NUM-22). Then measure the planned mesh again." No rung is adopted and D5's marks stand.
+  > NUM-22's fallback is WP6.15, measured on the `R/12` mesh as this item measured the direct solve; VER-17 in 3D is
+  > WP6.16 and the installed packages WP6.17. The measure is `knowledge/06-numerics-fem/06-linear-solvers.md` §6.2,
+  > which NUM-21's NOTE on the direct solve in 3D cites.
 - [ ] 3. The records of *Implementation details*, with the ruling of a miss; done when the code and review say
   so. **Executor:** main
 
@@ -307,9 +315,9 @@ uv run pytest tests/tier1/test_mesh_quality.py tests/tier1/test_primitives.py \
 ### Out of scope
 
 - The gates' sampler and the indicator current in 3D, VER-17 in 3D with its clause, and the flow's price:
-  WP6.15.
+  WP6.16.
 - A coarser rung adopted, the benchmark marked `slow`, or NUM-22's iterative solver: the author's ruling at a
-  miss, then WP6.15's plan or a package the ruling opens.
+  miss, then WP6.16's plan or a package the ruling opens: NUM-22's solver is WP6.15 (§8.2.64 BN1).
 - The membrane meshed in 3D, a 3D geometry in a case file, `MeshData` and the readers in 3D, a quality
   measure on curved elements: no package (N4).
 - The measure on macOS and Windows: no package.

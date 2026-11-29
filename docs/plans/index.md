@@ -8,7 +8,7 @@ Written by `.claude/scripts/index_records.py`; re-run it when a file is added or
 
 ## Phase 6
 
-- [Phase 6 (Cleanup and the kernel): a physics model composed of registered terms, on records a session can read](phase-6/phase-6-library-foundations.md): in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12, WP6.13. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16…
+- [Phase 6 (Cleanup and the kernel): a physics model composed of registered terms, on records a session can read](phase-6/phase-6-library-foundations.md): in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12, WP6.13, WP6.14. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to…
 - [Phase 6 plan: the record](phase-6/phase-6-record.md): a record of replaced text, last added to on 27 November 2026 (§8.2.62); it states nothing that holds now.
 - [WP6.01 — The Windows leg: the stall named and bounded, the failures fixed](phase-6/wp6.01-the-windows-leg.md): delivered, 22 November 2026.
 - [WP6.02 — The cleanup: the reading measured, the instructions audited, the records cut](phase-6/wp6.02-the-cleanup-measure-audit-records.md): delivered, 22 November 2026.
@@ -23,7 +23,7 @@ Written by `.claude/scripts/index_records.py`; re-run it when a file is added or
 - [WP6.11 — Switches as data and the forces](phase-6/wp6.11-switches-as-data-and-the-forces.md): delivered, 28 November 2026.
 - [WP6.12 — A model as a list of terms, and the full check](phase-6/wp6.12-a-model-as-a-list-of-terms.md): delivered, 28 November 2026.
 - [WP6.13 — VER-13 on a 3D mesh](phase-6/wp6.13-ver-13-on-a-3d-mesh.md): delivered, 28 November 2026.
-- [WP6.14 — The pore's 3D mesh, its solve measured first](phase-6/wp6.14-the-pores-3d-mesh.md): in progress; items 1 and 2 done, the ruling of a miss awaited.
+- [WP6.14 — The pore's 3D mesh, its solve measured first](phase-6/wp6.14-the-pores-3d-mesh.md): implemented; the measure missed, and the author ruled NUM-22's iterative solver first (§8.2.64 BN1).
 
 ## Phase 5
 

@@ -723,3 +723,40 @@ refuses it, and that the Equations tool shows it. The package keeps its size. Th
 
 Open decision 20 read "WP6.11's plan" as its owner and status, and the verification table's row for WP6.11 began
 "VER-82, proposed".
+
+## Amended 29 November 2026, at WP6.14's implementation (§8.2.64 BN1)
+
+WP6.14's measure of the direct solve missed both marks its plan registered: one Newton step of VER-17's three fields
+on the planned mesh, 212,466 unknowns, took 6.00 GiB and 51.5 s against 4 GiB and 10 s. The author ruled "Another
+solver first": NUM-22's iterative fallback is built as WP6.15 and measured on the planned mesh against the same marks.
+VER-17 in 3D became WP6.16 and the installed packages WP6.17, each tag with its number; live texts were rewritten to
+the new numbers, and the records before this one keep theirs. The package entries read:
+
+> ### WP6.14 — The pore's 3D mesh, its solve measured first (BL4; REV-301)
+>
+> *Planned* ([the plan](wp6.14-the-pores-3d-mesh.md)). A 3D path in the mesher for the idealised pore's fluid, with
+> the quality gates on tetrahedra, reached by a benchmark alone; REV-301's three citations with it. Then a bounded
+> measure of the direct solve of VER-17's three fields at the coarsest size: its peak memory and its time, against the
+> marks of open decision 22. A miss goes to the author. The gated mesh has 212,466 unknowns: BL4's 260,406 is netgen's
+> default mesh, which fails gamma on two tetrahedra, so the mesh is built before the measure. About 1 session carried,
+> 1 to 2 agent hours and 3 touches, 4 at a miss.
+>
+> ### WP6.15 — VER-17 on a 3D mesh, and the flow in 3D priced (BL4)
+>
+> *Planned by scope.* The indicator current along a 3D axis, and VER-17's conductance on WP6.14's mesh with the
+> potential and the ions (criterion 14). Then a bounded trial prices the flow in 3D on a branch that is never merged,
+> as BJ3 has it. Proposed VER-84, Tier 2: the access conductance on a 3D mesh. About 3 sessions, 3 to 6 agent hours and 5
+> touches.
+>
+> ### WP6.16 — The installed packages (BC5; BL8; REV-67; QR-14)
+>
+> *Planned by scope.* §5.5's NOTE built: one registrar, a failed extension refused, each registration named in the
+> manifest, a term with no analytic case marked unverified. `register_model` and `registered_models` leave
+> `nanopnp.PUBLIC` (F4); QR-14 is amended, and the reference of registered terms written. Proposed VER-85, Tier 2: a term
+> from an installed package. About 3 sessions, 2 to 3 agent hours and 4 touches.
+
+Open decision 22's status ended "a miss is the author's, with three coarser meshes measured (D6)"; 23 and 24 named
+WP6.15's trial and WP6.16's plan, and there was no 25. *What the author supplies* read "WP6.15 waits, and WP6.16 is
+built meanwhile (BL9)" for a miss of WP6.14's measure. Criterion 14 read "after WP6.14's measure of the direct solve
+meets the marks its plan registered", there was no criterion 16, and the In brief's cost was about 24 sessions, 20 to
+37 agent hours and 38 times the author acts, for seven packages and the close.
