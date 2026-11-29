@@ -26,7 +26,7 @@ sessions, 4 to 6 agent hours and 8 touches.
   VER-84 at 0.194 % on `R/6` every push and `R/12` under `slow` (§8.2.66 BP1); the flow's price is open decision 23's,
   its prototype `prototype/wp6.16-flow-3d` at `a63c036`. It builds on WP6.14's mesh ([its plan](phase-6/wp6.14-the-pores-3d-mesh.md)) and WP6.15's solver
   ([its plan](phase-6/wp6.15-the-iterative-solver.md)). **By scope:** WP6.17, the installed packages; the close.
-- **Next:** the author merges PR #640; the last commit takes `v0.7.0-alpha.16`. Then decide the flow in 3D (open decision 23) and plan WP6.17. REV-305 and REV-306 are open.
+- **Next:** the author merges PR #640; the last commit takes `v0.7.0-alpha.16`. Then decide the flow in 3D (open decision 23) and plan WP6.17. REV-304 to REV-306 are fixed in it.
 
 ## Not to be re-decided
 
