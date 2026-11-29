@@ -19,7 +19,8 @@ them to ``docs/_generated/project/`` for a local read. ``--check`` checks the re
 writes nothing: each ruling of the history has one line in its holds file, a unit's ruling is named
 after its record's unit, and each item file of the review register parses with its six fields, its
 id the file's name: ``REV-<n>`` for a serial item, ``REV-<package>-<k>`` or ``REV-p<pr>-<k>`` for a
-later one. Either exits 1, and writes nothing, on a problem.
+later one, and its status one that ``.github/scripts/mirror_items.py`` knows. Either exits 1, and
+writes nothing, on a problem.
 """
 
 from __future__ import annotations
@@ -43,6 +44,8 @@ HOLDS_NOW = HISTORY / "holds-now.yaml"
 REVIEW = ROOT / "docs/project/review"
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 ITEM_FIELDS = ("id", "title", "area", "severity", "status", "ruling")
+# The statuses `.github/scripts/mirror_items.py` knows, its OPEN_STATUSES and CLOSED_AS.
+ITEM_STATUSES = ("open", "accepted", "deferred", "post-1.0", "fixed", "declined", "wontfix")
 COMMAND = "uv run .claude/scripts/decisions.py"
 
 MONTH_NAMES = (
@@ -66,7 +69,7 @@ ISO_DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 # `RUL-p641-1`; §8.2.67 BQ9).
 RULING_ID = r"(?:[A-Z]{1,2}\d+|RUL-(?:\d+(?:\.\d+)?|P\d+\.\d+|p\d+)-\d+)"
 RULING_ROW = re.compile(rf"^\|\s*({RULING_ID})(?=[\s|])([^|]*)\|(.*)$")
-HOLDS_KEY = re.compile(rf"^({RULING_ID}):", re.M)
+HOLDS_KEY = re.compile(rf"^(['\"]?)({RULING_ID})\1:", re.M)
 # A unit's record: a package's (`wp7.03-…`), a phase plan's (`phase-7.2-…`) or a pull request's.
 RECORD_UNIT = re.compile(r"^(?:wp(\d+(?:\.\d+)?)|phase-(\d+\.\d+)|pr(\d+))-.*\.md$")
 RECORD_HEADING = re.compile(r"^#+\s+(8\.2(?:\.\d+)?)\s+(.*)$")
@@ -194,7 +197,6 @@ def _package_of(path: Path, text: str = "") -> str:
 
 
 def _unit_of(item: str) -> str:
-    """Return the package a unit-named item came from: ``REV-6.17-1`` gives ``WP6.17``."""
     match = re.fullmatch(r"REV-(\d+(?:\.\d+)?)-\d+", item)
     return f"WP{match.group(1)}" if match else ""
 
@@ -204,14 +206,12 @@ def _records(folder: Path = HISTORY) -> list[Path]:
 
 
 def _holds_file(record: Path) -> Path:
-    """Return the file that holds a record's lines: its own for a unit's record (§8.2.67 BQ9)."""
     if RECORD_UNIT.match(record.name):
         return record.with_name(f"{record.stem}.holds.yaml")
     return record.with_name(HOLDS_NOW.name)
 
 
 def _unit_of_record(record: Path) -> str:
-    """Return the unit a record is named after: ``7.03``, ``P7.2`` or ``p641``; else ``""``."""
     match = RECORD_UNIT.match(record.name)
     if not match:
         return ""
@@ -269,7 +269,7 @@ def holds_now_problems(folder: Path = HISTORY) -> list[str]:
             )
     for path, names in wanted.items():
         text = path.read_text(encoding="utf-8") if path.exists() else ""
-        keys = HOLDS_KEY.findall(text)
+        keys = [key for _, key in HOLDS_KEY.findall(text)]
         entries = set(yaml.safe_load(text) or {}) if text else set()
         if len(keys) != len(entries):
             problems.append(f"{_shown(path)} names a ruling twice")
@@ -302,6 +302,10 @@ def item_problems(folder: Path = REVIEW) -> list[str]:
             problems.append(f"{where}: the id {item['id']} is not the file's name")
         elif not ITEM_NAME.match(path.stem):
             problems.append(f"{where}: the id is not REV-<n>, REV-<package>-<k> or REV-p<pr>-<k>")
+        elif item["status"] not in ITEM_STATUSES:
+            problems.append(
+                f"{where}: the status {item['status']} is not one of {', '.join(ITEM_STATUSES)}"
+            )
     return problems
 
 
@@ -411,7 +415,6 @@ def plans() -> list[Decision]:
 
 
 def _item_number(path: Path) -> tuple[int, ...]:
-    """Order the serial items by number, then a package's, then a pull request's."""
     numbers = tuple(int(part) for part in re.findall(r"\d+", path.stem))
     if path.stem.startswith("REV-p"):
         return (2, *numbers)
@@ -619,9 +622,10 @@ def render() -> dict[Path, str]:
         "",
         "Every decision the records hold, one row each, written by `.claude/scripts/decisions.py` "
         "from the tree this site was built from; it is never committed, and "
-        f"`{COMMAND}` writes it for a local read. A ruling's *Holds now* is read from "
-        "`specification/history/holds-now.yaml`. Each row names the file that holds the decision "
-        "in full.",
+        f"`{COMMAND}` writes it for a local read. A lettered ruling's *Holds now* is read from "
+        "`specification/history/holds-now.yaml`, and a unit's ruling's (`RUL-<unit>-<k>`) from its "
+        "record's own `<record>.holds.yaml`. Each row names the file that holds the decision in "
+        "full.",
         "",
         f"Rows: {len(rows):,}. By source: {_counts(by_kind)}.",
         "",

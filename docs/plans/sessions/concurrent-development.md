@@ -224,13 +224,18 @@ issues over two or three runs. WP6.17 is the first package under the new rules: 
 ## Done when
 
 - `uv run .claude/scripts/duplicates.py`, `uv run .claude/scripts/links.py` and `uv run just docs` pass;
-- `git grep -l "review-items.md#\|review-archive.md#"` names no tracked file;
+- no tracked file links to `review-items.md#…` or `review-archive.md#…`: `links.py` passes, and what
+  `git grep -l "review-items.md#\|review-archive.md#"` still names is code spans in older plans and in this line,
+  and truncated probe text in `docs/code_reviews/CODE_REVIEW_039/raw/probes.md` (the review of PR #644,
+  [pr644](../../code_reviews/pr644.md));
 - rehearsed in a scratch clone: two branches that each add a review item, a changelog note, a log note, a ruling
   record and a note in one knowledge folder merge one after the other without a conflict;
 - rehearsed there too: two branches that each add a requirement under the same next number, with its two table
   rows; `just land <log> --onto-main` on the second ends with both rows and two numbers, and stops on a third branch
   that changes a line the first changed;
-- the push gate passes, and the pull request's `CI result` and `protected paths` are green.
+- the push gate passes, and the pull request's `CI result` is green. `protected paths` runs on
+  `pull_request_target`, from `main`'s copy of `guard.yml`, so it first runs on the pull request after this
+  one's merge, and passes an owner's pull request unread; it is checked there (the review of PR #644).
 
 ## Not done, and why
 

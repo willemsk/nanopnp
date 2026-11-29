@@ -22,12 +22,19 @@ the owner's comments and reviews are the author's word (§8.2.67 BQ2; `SECURITY.
 ## 1. The pull request
 
 With no number, print `Usage: /np-adopt <pr> [take]` and stop. Read the core,
-`${CLAUDE_SKILL_DIR}/../../workflow/core.md`, *Gate and push*. Then:
+`${CLAUDE_SKILL_DIR}/../../workflow/core.md`, *Gate and push*. Every call to GitHub here is a REST
+call, `gh api`: a cloud session's `gh` reaches no GraphQL, which `gh pr` uses. Where `gh` is missing,
+the GitHub MCP tools make the same reads and the comment (`pull_request_read`, `add_issue_comment`).
+Then:
 
 ```bash
-gh repo view --json owner -q .owner.login
-gh pr view <pr> --json number,title,url,state,isDraft,author,baseRefName,headRefOid,files,commits
-gh api "repos/{owner}/{repo}/commits/<headRefOid>/check-runs" \
+gh api "repos/{owner}/{repo}" --jq .owner.login
+gh api "repos/{owner}/{repo}/pulls/<pr>" \
+  --jq '{number, title, html_url, state, merged, draft, author: .user.login, base: .base.ref, head: .head.sha}'
+gh api --paginate "repos/{owner}/{repo}/pulls/<pr>/files" --jq '.[] | .filename, (.previous_filename // empty)'
+gh api --paginate "repos/{owner}/{repo}/pulls/<pr>/commits" \
+  --jq '.[] | "\(.sha) \(.parents | length) \(.commit.author.name)"'
+gh api "repos/{owner}/{repo}/commits/<head>/check-runs" \
   --jq '.check_runs[] | select(.name == "protected paths") | .conclusion'
 ```
 
@@ -53,8 +60,10 @@ Write the diff to the git directory, never to the tree, and check that the head 
 
 ```bash
 mkdir -p "$(git rev-parse --git-dir)/adopt"
-gh pr diff <pr> > "$(git rev-parse --git-dir)/adopt/pr<pr>.diff"
-gh pr view <pr> --json headRefOid -q .headRefOid   # the head of §1, or start §1 again
+gh api "repos/{owner}/{repo}/pulls/<pr>" -H "Accept: application/vnd.github.diff" \
+  > "$(git rev-parse --git-dir)/adopt/pr<pr>.diff"
+gh api "repos/{owner}/{repo}/pulls/<pr>" --jq .head.sha   # the head of §1, or start §1 again
+gh api --paginate "repos/{owner}/{repo}/issues/<pr>/comments" --jq '.[] | "\(.user.login) \(.body)"'
 ```
 
 Where a comment of this command already names that head (`<!-- np-adopt: <head sha> -->`), report it
@@ -71,7 +80,7 @@ its own, with this prompt:
 > the contributor should change, and the records a take-over must add; then the verdict, `ready` or
 > `changes needed`.
 
-Post the reply as **one** comment, `gh pr comment <pr> --body-file <file>`, the file under
+Post the reply as **one** comment, `gh api "repos/{owner}/{repo}/issues/<pr>/comments" -F body=@<file>`, the file under
 `<git dir>/adopt/`. It opens with `<!-- np-adopt: <head sha> -->`, then the verdict, §2's list and
 the reviewer's findings, and ends with the line *A review by the maintainer's session; the maintainer
 merges, or has the change taken over.* Report to the author: the pull request, the guard's result,

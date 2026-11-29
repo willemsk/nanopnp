@@ -8,7 +8,7 @@
 #
 #   uv sync --all-extras --group docs   (exact: without --all-extras it drops the extras)
 #   uv run docs/scripts/generate.py
-#   uv run mkdocs build --strict
+#   uv run mkdocs build --strict -f mkdocs.generated.yml   (the navigation generate.py writes)
 site_name: nanopnp
 site_description: >-
   Continuum simulation of biological nanopores with the ePNP-NS framework.

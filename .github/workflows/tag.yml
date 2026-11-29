@@ -6,9 +6,11 @@
 # where they add a package's note, changelog.d/wp<n>.md, the next alpha of the
 # open series; else none. The runs go one at a time, so merges are counted in
 # their order. GitHub keeps one run pending behind the running one and cancels
-# an older pending run; the merge whose run was cancelled is then tagged at the
-# next push, on that push's commit. A dispatch with the tag and the commit stays
-# for a repair by hand.
+# an older pending run: where the merge whose run was cancelled was a package's,
+# the next run finds two packages' notes since the last tag and fails rather
+# than give both one alpha, and each is tagged on its own merge by a dispatch, in
+# merge order. A dispatch with the tag and the commit stays for that repair by
+# hand.
 #
 # A tag pushed with the workflow's own token starts no other workflow, so this
 # one dispatches release.yml with `test: true`, which runs the full matrix a tag

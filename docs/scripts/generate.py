@@ -183,7 +183,6 @@ def rewrite_links(text: str, source: Path, destination: Path, pages: dict[Path, 
 
 
 def _load(path: Path) -> ModuleType:
-    """Import a script that is not on the path."""
     spec = importlib.util.spec_from_file_location(path.stem, path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -194,7 +193,6 @@ def _load(path: Path) -> ModuleType:
 
 
 def _record_pages() -> dict[Path, str]:
-    """Return the records' pages by the path each is written to, under ``OUTPUT``."""
     pages: dict[Path, str] = {}
     for name in RECORD_SCRIPTS:
         pages |= _load(ROOT / ".claude" / "scripts" / name).render()
