@@ -1,6 +1,6 @@
 # WP6.15 — NUM-22's iterative solver, measured on the pore's 3D mesh
 
-**Status: in progress: items 1 and 2 built, the measure running.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `b840708`.
+**Status: in progress: items 1 and 2 built, the measure met at `R/12`.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `b840708`.
 Inherits §8.2.64 BN1, §8.2.65 BO1, NUM-21's NOTE on the direct solve in 3D,
 [WP6.14](wp6.14-the-pores-3d-mesh.md)'s mesh, measure and marks, and the test scope (§8.2.13 N1). Its last commit
 on `main` takes `v0.7.0-alpha.15` (§8.4.1).
@@ -259,6 +259,23 @@ criterion 16 and a miss's ruling. `CHANGELOG.md`, this plan and `docs/plans/curr
 - [ ] 3. The measure of *Implementation details*, by a `RUN` (D6); done when this item's Outcome holds each
   child's row and the verdict, and on a miss the `ASK` is handed back: the code and review say so.
   **Executor:** main
+  > **Outcome — the marks are met at `R/12`, so no coarser rung ran.** One Newton step of `pnp`, classical,
+  > 1 M, 25 mV, from the cold state, on WP6.14's mesh at `R/12`: 46,443 tetrahedra, 212,466 unknowns, 187,626
+  > free, `nze` 16,908,516. No stabilisation, one thread; Intel Xeon at 2.10 GHz, four cores, 15.7 GiB,
+  > Python 3.14.6, NGSolve 6.2.2606. The peak is `max(ru_maxrss at the end, sampled VmRSS)`; a step is the
+  > assembly, the tables or the factor, and the solve with the update.
+  >
+  > | Child | Assembly s | Tables s | Factor or GMRES s | Iterations | Step s | Peak MiB | Differences `φ`, `c₊`, `c₋` |
+  > |---|---|---|---|---|---|---|---|
+  > | Direct | 3.46 | — | 41.66, update 2.22 | — | 47.34 | 6,139 | — |
+  > | Iterative 1 | 3.54 | 0.40 | 5.36 | 21 | 9.29 | 658 | 2.7 × 10⁻¹⁰, 8.2 × 10⁻¹², 8.2 × 10⁻¹² |
+  > | Iterative 2 | 3.48 | 0.42 | 5.10 | 21 | 9.01 | 658 | the same |
+  > | Iterative 3 | 3.61 | 0.36 | 5.06 | 21 | 9.02 | 659 | the same |
+  >
+  > The free residual fell from 340.5 to 2.57 × 10⁻⁷ under both solvers. **Verdict against D6: met.** The
+  > largest iterative peak is 0.64 GiB against 4 GiB, the median step 9.02 s against 10 s, the worst difference
+  > 2.7 × 10⁻¹⁰ against 10⁻⁸; each child ended and lowered the residual by 10⁹. Against the direct step: 5.1
+  > times faster, 9.3 times less memory. The prediction held: 21 iterations, 0.64 GiB, 9.0 s, at its low end.
 - [ ] 4. The records of *Implementation details*, with the ruling of a miss; done when the code and review
   say so. **Executor:** main
 
