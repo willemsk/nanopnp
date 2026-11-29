@@ -4,30 +4,29 @@ Updated 29 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged br
 
 ## In brief
 
-**What changes.** The iterative solver the specification requires before any 3D work is planned. You ruled that
-it builds both its parts, one for the potential and the ions, one for the fluid flow. It checks each against the
-direct solver and measures one step on the 3D pore's mesh against the marks that solver missed: 4 GB and
-10 seconds. A user notices nothing.
+**What changes.** The iterative solver the specification requires before any 3D work is built and waits for its
+review. On the 3D pore's mesh one step takes 9 seconds and 0.64 GB, against the direct solver's 47 seconds and
+6 GB: the marks of 10 seconds and 4 GB are met, the answers alike to 3 parts in 10 billion. A user notices nothing.
 
-**Cost.** This package: about 1 session carried, 3 to 4 agent hours and 4 touches, 5 at a miss. The rest
-of the phase: about 9 sessions, 7 to 12 agent hours and 13 times you act.
+**Cost.** This package: about 1 session carried, 3 to 4 agent hours and 4 touches. The rest of the phase: about 9
+sessions, 7 to 12 agent hours and 13 times you act.
 
-**What could go wrong.** The time mark may be narrowly missed, at a predicted 9 to 11.5 seconds; that comes to
-you. The flow's part is checked in 2D alone.
+**What could go wrong.** A slower runner may come closer to the 10-second mark once the 3D benchmark runs on every
+push. The flow's part is checked in 2D alone.
 
-**Your call.** Do you approve WP6.15's plan? *Recommendation:* approve.
+**Your call.** None until the ship: the review runs next.
 
 ## Position
 
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.14 merged**,
   tagged to `v0.7.0-alpha.14`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.15, NUM-22's iterative solver, is planned** ([the plan](phase-6/wp6.15-the-iterative-solver.md);
-  [PR #423](https://github.com/willemsk/nanopnp/pull/423)): both
-  blocks (§8.2.65 BO1), NUM-22 amended. It builds on WP6.14's mesh and marks
+- **WP6.15, NUM-22's iterative solver, is implemented** ([the plan](phase-6/wp6.15-the-iterative-solver.md);
+  [PR #423](https://github.com/willemsk/nanopnp/pull/423)): both blocks (§8.2.65 BO1), NUM-22 amended; one step on
+  the 3D pore's mesh in 0.64 GiB and 9.02 s, the marks met. It builds on WP6.14's mesh and marks
   ([its plan](phase-6/wp6.14-the-pores-3d-mesh.md); BN1). **By scope:** WP6.16, VER-17 in 3D; WP6.17, the
   installed packages; the close.
-- **Next:** the author approves the plan; then `/np-implement wp 6.15` on Opus 5.5 at high effort.
+- **Next:** `/np-ship wp 6.15` on Sonnet 5.5 at medium effort.
 
 ## Not to be re-decided
 
@@ -53,8 +52,7 @@ you. The flow's part is checked in 2D alone.
 
 ## Somebody else's
 
-- **WP6.15's approval; a ruling if its measure misses** (BN1), **and on the flow in 3D after its trial**
-  (WP6.16; BL4);
+- **The ruling on the flow in 3D after its trial** (WP6.16; BL4);
   **the boundary conditions of unequal reservoirs** (BC21); **the paper's figure data**, by Phase 7's close (D6; BC8);
   **verdicts at each design round and on the kit's trial** (AJ8; BC13); **whether shapes replace the sketcher**, at
   Phase 10's round (BC14).

@@ -6,7 +6,7 @@
 * [3. Nondimensionalisation](03-nondimensionalisation.md) - Points to NUM-09's scales and NUM-10's row scaling, and why no field-wise row scaling is applied.
 * [4. Stabilisation](04-stabilisation.md) - Stabilisation: the mode as built and what each term does.
 * [5. Nonlinear solution](05-nonlinear-solution.md) - The nonlinear solution: damped Newton, convergence tests and the continuation ladder.
-* [6. Linear solvers](06-linear-solvers.md) - UMFPACK and SuperLU measured at production size, and UMFPACK on the pore's 3D mesh, which NUM-21's NOTEs cite; NUM-21 and NUM-22 state the solver choices.
+* [6. Linear solvers](06-linear-solvers.md) - UMFPACK and SuperLU measured at production size, UMFPACK on the pore's 3D mesh, which NUM-21's NOTEs cite, and NUM-22's split-preconditioned GMRES on the same mesh; NUM-21 and NUM-22 state the solver choices.
 * [7. Quantities of interest — and the flux trap](07-quantities-of-interest-and-the-flux-trap.md) - The quantities of interest, the flux trap and the routes that extract them.
 * [8. Mesh resolution and adaptivity](08-mesh-resolution-and-adaptivity.md) - Mesh resolution and adaptivity, measured against the reference mesh.
 * [NGSolve traps and measured numerics facts](09-ngsolve-traps-found-by-implementing.md) - The NGSolve traps found by implementing the model, all silent, then measured facts: the reaction flux, convergence and solver facts, sweep warm starts and parallel scaling, the zero-bias route check, the gate sampler and the gate constants, and what a residual composed from terms must keep.

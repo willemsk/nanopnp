@@ -68,6 +68,8 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/test_gates.py::test_sampler_locates_its_points_once
   at: '2026-10-16T00:00:00Z'
+- by: process:tests/tier1/test_iterative_solver.py::test_num22_a_solve_short_of_its_tolerance_raises_naming_its_gate
+  at: '2026-11-29T00:00:00Z'
 - by: process:tests/tier1/test_knowledge_arithmetic.py::test_ngsolve_physics_small_facts
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/test_linear_solver.py::test_num21_both_licensed_paths_are_available
@@ -172,7 +174,7 @@ tested_with:
 
 ## 8.1 NGSolve traps found by implementing this — all silent
 
-Twenty numbered ways, and one more below them, in which this project's own code was wrong while raising nothing. All reproduced on NGSolve
+Twenty-two numbered ways in which this project's own code was, or would have been, wrong while raising nothing. All reproduced on NGSolve
 6.2.2606. **[tested: tests/tier1/test_ngsolve_traps.py::test_ngsolve_traps_1_2_and_7_trial_function_p2_indicator_and_components]**
 
 **1. A nonlinear form must be written in the trial function, not the grid function.**
@@ -382,6 +384,13 @@ the bilinear `χ = a + b r + c z + d r z` has `∂χ/∂r = b + d z` and `∂χ/
 cell-wise `VoxelCoefficient`s (`linear=False`) with a ring of zero cells beyond the box
 (`density/grid.py:coefficient_gradient`). It matched a central difference of the interpolant to
 5e-10 at 400 random points; the test holds it to 1e-6 at 60. **[tested: tests/tier1/test_charge_fields.py::test_phy23_the_solid_fraction_gradient_is_the_interpolants_own_where_diff_gives_zero]**
+
+**22. `GMResSolver` returns at its iteration cap without a word.** `krylovspace.GMResSolver(mat, pre, tol,
+maxiter)` stopped at `maxiter` 5 with its residual at 5.7 × 10⁻³ of the first, and `Solve` returned its iterate as
+after a converged solve. `tol` is relative to the first residual, `residuals[0]`, and `iterations` counts that
+first check too. The residual it minimises is the preconditioned one, `pre * (b − A x)`, so its stop says nothing
+of the true residual. `numerics/iterative.py` `SplitGmres` therefore checks both after each solve and raises
+naming the gate, `iteration cap` or `true residual` (NUM-22).[^wp615-gmres] **[tested: tests/tier1/test_iterative_solver.py::test_num22_a_solve_short_of_its_tolerance_raises_naming_its_gate]**
 
 ### 8.1.1 Mesh-integral error on a sub-element-scale field converges in neither `h` nor order
 
@@ -841,3 +850,4 @@ likewise.
 [^wp612-lists]: WP6.12, 28 November 2026: its *Grounding* D3, measured at `3404d47` on the 118-element cylinder of `tests/tier1/test_kernel.py`, and the Outcome of item 5 in `docs/plans/phase-6/wp6.12-a-model-as-a-list-of-terms.md` (the walks at `13e8996`).
 [^rev302-compile]: REV-302's section in `docs/project/review-items.md` and the `perf:` commit that fixes it (WP6.11's ship, 28 November 2026): `CylinderGeometry(radius_nm=2.0, length_nm=4.0).generate(maxh_nm=0.4)`, 118 elements, WP6.09's `compare_operators.py` state with the wall distance a P2 field, one thread, NGSolve 6.2.2606; one `Apply` and one `AssembleLinearization` timed.
 [^wp11-sweep-timings]: `git show 5abcf42:.knowledge/06-numerics-fem.md`, section 8.4 (WP11 toy-pore setup, one thread per worker, worker counts 1/2/4 and pool lifetime).
+[^wp615-gmres]: WP6.15, 29 November 2026: its *Grounding* D2 in `docs/plans/phase-6/wp6.15-the-iterative-solver.md`, measured at `b840708` on NGSolve 6.2.2606.
