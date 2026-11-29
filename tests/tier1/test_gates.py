@@ -5,11 +5,13 @@ from __future__ import annotations
 import logging
 
 import ngsolve as ngs
+import numpy as np
 import pytest
 
 from nanopnp.core.paths import profile_file
+from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.artefact import CASE_SCHEMA
-from nanopnp.mesh.primitives import SlabGeometry
+from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, SlabGeometry, mesh_cylinder_pore_3d
 from nanopnp.mesh.reference import REFERENCE_PROFILE
 from nanopnp.numerics.gates import (
     ION_DIAMETER_NM,
@@ -28,6 +30,13 @@ from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.solve.state import wall_distance_remedy
 
 SLAB_WIDTH_NM = 4.0
+SMALL_PORE = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_radius_nm=10.0)
+XYZ = ("x", "y", "z")
+
+
+@pytest.fixture(scope="module")
+def pore_3d() -> ngs.Mesh:
+    return mesh_cylinder_pore_3d(SMALL_PORE, maxh_nm=2.5, wall_h_nm=1.0)
 
 
 @pytest.fixture
@@ -255,3 +264,35 @@ def test_check_all_stops_at_the_first_violation(sampler: FieldSampler) -> None:
         check_all(gates)
     assert caught.value.quantity == "c_Na"
     assert caught.value.gate == "concentration positivity"
+
+
+def test_ver08_the_sampler_covers_a_tetrahedral_meshs_p2_nodal_set(pore_3d: ngs.Mesh) -> None:
+    whole = FieldSampler(pore_3d, coordinates=XYZ)
+    assert whole.points.shape == (pore_3d.nv + pore_3d.nedge + pore_3d.ne, 3)
+    fluid = FieldSampler(pore_3d, coordinates=XYZ, materials=ELECTROLYTE_DOMAINS)
+    # Four corners, six edge midpoints and the centroid, each pulled into its own tetrahedron.
+    assert fluid.points.shape == (11 * pore_3d.ne, 3)
+    for sampled in (whole, fluid):
+        for column, coordinate in enumerate((ngs.x, ngs.y, ngs.z)):
+            found = np.asarray(coordinate(sampled.located)).ravel()
+            assert np.max(np.abs(found - sampled.points[:, column])) < 1e-12
+
+
+def test_qr12_a_gate_on_a_3d_mesh_names_three_coordinates(pore_3d: ngs.Mesh) -> None:
+    fluid = FieldSampler(pore_3d, coordinates=XYZ, materials=ELECTROLYTE_DOMAINS)
+    concentration = ngs.GridFunction(ngs.H1(pore_3d, order=2))
+    concentration.Set(1000.0 * (ngs.z + 12.0))
+
+    with pytest.raises(GateViolationError) as caught:
+        PositivityGate(fluid, {"c_Na": concentration}).check()
+
+    violation = caught.value
+    assert violation.location is not None
+    assert len(violation.location) == 3
+    assert violation.location[2] == pytest.approx(-13.0, abs=1e-2)
+    for name in XYZ:
+        assert f"{name} =" in str(violation)
+
+    two_named = FieldSampler(pore_3d, coordinates=("x", "y"))
+    with pytest.raises(ValueError, match=r"2 coordinates.*3D mesh"):
+        _ = two_named.points
