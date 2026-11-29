@@ -48,6 +48,7 @@ issues and no pull requests.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import posixpath
@@ -58,13 +59,37 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from types import ModuleType
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def _findings() -> ModuleType:
+    """Load the register's one home, ``nanopnp.validation.findings``, from this checkout by path.
+
+    The script runs with ``--no-project`` and cannot install the package; the file imports only
+    the standard library and ``yaml``. The workflow checks out the default branch, never a pull
+    request's, so the file loaded is merged code.
+    """
+    path = ROOT / "src/nanopnp/validation/findings.py"
+    spec = importlib.util.spec_from_file_location("nanopnp_findings", path)
+    if spec is None or spec.loader is None:
+        raise SystemExit(f"{path}: cannot be loaded")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+FINDINGS = _findings()
+FIELDS: tuple[str, ...] = FINDINGS.ITEM_FIELDS
+OPEN_STATUSES: tuple[str, ...] = FINDINGS.OPEN_STATUSES
+CLOSED_AS: dict[str, str] = FINDINGS.CLOSED_AS
+item_order = FINDINGS.item_order
 FOLDER = "docs/project/review"
 FRONT_MATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
-FIELDS = ("id", "title", "area", "severity", "status", "ruling")
 API = "https://api.github.com"
 PLANS = "docs/plans"
 LABEL = "rev"
@@ -74,9 +99,7 @@ IN_PROGRESS = "in-progress"
 MANAGED_LABELS = KIND_LABELS | {IN_PROGRESS}
 LABEL_COLOURS = {LABEL: "5319e7", WP_LABEL: "0e8a16", IN_PROGRESS: "fbca04", "phase": "c5def5"}
 MARKER = "<!-- {kind}-mirror: {id} -->"
-MARKER_RE = re.compile(
-    r"<!-- (?:rev|wp)-mirror: (REV-(?:p\d+-\d+|\d+(?:\.\d+)?-\d+|\d+)|WP\d+(?:\.\d+)?) -->"
-)
+MARKER_RE = re.compile(rf"<!-- (?:rev|wp)-mirror: ({FINDINGS.ITEM_ID}|WP\d+(?:\.\d+)?) -->")
 WP_ID_RE = re.compile(r"\bWP(\d+(?:\.\d+)?)\b")
 WP_HEADING_RE = re.compile(r"^#{1,3} WP(\d+(?:\.\d+)?) — (.+)$")
 STATUS_RE = re.compile(r"^\*\*Status:.*?(?=\n\s*\n|\Z)", re.MULTILINE | re.DOTALL)
@@ -84,8 +107,6 @@ DELIVERED_RE = re.compile(r"^\*\*Status:\s*(delivered|merged)\b", re.IGNORECASE)
 OPEN_PHASE_RE = re.compile(r"\*\*Status:\s*(planned|in progress)\b", re.IGNORECASE)
 PHASE_LABEL_RE = re.compile(r"^phase-\d+$")
 PHASE_MILESTONE_RE = re.compile(r"^Phase \d+$")
-CLOSED_AS = {"fixed": "completed", "declined": "not_planned", "wontfix": "not_planned"}
-OPEN_STATUSES = {"open", "accepted", "deferred", "post-1.0"}
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
 PROVENANCE_RE = re.compile(r"^\s*(left|fixed) by\b", re.IGNORECASE)
 MENTION_RE = re.compile(r"(`[^`\n]*`)|(?<![\w`])@(?=[A-Za-z0-9])")
@@ -127,14 +148,6 @@ class Row:
     ruling: str
     title: str
     source: str
-
-    @property
-    def number(self) -> tuple[int, ...]:
-        """Order the serial items by number, then a package's (``REV-6.17-1``), then a PR's."""
-        numbers = tuple(int(part) for part in re.findall(r"\d+", self.id))
-        if self.id.startswith("REV-p"):
-            return (2, *numbers)
-        return (1 if len(numbers) > 1 else 0, *numbers)
 
 
 def blob(path: str, branch: str, repo: str) -> str:
@@ -466,11 +479,12 @@ def changes(issue: dict[str, object], item: Item, milestones: dict[str, int]) ->
 def read_items(branch: str, repo: str) -> list[Item]:
     """Read the register's items, the open ones first, each in number order."""
     register = read_register()
-    unknown = sorted({row.status for row, _ in register.values()} - OPEN_STATUSES - set(CLOSED_AS))
+    unknown = sorted({row.status for row, _ in register.values()} - set(FINDINGS.ITEM_STATUSES))
     if unknown:
         raise SystemExit(f"{FOLDER}: statuses the mirror does not know: {', '.join(unknown)}")
     ordered = sorted(
-        register.values(), key=lambda pair: (pair[0].status not in OPEN_STATUSES, pair[0].number)
+        register.values(),
+        key=lambda pair: (pair[0].status not in OPEN_STATUSES, item_order(pair[0].id)),
     )
     items = []
     for row, section in ordered:

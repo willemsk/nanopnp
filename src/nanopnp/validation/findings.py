@@ -1,5 +1,9 @@
 """Read the findings logs and the review items under ``docs/``, for the layering guard (VER-61)."""
 
+# The one home of a review item's name, order, fields and statuses. The issue mirror,
+# `.github/scripts/mirror_items.py`, loads this file by its path and cannot install the package,
+# so it imports nothing but the standard library and `yaml`.
+
 from __future__ import annotations
 
 import re
@@ -75,7 +79,40 @@ class ReviewItem:
 
 ITEM_FIELDS: tuple[str, ...] = ("id", "title", "area", "severity", "status", "ruling")
 
+# A review item is serial (`REV-12`) or named after its unit, a package's (`REV-6.17-1`) or a
+# pull request's (`REV-p641-1`); the first serial items keep a leading zero (`REV-05`).
+ITEM_ID = r"REV-(?:p\d+-\d+|\d+(?:\.\d+)?-\d+|\d+)"
+
+# The statuses that keep an item's issue open, and each closing status with the state its issue
+# closes as.
+OPEN_STATUSES: tuple[str, ...] = ("open", "accepted", "deferred", "post-1.0")
+CLOSED_AS: dict[str, str] = {
+    "fixed": "completed",
+    "declined": "not_planned",
+    "wontfix": "not_planned",
+}
+ITEM_STATUSES: tuple[str, ...] = (*OPEN_STATUSES, *CLOSED_AS)
+
 REVIEW_ITEMS = REPOSITORY / "docs" / "project" / "review"
+
+
+def item_problem(path: Path) -> str | None:
+    """Return what keeps one item file from parsing, or ``None`` where nothing does."""
+    return _header_problem(front_matter(path.read_text(encoding="utf-8")), path)
+
+
+def _header_problem(header: dict[str, object] | None, path: Path) -> str | None:
+    if header is None or tuple(header) != ITEM_FIELDS:
+        return f"the front matter must hold {', '.join(ITEM_FIELDS)}"
+    if not all(isinstance(header[field], str) for field in ITEM_FIELDS):
+        return "every field of the front matter must be text"
+    if header["id"] != path.stem:
+        return f"the id {header['id']} is not the file's name"
+    if not re.fullmatch(ITEM_ID, path.stem):
+        return "the id is not REV-<n>, REV-<package>-<k> or REV-p<pr>-<k>"
+    if header["status"] not in ITEM_STATUSES:
+        return f"the status {header['status']} is not one of {', '.join(ITEM_STATUSES)}"
+    return None
 
 
 def read_item(path: Path) -> ReviewItem:
@@ -84,16 +121,13 @@ def read_item(path: Path) -> ReviewItem:
     Raises
     ------
     LogFormatError
-        If the front matter lacks a field or adds one, a field is not text, or the
-        identifier is not the file's name.
+        If the front matter lacks a field or adds one, a field is not text, the identifier
+        is not the file's name or not an item's, or the status is not an item's.
     """
     header = front_matter(path.read_text(encoding="utf-8"))
-    if header is None or tuple(header) != ITEM_FIELDS:
-        raise LogFormatError(f"{path}: the front matter must hold {', '.join(ITEM_FIELDS)}")
-    if not all(isinstance(header[field], str) for field in ITEM_FIELDS):
-        raise LogFormatError(f"{path}: every field of the front matter must be text")
-    if header["id"] != path.stem:
-        raise LogFormatError(f"{path}: the id {header['id']} is not the file's name")
+    problem = _header_problem(header, path)
+    if header is None or problem:
+        raise LogFormatError(f"{path}: {problem}")
     return ReviewItem(path, *(str(header[field]) for field in ITEM_FIELDS))
 
 

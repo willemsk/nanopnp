@@ -9,7 +9,7 @@ from types import ModuleType
 
 import pytest
 
-from nanopnp.validation.findings import REPOSITORY
+from nanopnp.validation.findings import ITEM_FIELDS, REPOSITORY
 from nanopnp.validation.modularity import node_of, parse_package
 
 OVERVIEW = REPOSITORY / "specification" / "05-software-design" / "01-architectural-overview.md"
@@ -59,7 +59,7 @@ def test_ver79_a_review_item_without_its_status_fails_the_check(tmp_path: Path) 
     item = tmp_path / "REV-1.md"
     item.write_text("---\nid: REV-1\ntitle: t\narea: a\nseverity: low\nruling: r\n---\n")
     problems = decisions.item_problems(tmp_path)
-    assert problems == [f"{item}: the front matter must hold {', '.join(decisions.ITEM_FIELDS)}"]
+    assert problems == [f"{item}: the front matter must hold {', '.join(ITEM_FIELDS)}"]
 
 
 def test_ver79_a_unit_ruling_without_its_own_holds_line_fails_the_check(tmp_path: Path) -> None:

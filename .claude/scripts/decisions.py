@@ -19,8 +19,8 @@ them to ``docs/_generated/project/`` for a local read. ``--check`` checks the re
 writes nothing: each ruling of the history has one line in its holds file, a unit's ruling is named
 after its record's unit, and each item file of the review register parses with its six fields, its
 id the file's name: ``REV-<n>`` for a serial item, ``REV-<package>-<k>`` or ``REV-p<pr>-<k>`` for a
-later one, and its status one that ``.github/scripts/mirror_items.py`` knows. Either exits 1, and
-writes nothing, on a problem.
+later one, and its status one of those ``nanopnp.validation.findings`` holds, which the issue
+mirror knows. Either exits 1, and writes nothing, on a problem.
 """
 
 from __future__ import annotations
@@ -33,6 +33,8 @@ from pathlib import Path
 
 import yaml
 
+from nanopnp.validation.findings import ITEM_ID, item_order, item_problem
+
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "docs/_generated/project"
 PAGE = OUTPUT / "decisions.md"
@@ -43,9 +45,6 @@ HISTORY = ROOT / "specification/history"
 HOLDS_NOW = HISTORY / "holds-now.yaml"
 REVIEW = ROOT / "docs/project/review"
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
-ITEM_FIELDS = ("id", "title", "area", "severity", "status", "ruling")
-# The statuses `.github/scripts/mirror_items.py` knows, its OPEN_STATUSES and CLOSED_AS.
-ITEM_STATUSES = ("open", "accepted", "deferred", "post-1.0", "fixed", "declined", "wontfix")
 COMMAND = "uv run .claude/scripts/decisions.py"
 
 MONTH_NAMES = (
@@ -81,9 +80,6 @@ OPN_ROW = re.compile(r"^\|\s*\*{0,2}(OPN-\d+)\*{0,2}\s*\|(.*)$")
 REGISTER_ROW = re.compile(r"^\|\s*(MOD-\d+)\s*\|(.*)$")
 KB_ROW = re.compile(r"^\|\s*(\d+)\s*\|(.*)$")
 AUTHOR_MARK = re.compile(r"\((author[^)]*|my call[^)]*)\)")
-# A review item is serial (`REV-12`) or named after its unit (`REV-6.17-1`, `REV-p641-1`, D2).
-ITEM_ID = r"REV-(?:p\d+-\d+|\d+(?:\.\d+)?-\d+|\d+)"
-ITEM_NAME = re.compile(rf"^{ITEM_ID}$")
 CLAUSE_ID = re.compile(
     rf"\b(?:{ITEM_ID}|(?:FR|QR|CON|IF|PHY|NUM|VER|VAL|ADR|RSK|OPN|MOD|WB)-\d+)\b"
     r"|§\d+(?:\.\d+)*(?: [A-Z]{1,2}\d+)?"
@@ -288,24 +284,8 @@ def item_problems(folder: Path = REVIEW) -> list[str]:
     """Return each item file of the review register that does not parse with its six fields."""
     problems = []
     for path in sorted(folder.glob("*.md")):
-        where = _relative(path) if path.is_relative_to(ROOT) else str(path)
-        match = FRONT_MATTER.match(path.read_text(encoding="utf-8"))
-        try:
-            item = yaml.safe_load(match.group(1)) if match else None
-        except yaml.YAMLError:
-            item = None
-        if not isinstance(item, dict) or tuple(item) != ITEM_FIELDS:
-            problems.append(f"{where}: the front matter must hold {', '.join(ITEM_FIELDS)}")
-        elif not all(isinstance(item[field], str) for field in ITEM_FIELDS):
-            problems.append(f"{where}: every field of the front matter must be text")
-        elif item["id"] != path.stem:
-            problems.append(f"{where}: the id {item['id']} is not the file's name")
-        elif not ITEM_NAME.match(path.stem):
-            problems.append(f"{where}: the id is not REV-<n>, REV-<package>-<k> or REV-p<pr>-<k>")
-        elif item["status"] not in ITEM_STATUSES:
-            problems.append(
-                f"{where}: the status {item['status']} is not one of {', '.join(ITEM_STATUSES)}"
-            )
+        if problem := item_problem(path):
+            problems.append(f"{_shown(path)}: {problem}")
     return problems
 
 
@@ -414,17 +394,10 @@ def plans() -> list[Decision]:
     return rows
 
 
-def _item_number(path: Path) -> tuple[int, ...]:
-    numbers = tuple(int(part) for part in re.findall(r"\d+", path.stem))
-    if path.stem.startswith("REV-p"):
-        return (2, *numbers)
-    return (1 if len(numbers) > 1 else 0, *numbers)
-
-
 def review_items() -> list[Decision]:
     """Return the ruling and status of every item of the review register, one file each."""
     rows: list[Decision] = []
-    for path in sorted(REVIEW.glob("REV-*.md"), key=_item_number):
+    for path in sorted(REVIEW.glob("REV-*.md"), key=lambda path: item_order(path.stem)):
         match = FRONT_MATTER.match(path.read_text(encoding="utf-8"))
         item = yaml.safe_load(match.group(1)) if match else None
         if not isinstance(item, dict):

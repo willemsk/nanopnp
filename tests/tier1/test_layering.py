@@ -6,12 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from nanopnp.validation.findings import REPOSITORY, parse_log, read_items
+from nanopnp.validation.findings import ITEM_ID, REPOSITORY, parse_log, read_items
 from nanopnp.validation.modularity import (
     DEFERRED_UPWARD,
     LAYER_ORDER,
     PACKAGE,
     RATCHETS,
+    REVIEW_ROW,
     UPWARD,
     AcceptedEdge,
     ImportEdge,
@@ -57,6 +58,10 @@ def test_ver61_every_ratchet_row_names_its_finding() -> None:
 def test_ver61_the_measurement_adds_no_edge_of_its_own() -> None:
     own = {"validation/modularity.py", "validation/findings.py"}
     assert [edge for edge in import_edges() if edge.path in own] == []
+
+
+def test_ver61_the_measurement_names_a_review_item_as_the_register_does() -> None:
+    assert REVIEW_ROW.pattern == rf"\b{ITEM_ID}\b"
 
 
 def test_ver61_upward_top_edges_equal_the_recorded_ratchet() -> None:
