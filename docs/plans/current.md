@@ -23,9 +23,10 @@ a nightly test, another solver and no 3D pore test.
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.13 merged**,
   tagged to `v0.7.0-alpha.13`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.14, the pore's 3D mesh, is planned** ([the plan](phase-6/wp6.14-the-pores-3d-mesh.md); VER-10 restated;
-  REV-301), no decision the author's. **By scope:** WP6.15, WP6.16 and the close.
-- **Next:** `/np-plan wp 6.14 review` (its self-check ran), then `/np-implement wp 6.14`.
+- **WP6.14, the pore's 3D mesh, is in implementation** ([the plan](phase-6/wp6.14-the-pores-3d-mesh.md), approved;
+  [PR #234](https://github.com/willemsk/nanopnp/pull/234)): item 1, the mesh and its gates, is done. **By scope:**
+  WP6.15, WP6.16 and the close.
+- **Next:** item 2, the measure, by a `RUN`; then item 3.
 
 ## Not to be re-decided
 

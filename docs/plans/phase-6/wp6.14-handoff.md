@@ -2,45 +2,35 @@
 
 ## Step
 
-Plan, finished in one helper: the plan is written, grounded, self-checked and committed. No question went to the
-author, so there was no `ASK` and no second plan helper.
+Implement: item 1 done and committed; item 2's script written, its `small` child run in the foreground, and the
+measure handed back as a `RUN`.
 
 ## Done
 
-- `1d7f8f2` docs: WP6.14 implementation plan ([the plan](wp6.14-the-pores-3d-mesh.md), `docs/plans/current.md`,
-  the Phase 6 plan's WP6.14 entry and its open decision 22, `docs/plans/index.md`, `docs/project/decisions.md`).
+- `51386fe` feat: the pore's 3D mesh, gated on its tetrahedra (item 1).
+- This commit: docs: WP6.14 hand-off, implement (the tick of item 1, `docs/plans/current.md`).
+- The package's PR is [#234](https://github.com/willemsk/nanopnp/pull/234), opened before item 1; its body still
+  says "to come with item 1" under *Identifiers discharged* and *Specification changes*.
 
 ## Measured
 
-At `0309966`, NGSolve 6.2.2606, Gmsh 4.15.2, four cores, 15 GiB, by scripts in the planning session's scratch
-directory, which may be gone. No solve ran at any size the plan registers.
-
-- VER-17's fluid in 3D at `maxh` 50/12, wall 0.5, grading 0.2, by `optsteps3d` 3, 4, 5, 6, 7, 8, 10: 58,445,
-  53,785, 50,823, 48,859, 47,401, 46,443 and 45,474 tetrahedra; minimum gamma 0.2701, 0.3842, 0.2982, 0.4018,
-  0.4087, 0.4162 and 0.4167. At 3 steps: 260,406 unknowns for three fields; at 8: 212,466, meshed in 6.7 s.
-- The same solid with the reservoirs' boxes at ±R, not ±2R, at 8 steps: 46,491 tetrahedra, gamma 0.3870.
-- At 8 steps and wall 0.5, `maxh` 50/10, 50/8, 50/6, 50/4: 147,927, 98,250, 85,317 and 76,176 unknowns.
-- The small pore (2, 6, 10 nm; `maxh` 2.5, wall 1.0): 2,939 tetrahedra in 0.5 s, SICN 0.5762, gamma 0.5260;
-  with no optimisation step SICN 0.0301. Its lumen's volume misses by 3.5 × 10⁻² straight and 3.0 × 10⁻⁴ curved.
-- Gmsh against the plan's two formulas on six tetrahedra: equal to 12 digits.
-- One Newton step of `pnp` on the small pore, 14,691 unknowns: the free residual falls from 56.9 to 6.3 × 10⁻⁶.
-  `CoupledModel.solve` refuses the 3D mesh at the gates' sampler.
-- VER-17's 2D solve at `R` 50: 5 Newton iterations.
-- The plan's words: 3,645 in all, 1,649 outside *Grounding* and *Implementation details*, 945 in the latter,
-  the In brief 275. `docs/plans/current.md`: 700.
+- The small pore (2, 6, 10 nm; `maxh` 2.5, wall 1.0) through `mesh_cylinder_pore_3d`: 2,939 tetrahedra in 0.42 s,
+  SICN 0.5762, gamma 0.5260, as *Grounding* D1 says.
+- `measure.py child small`, one BLAS thread: 14,691 unknowns, 11,859 free, 1,110,033 non-zeros; assembly 0.17 s,
+  UMFPACK factor 0.42 s, update 0.05 s; free residual 56.85 to 6.27 × 10⁻⁶; `ru_maxrss` 165 MiB after the
+  assembly, 313 MiB at the end.
+- The three test files of item 1: 52 passed in 2.9 s.
+- Gmsh's tetrahedron SICN has the opposite sign of ours (it signs by `det[p₁−p₀, p₂−p₀, p₃−p₀]`); the test
+  compares `-ours` to Gmsh's, magnitudes equal to 10⁻⁹.
 
 ## Decided
 
-- The planning model is Fable 5.2 at high effort, the author's choice (§8.2.56 BF9).
-- No decision is the author's now. The phase plan's open decision 22 gives the marks and the marker to the
-  plan, which takes the tightest defensible ones (4 GiB, 10 s, every push), so that a nightly test or a coarser
-  mesh is the author's choice at a miss, with the numbers.
-- Close calls the plan holds as decisions: the mesh is built before the measure, against the phase entry's
-  order, because the trial's mesh fails gamma (D3, D4); the measured size is 212,466 unknowns, not BL4's 260,406
-  (D3); the fluid alone is meshed, as the trial counted it (D1); a miss measures three coarser meshes before the
-  `ASK` (D6); SuperLU is no rung (*Grounding* D5).
-- The branch `ccr-6ee47662-49sawl` was at `origin/main` (`0309966`) when this step began, so no pull request
-  could be opened before the land.
+- The author approved the plan as written.
+- The inverted-tetrahedron diagnostic says "flat or wound against the mesher's vertex order", not a volume
+  claim: NGSolve's integration takes `|det J|`, so the plan's 2D wording about negative volume does not carry.
+- The script is `/home/user/nanopnp/.git/wp6.14/measure.py`; its parent prints one JSON line per rung, then the
+  table, then `exit 0`. A rung meets the marks on `ru_maxrss` at the end (≤ 4 GiB), the three times (≤ 10 s) and
+  a residual drop of 10³; the table's peak column is the larger of `ru_maxrss` and the sampled `VmRSS`.
 
 ## Open
 
@@ -48,12 +38,9 @@ None.
 
 ## Next
 
-1. After the land, open the package's pull request, as `.claude/skills/np-plan/wp.md` *Finishing* step 4 and
-   `.claude/workflow/finish.md` say: title `feat: WP6.14 — The pore's 3D mesh, its solve measured first`, base
-   `main`, head this branch, the body's In brief the plan's. `gh pr create` is refused here; use
-   `gh api repos/willemsk/nanopnp/pulls -f title=... -f head=... -f base=main -f body=...`.
-2. Then `/np-implement wp 6.14`, at item 1 of the plan: edit `src/nanopnp/geometry/pore.py` first
-   (`CylinderPore.solid`), then `src/nanopnp/mesh/sizing.py`, `src/nanopnp/mesh/quality.py` and
-   `src/nanopnp/mesh/primitives.py`.
-3. Item 2 writes `<git dir>/wp6.14/measure.py`, runs its `small` child in the foreground, and hands back `RUN`.
-   The marks stand whatever the log shows; a miss is an `ASK` with the table, not a `BLOCKED`.
+1. Read the log the main session names (`/home/user/nanopnp/.git/wp6.14/measure.log`). A rung that failed for
+   any reason but the marks is a defect of item 1: fix it and hand back `RUN` again.
+2. Write item 2's Outcome under its tick in `docs/plans/phase-6/wp6.14-the-pores-3d-mesh.md`: each rung's row,
+   the machine line, NGSolve's version, "no stabilisation, UMFPACK, one thread", and the verdict against D5.
+3. On a miss, hand back `ASK` as the plan's *Implementation details*, item 2, says, the table in the question.
+   On a pass, tick item 2 and go on to item 3, then bring PR #234's body to the tree.
