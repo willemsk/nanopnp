@@ -106,16 +106,19 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   the hooks, the agents, the skills or the workflows of `.claude/` and `.github/`; where a changed path is
   under `src/`, `tests/`, `.githooks/` or `.claude/scripts/`, is a `.py`, `.sh` or `.cjs` file, or is
   `justfile`, the `/code-review` hunt runs first, as at a ship. A commit made after the review
-  is reviewed on its own diff at medium effort unless it is Markdown alone outside those paths. A session runs
-  it only where no carry is running, which the author's start of the session ensures; it refuses on a dirty
-  tree, commits past `origin/main` or another worktree whose branch holds commits past `origin/main`, and
-  a helper, the reviewer or a worker hands the chore back. Of a failed land or a red CI the session fixes
+  is reviewed on its own diff at medium effort unless it is Markdown alone outside those paths. It
+  refuses only on its own checkout's state, a dirty tree or commits past `origin/main`, and a helper,
+  the reviewer or a worker hands the chore back; a stream or another chore in flight stops none. It
+  opens its pull request as a draft at its first commit, the chore's claim, whose number names its
+  record, review items and report, and marks it ready after the review. A package is claimed by its
+  plan on `main`, and while an open pull request's title names it, the mirror labels its issue
+  `in-progress` (`.github/scripts/mirror_items.py`). Of a failed land or a red CI the session fixes
   only format and lint, and `np-builder` every other failure. It runs on Sonnet 5.5 at medium effort,
   and on Opus 5.5 at high where it touches `src/` or `tests/`. An open package is brought up to date
   with `main` at its ship, as below. A numbered item that a chore adds takes the next number on
   `origin/main`; CI runs `duplicates.py`, and a chore behind a `main` that moved before its land
   lands with `--onto-main`. (§8.2.57 BG1 to BG6; §8.2.58 BH1; §8.2.61 BK3 to BK5;
-  `.claude/skills/np-chore/`)
+  §8.2.67 BQ3; the concurrent-development plan, D13; `.claude/skills/np-chore/`)
 * A pull request's CI tests on Linux, and a package's `/np-ship` reads no platform leg. `/np-ship phase`
   dispatches `ci.yml` on the close's head and stops while a `platforms` leg on ubuntu, macOS or Windows is
   not `success`. (§7.6; §8.2.49 AY4; §8.2.50 AZ8; `.claude/skills/np-ship/phase.md`)

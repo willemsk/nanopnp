@@ -198,7 +198,7 @@ helper; the next stretch starts a new one with the land's last line.
   `.github/workflows/conflicts.yml`; `core.md`'s *Gate and push* step 7, `np-implement/wp.md`, §8.4.4's bullet on
   ticks, `np-ship/wp.md` §1 and §6, `np-chore` steps 7 and 9, `steward/SKILL.md` (the workflow's comment tells the
   author and starts nothing). Done when the rehearsals of *Done when* pass in a scratch clone.
-- [ ] 17. D13: `np-chore` steps 2, 3 and 8, §8.4.4's chore bullet, the `in-progress` label in `mirror_items.py`.
+- [x] 17. D13: `np-chore` steps 2, 3 and 8, §8.4.4's chore bullet, the `in-progress` label in `mirror_items.py`.
 
 **Stretch F: the outside door**
 

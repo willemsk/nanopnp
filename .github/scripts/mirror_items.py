@@ -31,6 +31,8 @@ plan's status paragraph, or its heading's first paragraph, with a link to the pl
 pull requests whose titles name it. It is closed as completed when its plan's status says
 delivered or merged, when its phase's plan no longer says the phase is planned or in progress, or
 when only the phase's record names it; a package gone from the plans is closed as not planned.
+While the title of an open pull request names a package that is not delivered, its issue is
+labelled ``in-progress``: the claim that two sessions read before they take a package (§8.4.4).
 
 Only an issue whose title, body, labels, milestone or state differ is written, so a run with nothing
 changed writes nothing. A run stops after ``WRITE_BUDGET`` writes, under GitHub's limit of 500
@@ -67,7 +69,9 @@ PLANS = "docs/plans"
 LABEL = "rev"
 WP_LABEL = "wp"
 KIND_LABELS = {LABEL, WP_LABEL}
-LABEL_COLOURS = {LABEL: "5319e7", WP_LABEL: "0e8a16", "phase": "c5def5"}
+IN_PROGRESS = "in-progress"
+MANAGED_LABELS = KIND_LABELS | {IN_PROGRESS}
+LABEL_COLOURS = {LABEL: "5319e7", WP_LABEL: "0e8a16", IN_PROGRESS: "fbca04", "phase": "c5def5"}
 MARKER = "<!-- {kind}-mirror: {id} -->"
 MARKER_RE = re.compile(
     r"<!-- (?:rev|wp)-mirror: (REV-(?:p\d+-\d+|\d+(?:\.\d+)?-\d+|\d+)|WP\d+(?:\.\d+)?) -->"
@@ -373,7 +377,8 @@ def issues_by_id(gh: GitHub) -> dict[str, dict[str, object]]:
 class Item:
     """A review row or a work package, as its issue should read.
 
-    ``closed_as`` is the reason its issue is closed with, or ``None`` while it is open.
+    ``closed_as`` is the reason its issue is closed with, or ``None`` while it is open;
+    ``claimed`` marks a work package that an open pull request names.
     """
 
     key: str
@@ -382,6 +387,7 @@ class Item:
     body: str
     phase_numbers: tuple[int, ...]
     closed_as: str | None
+    claimed: bool = False
 
     @property
     def phases(self) -> list[str]:
@@ -396,13 +402,17 @@ class Item:
     def is_open(self) -> bool:
         return self.closed_as is None
 
+    @property
+    def labels(self) -> list[str]:
+        return [self.label, *self.phases, *([IN_PROGRESS] if self.claimed else [])]
+
 
 def ensure_labels(gh: GitHub, items: list[Item]) -> None:
-    wanted = {item.label for item in items} | {p for item in items for p in item.phases}
+    wanted = {name for item in items for name in item.labels}
     labels = gh.pages(f"/repos/{gh.repo}/labels?per_page=100") if gh.token else []
     existing = {str(label["name"]) for label in labels}
     for name in sorted(wanted - existing):
-        colour = LABEL_COLOURS[name if name in KIND_LABELS else "phase"]
+        colour = LABEL_COLOURS[name if name in MANAGED_LABELS else "phase"]
         payload: dict[str, object] = {"name": name, "color": colour}
         gh.write("POST", f"/repos/{gh.repo}/labels", payload, f"create label {name}")
 
@@ -435,8 +445,8 @@ def milestone_change(
 def changes(issue: dict[str, object], item: Item, milestones: dict[str, int]) -> dict[str, object]:
     """Return the fields of an existing issue that differ from what the item makes of it."""
     old_labels = {str(label["name"]) for label in issue["labels"]}  # type: ignore[attr-defined]
-    kept = {n for n in old_labels if n not in KIND_LABELS and not PHASE_LABEL_RE.match(n)}
-    labels = sorted(kept | {item.label, *item.phases})
+    kept = {n for n in old_labels if n not in MANAGED_LABELS and not PHASE_LABEL_RE.match(n)}
+    labels = sorted(kept | set(item.labels))
     state = "open" if item.is_open else "closed"
     payload: dict[str, object] = {}
     if issue["title"] != item.title:
@@ -595,7 +605,10 @@ def work_package_body(wp: WorkPackage, pulls: list[int], branch: str, repo: str)
 
 
 def read_work_package_items(
-    pulls: list[tuple[dict[str, object], str | None]], branch: str, repo: str
+    pulls: list[tuple[dict[str, object], str | None]],
+    claimed: set[str],
+    branch: str,
+    repo: str,
 ) -> list[Item]:
     named = pulls_naming(pulls)
     return [
@@ -606,9 +619,18 @@ def read_work_package_items(
             work_package_body(wp, named.get(wp.id, []), branch, repo),
             (wp.phase,),
             "completed" if wp.delivered else None,
+            claimed=wp.id in claimed and not wp.delivered,
         )
         for wp in read_work_packages()
     ]
+
+
+def open_pull_claims(gh: GitHub) -> set[str]:
+    """Name each work package that the title of an open pull request names."""
+    if gh.token is None:
+        return set()
+    pulls = gh.pages(f"/repos/{gh.repo}/pulls?state=open&per_page=100")
+    return {f"WP{n}" for pull in pulls for n in WP_ID_RE.findall(str(pull["title"]))}
 
 
 def merged_pulls(gh: GitHub) -> list[tuple[dict[str, object], str | None]]:
@@ -642,7 +664,7 @@ def open_or_update(
         payload: dict[str, object] = {
             "title": item.title,
             "body": item.body,
-            "labels": [item.label, *item.phases],
+            "labels": item.labels,
         }
         if name := item.milestone:
             payload["milestone"] = milestones[name]
@@ -661,7 +683,7 @@ def open_or_update(
 def mirror(gh: GitHub, branch: str) -> int:
     pulls = merged_pulls(gh)
     rows = read_items(branch, gh.repo)
-    packages = read_work_package_items(pulls, branch, gh.repo)
+    packages = read_work_package_items(pulls, open_pull_claims(gh), branch, gh.repo)
     # Open rows first, then the work packages (open ones first), then the closed rows.
     open_rows = [item for item in rows if item.is_open]
     items = [*open_rows, *packages, *(item for item in rows if not item.is_open)]
