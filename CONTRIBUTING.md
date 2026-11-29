@@ -29,10 +29,11 @@ A pull request through the outside door:
   review item or ruling under a number of its own. Name an existing identifier freely; where the change
   needs a new one, or changes what a clause says, say so in the pull request, and the maintainer's
   session writes it;
-- **changes no protected path**: `.claude/`, `CLAUDE.md` and `AGENTS.md` at any depth, `.github/`,
-  `.githooks/`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `docs/plans/`,
-  `SPECIFICATION.md`, `specification/` and a note named `changelog.d/wp*` fail the required check
-  `protected paths` ([`SECURITY.md`](SECURITY.md)). Describe such a change in an issue instead;
+- **changes no protected path**: `.claude/`, `CLAUDE.md`, `CLAUDE.local.md` and `AGENTS.md` at any
+  depth, `.mcp.json`, `.devcontainer/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`,
+  `uv.lock`, `data/corrections/`, `docs/plans/`, `SPECIFICATION.md`, `specification/` and a note
+  named `changelog.d/wp*` fail the required check `protected paths` ([`SECURITY.md`](SECURITY.md)).
+  Describe such a change in an issue instead;
 - **fills in the template**: what changes, how it was tested, the note's name.
 
 The maintainer's session reviews it with `/np-adopt` without checking it out or running it, and posts
