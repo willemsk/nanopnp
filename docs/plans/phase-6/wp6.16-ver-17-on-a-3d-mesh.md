@@ -1,9 +1,9 @@
 # WP6.16 — VER-17 on a 3D mesh, and the flow in 3D priced
 
-**Status: draft; D5 waits for the author's ruling.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0cd601d`.
-Inherits §8.2.62 BL4, §8.2.64 BN1, §8.2.60 BJ3, CON-01's NOTE, [WP6.14](wp6.14-the-pores-3d-mesh.md)'s mesh and
-marks, [WP6.15](wp6.15-the-iterative-solver.md)'s solver and the test scope (§8.2.13 N1). Its last commit on
-`main` takes `v0.7.0-alpha.16` (§8.4.1).
+**Status: planned, not started.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0cd601d`.
+Inherits §8.2.62 BL4, §8.2.64 BN1, §8.2.66 BP1, §8.2.60 BJ3, CON-01's NOTE,
+[WP6.14](wp6.14-the-pores-3d-mesh.md)'s mesh and marks, [WP6.15](wp6.15-the-iterative-solver.md)'s solver and the
+test scope (§8.2.13 N1). Its last commit on `main` takes `v0.7.0-alpha.16` (§8.4.1).
 
 The [Phase 6 plan](phase-6-library-foundations.md)'s WP6.16 entry sets this scope. `SPECIFICATION.md` governs:
 where they disagree this plan is wrong; identifiers are pointers into it.
@@ -19,15 +19,14 @@ you. A user notices nothing: no case file can ask for 3D. In planning the check 
 against the 2 % allowed, on the planned mesh and three coarser ones alike.
 
 **Cost.** About 1 session carried, 3 to 4 agent hours and 5 times you act; the last package took 2.1 agent
-hours. Every push's checks grow by a minute of one of four workers.
+hours. Every push's checks grow by 20 seconds of one of four workers, and each night's by a minute.
 
-**What could go wrong.** The whole test takes 60 seconds here, where the earlier plan expected under a minute:
-the safety checks cost 15 seconds that its step time did not count. A slower machine takes longer. The trial
-may find that the flow needs more memory than the smallest test machine has: a finding, not a failure.
+**What could go wrong.** Every push tests the coarse mesh alone, as you ruled: a fault that shows only on the
+planned mesh is caught the night after its merge, by an issue the nightly run opens. The trial may find that
+the flow needs more memory than the smallest test machine has: a finding, not a failure.
 
-**Your call.** Which mesh runs on every push? *Recommendation:* the planned one, as registered: only there does
-the iterative solver run at its measured size, and a coarser mesh is a one-line change later. After the
-package: whether the flow in 3D is built, on the trial's price.
+**Your call.** Approve the plan, or name the decision to change. You ruled the mesh: coarse on every push,
+planned each night. After the package: whether the flow in 3D is built, on the trial's price.
 
 ## Execution brief
 
@@ -39,7 +38,7 @@ with the price. It claims **VER-84**, new in §7.3, and amends NUM-27's NOTE on 
 and Appendix A's CON-01 row, each in its item's commit. NUM-17 and QR-12 bind the gates, NUM-24 to NUM-27 the
 current, NUM-22 the solver. No `IF-`, no open `OPN-`.
 
-D5 is the author's. No case file, screen or public name changes.
+D5 is ruled by the author (§8.2.66 BP1). No case file, screen or public name changes.
 
 ### Decisions
 
@@ -49,7 +48,7 @@ D5 is the author's. No case file, screen or public name changes.
 | **D2 The indicator's axis** | `axial_indicator` steps along the mesh's last coordinate, the one `geometry_of` calls axial. Its signature stays | NUM-24. On a 3D mesh a step along `y` fails `check_indicator` (*Grounding*). Decided by the plan |
 | **D3 The restored factor** | `Measures.azimuthal_factor`: 2π under the axisymmetric measure, 1 under `planar3d`, and a refusal under `planar`, whose integral is per unit depth. The indicator currents, the flow rate and the reaction-flux currents read it; `reaction_flux_currents` takes `measures`, the axisymmetric one by default, and refuses a mesh of another dimension. `two_pi_included` stays true. The forces are not touched | NUM-27's NOTE: every SI quantity reported is three-dimensional. No test or stage extracts under `planar`. Decided by the plan |
 | **D4 The benchmark** | VER-84, Tier 2, in `tests/tier2/test_three_d_benchmarks.py`: the pore's fluid at VER-17's sizes, `pnp`, classical, 1 M, 25 mV, by `CoupledModel.solve` under `PLANAR_3D` and `SplitGmres`, the gates on. `qoi.extract` checks the two routes; the conductance is within **2 %** of VER-17's closed form and positive. One reservoir, `R` 50 nm: VER-17 holds the reservoir's claim in 2D | Criterion 14 fixes the tolerance; a miss is investigated and it stands. Planning's trial: 0.19 %. Decided by the plan |
-| **D5 The mesh on every push** | **The author's, open.** (a) `R/12`, WP6.14's planned mesh, unmarked: 60 s, 1.1 GiB. (b) `R/6` unmarked, 19 s, with `R/12` marked `slow`. (c) `R/6` alone. The plan recommends (a) | WP6.14's D5 registered (a) expecting under a minute; the gates' sampler takes 15 s of the 60. §7.6's NOTE on runtime allows a coarser mesh at three times the headroom, and every rung measures 0.19 %. To be ruled by the author |
+| **D5 The mesh on every push** | One test over two meshes, each held to D4's 2 %. `R/6`, 85,317 unknowns, carries no marker: 19 s, 0.49 GiB. `R/12`, WP6.14's planned mesh, carries `slow`: 60 s, 1.1 GiB, each night on the three platforms and before a release. **Not** `R/12` on every push, as WP6.14's D5 registered it | WP6.14's D5 expected under a minute; the gates' sampler takes 15 s of the 60. §7.6 allows both: the coarse case gates the same claim on the same kind of input, and passes at ten times the tolerance's headroom. Ruled by the author (§8.2.66 BP1) |
 | **D6 The flow's trial** | One script on `prototype/wp6.16-flow-3d`, forked from this package's branch after item 3 and never merged. It solves five fields on the small charged pore in 3D against its 2D twin, measures one step at `R/6` and `R/12` and a solve at `R/6`, and lists what refuses or mishandles the flow in 3D. Each child is killed at 12 GiB or 900 s. It gates nothing. The price, in §8.3's units, is item 5's Outcome; the author rules after the package | BL4; BJ3; criterion 15; open decision 23. Planning's probe converged with D1 to D3 alone (*Grounding*). Decided by the plan |
 
 ### Grounding
@@ -126,6 +125,10 @@ scripts patched D1 to D3 in at run time and are uncommitted. The small pore is W
   from it: the error is the finite reservoir's.
 - VER-83 takes 11.3 s in the same file. `pyproject.toml` bounds a per-push test at 600 s. §7.6 moves a test
   to `slow` only where another on every push gates the same claim on the same kind of input.
+- `tests/conftest.py:pytest_collection_modifyitems` leaves an item out without `--slow` where
+  `item.get_closest_marker("slow")` finds the marker, a parameter's own included, and bounds it at 7,200 s.
+  `tests/tier1/test_region.py` marks cases by `pytest.param`. None of *Verification*'s Tier 1 files holds a
+  `slow` test.
 
 **D6**
 
@@ -167,8 +170,6 @@ scripts patched D1 to D3 in at run time and are uncommitted. The small pore is W
   line and the Péclet warning format through `_where`, each at its present digits.
 - `solve/state.py:check_wall_distance`: the annotation. `post/qoi.py:report_clamp_activations`: each point
   whole, `tuple(map(float, point))`.
-- `tests/tier1/test_measures.py`: `PLANAR_3D.coordinate_names` leaves the refusals; the test asserts
-  `("x", "y", "z")` after them.
 
 **Item 2, the indicator and the factor.**
 
@@ -184,23 +185,27 @@ scripts patched D1 to D3 in at run time and are uncommitted. The small pore is W
 > the quantity reported is three-dimensional as it stands. A planar 2D integral is per unit depth and has no
 > SI current, so the extraction refuses that measure.
 
-**Item 3, the benchmark.** One test, built as `tests/tier2/test_access_conductance.py:_solve` builds its
-own: `mesh_cylinder_pore_3d(pore, maxh_nm=50.0 / 12.0, wall_h_nm=0.5)` (D5), no `solid_permittivities`,
+**Item 3, the benchmark.** One test over `maxh_nm` (D5), `pytest.param(50.0 / 6.0, id="coarse")` and
+`pytest.param(50.0 / 12.0, marks=pytest.mark.slow, id="planned")`, built as
+`tests/tier2/test_access_conductance.py:_solve` builds its own:
+`mesh_cylinder_pore_3d(pore, maxh_nm=maxh_nm, wall_h_nm=0.5)`, no `solid_permittivities`,
 `PLANAR_3D`, `solver=SplitGmres`, `axial_indicator(mesh, lower_nm=..., upper_nm=...)` from `lumen_band`,
 `qoi.extract(solution, PLANAR_3D, indicator, bias_V=BIAS_V)`. It logs the unknowns, the Newton iterations,
 `G`, `t₊` and the routes' agreement. VER-84's row, after VER-83's in
 `specification/07-verification/03-tier-2.md`:
 
-> | **VER-84** | Maxwell–Hall access conductance, on a 3D mesh (CON-01's NOTE) | VER-17's `G = σ[L/(πa²) + 1/(2a)]⁻¹` | The uncharged pore's fluid at VER-17's sizes (`a` = 2 nm, `L` = 13 nm, half-ball reservoirs of 50 nm) on §5.2.2's 3D mesh, asked for at `R/12` with 0.5 nm on the wall: `pnp`, classical, at 1 M and 25 mV under the planar 3D measure, solved by NUM-22's iterative solver with NUM-17's gates at every iterate. The conductance from NUM-24's indicator current, NUM-26's check passing, is positive and within **2 %** of the closed form | `tests/tier2/test_three_d_benchmarks.py` |
+> | **VER-84** | Maxwell–Hall access conductance, on a 3D mesh (CON-01's NOTE) | VER-17's `G = σ[L/(πa²) + 1/(2a)]⁻¹` | The uncharged pore's fluid at VER-17's sizes (`a` = 2 nm, `L` = 13 nm, half-ball reservoirs of 50 nm) on §5.2.2's 3D mesh with 0.5 nm on the wall, asked for at `R/6` on every push and at `R/12` under `slow`: `pnp`, classical, at 1 M and 25 mV under the planar 3D measure, solved by NUM-22's iterative solver with NUM-17's gates at every iterate. On each mesh the conductance from NUM-24's indicator current, NUM-26's check passing, is positive and within **2 %** of the closed form | `tests/tier2/test_three_d_benchmarks.py` |
 
 A NOTE after VER-83's:
 
-> NOTE (VER-84; §8.2.62 BL4; §8.2.64 BN1): the tolerance is VER-17's. Each silent failure the benchmark is for
-> lies far outside it: a `2π` restored on an integral that is three-dimensional already is a factor of 6.3, an
-> indicator along another coordinate fails its own check, and a route referenced to the other electrode
-> changes the sign. Measured, the conductance is 0.19 % from the closed form on four meshes from `R/6` to
-> `R/12` and 0.04 % from VER-17's 2D solve at the same reservoir: the error is the finite reservoir's, whose
-> claim VER-17 holds in 2D. The mesh is the one NUM-22's marks were met on.
+> NOTE (VER-84; §8.2.62 BL4; §8.2.64 BN1; §8.2.66 BP1): the tolerance is VER-17's. Each silent failure the
+> benchmark is for lies far outside it: a `2π` restored on an integral that is three-dimensional already is a
+> factor of 6.3, an indicator along another coordinate fails its own check, and a route referenced to the
+> other electrode changes the sign. Measured, the conductance is 0.19 % from the closed form on four meshes
+> from `R/6` to `R/12` and 0.04 % from VER-17's 2D solve at the same reservoir: the error is the finite
+> reservoir's, whose claim VER-17 holds in 2D. `R/12` is the mesh NUM-22's marks were met on; at 60 s it runs
+> each night and before a release, and `R/6`, at 19 s and ten times the tolerance's headroom, on every push
+> (§7.6).
 
 CON-01's NOTE: "the pore's takes its clause in §7.3 with its package" becomes "the pore's is VER-84".
 Appendix A's CON-01 row: "WP6.16's of VER-17, whose plan claims its clause" becomes "VER-84 (VER-17's pore on
@@ -208,7 +213,7 @@ a tetrahedral mesh, within 2 %)".
 
 **Item 5, the trial.** `<package>` is this package's branch; `<git dir>` is `git rev-parse --git-dir`.
 
-- With items 1 to 3 landed: `git checkout -b prototype/wp6.16-flow-3d <package>`. `prototype/flow_3d.py`,
+- After item 3: `git checkout -b prototype/wp6.16-flow-3d <package>`. `prototype/flow_3d.py`,
   committed as `chore: prototype, the flow in 3D`, under the commit hook; then `git checkout <package>`.
   The trial edits `src/` only where a refusal stops it, and the Outcome names each edit.
 - The script's parent runs each child with the three thread variables at 1, samples `VmRSS` every 0.5 s and
@@ -233,20 +238,20 @@ a tetrahedral mesh, within 2 %)".
 - The next helper's first command is `git push -u origin prototype/wp6.16-flow-3d`, once, before any commit.
   Refused for want of a stamp: the gate on the prototype again, as a `RUN`. Refused by `origin`:
   `git bundle create <git dir>/wp6.16-prototype.bundle origin/<package>..prototype/wp6.16-flow-3d`, and the
-  hand-back asks the author to push it (WP6.09's item 6 has the commands). The pull request is not merged
-  before `git ls-remote origin refs/heads/prototype/wp6.16-flow-3d` prints the sha the Outcome names.
+  hand-back asks the author to push it (WP6.09's item 6 has the commands). The pull request merges only
+  once `git ls-remote origin refs/heads/prototype/wp6.16-flow-3d` prints the Outcome's sha.
 - The Outcome: each child's row, the machine, the prototype's sha, the list, and the price: what a Tier 2
   benchmark of the flow in 3D takes, with its mesh, its oracle and its seconds on a push, and what each
-  entry of the list takes, in sessions, agent hours and touches.
+  entry of the list takes, in §8.3's units.
 
 **Item 6, the records.** `knowledge/06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md`: the
 factor by measure and the indicator's axis, each `[tested: ...]`;
 `knowledge/08-validation-benchmarks/02-tier-2-analytic-benchmarks-minutes.md`: VER-84 with item 3's numbers;
 `knowledge/06-numerics-fem/06-linear-solvers.md` §6.3: the five-field step in 3D, `[verified]` to this plan;
 `knowledge/log.md`. CON-01's NOTE: the flow's cost as measured. `specification/history/holds-now.yaml`:
-BL4's `open:` keeps the author's ruling alone. The Phase 6 plan: the status line, the delivered row, *True of
-the codebase today*, criteria 14 and 15, open decision 23 with the price. `CHANGELOG.md`, this plan and
-`docs/plans/current.md`.
+BL4's `open:` keeps the author's ruling alone, and BP1's becomes VER-84. The Phase 6 plan: the status line,
+the delivered row, *True of the codebase today*, criteria 14 and 15, open decision 23 with the price.
+`CHANGELOG.md`, this plan and `docs/plans/current.md`.
 
 ### Work items
 
@@ -260,7 +265,8 @@ the codebase today*, criteria 14 and 15, open decision 23 with the price. `CHANG
   gate. **Executor:** main
 - [ ] 3. `tests/tier2/test_three_d_benchmarks.py`; VER-84's row and NOTE, CON-01's NOTE and
   `specification/a-traceability-matrix.md` (D4, D5); done when `tests/tier2/test_three_d_benchmarks.py`
-  passes and this item's Outcome holds its numbers. **Executor:** main
+  passes under `--slow`, about 95 s in the foreground, and this item's Outcome holds both meshes' numbers.
+  **Executor:** main
 - [ ] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. The trial of *Implementation details*, by a `RUN`, and its branch on `origin` (D6); done when this
   item's Outcome holds each child's row, the list, the price and the prototype's sha, and `git ls-remote`
@@ -283,7 +289,7 @@ Row 7: `tests/tier2/test_three_d_benchmarks.py`, its closed form imported from `
 | `test_num27_the_restored_factor_is_the_measures` | 1 | NUM-27 | `2π`, 1 and a `ValueError` under `AXISYMMETRIC`, `PLANAR_3D` and `PLANAR` | Exact |
 | `test_num24_the_indicator_steps_along_a_3d_meshs_axis` | 1 | NUM-24; CON-01 | `axial_indicator` on the small pore over `lumen_band` passes its check; `PLANAR_3D.integrate(ngs.grad(psi)[2], ...)` over the fluid is `πa²` | 5 × 10⁻³, WP6.14's for this mesh; measured 1.3 × 10⁻⁴ |
 | `test_num27_a_3d_flow_rate_and_current_carry_no_two_pi` | 1 | NUM-27; CON-01 | *Grounding* D3's `ModelSolution`: `indicator_eof` under `PLANAR_3D` is `scales.volumetric_flow_m3_s · πa²`; `reaction_flux_currents(solution)`, its measure the default, raises a `ValueError` naming the 3D mesh | 5 × 10⁻³; exact |
-| `test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall` | 2 | VER-84; CON-01; NUM-22; NUM-17 | `maxwell_hall_conductance_S` at the model's own conductivity; `G > 0`; `qoi.extract` raises on NUM-26 | 2 %, criterion 14; measured 0.19 % |
+| `test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall` | 2 | VER-84; CON-01; NUM-22; NUM-17 | On `[coarse]` and, under `--slow`, `[planned]` (D5): `maxwell_hall_conductance_S` at the model's own conductivity; `G > 0`; `qoi.extract` raises on NUM-26 | 2 %, criterion 14; measured 0.19 % on each |
 | The land's push gate | 1, 2 | Each file's own | Unchanged: a 2D mesh's sample points are bitwise equal | Unchanged |
 
 Row 7 holds `indicator_currents`' factor through both routes. The trial gates nothing (D6).
@@ -291,7 +297,7 @@ Row 7 holds `indicator_currents`' factor through both routes. The trial gates no
 ```bash
 uv run pytest tests/tier1/test_gates.py tests/tier1/test_measures.py tests/tier1/test_indicator.py \
   tests/tier1/test_qoi.py tests/tier1/test_solution_state.py tests/tier1/test_wall_distance.py \
-  tests/tier2/test_three_d_benchmarks.py -q --durations=5
+  tests/tier2/test_three_d_benchmarks.py --slow -q --durations=5
 ```
 
 ### Out of scope
@@ -304,4 +310,4 @@ uv run pytest tests/tier1/test_gates.py tests/tier1/test_measures.py tests/tier1
 
 ### Open questions
 
-D5, put to the author before this plan is committed as the implementation plan.
+None.
