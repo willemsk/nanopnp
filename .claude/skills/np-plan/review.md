@@ -9,8 +9,9 @@ runs before the commit (§8.2.56 BF3).
 
 ## The review
 
-1. **The head.** For `wp`, take the package's PR as the core's *The package's PR and branch* says. For
-   another level, take the open PR whose title is the level's commit subject. Fetch it and check out
+1. **The head.** For `wp`, take the plan's open PR, `docs: plan WP<n>: <title>` (the core's *The
+   package's PR and branch*). For another level, take the open PR whose title is the level's commit
+   subject. Fetch it and check out
    its head as the core says. The tree is clean. Read the plan, `docs/plans/current.md` and the
    stream's `docs/plans/phase-<p>/current.md` from it.
 2. **The review.** For `wp`, run *The self-check* below and write its result as the report. For
@@ -90,5 +91,6 @@ is. About 1,000 words; never drop a decision, ruling or risk to meet the count.
 8. **How we'll know it works.** Each verification row or completion criterion in one plain sentence.
 9. **What it does not do.** Each deferral and who takes it.
 10. **Risks.** A table `Risk | Guard`: each risk and how it would be noticed.
-11. **What I need from you.** Approve, or name the decision to change; what the author must supply,
-    and by when; the next command and the model it runs on.
+11. **What I need from you.** Approve, by merging the plan's pull request for `wp`, or name the
+    decision to change; what the author must supply, and by when; the next command and the model it
+    runs on.

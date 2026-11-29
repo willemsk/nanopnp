@@ -141,16 +141,21 @@ Its word target is in the *Handoff Rules* of `docs/plans/current.md`.
 ## Finishing
 
 1. A necessary spec amendment goes in the same commit, and the plan says so. If the author rules while
-   the package is planned, write the ruling as `rulings.md`, beside this file, says.
+   the package is planned, write the ruling as `rulings.md`, beside this file, says: the package's own
+   record, `specification/history/wp<n>-<slug>.md`, which a ruling taken later at the build or the ship
+   joins as a row. A new requirement identifier is born here, with its rows in its tier's table and in
+   the traceability matrix, so that the plan's merge claims its number.
 2. Run *The self-check* of `review.md`, beside this file, on the plan, and fix what it finds
    (§8.2.56 BF3).
 3. Commit `docs: WP<n> implementation plan`, with the identifiers in the body. Gate and push (the
    core), so that another session on another machine can work from the branch.
-4. Open the PR by the *PR contract* of `.claude/workflow/finish.md`. It is the package's PR, and `/np-implement` reuses it. The
-   body's In brief is the plan's. *What this delivers* says that the plan is in and the implementation
-   follows. *Verification* ticks the plan's gate and its self-check, and says that the code's review
-   waits for `/np-ship`.
+4. Open the plan's PR by the *PR contract* of `.claude/workflow/finish.md`, titled
+   `docs: plan WP<n>: <title>`, with no em dash. The author approves the plan by merging it, and the
+   merge claims the package on `main`; the build then opens the package's own PR from `main` (the
+   core's *The package's PR and branch*). The body's In brief is the plan's. *What this delivers* says
+   that the plan is in and that its merge approves it. *Verification* ticks the plan's gate and its
+   self-check.
 5. Report the path, the PR, the close calls, what the grounding pass changed, each spec amendment and
    the open questions. Then pause as `SKILL.md`'s *The pause* says. Implementation is `/np-implement`,
-   in a separate turn after the approval. A helper of `/np-carry` hands back `DONE` with the manager's
+   in a separate turn after the plan's merge. A helper of `/np-carry` hands back `DONE` with the manager's
    summary of `review.md` in place of the pause.
