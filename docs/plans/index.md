@@ -25,7 +25,7 @@ Written by `.claude/scripts/index_records.py`; re-run it when a file is added or
 - [WP6.13 — VER-13 on a 3D mesh](phase-6/wp6.13-ver-13-on-a-3d-mesh.md): delivered, 28 November 2026.
 - [WP6.14 — The pore's 3D mesh, its solve measured first](phase-6/wp6.14-the-pores-3d-mesh.md): delivered; the measure missed, and the author ruled NUM-22's iterative solver first (§8.2.64 BN1).
 - [WP6.15 — NUM-22's iterative solver, measured on the pore's 3D mesh](phase-6/wp6.15-the-iterative-solver.md): delivered; the measure met its marks at `R/12` (D6).
-- [WP6.16 — VER-17 on a 3D mesh, and the flow in 3D priced](phase-6/wp6.16-ver-17-on-a-3d-mesh.md): implemented; VER-84 holds on both meshes and the flow in 3D is priced (D6).
+- [WP6.16 — VER-17 on a 3D mesh, and the flow in 3D priced](phase-6/wp6.16-ver-17-on-a-3d-mesh.md): delivered; VER-84 holds on both meshes and the flow in 3D is priced (D6). Reviewed; CI pending the merge.
 
 ## Phase 5
 
