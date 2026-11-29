@@ -17,6 +17,9 @@ SINGULAR_MIN_ORDER = 3
 
 NGSOLVE_INTEGRATE_ORDER = 5
 
+# The azimuthal factor the axisymmetric forms leave out and the extraction restores.
+TWO_PI = 2.0 * math.pi
+
 
 def has_boundary(mesh: Mesh, pattern: str) -> bool:
     """Return whether the boundary-name regular expression ``pattern`` matches a boundary."""
@@ -104,7 +107,7 @@ class Measures:
             Under the planar 2D measure, whose integral is per unit depth.
         """
         if self.is_axisymmetric:
-            return 2.0 * math.pi
+            return TWO_PI
         if self.symmetry == "planar3d":
             return 1.0
         raise ValueError(
