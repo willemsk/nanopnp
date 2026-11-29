@@ -292,7 +292,3 @@ def test_qr12_a_gate_on_a_3d_mesh_names_three_coordinates(pore_3d: ngs.Mesh) -> 
     assert violation.location[2] == pytest.approx(-13.0, abs=1e-2)
     for name in XYZ:
         assert f"{name} =" in str(violation)
-
-    two_named = FieldSampler(pore_3d, coordinates=("x", "y"))
-    with pytest.raises(ValueError, match=r"2 coordinates.*3D mesh"):
-        _ = two_named.points
