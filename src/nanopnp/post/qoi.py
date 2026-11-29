@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from nanopnp.core.typing import AssembledForm, Expression, GridFunction, Option
 from nanopnp.io.vocabulary import concentration_field_name
 from nanopnp.numerics.gates import FieldSampler
-from nanopnp.numerics.measures import AXISYMMETRIC, Measures
+from nanopnp.numerics.measures import AXISYMMETRIC, TWO_PI, Measures
 from nanopnp.physics import kernel
 from nanopnp.physics.coefficients import species_concentrations_SI
 from nanopnp.physics.coupled import coupled_slots
@@ -40,8 +40,6 @@ __all__ = [
 ]
 
 logger = logging.getLogger(__name__)
-
-TWO_PI = 2.0 * math.pi
 
 # NUM-26's declared tolerance, relative: below the |RR - 1| of order 0.1 it protects.
 ROUTE_AGREEMENT_TOLERANCE = 1.0e-3

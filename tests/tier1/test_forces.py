@@ -154,7 +154,7 @@ def test_num28_force_scale_is_eps_vt_squared_and_carries_no_length() -> None:
 def test_num27_the_azimuthal_factor_is_defined_in_one_place() -> None:
     from nanopnp.post import forces
 
-    assert forces.TWO_PI is qoi.TWO_PI
+    assert forces.TWO_PI is qoi.TWO_PI is AXISYMMETRIC.azimuthal_factor
     assert math.isclose(qoi.TWO_PI, 2.0 * math.pi, rel_tol=1e-15)
 
 

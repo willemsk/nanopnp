@@ -130,12 +130,16 @@ def test_num27_the_two_pi_convention_makes_an_integral_three_dimensional(
 
 
 def test_num24_the_indicator_steps_along_a_3d_meshs_axis() -> None:
-    # A step along y on the 3D mesh fails check_indicator; its integral is the lumen's area only
-    # when it steps along z.
-    solid = mesh_cylinder_pore_3d(PORE, maxh_nm=2.5, wall_h_nm=1.0)
+    mesh_3d = mesh_cylinder_pore_3d(PORE, maxh_nm=2.5, wall_h_nm=1.0)
     lower, upper = lumen_band(PORE)
-    psi = axial_indicator(solid, lower_nm=lower, upper_nm=upper)
-    area = PLANAR_3D.integrate(
-        ngs.grad(psi)[2], solid, definedon=solid.Materials(ELECTROLYTE_DOMAINS)
-    )
+    fluid = mesh_3d.Materials(ELECTROLYTE_DOMAINS)
+
+    # The 2D indicator's coordinate, y, is transverse on a 3D mesh.
+    along_y = ngs.GridFunction(ngs.H1(mesh_3d, order=2, definedon=fluid), name="psi")
+    along_y.Set(smoothstep(ngs.y, lower_nm=lower, upper_nm=upper))
+    with pytest.raises(IndicatorError, match="psi must be 1"):
+        check_indicator(along_y, mesh_3d)
+
+    psi = axial_indicator(mesh_3d, lower_nm=lower, upper_nm=upper)
+    area = PLANAR_3D.integrate(ngs.grad(psi)[2], mesh_3d, definedon=fluid)
     assert area == pytest.approx(math.pi * PORE.pore_radius_nm**2, rel=5e-3)
