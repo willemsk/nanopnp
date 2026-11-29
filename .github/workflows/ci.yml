@@ -206,7 +206,7 @@ jobs:
       - run: uv run --no-sync .claude/scripts/duplicates.py
       - run: uv run --no-sync docs/scripts/generate.py
       - run: uv run --no-sync .claude/scripts/links.py
-      - run: uv run --no-sync mkdocs build --strict
+      - run: uv run --no-sync mkdocs build --strict -f mkdocs.generated.yml
 
   # A pull request's tests: the per-push selection (Tiers 1 and 2 without the
   # `nightly` walks; section 8.2.13 N4), in two shards: Tier 1 and Tier 2,

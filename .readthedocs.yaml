@@ -3,6 +3,12 @@
 # `uv sync --group docs` installs from uv.lock, so the site is built against the
 # locked versions the CI `docs` job builds with. The generated pages are written
 # before the build, by the same script, and are never committed (WP16 D4, D5).
+#
+# The script also writes mkdocs.generated.yml, mkdocs.yml with the navigation read
+# from each folder's files, which is not committed (SPECIFICATION.md section
+# 8.2.67 BQ9). The configuration named under `mkdocs:` must exist at checkout, so
+# it stays mkdocs.yml, and the build step is the CI `docs` job's own command on
+# the generated file.
 version: 2
 
 build:
@@ -16,6 +22,9 @@ build:
       - git fetch --unshallow --tags || true
     pre_build:
       - python docs/scripts/generate.py
+    build:
+      html:
+        - python -m mkdocs build --strict --config-file mkdocs.generated.yml --site-dir $READTHEDOCS_OUTPUT/html
 
 python:
   install:

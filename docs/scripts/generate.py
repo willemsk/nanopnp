@@ -2,14 +2,20 @@
 
 Run before every build, and never committed (WP16 D4, D5)::
 
-    uv run docs/scripts/generate.py && uv run mkdocs build --strict
+    uv run docs/scripts/generate.py && uv run mkdocs build --strict -f mkdocs.generated.yml
+
+It writes the navigation too: ``mkdocs.generated.yml``, ignored, is ``mkdocs.yml`` with the
+knowledge base's and the specification's navigation read from each folder's full listing, which
+every build reads. ``mkdocs.yml`` is not written: a phase's close brings it up to date
+(``.github/scripts/fold_notes.py``; ``SPECIFICATION.md`` section 8.2.67 BQ9).
 
 Seven kinds of file, all derived:
 
 - **The model.** ``SPECIFICATION.md``, the ``specification/`` bundle and the ``knowledge/``
-  bundle, copied verbatim. The model is documented by rendering its normative records,
-  never by restating their equations (``SPECIFICATION.md`` section 8.1): restated
-  summaries of this model drift and get copied wrong.
+  bundle, copied verbatim, but that each folder's ``index.md`` gains a line for each file it does
+  not list yet (:func:`nanopnp.validation.okf.listing`). The model is documented by rendering
+  its normative records, never by restating their equations (``SPECIFICATION.md`` section 8.1):
+  restated summaries of this model drift and get copied wrong.
 - **The examples.** Each ``examples/NN-slug/README.md``, so the site shows the exact
   text whose tagged commands VER-46 executes.
 - **The release notes.** ``CHANGELOG.md``, copied verbatim, as the versions it records are the
@@ -59,7 +65,7 @@ from nanopnp.io.case_paths import case_json_schema
 from nanopnp.physics.steric import registered_steric_models
 from nanopnp.post.outputs import registered_outputs
 from nanopnp.validation.modularity import render_measurements
-from nanopnp.validation.okf import navigation, splice_navigation
+from nanopnp.validation.okf import complete_index, listed_folders, site_navigation
 
 logger = logging.getLogger("generate")
 
@@ -227,9 +233,12 @@ def main() -> int:
         shutil.rmtree(OUTPUT)
     pages = _copies()
     notes = _load(ROOT / ".github" / "scripts" / "fold_notes.py")
+    folders = set(listed_folders(ROOT))
     for source, destination in pages.items():
         destination.parent.mkdir(parents=True, exist_ok=True)
         text = notes.preview(source, source.read_text(encoding="utf-8"))
+        if source.parent in folders and source.name == "index.md":
+            text = complete_index(source.parent, text)
         destination.write_text(rewrite_links(text, source, destination, pages), encoding="utf-8")
     rendered = {
         "reference/correction-files.md": _correction_files(),
@@ -254,23 +263,9 @@ def main() -> int:
     schema.write_text(
         json.dumps(_schema_with_registered_names(), indent=2) + "\n", encoding="utf-8"
     )
-    config = ROOT / "mkdocs.yml"
-    current = config.read_text(encoding="utf-8")
-    knowledge = "_generated/model/knowledge"
-    nav = navigation(
-        ROOT / "knowledge",
-        knowledge,
-        "Knowledge base",
-        [f"{knowledge}/index.md"],
-        [f"Log: {knowledge}/log.md"],
-    )
-    spliced = splice_navigation(current, nav, "knowledge")
-    specification = "_generated/model/specification"
-    opening = [f"{specification}.md", f"{specification}/contents.md"]
-    nav = navigation(ROOT / "specification", specification, "Specification", opening)
-    spliced = splice_navigation(spliced, nav, "specification")
-    if spliced != current:
-        config.write_text(spliced, encoding="utf-8")
+    config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+    generated = ROOT / "mkdocs.generated.yml"
+    generated.write_text(site_navigation(config, ROOT), encoding="utf-8")
     written = len(pages) + len(rendered) + len(records) + 1
     logger.info("wrote %d pages to %s", written, OUTPUT.relative_to(ROOT))
     return 0

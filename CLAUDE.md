@@ -158,7 +158,9 @@ Write a durable fact as a concept in the relevant `knowledge/` directory, or int
 with its source:
 
 - Mark a claim `[tested: <test>]`, naming a test in scope, or `[verified]`, with a source footnote.
-- List the concept in the directory's `index.md`.
+- Name a new concept `knowledge/<folder>/<slug>.md`, with no number in its name or title, and give it
+  `title` and `description` in its front matter. Add no line to an `index.md`: the site lists it
+  from its front matter, and a phase's close writes the line (`uv run just listing <folder>`).
 - Add the log's line as a note, `knowledge/log.d/<date>-<name>.md`; never edit `knowledge/log.md`,
   into which a phase's close folds the notes (`knowledge/log.d/README.md`).
 

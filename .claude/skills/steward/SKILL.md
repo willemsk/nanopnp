@@ -75,10 +75,11 @@ The jobs:
 
   Reproduce a shard with `uv run pytest -m "tier1 and not slow"` (or `tier2`). There is no coverage
   job (§8.2.13 N2).
-- **`docs`** is VER-45's strict build: `docs/scripts/generate.py`, then `mkdocs build --strict`. It
+- **`docs`** is VER-45's strict build: `docs/scripts/generate.py`, then `mkdocs build --strict -f
+  mkdocs.generated.yml`, the configuration the generator writes. It
   runs on **every** push, prose-only ones included, because a prose edit is what breaks a link or
   anchor. Reproduce it with
-  `uv sync --all-extras --group docs && uv run docs/scripts/generate.py && uv run mkdocs build --strict`.
+  `uv run just docs`.
 - **`platforms`** runs after a merge, every night, and on a dispatch without `full`. It runs the
   per-push selection on ubuntu, macOS and Windows, 3.14, then `nanopnp gui --selftest`. Each test
   is bounded (600 s; 7,200 s for `nightly` and `slow`), so a hang fails naming its test (§7.6). A

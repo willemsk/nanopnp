@@ -1,25 +1,90 @@
-"""Build the documentation navigation of an OKF bundle from its index pages."""
+"""Build the listing of an OKF bundle's folders and the site's navigation from it."""
 
 from __future__ import annotations
 
 import json
 import re
+import sys
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
+
+import yaml
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 
-INDEX_ENTRY = re.compile(r"^\*[ \t]+\[(.+?)\]\(([^)\s#]+)\)", re.MULTILINE)
+INDEX_ENTRY = re.compile(r"^\*[ \t]+\[(.+?)\]\(([^)\s#]+)\)(.*)$", re.MULTILINE)
+
+FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
+
+SITE_BUNDLES = ("knowledge", "specification")
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One line of a folder's listing: its title, its file from the folder, its description."""
+
+    title: str
+    target: str
+    description: str
+    listed: bool
+
+    def line(self) -> str:
+        """Return the entry as a line of the folder's ``index.md``."""
+        tail = f" - {self.description}" if self.description else ""
+        return f"* [{self.title}]({self.target}){tail}"
 
 
 def _nav_title(label: str) -> str:
     return json.dumps(re.sub(r"[*`]", "", label), ensure_ascii=False)
 
 
+def _front_matter(path: Path) -> dict[str, object]:
+    match = FRONT_MATTER.match(path.read_text(encoding="utf-8"))
+    loaded = yaml.safe_load(match.group(1)) if match else None
+    return loaded if isinstance(loaded, dict) else {}
+
+
+def listing(folder: Path) -> tuple[Entry, ...]:
+    """Return the full listing of a folder: its index's lines, then each file the index lacks.
+
+    A file the index lacks is a Markdown file of the folder whose front matter holds a ``title``.
+    It is listed by name, with its front matter's ``description``, until a phase's close writes
+    its line into the index (§8.2.67 BQ9).
+    """
+    text = (folder / "index.md").read_text(encoding="utf-8")
+    entries = [
+        Entry(title, target, re.sub(r"^\s+-\s+", "", tail).strip(), True)
+        for title, target, tail in INDEX_ENTRY.findall(text)
+    ]
+    named = {entry.target for entry in entries}
+    for path in sorted(folder.glob("*.md")):
+        if path.name == "index.md" or path.name in named:
+            continue
+        header = _front_matter(path)
+        if isinstance(header.get("title"), str):
+            description = str(header.get("description") or "")
+            entries.append(Entry(str(header["title"]), path.name, description, False))
+    return tuple(entries)
+
+
+def complete_index(folder: Path, text: str | None = None) -> str:
+    """Return the folder's ``index.md`` with a line for each file it lacks, after its last line."""
+    text = (folder / "index.md").read_text(encoding="utf-8") if text is None else text
+    missing = [entry.line() for entry in listing(folder) if not entry.listed]
+    if not missing:
+        return text
+    lines = text.splitlines()
+    rows = [row for row, line in enumerate(lines) if INDEX_ENTRY.match(line)]
+    end = rows[-1] + 1 if rows else len(lines)
+    lines[end:end] = missing
+    return "\n".join(lines) + "\n"
+
+
 def navigation(
     root: Path, prefix: str, title: str, opening: Sequence[str], closing: Sequence[str] = ()
 ) -> list[str]:
-    """Return the documentation navigation of the bundle, read from its index pages.
+    """Return the documentation navigation of the bundle, read from its folders' full listings.
 
     Parameters
     ----------
@@ -33,15 +98,15 @@ def navigation(
         Entries placed before and after the index's listing, as written in ``mkdocs.yml``.
     """
     lines = [f"- {title}:", *(f"    - {entry}" for entry in opening)]
-    for label, target in INDEX_ENTRY.findall((root / "index.md").read_text(encoding="utf-8")):
-        directory = Path(target).parent
-        if Path(target).name != "index.md":
-            lines.append(f"    - {_nav_title(label)}: {prefix}/{target}")
+    for entry in listing(root):
+        target = Path(entry.target)
+        if target.name != "index.md":
+            lines.append(f"    - {_nav_title(entry.title)}: {prefix}/{entry.target}")
             continue
-        lines += [f"    - {_nav_title(label)}:", f"        - {prefix}/{target}"]
-        listing = (root / target).read_text(encoding="utf-8")
-        for name, page in INDEX_ENTRY.findall(listing):
-            lines.append(f"        - {_nav_title(name)}: {prefix}/{(directory / page).as_posix()}")
+        lines += [f"    - {_nav_title(entry.title)}:", f"        - {prefix}/{entry.target}"]
+        for page in listing(root / target.parent):
+            path = (target.parent / page.target).as_posix()
+            lines.append(f"        - {_nav_title(page.title)}: {prefix}/{path}")
     lines += [f"    - {entry}" for entry in closing]
     return lines
 
@@ -57,3 +122,45 @@ def splice_navigation(config: str, lines: list[str], bundle: str) -> str:
     indent = head[head.rfind("\n") + 1 :]
     body = "".join(f"{indent}{line}\n" for line in lines)
     return f"{head}{begin}\n{body}{indent}{end}{tail}"
+
+
+def site_navigation(config: str, root: Path = REPOSITORY) -> str:
+    """Return ``mkdocs.yml``'s text with the knowledge and specification navigation of the tree."""
+    knowledge = "_generated/model/knowledge"
+    nav = navigation(
+        root / "knowledge",
+        knowledge,
+        "Knowledge base",
+        [f"{knowledge}/index.md"],
+        [f"Log: {knowledge}/log.md"],
+    )
+    spliced = splice_navigation(config, nav, "knowledge")
+    specification = "_generated/model/specification"
+    opening = [f"{specification}.md", f"{specification}/contents.md"]
+    nav = navigation(root / "specification", specification, "Specification", opening)
+    return splice_navigation(spliced, nav, "specification")
+
+
+def listed_folders(root: Path = REPOSITORY) -> list[Path]:
+    """Return every folder of the site's bundles whose ``index.md`` lists its files."""
+    return sorted(
+        index.parent
+        for bundle in SITE_BUNDLES
+        for index in (root / bundle).rglob("index.md")
+        if "log.d" not in index.relative_to(root).parts
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Print the full listing of the folder named on the command line, its index's lines first."""
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if len(arguments) != 1 or not (Path(arguments[0]) / "index.md").is_file():
+        sys.stderr.write("usage: just listing <folder with an index.md>\n")
+        return 2
+    for entry in listing(Path(arguments[0])):
+        sys.stdout.write(entry.line() + ("" if entry.listed else "  (not in index.md yet)") + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -92,9 +92,14 @@ The site is MkDocs with Material and mkdocstrings. Build it as CI does:
 
 ```bash
 uv sync --all-extras --group docs   # exact: without --all-extras it uninstalls the extras
-uv run docs/scripts/generate.py     # the generated references and verbatim model pages
-uv run mkdocs build --strict        # fails on any broken link or cross-reference
+uv run docs/scripts/generate.py     # the generated pages, and mkdocs.generated.yml's navigation
+uv run mkdocs build --strict -f mkdocs.generated.yml   # fails on any broken link or cross-reference
 ```
+
+`mkdocs.generated.yml` is `mkdocs.yml` with the navigation of the knowledge base and the
+specification read from each folder's files, and is not committed; a phase's close brings
+`mkdocs.yml` up to date. `uv run just listing <folder>` prints a folder's full listing, its
+`index.md`'s lines first, then each note it does not list yet.
 
 `uv run just docs` runs the same three steps with CI's checks of the records and the links.
 

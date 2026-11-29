@@ -166,6 +166,8 @@ venv.bak/
 
 # mkdocs documentation
 /site
+# the configuration with the generated navigation, which every build reads (docs/scripts/generate.py)
+/mkdocs.generated.yml
 
 # mypy
 .mypy_cache/

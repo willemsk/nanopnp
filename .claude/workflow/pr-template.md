@@ -49,7 +49,7 @@ None.
 ## Verification
 
 - [ ] `.claude/hooks/gate.sh run` green on this branch (lint, format, types, the lock and the per-push selection, as CI gates it; ruff alone when the branch changes only Markdown)
-- [ ] The strict documentation build green (`uv run docs/scripts/generate.py && uv run mkdocs build --strict`), which CI's `docs` job gates on every push, prose-only ones included
+- [ ] The strict documentation build green (`uv run just docs`), which CI's `docs` job gates on every push, prose-only ones included
 - [ ] Every added or changed test is in the test scope (`SPECIFICATION.md` §8.2.13 N1) and its name says which silent failure it catches; a test outside it is deleted, not kept
 - [ ] No test was skipped, `xfail`ed, or had its tolerance loosened to make this pass
 - [ ] `uv.lock` regenerated if `pyproject.toml` moved
