@@ -24,7 +24,7 @@ test-parallel:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
         uv run pytest -n auto --dist loadfile
 
-# Lint, format check and strict types; the gate adds the lock and decisions-page checks
+# Lint, format check and strict types; the gate adds the lock and records checks
 lint:
     uv run ruff check .
     uv run ruff format --check .
@@ -35,7 +35,7 @@ fix:
     uv run ruff check --fix .
     uv run ruff format .
 
-# The documentation build with CI's checks: the docs tools, the decisions page, links, strict build
+# The documentation build with CI's checks: the docs tools, the records, links, strict build
 docs:
     uv sync --all-extras --group docs --frozen
     uv run .claude/scripts/decisions.py --check
@@ -43,12 +43,13 @@ docs:
     uv run .claude/scripts/links.py
     uv run mkdocs build --strict
 
-# Rewrite the decisions page and the indexes of the plans and reviews
+# Write the decisions pages, the review register and the indexes of the plans and reviews into
+# docs/_generated/project/ for a local read; the site builds them, and none is committed
 records:
     uv run .claude/scripts/decisions.py
     uv run .claude/scripts/index_records.py
 
-# Check the records: the decisions page, numbers two items share, relative links
+# Check the records: the holds-now entries and the review items, numbers two items share, links
 check-records:
     uv run .claude/scripts/decisions.py --check
     uv run .claude/scripts/duplicates.py

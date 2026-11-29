@@ -4,9 +4,10 @@
 #
 #   land.sh [--lease <sha>]
 #
-# 1. Rewrites the decisions page and the indexes of the plans and reviews, and commits what they
-#    wrote. 2. Checks that the tree is clean. 3. Runs the strict documentation build when a
-#    documentation source changed since the last push, and commits the navigation it rewrote.
+# 1. Checks the records (`decisions.py --check`), and commits nothing: the decisions pages, the
+#    review register and the indexes are built with the site (§8.2.67 BQ6). 2. Checks that the
+#    tree is clean. 3. Runs the strict documentation build when a documentation source changed
+#    since the last push, and commits the navigation it rewrote.
 # 4. Rebases on `origin/<branch>` where it exists. 5. Runs the push gate. 6. Pushes, retrying
 #    after 2, 4, 8 and 16 s.
 #
@@ -34,15 +35,9 @@ cd "$(git rev-parse --show-toplevel)" || fail "the repository"
 branch=$(git branch --show-current)
 [[ -n $branch && $branch != main ]] || fail "the branch: not on a branch, or on main"
 
-# 1. The registers.
-echo "land: the registers"
-uv run .claude/scripts/decisions.py || fail "the registers (decisions.py)"
-uv run .claude/scripts/index_records.py || fail "the registers (index_records.py)"
-registers=(docs/project/decisions.md docs/project/decisions-closed.md docs/plans docs/code_reviews docs/design/reviews)
-if [[ -n $(git status --porcelain -- "${registers[@]}") ]]; then
-    git add -- "${registers[@]}"
-    git commit -q --no-verify -m "docs: the decisions page and the indexes" || fail "the registers' commit"
-fi
+# 1. The records.
+echo "land: the records"
+uv run .claude/scripts/decisions.py --check || fail "the records (decisions.py --check)"
 
 # 2. A clean tree.
 [[ -z $(git status --porcelain) ]] || {

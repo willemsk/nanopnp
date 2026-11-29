@@ -5,8 +5,10 @@ The review register is a folder: [`review/`](review/), one file per item, `REV-<
 and `ruling`, and its body says where the item was found, what was measured and what resolves it.
 An item never moves: the commit that resolves one sets its `status`.
 
-The documentation site, https://nanopnp.readthedocs.io/, shows the register as one page: the table of every item, then
-each item in full.
+The documentation site, https://nanopnp.readthedocs.io/, shows the register as one page, under
+*Project*, *Review register*: the table of every item, then each item in full. It is not committed
+(§8.2.67 BQ6); `uv run just records` writes it to `docs/_generated/project/review-register.md` for
+a local read.
 
 **Status** is `open` until the author rules; then `accepted` (owned by a named later package),
 `fixed`, or `deferred`, `post-1.0`, `declined` or `wontfix` (the ruling names the §8.2 row;
