@@ -49,7 +49,7 @@ records:
     uv run .claude/scripts/decisions.py
     uv run .claude/scripts/index_records.py
 
-# Check the records: the holds-now entries and the review items, numbers two items share, links
+# Check the records: the holds files' entries and the review items, numbers two items share, links
 check-records:
     uv run .claude/scripts/decisions.py --check
     uv run .claude/scripts/duplicates.py

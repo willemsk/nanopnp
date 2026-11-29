@@ -41,7 +41,7 @@ Turn 2 then also writes §3's requirements and §8.1's tools where the rulings m
 
 ## Turn 2 — the write-up
 
-In one commit, `docs: re-plan the project (§8.2.<k>)`:
+In one commit, `docs: re-plan the project (p<number>)`:
 
 - the ruling record, as `rulings.md` says;
 - §8.1's rows, §3's Release column, §2.7's Versioning NOTE and §8.3, where the rulings move them;

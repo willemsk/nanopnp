@@ -7,8 +7,16 @@ okf_version: "0.2"
 The dated rulings of the author and the Phase 0 exit criteria, moved here verbatim from §8.2 of the
 specification. Read them when the reason behind a rule is wanted, not by default: every ruling's
 effect is in a current clause or in §8.4, unless the ruling is spent, superseded or still open, and `uv run .claude/scripts/clause.py <identifier>` prints a
-clause and, after it, every ruling row that names it. The rulings are lettered, one letter per dated record and, after Z, one
-letter pair from §8.2.25 on, and numbered within it (A1, B3, R10, AA2).
+clause and, after it, every ruling row that names it. The rulings up to §8.2.67 are lettered, one letter per dated record and, after Z, one
+letter pair from §8.2.25 on, and numbered within it (A1, B3, R10, AA2), and cited with their record
+(§8.2.67 BQ9).
+
+A record written after §8.2.67 is named after its unit (§8.2.67 BQ9): `wp7.03-<slug>.md` for a
+package, `phase-7.2-<slug>.md` for the second plan or amendment of Phase 7, `pr641-<slug>.md` for a
+project plan or a chore, by its pull request. It is headed `#### 8.2 <unit>: <title>, agreed <date>`,
+the unit `7.03`, `P7.2` or `p641`; its rulings are `RUL-<unit>-<k>`, k from 1, cited by that name
+alone (`RUL-7.03-1`); and where each holds now is a line of its own `<record>.holds.yaml` beside it,
+in `holds-now.yaml`'s form. `holds-now.yaml` keeps the lettered rulings.
 
 * [8.2 Phase 0 exit criteria](00-phase-0-exit-criteria.md) - States the four Phase 0 exit criteria, all four of which SHALL be met.
 * [8.2.1 Amendments to Phase 0, agreed 19 August 2026](01-amendments-to-phase-0-agreed-19-august-2026.md) - Records the amendments to Phase 0 agreed on 19 August 2026, with the consequence of each.
@@ -82,6 +90,7 @@ letter pair from §8.2.25 on, and numbered within it (A1, B3, R10, AA2).
 ## Where each ruling holds now
 
 Where each ruling holds now is the *Holds now* column of the
-[decisions register](../../docs/project/decisions.md), read from `holds-now.yaml` beside this file:
+[decisions register](../../docs/project/decisions.md), read from `holds-now.yaml` beside this file
+and from each record's own holds file:
 a current clause (named), a rule of §8.4 (`§8.4.k`), `superseded by` a later one, `open` until a
 named package or session rules, or `spent`: a one-time act the record keeps.

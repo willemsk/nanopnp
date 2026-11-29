@@ -11,10 +11,12 @@ definition is named on standard error and the exit status is non-zero. A review 
 which is read after the bundle.
 
 A ruling row whose text opens with *Superseded* is labelled ``ruling [superseded]``. A ruling row
-that only names the identifier, and that ``history/holds-now.yaml`` gives as ``spent`` or
-``superseded by``, is printed as one line: its entry as the label, then its letter and first bold
-phrase. ``--all`` prints it in full; the ruling asked for is always printed in full (§8.2.50 AZ11).
-``--no-history`` leaves the ruling rows out and prints the definitions and NOTEs only.
+that only names the identifier, and that its holds file gives as ``spent`` or ``superseded by``,
+is printed as one line: its entry as the label, then its letter and first bold phrase. ``--all``
+prints it in full; the ruling asked for is always printed in full (§8.2.50 AZ11), with its holds
+line. A lettered ruling is held in ``history/holds-now.yaml``; one of a unit's record,
+``RUL-7.03-1``, in the record's own ``*.holds.yaml`` (§8.2.67 BQ9). ``--no-history`` leaves the
+ruling rows out and prints the definitions and NOTEs only.
 
 Run it as ``uv run .claude/scripts/clause.py VER-62 §7.6``.
 """
@@ -33,8 +35,11 @@ import yaml
 BUNDLE = Path(__file__).resolve().parents[2] / "specification"
 # A ruling row's first cell is its letter alone or the letter and an italic annotation
 # (`| P4 *Its FR-28 sentence is amended by W3.* |`), so the letter is the cell's first token.
-RULING_ROW = re.compile(r"^\|\s*([A-Z]+\d+)(?=[\s|])[^|]*\|")
-SUPERSEDED_ROW = re.compile(r"^\|\s*[A-Z]+\d+(?=[\s|])[^|]*\|\s*\*?Superseded")
+# A ruling is lettered (`J8`) or named after its record's unit (`RUL-7.03-1`; §8.2.67 BQ9).
+RULING_ID = r"(?:[A-Z]+\d+|RUL-(?:\d+(?:\.\d+)?|P\d+\.\d+|p\d+)-\d+)"
+RULING_ROW = re.compile(rf"^\|\s*({RULING_ID})(?=[\s|])[^|]*\|")
+HOLDS_KEY = re.compile(rf"^({RULING_ID}):")
+SUPERSEDED_ROW = re.compile(rf"^\|\s*{RULING_ID}(?=[\s|])[^|]*\|\s*\*?Superseded")
 PARAGRAPH_DEFINITION = re.compile(r"\*\*[A-Z]+-\d+\.\*\*")
 BOLD = re.compile(r"\*\*(.+?)\*\*")
 HOLDS_NOW = BUNDLE / "history" / "holds-now.yaml"
@@ -193,9 +198,24 @@ def _emit(path: Path, lines: list[str], label: str, start: int, end: int) -> Non
     sys.stdout.write("\n".join(lines[start:end]) + "\n")
 
 
-def _holds_now() -> dict[str, str]:
-    entries = yaml.safe_load(HOLDS_NOW.read_text(encoding="utf-8")) if HOLDS_NOW.exists() else {}
-    return {str(key): str(value) for key, value in (entries or {}).items()}
+def _holds_now() -> dict[str, tuple[Path, int, str]]:
+    """Map each ruling to its holds file, the line of its entry and the entry.
+
+    A lettered ruling is held in ``holds-now.yaml``, a unit's in its record's ``*.holds.yaml``.
+    """
+    found: dict[str, tuple[Path, int, str]] = {}
+    for path in [HOLDS_NOW, *sorted(HOLDS_NOW.parent.glob("*.holds.yaml"))]:
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        rows = {
+            match.group(1): row
+            for row, line in enumerate(text.splitlines())
+            if (match := HOLDS_KEY.match(line))
+        }
+        for key, value in (yaml.safe_load(text) or {}).items():
+            found[str(key)] = (path, rows.get(str(key), 0), str(value))
+    return found
 
 
 def _emit_spent(path: Path, line: str, entry: str, row: int) -> None:
@@ -213,6 +233,7 @@ def clause(
     *,
     history: bool = True,
     holds_now: dict[str, str] | None = None,
+    held: tuple[Path, int, str] | None = None,
 ) -> bool:
     """Print every definition of ``identifier``, then the NOTEs and ruling rows that name it.
 
@@ -227,6 +248,9 @@ def clause(
     holds_now
         Where each ruling holds now, by its letter. A row it gives as spent or superseded is
         printed as one line; ``None`` prints every row in full.
+    held
+        The holds file, line and entry of ``identifier`` where it is a ruling, printed after
+        its definition.
 
     Returns
     -------
@@ -241,6 +265,9 @@ def clause(
     for path, ranges in definitions.items():
         for start, end in ranges:
             _emit(path, texts[path], "definition", start, end)
+    if held:
+        where = f"{held[0].relative_to(BUNDLE.parent).as_posix()}:{held[1] + 1}"
+        sys.stdout.write(f"--- holds now ({where}) ---\n{held[2]}\n")
     for path, lines in texts.items():
         for start, end in _notes(lines):
             inside = any(a <= start and end <= b for a, b in definitions[path])
@@ -283,14 +310,22 @@ def main(argv: list[str] | None = None) -> int:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(errors="backslashreplace")
     texts = {path: path.read_text(encoding="utf-8").splitlines() for path in _files()}
-    holds_now = None if arguments.all else _holds_now()
+    holds = _holds_now()
+    holds_now = None if arguments.all else {key: entry for key, (_, _, entry) in holds.items()}
     status = 0
     for identifier in arguments.identifiers:
         searched = texts
         item = REVIEW / f"{identifier}.md"
         if ITEM_ID.match(identifier) and item.is_file():
             searched = texts | {item: item.read_text(encoding="utf-8").splitlines()}
-        if not clause(searched, identifier, history=not arguments.no_history, holds_now=holds_now):
+        found = clause(
+            searched,
+            identifier,
+            history=not arguments.no_history,
+            holds_now=holds_now,
+            held=holds.get(identifier),
+        )
+        if not found:
             sys.stderr.write(f"clause.py: no definition of {identifier} in {BUNDLE.name}/\n")
             status = 1
     return status

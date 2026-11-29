@@ -60,3 +60,18 @@ def test_ver79_a_review_item_without_its_status_fails_the_check(tmp_path: Path) 
     item.write_text("---\nid: REV-1\ntitle: t\narea: a\nseverity: low\nruling: r\n---\n")
     problems = decisions.item_problems(tmp_path)
     assert problems == [f"{item}: the front matter must hold {', '.join(decisions.ITEM_FIELDS)}"]
+
+
+def test_ver79_a_unit_ruling_without_its_own_holds_line_fails_the_check(tmp_path: Path) -> None:
+    (tmp_path / "01-lettered.md").write_text("#### 8.2.1 A, agreed 1 May 2026\n\n| A1 | a |\n")
+    (tmp_path / "holds-now.yaml").write_text("A1: 'spent'\n")
+    record = tmp_path / "wp7.03-scratch.md"
+    record.write_text(
+        "#### 8.2 7.03: B, agreed 1 May 2026\n\n| RUL-7.03-1 | b |\n| RUL-7.03-2 | c |\n"
+    )
+    (tmp_path / "wp7.03-scratch.holds.yaml").write_text("RUL-7.03-1: 'spent'\n")
+    assert decisions.holds_now_problems(tmp_path) == [
+        f"rulings without a line in {tmp_path / 'wp7.03-scratch.holds.yaml'}: ['RUL-7.03-2']"
+    ]
+    (tmp_path / "wp7.03-scratch.holds.yaml").write_text("RUL-7.03-1: 'spent'\nRUL-7.03-2: x\n")
+    assert decisions.holds_now_problems(tmp_path) == []

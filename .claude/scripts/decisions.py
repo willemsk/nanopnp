@@ -1,11 +1,12 @@
 """Write the decisions register from the records, for the documentation site (§8.2.36 AL3).
 
 Reads every ruling row of ``specification/history/*.md``, with where it holds now from
-``specification/history/holds-now.yaml``; every ``Dn`` row of a plan under ``docs/plans/``; every
-item of the review register, a file of ``docs/project/review/``, and every ``MOD`` row of
-``docs/project/modularity-findings.md``; every ``OPN`` row of ``specification/10-open-items.md``;
-every ``WB`` row of ``docs/design/workbench.md``; the knowledge base's rulings of
-``knowledge/00-orientation/05-*.md``; and the *Not to be re-decided* bullets of
+``specification/history/holds-now.yaml`` for a lettered ruling and from the record's own
+``<record>.holds.yaml`` for a ruling of a unit's record (§8.2.67 BQ9); every ``Dn`` row of a plan
+under ``docs/plans/``; every item of the review register, a file of ``docs/project/review/``, and
+every ``MOD`` row of ``docs/project/modularity-findings.md``; every ``OPN`` row of
+``specification/10-open-items.md``; every ``WB`` row of ``docs/design/workbench.md``; the knowledge
+base's rulings of ``knowledge/00-orientation/05-*.md``; and the *Not to be re-decided* bullets of
 ``docs/plans/current.md``. Writes one row per decision in eight columns (source; decided by; where;
 date; package; what was decided; where it holds now; status), ordered by date, undated last, then
 by source, path and reading order, under the counts by source and by decider. A decision of a
@@ -15,10 +16,10 @@ instead (§8.2.50 AZ12). Nothing is read but the tree.
 The two pages are built with the site and never committed (§8.2.67 BQ6):
 ``docs/scripts/generate.py`` calls ``render``, and ``uv run .claude/scripts/decisions.py`` writes
 them to ``docs/_generated/project/`` for a local read. ``--check`` checks the records alone and
-writes nothing: each ruling of the history has one ``holds-now.yaml`` entry, and each item file of
-the review register parses with its six fields, its id the file's name: ``REV-<n>`` for a serial
-item, ``REV-<package>-<k>`` or ``REV-p<pr>-<k>`` for a later one (§8.2.67 BQ9). Either exits 1,
-and writes nothing, on a problem.
+writes nothing: each ruling of the history has one line in its holds file, a unit's ruling is named
+after its record's unit, and each item file of the review register parses with its six fields, its
+id the file's name: ``REV-<n>`` for a serial item, ``REV-<package>-<k>`` or ``REV-p<pr>-<k>`` for a
+later one. Either exits 1, and writes nothing, on a problem.
 """
 
 from __future__ import annotations
@@ -61,7 +62,13 @@ MONTH_NAMES = (
 MONTHS = "|".join(MONTH_NAMES)
 DATE = re.compile(rf"\b(?:(\d{{1,2}}) )?({MONTHS}) (\d{{4}})\b")
 ISO_DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
-RULING_ROW = re.compile(r"^\|\s*([A-Z]{1,2}\d+)\b([^|]*)\|(.*)$")
+# A ruling is lettered (`BQ9`) or named after its record's unit (`RUL-7.03-1`, `RUL-P7.2-1`,
+# `RUL-p641-1`; §8.2.67 BQ9).
+RULING_ID = r"(?:[A-Z]{1,2}\d+|RUL-(?:\d+(?:\.\d+)?|P\d+\.\d+|p\d+)-\d+)"
+RULING_ROW = re.compile(rf"^\|\s*({RULING_ID})(?=[\s|])([^|]*)\|(.*)$")
+HOLDS_KEY = re.compile(rf"^({RULING_ID}):", re.M)
+# A unit's record: a package's (`wp7.03-…`), a phase plan's (`phase-7.2-…`) or a pull request's.
+RECORD_UNIT = re.compile(r"^(?:wp(\d+(?:\.\d+)?)|phase-(\d+\.\d+)|pr(\d+))-.*\.md$")
 RECORD_HEADING = re.compile(r"^#+\s+(8\.2(?:\.\d+)?)\s+(.*)$")
 # A ruling added or transcribed at a package opens with this mark (`np-plan/rulings.md`).
 OPENING_MARK = re.compile(r"\*(?:Added|Ruled)[^*]*\*")
@@ -192,42 +199,89 @@ def _unit_of(item: str) -> str:
     return f"WP{match.group(1)}" if match else ""
 
 
-def _records() -> list[Path]:
-    return sorted(path for path in HISTORY.glob("*.md") if path.name != "index.md")
+def _records(folder: Path = HISTORY) -> list[Path]:
+    return sorted(path for path in folder.glob("*.md") if path.name != "index.md")
 
 
-def ruling_letters() -> list[str]:
+def _holds_file(record: Path) -> Path:
+    """Return the file that holds a record's lines: its own for a unit's record (§8.2.67 BQ9)."""
+    if RECORD_UNIT.match(record.name):
+        return record.with_name(f"{record.stem}.holds.yaml")
+    return record.with_name(HOLDS_NOW.name)
+
+
+def _unit_of_record(record: Path) -> str:
+    """Return the unit a record is named after: ``7.03``, ``P7.2`` or ``p641``; else ``""``."""
+    match = RECORD_UNIT.match(record.name)
+    if not match:
+        return ""
+    package, phase, pull = match.groups()
+    return package or (f"P{phase}" if phase else f"p{pull}")
+
+
+def ruling_letters(folder: Path = HISTORY) -> list[str]:
     """Return the identifier of every ruling row of the history, in reading order."""
-    letters: list[str] = []
-    for path in _records():
+    return [letter for _, letter in _rulings(folder)]
+
+
+def _rulings(folder: Path = HISTORY) -> list[tuple[Path, str]]:
+    found: list[tuple[Path, str]] = []
+    for path in _records(folder):
         for line in path.read_text(encoding="utf-8").splitlines():
             match = RULING_ROW.match(line)
             if match:
-                letters.append(match.group(1))
-    return letters
+                found.append((path, match.group(1)))
+    return found
 
 
-def holds_now() -> dict[str, str]:
-    """Return where each ruling holds now, by its identifier, from ``holds-now.yaml``."""
-    entries = yaml.safe_load(HOLDS_NOW.read_text(encoding="utf-8"))
-    return {str(letter): str(entry) for letter, entry in entries.items()}
+def _holds_files(folder: Path = HISTORY) -> list[Path]:
+    return [folder / HOLDS_NOW.name, *sorted(folder.glob("*.holds.yaml"))]
 
 
-def holds_now_problems() -> list[str]:
-    """Return each mismatch between the history's rulings and ``holds-now.yaml``'s entries."""
-    letters = ruling_letters()
-    entries = holds_now()
-    keys = re.findall(r"^([A-Z]+\d+):", HOLDS_NOW.read_text(encoding="utf-8"), re.M)
+def holds_now(folder: Path = HISTORY) -> dict[str, str]:
+    """Return where each ruling holds now, by its identifier, from every holds file."""
+    entries: dict[str, str] = {}
+    for path in _holds_files(folder):
+        if path.exists():
+            loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            entries |= {str(key): str(entry) for key, entry in loaded.items()}
+    return entries
+
+
+def holds_now_problems(folder: Path = HISTORY) -> list[str]:
+    """Return each mismatch between the history's rulings and their holds files' entries.
+
+    A lettered ruling is held in ``holds-now.yaml``; a ruling of a unit's record is named
+    ``RUL-<unit>-<k>`` after the record's unit and held in ``<record>.holds.yaml`` beside it.
+    """
+    rulings = _rulings(folder)
+    letters = [letter for _, letter in rulings]
     problems = []
     if len(letters) != len(set(letters)):
         problems.append("a ruling letter is used twice in the history")
-    if len(keys) != len(entries):
-        problems.append(f"{_relative(HOLDS_NOW)} names a ruling twice")
-    if missing := sorted(set(letters) - set(entries)):
-        problems.append(f"rulings without a holds-now entry: {missing}")
-    if extra := sorted(set(entries) - set(letters)):
-        problems.append(f"holds-now entries without a ruling: {extra}")
+    wanted: dict[Path, set[str]] = {path: set() for path in _holds_files(folder)}
+    for record, letter in rulings:
+        wanted.setdefault(_holds_file(record), set()).add(letter)
+        unit = _unit_of_record(record)
+        if (unit or letter.startswith("RUL-")) and not letter.startswith(f"RUL-{unit}-"):
+            problems.append(
+                f"{_shown(record)}: the ruling {letter} is not RUL-{unit or '<unit>'}-<k>"
+            )
+    for path, names in wanted.items():
+        text = path.read_text(encoding="utf-8") if path.exists() else ""
+        keys = HOLDS_KEY.findall(text)
+        entries = set(yaml.safe_load(text) or {}) if text else set()
+        if len(keys) != len(entries):
+            problems.append(f"{_shown(path)} names a ruling twice")
+        if missing := sorted(names - entries):
+            problems.append(f"rulings without a line in {_shown(path)}: {missing}")
+        if extra := sorted(entries - names):
+            problems.append(f"lines of {_shown(path)} without a ruling: {extra}")
     return problems
+
+
+def _shown(path: Path) -> str:
+    return _relative(path) if path.is_relative_to(ROOT) else str(path)
 
 
 def item_problems(folder: Path = REVIEW) -> list[str]:
@@ -286,7 +340,7 @@ def history() -> list[Decision]:
             entry = holds.get(letter, "")
             rows.append(
                 Decision(
-                    source_id=f"{record} {letter}",
+                    source_id=letter if letter.startswith("RUL-") else f"{record} {letter}",
                     decided_by="author",
                     where=_relative(path),
                     date=row_date or record_date,
