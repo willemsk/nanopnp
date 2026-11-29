@@ -29,7 +29,7 @@ from nanopnp.numerics.gates import (
     PositivityGate,
     PotentialIncrementGate,
 )
-from nanopnp.numerics.linear import DEFAULT_SOLVER
+from nanopnp.numerics.linear import DEFAULT_SOLVER, SpaceSolverBuilder
 from nanopnp.numerics.measures import FixedCharge, Measures
 from nanopnp.numerics.newton import DEFAULT_SETTINGS, NewtonSettings, NewtonStep, damped_newton
 from nanopnp.physics.backend import NGSOLVE_OPERATORS, geometry_of
@@ -637,7 +637,7 @@ class CoupledModel:
         sources: Mapping[str, Expression] | None = None,
         initial: ModelSolution | None = None,
         settings: NewtonSettings = DEFAULT_SETTINGS,
-        solver: str = DEFAULT_SOLVER,
+        solver: str | SpaceSolverBuilder = DEFAULT_SOLVER,
         callback: Callable[[NewtonStep], None] | None = None,
         **kwargs: Option,
     ) -> ModelSolution:

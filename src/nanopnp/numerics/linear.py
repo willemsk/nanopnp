@@ -1,4 +1,4 @@
-"""Direct linear solves (NUM-10, NUM-21)."""
+"""Linear solves of the assembled system (NUM-10, NUM-21, NUM-22)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     import numpy as np
     from scipy.sparse import csr_matrix
 
-from nanopnp.core.typing import AssembledForm, Expression, GridFunction, Mesh, Option
+from nanopnp.core.typing import AssembledForm, Expression, FESpace, GridFunction, Mesh, Option
 
 DEFAULT_SOLVER = "umfpack"
 
@@ -24,7 +24,7 @@ _REJECTED = {
 
 
 class LinearSolver(Protocol):
-    """Direct linear solver on the free degrees of freedom."""
+    """Linear solver on the free degrees of freedom."""
 
     name: str
 
@@ -73,6 +73,7 @@ class SuperluSolver:
 
 
 SolverBuilder: TypeAlias = Callable[[], LinearSolver]
+SpaceSolverBuilder: TypeAlias = Callable[[FESpace], LinearSolver]
 
 _REGISTRY: dict[str, SolverBuilder] = {}
 
@@ -123,23 +124,35 @@ def check_solver(name: str) -> str:
     raise ValueError(f"unknown linear solver {name!r}; this build offers {known}")
 
 
+def build_solver(solver: str | SpaceSolverBuilder, space: FESpace) -> LinearSolver:
+    """Build a registered solver by name, or call a builder with the space it solves on."""
+    if isinstance(solver, str):
+        return create_solver(check_solver(solver))
+    return solver(space)
+
+
 def solve_linear(
     bilinear: Expression,
     linear: Expression,
     solution: GridFunction,
     *,
-    solver: str = DEFAULT_SOLVER,
+    solver: str | SpaceSolverBuilder = DEFAULT_SOLVER,
 ) -> None:
     """Solve one assembled linear variational problem in place, keeping its Dirichlet data."""
     space = solution.space
     residual = linear.vec.CreateVector()
     residual.data = linear.vec - bilinear.mat * solution.vec
     correction = linear.vec.CreateVector()
-    solve_correction(bilinear.mat, residual, correction, space.FreeDofs(), solver=solver)
+    build_solver(solver, space).solve(bilinear.mat, residual, correction, space.FreeDofs())
     solution.vec.data += correction
 
 
-def solve_step(form: AssembledForm, state: GridFunction, *, solver: str = DEFAULT_SOLVER) -> None:
+def solve_step(
+    form: AssembledForm,
+    state: GridFunction,
+    *,
+    solver: str | SpaceSolverBuilder = DEFAULT_SOLVER,
+) -> None:
     """Take one undamped Newton step on ``form``'s residual from ``state``, in place.
 
     A residual linear in its trial function is solved by the one step from any state that holds
@@ -151,7 +164,8 @@ def solve_step(form: AssembledForm, state: GridFunction, *, solver: str = DEFAUL
     rhs.data *= -1.0
     correction = state.vec.CreateVector()
     correction[:] = 0.0
-    solve_correction(form.mat, rhs, correction, state.space.FreeDofs(), solver=solver)
+    space = state.space
+    build_solver(solver, space).solve(form.mat, rhs, correction, space.FreeDofs())
     state.vec.data += correction
 
 
