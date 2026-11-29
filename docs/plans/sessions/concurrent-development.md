@@ -202,7 +202,7 @@ helper; the next stretch starts a new one with the land's last line.
 
 **Stretch F: the outside door**
 
-- [ ] 18. D12: `.claude/skills/np-adopt/SKILL.md`; `CONTRIBUTING.md` rewritten for the two doors (an outside change
+- [x] 18. D12: `.claude/skills/np-adopt/SKILL.md`; `CONTRIBUTING.md` rewritten for the two doors (an outside change
   is code, tests and one note, and touches no plan, register or number); §8.4.4 and §8.4.5; `CLAUDE.md`
   (*Implementation workflow*); `README.md` where it names the process.
 - [ ] 19. Delete `convert_records.py`.

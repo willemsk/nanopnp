@@ -112,16 +112,21 @@ One work package per PR, green on tiers 1–2 before the next one in its stream:
 phase each, each with its position page `docs/plans/phase-<n>/current.md` (§8.4.4).
 
 - `/np-plan <project | phase n | amend n | wp n>` puts the decisions to the author and commits the
-  plan; with `review` after the level it reviews the plan and summarises it for approval.
+  plan; with `review` after the level it reviews the plan and summarises it for approval. A package's
+  plan is its own PR, `docs: plan WP<n>: <title>`, which the author approves by merging it.
 - `/np-implement [wp <n>]` executes the plan, gates, pushes and opens the PR.
 - `/np-ship [wp <n> | phase <n>]` runs the `/code-review` hunt in the main session, has `np-reviewer`
-  review the package and its findings and fix them once, drives CI to green and prints the tag
-  commands. A phase's close also tags the release.
+  review the package and its findings and fix them once, and drives CI to green. The repository tags
+  the merge; a phase's close folds the notes for the release.
 - `/np-carry wp <n>` runs all three in one session through fresh helpers, which commit; the main
-  session lands each hand-back's commits with `just land`.
+  session lands each hand-back's commits with `just land`, and with `just land <log> --onto-main`
+  where the branch is behind `main`.
 - `/np-chore <what>` makes one change no package owns, in a session of its own: a branch from `main`,
   a draft PR at its first commit, a review unless it is Markdown alone, `just land`, a `chore:` PR the
   author merges.
+- `/np-adopt <pr> [take]` reviews an outside PR (code, tests and one note) without checking it out and
+  posts the review as one comment; with `take`, a chore cherry-picks its reviewed commits and adds the
+  records (§8.4.4).
 
 §8.4.4 holds the workflow's rules and pauses; §8.4.5 the agents, the models and the kept scripts. A
 choice put to the author follows `.claude/workflow/author.md`.

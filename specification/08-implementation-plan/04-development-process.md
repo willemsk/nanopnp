@@ -119,6 +119,19 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   `origin/main`; CI runs `duplicates.py`, and a chore behind a `main` that moved before its land
   lands with `--onto-main`. (§8.2.57 BG1 to BG6; §8.2.58 BH1; §8.2.61 BK3 to BK5;
   §8.2.67 BQ3; the concurrent-development plan, D13; `.claude/skills/np-chore/`)
+* Work comes through two doors. The author's own Claude Code sessions run the workflow, unattended
+  where the author starts them so. Every other contributor, another tool's agent or a person, sends a
+  pull request of code, its tests and one note, `changelog.d/<name>.md`, that touches no plan, register
+  or number and no path of the `protected paths` check (§7.6); a session of the author's adds every
+  other record. `/np-adopt <pr>` reads such a pull request through the API and never checks out its
+  head: it reports the guard's result and what the pull request touches against this door, has
+  `np-reviewer` read the diff without editing, and posts the review as one comment, marked with the
+  head it read. The author merges it, or says to take it over: `/np-adopt <pr> take` then cherry-picks
+  the reviewed commits, their authors kept, onto a chore's branch from `main`, never where a protected
+  path is changed, and the chore adds the records and its review fixes what it confirms. Only the
+  owner's comments and reviews are the author's word to a session; any other is reported and never
+  acted on. (§8.2.49 AY5; §8.2.67 BQ2; the concurrent-development plan, D11, D12;
+  `.claude/skills/np-adopt/`; `CONTRIBUTING.md`)
 * A pull request's CI tests on Linux, and a package's `/np-ship` reads no platform leg. `/np-ship phase`
   dispatches `ci.yml` on the close's head and stops while a `platforms` leg on ubuntu, macOS or Windows is
   not `success`. (§7.6; §8.2.49 AY4; §8.2.50 AZ8; `.claude/skills/np-ship/phase.md`)
@@ -134,7 +147,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   its critique a second opinion beside the GUI reviewer's, its quality floor read before a screen is
   built; the design document and the tokens stay the authority, and the author's rulings win over its
   rules. (§8.2.17 S21, S22; §8.2.30 AF4; §8.2.34 AJ6, AJ8; `.claude/skills/np-gui/`)
-* The workflow runs on Claude Code alone, and `.claude/` is its single source. (§8.2.49 AY5)
+* The workflow runs on Claude Code alone, and `.claude/` is its single source; a contributor of
+  another tool comes through the outside door above. (§8.2.49 AY5; §8.2.67 BQ2)
 * From Phase 5, a work package is named `WP<phase>.<nn>`, numbered from 01 within its phase
   (`WP5.01`): its plan is `docs/plans/phase-5/wp5.01-<slug>.md`, its pull request `feat: WP5.01 — …`,
   and the commands take `wp 5.01`. Phase 4 keeps its flat numbers to its close. (§8.2.17 S16)
@@ -280,7 +294,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   author picks it when asked at the plan's start, for when Fable's quota is spent. Opus 5.5 at high
   effort builds and reviews; Sonnet 5.5 at medium effort ships and runs `/np-carry`'s main session. A
   `/np-chore` runs on Sonnet 5.5 at medium effort, and on Opus 5.5 at high where it touches `src/` or `tests/`
-  (§8.2.57 BG6).
+  (§8.2.57 BG6); `/np-adopt` reads on Sonnet 5.5 at medium, and its take-over runs as a chore.
   Of a red CI the ship fixes only format and lint and reruns a flaky runner once; every other failure,
   the docs, a stale lock, `mypy`, a test or a numerical gate, goes to Opus with its classified log. Each session and
   agent names its effort, because Opus 5.5's default is medium. The author picks the model when a
@@ -296,7 +310,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   plan the author put on it. The review is `np-reviewer`, on Opus 5.5 at high effort: one pass over
   standards, the specification and the physics and numerics, which fixes and commits what it
   confirms, the `/code-review` hunt's findings among them, and reviews a pulled-in finding's diff at
-  medium. A helper can start no agent and ask the author nothing, so the main session does both for
+  medium; at `/np-adopt` it reads an outside pull request's diff read-only and replies with its
+  review alone (§8.2.67 BQ2). A helper can start no agent and ask the author nothing, so the main session does both for
   it, and runs the hunt, a skill that starts its own agents; the helper keeps the task list and
   commits under the commit gate, and the main session, on the longer prompt cache, runs the push gate and pushes
   (§8.4.4). An agent file is loaded when a session starts. The note
