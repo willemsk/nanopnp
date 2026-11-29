@@ -22,7 +22,8 @@ may find that the flow needs more memory than the smallest test machine has.
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.15 merged**,
   tagged to `v0.7.0-alpha.15`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
 - **WP6.16, VER-17 in 3D and the flow's price, is planned**
-  ([the plan](phase-6/wp6.16-ver-17-on-a-3d-mesh.md)): `R/6` on every push, `R/12` under `slow` (§8.2.66 BP1). It builds on WP6.14's mesh ([its plan](phase-6/wp6.14-the-pores-3d-mesh.md)) and WP6.15's solver
+  ([the plan](phase-6/wp6.16-ver-17-on-a-3d-mesh.md); [PR #640](https://github.com/willemsk/nanopnp/pull/640)):
+  `R/6` on every push, `R/12` under `slow` (§8.2.66 BP1). It builds on WP6.14's mesh ([its plan](phase-6/wp6.14-the-pores-3d-mesh.md)) and WP6.15's solver
   ([its plan](phase-6/wp6.15-the-iterative-solver.md)). **By scope:** WP6.17, the installed packages; the close.
 - **Next:** the author approves the plan; then `/np-implement wp 6.16` on Opus 5.5 at high effort.
 
