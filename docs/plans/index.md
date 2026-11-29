@@ -23,7 +23,7 @@ Written by `.claude/scripts/index_records.py`; re-run it when a file is added or
 - [WP6.11 — Switches as data and the forces](phase-6/wp6.11-switches-as-data-and-the-forces.md): delivered, 28 November 2026.
 - [WP6.12 — A model as a list of terms, and the full check](phase-6/wp6.12-a-model-as-a-list-of-terms.md): delivered, 28 November 2026.
 - [WP6.13 — VER-13 on a 3D mesh](phase-6/wp6.13-ver-13-on-a-3d-mesh.md): delivered, 28 November 2026.
-- [WP6.14 — The pore's 3D mesh, its solve measured first](phase-6/wp6.14-the-pores-3d-mesh.md): implemented; the measure missed, and the author ruled NUM-22's iterative solver first (§8.2.64 BN1).
+- [WP6.14 — The pore's 3D mesh, its solve measured first](phase-6/wp6.14-the-pores-3d-mesh.md): delivered; the measure missed, and the author ruled NUM-22's iterative solver first (§8.2.64 BN1).
 
 ## Phase 5
 
