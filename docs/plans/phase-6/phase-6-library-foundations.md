@@ -1,6 +1,6 @@
 # Phase 6 (Cleanup and the kernel): a physics model composed of registered terms, on records a session can read
 
-**Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12, WP6.13, WP6.14. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Amended 29 November 2026 at WP6.14's implementation (§8.2.64 BN1), by Opus 5.5 at high effort: NUM-22's iterative solver is WP6.15, VER-17 in 3D WP6.16 and the installed packages WP6.17. Release: v0.7 (`v0.7.0`).**
+**Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12, WP6.13, WP6.14. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Amended 29 November 2026 at WP6.14's implementation (§8.2.64 BN1), by Opus 5.5 at high effort: NUM-22's iterative solver is WP6.15, VER-17 in 3D WP6.16 and the installed packages WP6.17. Amended 29 November 2026 at WP6.15's plan (§8.2.65 BO1), by Fable 5.2 at high effort: WP6.15 builds both blocks of the solver. Release: v0.7 (`v0.7.0`).**
 
 ## In brief
 
@@ -106,14 +106,16 @@ package's plan claims its proposed clause, numbered on from VER-80.
 | [WP6.13](wp6.13-ver-13-on-a-3d-mesh.md), VER-13 on a 3D mesh (CON-01; BL4; VER-83), 28 November 2026 | VER-83 on every push, at orders 2.86 and 3.04 against a floor of 2.5; a measure refuses a mesh of another dimension |
 | [WP6.14](wp6.14-the-pores-3d-mesh.md), the pore's 3D mesh, its solve measured first (CON-01; VER-10; BL4; BN1; REV-301), 29 November 2026 | `mesh_cylinder_pore_3d` gates its tetrahedra at the triangle's floor, `optsteps3d` 8: 212,466 unknowns at `R/12`. One direct step there takes 6.00 GiB and 51.5 s against marks of 4 GiB and 10 s, so NUM-22's solver comes first (BN1) |
 
-### WP6.15 — NUM-22's iterative solver, measured on the pore's 3D mesh (BN1; NUM-22)
+### WP6.15 — NUM-22's iterative solver, measured on the pore's 3D mesh (BN1; BO1; NUM-22)
 
-*Planned by ruling.* NUM-22's iterative fallback, which the specification requires before any 3D capability: a
-Krylov method with a multiplicative block preconditioner over `(φ, c_i)` and `(u, p)`, algebraic multigrid on each
-scalar block, the Stokes Schur complement by `selfp` or the pressure mass matrix. It is checked against the direct
-solve in 2D, then measured as WP6.14's item 2 was: one Newton step of VER-17's three fields on WP6.14's planned mesh,
-212,466 unknowns, against WP6.14's marks, 4 GiB and 10 s, which stand. A miss goes to the author again. Its plan
-settles the route within CON-07 (open decision 25). About 3 sessions, 3 to 6 agent hours and 5 touches.
+*Planned* ([the plan](wp6.15-the-iterative-solver.md)). NUM-22's iterative fallback, which the specification
+requires before any 3D capability, both blocks of it (BO1): GMRES from NGSolve's own objects of the pip wheel
+(CON-07), under a multiplicative split over `(φ, c_i)` and `(u, p)`. The first block takes a two-level multigrid
+that keeps its fields coupled, the velocity the same cycle, and the Stokes Schur complement the pressure mass
+matrix, as the plan amends NUM-22. It is checked against the direct solve in 2D, the flow's block there alone,
+then measured as WP6.14's item 2 was: one Newton step of VER-17's three fields on WP6.14's planned mesh, 212,466
+unknowns, against WP6.14's marks, 4 GiB and 10 s, which stand. A miss goes to the author again. About 1 session
+carried, 3 to 4 agent hours and 4 touches, 5 at a miss.
 
 ### WP6.16 — VER-17 on a 3D mesh, and the flow in 3D priced (BL4)
 
@@ -146,7 +148,7 @@ The end-of-phase report, the three platforms' full run and `v0.7.0`; `/np-ship p
 | 22 | The marks of the 3D direct solve, on CI's runners: peak memory and time; the benchmark's marker | **Settled**, WP6.14's plan, before any run: a peak of at most 4 GiB and a step of at most 10 s, the benchmark then on every push with no marker (D5); a miss is the author's, with three coarser meshes measured (D6). **Missed, and ruled by the author, 29 November 2026** (§8.2.64 BN1): 6.00 GiB and 51.5 s at `R/12`; NUM-22's iterative solver first, WP6.15, measured on the same mesh against the same marks |
 | 23 | Whether the flow in 3D is built | **Author**, after WP6.16's trial, on its price |
 | 24 | Whether a script may take the registrar | WP6.17's plan |
-| 25 | NUM-22's route within CON-07: PETSc's `PCFIELDSPLIT`, on NUM-21's source-build path, or the same blocks from NGSolve's own Krylov methods and multigrid; its tolerance against the direct solve | WP6.15's plan, before any run; NUM-22 amended in its commit if the second |
+| 25 | NUM-22's route within CON-07: PETSc's `PCFIELDSPLIT`, on NUM-21's source-build path, or the same blocks from NGSolve's own Krylov methods and multigrid; its tolerance against the direct solve | **Settled**, WP6.15's plan, before any run at a rung: NGSolve's own GMRES, block smoother and UMFPACK (D2), both blocks built (§8.2.65 BO1; D1), a coupled two-level multigrid and the pressure mass matrix (D3), NUM-22 amended in its commit; 10⁻⁸ per field against the direct solve (D4) |
 
 ## What the author supplies
 
@@ -154,6 +156,7 @@ The end-of-phase report, the three platforms' full run and `v0.7.0`; `/np-ship p
 |---|---|---|
 | Merges; tags a session cannot push | Each package | The session dispatches `tag.yml` and prints the commands |
 | A ruling, if WP6.14's measure misses its marks | WP6.15 | **Ruled 29 November 2026** (§8.2.64 BN1): "First build the iterative solver the specification already requires before any 3D capability (NUM-22). Then measure the planned mesh again." |
+| How much of NUM-22's solver WP6.15 builds | WP6.15's plan | **Ruled 29 November 2026** (§8.2.65 BO1): "Both parts now" |
 | A ruling, if WP6.15's measure misses the same marks | WP6.16 | WP6.16 waits, and WP6.17 is built meanwhile (BL9) |
 | The ruling on the flow in 3D | After WP6.16 | It is not built; the price stays in WP6.16's record |
 | The prototype's branch deleted | After WP6.12 merges (BJ3) | It stays on `origin` |
