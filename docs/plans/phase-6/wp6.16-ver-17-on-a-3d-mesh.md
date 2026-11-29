@@ -1,6 +1,6 @@
 # WP6.16 — VER-17 on a 3D mesh, and the flow in 3D priced
 
-**Status: planned, not started.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0cd601d`.
+**Status: in progress.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0cd601d`.
 Inherits §8.2.62 BL4, §8.2.64 BN1, §8.2.66 BP1, §8.2.60 BJ3, CON-01's NOTE,
 [WP6.14](wp6.14-the-pores-3d-mesh.md)'s mesh and marks, [WP6.15](wp6.15-the-iterative-solver.md)'s solver and the
 test scope (§8.2.13 N1). Its last commit on `main` takes `v0.7.0-alpha.16` (§8.4.1).
@@ -255,7 +255,7 @@ the delivered row, *True of the codebase today*, criteria 14 and 15, open decisi
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/numerics/gates.py`, `src/nanopnp/numerics/measures.py`, `src/nanopnp/solve/state.py`,
+- [x] `cf81bc2` 1. `src/nanopnp/numerics/gates.py`, `src/nanopnp/numerics/measures.py`, `src/nanopnp/solve/state.py`,
   `src/nanopnp/post/qoi.py`; `tests/tier1/test_gates.py`, `tests/tier1/test_measures.py` (D1); done when
   `tests/tier1/test_gates.py`, `tests/tier1/test_measures.py`, `tests/tier1/test_wall_distance.py` and
   `tests/tier1/test_qoi.py` pass, and the land's push gate. **Executor:** main
