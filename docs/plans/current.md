@@ -21,12 +21,12 @@ sessions, 4 to 6 agent hours and 8 touches.
 - Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
 - **Phase 6 in flight** ([the plan](phase-6/phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.15 merged**,
   tagged to `v0.7.0-alpha.15`. **The kernel's design is ruled** (§8.2.62; [the design](../design/kernel.md)).
-- **WP6.16, VER-17 in 3D and the flow's price, is implemented**
+- **WP6.16, VER-17 in 3D and the flow's price, is reviewed and delivered**
   ([the plan](phase-6/wp6.16-ver-17-on-a-3d-mesh.md); [PR #640](https://github.com/willemsk/nanopnp/pull/640)):
   VER-84 at 0.194 % on `R/6` every push and `R/12` under `slow` (§8.2.66 BP1); the flow's price is open decision 23's,
   its prototype `prototype/wp6.16-flow-3d` at `a63c036`. It builds on WP6.14's mesh ([its plan](phase-6/wp6.14-the-pores-3d-mesh.md)) and WP6.15's solver
   ([its plan](phase-6/wp6.15-the-iterative-solver.md)). **By scope:** WP6.17, the installed packages; the close.
-- **Next:** `/np-ship wp 6.16` on Sonnet 5.5 at medium effort.
+- **Next:** the author merges PR #640; the last commit takes `v0.7.0-alpha.16`. Then decide the flow in 3D (open decision 23) and plan WP6.17. REV-305 and REV-306 are open.
 
 ## Not to be re-decided
 

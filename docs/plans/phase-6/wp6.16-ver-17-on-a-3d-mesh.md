@@ -1,6 +1,6 @@
 # WP6.16 — VER-17 on a 3D mesh, and the flow in 3D priced
 
-**Status: implemented; VER-84 holds on both meshes and the flow in 3D is priced (D6).** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0cd601d`.
+**Status: delivered; VER-84 holds on both meshes and the flow in 3D is priced (D6). Reviewed; CI pending the merge.** Written 29 November 2026 by Fable 5.2 at high effort, on the code at `0cd601d`.
 Inherits §8.2.62 BL4, §8.2.64 BN1, §8.2.66 BP1, §8.2.60 BJ3, CON-01's NOTE,
 [WP6.14](wp6.14-the-pores-3d-mesh.md)'s mesh and marks, [WP6.15](wp6.15-the-iterative-solver.md)'s solver and the
 test scope (§8.2.13 N1). Its last commit on `main` takes `v0.7.0-alpha.16` (§8.4.1).
@@ -386,3 +386,16 @@ uv run pytest tests/tier1/test_gates.py tests/tier1/test_measures.py tests/tier1
 ### Open questions
 
 None.
+
+## Outcome
+
+**Review.** [CODE_REVIEW_112](../../code_reviews/CODE_REVIEW_112.md), head `69a0fa8` on base `0cd601d`: seven hunt
+findings and none of the reviewer's own. Two fixed in `24e0ef2` (the restored `2π` defined once, as
+`numerics.measures.TWO_PI`; the 3D indicator's y-step now tested), one test dropped outside the test scope in `18bf2ad`,
+two refuted, two left: REV-305 (`reaction_flux_currents` defaults to the axisymmetric measure) and REV-306 (the forces
+multiply by `2π` under any measure).
+
+**Measured cost** against the In brief's estimate of 1 session, 3 to 4 agent hours and 5 touches: the carry to the
+review, 1 session, 9 sub-agents, 2.2 agent hours, 4 touches; claude-fable-5-2 0.16 M out, 19 M cached,
+claude-opus-5-5 0.17 M out, 29 M cached, claude-sonnet-5-5 0.00 M out, 0 M cached. The line includes the plan's and
+implement's work.
