@@ -2,7 +2,8 @@
 
 The registers are the requirement identifiers that the current specification defines, as a table
 row ``| **VER-62** |`` or a ``**PHY-11.**`` paragraph; the ruling letters and the §8.2 numbers of
-``specification/history/``; the review items, one file each under ``docs/project/review/``, whose
+``specification/history/``, with the rulings and headings of a unit's record (``RUL-7.03-1``,
+``8.2 7.03``); the review items, one file each under ``docs/project/review/``, whose
 numbers are compared without their leading zeros; the serial code-review reports; and the
 work-package plans of ``docs/plans/``, without a helper's ``*-handoff.md``. A review item or report
 named after its unit (``REV-6.17-1``, ``REV-p641-1``, ``wp6.17.md``, ``pr641.md``; §8.2.67 BQ9) has
@@ -25,8 +26,11 @@ BUNDLE = ROOT / "specification"
 DEFINITION_ROW = re.compile(r"^\|\s*\*\*([A-Z]+-\d+)\*\*\s*\|")
 DEFINITION_PARAGRAPH = re.compile(r"^\*\*([A-Z]+-\d+)\.\*\*")
 # The letter is the first cell's first token: the cell may carry an italic annotation.
-RULING_ROW = re.compile(r"^\|\s*([A-Z]+\d+)(?=[\s|])[^|]*\|")
-RECORD_HEADING = re.compile(r"^#+\s+(8\.2\.\d+)\s")
+# A ruling is lettered or named after its record's unit (`RUL-7.03-1`; §8.2.67 BQ9).
+UNIT = r"(?:\d+(?:\.\d+)?|P\d+\.\d+|p\d+)"
+RULING_ROW = re.compile(rf"^\|\s*([A-Z]+\d+|RUL-{UNIT}-\d+)(?=[\s|])[^|]*\|")
+# A record is numbered (`8.2.67`) or named after its unit (`8.2 7.03:`, `8.2 P7.2:`, `8.2 p641:`).
+RECORD_HEADING = re.compile(rf"^#+\s+(8\.2\.\d+(?=\s)|8\.2 {UNIT}(?=:))")
 REV_FILE = re.compile(r"^REV-(p?\d+(?:[.-]\d+)*)\.md$")
 REPORT = re.compile(r"CODE_REVIEW_(\d+)")
 PLAN = re.compile(r"^wp(\d+(?:\.\d+)?)-")

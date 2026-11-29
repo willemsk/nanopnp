@@ -10,7 +10,9 @@ These are the author's rulings that are in force, set a standing rule and have n
 own, restated in the present tense. Each rule ends in its sources: the ruling in
 [the history](../history/index.md), read on demand, or the file that carries the rule. A ruling that
 amends a clause lives in that clause. From §8.2.16 R3 on, a ruling with no clause to amend is written
-here once.
+here once. A lettered ruling is cited with its record, `§8.2.67 BQ9`. A record written after §8.2.67 is
+named after its unit, a package, a phase's plan or a pull request, and its rulings after it:
+`RUL-7.03-1`, `RUL-P7.2-1`, `RUL-p641-1`, each cited by that name alone. (§8.2.67 BQ9)
 
 #### 8.4.1 Versions and releases
 
@@ -35,7 +37,8 @@ here once.
 * Before a push, `.claude/hooks/gate.sh run` passes on the tree being pushed. The session that pushes
   starts it in the background and waits for it in the same turn, and the push guard refuses a tree
   it has not passed. A pass of the commit hook never stands in for it. (§7.6; §8.2.11 L2, L3)
-* A prose-only change, one confined to Markdown, `holds-now.yaml` and the workflow under `.claude/`
+* A prose-only change, one confined to Markdown, the history's holds files (`holds-now.yaml` and each
+  record's `*.holds.yaml`) and the workflow under `.claude/`
   but `.claude/scripts/decisions.py`, which a test loads, skips the lock check, `mypy` and the tests
   in the commit hook, the push gate and CI alike; ruff and the records' check still run, and
   the gate's `records` tests. `.github/scripts/prose-only.sh` is the one definition. (§7.6; §8.2.56

@@ -62,9 +62,9 @@ estimate moved.
 |---|---|
 | Title + status | `# Phase <n> (<name>): <what it achieves>`, **Status: planned, not started**, packages as planned, the date, the release `v0.<n+1>` |
 | `## In brief` | Right after the status; the template in `.claude/workflow/author.md` |
-| Normativity note | First paragraph of `## Context`, never in the In brief: `SPECIFICATION.md` governs, identifiers are pointers, the rulings are §8.2.<k> |
+| Normativity note | First paragraph of `## Context`, never in the In brief: `SPECIFICATION.md` governs, identifiers are pointers, the rulings are its round's, `RUL-P<n>.<k>-<j>` |
 | `## Context` | The question the phase answers; its gate; the "true of the codebase today" list; the `RSK-` it retires; what it excludes and where each goes |
-| `## Design decisions` | `Decision \| Choice \| Why`, each citing its §8.2.<k> ruling |
+| `## Design decisions` | `Decision \| Choice \| Why`, each citing its ruling, `RUL-P<n>.<k>-<j>` |
 | `## Conventions established by earlier phases` | Inherited rules no package re-decides, each with its pointer |
 | `## Work packages` | `### WP<n> — <name> (<identifiers>)`: scope, identifiers, proposed `VER-`/`VAL-` with oracle, Tier 3 legs. Provisional ones say so and what they wait on. Close last. Tags `v0.<n+1>.0-alpha.N` |
 | `## Open decisions` | `# \| Decision \| Owner and status`, with the rulings just taken as **Settled by the author, <date>** |
@@ -85,7 +85,7 @@ caps (§8.2.11 L7).
 
 ### Finishing
 
-1. Commit on the working branch: `docs: Phase <n> plan and the author's rulings (§8.2.<k>)`, with the
+1. Commit on the working branch: `docs: Phase <n> plan and the author's rulings (P<n>.<k>)`, with the
    identifiers and ruling numbers in the body.
 2. Gate, push and open the PR as `rulings.md`'s *Finishing* says. Its body names the package sequence.
    The author merges it before the first package is planned.

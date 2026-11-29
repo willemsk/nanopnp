@@ -16,8 +16,10 @@
 # cases, the probe grid). Only its Markdown is, and CI's documentation build runs
 # on every change regardless.
 #
-# specification/history/holds-now.yaml is prose too: the one reader is
-# .claude/scripts/decisions.py, whose --check the gate and CI run on every change.
+# specification/history/holds-now.yaml and each record's own
+# specification/history/*.holds.yaml (section 8.2.67 BQ9) are prose too: their
+# readers are .claude/scripts/decisions.py, whose --check the gate and CI run on
+# every change, and clause.py.
 #
 # So is the workflow, everything under .claude/, which no test reads but one
 # (section 8.2.56 BF11): tests/tier1/test_written_architecture.py loads
@@ -33,7 +35,7 @@ while IFS= read -r path; do
         src/* | data/* | examples/*) exit 1 ;;
         .claude/scripts/decisions.py) exit 1 ;;
         .claude/*) ;;
-        *.md | specification/history/holds-now.yaml) ;;
+        *.md | specification/history/holds-now.yaml | specification/history/*.holds.yaml) ;;
         *) exit 1 ;;
     esac
 done

@@ -152,7 +152,7 @@ helper; the next stretch starts a new one with the land's last line.
 - [x] 8. D2 and D3: the identifier patterns in `decisions.py`, `duplicates.py`, `mirror_items.py` and `clause.py`;
   `np-reviewer`'s file, `np-ship/wp.md` §4, `np-chore` steps 4 and 6, `CLAUDE.md` (*Code review reports*,
   *Open items*), §8.4.6.
-- [ ] 9. D14 and D15: the record's name, heading and ruling names in `np-plan/rulings.md`; the patterns and the
+- [x] 9. D14 and D15: the record's name, heading and ruling names in `np-plan/rulings.md`; the patterns and the
   holds files in `decisions.py`, `clause.py` and `duplicates.py`; `.github/scripts/prose-only.sh` takes
   `specification/history/*.holds.yaml` for prose; VER-79's row and its test read both kinds of holds file; §8.4's
   opening paragraph and `specification/history/index.md`'s say how a ruling is cited. Done when
