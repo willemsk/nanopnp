@@ -30,9 +30,15 @@ sessions, 4 to 6 agent hours and 8 touches.
 
 ## Not to be re-decided
 
-- **Process rules** are §8.4: two lanes at most (S15); the reading limit is 8,000 words (AZ18); the author picks the
+- **Process rules** are §8.4: the reading limit is 8,000 words (AZ18); the author picks the
   planning model at each plan (BF1, BF9). **A gate asks three platforms at a phase's close; a pull request tests
   Linux** (AY4; AZ8). **No touches target** (BL10).
+- **The repository enforces a rule where it can** (BQ1). **Two doors: the author's sessions run the workflow, any
+  other contributor sends code, tests and one note** (BQ2). **Up to three streams, one phase each, one package at a
+  time** (BQ3). **Versions count releases in merge order, and the repository tags a merge** (BQ4, BQ11). **One file
+  per review item** (BQ5). **The generated pages are built with the site, on Read the Docs** (BQ6). **The author
+  alone merges and rules; `main` takes a pull request only when it is up to date** (BQ7). **New names cannot clash,
+  and the land repairs what is left** (BQ9). **A conflict is repaired on the author's word** (BQ10).
 - **A session may restructure code while the push gate passes, its nightly walks not asked** (BA7, BA14). **The more
   modular structure comes before a held number** (BL1).
 - **A VER-62 miss is reverted or re-pinned by ruling** (G10).
