@@ -1,7 +1,14 @@
-# Tags a merged work package's commit on the default branch and starts its
-# release (SPECIFICATION.md section 8.4.1; section 8.2.33 AI8). A cloud
-# session's git credentials push only its own branch, so `/np-ship` dispatches
-# this workflow after the merge instead of pushing the tag itself.
+# Tags a merge on the default branch and starts its release (SPECIFICATION.md
+# section 8.4.1; section 8.2.67 BQ4, BQ11). Each push to the default branch runs
+# .github/scripts/next_tag.sh on its last commit, which reads the changes since
+# the last version tag: where they set CITATION.cff's version to a release whose
+# CHANGELOG.md section the commit carries, the commit gets that release's tag;
+# where they add a package's note, changelog.d/wp<n>.md, the next alpha of the
+# open series; else none. The runs go one at a time, so merges are counted in
+# their order. GitHub keeps one run pending behind the running one and cancels
+# an older pending run; the merge whose run was cancelled is then tagged at the
+# next push, on that push's commit. A dispatch with the tag and the commit stays
+# for a repair by hand.
 #
 # A tag pushed with the workflow's own token starts no other workflow, so this
 # one dispatches release.yml with `test: true`, which runs the full matrix a tag
@@ -9,6 +16,8 @@
 name: Tag
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
@@ -23,19 +32,21 @@ on:
 permissions: {}
 
 concurrency:
-  group: tag-${{ inputs.tag }}
+  group: tag
   cancel-in-progress: false
 
 jobs:
   tag:
-    name: tag ${{ inputs.tag }}
+    name: tag ${{ inputs.tag || 'a merge' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
       actions: write
     env:
-      TAG: ${{ inputs.tag }}
-      SHA: ${{ inputs.sha }}
+      EVENT: ${{ github.event_name }}
+      HEAD_SHA: ${{ github.sha }}
+      INPUT_TAG: ${{ inputs.tag }}
+      INPUT_SHA: ${{ inputs.sha }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -46,29 +57,41 @@ jobs:
       - shell: bash
         run: |
           set -euo pipefail
-          if [[ ! $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-alpha\.[0-9]+)?$ ]]; then
-            echo "::error::$TAG is not a version tag (vX.Y.Z or vX.Y.Z-alpha.N)"
-            exit 1
-          fi
-          if [[ ! $SHA =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::$SHA is not a full commit sha"
-            exit 1
-          fi
-          if ! git merge-base --is-ancestor "$SHA" "origin/$DEFAULT_BRANCH"; then
-            echo "::error::$SHA is not on $DEFAULT_BRANCH"
-            exit 1
+          if [[ $EVENT == push ]]; then
+            TAG=$(.github/scripts/next_tag.sh "$HEAD_SHA")
+            SHA=$HEAD_SHA
+            if [[ -z $TAG ]]; then
+              echo "::notice::$SHA adds no package's note since the last tag and sets no release: no tag"
+              exit 0
+            fi
+          else
+            # A repair by hand: the tag and the commit are the dispatch's.
+            TAG=$INPUT_TAG SHA=$INPUT_SHA
+            if [[ ! $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-alpha\.[0-9]+)?$ ]]; then
+              echo "::error::$TAG is not a version tag (vX.Y.Z or vX.Y.Z-alpha.N)"
+              exit 1
+            fi
+            if [[ ! $SHA =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::$SHA is not a full commit sha"
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$SHA" "origin/$DEFAULT_BRANCH"; then
+              echo "::error::$SHA is not on $DEFAULT_BRANCH"
+              exit 1
+            fi
+            # A release's commit carries its CHANGELOG.md section; an alpha's
+            # entry is a note, folded into a section at the release.
+            # Captured, not piped: grep -q stops at the first match, git show
+            # then dies of SIGPIPE, and pipefail would turn the match into a
+            # failure.
+            changelog=$(git show "$SHA:CHANGELOG.md" 2>/dev/null) || changelog=""
+            if [[ $TAG != *-* ]] && ! grep -qF "## [${TAG#v}]" <<<"$changelog"; then
+              echo "::error::CHANGELOG.md at $SHA has no section for [${TAG#v}]"
+              exit 1
+            fi
           fi
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
             echo "::error::$TAG exists already"
-            exit 1
-          fi
-          # The tagged commit carries its own changelog entry (CONTRIBUTING.md,
-          # Versions and releases). Captured, not piped: grep -q stops at the
-          # first match, git show then dies of SIGPIPE, and pipefail would turn
-          # the match into a failure.
-          changelog=$(git show "$SHA:CHANGELOG.md" 2>/dev/null) || changelog=""
-          if ! grep -qF "## [${TAG#v}]" <<<"$changelog"; then
-            echo "::error::CHANGELOG.md at $SHA has no section for [${TAG#v}]"
             exit 1
           fi
           git config user.name "github-actions[bot]"
