@@ -37,8 +37,9 @@ Confirm these:
 - Each in-scope `VER-`/`VAL-` that the plan claims has its test (`SPECIFICATION.md` §8.2.13 N1, N3).
   The review checks each other claimed identifier against the code.
 - `SPECIFICATION.md`, `knowledge/` and the Outcome annotations are committed.
-- `CHANGELOG.md` carries the package's entry as `CONTRIBUTING.md`'s *Versions and releases* says. A
-  package that takes a tag has the heading `tag.yml` greps (`grep -qF '## [X.Y.Z-alpha.N]' CHANGELOG.md`).
+- The package's changelog note, `changelog.d/wp<n>.md`, holds its entry, and its knowledge-log lines
+  are notes of `knowledge/log.d/`: `git diff origin/main... -- CHANGELOG.md knowledge/log.md` is
+  empty but at a phase's close, whose fold writes both (`np-ship/phase.md`).
 
 If the branch is `main` or equals `origin/main`, stop and ask. If it is behind `main`, rebase it on
 `main` (the core's *Gate and push*, step 7) and renumber as the core's *Two lanes* says. Then run

@@ -43,7 +43,9 @@ Confirm these yourself:
   identifier against the code, and say so in the PR.
 - The specification, the knowledge base and the Outcome annotations are committed.
 - Both **Status** lines and `current.md` are updated.
-- `CHANGELOG.md` carries the package's entry as `CONTRIBUTING.md`'s *Versions and releases* says.
+- The package's changelog note, `changelog.d/wp<n>.md`, holds its entry, and each knowledge-log line is a
+  note, `knowledge/log.d/<date>-wp<n>.md`; neither `CHANGELOG.md` nor `knowledge/log.md` changes
+  (`changelog.d/README.md`, `knowledge/log.d/README.md`).
 - The branch is landed (the core). Run directly, the session lands now; a helper of `/np-carry`
   lands nothing, and its `DONE` carries `land: yes`.
 

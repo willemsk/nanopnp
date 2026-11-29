@@ -159,7 +159,8 @@ with its source:
 
 - Mark a claim `[tested: <test>]`, naming a test in scope, or `[verified]`, with a source footnote.
 - List the concept in the directory's `index.md`.
-- Add a line to `knowledge/log.md`.
+- Add the log's line as a note, `knowledge/log.d/<date>-<name>.md`; never edit `knowledge/log.md`,
+  into which a phase's close folds the notes (`knowledge/log.d/README.md`).
 
 The procedure is `knowledge/00-orientation/04-provenance-and-how-to-extend-this.md`. Status and
 scope opinions belong in the specification.
