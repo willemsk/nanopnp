@@ -30,7 +30,7 @@ A pull request through the outside door:
   needs a new one, or changes what a clause says, say so in the pull request, and the maintainer's
   session writes it;
 - **changes no protected path**: `.claude/`, `CLAUDE.md`, `CLAUDE.local.md` and `AGENTS.md` at any
-  depth, `.mcp.json`, `.devcontainer/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`,
+  depth, `.mcp.json`, `.devcontainer.json`, `.devcontainer/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`,
   `uv.lock`, `data/corrections/`, `docs/plans/`, `SPECIFICATION.md`, `specification/` and a note
   named `changelog.d/wp*` fail the required check `protected paths` ([`SECURITY.md`](SECURITY.md)).
   Describe such a change in an issue instead;

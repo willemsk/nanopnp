@@ -5,10 +5,11 @@
 # specification; the same paths are named in .github/CODEOWNERS. Claude Code
 # also loads a CLAUDE.md, a CLAUDE.local.md and a .claude/ folder's skills
 # below the root, so those three and AGENTS.md are matched at any depth.
-# .mcp.json names the servers a session may start, and .devcontainer/ builds
-# the container a session can run in. A package's note,
-# changelog.d/wp*, which earns an alpha tag at the merge, is refused here
-# alone: a contributor's note under any other name is the outside door's.
+# .mcp.json names the servers a session may start, and .devcontainer/ or a
+# root .devcontainer.json builds the container a session can run in. A
+# package's note, changelog.d/wp*, which earns an alpha tag at the merge, is
+# refused here alone: a contributor's note under any other name is the
+# outside door's.
 #
 # It runs on pull_request_target, so it runs this file as it is on the base
 # branch, never a pull request's copy, and it checks out nothing: it reads
@@ -63,7 +64,7 @@ jobs:
           while IFS= read -r path; do
             case "$path" in
               .claude/* | */.claude/* | CLAUDE.md | */CLAUDE.md | AGENTS.md | */AGENTS.md \
-                | CLAUDE.local.md | */CLAUDE.local.md | .mcp.json | .devcontainer/* \
+                | CLAUDE.local.md | */CLAUDE.local.md | .mcp.json | .devcontainer.json | .devcontainer/* \
                 | .github/* | .githooks/* | justfile | pyproject.toml | uv.lock \
                 | data/corrections/* | docs/plans/* | SPECIFICATION.md | specification/* \
                 | changelog.d/wp*)
@@ -74,7 +75,7 @@ jobs:
           done < "$RUNNER_TEMP/paths"
           echo "::$token::"
           if [ "$protected" -gt 0 ]; then
-            echo "::error::$protected protected path(s) changed by $AUTHOR, who is not the owner. Only the owner changes .claude/, CLAUDE.md, CLAUDE.local.md and AGENTS.md at any depth, .mcp.json, .devcontainer/, .github/, .githooks/, justfile, pyproject.toml, uv.lock, data/corrections/, docs/plans/, SPECIFICATION.md, specification/ and a package's note, changelog.d/wp* (CONTRIBUTING.md)."
+            echo "::error::$protected protected path(s) changed by $AUTHOR, who is not the owner. Only the owner changes .claude/, CLAUDE.md, CLAUDE.local.md and AGENTS.md at any depth, .mcp.json, .devcontainer.json, .devcontainer/, .github/, .githooks/, justfile, pyproject.toml, uv.lock, data/corrections/, docs/plans/, SPECIFICATION.md, specification/ and a package's note, changelog.d/wp* (CONTRIBUTING.md)."
             exit 1
           fi
           echo "No protected path is changed."
