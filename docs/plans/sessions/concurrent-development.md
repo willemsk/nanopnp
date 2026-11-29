@@ -1,7 +1,7 @@
 # Concurrent development: streams, unattended sessions and an outside door
 
-**Status: planned 29 November 2026 on Fable 5.2 at high effort, for one `/np-chore` after WP6.16's pull request
-merges, built by helpers; not started.**
+**Status: planned 29 November 2026 on Fable 5.2 at high effort, for one `/np-chore` before WP6.17's plan,
+built by helpers; not started. Rebased on WP6.16's merge the same day.**
 
 ## In brief
 
@@ -31,8 +31,9 @@ Over the 40 tagged packages from `v0.5.0-alpha.23` to `v0.7.0-alpha.15`, 14 file
 `docs/plans/current.md` and `CHANGELOG.md` (39 each), `review-findings.md` and `review-items.md` (37),
 `specification/history/index.md` (36), `mkdocs.yml` (33), `knowledge/log.md` (30), `holds-now.yaml`,
 `decisions.md` and the two indexes (28), `a-traceability-matrix.md` (27). The busiest source file,
-`pipeline/run.py`, changed in 13. The register holds 304 review items, 84 in `review-findings.md` and 220 in
-`review-archive.md`; 580 anchored links point into `review-items.md` and `review-archive.md`. `main` is protected and
+`pipeline/run.py`, changed in 13. The register holds 306 review items, 86 in `review-findings.md` and 220 in
+`review-archive.md`; 584 anchored links point into `review-items.md` and `review-archive.md`, counted after
+WP6.16's merge. `main` is protected and
 the repository has one collaborator. The gate, the session-start hook and the skills run from the checkout, so a
 checked-out pull request runs its own copy of them.
 
@@ -84,7 +85,7 @@ Each is this plan's and is the author's to overturn at the pull request.
 
 The author:
 
-1. merges WP6.16's pull request and has it tagged, and opens no other pull request and no plan of WP6.17;
+1. opens no other pull request and no plan of WP6.17: WP6.16 is merged and tagged `v0.7.0-alpha.16`;
 2. merges this plan;
 3. says which site is live. Where Read the Docs does not build `main`: Settings, Pages, Source "GitHub Actions";
 4. starts the session on Sonnet 5.5 at medium effort, as a carry's main session runs (§8.4.5): the helpers build on
@@ -125,7 +126,7 @@ helper; the next stretch starts a new one with the land's last line.
 
 **Stretch B: the records, moved**
 
-- [ ] 4. D1, the move. A one-off `.claude/scripts/convert_records.py` writes the 304 item files from the three
+- [ ] 4. D1, the move. A one-off `.claude/scripts/convert_records.py` writes the 306 item files from the three
   register files, rewrites each relative link inside a moved text for its new folder, rewrites every link to
   `review-items.md#rev-…` and `review-archive.md#rev-…` in the tracked Markdown and in
   `docs/code_reviews/CODE_REVIEW_039/decisions.json` to the item's file, and writes the three pointer pages. It
