@@ -47,9 +47,10 @@ than `main`, or is the owner's: an owner's pull request is a package's or a chor
 From the changed paths, list against the outside door:
 
 - **The guard**: `protected paths`' conclusion, and each changed path under `.claude/`, `.github/`,
-  `.githooks/`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `SPECIFICATION.md` or
-  `specification/` (`.github/workflows/guard.yml`). Such a change is described in an issue instead.
-- **The records**: a path under `docs/plans/`, `docs/project/` or `docs/code_reviews/`, an edit of
+  `.githooks/`, `CLAUDE.md`, `AGENTS.md`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`,
+  `docs/plans/`, `SPECIFICATION.md` or `specification/`, and an added `changelog.d/wp*`
+  (`.github/workflows/guard.yml`). Such a change is described in an issue instead.
+- **The records**: a path under `docs/project/` or `docs/code_reviews/`, an edit of
   `CHANGELOG.md` or `knowledge/log.md`, and a requirement identifier, review item or ruling the diff
   adds under a number. A needed record is named in the review for this session to add at a take-over.
 - **The note**: exactly one added `changelog.d/<name>.md`, its name not `wp<n>.md` and free on `main`.
