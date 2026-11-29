@@ -343,7 +343,7 @@ the delivered row, *True of the codebase today*, criteria 14 and 15, open decisi
   >   takes 13 times `pnp-ns`'s on one mesh. That is a second package, 1 session, 2 to 4 agent hours and 3 to 5
   >   touches, its machine time not measured on the finer wall. The forces (`post/forces.py`, `ngs.Id(2)`) were
   >   not in the list; they are Phase 11's.
-- [ ] 6. The records of *Implementation details*; done when `uv run just docs` passes and the code and review
+- [x] `e7f5c96` 6. The records of *Implementation details*; done when `uv run just docs` passes and the code and review
   say so. **Executor:** main
 
   > **Outcome — the records name the trial.** The factor and the axis are in the quantities-of-interest concept,
