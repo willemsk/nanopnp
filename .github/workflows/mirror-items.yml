@@ -4,7 +4,12 @@
 # of them, for a Projects board to group by; open while the item is, closed when
 # it is fixed, declined or wontfix, or gone. Each work package in
 # the plans as an issue labelled `wp` and its phase, closed when delivered; and
-# each merged pull request gets its phase's milestone. The register and the
+# each merged pull request gets its phase's milestone. A package that an open
+# pull request's title names is labelled `in-progress`, its claim (section
+# 8.4.4); a pull request opened, retitled, reopened or closed runs the mirror
+# on pull_request_target, which runs the default branch's copy of this file
+# and of the script and checks out the default branch, never the pull
+# request's code. The register and the
 # plans stay the record; the script, .github/scripts/mirror_items.py, says what
 # it writes. It runs when the register or a plan changes on the default branch,
 # and on a dispatch to rebuild the issues after a hand edit; a dispatch on any
@@ -21,6 +26,8 @@ on:
       - docs/plans/phase-*/*.md
       - .github/scripts/mirror_items.py
       - .github/workflows/mirror-items.yml
+  pull_request_target:
+    types: [opened, reopened, edited, closed]
   workflow_dispatch:
   schedule:
     - cron: "41 4 * * *"
@@ -34,7 +41,8 @@ concurrency:
 
 jobs:
   mirror:
-    # A scheduled run's event names no repository and always runs on the default branch.
+    # A scheduled run's event names no repository and always runs on the default branch; a
+    # pull_request_target run's ref is its base branch, so one against another base is skipped.
     if: >-
       github.event_name == 'schedule' ||
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch)

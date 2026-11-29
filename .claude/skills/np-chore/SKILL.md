@@ -14,23 +14,28 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
 1. With no argument print `Usage: /np-chore <what to change>` and stop. Read the core,
    `${CLAUDE_SKILL_DIR}/../../workflow/core.md`, *Gate and push*.
 2. `git fetch origin main`, then **refuse**, and say why, if any holds: the working tree is dirty;
-   the session's branch holds commits past `origin/main`; `git worktree list` shows another
-   worktree whose branch holds commits past `origin/main`; the session was started by `/np-carry`,
-   or is a helper, the reviewer or a worker. These checks see this checkout alone: that no carry
-   runs elsewhere is the author's start of the session. A helper, the reviewer or a worker names
-   the chore in its hand-back or its reply, for the author to start in a session of its own, and
-   makes it nowhere.
+   the session's branch holds commits past `origin/main`; the session was started by `/np-carry`, or is a helper, the reviewer or a worker. The checks read this
+   checkout's own state alone (§8.4.4): a stream or another chore in flight elsewhere stops nothing,
+   as its pull request is its claim and `just land --onto-main` repairs what the two share. A
+   helper, the reviewer or a worker names the chore in its hand-back or its reply, for the author to
+   start in a session of its own, and makes it nowhere.
 3. Use the branch the harness binds to the session, if any, reset to `origin/main`, where
    `origin/<that branch>` is absent or holds no commit past `origin/main`: `just land` rebases on
    `origin/<branch>` and would bring that branch's commits into the chore unreviewed. Otherwise
-   `git switch -c chore/<slug> origin/main`, with a slug no branch on `origin` has.
+   `git switch -c chore/<slug> origin/main`, with a slug no branch on `origin` has. Read the open
+   pull requests' titles (`gh pr list`): where one already makes this change, stop and name it.
 4. Make the change. A change to specified behaviour edits its clause in the same commit
    (`CLAUDE.md`); `src/` changes keep the test scope (§8.2.13 N1) and, for a public-surface break,
-   `CHANGELOG.md`. A choice for the author follows `.claude/workflow/author.md`. A new ruling takes
-   the next number on `origin/main`; run `uv run .claude/scripts/duplicates.py` until it passes. A
+   its changelog note, `changelog.d/<name>.md`. A choice for the author follows
+   `.claude/workflow/author.md`. A ruling goes to the chore's own record,
+   `specification/history/pr<pr>-<slug>.md`, its rulings `RUL-p<pr>-<k>` (`np-plan/rulings.md`); a
    review item is `REV-p<pr>-<k>` and a review report `docs/code_reviews/pr<pr>.md`, `<pr>` the
-   chore's pull request (§8.4.6): open it as a draft, as step 8 writes it, before the first.
-5. Commit with a conventional subject, the identifiers in the body.
+   chore's pull request (§8.4.6). A new requirement identifier takes the next number on
+   `origin/main`; run `uv run .claude/scripts/duplicates.py` until it passes.
+5. Commit with a conventional subject, the identifiers in the body. **At the first commit**, land
+   (step 7's command) and open the pull request as a draft (`gh pr create --draft`), titled and
+   written as step 8 says: the draft is the chore's claim, and its number names the chore's record,
+   review items and report.
 6. **Review**, unless every changed path is `*.md`. Always review a change to
    `.claude/settings*.json`, `.claude/hooks/`, `.githooks/`, `.claude/agents/`, `.claude/skills/`,
    `.claude/workflow/` or `.github/workflows/`. Where a changed path is under `src/`, `tests/`,
@@ -64,10 +69,11 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
    land, a red CI or the author's word on the PR, is reviewed on its own diff by `np-reviewer` at
    `effort: "medium"` unless it is Markdown alone outside the paths step 6 always reviews. Then land
    again.
-8. Open a PR titled `chore: <what>` from `.claude/workflow/pr-template.md`: keep *What this
-   delivers* (with each permission line the change adds), *Specification changes* (`None.` where
-   so) and *Verification*; drop the other sections. Give the review's outcome and the commit
-   hash. End it with the attribution lines the session was given.
+8. The PR, titled `chore: <what>`, is written from `.claude/workflow/pr-template.md`: keep *What
+   this delivers* (with each permission line the change adds), *Specification changes* (`None.`
+   where so) and *Verification*; drop the other sections. Bring the draft of step 5 to the tree's
+   state, with the review's outcome and the commit hash, and mark it ready (`gh pr ready`). End it
+   with the attribution lines the session was given.
 9. Report the PR and stop. A chore is not a stream: an open package is brought up to date with `main`
    at its ship (`np-ship/wp.md` §1; core, step 7), and a tick names no commit, so none moves. Ask the
    author whether to watch the PR; a comment of `conflicts.yml` on it is told to the author and starts
