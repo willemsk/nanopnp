@@ -2,8 +2,15 @@
 
 import math
 
+import ngsolve as ngs
 import pytest
 
+from nanopnp.geometry.pore import CylinderPore
+from nanopnp.mesh.primitives import mesh_cylinder_pore_3d
+from nanopnp.numerics.measures import PLANAR_3D
+from nanopnp.physics.interface import ModelSolution
+from nanopnp.physics.registry import create
+from nanopnp.post.indicator import axial_indicator, lumen_band
 from nanopnp.post.qoi import (
     ROUTE_AGREEMENT_TOLERANCE,
     QuantitiesOfInterest,
@@ -12,6 +19,8 @@ from nanopnp.post.qoi import (
     _check_species_routes,
     cis_referenced_bias,
     conductance,
+    indicator_eof,
+    reaction_flux_currents,
     rectification,
     rectification_ratio,
     summarise,
@@ -175,3 +184,22 @@ def test_fr25_the_summary_states_the_two_pi_convention() -> None:
 def test_summarise_returns_one_record_per_operating_point() -> None:
     records = summarise([_point(0.05, 4.0e-9), _point(-0.05, -2.0e-9)])
     assert [record["bias_V"] for record in records] == [0.05, -0.05]
+
+
+def test_num27_a_3d_flow_rate_and_current_carry_no_two_pi() -> None:
+    pore = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_radius_nm=10.0)
+    mesh = mesh_cylinder_pore_3d(pore, maxh_nm=2.5, wall_h_nm=1.0)
+    model = create("pnp-ns", concentration_M=1.0)
+    state = model.cold_state(mesh)
+    names = [field.name for field in model.fields]
+    state.components[names.index("velocity")].Set(ngs.CF((0.0, 0.0, 1.0)))
+    solution = ModelSolution(model=model, space=state.space, state=state)
+    lower, upper = lumen_band(pore)
+    indicator = axial_indicator(mesh, lower_nm=lower, upper_nm=upper)
+
+    flow = indicator_eof(solution, PLANAR_3D, indicator)
+    through_the_lumen = model.scales.volumetric_flow_m3_s * math.pi * pore.pore_radius_nm**2
+    assert flow == pytest.approx(through_the_lumen, rel=5e-3)
+
+    with pytest.raises(ValueError, match=r"this mesh is 3D"):
+        reaction_flux_currents(solution)

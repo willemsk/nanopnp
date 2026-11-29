@@ -1,6 +1,8 @@
-"""CON-01 — each measure integrates over a mesh of its own dimension, and exactly on tetrahedra."""
+"""CON-01, NUM-27: a measure's dimension, its exact rule on tetrahedra, its restored factor."""
 
 from __future__ import annotations
+
+import math
 
 import ngsolve as ngs
 import pytest
@@ -63,3 +65,10 @@ def test_con01_a_stated_rule_is_exact_on_tetrahedra() -> None:
     integrated = PLANAR_3D.integrate(monomial, cube, rule_order=20)
     assert assembled == pytest.approx(exact, rel=1e-12)
     assert integrated == pytest.approx(exact, rel=1e-12)
+
+
+def test_num27_the_restored_factor_is_the_measures() -> None:
+    assert AXISYMMETRIC.azimuthal_factor == 2.0 * math.pi
+    assert PLANAR_3D.azimuthal_factor == 1.0
+    with pytest.raises(ValueError, match=r"per unit depth"):
+        _ = PLANAR.azimuthal_factor
