@@ -8,7 +8,8 @@
 # pull request's title names is labelled `in-progress`, its claim (section
 # 8.4.4), an owner's alone; a pull request opened, retitled, reopened or closed runs the mirror
 # on pull_request_target, which runs the default branch's copy of this file
-# and of the script and checks out the default branch, never the pull
+# and of the script, and of src/nanopnp/validation/findings.py, which the
+# script loads by its path, and checks out the default branch, never the pull
 # request's code. The register and the
 # plans stay the record; the script, .github/scripts/mirror_items.py, says what
 # it writes. It runs when the register or a plan changes on the default branch,
@@ -25,6 +26,7 @@ on:
       - docs/project/review/*.md
       - docs/plans/phase-*/*.md
       - .github/scripts/mirror_items.py
+      - src/nanopnp/validation/findings.py
       - .github/workflows/mirror-items.yml
   pull_request_target:
     types: [opened, reopened, edited, closed]
