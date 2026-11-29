@@ -1,27 +1,27 @@
-# WP6.16 hand-off, ship after the green report
+# WP6.16 hand-off, ship after the builder's fixes
 
 ## Step
 
-Ship, after the green report. PR #640 was green and mergeable at d905c58. The author answered the ASK: all
-three rows (REV-304, REV-305, REV-306) are pulled into this PR. This step hands back one `WORKER`
-(np-builder) for the three fixes.
+Ship, after the green report. PR #640. The author pulled REV-304, REV-305 and REV-306 into this PR; np-builder fixed
+all three. This step hands back one `REVIEW` of the three commits' diff alone.
 
 ## Done
 
-Nothing new beyond this note. Last head: b93fd3f (docs: WP6.16 hand-off, ship ask on REV-304 to REV-306).
+- `2c769ff` fix: the forces refuse any measure but the axisymmetric one (REV-306)
+- `4fcca9a` fix: reaction_flux_currents takes its measure as a required keyword (REV-305)
+- `af07ce0` test: bound the split GMRES iterations of each Newton step (REV-304)
+
+All three rows are already `fixed` in `docs/project/review-findings.md`. Landed: head af07ce0.
 
 ## Measured
 
-None.
+GMRES iterations per Newton step: VER-17 access solve (`pnp`) 28 to 33; charged pore (`pnp`) 23 to 25; charged pore
+(`pnp-ns`) 41 to 44. Limits 40 without flow, 60 with flow. A flipped Schur sign fails both five-field tests.
 
 ## Decided
 
-The author's answers: REV-306 "Fix now (Recommended)", REV-305 "Fix now (Recommended)", REV-304 "Fix now".
-Fixes follow each section's recommendation in `docs/project/review-items.md`: REV-304 bound the GMRES
-count (about 60 with flow, 40 without) in the Tier 2 iterative-solver tests; REV-305 make `measures` a
-required keyword of `reaction_flux_currents`; REV-306 refuse any non-axisymmetric measure in
-`forces._integrands`. Each of the three rows is set `fixed` in `docs/project/review-findings.md` in the
-fixing commit (§8.4.6).
+Nothing new. The builder left `reaction_force` in `post/forces.py` without a measure parameter (it multiplies by 2π and
+is reached inside the package only through `extract`, after the check): a possible follow-up, not yet a row.
 
 ## Open
 
@@ -29,6 +29,7 @@ None.
 
 ## Next
 
-The builder's reply comes back. Then hand back `REVIEW` of its diff alone (`np-reviewer`, `effort:
-medium`), set any row not yet `fixed` in `docs/project/review-findings.md`, commit, `land: yes`, then
-`WAIT` on CI of PR #640 (np-ship/wp.md §5). Then report once (§6) with the tag commands.
+Start `np-reviewer` (`effort: medium`) on the diff `b93fd3f..af07ce0` alone (source and tests, not the records). Fix
+what it confirms; a small finding it leaves goes back as `WORKER`. Decide whether the `reaction_force` gap is a small fix
+or a `REV` row. Commit, `land: yes`, then `WAIT` on CI of PR #640 (np-ship/wp.md §5), then report once (§6) with the
+tag commands.
