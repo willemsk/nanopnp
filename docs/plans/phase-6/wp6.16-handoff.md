@@ -2,28 +2,31 @@
 
 ## Step
 
-Implement, item 1 done and committed; items 2 to 6 remain. The main session lands item 1 before the next helper
-starts.
+Implement, items 1 to 4 done and committed; items 5 and 6 remain. The main session lands items 2 to 4 before the
+next helper starts.
 
 ## Done
 
-- `cf81bc2` `feat: the gates' sampler on a mesh of either dimension`: D1 as *Implementation details*, item 1,
-  says, with Verification's rows 1 to 3.
-- `docs: WP6.16 hand-off, implement`: this note, item 1's tick and the plan's status line.
+- `cbfd44b` `feat: the indicator's axis and the restored factor by measure`: item 2, D2 and D3, Verification's
+  rows 4 to 6, NUM-27's NOTE.
+- `064f52b` `test: VER-84, Maxwell-Hall access conductance on a 3D mesh`: item 3, D4 and D5, VER-84's row and
+  NOTE, CON-01's NOTE, Appendix A's CON-01 row, item 3's Outcome.
+- `docs: WP6.16 hand-off, implement`: this note, the ticks of items 3 and 4 (the checkpoint).
 
 ## Measured
 
-- The four test files of item 1's done-criterion: 72 passed in 2.5 s.
-- Sample points on a 2D mesh, against the code at `33f91ec`: bitwise equal on the slab (111), VER-17's 2D pore
-  at `R/12` without materials (3,209) and with the fluid's (5,089).
-- The small pore: 7,836 points without materials, `nv + nedge + ne`; 32,329 with the fluid's, 11 a tetrahedron;
-  `ngs.x`, `ngs.y`, `ngs.z` at the located points within 5.3 × 10⁻¹⁵.
+- Item 2's four test files: 70 passed in 6.8 s.
+- Row 5 on the small pore: `∫ ∂z psi` over the fluid is `πa²` within 1.34 × 10⁻⁴. Row 6: `indicator_eof`
+  under `PLANAR_3D` is `scales.volumetric_flow_m3_s · πa²` within 1.34 × 10⁻⁴.
+- VER-84: item 3's Outcome in the plan holds both meshes' numbers (0.194 % each; 19.0 s and 60.6 s).
+  Peak memory was not re-measured; *Grounding*'s 0.49 and 1.14 GiB stand.
 
 ## Decided
 
-- The wall-distance debug line now reads `at x = …, y = …` through `_where` at 4 digits, where it read
-  `at (…, …)`: the plan's "each at its present digits" kept, the bracket form gone.
-- `PecletDiagnostic.measure` starts its best location at zeros of the sampler's dimension.
+- `create("pnp-ns", ...)` takes no `classical` option (the builder fixes it), so the trial's children build
+  `pnp-ns` without it.
+- VER-84's analytic conductivity is `bulk_conductivity_S_m(model.electrolyte, 1.0)`, the model's own.
+- `tests/tier1/test_qoi.py` now builds the small pore's 3D mesh for row 6; the module was pure before.
 
 ## Open
 
@@ -33,8 +36,7 @@ None.
 
 1. Read `.claude/workflow/helper.md`, this note, `.claude/skills/np-implement/SKILL.md` with `wp.md`, and
    [the plan](wp6.16-ver-17-on-a-3d-mesh.md). Work on `ccr-c673cc9f-c36jx2`, the head of PR #640.
-2. Start at item 2: edit `src/nanopnp/post/indicator.py:axial_indicator`, `src/nanopnp/numerics/measures.py`
-   (`azimuthal_factor`) and `src/nanopnp/post/qoi.py` as *Implementation details*, item 2, says; add NUM-27's
-   NOTE text to `specification/06-numerics.md`; write Verification's rows 4 to 6; run
-   `uv run pytest tests/tier1/test_indicator.py tests/tier1/test_measures.py tests/tier1/test_qoi.py tests/tier1/test_solution_state.py -q`.
-3. Commit the item, tick it, and go on to item 3 if the context allows, or hand back with `land: yes`.
+2. Start at item 5, *Implementation details*, item 5: `git checkout -b prototype/wp6.16-flow-3d
+   ccr-c673cc9f-c36jx2`, write `prototype/flow_3d.py`, commit it as `chore: prototype, the flow in 3D`, run
+   child 1's first mesh in the foreground, `git checkout ccr-c673cc9f-c36jx2`, and hand back the plan's `RUN`
+   with `land: no` for the prototype (the package branch carries nothing new).
