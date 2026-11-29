@@ -1,29 +1,28 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = []
+# dependencies = ["pyyaml"]
 # ///
-"""Mirror the review register's rows and the work packages to issues, one way (§8.4.6).
+"""Mirror the review register's items and the work packages to issues, one way (§8.4.6).
 
-The register, ``docs/project/review-findings.md`` with its sections in ``review-items.md``, is the
-record. This script makes GitHub show it: one issue per ``REV`` row, labelled ``rev`` and
-``phase-<n>`` for each phase its ruling gives the item to, its milestone ``Phase <n>`` for the first
-of them (a Projects board groups by milestone, not by label), its body the row and the item's
-section. The package that left or fixed an item names its phase only where the ruling names no
-other: an open row is its phase's until ruled, and a fixed one is archived at its phase's close. A
-row that is ``open``, ``accepted``, ``deferred`` or ``post-1.0`` keeps its issue open; ``fixed``
-closes it as completed, ``declined`` and ``wontfix`` as not planned, and a row archived or gone
+The register, one file per item under ``docs/project/review/``, is the record. This script makes
+GitHub show it: one issue per item, labelled ``rev`` and ``phase-<n>`` for each phase its ruling
+gives the item to, its milestone ``Phase <n>`` for the first of them (a Projects board groups by
+milestone, not by label), its body the item's fields and its text. The package that left or fixed
+an item names its phase only where the ruling names no other: an open item is its phase's until
+ruled. An item that is ``open``, ``accepted``, ``deferred`` or ``post-1.0`` keeps its issue open;
+``fixed`` closes it as completed, ``declined`` and ``wontfix`` as not planned, and an item gone
 closes it. The issue is found by the marker its body starts with, on an issue labelled ``rev`` or
 opened by the workflow, so an edit to its title or labels is overwritten. Labels other than ``rev``
 and ``phase-<n>``, and a milestone not named ``Phase <n>``, are left as they are; comments are
 never read.
 
-The archive, ``review-archive.md``, is mirrored too, so the whole record shows: each archived row
-is opened and closed at once. Each merged pull request gets the milestone of its phase, from the
+A closed item is mirrored too, so the whole record shows: its issue is opened and closed at once.
+Each merged pull request gets the milestone of its phase, from the
 work package or phase its title names (an undotted ``WPnn`` is looked up in ``docs/plans/phase-*/``)
 or else from the pull request merged before it; a pull request's labels and body are not touched,
 and a ``Phase <n>`` milestone set on one by hand is overwritten, so its title is what moves it.
-A phase is also read from a link into ``docs/plans/phase-<n>/``, and for a closed row whose ruling
-names none, from its section's *Found* line or else its first paragraph.
+A phase is also read from a link into ``docs/plans/phase-<n>/``, and for a closed item whose ruling
+names none, from its text's *Found* line or else its first paragraph.
 
 Each work package is mirrored too, labelled ``wp`` and its phase, with its phase's milestone: one
 with a plan of its own (``docs/plans/phase-<n>/wp*.md``) or a heading ``WPn — title`` in its phase's
@@ -57,10 +56,12 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
-REGISTER = "docs/project/review-findings.md"
-ITEMS = "docs/project/review-items.md"
-ARCHIVE = "docs/project/review-archive.md"
+FOLDER = "docs/project/review"
+FRONT_MATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
+FIELDS = ("id", "title", "area", "severity", "status", "ruling")
 API = "https://api.github.com"
 PLANS = "docs/plans"
 LABEL = "rev"
@@ -78,10 +79,7 @@ PHASE_LABEL_RE = re.compile(r"^phase-\d+$")
 PHASE_MILESTONE_RE = re.compile(r"^Phase \d+$")
 CLOSED_AS = {"fixed": "completed", "declined": "not_planned", "wontfix": "not_planned"}
 OPEN_STATUSES = {"open", "accepted", "deferred", "post-1.0"}
-ROW_RE = re.compile(r"^\| (REV-\d+) \|(.*)\|\s*$")
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
-# A cell ends at a ``|`` outside a code span and not escaped, as ``decisions.py`` reads it.
-CELL_RE = re.compile(r"((?:`[^`\n]*`|\\\||[^|])*)\|")
 PROVENANCE_RE = re.compile(r"^\s*(left|fixed) by\b", re.IGNORECASE)
 MENTION_RE = re.compile(r"(`[^`\n]*`)|(?<![\w`])@(?=[A-Za-z0-9])")
 BOT = "github-actions[bot]"
@@ -113,7 +111,7 @@ WP_PHASES = wp_phases()
 
 @dataclass(frozen=True)
 class Row:
-    """One register row and what the mirror makes of it."""
+    """One item of the register, its file's fields, and what the mirror makes of it."""
 
     id: str
     area: str
@@ -121,16 +119,11 @@ class Row:
     status: str
     ruling: str
     title: str
-    source: str = REGISTER
+    source: str
 
     @property
-    def items(self) -> str:
-        """Name the file that holds the row's section: the register's, or the archive itself."""
-        return ITEMS if self.source == REGISTER else ARCHIVE
-
-    @property
-    def number(self) -> int:
-        return int(self.id.split("-")[1])
+    def number(self) -> tuple[int, ...]:
+        return tuple(int(part) for part in re.findall(r"\d+", self.id))
 
 
 def blob(path: str, branch: str, repo: str) -> str:
@@ -153,41 +146,22 @@ def absolute_links(text: str, source: str, branch: str, repo: str) -> str:
     return LINK_RE.sub(rewrite, text)
 
 
-def split_cells(line: str) -> list[str]:
-    """Split a Markdown table row into cells; a ``|`` in a code span or escaped stays."""
-    inner = line.strip().removeprefix("|").removesuffix("|")
-    return [cell.strip() for cell in CELL_RE.findall(f"{inner}|")]
-
-
-def read_rows(source: str) -> dict[str, Row]:
-    path = ROOT / source
-    rows: dict[str, Row] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not ROW_RE.match(line):
-            continue
-        cells = split_cells(line)
-        if len(cells) != 6:
-            raise SystemExit(f"{path.name}: a row of {len(cells)} cells, not 6: {line[:80]}")
-        id_, area, severity, status, ruling, finding = cells
-        title = re.sub(r"^\[(.*)\]\([^)]*\)$", r"\1", finding)
-        rows[id_] = Row(id_, area, severity, status, ruling, title, source)
-    return rows
-
-
-def read_sections(source: str) -> dict[str, str]:
-    """Each item's section of the register, keyed by its identifier, without its heading."""
-    sections: dict[str, str] = {}
-    current: str | None = None
-    for line in (ROOT / source).read_text(encoding="utf-8").splitlines():
-        heading = re.match(r"^#{2,3} (REV-\d+)\b", line)
-        if heading:
-            current = heading.group(1)
-            sections[current] = ""
-        elif line.startswith(("## ", "### ")):
-            current = None
-        elif current:
-            sections[current] += line + "\n"
-    return {key: text.strip() for key, text in sections.items()}
+def read_register() -> dict[str, tuple[Row, str]]:
+    """Read each item's file: its fields, and its text without the heading, by identifier."""
+    found: dict[str, tuple[Row, str]] = {}
+    for path in sorted((ROOT / FOLDER).glob("REV-*.md")):
+        text = path.read_text(encoding="utf-8")
+        match = FRONT_MATTER_RE.match(text)
+        fields = yaml.safe_load(match.group(1)) if match else None
+        if not isinstance(fields, dict) or tuple(fields) != FIELDS:
+            raise SystemExit(f"{path.name}: the front matter must hold {', '.join(FIELDS)}")
+        source = path.relative_to(ROOT).as_posix()
+        row = Row(**{key: str(fields[key]) for key in FIELDS}, source=source)
+        lines = text[match.end() :].strip().splitlines() if match else []
+        if lines and lines[0].startswith("# "):
+            lines = lines[1:]
+        found[row.id] = (row, "\n".join(lines).strip())
+    return found
 
 
 def clauses(ruling: str) -> list[str]:
@@ -286,14 +260,14 @@ def quiet_mentions(text: str) -> str:
 def issue_body(row: Row, section: str, branch: str, repo: str) -> str:
     ruling = quiet_mentions(absolute_links(row.ruling, row.source, branch, repo))
     text = (
-        quiet_mentions(unwrap(absolute_links(section, row.items, branch, repo)))
+        quiet_mentions(unwrap(absolute_links(section, row.source, branch, repo)))
         if section
-        else "_No section in the register._"
+        else "_No text in the item's file._"
     )
     body = (
         f"{MARKER.format(kind=LABEL, id=row.id)}\n"
-        f"> Mirrored from [the review register]({blob(row.source, branch, repo)}), "
-        "which is the record (§8.4.6). Edit the register, not this issue: the next change to it "
+        f"> Mirrored from [its file in the review register]({blob(row.source, branch, repo)}), "
+        "which is the record (§8.4.6). Edit the file, not this issue: the next change to it "
         "on the default branch rewrites this issue's title, body, labels, milestone and state. "
         "A comment here is "
         "read by no session and is not a record; bring what it settles into the register.\n\n"
@@ -473,22 +447,16 @@ def changes(issue: dict[str, object], item: Item, milestones: dict[str, int]) ->
 
 
 def read_items(branch: str, repo: str) -> list[Item]:
-    """Read the register's rows, open first, then the archive's, each in number order."""
-    rows = read_rows(REGISTER)
-    archived = {k: r for k, r in read_rows(ARCHIVE).items() if k not in rows}
-    for source, found in ((REGISTER, rows), (ARCHIVE, archived)):
-        known = OPEN_STATUSES | set(CLOSED_AS) if source == REGISTER else set(CLOSED_AS)
-        unknown = sorted({r.status for r in found.values()} - known)
-        if unknown:
-            raise SystemExit(f"{source}: statuses the mirror does not know: {', '.join(unknown)}")
-    sections = {**read_sections(ARCHIVE), **read_sections(ITEMS)}
+    """Read the register's items, the open ones first, each in number order."""
+    register = read_register()
+    unknown = sorted({row.status for row, _ in register.values()} - OPEN_STATUSES - set(CLOSED_AS))
+    if unknown:
+        raise SystemExit(f"{FOLDER}: statuses the mirror does not know: {', '.join(unknown)}")
     ordered = sorted(
-        [*rows.values(), *archived.values()],
-        key=lambda r: (r.source != REGISTER or r.status not in OPEN_STATUSES, r.number),
+        register.values(), key=lambda pair: (pair[0].status not in OPEN_STATUSES, pair[0].number)
     )
     items = []
-    for row in ordered:
-        section = sections.get(row.id, "")
+    for row, section in ordered:
         numbers = tuple(phase_numbers(row.ruling, found_line(row, section)))
         closed_as = None if row.status in OPEN_STATUSES else CLOSED_AS[row.status]
         body = issue_body(row, section, branch, repo)

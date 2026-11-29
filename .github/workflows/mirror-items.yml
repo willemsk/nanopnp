@@ -1,8 +1,8 @@
-# Mirrors the review register's rows and the work packages to GitHub issues,
-# one way (SPECIFICATION.md section 8.4.6): one issue per REV row, labelled
-# `rev` and its phases, its milestone the first of them, for a Projects board
-# to group by; open while the row is, closed when it is fixed, declined, wontfix
-# or archived. The archive is mirrored as closed issues; each work package in
+# Mirrors the review register's items and the work packages to GitHub issues,
+# one way (SPECIFICATION.md section 8.4.6): one issue per REV item, a file of
+# docs/project/review/, labelled `rev` and its phases, its milestone the first
+# of them, for a Projects board to group by; open while the item is, closed when
+# it is fixed, declined or wontfix, or gone. Each work package in
 # the plans as an issue labelled `wp` and its phase, closed when delivered; and
 # each merged pull request gets its phase's milestone. The register and the
 # plans stay the record; the script, .github/scripts/mirror_items.py, says what
@@ -17,9 +17,7 @@ on:
   push:
     branches: [main]
     paths:
-      - docs/project/review-findings.md
-      - docs/project/review-items.md
-      - docs/project/review-archive.md
+      - docs/project/review/*.md
       - docs/plans/phase-*/*.md
       - .github/scripts/mirror_items.py
       - .github/workflows/mirror-items.yml
