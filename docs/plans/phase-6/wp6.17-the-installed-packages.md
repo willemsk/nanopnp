@@ -296,7 +296,7 @@ parameter or a field of theirs that names an ion, a species or an electrolyte. A
 - [x] 1. `core/extensions.py`, `pipeline/registrar.py` without `variant`, the reads of the seven registries,
   `core/errors.py`, `registry_options` (D1, D2, D8); done when `tests/tier1/test_extensions.py`,
   `tests/tier1/test_layering.py` and `tests/tier1/test_cli.py` pass. **Executor:** main
-- [ ] 2. `coupled_variant`, `registrar.variant`, `KernelTerm.verified_by` and the shipped cases,
+- [x] 2. `coupled_variant`, `registrar.variant`, `KernelTerm.verified_by` and the shipped cases,
   `terms_in_force` (D3, D6); done when `tests/tier1/test_extensions.py`, `tests/tier1/test_kernel.py` and
   `tests/tier1/test_model_interface.py` pass. **Executor:** main
 - [ ] 3. `ResolvedCase.extensions`, the keys, the manifest's two groups, `registered_terms`, `nanopnp env`,
