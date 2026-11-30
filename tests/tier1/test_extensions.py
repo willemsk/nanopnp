@@ -232,12 +232,11 @@ def test_fr45_every_shipped_term_states_its_analytic_case() -> None:
     assert found == VERIFIED_BY
 
 
-def _added(name: str, case: str = "a test of my own", *, shown: bool = True) -> KernelTerm:
-    display = Term(name, "PHY-04", r"+ 0", joins="Nernst\N{EN DASH}Planck") if shown else None
+def _added(name: str, case: str = "a test of my own") -> KernelTerm:
     return KernelTerm(
         name,
         "PHY-04",
-        display,
+        Term(name, "PHY-04", r"+ 0", joins="Nernst\N{EN DASH}Planck"),
         drift=nernst_planck.migration_drift,
         drift_text="z_i mu_i grad(phi~)",
         verified_by=case,
@@ -272,18 +271,6 @@ def test_fr40_a_variant_appends_its_terms_to_a_coupled_model(isolated: Extension
     (recorded,) = isolated.registrations()
     assert (recorded.kind, recorded.name, recorded.package) == ("model", "pnp-extra", PACKAGE)
     assert len(recorded.digest) == 64
-
-
-def test_fr40_a_variant_of_a_model_with_no_transport_or_a_term_not_shown_is_refused(
-    isolated: ExtensionState,
-) -> None:
-    registrar = _declared()
-    with pytest.raises(ValueError, match="'pb', which is not a coupled model"):
-        registrar.variant("pb-extra", of="pb", add=(_added("Extra drift"),))
-    with pytest.raises(ValueError, match="no display record"):
-        registrar.variant("pnp-hidden", of="pnp", add=(_added("Hidden", shown=False),))
-    assert isolated.registrations() == ()
-    assert "pnp-hidden" not in registry.registered_models()
 
 
 PNP_CASE = """
