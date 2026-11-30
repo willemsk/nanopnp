@@ -18,7 +18,7 @@ and 5 to 7 times you act. Then the close: about 3 sessions, 2 to 3 hours and 4 t
 **What could go wrong.** The tube may need a fine 3D mesh to meet its limit; a miss the machine cannot reach comes
 to you. Until the setting is on, a pull request behind the main line can still be merged.
 
-**Your call.** Approve the amendment by merging its pull request, after its review; switch on the setting that
+**Your call.** Approve the amendment by merging its pull request, now reviewed; switch on the setting that
 requires a branch to be up to date; delete the kernel's prototype branch. *Recommendation:* all three.
 
 ## Position
@@ -31,5 +31,6 @@ requires a branch to be up to date; delete the kernel's prototype branch. *Recom
   2D twin (RUL-P6.19-1, RUL-P6.19-3); the corrections in 3D are not built (RUL-P6.19-2); REV-294 and REV-299
   fixed, REV-295 the author's setting (RUL-P6.19-4). Open decision 23 is settled; the prototype
   `prototype/wp6.16-flow-3d` at `a63c036` stays until WP6.18 merges.
-- **Next:** `/np-plan amend 6 review`; the author's merge of the amendment; then `/np-plan wp 6.18`; then the
-  close.
+- **Reviewed 30 November 2026** ([the report](../../code_reviews/pr655.md)): the tube is VER-14's hand-built
+  linear solve in both its regimes; the twin's membrane is named; the plan is cut to its cap.
+- **Next:** the author's merge of the amendment; then `/np-plan wp 6.18`; then the close.
