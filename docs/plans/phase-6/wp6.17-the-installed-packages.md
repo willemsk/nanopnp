@@ -1,9 +1,9 @@
 # WP6.17 — The installed packages
 
 **Status: planned, not started.** Written 30 November 2026 by Fable 5.2 at high effort, on the code at
-`b274836`. Inherits §8.2.53 BC5, §8.2.62 BL8, RUL-6.17-1 to RUL-6.17-3, §5.5's NOTE on an installed package,
-REV-67, [WP6.12](wp6.12-a-model-as-a-list-of-terms.md)'s registered lists of terms and the test scope (§8.2.13
-N1). Its last commit on `main` takes `v0.7.0-alpha.17` (§8.4.1).
+`b274836`. Inherits §5.5's NOTE on an installed package,
+[WP6.12](wp6.12-a-model-as-a-list-of-terms.md)'s registered lists of terms and the test scope (§8.2.13 N1). Its
+last commit on `main` takes `v0.7.0-alpha.17` (§8.4.1).
 
 The [Phase 6 plan](phase-6-library-foundations.md)'s WP6.17 entry sets this scope. `SPECIFICATION.md` governs:
 where they disagree this plan is wrong; identifiers are pointers into it.
@@ -32,11 +32,10 @@ no list of them. *Recommendation:* not now; it is an open item.
 
 ## Execution brief
 
-Scope: the registrar, its doors and its interface's version; the group `nanopnp.extensions`; a variant of a
-coupled model; the record and the keys; each term's case; `nanopnp.PUBLIC`; the guide's page and the reference
-of terms.
+Scope: D1 to D8.
 
-It discharges BC5's package, BL8, RUL-6.17-1 to RUL-6.17-3, REV-67, Phase 6's criterion 6 and open decision 24.
+It discharges §8.2.53 BC5's package, §8.2.62 BL8, RUL-6.17-1 to RUL-6.17-3, RUL-6.17-4's check, REV-67, Phase
+6's criterion 6 and open decision 24.
 It claims **VER-85**, new in §7.3, and builds FR-45's mark; the build amends QR-14 and §5.3.3's Inputs and
 Solver rows. FR-40, FR-25, FR-20 and QR-12 bind it; ADR-005 and CON-07 constrain it. No `IF-`, no open `OPN-`.
 
@@ -44,8 +43,8 @@ Solver rows. FR-40, FR-25, FR-20 and QR-12 bind it; ADR-005 and CON-07 constrain
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| **D1 The registrar's doors** | `pipeline/registrar.py:Registrar`, one object per extension, eight doors: `model`, `variant`, `correction_model`, `steric_model`, `stabilisation`, `solver`, `mesher`, `output`. Each digests what it is handed, calls its registry's own function and records the registration. `nanopnp.PUBLIC` gains `Registrar` and loses `register_model` and `registered_models`. **Not** a door for a pore shape, a charge form or a stage: REV-6.17-1 | BL8; REV-67; F4. Each door's key is a case key, so a run's use is read from its case. Decided by the plan |
-| **D2 Discovery and refusal** | `core/extensions.py:load()` reads the group once a process; every read of a registry calls it first. A failure to import, to call or to register raises `ExtensionLoadError` naming package, version, entry point and cause. The failure is kept: every later read raises it, `nanopnp env` prints it, and every command exits 3 | §5.5's NOTE; QR-12. Decided by the plan |
+| **D1 The registrar's doors** | `pipeline/registrar.py:Registrar`, one object per extension, eight doors: `model`, `variant`, `correction_model`, `steric_model`, `stabilisation`, `solver`, `mesher`, `output`. Each digests what it is handed, calls its registry's own function and records the registration. `nanopnp.PUBLIC` gains `Registrar` and loses `register_model` and `registered_models`. **Not** a door for a shape, a charge form or a stage (REV-6.17-1). Its own signatures name no ion or species; a registry's or the kernel's assumptions of an electrolyte stay, listed in REV-6.17-4 | BL8; REV-67; F4. Each door's key is a case key, so a run's use is read from its case. The signatures: ruled by the author, RUL-6.17-4; the rest decided by the plan |
+| **D2 Discovery and refusal** | `core/extensions.py:load()` reads the group once a process; every read of a registry calls it first. A failure to import, to call or to register raises `ExtensionLoadError` naming package, version, entry point and cause. The failure is kept: every later read raises it, `nanopnp env` prints it, every command exits 3 | §5.5's NOTE; QR-12. Decided by the plan |
 | **D3 How a term reaches a case** | `registrar.variant(name, of=<a coupled model>, add=<terms>)` registers a model: the named model's list with the terms appended, `strategies=("none",)`. A case selects it by `physics.model`. A term with no display record is refused. **Not** a case key that adds a term | §5.4.4; §6.5; composing in a case is Phase 8's (BC6). Decided by the plan |
 | **D4 A script** | An installed package alone registers; `docs/guide/extensions.md` carries a package of two files to copy, installed in editable mode | Open decision 24. Ruled by the author, RUL-6.17-1 |
 | **D5 The record and the keys** | A registration is recorded with a digest of the code handed over. `resolve` lists those a case selects in `ResolvedCase.extensions`; `provenance` and the manifest's Inputs group name them under `extensions` only where there is one, and a generated mesh's recipe takes its mesher's digest, so no key of a run without an extension moves | §5.5's NOTE; FR-25; QR-08: the version alone would serve a stored result to an edited editable install. Decided by the plan |
@@ -76,6 +75,14 @@ Verified at `b274836`.
 - `core/public.py:PUBLIC` names the two functions; `src/nanopnp/__init__.py` repeats them under `TYPE_CHECKING`;
   `cli/reference.py:API_SECTIONS` maps a public name's module to its section. No test names
   `nanopnp.register_model`; `tests/tier1/test_model_interface.py` calls `registry.register_model`.
+- The seven functions' parameters are `name` with `builder`, `declaration` or `form`, and `register_output`'s
+  keywords `needs`, `extract`, `parameters`, `export` and `refusal`: none names an ion or a species.
+  `numerics/linear.py:SolverBuilder` and `mesh/meshers.py:MesherBuilder` take no argument.
+- What the doors hand on assumes an electrolyte in these, which REV-6.17-4 lists by `path:symbol`: the
+  correction builder's and `StericForm`'s species; `ModelDeclaration`'s `switches`, `coefficients` and
+  `transport`; `PhysicsModel.species`; an output's `needs` and `Extraction`; `StabilisationModel`'s two methods;
+  and in `physics/kernel.py` `Drift`'s species, `FLUX`, `FORCE` and fields of `Context`, `Side` and `Inputs`.
+  `Contribution` and `Build` name none. The six models and D7's fixture read them, so none is removed here.
 
 **D2**
 
@@ -192,6 +199,8 @@ registrar.written_for(<API_VERSION>)`. `load()` raises after an entry's function
 `declared no interface version; its function calls registrar.written_for(<API_VERSION>) first`. Each becomes
 the kept error, as any exception of an entry does.
 
+A door's parameters are its registry function's, by name; `variant`'s are `name`, `of` and `add`.
+
 A door's digest is the sha256 of the `code_digest` of each object handed over, in order: a function by itself, a
 class by each function of its own `__dict__` in name order, anything else refused. `model` digests the builder,
 then each listed term's contribution builds, drift and force; the others their builder, form or `extract` and
@@ -277,6 +286,11 @@ later states the `nanopnp` it needs in its own dependencies.
 **Item 7.** `.claude/rules/python.md`'s *Restructuring* gains: a break of the extension interface raises
 `Registrar.API_VERSION` (§5.5) and the guide's call.
 
+The check of RUL-6.17-4: read `Registrar`'s signatures and `Registration` as built against REV-6.17-4. Rename a
+parameter or a field of theirs that names an ion, a species or an electrolyte. Add to the item's list, by
+`path:symbol`, whatever else of an electrolyte an extension is handed and the list lacks. The item stays
+`deferred`: Phase 7's plan reads it. The review holds the check, no test.
+
 ### Work items
 
 - [ ] 1. `core/extensions.py`, `pipeline/registrar.py` without `variant`, the reads of the seven registries,
@@ -296,12 +310,12 @@ later states the `nanopnp` it needs in its own dependencies.
   so and `uv run just docs` passes. **Executor:** main
 - [ ] 7. QR-14, §5.5's NOTE without its last sentence, §5.3.3's Inputs and Solver rows, Appendix A's FR-25,
   FR-40, FR-45 and QR-14 rows, `docs/design/kernel.md`'s section, `changelog.d/wp6.17.md` with the break of
-  `PUBLIC`, the knowledge note and its log note, `.claude/rules/python.md` (D8), REV-67 `fixed`; done when the
-  land's push gate passes. **Executor:** main
+  `PUBLIC`, the knowledge note and its log note, `.claude/rules/python.md` (D8), REV-67 `fixed`, REV-6.17-4's list
+  (D1); done when the land's push gate passes. **Executor:** main
 
 ### Verification
 
-| Test file | Tier | Identifiers | What it asserts, and how it gets its object | Oracle and tolerance |
+| Test file | Tier | Identifiers | Asserts, and how it gets its object | Oracle and tolerance |
 |---|---|---|---|---|
 | `tests/tier1/test_extensions.py` | 1 | QR-14, QR-12 | On a state built with the test's own entry points, each raises `ExtensionLoadError` naming package, version and entry point, again at a second `load()`: an entry that fails to import; a function that raises, registers a taken name, hands over an object with no code, declares `API_VERSION + 1` (both versions named), calls a door before declaring, or returns with none declared. With the module's state replaced by a failed one, each of D2's sixteen reads raises it. Two reads read the entry points once, and a registrar that reads a registry returns | Exceptions and counts |
 | the same | 1 | FR-25, QR-08 | With a record of kind `model` for `pnp` put into the state: `resolve` of `case_text` lists it, `provenance` holds it, and another digest gives another `solve_provenance`; a record the case does not select is not listed; with none `provenance` has no `extensions`. An edited function body or method changes a door's digest; a `functools.partial` is refused | Equalities |
@@ -313,10 +327,11 @@ Command: `uv run pytest tests/tier1/test_extensions.py tests/tier2/test_installe
 
 ### Out of scope
 
-- A door for a pore shape, a charge form and a stage: REV-6.17-1, Phase 7's library foundations (BC7).
+- A door for a shape, a charge form and a stage: REV-6.17-1, Phase 7's library foundations (BC7).
 - An analytic case for each of the three unverified terms: REV-6.17-2, Phase 7's ledger package (FR-45; BC9).
 - A reproduction that compares a manifest's extensions with those loaded: REV-6.17-3, Phase 7's plan.
 - An extension's model on NUM-18's ladder: §6.5 ends it at named models; no package owns it.
+- N1's rewording: REV-6.17-4, Phase 7's plan.
 - The kernel's records as public names: Phase 7 (BC7).
 - The composer's tool: Phase 8 (BC6).
 
