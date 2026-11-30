@@ -699,6 +699,70 @@ def cylindrical_pore_case(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return case_path
 
 
+# VER-85: an installed package's extension, as a fresh process finds it through PYTHONPATH:
+# a module and its `.dist-info` with one `nanopnp.extensions` entry point.
+FIXTURE_EXTENSION_PACKAGE = "nanopnp-fixture-ext"
+FIXTURE_EXTENSION_VERSION = "1.2.3"
+FIXTURE_EXTENSION_SOURCE = """
+from nanopnp.physics import nernst_planck
+from nanopnp.physics.kernel import KernelTerm
+from nanopnp.physics.terms import Term
+
+
+def _half(context, side, species):
+    return 0.5 * nernst_planck.migration_drift(context, side, species)
+
+
+def _term(case):
+    shown = Term(
+        "Extra migration",
+        "PHY-04",
+        r"+ \\tfrac{1}{2} z_i\\, \\mu_i\\, c_i \\nabla \\phi",
+        joins="Nernst\\N{EN DASH}Planck",
+    )
+    return KernelTerm(
+        "Extra migration",
+        "PHY-04",
+        shown,
+        drift=_half,
+        drift_text="0.5 z_i mu_i grad(phi~)",
+        verified_by=case,
+    )
+
+
+def register(registrar):
+    registrar.written_for(1)
+    registrar.variant("fixture-pnp", of="pnp", add=(_term("VER-85"),))
+    registrar.variant("fixture-pnp-unverified", of="pnp", add=(_term(""),))
+"""
+
+
+def write_extension_distribution(
+    directory: Path,
+    *,
+    package: str = FIXTURE_EXTENSION_PACKAGE,
+    version: str = FIXTURE_EXTENSION_VERSION,
+    source: str = FIXTURE_EXTENSION_SOURCE,
+) -> Path:
+    module = package.replace("-", "_")
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / f"{module}.py").write_text(source, encoding="utf-8")
+    info = directory / f"{module}-{version}.dist-info"
+    info.mkdir()
+    (info / "METADATA").write_text(
+        f"Metadata-Version: 2.1\nName: {package}\nVersion: {version}\n", encoding="utf-8"
+    )
+    (info / "entry_points.txt").write_text(
+        f"[nanopnp.extensions]\n{module} = {module}:register\n", encoding="utf-8"
+    )
+    return directory
+
+
+@pytest.fixture(scope="session")
+def extension_distribution() -> Callable[..., Path]:
+    return write_extension_distribution
+
+
 # Reference COMSOL mesh: SPECIFICATION.md section 5.2.2.
 VAL05_REFERENCE_TRIANGLES = 120_917
 
