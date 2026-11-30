@@ -1,5 +1,7 @@
 """VER-14 and VER-15 (with NUM-09, PHY-08): electro-osmosis in a capillary."""
 
+from __future__ import annotations
+
 import ngsolve as ngs
 import numpy as np
 import pytest
