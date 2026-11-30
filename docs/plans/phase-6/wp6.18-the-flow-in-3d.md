@@ -1,7 +1,7 @@
 # WP6.18 — The flow in 3D
 
-**Status: draft, one decision with the author (D7); not yet a plan.** Written 30 November 2026 by Fable 5.2 at
-high effort, on the code at `c744efc`. Inherits RUL-P6.19-1 to RUL-P6.19-3, CON-01's NOTE,
+**Status: planned, not started.** Written 30 November 2026 by Fable 5.2 at high effort, on the code at
+`c744efc`. Inherits RUL-P6.19-1 to RUL-P6.19-3, CON-01's NOTE,
 [WP6.16](wp6.16-ver-17-on-a-3d-mesh.md)'s trial and its prototype `prototype/wp6.16-flow-3d` at `a63c036`,
 [WP6.15](wp6.15-the-iterative-solver.md)'s solver and the test scope (§8.2.13 N1). Its last commit on `main` takes
 `v0.7.0-alpha.18` (§8.4.1).
@@ -11,25 +11,23 @@ where they disagree this plan is wrong; identifiers are pointers into it.
 
 ## In brief
 
-*Draft; the second planning step rewrites it on the author's answer.*
-
 **What changes.** This package adds the two checks you ruled for the fluid flow in 3D. The first solves the
 textbook flow in a straight charged tube on a 3D mesh and compares its velocity with the formula, for a thick
-and for a thin charged layer at the wall. The second solves a small charged pore twice, in 3D and in 2D, and
+and a thin charged layer at the wall. The second solves a small charged pore twice, in 3D and 2D, and
 compares the electrical current, each ion's share of it and the flow rate. Planning measured both: the tube
-lands at a sixth of the 0.1 % it is allowed, and the pore's 3D answers close on the 2D ones as the mesh at the
-wall is refined. A user notices nothing: only tests and records change.
+lands at a sixth of the 0.1 % it is allowed, and the pore's 3D answers close on the 2D ones as the wall's mesh
+is refined. A user notices nothing: only tests and records change.
 
 **Cost.** About 1 session carried, 3 to 5 agent hours and 5 to 7 times you act. Every push's checks grow by
-about 80 seconds of one of four workers, and each night's by three minutes if you choose a nightly mesh.
+about 80 seconds of one of four workers, and each night's by three minutes.
 
 **What could go wrong.** The total current barely feels the flow, so the check also holds each ion's current,
 which the flow moves by 2 to 3 %. Meshes differ a little between Linux, macOS and Windows: a check that passes
-here with under three times its margin could fail there, and would show at night or at the phase's close.
+here with under three times its margin could fail there, and would show at night or at the close.
 
-**Your call.** How fine a 3D mesh should the pore's check use on every push? *Recommendation:* the coarse mesh
-on every push and the fine one each night, as you ruled for the uncharged pore; the push grows by the 80
-seconds the amendment named.
+**Your call.** You ruled the one decision that was yours: the pore's check runs on a coarse 3D mesh on every
+push, within 1 % in the currents and 2 % in the flow rate, and on a fine one each night. It remains to
+approve the plan by merging its pull request. *Recommendation:* merge it; planning measured every check to pass.
 
 ## Execution brief
 
@@ -41,7 +39,8 @@ It discharges RUL-P6.19-1 and RUL-P6.19-3, the Phase 6 plan's criterion 17 and i
 row to name them. PHY-08 binds the body force, NUM-17 the gates, NUM-22 the solver, NUM-24 to NUM-27 the current
 and the flow rate. No `IF-`, no open `OPN-`.
 
-D7 is the author's, and is not yet ruled; the draft holds the recommendation.
+D7 is ruled by the author, RUL-6.18-1 ([the record](../../../specification/history/wp6.18-the-flow-in-3d.md));
+the other seven are the plan's.
 
 ### Decisions
 
@@ -53,7 +52,7 @@ D7 is the author's, and is not yet ruled; the draft holds the recommendation.
 | **D4 The twin** | VER-87: the trial's small charged pore, `pnp-ns` at 1 M and 25 mV, the wall at −0.5 in NUM-09's units. In 3D by `CoupledModel.solve` under `PLANAR_3D` and `SplitGmres`, NUM-17's gates on, then `qoi.extract`, which checks NUM-26. In 2D by the same calls under `AXISYMMETRIC` on a mesh at 0.3 nm with **0.0625 nm** on the wall, the membrane at 10⁻⁶, solved once a module | The phase entry; RUL-P6.19-1. At 0.0625 nm the twin is within 0.02 % of its own limit; at the trial's 0.125 nm, 0.07 %. Decided by the plan |
 | **D5 What the twin holds** | The total current, **each ion's current** and the flow rate, each relative to the twin's | Without the flow the total current moves by 0.05 % and the ions' by −3.2 % and +2.3 %: held by the total alone, a 3D solve whose ions ignore the flow passes (*Grounding*). RUL-P6.19-3 names the current and the flow rate. Decided by the plan |
 | **D6 The twin's tolerance** | Three times the error that the 3D mesh's own refinement estimates, rounded. With 0.5 nm on the wall: **1 %** on each current and **2 %** on the flow rate. With 0.25 nm: half of each, **0.5 %** and **1 %** | RUL-P6.19-3: argued before the benchmark's first run from the 3D mesh's refinement, never from the difference to the twin. Wall sizes 1, 0.5 and 0.25 nm give 0.35 % and 0.65 % at 0.5 nm. A wall halved at least halves the error. 1 % stays under half the flow's footprint in an ion's current. Decided by the plan |
-| **D7 The mesh on every push** | *With the author; the recommendation is drafted.* One test over two meshes at `maxh` 2.5 nm: 0.5 nm on the wall with no marker, 48 s and 0.8 GiB; 0.25 nm under `slow`, 177 s and 2.6 GiB, each night on the three platforms and before a release | It trades time on every push against the size the benchmark gates at, as §8.2.66 BP1 did. §7.6 allows the `slow` case: the coarse one gates the same claim. **To be ruled by the author** |
+| **D7 The mesh on every push** | One test over two meshes at `maxh` 2.5 nm: 0.5 nm on the wall with no marker, 48 s and 0.8 GiB; 0.25 nm under `slow`, 177 s and 2.6 GiB, each night on the three platforms and before a release. **Not** the fine mesh on every push, and not the coarse one alone | It trades time on every push against the size the benchmark gates at, as §8.2.66 BP1 did. §7.6 allows the `slow` case: the coarse one gates the same claim. Ruled by the author, RUL-6.18-1 |
 | **D8 The file** | `tests/tier2/test_three_d_flow.py`, new. **Not** `tests/tier2/test_three_d_benchmarks.py` | The gate runs one file on one worker; the new tests take 80 s on a push and VER-83 with VER-84 31 s. §7.6 splits a file so that its parts run in parallel. Decided by the plan |
 
 ### Grounding
@@ -184,8 +183,6 @@ scripts are uncommitted and changed no `src/`. Every 3D solve below ran with no 
 
 ### Implementation details
 
-*Drafted on D7's recommendation; the second planning step brings it to the ruling.*
-
 **Item 1, the shared builder.** In `tests/tier2/test_electroosmosis.py`:
 
 - `stokes_flow(mesh, measures, debye_length_nm, velocity_space) -> tuple[GridFunction, GridFunction]` holds
@@ -243,23 +240,22 @@ scripts are uncommitted and changed no `src/`. Every 3D solve below ran with no 
 - `knowledge/08-validation-benchmarks/02-tier-2-analytic-benchmarks-minutes.md`: both benchmarks, each
   `[tested: ...]`, with the flow's footprint in the ions' currents; `knowledge/log.d/2026-11-30-wp6.18.md`.
 - `specification/history/phase-6.19-the-flow-in-3d-built.holds.yaml`: RUL-P6.19-1's and RUL-P6.19-3's `open:
-  WP6.18` become `VER-86; VER-87`; this package's own holds file likewise.
+  WP6.18` become `VER-86; VER-87`. `specification/history/wp6.18-the-flow-in-3d.holds.yaml`: RUL-6.18-1's line
+  becomes `VER-87`.
 - The Phase 6 plan: the status line, the delivered row, *True of the codebase today*, criterion 17 as met, open
   decision 27, the tube's row of *What the author supplies*. `CHANGELOG.md`, this plan and
   `docs/plans/phase-6/current.md`, which names the prototype's branch for the author to delete after the merge.
 
 ### Work items
 
-*Drafted on D7's recommendation.*
-
 - [ ] 1. `tests/tier2/test_electroosmosis.py`: the builder takes the mesh, the measure and the velocity space
   (D2); done when `tests/tier2/test_electroosmosis.py` passes with no assertion changed. **Executor:** main
 - [ ] 2. `tests/tier2/test_three_d_flow.py`: the tube, VER-86 (D1, D3, D8); done when
   `tests/tier2/test_three_d_flow.py` passes and this item's Outcome holds both regimes' numbers.
   **Executor:** main
-- [ ] 3. `tests/tier2/test_three_d_flow.py`: the twin, VER-87 (D4 to D7); done when `[coarse]` passes in the
-  foreground and `[fine]` under `--slow` by a `RUN`, and this item's Outcome holds both meshes' numbers.
-  **Executor:** main
+- [ ] 3. `tests/tier2/test_three_d_flow.py`: the twin, VER-87 (D4 to D7); done when
+  `tests/tier2/test_three_d_flow.py` passes in the foreground and, under `--slow`, by a `RUN`, and this item's
+  Outcome holds both meshes' numbers. **Executor:** main
 - [ ] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. The records of *Implementation details*; done when `uv run just docs` passes and the code and review
   say so. **Executor:** main
@@ -289,38 +285,4 @@ uv run pytest tests/tier2/test_electroosmosis.py tests/tier2/test_three_d_flow.p
 
 ### Open questions
 
-D7, with the author at this draft.
-
-## Draft clauses, for the second planning step
-
-*Not part of the plan: the second step writes these into `specification/07-verification/03-tier-2.md`, after
-VER-85's row and NOTE, brings them to the ruling on D7, and deletes this section.*
-
-> | **VER-86** | Rice & Whitehead capillary electro-osmosis, on a 3D mesh (CON-01's NOTE) | VER-14's profile, `u_z(r) = E ζ [I₀(r/λ_D)/I₀(a/λ_D) − 1]` in NUM-09's units, with `r² = x² + y²` | On a tetrahedral mesh of the whole tube (`a` = 2 nm, 0.5 nm long), asked for at 0.2 nm with `min(0.2 nm, λ_D/4)` on the wall, gated as §5.2.2's 3D mesh is and curved to order 2: the linearised double layer and the Stokes flow, composed from the model's own terms under the planar 3D measure and solved once each; on the ends the potential and the axial velocity natural, the transverse velocity zero. At `λ_D` = 2 nm and 0.2 nm the axial velocity along each of eight directions of the mid-plane is within **10⁻³** of the closed form, relative in ℓ² over 40 radii; the transverse velocity there is below 10⁻³ of the largest axial speed, and the pressure below 10⁻³ at half the radius | `tests/tier2/test_three_d_flow.py` |
-> | **VER-87** | A charged pore's flow on a 3D mesh, against its axisymmetric twin (CON-01's NOTE) | The same problem solved under the axisymmetric measure in the same run, on a mesh at 0.3 nm with 0.0625 nm on the wall, the membrane's permittivity 10⁻⁶ so that it carries no field, as the 3D mesh holds none | The fluid of a pore of `a` = 2 nm and `L` = 6 nm with half-ball reservoirs of 10 nm, its wall carrying −0.5 in NUM-09's units, −8.9 mC m⁻²: `pnp-ns` at 1 M and 25 mV on §5.2.2's 3D mesh asked for at 2.5 nm, under the planar 3D measure, by NUM-22's iterative solver with NUM-17's gates at every iterate. With 0.5 nm on the wall, on every push: the total current and each ion's current within **1 %** of the twin's and the flow rate within **2 %**. With 0.25 nm, under `slow`: within **0.5 %** and **1 %**. NUM-26's check passes on every solve | `tests/tier2/test_three_d_flow.py` |
-
-> NOTE (VER-86; RUL-P6.19-3): the tolerance is VER-14's, in both of its regimes. The tube is a slice: the closed
-> form does not depend on `z`, and at 1 nm the thin regime's direct solve peaks at 7.1 GiB. Measured at the plan:
-> 4.1 × 10⁻⁵ at `λ_D` = 2 nm and 1.7 × 10⁻⁴ at 0.2 nm, the worst of the eight directions. VER-14's 10⁻⁴ on the
-> radial velocity rests on its axis condition; tetrahedra have none, and the transverse velocity stays near
-> 5 × 10⁻⁵ as the wall is refined, so it is held to the profile's own 10⁻³. `SplitGmres` takes the coupled
-> system, not the Stokes system alone, so the solve is direct.
-
-> NOTE (VER-87; RUL-P6.19-3): each tolerance is three times the error that the 3D mesh's own refinement
-> estimates, rounded, and was fixed before the benchmark first ran. With 1, 0.5 and 0.25 nm on the wall the
-> current falls at an observed order of 1.4 and the flow rate rises at 3.0; against their limits the mesh at
-> 0.5 nm is 0.35 % and 0.65 % off. The mesh at 0.25 nm holds half of each tolerance: a wall halved at least
-> halves an error that is the mesh's, and one that is not does not fall. The refinement's limits are 0.006 % and
-> 0.07 % from the twin's own. Each ion's current is held because the total is blind to the flow: without it the
-> total moves by 0.05 %, Na⁺'s current by −3.2 % and Cl⁻'s by +2.3 %, each more than twice the tolerance. The
-> twin's own mesh is within 0.02 % of its limit. With the membrane at a permittivity of 2 the twin's flow rate
-> moves by 0.7 %, so it is held at 10⁻⁶. The coarse mesh takes 48 s on every push and the fine one 177 s each
-> night and before a release (§7.6).
-
-CON-01's NOTE: "and, from WP6.18, the flow: the double layer and the Stokes flow held to VER-14's Rice and
-Whitehead profile on a 3D tube, and the five fields of `pnp-ns` on the small charged pore held to its
-axisymmetric twin" becomes "and the flow: the double layer and the Stokes flow held to VER-14's Rice and
-Whitehead profile on a 3D tube, VER-86, and the five fields of `pnp-ns` on the small charged pore held to its
-axisymmetric twin, VER-87". Appendix A's CON-01 row gains "VER-86 (VER-14's capillary on a tetrahedral tube,
-within 10⁻³ in both regimes); VER-87 (a charged pore's five fields on a tetrahedral mesh, within 1 % and 2 % of
-the axisymmetric twin)".
+None.
