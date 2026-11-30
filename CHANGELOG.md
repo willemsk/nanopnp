@@ -27,6 +27,129 @@ evidence is in the work package's plan under [docs/plans/](docs/plans), not here
 The entries of changes not yet folded are notes in [`changelog.d/`](changelog.d/README.md), one per
 change; a phase's close folds them into their sections here (`SPECIFICATION.md` §8.2.67 BQ9).
 
+## [0.7.0] - 2026-11-30
+
+**Phase 6, the cleanup and the kernel.** The records and instructions a session reads were cut to a reading limit and
+the Copilot host retired with them; the program was reviewed from the ground up, and the author ruled its 25 proposals
+(§8.2.53). The physics model is composed of registered terms: a term, a slot that sums its contributions and
+integrates once, a shared coefficient, a switch as a record and a model as a list of terms (FR-40; §8.2.62), and no
+term names the finite-element library (VER-65). Four benchmarks are solved on tetrahedral meshes, and no case file
+offers 3D (N4): VER-13's cylinder converges at orders 2.86 and 3.04, VER-17's pore holds 0.194 % of its closed form
+under NUM-22's iterative solver, VER-14's capillary holds 1.72 × 10⁻⁴ of its profile, and a charged pore's currents
+and flow rate hold 0.35 % and 0.71 % of its axisymmetric twin. An installed package adds a model, a term, a
+correction, a solver, a mesher or an output through one registrar, `nanopnp.Registrar`, and every manifest lists the
+terms in force with their analytic cases (QR-14; FR-45). A pore's axis found from its channel no longer locks on
+rounding (REV-279). No stored number moved: the seven walks of the number-stability golden hold their pins (VER-62)
+here, and the close's full run checks them on the three platforms. The suite holds 2,175 tests: 2,053 by default, Tier
+1 1,844 and Tier 2 209. The review register holds 315 items, none `open`. A fresh package session still reads more
+than the 8,000-word limit at times, carried to Phase 7's plan (REV-p660-1). The end-of-phase report, its numbers
+measured on the close's own tree, is in
+[docs/plans/phase-6/phase-6-library-foundations.md](docs/plans/phase-6/phase-6-library-foundations.md#end-of-phase-report).
+
+The release gathers 18 work packages. Package WP6.N is `v0.7.0-alpha.N`; the close is described here and tagged
+`v0.7.0` alone (§8.4.1):
+
+- WP6.01, the Windows leg (`alpha.1`);
+- WP6.02, the cleanup's measure, audit and records (`alpha.2`);
+- WP6.03, the cleanup's instructions and the Copilot host retired (`alpha.3`);
+- WP6.04, the ground-up review (`alpha.4`);
+- WP6.05, the orchestrator (`alpha.5`);
+- WP6.06, the channel's axis at a ragged rim (`alpha.6`);
+- WP6.07, the lean carry (`alpha.7`);
+- WP6.08, the guard numbers (`alpha.8`);
+- WP6.09, the kernel's design (`alpha.9`);
+- WP6.10, the composition (`alpha.10`);
+- WP6.11, switches as data and the forces (`alpha.11`);
+- WP6.12, a model as a list of terms, and the full check (`alpha.12`);
+- WP6.13, VER-13 on a 3D mesh (`alpha.13`);
+- WP6.14, the pore's 3D mesh, its solve measured first (`alpha.14`);
+- WP6.15, NUM-22's iterative solver, measured on the pore's 3D mesh (`alpha.15`);
+- WP6.16, VER-17 on a 3D mesh, and the flow in 3D priced (`alpha.16`);
+- WP6.17, the installed packages (`alpha.17`);
+- WP6.18, the flow in 3D (`alpha.18`);
+- the close, described here and tagged `v0.7.0` alone.
+
+### Added
+
+- **The end-of-phase report** ([the Phase 6 plan](docs/plans/phase-6/phase-6-library-foundations.md#end-of-phase-report))
+  and its seventeen verdicts, each number measured on the close's own tree or named with its record.
+- **REV-p660-1**: a fresh package session's reading against the 8,000-word limit, missed in one of WP6.18's two first
+  windows, carried to Phase 7's plan, as the Phase 6 plan's criterion 4 says a miss continues the cleanup.
+
+### Changed
+
+- **§8.1's Phase 6 gate** ends "Closed with v0.7.0".
+- **REV-295 is fixed**: `main`'s ruleset requires the status check `CI result` under the strict policy, GitHub's
+  "Require branches to be up to date before merging", which the author set before the close (§8.2.67 BQ7;
+  RUL-P6.19-4). The ruling index's T3 keeps Phase 7's part alone, WP6.17 having landed REV-67.
+- `README.md`, the site's banner and the guide's index name `v0.7.0` and v0.7's extensions; `CITATION.cff` names
+  `0.7.0`.
+
+### Breaks and their migration
+
+Each break of `v0.7.0-alpha.1` to `alpha.18` for what `v0.6.0` wrote or ran: what broke, the migration, and the
+pre-release that broke it. A case file written for `v0.6.0` runs unchanged: its schema is still `nanopnp/case/v0.6`,
+and no field is renamed, removed or newly required. No stored key moves but the one under **The numbers and the
+stored results**.
+
+**The numbers and the stored results**
+
+- **A structure whose axis comes from the channel** (`symmetry.axis: cavity`, or any C1 case) gets its axis from a
+  search that no longer depends on rounding: where a rim's atoms lie in one plane or are exactly symmetric, the axis
+  can differ from `v0.6.0`'s by up to about 1°. Stage 1's key carries `channel_axis_revision`, so such a case's
+  stored first stage and the stages after it are built again once. A ring's key and results do not move, nor does
+  2WCD's axis. No switch restores the old axis (`alpha.6`).
+- **Atoms that lie in one plane, on one line or at one point** are refused by the channel's coverage gate as "0 of
+  the n planes", where `v0.6.0` reported that they "span no volume"; both refuse the case. A structure whose
+  triangulation Qhull refused for precision now gets an axis from a joggled triangulation, with a warning that
+  `nanopnp run` and `nanopnp prepare` print (`alpha.6`).
+- **The manifest's Solver group gains `terms`**, each term in force with its clause and its analytic case or
+  `unverified`, and a case that selects an extension gains `inputs.extensions`. The run record's schema,
+  `nanopnp/run/v0.5`, is unchanged, and a `v0.6.0` manifest still reads (`alpha.17`).
+
+**The command line**
+
+- **Every command, and `nanopnp env` after it prints the environment, exits with code 3** when an installed package
+  of the entry-point group `nanopnp.extensions` fails to load, declares another interface version or registers a
+  taken name. An installation with no such package is unaffected; remove or update the package (`alpha.17`).
+  `nanopnp env --json` gains an `extensions` list.
+
+**The Python interface** (`nanopnp.PUBLIC`)
+
+- **`nanopnp.register_model` and `nanopnp.registered_models` are removed** from `nanopnp.PUBLIC`, which gains
+  `Registrar`. A package registers through its entry point, `registrar.model(name, builder, declaration)`; an
+  in-tree model imports both from `nanopnp.physics.registry`. `ModelDeclaration`, `PhysicsModel` and
+  `TransportModel` keep their names in `nanopnp.PUBLIC` and live in `nanopnp.physics.interface` (`alpha.17`).
+- **`ModelDeclaration` takes `kernel_terms=`**, the model's list of `KernelTerm`s, in place of `terms=`, which is a
+  read-only property; registration refuses an empty list and a term named twice (`alpha.12`).
+- **A declaration states the honoured values of all five switch records**, `log_variables` among them; one that
+  lists only the four `physics:` switches raises `ValueError` (`alpha.11`).
+- **`post.qoi.reaction_flux_currents` and `post.forces.reaction_force` require `measures=`**, a keyword: pass the
+  solution's `Measures` (`alpha.16`).
+
+**Internal modules** (IF-01: an internal path is not API; no old path is kept)
+
+- **Removed in `alpha.12`:** the module `nanopnp.physics.models`, whose names are in `physics.interface`,
+  `physics.coupled_model`, `physics.single_field`, `physics.registry`, `physics.dielectric` and
+  `physics.stabilisation`; `physics.terms`' `PNP_NS_TERMS`, `PNP_TERMS`, `PB_TERMS`, `PB_LINEAR_TERMS` and
+  `POISSON_TERMS` (read a declaration's `terms`); `physics.poisson.poisson_operator`, `charge_source` and
+  `surface_charge_term`; `physics.pb.linear_pb_operator` and `nonlinear_pb_residual`. `kernel.Side` takes
+  `given_variables=` and `given_coefficients=`.
+- **Removed in `alpha.11`:** `physics.models.SWITCHES`, the tuple of four names; read `io.switches.SWITCHES`, the
+  records. `physics.terms.Term` loses `switches`.
+- **Removed or changed in `alpha.10`:** `nernst_planck.species_flux` and `nernst_planck_residual`; the flow's
+  `viscous_operator`, `pressure_term`, `continuity_term`, `inertia_term`, `electrical_body_force`,
+  `dielectric_gradient_force`, `strain_rate` and `axisymmetric_divergence`; `stabilisation.advective_velocity`,
+  `element_size`, `StabilisationIntegrand` and each mode's `transport_term`, `flow_term` and `indicator_term`;
+  `CoupledModel.transport_states`. `ConcentrationVariables.primitive` and `logarithmic_branch` take the operators as
+  a second argument; `excess_potential_gradient` takes `ops=`; `cell_peclet` takes `measures` before
+  `wall_distance_nm`.
+- **Removed in `alpha.15`:** `numerics.linear.solve_correction`; call `build_solver(solver, space).solve(...)`.
+- **Changed in `alpha.13`:** `Measures.integrate` and `physics.backend.geometry_of` raise `ValueError` on a mesh whose
+  dimension is not the measure's, and a `Measures` of an unknown symmetry raises at construction.
+- **Changed in `alpha.16`:** `post.forces` refuses any measure but the axisymmetric one, and
+  `Measures.azimuthal_factor` refuses the planar 2D measure.
+
 ## [0.7.0-alpha.18]
 
 WP6.18: the flow in 3D; tag `v0.7.0-alpha.18` once merged (CON-01; PHY-08; NUM-17; NUM-22; NUM-26; NUM-27; VER-86;

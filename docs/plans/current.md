@@ -7,8 +7,8 @@ Updated 30 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged br
 Up to three streams are open, one phase each, built one package at a time (§8.4.4). Each keeps its In brief and its
 Position on its own page; only its packages edit it.
 
-- Phases 1 to 5 **closed**, `v0.2.0` to `v0.6.0` ([Phase 5's report](phase-5/phase-5-workbench.md#end-of-phase-report)).
-- **Phase 6, library foundations**, `v0.7` series: [its position](phase-6/current.md).
+- Phases 1 to 6 **closed**, `v0.2.0` to `v0.7.0` ([Phase 6's report](phase-6/phase-6-library-foundations.md#end-of-phase-report)).
+- No stream is open. **Next:** `/np-plan phase 7`, the library's foundations, the `v0.8` series (BC7).
 
 ## Not to be re-decided
 
@@ -42,8 +42,7 @@ Position on its own page; only its packages edit it.
 
 ## Somebody else's
 
-- **`main`'s setting that a branch be up to date** (BQ7; REV-295);
-  **the boundary conditions of unequal reservoirs** (BC21); **the paper's figure data**, by Phase 7's close (D6; BC8);
+- **The boundary conditions of unequal reservoirs** (BC21); **the paper's figure data**, by Phase 7's close (D6; BC8);
   **verdicts at each design round and on the kit's trial** (AJ8; BC13); **whether shapes replace the sketcher**, at
   Phase 10's round (BC14).
 - E1's ensemble legs; Read the Docs; `$NANOPNP_REFERENCE_DATA` on the nightly runner; the redraw's GPU run

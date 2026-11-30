@@ -5,7 +5,7 @@ model is documented by [the specification and the knowledge base](../model/index
 verbatim, and the guide points into them by identifier (`PHY-`, `NUM-`, `FR-`) instead of restating
 an equation.
 
-The guide describes v0.5's features and the case file. It has a short page on the v0.6 workbench
+The guide describes v0.5's features and the case file, and v0.7's extensions. It has a short page on the v0.6 workbench
 (`nanopnp gui`); projects and model files are in the generated references. The full workbench guide
 follows in v0.9.
 
