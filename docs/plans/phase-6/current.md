@@ -6,31 +6,30 @@
 
 ## In brief
 
-**What changes.** The phase's last package is built: somebody else's Python package can now add a physics model,
-a term of the equations, a solver or a mesher without editing the program. The command line, the workbench and a
-script find the same additions, and a run that uses one names the package, its version and a fingerprint of its
-code in its record. A package declares the version of the interface it was written for; another is refused by
-name, and a broken package stops every command until removed. Every term states the test that proves it; the
-three of the program's own with none are marked unverified, beside the equations and in each run's record. The
-test that proves it all adds a term from a package written on the fly and gets the expected current to within
-0.2 %.
+**What changes.** You ruled that the fluid flow is solved in 3D, as one more package before the close. It is
+checked two ways: against the textbook flow in a straight charged tube, and against the same charged pore solved in
+2D, which a trial matched to a third of a percent in the current. The corrections near the wall stay untested in
+3D, as you ruled. Two records were corrected, and one sentence now says how a plan names a commit. One repository
+setting is yours to switch on.
 
-**Cost.** This package: 1 session carried, 3.9 agent hours and 6 times you acted, review included. Then the close.
+**Cost.** This amendment: one session and its review. The new package: about 1 session carried, 3 to 5 agent hours
+and 5 to 7 times you act. Then the close: about 3 sessions, 2 to 3 hours and 4 touches.
 
-**What could go wrong.** A package that changes what a door means without raising the version gives no error;
-review holds that rule, not a test. The mark on a standard run may read as a fault; it stops nothing.
+**What could go wrong.** The tube may need a fine 3D mesh to meet its limit; a miss the machine cannot reach comes
+to you. Until the setting is on, a pull request behind the main line can still be merged.
 
-**Your call.** None now: the review is done and left nothing to you. Whether the flow in 3D is built is still open.
+**Your call.** Approve the amendment by merging its pull request, after its review; switch on the setting that
+requires a branch to be up to date; delete the kernel's prototype branch. *Recommendation:* all three.
 
 ## Position
 
 - **Phase 6 in flight** ([the plan](phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.17 merged**, tagged
   to `v0.7.0-alpha.17`. **The kernel's design is ruled** (§8.2.62; [the design](../../design/kernel.md)).
-- **WP6.17, the installed packages, is merged and tagged `v0.7.0-alpha.17`** ([the plan](wp6.17-the-installed-packages.md)), its
-  items 1 to 7 ticked, reviewed and shipped as `feat: WP6.17 — the installed packages`: `nanopnp.Registrar` and its eight
-  doors, the group `nanopnp.extensions` read once a process, each refusal by package and version, each
-  registration in the manifest and the keys, each term's case, and VER-85 at 0.155 %. REV-67 is fixed;
-  REV-6.17-1 to REV-6.17-4 stay deferred to Phase 7. 
-- **Open decision 23**, the flow in 3D on WP6.16's price ([its plan](wp6.16-ver-17-on-a-3d-mesh.md)), is the
-  author's; its prototype `prototype/wp6.16-flow-3d` stays at `a63c036` until then.
-- **Next:** the close, by scope.
+  REV-6.17-1 to REV-6.17-4 stay deferred to Phase 7.
+- **Amended 30 November 2026** ([the record](../../../specification/history/phase-6.19-the-flow-in-3d-built.md)):
+  **WP6.18, the flow in 3D**, before the close, held to VER-14's closed form on a 3D tube and to the charged pore's
+  2D twin (RUL-P6.19-1, RUL-P6.19-3); the corrections in 3D are not built (RUL-P6.19-2); REV-294 and REV-299
+  fixed, REV-295 the author's setting (RUL-P6.19-4). Open decision 23 is settled; the prototype
+  `prototype/wp6.16-flow-3d` at `a63c036` stays until WP6.18 merges.
+- **Next:** `/np-plan amend 6 review`; the author's merge of the amendment; then `/np-plan wp 6.18`; then the
+  close.

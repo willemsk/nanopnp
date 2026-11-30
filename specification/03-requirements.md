@@ -318,16 +318,18 @@ comparison would, which is why the Tier-2 benchmarks, which localise to a single
 | **CON-13** | SHALL support Windows, macOS and Linux on desktop hardware, and Linux for headless and HPC execution. |
 | **CON-14** | The repository SHALL carry a `CITATION.cff` pointing at the Nanoscale paper and the software DOI. |
 
-NOTE (CON-01, what stands for the 3D extension; §8.2.53 BC5; §8.2.62 BL4): that the architecture does not
-preclude 3D is held by benchmarks of Tier 2 that solve on a 3D mesh: VER-13's cylinder, and VER-17's uncharged
-pore with the potential and the ions and no flow, each under a planar 3D measure. The cylinder's is VER-83; the
-pore's is VER-84. 3D is reached by those benchmarks alone: the case schema offers
+NOTE (CON-01, what stands for the 3D extension; §8.2.53 BC5; §8.2.62 BL4; RUL-P6.19-1 to RUL-P6.19-3): that
+the architecture does not preclude 3D is held by benchmarks of Tier 2 that solve on a 3D mesh, each under a planar
+3D measure: VER-13's cylinder, VER-83; VER-17's uncharged pore with the potential and the ions and no flow, VER-84;
+and, from WP6.18, the flow, the five fields of `pnp-ns` held to VER-14's Rice and Whitehead profile on a 3D tube
+and to the small charged pore's axisymmetric twin. 3D is reached by those benchmarks alone: the case schema offers
 no 3D geometry, stage 6's adapters refuse a 3D mesh of a case, and a measure SHALL refuse a mesh of another
 dimension than its symmetry's wherever it is given one, the axisymmetric measure a 3D mesh. No kept test solves the
-flow, the forces or the corrections in 3D, and the forces refuse any measure but the axisymmetric one. A trial measured the flow's cost: `pnp-ns` solves on a 3D mesh with no
-change to the code, and `epnp-ns` runs there, its wall distance converging only as the wall's mesh is refined. A `pnp-ns` solve on VER-17's pore at `R/6` takes 117 s and 1.6 GiB, and one
-step at `R/12` 54 s and 3.1 GiB (`knowledge/06-numerics-fem/06-linear-solvers.md` §6.3). Whether the flow is
-built is the author's ruling.
+forces or the corrections in 3D, and the forces refuse any measure but the axisymmetric one. A trial measured the
+cost: `pnp-ns` solves on a 3D mesh with no change to the code, a solve on VER-17's pore at `R/6` taking 117 s and
+1.6 GiB and one step at `R/12` 54 s and 3.1 GiB (`knowledge/06-numerics-fem/06-linear-solvers.md` §6.3);
+`epnp-ns` runs there, its wall distance converging only as the wall's mesh is refined and its solve taking 13 times
+`pnp-ns`'s on one mesh. The corrections' price is kept for the round that plans N4 (RUL-P6.19-2).
 
 NOTE (CON-08, CON-11): the library's default is `numerics/linear.py:DEFAULT_SOLVER`, `"umfpack"`; the
 workbench ships no bundle (§8.2.17 S12). `src/nanopnp/THIRD-PARTY-LICENSES.md` is the installation's licence
@@ -343,7 +345,7 @@ Outside the scope of v1.
 | N1 | A general-purpose PDE framework. A developer writes terms within electrolyte transport, and a physics model may be swapped, extended or composed of them (FR-40); an unrelated multiphysics problem may not be posed (§8.2.53 BC5). |
 | N2 | Molecular dynamics. MD is an input; the product consumes trajectories and does not produce them. |
 | N3 | Time-dependent or transient simulation, including translocation event traces, Brownian dynamics and simulated current traces. |
-| N4 | Full 3D solution. The architecture must not preclude it; v1 does not ship it. Two benchmarks of Tier 2 solve in 3D, and no case file offers it (CON-01's NOTE; §8.2.62 BL4). |
+| N4 | Full 3D solution. The architecture must not preclude it; v1 does not ship it. Benchmarks of Tier 2 solve in 3D, the flow among them from WP6.18, and no case file offers it (CON-01's NOTE; §8.2.62 BL4; RUL-P6.19-1). |
 | N5 | Flexible or deforming analytes, and analytes off the symmetry axis. |
 | N6 | Parameterisation of corrections from MD. The product consumes correction parameter files; deriving new ones is a separate, later tool. |
 | N7 | COMSOL file import or export. |

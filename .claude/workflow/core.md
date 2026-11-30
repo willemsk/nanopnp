@@ -125,7 +125,9 @@ only on a push. The steps it runs, which a session runs by hand where `land` can
    `main` took in another form, as a plan's PR merged before its build, rebuild it on `origin/main`
    from its own new commits (`git cherry-pick`) and land it with
    `uv run just land <log> --lease <the sha last pushed>`, on the package's own branch only. A tick
-   names no commit (§8.4.4), so a rewrite moves none.
+   names no commit (§8.4.4), so a rewrite moves none. A commit an Outcome or a review report names is
+   the pull request's own, kept by `refs/pull/<n>/head`, and a merge's rewrite of it is not corrected
+   (RUL-P6.19-4).
 
 ## Finishing
 

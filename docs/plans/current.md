@@ -1,6 +1,6 @@
 # Current work
 
-Updated 29 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
+Updated 30 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
 
 ## Streams
 
@@ -28,7 +28,8 @@ Position on its own page; only its packages edit it.
   key** (BL7; BM1 to BM3). **An installed package registers through one registrar** (BL8).
 - **3D is in benchmarks alone, before the installed packages** (BL4, BL9; N4). **NUM-22's iterative solver comes
   before VER-17 in 3D** (BN1), **both blocks** (BO1). **The 3D pore runs coarse per push, planned nightly**
-  (BP1).
+  (BP1). **The flow in 3D is built, held to a closed form and to its 2D twin; the corrections in 3D are not**
+  (RUL-P6.19-1 to RUL-P6.19-3).
 - **The schema and `nanopnp.PUBLIC` may change until v1.0** (F4); **from v1.0 the case file and the run record are
   converted** (BC20).
 - **The front end is NiceGUI, tried on its hardest view before the rebuild** (AF4; BC13); **the workbench's layout
@@ -41,7 +42,7 @@ Position on its own page; only its packages edit it.
 
 ## Somebody else's
 
-- **The ruling on the flow in 3D, on WP6.16's price** (decision 23; BL4);
+- **`main`'s setting that a branch be up to date** (BQ7; REV-295);
   **the boundary conditions of unequal reservoirs** (BC21); **the paper's figure data**, by Phase 7's close (D6; BC8);
   **verdicts at each design round and on the kit's trial** (AJ8; BC13); **whether shapes replace the sketcher**, at
   Phase 10's round (BC14).

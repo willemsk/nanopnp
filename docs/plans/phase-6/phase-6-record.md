@@ -4,7 +4,7 @@ The amended text of [the Phase 6 plan](phase-6-library-foundations.md), quoted a
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 27 November 2026 (§8.2.62); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 30 November 2026 (RUL-P6.19-1 to RUL-P6.19-4); it states nothing that holds now.**
 
 ---
 
@@ -794,3 +794,123 @@ it on every push with no marker. The package entry read:
 Open decision 22's status ended "**Met by WP6.15's solver**: 0.64 GiB and 9.02 s"; criterion 14 named no mesh for
 every push; *What the author supplies* had no row for the benchmark's size on every push; and *Verification*'s row
 for WP6.16 read "VER-84, proposed", in Tier 2 alone.
+
+## Amended 30 November 2026 (RUL-P6.19-1 to RUL-P6.19-4)
+
+The author ruled the flow in 3D built, as WP6.18 before the close, and the corrections in 3D not built; the flow held
+to VER-14's closed form on a 3D tube and to the small charged pore's 2D twin; and the three process items left open,
+REV-294, REV-295 and REV-299, settled ([the record](../../../specification/history/phase-6.19-the-flow-in-3d-built.md)).
+The amendment added WP6.18's entry, open decisions 26 to 28, two rows of *What the author supplies*, WP6.18's row of
+*Verification* and criterion 17, and it condensed the evidence of the criteria met. The text it replaced follows.
+
+The status line read:
+> **Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12, WP6.13, WP6.14, WP6.15, WP6.16, WP6.17. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Amended 29 November 2026 at WP6.14's implementation (§8.2.64 BN1), by Opus 5.5 at high effort: NUM-22's iterative solver is WP6.15, VER-17 in 3D WP6.16 and the installed packages WP6.17. Amended 29 November 2026 at WP6.15's plan (§8.2.65 BO1), by Fable 5.2 at high effort: WP6.15 builds both blocks of the solver. Amended 29 November 2026 at WP6.16's plan (§8.2.66 BP1), by Fable 5.2 at high effort: VER-17's pore in 3D runs on a coarse mesh on every push and on the planned mesh each night. Release: v0.7 (`v0.7.0`).**
+
+The In brief read:
+
+> **What changes.** You ruled the kernel's design. The model's equations are rebuilt from small registered pieces, and
+> where a cleaner structure and an old number disagree, the structure wins. Three packages build it; a term names
+> neither the finite-element library nor two dimensions. Then four packages solve two benchmarks on a 3D mesh, the
+> charged cylinder and the uncharged pore's conductance, with the iterative solver the pore needs, and price the flow
+> in 3D. Last, an installed package adds a
+> term through one registrar. A case file can ask for the log branch, and the optional stabilisation steers by every
+> drift.
+>
+> **Cost.** About 27 sessions, 23 to 43 agent hours and 43 times you act, for the eight packages and the close; the
+> packages carried so far took one session each. One step of the direct solve on the 3D pore takes 6 GB and 51 seconds.
+>
+> **What could go wrong.** A lost term could hide behind a re-pinned number, so a package that moves one shows that the
+> old value returns when its one change is undone, and lists old and new in the pull request you merge. The 3D pore's
+> direct solve missed the marks set beforehand, so the iterative solver is measured against the same marks, and a
+> miss comes to you again. The layer
+> that hides the library is tested in 3D, not against a second library.
+>
+> **Your call.** Do you approve this amendment, by merging its pull request? Yours later: the iterative solve if it misses its
+> marks, and whether the flow in 3D is built, on its price. *Recommendation:* approve; it records your ten rulings and
+> departs from none.
+
+The Context's pointer to the rulings read:
+
+> identifiers here are pointers, and the rulings are §8.2.49 to §8.2.64 (AY to BN).
+
+The Context's exclusions read:
+
+> a case file in 3D, and the flow, the forces and the corrections solved in 3D (N4; BL4 prices the flow); a comparison
+> with the published results (BC8).
+
+The design decisions' order row read:
+
+> | Order | The kernel, the 3D benchmarks, the installed packages, the close | 3D exercises the interface before it is public (BD1; BL9) |
+
+The design decisions' 3D row read:
+
+> | 3D | Two benchmarks, NUM-22's iterative solver before the pore's, and the flow priced | CON-01 becomes a test that can fail (BL4); the direct solve missed its marks (BN1) |
+
+The work packages' lead read:
+
+> WP6.10 to WP6.17 take `v0.7.0-alpha.10` to `v0.7.0-alpha.17`; the close takes `v0.7.0` alone (§8.4.1; BD1). A
+> package's plan claims its proposed clause, numbered on from VER-80.
+
+Open decision 22 read:
+
+> | 22 | The marks of the 3D direct solve, on CI's runners: peak memory and time; the benchmark's marker | **Settled**, WP6.14's plan, before any run: a peak of at most 4 GiB and a step of at most 10 s, the benchmark then on every push with no marker (D5); a miss is the author's, with three coarser meshes measured (D6). **Missed, and ruled by the author, 29 November 2026** (§8.2.64 BN1): 6.00 GiB and 51.5 s at `R/12`; NUM-22's iterative solver first, WP6.15, measured on the same mesh against the same marks. **Met by WP6.15's solver**: 0.64 GiB and 9.02 s. **The marker ruled by the author, 29 November 2026** (§8.2.66 BP1), at WP6.16's plan: the whole test takes 60 s at `R/12`, NUM-17's gates 15 s of it, and 19 s at `R/6`; `R/6` on every push with no marker, `R/12` under `slow` |
+
+Open decision 23 read:
+
+> | 23 | Whether the flow in 3D is built | **Author**, on WP6.16's price (its item 5): a Tier 2 benchmark of the flow on the small charged pore, held to its 2D twin at 0.30 % in the current and 0.75 % in the flow rate, takes 71 s and 1.2 GiB a push and one package, 1 session, 2 to 4 agent hours and 3 to 5 touches; the corrections in 3D a second such package, their wall distance needing a finer wall and their solve 13 times the flow's |
+
+Open decision 25 read:
+
+> | 25 | NUM-22's route within CON-07: PETSc's `PCFIELDSPLIT`, on NUM-21's source-build path, or the same blocks from NGSolve's own Krylov methods and multigrid; its tolerance against the direct solve | **Settled**, WP6.15's plan, before any run at a rung: NGSolve's own GMRES, block smoother and UMFPACK (D2), both blocks built (§8.2.65 BO1; D1), a coupled two-level multigrid and the pressure mass matrix (D3), NUM-22 amended in its commit; 10⁻⁸ per field against the direct solve (D4) |
+
+*What the author supplies* read, of the flow's ruling:
+
+> | The ruling on the flow in 3D | After WP6.16 | It is not built; the price stays in WP6.16's record |
+
+and of the prototype:
+
+> | The prototype's branch deleted | After WP6.12 merges (BJ3) | It stays on `origin` |
+
+Criterion 8 read:
+
+> 8. **Each row the phase owns is `fixed` or ruled** (AM4): REV-279, REV-67, REV-298, REV-300, REV-301, MOD-10.
+
+Criterion 3's evidence read:
+
+>    Met by WP6.10 for the coupled models: the thirteen walks at most 2.898 × 10⁻¹² (`2wcd-charged`), none re-pinned.
+>    Met by WP6.12 at its last land: the thirteen walks at most 2.898 × 10⁻¹² (`2wcd-charged`), none re-pinned; the
+>    benchmarks unchanged on the land's push gate.
+
+Criterion 6's evidence read:
+
+> Met by WP6.17:
+>    VER-85's term, from a fixture distribution found by fresh processes, is 0.155 % from 1.5 times VER-17's closed
+>    form, and the manifest names its package, version, digest and case.
+
+Criterion 13's evidence read:
+
+>    Met by WP6.13: relative `L²` errors 3.765 × 10⁻³, 4.586 × 10⁻⁴ and 6.055 × 10⁻⁵ at `h` 0.2559, 0.1225 and
+>    0.0630 nm; orders 2.86 and 3.04 against a floor of 2.5 (VER-83).
+
+Criterion 14's evidence read:
+
+>    WP6.14's direct solve missed both at the planned mesh, `R/12` with 212,466 unknowns: 6.00 GiB and 51.5 s, the
+>    factor 89 % of it; of the three coarser meshes only `R/6` met both, at 1.71 GiB and 9.98 s. The author ruled
+>    NUM-22's iterative solver first, measured on the planned mesh (§8.2.64 BN1; criterion 16).
+>    Met by WP6.16 with WP6.15's solver: VER-84's conductance is 0.194 % from the closed form on `R/6`, 85,317
+>    unknowns in 19 s, and on `R/12`, 212,466 unknowns in 61 s.
+
+Criterion 15's evidence read:
+
+>    Met by WP6.16: `pnp-ns` solves on the pore's 3D mesh with no change to the code, in 117 s and 1.64 GiB at `R/6`,
+>    and a step at `R/12` takes 54 s and 3.1 GiB; the price is open decision 23's.
+
+Criterion 16's evidence read:
+
+>    Met by WP6.15: at `R/12`, 212,466 unknowns, a peak of 0.64 GiB, the largest of three, and a step of 9.02 s, the
+>    median of three, in 21 iterations; each field within 2.7 × 10⁻¹⁰ of the direct step against D4's 10⁻⁸. The
+>    direct step took 6.00 GiB and 47.3 s in the same measure.
+
+The end-of-phase report's line on 3D read:
+
+>   against the closed form, the direct and the iterative solve's peak memory and time, and the price of the flow in 3D;
