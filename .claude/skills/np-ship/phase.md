@@ -6,7 +6,9 @@
 1. **Find the close package** in the phase plan, `docs/plans/phase-<n>/phase-<n>-*.md`: its
    `### The close package`, or else the last package of `## Work packages`. From here, `wp.md` works
    on its WP number.
-2. **Run `wp.md`** §0 to §3 on the close package's PR.
+2. **Run `wp.md`** §0 to §3 on the close package's PR. A close's PR is a **draft** from here to step 4
+   (§8.4.4; RUL-P7.1-5): open it as one, or convert it (`gh api -X POST
+   repos/{owner}/{repo}/pulls/{n}/ccr/convert_to_draft`).
 3. **Before the review, confirm the close** on this tree. Fix or report each miss:
    - Each other package of the phase is merged.
    - Each row of the phase plan's `## Open decisions` is resolved, or carried with its owner.
@@ -29,7 +31,11 @@
      with no inputs (`mcp__github__actions_run_trigger`, `run_workflow`), confirm the run's head
      SHA, and stop while a `platforms` leg or its self-test is not `success`. A red leg is fixed at
      its cause in this package, as the steward's rules say; never by a skip or a raised bound.
-4. **Run `wp.md`** §4 to §6, or §5 and §6 if `wp.md` §0.3 sent you to §5.
+     While a leg runs or is red, the PR stays a draft, its In brief asks for no merge, and no report
+     offers one.
+4. **Run `wp.md`** §4 to §6, or §5 and §6 if `wp.md` §0.3 sent you to §5. Mark the PR ready
+   (`…/ccr/ready_for_review`) only once every leg of step 3's run is `success` on the PR's head; a
+   commit pushed after that run dispatches it again.
 5. **The tag.** The push that merges the close sets `CITATION.cff`'s version with its section, so
    `tag.yml` tags its last commit `vX.Y.0` alone and publishes the Release (`CONTRIBUTING.md`,
    *Versions and releases*). It refuses a release that is not the open series'; one close is open at a

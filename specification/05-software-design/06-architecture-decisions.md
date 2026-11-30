@@ -141,7 +141,7 @@ Poisson–Boltzmann is available alongside PNP-NS (FR-40; §8.2.53 BC1, BC2, BC5
 | One extension point, data files only | Insufficient: `pb` and `pb-linear` have a different field set and solve strategy, which no coefficient file expresses |
 | One extension point, code only | Makes a new electrolyte a patch to the source tree and loses per-result recording of the parameter version |
 | Two levels, a physics model as one class | A switch is then code, each variant assembles again, and the stabilisation, the current and the forces write a term a second time (the ground-up review, GU-01) |
-| A general symbolic PDE framework | Rejected as N1; the validation surface would be unbounded. A term is written within electrolyte transport, so this stays rejected |
+| A general symbolic PDE framework, shipped and validated by the project | Rejected as N1: the validation surface would be unbounded. The kernel is neutral to the physics, and a term of another physics comes from an installed package with its own tests (RUL-P7.1-4) |
 
 Consequences: a new electrolyte or surface is a data file rather than a code change (FR-16); every
 result records which correction version produced it (FR-25); a term is stated once and read by the weak

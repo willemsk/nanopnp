@@ -3,8 +3,8 @@ id: REV-6.17-4
 title: N1's boundary is reworded at Phase 7's plan, from what an extension may express to what the project validates and ships
 area: interface
 severity: medium
-status: deferred
-ruling: 'RUL-6.17-4: ruled, the direction and its time; deferred to Phase 7''s plan, which words N1 and puts the wording to the author; WP6.17 takes the check of the registrar''s signatures alone'
+status: fixed
+ruling: 'RUL-6.17-4: ruled, the direction; RUL-P7.1-4: N1 worded at Phase 7''s plan, with §5.5''s row and sentence and ADR-005; no entry of the list below is moved'
 ---
 
 # REV-6.17-4: N1's boundary is reworded at Phase 7's plan, from what an extension may express to what the project validates and ships

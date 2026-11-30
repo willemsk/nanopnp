@@ -343,7 +343,7 @@ Outside the scope of v1.
 
 | ID | Exclusion |
 |---|---|
-| N1 | A general-purpose PDE framework. A developer writes terms within electrolyte transport, and a physics model may be swapped, extended or composed of them (FR-40); an unrelated multiphysics problem may not be posed (§8.2.53 BC5). |
+| N1 | Physics outside electrolyte transport in nanopores, shipped or validated by the project. The kernel and the registrar are neutral to the physics: an installed package may register terms and models of another physics (FR-40), which bring their own tests, a term stating the case that verifies it or reading unverified (FR-45). The project ships, documents and validates electrolyte transport in nanopores alone, and generalises nothing before a second domain brings its own case (RUL-6.17-4; RUL-P7.1-4). |
 | N2 | Molecular dynamics. MD is an input; the product consumes trajectories and does not produce them. |
 | N3 | Time-dependent or transient simulation, including translocation event traces, Brownian dynamics and simulated current traces. |
 | N4 | Full 3D solution. The architecture must not preclude it; v1 does not ship it. Benchmarks of Tier 2 solve in 3D, the flow among them from WP6.18, and no case file offers it (CON-01's NOTE; §8.2.62 BL4; RUL-P6.19-1). |

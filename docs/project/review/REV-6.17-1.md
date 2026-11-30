@@ -4,7 +4,7 @@ title: An installed package has no door for a pore shape, a charge form or a sta
 area: interface
 severity: low
 status: deferred
-ruling: 'deferred by WP6.17''s plan (D1) to Phase 7, the library''s foundations (§8.2.53 BC7); §8.2.53 BC5 lists shapes, so the author may pull it in'
+ruling: 'RUL-P7.1-2: all three doors are built in Phase 7, by WP7.08, the entry points; whether the project ships shapes of its own stays Phase 10''s round (§8.2.53 BC14)'
 ---
 
 # REV-6.17-1: An installed package has no door for a pore shape, a charge form or a stage

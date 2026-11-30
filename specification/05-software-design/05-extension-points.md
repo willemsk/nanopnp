@@ -63,11 +63,12 @@ so a stage whose `deviations` takes no `inputs` is found by the test and not ski
 | Level | Unit of extension | Requires | Obtained free |
 |---|---|---|---|
 | 1, correction models | A versioned data file naming a registered model and its coefficients | No code | Recording of the model version on every result; correction-by-correction switching as a configuration sweep |
-| 2, terms | One registered term of the kernel (§5.4.4), within electrolyte transport (N1) | One function, which names no backend (§5.4.1) | Every reader of the term: the weak form, the stabilisation, the indicator current, the forces, the displayed equations and the manifest |
+| 2, terms | One registered term of the kernel (§5.4.4); a term outside electrolyte transport brings its own tests (N1) | One function, which names no backend (§5.4.1) | Every reader of the term: the weak form, the stabilisation, the indicator current, the forces, the displayed equations and the manifest |
 | 3, physics models | A registered list of terms with a field set, a boundary vocabulary and a strategy (§5.4.3) | One file | Meshing, geometry, charge assembly, continuation, QoI extraction, sweeps, provenance and the GUI |
 
 NOTE (an installed package; FR-40; §8.2.53 BC5; §8.2.62 BL8; RUL-6.17-1 to RUL-6.17-3): an installed package
-declares its terms, corrections, shapes or solvers through one entry point in the group `nanopnp.extensions`,
+declares its terms, corrections, shapes or solvers through one entry point in the group `nanopnp.extensions`
+(a pore shape, a charge form and a stage from Phase 7's entry-points package: RUL-P7.1-2; REV-6.17-1),
 which resolves to a function that receives one registrar and registers through it. An installed package alone
 takes the registrar: a script registers nothing, and its door is a stage of its own, above (RUL-6.17-1). The
 library reads the group at the first use of any registry, once a process, so the command line, the workbench
@@ -101,9 +102,10 @@ Since ePNP-NS reduces exactly to PNP-NS at β_i = 0 with all f^c = f^w = 1, the 
 comparison and the contribution of each individual correction are configuration sweeps, and are the
 project's primary differential-testing instrument (§7.4).
 
-Boundary of the framework (N1): a nanopore transport solver with swappable physics models, which
-will not become a general symbolic PDE framework. A developer writes terms within electrolyte
-transport, and a model may be swapped, extended or composed of them (FR-40; §8.2.53 BC5); an
-unrelated multiphysics problem may not be posed, and users wanting
-arbitrary weak forms should use NGSolve or FEniCS directly. Deriving new correction
+Boundary of the framework (N1; RUL-6.17-4; RUL-P7.1-4): the project ships, documents and validates a
+nanopore transport solver with swappable physics models. The kernel and the registrar are neutral to
+the physics: a model may be swapped, extended or composed of terms (FR-40), and an installed package
+may register terms and models of another physics, which bring their own tests (FR-45). The kernel's
+interfaces still name species and an electrolyte, and none is generalised before a second domain
+brings its own case (REV-6.17-4 lists them). Deriving new correction
 parameterisations from MD is a separate later tool (N6).
