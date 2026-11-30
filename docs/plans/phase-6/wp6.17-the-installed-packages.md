@@ -299,7 +299,7 @@ parameter or a field of theirs that names an ion, a species or an electrolyte. A
 - [x] 2. `coupled_variant`, `registrar.variant`, `KernelTerm.verified_by` and the shipped cases,
   `terms_in_force` (D3, D6); done when `tests/tier1/test_extensions.py`, `tests/tier1/test_kernel.py` and
   `tests/tier1/test_model_interface.py` pass. **Executor:** main
-- [ ] 3. `ResolvedCase.extensions`, the keys, the manifest's two groups, `registered_terms`, `nanopnp env`,
+- [x] 3. `ResolvedCase.extensions`, the keys, the manifest's two groups, `registered_terms`, `nanopnp env`,
   `_gui` (D5, D6); done when `tests/tier1/test_extensions.py` and `tests/tier1/test_manifest.py` pass.
   **Executor:** main
 - [ ] 4. Compaction checkpoint. **Executor:** main
