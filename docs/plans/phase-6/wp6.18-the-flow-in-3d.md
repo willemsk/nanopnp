@@ -257,7 +257,7 @@ scripts are uncommitted and changed no `src/`. Every 3D solve below ran with no 
   > 18,900 unknowns, worst profile error 4.09 × 10⁻⁵, transverse 4.94 × 10⁻⁶, `|p|` 8.16 × 10⁻⁶, 1.1 s.
   > `[thin]`: 31,366 tetrahedra, 164,150 unknowns, 1.72 × 10⁻⁴, 5.12 × 10⁻⁵ and 4.10 × 10⁻⁴, 16.3 s. Each
   > against 10⁻³; the thin pressure keeps 2.4 times its headroom.
-- [ ] 3. `tests/tier2/test_three_d_flow.py`: the twin, VER-87 (D4 to D7); done when
+- [x] 3. `tests/tier2/test_three_d_flow.py`: the twin, VER-87 (D4 to D7); done when
   `tests/tier2/test_three_d_flow.py` passes in the foreground and, under `--slow`, by a `RUN`, and this item's
   Outcome holds both meshes' numbers. **Executor:** main
   > **Outcome — `[coarse]` reproduces planning's numbers.** 82,093 unknowns, six Newton iterations, the routes
