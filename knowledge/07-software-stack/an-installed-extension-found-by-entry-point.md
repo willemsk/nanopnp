@@ -40,7 +40,7 @@ plain data attributes in name order, through its bases of the same package. An e
 default or class constant is another digest, and an object with no code, a `functools.partial` among them, is
 refused. A set among a function's constants, which CPython compiles `x in {"a", "b"}` to, is written sorted: its
 order follows the string hash, which each process seeds anew, and unsorted it gave one function another digest in
-each process. [tested: tests/tier1/test_extensions.py::test_qr08_a_digest_is_the_same_in_every_process] [tested: tests/tier1/test_extensions.py::test_qr08_an_edited_function_or_method_changes_the_digest_and_a_partial_is_refused]
+each process. [tested: tests/tier1/test_extensions.py::test_qr08_a_digest_is_the_same_in_every_process] and [tested: tests/tier1/test_extensions.py::test_qr08_an_edited_function_or_method_changes_the_digest_and_a_partial_is_refused]
 
 It keys code, not data: a global or a closure the function reads, the body of a function it calls, and a record's
 text, such as a term's `verified_by`, are outside it. The registration's version is in the solve's key, a
