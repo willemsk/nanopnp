@@ -27,7 +27,7 @@ class _UnitViscosity:
 
 
 def _stokes_context(
-    mesh: ngs.Mesh, space: ngs.FESpace, applied: ngs.GridFunction
+    mesh: ngs.Mesh, space: ngs.FESpace, applied: ngs.GridFunction, measures: Measures
 ) -> kernel.Context:
     trial_u, trial_p = space.TrialFunction()
     test_u, test_p = space.TestFunction()
@@ -38,8 +38,8 @@ def _stokes_context(
     )
     return kernel.Context(
         ops=NGSOLVE_OPERATORS,
-        geometry=geometry_of(mesh, AXISYMMETRIC),
-        measures=AXISYMMETRIC,
+        geometry=geometry_of(mesh, measures),
+        measures=measures,
         fluid=mesh.Materials(".*"),
         trial=side,
         lagged=side,
@@ -50,15 +50,12 @@ def _stokes_context(
     )
 
 
-def _electroosmotic_flow(
-    debye_length_nm: float, *, maxh_nm: float = 0.2
-) -> tuple[ngs.Mesh, ngs.GridFunction, ngs.GridFunction]:
-    mesh = CylinderGeometry(radius_nm=RADIUS_NM, length_nm=LENGTH_NM).generate(
-        maxh_nm=maxh_nm, wall_h_nm=min(maxh_nm, debye_length_nm / 4.0)
-    )
+def stokes_flow(
+    mesh: ngs.Mesh, measures: Measures, debye_length_nm: float, velocity_space: ngs.FESpace
+) -> tuple[ngs.GridFunction, ngs.GridFunction]:
     double_layer = solve_pb_recorded(
         mesh,
-        AXISYMMETRIC,
+        measures,
         debye_length_nm=debye_length_nm,
         dirichlet="wall",
         boundary_values=ngs.CF(ZETA),
@@ -70,13 +67,12 @@ def _electroosmotic_flow(
     charge = -2.0 * double_layer
     # The applied field is carried as a finite-element potential so that the
     # body force is built by the production function rather than by hand.
+    geometry = geometry_of(mesh, measures)
     applied = ngs.GridFunction(double_layer.space, name="applied_potential")
-    applied.Set(-FIELD * ngs.y)
+    applied.Set(-FIELD * geometry.coordinates[geometry.axial])
 
-    velocity_space = ngs.VectorH1(mesh, order=2, dirichlet="wall", dirichletx="axis|end")
-    pressure_space = ngs.H1(mesh, order=1)
-    space = velocity_space * pressure_space
-    context = _stokes_context(mesh, space, applied)
+    space = velocity_space * ngs.H1(mesh, order=1)
+    context = _stokes_context(mesh, space, applied, measures)
     slots = coupled_slots((), {VELOCITY, PRESSURE}, None, ())
     stokes = tuple(
         term for term in COUPLED_TERMS if term.name in ("Momentum", "Velocity continuity")
@@ -94,15 +90,26 @@ def _electroosmotic_flow(
     # The force slot is the residual's, -int f.v; the load is its negative.
     (force_slot,) = (slot for slot in slots if slot.family == kernel.FORCE)
     load = ngs.LinearForm(space)
-    load += AXISYMMETRIC.volume(-kernel.integrand((force,), force_slot, context))
+    load += measures.volume(-kernel.integrand((force,), force_slot, context))
     load.Assemble()
 
     state = ngs.GridFunction(space, name="stokes")
     solve_linear(operator, load, state)
-    return mesh, state.components[0], state.components[1]
+    return state.components[0], state.components[1]
 
 
-def _exact_profile(radii: np.ndarray, debye_length_nm: float) -> np.ndarray:
+def _electroosmotic_flow(
+    debye_length_nm: float, *, maxh_nm: float = 0.2
+) -> tuple[ngs.Mesh, ngs.GridFunction, ngs.GridFunction]:
+    mesh = CylinderGeometry(radius_nm=RADIUS_NM, length_nm=LENGTH_NM).generate(
+        maxh_nm=maxh_nm, wall_h_nm=min(maxh_nm, debye_length_nm / 4.0)
+    )
+    velocity_space = ngs.VectorH1(mesh, order=2, dirichlet="wall", dirichletx="axis|end")
+    velocity, pressure = stokes_flow(mesh, AXISYMMETRIC, debye_length_nm, velocity_space)
+    return mesh, velocity, pressure
+
+
+def exact_profile(radii: np.ndarray, debye_length_nm: float) -> np.ndarray:
     return FIELD * ZETA * (i0(radii / debye_length_nm) / i0(RADIUS_NM / debye_length_nm) - 1.0)
 
 
@@ -115,7 +122,7 @@ def test_ver14_rice_and_whitehead_capillary_profile(debye_length_nm: float, regi
     radii = np.linspace(0.0, RADIUS_NM, 41)
     midplane = 0.5 * LENGTH_NM
     computed = np.array([velocity(mesh(float(r), midplane))[1] for r in radii])
-    exact = _exact_profile(radii, debye_length_nm)
+    exact = exact_profile(radii, debye_length_nm)
 
     error = np.linalg.norm(computed - exact) / np.linalg.norm(exact)
     assert error < 1e-3, f"{regime}: relative profile error {error:.3g}"
