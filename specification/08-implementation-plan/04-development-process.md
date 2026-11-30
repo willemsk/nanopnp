@@ -134,7 +134,9 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   `.claude/skills/np-adopt/`; `CONTRIBUTING.md`)
 * A pull request's CI tests on Linux, and a package's `/np-ship` reads no platform leg. `/np-ship phase`
   dispatches `ci.yml` on the close's head and stops while a `platforms` leg on ubuntu, macOS or Windows is
-  not `success`. (§7.6; §8.2.49 AY4; §8.2.50 AZ8; `.claude/skills/np-ship/phase.md`)
+  not `success`. A close's pull request is a draft, and its In brief asks for no merge, until every leg of
+  that run is `success`; the session then marks it ready. (§7.6; §8.2.49 AY4; §8.2.50 AZ8; RUL-P7.1-5;
+  `.claude/skills/np-ship/phase.md`)
 * Beside them, `/np-gui <render | review | publish | collect | grill>` renders screens and mockups
   headless, has them reviewed, publishes them for the author's verdicts, collects the verdicts and
   runs a design round. A render goes to the author as a digest of at most 20 picks, each standing
@@ -279,7 +281,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * No ruling leaves the history: a spent or superseded ruling stays in its dated record.
   `clause.py` prints one that only names the identifier asked for as one line, its `holds-now.yaml`
   entry and its first bold phrase, and `--all` prints it in full. (§8.2.50 AZ11)
-* The first window of an `/np-implement` session reads at most 8,000 words of
+* The first window of an `/np-implement` session reads at most 10,000 words of
   project text before its first edit: the instruction files, the records and `CLAUDE.md`, as
   `usage.py --reading` counts them (§8.4.5). The number holds the standing instructions, the largest
   plan this section allows, which the session reads whole, and room for the clauses the plan cites.
@@ -287,7 +289,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   A later window, after a compaction or not, and the plan and ship windows are reported beside it,
   not limited. Under `/np-carry`, nothing precedes a helper, so every helper that implements is
   bound by the same limit; the main session's reading is reported, not limited. (§8.2.49 AY8;
-  §8.2.50 AZ9, AZ13, AZ15, AZ18; §8.2.54 BD3)
+  §8.2.50 AZ9, AZ13, AZ15, AZ18; §8.2.54 BD3; RUL-P7.1-6, which set the number from the windows
+  measured at Phase 6's close)
 
 #### 8.4.5 Agents and models
 

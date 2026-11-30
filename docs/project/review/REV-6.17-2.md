@@ -4,7 +4,7 @@ title: Three of the program's own terms state no analytic case and read unverifi
 area: verification
 severity: medium
 status: deferred
-ruling: 'RUL-6.17-2: ruled, every term states its case; deferred by WP6.17''s plan (D6) to Phase 7''s ledger package (FR-45; §8.2.53 BC9), which writes a case for each'
+ruling: 'RUL-6.17-2: ruled, every term states its case; deferred by WP6.17''s plan (D6) to Phase 7''s ledger package, WP7.12 (FR-45; §8.2.53 BC9), which writes a case for each; no shipped term reads unverified at Phase 7''s close (its criterion 8)'
 ---
 
 # REV-6.17-2: Three of the program's own terms state no analytic case and read unverified

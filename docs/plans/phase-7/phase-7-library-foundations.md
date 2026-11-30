@@ -1,0 +1,266 @@
+# Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
+
+**Status: planned, not started. Sixteen packages and a close, planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9). Release: v0.8 (`v0.8.0`).**
+
+## In brief
+
+**What changes.** Phase 7 rebuilds the library's foundations in sixteen small steps and releases them as version
+0.8. A user will notice: refusals that say which line of the case file is wrong; maps, cuts and probes that show
+the solved field exactly; two equations brought in line with the written model, which moves the stored reference
+numbers once; reservoirs of unequal concentration, with the reversal potential; exported fields; a page that shows,
+for each term of the model, the test that proves it; an error bar from finer meshes; three more ways for an outside
+package to extend the program; and, last, a faster solve. Python 3.11 is no longer supported. The workbench looks
+the same.
+
+**Cost.** About 20 sessions, 35 to 70 agent hours and 100 times you act, mostly merges, and three to five
+machine hours for a comparison with the paper at the close. A project saved by version 0.7 opens without its runs,
+which are run again.
+
+**What could go wrong.** A restructure could move a number silently: thirteen stored runs are compared after every
+package. The equations package and the continuation trial may move them on purpose; each is reviewed alone. A
+dependency update that moves them is not taken. A missed pass mark
+stops its package before the merge and comes to you.
+
+**Your call.** At two packages' plans: the boundary conditions of unequal reservoirs, and what counts as a moved
+number in the equations package. *Recommendation:* rule each when its plan asks. By the
+close: the paper's figure data. *Recommendation:* send it; without it the table holds only the values in the
+paper's text.
+
+## Context
+
+`SPECIFICATION.md` governs; identifiers here are pointers, and the rulings are this round's, RUL-P7.1-1 to
+RUL-P7.1-9 ([the record](../../../specification/history/phase-7.1-phase-6-exit-and-phase-7-decisions.md)), on
+§8.2.49 to §8.2.53 (AY, AZ, BA, BC). The [architecture survey](../../project/architecture-survey.md) names the
+restructure's steps R1 to R10; [the input note](../sessions/phases-6-to-11.md) gathered the content.
+
+Phase 7 answers one question: **does the library hold one results side, the model's equations as §4 writes them
+and a proof for each term, before the workbench is rebuilt on it?** Its gate is §8.1's.
+
+True of the codebase today:
+
+- **No error has a common base.** `core/errors.py` holds `EXIT_CODES`, keyed by a class's path as a string, and
+  `classify`; about 70 classes derive from `ValueError`, `RuntimeError` and others, and no error carries its case
+  path or file.
+- **A run record has no type.** `pipeline/run.py` `read_run` parses `run.json` as raw JSON, and seven readers
+  do the same.
+- **A field is read linearly on a cell split in four.** `post/fields.py` `field_at` does so (REV-270);
+  `post/export.py` `SolutionFields` holds no order, and `sampled_fields` exponentiates `ln c` at the nodes.
+- **The shell computes numbers.** `gui/render.py` `render_charge_elements` integrates element means, and
+  `gui/charge.py` and `gui/web/analysis.py` hold block means and a colour scale.
+- **Three shipped terms state no analytic case** in `physics/coupled.py` `COUPLED_TERMS`: Variable density,
+  Dielectric decrement and Dielectric-gradient force (REV-6.17-2).
+- **The reservoirs share one concentration.** `io/case.py` has one `electrolyte.concentration_M`, and
+  `mesh/primitives.py` `CoupledBoundaries` sets one value on `cis|trans`.
+- **The corrections ride six rungs.** `solve/continuation.py` `default_ladder` switches them on at 0.05 M.
+
+Risks: none is retired. WP7.13 gives RSK-09 this project's own mesh error; WP7.16's measure at 10⁶ unknowns is data
+for RSK-10; WP7.15 tests RSK-01's mitigation.
+
+Excluded: the results file and the tree of results, Phase 8 (RUL-P7.1-1); the suites' own words, Phase 8's polish
+pass (AZ3); shapes the project ships itself, Phase 10's round (BC14); a converter of old run records (AZ5); a
+backend swap (Z6); the gated comparison with the paper, Phase 12 (BC8); a rename of the kernel's
+electrolyte-specific names (RUL-P7.1-4).
+
+## Design decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| Order | Python 3.12, the error base, the results side, the library's shape, the entry points, the equations, the reservoirs, the proofs, the refusals, the trial, the speed-up | Each step is reviewed alone, on numbers nothing else has moved (RUL-P7.1-3; BA4; AY3) |
+| The results file | Phase 8's, with the tree | Its design round is open (RUL-P7.1-1) |
+| An installed package | Three more doors: a pore shape, a charge form, a stage | The author's ruling, against the recommendation (RUL-P7.1-2) |
+| A moved number | Two packages may re-pin, WP7.09 once and WP7.15 on a full pass | AY6; BC24 |
+| N1 | What the project ships and validates | RUL-P7.1-4 |
+| A missed new criterion | Fixed, or put to the author before the merge | RUL-P7.1-8 |
+| The comparison | Three concentrations, in the close's session | RUL-P7.1-7 |
+
+## Conventions established by earlier phases
+
+- **A VER-62 miss is reverted, or re-pinned by ruling** (G10); **a moved edge edits `modularity-layering.yaml`**
+  (VER-61); **a session may restructure while the push gate passes** (BA7).
+- **A deviation from the validated model is a switch, default off** (`.claude/rules/physics-numerics.md`).
+- **The schema and `nanopnp.PUBLIC` may change until v1.0**, each break in `changelog.d/` with its migration (F4);
+  **no run record is converted** (AZ5).
+- **A cost is fixed after it is measured against a threshold registered first** (M2; AZ6).
+- **Each refusal a package adds is written once, on the base, in the plain style** (AZ3; FR-35's NOTE).
+
+## Work packages
+
+Each package is carried (`/np-carry wp <n>`), takes `v0.8.0-alpha.N` in merge order, and claims its proposed
+clauses in its plan, numbered on from VER-88. No other stream is open, so no package waits on one.
+
+### WP7.01 — Python 3.12, the CI pipeline and the dependencies (QR-09; BC22; RUL-P7.1-9)
+
+The minimum raised to 3.12, Pint's pin released, QR-09, §2.5 and §8.4.2 amended, the break listed. Each dependency
+updated where the push gate, the licence and install constraints and the thirteen stored walks hold; an update
+that moves a stored number is not taken and goes to the author. `.github/workflows/` reviewed job by job, the
+platform matrix cut to nine legs; nothing §7.6 asks is dropped without a ruling at its plan.
+
+### WP7.02 — The error base (AZ3; REV-254; REV-242)
+
+One base for every library error, carrying its case path and its file as fields; exit codes read from the class;
+the three readers that parse a refusal's sentence moved onto the fields. Proposed: a Tier 1 guard that every error
+class of the library descends from the base.
+
+### WP7.03 — The run record and the quantity catalogue (R1, R2; AZ5)
+
+A Pydantic `RunRecord` under a new schema identifier and one reader, which refuses any other; the seven readers
+moved onto it. One catalogue of quantities (key, unit, domain), the four suffix tables becoming lookups.
+
+### WP7.04 — The fields (R3; REV-270; AZ2)
+
+Fields carrying their order and their branch, located once and read by the cell's six P2 basis functions, of
+`ln c` on the logarithmic branch; the library writes the fields file under a new name. Proposed: a Tier 1 test
+that a quadratic field is read back within 10⁻¹² between nodes. Its plan decides a run above order 2. It moves
+the values read between nodes and no stored number.
+
+### WP7.05 — The definitions (R4; RUL-P7.1-1)
+
+AG2's evaluator split into parse-and-check and a vectorised evaluation; a Tier 1 test of the array evaluator
+against the scalar one; a facade that reads a run through `api` alone. No results file.
+
+### WP7.06 — The shell's numbers into the library (QR-13)
+
+Element and block means, the colour scale, cut sampling, histogram counts and the axis's angles leave `gui/`, each
+with its Tier 1 test; `gui/render.py` keeps the process plumbing. No screen changes.
+
+### WP7.07 — The library's shape (R6 to R8, R10; MOD-08)
+
+`Project` split; no stage builds its upstream stages; one registry shape, each entry naming its case path; the
+dead code swept. Its plan names the public names after the split.
+
+### WP7.08 — The entry points (RUL-P7.1-2; REV-6.17-1; REV-6.17-3)
+
+A registry of pore shapes behind `geometry.pore.shape`, a charge form a case names, a stage from an installed
+package, each through the registrar and named in the manifest; `reproduce` reports an extension whose version or
+digest differs. Proposed: a Tier 2 test per door on VER-85's fixture package. The shape's interface goes to the
+author at its plan.
+
+### WP7.09 — The model's open terms (AY6; REV-223, REV-224, REV-257, REV-255, REV-230)
+
+PHY-07's density continuity, NUM-28's pore-charge force and the blend's jump written as terms of the kernel;
+`post/forces` shares them (R9). The one planned re-pin of VER-62. The author rules AM2's meaning at its plan.
+
+### WP7.10 — Unequal reservoirs (FR-48; BC21)
+
+A bulk concentration for each reservoir and the reversal potential as a quantity, a switch, default off; §4 written
+first, on the boundary conditions the author rules at its plan. Proposed: a Tier 2 benchmark against a closed
+form.
+
+### WP7.11 — The tolerances argued and the exports (FR-28; REV-182, REV-225, REV-232, REV-41, REV-45, REV-285)
+
+Three tolerances given their derivation; fields and the originating case exported from a completed run, with the
+region and χ exports; one field of each kind opened in ParaView.
+
+### WP7.12 — The verification ledger (FR-45; BC9; REV-6.17-2)
+
+A page generated from the tests: each term and correction, its analytic case, its measured error. A manufactured
+solution with a varying density and one with PHY-23's switch, so that no shipped term reads unverified.
+
+### WP7.13 — The mesh-error estimate (FR-46; BC9; REV-286)
+
+On request, a ladder of finer meshes, the observed order and an error bar; the reported value stays the case
+mesh's. Four meshes or a safety factor, the ratio from the element counts, differences above Newton's floor.
+
+### WP7.14 — The refusals reworded (AZ3; REV-254)
+
+The stages' diagnostics and the command line's messages in FR-35's plain style, on the base's fields.
+
+### WP7.15 — The continuation trial (BC24; REV-283)
+
+The corrections switched on at the target concentration, at the corners of FR-17's envelope, the log branch
+compared. Its plan registers the marks before any run; a full pass amends NUM-18 and re-pins VER-62.
+
+### WP7.16 — The speed-up (AY3; AZ6; REV-60, REV-156, REV-171, REV-281, REV-282)
+
+Each cost against a threshold its plan registers first: the assembly, the symbolic reuse, compiled forms and a
+threaded assembly, the direct solve at 10⁶ unknowns, which sets QR-07's seconds and gigabytes.
+
+### WP7.17 — The close (BC8; RUL-P7.1-5, RUL-P7.1-7)
+
+Each open decision resolved or carried; the report's numbers run again on its tree; the five frozen ClyA cases and
+27 solves at 0.05, 0.5 and 3 M beside the published values, in bands; the notes folded, `CHANGELOG.md` and
+`CITATION.cff`; its pull request a draft until the three platforms pass. `/np-ship phase 7`; its merge takes
+`v0.8.0`.
+
+## Open decisions
+
+| # | Decision | Owner and status |
+|---|---|---|
+| 1 to 9 | The results file, the entry points, the sequence, N1, the close's draft, the reading limit, the comparison, a miss, WP7.01's scope | **Settled by the author, 30 November 2026** (RUL-P7.1-1 to RUL-P7.1-9) |
+| 10 | The boundary conditions of unequal reservoirs | The author, at WP7.10's plan (BC21) |
+| 11 | What AM2's "moves one of them" means, and the drift that stops the re-pin | The author, at WP7.09's plan, before any measurement |
+| 12 | A pore shape's interface | The author, at WP7.08's plan |
+| 13 | A run above order 2; the names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run |
+| 14 | A dependency update that moves a stored number | The author, at WP7.01's plan (G10) |
+
+## What the author supplies
+
+| Item | Needed by | If it does not arrive |
+|---|---|---|
+| Merges | Each package | The stream waits |
+| The rulings of rows 10 to 12 and 14 | WP7.10, WP7.09, WP7.08, WP7.01 | That package waits and the next is planned; WP7.01 keeps the old pin |
+| ParaView's reading of three exported files, if no headless ParaView installs | WP7.11 | REV-285 stays open, carried to Phase 8 |
+| The paper's figure data (D6) | WP7.17 | The table holds the values the paper states in its text, and no curve |
+
+## Verification
+
+```bash
+.claude/hooks/gate.sh run
+uv run just docs
+```
+
+| Package | Tier | Identifiers |
+|---|---|---|
+| WP7.01 | 1, 2 | VER-62, VER-80 unmoved; the constraints' guards (CON-10, CON-12) |
+| WP7.02 | 1 | The base's guard, proposed |
+| WP7.03, WP7.05 | 1 | The reader's refusal of another schema; the array evaluator against the scalar one |
+| WP7.04 | 1 | The exact quadratic read, proposed; VER-62 |
+| WP7.06 | 1 | The moved numbers' tests; VER-61 |
+| WP7.07 | 1 | VER-61; VER-56 |
+| WP7.08 | 1, 2 | A test per door, proposed, beside VER-85 |
+| WP7.09 | 2 | VER-18, extended; VER-62 re-pinned; VER-80 |
+| WP7.10 | 2 | The reversal potential's benchmark, proposed |
+| WP7.11 | 1 | FR-28's export read back |
+| WP7.12 | 2 | Two manufactured solutions, proposed; VER-03 |
+| WP7.13 | 2 | The observed order on VER-13 and VER-17, proposed |
+| WP7.14, WP7.16 | none new | Reviewed; VER-62 |
+| WP7.15 | 2 | VER-62's walks at the trial's marks |
+
+**The phase is complete when** (§8.1's gate; a miss of a new criterion is fixed or put to the author before its
+package merges, RUL-P7.1-8):
+
+1. **Tiers 1 and 2 pass on Linux, macOS and Windows**, Python 3.12 to 3.14, on the close's own full run, its pull
+   request a draft until then (AY4; RUL-P7.1-5). No waiver.
+2. **VER-62's walks and VER-80's guards hold 10⁻⁸** in every package but WP7.09, and WP7.15 on a full pass.
+   Predicted: at most 3 × 10⁻¹², Phase 6's largest. A miss is reverted, or re-pinned by ruling (G10).
+3. **A quadratic field is read back within 10⁻¹² between nodes**, on the logarithmic branch too (WP7.04).
+4. **Every library error descends from the one base** and carries its case path and file (WP7.02).
+5. **The workbench computes no physical number** of the survey's list (WP7.06; QR-13), by review, and **VER-61
+   holds**; a cycle goes to the author (H6).
+6. **A pore shape, a charge form and a stage from an installed package are found and named in the manifest**, each
+   with its test (WP7.08).
+7. **FR-28, FR-45, FR-46 and FR-48 each have their test**, FR-48's an analytic benchmark of Tier 2 within a
+   tolerance its plan argues; FR-46's order within a band its plan argues, its bar holding the exact value.
+8. **No shipped term reads unverified** (WP7.12; three do today).
+9. **The trial's marks are registered before any run**; a full pass re-pins, any miss leaves NUM-18 (BC24).
+10. **Each cost the speed-up names is measured against its threshold**, and each one over it fixed or carried;
+    QR-07 holds seconds and gigabytes (AZ6; BC12). No factor is promised.
+11. **The comparison is in the report**, in bands, with its stabilisation mode; it gates nothing (BC8).
+12. **Each row the phase owns is `fixed` or ruled**, and **each package is reported** with its sessions, agent
+    hours, touches and first windows against 10,000 words (BC10; RUL-P7.1-6).
+
+## End-of-phase report
+
+The close fills it, each number run again on its own tree:
+
+- the platform legs' tests and times (the full run);
+- the largest drift of each stored walk and guard, with WP7.09's re-pin and WP7.15's outcome (VER-62; VER-80);
+- the quadratic's read error (WP7.04's test);
+- the ledger's rows: each term, its case and its measured error (WP7.12);
+- the observed orders and error bars on the exact benchmarks and the idealised pore (WP7.13);
+- the reversal potential against its closed form (WP7.10);
+- the trial's corners and marks (WP7.15);
+- each cost against its threshold, the tube's time before and after, QR-07's numbers (WP7.16);
+- the comparison's table and its machine time (WP7.17);
+- the dependencies updated and those held, with reasons (WP7.01);
+- the phase's cost, from the pull requests' **Measured** lines, against the estimate.

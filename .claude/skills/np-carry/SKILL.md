@@ -134,7 +134,7 @@ After each `DONE` or `BLOCKED`, and the land before it, run
 measure takes no `--since`, so that the `/np-carry` prompt counts. After an implement helper's, also
 run `uv run .claude/scripts/usage.py --reading` and take the line named `agent-<its id>`. Pass the
 lines to the next helper, for the PR's **Measured**, where the ship reads them. Tell the author of an
-implement helper that read over 8,000 words of project text before its first edit (§8.4.4).
+implement helper that read over 10,000 words of project text before its first edit (§8.4.4).
 
 ## 6. The rules
 

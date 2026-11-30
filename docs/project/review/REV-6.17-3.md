@@ -4,7 +4,7 @@ title: A reproduction does not compare the extensions a manifest records with th
 area: provenance
 severity: low
 status: deferred
-ruling: 'deferred by WP6.17''s plan (D5) to Phase 7''s plan, which places it'
+ruling: 'deferred by WP6.17''s plan (D5) to Phase 7''s plan, which places it in WP7.08, the entry points'
 ---
 
 # REV-6.17-3: A reproduction does not compare the extensions a manifest records with those loaded

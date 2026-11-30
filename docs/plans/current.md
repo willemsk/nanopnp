@@ -8,13 +8,14 @@ Up to three streams are open, one phase each, built one package at a time (§8.4
 Position on its own page; only its packages edit it.
 
 - Phases 1 to 6 **closed**, `v0.2.0` to `v0.7.0` ([Phase 6's report](phase-6/phase-6-library-foundations.md#end-of-phase-report)).
-- No stream is open. **Next:** `/np-plan phase 7`, the library's foundations, the `v0.8` series (BC7).
+- **Phase 7, the library's foundations**, the `v0.8` series: planned, sixteen packages
+  ([its page](phase-7/current.md)). **Next:** `/np-plan phase 7 review`.
 
 ## Not to be re-decided
 
-- **Process rules** are §8.4: the reading limit is 8,000 words (AZ18); the author picks the
-  planning model at each plan (BF1, BF9). **A gate asks three platforms at a phase's close; a pull request tests
-  Linux** (AY4; AZ8). **No touches target** (BL10).
+- **Process rules** are §8.4: the reading limit is 10,000 words (RUL-P7.1-6); the author picks the
+  planning model at each plan (BF1, BF9). **A gate asks three platforms at a phase's close, its pull request a draft
+  until they pass; a pull request tests Linux** (AY4; AZ8; RUL-P7.1-5). **No touches target** (BL10).
 - **The repository enforces a rule where it can** (BQ1). **Two doors: the author's sessions run the workflow, any
   other contributor sends code, tests and one note** (BQ2). **Up to three streams, one phase each, one package at a
   time** (BQ3). **Versions count releases in merge order, and the repository tags a merge** (BQ4, BQ11). **One file
@@ -26,16 +27,16 @@ Position on its own page; only its packages edit it.
 - **A VER-62 miss is reverted or re-pinned by ruling** (G10).
 - **No term names the backend or a dimension** (BL6). **The wind reads every drift** (BL5). **The log branch is a case
   key** (BL7; BM1 to BM3). **An installed package registers through one registrar** (BL8).
-- **3D is in benchmarks alone, before the installed packages** (BL4, BL9; N4). **NUM-22's iterative solver comes
-  before VER-17 in 3D** (BN1), **both blocks** (BO1). **The 3D pore runs coarse per push, planned nightly**
-  (BP1). **The flow in 3D is built, held to a closed form and to its 2D twin; the corrections in 3D are not**
-  (RUL-P6.19-1 to RUL-P6.19-3).
+- **3D is in benchmarks alone** (BL4; N4): **the flow in 3D is built, the corrections in 3D are
+  not** (RUL-P6.19-1 to RUL-P6.19-3).
 - **The schema and `nanopnp.PUBLIC` may change until v1.0** (F4); **from v1.0 the case file and the run record are
   converted** (BC20).
 - **The front end is NiceGUI, tried on its hardest view before the rebuild** (AF4; BC13); **the workbench's layout
   is its design document's** (BC16).
 - **The phases are kernel, library, workbench with the composer's tool, mutator, sketcher, analyte forces,
-  validation** (BC1, BC6, BC7; BA1, BA5). **One comparison with the paper at Phase 7's close gates nothing** (BC8).
+  validation** (BC1, BC6, BC7; BA1, BA5). **One comparison with the paper at Phase 7's close gates nothing** (BC8). **The results file is Phase 8's; an
+  installed package adds a shape, a charge form and a stage in Phase 7** (RUL-P7.1-1, RUL-P7.1-2). **N1 says what
+  the project ships and validates** (RUL-P7.1-4).
 - **The channel axis's two limits stay** (BE1). **Six guard numbers are held on Linux alone** (BI1, BI2).
 - **An orchestrator carries a package; the three commands stay** (BC10; BD2). **The continuation trial adopts its
   path on a full pass of marks registered first** (BC24).

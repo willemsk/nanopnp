@@ -26,8 +26,10 @@ follows, in this order (BC3; BL9), numbered as the packages are built (§8.2.54 
 
 ## Phase 7 — the library's foundations (`v0.8`)
 
-The content §8.2.51 BA4 kept, less what the kernel takes, with what §8.2.53 adds (BC7). About fourteen packages, in
-this order as the round's input:
+**Planned on 30 November 2026** ([the plan](../phase-7/phase-7-library-foundations.md); RUL-P7.1-1 to RUL-P7.1-9):
+sixteen packages and a close, the results file moved to Phase 8 and three entry points added. The table below is
+the round's input as it stood: the content §8.2.51 BA4 kept, less what the kernel takes, with what §8.2.53 adds
+(BC7), about fourteen packages in this order:
 
 | Package | Its items |
 |---|---|
@@ -115,7 +117,7 @@ fixed: from v1.0 the case file and the run record are converted (BC20).
 | Whether the push gate chooses the browser tests by path | WP6.05, by its count (BC15) |
 | The target for the author's touches a package | Settled by the author, 27 November 2026: none (BL10) |
 | What the reading limit counts once an orchestrator carries a package | Settled by the author, 24 November 2026: every helper that implements (BD3) |
-| Phase 7's packages, their numbers and grouping | `/np-plan phase 7` (BA4; BC7) |
+| Phase 7's packages, their numbers and grouping | Settled by the author, 30 November 2026 (RUL-P7.1-3) |
 | What AM2's "moves one of them" means, and the drift that stops the re-pin | The author, at the plan of Phase 7's equations package, before any measurement |
 | A run above order 2; the speed-up's thresholds; the names after `Project` splits | Their packages' plans, in Phase 7 |
 | The pass marks of the continuation trial | The plan of Phase 7's speed-up, before any run (BC24) |
