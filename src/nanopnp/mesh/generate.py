@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nanopnp.core import extensions
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.pore import IdealisedRegionRecord
 from nanopnp.geometry.region import RegionRecord
@@ -156,6 +157,10 @@ def sizing_parameters(
     }
     if exclusion:
         recipe["exclusion"] = EXCLUSION_SIZE
+    registration = extensions.used("mesher", backend)
+    if registration is not None:
+        # An installed mesher's code keys its meshes; the library's own keys none of its code.
+        recipe["extension"] = registration.digest
     return recipe
 
 

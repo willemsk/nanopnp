@@ -61,6 +61,7 @@ __all__ = [
     "check_species",
     "element_orders",
     "options_at",
+    "registered_terms",
     "registry_options",
     "require_runnable",
 ]
@@ -102,6 +103,16 @@ _STERIC_MODEL_PATH = "electrolyte.corrections.steric.model"
 _CORRECTION_MODEL_PATHS: frozenset[str] = frozenset(
     f"electrolyte.corrections.{name}.model" for name in CORRECTION_PROPERTIES
 )
+
+
+def registered_terms() -> dict[str, tuple[tuple[str, str, str], ...]]:
+    """Return each registered model's terms as name, clause and analytic case, empty where none."""
+    return {
+        model: tuple(
+            (term.name, term.clause, term.verified_by) for term in declaration(model).kernel_terms
+        )
+        for model in registered_models()
+    }
 
 
 def check_document(document: CaseDocument, *, source: str | None = None) -> CaseDocument:

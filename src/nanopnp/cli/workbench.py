@@ -54,8 +54,46 @@ def _environment() -> dict[str, Canonicalisable]:
     }
 
 
+def _extensions() -> tuple[list[Canonicalisable], list[str], Exception | None]:
+    # Imported here: `import nanopnp.cli` imports no module the exit-code table names.
+    from nanopnp.core import extensions
+
+    try:
+        extensions.load()
+    except extensions.ExtensionLoadError as error:
+        failed: Exception | None = error
+    else:
+        failed = None
+    made = extensions.registrations()
+    terms: dict[str, tuple[tuple[str, str, str], ...]] = {}
+    if made and failed is None:
+        from nanopnp.pipeline.checks import registered_terms
+
+        terms = registered_terms()
+    packages: dict[tuple[str, str], list[Canonicalisable]] = {}
+    lines: list[str] = []
+    for each in made:
+        entry: dict[str, Canonicalisable] = {
+            "kind": each.kind,
+            "name": each.name,
+            "entry_point": each.entry_point,
+            "digest": each.digest,
+        }
+        if each.kind == "model" and each.name in terms:
+            entry["unverified"] = [name for name, _, case in terms[each.name] if not case]
+        packages.setdefault((each.package, each.version), []).append(entry)
+        lines.append(f"extension {each.package} {each.version}: {each.kind} {each.name}")
+    payload: list[Canonicalisable] = [
+        {"package": package, "version": version, "registrations": registrations}
+        for (package, version), registrations in packages.items()
+    ]
+    return payload, lines, failed
+
+
 def _env(args: argparse.Namespace) -> int:
     found = _environment()
+    installed, installed_lines, failed = _extensions()
+    found["extensions"] = installed
     lines = [
         f"nanopnp   {found['version']}",
         f"python    {found['python']} on {found['platform']}",
@@ -68,8 +106,11 @@ def _env(args: argparse.Namespace) -> int:
         f"licence   this installation is used under {found['licence']}: its default linear "
         "solver, UMFPACK, is GPL-2+ (the library is BSD-3-Clause); "
         f"see {found['licence_notice']}",
+        *installed_lines,
     ]
     _emit(found, lines, as_json=bool(getattr(args, "json", False)))
+    if failed is not None:
+        raise failed
     return EXIT_OK
 
 
@@ -99,7 +140,11 @@ def _project_to_open(args: argparse.Namespace, *, open_last: bool = True) -> Pat
 
 
 def _gui(args: argparse.Namespace) -> int:
+    from nanopnp.core import extensions
     from nanopnp.core.stages import MissingExtraError
+
+    # Before the server starts, so that a refused extension stops the command, not a page.
+    extensions.load()
 
     for package in ("fastapi", "uvicorn", "nicegui"):
         if importlib.util.find_spec(package) is None:

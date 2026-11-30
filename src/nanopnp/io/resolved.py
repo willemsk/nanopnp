@@ -8,6 +8,7 @@ from dataclasses import field as dataclass_field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+from nanopnp.core.extensions import Registration
 from nanopnp.io.case import (
     CaseDocument,
     Contour,
@@ -102,6 +103,7 @@ class ResolvedCase:
     correction_files: Mapping[str, Path] = dataclass_field(default_factory=dict)
     outline_spacing_nm: float | None = None
     outline_h_c_nm: float | None = None
+    extensions: tuple[Registration, ...] = ()
 
     @property
     def contour_spacing_nm(self) -> float:
@@ -203,6 +205,9 @@ class ResolvedCase:
         if self.wall_charge_C_m2 != 0.0:
             # Only a charged wall is named, so no solve key of a case without one moves.
             recorded["wall_charge_C_m2"] = self.wall_charge_C_m2
+        if self.extensions:
+            # Likewise an extension: its digest keys a result its edited code would not give.
+            recorded["extensions"] = [each.summary() for each in self.extensions]
         return recorded
 
 
