@@ -293,7 +293,7 @@ parameter or a field of theirs that names an ion, a species or an electrolyte. A
 
 ### Work items
 
-- [ ] 1. `core/extensions.py`, `pipeline/registrar.py` without `variant`, the reads of the seven registries,
+- [x] 1. `core/extensions.py`, `pipeline/registrar.py` without `variant`, the reads of the seven registries,
   `core/errors.py`, `registry_options` (D1, D2, D8); done when `tests/tier1/test_extensions.py`,
   `tests/tier1/test_layering.py` and `tests/tier1/test_cli.py` pass. **Executor:** main
 - [ ] 2. `coupled_variant`, `registrar.variant`, `KernelTerm.verified_by` and the shipped cases,
