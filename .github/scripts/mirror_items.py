@@ -26,7 +26,7 @@ names none, from its text's *Found* line or else its first paragraph.
 
 Each work package is mirrored too, labelled ``wp`` and its phase, with its phase's milestone: one
 with a plan of its own (``docs/plans/phase-<n>/wp*.md``, its ``wp<n>-handoff.md`` left out: that
-name is `/np-carry`'s hand-off page, never a plan) or a heading ``WPn — title`` in its phase's
+name is ``/np-carry``'s hand-off page, never a plan) or a heading ``WPn — title`` in its phase's
 plan or record, so a package planned by scope shows before its plan is written. Its body is its
 plan's status paragraph, or its heading's first paragraph, with a link to the plan and the merged
 pull requests whose titles name it. It is closed as completed when its plan's status says
