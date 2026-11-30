@@ -78,7 +78,7 @@ The release gathers 18 work packages. Package WP6.N is `v0.7.0-alpha.N`; the clo
 
 ### Changed
 
-- **§8.1's Phase 6 gate** ends "Closed with v0.7.0".
+- **§8.1's Phase 6 gate** ends "Closed with v0.7.0", with the reading limit carried to Phase 7's plan (REV-p660-1).
 - **REV-295 is fixed**: `main`'s ruleset requires the status check `CI result` under the strict policy, GitHub's
   "Require branches to be up to date before merging", which the author set before the close (§8.2.67 BQ7;
   RUL-P6.19-4). The ruling index's T3 keeps Phase 7's part alone, WP6.17 having landed REV-67.
