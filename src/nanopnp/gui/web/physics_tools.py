@@ -773,7 +773,12 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             ui.label(f"No model has the name {name}.").classes("later")
             return
         shown = written(declared.terms, lambda term: self.term_state(term) is None)
-        cases = {term.name: term.verified_by for term in declared.kernel_terms}
+        # By the display's name, which ``written`` hands back; a kernel term may name itself apart.
+        cases = {
+            term.display.name: term.verified_by
+            for term in declared.kernel_terms
+            if term.display is not None
+        }
         heading("Equations", 2)
         # The symbols' table stands below the equations: one link reaches it.
         ui.link("What each symbol means", "#equations-symbols").classes("field-hint").props(

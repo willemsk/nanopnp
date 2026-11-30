@@ -263,7 +263,8 @@ As built by WP6.17 (§8.2.62 BL8; RUL-6.17-1 to RUL-6.17-3), the registrar is th
   `registrar.written_for(1)` before any door; another version, or none, is refused naming both. Review holds that
   the version rises with a break; no test does.
 - **The digest.** Each registration is recorded with a sha256 of the code handed over, the functions' bytecode,
-  constants, names, nested code and defaults. It keys the solve and a generated mesh's recipe, so an edited
+  constants, names, nested code and defaults, and a class's methods, properties and plain data attributes. It keys
+  the solve, a generated mesh's recipe and the run's directory, beside the package's version, so an edited
   editable install is not served a stored result; a global, a closure and a called function are not keyed.
 - **Each term's case.** `KernelTerm.verified_by` names the analytic case; the manifest's `solver.terms`, the
   workbench's equations and the reference of terms read it. Three of the library's own state none

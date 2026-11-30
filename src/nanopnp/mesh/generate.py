@@ -159,8 +159,9 @@ def sizing_parameters(
         recipe["exclusion"] = EXCLUSION_SIZE
     registration = extensions.used("mesher", backend)
     if registration is not None:
-        # An installed mesher's code keys its meshes; the library's own keys none of its code.
-        recipe["extension"] = registration.digest
+        # An installed mesher's code and version key its meshes, as they key the solve; the
+        # library's own keys none of its code.
+        recipe["extension"] = registration.summary()
     return recipe
 
 

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import inspect
 from collections.abc import Callable
 from typing import ClassVar
 
 from nanopnp.core import extensions
+from nanopnp.core.hashing import CanonicalisationError, canonical
 from nanopnp.materials import models as corrections
 from nanopnp.mesh.meshers import MesherBuilder, register_mesher
 from nanopnp.numerics.linear import SolverBuilder, register_solver
@@ -15,7 +17,7 @@ from nanopnp.physics import stabilisation
 from nanopnp.physics.interface import ModelBuilder, ModelDeclaration
 from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.nernst_planck import StericForm
-from nanopnp.physics.registry import coupled_variant, register_model
+from nanopnp.physics.registry import coupled_variant, register_model, register_variant
 from nanopnp.physics.steric import register_steric_model
 from nanopnp.pipeline.extension import code_digest
 from nanopnp.post.outputs import Extractor, KeyParameters, Need, register_output
@@ -23,34 +25,59 @@ from nanopnp.post.outputs import Extractor, KeyParameters, Need, register_output
 __all__ = ["Registrar", "handed_digest"]
 
 
-def _class_functions(klass: type) -> list[Callable[..., object]]:
-    found: list[Callable[..., object]] = []
-    for name in sorted(vars(klass)):
-        member = vars(klass)[name]
+def _namespace(klass: type) -> dict[str, object]:
+    # The class's members as an instance finds them, through its bases of the same package.
+    home = klass.__module__.partition(".")[0]
+    found: dict[str, object] = {}
+    for base in reversed(klass.__mro__):
+        if base.__module__.partition(".")[0] == home:
+            found.update(vars(base))
+    return found
+
+
+def _class_code(klass: type) -> list[bytes]:
+    # Each method's code, each property's accessors and each data attribute, in name order.
+    parts: list[bytes] = []
+    for name, member in sorted(_namespace(klass).items()):
         if isinstance(member, staticmethod | classmethod):
             member = member.__func__
-        if inspect.isfunction(member):
-            found.append(member)
-    return found
+        if isinstance(member, property):
+            accessors = (member.fget, member.fset, member.fdel)
+            parts += [code_digest(each).encode() for each in accessors if each is not None]
+        elif isinstance(member, functools.cached_property):
+            parts.append(code_digest(member.func).encode())
+        elif inspect.isfunction(member):
+            parts.append(code_digest(member).encode())
+        elif not (name.startswith("__") and name.endswith("__")):
+            try:
+                parts.append(name.encode() + b"=" + canonical(member))
+            except CanonicalisationError:
+                # Like a global: an object with no canonical form is not keyed.
+                continue
+    return parts
 
 
 def handed_digest(*objects: object) -> str:
     """Return the sha256 over the code of each object handed to a door, in order.
 
-    A function is digested by itself and a class by each function of its own namespace in
-    name order; None is skipped, and anything else is refused, since its code cannot be keyed.
+    A function is digested by its code and defaults. A class is digested by its methods, its
+    properties' accessors and its data attributes in name order, its bases from the same
+    package included. None is skipped, and anything else is refused, since its code cannot be
+    keyed.
     """
     digest = hashlib.sha256()
     for handed in objects:
         if handed is None:
             continue
-        functions = _class_functions(handed) if inspect.isclass(handed) else [handed]
-        for function in functions:
-            if not inspect.isfunction(function):
-                raise TypeError(
-                    f"{handed!r} has no code to key a result by; hand a Python function or a class"
-                )
-            digest.update(code_digest(function).encode())
+        if inspect.isclass(handed):
+            for part in _class_code(handed):
+                digest.update(part)
+            continue
+        if not inspect.isfunction(handed):
+            raise TypeError(
+                f"{handed!r} has no code to key a result by; hand a Python function or a class"
+            )
+        digest.update(code_digest(handed).encode())
     return digest.hexdigest()
 
 
@@ -60,6 +87,11 @@ def _term_code(term: KernelTerm) -> tuple[object, ...]:
         term.drift,
         term.force,
     )
+
+
+def _model_digest(builder: ModelBuilder, declaration: ModelDeclaration) -> str:
+    terms = (_term_code(term) for term in declaration.kernel_terms)
+    return handed_digest(builder, *(code for each in terms for code in each))
 
 
 class Registrar:
@@ -76,15 +108,25 @@ class Registrar:
         The distribution that declared the entry point.
     entry_point
         The entry point as ``name = value``.
+    record
+        Keeps each registration: the loading state's, the process's by default.
     """
 
     API_VERSION: ClassVar[int] = 1
 
-    def __init__(self, package: str, version: str, entry_point: str) -> None:
+    def __init__(
+        self,
+        package: str,
+        version: str,
+        entry_point: str,
+        *,
+        record: Callable[[extensions.Registration], None] = extensions.record,
+    ) -> None:
         self.package = package
         self.version = version
         self.entry_point = entry_point
         self.declared = False
+        self._keep = record
 
     def written_for(self, version: int) -> None:
         """Declare the interface version the extension was written for; another is refused."""
@@ -100,7 +142,7 @@ class Registrar:
             raise ValueError(f"{door} called before registrar.written_for({self.API_VERSION})")
 
     def _record(self, kind: str, name: str, digest: str) -> None:
-        extensions.record(
+        self._keep(
             extensions.Registration(
                 kind=kind,
                 name=name,
@@ -114,13 +156,7 @@ class Registrar:
     def model(self, name: str, builder: ModelBuilder, declaration: ModelDeclaration) -> None:
         """Register a physics model, selected by ``physics.model``."""
         self._open("model")
-        self._register_model(name, builder, declaration)
-
-    def _register_model(
-        self, name: str, builder: ModelBuilder, declaration: ModelDeclaration
-    ) -> None:
-        terms = (_term_code(term) for term in declaration.kernel_terms)
-        digest = handed_digest(builder, *(code for each in terms for code in each))
+        digest = _model_digest(builder, declaration)
         register_model(name, builder, declaration)
         self._record("model", name, digest)
 
@@ -128,7 +164,9 @@ class Registrar:
         """Register a coupled model ``of`` with the terms ``add`` appended, as a model."""
         self._open("variant")
         builder, declaration = coupled_variant(name, of, tuple(add))
-        self._register_model(name, builder, declaration)
+        digest = _model_digest(builder, declaration)
+        register_variant(name, of, builder, declaration)
+        self._record("model", name, digest)
 
     def correction_model(self, name: str, builder: corrections.ModelBuilder) -> None:
         """Register a correction model, selected by ``electrolyte.corrections.<p>.model``."""

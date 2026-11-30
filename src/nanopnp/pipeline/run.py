@@ -1436,9 +1436,14 @@ def _walk(  # noqa: PLR0913
 
 def _run_key(manifest: Manifest) -> str:
     # The case hash does not cover input file contents; a regenerated file at the same path
-    # must not overwrite the earlier run.
+    # must not overwrite the earlier run. Nor does it cover an installed extension's code.
     files = manifest.inputs.get("files")
     digests: dict[str, Canonicalisable] = {}
     if isinstance(files, Mapping):
         digests = {role: record["sha256"] for role, record in sorted(files.items())}
-    return content_hash(_RUN_KEY_SCHEMA, {"case": manifest.case_hash, "files": digests})
+    keyed: dict[str, Canonicalisable] = {"case": manifest.case_hash, "files": digests}
+    used = manifest.inputs.get("extensions")
+    if used:
+        # Only where there is one, so no run of a case without an extension moves.
+        keyed["extensions"] = used
+    return content_hash(_RUN_KEY_SCHEMA, keyed)

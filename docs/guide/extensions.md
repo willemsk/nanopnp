@@ -126,7 +126,10 @@ term in force with its case under `solver.terms`. A result's key holds the same 
 result is never served to a run whose extension differs in version or in its code.
 
 The digest covers, for each function handed over, its bytecode, its constants, the names it uses,
-the code nested in it and its defaults; for a class, each function of its own. It does not cover what
-a function reads besides its arguments: a global, a closure, or the body of a function it calls, such
-as `nernst_planck.migration_drift` above. After an edit there, raise the package's version, or the
-store may serve a result computed before it.
+the code nested in it and its defaults, keyword-only ones included. For a class it covers each
+method, each property's accessors and each data attribute of the class and of its bases in the same
+package; a data attribute is keyed where it is plain data, numbers, text, lists and mappings of them.
+It does not cover what a function reads besides its arguments: a global, a closure, or the body of a
+function it calls, such as `nernst_planck.migration_drift` above. After an edit there, raise the
+package's version, or the store may serve a result computed before it: the version keys the solve,
+the generated mesh and the run's directory as the digest does.

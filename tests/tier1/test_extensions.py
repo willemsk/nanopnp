@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import functools
+import inspect
+import os
+import subprocess
+import sys
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from importlib.metadata import EntryPoint
@@ -333,12 +337,64 @@ class _EditedMesher:
         return 2
 
 
+class _Stabilisation:
+    tau = 0.5
+
+    @property
+    def parameters(self) -> dict[str, float]:
+        return {"tau": 0.5}
+
+
+class _EditedProperty(_Stabilisation):
+    @property
+    def parameters(self) -> dict[str, float]:
+        return {"tau": 0.7}
+
+
+class _EditedConstant(_Stabilisation):
+    tau = 0.7
+
+
+def _build(*, alpha: float = 0.3) -> float:
+    return alpha
+
+
+def _edited_build(*, alpha: float = 0.5) -> float:
+    return alpha
+
+
+def _species(name: str) -> bool:
+    return name in {"Na+", "K+", "Cl-", "Li+", "Ca2+", "Mg2+"}
+
+
 def test_qr08_an_edited_function_or_method_changes_the_digest_and_a_partial_is_refused() -> None:
     assert handed_digest(_drift) != handed_digest(_edited_drift)
     assert handed_digest(_Mesher) != handed_digest(_EditedMesher)
     assert handed_digest(_drift) == handed_digest(_drift)
+    digests = {handed_digest(each) for each in (_Stabilisation, _EditedProperty, _EditedConstant)}
+    assert len(digests) == 3
+    assert handed_digest(_build) != handed_digest(_edited_build)
     with pytest.raises(TypeError, match="has no code to key a result by"):
         handed_digest(functools.partial(_drift))
+
+
+def test_qr08_a_digest_is_the_same_in_every_process() -> None:
+    source = inspect.getsource(_species)
+    program = (
+        "import sys; from nanopnp.pipeline.extension import code_digest; "
+        f"exec({source!r}); sys.stdout.write(code_digest(_species))"
+    )
+    found = {
+        subprocess.run(
+            [sys.executable, "-c", program],
+            env=dict(os.environ, PYTHONHASHSEED=seed),
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        for seed in ("1", "2", "3")
+    }
+    assert len(found) == 1
 
 
 def test_fr45_the_manifest_lists_each_term_in_force_with_its_case(tmp_path: Path) -> None:
