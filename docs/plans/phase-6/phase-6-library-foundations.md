@@ -1,27 +1,26 @@
 # Phase 6 (Cleanup and the kernel): a physics model composed of registered terms, on records a session can read
 
-**Status: in progress. Delivered: WP6.01 to WP6.17. Amended 27 November 2026 (§8.2.62) by Fable 5.2 at high effort: the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. Amended 29 November 2026 at WP6.14's implementation (§8.2.64 BN1) by Opus 5.5 at high effort, and at WP6.15's and WP6.16's plans (§8.2.65 BO1; §8.2.66 BP1) by Fable 5.2 at high effort: NUM-22's iterative solver first, both its blocks, and VER-17's pore in 3D coarse on every push and planned each night. Amended 30 November 2026 (RUL-P6.19-1 to RUL-P6.19-4) by Opus 5.5 at xhigh effort: the flow in 3D is WP6.18, held to a closed form and to its 2D twin; the corrections in 3D are not built; the phase's three process items are settled. Release: v0.7 (`v0.7.0`).**
+**Status: in progress. Delivered: WP6.01 to WP6.18. Amended 27 November 2026 (§8.2.62) by Fable 5.2 at high effort: the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. Amended 29 November 2026 at WP6.14's implementation (§8.2.64 BN1) by Opus 5.5 at high effort, and at WP6.15's and WP6.16's plans (§8.2.65 BO1; §8.2.66 BP1) by Fable 5.2 at high effort: NUM-22's iterative solver first, both its blocks, and VER-17's pore in 3D coarse on every push and planned each night. Amended 30 November 2026 (RUL-P6.19-1 to RUL-P6.19-4) by Opus 5.5 at xhigh effort: the flow in 3D is WP6.18, held to a closed form and to its 2D twin; the corrections in 3D are not built; the phase's three process items are settled. Release: v0.7 (`v0.7.0`).**
 
 ## In brief
 
-**What changes.** Seventeen packages are delivered: the model's equations rebuilt from small registered pieces, two
-checks solved on a full 3D mesh with the solver they need, and outside packages that add physics without editing the
-program. You ruled the fluid flow solved in 3D too, as one more package before the close. It checks the flow two ways:
-the textbook flow in a straight charged tube, and a charged pore solved in 3D against the same pore in 2D, which a
-trial matched to a third of a percent in the current and three quarters of one in the flow rate. The corrections that
+**What changes.** Eighteen packages are delivered: the model's equations rebuilt from small registered pieces, two
+checks solved on a full 3D mesh with the solver they need, outside packages that add physics without editing the
+program, and the fluid flow solved in 3D, as you ruled. The flow is checked two ways: the textbook flow in a straight
+charged tube, within a sixth of its allowed 0.1 %, and a charged pore solved in 3D against the same pore in 2D,
+within 0.35 % in each current and 0.71 % in the flow rate. The corrections that
 depend on the distance to the wall stay untested in 3D, as you ruled. Two record fixes and one sentence settle the
 phase's loose process items; users still see no 3D.
 
-**Cost.** The new package: about 1 session carried, 3 to 5 agent hours and 5 to 7 times you act. Then the close: about
-3 sessions, 2 to 3 hours and 4 touches. Every push's checks grow by about 80 seconds of one of four workers, plus the
-tube's, not yet measured.
+**Cost.** The close: about 3 sessions, 2 to 3 hours and 4 touches. The flow's checks add about 83 seconds of one of
+four workers to every push, the tube's 17 among them, and three and a half minutes to each night.
 
-**What could go wrong.** The tube may need a fine 3D mesh to reach the textbook flow's 0.1 %. That limit stands, and a
-miss the machine cannot reach comes to you. Until you switch on one repository setting, a pull request behind the main
-line can still be merged.
+**What could go wrong.** Meshes differ a little between Linux, macOS and Windows: the flow's checks pass here with
+about three times their margin, and a platform that misses would show at night or at the close. Until you switch on
+one repository setting, a pull request behind the main line can still be merged.
 
-**Your call.** Do you approve this amendment, by merging its pull request? Then switch on that setting and delete the
-kernel's prototype branch. *Recommendation:* approve; it records your four rulings and departs from none.
+**Your call.** None now: WP6.18's review comes next. After its merge, switch on that setting and delete the two
+prototype branches. *Recommendation:* all of it.
 
 ## Context
 
@@ -43,9 +42,9 @@ True of the codebase today:
   refuses a mesh of another dimension, and `mesh/adapter.py` `from_ngsolve` refuses a 3D mesh.
   `mesh/primitives.py` `mesh_cylinder_pore_3d` meshes the pore's fluid. `numerics/iterative.py` `SplitGmres` is
   NUM-22's solver, which no case file can choose. NUM-17's gates sample tetrahedra and `Measures.azimuthal_factor` restores NUM-27's
-  factor, so `CoupledModel.solve` and `qoi.extract` run on the pore's 3D mesh (VER-84). WP6.16's trial solved
-  `pnp-ns` there with no change to the code (`prototype/wp6.16-flow-3d`). VER-14's test builds its Stokes context
-  by hand, under the axisymmetric measure alone; `post/forces.py` writes `ngs.Id(2)`.
+  factor, so `CoupledModel.solve` and `qoi.extract` run on the pore's 3D mesh (VER-84), `pnp-ns`'s five fields
+  included (VER-87). VER-14's test builds its Stokes flow by hand, `stokes_flow` taking the mesh, the measure and the
+  velocity space, and VER-86 calls it on a tetrahedral tube; `post/forces.py` writes `ngs.Id(2)`.
 - **An installed package registers through `nanopnp.Registrar`**, found once a process by the entry-point group
   `nanopnp.extensions`.
 - **Thirteen walks are stored** (VER-62's seven, VER-80's six). None takes PHY-23's switch with a stabilised mode,
@@ -82,7 +81,7 @@ the published results (BC8).
 WP6.10 to WP6.18 take `v0.7.0-alpha.10` to `v0.7.0-alpha.18`, in merge order; the close takes `v0.7.0` alone (§8.4.1;
 BD1; §8.2.67 BQ11). A package's plan claims its proposed clauses, numbered on from VER-85.
 
-### WP6.01 to WP6.17 — delivered
+### WP6.01 to WP6.18 — delivered
 
 The record holds the longer rows.
 
@@ -105,32 +104,7 @@ The record holds the longer rows.
 | [WP6.15](wp6.15-the-iterative-solver.md), NUM-22's iterative solver, 29 November | `SplitGmres`; no case file offers it |
 | [WP6.16](wp6.16-ver-17-on-a-3d-mesh.md), VER-17 on a 3D mesh, the flow priced, 29 November | VER-84; `prototype/wp6.16-flow-3d` at `a63c036` stays until WP6.18 merges (BJ3) |
 | [WP6.17](wp6.17-the-installed-packages.md), the installed packages, 30 November | A package registers through `nanopnp.Registrar` alone, interface version 1; a failed one stops every command, exit 3 (VER-85) |
-
-### WP6.18 — the flow in 3D (CON-01; NUM-17; NUM-26; NUM-27; RUL-P6.19-1, RUL-P6.19-3)
-
-Solves the flow on a 3D mesh in kept Tier 2 tests under `PLANAR_3D`; no case file, screen or public name changes
-(N4). Two benchmarks, whose clauses its plan claims in §7.3, with Appendix A's CON-01 row:
-
-- **The tube**: VER-14's Rice and Whitehead capillary on a 3D cylinder, the linear double layer and the Stokes flow
-  built by hand as `tests/tier2/test_electroosmosis.py` builds them in 2D, not through `CoupledModel.solve`: a linear
-  solve, with no Newton step for NUM-17's gates. Its velocity profile holds VER-14's 10⁻³ of the closed form in both of
-  VER-14's regimes; a regime the machine cannot reach goes to the author (*What the author supplies*). The tube's
-  length, mesh, solver and end conditions are its plan's.
-- **The twin**: WP6.16's small charged pore, the five fields of `pnp-ns` at 1 M and 25 mV by `CoupledModel.solve`
-  under `SplitGmres`, NUM-17's gates on, and `qoi.extract`, its current and flow rate against the axisymmetric twin
-  solved in the same test, NUM-26's two routes agreeing, within a tolerance its plan argues before its first run from
-  the 3D mesh's own refinement. The 3D mesh holds the fluid alone, so the twin's membrane takes a permittivity of
-  10⁻⁶, as the trial's did; at 2 the twin's flow rate moves by 0.7 %. WP6.16's trial: 0.30 % and 0.75 % at `maxh`
-  1.25 and wall 0.5, 71 s and 1.2 GiB, and 8 s in 2D at `maxh` 0.3 and wall 0.125.
-
-Which mesh runs on every push is its plan's, within §7.6 and the 600 s bound; the trial's finer pore is four times
-VER-84's coarse case. It starts from `prototype/wp6.16-flow-3d`'s script, which stays until it merges (BJ3).
-About 1 session carried, 3 to 5 agent hours and 5 to 7 touches.
-
-### The close
-
-The end-of-phase report, the three platforms' full run and `v0.7.0`; `/np-ship phase 6` ships it. About 3 sessions,
-2 to 3 agent hours and 4 touches.
+| [WP6.18](wp6.18-the-flow-in-3d.md), the flow in 3D, 30 November | VER-86, VER-14's tube in 3D, at 1.7 × 10⁻⁴ against 10⁻³; VER-87, the charged pore against its 2D twin, 0.35 % and 0.71 % on every push and 0.12 % and 0.14 % under `slow` (RUL-6.18-1); `prototype/wp6.16-flow-3d` may go (BJ3) |
 
 ## Open decisions
 
@@ -139,7 +113,7 @@ The end-of-phase report, the three platforms' full run and `v0.7.0`; `/np-ship p
 | 1 to 22, 24, 25 | The cleanup, the review, the guard numbers, the kernel, the 3D benchmarks, NUM-22's route, the registrar | **Settled**, 22 to 30 November 2026, by the author or by a package's plan before any run; the record holds the rows. 6 and 7 moved to Phase 7 (BC7) |
 | 23 | Whether the flow in 3D is built, on WP6.16's price | **Settled by the author, 30 November 2026**: built, as WP6.18 (RUL-P6.19-1); the corrections in 3D not built (RUL-P6.19-2) |
 | 26 | The flow's references in 3D | **Settled by the author, 30 November 2026** (RUL-P6.19-3): VER-14's profile on a 3D tube at its 10⁻³, and the small charged pore against its 2D twin |
-| 27 | The twin's tolerance, argued from the 3D mesh's refinement; the tube's mesh and solver; which mesh runs on every push | **Settled, 30 November 2026**, before any run of the benchmarks. By [WP6.18's plan](wp6.18-the-flow-in-3d.md) (its D1, D2, D6): the tube 0.5 nm long, solved direct; the twin within 1 % in each current and 2 % in the flow rate with 0.5 nm on the wall, and half of each with 0.25 nm. By the author (RUL-6.18-1): the coarse mesh on every push, the fine one under `slow` |
+| 27 | The twin's tolerance, argued from the 3D mesh's refinement; the tube's mesh and solver; which mesh runs on every push | **Settled, 30 November 2026**, before any run of the benchmarks. By [WP6.18's plan](wp6.18-the-flow-in-3d.md) (its D1, D2, D6): the tube 0.5 nm long, solved direct; the twin within 1 % in each current and 2 % in the flow rate with 0.5 nm on the wall, and half of each with 0.25 nm. By the author (RUL-6.18-1): the coarse mesh on every push, the fine one under `slow`. Built by WP6.18 (VER-86; VER-87) |
 | 28 | The process items left open in Phase 6: REV-294, REV-295, REV-299 | **Settled by the author, 30 November 2026** (RUL-P6.19-4): REV-294 and REV-299 fixed in this amendment; REV-295 the author's setting |
 
 ## What the author supplies
@@ -148,7 +122,7 @@ The end-of-phase report, the three platforms' full run and `v0.7.0`; `/np-ship p
 |---|---|---|
 | Merges; tags a session cannot push | Each package | The session dispatches `tag.yml` and prints the commands |
 | The rulings on the 3D solve's measures, the solver's scope, the 3D pore's size and the flow in 3D | WP6.15 to WP6.18 | **Ruled**, 29 and 30 November 2026 (§8.2.64 BN1; §8.2.65 BO1; §8.2.66 BP1; RUL-P6.19-1); the record holds the rows |
-| A ruling, if WP6.18's tube misses VER-14's 10⁻³ in a regime on the finest mesh the machine reaches | WP6.18 | The tube stops at its mesh, its miss carried to the close; the twin still gates |
+| A ruling, if WP6.18's tube misses VER-14's 10⁻³ in a regime on the finest mesh the machine reaches | WP6.18 | **Not needed**: the tube holds 10⁻³ in both regimes, at 1.7 × 10⁻⁴ at worst (VER-86) |
 | "Require branches to be up to date before merging" on `main`'s ruleset (§8.2.67 BQ7; REV-295) | Before the close | A pull request behind `main` can still be merged; REV-295 stays open |
 | The prototypes' branches deleted: `prototype/wp6.09-kernel` now, `prototype/wp6.16-flow-3d` after WP6.18 merges (BJ3) | After the merges | They stay on `origin` |
 
@@ -208,9 +182,9 @@ uv sync --all-extras --group docs && uv run docs/scripts/generate.py && uv run m
 17. **The flow on a 3D mesh holds both references** (CON-01's NOTE; RUL-P6.19-3): VER-14's profile on a 3D tube within
     VER-14's 10⁻³ of the closed form in both its regimes; and the small charged pore's current and flow rate within a
     tolerance of its axisymmetric twin that WP6.18's plan argues before its first run from the 3D mesh's own
-    refinement, NUM-26's two routes agreeing in 3D. Prediction: the twin 0.30 % and 0.75 % (WP6.16's trial); the tube
-    unmeasured in 3D, within 10⁻³ in 2D at `maxh` 0.2. A miss is investigated on a finer mesh and the tolerance
-    stands; a miss the machine cannot reach goes to the author.
+    refinement, NUM-26's two routes agreeing in 3D. Met by WP6.18: the tube at 4.1 × 10⁻⁵ and 1.7 × 10⁻⁴ (VER-86);
+    the twin within 1 % and 2 % with 0.5 nm on the wall, at 0.35 % and 0.71 % at worst, and within 0.5 % and 1 %
+    with 0.25 nm, at 0.12 % and 0.14 % (VER-87), the routes within 3 × 10⁻¹⁵.
 
 ## End-of-phase report
 
