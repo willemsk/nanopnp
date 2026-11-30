@@ -141,3 +141,6 @@ moves by 0.7 %, so it is held at 10⁻⁶. Measured: with 0.5 nm on the wall the
 from the twin's, Na⁺'s +0.30 %, Cl⁻'s +0.35 % and the flow rate −0.71 %; with 0.25 nm, +0.12 %, +0.11 %,
 +0.12 % and −0.14 %, each in six Newton iterations with NUM-26's routes within 3 × 10⁻¹⁵. The coarse mesh takes
 55 s on every push and the fine one 213 s each night and before a release (§7.6), the twin 11 s once a module.
+The coarse mesh passes with 2.8 times its headroom in Cl⁻'s current and the flow rate, under the three of §7.6's
+runtime NOTE: its tolerance is three times its own error, rounded down for the current, and the flow rate adds the
+twin's 0.07 %. RUL-6.18-1 ruled it on these numbers.

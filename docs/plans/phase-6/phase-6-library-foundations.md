@@ -106,6 +106,11 @@ The record holds the longer rows.
 | [WP6.17](wp6.17-the-installed-packages.md), the installed packages, 30 November | A package registers through `nanopnp.Registrar` alone, interface version 1; a failed one stops every command, exit 3 (VER-85) |
 | [WP6.18](wp6.18-the-flow-in-3d.md), the flow in 3D, 30 November | VER-86, VER-14's tube in 3D, at 1.7 × 10⁻⁴ against 10⁻³; VER-87, the charged pore against its 2D twin, 0.35 % and 0.71 % on every push and 0.12 % and 0.14 % under `slow` (RUL-6.18-1); `prototype/wp6.16-flow-3d` may go (BJ3) |
 
+### The close
+
+The end-of-phase report, the three platforms' full run and `v0.7.0`; `/np-ship phase 6` ships it. About 3 sessions,
+2 to 3 agent hours and 4 touches.
+
 ## Open decisions
 
 | # | Decision | Owner and status |

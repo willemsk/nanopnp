@@ -80,7 +80,7 @@ def test_ver86_rice_and_whitehead_profile_on_a_3d_tube(debye_length_nm: float, r
     midplane = 0.5 * LENGTH_NM
     worst_profile, worst_transverse, worst_pressure = 0.0, 0.0, 0.0
     for k in range(DIRECTIONS):
-        angle = k * math.pi / 4.0
+        angle = 2.0 * math.pi * k / DIRECTIONS
         values = np.array(
             [
                 velocity(mesh(float(r * math.cos(angle)), float(r * math.sin(angle)), midplane))
@@ -89,20 +89,20 @@ def test_ver86_rice_and_whitehead_profile_on_a_3d_tube(debye_length_nm: float, r
         )
         error = np.linalg.norm(values[:, 2] - exact) / np.linalg.norm(exact)
         assert error < TUBE_TOLERANCE, (
-            f"{regime}, direction {k} pi/4: relative profile error {error:.3g} against "
+            f"{regime}, direction {k} of {DIRECTIONS}: relative profile error {error:.3g} against "
             f"{TUBE_TOLERANCE:g}"
         )
         transverse = np.hypot(values[:, 0], values[:, 1]).max() / np.abs(exact).max()
         assert transverse < TUBE_TOLERANCE, (
-            f"{regime}, direction {k} pi/4: a transverse velocity of {transverse:.3g} of the "
-            f"largest axial speed; the exact flow is purely axial"
+            f"{regime}, direction {k} of {DIRECTIONS}: a transverse velocity of "
+            f"{transverse:.3g} of the largest axial speed; the exact flow is purely axial"
         )
         half = 0.5 * RADIUS_NM
         x, y = half * math.cos(angle), half * math.sin(angle)
         for height in (0.0, midplane, LENGTH_NM):
             value = abs(pressure(mesh(x, y, height)))
             assert value < TUBE_TOLERANCE, (
-                f"{regime}, direction {k} pi/4, z = {height:g} nm: |p| = {value:.3g}; "
+                f"{regime}, direction {k} of {DIRECTIONS}, z = {height:g} nm: |p| = {value:.3g}; "
                 f"electro-osmosis in a uniform tube develops no pressure"
             )
             worst_pressure = max(worst_pressure, value)
