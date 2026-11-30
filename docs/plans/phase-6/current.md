@@ -1,36 +1,30 @@
 # Phase 6: where the stream stands
 
-**Status: live, the position of the Phase 6 stream; updated 30 November 2026.** Navigation;
-`SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 6's packages edit this page
-(§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
+**Status: closed, 30 November 2026; the close's merge takes `v0.7.0`.** Navigation; `SPECIFICATION.md` governs; an
+unmerged branch is not shipped. Only Phase 6's packages edited this page (§8.4.4); its word target is in the
+*Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The package that checks the fluid flow in 3D is reviewed and ready to merge; a user sees no change. The first check
-solves the textbook flow in a straight charged tube on a 3D mesh: it lands within a sixth of its allowed 0.1 % of
-the formula. The second solves a small charged pore in 3D and in 2D and compares the current, each ion's share of
-it and the flow rate: on the coarse mesh of every push, within 0.35 % and 0.71 % against 1 % and 2 %; on the fine
-mesh of each night, within 0.12 % and 0.14 % against half of those.
+**What changes.** Phase 6 is closed and released as version 0.7.0 when its close merges. The model's equations are
+built from small registered pieces, four checks are solved on full 3D meshes, an outside package can add physics
+without editing the program, and the records a session reads were cut. The phase's numbers were measured again on
+the close's own copy and on all three operating systems. No review item is left open.
 
-**Cost.** This package so far: 1 session carried, about 1.3 agent hours and 3 times you acted. Every push's checks
-grow by about 83 seconds of one of four workers, and each night's by three and a half minutes. Then the close: about 3 sessions, 2 to 3 hours and 4 touches.
+**Cost.** The phase: about 52 sessions, 49 agent hours and 166 times you acted, over its plans and packages. The next
+step is the next phase's plan.
 
-**What could go wrong.** Meshes differ slightly between Linux, macOS and Windows: the checks pass here with about
-three times their margin, and a platform that misses would show at night or at the close. Until the repository
-setting is on, a pull request behind the main line can still be merged.
+**What could go wrong.** A session that starts a package still reads more than the agreed limit at times; an open
+item carries it to the next phase's plan, as this phase's plan said a miss would.
 
-**Your call.** None now. After the merge, delete `prototype/wp6.16-flow-3d`, switch on the
-setting that requires a branch to be up to date, and delete the kernel's prototype branch.
+**Your call.** Plan the next phase, the library's foundations? *Recommendation:* yes, on the planning model you pick;
+and delete the two prototype branches, which no package needs now.
 
 ## Position
 
-- **Phase 6 in flight** ([the plan](phase-6-library-foundations.md)), `v0.7`: **WP6.01 to WP6.17 merged**, tagged
-  to `v0.7.0-alpha.17`. **The kernel's design is ruled** (§8.2.62; [the design](../../design/kernel.md)).
-  REV-6.17-1 to REV-6.17-4 stay deferred to Phase 7; REV-295 is the author's setting (RUL-P6.19-4).
-- **WP6.18, the flow in 3D, is merged** ([the plan](wp6.18-the-flow-in-3d.md)) and takes `v0.7.0-alpha.18`: VER-86,
-  VER-14's capillary on a 3D tube, at 4.1 × 10⁻⁵ and 1.7 × 10⁻⁴ against 10⁻³, and VER-87, the small charged pore's
-  currents and flow rate against its axisymmetric twin, in `tests/tier2/test_three_d_flow.py`; no file under `src/`
-  changes. Its review fixed four findings and left none. RUL-6.18-1, RUL-P6.19-1 and RUL-P6.19-3 hold by them. After
-  the merge the author deletes `prototype/wp6.16-flow-3d` (BJ3).
-- **Next:** the close, `/np-ship phase 6` ([the plan](phase-6-library-foundations.md), *The close*). It reports
-  the phase, runs the three platforms in full and takes `v0.7.0`.
+- **Phase 6 closed** ([the plan](phase-6-library-foundations.md) and its
+  [end-of-phase report](phase-6-library-foundations.md#end-of-phase-report)): WP6.01 to WP6.18 merged, tagged
+  `v0.7.0-alpha.1` to `v0.7.0-alpha.18`; the close takes `v0.7.0` alone. **The kernel's design is ruled** (§8.2.62;
+  [the design](../../design/kernel.md)). REV-6.17-1 to REV-6.17-4 are deferred to Phase 7; REV-295 is fixed.
+- **After the merge** the author deletes `prototype/wp6.09-kernel` and `prototype/wp6.16-flow-3d` (BJ3).
+- **Next:** `/np-plan phase 7`, the library's foundations, the `v0.8` series ([the streams' page](../current.md)).
