@@ -306,7 +306,7 @@ parameter or a field of theirs that names an ion, a species or an electrolyte. A
   `_gui` (D5, D6); done when `tests/tier1/test_extensions.py` and `tests/tier1/test_manifest.py` pass.
   **Executor:** main
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. VER-85 and the fixture's factory (D7); done when `tests/tier2/test_installed_package.py` passes.
+- [x] 5. VER-85 and the fixture's factory (D7); done when `tests/tier2/test_installed_package.py` passes.
   **Executor:** main
 - [ ] 6. The workbench's mark, the reference of terms, the guide's page, `nanopnp.PUBLIC` and
   `src/nanopnp/__init__.py`, `docs/project/physics-models.md` (D1, D4, D6, D8); done when the code and review say
