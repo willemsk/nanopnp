@@ -260,6 +260,9 @@ scripts are uncommitted and changed no `src/`. Every 3D solve below ran with no 
 - [ ] 3. `tests/tier2/test_three_d_flow.py`: the twin, VER-87 (D4 to D7); done when
   `tests/tier2/test_three_d_flow.py` passes in the foreground and, under `--slow`, by a `RUN`, and this item's
   Outcome holds both meshes' numbers. **Executor:** main
+  > **Outcome — `[coarse]` reproduces planning's numbers.** 82,093 unknowns, six Newton iterations, the routes
+  > within 2.3 × 10⁻¹⁶: the total current +0.331 %, Na⁺'s +0.304 %, Cl⁻'s +0.350 %, the flow rate −0.711 %,
+  > against 1 % and 2 %. The call takes 55 s and the twin's fixture 10 s. `[fine]`: to come from the `RUN`.
 - [ ] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. The records of *Implementation details*; done when `uv run just docs` passes and the code and review
   say so. **Executor:** main
