@@ -85,7 +85,6 @@ extension whose registration the run used (FR-25). Every term, the library's own
 case that verifies it: a `VER-` identifier or, for a package's term, its own test against a closed form or a
 manufactured solution. A run's manifest lists each term in force with its case, and one that states none is
 marked unverified there and beside the displayed equations, which refuses nothing (FR-45; RUL-6.17-2).
-WP6.17 builds this; until it merges nothing reads the group.
 
 Shipped physics models (PHY-21, FR-18, FR-19).
 
