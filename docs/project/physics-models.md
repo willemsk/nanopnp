@@ -11,7 +11,9 @@ This page is for developers; the normative statement is §5.4.3 of the
 what a model declares. It walks `poisson`, the smallest shipped model, as the worked example.
 
 Users do not write weak forms (N1). A new model is a change to the package, reviewed like any
-other, and it must be verified before it is trusted.
+other, or comes from an installed package through `nanopnp.Registrar`, whose `model` door takes the
+builder and declaration below and whose `variant` door appends terms to a coupled model
+([Extensions](../guide/extensions.md)). Either way it must be verified before it is trusted.
 
 ## The two halves
 
@@ -152,7 +154,8 @@ reports the refusal naming `physics.model`. The model it returns must answer to 
 registered by, because every consumer finds the declaration by that name, and hold the declaration's
 list of terms; `create` refuses one that does not. A coupled variant needs no builder of its own:
 `registry.coupled_builder(name, terms)` builds a `CoupledModel` on the list, and
-`physics.coupled.variant` makes a list from another by leaving terms out. Building must not import NGSolve, because resolving a
+`physics.coupled.variant` makes a list from another by leaving terms out, and
+`registry.coupled_variant(name, of, add)` registers one with terms appended. Building must not import NGSolve, because resolving a
 case is how the command line validates it. The declaration above then decides the rest without
 further code:
 
@@ -185,7 +188,11 @@ ones its built model assembles.
 
 ## Before a model is trusted
 
-A registered model runs; that does not make it right. Verify it the way the shipped ones are:
+A registered model runs; that does not make it right. Each `KernelTerm` states in `verified_by`
+the analytic case that verifies it; one that states none is marked `unverified` in a run's manifest
+and beside the workbench's equations, and the [reference of
+terms](../_generated/reference/terms.md) lists the shipped ones' cases. Verify a model the way the
+shipped ones are:
 an analytic benchmark that localises an error to a single term first (for `poisson`, the
 three-layer capacitor in `tests/tier2/test_poisson_layers.py`, whose exact solution the P2 space
 contains), then a comparison against an independent code. Anything that departs from the validated

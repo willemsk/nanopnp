@@ -121,6 +121,7 @@ nav:
       - Provenance and deviations: guide/provenance.md
       - Stabilisation modes: guide/stabilisation.md
       - The Python interface: guide/python.md
+      - Extensions: guide/extensions.md
       - Notebooks: guide/notebooks.md
       - The workbench: guide/workbench.md
   - Examples:
@@ -139,6 +140,7 @@ nav:
       - Command line: _generated/reference/cli.md
       - Exit codes: _generated/reference/exit-codes.md
       - Python API: _generated/reference/api.md
+      - Terms and their cases: _generated/reference/terms.md
       - Correction data files: reference/corrections.md
       - Shipped parameter files: _generated/reference/correction-files.md
   - Model:

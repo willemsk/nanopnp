@@ -1328,9 +1328,15 @@ body .parts .parts-row[aria-pressed="true"] {
   font-weight: 600;
 }
 .term-clause,
+.term-case,
 .term-state {
   font-size: var(--text-sm);
   color: var(--muted);
+}
+/* A term no analytic case verifies: a mark, not a refusal. */
+.term-unverified {
+  font-size: var(--text-sm);
+  color: var(--warn);
 }
 .term-on .term-state {
   color: var(--ok);

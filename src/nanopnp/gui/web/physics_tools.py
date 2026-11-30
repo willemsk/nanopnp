@@ -773,6 +773,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             ui.label(f"No model has the name {name}.").classes("later")
             return
         shown = written(declared.terms, lambda term: self.term_state(term) is None)
+        cases = {term.name: term.verified_by for term in declared.kernel_terms}
         heading("Equations", 2)
         # The symbols' table stands below the equations: one link reaches it.
         ui.link("What each symbol means", "#equations-symbols").classes("field-hint").props(
@@ -783,8 +784,19 @@ class _PhysicsPane(_Pane[PhysicsModel]):
                 with ui.element("section").classes("term"):
                     with ui.row().classes("term-head items-baseline no-wrap"):
                         ui.label(item.term.name).classes("term-name")
-                        clauses = dict.fromkeys(term.clause for term in (item.term, *item.joined))
+                        parts = (item.term, *item.joined)
+                        clauses = dict.fromkeys(term.clause for term in parts)
                         ui.label(", ".join(clauses)).classes("term-clause")
+                        verified = dict.fromkeys(cases[term.name] for term in parts)
+                        verified.pop("", None)
+                        if verified:
+                            ui.label(f"verified by {', '.join(verified)}").classes("term-case")
+                        blank = [term.name for term in parts if not cases[term.name]]
+                        if blank:
+                            alone = blank == [item.term.name]
+                            ui.label(
+                                "unverified" if alone else f"unverified: {', '.join(blank)}"
+                            ).classes("term-unverified")
                     _tex(item.equation, display=True, classes="term-equation")
                     for each in item.defines:
                         _tex(each, display=True, classes="term-define")

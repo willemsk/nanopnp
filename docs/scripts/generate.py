@@ -22,8 +22,8 @@ Seven kinds of file, all derived:
   git tags themselves (``SPECIFICATION.md`` section 2.7, Versioning), with the notes of
   ``changelog.d/`` not yet folded shown in place, as ``.github/scripts/fold_notes.py`` would fold
   them; and ``knowledge/log.md`` with the notes of ``knowledge/log.d/``, which are not copied.
-- **The references.** The case-file, field-document, command-line, exit-code and API pages, rendered
-  from the live objects by :mod:`nanopnp.cli.reference`.
+- **The references.** The case-file, field-document, command-line, exit-code, API and terms
+  pages, rendered from the live objects by :mod:`nanopnp.cli.reference`.
 - **The case schema.** ``reference/case.schema.json``, the case document's JSON Schema (VER-76).
 - **The modularity measurements.** The numbers the modularity report quotes, measured
   on this tree by :func:`nanopnp.validation.modularity.render_measurements` (WP35 D1).
@@ -60,6 +60,7 @@ from nanopnp.cli.reference import (
     render_cli_reference,
     render_exit_codes,
     render_field_reference,
+    render_terms_reference,
 )
 from nanopnp.io.case_paths import case_json_schema
 from nanopnp.physics.steric import registered_steric_models
@@ -245,6 +246,7 @@ def main() -> int:
         "reference/cli.md": render_cli_reference(),
         "reference/exit-codes.md": render_exit_codes(),
         "reference/api.md": render_api_reference(),
+        "reference/terms.md": render_terms_reference(),
         "project/modularity-measurements.md": render_measurements(),
         "project/architecture.md": render_architecture(),
     }
