@@ -214,7 +214,7 @@ prototype on its own branch, a session's reading, a package's cost) names its re
   | macOS, 3.11 | 26 passed, 1,875 s | 1,981 passed, 148 skipped, 919 s | passed | 47 min |
   | macOS, 3.12 | 26 passed, 3,949 s | 1,981 passed, 148 skipped, 1,020 s | passed | 83 min |
   | macOS, 3.13 | 26 passed, 4,570 s | 1,981 passed, 148 skipped, 1,145 s | passed | 95 min |
-  | macOS, 3.14 | re-run in the second attempt, running | | | |
+  | macOS, 3.14, in run 46475075072 | 26 passed, 4,997 s | 1,981 passed, 148 skipped, 1,082 s | passed | 101 min |
   | Windows, 3.11 | 20 passed, 6 skipped, 2,577 s | 1,966 passed, 163 skipped, 1,463 s | passed | 67 min |
   | Windows, 3.12 | 20 passed, 6 skipped, 2,693 s | 1,966 passed, 163 skipped, 1,516 s | passed | 70 min |
   | Windows, 3.13 | 20 passed, 6 skipped, 2,696 s | 1,966 passed, 163 skipped, 1,540 s | passed | 71 min |
@@ -224,7 +224,7 @@ prototype on its own branch, a session's reading, a package's cost) names its re
   acquired by Runner of type hosted even after multiple attempts", in a queue GitHub annotated as short of macOS arm64
   capacity), and it was cancelled after 101 minutes with no step run, which made the run's conclusion `failure`. The
   run's second attempt, which re-ran that leg alone on the same commit, was cancelled at 21:32 UTC, five minutes in,
-  before its tests ended. The close merged at 17:35 UTC, 27 minutes into the first attempt, before any leg had ended,
+  before its tests ended, by the session that started it, once it found the release run below. The close merged at 17:35 UTC, 27 minutes into the first attempt, before any leg had ended,
   where AZ8 has `/np-ship phase` stop until every leg is `success`, and the repository tagged `v0.7.0` on the merge
   (REV-p660-2). Before it published the Release, `release.yml`'s gate,
   [run 46475075072](https://github.com/willemsk/nanopnp/actions/runs/46475075072), ran the same twelve legs, `full:
@@ -237,17 +237,18 @@ prototype on its own branch, a session's reading, a package's cost) names its re
   unit square and served the shipped renderer on every leg that ran.
 
 - **Number stability** (VER-62; criteria 2 and 3). The largest relative drift of each of the seven walks: here,
-  `pytest --nightly -n 4` over the walks' eight files (37 passed, 229 s), and in the full run's Python 3.14 legs:
+  `pytest --nightly -n 4` over the walks' eight files (37 passed, 229 s), and in the full run's Python 3.14 legs, macOS's
+  from the release run:
 
-  | Walk | Here, `linux-x86_64/AVX512_SPR` | ubuntu 3.14, `linux-x86_64/X86_V3` | macOS 3.14, `darwin-arm64/ASIMDDP` | Windows 3.14, `win32-AMD64/X86_V3` |
+  | Walk | Here, `linux-x86_64/AVX512_SPR` | ubuntu 3.14, `linux-x86_64/X86_V3` | macOS 3.14, `darwin-arm64/ASIMDDP`, run 46475075072 | Windows 3.14, `win32-AMD64/X86_V3` |
   |---|---|---|---|---|
-  | Example 01 | same mesh, 1.650 × 10⁻¹³ (`eof_m3_s`) | same mesh, 1.650 × 10⁻¹³ (`eof_m3_s`) | running | mesh moved, 2.000 × 10⁻¹³ (`eof_m3_s`) |
-  | Example 02, classical | same mesh, 3.593 × 10⁻¹⁶ (`conductance_S`) | same mesh, 1.684 × 10⁻¹⁶ (`currents_A[Cl-]`) | running | mesh moved, 1.417 × 10⁻¹⁵ (`eof_m3_s`) |
-  | Example 02, ePNP-NS | same mesh, 1.123 × 10⁻¹⁶ (`currents_A[Cl-]`) | same mesh, 4.493 × 10⁻¹⁶ (`currents_A[Cl-]`) | running | mesh moved, 1.426 × 10⁻¹⁵ (`eof_m3_s`) |
-  | Example 03, charged | same mesh, 4.049 × 10⁻¹⁶ (`point-0.currents_A[Na+]`) | same mesh, 6.892 × 10⁻¹⁶ (`point-0.conductance_S`) | running | same mesh, 6.007 × 10⁻¹⁶ (`point-3.conductance_S`) |
-  | Example 07 | same mesh, 4.471 × 10⁻¹⁵ (`currents_A[Na+]`) | same mesh, 5.713 × 10⁻¹⁵ (`currents_A[Na+]`) | running | mesh moved, 4.968 × 10⁻¹⁵ (`currents_A[Na+]`) |
-  | 2WCD, charged | mesh moved, 2.911 × 10⁻¹² (`currents_A[Cl-]`) | same mesh, 2.899 × 10⁻¹² (`currents_A[Cl-]`) | running | mesh moved, 2.920 × 10⁻¹² (`currents_A[Cl-]`) |
-  | 2WCD, shell | mesh moved, 5.159 × 10⁻⁵ (`currents_A[Cl-]`) | same mesh, 1.346 × 10⁻¹² (`currents_A[Cl-]`) | running | mesh moved, 7.625 × 10⁻⁶ (`currents_A[Na+]`) |
+  | Example 01 | same mesh, 1.650 × 10⁻¹³ (`eof_m3_s`) | same mesh, 1.650 × 10⁻¹³ (`eof_m3_s`) | mesh moved, 3.329 × 10⁻¹⁴ (`eof_m3_s`) | mesh moved, 2.000 × 10⁻¹³ (`eof_m3_s`) |
+  | Example 02, classical | same mesh, 3.593 × 10⁻¹⁶ (`conductance_S`) | same mesh, 1.684 × 10⁻¹⁶ (`currents_A[Cl-]`) | mesh moved, 9.432 × 10⁻¹⁶ (`currents_A[Na+]`) | mesh moved, 1.417 × 10⁻¹⁵ (`eof_m3_s`) |
+  | Example 02, ePNP-NS | same mesh, 1.123 × 10⁻¹⁶ (`currents_A[Cl-]`) | same mesh, 4.493 × 10⁻¹⁶ (`currents_A[Cl-]`) | mesh moved, 8.986 × 10⁻¹⁶ (`currents_A[Cl-]`) | mesh moved, 1.426 × 10⁻¹⁵ (`eof_m3_s`) |
+  | Example 03, charged | same mesh, 4.049 × 10⁻¹⁶ (`point-0.currents_A[Na+]`) | same mesh, 6.892 × 10⁻¹⁶ (`point-0.conductance_S`) | same mesh, 2.301 × 10⁻¹⁶ (`point-0.currents_A[Cl-]`) | same mesh, 6.007 × 10⁻¹⁶ (`point-3.conductance_S`) |
+  | Example 07 | same mesh, 4.471 × 10⁻¹⁵ (`currents_A[Na+]`) | same mesh, 5.713 × 10⁻¹⁵ (`currents_A[Na+]`) | mesh moved, 8.234 × 10⁻¹⁵ (`currents_A[Cl-]`) | mesh moved, 4.968 × 10⁻¹⁵ (`currents_A[Na+]`) |
+  | 2WCD, charged | mesh moved, 2.911 × 10⁻¹² (`currents_A[Cl-]`) | same mesh, 2.899 × 10⁻¹² (`currents_A[Cl-]`) | mesh moved, 2.899 × 10⁻¹² (`currents_A[Cl-]`) | mesh moved, 2.920 × 10⁻¹² (`currents_A[Cl-]`) |
+  | 2WCD, shell | mesh moved, 5.159 × 10⁻⁵ (`currents_A[Cl-]`) | same mesh, 1.346 × 10⁻¹² (`currents_A[Cl-]`) | mesh moved, 7.450 × 10⁻⁶ (`currents_A[Na+]`) | mesh moved, 7.625 × 10⁻⁶ (`currents_A[Na+]`) |
 
   Over the eleven legs of run 46469920601 that ran, and the release run's macOS 3.14 leg, the largest drift of a walk
   in the same mesh is 2.899 × 10⁻¹² (2WCD charged, ubuntu), against 10⁻⁸, and in a moved mesh 7.625 × 10⁻⁶ (2WCD
