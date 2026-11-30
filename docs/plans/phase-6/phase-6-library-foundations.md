@@ -1,6 +1,6 @@
 # Phase 6 (Cleanup and the kernel): a physics model composed of registered terms, on records a session can read
 
-**Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12, WP6.13, WP6.14, WP6.15, WP6.16. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Amended 29 November 2026 at WP6.14's implementation (§8.2.64 BN1), by Opus 5.5 at high effort: NUM-22's iterative solver is WP6.15, VER-17 in 3D WP6.16 and the installed packages WP6.17. Amended 29 November 2026 at WP6.15's plan (§8.2.65 BO1), by Fable 5.2 at high effort: WP6.15 builds both blocks of the solver. Amended 29 November 2026 at WP6.16's plan (§8.2.66 BP1), by Fable 5.2 at high effort: VER-17's pore in 3D runs on a coarse mesh on every push and on the planned mesh each night. Release: v0.7 (`v0.7.0`).**
+**Status: in progress. Delivered: WP6.01, WP6.02, WP6.03, WP6.04, WP6.05, WP6.06, WP6.07, WP6.08, WP6.09, WP6.10, WP6.11, WP6.12, WP6.13, WP6.14, WP6.15, WP6.16, WP6.17. Amended 27 November 2026 (§8.2.62): the author ruled the kernel's design; WP6.13 to WP6.16 and the close by scope. This amendment was written by Fable 5.2 at high effort. Amended 29 November 2026 at WP6.14's implementation (§8.2.64 BN1), by Opus 5.5 at high effort: NUM-22's iterative solver is WP6.15, VER-17 in 3D WP6.16 and the installed packages WP6.17. Amended 29 November 2026 at WP6.15's plan (§8.2.65 BO1), by Fable 5.2 at high effort: WP6.15 builds both blocks of the solver. Amended 29 November 2026 at WP6.16's plan (§8.2.66 BP1), by Fable 5.2 at high effort: VER-17's pore in 3D runs on a coarse mesh on every push and on the planned mesh each night. Release: v0.7 (`v0.7.0`).**
 
 ## In brief
 
@@ -55,8 +55,8 @@ True of the codebase today:
   a solve takes it as `solver=SplitGmres`, and no case file can choose it. Since WP6.16 NUM-17's gates sample a
   tetrahedral mesh, the indicator steps along the mesh's last coordinate and `Measures.azimuthal_factor` restores
   NUM-27's factor, so `CoupledModel.solve` and `qoi.extract` run on the pore's 3D mesh (VER-84).
-- **Nothing finds a registration in an installed package** (REV-67); `core/public.py` `PUBLIC` holds
-  `register_model` and `registered_models` alone.
+- **An installed package registers through `nanopnp.Registrar`** since WP6.17, found once a process by the
+  entry-point group `nanopnp.extensions`; `PUBLIC` holds no registering function (REV-67, fixed).
 - **Thirteen walks are stored** (VER-62's seven, VER-80's six). None takes PHY-23's switch with a stabilised mode,
   and none holds a cell Péclet number.
 
@@ -91,7 +91,7 @@ with the published results (BC8).
 WP6.10 to WP6.17 take `v0.7.0-alpha.10` to `v0.7.0-alpha.17`; the close takes `v0.7.0` alone (§8.4.1; BD1). A
 package's plan claims its proposed clause, numbered on from VER-80.
 
-### WP6.01 to WP6.16 — delivered
+### WP6.01 to WP6.17 — delivered
 
 | Package | Live |
 |---|---|
@@ -111,13 +111,7 @@ package's plan claims its proposed clause, numbered on from VER-80.
 | [WP6.14](wp6.14-the-pores-3d-mesh.md), the pore's 3D mesh, its solve measured first (CON-01; VER-10; BL4; BN1; REV-301), 29 November 2026 | `mesh_cylinder_pore_3d` gates its tetrahedra at the triangle's floor, `optsteps3d` 8: 212,466 unknowns at `R/12`. One direct step there takes 6.00 GiB and 51.5 s against marks of 4 GiB and 10 s, so NUM-22's solver comes first (BN1) |
 | [WP6.15](wp6.15-the-iterative-solver.md), NUM-22's iterative solver, measured on the pore's 3D mesh (NUM-22; CON-07; BN1; BO1), 29 November 2026 | `SplitGmres` takes one step at `R/12` in 0.64 GiB and 9.02 s, 21 iterations, within 2.7 × 10⁻¹⁰ of the direct step; the flow's block is checked in 2D alone; no case file or screen offers it (D5) |
 | [WP6.16](wp6.16-ver-17-on-a-3d-mesh.md), VER-17 on a 3D mesh, and the flow in 3D priced (CON-01; NUM-17; NUM-24; NUM-27; BL4; BP1; VER-84), 29 November 2026 | VER-84 on every push at `R/6` and under `slow` at `R/12`, each 0.194 % from the closed form; the flow in 3D runs with no change to the code, priced for decision 23; the prototype's branch, `prototype/wp6.16-flow-3d` at `a63c036`, stays until the author rules (BJ3) |
-
-### WP6.17 — The installed packages (BC5; BL8; REV-67; QR-14)
-
-*Planned by scope.* §5.5's NOTE built: one registrar, a failed extension refused, each registration named in the
-manifest, a term with no analytic case marked unverified. `register_model` and `registered_models` leave
-`nanopnp.PUBLIC` (F4); QR-14 is amended, and the reference of registered terms written. Proposed VER-85, Tier 2: a term
-from an installed package. About 3 sessions, 2 to 3 agent hours and 4 touches.
+| [WP6.17](wp6.17-the-installed-packages.md), the installed packages (FR-25; FR-40; FR-45; QR-14; BC5; BL8; REV-67; VER-85), 30 November 2026 | An installed package registers through `nanopnp.Registrar` alone, declaring interface version 1; a failed one stops every command, exit 3; a selected registration's digest keys the solve; each term in force is listed with its case, three shipped ones `unverified` (REV-6.17-2); a break of the interface raises `Registrar.API_VERSION` |
 
 ### The close
 
@@ -169,7 +163,7 @@ uv sync --all-extras --group docs && uv run docs/scripts/generate.py && uv run m
 | WP6.14 | 1 | VER-10, restated for a 3D mesh |
 | WP6.15 | 1, 2 | NUM-22's two Tier 1 tests in `tests/tier1/test_iterative_solver.py` and three Tier 2, one run twice, in `tests/tier2/test_iterative_solve_2d.py`; VER-17 at `R` 50 under both solvers |
 | WP6.16 | 1, 2 | VER-84 in `tests/tier2/test_three_d_benchmarks.py`, on `R/6` and, under `slow`, on `R/12`; five Tier 1 tests of the gates, the indicator and the restored factor on a 3D mesh, and CON-01's refusal test restated |
-| WP6.17 | 2 | VER-85, proposed, its fixture distribution found by a fresh process |
+| WP6.17 | 1, 2 | VER-85 in `tests/tier2/test_installed_package.py`, its fixture distribution found by fresh processes; `tests/tier1/test_extensions.py` for each refusal, each registry's read, the record and the keys, and each term's case |
 
 **The phase is complete when** (§8.1's gate):
 
@@ -189,7 +183,9 @@ uv sync --all-extras --group docs && uv run docs/scripts/generate.py && uv run m
    cleanup.
 5. **The author rules the kernel's design before its packages are planned** (BC2). Met by §8.2.62.
 6. **The kernel's own Tier 1 tests pass** (FR-40; §5.4.4), **and a term an installed package registers is found by
-   the command line and the workbench and named in the manifest, with its test** (BC5; WP6.17).
+   the command line and the workbench and named in the manifest, with its test** (BC5; WP6.17). Met by WP6.17:
+   VER-85's term, from a fixture distribution found by fresh processes, is 0.155 % from 1.5 times VER-17's closed
+   form, and the manifest names its package, version, digest and case.
 7. **VER-61 and VER-65 hold**, VER-65 with the rule that no module holding a term imports the backend (BL6). A
    cycle or a new backend subpackage goes to the author (H6).
 8. **Each row the phase owns is `fixed` or ruled** (AM4): REV-279, REV-67, REV-298, REV-300, REV-301, MOD-10.
