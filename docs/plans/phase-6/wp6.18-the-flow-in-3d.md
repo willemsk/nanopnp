@@ -1,6 +1,6 @@
 # WP6.18 — The flow in 3D
 
-**Status: delivered, 30 November 2026; VER-86 and VER-87 hold on every mesh. In review.** Written 30 November 2026 by Fable 5.2 at high effort, on the code at
+**Status: delivered, 30 November 2026; VER-86 and VER-87 hold on every mesh.** Written 30 November 2026 by Fable 5.2 at high effort, on the code at
 `c744efc`. Inherits RUL-P6.19-1 to RUL-P6.19-3, CON-01's NOTE,
 [WP6.16](wp6.16-ver-17-on-a-3d-mesh.md)'s trial and its prototype `prototype/wp6.16-flow-3d` at `a63c036`,
 [WP6.15](wp6.15-the-iterative-solver.md)'s solver and the test scope (§8.2.13 N1). Its last commit on `main` takes
@@ -296,3 +296,14 @@ uv run pytest tests/tier2/test_electroosmosis.py tests/tier2/test_three_d_flow.p
 ### Open questions
 
 None.
+
+## Outcome
+
+**Review.** [The report](../../code_reviews/wp6.18.md), head `87de962` on base `0f1278b`: four hunt findings and none
+of the reviewer's own. All four fixed in `4d78fcf` (the Phase 6 plan's *The close* subsection restored; VER-87's NOTE
+records its 2.8 times headroom and RUL-6.18-1's ruling on it; the tube's angle step follows `DIRECTIONS`;
+`test_electroosmosis.py` gains `from __future__ import annotations`), none left, no test dropped.
+
+**Measured cost** against the In brief's estimate (`usage.py --label carry`, no `--since`): 1 session, 8 sub-agents,
+1.6 agent hours, 3 touches; claude-fable-5-2 0.14 M out, 14 M cached, claude-opus-5-5 0.11 M out, 18 M cached,
+claude-sonnet-5-5 0.01 M out, 0 M cached.
