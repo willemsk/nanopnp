@@ -119,27 +119,27 @@ def potential_slots(fixed_charge_rule: int | None, extra_order: int) -> tuple[Sl
     )
 
 
-def _single(record: Term, charge: Contribution) -> tuple[KernelTerm, ...]:
+def _single(record: Term, charge: Contribution, case: str) -> tuple[KernelTerm, ...]:
     contributions = (
         Contribution("poisson.stiffness", permittivity_flux),
         charge,
         Contribution("poisson.surface_charge", surface_charge),
     )
-    return (KernelTerm(record.name, record.clause, record, contributions),)
+    return (KernelTerm(record.name, record.clause, record, contributions, verified_by=case),)
 
 
 POISSON: tuple[KernelTerm, ...] = _single(
-    POISSON_ALONE, Contribution("poisson.fixed_charge", fixed_charge)
+    POISSON_ALONE, Contribution("poisson.fixed_charge", fixed_charge), "VER-56"
 )
 """``poisson``'s terms: the stiffness, the fixed charge and the surface charge."""
 
 PB: tuple[KernelTerm, ...] = _single(
-    POISSON_BOLTZMANN, Contribution("poisson.mobile_charge", boltzmann_charge)
+    POISSON_BOLTZMANN, Contribution("poisson.mobile_charge", boltzmann_charge), "VER-12"
 )
 """``pb``'s terms: the stiffness, the Boltzmann charge and the surface charge."""
 
 PB_LINEAR: tuple[KernelTerm, ...] = _single(
-    LINEARISED_POISSON_BOLTZMANN, Contribution("poisson.mobile_charge", linearised_charge)
+    LINEARISED_POISSON_BOLTZMANN, Contribution("poisson.mobile_charge", linearised_charge), "VER-13"
 )
 """``pb-linear``'s terms: the stiffness, the linearised charge and the surface charge."""
 

@@ -187,6 +187,7 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
             Contribution("poisson.fixed_charge", poisson.fixed_charge),
             Contribution("poisson.surface_charge", poisson.surface_charge),
         ),
+        verified_by="VER-18",
     ),
     KernelTerm(
         _NERNST_PLANCK,
@@ -195,6 +196,7 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         (Contribution(FLUX, nernst_planck.diffusion),),
         drift=nernst_planck.migration_drift,
         drift_text="z_i mu_i grad(phi~)",
+        verified_by="VER-16",
     ),
     KernelTerm(
         "Steric flux",
@@ -202,6 +204,7 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         _display("Steric flux"),
         drift=nernst_planck.steric_drift,
         drift_text="D_i beta_i",
+        verified_by="VER-18",
     ),
     KernelTerm(
         "Advection",
@@ -209,6 +212,7 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         _display("Advection"),
         drift=nernst_planck.advection_drift,
         drift_text="- Pe u~",
+        verified_by="VER-18",
     ),
     KernelTerm(
         "Dielectric decrement",
@@ -226,27 +230,34 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
             Contribution("momentum.hoop", flow.hoop_stress),
             Contribution("momentum.pressure", flow.pressure),
         ),
+        verified_by="VER-18",
     ),
-    KernelTerm("Inertia", "NUM-04", _display("Inertia"), force=flow.inertia_force),
+    KernelTerm(
+        "Inertia", "NUM-04", _display("Inertia"), force=flow.inertia_force, verified_by="VER-18"
+    ),
     KernelTerm(
         "Velocity continuity",
         "NUM-04",
         _display("Velocity continuity"),
         (Contribution("continuity", flow.continuity),),
+        verified_by="VER-18",
     ),
     KernelTerm(VARIABLE_DENSITY, "NUM-04", _display(VARIABLE_DENSITY)),
-    KernelTerm(BODY_FORCE, "PHY-08", _display(BODY_FORCE), force=flow.ionic_force),
+    KernelTerm(
+        BODY_FORCE, "PHY-08", _display(BODY_FORCE), force=flow.ionic_force, verified_by="VER-18"
+    ),
     KernelTerm(
         DIELECTRIC_FORCE,
         "PHY-23",
         _display(DIELECTRIC_FORCE),
         force=flow.dielectric_force,
     ),
-    KernelTerm("Corrections", "PHY-10", _display("Corrections")),
+    KernelTerm("Corrections", "PHY-10", _display("Corrections"), verified_by="VER-03"),
     KernelTerm(
         PRESSURE_CONSTRAINT,
         "NUM-04",
         contributions=(Contribution("constraint", flow.pressure_constraint),),
+        verified_by="VER-18",
     ),
     KernelTerm(
         STABILISATION,
@@ -258,8 +269,11 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
             Contribution("flow.gls_pressure", flow_contribution("flow.gls_pressure")),
             Contribution("flow.grad_div", flow_contribution("flow.grad_div")),
         ),
+        verified_by="VER-42",
     ),
-    KernelTerm(SOURCES, "VER-18", contributions=(Contribution("source", _source),)),
+    KernelTerm(
+        SOURCES, "VER-18", contributions=(Contribution("source", _source),), verified_by="VER-18"
+    ),
 )
 """The coupled models' terms: ``EPNP_NS_TERMS``' records in order, then three of the kernel's."""
 
@@ -278,23 +292,31 @@ def variant(
     *,
     without: Collection[str] = (),
     displays: Mapping[str, Term] | None = None,
+    cases: Mapping[str, str] | None = None,
 ) -> tuple[KernelTerm, ...]:
     """Return ``terms`` without those named, each one ``displays`` names written as its record.
 
     A rebuilt term takes the record's name, clause and display and keeps its own contributions,
-    drift and force.
+    drift and force; a term ``cases`` names takes that analytic case.
     """
     shown = dict(displays or {})
-    unknown = (set(without) | set(shown)) - {each.name for each in terms}
+    verified = dict(cases or {})
+    unknown = (set(without) | set(shown) | set(verified)) - {each.name for each in terms}
     if unknown:
         raise KeyError(f"no term {', '.join(sorted(unknown))} in the list to vary")
     return tuple(
-        replace(each, name=record.name, clause=record.clause, display=record)
-        if (record := shown.get(each.name)) is not None
-        else each
+        _rebuilt(each, shown.get(each.name), verified.get(each.name))
         for each in terms
         if each.name not in without
     )
+
+
+def _rebuilt(each: KernelTerm, record: Term | None, case: str | None) -> KernelTerm:
+    if record is not None:
+        each = replace(each, name=record.name, clause=record.clause, display=record)
+    if case is not None:
+        each = replace(each, verified_by=case)
+    return each
 
 
 EPNP_NS: tuple[KernelTerm, ...] = COUPLED_TERMS
@@ -304,6 +326,7 @@ PNP_NS: tuple[KernelTerm, ...] = variant(
     COUPLED_TERMS,
     without=("Steric flux", "Dielectric decrement", VARIABLE_DENSITY, DIELECTRIC_FORCE),
     displays=CLASSICAL,
+    cases={"Corrections": "VER-17"},
 )
 """``pnp-ns``'s terms: the coupled ones without the corrections' own, written classically."""
 

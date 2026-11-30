@@ -188,6 +188,9 @@ class KernelTerm:
     force
         A force term's density ``f``, stated once: the momentum slot takes it and every reader
         sums it into the force.
+    verified_by
+        The analytic case that verifies the term: a ``VER-`` identifier, or a package's own test
+        against a closed form or a manufactured solution; empty where none does.
     """
 
     name: str
@@ -197,6 +200,7 @@ class KernelTerm:
     drift: Drift | None = None
     drift_text: str = ""
     force: Force | None = None
+    verified_by: str = ""
 
     @property
     def slots(self) -> tuple[str, ...]:
