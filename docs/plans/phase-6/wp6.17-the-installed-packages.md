@@ -66,6 +66,9 @@ Verified at `b274836`.
   `numerics.linear.solver`, the steric model and `outputs` against their registries. `registry_options` offers a
   correction path `none` and the parameter files alone; `materials/models.py:_resolve` takes a registered name
   first, so the door's model resolves, and item 1 adds the registered names to the offer.
+  > **Outcome — the schema admits a registered correction model.** `io/case.py:CaseDocument._check_installed`
+  refused a correction model that names no file; item 1 admits one an extension registered
+  (`_extension_correction`), and the door refuses a name a file already holds.
 - `io/case.py` types a pore's `shape` as `Literal["cylinder"]`: a shape is a schema value, with no registry. No
   case key names a charge form, which a field document does; a script's stage is `Session.register_stage`'s.
 - `pipeline/` imports each of the seven's subpackages (`docs/project/modularity-layering.yaml`), and each of them
@@ -302,7 +305,7 @@ parameter or a field of theirs that names an ion, a species or an electrolyte. A
 - [x] 3. `ResolvedCase.extensions`, the keys, the manifest's two groups, `registered_terms`, `nanopnp env`,
   `_gui` (D5, D6); done when `tests/tier1/test_extensions.py` and `tests/tier1/test_manifest.py` pass.
   **Executor:** main
-- [ ] 4. Compaction checkpoint. **Executor:** main
+- [x] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. VER-85 and the fixture's factory (D7); done when `tests/tier2/test_installed_package.py` passes.
   **Executor:** main
 - [ ] 6. The workbench's mark, the reference of terms, the guide's page, `nanopnp.PUBLIC` and
