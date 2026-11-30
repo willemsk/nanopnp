@@ -1,0 +1,171 @@
+"""QR-14, QR-12: an installed package's extension is found once a process, or refused by name."""
+
+from __future__ import annotations
+
+import functools
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from importlib.metadata import EntryPoint
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from nanopnp.core import extensions
+from nanopnp.core.errors import EXIT_CASE, classify
+from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
+from nanopnp.materials import models as corrections
+from nanopnp.mesh import meshers
+from nanopnp.numerics import linear
+from nanopnp.physics import registry, stabilisation, steric
+from nanopnp.pipeline.registrar import Registrar
+from nanopnp.post import outputs
+
+PACKAGE = "nanopnp-test-ext"
+VERSION = "4.5.6"
+
+
+@dataclass
+class _Entry:
+    name: str
+    value: str
+    function: Callable[[Registrar], object] | None
+    group: str = GROUP
+
+    @property
+    def dist(self) -> SimpleNamespace:
+        return SimpleNamespace(name=PACKAGE, version=VERSION)
+
+    def load(self) -> Callable[[Registrar], object]:
+        if self.function is None:
+            return EntryPoint(self.name, self.value, self.group).load()  # type: ignore[no-any-return]
+        return self.function
+
+
+def _state(*functions: Callable[[Registrar], object] | None) -> ExtensionState:
+    entries = [
+        _Entry(f"e{index}", f"nanopnp_test_ext_absent:register{index}", function)
+        for index, function in enumerate(functions)
+    ]
+    return ExtensionState(lambda: entries)  # type: ignore[arg-type,return-value]
+
+
+def _raises(registrar: Registrar) -> None:
+    registrar.written_for(Registrar.API_VERSION)
+    raise RuntimeError("the extension's own failure")
+
+
+def _taken(registrar: Registrar) -> None:
+    registrar.written_for(Registrar.API_VERSION)
+    registrar.solver("umfpack", linear.UmfpackSolver)
+
+
+def _no_code(registrar: Registrar) -> None:
+    registrar.written_for(Registrar.API_VERSION)
+    registrar.solver("partial-umfpack", functools.partial(linear.UmfpackSolver))
+
+
+def _later_version(registrar: Registrar) -> None:
+    registrar.written_for(Registrar.API_VERSION + 1)
+
+
+def _door_first(registrar: Registrar) -> None:
+    registrar.solver("early", linear.UmfpackSolver)
+
+
+def _undeclared(registrar: Registrar) -> None:
+    del registrar
+
+
+REFUSALS: dict[str, tuple[Callable[[Registrar], object] | None, str]] = {
+    "import": (None, "nanopnp_test_ext_absent"),
+    "raises": (_raises, "the extension's own failure"),
+    "taken": (_taken, "'umfpack' is already registered"),
+    "no code": (_no_code, "has no code to key a result by"),
+    "version": (
+        _later_version,
+        f"written for extension interface {Registrar.API_VERSION + 1}; this nanopnp provides "
+        f"{Registrar.API_VERSION}",
+    ),
+    "door first": (
+        _door_first,
+        f"solver called before registrar.written_for({Registrar.API_VERSION})",
+    ),
+    "undeclared": (_undeclared, "declared no interface version"),
+}
+
+
+@pytest.mark.parametrize("case", sorted(REFUSALS))
+def test_qr14_a_failed_extension_is_refused_by_name_on_every_load(case: str) -> None:
+    function, cause = REFUSALS[case]
+    state = _state(function)
+    for _ in range(2):
+        with pytest.raises(ExtensionLoadError) as caught:
+            state.load()
+        message = str(caught.value)
+        assert f"extension {PACKAGE} {VERSION} (e0 = nanopnp_test_ext_absent:register0)" in message
+        assert cause in message
+    assert state.failure() is caught.value
+    assert classify(caught.value) == EXIT_CASE
+    assert "partial-umfpack" not in linear.registered_solvers()
+    assert "early" not in linear.registered_solvers()
+
+
+READS: dict[str, Callable[[], object]] = {
+    "physics registered_models": registry.registered_models,
+    "physics _registration": lambda: registry.declaration("pnp"),
+    "physics solves_transport": lambda: registry.solves_transport(SimpleNamespace(name="pnp")),  # type: ignore[arg-type]
+    "materials registered_models": corrections.registered_models,
+    "materials _resolve": lambda: corrections.create("none", "density"),
+    "steric registered": steric.registered_steric_models,
+    "steric form": lambda: steric.steric_form("borukhov"),
+    "stabilisation registered": stabilisation.registered_stabilisations,
+    "stabilisation create": lambda: stabilisation.create("none"),
+    "linear registered": linear.registered_solvers,
+    "linear create": lambda: linear.create_solver("umfpack"),
+    "meshers registered": meshers.registered_meshers,
+    "meshers create": lambda: meshers.create_mesher("netgen"),
+    "outputs registered": outputs.registered_outputs,
+    "outputs output": lambda: outputs.output("current"),
+    "outputs provided": lambda: outputs.provided(registry.declaration("pnp")),
+}
+
+
+def test_qr12_every_read_of_a_registry_raises_the_kept_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pnp = registry.declaration("pnp")
+    state = _state(_raises)
+    with pytest.raises(ExtensionLoadError):
+        state.load()
+    monkeypatch.setattr(extensions, "_STATE", state)
+    reads = {**READS, "outputs provided": lambda: outputs.provided(pnp)}
+    assert len(reads) == 16
+    for read in reads.values():
+        with pytest.raises(ExtensionLoadError):
+            read()
+
+
+def test_qr14_the_group_is_read_once_and_a_registrar_may_read_a_registry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[tuple[str, ...]] = []
+
+    def reads(registrar: Registrar) -> None:
+        registrar.written_for(Registrar.API_VERSION)
+        seen.append(linear.registered_solvers())
+
+    calls: list[int] = []
+    entries = [_Entry("reader", "nanopnp_test_ext:reads", reads)]
+
+    def listed() -> Iterable[Any]:
+        calls.append(1)
+        return entries
+
+    state = ExtensionState(listed)
+    monkeypatch.setattr(extensions, "_STATE", state)
+    linear.registered_solvers()
+    registry.registered_models()
+    assert calls == [1]
+    assert seen == [linear.registered_solvers()]
+    assert state.failure() is None

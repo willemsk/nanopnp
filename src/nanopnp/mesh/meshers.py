@@ -6,6 +6,7 @@ import importlib
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol, TypeAlias
 
+from nanopnp.core import extensions
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.geometry.region import RegionRecord, build_region, region_graph
@@ -177,11 +178,13 @@ def register_mesher(name: str, builder: MesherBuilder) -> None:
 
 def registered_meshers() -> tuple[str, ...]:
     """Return every selectable mesher name, sorted."""
+    extensions.load()
     return tuple(sorted(_REGISTRY))
 
 
 def create_mesher(name: str) -> Mesher:
     """Build the mesher registered as ``name``."""
+    extensions.load()
     try:
         builder = _REGISTRY[name]
     except KeyError:

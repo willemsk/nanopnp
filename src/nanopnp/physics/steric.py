@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from nanopnp.core import extensions
 from nanopnp.physics.nernst_planck import StericForm, borukhov_flux
 
 __all__ = ["register_steric_model", "registered_steric_models", "steric_form"]
@@ -22,11 +23,13 @@ def register_steric_model(name: str, form: StericForm) -> None:
 
 def registered_steric_models() -> tuple[str, ...]:
     """Return the registered steric model names, sorted."""
+    extensions.load()
     return tuple(sorted(_REGISTRY))
 
 
 def steric_form(name: str) -> StericForm:
     """Return the form registered under a name."""
+    extensions.load()
     try:
         return _REGISTRY[name]
     except KeyError:

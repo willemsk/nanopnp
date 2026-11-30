@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     import numpy as np
     from scipy.sparse import csr_matrix
 
+from nanopnp.core import extensions
 from nanopnp.core.typing import AssembledForm, Expression, FESpace, GridFunction, Mesh, Option
 
 DEFAULT_SOLVER = "umfpack"
@@ -91,11 +92,13 @@ def register_solver(name: str, builder: SolverBuilder) -> None:
 
 def registered_solvers() -> tuple[str, ...]:
     """Return every selectable solver name, sorted."""
+    extensions.load()
     return tuple(sorted(_REGISTRY))
 
 
 def create_solver(name: str) -> LinearSolver:
     """Build the linear solver registered as ``name``; KeyError if none is."""
+    extensions.load()
     try:
         builder = _REGISTRY[name]
     except KeyError:
@@ -115,6 +118,7 @@ def rejection(name: str) -> str | None:
 
 def check_solver(name: str) -> str:
     """Return ``name`` if usable on this build; otherwise ValueError saying why."""
+    extensions.load()
     if name in _REGISTRY:
         return name
     reason = rejection(name)
