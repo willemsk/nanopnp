@@ -2,63 +2,52 @@
 
 ## Step
 
-Plan, first of its two helpers (§8.2.56 BF2): the draft is committed with its *Decisions* and *Grounding*, and
-one decision, D7, is with the author. The author chose the planning model: Fable 5.2 at high effort (BF9).
+Plan, second of its two helpers (§8.2.56 BF2): finished. [The plan](wp6.18-the-flow-in-3d.md) is committed with
+its ruling and its clauses, and its pull request, #657 `docs: plan WP6.18: the flow in 3D`, is open. The author
+approves the plan by merging it.
 
 ## Done
 
-- `8e55d04` `docs: WP6.18 plan draft`: [the draft](wp6.18-the-flow-in-3d.md), on the code at `c744efc`.
+- `4c6f63c` `docs: WP6.18 implementation plan`: RUL-6.18-1 in
+  `specification/history/wp6.18-the-flow-in-3d.md`; VER-86 and VER-87 in §7.3; CON-01's NOTE and Appendix A's
+  CON-01 row; the plan's D7, In brief and status; the Phase 6 plan's open decision 27; `current.md`.
 
 ## Measured
 
-The draft's *Grounding* holds every number. Not in it:
-
-- Counted as `len(text.split())`, without the draft's last section: 3,619 words in all, 1,639 outside *Grounding*
-  and *Implementation details*, 543 in *Implementation details*; the In brief 268 without its draft line.
-- The 3D pore at `maxh` 1.25 and wall 0.4: 157,805 unknowns, +0.25 % and −0.45 % from the twin.
-- Planning's two scripts are uncommitted and may be gone; the draft's *Grounding* D2 and D4 give their calls.
+- Counted as `len(text.split())`: the plan 3,587 words, 1,616 outside *Grounding* and *Implementation details*
+  (cap 1,650), 532 in *Implementation details*, its In brief 274 (cap 275). `current.md` 486 words, its In brief
+  247 (caps 500 and 250).
+- `uv run just docs` and `uv run .claude/scripts/decisions.py --check` passed on the tree of `4c6f63c`.
 
 ## Decided
 
-- Seven decisions are the plan's, one more than the guideline: the tube and the twin each need a mesh, a solve
-  and an oracle.
-- The tube needs no ruling: both regimes hold VER-14's 10⁻³, at 24 and 5.8 times its headroom, so the phase
-  plan's row "A ruling, if WP6.18's tube misses" is spent.
-- D5 adds each ion's current to RUL-P6.19-3's current and flow rate. It is the plan's: an oracle looser than
-  its decision is a defect, and the total current is blind to the flow. The report names it as a close call.
-- D3 holds the transverse velocity to 10⁻³, not VER-14's 10⁻⁴; a new test's bound, argued in *Grounding* D3.
-  The pressure's bound has 2.4 times its headroom, under three: a close call for the report.
-- The draft writes D7's recommendation into *Implementation details*, *Work items*, *Verification* and the
-  draft clauses, so that a ruling for it changes only D7's row.
+- The author's answer to the one question was "Coarse every push, fine nightly (Recommended)": RUL-6.18-1.
+- The self-check read the symbols of *Grounding* again at this head, and each holds. It reran no number: the
+  plan's measurements are the first helper's, from scripts that are not committed. One fix before the commit:
+  item 3's done-criterion names its test file.
+- The Phase 6 plan's verification row for WP6.18 now names VER-86, VER-87 and the file. Its row "A ruling, if
+  WP6.18's tube misses" is left for item 5, with the build's own numbers.
+- Pull request #657 was opened on the draft's head, `0afa2bf`; the land brings it to the plan's commits. Its body
+  ticks the documentation build and the self-check, and leaves the push gate unticked for the land.
+- Close calls no record names as such, for the build and the ship: the coarse twin passes with 2.8 to 3.0 times
+  its headroom and the tube's pressure with 2.4, under the three that §7.3's runtime NOTE asks of a coarsened
+  test; the thin tube's direct solve peaks at 2.2 GiB on every push and the fine twin at 2.6 GiB each night,
+  beside the gate's other workers, on runners whose memory planning did not check.
 
 ## Open
 
-One question handed back, as the hand-back's JSON holds it:
-
-1. "How fine should the 3D mesh be for the charged pore's flow check that runs on every push?" Options: "Coarse
-   every push, fine nightly (Recommended)"; "Fine on every push"; "Coarse alone".
+None.
 
 ## Next
 
-Read [the draft](wp6.18-the-flow-in-3d.md), then `.claude/skills/np-plan/wp.md` from *What to write*,
-`.claude/skills/np-plan/rulings.md` and `.claude/workflow/finish.md`. With the author's answer:
+After the author merges #657: `/np-implement wp 6.18`. The plan is then on `main` and no package's pull request
+is open, so restart this branch from `origin/main`, as the core's *The package's PR and branch* says:
 
-1. Record the ruling as RUL-6.18-1 in `specification/history/wp6.18-the-flow-in-3d.md`, with
-   `wp6.18-the-flow-in-3d.holds.yaml` beside it (`open: WP6.18`), as `wp6.17-the-installed-packages.md` is laid
-   out. Set open decision 27 in `phase-6-library-foundations.md`.
-2. Rewrite D7 as ruled. "Fine on every push": one mesh, wall 0.25, no marker, 0.5 % and 1 %; item 3 needs no
-   `RUN`; the In brief's cost is 3.2 minutes a push. "Coarse alone": drop the `fine` parameter, the `RUN` and D6's
-   second sentence. Bring *Implementation details*, *Work items*, *Verification* and both draft clauses to it.
-3. Move the draft clauses into `specification/07-verification/03-tier-2.md`: VER-86's and VER-87's rows after
-   VER-85's row, their NOTEs after VER-85's NOTE. Edit CON-01's NOTE in `specification/03-requirements.md` and
-   Appendix A's CON-01 row in `specification/a-traceability-matrix.md` as the section's last paragraph says.
-   Delete the section from the plan.
-4. Set the status line to **planned, not started**, drop the three *Draft* lines, rewrite the In brief on the
-   ruling within 275 words, and set *Open questions* to None.
-5. Replace the In brief and the Position of `docs/plans/phase-6/current.md`.
-6. Run *The self-check* of `.claude/skills/np-plan/review.md`. Commit `docs: WP6.18 implementation plan`, with
-   VER-86, VER-87, CON-01 and RUL-6.18-1 in the body. Open the PR `docs: plan WP6.18: the flow in 3D` if
-   `origin/<head>` exists, and hand back `DONE` with the manager's summary.
+```bash
+git fetch origin main && git checkout -B ccr-a7925bce-g2k26q origin/main
+```
 
-Commands: `uv run .claude/scripts/clause.py VER-14 VER-84 CON-01 --no-history`;
-`uv run .claude/scripts/decisions.py --check`; `uv run just docs`.
+and land its first commit with `--lease` on the sha last pushed. Read
+[the plan](wp6.18-the-flow-in-3d.md) and start at item 1, in `tests/tier2/test_electroosmosis.py`; its check is
+`uv run pytest tests/tier2/test_electroosmosis.py -q`. Item 3's `[fine]` case is a `RUN`, whose command is in the
+plan's *Implementation details*.
