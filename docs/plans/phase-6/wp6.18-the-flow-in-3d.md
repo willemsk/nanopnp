@@ -267,7 +267,7 @@ scripts are uncommitted and changed no `src/`. Every 3D solve below ran with no 
   > Cl⁻'s +0.119 %, the flow rate −0.140 %, against 0.5 % and 1 %. The call takes 213 s, against planning's
   > 177 s, and the twin's fixture 11 s; the run took no peak memory.
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. The records of *Implementation details*; done when `uv run just docs` passes and the code and review
+- [x] 5. The records of *Implementation details*; done when `uv run just docs` passes and the code and review
   say so. **Executor:** main
 
 ### Verification
