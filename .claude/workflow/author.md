@@ -38,6 +38,8 @@ question dialog may be all the author sees, so the context lives in it, not in t
   - **You get:** the change for the user, with a concrete example: a command, a screen, a file;
   - **It costs:** sessions, agent hours and your touches (§8.3), and what it adds, delays or leaves
     out;
+  - **You lose or risk:** what the user can no longer do under this option, and what can go wrong
+    for their results, with how they would notice; the recommended option's too;
   - **Undo:** easy (a setting, or one later package), costly (a re-plan or a migration) or one-way
     (a file format users write, deleted data, a published release);
   - **It touches:** the later packages, other users and the clauses it moves, in words;
