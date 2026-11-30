@@ -354,3 +354,18 @@ Command: `uv run pytest tests/tier1/test_extensions.py tests/tier2/test_installe
 ### Open questions
 
 None.
+
+## Outcome
+
+**Review.** [The report](../../code_reviews/wp6.17.md), head `8217fb9` on base `097d6ac`: ten hunt findings and one of
+the reviewer's own. Ten fixed in `66e4229` and `d11af24` (the extension digest now covers property bodies, class
+constants, inherited methods and keyword-only defaults, and is the same in every process; a mesh is re-keyed by the
+registration's version; the equations pane keys a term by its display name; a run's directory is keyed by the
+extensions it selects; a malformed distribution is refused as `ExtensionLoadError`; a refused variant leaves no
+entry; an installed package's registrations record into its own state; the unknown-correction-model refusal names
+the installed ones), one test dropped outside the test scope, one hunt finding refuted (`_manifest` builds every
+case's model), none left. The plan's implementation details still describe the first class digest.
+
+**Measured cost** against the In brief's estimate of 1 session, 3 to 4 agent hours and 5 touches (`usage.py --label
+carry`, no `--since`): 1 session, 10 sub-agents, 3.9 agent hours, 6 touches; claude-fable-5-2 0.34 M out, 35 M cached,
+claude-opus-5-5 0.23 M out, 49 M cached, claude-sonnet-5-5 0.00 M out, 0 M cached.
