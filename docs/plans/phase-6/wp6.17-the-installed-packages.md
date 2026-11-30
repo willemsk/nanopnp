@@ -1,6 +1,7 @@
 # WP6.17 — The installed packages
 
-**Status: draft, two decisions with the author (D4, D6); not yet a plan.** Written 30 November 2026 by Fable 5.2
+**Status: draft, two decisions with the author (D4, asked again with each option's consequences; D6, answered
+and put back once on a corrected fact); not yet a plan.** Written 30 November 2026 by Fable 5.2
 at high effort, on the code at `b274836`. Inherits §8.2.53 BC5, §8.2.62 BL8, §5.5's NOTE on an installed package,
 REV-67, [WP6.12](wp6.12-a-model-as-a-list-of-terms.md)'s registered lists of terms and the test scope (§8.2.13
 N1). Its last commit on `main` takes `v0.7.0-alpha.17` (§8.4.1).
@@ -49,9 +50,9 @@ FR-25, FR-20 and QR-12 bind it; ADR-005 and CON-07 constrain it (the standard li
 | **D1 The registrar's doors** | `pipeline/registrar.py:Registrar`, one object per extension, with eight doors: `model`, `variant`, `correction_model`, `steric_model`, `stabilisation`, `solver`, `mesher`, `output`. Each calls its registry's own function and records the kind and the name under the extension. `nanopnp.PUBLIC` gains `Registrar` and loses `register_model` and `registered_models`; the kernel's records are imported from `nanopnp.physics.kernel` and `nanopnp.physics.terms`, not yet public. **Not** a door for a stage (`Session.register_stage`, §8.2.23 Y10), a charge form (no case key names one) or a pore shape (no registry) | BL8; REV-67 names the backend registries; F4. Each door's key is a case key, so a run's use is read from its case. Decided by the plan |
 | **D2 Discovery and refusal** | `core/extensions.py:load()` reads the group once a process; every read of a registry calls it first. A failure to import, to call or to register, a name already taken among them, raises `ExtensionLoadError` naming the package, its version, the entry point and the cause. The failure is kept: every later read raises it again, and `nanopnp env` prints it. Its exit code is the case refusal's | §5.5's NOTE; QR-12: a run that lacks a term is a plausible wrong answer. Decided by the plan |
 | **D3 How a term reaches a case** | `registrar.variant(name, of=<a coupled model>, add=<terms>)` registers a model: the named model's list with the terms appended, its declaration with `strategies=("none",)`. A case selects it by `physics.model`. A term brings a display record, or is refused. **Not** a case key that adds a term to a model | §5.4.4: a model is a list of terms and a variant a difference; §6.5: the ladder ends at named models; composing in a case is Phase 8's tool (BC6). Decided by the plan |
-| **D4 A script** *(the author's)* | *Recommended:* an installed package alone registers; a script cannot. *Or:* `nanopnp.extend(function)`, recorded with the function's code digest and no version, seen by that process alone | Open decision 24; BL8 left it here. To be ruled |
+| **D4 A script** *(the author's)* | *Recommended:* an installed package alone registers; a script cannot, and the guide carries a two-file package to copy. *Or:* `nanopnp.extend(function)`, recorded with the function's code digest and no version, seen by that process alone | Open decision 24; BL8 left it here. The author asked for each option's consequences, 30 November 2026; asked again with them. To be ruled |
 | **D5 The record, the manifest and the key** | Each registration is recorded as kind, name, package, version and the code digest of the functions handed over. `resolve` lists those a case uses in `ResolvedCase.extensions`; `provenance` names them under `extensions` only where there is one, so the solve key takes them and no key of a run without an extension moves. The manifest's Inputs group names the same under `extensions`, absent where none is used. `nanopnp env` lists every extension loaded | §5.5's NOTE; FR-25; QR-08. The version alone would serve a stored result to an edited editable install. Decided by the plan |
-| **D6 The unverified mark** *(the author's)* | `KernelTerm.verified_by`, a `VER-` identifier or a manufactured solution's name. *Recommended:* the mark is for a term an extension brings: blank, it is `unverified` in the manifest, in `nanopnp env` and beside its name in the workbench's equations. *Or:* every term states its case, the shipped ones too | §5.5's NOTE says "a term"; the shipped terms are traced by Appendix A. To be ruled |
+| **D6 The unverified mark** *(the author's)* | `KernelTerm.verified_by`, a `VER-` identifier or a manufactured solution's name. *Recommended:* the mark is for a term an extension brings: blank, it is `unverified` in the manifest, in `nanopnp env` and beside its name in the workbench's equations. *Or:* every term states its case, the shipped ones too | §5.5's NOTE says "a term". The author chose "Added terms only (Recommended)", 30 November 2026, on a reason this draft had wrong: no table traces a shipped term to its test (*Grounding*, D6). Put back once for confirmation; recorded when confirmed |
 | **D7 The benchmark** | VER-85, Tier 2, in `tests/tier2/test_installed_package.py`: a fixture distribution written into a temporary folder, found by a fresh process through `PYTHONPATH`. Its term adds half the migration drift again to `pnp`; on VER-17's pore the conductance is within **2 %** of 1.5 times VER-17's closed form. The run's manifest names the package, its version, the model and the term's case. A second distribution whose function raises is refused by name and version, with a non-zero exit. The loader's mechanism is Tier 1 | Criterion 6. A term left out is a 33 % miss. VER-17's tolerance and sizes. Decided by the plan |
 
 ### Grounding
@@ -107,6 +108,22 @@ Verified at `b274836`. *Draft: the second step adds what its rulings change.*
 - `tests/tier1/test_model_interface.py` runs a list registered under a new name from a case file to stage
   twelve (VER-56), with `case_text` and a mesh written by `write_msh41`.
 
+**D4**
+
+- `core/public.py:PUBLIC` holds `register_model` today: a script that calls `nanopnp.register_model(name, builder,
+  declaration)` has its model accepted by `resolve` in that process. `ResolvedCase.provenance` names the model by
+  name, so neither the manifest nor the solve key holds anything of its code. No file under `examples/` or
+  `docs/guide/` calls it.
+- `pipeline/checks.py:check_document` refuses a `physics.model` that is not registered, naming it: a process that
+  did not see a script's registration refuses the case and solves no other model.
+- `api/sweep.py:_pool` starts its workers by `spawn`; a worker sees what an entry point registers, and a script's
+  registration only where Python runs the script's top level again in the worker, which a notebook's is not
+  (Python's rule for `spawn`; not run here).
+- `pipeline/extension.py:code_digest` covers a function's bytecode, constants, names, nested code and defaults,
+  not a function it calls, a global or a closure (§5.5's NOTE on a stage of one's own).
+- `api/session.py:Session.register_stage` is the one door a script has that records its code: for one session,
+  replaced by a second registration under its name.
+
 **D5**
 
 - `io/resolved.py:ResolvedCase.provenance` names the model, the solver, the stabilisation and the outputs;
@@ -126,6 +143,10 @@ Verified at `b274836`. *Draft: the second step adds what its rulings change.*
   `drift_text` and `force`; `coupled.variant` rebuilds one by `replace`.
 - `gui/web/physics_tools.py:draw_equations` writes each term's name and clauses from
   `declaration(name).terms`, the display records.
+- `physics/coupled.py` holds 15 `KernelTerm` records, each naming its clause: PHY-03, PHY-04, PHY-05, PHY-07,
+  PHY-08, PHY-10, PHY-23, NUM-04, NUM-11 and, for the sources, VER-18. Appendix A's 88 rows are `IF-`, `FR-`, `QR-`
+  and `CON-` alone, and §7's tables name four of those nine clauses in a `VER-` row (PHY-04, PHY-08, PHY-23,
+  NUM-11). No table maps a shipped term to the test that verifies it.
 
 **D7**
 
@@ -158,4 +179,4 @@ Verified at `b274836`. *Draft: the second step adds what its rulings change.*
 
 ### Open questions
 
-D4 and D6, put to the author at this draft.
+D4, asked again with each option's consequences, and D6, put back for confirmation, both on 30 November 2026.
