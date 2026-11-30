@@ -250,7 +250,7 @@ scripts are uncommitted and changed no `src/`. Every 3D solve below ran with no 
 
 - [x] 1. `tests/tier2/test_electroosmosis.py`: the builder takes the mesh, the measure and the velocity space
   (D2); done when `tests/tier2/test_electroosmosis.py` passes with no assertion changed. **Executor:** main
-- [ ] 2. `tests/tier2/test_three_d_flow.py`: the tube, VER-86 (D1, D3, D8); done when
+- [x] 2. `tests/tier2/test_three_d_flow.py`: the tube, VER-86 (D1, D3, D8); done when
   `tests/tier2/test_three_d_flow.py` passes and this item's Outcome holds both regimes' numbers.
   **Executor:** main
   > **Outcome — the tube reproduces planning's numbers to every printed digit.** `[thick]`: 3,107 tetrahedra,
