@@ -636,6 +636,12 @@ def _extension_correction(name: str) -> bool:
     return extensions.used("correction_model", name) is not None
 
 
+def _extension_corrections() -> list[str]:
+    return sorted(
+        each.name for each in extensions.registrations() if each.kind == "correction_model"
+    )
+
+
 class Models(_Strict):
     """The molecular, continuum and physics model files a study names; at least one."""
 
@@ -725,9 +731,15 @@ class CaseDocument(_Strict):
                 and not _installed(choice.model, installed)
                 and not _extension_correction(choice.model)
             ):
+                registered = _extension_corrections()
                 problems.append(
                     f"electrolyte.corrections.{name}.model {choice.model!r} is not installed. "
                     f"The correction files are {', '.join(installed) or 'none'}."
+                    + (
+                        f" The installed extensions add {', '.join(registered)}."
+                        if registered
+                        else ""
+                    )
                 )
         if not _installed(self.electrolyte.parameters, installed):
             problems.append(

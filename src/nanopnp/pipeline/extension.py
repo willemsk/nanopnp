@@ -20,11 +20,25 @@ from nanopnp.io.artefact import Artefact, StageInputs
 __all__ = ["FunctionStage", "code_digest"]
 
 
+def _stable_repr(value: object) -> str:
+    # A set's order follows the string hash, which each process seeds anew; sorted, it keys alike.
+    if isinstance(value, frozenset | set):
+        if not value:
+            return f"{type(value).__name__}()"
+        return f"{type(value).__name__}({{{', '.join(sorted(map(_stable_repr, value)))}}})"
+    if type(value) is tuple:
+        items = [_stable_repr(each) for each in value]
+        return f"({items[0]},)" if len(items) == 1 else f"({', '.join(items)})"
+    return repr(value)
+
+
 def _code_bytes(code: CodeType) -> bytes:
     parts = [code.co_code, repr(code.co_names).encode(), repr(code.co_varnames).encode()]
     for constant in code.co_consts:
         parts.append(
-            _code_bytes(constant) if isinstance(constant, CodeType) else repr(constant).encode()
+            _code_bytes(constant)
+            if isinstance(constant, CodeType)
+            else _stable_repr(constant).encode()
         )
     return b"\x00".join(parts)
 
@@ -35,7 +49,11 @@ def code_digest(function: Callable[..., object]) -> str:
     if not isinstance(code, CodeType):
         raise TypeError(f"{function!r} has no code to key a stage by; give a Python function")
     digest = hashlib.sha256(_code_bytes(code))
-    digest.update(repr(getattr(function, "__defaults__", None)).encode())
+    digest.update(_stable_repr(getattr(function, "__defaults__", None)).encode())
+    keywords = getattr(function, "__kwdefaults__", None)
+    if keywords:
+        # Added only where there are some, so the digest of a function with none is unchanged.
+        digest.update(_stable_repr(tuple(sorted(keywords.items()))).encode())
     return digest.hexdigest()
 
 

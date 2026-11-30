@@ -26,6 +26,9 @@ GROUP = "nanopnp.extensions"
 
 _REGISTRAR_MODULE = "nanopnp.pipeline.registrar"
 
+UNKNOWN = "unknown"
+"""The package or version of an entry point whose distribution's metadata does not name it."""
+
 
 class ExtensionLoadError(RuntimeError):
     """An installed extension failed to import, to declare its version or to register."""
@@ -66,6 +69,17 @@ class _Registrar(Protocol):
     declared: bool
 
 
+class _RegistrarClass(Protocol):
+    def __call__(
+        self,
+        package: str,
+        version: str,
+        entry_point: str,
+        *,
+        record: Callable[[Registration], None],
+    ) -> _Registrar: ...
+
+
 EntryPoints = Callable[[], Iterable[EntryPoint]]
 
 
@@ -75,9 +89,13 @@ def _installed() -> Iterable[EntryPoint]:
 
 def _distribution(entry: EntryPoint) -> tuple[str, str]:
     found = entry.dist
-    if found is None:
-        return ("unknown", "unknown")
-    return (found.name, found.version)
+    try:
+        name = None if found is None else found.name
+        version = None if found is None else found.version
+    except KeyError:
+        # A METADATA without the field: older Pythons return None, newer ones raise.
+        name = version = None
+    return (name or UNKNOWN, version or UNKNOWN)
 
 
 class ExtensionState:
@@ -107,9 +125,15 @@ class ExtensionState:
                 return
             self._loading = True
             try:
-                entries = sorted(
-                    self._entry_points(), key=lambda entry: (*_distribution(entry), entry.name)
-                )
+                try:
+                    entries = sorted(
+                        self._entry_points(), key=lambda entry: (*_distribution(entry), entry.name)
+                    )
+                except Exception as error:
+                    raise ExtensionLoadError(
+                        f"the entry points of {GROUP} cannot be read: "
+                        f"{type(error).__name__}: {error}"
+                    ) from error
                 if entries:
                     module = importlib.import_module(_REGISTRAR_MODULE)
                     for entry in entries:
@@ -121,11 +145,16 @@ class ExtensionState:
             finally:
                 self._loading = False
 
-    def _call(self, entry: EntryPoint, registrar_class: Callable[..., _Registrar]) -> None:
+    def _call(self, entry: EntryPoint, registrar_class: _RegistrarClass) -> None:
         package, version = _distribution(entry)
         named = f"{entry.name} = {entry.value}"
         try:
-            registrar = registrar_class(package, version, named)
+            if UNKNOWN in (package, version):
+                raise ValueError(
+                    "its distribution's metadata names no Name or no Version, so no run can "
+                    "record it"
+                )
+            registrar = registrar_class(package, version, named, record=self.record)
             entry.load()(registrar)
             if not registrar.declared:
                 version_now = getattr(registrar_class, "API_VERSION", None)

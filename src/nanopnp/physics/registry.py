@@ -40,6 +40,7 @@ __all__ = [
     "create",
     "declaration",
     "register_model",
+    "register_variant",
     "registered_models",
     "role_conditions",
     "solves_transport",
@@ -260,9 +261,15 @@ def coupled_variant(
         )
     terms = (*declaration(of).kernel_terms, *add)
     declared = replace(declaration(of), kernel_terms=terms, strategies=("none",))
-    builder = coupled_builder(name, terms, **arguments)
-    _COUPLED_ARGUMENTS.setdefault(name, arguments)
-    return builder, declared
+    return coupled_builder(name, terms, **arguments), declared
+
+
+def register_variant(
+    name: str, of: str, builder: ModelBuilder, declaration: ModelDeclaration
+) -> None:
+    """Register a variant :func:`coupled_variant` built, so that a variant of it can be built."""
+    register_model(name, builder, declaration)
+    _COUPLED_ARGUMENTS[name] = _COUPLED_ARGUMENTS[of]
 
 
 def terms_in_force(model: PhysicsModel) -> tuple[KernelTerm, ...]:
