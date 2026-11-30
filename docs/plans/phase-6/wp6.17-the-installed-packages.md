@@ -1,8 +1,7 @@
 # WP6.17 — The installed packages
 
-**Status: draft, two decisions with the author (D4, asked again with each option's consequences; D6, answered
-and put back once on a corrected fact); not yet a plan.** Written 30 November 2026 by Fable 5.2
-at high effort, on the code at `b274836`. Inherits §8.2.53 BC5, §8.2.62 BL8, §5.5's NOTE on an installed package,
+**Status: planned, not started.** Written 30 November 2026 by Fable 5.2 at high effort, on the code at
+`b274836`. Inherits §8.2.53 BC5, §8.2.62 BL8, RUL-6.17-1 and RUL-6.17-2, §5.5's NOTE on an installed package,
 REV-67, [WP6.12](wp6.12-a-model-as-a-list-of-terms.md)'s registered lists of terms and the test scope (§8.2.13
 N1). Its last commit on `main` takes `v0.7.0-alpha.17` (§8.4.1).
 
@@ -11,53 +10,51 @@ where they disagree this plan is wrong; identifiers are pointers into it.
 
 ## In brief
 
-*Draft; the second planning step rewrites it on the author's two answers.*
-
 **What changes.** Somebody else's Python package can add to the program without editing it. The package names
-one function in its installation data; the program calls it the first time it needs to know what is available,
-and hands it one object through which it adds a physics model, a term of the equations, a solver or a mesher.
-The command line, the workbench and a script then offer the same additions. A run that uses one names the
-package, its version and what it added in the run's record, and a term that brings no test against a known
-answer is marked as unverified there and beside the equations. A package that fails to load stops the program
-with its name: it is never skipped. Two names leave the public Python interface for the one object.
+one function; the program calls it at its first need and hands it one object through which it adds a physics
+model, a term of the equations, a solver or a mesher. The command line, the workbench and a script then offer
+the same additions, and a run that uses one names the package, its version and what it added in its record. A
+script alone adds nothing, as you ruled; the guide gives two files to copy. Every term of the equations, the
+program's own too, now says which test against a known answer proves it; a term with none is marked unverified
+in the run's record and beside the equations. Three of the program's own terms have none, and one is on by
+default, so every standard run carries one mark.
 
 **Cost.** About 1 session carried, 3 to 4 agent hours and 5 times you act. Every push's checks grow by about
 20 seconds.
 
 **What could go wrong.** A broken package blocks every command until it is removed; the message names it. A
-package edited without a new version could be served an old stored result, so the stored result is also keyed
-by the code the package handed over.
+package edited without a new version could be served an old stored result, so stored results are also keyed by
+the package's code. The mark on a standard run may read as a fault: it means that no closed-form test covers
+that term yet.
 
-**Your call.** Whether a script may add a model without being installed as a package, and whether the
-unverified mark covers the program's own terms. *Recommendation:* installed packages alone, and the mark on
-their terms alone.
+**Your call.** Should a package also add a pore shape now? Your earlier ruling lists shapes, but the program
+keeps no list of them. *Recommendation:* not now; it is an open item you can pull in.
 
 ## Execution brief
 
-Scope: the registrar and its doors; the discovery of the group `nanopnp.extensions` and its refusal; a term
-added to a coupled model's list; the record of each registration in the manifest and the solve key; the
-unverified mark; `nanopnp.PUBLIC`; QR-14 and §5.5; the reference of registered terms.
+Scope: the registrar and its doors; the group `nanopnp.extensions`, found and refused; a term added to a
+coupled model's list; each registration in the manifest and the keys; each term's case and the unverified mark;
+`nanopnp.PUBLIC`; the guide's page and the reference of terms.
 
-It discharges BC5's package, BL8, REV-67, Phase 6's criterion 6 and open decision 24. It claims **VER-85**, new
-in §7.3, amends QR-14, §5.5's NOTE, §5.3.3's Inputs row and Appendix A's FR-40, FR-25 and QR-14 rows. FR-40,
-FR-25, FR-20 and QR-12 bind it; ADR-005 and CON-07 constrain it (the standard library reads the group). No
-`IF-`, no open `OPN-`.
+It discharges BC5's package, BL8, RUL-6.17-1, RUL-6.17-2, REV-67, Phase 6's criterion 6 and open decision 24.
+It claims **VER-85**, new in §7.3, and builds FR-45's mark; the build amends QR-14 and §5.3.3's Inputs and
+Solver rows. FR-40, FR-25, FR-20 and QR-12 bind it; ADR-005 and CON-07 constrain it. No `IF-`, no open `OPN-`.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| **D1 The registrar's doors** | `pipeline/registrar.py:Registrar`, one object per extension, with eight doors: `model`, `variant`, `correction_model`, `steric_model`, `stabilisation`, `solver`, `mesher`, `output`. Each calls its registry's own function and records the kind and the name under the extension. `nanopnp.PUBLIC` gains `Registrar` and loses `register_model` and `registered_models`; the kernel's records are imported from `nanopnp.physics.kernel` and `nanopnp.physics.terms`, not yet public. **Not** a door for a stage (`Session.register_stage`, §8.2.23 Y10), a charge form (no case key names one) or a pore shape (no registry) | BL8; REV-67 names the backend registries; F4. Each door's key is a case key, so a run's use is read from its case. Decided by the plan |
-| **D2 Discovery and refusal** | `core/extensions.py:load()` reads the group once a process; every read of a registry calls it first. A failure to import, to call or to register, a name already taken among them, raises `ExtensionLoadError` naming the package, its version, the entry point and the cause. The failure is kept: every later read raises it again, and `nanopnp env` prints it. Its exit code is the case refusal's | §5.5's NOTE; QR-12: a run that lacks a term is a plausible wrong answer. Decided by the plan |
-| **D3 How a term reaches a case** | `registrar.variant(name, of=<a coupled model>, add=<terms>)` registers a model: the named model's list with the terms appended, its declaration with `strategies=("none",)`. A case selects it by `physics.model`. A term brings a display record, or is refused. **Not** a case key that adds a term to a model | §5.4.4: a model is a list of terms and a variant a difference; §6.5: the ladder ends at named models; composing in a case is Phase 8's tool (BC6). Decided by the plan |
-| **D4 A script** *(the author's)* | *Recommended:* an installed package alone registers; a script cannot, and the guide carries a two-file package to copy. *Or:* `nanopnp.extend(function)`, recorded with the function's code digest and no version, seen by that process alone | Open decision 24; BL8 left it here. The author asked for each option's consequences, 30 November 2026; asked again with them. To be ruled |
-| **D5 The record, the manifest and the key** | Each registration is recorded as kind, name, package, version and the code digest of the functions handed over. `resolve` lists those a case uses in `ResolvedCase.extensions`; `provenance` names them under `extensions` only where there is one, so the solve key takes them and no key of a run without an extension moves. The manifest's Inputs group names the same under `extensions`, absent where none is used. `nanopnp env` lists every extension loaded | §5.5's NOTE; FR-25; QR-08. The version alone would serve a stored result to an edited editable install. Decided by the plan |
-| **D6 The unverified mark** *(the author's)* | `KernelTerm.verified_by`, a `VER-` identifier or a manufactured solution's name. *Recommended:* the mark is for a term an extension brings: blank, it is `unverified` in the manifest, in `nanopnp env` and beside its name in the workbench's equations. *Or:* every term states its case, the shipped ones too | §5.5's NOTE says "a term". The author chose "Added terms only (Recommended)", 30 November 2026, on a reason this draft had wrong: no table traces a shipped term to its test (*Grounding*, D6). Put back once for confirmation; recorded when confirmed |
-| **D7 The benchmark** | VER-85, Tier 2, in `tests/tier2/test_installed_package.py`: a fixture distribution written into a temporary folder, found by a fresh process through `PYTHONPATH`. Its term adds half the migration drift again to `pnp`; on VER-17's pore the conductance is within **2 %** of 1.5 times VER-17's closed form. The run's manifest names the package, its version, the model and the term's case. A second distribution whose function raises is refused by name and version, with a non-zero exit. The loader's mechanism is Tier 1 | Criterion 6. A term left out is a 33 % miss. VER-17's tolerance and sizes. Decided by the plan |
+| **D1 The registrar's doors** | `pipeline/registrar.py:Registrar`, one object per extension, with eight doors: `model`, `variant`, `correction_model`, `steric_model`, `stabilisation`, `solver`, `mesher`, `output`. Each digests what it is handed, calls its registry's own function and records the registration. `nanopnp.PUBLIC` gains `Registrar` and loses `register_model` and `registered_models`. **Not** a door for a pore shape (no registry), a charge form (no case key names one) or a stage (`Session.register_stage`): REV-6.17-1 | BL8; REV-67; F4. Each door's key is a case key, so a run's use is read from its case. Decided by the plan |
+| **D2 Discovery and refusal** | `core/extensions.py:load()` reads the group once a process; every read of a registry calls it first. A failure to import, to call or to register raises `ExtensionLoadError` naming the package, its version, the entry point and the cause. The failure is kept: every later read raises it again; `nanopnp env` prints it, and every command exits 3 | §5.5's NOTE; QR-12. Decided by the plan |
+| **D3 How a term reaches a case** | `registrar.variant(name, of=<a coupled model>, add=<terms>)` registers a model: the named model's list with the terms appended, `strategies=("none",)`. A case selects it by `physics.model`. A term with no display record is refused. **Not** a case key that adds a term | §5.4.4; §6.5; composing in a case is Phase 8's (BC6). Decided by the plan |
+| **D4 A script** | An installed package alone registers. `nanopnp` offers a script no call; `docs/guide/extensions.md` carries a package of two files to copy, installed in editable mode | Open decision 24. Ruled by the author, RUL-6.17-1 |
+| **D5 The record and the keys** | A registration is recorded as kind, name, package, version and a digest of the code handed over. `resolve` lists those a case selects in `ResolvedCase.extensions`; `provenance` and the manifest's Inputs group name them under `extensions` only where there is one, and a generated mesh's recipe takes its mesher's digest, so no key of a run without an extension moves | §5.5's NOTE; FR-25; QR-08: the version alone would serve a stored result to an edited editable install. Decided by the plan |
+| **D6 Each term's case** | `KernelTerm.verified_by`, text, on every record: the shipped ones as *Implementation details* lists them, three blank. The manifest's Solver group lists each term in force with its case, `unverified` where blank; the workbench's equations and the reference of terms show the same. The mark refuses nothing | §5.5's NOTE; FR-45. Ruled by the author, RUL-6.17-2. Which case a shipped term states: decided by the plan, by the rule in *Grounding* |
+| **D7 The benchmark** | VER-85, Tier 2: a fixture distribution written into a temporary folder, found by a fresh process through `PYTHONPATH`. Its term adds half the migration drift again to `pnp`; on VER-17's pore the conductance is within **2 %** of 1.5 times VER-17's closed form. The manifest names the package, its version and each term's case. A distribution whose function raises is refused by name and version, exit 3. The loader's mechanism is Tier 1 | Criterion 6. A term left out is a 33 % miss. VER-17's tolerance and sizes. Decided by the plan |
 
 ### Grounding
 
-Verified at `b274836`. *Draft: the second step adds what its rulings change.*
+Verified at `b274836`.
 
 **D1**
 
@@ -65,118 +62,236 @@ Verified at `b274836`. *Draft: the second step adds what its rulings change.*
   `materials/models.py:register`, `physics/steric.py:register_steric_model`, `physics/stabilisation.py:register`,
   `numerics/linear.py:register_solver`, `mesh/meshers.py:register_mesher`, `post/outputs.py:register_output`,
   `charge/fields.py:register_form`. `core/stages.py:register` is internal (Y10).
-- `pipeline/checks.py:registry_options` and `check_document` read seven of them by case path: `physics.model`,
-  `numerics.mesh.backend`, `numerics.stabilisation`, `numerics.linear.solver`, the steric model, the correction
-  models and `outputs`. A charge form is named in a field document, not in the case.
-- `pipeline/` already imports each of the seven's subpackages (`docs/project/modularity-layering.yaml`), so
-  `pipeline/registrar.py` adds no edge. `pipeline/extension.py` is the stage of one's own and holds
-  `code_digest`.
-- `core/public.py:PUBLIC` names the two functions; `src/nanopnp/__init__.py` repeats them under
-  `TYPE_CHECKING`; `cli/reference.py` renders `PUBLIC` into the API reference. No test outside
-  `tests/tier1/test_model_interface.py` calls `register_model`, and it calls `registry.register_model`.
+- `pipeline/checks.py:check_document` checks `physics.model`, `numerics.mesh.backend`, `numerics.stabilisation`,
+  `numerics.linear.solver`, the steric model and `outputs` against their registries. `registry_options` offers a
+  correction path `none` and the parameter files alone; `materials/models.py:_resolve` takes a registered name
+  first, so the door's model resolves, and item 1 adds the registered names to the offer.
+- `io/case.py` types a pore's `shape` as `Literal["cylinder"]`: a shape is a schema value, with no registry.
+- `pipeline/` imports each of the seven's subpackages (`docs/project/modularity-layering.yaml`), and each of them
+  imports `core` statically, so no row is added. `pipeline/extension.py:code_digest` digests a function's
+  bytecode, constants, names, nested code and defaults, and raises `TypeError` for an object with no code. The
+  shipped meshers are registered as classes.
+- `core/public.py:PUBLIC` names the two functions; `src/nanopnp/__init__.py` repeats them under `TYPE_CHECKING`;
+  `cli/reference.py:API_SECTIONS` maps a public name's module to its section. No test names
+  `nanopnp.register_model`; `tests/tier1/test_model_interface.py` calls `registry.register_model`.
 
 **D2**
 
 - Nothing in `src/` reads an entry point; `pyproject.toml` declares `[project.scripts]` alone.
 - A folder on `PYTHONPATH` holding `fixture_ext.py` and `nanopnp_fixture_ext-1.2.3.dist-info/` with `METADATA`
   and `entry_points.txt` is found by `importlib.metadata.entry_points(group="nanopnp.extensions")` in a fresh
-  process: `entry.dist.name` is `nanopnp-fixture-ext`, `entry.dist.version` `1.2.3`, and `entry.load()` returns
-  the function. Planning ran it.
+  process: `entry.dist.name` is `nanopnp-fixture-ext`, `entry.dist.version` `1.2.3`, `entry.load()` the function.
+  Planning ran it.
 - The registries' reads: `physics/registry.py` `registered_models`, `_registration` and `solves_transport`;
   `materials/models.py` `registered_models` and `_resolve`; `physics/steric.py` `registered_steric_models` and
   `steric_form`; `physics/stabilisation.py` `registered_stabilisations` and `create`; `numerics/linear.py`
   `registered_solvers` and `create_solver`; `mesh/meshers.py` `registered_meshers` and `create_mesher`;
-  `post/outputs.py` `registered_outputs`, `output` and `provided`.
-- `core` names `nanopnp.pipeline` in a string today (`PUBLIC`), a `string` edge the layering record holds, so
-  `load()` importing `nanopnp.pipeline.registrar` by name adds none.
-- An extension that reads a registry while it registers, as `variant` does, enters `load()` again: the guard
-  returns at once while a load is in flight.
-- `core/errors.py:EXIT_CODES` maps a class by `module:name`; `nanopnp.post.forces:ExtensionError` is taken, for
-  the forces' extension field.
-- `api/sweep.py` starts its workers with `spawn`: each worker is a fresh process and loads the group itself.
+  `post/outputs.py` `registered_outputs`, `output` and `provided`. No module outside `gui/` calls one at import,
+  and `import nanopnp.cli` imports none of the seven modules; planning ran both.
+- `core` names `nanopnp.pipeline` in a string today (`PUBLIC`), a `string` edge the layering record holds.
+- `registrar.variant` reads a registry while the load is in flight: the guard returns at once on re-entry.
+- `core/errors.py:EXIT_CODES` maps a class by `module:name`; `MissingExtraError`, a wrong installation, is 3.
+  `tests/tier1/test_cli.py:test_ver32_classifying_imports_no_exception_module` holds that `import nanopnp.cli`
+  imports no module the table names, so `cli/workbench.py` imports `core.extensions` inside `_env` and `_gui`.
+- `api/sweep.py:_pool` starts its workers with `spawn`: each loads the group itself.
 
 **D3**
 
-- `physics/registry.py:coupled_builder(name, terms, flow=, classical=)` builds `CoupledModel` from a list;
-  the three coupled registrations differ in those two arguments alone. The single-field builders take no list.
-- `register_model` refuses `default_ladder` for a name outside `LADDER_TARGETS`.
+- `physics/registry.py:coupled_builder(name, terms, flow=, classical=)` builds `CoupledModel` from a list; the
+  three coupled registrations differ in those two arguments alone. The single-field builders take no list.
+- `register_model` refuses a repeated term name and `default_ladder` for a name outside `LADDER_TARGETS`.
 - `CoupledModel._in_force` raises for a term with no display record, and holds a term in force when no switch
-  record governs its name.
-- `physics/coupled.py:coupled_slots` fixes the slots: a new term adds to a slot family that exists, by a
-  contribution, a drift or a force. `kernel.wind` and `force_density` sum over `context.terms`, so the
-  stabilisation, the indicator current and the forces read a new drift or force with no change.
-- `tests/tier1/test_model_interface.py` runs a list registered under a new name from a case file to stage
-  twelve (VER-56), with `case_text` and a mesh written by `write_msh41`.
+  record governs its name. `kernel.wind` and `force_density` sum over `context.terms`, so the stabilisation, the
+  indicator current, the forces and the manifest's Péclet expression read a new drift with no change.
+- `tests/tier1/test_model_interface.py` forbids a model's name as a literal outside `physics/` (VER-56), so the
+  coupled models' arguments are kept in `physics/registry.py`.
 
 **D4**
 
-- `core/public.py:PUBLIC` holds `register_model` today: a script that calls `nanopnp.register_model(name, builder,
-  declaration)` has its model accepted by `resolve` in that process. `ResolvedCase.provenance` names the model by
-  name, so neither the manifest nor the solve key holds anything of its code. No file under `examples/` or
-  `docs/guide/` calls it.
-- `pipeline/checks.py:check_document` refuses a `physics.model` that is not registered, naming it: a process that
-  did not see a script's registration refuses the case and solves no other model.
-- `api/sweep.py:_pool` starts its workers by `spawn`; a worker sees what an entry point registers, and a script's
-  registration only where Python runs the script's top level again in the worker, which a notebook's is not
-  (Python's rule for `spawn`; not run here).
-- `pipeline/extension.py:code_digest` covers a function's bytecode, constants, names, nested code and defaults,
-  not a function it calls, a global or a closure (§5.5's NOTE on a stage of one's own).
-- `api/session.py:Session.register_stage` is the one door a script has that records its code: for one session,
-  replaced by a second registration under its name.
+- A script that calls `nanopnp.register_model` today has its model accepted by `resolve` in that process;
+  `ResolvedCase.provenance` names the model by name alone. No file under `examples/` or `docs/guide/` calls it.
+- `api/session.py:Session.register_stage` records a script's stage by its code digest, for one session.
 
 **D5**
 
-- `io/resolved.py:ResolvedCase.provenance` names the model, the solver, the stabilisation and the outputs;
-  `solve_provenance` drops `name`, `outputs` and `schema`; `solve/stage.py` keys on it. A wall charge enters only
-  where it is set, so that no other key moves: the pattern `extensions` follows.
-- `mesh/generate.py` keys a generated mesh on the mesher's own `backend_version`.
-- `io/manifest.py:input_group` adds `overrides` and `variables` only where a case has them;
-  `pipeline/run.py` calls `build` with `walk.resolved`. `api/reproduce.py:check_environment` compares the
-  Environment group key by key, so a record there would read as drift on every reproduction.
+- `io/resolved.py:ResolvedCase.provenance` names the model, the solver, the stabilisation and the outputs, and a
+  wall charge only where one is set, the pattern `extensions` follows; `solve_provenance` drops `name`,
+  `outputs` and `schema`, and `solve/stage.py` keys on it. `pipeline/case.py:resolve` builds the `ResolvedCase`.
+- `mesh/generate.py:sizing_parameters` is a generated mesh's recipe: the backend's name and its `settings()`.
+  The mesher's version is recorded beside the mesh and keys nothing.
+- `io/manifest.py:input_group` adds `overrides` and `variables` only where a case has them; `solver_group` holds
+  the model's name; `pipeline/run.py:_manifest` calls `build` with `walk.resolved`. `Manifest.from_document`
+  passes each group through, so a manifest written before reads back and `MANIFEST_SCHEMA` stays.
+  `api/reproduce.py` compares the Environment group, the mesh and the input files, and nothing of an extension
+  (REV-6.17-3).
 - `physics.model`, `numerics.stabilisation`, `numerics.linear.solver` and the steric model are in
-  `io/defaults.py:SWITCH_PATHS`: a case that selects an extension's model is listed among the deviations today.
-- `cli/workbench.py:_env` prints the environment's lines and takes `--json`.
+  `io/defaults.py:SWITCH_PATHS`: a case that selects an extension's model lists it among the deviations today.
+- `cli/workbench.py:_env` prints the environment's lines through `_emit`, which takes `--json`.
 
 **D6**
 
 - `physics/kernel.py:KernelTerm` is a frozen dataclass of `name`, `clause`, `display`, `contributions`, `drift`,
-  `drift_text` and `force`; `coupled.variant` rebuilds one by `replace`.
-- `gui/web/physics_tools.py:draw_equations` writes each term's name and clauses from
-  `declaration(name).terms`, the display records.
-- `physics/coupled.py` holds 15 `KernelTerm` records, each naming its clause: PHY-03, PHY-04, PHY-05, PHY-07,
-  PHY-08, PHY-10, PHY-23, NUM-04, NUM-11 and, for the sources, VER-18. Appendix A's 88 rows are `IF-`, `FR-`, `QR-`
-  and `CON-` alone, and §7's tables name four of those nine clauses in a `VER-` row (PHY-04, PHY-08, PHY-23,
-  NUM-11). No table maps a shipped term to the test that verifies it.
+  `drift_text` and `force`; `coupled.variant` rebuilds a record by `replace`, which keeps a new field.
+- The six models hold 18 records: 15 in `physics/coupled.py:COUPLED_TERMS` and one each in
+  `physics/poisson.py` `PB`, `PB_LINEAR` and `POISSON`, built by `_single`. `terms.py:CLASSICAL` writes
+  `Corrections` as `No corrections` for `pnp-ns`.
+- The rule: a term's case is a test whose reference is a closed form, a manufactured solution or a published
+  value, which assembles the term's own function and fails if the term is left out. `tests/tier2/test_mms.py`
+  (VER-18) solves a classical electrolyte with the Borukhov steric flux, the flow, the inertia and the pressure
+  constraint; `validation/mms.py:constant_coefficients` refuses a coefficient that varies, so its density is
+  constant and it holds neither of PHY-23's terms. `tests/tier2/test_electroosmosis.py` (VER-14) writes its own
+  body force. No Tier 2 test with a reference sets `dielectric_gradient_forces`.
+- `CoupledModel.terms_in_force` returns the records a built coupled model assembles; a single-field model
+  assembles all of `terms`. `registry.case_model(resolved)` builds a model and imports no backend.
+- `gui/web/physics_tools.py:draw_equations` writes each term's name and clauses from `declaration(name).terms`.
+- `docs/scripts/generate.py:main` writes each generated reference page from a renderer of `cli/reference.py`
+  into `rendered`; `mkdocs.yml` lists them under *Reference*. `cli/reference.py` imports `pipeline.checks`.
 
 **D7**
 
-- `tests/tier2/test_access_conductance.py` solves VER-17 by `create("pnp", classical=True, ...)` at `R` 50 and
-  100 nm in 8 s together, and holds `maxwell_hall_conductance_S` and `bulk_conductivity_S_m`.
-- `examples/02-charged-pore/classical.case.yaml` sets each correction's model to `none`: the case-file form of
-  the classical electrolyte.
-- `nanopnp run <case> --store <dir> --run-dir <dir>` writes `manifest.json`; the package has no `__main__`, so a
-  fresh process calls `nanopnp.cli.main`.
+- `tests/tier2/test_access_conductance.py` solves VER-17 by `create("pnp", classical=True, ...)` and holds
+  `maxwell_hall_conductance_S` and `bulk_conductivity_S_m`.
+- Planning ran VER-17's pore at `R` 50 nm from a case file, its mesh written by `write_msh41(from_ngsolve(...))`
+  and named with `groups: {default: interface}`: `pnp` gives 0.154 % from the closed form in 0.7 s, and a
+  prototype of the fixture's term 0.155 % from 1.5 times it, the two routes agreeing to 2 × 10⁻¹².
+- `nanopnp run <case> --store <dir> --run-dir <dir>` writes `manifest.json` and `run.json`, whose `quantities`
+  holds `conductance_S`. The package has no `__main__`: a fresh process calls `nanopnp.cli.main`, which returns
+  the exit status.
+
+### Implementation details
+
+**Item 1.** `core/extensions.py` holds `GROUP`, `ExtensionLoadError`, the frozen `Registration` (`kind`, `name`,
+`package`, `version`, `entry_point`, `digest`; `summary()` its mapping without `entry_point`) and one state
+object under a `threading.RLock`: `load()`, `record(registration)`, `registrations()`, `used(kind, name)` and
+`failure()`. `load()` returns at once when loaded or in flight, raises the kept failure, and otherwise takes the
+entry points sorted by distribution and name, imports `nanopnp.pipeline.registrar` by name only when there is
+one, and calls `entry.load()(Registrar(package, version, entry_point))`. Any exception of an entry becomes the
+kept `ExtensionLoadError`: `extension <package> <version> (<name> = <value>) was refused: <cause>`. The state
+takes its entry points from a function, so a test builds one with its own. A second record of one kind and name
+is refused. `EXIT_CODES` maps the error to 3.
+
+A door's digest is the sha256 of the `code_digest` of each object handed over, in order: a function by itself, a
+class by each function of its own `__dict__` in name order, anything else refused. `model` digests the builder,
+then each listed term's contribution builds, drift and force; the others their builder, form or `extract` and
+`parameters`. Kinds, by the case key that selects them: `model` (`physics.model`), `correction_model` (the five
+`electrolyte.corrections.<property>.model`), `steric_model`, `stabilisation`, `solver`, `mesher` and `output`
+(each of `outputs`).
+
+**Item 2.** `physics/registry.py` keeps each coupled registration's `flow` and `classical` arguments by name and
+gains `coupled_variant(name, of, add)`, which returns `coupled_builder(name, terms, **arguments)` and
+`replace(declaration(of), kernel_terms=terms, strategies=("none",))`, refuses another `of` naming the coupled
+models, refuses an added term with no display, and keeps the new name's arguments. `KernelTerm.verified_by: str
+= ""` is the last field. `coupled.variant` gains `cases`, a mapping of a term's name to its case, applied with
+`displays`. The shipped cases:
+
+| Record | Case |
+|---|---|
+| Poisson; Steric flux; Advection; Momentum; Inertia; Velocity continuity; Body force; Pressure constraint; Sources | VER-18 |
+| Nernst–Planck | VER-16 |
+| Corrections | VER-03 |
+| `No corrections` (`PNP_NS`, by `cases`) | VER-17 |
+| Stabilisation | VER-42 |
+| Poisson–Boltzmann; Linearised Poisson–Boltzmann; `poisson`'s Poisson | VER-12; VER-13; VER-56 |
+| Dielectric decrement; Dielectric-gradient force; Variable density | blank |
+
+`registry.terms_in_force(model)` returns the coupled model's, else `model.terms`.
+
+**Item 3.** `resolve` sets `ResolvedCase.extensions` to `used(kind, name)` over the seven kinds' case values,
+sorted by kind and name. `provenance` adds `extensions`, each record's `summary()`, where the tuple is not
+empty; `input_group(extensions=)` the same list. `sizing_parameters` adds `extension`, the digest, where
+`used("mesher", backend)` is a record. `solver_group(terms=)` adds `terms`, in the model's order, each
+`{name, clause, verified_by}` with `unverified` for a blank; `not_run` where none is given. `_manifest` passes
+`registry.terms_in_force(case_model(walk.resolved))`. `pipeline/checks.py:registered_terms()` returns each
+registered model's `(name, clause, case)` rows. `_env` adds `extensions` to its payload, one mapping a package
+with its `registrations`, a model's with `unverified`, the names of its blank terms; one line each,
+`extension <package> <version>: <kind> <name>`; then raises a kept failure. `_gui` calls `load()` first.
+
+**Item 5.** The fixture, written by a factory fixture in `tests/conftest.py`:
+
+```python
+def _half(context, side, species):
+    drift = nernst_planck.migration_drift(context, side, species)
+    return None if drift is None else 0.5 * drift
+
+
+def _term(case):
+    shown = Term(
+        "Extra migration",
+        "PHY-04",
+        r"+ \tfrac{1}{2} z_i\, \mu_i\, c_i \nabla \phi",
+        joins="Nernst–Planck",
+    )
+    return KernelTerm(
+        "Extra migration",
+        "PHY-04",
+        shown,
+        drift=_half,
+        drift_text="0.5 z_i mu_i grad(phi~)",
+        verified_by=case,
+    )
+
+
+def register(registrar):
+    registrar.variant("fixture-pnp", of="pnp", add=(_term("VER-85"),))
+    registrar.variant("fixture-pnp-unverified", of="pnp", add=(_term(""),))
+```
+
+The case: `tests/tier1/test_model_interface.py:case_text`'s layout at `concentration_M: 1.0` and `bias_V: 0.025`,
+with `corrections:` setting `diffusivity`, `mobility`, `permittivity` and `steric` to `{model: none}`, `physics:
+{model: fixture-pnp, flow: false, variable_density: false, inertia: false, solid_permittivities: {membrane:
+2.0}}`, `outputs: [current]`, and the mesh of `mesh_cylinder_pore(CylinderPore(2.0, 13.0, 50.0), maxh_nm=50/12,
+wall_h_nm=0.5)`. The process: `[sys.executable, "-c", "import sys; from nanopnp.cli import main;
+sys.exit(main())", "run", ...]` with `PYTHONPATH` set to the fixture's folder.
+
+**Item 6.** `draw_equations` writes each shown term's case after its clauses, and `unverified` in a label of
+class `term-unverified`, by name from `declared.kernel_terms`. `cli/reference.py:render_terms_reference()`
+writes `reference/terms.md` from `registered_terms()`, one table a model; `mkdocs.yml` lists it after *Python
+API*. `docs/guide/extensions.md`, listed after *The Python interface*, holds the two files, the doors, the
+refusal, the record and the digest's limits: a global, a closure and a called function are not keyed.
 
 ### Work items
 
-*Draft, in dependency order; the second step fixes the list, the executors and the checkpoints.*
+- [ ] 1. `core/extensions.py`, `pipeline/registrar.py` without `variant`, the reads of the seven registries,
+  `core/errors.py`, `registry_options` (D1, D2); done when `tests/tier1/test_extensions.py`,
+  `tests/tier1/test_layering.py` and `tests/tier1/test_cli.py` pass. **Executor:** main
+- [ ] 2. `coupled_variant`, `registrar.variant`, `KernelTerm.verified_by` and the shipped cases,
+  `terms_in_force` (D3, D6); done when `tests/tier1/test_extensions.py`, `tests/tier1/test_kernel.py` and
+  `tests/tier1/test_model_interface.py` pass. **Executor:** main
+- [ ] 3. `ResolvedCase.extensions`, the keys, the manifest's two groups, `registered_terms`, `nanopnp env`,
+  `_gui` (D5, D6); done when `tests/tier1/test_extensions.py` and `tests/tier1/test_manifest.py` pass.
+  **Executor:** main
+- [ ] 4. Compaction checkpoint. **Executor:** main
+- [ ] 5. VER-85 and the fixture's factory (D7); done when `tests/tier2/test_installed_package.py` passes.
+  **Executor:** main
+- [ ] 6. The workbench's mark, the reference of terms, the guide's page, `nanopnp.PUBLIC` and
+  `src/nanopnp/__init__.py`, `docs/project/physics-models.md` (D1, D4, D6); done when the code and review say
+  so and `uv run just docs` passes. **Executor:** main
+- [ ] 7. QR-14, §5.5's NOTE without its last sentence, §5.3.3's Inputs and Solver rows, Appendix A's FR-25,
+  FR-40, FR-45 and QR-14 rows, `docs/design/kernel.md`'s section, `changelog.d/wp6.17.md` with the break of
+  `PUBLIC`, the knowledge note and its log note, REV-67 `fixed`; done when the land's push gate passes.
+  **Executor:** main
 
-- [ ] 1. `core/extensions.py`, `pipeline/registrar.py`, each registry's reads, the refusal and its exit code
-  (D1, D2).
-- [ ] 2. `registrar.variant` and `KernelTerm.verified_by` (D3, D6).
-- [ ] 3. `ResolvedCase.extensions`, the solve key, the manifest's Inputs group, `nanopnp env` (D5).
-- [ ] 4. VER-85 and its fixture distribution (D7).
-- [ ] 5. The workbench's mark; `PUBLIC`; QR-14, §5.5, §5.3.3, Appendix A; the reference of registered terms;
-  `docs/project/physics-models.md`; the changelog note; the knowledge note; REV-67 `fixed`.
+### Verification
+
+| Test file | Tier | Identifiers | What it asserts, and how it gets its object | Oracle and tolerance |
+|---|---|---|---|---|
+| `tests/tier1/test_extensions.py` | 1 | QR-14, QR-12 | On a state built with the test's own entry points: an entry that fails to import, one whose function raises, one that registers a taken name and one that hands over an object with no code each raise `ExtensionLoadError` naming package, version and entry point, and a second `load()` raises it again. With the module's state replaced by a failed one, each of D2's sixteen reads raises it. Two reads read the entry points once, and a registrar that reads a registry returns | Exceptions and counts |
+| the same | 1 | FR-25, QR-08 | With a record of kind `model` for `pnp` put into the state: `resolve` of `case_text` lists it, `provenance` holds it, and another digest gives another `solve_provenance`; a record the case does not select is not listed; with none `provenance` has no `extensions`. An edited function body or method changes a door's digest; a `functools.partial` is refused | Equalities |
+| the same | 1 | FR-45 | Every registered model's `{term: verified_by}` equals the test's table. Example 01 walked to `case` lists `epnp-ns`'s terms in force in `solver.terms`, `Variable density` as `unverified`, neither of PHY-23's terms present | Equalities |
+| `tests/tier1/test_model_interface.py`, `tests/tier1/test_exclusion_shell.py`, kept | 1 | VER-56, VER-59 | The six models' stage-ten keys and the golden mesh key: no key moves without an extension | Their pins |
+| `tests/tier2/test_installed_package.py` | 2 | VER-85, FR-40 | In fresh processes that find the fixture by `PYTHONPATH`: (a) `fixture-pnp`'s conductance from `run.json`; (b) its manifest names the distribution, version, kind, name and a 64-digit digest under `inputs.extensions`, and `solver.terms` gives `Extra migration` as `VER-85` and each term of `pnp` its case; `fixture-pnp-unverified`'s gives `unverified`; (c) `nanopnp env --json` lists both registrations; (d) with a second distribution whose function raises, `run` and `env` exit 3 naming it and its version, and no run directory is written | (a) within 2 % of 1.5 times `maxwell_hall_conductance_S` (§7.3's NOTE on VER-85); the rest equalities |
+
+Command: `uv run pytest tests/tier1/test_extensions.py tests/tier2/test_installed_package.py`.
 
 ### Out of scope
 
-- A door for a charge form, a stage and a pore shape (D1): an open item of this package, its owner the phase
-  that gives each a case key or a registry.
-- An extension's model on NUM-18's ladder (§6.5).
-- The kernel's records as public names: Phase 7, the library's foundations (BC7).
+- A door for a pore shape, a charge form and a stage: REV-6.17-1, Phase 7's library foundations (BC7).
+- An analytic case for each of the three unverified terms: REV-6.17-2, Phase 7's ledger package (FR-45; BC9).
+- A reproduction that compares a manifest's extensions with those loaded: REV-6.17-3, Phase 7's plan.
+- An extension's model on NUM-18's ladder: §6.5 ends it at named models; no package owns a change.
+- The kernel's records as public names: Phase 7 (BC7).
 - The composer's tool: Phase 8 (BC6).
 
 ### Open questions
 
-D4, asked again with each option's consequences, and D6, put back for confirmation, both on 30 November 2026.
+None.
