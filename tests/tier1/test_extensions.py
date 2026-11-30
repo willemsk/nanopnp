@@ -17,7 +17,9 @@ from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
 from nanopnp.materials import models as corrections
 from nanopnp.mesh import meshers
 from nanopnp.numerics import linear
-from nanopnp.physics import registry, stabilisation, steric
+from nanopnp.physics import nernst_planck, registry, stabilisation, steric
+from nanopnp.physics.kernel import KernelTerm
+from nanopnp.physics.terms import Term
 from nanopnp.pipeline.registrar import Registrar
 from nanopnp.post import outputs
 
@@ -169,3 +171,110 @@ def test_qr14_the_group_is_read_once_and_a_registrar_may_read_a_registry(
     assert calls == [1]
     assert seen == [linear.registered_solvers()]
     assert state.failure() is None
+
+
+VERIFIED_BY: dict[str, dict[str, str]] = {
+    "epnp-ns": {
+        "Poisson": "VER-18",
+        "Nernst\N{EN DASH}Planck": "VER-16",
+        "Steric flux": "VER-18",
+        "Advection": "VER-18",
+        "Dielectric decrement": "",
+        "Momentum": "VER-18",
+        "Inertia": "VER-18",
+        "Velocity continuity": "VER-18",
+        "Variable density": "",
+        "Body force": "VER-18",
+        "Dielectric-gradient force": "",
+        "Corrections": "VER-03",
+        "Pressure constraint": "VER-18",
+        "Stabilisation": "VER-42",
+        "Sources": "VER-18",
+    },
+    "pnp-ns": {
+        "Poisson": "VER-18",
+        "Nernst\N{EN DASH}Planck": "VER-16",
+        "Advection": "VER-18",
+        "Momentum": "VER-18",
+        "Inertia": "VER-18",
+        "Velocity continuity": "VER-18",
+        "Body force": "VER-18",
+        "No corrections": "VER-17",
+        "Pressure constraint": "VER-18",
+        "Stabilisation": "VER-42",
+        "Sources": "VER-18",
+    },
+    "pnp": {
+        "Poisson": "VER-18",
+        "Nernst\N{EN DASH}Planck": "VER-16",
+        "Steric flux": "VER-18",
+        "Corrections": "VER-03",
+        "Stabilisation": "VER-42",
+        "Sources": "VER-18",
+    },
+    "pb": {"Poisson\N{EN DASH}Boltzmann": "VER-12"},
+    "pb-linear": {"Linearised Poisson\N{EN DASH}Boltzmann": "VER-13"},
+    "poisson": {"Poisson": "VER-56"},
+}
+
+
+def test_fr45_every_shipped_term_states_its_analytic_case() -> None:
+    found = {
+        name: {term.name: term.verified_by for term in registry.declaration(name).kernel_terms}
+        for name in registry.registered_models()
+    }
+    assert found == VERIFIED_BY
+
+
+def _added(name: str, case: str = "a test of my own", *, shown: bool = True) -> KernelTerm:
+    display = Term(name, "PHY-04", r"+ 0", joins="Nernst\N{EN DASH}Planck") if shown else None
+    return KernelTerm(
+        name,
+        "PHY-04",
+        display,
+        drift=nernst_planck.migration_drift,
+        drift_text="z_i mu_i grad(phi~)",
+        verified_by=case,
+    )
+
+
+@pytest.fixture
+def isolated(monkeypatch: pytest.MonkeyPatch) -> ExtensionState:
+    state = ExtensionState(list)
+    monkeypatch.setattr(extensions, "_STATE", state)
+    monkeypatch.setattr(registry, "_REGISTRY", dict(registry._REGISTRY))
+    monkeypatch.setattr(registry, "_COUPLED_ARGUMENTS", dict(registry._COUPLED_ARGUMENTS))
+    return state
+
+
+def _declared() -> Registrar:
+    registrar = Registrar(PACKAGE, VERSION, "e = nanopnp_test_ext:register")
+    registrar.written_for(Registrar.API_VERSION)
+    return registrar
+
+
+def test_fr40_a_variant_appends_its_terms_to_a_coupled_model(isolated: ExtensionState) -> None:
+    _declared().variant("pnp-extra", of="pnp", add=(_added("Extra drift"),))
+    declared = registry.declaration("pnp-extra")
+    assert [term.name for term in declared.kernel_terms] == [
+        *(term.name for term in registry.declaration("pnp").kernel_terms),
+        "Extra drift",
+    ]
+    assert declared.strategies == ("none",)
+    model = registry.create("pnp-extra", classical=True)
+    assert "Extra drift" in [term.name for term in registry.terms_in_force(model)]
+    (recorded,) = isolated.registrations()
+    assert (recorded.kind, recorded.name, recorded.package) == ("model", "pnp-extra", PACKAGE)
+    assert len(recorded.digest) == 64
+
+
+def test_fr40_a_variant_of_a_model_with_no_transport_or_a_term_not_shown_is_refused(
+    isolated: ExtensionState,
+) -> None:
+    registrar = _declared()
+    with pytest.raises(ValueError, match="'pb', which is not a coupled model"):
+        registrar.variant("pb-extra", of="pb", add=(_added("Extra drift"),))
+    with pytest.raises(ValueError, match="no display record"):
+        registrar.variant("pnp-hidden", of="pnp", add=(_added("Hidden", shown=False),))
+    assert isolated.registrations() == ()
+    assert "pnp-hidden" not in registry.registered_models()

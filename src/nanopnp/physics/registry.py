@@ -36,12 +36,14 @@ __all__ = [
     "build_case_model",
     "case_model",
     "coupled_builder",
+    "coupled_variant",
     "create",
     "declaration",
     "register_model",
     "registered_models",
     "role_conditions",
     "solves_transport",
+    "terms_in_force",
     "transport_model",
 ]
 
@@ -237,6 +239,39 @@ def coupled_builder(
     return build
 
 
+def coupled_variant(
+    name: str, of: str, add: tuple[KernelTerm, ...]
+) -> tuple[ModelBuilder, ModelDeclaration]:
+    """Return the builder and declaration of a coupled model ``of`` with the terms ``add`` appended.
+
+    The variant takes no ladder: the NUM-18 ladder is a path through named models.
+    """
+    arguments = _COUPLED_ARGUMENTS.get(of)
+    if arguments is None:
+        raise ValueError(
+            f"{name!r} is a variant of {of!r}, which is not a coupled model; a term is added to "
+            f"one of {', '.join(sorted(_COUPLED_ARGUMENTS))}"
+        )
+    shown = [term.name for term in add if term.display is None]
+    if shown:
+        raise ValueError(
+            f"the added term {', '.join(map(repr, shown))} has no display record; a term added "
+            "to a model states the equation it writes"
+        )
+    terms = (*declaration(of).kernel_terms, *add)
+    declared = replace(declaration(of), kernel_terms=terms, strategies=("none",))
+    builder = coupled_builder(name, terms, **arguments)
+    _COUPLED_ARGUMENTS.setdefault(name, arguments)
+    return builder, declared
+
+
+def terms_in_force(model: PhysicsModel) -> tuple[KernelTerm, ...]:
+    """Return the terms a built model assembles: a coupled model's in force, else all of them."""
+    if isinstance(model, CoupledModel):
+        return model.terms_in_force()
+    return tuple(model.terms)
+
+
 def _symmetric_monovalent(name: str, electrolyte: Electrolyte) -> Electrolyte:
     valences = sorted(ion.valence for ion in electrolyte.species)
     if valences != [-1, 1]:
@@ -349,10 +384,18 @@ _ELECTROSTATIC_SWITCHES: dict[str, tuple[bool, ...]] = {
     record.name: (False,) for record in SWITCHES
 }
 
-register_model("epnp-ns", coupled_builder("epnp-ns", EPNP_NS, classical=False), _COUPLED)
+_COUPLED_ARGUMENTS: dict[str, dict[str, bool]] = {
+    "epnp-ns": {"classical": False},
+    "pnp-ns": {"classical": True},
+    "pnp": {"flow": False},
+}
+
+register_model(
+    "epnp-ns", coupled_builder("epnp-ns", EPNP_NS, **_COUPLED_ARGUMENTS["epnp-ns"]), _COUPLED
+)
 register_model(
     "pnp-ns",
-    coupled_builder("pnp-ns", PNP_NS, classical=True),
+    coupled_builder("pnp-ns", PNP_NS, **_COUPLED_ARGUMENTS["pnp-ns"]),
     replace(
         _COUPLED,
         switches={
@@ -366,7 +409,7 @@ register_model(
 )
 register_model(
     "pnp",
-    coupled_builder("pnp", PNP, flow=False),
+    coupled_builder("pnp", PNP, **_COUPLED_ARGUMENTS["pnp"]),
     replace(
         _COUPLED,
         options=_COUPLED_OPTIONS,

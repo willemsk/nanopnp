@@ -15,7 +15,7 @@ from nanopnp.physics import stabilisation
 from nanopnp.physics.interface import ModelBuilder, ModelDeclaration
 from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.nernst_planck import StericForm
-from nanopnp.physics.registry import register_model
+from nanopnp.physics.registry import coupled_variant, register_model
 from nanopnp.physics.steric import register_steric_model
 from nanopnp.pipeline.extension import code_digest
 from nanopnp.post.outputs import Extractor, KeyParameters, Need, register_output
@@ -114,10 +114,21 @@ class Registrar:
     def model(self, name: str, builder: ModelBuilder, declaration: ModelDeclaration) -> None:
         """Register a physics model, selected by ``physics.model``."""
         self._open("model")
+        self._register_model(name, builder, declaration)
+
+    def _register_model(
+        self, name: str, builder: ModelBuilder, declaration: ModelDeclaration
+    ) -> None:
         terms = (_term_code(term) for term in declaration.kernel_terms)
         digest = handed_digest(builder, *(code for each in terms for code in each))
         register_model(name, builder, declaration)
         self._record("model", name, digest)
+
+    def variant(self, name: str, of: str, add: tuple[KernelTerm, ...]) -> None:
+        """Register a coupled model ``of`` with the terms ``add`` appended, as a model."""
+        self._open("variant")
+        builder, declaration = coupled_variant(name, of, tuple(add))
+        self._register_model(name, builder, declaration)
 
     def correction_model(self, name: str, builder: corrections.ModelBuilder) -> None:
         """Register a correction model, selected by ``electrolyte.corrections.<p>.model``."""
