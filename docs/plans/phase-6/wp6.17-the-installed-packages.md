@@ -1,7 +1,15 @@
 # WP6.17 — The installed packages
 
-**Status: planned, not started.** Written 30 November 2026 by Fable 5.2 at high effort, on the code at
-`b274836`. Inherits §5.5's NOTE on an installed package,
+**Status: delivered, 30 November 2026.** An installed package registers through `nanopnp.Registrar`, found once
+a process by the entry-point group `nanopnp.extensions`, its function declaring the interface's version 1 before
+its eight doors; a failed or mismatched extension is refused by package and version, exit 3 (QR-12; QR-14). A run
+names each registration it selects under the manifest's `inputs.extensions`, whose digest keys the solve, and lists
+each term in force with its case under `solver.terms`; the workbench and the reference of terms mark the three
+unverified ones (FR-25; FR-45). VER-85 holds at 0.155 % from 1.5 times VER-17's closed form, in fresh processes
+([the test](../../../tests/tier2/test_installed_package.py)). `nanopnp.PUBLIC` trades `register_model` and
+`registered_models` for `Registrar`. REV-67 is fixed; REV-6.17-1 to REV-6.17-4 stay deferred to Phase 7. Live: a
+break of the extension interface raises `Registrar.API_VERSION` (`.claude/rules/python.md`). Written 30 November
+2026 by Fable 5.2 at high effort, on the code at `b274836`. Inherits §5.5's NOTE on an installed package,
 [WP6.12](wp6.12-a-model-as-a-list-of-terms.md)'s registered lists of terms and the test scope (§8.2.13 N1). Its
 last commit on `main` takes `v0.7.0-alpha.17` (§8.4.1).
 
