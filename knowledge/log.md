@@ -2,6 +2,11 @@
 
 Entries are the dated events the notes record, newest first; git holds every earlier edit.
 
+## 2026-11-30
+* **Record**: an extension's distribution is found from a folder on `PYTHONPATH` holding its `.dist-info`; the registrar's digest keys code, not data, and an import failure is refused before the interface's version is read ([An installed extension found by its entry point](07-software-stack/an-installed-extension-found-by-entry-point.md))
+* **Record**: VER-14's Rice and Whitehead profile holds 10⁻³ on a tetrahedral tube 0.5 nm long, at 1.7 × 10⁻⁴ in the thin regime; tetrahedra have no axis condition, so the transverse velocity stays near 5 × 10⁻⁵ as the wall is refined ([Tier 2 — Analytic benchmarks (minutes)](08-validation-benchmarks/02-tier-2-analytic-benchmarks-minutes.md))
+* **Record**: the small charged pore's `pnp-ns` solve in 3D closes on its axisymmetric twin as the wall's mesh is refined, 0.35 % and 0.71 % at 0.5 nm, 0.12 % and 0.14 % at 0.25 nm; the total current is blind to the flow, whose removal moves Na⁺'s current by −3.2 % and Cl⁻'s by +2.3 % ([Tier 2 — Analytic benchmarks (minutes)](08-validation-benchmarks/02-tier-2-analytic-benchmarks-minutes.md))
+
 ## 2026-11-29
 * **Update**: The axisymmetric `2π` is one object, `numerics/measures.py:TWO_PI`, which `Measures.azimuthal_factor` returns and the forces reach through `post/qoi.py`; the forces restore it under any measure (WP6.16's review). ([7. Quantities of interest — and the flux trap](06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md))
 * **Update**: One cold `pnp-ns` step of five fields on VER-17's pore in 3D takes 19.2 s and 1.29 GiB at `R/6` and 54.2 s and 3.12 GiB at `R/12`, 435,028 unknowns, at 27 and 29 GMRES iterations; the small charged pore's 3D solve lies 0.30 % and 0.75 % from its 2D twin in current and flow rate (WP6.16's prototype, `a63c036`). ([6. Linear solvers](06-numerics-fem/06-linear-solvers.md))

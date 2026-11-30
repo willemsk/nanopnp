@@ -27,6 +27,55 @@ evidence is in the work package's plan under [docs/plans/](docs/plans), not here
 The entries of changes not yet folded are notes in [`changelog.d/`](changelog.d/README.md), one per
 change; a phase's close folds them into their sections here (`SPECIFICATION.md` §8.2.67 BQ9).
 
+## [0.7.0-alpha.18]
+
+WP6.18: the flow in 3D; tag `v0.7.0-alpha.18` once merged (CON-01; PHY-08; NUM-17; NUM-22; NUM-26; NUM-27; VER-86;
+VER-87; RUL-P6.19-1; RUL-P6.19-3; RUL-6.18-1). The [plan](docs/plans/phase-6/wp6.18-the-flow-in-3d.md) records
+the work. No file under `src/` changes, and no stored number moves; a user sees no 3D (N4).
+
+- **Added** (Tier 2, VER-86): VER-14's Rice and Whitehead profile on a tetrahedral tube 2 nm in radius and 0.5 nm
+  long, the double layer and the Stokes flow solved under the planar 3D measure by VER-14's own builder: the axial
+  velocity along eight directions within 10⁻³ of the closed form, at 4.1 × 10⁻⁵ with `λ_D` 2 nm and 1.7 × 10⁻⁴
+  with 0.2 nm.
+- **Added** (Tier 2, VER-87): `pnp-ns` at 1 M and 25 mV on the small charged pore's 3D mesh, under NUM-22's solver
+  and NUM-17's gates, against the same problem solved axisymmetrically: the total current and each ion's current
+  within 1 % and the flow rate within 2 % with 0.5 nm on the wall, on every push, at 0.35 % and 0.71 % at worst;
+  within 0.5 % and 1 % with 0.25 nm, under `slow`, at 0.12 % and 0.14 %. NUM-26's two routes agree within
+  3 × 10⁻¹⁵ in 3D.
+- **Changed** (tests): `tests/tier2/test_electroosmosis.py`'s Stokes builder, `stokes_flow`, takes the mesh, the
+  measure and the velocity space; VER-14's and VER-15's assertions are unchanged.
+
+## [0.7.0-alpha.17]
+
+WP6.17: the installed packages; tag `v0.7.0-alpha.17` once merged (FR-25; FR-40; FR-45; QR-08; QR-12; QR-14;
+VER-85; §8.2.53 BC5; §8.2.62 BL8; RUL-6.17-1 to RUL-6.17-4). The
+[plan](docs/plans/phase-6/wp6.17-the-installed-packages.md) records the work. No stored number changes, and no
+key of a run without an extension moves; every manifest's Solver group gains `terms`.
+
+- **Added** (extensions, QR-14; FR-40): an installed package registers through one entry point of the group
+  `nanopnp.extensions`, whose function receives a `nanopnp.Registrar` and declares the interface's version,
+  `registrar.written_for(1)`, before its eight doors: `model`, `variant`, `correction_model`, `steric_model`,
+  `stabilisation`, `solver`, `mesher` and `output`. `variant(name, of, add)` registers a coupled model with terms
+  appended. The library reads the group once a process, at the first read of any registry. The guide's
+  [Extensions](docs/guide/extensions.md) page holds a package of two files to copy.
+- **Added** (refusal, QR-12): an extension that fails to import, raises, registers a taken name, hands over an
+  object with no code, declares another version or none, or calls a door before declaring is refused naming its
+  package, version and entry point; `ExtensionLoadError`, exit 3, from every command and from `nanopnp env`
+  after it prints the environment.
+- **Added** (provenance, FR-25; QR-08): each registration is recorded with a digest of the code handed over. A case
+  that selects one lists it under the manifest's `inputs.extensions`, and the list keys its solve; a generated
+  mesh's recipe takes its mesher's digest. `nanopnp env` lists the registrations.
+- **Added** (FR-45): `KernelTerm.verified_by` names each term's analytic case. The manifest's `solver.terms` lists
+  each term in force with its case, `unverified` where it states none; the workbench marks it beside the
+  equations, and the reference gains *Terms and their cases*. Three of the library's own state none: Dielectric
+  decrement, Dielectric-gradient force and Variable density, the last on by default (REV-6.17-2).
+- **Added** (Tier 2, VER-85): a fixture distribution, found by a fresh process through `PYTHONPATH`, adds half the
+  migration drift again to `pnp`; on VER-17's pore its conductance is 0.155 % from 1.5 times the Maxwell–Hall form.
+- **Changed** (a break of the public surface; §8.2.62 BL8): `nanopnp.PUBLIC` gains `Registrar` and loses
+  `register_model` and `registered_models`; `nanopnp.physics.registry` keeps both, internal.
+- **Changed** (case schema): a correction model's name that is no file is admitted where an extension registered
+  it; the schema's identifier is unchanged.
+
 ## [0.7.0-alpha.16]
 
 WP6.16: VER-17 on a 3D mesh, and the flow in 3D priced; tag `v0.7.0-alpha.16` once merged (CON-01; NUM-17;
