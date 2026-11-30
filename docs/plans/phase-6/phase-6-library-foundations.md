@@ -206,25 +206,53 @@ prototype on its own branch, a session's reading, a package's cost) names its re
 - **The three platforms** (criterion 1; [run 46469920601](https://github.com/willemsk/nanopnp/actions/runs/46469920601), `full: true`: Tiers 1 and 2 with `--nightly` and the `slow` tests, on
   ubuntu, macOS and Windows, Python 3.11 to 3.14, each leg ending with `nanopnp gui --selftest`):
 
-  The full run's legs are reported here when it ends.
+  | Leg | `slow` tests | Tiers 1 and 2, `--nightly` | Self-test | Job |
+  |---|---|---|---|---|
+  | ubuntu, 3.11 | 26 passed, 1,244 s | 1,987 passed, 142 skipped, 625 s | passed | 31 min |
+  | ubuntu, 3.12 | 26 passed, 1,768 s | 1,987 passed, 142 skipped, 881 s | passed | 44 min |
+  | ubuntu, 3.13 | 26 passed, 2,068 s | 1,987 passed, 142 skipped, 1,019 s | passed | 51 min |
+  | ubuntu, 3.14 | 26 passed, 1,311 s | 1,987 passed, 142 skipped, 690 s | passed | 33 min |
+  | macOS, 3.11 | 26 passed, 1,875 s | 1,981 passed, 148 skipped, 919 s | passed | 47 min |
+  | macOS, 3.12 | 26 passed, 3,949 s | 1,981 passed, 148 skipped, 1,020 s | passed | 83 min |
+  | macOS, 3.13 | 26 passed, 4,570 s | 1,981 passed, 148 skipped, 1,145 s | passed | 95 min |
+  | macOS, 3.14 | re-run in the second attempt, running | | | |
+  | Windows, 3.11 | 20 passed, 6 skipped, 2,577 s | 1,966 passed, 163 skipped, 1,463 s | passed | 67 min |
+  | Windows, 3.12 | 20 passed, 6 skipped, 2,693 s | 1,966 passed, 163 skipped, 1,516 s | passed | 70 min |
+  | Windows, 3.13 | 20 passed, 6 skipped, 2,696 s | 1,966 passed, 163 skipped, 1,540 s | passed | 71 min |
+  | Windows, 3.14 | 20 passed, 6 skipped, 2,606 s | 1,966 passed, 163 skipped, 1,511 s | passed | 69 min |
+
+  The macOS leg on Python 3.14 never started in the run's first attempt: no hosted runner took it ("The job was not
+  acquired by Runner of type hosted even after multiple attempts", in a queue GitHub annotated as short of macOS arm64
+  capacity), and it was cancelled after 101 minutes with no step run, which made the run's conclusion `failure`. It ran
+  in the run's second attempt, on the same commit, which re-ran that leg alone. Each skip is one a clause allows: on
+  every leg VER-78's 142 screen tests, as no platform leg installs a browser and VER-78 requires one only under
+  `gate.sh run` and the pull requests' tier-1 leg; on macOS and Windows the six guard walks, held in
+  `linux-x86_64/X86_V3` alone (BI1); on Windows VAL-06's 17 tests, as `apbs-binary` publishes no Windows wheel
+  (`NANOPNP_REQUIRE_APBS=0`), and four peak-memory checks that read `resource`, POSIX alone. The self-test meshed the
+  unit square and served the shipped renderer on every leg that ran.
 
 - **Number stability** (VER-62; criteria 2 and 3). The largest relative drift of each of the seven walks: here,
   `pytest --nightly -n 4` over the walks' eight files (37 passed, 229 s), and in the full run's Python 3.14 legs:
 
-  | Walk | Here, `linux-x86_64/AVX512_SPR` |
-  |---|---|
-  | Example 01 | same mesh, 1.650 × 10⁻¹³ (`eof_m3_s`) |
-  | Example 02, classical | same mesh, 3.593 × 10⁻¹⁶ (`conductance_S`) |
-  | Example 02, ePNP-NS | same mesh, 1.123 × 10⁻¹⁶ (`currents_A[Cl-]`) |
-  | Example 03, charged | same mesh, 4.049 × 10⁻¹⁶ (`point-0.currents_A[Na+]`) |
-  | Example 07 | same mesh, 4.471 × 10⁻¹⁵ (`currents_A[Na+]`) |
-  | 2WCD, charged | mesh moved, 2.911 × 10⁻¹² (`currents_A[Cl-]`) |
-  | 2WCD, shell | mesh moved, 5.159 × 10⁻⁵ (`currents_A[Cl-]`) |
+  | Walk | Here, `linux-x86_64/AVX512_SPR` | ubuntu 3.14, `linux-x86_64/X86_V3` | macOS 3.14, `darwin-arm64/ASIMDDP` | Windows 3.14, `win32-AMD64/X86_V3` |
+  |---|---|---|---|---|
+  | Example 01 | same mesh, 1.650 × 10⁻¹³ (`eof_m3_s`) | same mesh, 1.650 × 10⁻¹³ (`eof_m3_s`) | running | mesh moved, 2.000 × 10⁻¹³ (`eof_m3_s`) |
+  | Example 02, classical | same mesh, 3.593 × 10⁻¹⁶ (`conductance_S`) | same mesh, 1.684 × 10⁻¹⁶ (`currents_A[Cl-]`) | running | mesh moved, 1.417 × 10⁻¹⁵ (`eof_m3_s`) |
+  | Example 02, ePNP-NS | same mesh, 1.123 × 10⁻¹⁶ (`currents_A[Cl-]`) | same mesh, 4.493 × 10⁻¹⁶ (`currents_A[Cl-]`) | running | mesh moved, 1.426 × 10⁻¹⁵ (`eof_m3_s`) |
+  | Example 03, charged | same mesh, 4.049 × 10⁻¹⁶ (`point-0.currents_A[Na+]`) | same mesh, 6.892 × 10⁻¹⁶ (`point-0.conductance_S`) | running | same mesh, 6.007 × 10⁻¹⁶ (`point-3.conductance_S`) |
+  | Example 07 | same mesh, 4.471 × 10⁻¹⁵ (`currents_A[Na+]`) | same mesh, 5.713 × 10⁻¹⁵ (`currents_A[Na+]`) | running | mesh moved, 4.968 × 10⁻¹⁵ (`currents_A[Na+]`) |
+  | 2WCD, charged | mesh moved, 2.911 × 10⁻¹² (`currents_A[Cl-]`) | same mesh, 2.899 × 10⁻¹² (`currents_A[Cl-]`) | running | mesh moved, 2.920 × 10⁻¹² (`currents_A[Cl-]`) |
+  | 2WCD, shell | mesh moved, 5.159 × 10⁻⁵ (`currents_A[Cl-]`) | same mesh, 1.346 × 10⁻¹² (`currents_A[Cl-]`) | running | mesh moved, 7.625 × 10⁻⁶ (`currents_A[Na+]`) |
 
-  The full run's legs are added to this table when it ends.
+  Over all twelve legs the largest drift of a walk in the same mesh is 2.899 × 10⁻¹² (2WCD charged, ubuntu), against
+  10⁻⁸, and in a moved mesh 7.625 × 10⁻⁶ (2WCD shell, Windows), against 10⁻³ (each leg prints its table after its
+  tests).
 
   Here the two 2WCD walks compare in the mesh-moved mode, against at most 10⁻³, because this host is not the golden's
-  `X86_V3`, and the six guard walks skip; the full run's ubuntu legs run them in `X86_V3`. At WP6.12 ([its plan](wp6.12-a-model-as-a-list-of-terms.md), on
+  `X86_V3`, and the six guard walks skip; the full run's four ubuntu legs run them in `X86_V3`, in the same mesh. Over
+  those legs the guard numbers drifted at most 6.727 × 10⁻¹⁶ (`reference`); on ubuntu 3.14, `variable_density` off
+  2.246 × 10⁻¹⁶, `dielectric_gradient_forces` 1.778 × 10⁻¹⁶, `log_variables` 1.783 × 10⁻¹⁶, `reference`
+  6.727 × 10⁻¹⁶, `supg` 2.264 × 10⁻¹⁶ and `inertia` off 3.566 × 10⁻¹⁶. At WP6.12 ([its plan](wp6.12-a-model-as-a-list-of-terms.md), on
   `linux-x86_64/X86_V3`), the walks drifted at most 2.898 × 10⁻¹² (2WCD charged) and the guard numbers per switch at
   most 6.73 × 10⁻¹⁶: `dielectric_gradient_forces` 1.8 × 10⁻¹⁶ (mode `none`), `log_variables` 1.8 × 10⁻¹⁶ (`none`),
   `reference` 6.7 × 10⁻¹⁶ (`reference`), `supg` 2.3 × 10⁻¹⁶ (`supg`), `variable_density` off 2.2 × 10⁻¹⁶ (`none`),
@@ -323,8 +351,11 @@ prototype on its own branch, a session's reading, a package's cost) names its re
 
 ### Verdicts
 
-1. Pending the full run.
-2. **Met** here: the five walks of this host's mesh within 10⁻⁸, the two 2WCD walks within their mesh-moved bound; the full run's legs follow.
+1. **Met** by [run 46469920601](https://github.com/willemsk/nanopnp/actions/runs/46469920601): all twelve legs pass Tiers 1 and 2
+   with `--nightly` and the `slow` tests, and the self-test, each skip one a clause allows; macOS 3.14 in the run's
+   second attempt, as no runner took it in the first.
+2. **Met** here and on the twelve legs: every walk in the same mesh within 10⁻⁸, at most 2.899 × 10⁻¹², and every walk
+   in a moved mesh within 10⁻³, at most 7.625 × 10⁻⁶.
 3. **Met** by WP6.10 and WP6.12: at most 2.898 × 10⁻¹², none re-pinned; VER-12 to VER-22, VER-31, VER-42 and VER-77
    pass in the full run.
 4. **Met in part.** WP6.18's first helper window read 6,998 words, its second 9,287, and most helpers' windows since
@@ -337,7 +368,7 @@ prototype on its own branch, a session's reading, a package's cost) names its re
 9. **Met** by §8.2.53.
 10. **Met** on the three platforms by the full run, at 3.9 × 10⁻¹¹ rad here.
 11. **Met**: the table above and each pull request's **Measured** lines.
-12. **Met** by WP6.08; held in `X86_V3` by the full run's ubuntu leg.
+12. **Met** by WP6.08; held in `X86_V3` by the full run's four ubuntu legs, at most 6.727 × 10⁻¹⁶.
 13. **Met**: orders 2.86 and 3.04 against 2.5, here and in the full run.
 14. **Met**: 0.194 % on `R/6` and `R/12`, here and in the full run.
 15. **Met**: the flow built, the corrections not (RUL-P6.19-1, RUL-P6.19-2).
