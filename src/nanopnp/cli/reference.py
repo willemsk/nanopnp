@@ -32,7 +32,7 @@ from nanopnp.io.case_paths import (
     schema_default,
 )
 from nanopnp.io.defaults import SWITCH_PATHS, VALIDATED_DEFAULT_CASE, value_at
-from nanopnp.pipeline.checks import options_at
+from nanopnp.pipeline.checks import options_at, registered_terms
 
 __all__ = [
     "API_SECTIONS",
@@ -41,6 +41,7 @@ __all__ = [
     "render_cli_reference",
     "render_exit_codes",
     "render_field_reference",
+    "render_terms_reference",
 ]
 
 USAGE_WIDTH = 88
@@ -55,7 +56,7 @@ API_SECTIONS: dict[str, str] = {
     "nanopnp.io.store": "The artefact store",
     "nanopnp.structure.orient": "Structures and meshes",
     "nanopnp.physics.interface": "Physics models",
-    "nanopnp.physics.registry": "Physics models",
+    "nanopnp.pipeline.registrar": "Extensions",
     "nanopnp.core.stages": "Stages, progress and cancellation",
 }
 
@@ -402,4 +403,26 @@ def render_api_reference() -> str:
         for directive in directives:
             lines += [directive, ""]
     lines += ["## The case schema", "", "::: nanopnp.case", ""]
+    return "\n".join(lines)
+
+
+def render_terms_reference() -> str:
+    """Return the reference of terms: each registered model's terms and the case verifying each."""
+    lines = [
+        "# Terms and their cases",
+        "",
+        "Each term a model assembles names the test against a known answer that proves it: a",
+        "closed form, a manufactured solution or a published value, in a test that fails if the",
+        "term is left out. A term with none is *unverified*: a run's manifest marks it so under",
+        "`solver.terms`, and the workbench marks it beside the equations. The mark refuses",
+        "nothing. Generated from the registered models.",
+        "",
+    ]
+    for model, terms in registered_terms().items():
+        lines += [f"## `{model}`", "", "| Term | Clause | Verified by |", "|---|---|---|"]
+        lines += [
+            f"| {_cell(name)} | {clause} | {case or '*unverified*'} |"
+            for name, clause, case in terms
+        ]
+        lines.append("")
     return "\n".join(lines)
