@@ -2,37 +2,32 @@
 
 ## Step
 
-Plan, second of its two helpers (§8.2.56 BF2): finished. [The plan](wp6.18-the-flow-in-3d.md) is committed with
-its ruling and its clauses, and its pull request, #657 `docs: plan WP6.18: the flow in 3D`, is open. The author
-approves the plan by merging it.
+Implement, item 3 of [the plan](wp6.18-the-flow-in-3d.md): its code is committed and `[coarse]` passes in the
+foreground; `[fine]`, under `slow`, waits on the `RUN` this hand-back asks for. Item 3 is not ticked.
 
 ## Done
 
-- `4c6f63c` `docs: WP6.18 implementation plan`: RUL-6.18-1 in
-  `specification/history/wp6.18-the-flow-in-3d.md`; VER-86 and VER-87 in §7.3; CON-01's NOTE and Appendix A's
-  CON-01 row; the plan's D7, In brief and status; the Phase 6 plan's open decision 27; `current.md`.
+- `96f7bb0` `test: share VER-14's Stokes builder over mesh, measure and velocity space (WP6.18 item 1)`;
+  `2c92949` its tick.
+- `6fee488` `test: VER-86, Rice and Whitehead's profile on a 3D tube (WP6.18 item 2)`, with its Outcome;
+  `db7bf50` its tick.
+- `73faa68` `test: VER-87, a charged pore's flow in 3D against its axisymmetric twin (WP6.18 item 3)`, with the
+  `[coarse]` half of its Outcome; this note's commit after it.
 
 ## Measured
 
-- Counted as `len(text.split())`: the plan 3,587 words, 1,616 outside *Grounding* and *Implementation details*
-  (cap 1,650), 532 in *Implementation details*, its In brief 274 (cap 275). `current.md` 486 words, its In brief
-  247 (caps 500 and 250).
-- `uv run just docs` and `uv run .claude/scripts/decisions.py --check` passed on the tree of `4c6f63c`.
+- `[thick]` 1.1 s, `[thin]` 16.3 s; `[coarse]` 55 s and the twin's fixture 10 s: about 83 s of one worker on
+  every push. The numbers themselves are in items 2's and 3's Outcomes.
 
 ## Decided
 
-- The author's answer to the one question was "Coarse every push, fine nightly (Recommended)": RUL-6.18-1.
-- The self-check read the symbols of *Grounding* again at this head, and each holds. It reran no number: the
-  plan's measurements are the first helper's, from scripts that are not committed. One fix before the commit:
-  item 3's done-criterion names its test file.
-- The Phase 6 plan's verification row for WP6.18 now names VER-86, VER-87 and the file. Its row "A ruling, if
-  WP6.18's tube misses" is left for item 5, with the build's own numbers.
-- Pull request #657 was opened on the draft's head, `0afa2bf`; the land brings it to the plan's commits. Its body
-  ticks the documentation build and the self-check, and leaves the push gate unticked for the land.
-- Close calls no record names as such, for the build and the ship: the coarse twin passes with 2.8 to 3.0 times
-  its headroom and the tube's pressure with 2.4, under the three that §7.3's runtime NOTE asks of a coarsened
-  test; the thin tube's direct solve peaks at 2.2 GiB on every push and the fine twin at 2.6 GiB each night,
-  beside the gate's other workers, on runners whose memory planning did not check.
+- The `RUN` names the `[fine]` node alone rather than the whole file under `--slow`, and adds
+  `-o log_cli=true --log-cli-level=INFO` so that the log holds the test's line of numbers: the plan's command,
+  without them, prints nothing of a passing test. The rest of the file is the land's.
+- The twin test also asserts that both solves report the ions `Na+` and `Cl-`, so that an empty `currents_A`
+  cannot pass the per-ion loop vacuously.
+- The tests import `AXISYMMETRIC` from `nanopnp.numerics.measures` for the twin; `test_electroosmosis` keeps its
+  own, element order 2, for VER-14's mesh.
 
 ## Open
 
@@ -40,14 +35,9 @@ None.
 
 ## Next
 
-After the author merges #657: `/np-implement wp 6.18`. The plan is then on `main` and no package's pull request
-is open, so restart this branch from `origin/main`, as the core's *The package's PR and branch* says:
-
-```bash
-git fetch origin main && git checkout -B ccr-a7925bce-g2k26q origin/main
-```
-
-and land its first commit with `--lease` on the sha last pushed. Read
-[the plan](wp6.18-the-flow-in-3d.md) and start at item 1, in `tests/tier2/test_electroosmosis.py`; its check is
-`uv run pytest tests/tier2/test_electroosmosis.py -q`. Item 3's `[fine]` case is a `RUN`, whose command is in the
-plan's *Implementation details*.
+Read the `RUN`'s log, `/home/user/nanopnp/.git/wp6.18/slow.log`, whose path the prompt gives. Its `INFO` line for
+`wall 0.25 nm` holds the unknowns, Newton iterations, routes and the four differences, and `--durations` the time;
+the plan's *Grounding* expects +0.11 %, +0.11 %, +0.12 % and −0.14 %, 177 s and 2.6 GiB. If it passed, replace
+"`[fine]`: to come from the `RUN`." in item 3's Outcome in `docs/plans/phase-6/wp6.18-the-flow-in-3d.md` with
+its numbers, commit as `docs: WP6.18 item 3, the fine twin's numbers`, tick item 3 in its own commit, then items 4
+and 5. If it failed, the failure is the item's: read the steward's *Tier 2 failures* and slacken nothing.
