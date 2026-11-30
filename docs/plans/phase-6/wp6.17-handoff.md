@@ -13,7 +13,8 @@ author's merge. The planning model is Fable 5.2 at high effort (BF9).
 - `0fb4999` `docs: WP6.17 implementation plan, the interface's version`: RUL-6.17-3 in the record and its holds file;
   §5.5's NOTE; [the plan](wp6.17-the-installed-packages.md)'s D8, its grounding, items 1, 6 and 7 and the
   first verification row; `current.md`.
-- `docs: WP6.17 hand-off, plan amended`: this note.
+- `43dbc6d` `docs: WP6.17 hand-off, plan amended`, and a last commit with one more fact of D8's grounding and
+  this note.
 
 ## Measured
 
@@ -21,7 +22,7 @@ author's merge. The planning model is Fable 5.2 at high effort (BF9).
   walk.
 - A prototype of the fixture's term on the same case: 0.155 % from 1.5 times the closed form; the indicator and
   the reaction route agree to 1.8 × 10⁻¹².
-- The plan: 3,542 words; 1,650 outside *Grounding* and *Implementation details*, the cap itself; 804 in
+- The plan: 3,577 words; 1,650 outside *Grounding* and *Implementation details*, the cap itself; 804 in
   *Implementation details*; an In brief of 275, its cap.
 - The shipped models: 18 term records, 15 of the cases stated, 3 blank.
 - `uv run just docs` on the amended tree: exit 0, 23 s.
@@ -35,14 +36,15 @@ author's merge. The planning model is Fable 5.2 at high effort (BF9).
 - RUL-6.17-3's details are the plan's (D8): the declaration is `registrar.written_for(1)`; the versions match
   only where equal; an extension that declares none is refused, at its first door or at its function's return;
   a breaking change raises the version and an addition does not; no test pins the doors, as that is outside the
-  test scope (N1), and the review holds the rule by a line the build adds to `.claude/rules/python.md`.
+  test scope (N1), and the review holds the rule by a line the build adds to `.claude/rules/python.md`. An
+  extension whose import fails is refused with the import's error, before it can declare.
 - A shipped term's case follows one rule, in the plan's *Grounding*, D6. By it `Variable density`, `Dielectric
   decrement` and `Dielectric-gradient force` state none; `Corrections` states VER-03 and `No corrections`
   VER-17, both close calls that REV-6.17-2 names.
 - The manifest lists every term in force with its case under `solver.terms`, and takes no field for the
   interface's version: the `nanopnp` version it names fixes it.
-- A registration's digest covers every term of a model's list, the library's own among them, so a key errs
-  towards a miss. A generated mesh's recipe takes an extension mesher's digest.
+- A registration's digest covers every term of a model's list, the library's own among them. A generated
+  mesh's recipe takes an extension mesher's digest.
 - A pore shape, which §8.2.53 BC5 lists, gets no door: REV-6.17-1, and the In brief's *Your call*.
 - The plan's cap outside *Grounding* and *Implementation details* is met exactly: a further addition there
   needs a trim of the same size.
@@ -57,5 +59,4 @@ until the land's push gate passes on the amended head.
 After the merge, `/np-implement wp 6.17`: read [the plan](wp6.17-the-installed-packages.md) from the merged
 `main`, restart the session's branch from it (`git checkout -B <branch> origin/main`), and start at work item 1,
 `core/extensions.py`. First command: `uv run .claude/scripts/clause.py QR-14 FR-25 FR-45 VER-85 RUL-6.17-3
---no-history`. If the author asks for another change before the merge, a planner helper amends the plan as
-this step did.
+--no-history`. Another change asked before the merge is a planner helper's, as this one was.
