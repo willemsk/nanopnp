@@ -236,8 +236,10 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * Each work item names its executor: the main session, or a sub-agent by type and model. The plan's
   status line names the model and effort that wrote it; the models of the build and the ship are
   the agents' (§8.4.5). One commit per work item, ticked `[x]`, its commit's subject ending
-  `(WP<n> item <k>)`: a tick names no commit, so a rebase moves none. (§8.2.11 L7; §8.2.16 R11;
-  §8.2.56 BF1, BF9; the concurrent-development plan, D9)
+  `(WP<n> item <k>)`: a tick names no commit, so a rebase moves none. A commit that an Outcome or a
+  review report names is the pull request's own, which `refs/pull/<n>/head` keeps reachable, and a
+  merge's rewrite of it is not corrected. (§8.2.11 L7; §8.2.16 R11; §8.2.56 BF1, BF9; the
+  concurrent-development plan, D9; RUL-P6.19-4)
 * Each level of `/np-plan` first asks the author which model plans: Fable 5.2 at high effort, or Opus
   5.5 at `xhigh` when Fable's quota is spent. It pushes its plan, opens its pull request, reports and
   pauses for a compaction. `/np-plan <level> [n] review` then reviews the plan, fixes or records each

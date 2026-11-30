@@ -1,7 +1,7 @@
 # Concurrent development: streams, unattended sessions and an outside door
 
 **Status: planned 29 November 2026 on Fable 5.2 at high effort, for one `/np-chore` before WP6.17's plan,
-built by helpers; not started. Rebased on WP6.16's merge the same day.**
+built by helpers, its twenty items ticked and merged. Rebased on WP6.16's merge the same day.**
 
 ## In brief
 
