@@ -6,11 +6,13 @@ import functools
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from importlib.metadata import EntryPoint
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
+from nanopnp import Case, Session
 from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_CASE, classify
 from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
@@ -20,11 +22,15 @@ from nanopnp.numerics import linear
 from nanopnp.physics import nernst_planck, registry, stabilisation, steric
 from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.terms import Term
-from nanopnp.pipeline.registrar import Registrar
+from nanopnp.pipeline.case import loads_case, resolve
+from nanopnp.pipeline.registrar import Registrar, handed_digest
 from nanopnp.post import outputs
 
 PACKAGE = "nanopnp-test-ext"
 VERSION = "4.5.6"
+QUICKSTART = (
+    Path(__file__).resolve().parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
+)
 
 
 @dataclass
@@ -278,3 +284,90 @@ def test_fr40_a_variant_of_a_model_with_no_transport_or_a_term_not_shown_is_refu
         registrar.variant("pnp-hidden", of="pnp", add=(_added("Hidden", shown=False),))
     assert isolated.registrations() == ()
     assert "pnp-hidden" not in registry.registered_models()
+
+
+PNP_CASE = """
+schema: nanopnp/case/v0.6
+name: interface
+inputs:
+  mesh: {path: absent.msh, format: msh41}
+electrolyte:
+  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
+  concentration_M: 0.1
+  parameters: willems2020_nacl
+boundary_conditions: {bias_V: 0.05, ground: cis}
+physics: {model: pnp, flow: false, variable_density: false, inertia: false,
+  solid_permittivities: {membrane: 3.2}}
+numerics: {continuation: none}
+outputs: [current]
+"""
+
+
+def _registration(kind: str, name: str, digest: str) -> extensions.Registration:
+    return extensions.Registration(kind, name, PACKAGE, VERSION, "e = nanopnp_test_ext:r", digest)
+
+
+def test_fr25_a_selected_registration_is_named_in_the_provenance_and_keys_the_solve(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(extensions, "_STATE", ExtensionState(list))
+    plain = resolve(loads_case(PNP_CASE))
+    assert plain.extensions == ()
+    assert "extensions" not in plain.provenance
+
+    extensions.record(_registration("mesher", "elsewhere", "0" * 64))
+    extensions.record(_registration("model", "pnp", "a" * 64))
+    first = resolve(loads_case(PNP_CASE))
+    assert [each.kind for each in first.extensions] == ["model"]
+    assert first.provenance["extensions"] == [first.extensions[0].summary()]
+    assert first.solve_provenance != plain.solve_provenance
+
+    monkeypatch.setattr(extensions, "_STATE", ExtensionState(list))
+    extensions.record(_registration("model", "pnp", "b" * 64))
+    second = resolve(loads_case(PNP_CASE))
+    assert second.solve_provenance != first.solve_provenance
+
+
+def _drift(context: object) -> int:
+    return 1
+
+
+def _edited_drift(context: object) -> int:
+    return 2
+
+
+class _Mesher:
+    def settings(self) -> int:
+        return 1
+
+
+class _EditedMesher:
+    def settings(self) -> int:
+        return 2
+
+
+def test_qr08_an_edited_function_or_method_changes_the_digest_and_a_partial_is_refused() -> None:
+    assert handed_digest(_drift) != handed_digest(_edited_drift)
+    assert handed_digest(_Mesher) != handed_digest(_EditedMesher)
+    assert handed_digest(_drift) == handed_digest(_drift)
+    with pytest.raises(TypeError, match="has no code to key a result by"):
+        handed_digest(functools.partial(_drift))
+
+
+def test_fr45_the_manifest_lists_each_term_in_force_with_its_case(tmp_path: Path) -> None:
+    run = Session(tmp_path / "store", write=False).run(Case.load(QUICKSTART), upto="case")
+    terms = {each["name"]: each["verified_by"] for each in run.manifest.solver["terms"]}
+    in_force = {
+        name: case or "unverified"
+        for name, case in VERIFIED_BY["epnp-ns"].items()
+        # PHY-23's two terms are off by default; the case is unstabilised and pins no pressure.
+        if name
+        not in {
+            "Dielectric decrement",
+            "Dielectric-gradient force",
+            "Pressure constraint",
+            "Stabilisation",
+        }
+    }
+    assert terms == in_force
+    assert terms["Variable density"] == "unverified"

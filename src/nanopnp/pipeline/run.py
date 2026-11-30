@@ -55,6 +55,7 @@ from nanopnp.io.manifest import (
 )
 from nanopnp.io.store import Store, atomic_write_bytes
 from nanopnp.mesh.sizing import case_debye_record, run_debye_record
+from nanopnp.physics.registry import case_model, terms_in_force
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.extension import FunctionStage
 from nanopnp.post.export import SolutionFields, solution_fields
@@ -1040,6 +1041,11 @@ def _manifest(walk: _Walk, *, case_text: str, case_path: Path | None) -> Manifes
         warm_start=warm_start,
         wall_distance=wall_distance,
         contributed_deviations=tuple(walk.contributed),
+        extensions=[each.summary() for each in walk.resolved.extensions],
+        terms=[
+            (term.name, term.clause, term.verified_by)
+            for term in terms_in_force(case_model(walk.resolved))
+        ],
     )
 
 

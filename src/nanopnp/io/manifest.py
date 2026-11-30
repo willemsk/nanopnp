@@ -23,7 +23,7 @@ from nanopnp.io.defaults import ContributedDeviation, Deviation, deviations
 from nanopnp.io.store import atomic_write_bytes
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
     from nanopnp.io.artefact import Artefact
@@ -37,6 +37,9 @@ MANIFEST_FILENAME = "manifest.json"
 CASE_FILENAME = "case.yaml"
 
 RUN_SCHEMA = "nanopnp/run/v0.5"
+
+UNVERIFIED = "unverified"
+"""The case the Solver group gives a term in force that states no analytic case."""
 
 RUN_RECORD_FILENAME = "run.json"
 
@@ -118,6 +121,7 @@ def input_group(
     upstream: Mapping[str, Artefact] | None = None,
     overrides: Mapping[str, tuple[Canonicalisable, Canonicalisable]] | None = None,
     variables: Mapping[str, Canonicalisable] | None = None,
+    extensions: Sequence[Mapping[str, str]] = (),
 ) -> dict[str, Canonicalisable]:
     """Return the Inputs group: the content hash of every input, and each file's path.
 
@@ -129,6 +133,9 @@ def input_group(
     variables
         The variables a case defines as written beside the numbers they resolved to; the group
         holds them only when the case defines some.
+    extensions
+        Each installed extension's registration the case selects; the group holds them only
+        where there is one.
     """
     group: dict[str, Canonicalisable] = {
         "case": case_hash,
@@ -152,6 +159,8 @@ def input_group(
         }
     if variables is not None:
         group["variables"] = dict(variables)
+    if extensions:
+        group["extensions"] = [dict(each) for each in extensions]
     return group
 
 
@@ -199,6 +208,7 @@ def solver_group(
     *,
     ladder: Mapping[str, Canonicalisable] | None = None,
     warm_start: Mapping[str, Canonicalisable] | None = None,
+    terms: Sequence[tuple[str, str, str]] | None = None,
 ) -> dict[str, Canonicalisable]:
     """Return the Solver group: model, element orders, continuation and settings, as run.
 
@@ -206,9 +216,20 @@ def solver_group(
     ----------
     warm_start
         Where Newton started; None if no solve ran.
+    terms
+        Each term in force, in the model's order, as its name, clause and analytic case, the
+        case empty where none verifies it; None if no model was built.
     """
     numerics = document.numerics
     return {
+        "terms": (
+            [
+                {"name": name, "clause": clause, "verified_by": case or UNVERIFIED}
+                for name, clause, case in terms
+            ]
+            if terms is not None
+            else not_run("no model was built, so no term was in force")
+        ),
         "warm_start": (
             dict(warm_start)
             if warm_start is not None
@@ -434,6 +455,8 @@ def build(  # noqa: PLR0913
     contributed_deviations: tuple[ContributedDeviation, ...] = (),
     overrides: Mapping[str, tuple[Canonicalisable, Canonicalisable]] | None = None,
     variables: Mapping[str, Canonicalisable] | None = None,
+    extensions: Sequence[Mapping[str, str]] = (),
+    terms: Sequence[tuple[str, str, str]] | None = None,
 ) -> Manifest:
     """Assemble a manifest from the run's outputs; absent stage outputs are recorded as not run.
 
@@ -455,6 +478,7 @@ def build(  # noqa: PLR0913
             upstream=upstream,
             overrides=overrides,
             variables=variables,
+            extensions=extensions,
         ),
         environment=environment(),
         geometry_and_mesh=_geometry_group(
@@ -472,7 +496,7 @@ def build(  # noqa: PLR0913
             if electrolyte is not None
             else not_run("no electrolyte was resolved")
         ),
-        solver=solver_group(document, ladder=ladder, warm_start=warm_start),
+        solver=solver_group(document, ladder=ladder, warm_start=warm_start, terms=terms),
         stabilisation=stabilisation_group(
             document,
             solved=stabilisation,

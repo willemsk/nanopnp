@@ -10,6 +10,7 @@ from typing import Any
 
 import yaml
 
+from nanopnp.core import extensions
 from nanopnp.core.paths import correction_source, names_a_path
 from nanopnp.core.stages import (
     CancelToken,
@@ -408,10 +409,31 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
         correction_files=files,
         outline_spacing_nm=spacing,
         outline_h_c_nm=_outline_h_c(spacing),
+        extensions=_extensions(document),
     )
     _check_structure_beside_profile(resolved)
     check_exclusion_offset(resolved)
     return resolved
+
+
+def _extensions(document: CaseDocument) -> tuple[extensions.Registration, ...]:
+    # Each registration of an installed extension the case selects, by its case key.
+    extensions.load()
+    corrections = document.electrolyte.corrections
+    selected = {
+        ("model", document.physics.model),
+        *(
+            ("correction_model", getattr(corrections, name).model)
+            for name in schema.CORRECTION_PROPERTIES
+        ),
+        ("steric_model", corrections.steric.model),
+        ("stabilisation", document.numerics.stabilisation),
+        ("solver", document.numerics.linear.solver),
+        ("mesher", document.numerics.mesh.backend),
+        *(("output", name) for name in document.outputs),
+    }
+    found = (extensions.used(kind, name) for kind, name in sorted(selected))
+    return tuple(registration for registration in found if registration is not None)
 
 
 def _outline_spacing(document: CaseDocument, base: Path) -> float | None:
