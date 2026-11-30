@@ -526,7 +526,7 @@ BQ3: '§8.4.4; `core.md`, *Streams*; `docs/plans/current.md` and each `docs/plan
 BQ4: '§8.4.1; §2.7''s Versioning NOTE; `CONTRIBUTING.md`, *Versions and releases*; `CHANGELOG.md`''s head'
 BQ5: '§8.4.6; `docs/project/review/`; `findings.py`, `decisions.py`, `duplicates.py`, `mirror_items.py`'
 BQ6: '§8.4.4, §8.4.5, VER-79; `decisions.py`, `index_records.py`, `generate.py`; the site is Read the Docs'
-BQ7: '§8.4.4; `land.sh --onto-main`; the up-to-date setting is the author''s, after the chore''s merge (REV-295)'
+BQ7: '§8.4.4; `land.sh --onto-main`; `main`''s ruleset, its `CI result` check under the strict policy (REV-295, fixed)'
 BQ8: spent
 BQ9: '`np-plan/rulings.md`; §8.4; §8.4.4; §8.4.6; `CLAUDE.md`; `duplicates.py --renumber`, `keep_both.py`, `land.sh --onto-main`'
 BQ10: '§8.4.4; `conflicts.yml`; `steward/SKILL.md`'

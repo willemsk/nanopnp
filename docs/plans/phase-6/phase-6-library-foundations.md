@@ -5,24 +5,23 @@
 ## In brief
 
 **What changes.** Phase 6 closes as version 0.7.0; nothing in the program changes at the close. Over the phase,
-eighteen packages rebuilt the model's equations from small registered pieces, solved four checks on full 3D meshes
-with the solver they need, let an outside package add physics without editing the program, and cut the records a
-session reads. The close measured the phase's numbers again on its own copy and ran every test on Linux, macOS and
-Windows: every stored number holds, the 3D checks land where their packages left them, and no review item is open. The
-release notes list each change that breaks an older script, with its remedy; a case file written for 0.6 runs
-unchanged.
+eighteen packages rebuilt the model's equations from small registered pieces, solved four checks on full 3D meshes,
+let an outside package add physics without editing the program, and cut the records a session reads. The close
+measured the phase's numbers again on its own copy and ran the nightly tests on Linux, macOS and Windows: every stored
+number holds, the 3D checks land where their packages left them, and no review item is open. The release notes list
+each change that breaks an older script, with its remedy; a case file written for 0.6 runs unchanged.
 
-**Cost.** The phase took about 52 sessions, 49 agent hours and 166 times you acted, against 45 sessions, 36 to 67
-hours and 75 touches estimated after the review for the work it covered. The close: one session so far, against
-about 3 sessions, 2 to 3 hours and 4 touches. A user pays nothing.
+**Cost.** The work estimated after the review took about 28 sessions, 35 agent hours and 100 times you acted, against
+45 sessions, 36 to 67 hours and 75 touches with the close; the whole phase about 52 sessions, 49 hours and 166
+touches. The close: one session so far, against about 3. A user pays nothing.
 
 **What could go wrong.** A session that starts a package still reads more than the agreed limit at times: one of the
-last package's two starts read about 9,300 words against 8,000. The plan says a miss continues the cleanup, and an
-open item carries it to the next phase's plan.
+last package's two starts read about 9,300 words against 8,000. The plan says a miss continues the cleanup, and a
+deferred review item carries it to the next phase's plan.
 
-**Your call.** Merge the close, which the repository then tags as 0.7.0, with the reading miss carried? And delete the
-two prototype branches? *Recommendation:* yes to both; the miss costs reading time, not results, and no package needs
-the branches now.
+**Your call.** Whether the next close waits for its own run on the three systems: this one merged before its run had
+ended, and the release's run passed on all three before 0.7.0 was published. *Recommendation:* it waits. The two
+prototype branches are deleted.
 
 ## Context
 
@@ -133,7 +132,7 @@ Estimated at about 3 sessions, 2 to 3 agent hours and 4 touches.
 | The rulings on the 3D solve's measures, the solver's scope, the 3D pore's size and the flow in 3D | WP6.15 to WP6.18 | **Ruled**, 29 and 30 November 2026 (§8.2.64 BN1; §8.2.65 BO1; §8.2.66 BP1; RUL-P6.19-1); the record holds the rows |
 | A ruling, if WP6.18's tube misses VER-14's 10⁻³ in a regime on the finest mesh the machine reaches | WP6.18 | **Not needed**: the tube holds 10⁻³ in both regimes, at 1.7 × 10⁻⁴ at worst (VER-86) |
 | "Require branches to be up to date before merging" on `main`'s ruleset (§8.2.67 BQ7; REV-295) | Before the close | **Set** before the close: the ruleset requires `CI result` under the strict policy; REV-295 fixed |
-| The prototypes' branches deleted: `prototype/wp6.09-kernel` now, `prototype/wp6.16-flow-3d` after WP6.18 merges (BJ3) | After the merges | Both packages have merged; at the close both branches are still on `origin` |
+| The prototypes' branches deleted: `prototype/wp6.09-kernel` now, `prototype/wp6.16-flow-3d` after WP6.18 merges (BJ3) | After the merges | Both packages have merged; at the close both branches were still on `origin`, and the author has deleted both since |
 
 ## Verification
 
@@ -223,8 +222,14 @@ prototype on its own branch, a session's reading, a package's cost) names its re
 
   The macOS leg on Python 3.14 never started in the run's first attempt: no hosted runner took it ("The job was not
   acquired by Runner of type hosted even after multiple attempts", in a queue GitHub annotated as short of macOS arm64
-  capacity), and it was cancelled after 101 minutes with no step run, which made the run's conclusion `failure`. It ran
-  in the run's second attempt, on the same commit, which re-ran that leg alone. Each skip is one a clause allows: on
+  capacity), and it was cancelled after 101 minutes with no step run, which made the run's conclusion `failure`. The
+  run's second attempt, which re-ran that leg alone on the same commit, was cancelled at 21:32 UTC, five minutes in,
+  before its tests ended. The close merged at 17:35 UTC, 27 minutes into the first attempt, before any leg had ended,
+  where AZ8 has `/np-ship phase` stop until every leg is `success`, and the repository tagged `v0.7.0` on the merge
+  (REV-p660-2). Before it published the Release, `release.yml`'s gate,
+  [run 46475075072](https://github.com/willemsk/nanopnp/actions/runs/46475075072), ran the same twelve legs, `full:
+  true`, on the merged head `459e082`, whose `src/`, `tests/` and `data/` are `370ce6d`'s, and all twelve passed, macOS
+  on Python 3.14 among them (job 142047281827). Each skip is one a clause allows: on
   every leg VER-78's 142 screen tests, as no platform leg installs a browser and VER-78 requires one only under
   `gate.sh run` and the pull requests' tier-1 leg; on macOS and Windows the six guard walks, held in
   `linux-x86_64/X86_V3` alone (BI1); on Windows VAL-06's 17 tests, as `apbs-binary` publishes no Windows wheel
@@ -244,9 +249,9 @@ prototype on its own branch, a session's reading, a package's cost) names its re
   | 2WCD, charged | mesh moved, 2.911 × 10⁻¹² (`currents_A[Cl-]`) | same mesh, 2.899 × 10⁻¹² (`currents_A[Cl-]`) | running | mesh moved, 2.920 × 10⁻¹² (`currents_A[Cl-]`) |
   | 2WCD, shell | mesh moved, 5.159 × 10⁻⁵ (`currents_A[Cl-]`) | same mesh, 1.346 × 10⁻¹² (`currents_A[Cl-]`) | running | mesh moved, 7.625 × 10⁻⁶ (`currents_A[Na+]`) |
 
-  Over all twelve legs the largest drift of a walk in the same mesh is 2.899 × 10⁻¹² (2WCD charged, ubuntu), against
-  10⁻⁸, and in a moved mesh 7.625 × 10⁻⁶ (2WCD shell, Windows), against 10⁻³ (each leg prints its table after its
-  tests).
+  Over the eleven legs of run 46469920601 that ran, and the release run's macOS 3.14 leg, the largest drift of a walk
+  in the same mesh is 2.899 × 10⁻¹² (2WCD charged, ubuntu), against 10⁻⁸, and in a moved mesh 7.625 × 10⁻⁶ (2WCD
+  shell, Windows), against 10⁻³ (each leg prints its table after its tests).
 
   Here the two 2WCD walks compare in the mesh-moved mode, against at most 10⁻³, because this host is not the golden's
   `X86_V3`, and the six guard walks skip; the full run's four ubuntu legs run them in `X86_V3`, in the same mesh. Over
@@ -310,19 +315,19 @@ prototype on its own branch, a session's reading, a package's cost) names its re
   10⁻¹⁰, four seeds) recover the axis within 3.9 × 10⁻¹¹ rad and 1.0 × 10⁻¹⁰ nm, against 10⁻⁶ (the scratch script
   `draws.py`, over the test's own draws, as the test logs nothing); 2WCD's channel axis lies 0.00732 nm from its ring
   axis (tilt 0.0418°, offset 0.00946 nm, straightness 0.01477 nm), the 0.0073 nm it pins. Both tests are Tier 1 and
-  pass in every leg of the full run.
+  pass in every leg that ran of the close's run and in the release's run.
 - **The orchestrator** (criterion 11; [WP6.05](wp6.05-the-orchestrator.md)). Its three facts: the commit gate runs in a
   helper (held); a helper cannot start its own (no `Agent` tool) and cannot put a question to the author (no
   `AskUserQuestion`), so the main session starts each helper and serves its questions (BD2). It carried WP6.06 to
-  WP6.18, each in one session but WP6.07 (two), at 0.9 to 4.0 agent hours and 3 to 7 touches; WP6.01 to WP6.05, before
-  it, took 3 to 7 sessions, 1.8 to 5.4 agent hours and 8 to 24 touches each (the pull requests' **Measured** lines). The
-  count behind the browser tests' path rule found 32 of the last 100 pushes skippable, against 34
-  ([the count](../sessions/browser-path-count.md)): no rule (BC15).
-- **The cleanup's word counts** (`wc -w`; before and after from REV-272 and [WP6.02](wp6.02-the-cleanup-measure-audit-records.md)):
+  WP6.18 in 16 sessions, one a package but WP6.07 (two) and WP6.15 (three: its plan, its build and its carry), at 0.9
+  to 4.0 agent hours and 2 to 7 touches a package; WP6.01 to WP6.05, before it, took 3 to 7 sessions, 1.8 to 5.4 agent
+  hours and 8 to 24 touches each (the pull requests' **Measured** lines). The count behind the browser tests' path rule
+  found 32 of the last 100 pushes skippable, against 34 ([the count](../sessions/browser-path-count.md)): no rule (BC15).
+- **The cleanup's word counts** (`wc -w` in a UTF-8 locale; before and after from REV-272 and [WP6.02](wp6.02-the-cleanup-measure-audit-records.md)):
 
   | Record | Before | After the cleanup | Now |
   |---|---|---|---|
-  | The review register | 61,248 | 20,690 | one file an item since BQ5: 314 files, 71,439 words |
+  | The review register | 61,248 | 20,690 | one file an item since BQ5: 315 files, 71,640 words |
   | The decisions page | 75,431 | 25,751 | built with the site since BQ6 |
   | `CLAUDE.md` | 2,342 | 1,497 | 1,898 |
   | `.claude/workflow/core.md` | 1,366 | 899 | 1,461 |
@@ -345,17 +350,18 @@ prototype on its own branch, a session's reading, a package's cost) names its re
   | The phase plan and its four amendments | 11 | 3.6 | 30 |
   | **The phase** | **52** | **48.7** | **166** |
 
-  The estimate after WP6.04 (§8.3) was 45 sessions, 36 to 67 agent hours and 75 touches; what it covers, WP6.05 to
-  WP6.18 and three amendments, took 28 sessions, 34.9 agent hours and 100 touches. The phase plan's first estimate was
-  90 sessions, 54 to 108 agent hours and 144 touches.
+  The estimate after WP6.04 (§8.3) was 45 sessions, 36 to 67 agent hours and 75 touches for WP6.05 to WP6.18 and the
+  close; WP6.05 to WP6.18 and three amendments took 28 sessions, 34.9 agent hours and 100 touches, before the close's
+  own. The phase plan's first estimate was 90 sessions, 54 to 108 agent hours and 144 touches.
 
 ### Verdicts
 
-1. **Met** by [run 46469920601](https://github.com/willemsk/nanopnp/actions/runs/46469920601): all twelve legs pass Tiers 1 and 2
-   with `--nightly` and the `slow` tests, and the self-test, each skip one a clause allows; macOS 3.14 in the run's
-   second attempt, as no runner took it in the first.
-2. **Met** here and on the twelve legs: every walk in the same mesh within 10⁻⁸, at most 2.899 × 10⁻¹², and every walk
-   in a moved mesh within 10⁻³, at most 7.625 × 10⁻⁶.
+1. **Met after the merge**: in [run 46469920601](https://github.com/willemsk/nanopnp/actions/runs/46469920601) eleven
+   legs pass Tiers 1 and 2 with `--nightly` and the `slow` tests, and the self-test, each skip one a clause allows, and
+   no runner took macOS 3.14; [run 46475075072](https://github.com/willemsk/nanopnp/actions/runs/46475075072), the
+   release's gate on the merged head, passes all twelve. The close merged before its own run had ended (REV-p660-2).
+2. **Met** here, on the eleven legs of the close's run and on the release run's macOS 3.14 leg: every walk in the same
+   mesh within 10⁻⁸, at most 2.899 × 10⁻¹², and every walk in a moved mesh within 10⁻³, at most 7.625 × 10⁻⁶.
 3. **Met** by WP6.10 and WP6.12: at most 2.898 × 10⁻¹², none re-pinned; VER-12 to VER-22, VER-31, VER-42 and VER-77
    pass in the full run.
 4. **Met in part.** WP6.18's first helper window read 6,998 words, its second 9,287, and most helpers' windows since
