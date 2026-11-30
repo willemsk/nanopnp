@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Literal, Protocol, TypeAlias
 
+from nanopnp.core import extensions
 from nanopnp.core.paths import available_corrections, names_a_path
 from nanopnp.materials.corrections import (
     CorrectionDocument,
@@ -155,10 +156,12 @@ def register(name: str, builder: ModelBuilder) -> None:
 
 def registered_models() -> tuple[str, ...]:
     """Return every selectable model name, sorted."""
+    extensions.load()
     return tuple(sorted(set(_REGISTRY) | set(available_corrections())))
 
 
 def _resolve(name: str) -> ModelBuilder:
+    extensions.load()
     builder = _REGISTRY.get(name)
     if builder is not None:
         return builder

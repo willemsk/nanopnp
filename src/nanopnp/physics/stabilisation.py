@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, TypeAlias
 
+from nanopnp.core import extensions
 from nanopnp.core.typing import Expression, Numeric
 from nanopnp.io.vocabulary import PRESSURE, VELOCITY
 from nanopnp.physics.kernel import force_density, wind
@@ -582,11 +583,13 @@ def register(name: str, builder: ModelBuilder) -> None:
 
 def registered_stabilisations() -> tuple[str, ...]:
     """Return every selectable mode name, sorted."""
+    extensions.load()
     return tuple(sorted(_REGISTRY))
 
 
 def create(name: str) -> StabilisationModel:
     """Build the stabilisation mode registered as ``name``; KeyError if none is."""
+    extensions.load()
     try:
         builder = _REGISTRY[name]
     except KeyError:

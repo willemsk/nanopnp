@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, cast
 
+from nanopnp.core import extensions
 from nanopnp.core.typing import Option
 from nanopnp.io.switches import SWITCHES
 from nanopnp.io.vocabulary import POTENTIAL
@@ -80,10 +81,12 @@ def register_model(name: str, builder: ModelBuilder, declaration: ModelDeclarati
 
 def registered_models() -> tuple[str, ...]:
     """Return every selectable model name, sorted."""
+    extensions.load()
     return tuple(sorted(_REGISTRY))
 
 
 def _registration(name: str) -> _Registration:
+    extensions.load()
     try:
         return _REGISTRY[name]
     except KeyError:
@@ -151,6 +154,7 @@ def role_conditions(
 
 def solves_transport(model: PhysicsModel) -> bool:
     """Return whether ``model`` solves ionic transport, by its declaration."""
+    extensions.load()
     if model.name in _REGISTRY:
         return _REGISTRY[model.name].declaration.transport
     return isinstance(model, CoupledModel)

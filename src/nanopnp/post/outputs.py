@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, TypeAlias, get_args
 
+from nanopnp.core import extensions
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.analyte import ANALYTE_BOUNDARY, ANALYTE_DOMAIN
 from nanopnp.mesh.adapter import MeshData
@@ -125,11 +126,13 @@ def register_output(
 
 def registered_outputs() -> tuple[str, ...]:
     """Return the registered output names, sorted."""
+    extensions.load()
     return tuple(sorted(_REGISTRY))
 
 
 def output(name: str) -> Output:
     """Return the output registered as ``name``; KeyError naming the registered ones."""
+    extensions.load()
     try:
         return _REGISTRY[name]
     except KeyError:
@@ -141,6 +144,7 @@ def output(name: str) -> Output:
 
 def provided(declaration: ModelDeclaration) -> tuple[str, ...]:
     """Return the outputs a model declaration offers: those whose needs it meets."""
+    extensions.load()
     offered: set[str] = set()
     if declaration.transport:
         offered.add("transport")

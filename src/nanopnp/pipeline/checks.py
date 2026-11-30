@@ -41,6 +41,7 @@ from nanopnp.io.resolved import ResolvedCase, contour_spacing_nm
 from nanopnp.io.switches import SWITCHES, Conflict, away, conflicts, switch
 from nanopnp.materials.electrolyte import NO_STERIC_MODEL, Electrolyte
 from nanopnp.materials.models import PropertyKind, applies_part
+from nanopnp.materials.models import registered_models as correction_models
 from nanopnp.mesh.ingest import SOLID_MATERIALS, fluid_permittivity_refusal
 from nanopnp.mesh.meshers import registered_meshers
 from nanopnp.numerics.linear import registered_solvers, rejection
@@ -88,8 +89,8 @@ def registry_options(path: str) -> tuple[str, ...] | None:
     if path in _CORRECTION_MODEL_PATHS:
         # ``none`` disables a correction by selecting the registered ``none``
         # model rather than by taking a code branch (PHY-22), so it is offered
-        # beside the installed parameter files and is not one of them.
-        return ("none", *available_corrections())
+        # beside the installed parameter files and the registered models, and is not one of them.
+        return ("none", *(name for name in correction_models() if name != "none"))
     if path == "outputs":
         return registered_outputs()
     return None

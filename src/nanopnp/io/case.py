@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, TypeAlias, get_args
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError, model_validator
 
+from nanopnp.core import extensions
 from nanopnp.core.paths import available_corrections, names_a_path
 from nanopnp.io.artefact import CASE_SCHEMA
 
@@ -630,6 +631,11 @@ def _installed(name: str, installed: Sequence[str]) -> bool:
     return names_a_path(name) or name in installed
 
 
+def _extension_correction(name: str) -> bool:
+    extensions.load()
+    return extensions.used("correction_model", name) is not None
+
+
 class Models(_Strict):
     """The molecular, continuum and physics model files a study names; at least one."""
 
@@ -714,7 +720,11 @@ class CaseDocument(_Strict):
         installed = available_corrections()
         for name in CORRECTION_PROPERTIES:
             choice: CorrectionChoice = getattr(self.electrolyte.corrections, name)
-            if choice.model != "none" and not _installed(choice.model, installed):
+            if (
+                choice.model != "none"
+                and not _installed(choice.model, installed)
+                and not _extension_correction(choice.model)
+            ):
                 problems.append(
                     f"electrolyte.corrections.{name}.model {choice.model!r} is not installed. "
                     f"The correction files are {', '.join(installed) or 'none'}."
