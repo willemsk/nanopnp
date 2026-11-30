@@ -248,9 +248,26 @@ An installed package declares its terms, corrections, shapes or solvers (§8.2.5
   a manufactured solution; one that states none is marked unverified in the manifest and on the workbench's
   equations.
 
-Which registering names become public, a registrar or the nine `register_*` functions, is REV-67's question, which
-the installed packages' package settles (BC5). The design proposes the registrar: one public type, and the registries
-behind it stay private.
+As built by WP6.17 (§8.2.62 BL8; RUL-6.17-1 to RUL-6.17-3), the registrar is the one public type,
+`nanopnp.Registrar`, and the registries behind it stay private; `register_model` and `registered_models` left
+`nanopnp.PUBLIC` for it.
+
+- **Eight doors.** `model`, `variant`, `correction_model`, `steric_model`, `stabilisation`, `solver`, `mesher` and
+  `output`, one for each registry a case key selects, so a run's use of a registration is read from its case. A
+  door for a pore shape, a charge form or a stage is REV-6.17-1's. `variant(name, of, add)` appends terms to a
+  coupled model and registers the list as a model of its own; a case composes no term (Phase 8's, BC6).
+- **One load.** `core/extensions.py:load()` reads the group once a process, from every registry's read; the
+  failure is kept, so every later read, `nanopnp env` and every command refuse with it and exit 3.
+- **The interface's version.** `Registrar.API_VERSION`, 1, over the doors, the records a door takes and the
+  arguments the library passes to a function handed through one. An extension's function calls
+  `registrar.written_for(1)` before any door; another version, or none, is refused naming both. Review holds that
+  the version rises with a break; no test does.
+- **The digest.** Each registration is recorded with a sha256 of the code handed over, the functions' bytecode,
+  constants, names, nested code and defaults. It keys the solve and a generated mesh's recipe, so an edited
+  editable install is not served a stored result; a global, a closure and a called function are not keyed.
+- **Each term's case.** `KernelTerm.verified_by` names the analytic case; the manifest's `solver.terms`, the
+  workbench's equations and the reference of terms read it. Three of the library's own state none
+  (REV-6.17-2).
 
 ## §5.4.1's interface
 

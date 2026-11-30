@@ -169,6 +169,11 @@ Verified at `b274836`.
 - `nanopnp run <case> --store <dir> --run-dir <dir>` writes `manifest.json` and `run.json`, whose `quantities`
   holds `conductance_S`. The package has no `__main__`: a fresh process calls `nanopnp.cli.main`, which returns
   the exit status.
+  > **Outcome — VER-85 measured.** `fixture-pnp`'s conductance, from a fresh process's `run.json`, is 0.155 % from
+  1.5 times the Maxwell–Hall form on the plan's mesh, as the prototype gave; the file's four tests, five fresh
+  processes, take 6 s ([the test](../../../tests/tier2/test_installed_package.py)). `run.json`'s numbers are the
+  canonical encoding's, read through `core/hashing.py:decode_floats`. The two fixture variants share one digest:
+  a term's `verified_by` is data, not code, and the model's name keys them apart.
 
 **D8**
 

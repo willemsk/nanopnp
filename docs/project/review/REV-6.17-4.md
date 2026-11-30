@@ -46,11 +46,14 @@ names an ion, a species or an electrolyte, and its build brings this list to the
 item 7). Each entry is kept by WP6.17: the six shipped models and VER-85's fixture read them.
 
 **The doors.** Two of the eight are kinds of an electrolyte by their names, `correction_model` and `steric_model`.
-`variant` takes as `of` a coupled model alone, and the three coupled models solve an electrolyte. `solver` and
-`mesher` take a builder with no argument and assume none.
+`variant` takes as `of` a coupled model alone, and the three coupled models solve an electrolyte; the variant
+inherits its `of`'s `classical` and `flow` from `physics/registry.py:_COUPLED_ARGUMENTS`, `classical` the
+electrolyte's corrections switched off. `solver` and `mesher` take a builder with no argument and assume none.
 
 **What a door takes.**
 
+- `physics/interface.py:ModelBuilder`: `model`'s builder is called by `physics/registry.py:create` with
+  `electrolyte` and `concentration_M` beside the options its declaration names.
 - `materials/models.py:ModelBuilder`: a correction's builder is called with a property of an electrolyte
   (`PropertyKind`) and an ion's name for `SPECIES_PROPERTIES`.
 - `physics/nernst_planck.py:StericForm`: the concentrations' variables, the corrected coefficients and a species.
@@ -75,6 +78,13 @@ item 7). Each entry is kept by WP6.17: the six shipped models and VER-85's fixtu
 - `Inputs`: `permittivity`, `solid`, `fixed_charge`, `surface_charge`, `surface_region` and `screening`.
 - Neutral in their signatures: `KernelTerm`'s `name`, `clause`, `display` and `contributions`; `Contribution`,
   a slot's family and a `Build` of the context; `Slot`.
+
+**Checked as built** (WP6.17, item 7; RUL-6.17-4): `pipeline/registrar.py:Registrar`'s doors take `name`,
+`builder`, `declaration`, `of`, `add`, `form`, `needs`, `extract`, `parameters`, `export` and `refusal`, and
+`core/extensions.py:Registration` holds `kind`, `name`, `package`, `version`, `entry_point` and `digest`: none
+names an ion, a species or an electrolyte, so none is renamed. `post/outputs.py:KeyParameters`, called with the
+mesh and the case, assumes none. The two entries above that cite `physics/interface.py:ModelBuilder` and
+`_COUPLED_ARGUMENTS` are the check's additions.
 
 *Recommendation:* Phase 7's plan rewords N1 as the direction has it and moves no entry of this list for its own
 sake: an entry moves where a second domain needs it, with that domain's case in hand. `Contribution` is the

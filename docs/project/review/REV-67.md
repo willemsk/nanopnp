@@ -3,8 +3,8 @@ id: REV-67
 title: Public registration functions for backend registries (MOD-11)
 area: interface
 severity: low
-status: deferred
-ruling: '§8.2.18 T3; §8.2.46 AV5; §8.2.49 AY2; §8.2.53 BC5; §8.2.62 BL8, BL9: ruled, one registrar; WP6.17, the installed packages'
+status: fixed
+ruling: '[WP6.17](../../plans/phase-6/wp6.17-the-installed-packages.md): one registrar, `nanopnp.Registrar`, the registries private (§8.2.62 BL8)'
 ---
 
 # REV-67 — Public registration functions for backend registries (MOD-11)
@@ -32,3 +32,9 @@ installed packages' package settles it.
 
 **Ruled** (§8.2.62 BL8, 27 November 2026): one registrar, as proposed; `register_model` and `registered_models` leave
 `nanopnp.PUBLIC` for it. WP6.17 builds it, and its plan says whether a script may take the registrar.
+
+**Fixed** (WP6.17, 30 November 2026; [the plan](../../plans/phase-6/wp6.17-the-installed-packages.md), D1): `nanopnp.Registrar`
+is the one public type, handed to each entry point of the group `nanopnp.extensions`, with a door for each registry
+a case key selects; `register_model` and `registered_models` left `nanopnp.PUBLIC`, and every registering function
+stays internal. A script takes no registrar (RUL-6.17-1). A door for a shape, a charge form or a stage is
+REV-6.17-1.
