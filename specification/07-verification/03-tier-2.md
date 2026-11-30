@@ -122,8 +122,9 @@ each point at which an extension is refused and each registry read that loads th
 (`tests/tier1/test_extensions.py`).
 
 NOTE (VER-86; RUL-P6.19-3): the tolerance is VER-14's, in both of its regimes. The tube is a slice: the closed
-form does not depend on `z`, and at 1 nm the thin regime's direct solve peaks at 7.1 GiB. Measured at the plan:
-4.1 × 10⁻⁵ at `λ_D` = 2 nm and 1.7 × 10⁻⁴ at 0.2 nm, the worst of the eight directions. VER-14's 10⁻⁴ on the
+form does not depend on `z`, and at 1 nm the thin regime's direct solve peaks at 7.1 GiB. Measured:
+4.1 × 10⁻⁵ at `λ_D` = 2 nm and 1.7 × 10⁻⁴ at 0.2 nm, the worst of the eight directions; the thin regime's
+pressure, 4.1 × 10⁻⁴, keeps the least headroom. The thick regime takes 1 s and the thin one 16 s. VER-14's 10⁻⁴ on the
 radial velocity rests on its axis condition; tetrahedra have none, and the transverse velocity stays near
 5 × 10⁻⁵ as the wall is refined, so it is held to the profile's own 10⁻³. `SplitGmres` takes the coupled
 system, not the Stokes system alone, so the solve is direct.
@@ -136,5 +137,7 @@ halves an error that is the mesh's, and one that is not does not fall. The refin
 0.07 % from the twin's own. Each ion's current is held because the total is blind to the flow: without it the
 total moves by 0.05 %, Na⁺'s current by −3.2 % and Cl⁻'s by +2.3 %, each more than twice the tolerance. The
 twin's own mesh is within 0.02 % of its limit. With the membrane at a permittivity of 2 the twin's flow rate
-moves by 0.7 %, so it is held at 10⁻⁶. The coarse mesh takes 48 s on every push and the fine one 177 s each
-night and before a release (§7.6).
+moves by 0.7 %, so it is held at 10⁻⁶. Measured: with 0.5 nm on the wall the total current is +0.33 %
+from the twin's, Na⁺'s +0.30 %, Cl⁻'s +0.35 % and the flow rate −0.71 %; with 0.25 nm, +0.12 %, +0.11 %,
++0.12 % and −0.14 %, each in six Newton iterations with NUM-26's routes within 3 × 10⁻¹⁵. The coarse mesh takes
+55 s on every push and the fine one 213 s each night and before a release (§7.6), the twin 11 s once a module.

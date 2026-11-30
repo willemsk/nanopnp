@@ -27,6 +27,10 @@ verified:
   at: '2026-11-09T00:00:00Z'
 - by: process:tests/tier2/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall
   at: '2026-11-29T00:00:00Z'
+- by: process:tests/tier2/test_three_d_flow.py::test_ver86_rice_and_whitehead_profile_on_a_3d_tube
+  at: '2026-11-30T00:00:00Z'
+- by: process:tests/tier2/test_three_d_flow.py::test_ver87_a_charged_pores_flow_in_3d_matches_its_axisymmetric_twin
+  at: '2026-11-30T00:00:00Z'
 ---
 
 ## Tier 2 — Analytic benchmarks (minutes)
@@ -64,6 +68,47 @@ the `r`-weighted measure and the natural condition at `r = 0` with an exact answ
 
 ### 2.3 Electro-osmosis in a cylindrical capillary
 VER-14: Rice & Whitehead (1965), coupled Poisson + Stokes.
+
+**On a 3D tube, VER-86.** **[tested: tests/tier2/test_three_d_flow.py::test_ver86_rice_and_whitehead_profile_on_a_3d_tube]**
+VER-14's own builder, which takes the mesh, the measure and the velocity space, solves the linear double layer and
+the Stokes flow on a tetrahedral mesh of the whole tube, 2 nm in radius and 0.5 nm long, under the planar 3D
+measure, by one direct solve. The closed form does not depend on `z`, so the tube is a slice: on its ends the
+transverse velocity is fixed at zero and the axial velocity left natural, which is exact because the closed form
+has no pressure. Against VER-14's 10⁻³, on one thread:
+
+| `λ_D` | Tetrahedra | Unknowns | Profile, worst of 8 | Transverse | Pressure | Test s |
+|---|---|---|---|---|---|---|
+| 2 nm | 3,107 | 18,900 | 4.09 × 10⁻⁵ | 4.94 × 10⁻⁶ | 8.16 × 10⁻⁶ | 1.1 |
+| 0.2 nm | 31,366 | 164,150 | 1.72 × 10⁻⁴ | 5.12 × 10⁻⁵ | 4.10 × 10⁻⁴ | 16.3 |
+
+- **Tetrahedra have no axis condition, so the transverse velocity does not fall with the wall's size.** It stays
+  near 5 × 10⁻⁵ at 0.05 and 0.035 nm on the wall, where VER-14's 2D solve holds its radial velocity under 10⁻⁴
+  through the axis condition; the 3D check holds it to the profile's 10⁻³ (VER-86's NOTE; measured at the plan,
+  not tested).
+- **Length is memory, not accuracy.** At 1 nm long the thin regime's direct solve peaks at 7.1 GiB against
+  2.2 GiB at 0.5 nm, with the same profile error; a tube shorter than 0.5 nm fails the mesh's gate at these sizes
+  (measured at the plan, not tested). `SplitGmres` takes no `VectorH1 × H1` space, so the Stokes system alone has
+  no iterative route.
+
+**A charged pore's flow in 3D, VER-87.** **[tested: tests/tier2/test_three_d_flow.py::test_ver87_a_charged_pores_flow_in_3d_matches_its_axisymmetric_twin]**
+`pnp-ns` at 1 M and 25 mV on a pore 2 nm in radius and 6 nm long, its wall at −8.9 mC m⁻², is solved on §5.2.2's
+tetrahedral mesh asked for at 2.5 nm, under the planar 3D measure with NUM-22's iterative solver and NUM-17's
+gates, and held to the same problem under the axisymmetric measure, on a mesh at 0.3 nm with 0.0625 nm on the
+wall, the membrane at a permittivity of 10⁻⁶. Relative to the twin, six Newton iterations each:
+
+| Wall | Unknowns | Total `I` | Na⁺ | Cl⁻ | Flow rate | Routes | Solve s |
+|---|---|---|---|---|---|---|---|
+| 0.5 nm, every push | 82,093 | +0.331 % | +0.304 % | +0.350 % | −0.711 % | 2.3 × 10⁻¹⁶ | 55 |
+| 0.25 nm, `slow` | 255,246 | +0.115 % | +0.109 % | +0.119 % | −0.140 % | 2.4 × 10⁻¹⁵ | 213 |
+
+- **The total current is blind to the flow; each ion's current is not.** On the twin's mesh the same problem
+  without the flow moves the total current by −0.05 %, Na⁺'s by −3.2 % and Cl⁻'s by +2.3 %: the flow runs with
+  the counter-ions' migration and against the co-ions', and the two shifts nearly cancel in the sum. A 3D check held by the
+  total alone would pass a solve whose ions ignore the flow, so VER-87 holds each ion's current (measured at the
+  plan, not tested).
+- **The wall's mesh sets the error, not the bulk's.** Halving `maxh` from 2.5 to 1.25 nm moves the current by
+  0.01 % at 0.5 nm on the wall; walls of 1, 0.5 and 0.25 nm converge at observed orders of 1.4 in the current
+  and 3.0 in the flow rate, to limits 0.006 % and 0.07 % from the twin's own (measured at the plan, not tested).
 
 ### 2.4 Helmholtz–Smoluchowski limit
 VER-15: the asymptotic correctness of the coupled solve.
