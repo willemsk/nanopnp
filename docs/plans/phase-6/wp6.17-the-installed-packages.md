@@ -166,6 +166,8 @@ Verified at `b274836`.
 - A door removed or renamed fails at the extension's own call, which D2 refuses by name; a pin of the doors'
   signatures catches that alone, so it guards no silent answer and is outside §8.2.13 N1. A door's argument that
   keeps its name and changes its meaning raises nothing: the refusal's test is inside it.
+- An extension whose module fails to import, a name it imports having moved, is refused by D2 with the import's
+  error before its function can declare: the version's message needs the import to succeed.
 - `io/manifest.py:environment` names `nanopnp`'s version among `DISTRIBUTIONS`, which fixes the interface's
   version: a registration's record takes no field for it, and no key moves.
 - `.claude/rules/python.md`'s *Restructuring* sends a break of a public name to `CHANGELOG.md`; `Registrar` becomes
