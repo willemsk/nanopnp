@@ -25,7 +25,8 @@ A phase is also read from a link into ``docs/plans/phase-<n>/``, and for a close
 names none, from its text's *Found* line or else its first paragraph.
 
 Each work package is mirrored too, labelled ``wp`` and its phase, with its phase's milestone: one
-with a plan of its own (``docs/plans/phase-<n>/wp*.md``) or a heading ``WPn — title`` in its phase's
+with a plan of its own (``docs/plans/phase-<n>/wp*.md``, its ``wp<n>-handoff.md`` left out: that
+name is `/np-carry`'s hand-off page, never a plan) or a heading ``WPn — title`` in its phase's
 plan or record, so a package planned by scope shows before its plan is written. Its body is its
 plan's status paragraph, or its heading's first paragraph, with a link to the plan and the merged
 pull requests whose titles name it. It is closed as completed when its plan's status says
@@ -102,6 +103,7 @@ MARKER = "<!-- {kind}-mirror: {id} -->"
 MARKER_RE = re.compile(rf"<!-- (?:rev|wp)-mirror: ({FINDINGS.ITEM_ID}|WP\d+(?:\.\d+)?) -->")
 WP_ID_RE = re.compile(r"\bWP(\d+(?:\.\d+)?)\b")
 WP_HEADING_RE = re.compile(r"^#{1,3} WP(\d+(?:\.\d+)?) — (.+)$")
+HANDOFF_RE = re.compile(r"^wp\d+(?:\.\d+)?-handoff\.md$")
 STATUS_RE = re.compile(r"^\*\*Status:.*?(?=\n\s*\n|\Z)", re.MULTILINE | re.DOTALL)
 DELIVERED_RE = re.compile(r"^\*\*Status:\s*(delivered|merged)\b", re.IGNORECASE)
 OPEN_PHASE_RE = re.compile(r"\*\*Status:\s*(planned|in progress)\b", re.IGNORECASE)
@@ -561,6 +563,8 @@ def read_work_packages() -> list[WorkPackage]:
         phase = int(phase_dir.name.removeprefix("phase-"))
         open_phase = in_progress(phase_dir)
         for path in sorted(phase_dir.glob("wp*.md")):
+            if HANDOFF_RE.match(path.name):
+                continue
             text = path.read_text(encoding="utf-8")
             heading = WP_HEADING_RE.match(text.splitlines()[0]) if text else None
             if not heading:
