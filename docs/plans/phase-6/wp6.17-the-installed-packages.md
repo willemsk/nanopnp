@@ -316,7 +316,7 @@ parameter or a field of theirs that names an ion, a species or an electrolyte. A
 - [x] 6. The workbench's mark, the reference of terms, the guide's page, `nanopnp.PUBLIC` and
   `src/nanopnp/__init__.py`, `docs/project/physics-models.md` (D1, D4, D6, D8); done when the code and review say
   so and `uv run just docs` passes. **Executor:** main
-- [ ] 7. QR-14, §5.5's NOTE without its last sentence, §5.3.3's Inputs and Solver rows, Appendix A's FR-25,
+- [x] 7. QR-14, §5.5's NOTE without its last sentence, §5.3.3's Inputs and Solver rows, Appendix A's FR-25,
   FR-40, FR-45 and QR-14 rows, `docs/design/kernel.md`'s section, `changelog.d/wp6.17.md` with the break of
   `PUBLIC`, the knowledge note and its log note, `.claude/rules/python.md` (D8), REV-67 `fixed`, REV-6.17-4's list
   (D1); done when the land's push gate passes. **Executor:** main
