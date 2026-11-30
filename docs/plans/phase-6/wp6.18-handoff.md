@@ -2,35 +2,30 @@
 
 ## Step
 
-Implement, at item 5 of [the plan](wp6.18-the-flow-in-3d.md), the records. Items 1 to 4 are ticked; item 4, the
-compaction checkpoint, ended the last helper.
+Implement, done: items 1 to 5 of [the plan](wp6.18-the-flow-in-3d.md) are ticked and the package's PR is open,
+[#658](https://github.com/willemsk/nanopnp/pull/658), `feat: WP6.18 — the flow in 3D`. Next is the ship.
 
 ## Done
 
-- `96f7bb0` `test: share VER-14's Stokes builder over mesh, measure and velocity space (WP6.18 item 1)`.
-- `6fee488` `test: VER-86, Rice and Whitehead's profile on a 3D tube (WP6.18 item 2)`.
-- `73faa68` `test: VER-87, a charged pore's flow in 3D against its axisymmetric twin (WP6.18 item 3)`.
-- `0d87e21` `docs: WP6.18 item 3, the fine twin's numbers`; `e8fbe40` and `dc47ab8` tick items 3 and 4.
+- `94c2f2f` `docs: the records of the flow in 3D (WP6.18 item 5)`; `274d801` `docs: tick WP6.18 item 5`.
+- Items 1 to 4: `96f7bb0`, `6fee488`, `73faa68`, `0d87e21` and their ticks, landed at `1ab70a5`.
 
 ## Measured
 
-- `[fine]` by the `RUN` (log `/home/user/nanopnp/.git/wp6.18/slow.log`): 255,246 unknowns, 6 Newton iterations,
-  routes within 2.44 × 10⁻¹⁵; total current +0.115 %, Na⁺ +0.109 %, Cl⁻ +0.119 %, flow rate −0.140 %; the call
-  212.85 s, the twin's fixture 10.66 s, the run 223.88 s. No peak memory was taken.
-- Per push: `[thick]` 1.1 s, `[thin]` 16.3 s, `[coarse]` 55 s and the fixture 10 s, about 83 s of one worker.
-- The plan stage, for the PR's **Measured**: "1 session, 2 sub-agents, 0.8 agent hours, 3 touches;
-  claude-fable-5-2 0.14 M out, 14 M cached, claude-opus-5-5 0.01 M out, 2 M cached".
+- The PR's **Measured** holds every number: the plan's and the implement's `usage.py` lines, both reading lines,
+  VER-86's and VER-87's results. `[fine]`'s log: `/home/user/nanopnp/.git/wp6.18/slow.log`, `1 passed in 223.88s`.
+- `uv run just docs`: passed at item 5.
 
 ## Decided
 
-- The `RUN` named the `[fine]` node alone, with `-o log_cli=true --log-cli-level=INFO`, so that its log holds
-  the test's line of numbers.
-- The twin test also asserts that both solves report the ions `Na+` and `Cl-`, so that an empty `currents_A`
-  cannot pass the per-ion loop vacuously.
-- The tests import `AXISYMMETRIC` from `nanopnp.numerics.measures` for the twin; `test_electroosmosis` keeps its
-  own, element order 2, for VER-14's mesh.
-- `[fine]` took 213 s against *Grounding*'s 177 s for the solve; the records (D7's row, VER-87's NOTE, the
-  knowledge page) state the measured time where they give one.
+- VER-86's NOTE now says "Measured:" (not "at the plan"), adds the thin pressure's 4.1 × 10⁻⁴ as the least headroom
+  and the times, 1 s and 16 s. VER-87's NOTE gains each quantity's build difference, the Newton count, the routes
+  within 3 × 10⁻¹⁵, and the times 55 s, 213 s and the twin's 11 s.
+- The knowledge page marks the flow's footprint in the ions' currents, the transverse floor and the tube's length
+  as "measured at the plan, not tested"; only the two benchmarks are `[tested: ...]`.
+- The Phase 6 plan's WP6.18 section is folded into the delivered table, as WP6.17's was; its In brief and *Your
+  call* now point to the review and the two prototype branches. D7's row gains the build's 55 s and 213 s.
+- The PR body was opened at `1ab70a5`; the land of `274d801` and this note brings it to the branch's head.
 
 ## Open
 
@@ -38,10 +33,5 @@ None.
 
 ## Next
 
-Start item 5 of `docs/plans/phase-6/wp6.18-the-flow-in-3d.md`: set its task `in_progress`, then write the records
-its *Implementation details* list, beginning with VER-86's and VER-87's NOTEs in
-`specification/07-verification/03-tier-2.md` (`uv run .claude/scripts/clause.py VER-87`), with items 2's and 3's
-Outcome numbers. Per `finish.md`, the changelog entry goes to `changelog.d/wp6.18.md` and the knowledge line to
-`knowledge/log.d/2026-11-30-wp6.18.md`, neither `CHANGELOG.md` nor `knowledge/log.md`. Then `uv run just docs`,
-commit, tick item 5, and open the package's PR by `.claude/workflow/finish.md`, with the plan stage's
-**Measured** line above.
+Run `/np-ship wp 6.18` on Sonnet 5.5 at medium effort (`.claude/skills/np-ship/SKILL.md`), on PR #658, head
+`ccr-a7925bce-g2k26q`: the `/code-review` hunt and `np-reviewer`'s review of the package.
