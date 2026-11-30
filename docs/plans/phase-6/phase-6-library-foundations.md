@@ -139,7 +139,7 @@ The end-of-phase report, the three platforms' full run and `v0.7.0`; `/np-ship p
 | 1 to 22, 24, 25 | The cleanup, the review, the guard numbers, the kernel, the 3D benchmarks, NUM-22's route, the registrar | **Settled**, 22 to 30 November 2026, by the author or by a package's plan before any run; the record holds the rows. 6 and 7 moved to Phase 7 (BC7) |
 | 23 | Whether the flow in 3D is built, on WP6.16's price | **Settled by the author, 30 November 2026**: built, as WP6.18 (RUL-P6.19-1); the corrections in 3D not built (RUL-P6.19-2) |
 | 26 | The flow's references in 3D | **Settled by the author, 30 November 2026** (RUL-P6.19-3): VER-14's profile on a 3D tube at its 10⁻³, and the small charged pore against its 2D twin |
-| 27 | The twin's tolerance, argued from the 3D mesh's refinement; the tube's mesh and solver; which mesh runs on every push | **WP6.18's plan**, before its first run (RUL-P6.19-3) |
+| 27 | The twin's tolerance, argued from the 3D mesh's refinement; the tube's mesh and solver; which mesh runs on every push | **Settled, 30 November 2026**, before any run of the benchmarks. By [WP6.18's plan](wp6.18-the-flow-in-3d.md) (its D1, D2, D6): the tube 0.5 nm long, solved direct; the twin within 1 % in each current and 2 % in the flow rate with 0.5 nm on the wall, and half of each with 0.25 nm. By the author (RUL-6.18-1): the coarse mesh on every push, the fine one under `slow` |
 | 28 | The process items left open in Phase 6: REV-294, REV-295, REV-299 | **Settled by the author, 30 November 2026** (RUL-P6.19-4): REV-294 and REV-299 fixed in this amendment; REV-295 the author's setting |
 
 ## What the author supplies
@@ -172,7 +172,7 @@ uv sync --all-extras --group docs && uv run docs/scripts/generate.py && uv run m
 | WP6.15 | 1, 2 | NUM-22 in `tests/tier1/test_iterative_solver.py` and `tests/tier2/test_iterative_solve_2d.py` |
 | WP6.16 | 1, 2 | VER-84 in `tests/tier2/test_three_d_benchmarks.py`; the gates, the indicator and the factor on a 3D mesh in Tier 1 |
 | WP6.17 | 1, 2 | VER-85 in `tests/tier2/test_installed_package.py`; `tests/tier1/test_extensions.py` |
-| WP6.18 | 2 | The tube's and the twin's clauses, numbered by its plan, with VER-84's file or one its plan names |
+| WP6.18 | 2 | VER-86 and VER-87 in `tests/tier2/test_three_d_flow.py` |
 
 **The phase is complete when** (§8.1's gate):
 
