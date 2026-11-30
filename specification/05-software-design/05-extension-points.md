@@ -66,14 +66,21 @@ so a stage whose `deviations` takes no `inputs` is found by the test and not ski
 | 2, terms | One registered term of the kernel (§5.4.4), within electrolyte transport (N1) | One function, which names no backend (§5.4.1) | Every reader of the term: the weak form, the stabilisation, the indicator current, the forces, the displayed equations and the manifest |
 | 3, physics models | A registered list of terms with a field set, a boundary vocabulary and a strategy (§5.4.3) | One file | Meshing, geometry, charge assembly, continuation, QoI extraction, sweeps, provenance and the GUI |
 
-NOTE (an installed package; FR-40; §8.2.53 BC5; §8.2.62 BL8; RUL-6.17-1, RUL-6.17-2): an installed package
+NOTE (an installed package; FR-40; §8.2.53 BC5; §8.2.62 BL8; RUL-6.17-1 to RUL-6.17-3): an installed package
 declares its terms, corrections, shapes or solvers through one entry point in the group `nanopnp.extensions`,
 which resolves to a function that receives one registrar and registers through it. An installed package alone
 takes the registrar: a script registers nothing, and its door is a stage of its own, above (RUL-6.17-1). The
 library reads the group at the first use of any registry, once a process, so the command line, the workbench
 and the Python interface find the same set. An extension that fails to import or to register SHALL be
 refused, naming its package and version, and never skipped: a run that silently lacks a term is a plausible
-wrong answer. Each registration is recorded with its package and version, and a run's manifest names every
+wrong answer. The registrar carries the version of the extension interface, an integer over its doors, the
+records a door takes and the arguments the library passes to a function handed through one. An extension's
+function declares the version it was written for before it registers, and an extension that declares another
+version, or none, SHALL be refused the same way, the refusal naming both versions: without it, a door that
+keeps its name and changes its meaning gives no error. The version rises by one with a change that an extension
+written for it would not survive, any of these removed, renamed or changed in meaning; an addition raises
+nothing, and a package that needs a later door states the `nanopnp` it needs in its own dependencies
+(RUL-6.17-3). Each registration is recorded with its package and version, and a run's manifest names every
 extension whose registration the run used (FR-25). Every term, the library's own included, states the analytic
 case that verifies it: a `VER-` identifier or, for a package's term, its own test against a closed form or a
 manufactured solution. A run's manifest lists each term in force with its case, and one that states none is
