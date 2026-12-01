@@ -167,10 +167,10 @@ verified:
 - by: process:tests/tier1/test_kernel.py::test_ver81_a_term_left_out_changes_its_own_slots_alone
   at: '2026-11-27T00:00:00Z'
 tested_with:
-  ngsolve: 6.2.2606
-  netgen-mesher: 6.2.2606
-  numpy: 2.5.2
-  scipy: 1.18.0
+  ngsolve: 6.2.2608
+  netgen-mesher: 6.2.2608
+  numpy: 2.5.5
+  scipy: 1.18.1
   sympy: 1.14.0
 ---
 
@@ -577,6 +577,16 @@ report the cap through `numpy._core._multiarray_umath.__cpu_features__`. The con
 on arm64, was not run locally: CI's macOS leg, which sets `"X86_V4 AVX512_ICL AVX512_SPR"` like
 every leg, is its first test.
 
+### 8.1.6 Netgen 6.2.2608's surface-element array has no `np` field **[tested: tests/tier1/test_dielectric_field.py::test_ver30_the_solid_branch_off_the_solids_is_the_nearest_solids_eps_p]**[^wp701-np] {#816-netgen-622608s-surface-element-array-has-no-np-field}
+
+`mesh.ngmesh.Elements2D().NumPy()` is a structured array. On 6.2.2606 its `nodes` field is eight wide, zero-padded
+past an element's vertices, and an `np` field counts them; on 6.2.2608 `nodes` is as wide as the mesh's widest
+element, three on a triangle mesh and four on a quad-dominated one, and the fields are `nodes`, `index`, `type`,
+`refine` and `curved`. Code that reads `np` raises a `ValueError` on 6.2.2608, so the change is loud; the trap is a
+guard rewritten to the new width. `materials/fields.py:nearest_solid_permittivity` refuses a non-triangle mesh by
+requiring `nodes[:, 3:]` to be zero, which holds on both versions: empty on a 6.2.2608 triangle mesh, the padding
+on 6.2.2606, and a quad's fourth vertex on either.
+
 ### 8.2 Measured: the reaction flux really is worth it
 
 Gouy-Chapman at 0.1 M, ζ̃ = 2, P2, planar slab. Wall gradient recovered two ways and compared with
@@ -847,6 +857,9 @@ likewise.
 [^wp9-clya-aliasing]: `git show 0ea0789` and `git show c27c35c`, WP9 delivered ClyA charge-table aliasing and multi-OS unstructured mesh quadrature records.
 [^wp35-simd-dispatch]: `git show 6c0a249` and `git show 1a2e383`, WP35 NumPy SIMD dispatch and VER-62 number-stability mesh records (5 October 2026).
 [^wp45-numerics-strip]: `git show 7597814`, prose strip of `src/nanopnp/numerics/gates.py` recording the 144,628-element `FieldSampler` timings (WP45, 13 October 2026).
+
+[^wp701-np]: WP7.01 item 7, 1 December 2026: `unit_square.GenerateMesh(quad_dominated=True, maxh=0.3)` on 6.2.2606 gives `nodes` `[1 5 13 12 0 0 0 0]`, on 6.2.2608 `[1 5 13 12]`; a triangle mesh on 6.2.2608 is three wide. Seven of the ten Tier 1 failures of the plan's trial were this read.
+
 [^wp3-singular-system]: `git show 0f8b57b:.knowledge/06-numerics-fem.md`, trap 9 (singular five-field block system, solver norms and residuals, WP3 review).
 [^wp609-prototype]: `git show 1b5f5e3` on the branch `prototype/wp6.09-kernel` (WP6.09, 26 November 2026): `uv run python prototype/compare_operators.py --slots` at `0867e2d` and `uv run python prototype/three_d.py`; the control's run is item 5's Outcome in `docs/plans/phase-6/wp6.09-the-kernels-design.md`.
 [^wp610-composition]: WP6.10, 27 November 2026: the Outcomes of items 2 and 6 in `docs/plans/phase-6/wp6.10-the-composition.md` (`750c63f`; the walks at `5eeb55e3`), and its *Grounding* D2, measured at `5332fbd` on NGSolve 6.2.2606.

@@ -7,7 +7,7 @@ Nothing in nanopnp is linked against it, and the nanopnp library remains BSD-3-C
 
 | | |
 |---|---|
-| Package | npm `webgui` 0.2.39, the version `netgen.webgui` in NGSolve 6.2.2606 pins |
+| Package | npm `webgui` 0.2.39, the version `netgen.webgui` in NGSolve 6.2.2606 and 6.2.2608 pins |
 | Tarball | <https://registry.npmjs.org/webgui/-/webgui-0.2.39.tgz> |
 | Integrity | `sha512-yDd6YR7EjHGfeUC+rbn6/WvTWWkwJSU1KcsqWYzP5qJyN3IN9ax2vuUROvn8epKRKtuerLJ2qTSPp8A1yZubqw==` (npm `dist.integrity`) |
 | This file | `package/dist/webgui.js` of that tarball, byte for byte |
