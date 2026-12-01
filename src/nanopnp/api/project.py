@@ -110,7 +110,7 @@ BUILD_UPTO: Mapping[ModelKind, str] = {"molecular": "protonation", "continuum": 
 OWN_OUTLINE: tuple[str, ...] = ("geometry.pore", "inputs.profile", "inputs.mesh")
 """The values with which a continuum model draws its own pore, and reads no molecular model."""
 
-_REFUSED = (ValueError, KeyError, OSError)
+_REFUSED = (NanopnpError, ValueError, KeyError, OSError)
 
 RunState = Literal["solved", "removed", "unsolved"]
 """A run's solve: in the store, recorded but cleaned from the store, or never reached."""

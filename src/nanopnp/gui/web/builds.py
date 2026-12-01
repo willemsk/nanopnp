@@ -11,7 +11,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, TypeVar, cast
 
 from nanopnp.api.project import Problem, Project
-from nanopnp.core.errors import EXIT_UNEXPECTED, InvalidValueError, Refusal, refusal_of
+from nanopnp.core.errors import (
+    EXIT_UNEXPECTED,
+    InvalidValueError,
+    NanopnpError,
+    Refusal,
+    refusal_of,
+)
 from nanopnp.core.stages import describe
 from nanopnp.gui.solver import Cancelled, Failed, Finished, RunRequest, SolverProcess, Stage
 from nanopnp.gui.web.queue import Entry, Queue
@@ -33,7 +39,7 @@ StageState = Literal["empty", "building", "built", "refused"]
 
 _T = TypeVar("_T")
 
-REFUSED = (ValueError, KeyError, OSError)
+REFUSED = (NanopnpError, ValueError, KeyError, OSError)
 """What a model's file or its case raises where it forms no case to build."""
 
 

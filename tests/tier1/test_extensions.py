@@ -374,7 +374,7 @@ def test_qr08_an_edited_function_or_method_changes_the_digest_and_a_partial_is_r
     digests = {handed_digest(each) for each in (_Stabilisation, _EditedProperty, _EditedConstant)}
     assert len(digests) == 3
     assert handed_digest(_build) != handed_digest(_edited_build)
-    with pytest.raises((TypeError, InvalidValueError), match="has no code to key a result by"):
+    with pytest.raises(InvalidValueError, match="has no code to key a result by"):
         handed_digest(functools.partial(_drift))
 
 
