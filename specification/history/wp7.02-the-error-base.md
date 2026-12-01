@@ -1,0 +1,24 @@
+---
+type: Ruling Record
+title: "8.2 7.02: The error base, agreed 1 December 2026"
+description: "Records the author's rulings at WP7.02's plan: each raise of one of Python's general error classes is classified now, by one rule, a refused value given to the program exiting 3 and a refused value it computed exiting 4; and every error of the program descends from its one base alone, no longer also one of Python's general kinds, so that a script catches the family and each catch inside the program is read and changed."
+---
+
+#### 8.2 7.02: The error base, agreed 1 December 2026
+
+Rulings by the author on 1 December 2026, at `/np-plan wp 7.02` under `/np-carry`, on branch
+`ccr-10ff6e4d-c3gaxl`. The author chose Fable 5.2 at high effort for the plan's draft (§8.2.56 BF9) and Opus 5.5 at
+high effort for the helper that finished it (RUL-p683-1). The draft, committed as `9c01277` on the code at
+`296a6e6`, put two questions in one call, each with its options, their consequences and a preview; both were
+answered by choosing an option. The plan's six other decisions were decided by the plan or settled by §8.2.50 AZ3:
+they are in [the plan](../../docs/plans/phase-7/wp7.02-the-error-base.md), not here.
+
+Not asked again, as already ruled: that every library error gets one base carrying its case path and its file as
+fields, and the three readers of a refusal's sentence move onto them (§8.2.50 AZ3); that the refusals' words are
+reworded in a later package (FR-35's NOTE; WP7.14); and that this package's plan decides what a `raise` of a
+built-in class becomes (the Phase 7 plan's open decision 13).
+
+| # | Decision | Consequence | Clause changed, and when |
+|---|---|---|---|
+| RUL-7.02-1 | *Added 1 December 2026, at WP7.02's plan.* **Each `raise` of a built-in class is classified now, by one rule.** About 450 places refuse a value with one of Python's general classes, 327 of them `ValueError`; every one but `FileNotFoundError` exits 1, "unexpected failure", and the command asks for a second run with a traceback although its sentence says what is wrong. IF-02's NOTE gives each exit code its meaning, and a job array retries an unexpected failure where a refused case fails the same way again. Offered classification now by one written rule (*the recommendation*), exit 1 kept until WP7.14 classifies, or every one exit 3 unread, the author chose "Classify each now, by one rule (Recommended)" | A value given by the case, a file, a command or the caller of a public function is refused with `InvalidValueError`, or its subclasses `UnknownNameError` and `MissingFileError`, and exits 3. A value the program computed is refused with `ComputedValueError` and exits 4, and VER-70 reads its tests as gates. A `ValueError` in a Pydantic validator, or in a helper it calls, stays. The 43 raises of other built-in classes are read one by one: a refusal takes a named class, and a programmer's wrong call, a Python protocol's own error or a framework's signal stays, listed with its reason in the guard's table. VER-88 fails a `raise` neither converted nor listed. `changelog.d/wp7.02.md` lists the exit statuses that moved | IF-02's exit-code NOTE, VER-32, VER-70 and VER-88, in this commit. Open: WP7.02 |
+| RUL-7.02-2 | *Added 1 December 2026, at WP7.02's plan.* **Every error of the program descends from its one base alone, and no longer from one of Python's general kinds.** Each of the 71 error classes is today also a `ValueError`, a `RuntimeError`, a `KeyError` or one of four other general kinds; about 220 `except` clauses inside the program, two tuples the workbench and the project catch at 30 sites, and any script written against version 0.7 catch the program's refusals by that kind. Neither the specification nor the phase plan said whether an error stays its general kind once it has the base. Offered keeping both parents, which leaves the choice open until version 1.0 (*the recommendation*), or the family alone, the author chose "The family alone": each error leaves its Python kind, a script must catch the family, and the places inside the program are each read and changed | Every class, those RUL-7.02-1 adds among them, descends from `NanopnpError` or an own class and from no built-in class, and VER-88 fails one that does. Each `except`, `isinstance` and `pytest.raises` of a built-in class is read and names the program's classes its body reaches, or the family where it catches any refusal; it keeps a built-in class only for an error Python or a library raises. A Pydantic validator keeps raising `ValueError`, which Pydantic alone collects. `NanopnpError` is a public name, and the guide for the Python interface says to catch it. A script that catches a refusal by a general kind must catch the family from version 0.8; `changelog.d/wp7.02.md` lists the break under **Changed** | IF-02's exit-code NOTE and VER-88, in this commit. Open: WP7.02 |
