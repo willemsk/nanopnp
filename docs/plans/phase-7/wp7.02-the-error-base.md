@@ -246,7 +246,7 @@ and `cli/__init__.py` `main`.
   the tables
 - [x] 3. The guard (D5): `BUILTIN_RAISES` in `validation/errors.py`; done when `tests/tier1/test_error_base.py`
   passes. **Executor:** main
-- [ ] 4. The readers (D7): `api/project.py`, `gui/web/tools.py`, `gui/web/physics_tools.py`, `gui/web/builds.py`,
+- [x] 4. The readers (D7): `api/project.py`, `gui/web/tools.py`, `gui/web/physics_tools.py`, `gui/web/builds.py`,
   the five models' `paths`, `gui/web/physics.py`, `gui/solver.py`, `gui/run_model.py`; done when the code and
   review say so, with `tests/tier1/test_gui_screens.py` and `tests/tier1/test_project.py` passing.
   **Executor:** main
