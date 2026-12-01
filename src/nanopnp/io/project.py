@@ -10,7 +10,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, model_validator
 
-from nanopnp.core.errors import EXIT_CASE, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
 from nanopnp.io.store import atomic_write_bytes
 
 PROJECT_SCHEMA = "nanopnp/project/v0.6"
@@ -187,19 +187,20 @@ def read_project(folder: str | Path) -> ProjectFile:
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
-        raise ProjectFormatError(f"{path}: cannot read the file as YAML: {error}") from None
+        raise ProjectFormatError(f"cannot read the file as YAML: {error}", file=str(path)) from None
     if not isinstance(raw, Mapping):
-        raise ProjectFormatError(f"{path}: a project file must be a YAML mapping.")
+        raise ProjectFormatError("a project file must be a YAML mapping.", file=str(path))
     if raw.get("schema") != PROJECT_SCHEMA:
         raise ProjectFormatError(
-            f"{path}: the schema must be {PROJECT_SCHEMA!r}. It is {raw.get('schema')!r}."
+            f"the schema must be {PROJECT_SCHEMA!r}. It is {raw.get('schema')!r}.",
+            file=str(path),
         )
     try:
         return ProjectFile.model_validate(raw)
     except ValidationError as error:
         first = error.errors()[0]
         where = ".".join(str(part) for part in first["loc"])
-        raise ProjectFormatError(f"{path}: {where}: {first['msg']}") from None
+        raise ProjectFormatError(f"{where}: {first['msg']}", file=str(path)) from None
 
 
 def write_project(folder: str | Path, project: ProjectFile) -> Path:
@@ -217,10 +218,10 @@ def item_reference(kind: ItemKind, name: str) -> str:
 
 
 def split_reference(reference: str) -> tuple[ItemKind, str]:
-    """Return the kind and name of ``<kind>/<name>``; ValueError if it is neither."""
+    """Return the kind and name of ``<kind>/<name>``; InvalidValueError if it is neither."""
     kind, _, name = reference.partition("/")
     if kind not in ITEM_KINDS or not name:
-        raise ValueError(
+        raise InvalidValueError(
             f"{reference!r} is not of the form <kind>/<name>. The kind must be one of: "
             f"{', '.join(ITEM_KINDS)}."
         )

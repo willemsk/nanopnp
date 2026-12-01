@@ -13,6 +13,7 @@ from typing import Any, Literal, TypeAlias, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.io.case import CaseValidationError, FieldType, FieldValue
 from nanopnp.io.case_paths import SEQUENCE_INDEX, _entry_annotation, _literal_options, case_fields
 
@@ -165,7 +166,7 @@ def field_unit(path: str) -> str:
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         If the field's name carries no unit suffix and is not listed as dimensionless, so a new
         field cannot enter the case schema without a unit.
     """
@@ -175,9 +176,10 @@ def field_unit(path: str) -> str:
             return SUFFIX_UNITS[suffix]
     if path in DIMENSIONLESS:
         return _DIMENSIONLESS
-    raise KeyError(
+    raise UnknownNameError(
         f"{path!r} takes a number but its name has no unit suffix "
-        f"({', '.join(sorted(SUFFIX_UNITS))}) and it is not listed as dimensionless"
+        f"({', '.join(sorted(SUFFIX_UNITS))}) and it is not listed as dimensionless",
+        case_paths=(path,),
     )
 
 
@@ -210,26 +212,41 @@ def _quantity(number: Number, unit: str) -> Quantity:
     return registry.Quantity(number, registry.parse_units(unit))
 
 
-def _check_unit(unit: str, where: str) -> None:
+@dataclass(frozen=True)
+class _Where:
+    # The file read and the case path a refusal is about.
+    file: str
+    path: str
+
+    def problem(self, message: str) -> CaseValidationError:
+        return CaseValidationError(
+            f"{self.path}: {message}", case_paths=(self.path,), file=self.file
+        )
+
+    def within(self, suffix: str) -> _Where:
+        return _Where(self.file, f"{self.path}{suffix}")
+
+
+def _check_unit(unit: str, where: _Where) -> None:
     try:
         _quantity(Fraction(1), unit).to_root_units()
     except Exception:  # pint raises several types, and AssertionError among them
-        raise CaseValidationError(
-            f"{where}: {unit!r} is not a unit that the units library knows. Write another unit."
+        raise where.problem(
+            f"{unit!r} is not a unit that the units library knows. Write another unit."
         ) from None
 
 
-def _parse(text: str, where: str) -> ast.Expression:
+def _parse(text: str, where: _Where) -> ast.Expression:
     if len(text) > MAX_EXPRESSION_LENGTH:
-        raise CaseValidationError(
-            f"{where}: an expression can have at most {MAX_EXPRESSION_LENGTH} characters. "
+        raise where.problem(
+            f"an expression can have at most {MAX_EXPRESSION_LENGTH} characters. "
             f"This one has {len(text)}. Shorten it."
         )
     try:
         tree = ast.parse(text.strip(), mode="eval")
     except (SyntaxError, ValueError, RecursionError, MemoryError):
-        raise CaseValidationError(
-            f"{where}: {text!r} is not an expression. Use only numbers, variable names, "
+        raise where.problem(
+            f"{text!r} is not an expression. Use only numbers, variable names, "
             f"+ - * / **, parentheses and {', '.join(FUNCTIONS)}."
         ) from None
     for node in ast.walk(tree):
@@ -237,10 +254,10 @@ def _parse(text: str, where: str) -> ast.Expression:
     return tree
 
 
-def _admit(node: ast.AST, text: str, where: str) -> None:  # noqa: C901
+def _admit(node: ast.AST, text: str, where: _Where) -> None:  # noqa: C901
     def refuse(what: str) -> CaseValidationError:
-        return CaseValidationError(
-            f"{where}: {text!r}: {what} is not allowed. An expression holds numbers, variable "
+        return where.problem(
+            f"{text!r}: {what} is not allowed. An expression holds numbers, variable "
             f"names, + - * / **, parentheses and {', '.join(FUNCTIONS)}."
         )
 
@@ -288,16 +305,16 @@ def _bits(number: Number) -> int:
     return 0
 
 
-def _carry(quantity: Quantity, where: str, text: str) -> Quantity:
+def _carry(quantity: Quantity, where: _Where, text: str) -> Quantity:
     magnitude = quantity.magnitude
     if isinstance(magnitude, Fraction) and _bits(magnitude) > _EXACT_BITS:
         try:
             magnitude = float(magnitude)
         except OverflowError:
-            raise CaseValidationError(f"{where}: {text!r} is too large for a float.") from None
+            raise where.problem(f"{text!r} is too large for a float.") from None
         quantity = _quantity(magnitude, _DIMENSIONLESS) * quantity.units
     if isinstance(magnitude, float) and not math.isfinite(magnitude):
-        raise CaseValidationError(f"{where}: {text!r} is not a finite number.")
+        raise where.problem(f"{text!r} is not a finite number.")
     return quantity
 
 
@@ -305,7 +322,7 @@ class _Evaluator:
     # Evaluates a vetted tree over variables held in SI base units; nothing is run as code.
 
     def __init__(
-        self, env: Mapping[str, Quantity], units: Mapping[str, str], where: str, text: str
+        self, env: Mapping[str, Quantity], units: Mapping[str, str], where: _Where, text: str
     ) -> None:
         self.env = env
         self.units = units
@@ -313,7 +330,7 @@ class _Evaluator:
         self.text = text
 
     def fail(self, reason: str) -> CaseValidationError:
-        return CaseValidationError(f"{self.where}: {self.text!r}: {reason}")
+        return self.where.problem(f"{self.text!r}: {reason}")
 
     def unlike(self) -> CaseValidationError:
         return self.fail(
@@ -445,21 +462,23 @@ def _definitions(raw: FieldValue, source: str) -> dict[str, Variable]:
         return {}
     if not isinstance(raw, Mapping):
         raise CaseValidationError(
-            f"{source}: variables: must be a mapping of a name to {{value: <number>, unit: "
-            "<text>} or {expression: <text>, unit: <text>}."
+            "variables: must be a mapping of a name to {value: <number>, unit: "
+            "<text>} or {expression: <text>, unit: <text>}.",
+            case_paths=("variables",),
+            file=source,
         )
     found: dict[str, Variable] = {}
     for name, body in raw.items():
-        where = f"{source}: variables.{name}"
+        where = _Where(source, f"variables.{name}")
         if not isinstance(name, str) or not _NAME.match(name):
-            raise CaseValidationError(
-                f"{where}: a variable name must be a letter, then letters, digits or underscores."
+            raise where.problem(
+                "a variable name must be a letter, then letters, digits or underscores."
             )
         if name in FUNCTIONS or name == "auto":
-            raise CaseValidationError(f"{where}: {name!r} is reserved. It cannot name a variable.")
+            raise where.problem(f"{name!r} is reserved. It cannot name a variable.")
         if not isinstance(body, Mapping):
-            raise CaseValidationError(
-                f"{where}: the variable must be a mapping with value: or expression:, and unit:."
+            raise where.problem(
+                "the variable must be a mapping with value: or expression:, and unit:."
             )
         try:
             found[name] = Variable.model_validate(dict(body))
@@ -468,8 +487,8 @@ def _definitions(raw: FieldValue, source: str) -> dict[str, Variable]:
                 f"{'.'.join(str(part) for part in problem['loc']) or 'it'}: {problem['msg']}"
                 for problem in error.errors()
             )
-            raise CaseValidationError(f"{where}: {reasons}") from None
-        _check_unit(found[name].unit, f"{where}.unit")
+            raise where.problem(reasons) from None
+        _check_unit(found[name].unit, where.within(".unit"))
     return found
 
 
@@ -483,9 +502,11 @@ def _order(uses: Mapping[str, frozenset[str]], source: str) -> list[str]:
         if state.get(name) == 1:
             cycle = [*trail[trail.index(name) :], name]
             raise CaseValidationError(
-                f"{source}: variables.{name}: the variables refer to each other in a cycle: "
+                f"variables.{name}: the variables refer to each other in a cycle: "
                 + " -> ".join(cycle)
-                + ". Remove one reference of the cycle."
+                + ". Remove one reference of the cycle.",
+                case_paths=tuple(f"variables.{each}" for each in dict.fromkeys([name, *cycle])),
+                file=source,
             )
         state[name] = 1
         for used in sorted(uses[name]):
@@ -507,7 +528,7 @@ def _variable_value(
     units: Mapping[str, str],
     source: str,
 ) -> Quantity:
-    where = f"{source}: variables.{name}"
+    where = _Where(source, f"variables.{name}")
     declared = _quantity(Fraction(1), variable.unit).dimensionality
     if tree is None:
         assert variable.value is not None
@@ -516,8 +537,8 @@ def _variable_value(
     evaluator = _Evaluator(env, units, where, variable.expression)
     result = evaluator.visit(tree)
     if result.dimensionality != declared:
-        raise CaseValidationError(
-            f"{where}: {variable.expression!r}{evaluator.used()} does not have the dimension "
+        raise where.problem(
+            f"{variable.expression!r}{evaluator.used()} does not have the dimension "
             f"of its declared unit {variable.unit!r}. Change the expression or the unit."
         )
     return result.to_root_units()
@@ -553,7 +574,7 @@ def resolve(raw: FieldValue, source: str) -> tuple[FieldValue, Resolution | None
     trees: dict[str, ast.Expression | None] = {}
     uses: dict[str, frozenset[str]] = {}
     for name, variable in definitions.items():
-        where = f"{source}: variables.{name}"
+        where = _Where(source, f"variables.{name}")
         if variable.expression is None:
             trees[name], uses[name] = None, frozenset()
         else:
@@ -562,8 +583,8 @@ def resolve(raw: FieldValue, source: str) -> tuple[FieldValue, Resolution | None
     unknown = sorted({used for names in uses.values() for used in names} - set(definitions))
     if unknown:
         owner = next(name for name, names in uses.items() if unknown[0] in names)
-        raise CaseValidationError(
-            f"{source}: variables.{owner}: {unknown[0]!r} is not a variable of the case. "
+        raise _Where(source, f"variables.{owner}").problem(
+            f"{unknown[0]!r} is not a variable of the case. "
             f"The case defines {', '.join(definitions) or 'none'}."
         )
 
@@ -581,15 +602,15 @@ def resolve(raw: FieldValue, source: str) -> tuple[FieldValue, Resolution | None
         leaf = _numeric_leaf(parts)
         assert leaf is not None
         generic, kind, _ = leaf
-        where = f"{source}: {dotted}"
+        where = _Where(source, dotted)
         tree = _parse(text, where)
         used = _names(tree)
         result = _Evaluator(env, units, where, text).visit(tree)
         unit = field_unit(generic)
         expected = _quantity(Fraction(1), unit).dimensionality
         if result.dimensionality != expected:
-            raise CaseValidationError(
-                f"{where}: {text!r}{_Evaluator(env, units, where, text).used()} does not have the "
+            raise where.problem(
+                f"{text!r}{_Evaluator(env, units, where, text).used()} does not have the "
                 f"dimension that this field takes: {unit}{_suffix_text(unit)}. "
                 "Change the expression."
             )
@@ -606,19 +627,17 @@ def resolve(raw: FieldValue, source: str) -> tuple[FieldValue, Resolution | None
 
 
 def _as_field(
-    number: Number, kind: Literal["int", "float"], where: str, text: str, unit: str
+    number: Number, kind: Literal["int", "float"], where: _Where, text: str, unit: str
 ) -> int | float:
     try:
         value = float(number)
     except OverflowError:
-        raise CaseValidationError(f"{where}: {text!r} is too large for a float.") from None
+        raise where.problem(f"{text!r} is too large for a float.") from None
     if not math.isfinite(value):
-        raise CaseValidationError(f"{where}: {text!r} is not a finite number.")
+        raise where.problem(f"{text!r} is not a finite number.")
     if kind == "int":
         if value != int(value):
-            raise CaseValidationError(
-                f"{where}: {text!r} is {value:g}. This field takes a whole number."
-            )
+            raise where.problem(f"{text!r} is {value:g}. This field takes a whole number.")
         return int(value)
     return value
 

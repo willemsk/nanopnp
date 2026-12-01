@@ -221,9 +221,11 @@ class Store:
         except FileNotFoundError:
             return None  # a clean-up renamed the entry away after the check above
         except json.JSONDecodeError as error:
-            raise StoreError(f"{meta_path}: cannot read the file as JSON: {error}") from error
+            raise StoreError(
+                f"cannot read the file as JSON: {error}", file=str(meta_path)
+            ) from error
         if not isinstance(meta, dict):
-            raise StoreError(f"{meta_path}: a stored record must be a JSON object.")
+            raise StoreError("a stored record must be a JSON object.", file=str(meta_path))
         try:
             entries = _payload_entries(meta)
             artefact = Artefact(
@@ -237,7 +239,9 @@ class Store:
                 recorded_payload={name: str(entry["sha256"]) for name, entry in entries.items()},
             )
         except (KeyError, TypeError) as error:
-            raise StoreError(f"{meta_path}: the artefact record is incomplete: {error}") from error
+            raise StoreError(
+                f"the artefact record is incomplete: {error}", file=str(meta_path)
+            ) from error
         if artefact.recorded_hash != artefact.hash:
             logger.warning(
                 "artefact %s records hash %s but its parameters hash to %s; "

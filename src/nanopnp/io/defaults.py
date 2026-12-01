@@ -225,7 +225,9 @@ def value_at(document: CaseDocument, path: str) -> SwitchValue:
     try:
         return case_value_at(document, path)
     except UnknownCasePathError as error:
-        raise UnknownSwitchPathError(str(error)) from None
+        raise UnknownSwitchPathError(
+            error.message, case_paths=error.case_paths, file=error.file
+        ) from None
 
 
 def deviations(document: CaseDocument) -> tuple[Deviation, ...]:

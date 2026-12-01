@@ -10,7 +10,7 @@ from functools import cached_property
 from importlib import metadata
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import EXIT_CASE, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, MissingFileError, NanopnpError
 from nanopnp.core.hashing import (
     Canonicalisable,
     canonical,
@@ -191,7 +191,7 @@ def materials_group(
         except FileNotFoundError as error:
             # A null hash here, or another file of that name's, is a manifest that cannot
             # reconstruct the run it records, which is what FR-25 asks of it.
-            raise FileNotFoundError(
+            raise MissingFileError(
                 f"The manifest cannot record a hash for correction file {each!r}: {error}. "
                 "Name it by an absolute path, or by a path beside the case file. Then the run "
                 "and its record read one file (FR-25)."
