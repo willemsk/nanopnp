@@ -279,7 +279,7 @@ part; the ship sets RUL-7.01-3's to `spent`.
   > **Outcome — nine release legs, six nightly legs with the self-test, `ci.yml` read-only by default, each
   > action at its newest tag.** Each action's `action.yml` was read at the new tag (1 December 2026): every input
   > the workflows pass is there with its meaning. `checkout@v7` refuses a fork's code under
-  > `pull_request_target`, which no workflow checks out; `cache-apt-pkgs-action@v2` is a TypeScript rewrite whose
+  > `pull_request_target`, which no workflow checks out; `cache-apt-pkgs-action@v2.0.0`, the release its moving `v2` names, pinned exactly as v1.6.3 was, is a TypeScript rewrite whose
   > inputs are v1's, its maintainer calling it early, so the nine release legs are its first trial (D9).
   >
   > | Job or file | Verdict | Reason |
@@ -379,7 +379,7 @@ part; the ship sets RUL-7.01-3's to `spent`.
   > | filelock, Markdown | 3.32.3, 3.10.3 | 4.3.2, 3.11.4 | Taken | Computes no number |
   > | Material for MkDocs, mkdocstrings | 9.7.7, 1.0.6 | 9.8.2, 1.0.8 | Taken | The strict documentation build passes; MkDocs stays below 2 |
   > | The transitive packages | 47 moved, 5 gone, 6 new | newest | Taken | Each a wheel (CON-07) under a licence CON-09 allows; httpx2, httpcore2, httpx2-jsfetch, truststore, cloudpickle and tzdata come, httpx, httpcore, loro, pyee and six go |
-  > | `actions/checkout`, `astral-sh/setup-uv`, `awalsh128/cache-apt-pkgs-action` | v5, v7, v1.6.3 | v7, v10.4.0, v2 | Taken | Every input the workflows pass is there with its meaning |
+  > | `actions/checkout`, `astral-sh/setup-uv`, `awalsh128/cache-apt-pkgs-action` | v5, v7, v1.6.3 | v7, v10.4.0, v2.0.0 | Taken | Every input the workflows pass is there with its meaning |
 - [ ] 10. The three platforms (D9), at the ship; done when the nine legs are `success` on the pull request's
   head. **Executor:** main
 
