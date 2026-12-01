@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Literal, Protocol, TypeAlias
 
 from nanopnp.core import extensions
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.paths import available_corrections, names_a_path
 from nanopnp.materials.corrections import (
     CorrectionDocument,
@@ -148,9 +149,9 @@ _REGISTRY: dict[str, ModelBuilder] = {}
 
 
 def register(name: str, builder: ModelBuilder) -> None:
-    """Register a correction model under ``name``; ValueError if the name is already registered."""
+    """Register a correction model under ``name``; refuse a name already registered."""
     if name in _REGISTRY:
-        raise ValueError(f"correction model {name!r} is already registered")
+        raise InvalidValueError(f"correction model {name!r} is already registered")
     _REGISTRY[name] = builder
 
 
@@ -173,7 +174,7 @@ def _resolve(name: str) -> ModelBuilder:
         _REGISTRY[name] = builder
         return builder
     known = ", ".join(registered_models())
-    raise KeyError(f"unknown correction model {name!r}; registered models are {known}")
+    raise UnknownNameError(f"unknown correction model {name!r}; registered models are {known}")
 
 
 def create(
@@ -195,7 +196,9 @@ def create(
     """
     if (species is not None) != (property_kind in SPECIES_PROPERTIES):
         expected = "an ion name" if property_kind in SPECIES_PROPERTIES else "no species"
-        raise ValueError(f"property {property_kind!r} takes {expected}, got species={species!r}")
+        raise InvalidValueError(
+            f"property {property_kind!r} takes {expected}, got species={species!r}"
+        )
     return _resolve(name)(property_kind, species, concentration, wall)
 
 
@@ -262,7 +265,7 @@ def _property_node(
     table = document.species
     if species not in table:
         known = ", ".join(sorted(table))
-        raise KeyError(f"no species {species!r} in the parameter file; it has {known}")
+        raise UnknownNameError(f"no species {species!r} in the parameter file; it has {known}")
     ion = table[species]
     return ion.diffusivity if kind == "diffusivity" else ion.mobility
 

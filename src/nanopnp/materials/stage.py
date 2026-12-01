@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import file_hash
 from nanopnp.core.paths import correction_identity, correction_source, reads_a_file
 from nanopnp.core.stages import (
@@ -59,7 +60,7 @@ class MaterialsStage:
             # By identity, so the same two files beside two copies of one case key one artefact.
             identity = correction_identity(name)
             if identity in others:
-                raise ValueError(
+                raise InvalidValueError(
                     f"this case names two correction files called {identity!r} by different "
                     "paths, which the materials key cannot tell apart; give them distinct file "
                     "names, or install them and name them without a path (FR-16, QR-12)"

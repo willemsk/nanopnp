@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from nanopnp.core.constants import thermal_voltage
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.paths import correction_identity
 from nanopnp.materials import models
 from nanopnp.materials.corrections import load_corrections
@@ -60,7 +61,7 @@ class CorrectionSwitches:
     def __post_init__(self) -> None:
         if not isinstance(self.steric, str):
             # A legacy steric=False would read as a model named differently from "none", i.e. on.
-            raise TypeError(
+            raise InvalidValueError(
                 f"steric names a steric model or {NO_STERIC_MODEL!r}, not {self.steric!r}"
             )
 
@@ -83,11 +84,11 @@ class CorrectionSwitches:
         return cls()
 
     def without(self, *properties: str) -> CorrectionSwitches:
-        """Return a copy with the named properties disabled; ValueError for an unknown name."""
+        """Return a copy with the named properties disabled; refuse an unknown name."""
         known = {"diffusivity", "mobility", "viscosity", "permittivity", "density", "steric"}
         unknown = sorted(set(properties) - known)
         if unknown:
-            raise ValueError(
+            raise InvalidValueError(
                 f"no correction property {', '.join(unknown)}; the switchable properties are "
                 f"{', '.join(sorted(known))}"
             )
@@ -155,7 +156,7 @@ class Electrolyte:
     def __post_init__(self) -> None:
         mismatched = [ion.name for ion in self.species if ion.temperature_K != self.temperature_K]
         if mismatched:
-            raise ValueError(
+            raise InvalidValueError(
                 f"species {', '.join(mismatched)} carry a temperature different from the "
                 f"electrolyte's {self.temperature_K} K; mu_i^0 = D_i^0 / V_T(T) would then be "
                 "evaluated at the wrong temperature"
@@ -191,7 +192,7 @@ class Electrolyte:
                         f"{key}: switches say {part}={wanted}, corrections hold {part}={actual}"
                     )
         if disagreements:
-            raise ValueError(
+            raise InvalidValueError(
                 "this electrolyte's switches and its resolved corrections disagree, so it "
                 "would report one configuration and evaluate another:\n  "
                 + "\n  ".join(disagreements)
@@ -216,7 +217,9 @@ class Electrolyte:
     ) -> Electrolyte:
         """Build an electrolyte from a registered correction parameter file."""
         if driver not in {"average", "ionic_strength"}:
-            raise ValueError(f"unknown correction driver {driver!r}; use average or ionic_strength")
+            raise InvalidValueError(
+                f"unknown correction driver {driver!r}; use average or ionic_strength"
+            )
         document = load_corrections(model)
         active = CorrectionSwitches.for_model(model) if switches is None else switches
         temperature_K = document.temperature_K
@@ -257,19 +260,19 @@ class Electrolyte:
         return self.corrections[key]
 
     def ion(self, name: str) -> IonSpecies:
-        """Return the named species; KeyError if the electrolyte does not solve for that ion."""
+        """Return the named species; refuse a name the electrolyte does not solve for."""
         for candidate in self.species:
             if candidate.name == name:
                 return candidate
         known = ", ".join(s.name for s in self.species)
-        raise KeyError(f"no species {name!r} in this electrolyte; it has {known}")
+        raise UnknownNameError(f"no species {name!r} in this electrolyte; it has {known}")
 
     def average_concentration(
         self, concentrations: Sequence[Numeric], ops: MathOps = NUMPY_OPS
     ) -> Numeric:
         """Return the correction driver ``<c>`` in mol/L: the mean clamped ion concentration."""
         if len(concentrations) != len(self.species):
-            raise ValueError(
+            raise InvalidValueError(
                 f"expected {len(self.species)} concentrations, got {len(concentrations)}"
             )
         lower, upper = CONCENTRATION_FLOOR_M, self.validity_M[1]
@@ -343,7 +346,7 @@ class Electrolyte:
             Optional sample locations, shared by every species.
         """
         if len(concentrations) != len(self.species):
-            raise ValueError(
+            raise InvalidValueError(
                 f"expected {len(self.species)} concentrations, got {len(concentrations)}"
             )
         import numpy as np

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, TypeAlias, get_args
 
 from nanopnp.core import extensions
-from nanopnp.core.errors import EXIT_CASE, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.analyte import ANALYTE_BOUNDARY, ANALYTE_DOMAIN
 from nanopnp.mesh.adapter import MeshData
@@ -87,7 +87,7 @@ def register_output(
     export: bool = False,
     refusal: str | None = None,
 ) -> None:
-    """Register an output under ``name``; ValueError if the name is taken.
+    """Register an output under ``name``; refuse a name already taken.
 
     Parameters
     ----------
@@ -103,17 +103,17 @@ def register_output(
         Set to refuse the output at one operating point, with this reason.
     """
     if name in _REGISTRY:
-        raise ValueError(f"the output {name!r} is already registered")
+        raise InvalidValueError(f"the output {name!r} is already registered")
     unknown = sorted(set(needs) - set(get_args(Need)))
     if unknown:
         # A misspelt need would be met by no model, and the output would never be offered.
-        raise ValueError(
+        raise InvalidValueError(
             f"the output {name!r} needs {', '.join(unknown)}, which a model never declares; "
             f"the needs are {', '.join(get_args(Need))}"
         )
     if extract is not None and "transport" not in needs:
         # Stage 11 returns before any extractor runs for a model with no transport.
-        raise ValueError(
+        raise InvalidValueError(
             f"the output {name!r} extracts a quantity but does not need 'transport'; a model "
             "with no transport would offer it and then leave it out of the summary"
         )
@@ -134,14 +134,15 @@ def registered_outputs() -> tuple[str, ...]:
 
 
 def output(name: str) -> Output:
-    """Return the output registered as ``name``; KeyError naming the registered ones."""
+    """Return the output registered as ``name``; refuse an unknown name."""
     extensions.load()
     try:
         return _REGISTRY[name]
     except KeyError:
-        raise KeyError(
+        raise UnknownNameError(
             f"no output is registered as {name!r}; the outputs are "
-            f"{', '.join(registered_outputs())}"
+            f"{', '.join(registered_outputs())}",
+            case_paths=("outputs",),
         ) from None
 
 

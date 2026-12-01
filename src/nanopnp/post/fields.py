@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from nanopnp.charge.deposit import locate_points
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -86,7 +87,7 @@ def field_values(
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         No field of that name, or a vector named without its component.
     """
     import numpy as np
@@ -99,9 +100,9 @@ def field_values(
         if component is not None:
             return points, cells, found[:, component]
         if found.ndim != 1:
-            raise KeyError(f"{quantity!r} is a vector; name a component, 'u_r' or 'u_z'")
+            raise UnknownNameError(f"{quantity!r} is a vector; name a component, 'u_r' or 'u_z'")
         return points, cells, found
-    raise KeyError(f"no field {quantity!r}; the run holds {', '.join(_quantities(fields))}")
+    raise UnknownNameError(f"no field {quantity!r}; the run holds {', '.join(_quantities(fields))}")
 
 
 def _quantities(fields: SolutionFields) -> list[str]:
@@ -288,12 +289,12 @@ def _grid(box: Window, cells: int) -> tuple[np.ndarray, np.ndarray]:
     r_low, r_high, z_low, z_high = box
     width, height = r_high - r_low, z_high - z_low
     if not (width > 0.0 and height > 0.0):
-        raise ValueError(
+        raise InvalidValueError(
             f"the window r {r_low:g} to {r_high:g} nm, z {z_low:g} to {z_high:g} nm holds no "
             "part of the fields' domain"
         )
     if cells < 1:
-        raise ValueError(f"a grid needs at least one cell; got {cells}")
+        raise InvalidValueError(f"a grid needs at least one cell; got {cells}")
     spacing = math.sqrt(width * height / cells)
     n_r = max(1, math.ceil(width / spacing))
     n_z = max(1, math.ceil(height / spacing))
@@ -358,7 +359,7 @@ def _carried(first: SolutionFields, second: SolutionFields, quantity: str) -> No
             if len(missing) == 2
             else f"the {missing[0]} run holds"
         )
-        raise KeyError(
+        raise UnknownNameError(
             f"{lacking} no field {quantity!r}; the first holds "
             f"{', '.join(_quantities(first))}; the second holds {', '.join(_quantities(second))}"
         )
@@ -380,7 +381,7 @@ def field_difference(
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         Either run lacks the quantity; both runs' quantities are named.
     """
     import numpy as np
@@ -436,7 +437,7 @@ def joint_size_range(
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         If a run holds no such vector, naming the vector and which run lacks it.
     """
     import numpy as np
@@ -448,7 +449,9 @@ def joint_size_range(
             (values[key] for _, _, values in (fields.whole, fields.fluid) if key in values), None
         )
         if held is None:
-            raise KeyError(f"the {which} run holds no {key!r}, the vector {quantity!r} is part of")
+            raise UnknownNameError(
+                f"the {which} run holds no {key!r}, the vector {quantity!r} is part of"
+            )
         sizes.append(np.linalg.norm(np.asarray(held, dtype=np.float64), axis=1))
     found = np.concatenate(sizes)
     return float(np.nanmin(found)), float(np.nanmax(found))

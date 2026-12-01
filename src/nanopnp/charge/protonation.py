@@ -32,7 +32,7 @@ from nanopnp.charge.pqr import (
     read_pqr,
     write_pqr,
 )
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, ComputedValueError, MissingFileError, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, file_hash
 from nanopnp.core.stages import (
     CancelToken,
@@ -243,7 +243,7 @@ def _angstrom(values_nm: np.ndarray, decimals: int, *, lattice: bool) -> np.ndar
     if not wrong.any():
         return found
     if lattice:
-        raise ValueError(
+        raise ComputedValueError(
             f"{int(wrong.sum())} coordinates are not on the 0.001 Å lattice a PQR file prints"
         )
     target = values[wrong]
@@ -254,7 +254,7 @@ def _angstrom(values_nm: np.ndarray, decimals: int, *, lattice: bool) -> np.ndar
         hit = np.isnan(result) & (candidate * 0.1 == target)
         result[hit] = candidate[hit]
     if np.isnan(result).any():  # pragma: no cover - the original value is always a neighbour
-        raise ValueError("a value has no ångström reading that converts back to it exactly")
+        raise ComputedValueError("a value has no ångström reading that converts back to it exactly")
     found[wrong] = result
     return found
 
@@ -450,7 +450,7 @@ def run_pdb2pqr(
     restore_propka_annotations()
     source = pdb.resolve()
     if not source.is_file():
-        raise FileNotFoundError(f"the frame PDB {source} is not a file")
+        raise MissingFileError(f"the frame PDB {source} is not a file")
     with _quiet_libraries() as warnings, _pinned(pins) if pins else contextlib.nullcontext():
         missing, pka_rows, _ = pdb2pqr_main(
             [*pdb2pqr_arguments(settings), str(source), str(pqr.resolve())]

@@ -183,6 +183,7 @@ def check_spacing(atoms: SourceAtoms, spacing_nm: float) -> None:
         raise ChargeFieldError(
             "the export lattice spacing is not positive (charge.smearing.grid_spacing_nm)",
             f"{spacing_nm} nm",
+            case_paths=("charge.smearing.grid_spacing_nm",),
         )
     if atoms.count == 0:
         return
@@ -199,6 +200,7 @@ def check_spacing(atoms: SourceAtoms, spacing_nm: float) -> None:
             "(charge.smearing.grid_spacing_nm, PHY-16 NOTE on the deposition)",
             f"the spacing is {spacing_nm:g} nm and {atoms.label(narrowest)} has "
             f"w = {width:.6g} nm; the spacing must be at most w/2 = {0.5 * width:.6g} nm",
+            case_paths=("charge.smearing.grid_spacing_nm",),
         )
 
 
