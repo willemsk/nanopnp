@@ -492,6 +492,23 @@ For a straight-sided tetrahedron they are the same two measures: SICN is `3/(‖
 apex at height `t` over its centroid, `SICN = 0.3` at `t = 0.118496`, where gamma is 0.116545, and
 `gamma = 0.3` at `t = 0.204269`, where SICN is 0.492667.
 
+NOTE (the region's grid; FR-09, FR-10, VER-62; WP7.01): stage 5 rounds every coordinate it hands the
+mesher, the profile's vertices in the model frame, the ion-exclusion shell's loop and the ends of the
+membrane's inner chord, to the nearest multiple of 10⁻⁹ nm (`GRID_NM`), and its key carries the grid.
+Netgen's mesh of a profile is not continuous in it: two regions of `2wcd-charged` that NumPy's AVX2
+and AVX512 dispatch derive at most 9.7 × 10⁻¹⁴ nm apart meshed to 6171 and 6185 triangles, and a
+random move of 10⁻¹² nm splits half and half between 6185 and 6193, under Netgen 2606 and 2608
+alike. On the grid both regions mesh to one mesh, 3194 vertices and 6199 triangles, under either
+version, and a vertex moves by at most 5 × 10⁻¹⁰ nm, four orders under the 0.04 nm of the finest
+wall size. The chord is cut away with the pore face, but the cut of the bilayer planes reads its
+ends at round-off: one profile meshed with the chord on the grid and off it gives two content
+hashes. The grid cures a move that leaves each coordinate on one side of a grid midpoint,
+`(k + ½) × 10⁻⁹` nm. A coordinate within the move of a midpoint still rounds to either neighbour.
+Between those two regions 279 of 322 coordinates moved, by 5.1 × 10⁻¹² nm in sum, so a midpoint
+falls inside one of the moves with a chance of 0.5 %, one derivation in about 200; such a walk
+deploys a second mesh, which VER-62 folds as any other. A region drawn as a record (FR-27), as
+`nanopnp.mesh.reference` draws one, is meshed as written.
+
 NOTE (the pore's 3D mesh; CON-01's NOTE; §8.2.62 BL4): the 3D benchmarks' pore is the fluid alone, the lumen
 and two half-ball reservoirs, meshed by netgen at the idealised pore's grading with `optsteps3d` 8, gated on
 its straight-sided tetrahedra and then curved to the solve's order. At VER-17's sizes netgen's default of 3

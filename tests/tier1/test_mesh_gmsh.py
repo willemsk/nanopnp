@@ -41,8 +41,9 @@ from nanopnp.pipeline.case import loads_case, resolve
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 
-NETGEN_KEY = "81ee84c0025203065608908f26aecb0032343bedc9dbfb65dd598f565fe9cfd4"
-"""Netgen's stage-6 key for the coarse parallelogram case, re-recorded by WP46 D2.
+NETGEN_KEY = "2362bdaaf696f5c5e1a1948ac50363395b17a76084005b1e0371cc3b23f0484b"
+"""Netgen's stage-6 key for the coarse parallelogram case, re-recorded by WP46 D2, and again
+when the region key gained its grid (WP7.01).
 
 The key hashes the region key and the sizing, whose wall record is ``WallSize.key()``: the
 wall size, its source and the scale, with no Debye length. It is the same on every platform.
