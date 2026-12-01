@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import yaml
 
+from nanopnp.core.errors import Refusal, refusal_of
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.solver import RunRequest
-from nanopnp.gui.web.builds import REFUSED, BuiltModel
+from nanopnp.gui.web.builds import REFUSED, BuiltModel, relative
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, ItemKind
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME
@@ -62,10 +62,10 @@ class StudyModel(BuiltModel):
     kind: ClassVar[ItemKind] = "study"
     stages: ClassVar[tuple[str, ...]] = STAGES
     upto: ClassVar[str] = "charge"
-    paths: ClassVar[re.Pattern[str]] = re.compile(
-        r"\b(?:structure|charge|geometry|electrolyte|boundary_conditions|physics|numerics|"
-        r"models|outputs|variables|inputs)(?:\.[A-Za-z0-9_]+)+"
-    )
+
+    def owns(self, path: str) -> bool:
+        """Return True: a study holds or pairs every value of its case."""
+        return True
 
     def body(self) -> dict[str, Any]:
         """Return the study file's own values, or none where it does not load."""
@@ -75,11 +75,11 @@ class StudyModel(BuiltModel):
             return {}
         return raw if isinstance(raw, dict) else {}
 
-    def _built_case(self) -> Case | str:
+    def _built_case(self) -> Case | Refusal:
         try:
             return self.project.study(self.name)
         except REFUSED as error:
-            return str(error).replace(f"{self.project.root}/", "")
+            return relative(refusal_of(error), self.project.root)
 
     def request(self, case: Path, upto: str) -> RunRequest:
         """Return the walk of the study's own file to a stage, its run record written."""

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeAlias
 
-from nanopnp.core.errors import EXIT_CANCELLED, EXIT_OK, classify
+from nanopnp.core.errors import EXIT_CANCELLED, EXIT_OK, EXIT_UNEXPECTED, Refusal, refusal_of
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess
@@ -38,6 +38,7 @@ __all__ = [
     "SolverProcess",
     "Stage",
     "Started",
+    "failed",
     "failure_event",
 ]
 
@@ -152,17 +153,36 @@ class Finished:
 
 @dataclass(frozen=True)
 class Failed:
-    """The run raised, with the exit class the command line would return.
+    """The run raised: the refusal, its case paths and file, and the exit class it returns.
 
     Parameters
     ----------
-    exit_code
-        The §3.1 class of the exception: 3 the case, 4 a gate, 5 convergence, 1 unclassified.
+    refusal
+        What the exception carried, its exit code the §3.1 class: 3 the case, 4 a gate,
+        5 convergence, 1 unclassified.
     """
 
-    exit_code: int
-    error: str
-    message: str
+    refusal: Refusal
+
+    @property
+    def exit_code(self) -> int:
+        """Return the exit class the command line would return."""
+        return self.refusal.exit_code
+
+    @property
+    def error(self) -> str:
+        """Return the name of the exception's class."""
+        return self.refusal.kind
+
+    @property
+    def message(self) -> str:
+        """Return the whole words, the file they are about first."""
+        return str(self.refusal)
+
+
+def failed(kind: str, message: str, exit_code: int = EXIT_UNEXPECTED) -> Failed:
+    """Return the :class:`Failed` event of a failure no exception carries."""
+    return Failed(Refusal(kind, message, (), None, exit_code))
 
 
 @dataclass(frozen=True)
@@ -283,11 +303,7 @@ class EventCancel:
 
 def failure_event(error: BaseException) -> Failed:
     """Return the :class:`Failed` event that one exception produces."""
-    return Failed(
-        exit_code=classify(error),
-        error=type(error).__qualname__,
-        message=str(error),
-    )
+    return Failed(refusal_of(error))
 
 
 def _worker(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> None:
@@ -346,7 +362,7 @@ def _rebuilt(request: RunRequest, events: Queue[RunEvent], cancel: EventCancel) 
             f"{drift.path} recorded {drift.recorded}, rebuilt {drift.reproduced}"
             for drift in found.drifts
         )
-        return Failed(exit_code=1, error="Drift", message=f"the rebuilt run moved: {moved}")
+        return failed("Drift", f"the rebuilt run moved: {moved}")
     return Finished(directory=str(run))
 
 
@@ -371,7 +387,7 @@ def _member(
         return Finished(directory=member.directory)
     if member.status == "cancelled":
         return Cancelled(where=member.error or "cancelled")
-    return Failed(exit_code=member.exit_class, error="SweepMember", message=member.error or "")
+    return failed("SweepMember", member.error or "", member.exit_class)
 
 
 @dataclass

@@ -15,7 +15,7 @@ from nicegui.elements.mixins.text_element import TextElement
 from nicegui.elements.mixins.validation_element import ValidationElement
 
 from nanopnp.api.project import StudyValue
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, Refusal
 from nanopnp.core.hashing import decode_floats
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.builds import REFUSED
@@ -408,7 +408,7 @@ class _StudyPane(_Pane[StudyModel]):
             if self.model.problem() is not None:
                 ui.label("It forms no case. The message below names the value to correct.")
 
-    def show_cards(self, problem: str | None, refusal: tuple[str, str] | None) -> None:
+    def show_cards(self, problem: Refusal | None, refusal: tuple[str, Refusal] | None) -> None:
         self.cards.clear()
         self.flagged = None
         with self.cards:

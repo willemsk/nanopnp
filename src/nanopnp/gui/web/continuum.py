@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
@@ -34,14 +33,6 @@ class ContinuumModel(BuiltModel):
     kind: ClassVar[ModelKind] = "continuum"
     stages: ClassVar[tuple[str, ...]] = STAGES
     upto: ClassVar[str] = BUILD_UPTO["continuum"]
-    paths: ClassVar[re.Pattern[str]] = re.compile(
-        # A bare "geometry", as in "a geometry: section" or "element geometry", names no value.
-        r"\b(?:geometry(?=\.[a-z_])|numerics\.mesh|inputs\.profile|inputs\.mesh|"
-        r"charge\.exclusion_offset_nm)(?:\.[a-z_]+)*"
-    )
-    gate_paths: ClassVar[tuple[tuple[str, str], ...]] = (
-        ("stage 4 contour gate", "geometry.contour.isolevel"),
-    )
 
     def own_outline(self) -> str | None:
         """Return the value with which the model draws its own pore, or None where it has none."""

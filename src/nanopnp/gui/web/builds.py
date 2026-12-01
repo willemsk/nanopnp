@@ -2,21 +2,20 @@
 
 from __future__ import annotations
 
-import re
 import shutil
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, TypeVar, cast
 
 from nanopnp.api.project import Problem, Project
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import EXIT_UNEXPECTED, InvalidValueError, Refusal, refusal_of
 from nanopnp.core.stages import describe
 from nanopnp.gui.solver import Cancelled, Failed, Finished, RunRequest, SolverProcess, Stage
 from nanopnp.gui.web.queue import Entry, Queue
-from nanopnp.io.models import read_model_file
+from nanopnp.io.models import owner_of, read_model_file
 from nanopnp.io.project import ITEM_SUITES, STORE_FOLDER, SUITES, ItemKind, Suite
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk, selected_stages
@@ -28,7 +27,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.models import ModelKind
 
-__all__ = ["BuiltModel", "StageState", "ToolModel", "cancel_builds", "refusals"]
+__all__ = ["BuiltModel", "StageState", "ToolModel", "cancel_builds", "refusals", "relative"]
 
 StageState = Literal["empty", "building", "built", "refused"]
 
@@ -50,7 +49,7 @@ class _Build:
 @dataclass
 class _Held:
     build: _Build | None = None
-    refusal: tuple[str, str] | None = None
+    refusal: tuple[str, Refusal] | None = None
     """The stage the last build was refused at, and what it said."""
 
 
@@ -75,10 +74,10 @@ class ToolModel(Protocol):
     def cancel(self) -> None:
         """Ask a running build to stop at its next check."""
 
-    def refusal(self) -> tuple[str, str] | None:
-        """Return the stage the last build was refused at and its message, or None."""
+    def refusal(self) -> tuple[str, Refusal] | None:
+        """Return the stage the last build was refused at and its refusal, or None."""
 
-    def problem(self) -> str | None:
+    def problem(self) -> Refusal | None:
         """Return why the model's file forms no case, or None where it does."""
 
     def running_stage(self) -> str | None:
@@ -87,8 +86,15 @@ class ToolModel(Protocol):
     def dismiss(self) -> None:
         """Forget the last build's refusal, as a value's change does."""
 
-    def refused_path(self, message: str) -> str | None:
-        """Return the case path a refusal names, or None where it names none."""
+    def refused_path(self, refusal: Refusal) -> str | None:
+        """Return the case path a refusal is about that the model holds, or None."""
+
+
+def relative(refusal: Refusal, root: Path) -> Refusal:
+    """Return a refusal with a project's root left out of its words and its file."""
+    prefix = f"{root}/"
+    file = None if refusal.file is None else refusal.file.replace(prefix, "")
+    return replace(refusal, message=refusal.message.replace(prefix, ""), file=file)
 
 
 def refusals(project: Project) -> tuple[Problem, ...]:
@@ -99,7 +105,7 @@ def refusals(project: Project) -> tuple[Problem, ...]:
             continue
         model = _KINDS[slot](project, name)
         path = model.refused_path(held.refusal[1])
-        found.append(Problem(f"{model.kind}/{name}", path, held.refusal[1], model.suite()))
+        found.append(Problem(f"{model.kind}/{name}", path, str(held.refusal[1]), model.suite()))
     return tuple(found)
 
 
@@ -133,10 +139,6 @@ class BuiltModel:
     """The model's own stages, in the order the walk runs them."""
     upto: ClassVar[str] = ""
     """The stage the model's build walks to, the last of its own."""
-    paths: ClassVar[re.Pattern[str]]
-    """The case paths of the model's own values, as a refusal names them."""
-    gate_paths: ClassVar[tuple[tuple[str, str], ...]] = ()
-    """The words a gate's refusal says, and the value each belongs to, where it names no path."""
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
@@ -184,32 +186,29 @@ class BuiltModel:
         except REFUSED:
             return {}
 
-    def _built_case(self) -> Case | str:
+    def _built_case(self) -> Case | Refusal:
         try:
             return self.project.build_case(cast("ModelKind", self.kind), self.name)
         except REFUSED as error:
-            return str(error).replace(f"{self.project.root}/", "")
+            return relative(refusal_of(error), self.project.root)
 
     def case(self) -> Case | None:
         """Return the case that builds the model alone, or None where its file forms none."""
         found = self._once("case", self._built_case)
-        return None if isinstance(found, str) else found
+        return None if isinstance(found, Refusal) else found
 
-    def problem(self) -> str | None:
+    def problem(self) -> Refusal | None:
         """Return why the model's file forms no case, or None where it does."""
         found = self._once("case", self._built_case)
-        return found if isinstance(found, str) else None
+        return found if isinstance(found, Refusal) else None
 
-    def refused_path(self, message: str) -> str | None:
-        """Return the case path a refusal names, or None where it names none."""
-        found = self.paths.search(message)
-        if found is not None:
-            return found.group(0)
-        # A gate words its rule and not its path; each belongs to one value.
-        for words, path in self.gate_paths:
-            if words in message:
-                return path
-        return None
+    def owns(self, path: str) -> bool:
+        """Return whether a case path is one of the model's own values."""
+        return owner_of(path) == self.kind
+
+    def refused_path(self, refusal: Refusal) -> str | None:
+        """Return the first case path a refusal is about that the model holds, or None."""
+        return next((path for path in refusal.case_paths if self.owns(path)), None)
 
     def walked(self) -> tuple[str, ...]:
         """Return the model's own stages its build walks: a supplied input drops some."""
@@ -269,7 +268,7 @@ class BuiltModel:
                 self.queue.set(build.entry, "done")
                 held.build = None
             elif isinstance(event, Failed):
-                held.refusal = (build.stage, event.message.replace(f"{self.project.root}/", ""))
+                held.refusal = (build.stage, relative(event.refusal, self.project.root))
                 self.queue.set(build.entry, "failed")
                 held.build = None
             elif isinstance(event, Cancelled):
@@ -279,7 +278,12 @@ class BuiltModel:
         if held.build is None or ended:
             if held.build is not None:
                 # The child ended without a last word, as a killed one does.
-                held.refusal = (build.stage, "the build stopped before it finished")
+                held.refusal = (
+                    build.stage,
+                    Refusal(
+                        "Stopped", "the build stopped before it finished", (), None, EXIT_UNEXPECTED
+                    ),
+                )
                 self.queue.set(build.entry, "failed")
                 held.build = None
             shutil.rmtree(build.folder, ignore_errors=True)
@@ -300,8 +304,8 @@ class BuiltModel:
         """Forget the last build's refusal, as a value's change does."""
         self._held.refusal = None
 
-    def refusal(self) -> tuple[str, str] | None:
-        """Return the stage the last build was refused at and its message, or None."""
+    def refusal(self) -> tuple[str, Refusal] | None:
+        """Return the stage the last build was refused at and its refusal, or None."""
         self.poll()
         return self._held.refusal
 
@@ -340,7 +344,12 @@ class BuiltModel:
             return
         case = self.case()
         if case is None:
-            raise InvalidValueError(self.problem() or f"{self.kind} {self.name!r} forms no case")
+            problem = self.problem()
+            if problem is None:
+                raise InvalidValueError(f"{self.kind} {self.name!r} forms no case")
+            raise InvalidValueError(
+                problem.message, case_paths=problem.case_paths, file=problem.file
+            )
         folder = Path(tempfile.mkdtemp(prefix="nanopnp-build-"))
         written = folder / f"{self.name}.case.yaml"
         written.write_text(case.dumps(), encoding="utf-8")

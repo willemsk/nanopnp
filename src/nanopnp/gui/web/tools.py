@@ -18,7 +18,7 @@ from nicegui.elements.mixins.text_element import TextElement
 from nicegui.elements.mixins.validation_element import ValidationElement
 
 from nanopnp.api.project import Project
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, Refusal
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.web import numbers, settings
 from nanopnp.gui.web.builds import REFUSED, BuiltModel
@@ -79,8 +79,6 @@ LINKED_NOTE = ("prepare", "ensemble", "protonation")
 """The tools whose values a linked variant reads from its parent."""
 CARD_SHORT = 200
 """A card shows this much of a message; the rest unfolds."""
-_PLACE = re.compile(r"^(?:In study [^\s:]+:\s+)?(?:[^\s:]+:\s+)+")
-"""The study, file and case path a refusal starts with."""
 _POWER = re.compile(r"\^([+-]?\d+)")
 _MINUS = re.compile(r"(?<![\w.)/\\-])-(?=\d)")
 _RAISED = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
@@ -595,7 +593,7 @@ class _Pane[ModelT: BuiltModel]:
         """Return why the tool's build waits, such as an edit not yet saved, or None."""
         return None
 
-    def holds(self, tool_id: str, problem: str) -> tuple[str, str, str] | None:
+    def holds(self, tool_id: str, problem: Refusal) -> tuple[str, str, str] | None:
         """Return the glyph, word and look of a tool whose value a refusal names, or None."""
         return None
 
@@ -1115,7 +1113,8 @@ class _Pane[ModelT: BuiltModel]:
         refusal = None if model is None else model.refusal()
         running = None if model is None else model.running_stage()
         signature = json.dumps(
-            [states, problem, refusal, running, self.signature(), sorted(self.dismissed)]
+            [states, problem, refusal, running, self.signature(), sorted(self.dismissed)],
+            default=repr,  # a Refusal, by each of its fields
         )
         if signature == self.shown_state:
             return
@@ -1188,7 +1187,7 @@ class _Pane[ModelT: BuiltModel]:
                     "outline dense no-caps data-control=tool-cancel"
                 ).classes("tool-cancel")
 
-    def show_cards(self, problem: str | None, refusal: tuple[str, str] | None) -> None:
+    def show_cards(self, problem: Refusal | None, refusal: tuple[str, Refusal] | None) -> None:
         self.cards.clear()
         for path, control in self.controls.items():
             if isinstance(control, ValidationElement) and path == self.flagged:
@@ -1218,13 +1217,20 @@ class _Pane[ModelT: BuiltModel]:
         return None
 
     def card(
-        self, kind: str, title: str, text: str, path: str | None, *, dismiss: str | None = None
+        self,
+        kind: str,
+        title: str,
+        said: str | Refusal,
+        path: str | None,
+        *,
+        dismiss: str | None = None,
     ) -> None:
         glyph = "✕" if kind == "err" else "●"
         # The plain line leads, else the refusal's own words with its value and remedy, less
         # the place it names; the whole message is one click away.
+        text = str(said)
         lead = self.lead(path) if kind in ("err", "warn") else None
-        shown = lead or (_plain(text) if kind in ("err", "warn") else text)
+        shown = lead or (_plain(_words(said)) if kind in ("err", "warn") else text)
         if lead is None and len(shown) > CARD_SHORT:
             head = shown[:CARD_SHORT]
             cut = max(head.rfind(". "), head.rfind("; "), head.rfind(", "), head.rfind(" "))
@@ -2285,8 +2291,19 @@ def tool_page(shell: Shell, tool: Tool) -> Callable[..., None]:
     return page
 
 
+def _words(said: str | Refusal) -> str:
+    if isinstance(said, str):
+        return said
+    # The words less the file, and less the case path they lead with, which the card's button
+    # names.
+    words = said.message
+    for path in said.case_paths:
+        words = words.removeprefix(f"{path}: ")
+    return words
+
+
 def _plain(text: str) -> str:
-    words = _PLACE.sub("", text, count=1).strip()
+    words = text.strip()
     if not words:
         return text
     # A message's numbers as the panes set them: powers raised, the minus sign U+2212.
