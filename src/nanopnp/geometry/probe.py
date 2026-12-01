@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.stages import CancelToken, Progress, check_cancelled, report
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -24,7 +25,7 @@ def probe_radius_profile(
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the radii do not match the atoms, or there is no frame or no atom.
     """
     import numpy as np
@@ -33,12 +34,14 @@ def probe_radius_profile(
     radii = np.asarray(radii_nm, dtype=np.float64)
     planes = np.asarray(z_nm, dtype=np.float64).reshape(-1)
     if positions.ndim != 3 or positions.shape[2] != 3:
-        raise ValueError(f"positions have shape {positions.shape}, not (frames, atoms, 3)")
+        raise InvalidValueError(f"positions have shape {positions.shape}, not (frames, atoms, 3)")
     frames, atoms, _ = positions.shape
     if frames == 0 or atoms == 0:
-        raise ValueError(f"the probe needs at least one frame and one atom, got {positions.shape}")
+        raise InvalidValueError(
+            f"the probe needs at least one frame and one atom, got {positions.shape}"
+        )
     if radii.shape != (atoms,):
-        raise ValueError(f"{radii.size} radii for {atoms} atoms")
+        raise InvalidValueError(f"{radii.size} radii for {atoms} atoms")
     step = max(1, CHUNK_ELEMENTS // atoms)
     total = np.zeros(planes.size)
     for frame in range(frames):

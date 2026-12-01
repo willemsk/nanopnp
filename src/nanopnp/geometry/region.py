@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     CancelToken,
@@ -303,13 +303,15 @@ def read_region(path: Path) -> RegionRecord | IdealisedRegionRecord:
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the document declares another schema.
     """
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     schema = raw.get("schema") if isinstance(raw, dict) else None
     if schema != REGION_SCHEMA:
-        raise ValueError(f"{path}: expected schema {REGION_SCHEMA!r}, found {schema!r}")
+        raise InvalidValueError(
+            f"expected schema {REGION_SCHEMA!r}, found {schema!r}", file=str(path)
+        )
     if "pore" in raw:
         return IdealisedRegionRecord.model_validate(raw)
     return RegionRecord.model_validate(raw)
@@ -320,14 +322,14 @@ def read_idealised_region(path: Path) -> IdealisedRegionRecord:
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the document declares another schema, or is the region of a structure.
     """
     match read_region(path):
         case IdealisedRegionRecord() as record:
             return record
         case _:
-            raise ValueError(f"{path} is the region of a structure, not an idealised pore's")
+            raise InvalidValueError(f"{path} is the region of a structure, not an idealised pore's")
 
 
 def on_grid(values_nm: np.ndarray) -> np.ndarray:
@@ -357,6 +359,7 @@ def lumen_interval(points: np.ndarray, z_nm: float, *, centre_z_nm: float) -> tu
             "at least 2",
             f"with the profile spanning z = [{lower:.4f}, {upper:.4f}] nm in the model frame "
             f"after geometry.membrane.centre_z_nm = {centre_z_nm:g} nm",
+            case_paths=("geometry.membrane.centre_z_nm",),
         )
     import numpy as np
 
@@ -477,6 +480,7 @@ def _missing_shapely(error: ImportError) -> MissingExtraError:
         "the extras with `uv sync --all-extras`, or set charge.exclusion_offset_nm: 0 (section "
         "5.2.1 NOTE on the ion-exclusion shell)",
         name=missing,
+        case_paths=("charge.exclusion_offset_nm",),
     )
 
 
@@ -1037,6 +1041,8 @@ def derive_region(
     ------
     RegionGateError
         At the first junction criterion the region fails.
+    InvalidValueError
+        If an exclusion offset is set and ``h_c_nm`` is not.
     """
     import numpy as np
 
@@ -1084,7 +1090,7 @@ def derive_region(
     )
     if exclusion_offset_nm > 0.0:
         if h_c_nm is None:
-            raise ValueError("an exclusion shell needs h_c_nm, the contour's size target")
+            raise InvalidValueError("an exclusion shell needs h_c_nm, the contour's size target")
         shell = exclusion_shell(points, exclusion_offset_nm, h_c_nm, reservoir_radius_nm=radius)
         loop = [(float(r), float(z)) for r, z in on_grid(shell.points())]
         record = record.model_copy(update={"exclusion": shell.model_copy(update={"loop": loop})})
@@ -1101,13 +1107,14 @@ def derive_idealised_region(
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the pore's radius is not below the reservoir's.
     """
     if not pore.radius_nm < reservoir.radius_nm:
-        raise ValueError(
+        raise InvalidValueError(
             f"geometry.pore.radius_nm {pore.radius_nm} nm is not below "
-            f"geometry.reservoir.radius_nm {reservoir.radius_nm} nm"
+            f"geometry.reservoir.radius_nm {reservoir.radius_nm} nm",
+            case_paths=("geometry.pore.radius_nm", "geometry.reservoir.radius_nm"),
         )
     record = IdealisedRegionRecord(
         pore=pore,
@@ -1127,7 +1134,8 @@ def _profile_identity(inputs: StageInputs, resolved: ResolvedCase) -> str:
     if resolved.structure is None:
         raise UnsupportedCaseSection(
             f"case {inputs.resolved.name!r} supplies inputs.mesh, so there is no region for "
-            "stage 5 to assemble"
+            "stage 5 to assemble",
+            case_paths=("inputs.mesh",),
         )
     return inputs.require("contour").hash
 

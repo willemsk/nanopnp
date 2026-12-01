@@ -522,7 +522,8 @@ def check_z_channel(record: ChannelRecord, z_extent_nm: tuple[float, float]) -> 
             f"the channel's axis over the C-alpha axial extent [{z_extent_nm[0]:.2f}, "
             f"{z_extent_nm[1]:.2f}] nm (tilt {found.tilt_deg:.3f} degrees, offset "
             f"{found.offset_nm:.4f} nm), against a budget of {CAVITY_BUDGET_NM:g} nm; use "
-            "symmetry.axis: auto"
+            "symmetry.axis: auto",
+            case_paths=("structure.symmetry.axis",),
         )
     return found
 

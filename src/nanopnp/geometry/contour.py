@@ -186,6 +186,7 @@ def extract_loops(
                     f"the contour at isolevel {isolevel} is open at the axis",
                     "a closed loop clear of the axis",
                     f"because the lumen is closed on the axis over {spans or 'no node'}",
+                    case_paths=("geometry.contour.isolevel",),
                 )
             edges = {
                 "the outer radial edge": np.any(ends[:, 1] == columns - 1),
@@ -199,6 +200,7 @@ def extract_loops(
                 f"the contour at isolevel {isolevel} is open at {named}",
                 "a closed loop inside the grid",
                 _at(r0 + first[1] * dr, z0 + first[0] * dz),
+                case_paths=("geometry.contour.isolevel",),
             )
         loop = np.column_stack((r0 + contour[:-1, 1] * dr, z0 + contour[:-1, 0] * dz))
         loops.append(loop)
@@ -247,6 +249,7 @@ def close_and_open(
             "no region lies above the isolevel",
             "one component",
             f"after a closing and opening of radius {delta_nm:.4f} nm",
+            case_paths=("geometry.contour.isolevel",),
         )
     if len(parts) > 1:
         others = "; ".join(
@@ -259,6 +262,7 @@ def close_and_open(
             f"{len(parts)} components remain",
             "one component, no detached island",
             f"beside the body of area {parts[0].area:.4g} nm^2: {others}",
+            case_paths=("geometry.contour.isolevel",),
         )
     body = parts[0]
     holes = [Polygon(ring) for ring in body.interiors]
@@ -324,6 +328,7 @@ def simplify(loop: np.ndarray, tolerance_nm: float) -> np.ndarray:
             f"simplification at {tolerance_nm} nm left {simplified.geom_type}",
             "one polygon",
             "over the whole loop",
+            case_paths=("geometry.contour.isolevel", "geometry.contour.simplify_tol_nm"),
         )
     return exterior(simplified)
 
@@ -431,6 +436,7 @@ def condition(
             f"the map has no closed contour at isolevel {isolevel}",
             "one closed loop",
             f"over the whole grid, whose largest value is {float(np.max(mean)):.4g}",
+            case_paths=("geometry.contour.isolevel",),
         )
     steps: dict[str, Canonicalisable] = {}
 
@@ -732,7 +738,8 @@ def _specs(inputs: StageInputs) -> tuple[Contour, Density]:
     if resolved.contour is None or resolved.density is None:
         raise UnsupportedCaseSection(
             f"case {inputs.resolved.name!r} carries no structure: section, so stage 4 has no map "
-            "to contour"
+            "to contour",
+            case_paths=("structure",),
         )
     return resolved.contour, resolved.density
 

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, NanopnpError, UnknownNameError
 from nanopnp.core.hashing import file_hash
 from nanopnp.core.paths import radii_file
 from nanopnp.structure.protonated import parent_residue
@@ -86,7 +86,7 @@ class RadiusSet(_Strict):
 
         Raises
         ------
-        KeyError
+        UnknownNameError
             When the rules resolve no radius, or an ambiguous residue name gives several.
         """
         rules = self.rules
@@ -100,7 +100,7 @@ class RadiusSet(_Strict):
         members = rules.ambiguous.get(residue, [residue])
         if not any(member in self.residues for member in members):
             # Before the patches, which name backbone atoms every residue has.
-            raise KeyError(f"the {self.name} set has no residue {resname}")
+            raise UnknownNameError(f"the {self.name} set has no residue {resname}")
         groups = [
             members,
             rules.patches.get(residue, rules.patches.get(WILDCARD, [])),
@@ -116,19 +116,19 @@ class RadiusSet(_Strict):
                     continue
                 if len(set(found.values())) > 1:
                     listed = ", ".join(f"{member} {value} Å" for member, value in found.items())
-                    raise KeyError(
+                    raise UnknownNameError(
                         f"{resname} {atom} is ambiguous in the {self.name} set: {listed}. A "
                         "radius the residue names disagree on is not chosen for them; name the "
                         "protonation state (HSD, HSE, HSP or HID, HIE, HIP) in the structure file"
                     )
                 radius = next(iter(found.values()))
                 if not radius > 0.0:
-                    raise KeyError(
+                    raise UnknownNameError(
                         f"{resname} {atom} has radius {radius} Å in the {self.name} set, and a "
                         "zero-width kernel deposits nothing"
                     )
                 return radius
-        raise KeyError(
+        raise UnknownNameError(
             f"the {self.name} set names no radius for {resname} {atom}, by residue, histidine "
             "name, atom alias or terminal patch, and there is no fallback by element"
         )
@@ -261,7 +261,7 @@ def _patched_radius_A(radius_set: RadiusSet, parent: str, patch: str, atom: str)
     if atom in direct:
         radius = direct[atom]
         if not radius > 0.0:
-            raise KeyError(
+            raise UnknownNameError(
                 f"{patch} {atom} has radius {radius} Å in the {radius_set.name} set, and a "
                 "zero-width kernel deposits nothing"
             )

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import content_hash
 from nanopnp.core.paths import profile_file
 from nanopnp.io.artefact import PROFILE_ARTEFACT_SCHEMA
@@ -124,12 +125,12 @@ class PoreProfile(_Strict):
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             If :attr:`is_reference` is false.
         """
         if not self.is_reference:
             allowed = ", ".join(sorted(REFERENCE_SOURCES))
-            raise ValueError(
+            raise InvalidValueError(
                 f"{purpose} needs the reference geometry, but profile {self.name!r} has "
                 f"provenance.source {self.provenance.source!r}; the reference sources are {allowed}"
             )
@@ -308,8 +309,10 @@ def load_profile(name_or_path: str | Path) -> PoreProfile:
 
     Raises
     ------
-    ValueError
-        If the fixture's schema is not understood, or it fails the polygon gate.
+    InvalidValueError
+        If the fixture's schema is not understood.
+    pydantic.ValidationError
+        If it fails the polygon gate.
     """
     path = (
         Path(name_or_path)
@@ -320,7 +323,9 @@ def load_profile(name_or_path: str | Path) -> PoreProfile:
         raw = yaml.safe_load(handle)
     schema = raw.get("schema") if isinstance(raw, dict) else None
     if schema != PROFILE_SCHEMA:
-        raise ValueError(f"{path}: expected schema {PROFILE_SCHEMA!r}, found {schema!r}")
+        raise InvalidValueError(
+            f"expected schema {PROFILE_SCHEMA!r}, found {schema!r}", file=str(path)
+        )
     return PoreProfile.model_validate(raw)
 
 
@@ -341,8 +346,10 @@ def profile_from_csv(
 
     Raises
     ------
-    ValueError
-        If a line is not a pair of numbers, or the loop fails the polygon gate.
+    InvalidValueError
+        If a line is not a pair of numbers.
+    pydantic.ValidationError
+        If the loop fails the polygon gate.
     """
     import numpy as np
 
@@ -354,12 +361,14 @@ def profile_from_csv(
             continue
         fields = text.split(",")
         if len(fields) != 2:
-            raise ValueError(f"{path}:{number}: expected 'r,z' in nm, got {line.strip()!r}")
+            raise InvalidValueError(
+                f"expected 'r,z' in nm, got {line.strip()!r}", file=f"{path}:{number}"
+            )
         try:
             rows.append((float(fields[0]), float(fields[1])))
         except ValueError as error:
-            raise ValueError(
-                f"{path}:{number}: {line.strip()!r} is not a pair of numbers"
+            raise InvalidValueError(
+                f"{line.strip()!r} is not a pair of numbers", file=f"{path}:{number}"
             ) from error
 
     points = np.asarray(rows, dtype=np.float64)
