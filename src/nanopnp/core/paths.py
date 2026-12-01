@@ -6,6 +6,8 @@ import os
 import sys
 from pathlib import Path
 
+from nanopnp.core.errors import MissingFileError
+
 _PACKAGE_ROOT = Path(__file__).resolve().parent.parent
 _PACKAGED_DATA = _PACKAGE_ROOT / "data"
 _REPO_DATA = _PACKAGE_ROOT.parents[1] / "data"
@@ -41,10 +43,10 @@ def available_corrections() -> tuple[str, ...]:
 
 
 def correction_file(name: str) -> Path:
-    """Return the path of an installed correction ``<name>.yaml``; FileNotFoundError if absent."""
+    """Return the path of an installed correction ``<name>.yaml``; MissingFileError if absent."""
     path = CORRECTIONS_DIR / f"{name}.yaml"
     if not path.is_file():
-        raise FileNotFoundError(f"no correction file {name!r} in {CORRECTIONS_DIR}")
+        raise MissingFileError(f"no correction file {name!r} in {CORRECTIONS_DIR}")
     return path
 
 
@@ -76,7 +78,7 @@ def correction_source(name: str, *, base: Path | None = None) -> Path:
 
     Raises
     ------
-    FileNotFoundError
+    MissingFileError
         If no such file exists.
     """
     if not names_a_path(name):
@@ -86,36 +88,36 @@ def correction_source(name: str, *, base: Path | None = None) -> Path:
         path = (base if base is not None else Path.cwd()) / path
     path = path.resolve()
     if not path.is_file():
-        raise FileNotFoundError(f"no correction file at {path}")
+        raise MissingFileError(f"no correction file at {path}")
     return path
 
 
 def profile_file(name: str) -> Path:
-    """Return the path of a named pore-profile fixture; FileNotFoundError if not installed."""
+    """Return the path of a named pore-profile fixture; MissingFileError if not installed."""
     path = GEOMETRY_DIR / f"{name}.yaml"
     if not path.is_file():
-        raise FileNotFoundError(f"no geometry profile {name!r} in {GEOMETRY_DIR}")
+        raise MissingFileError(f"no geometry profile {name!r} in {GEOMETRY_DIR}")
     return path
 
 
 def radii_file(name: str) -> Path:
-    """Return the path of a named radius set; FileNotFoundError if not installed."""
+    """Return the path of a named radius set; MissingFileError if not installed."""
     path = RADII_DIR / f"{name}.yaml"
     if not path.is_file():
-        raise FileNotFoundError(f"no radius set {name!r} in {RADII_DIR}")
+        raise MissingFileError(f"no radius set {name!r} in {RADII_DIR}")
     return path
 
 
 def charge_data_file(name: str) -> Path:
-    """Return the path of a named charge data file; FileNotFoundError if not installed."""
+    """Return the path of a named charge data file; MissingFileError if not installed."""
     path = CHARGE_DIR / name
     if not path.is_file():
-        raise FileNotFoundError(f"no charge data file {name!r} in {CHARGE_DIR}")
+        raise MissingFileError(f"no charge data file {name!r} in {CHARGE_DIR}")
     return path
 
 
 def structure_file(name: str) -> Path:
-    """Return the path of a named structure file; FileNotFoundError if none is installed.
+    """Return the path of a named structure file; MissingFileError if none is installed.
 
     ``name`` is a file name, such as ``2wcd.pdb.gz``, or a bare stem read as ``<stem>.pdb``.
     In a development checkout, ``tests/data/structures/`` is searched after the packaged ones.
@@ -131,7 +133,7 @@ def structure_file(name: str) -> Path:
                 return place / file_name
     searched = ", ".join(str(place) for place in places)
     tried = " or ".join(repr(file_name) for file_name in file_names)
-    raise FileNotFoundError(f"no structure file {tried} in {searched}")
+    raise MissingFileError(f"no structure file {tried} in {searched}")
 
 
 STORE_ROOT_VARIABLE = "NANOPNP_STORE"

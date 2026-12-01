@@ -81,8 +81,9 @@ def tagged_commands(readme: Path, tag: str) -> list[list[str]]:
             argv = shlex.split(line[2:])
             if not argv or argv[0] not in PROGRAMS:
                 raise ExampleCommandError(
-                    f"{readme}: {line!r} runs {argv[0] if argv else 'nothing'}; a tagged "
-                    f"command runs one of {', '.join(PROGRAMS)}, without a shell"
+                    f"{line!r} runs {argv[0] if argv else 'nothing'}; a tagged "
+                    f"command runs one of {', '.join(PROGRAMS)}, without a shell",
+                    file=str(readme),
                 )
             commands.append(argv)
     return commands

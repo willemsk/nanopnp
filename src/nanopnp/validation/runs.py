@@ -57,7 +57,7 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
     ------
     RunError
         The run stopped before the solve, or the store lacks its artefact.
-    FileNotFoundError
+    MissingFileError
         Not a run directory.
     ManifestHashError
         The manifest, the run record or the case file was edited after the run wrote it.

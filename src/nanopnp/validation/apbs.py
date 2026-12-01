@@ -17,7 +17,12 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import BaseModel, ConfigDict
 
 from nanopnp.core.constants import ELEMENTARY_CHARGE
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import (
+    EXIT_GATE,
+    ComputedValueError,
+    InvalidValueError,
+    NanopnpError,
+)
 from nanopnp.io.vocabulary import POTENTIAL
 from nanopnp.post.export import sample_at
 
@@ -180,11 +185,13 @@ class CubicGrid:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             If ``dime`` is even.
         """
         if self.dime % 2 == 0:
-            raise ValueError(f"a grid of dime {self.dime} has no nested 2h grid; dime must be odd")
+            raise InvalidValueError(
+                f"a grid of dime {self.dime} has no nested 2h grid; dime must be odd"
+            )
         return CubicGrid(self.origin_nm, 2.0 * self.spacing_nm, (self.dime + 1) // 2)
 
     def nlev(self) -> int:
@@ -192,7 +199,7 @@ class CubicGrid:
         for level in range(NLEV, 0, -1):
             if (self.dime - 1) % 2 ** (level + 1) == 0:
                 return level
-        raise ValueError(
+        raise InvalidValueError(
             f"dime {self.dime} is not c * 2^(nlev + 1) + 1 for any nlev from 1 to {NLEV}; "
             "APBS's multigrid needs it (e.g. 33, 65, 97, 129, 193)"
         )
@@ -274,7 +281,7 @@ def fit_grid(
         A plane to stagger the ``z`` nodes off, or ``None`` to centre the charge exactly.
     """
     if dime % 2 == 0:
-        raise ValueError(f"dime {dime} is even, so the axis would not be a node line")
+        raise InvalidValueError(f"dime {dime} is even, so the axis would not be a node line")
     half = 0.5 * spacing_nm * (dime - 1)
     ideal = 0.5 * (extent.z_min_nm + extent.z_max_nm) - half
     if interface_z_nm is None:
@@ -419,7 +426,7 @@ class MaterialRaster:
         index = np.floor(np.asarray(r_nm) / self.spacing_nm).astype(np.int64)
         columns = self.permittivity.shape[1]
         if index.size and (index.min() < 0 or index.max() >= columns):
-            raise ValueError(
+            raise InvalidValueError(
                 f"a radius lies outside the raster, which covers 0 <= r < "
                 f"{columns * self.spacing_nm:.3f} nm"
             )
@@ -432,7 +439,7 @@ class MaterialRaster:
         index = np.floor((np.asarray(z_nm) - self.z0_nm) / self.spacing_nm).astype(np.int64)
         rows = self.permittivity.shape[0]
         if index.size and (index.min() < 0 or index.max() >= rows):
-            raise ValueError(
+            raise InvalidValueError(
                 f"a height lies outside the raster, which covers {self.z0_nm:.3f} <= z < "
                 f"{self.z0_nm + rows * self.spacing_nm:.3f} nm"
             )
@@ -492,7 +499,7 @@ def raster_from_mesh(
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If a cell centre lies outside the mesh.
     """
     import numpy as np
@@ -508,7 +515,7 @@ def raster_from_mesh(
     material = np.asarray(index_cf(points)).reshape(rows, columns)
     if np.any(material < 0.5):
         where = np.argwhere(material < 0.5)[0]
-        raise ValueError(
+        raise InvalidValueError(
             f"the raster point (r, z) = ({r[where[1]]:.4f}, {z[where[0]]:.4f}) nm lies outside "
             "the deployed mesh, so it has no material; the APBS box must lie inside the domain"
         )
@@ -624,7 +631,7 @@ def trilinear(values: np.ndarray, grid: CubicGrid) -> Callable[[np.ndarray], np.
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If a point lies outside the grid.
     """
     import numpy as np
@@ -633,7 +640,7 @@ def trilinear(values: np.ndarray, grid: CubicGrid) -> Callable[[np.ndarray], np.
     def sample(points_nm: np.ndarray) -> np.ndarray:
         index = (np.asarray(points_nm) - np.asarray(grid.origin_nm)) / grid.spacing_nm
         if np.any(index < -1e-9) or np.any(index > grid.dime - 1 + 1e-9):
-            raise ValueError("a point lies outside the grid it is to be interpolated on")
+            raise InvalidValueError("a point lies outside the grid it is to be interpolated on")
         return np.asarray(map_coordinates(values, index.T, order=1, mode="nearest"))
 
     return sample
@@ -699,7 +706,7 @@ def read_dx(path: Path) -> tuple[np.ndarray, tuple[float, float, float], float]:
     grid = Grid(str(path))
     delta = np.asarray(grid.delta, dtype=np.float64)
     if not np.allclose(delta, delta[0], rtol=1e-9):
-        raise ValueError(f"{path} has spacings {delta} Å; a VAL-06 map is cubic")
+        raise InvalidValueError(f"{path} has spacings {delta} Å; a VAL-06 map is cubic")
     origin = tuple(float(value) / NM_TO_ANGSTROM for value in grid.origin)
     return (
         np.asarray(grid.grid, dtype=np.float64),
@@ -940,7 +947,7 @@ def run_apbs(
         or not np.allclose(found_origin, origin, rtol=1e-6, atol=1e-4 * grid.spacing_nm)
         or not math.isclose(spacing, grid.spacing_nm, rel_tol=1e-6)
     ):
-        raise ValueError(
+        raise ComputedValueError(
             f"APBS run {name!r} wrote a {potential.shape} map from {found_origin} nm at "
             f"{spacing} nm, not the problem's {grid.dime}^3 from {origin} at {grid.spacing_nm}"
         )
@@ -1022,7 +1029,7 @@ def probe_set(
     import numpy as np
 
     if stride <= 0 or stride % 2:
-        raise ValueError(
+        raise InvalidValueError(
             f"a probe stride of {stride} does not land every probe on the nested 2h grid; "
             "it must be a positive even number"
         )
@@ -1038,7 +1045,9 @@ def probe_set(
     clear = raster.solid_distance_nm()[i_z, i_r] >= solid_distance_nm
     keep = fluid & clear
     if not keep.any():
-        raise ValueError("no node of the nested grid lies in the fluid clear of every solid")
+        raise ComputedValueError(
+            "no node of the nested grid lies in the fluid clear of every solid"
+        )
     index, points, r = index[keep], points[keep], r[keep]
     return ProbeSet(
         fine=index,
@@ -1084,17 +1093,19 @@ def norms(difference: np.ndarray, reference: np.ndarray, axis: np.ndarray) -> No
 
     Raises
     ------
-    ValueError
-        If no probe lies on the axis, an array is not finite, or the reference is zero.
+    InvalidValueError
+        If no probe lies on the axis.
+    ComputedValueError
+        If an array is not finite, or the reference is zero.
     """
     import numpy as np
 
     if not (np.all(np.isfinite(difference)) and np.all(np.isfinite(reference))):
-        raise ValueError("a potential at a probe is not finite")
+        raise ComputedValueError("a potential at a probe is not finite")
     if not np.any(axis):
-        raise ValueError("no probe lies on the axis, so e_axis has nothing to measure")
+        raise InvalidValueError("no probe lies on the axis, so e_axis has nothing to measure")
     if not (np.any(reference != 0.0) and np.any(reference[axis] != 0.0)):
-        raise ValueError(
+        raise ComputedValueError(
             "the reference potential is zero over every probe or every axis probe, so a norm "
             "relative to it is undefined"
         )
