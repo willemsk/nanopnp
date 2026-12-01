@@ -21,8 +21,8 @@ package. The equations package and the continuation trial may move them on purpo
 dependency update that moves them is not taken. A missed pass mark
 stops its package before the merge and comes to you.
 
-**Your call.** At two packages' plans: the boundary conditions of unequal reservoirs, and what counts as a moved
-number in the equations package. *Recommendation:* rule each when its plan asks. By the
+**Your call.** At three packages' plans: the boundary conditions of unequal reservoirs, what counts as a moved
+number, and what an outside pore shape must provide. *Recommendation:* rule each when its plan asks. By the
 close: the paper's figure data. *Recommendation:* send it; without it the table holds only the values in the
 paper's text.
 
@@ -39,8 +39,8 @@ and a proof for each term, before the workbench is rebuilt on it?** Its gate is 
 True of the codebase today:
 
 - **No error has a common base.** `core/errors.py` holds `EXIT_CODES`, keyed by a class's path as a string, and
-  `classify`; about 70 classes derive from `ValueError`, `RuntimeError` and others, and no error carries its case
-  path or file.
+  `classify`; about 70 classes derive from `ValueError`, `RuntimeError` and others, about 450 `raise` sites in
+  110 modules name a built-in class, and no error carries its case path or file.
 - **A run record has no type.** `pipeline/run.py` `read_run` parses `run.json` as raw JSON, and seven readers
   do the same.
 - **A field is read linearly on a cell split in four.** `post/fields.py` `field_at` does so (REV-270);
@@ -98,8 +98,9 @@ platform matrix cut to nine legs; nothing §7.6 asks is dropped without a ruling
 ### WP7.02 — The error base (AZ3; REV-254; REV-242)
 
 One base for every library error, carrying its case path and its file as fields; exit codes read from the class;
-the three readers that parse a refusal's sentence moved onto the fields. Proposed: a Tier 1 guard that every error
-class of the library descends from the base.
+the three readers that parse a refusal's sentence moved onto the fields. Proposed: a Tier 1 guard, read from the
+syntax tree as VER-61's is, that every error class of the library descends from the base. Its plan decides what
+a `raise` of a built-in class becomes, which the guard reads too.
 
 ### WP7.03 — The run record and the quantity catalogue (R1, R2; AZ5)
 
@@ -154,12 +155,14 @@ region and χ exports; one field of each kind opened in ParaView.
 ### WP7.12 — The verification ledger (FR-45; BC9; REV-6.17-2)
 
 A page generated from the tests: each term and correction, its analytic case, its measured error. A manufactured
-solution with a varying density and one with PHY-23's switch, so that no shipped term reads unverified.
+solution with a varying density and one with PHY-23's switch, so that no shipped term reads unverified. Proposed:
+both in Tier 2, at VER-18's order.
 
 ### WP7.13 — The mesh-error estimate (FR-46; BC9; REV-286)
 
 On request, a ladder of finer meshes, the observed order and an error bar; the reported value stays the case
 mesh's. Four meshes or a safety factor, the ratio from the element counts, differences above Newton's floor.
+Proposed: a Tier 2 test of the order and the bar on the benchmarks Appendix A's row names.
 
 ### WP7.14 — The refusals reworded (AZ3; REV-254)
 
@@ -190,8 +193,8 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 | 10 | The boundary conditions of unequal reservoirs | The author, at WP7.10's plan (BC21) |
 | 11 | What AM2's "moves one of them" means, and the drift that stops the re-pin | The author, at WP7.09's plan, before any measurement |
 | 12 | A pore shape's interface | The author, at WP7.08's plan |
-| 13 | A run above order 2; the names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run |
-| 14 | A dependency update that moves a stored number | The author, at WP7.01's plan (G10) |
+| 13 | A run above order 2; a `raise` of a built-in class; the names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run |
+| 14 | A dependency update that moves a stored number | The author, when WP7.01 finds one (G10; RUL-P7.1-9) |
 
 ## What the author supplies
 
@@ -212,7 +215,7 @@ uv run just docs
 | Package | Tier | Identifiers |
 |---|---|---|
 | WP7.01 | 1, 2 | VER-62, VER-80 unmoved; the constraints' guards (CON-10, CON-12) |
-| WP7.02 | 1 | The base's guard, proposed |
+| WP7.02 | 1 | The base's guard, proposed, on every class and `raise` the syntax trees hold |
 | WP7.03, WP7.05 | 1 | The reader's refusal of another schema; the array evaluator against the scalar one |
 | WP7.04 | 1 | The exact quadratic read, proposed; VER-62 |
 | WP7.06 | 1 | The moved numbers' tests; VER-61 |
@@ -222,9 +225,12 @@ uv run just docs
 | WP7.10 | 2 | The reversal potential's benchmark, proposed |
 | WP7.11 | 1 | FR-28's export read back |
 | WP7.12 | 2 | Two manufactured solutions, proposed; VER-03 |
-| WP7.13 | 2 | The observed order on VER-13 and VER-17, proposed |
+| WP7.13 | 2 | The observed order and the bar on VER-14, VER-16 and VER-18, and the order on VER-17's idealised pore, proposed (Appendix A's FR-46 row) |
 | WP7.14, WP7.16 | none new | Reviewed; VER-62 |
 | WP7.15 | 2 | VER-62's walks at the trial's marks |
+
+The push gate walks two of VER-62's seven; the other five and VER-80's six carry `nightly` (BA14). WP7.01, WP7.09
+and WP7.15 run all thirteen with `--nightly` before they merge; the nightly run reads them after any other package.
 
 **The phase is complete when** (§8.1's gate; a miss of a new criterion is fixed or put to the author before its
 package merges, RUL-P7.1-8):
@@ -240,7 +246,8 @@ package merges, RUL-P7.1-8):
 6. **A pore shape, a charge form and a stage from an installed package are found and named in the manifest**, each
    with its test (WP7.08).
 7. **FR-28, FR-45, FR-46 and FR-48 each have their test**, FR-48's an analytic benchmark of Tier 2 within a
-   tolerance its plan argues; FR-46's order within a band its plan argues, its bar holding the exact value.
+   tolerance its plan argues; FR-46's order within a band its plan argues, its bar holding the exact value where
+   the benchmark has one.
 8. **No shipped term reads unverified** (WP7.12; three do today).
 9. **The trial's marks are registered before any run**; a full pass re-pins, any miss leaves NUM-18 (BC24).
 10. **Each cost the speed-up names is measured against its threshold**, and each one over it fixed or carried;

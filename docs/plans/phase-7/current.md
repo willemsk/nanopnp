@@ -1,6 +1,6 @@
 # Phase 7: where the stream stands
 
-**Status: planned, 30 November 2026; no package started.** Navigation; `SPECIFICATION.md` governs; an unmerged
+**Status: planned, 30 November 2026, and reviewed, 1 December; no package started.** Navigation; `SPECIFICATION.md` governs; an unmerged
 branch is not shipped. Only Phase 7's packages edit this page (§8.4.4); its word target is in the *Handoff Rules*
 of [the streams' page](../current.md).
 
@@ -20,7 +20,7 @@ for the comparison with the paper at the close.
 compared after every package, and an update that moves one is not taken. A missed pass mark stops its package
 before the merge and comes to you.
 
-**Your call.** Merge the plan's pull request, after its review? *Recommendation:* yes; the first package is planned
+**Your call.** Merge the plan's pull request, now reviewed? *Recommendation:* yes; the first package is planned
 only once it is merged.
 
 ## Position
@@ -28,8 +28,8 @@ only once it is merged.
 - **Phase 7 planned** ([the plan](phase-7-library-foundations.md);
   [the rulings](../../../specification/history/phase-7.1-phase-6-exit-and-phase-7-decisions.md), RUL-P7.1-1 to
   RUL-P7.1-9): WP7.01 to WP7.16 and the close, WP7.17, each carried.
-- **Next:** `/np-plan phase 7 review`, in a fresh window, on Fable 5.2 at high effort; then the author merges the
-  plan's pull request; then `/np-plan wp 7.01`, Python 3.12, the CI pipeline and the dependencies, or
-  `/np-carry wp 7.01`.
+- **Reviewed** ([the report](../../code_reviews/pr664.md)): nine findings, each fixed.
+- **Next:** the author merges the plan's pull request; then `/np-plan wp 7.01`, Python 3.12, the CI pipeline and
+  the dependencies, on Fable 5.2 at high effort, or `/np-carry wp 7.01`.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning
   (WP7.09's plan); a pore shape's interface (WP7.08's plan); the paper's figure data (the close).

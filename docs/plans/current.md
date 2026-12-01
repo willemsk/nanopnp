@@ -1,6 +1,6 @@
 # Current work
 
-Updated 30 November 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
+Updated 1 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
 
 ## Streams
 
@@ -8,8 +8,8 @@ Up to three streams are open, one phase each, built one package at a time (§8.4
 Position on its own page; only its packages edit it.
 
 - Phases 1 to 6 **closed**, `v0.2.0` to `v0.7.0` ([Phase 6's report](phase-6/phase-6-library-foundations.md#end-of-phase-report)).
-- **Phase 7, the library's foundations**, the `v0.8` series: planned, sixteen packages
-  ([its page](phase-7/current.md)). **Next:** `/np-plan phase 7 review`.
+- **Phase 7, the library's foundations**, the `v0.8` series: planned
+  ([its page](phase-7/current.md)). **Next:** its merge; `/np-plan wp 7.01`.
 
 ## Not to be re-decided
 
@@ -27,8 +27,8 @@ Position on its own page; only its packages edit it.
 - **A VER-62 miss is reverted or re-pinned by ruling** (G10).
 - **No term names the backend or a dimension** (BL6). **The wind reads every drift** (BL5). **The log branch is a case
   key** (BL7; BM1 to BM3). **An installed package registers through one registrar** (BL8).
-- **3D is in benchmarks alone** (BL4; N4): **the flow in 3D is built, the corrections in 3D are
-  not** (RUL-P6.19-1 to RUL-P6.19-3).
+- **3D is in benchmarks alone** (BL4; N4): **the flow is built, the corrections not** (RUL-P6.19-1 to
+  RUL-P6.19-3); **the pore coarse per push** (BP1).
 - **The schema and `nanopnp.PUBLIC` may change until v1.0** (F4); **from v1.0 the case file and the run record are
   converted** (BC20).
 - **The front end is NiceGUI, tried on its hardest view before the rebuild** (AF4; BC13); **the workbench's layout
