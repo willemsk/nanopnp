@@ -14,6 +14,8 @@ Ship, §5 (drive to green), PR #684. Item 10 (D9): the quantisation the author r
   `knowledge/06-numerics-fem/netgen-meshes-a-round-off-move-of-a-region-apart.md`, note
   `knowledge/log.d/2026-12-01-region-grid.md`. Re-recorded pins: `NETGEN_KEY` in `tests/tier1/test_mesh_gmsh.py`
   (the region key moved) and the fixture chord `1.981845238` in `tests/tier1/test_region.py`. The golden is unchanged.
+- 97736811 test: re-record VER-59's v0.5 keys for the stage-5 grid (`grid_nm` moved the pinned keys; the land's gate).
+- 0e066ec8 docs: record RUL-7.01-5, the region's grid (the author's D9 answer, now a row).
 
 ## Measured
 
@@ -28,12 +30,11 @@ Ship, §5 (drive to green), PR #684. Item 10 (D9): the quantisation the author r
 
 ## Decided
 
-- The author's D9 answer, "Round the geometry (Recommended)", option (1): quantise the region geometry to about
-  1e-9 nm, a Tier 1 test, a §5.2.2 clause and a concept, then re-pin every generated-mesh walk. It has no
-  RUL row in `specification/history/wp7.01-python-312-ci-and-dependencies.md` yet.
-- The walks the grid moves, every one `nightly`: `2wcd-charged`, `2wcd-shell` and `example-07` deploy a new
-  mesh hash on every platform. Examples 01 to 03 and the six guards mesh an idealised pore and do not move.
-  `test_examples_06_pdb_to_mesh.py` compares two of its own meshes and holds no pin.
+- The author's D9 answer, "Round the geometry (Recommended)", is RUL-7.01-5. The walks the grid moves, every one
+  `nightly`: `2wcd-charged`, `2wcd-shell` and `example-07` deploy a new mesh hash on every platform. Examples 01 to 03
+  and the six guards mesh an idealised pore and do not move.
+- The region-grid fix is code written after the review of ce32753, a change to a clause and a key: it gets its own
+  review at medium effort (`np-ship/wp.md` §4, BF8), before the full run, so that the run is on the final head.
 
 ## Open
 
@@ -41,8 +42,8 @@ None.
 
 ## Next
 
-The main session lands 6c86db00 and this note (`just land`). A fresh ship helper then dispatches `ci.yml` with
-`full: true` on the PR's head by REST (`gh api repos/willemsk/nanopnp/actions/workflows/ci.yml/dispatches -f
-ref=ccr-3f423304-8mjwu2 -f inputs[full]=true`) and hands back `WAIT`. On its return it folds the printed records of
-the three walks into `tests/tier2/data/number_stability.json` with `tests/tier2/data/merge_number_stability.py`,
-checking the moved walks against the author's D9 re-pin ruling, and adds the D9 ruling's RUL row if the ship records it.
+The main session lands, then serves the `REVIEW` (medium, the diff `aa3b13cd..HEAD`). A fresh ship helper then, with the
+review's commits landed, dispatches `ci.yml` with `full: true` on the PR's head by REST (`gh api
+repos/willemsk/nanopnp/actions/workflows/ci.yml/dispatches -f ref=ccr-3f423304-8mjwu2 -f inputs[full]=true`) and hands
+back `WAIT`. On its return it folds the printed records of the three walks into
+`tests/tier2/data/number_stability.json` with `tests/tier2/data/merge_number_stability.py`, within RUL-7.01-4's bound.
