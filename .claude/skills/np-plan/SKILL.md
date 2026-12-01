@@ -14,7 +14,8 @@ argument-hint: <project | phase n | amend n | wp n> [review]
    when Fable's quota is spent. Where this session runs on another model or effort than the one
    chosen, print `/model fable` and `/effort high`, or `/model opus` and `/effort xhigh`, ask the
    author to run them and to say `go`, and end the turn. A helper of `/np-carry` skips this step: the
-   main session asked. The plan's status line names the model and effort that wrote it.
+   main session asked. The plan's status line names the model and effort that wrote it, and under
+   `/np-carry` those of each later helper that went on with it.
 3. Read the core, `${CLAUDE_SKILL_DIR}/../../workflow/core.md` (`.claude/workflow/core.md`).
 4. Read the level's file beside this one: `${CLAUDE_SKILL_DIR}/<level>.md`, one of `project.md`,
    `phase.md`, `amend.md` and `wp.md`. `project`, `phase` and `amend` also read `rulings.md` beside

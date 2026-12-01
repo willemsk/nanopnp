@@ -48,7 +48,25 @@ the ship. Pass no `model` and no `effort`: the agent's file sets both (§8.2.56 
 author with `AskUserQuestion` which model plans: "Fable 5.2 at high (Recommended)", or "Opus 5.5 at
 xhigh", for when Fable's quota is spent. On Opus, pass `model: "opus"` and `effort: "xhigh"` on each
 `np-planner` call of the stage, and name the choice in the first helper's prompt, for its note's
-**Decided**.
+**Decided**. The planning model runs the plan's first helper, the one that surveys, grounds and
+drafts.
+
+**A follow-up's model.** Every later `np-planner` of the stage, after an `ASK`, a `WORKER`, a `RUN`
+or a failed land, on resuming from the plan's hand-off note, or for a change the author asks on the
+plan's PR, starts on the model the author picks for it: ask with `AskUserQuestion` just before the
+helper starts, after the answers it carries are in, one question with three options, your
+recommendation first and marked `(Recommended)`, and each option's reason in one line:
+
+| Option | Pass | Recommend it where |
+|---|---|---|
+| Sonnet 5.5 at high | `model: "sonnet"`, `effort: "high"` | what is left is writing down what is decided: the author took each recommended option, or the change is wording, a count or one decision's text, and the note's **Next** names no new survey |
+| Opus 5.5 at high | `model: "opus"`, `effort: "high"` | an answer took another option or free text that reworks one or two decisions and their items, within the grounding the draft holds |
+| Fable 5.2 at high | `model: "fable"`, `effort: "high"` | an answer moves the scope, adds a decision, or needs grounding the draft lacks, such as new code to read or a physics or numerics choice; or the note's **Next** is still a survey |
+
+Judge from the hand-back, the note and the answers alone; read nothing else for it. Where Fable's
+quota is spent, recommend Opus in its place. Name the choice in the helper's prompt, as
+`On <model> at <effort>, chosen for this follow-up.`, for its note's **Decided** and the plan's
+status line.
 
 A first helper's prompt:
 
@@ -118,7 +136,7 @@ first; a second failure at the same step is `BLOCKED`.
   - **plan**: print the manager's summary it carries, and hand the author the plan's PR,
     `docs: plan WP<n>: <title>`: the author approves the plan by merging it, or names the decision to
     change (§8.4.4). Subscribe to that PR and end the turn. A change goes to a fresh `np-planner`, on
-    the planning model, in the author's words. On the merge, note the branch's pushed sha, restart
+    the follow-up's model the author picks (§3), in the author's words. On the merge, note the branch's pushed sha, restart
     the branch from `origin/main` (`git fetch origin main`, `git checkout -B <branch> origin/main`),
     unsubscribe from the plan's PR and start implement; the first `np-builder`'s prompt ends
     `The branch restarted from origin/main; its first hand-back lands with lease <the noted sha>.`

@@ -88,7 +88,7 @@ localise an error to one term (§7.1).
 
 | Section | Content |
 |---|---|
-| Title + status | `# WP<n> — <name>`, then **Status: planned, not started**, the date, the model and effort that wrote it, and what it inherits |
+| Title + status | `# WP<n> — <name>`, then **Status: planned, not started**, the date, the model and effort that wrote it (under `/np-carry`, each helper's), and what it inherits |
 | Normativity note | One paragraph: the phase plan it belongs to, that `SPECIFICATION.md` governs, that identifiers are pointers |
 | `## In brief` | Before the Execution brief; the template in `.claude/workflow/author.md` |
 | `## Execution brief` | Current scope, dependencies, requirement pointers, and the subsections below. Link evidence; do not retell earlier packages |

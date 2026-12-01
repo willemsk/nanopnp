@@ -238,7 +238,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   word or decision cap, and keeps its compaction checkpoints (§8.2.23 Y11). WP5.08's plan holds the
   words its seven decisions need (§8.2.33 AI11).
 * Each work item names its executor: the main session, or a sub-agent by type and model. The plan's
-  status line names the model and effort that wrote it; the models of the build and the ship are
+  status line names the model and effort that wrote it, each helper's under `/np-carry`; the models of the build and the ship are
   the agents' (§8.4.5). One commit per work item, ticked `[x]`, its commit's subject ending
   `(WP<n> item <k>)`: a tick names no commit, so a rebase moves none. A commit that an Outcome or a
   review report names is the pull request's own, which `refs/pull/<n>/head` keeps reachable, and a
@@ -298,7 +298,10 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 
 * The model follows the role, fixed in the role's agent file, not proposed by a plan. Each level of
   `/np-plan` and its review run on Fable 5.2 at high effort, or on Opus 5.5 at `xhigh` where the
-  author picks it when asked at the plan's start, for when Fable's quota is spent. Opus 5.5 at high
+  author picks it when asked at the plan's start, for when Fable's quota is spent. Under `/np-carry`
+  that model runs the plan's first helper; each later one, which goes on from its note, runs on
+  Sonnet 5.5, Opus 5.5 or Fable 5.2 at high, as the author picks just before it starts, on the main
+  session's recommendation from the work left. Opus 5.5 at high
   effort builds and reviews; Sonnet 5.5 at medium effort ships and runs `/np-carry`'s main session. A
   `/np-chore` runs on Sonnet 5.5 at medium effort, and on Opus 5.5 at high where it touches `src/` or `tests/`
   (§8.2.57 BG6); `/np-adopt` reads on Sonnet 5.5 at medium, and its take-over runs as a chore.
@@ -314,7 +317,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * A helper of `/np-carry` is a project agent: `np-planner` for the plan, `np-builder` for each
   stretch and a red CI's fix, `np-shipper` for the ship, each with its model, effort and tool list in
   its front matter, so the main session passes neither model nor effort, but Opus at `xhigh` for a
-  plan the author put on it. The review is `np-reviewer`, on Opus 5.5 at high effort: one pass over
+  plan the author put on it and the model the author picks for a plan's later helper. The review is `np-reviewer`, on Opus 5.5 at high effort: one pass over
   standards, the specification and the physics and numerics, which fixes and commits what it
   confirms, the `/code-review` hunt's findings among them, and reviews a pulled-in finding's diff at
   medium; at `/np-adopt` it reads an outside pull request's diff read-only and replies with its
