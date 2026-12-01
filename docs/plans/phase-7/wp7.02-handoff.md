@@ -1,53 +1,44 @@
 # WP7.02 hand-off
 
-**Step.** Implement: items 2 to 5 done; the compaction checkpoint is handed back. Item 6, the parents dropped, is next.
+**Step.** Implement, item 6 (the parents dropped): main's part committed; the first of eight catch-reading `WORKER`s
+(group `io`) is handed back.
 
 **Done.**
 
-- `b87231b` feat: the gui and cli groups' refusals classified (WP7.02 item 2).
-- `bc41a83` feat: a missing Matplotlib refused as a missing extra (WP7.02 item 2).
-- `4357c66` test: the error base's guard on the package and on a synthetic one (WP7.02 item 3).
-- `bea39bb` feat: the refusal readers read the error's fields (WP7.02 item 4).
-- `3c2ca98`, `5e2f362`, `b0f8bc6`, `4916c45` docs: tick WP7.02 items 2, 3, 4 and 5.
+- `082655a` feat: the refused-model tuples and Meso's charge walk catch the base (WP7.02 item 6).
 
 **Measured.**
 
-- `raise_findings()`: 0 violations and 0 stale rows (121 before `b87231b`). `BUILTIN_RAISES`: 42 rows.
-- `case_path_findings([f.path for f in case_fields()])`: none. `class_findings()`: only "descends from the built-in
-  X" findings, 71, which item 6 removes.
-- `tests/tier1/test_error_base.py`: 6 passed, 1 xfailed. `test_gui_screens.py`: 149 passed (43 + 106) with the
-  browser. This environment lacked `chromium_headless_shell-1255` (142 screen tests skipped), so this step installed it
-  with `uv run playwright install chromium-headless-shell`.
+- With every built-in parent dropped and no catch re-read, Tier 1 failed at once: `test_stabilisation.py`,
+  `test_mesh_sizing.py` and `test_gui_screens.py[empty-molecular]` (first three of `-x`).
+- Catches of a built-in class in `src/`: about 220 (gui 96, io 32, api 13, the rest under 10 each); `pytest.raises`
+  of one in `tests/`: 127 in 47 files.
 
 **Decided.**
 
-- Item 2's points: `_matplotlib_maps` raises `MissingExtraError(name=...)`, not `InvalidValueError`. The four
-  `ComputedValueError` readings (`gui/charge.py` build, `gui/web/plane.py` `_picture` and `read`, `states.py` boot's
-  fixture, the 13 self-test raises) stand, and so do its `file` and `case_paths` choices. `b87231b`'s loose opening
-  sentence stays.
-- Item 3: `test_ver88_no_class_of_the_package_descends_from_a_built_in_class` is `xfail(strict=True)`. Item 6
-  removes the marker, and `test_ver88_every_class_of_the_package_resolves_its_exit_code` drops its `"built-in"
-  not in f.what` filter. `raise_findings` and `case_path_findings` now return their findings in source order.
-- Item 4: `Failed(refusal: Refusal)` keeps the properties `exit_code`, `error` and `message` (`str(refusal)`).
-  `gui/solver.py` `failed(kind, message, exit_code)` builds the events that no exception carries.
-  `BuiltModel.owns(path)` is `owner_of(path) == kind`, and a study and Meso own every path.
-  `PhysicsModel.refused_path` takes its own paths first and `physics.model` last, then any other path. The physics
-  case's refusal has file `In study S` (a real file is kept after it; a `<label>` is dropped).
-  `gui/web/builds.py` `relative()` strips the project root. The solid refusals in `mesh/ingest.py` and
-  `pipeline/checks.py` now pass `physics.solid_permittivities.<solid>` (helper `permittivity_paths`). The card
-  takes `str | Refusal` and strips a leading `<case path>: ` it carries. The pane signature serialises a `Refusal`
-  with `json.dumps(..., default=repr)`.
-- `/np-gui render` did not run for item 4; the screen tests drove every refused state. The review reads it.
-- REV-242 keeps `status: accepted` (its other points are Phase 8's). The ship's record pass notes the fourth point
-  as delivered.
+- The order is turned round: the workers narrow the catches **first**, on the tree with the parents, so each of
+  their commits passes the commit hook's Tier 1; the drop comes last. A narrowed catch holds before and after the
+  drop. The final step's Outcome records this.
+- The drop is kept, untracked, in `.git/wp7.02/`: `drop-parents.patch` (`core/errors.py`'s four general classes,
+  two docstrings that named the parent, in `io/case_paths.py` and `post/outputs.py`, and `test_error_base.py`, whose
+  two class tests merge into `test_ver88_every_class_of_the_package_is_on_the_base_alone_with_an_exit_code`, xfail
+  and filter gone) and `drop_parents.py` (the 67 other class statements, read off `class_findings()`). Apply the
+  patch first, then run the script. If they are gone: the patch's content is this bullet; the script drops `,
+  <Builtin>` from each `class X(NanopnpError, <Builtin>):` line `class_findings()` names.
+- `cli/__init__.py` `main` reads `classify` alone and needs no change.
+- The worker prompt is `.git/wp7.02/worker-item6.md`, with `{GROUP}` and `{GROUP_SHORT}` filled. Each worker
+  verifies its group with the drop applied on a clean tree, then restores it.
 
 **Open.** None.
 
-**Next.** Item 6 (main, then `general-purpose` on Sonnet at high effort, one group each). In `src/nanopnp/core/errors.py`
-and every class statement that `class_findings()` lists, drop the built-in parent in one edit. Then hand back
-`WORKER`s for item 2's seven groups, each reading its `except`, `isinstance` and `contextlib.suppress` of a built-in
-class by D2's rule, and one for the `pytest.raises` in `tests/`. Main changes `REFUSED` in `gui/web/builds.py`,
-`_REFUSED` in `api/project.py`, `_charge_map` in `gui/web/states.py` and `main` in `cli/__init__.py`, narrows the
-four widened tests (Decided in `f14ff51`'s note: `test_extensions.py`, `test_stages.py`, `test_case.py`,
-`test_forces.py`) and `test_gui_charge.py`'s `(IndexError, InvalidValueError)`, and removes item 3's xfail and filter
-in `tests/tier1/test_error_base.py`.
+**Next.** Groups in order, each its own `WORKER` hand-back (`agent: general-purpose`, `model: sonnet`), the prompt
+the template filled: (1) `io` — handed back now; (2) `pipeline` and `api`; (3) `structure`, `density`, `symmetry`,
+`geometry`, `plot` and `src/nanopnp/__init__.py`; (4) `mesh`, `numerics`, `physics`, `solve`; (5) `charge`,
+`materials`, `post`; (6) `validation`, `sweep`, `core`; (7) `gui` and `cli`; (8) `tests/`. A fresh helper given a
+worker's reply: check its commit exists (`git log --oneline -3`), run `git status --short` (empty), read the reply's
+failures outside the group, rewrite this note's Step, Done and Next for the next group, commit it as
+`docs: WP7.02 hand-off, item 6 group <k>`, and hand back the next group's `WORKER` with `land: yes`. After group 8:
+apply the drop (patch, then script), run `uv run python -c "from nanopnp.validation.errors import class_findings;
+print(list(class_findings()))"` (expect `[]`), fix what fails, commit as `refactor: the built-in parents dropped
+(WP7.02 item 6)` under the hook (Tier 1), add item 6's Outcome (the order turned round) and tick it in its own
+commit, then go to item 7.
