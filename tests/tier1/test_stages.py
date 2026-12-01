@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.stages import (
     CancelFlag,
     Cancelled,
@@ -229,7 +230,7 @@ def test_fr27_a_function_stage_is_keyed_by_its_code_and_its_inputs(tmp_path: Pat
     with pytest.raises(ValueError, match="'nonsense'"):
         session.register_stage(lambda nonsense: {}, name="bad")
     session.register_stage(lambda mesh: [1], name="listing")
-    with pytest.raises(TypeError, match="mapping"):
+    with pytest.raises((TypeError, InvalidValueError), match="mapping"):
         session.run(case, upto="listing")
     with pytest.raises(ValueError, match="elements"):
         session.sweep(case, axis="bias_V", values=[0.0, 0.1], workers=2)

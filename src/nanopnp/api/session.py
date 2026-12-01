@@ -10,6 +10,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     ArtefactHook,
@@ -201,8 +202,7 @@ class Session:
         files
             Whether to check that the files the case names exist first.
         """
-        from nanopnp.pipeline.case import resolve
-        from nanopnp.pipeline.checks import check_referenced_files
+        from nanopnp.pipeline.case import check_referenced_files, resolve
         from nanopnp.pipeline.run import selected_stages
 
         base = case.source.base
@@ -262,7 +262,7 @@ class Session:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             If the name is a stage of the pipeline or not of the form ``[a-z][a-z0-9_-]*``, or a
             parameter is variadic or names no stage registered before it.
         """
@@ -270,11 +270,11 @@ class Session:
 
         label = name if name is not None else function.__name__
         if label in walk_order():
-            raise ValueError(
+            raise InvalidValueError(
                 f"{label!r} is a stage of the pipeline; name the stage of your own differently"
             )
         if _STAGE_NAME.fullmatch(label) is None:
-            raise ValueError(
+            raise InvalidValueError(
                 f"{label!r} is not a stage name; it names the stage's artefact schema and its "
                 "place in the store, so it is of the form [a-z][a-z0-9_-]*"
             )
@@ -285,7 +285,7 @@ class Session:
             in (parameter.VAR_POSITIONAL, parameter.VAR_KEYWORD, parameter.KEYWORD_ONLY)
         ]
         if variadic:
-            raise ValueError(
+            raise InvalidValueError(
                 f"stage {label!r} takes {', '.join(map(repr, variadic))} as a keyword-only or "
                 "variadic parameter; each parameter names one stage it reads and is passed that "
                 "stage's artefact, so it is an ordinary parameter"
@@ -302,7 +302,7 @@ class Session:
         stage = FunctionStage(function, name=label, number=number)
         unknown = [parameter for parameter in stage.parameters if parameter not in known]
         if unknown:
-            raise ValueError(
+            raise InvalidValueError(
                 f"stage {label!r} reads {', '.join(map(repr, unknown))}, which is no stage "
                 f"registered before it; its parameters are named for the stages it reads: "
                 f"{', '.join(sorted(known))}"
@@ -343,7 +343,7 @@ class Session:
         from nanopnp.api.sweep import sweep
 
         if workers > 1 and self._own:
-            raise ValueError(
+            raise InvalidValueError(
                 f"workers={workers} runs the members in other processes, which do not hold this "
                 f"session's stages of its own ({', '.join(self._own)}); run the sweep with "
                 "workers=1"

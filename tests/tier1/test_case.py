@@ -13,6 +13,7 @@ from nanopnp.api.case import Case
 from nanopnp.api.session import Session
 from nanopnp.case import Mesh
 from nanopnp.cli import main
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.io.case import SCHEMA
 from nanopnp.io.case_paths import UnknownCasePathError, input_paths, rebase_inputs
 from nanopnp.io.store import Store
@@ -88,7 +89,7 @@ def test_fr27_cylinder_wall_charge_is_a_boundary_condition_of_the_preset() -> No
 
 
 def test_fr27_from_structure_names_an_unknown_orient_key() -> None:
-    with pytest.raises(TypeError, match="registration"):
+    with pytest.raises((TypeError, InvalidValueError), match="registration"):
         Case.from_structure(
             "2wcd",
             point_group="C7",

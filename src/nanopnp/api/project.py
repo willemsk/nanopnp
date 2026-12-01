@@ -269,7 +269,9 @@ class Project:
         try:
             document = read_project(root)
         except ProjectFormatError as error:
-            raise ProjectError(str(error)) from None
+            raise ProjectError(
+                error.message, case_paths=error.case_paths, file=error.file
+            ) from None
         project = cls(root, document)
         if project._index():
             write_project(root, project._file)
@@ -387,7 +389,7 @@ class Project:
         try:
             return ComparisonFile.model_validate(_body(location))
         except (ValidationError, ValueError, yaml.YAMLError) as error:
-            raise ProjectError(f"{location}: {_first_error(error)}") from None
+            raise ProjectError(_first_error(error), file=str(location)) from None
 
     def set_comparison(self, name: str, **values: JsonValue) -> ComparisonFile:
         """Set values of a comparison, as its file names them; nothing is written if refused.
@@ -902,7 +904,7 @@ class Project:
 
         Raises
         ------
-        KeyError
+        UnknownNameError
             If no model is registered as ``model``.
         CaseValidationError
             If the edited model is refused.
@@ -991,23 +993,26 @@ class Project:
         """
         if owner_of(path) != kind:
             raise ProjectError(
-                f"{path} belongs to {_holder(owner_of(path))}, not to the {kind} model {name!r}."
+                f"{path} belongs to {_holder(owner_of(path))}, not to the {kind} model {name!r}.",
+                case_paths=(path,),
             )
         body = _body(self.path(kind, name))
         if _linked(body) and path != VARIANT_PATH:
             raise ProjectError(
                 f"{kind} {name!r} is a linked variant of {body['variant_of']['model']} and reads "
-                f"{path} from it. Set the value there, or save the variant as a full copy."
+                f"{path} from it. Set the value there, or save the variant as a full copy.",
+                case_paths=(path,),
             )
         children = self._linked_variants(kind, name)
         if children and path == VARIANT_PATH:
             raise ProjectError(
                 f"{kind} {name!r} is the parent of the linked variant {children[0]!r}. The "
-                f"variant holds its own {VARIANT_PATH}. Edit the variant."
+                f"variant holds its own {VARIANT_PATH}. Edit the variant.",
+                case_paths=(VARIANT_PATH,),
             )
         if value is None:
             if not _delete(body, path):
-                raise ProjectError(f"{kind} {name!r} sets no {path}.")
+                raise ProjectError(f"{kind} {name!r} sets no {path}.", case_paths=(path,))
         else:
             _put(body, path, value)
         self._checked_write(kind, name, body)
@@ -1058,7 +1063,8 @@ class Project:
             ):
                 raise ProjectError(
                     f"{kind} {name!r} already exposes a value named {entry['name']!r}. Rename "
-                    f"it before you expose {path} under that name."
+                    f"it before you expose {path} under that name.",
+                    case_paths=(path,),
                 )
             at = next((k for k, other in enumerate(listed) if _exposes(other, path)), len(kept))
             kept.insert(at, entry)
@@ -1109,7 +1115,8 @@ class Project:
             if source.variant_of is not None or source.body.get("charge", {}).get("edits"):
                 raise ProjectError(
                     f"{kind} {parent!r} is itself a variant or holds {VARIANT_PATH}. A linked "
-                    "variant follows an unedited model. Save a full copy instead."
+                    "variant follows an unedited model. Save a full copy instead.",
+                    case_paths=(VARIANT_PATH,),
                 )
             body = {**head, "variant_of": link}
         _put(body, VARIANT_PATH, _copied(edits))
@@ -1144,7 +1151,8 @@ class Project:
         for path in values:
             if owner_of(path) != kind:
                 raise ProjectError(
-                    f"{path} belongs to {_holder(owner_of(path))}, not to a {kind} model."
+                    f"{path} belongs to {_holder(owner_of(path))}, not to a {kind} model.",
+                    case_paths=(path,),
                 )
         location = self.path(kind, parent)
         body: dict[str, Any] = {"schema": SCHEMAS[kind], "name": name}
@@ -1198,18 +1206,24 @@ class Project:
         """
         head = path.split(".", 1)[0]
         if head == "variables":
-            raise ProjectError(f"{path} is a variable. Set it with set_variable.")
+            raise ProjectError(
+                f"{path} is a variable. Set it with set_variable.", case_paths=(path,)
+            )
         if head in METADATA_KEYS and not path.startswith("models."):
-            raise ProjectError(f"{path} is the study file's own. It is not a value to set.")
+            raise ProjectError(
+                f"{path} is the study file's own. It is not a value to set.", case_paths=(path,)
+            )
         body = _body(self.path("study", name))
         if path.startswith("models.") and value is not None:
             kind = next((k for k in MODEL_KINDS if f"models.{k}" == path), None)
             if kind is None:
-                raise ProjectError(f"{path}: models: holds {', '.join(MODEL_KINDS)} only.")
+                raise ProjectError(
+                    f"{path}: models: holds {', '.join(MODEL_KINDS)} only.", case_paths=(path,)
+                )
             value = self._model_path(kind, str(value))
         if value is None:
             if not _delete(body, path):
-                raise ProjectError(f"study {name!r} sets no {path}.")
+                raise ProjectError(f"study {name!r} sets no {path}.", case_paths=(path,))
         else:
             _put(body, path, value)
         self._checked_study(name, body)
@@ -1411,7 +1425,7 @@ class Project:
         location = self.path(target_kind, target)
         body = _body(location)
         if not _delete(body, path):
-            raise ProjectError(f"{target_kind} {target!r} sets no {path}.")
+            raise ProjectError(f"{target_kind} {target!r} sets no {path}.", case_paths=(path,))
         self._write_item(target_kind, target, body)
 
     def problems(self) -> tuple[Problem, ...]:
@@ -1837,7 +1851,9 @@ def _check_leaf(path: str, value: FieldValue, location: Path) -> None:
     try:
         field_at(path).validate(value)
     except UnknownCasePathError as error:
-        raise CaseValidationError(f"{location}: {path}: {error}") from None
+        raise CaseValidationError(
+            f"{path}: {error}", case_paths=(path,), file=str(location)
+        ) from None
 
 
 def _delete(body: dict[str, Any], dotted: str) -> bool:

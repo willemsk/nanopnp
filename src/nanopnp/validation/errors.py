@@ -38,6 +38,9 @@ _UNWALKABLE = (
 BUILTIN_RAISES: dict[str, str] = {
     "io/case.py:value: ValueError": "a charge edit its validator admitted sets none of its three "
     "kinds, a state no case can reach, so a programmer's broken invariant",
+    "pipeline/registrar.py:_open: ValueError": "an extension that opens a door before it declares "
+    "its interface version has made a wrong call in the order of the protocol, which no case or "
+    "caller value is refused for, so a programmer's wrong call",
     "io/case_paths.py:_collect_leaves: NotImplementedError": _UNWALKABLE,
     "io/case_paths.py:_walk_fields: NotImplementedError": _UNWALKABLE,
 }
