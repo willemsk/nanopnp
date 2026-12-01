@@ -2,57 +2,53 @@
 
 ## Step
 
-Ship, §5 (drive to green), PR #684, head 2a5b6deb. The review is recorded. Item 10 (D9) is blocked on
-a question for the author.
+Ship, §5 (drive to green), PR #684, pushed head 3fc64d62. The review is recorded. Item 10 (D9) is blocked
+on a ruling: the cause is found and its fix needs the author.
 
 ## Done
 
-- 2a5b6deb docs: WP7.01 hand-off, ship (landed). This step committed nothing but this note; the golden
-  `tests/tier2/data/number_stability.json` is unchanged.
+- This step committed nothing but this note. The golden `tests/tier2/data/number_stability.json` is
+  unchanged. The np-builder investigation changed nothing.
 
 ## Measured
 
-Full run 46636630533 on 88abf1f3: ubuntu 3.12/3.13/3.14 passed; windows 3.12/3.13/3.14 and macos 3.12/3.13
-failed on an unseen mesh of `2wcd-charged`; macos 3.14 (142604814410) returned no log (HTTP 404) at 12:56Z.
+Run 46636630533 on 88abf1f3: ubuntu 3.12/3.13/3.14 passed; all windows and macos legs failed only on the
+`2wcd-charged` unseen-mesh record, 1.18e-4 from the Linux pin b1b8e5089f7f.
 
-`merge_number_stability.py --entry` (it takes a file path) refused the first record, windows py3.12:
-"mesh 8a3b8c5f2e0a… drifts 1.179e-04 from the reference mesh, which argues a mesh-moved tolerance of
-1.179e-03, above the ceiling 0.001". Every record drifts the same from the Linux pin b1b8e5089f7f:
+Cause (the worker's report): a knife-edge in Netgen's meshing of the protein face. The stage-5 region differs
+by at most 9.7e-14 nm between NumPy's X86_V3 (AVX2) and AVX512 dispatch; Netgen's wheel round-off changed
+between 2606 (14,226 FMA instructions) and 2608 (none). Only the V3 region under Linux 2608 lands on the
+6171-triangle branch (3180 vertices); every other combination (V3 under 2606, AVX512 under either, Windows,
+macOS under 2608, the pre-update pin cf215dadd492) lands on the 6185-triangle branch (3187 vertices). A 1e-12
+nm perturbation of the profile splits 50/50 between 6185 and 6193 triangles under either version. Meshing a
+fixed region is bit-deterministic across threads. Item 7 did not change the recipe. The default-size mesh of
+the other test is unstable too (44,911 to 44,987 triangles).
 
-- currents_A[Na+] 1.179e-4, conductance_S and current_A 1.075e-4, currents_A[Cl-] 9.684e-5, q_mesh_e
-  about 5e-14 (the charge is the same; the solution moved).
-- windows against macos: at most 9.3e-15 on every quantity, on two different mesh hashes.
-- windows and macos against the walk's pin before item 7 (b35612ff~1, mesh cf215dadd492,
-  currents_A[Na+] 0x1.19073ffca3447p-35): agree to about 1e-11.
-- The CI logs show `netgen-mesher==6.2.2608` and `ngsolve==6.2.2608` on windows and macos, the versions
-  `uv.lock` pins on all three platforms.
+Quantising the profile to 1e-8, 1e-10 or 1e-12 nm gave one mesh (3191 vertices, 6193 triangles) from both
+regions under both Netgen versions.
 
-So under Netgen 6.2.2608, Linux moved 1.18e-4, the shift item 7's `--update` took (b35612ff), while
-windows and macos still compute the pre-update numbers. D5's plan text says "`fold` refuses two over
-10⁻⁴ apart". The 1.18e-4 shift is over that bound, and 10 × 1.18e-4 is over the 10⁻³ ceiling.
+Scripts and logs: /tmp/claude-0/-home-user-nanopnp/6c560f7b-f916-54bd-81fd-9ef2c1fbc120/scratchpad/ (tools/,
+region-*.yaml, *.log, ci/*.log).
 
 ## Decided
 
-Nothing. No tolerance, ceiling or safety factor was touched, and `--replace` and `--update` were not used.
+Nothing. No tolerance, ceiling, fold bound or golden was touched.
 
 ## Open
 
-The question for the author: the Linux pin of `2wcd-charged` (Netgen 6.2.2608) sits 1.18e-4 from
-windows and macos, which agree with each other and with the pre-update pin to round-off. Item 10 needs
-one of these: (a) find out why Linux's 6.2.2608 meshes `2wcd-charged` differently, and fix it or hold
-the update (D6); (b) a ruling that changes D5/VER-62's ceiling or fold bound for this walk; (c) another
-way the author names.
+Put to the author (`.claude/workflow/author.md`): how to end the 2wcd-charged knife-edge.
+(1) Quantise the region geometry to a fixed grid (about 1e-9 nm) in `src/nanopnp/geometry/region.py`, with a
+tier-1 platform-independence test, a §5.2.2 clause and a knowledge concept, then re-pin every generated-mesh
+walk of `tests/tier2/data/number_stability.json` (needs a D5/D6 ruling); residual risk: Netgen's own
+cross-platform round-off, confirmed only by the three-platform CI. (2) Hold NGSolve/Netgen at 2606 (D6): the
+measured agreement returns, but by luck, the knife-edge is as live. (3) Fold both branches: needs a ruling
+raising the ceiling above 1e-3 (D5/VER-62).
 
-## Next (updated: the author chose "Find the cause on Linux", option (a))
+## Next
 
-The author's answer to the Open question is (a), unchanged: "Find the cause on Linux (Recommended)". A
-`WORKER` for `np-builder` was handed back to compare the Linux 6.2.2608 mesh of `2wcd-charged` with the
-pre-update mesh cf215dadd492. The next helper reads the worker's report, then decides: fix the cause
-(a code fix goes to `np-builder`), or hold item 7's update (D6) and put the fall-back to the author. macos
-3.14 (142604814410) was still in progress; check it with `gh api repos/willemsk/nanopnp/actions/jobs/142604814410`.
-The earlier line follows. The main session puts the Open question to the author (`.claude/workflow/author.md`). The record files
-are in the CI logs of run 46636630533: jobs 142604814470 (windows 3.12), 142604814328 and 142604814329
-(windows 3.13, 3.14), 142604814495 and 142604814541 (macos 3.12, 3.13). Fetch them with
-`gh api repos/willemsk/nanopnp/actions/jobs/<id>/logs`. On (a), an `np-builder` compares the
-`2wcd-charged` mesh on linux-x86_64 under 6.2.2608 with the pre-update mesh cf215dadd492. Begin with the
-element counts and the mesh hash inputs.
+The main session puts the Open question to the author. On (1): `WORKER` for `np-builder` to implement the
+quantisation, the test, the clause and the concept, and re-pin by `merge_number_stability.py` from a fresh
+three-platform run; then `just land`, dispatch `ci.yml` with `full: true`, WAIT. On (2): a `WORKER` to put the
+upper bound in `pyproject.toml` with its item comment, revert the item 7 pin (`git revert b35612ff` parts
+named by D6), write `REV-7.01-<k>`, and a row of item 9's table. On (3): the author names the ceiling; a
+`WORKER` changes VER-62 and the fold. Use REST (`gh api repos/willemsk/nanopnp/...`), GraphQL is blocked.
