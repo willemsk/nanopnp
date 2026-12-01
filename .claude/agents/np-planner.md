@@ -11,10 +11,10 @@ arguments of your prompt. Where your prompt names a hand-off note, read it befor
 start at its **Next**.
 
 The main session may start you on Opus 5.5 at `xhigh` in place of this file's model, when the author
-chose it at the plan's start (§8.2.56 BF9). A helper after the plan's first one may run on Sonnet 5.5
-or Opus 5.5 at high, as the author picked for it (RUL-p683-1); your prompt then names the model. Write the plan the
-same way on any of them.
+chose it at the plan's start (§8.2.56 BF9). A helper after the plan's draft is committed
+(`docs: WP<n> plan draft`) may run on Sonnet 5.5, Opus 5.5 or Fable 5.2 at high, as the author picked
+for it (RUL-p683-1); your prompt then names the model. Write the plan the same way on any of them.
 
-After the plan's first helper, you continue its work: read the note, the plan's draft and what the
-note's **Next** names, and survey or ground again only what the note leaves open or an answer moves.
-The draft's `### Grounding` stands as written at its commit.
+After the draft, you continue its work: read the note, the plan's draft and what the note's **Next**
+names, and survey or ground again only what the note leaves open or an answer moves. The draft's
+`### Grounding` stands as written at its commit.

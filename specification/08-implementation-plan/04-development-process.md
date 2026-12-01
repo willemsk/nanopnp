@@ -299,10 +299,10 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * The model follows the role, fixed in the role's agent file, not proposed by a plan. Each level of
   `/np-plan` and its review run on Fable 5.2 at high effort, or on Opus 5.5 at `xhigh` where the
   author picks it when asked at the plan's start, for when Fable's quota is spent. Under `/np-carry`
-  that model runs the plan's first helper; each later one, which goes on from its note, runs on
-  Sonnet 5.5, Opus 5.5 or Fable 5.2 at high, as the author picks just before it starts, on the main
-  session's recommendation from the work left (RUL-p683-1). Opus 5.5 at high
-  effort builds and reviews; Sonnet 5.5 at medium effort ships and runs `/np-carry`'s main session. A
+  that model runs the plan's helpers until its draft is committed; each later one, which goes on
+  from its note and writes, self-checks or changes the plan, runs on Sonnet 5.5, Opus 5.5 or Fable 5.2
+  at high, as the author picks just before it starts, on the main session's recommendation from the
+  work left (RUL-p683-1). Opus 5.5 at high effort builds and reviews; Sonnet 5.5 at medium effort ships and runs `/np-carry`'s main session. A
   `/np-chore` runs on Sonnet 5.5 at medium effort, and on Opus 5.5 at high where it touches `src/` or `tests/`
   (§8.2.57 BG6); `/np-adopt` reads on Sonnet 5.5 at medium, and its take-over runs as a chore.
   Of a red CI the ship fixes only format and lint and reruns a flaky runner once; every other failure,
@@ -317,7 +317,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * A helper of `/np-carry` is a project agent: `np-planner` for the plan, `np-builder` for each
   stretch and a red CI's fix, `np-shipper` for the ship, each with its model, effort and tool list in
   its front matter, so the main session passes neither model nor effort, but Opus at `xhigh` for a
-  plan the author put on it and the model the author picks for a plan's later helper. The review is `np-reviewer`, on Opus 5.5 at high effort: one pass over
+  plan's draft the author put on it and the model the author picks for a plan's later helper. The review is `np-reviewer`, on Opus 5.5 at high effort: one pass over
   standards, the specification and the physics and numerics, which fixes and commits what it
   confirms, the `/code-review` hunt's findings among them, and reviews a pulled-in finding's diff at
   medium; at `/np-adopt` it reads an outside pull request's diff read-only and replies with its

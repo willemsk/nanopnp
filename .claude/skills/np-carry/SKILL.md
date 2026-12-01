@@ -44,29 +44,31 @@ Note the time, `date -u +%FT%TZ`. Start the helper in the foreground with `Agent
 `subagent_type` by the stage: `np-planner` for the plan, `np-builder` for implement, `np-shipper` for
 the ship. Pass no `model` and no `effort`: the agent's file sets both (§8.2.56 BF1), but for the plan's.
 
-**The planning model** (§8.2.56 BF9). At the plan stage's start, before its first helper, ask the
-author with `AskUserQuestion` which model plans: "Fable 5.2 at high (Recommended)", or "Opus 5.5 at
-xhigh", for when Fable's quota is spent. On Opus, pass `model: "opus"` and `effort: "xhigh"` on each
-`np-planner` call of the stage, and name the choice in the first helper's prompt, for its note's
-**Decided**. The planning model runs the plan's first helper, the one that surveys, grounds and
-drafts.
+**The planning model** (§8.2.56 BF9). At the plan stage's start, where the branch has no commit
+`docs: WP<n> plan draft`, ask the author with `AskUserQuestion` which model plans: "Fable 5.2 at high
+(Recommended)", or "Opus 5.5 at xhigh", for when Fable's quota is spent. The planning model runs every
+`np-planner` until that commit: the plan's first helper, the one that surveys, grounds and drafts,
+and one that goes on before the draft after a `WORKER`, a `RUN` or a resumption. On Opus, pass
+`model: "opus"` and `effort: "xhigh"` on those calls, and name the choice in the first helper's
+prompt, for its note's **Decided**.
 
-**A follow-up's model** (RUL-p683-1). Every later `np-planner` of the stage, after an `ASK`, a `WORKER`, a `RUN`
-or a failed land, on resuming from the plan's hand-off note, or for a change the author asks on the
-plan's PR, starts on the model the author picks for it: ask with `AskUserQuestion` just before the
-helper starts, after the answers it carries are in, one question with three options, your
-recommendation first and marked `(Recommended)`, and each option's reason in one line:
+**A follow-up's model** (RUL-p683-1). Every `np-planner` after the draft's commit, after an `ASK`, a
+`WORKER`, a `RUN` or a failed land, on resuming from the plan's hand-off note, or for a change the
+author asks on the plan's PR, starts on the model the author picks for it: ask with `AskUserQuestion`
+just before the helper starts, after the answers it carries are in, one question with three options,
+your recommendation first and marked `(Recommended)`, and each option's reason in one line:
 
 | Option | Pass | Recommend it where |
 |---|---|---|
 | Sonnet 5.5 at high | `model: "sonnet"`, `effort: "high"` | what is left is writing down what is decided: the author took each recommended option, or the change is wording, a count or one decision's text, and the note's **Next** names no new survey |
-| Opus 5.5 at high | `model: "opus"`, `effort: "high"` | an answer took another option or free text that reworks one or two decisions and their items, within the grounding the draft holds |
-| Fable 5.2 at high | `model: "fable"`, `effort: "high"` | an answer moves the scope, adds a decision, or needs grounding the draft lacks, such as new code to read or a physics or numerics choice; or the note's **Next** is still a survey |
+| Opus 5.5 at high | `model: "opus"`, `effort: "high"` | an answer took another option the question offered, or free text that reworks one or two decisions and their items, naming no code, file or choice beyond the options |
+| Fable 5.2 at high | `model: "fable"`, `effort: "high"` | an answer moves the scope, adds a decision, or names code, a file, or a physics or numerics choice that no option of the question named; or the note's **Next** is still a survey |
 
-Judge from the hand-back, the note and the answers alone; read nothing else for it. Where Fable's
-quota is spent, recommend Opus in its place. Name the choice in the helper's prompt, as
-`On <model> at <effort>, chosen for this follow-up.`, for its note's **Decided** and the plan's
-status line.
+Judge from the hand-back, the note and the answers, or the author's words on the plan's PR, alone;
+read nothing else for it. Where Fable's quota is spent, recommend Opus in its place. The helper that
+writes the plan also runs its self-check, on the model picked for it. Name the choice in the
+helper's prompt, as `On <model> at <effort>, chosen for this follow-up.`, for its note's
+**Decided** and the plan's status line.
 
 A first helper's prompt:
 
