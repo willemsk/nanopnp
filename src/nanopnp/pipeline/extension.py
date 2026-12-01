@@ -7,6 +7,7 @@ import inspect
 from collections.abc import Callable, Mapping
 from types import CodeType
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import Canonicalisable, canonical
 from nanopnp.core.stages import (
     CancelToken,
@@ -47,7 +48,9 @@ def code_digest(function: Callable[..., object]) -> str:
     """Return the digest of a function's code and defaults; an edited body is another digest."""
     code = getattr(function, "__code__", None)
     if not isinstance(code, CodeType):
-        raise TypeError(f"{function!r} has no code to key a stage by; give a Python function")
+        raise InvalidValueError(
+            f"{function!r} has no code to key a stage by; give a Python function"
+        )
     digest = hashlib.sha256(_code_bytes(code))
     digest.update(_stable_repr(getattr(function, "__defaults__", None)).encode())
     keywords = getattr(function, "__kwdefaults__", None)
@@ -128,14 +131,14 @@ class FunctionStage:
             **{parameter: inputs.require(parameter) for parameter in self.parameters}
         )
         if not isinstance(found, Mapping):
-            raise TypeError(
+            raise InvalidValueError(
                 f"stage {self.name!r} returned a {type(found).__name__}; a stage returns a "
                 "mapping of names to numbers, text, lists and mappings"
             )
         try:
             canonical(dict(found))
         except (TypeError, ValueError) as error:
-            raise TypeError(
+            raise InvalidValueError(
                 f"stage {self.name!r} returned a value that cannot be kept: {error}"
             ) from None
         report(progress, 1.0, f"{self.name} done")
