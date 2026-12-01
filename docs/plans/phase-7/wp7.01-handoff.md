@@ -62,24 +62,30 @@ None.
 
 Nothing new.
 
+## Decided (this read)
+
+- The author's answer on 2wcd-charged: "record this run fresh on the new mesh and drop the old one". Done: the old
+  walk (pin b1b8e5089f7f) is removed from `number_stability.json` and the linux (110510a3e6b1) and windows
+  (6bf19ce7ba7d, py3.13) records are folded as a new walk (2 meshes, mesh-moved tolerance 1e-8).
+- np-builder's 2e20ecab fixed the two region-vs-stage-4 comparisons (`on_grid`) and, in `src/nanopnp/validation/geometry.py`,
+  `sweep_isolevels` (compares `on_grid(to_model_frame(profile))`). That source change is code after the review of
+  f2f4d102: its diff gets one review at medium effort (BH1/BF8) before the full run.
+
 ## Open
 
-2wcd-charged's species currents drift 1.22e-3 from the old pin, past RUL-7.01-4's 1e-3 bound, from the region's rounding
-(RUL-7.01-5), not a dependency update: RUL-7.01-4 sends a miss to the author. To put as `ASK` once the test fix is
-committed (options: widen the bound to 2e-3 for the walk's species currents; re-pin the walk on the new mesh dropping the
-old one, tolerance 1e-8 for the total current, as `replace`; hold the grid).
+None.
 
 ## Done (this read)
 
-- `tests/tier2/data/number_stability.json`: folded example-07 and 2wcd-shell linux records (local commit, not pushed).
+- f04b05fe fold of example-07 and 2wcd-shell; 2e20ecab test fix (builder); a commit folding 2wcd-charged.
 
 ## Next
 
-1. A `WORKER` (np-builder) fixes `tests/tier2/test_val05_2wcd.py:131` and `tests/tier3/test_val05_ensemble.py:92`
-   (compare to `on_grid(stage 4)`), commits locally, runs the touched tests only.
-2. The next ship helper hands back `ASK` on the 2wcd-charged bound (see Open). On the answer it folds
-   `2wcd-charged`; the records are in the CI logs: ubuntu py3.13 job 142705908530 and windows py3.13 job 142705908614
-   (`gh api repos/willemsk/nanopnp/actions/jobs/<id>/logs`, the JSON printed under the unseen-mesh message).
-3. When macos and windows py3.14 and macos py3.12/3.13 finish (`gh run view 46665377426 --repo willemsk/nanopnp`), read their
-   unseen-mesh records and fold them too. Then land once (`land: yes`); the pull_request run on ubuntu comes first, so
-   iterate on ubuntu py3.14 alone, and dispatch `full` again only when it is green (REST command above in the wake).
+1. Start the medium-effort `np-reviewer` on the diff of 2e20ecab (geometry.py, test_val05_2wcd.py, test_val05_ensemble.py);
+   the main session lands first.
+2. Then read the records of macos py3.12/3.13/3.14 and windows py3.14 of run 46665377426 if they finished
+   (`gh run view 46665377426 --repo willemsk/nanopnp`; unseen-mesh JSON under the message in each log, via
+   `gh api repos/willemsk/nanopnp/actions/jobs/<id>/logs`; jobs 142705908387, 142705908500, 142705908534, 142705908549);
+   fold with `uv run python tests/tier2/data/merge_number_stability.py --entry <json>`. Note: a push cancels any still-running leg.
+3. Delete this note and write `docs: WP7.01 review recorded` per `np-ship/wp.md` §4 steps 2-4, hand back `WAIT` (`land: yes`),
+   and dispatch `full` again only when ubuntu py3.14 of the pull_request run is green.
