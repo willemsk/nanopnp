@@ -388,16 +388,21 @@ def _descriptor(
     return record
 
 
+def _refusal(error: type[StateMismatchError], message: str) -> StateMismatchError:
+    return error(message)
+
+
 def _check_descriptor_keys(
     stored: Mapping[str, Any], path: Path, error: type[StateMismatchError]
 ) -> None:
     if sorted(stored) != sorted(DESCRIPTOR_KEYS):
         missing = sorted(set(DESCRIPTOR_KEYS) - set(stored))
         extra = sorted(set(stored) - set(DESCRIPTOR_KEYS))
-        raise error(
+        raise _refusal(
+            error,
             f"{path} carries a descriptor this version cannot gate: "
             f"missing {missing or 'nothing'}, unexpected {extra or 'nothing'}. "
-            "A changed payload contract is a changed artefact schema version (section 5.3.2)"
+            "A changed payload contract is a changed artefact schema version (section 5.3.2)",
         )
 
 

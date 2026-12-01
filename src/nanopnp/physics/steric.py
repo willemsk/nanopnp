@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from nanopnp.core import extensions
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.physics.nernst_planck import StericForm, borukhov_flux
 
 __all__ = ["register_steric_model", "registered_steric_models", "steric_form"]
@@ -15,9 +16,9 @@ _REGISTRY: dict[str, StericForm] = {}
 def register_steric_model(name: str, form: StericForm) -> None:
     """Register a steric form under a name; a duplicate and the off name ``none`` are refused."""
     if name == OFF:
-        raise ValueError(f"{OFF!r} is the off value of the steric correction, not a model")
+        raise InvalidValueError(f"{OFF!r} is the off value of the steric correction, not a model")
     if name in _REGISTRY:
-        raise ValueError(f"a steric model named {name!r} is already registered")
+        raise InvalidValueError(f"a steric model named {name!r} is already registered")
     _REGISTRY[name] = form
 
 
@@ -33,7 +34,7 @@ def steric_form(name: str) -> StericForm:
     try:
         return _REGISTRY[name]
     except KeyError:
-        raise KeyError(
+        raise UnknownNameError(
             f"no steric model {name!r}; the registered models are "
             f"{', '.join(registered_steric_models())}"
         ) from None

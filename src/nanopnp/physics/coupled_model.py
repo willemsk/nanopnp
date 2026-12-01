@@ -8,9 +8,10 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.scaling import NM_PER_M, Scales
 from nanopnp.core.typing import Expression, FESpace, GridFunction, IntegralTerm, Mesh, Option
-from nanopnp.io.switches import SWITCHES, away, conflicts, in_force
+from nanopnp.io.switches import SWITCHES, away, conflicts, in_force, switch
 from nanopnp.io.vocabulary import (
     POTENTIAL,
     PRESSURE,
@@ -116,10 +117,11 @@ class CoupledModel:
     def __post_init__(self) -> None:
         if self.stabilisation not in registered_stabilisations():
             known = ", ".join(registered_stabilisations())
-            raise ValueError(
+            raise InvalidValueError(
                 f"stabilisation {self.stabilisation!r} is not a registered mode; the available "
                 f"modes are {known}. Recording a mode the solver does not apply would make the "
-                "FR-25 manifest describe a run that never happened"
+                "FR-25 manifest describe a run that never happened",
+                case_paths=("numerics.stabilisation",),
             )
         if self.flow:
             problem = inf_sup_problem(
@@ -128,20 +130,30 @@ class CoupledModel:
                 stabilisation=self.stabilisation,
             )
             if problem is not None:
-                raise ValueError(problem)
+                raise InvalidValueError(problem)
         if self.pressure_constraint and not self.flow:
-            raise ValueError("pressure_constraint has no meaning without a flow block")
+            raise InvalidValueError("pressure_constraint has no meaning without a flow block")
         refused = conflicts(self.switch_values())
         if refused:
-            raise ValueError("; ".join(str(conflict) for conflict in refused))
+            raise InvalidValueError(
+                "; ".join(str(conflict) for conflict in refused),
+                case_paths=tuple(
+                    dict.fromkeys(
+                        switch(name).path
+                        for conflict in refused
+                        for name in (conflict.switch, conflict.other)
+                    )
+                ),
+            )
         listed = {term.name for term in self.terms}
         for record in away(self.switch_values()):
             missing = [name for name in record.terms if name not in listed]
             if getattr(self, record.name) and missing:
-                raise ValueError(
+                raise InvalidValueError(
                     f"{record.path} is true, but {self.name!r} lists no term "
                     f"{', '.join(map(repr, missing))}; the manifest would record a deviation "
-                    "the run never assembled"
+                    "the run never assembled",
+                    case_paths=(record.path,),
                 )
 
     def switch_values(self) -> dict[str, bool]:
@@ -443,7 +455,7 @@ class CoupledModel:
         """
         _reject_unknown(kwargs, f"{self.name!r}.residual_form")
         if measures.element_order != self.order:
-            raise ValueError(
+            raise InvalidValueError(
                 f"measures.element_order is {measures.element_order} but the model is order "
                 f"{self.order}; the NUM-07 quadrature bonus is computed from the element order, "
                 "so a mismatch under-integrates the 1/r forms it exists to protect"
@@ -452,13 +464,13 @@ class CoupledModel:
         sources = dict(sources or {})
         unknown = set(sources) - set(trials)
         if unknown:
-            raise ValueError(
+            raise InvalidValueError(
                 f"sources name fields {', '.join(sorted(unknown))} that {self.name!r} does not "
                 f"solve for; it solves {', '.join(trials)}"
             )
         stabilisation = self.stabilisation_model
         if stabilisation.terms and state is None:
-            raise ValueError(
+            raise InvalidValueError(
                 f"the {stabilisation.name!r} stabilisation assembles "
                 f"{', '.join(stabilisation.terms)} and needs the solve state to evaluate its "
                 "parameters at the iterate; pass state=. Building them from the trial functions "
@@ -502,13 +514,15 @@ class CoupledModel:
             return True
         display = term.display
         if display is None:
-            raise ValueError(f"the term {term.name!r} has no display record and no rule")
+            raise InvalidValueError(f"the term {term.name!r} has no display record and no rule")
         if not in_force(display.name, self.switch_values()):
             return False
         if display.correction is None:
             return True
         if display.correction != _STERIC_LEAF:
-            raise ValueError(f"no switch of {self.name!r} reads the leaf {display.correction!r}")
+            raise InvalidValueError(
+                f"no switch of {self.name!r} reads the leaf {display.correction!r}"
+            )
         return self.steric
 
     def _side(self, functions: Mapping[str, Expression], wall_distance_nm: Expression) -> Side:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.typing import Expression
 from nanopnp.io.switches import governing
 from nanopnp.io.vocabulary import (
@@ -171,7 +172,7 @@ def _display(name: str) -> Term:
     for term in EPNP_NS_TERMS:
         if term.name == name:
             return term
-    raise KeyError(f"no display term {name!r} in EPNP_NS_TERMS")
+    raise UnknownNameError(f"no display term {name!r} in EPNP_NS_TERMS")
 
 
 _NERNST_PLANCK = "Nernst\N{EN DASH}Planck"
@@ -279,12 +280,12 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
 
 
 def term(name: str) -> KernelTerm:
-    """Return the coupled term named ``name``; KeyError naming the terms otherwise."""
+    """Return the coupled term named ``name``; refuse a name, naming the terms."""
     for each in COUPLED_TERMS:
         if each.name == name:
             return each
     known = ", ".join(each.name for each in COUPLED_TERMS)
-    raise KeyError(f"no coupled term {name!r}; the terms are {known}")
+    raise UnknownNameError(f"no coupled term {name!r}; the terms are {known}")
 
 
 def variant(
@@ -303,7 +304,7 @@ def variant(
     verified = dict(cases or {})
     unknown = (set(without) | set(shown) | set(verified)) - {each.name for each in terms}
     if unknown:
-        raise KeyError(f"no term {', '.join(sorted(unknown))} in the list to vary")
+        raise UnknownNameError(f"no term {', '.join(sorted(unknown))} in the list to vary")
     return tuple(
         _rebuilt(each, shown.get(each.name), verified.get(each.name))
         for each in terms

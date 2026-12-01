@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Literal
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.typing import Expression, IntegralTerm, Option
 from nanopnp.materials.fields import SolidBlend
 from nanopnp.numerics.measures import FixedCharge, Measures
@@ -304,7 +305,9 @@ def _region(slot: Slot, context: Context) -> Expression | None:
     if slot.domain == "fluid":
         return context.fluid
     if context.inputs.surface_region is None:
-        raise ValueError(f"the slot {slot.name!r} is on the charged boundary, and none is given")
+        raise InvalidValueError(
+            f"the slot {slot.name!r} is on the charged boundary, and none is given"
+        )
     return context.inputs.surface_region
 
 
@@ -343,7 +346,7 @@ def compose(terms: Sequence[KernelTerm], slots: Sequence[Slot], context: Context
     """Return the residual: the sum, in the slots' order, of one integral per slot."""
     named = integrals(terms, slots, context)
     if not named:
-        raise ValueError("no term in force adds to any slot")
+        raise InvalidValueError("no term in force adds to any slot")
     residual = named[0][1]
     for _, integral in named[1:]:
         residual = residual + integral

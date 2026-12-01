@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Mapping
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.typing import Expression, Mesh
 from nanopnp.materials.fields import SolidBlend, blend, nearest_solid_permittivity
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
@@ -91,13 +92,13 @@ def solid_blend(
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If a solid fraction comes without its gradient.
     """
     if solid_fraction is None:
         return None
     if gradient is None:
-        raise ValueError(
+        raise InvalidValueError(
             "a solid fraction was supplied without its gradient. The dielectric-gradient terms "
             "(PHY-23) and NUM-28's force split differentiate the blend chi eps_p + (1 - chi) "
             "eps_r,f, and NGSolve differentiates a gridded chi to zero without an error. Pass "

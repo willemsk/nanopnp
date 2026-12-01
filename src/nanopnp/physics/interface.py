@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol, TypeAlias
 
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.scaling import Scales
 from nanopnp.core.typing import (
     AssembledForm,
@@ -107,10 +108,10 @@ class ModelSolution:
     solid_fraction_gradient: Expression | None = None
 
     def component(self, name: str) -> Expression:
-        """Return one field of the solution by name; KeyError if the model does not solve for it."""
+        """Return one field of the solution by name; refuse one the model does not solve for."""
         names = [f.name for f in self.model.fields]
         if name not in names:
-            raise KeyError(
+            raise UnknownNameError(
                 f"{self.model.name!r} has no field {name!r}; it solves {', '.join(names)}"
             )
         if len(names) == 1:
@@ -139,7 +140,7 @@ class ModelSolution:
         field = self.component(concentration_field_name(species))
         log_variables = getattr(self.model, "log_variables", None)
         if not isinstance(log_variables, bool):
-            raise TypeError(
+            raise InvalidValueError(
                 f"{self.model.name!r} states no concentration branch, so it is no transport "
                 "model; the quantities of NUM-27 and NUM-28 are defined for a model that "
                 "declares transport"
@@ -173,25 +174,25 @@ class ModelDeclaration:
         )
         names = [record.name for record in SWITCHES]
         if sorted(self.switches) != sorted(names) or not all(self.switches.values()):
-            raise ValueError(
+            raise InvalidValueError(
                 f"a model declaration states the honoured values of every switch of "
                 f"{', '.join(names)}; this one states {dict(self.switches)}"
             )
         for term in self.terms:
             if term.correction is not None and term.correction in self.unread:
-                raise ValueError(
+                raise InvalidValueError(
                     f"the term {term.name!r} is left out by {term.correction}, which this "
                     "declaration does not read"
                 )
             unhonoured = [name for name in term.switches if True not in self.switches.get(name, ())]
             if unhonoured:
-                raise ValueError(
+                raise InvalidValueError(
                     f"the term {term.name!r} is solved under {', '.join(unhonoured)}, which this "
                     "declaration never honours true; state the term without the switch, or drop it"
                 )
         unknown = sorted(set(self.coefficients) - set(COEFFICIENTS))
         if unknown:
-            raise ValueError(
+            raise InvalidValueError(
                 f"coefficients {', '.join(unknown)} are not supplied coefficients; a model may "
                 f"accept {', '.join(COEFFICIENTS)}"
             )

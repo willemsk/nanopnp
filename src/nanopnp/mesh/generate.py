@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.core import extensions
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.pore import IdealisedRegionRecord
 from nanopnp.geometry.region import RegionRecord
@@ -157,7 +157,7 @@ def sizing_parameters(
     settings = create_mesher(backend).settings(exclusion=exclusion)
     clash = sorted(set(settings) & COMMON_RECIPE_KEYS)
     if clash:
-        raise ValueError(
+        raise InvalidValueError(
             f"mesher {backend!r} returns settings {', '.join(clash)}, which the common stage-6 "
             "recipe already keys; a mesher's settings carry only its own entries"
         )

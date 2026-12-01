@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.scaling import REFERENCE_PERMITTIVITY, debye_length_nm
 from nanopnp.core.typing import Expression, FESpace, GridFunction, IntegralTerm, Mesh
 from nanopnp.io.vocabulary import POTENTIAL
@@ -121,14 +122,14 @@ def solve_pb_recorded(  # noqa: PLR0913
     import ngsolve as ngs
 
     if measures.element_order != order:
-        raise ValueError(
+        raise InvalidValueError(
             f"measures.element_order is {measures.element_order} but the space is order {order}; "
             "the quadrature bonus of NUM-07 is computed from the element order, so a mismatch "
             "under-integrates the forms it is meant to protect"
         )
 
     if not nonlinear and terms is not None and tuple(terms) != PB_LINEAR:
-        raise ValueError(
+        raise InvalidValueError(
             "nonlinear=False solves by one undamped step, which is the solution only of the "
             "linearised list PB_LINEAR; another list is solved by damped Newton, nonlinear=True"
         )
@@ -144,7 +145,7 @@ def solve_pb_recorded(  # noqa: PLR0913
 
     region = None if ions is None else mesh.Materials(ions)
     if region is not None and region.Mask().NumSet() == 0:
-        raise ValueError(
+        raise InvalidValueError(
             f"ions={ions!r} matches no material of the mesh; it carries "
             f"{', '.join(sorted(set(mesh.GetMaterials())))}. A screening term restricted to "
             "nothing would solve Laplace's equation and converge"

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, TypeAlias
 
 from nanopnp.core import extensions
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.typing import Expression, Numeric
 from nanopnp.io.vocabulary import PRESSURE, VELOCITY
 from nanopnp.physics.kernel import force_density, wind
@@ -147,7 +148,7 @@ def transport_state(context: Context, side: Side, species: str) -> TransportStat
     """Return one species' transport state on ``side``, its wind summed over ``context.terms``."""
     drift = wind(context, side, species)
     if drift is None:
-        raise ValueError(f"no term in force states a drift of {species!r}; there is no wind")
+        raise InvalidValueError(f"no term in force states a drift of {species!r}; there is no wind")
     return TransportState(
         species=species,
         diffusivity=side.coefficients.diffusivity(species),
@@ -575,9 +576,9 @@ _REGISTRY: dict[str, ModelBuilder] = {}
 
 
 def register(name: str, builder: ModelBuilder) -> None:
-    """Register a stabilisation mode under ``name``; ValueError if taken."""
+    """Register a stabilisation mode under ``name``; refuse a name taken."""
     if name in _REGISTRY:
-        raise ValueError(f"stabilisation mode {name!r} is already registered")
+        raise InvalidValueError(f"stabilisation mode {name!r} is already registered")
     _REGISTRY[name] = builder
 
 
@@ -588,13 +589,13 @@ def registered_stabilisations() -> tuple[str, ...]:
 
 
 def create(name: str) -> StabilisationModel:
-    """Build the stabilisation mode registered as ``name``; KeyError if none is."""
+    """Build the stabilisation mode registered as ``name``; refuse a name none is registered as."""
     extensions.load()
     try:
         builder = _REGISTRY[name]
     except KeyError:
         known = ", ".join(registered_stabilisations())
-        raise KeyError(
+        raise UnknownNameError(
             f"unknown stabilisation mode {name!r}; registered modes are {known}"
         ) from None
     return builder()
