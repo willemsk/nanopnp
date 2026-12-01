@@ -9,7 +9,7 @@ VER-80; §8.2.53 BC22; RUL-P7.1-9; RUL-7.01-1 to RUL-7.01-4). The
 - **Changed** (CI, §7.6): the release matrix runs Python 3.12 to 3.14 on the three platforms, nine legs; the
   nightly legs of Python 3.12 and 3.13, six, run the installation's self-test after Tier 1; `ci.yml` is read-only
   by default; each action moves to its newest release (`actions/checkout@v7`, `astral-sh/setup-uv@v10.4.0`,
-  `awalsh128/cache-apt-pkgs-action@v2`).
+  `awalsh128/cache-apt-pkgs-action@v2.0.0`).
 - **Changed** (packaging, §2.6; RUL-7.01-2): every lower bound in `pyproject.toml`, the extras and groups
   among them, is the version the package was tested on: NGSolve and Netgen 6.2.2608, NumPy 2.5.5, SciPy 1.18.1,
   Pydantic 2.14.4, Pint 0.26.2, MDAnalysis 2.11.0, Shapely 2.2.0 and NiceGUI 4.1.0 among them. An install into an
@@ -32,4 +32,4 @@ VER-80; §8.2.53 BC22; RUL-P7.1-9; RUL-7.01-1 to RUL-7.01-4). The
 | filelock, Markdown | 3.32.3, 3.10.3 | 4.3.2, 3.11.4 | Taken | Computes no number |
 | Material for MkDocs, mkdocstrings | 9.7.7, 1.0.6 | 9.8.2, 1.0.8 | Taken | The strict documentation build passes; MkDocs stays below 2 |
 | The transitive packages | 47 moved, 5 gone, 6 new | newest | Taken | Each a wheel (CON-07) under a licence CON-09 allows; httpx2, httpcore2, httpx2-jsfetch, truststore, cloudpickle and tzdata come, httpx, httpcore, loro, pyee and six go |
-| `actions/checkout`, `astral-sh/setup-uv`, `awalsh128/cache-apt-pkgs-action` | v5, v7, v1.6.3 | v7, v10.4.0, v2 | Taken | Every input the workflows pass is there with its meaning |
+| `actions/checkout`, `astral-sh/setup-uv`, `awalsh128/cache-apt-pkgs-action` | v5, v7, v1.6.3 | v7, v10.4.0, v2.0.0 | Taken | Every input the workflows pass is there with its meaning |

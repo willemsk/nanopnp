@@ -235,7 +235,15 @@ class FoldError(ValueError):
 
 def _record_floats(record: Mapping[str, object]) -> dict[str, float]:
     values: Mapping[str, str] = record["values"]  # type: ignore[assignment]
-    return {name: float.fromhex(value) for name, value in values.items()}
+    floats = {name: float.fromhex(value) for name, value in values.items()}
+    zero = sorted(
+        name for name, value in floats.items() if value == 0.0 or not math.isfinite(value)
+    )
+    if zero:
+        raise FoldError(
+            f"{record['walk']}: {zero} are zero or not finite; a golden cannot hold them"
+        )
+    return floats
 
 
 def _largest_drift(values: Mapping[str, float], reference: Mapping[str, float]) -> float:
@@ -248,7 +256,8 @@ def pin_drift(golden: StabilityGolden, record: Mapping[str, object]) -> tuple[fl
     Raises
     ------
     FoldError
-        If the golden holds no such walk, or the record's quantities are not the reference mesh's.
+        If the golden holds no such walk, the record holds a zero or a value that is not finite,
+        or its quantities are not the reference mesh's.
     """
     walk = str(record["walk"])
     existing = golden.walks.get(walk)
@@ -297,6 +306,7 @@ def fold(
     mesh_hash = str(record["mesh_hash"])
     where = str(record["environment"])
     values = dict(record["values"])  # type: ignore[call-overload]
+    _record_floats(record)
     if update:
         if where != golden.reference_environment:
             raise FoldError(
@@ -309,16 +319,10 @@ def fold(
                 f"{walk}: {quantity} drifts {drift:.3e} from its pin, above the ceiling "
                 f"{golden.ceiling:g}; the update is held"
             )
-    zero = sorted(
-        name
-        for name, value in values.items()
-        if float.fromhex(value) == 0.0 or not math.isfinite(float.fromhex(value))
-    )
-    if zero:
-        raise FoldError(f"{walk}: {zero} are zero or not finite; a golden cannot hold them")
     existing = golden.walks.get(walk)
     meshes = dict(existing.meshes) if existing else {}
     known = meshes.get(mesh_hash)
+    seen = sorted({*(known.seen_on if known else []), where})
     if known is not None and not replace:
         # Another environment on a recorded mesh: it must hold that mesh's values at
         # round-off, and the values first recorded stay the ones asserted.
@@ -332,12 +336,14 @@ def fold(
         )
         if not moved and set(recorded) == set(values):
             values = dict(known.values)
-        elif not update:
+        elif update:
+            # The update's values were computed here alone, not where the old ones were.
+            seen = [where]
+        else:
             raise FoldError(
                 f"{walk} mesh {mesh_hash}: {moved or 'the quantities'} differ beyond "
                 f"{golden.same_mesh_tolerance:g}; pass --replace to re-pin"
             )
-    seen = sorted({*(known.seen_on if known else []), where})
     meshes[mesh_hash] = MeshEntry(values=values, seen_on=seen)
     if existing is None or where == golden.reference_environment:
         reference = mesh_hash

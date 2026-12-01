@@ -43,8 +43,9 @@ fork, and changes no version that 3.12 to 3.14 installed (1 December 2026). A us
 GridDataFormats 1.1 and later require Python ≥ 3.11, so a set naming them with
 `requires-python = ">=3.10"` cannot resolve.
 
-`ngsolve` 6.2.2606 publishes wheels for cp311 to cp314 on manylinux_2_28_x86_64,
-macosx_10_15_universal2 and win_amd64, no gaps; the lock keeps the nine of cp312 to cp314 (`uv.lock`).
+`ngsolve` 6.2.2606 published twelve wheels, cp311 to cp314 on manylinux_2_28_x86_64,
+macosx_10_15_universal2 and win_amd64. The lock holds 6.2.2608's nine, cp312 to cp314 on the same three
+platforms, no gaps (`uv.lock`).
 
 With all extras enabled (`structure`, `gui`, `gmsh`, dev group), the resolved lock contains **no
 sdist-only package**: every dependency, `ngsolve`, `PySide6`, `gmsh`, `pdb2pqr`, `MDAnalysis`,

@@ -103,7 +103,8 @@ def nearest_solid_permittivity(mesh: Mesh, permittivities: Mapping[str, float]) 
 
     names = mesh.GetMaterials()
     elements = mesh.ngmesh.Elements2D().NumPy()
-    # Netgen zero-pads `nodes` past an element's vertices; a triangle uses the first three
+    # `nodes` is as wide as the widest element (6.2.2608) or eight wide (6.2.2606), zero past a
+    # triangle's three vertices, and a quad's fourth, numbered from one, is never zero
     nodes = np.asarray(elements["nodes"])
     if not bool(np.all(nodes[:, 3:] == 0)):
         raise ValueError("the nearest-solid permittivity is taken over triangles only")

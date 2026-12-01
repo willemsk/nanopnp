@@ -22,7 +22,7 @@ runs:
       with:
         enable-cache: true
         python-version: ${{ inputs.python-version }}
-    - uses: awalsh128/cache-apt-pkgs-action@v2
+    - uses: awalsh128/cache-apt-pkgs-action@v2.0.0
       if: inputs.code == 'true' && runner.os == 'Linux'
       with:
         packages: ${{ env.GMSH_APT_PACKAGES }}

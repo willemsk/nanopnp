@@ -137,6 +137,8 @@ def test_ver62_an_update_beyond_the_ceiling_is_held() -> None:
     update = _record(MESH_B, 1.0e-10 * (1 + 2 * CEILING), REFERENCE_ENVIRONMENT)
     with pytest.raises(FoldError, match=r"current_A drifts .* the update is held"):
         fold(golden, update, update=True)
+    with pytest.raises(FoldError, match="zero or not finite"):
+        fold(golden, _record(MESH_B, 0.0, REFERENCE_ENVIRONMENT), update=True)
 
 
 def test_ver62_an_update_drops_an_older_mesh_that_would_argue_past_the_ceiling() -> None:
@@ -177,3 +179,7 @@ def test_ver62_an_update_on_a_held_mesh_keeps_round_off_and_stores_a_move() -> N
     ).walks["walk"]
     assert moved.reference_mesh == MESH_A
     assert moved.meshes[MESH_A].floats()["current_A"] == 1.0e-10 * (1 + 1e-6)
+    elsewhere = fold(
+        golden, _record(MESH_B, stored * (1 + 1e-6), REFERENCE_ENVIRONMENT), update=True
+    ).walks["walk"]
+    assert elsewhere.meshes[MESH_B].seen_on == [REFERENCE_ENVIRONMENT]
