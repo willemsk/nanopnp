@@ -66,18 +66,18 @@ ClyA's C₁₂ symmetry.
 
 | Dependency | Licence | Role |
 |---|---|---|
-| NGSolve / Netgen 6.2.2606+ | LGPL-2.1 | FEM backend and default mesher (ADR-001) |
-| Gmsh | GPLv2+ | Optional mesher backend (ADR-002) |
-| MDAnalysis 2.10+ | LGPLv3 | Structure and trajectory input, alignment |
-| gemmi 0.7+ | MPL-2.0 | mmCIF structure input, which MDAnalysis 2.10 does not read (WP18) |
-| PDB2PQR 3.8+ | BSD-3 | Protonation states and partial charges |
-| PROPKA 3.5+ | LGPL-2.1 | pKa prediction, installed as a PDB2PQR dependency. Licensed LGPL-2.1 (its package metadata), acceptable under CON-09 |
+| NGSolve / Netgen 6.2.2608+ | LGPL-2.1 | FEM backend and default mesher (ADR-001) |
+| Gmsh 4.15.2+ | GPLv2+ | Optional mesher backend (ADR-002) |
+| MDAnalysis 2.11+ | LGPLv3 | Structure and trajectory input, alignment |
+| gemmi 0.7.5+ | MPL-2.0 | mmCIF structure input, read with gemmi itself (WP18); MDAnalysis reads mmCIF only from 2.11, and through gemmi |
+| PDB2PQR 3.8.0+ | BSD-3 | Protonation states and partial charges |
+| PROPKA 3.5.1+ | LGPL-2.1 | pKa prediction, installed as a PDB2PQR dependency. Licensed LGPL-2.1 (its package metadata), acceptable under CON-09 |
 | APBS 3.4.1 | BSD-3 | Poisson-only cross-check (VAL-06), run from the `apbs-binary` wheels (Apache-2.0 packaging; Linux x86_64 and macOS) in a test-only dependency group, never on the end-user path (§8.2.4 D3) |
-| scikit-image, Shapely | BSD-3 | Contour extraction, polyline conditioning |
-| meshio (MIT), GridDataFormats (LGPL) | as noted | Mesh interchange; OpenDX/CCP4 grid IO |
+| scikit-image 0.26+, Shapely 2.2+ | BSD-3 | Contour extraction, polyline conditioning |
+| meshio 5.3.5+ (MIT), GridDataFormats 1.2+ (LGPL) | as noted | Mesh interchange; OpenDX/CCP4 grid IO |
 | SuiteSparse UMFPACK | GPL-2+ | Direct linear solver, default (built into the NGSolve wheel; CON-11) |
-| scipy SuperLU | BSD | Direct linear solver, selectable fallback |
-| NiceGUI, FastAPI | MIT, BSD-3 | The workbench's front end and server, the `gui` extra (ADR-004) |
+| SciPy 1.18.1+ SuperLU | BSD | Direct linear solver, selectable fallback |
+| NiceGUI 4.1+, FastAPI 0.165+ | MIT, BSD-3 | The workbench's front end and server, the `gui` extra (ADR-004) |
 
 NOTE (§2.6, the workbench, v0.6). The `gui` extra takes Matplotlib (its own permissive licence), whose
 registered colour maps the workbench offers by name (§8.2.45 AU2). From the tree of results' package (WP5.22 before §8.2.47 AW1; Phase 8's since §8.2.53 BC7) the front end draws every
