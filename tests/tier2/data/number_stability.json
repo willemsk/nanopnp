@@ -32,6 +32,18 @@
           "seen_on": [
             "win32-AMD64/X86_V3"
           ]
+        },
+        "a48ee1d4926d4ade6c35abbfe4693e4e1fe9caf8f8acdb38e80913e493d7d402": {
+          "values": {
+            "conductance_S": "0x1.5b2d6615bf0bdp-30",
+            "current_A": "0x1.15bdeb4498d64p-34",
+            "currents_A[Cl-]": "0x1.12d4a59bd4746p-35",
+            "currents_A[Na+]": "0x1.18a730ed5d381p-35",
+            "q_mesh_e": "-0x1.dffffffffffd8p+5"
+          },
+          "seen_on": [
+            "darwin-arm64/ASIMDDP"
+          ]
         }
       }
     },

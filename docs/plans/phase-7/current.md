@@ -1,6 +1,6 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 built and reviewed, its pull request a draft until the three platforms pass.**
+**Status: in progress, from 1 December 2026; WP7.01 built and reviewed twice, its pull request a draft until the three platforms pass on a fresh full run.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -32,7 +32,7 @@ shows it before the merge.
   [the rulings](../../../specification/history/wp7.01-python-312-ci-and-dependencies.md), RUL-7.01-1 to
   RUL-7.01-4), its items 1 to 9 ticked and its pull request, [#684](https://github.com/willemsk/nanopnp/pull/684), open as a draft
   (D9). Every update taken, none held; the thirteen walks re-pinned at NGSolve
-  6.2.2608, the largest drift 1.179 × 10⁻⁴ (`2wcd-charged`) against 10⁻³. The review fixed six nits and left no item. Item 10, the nine legs on the three
+  6.2.2608, the largest drift 1.179 × 10⁻⁴ (`2wcd-charged`) against 10⁻³. The reviews left no item; the region is rounded to a 1e-9 nm grid (RUL-7.01-5) and `2wcd-charged` is re-pinned. Item 10, the nine legs on the three
   platforms, is the ship's. Its merge takes `v0.8.0-alpha.1`.
 - **Next:** `/np-ship wp 7.01` on Sonnet 5.5 at medium effort, which under `/np-carry` is its ship step: the
   nine-leg run: `ci.yml` dispatched with `full: true` on the head, the draft lifted when the nine legs pass. **By
