@@ -393,6 +393,14 @@ part; the ship sets RUL-7.01-3's to `spent`.
   > 0.21 M out, 40 M cached, claude-sonnet-5-5 0.00 M out. By step: plan 1.2 agent hours, 4 touches; implement
   > 1.8 agent hours, 0 touches. Reading before the first edit, per implement helper: 7,578; 8,241; 10,166 and
   > 10,950 words, the last two over the limit of 10,000, the plan file the largest part of each.
+  >
+  > **Outcome, the region's grid and the full run.** The first full run (46665377426) showed the new Netgen's
+  > round-off moves reaching the mesh on every platform; the author ruled the region rounded to a 1e-9 nm grid
+  > (RUL-7.01-5, D9). The change and the two VAL-05 comparisons it moved (`2e20ecab`) were reviewed at medium
+  > effort (`docs/code_reviews/wp7.01-3.md`, head `f04b05fe`; no finding). `2wcd-charged` was re-pinned on the new
+  > mesh (110510a3e6b1, with the windows 6bf19ce7ba7d and the macOS a48ee1d4926d folded); `example-07` and
+  > `2wcd-shell` are folded from linux. A fresh full run is the next step. Cost, the carry's whole before the last
+  > stretch: 1 session, 28 sub-agents, 5.7 agent hours, 6 touches.
 
 ### Verification
 
