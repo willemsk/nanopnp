@@ -61,7 +61,7 @@ your recommendation first and marked `(Recommended)`, and each option's reason i
 | Option | Pass | Recommend it where |
 |---|---|---|
 | Sonnet 5.5 at high | `model: "sonnet"`, `effort: "high"` | a change to a plan already written: wording, a count or one decision's text, and the note's **Next** names no new survey (RUL-p683-2) |
-| Opus 5.5 at high | `model: "opus"`, `effort: "high"` | the helper that writes the plan from its draft, the author having taken each recommended option (RUL-p683-2); or an answer took another option the question offered, or free text that reworks one or two decisions and their items, naming no code, file or choice beyond the options |
+| Opus 5.5 at high | `model: "opus"`, `effort: "high"` | the helper that writes the plan from its draft, the author having taken each recommended option and the note's **Next** naming no new survey (RUL-p683-2); or an answer took another option the question offered, or free text that reworks one or two decisions and their items, naming no code, file or choice beyond the options |
 | Fable 5.2 at high | `model: "fable"`, `effort: "high"` | an answer moves the scope, adds a decision, or names code, a file, or a physics or numerics choice that no option of the question named; or the note's **Next** is still a survey |
 
 Judge from the hand-back, the note and the answers, or the author's words on the plan's PR, alone;
