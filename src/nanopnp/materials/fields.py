@@ -103,10 +103,12 @@ def nearest_solid_permittivity(mesh: Mesh, permittivities: Mapping[str, float]) 
 
     names = mesh.GetMaterials()
     elements = mesh.ngmesh.Elements2D().NumPy()
-    if not bool(np.all(np.asarray(elements["np"]) == 3)):
+    # Netgen zero-pads `nodes` past an element's vertices; a triangle uses the first three
+    nodes = np.asarray(elements["nodes"])
+    if not bool(np.all(nodes[:, 3:] == 0)):
         raise ValueError("the nearest-solid permittivity is taken over triangles only")
     # Netgen numbers from one; NGSolve's element order is Elements2D order
-    vertices = np.asarray(elements["nodes"])[:, :3] - 1
+    vertices = nodes[:, :3] - 1
     coordinates = np.asarray(mesh.ngmesh.Coordinates(), dtype=np.float64)[:, :2]
     centroids = coordinates[vertices].mean(axis=1)
     by_material = np.array([permittivities.get(name, np.nan) for name in names])
