@@ -30,7 +30,17 @@ EXIT_CONSTANTS: Mapping[str, int] = {
     if name.startswith("EXIT_") and isinstance(value, int)
 }
 
-BUILTIN_RAISES: dict[str, str] = {}
+_UNWALKABLE = (
+    "the schema's author grew a mapping of blocks that the walk has no representative key "
+    "for, which no case or caller gives"
+)
+
+BUILTIN_RAISES: dict[str, str] = {
+    "io/case.py:value: ValueError": "a charge edit its validator admitted sets none of its three "
+    "kinds, a state no case can reach, so a programmer's broken invariant",
+    "io/case_paths.py:_collect_leaves: NotImplementedError": _UNWALKABLE,
+    "io/case_paths.py:_walk_fields: NotImplementedError": _UNWALKABLE,
+}
 """The raises of a class that is not the package's, keyed ``path:function: Class``, or
 ``*: Class`` for a framework's class raised anywhere, each with its reason."""
 

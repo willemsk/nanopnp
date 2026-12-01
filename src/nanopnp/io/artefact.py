@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.hashing import Canonicalisable, content_hash, file_hash, short
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only; io must not import at runtime
@@ -336,7 +337,7 @@ class MeshArtefact(Artefact):
         summary: Mapping[str, Canonicalisable] | None = None,
     ) -> None:
         if (content_hash is None) == (region is None):
-            raise ValueError(
+            raise InvalidValueError(
                 "a mesh artefact is keyed on exactly one of its content (a supplied mesh) and "
                 "its region (a generated one)"
             )
@@ -465,7 +466,7 @@ class QoIArtefact(Artefact):
         # Each selected output's own parameters, absent unless it is selected.
         clash = sorted(set(output_parameters or {}) & set(parameters))
         if clash:
-            raise ValueError(
+            raise InvalidValueError(
                 f"an output's key parameters {', '.join(clash)} would replace the stage's own"
             )
         parameters.update(output_parameters or {})
@@ -539,11 +540,11 @@ class StageInputs:
     options: Mapping[str, Canonicalisable] = field(default_factory=dict)
 
     def require(self, name: str) -> Artefact:
-        """Return an upstream artefact by name; KeyError if it was not supplied."""
+        """Return an upstream artefact by name; UnknownNameError if it was not supplied."""
         try:
             return self.upstream[name]
         except KeyError:
             present = ", ".join(sorted(self.upstream)) or "nothing"
-            raise KeyError(
+            raise UnknownNameError(
                 f"this stage needs the {name!r} artefact; the inputs carry {present}"
             ) from None

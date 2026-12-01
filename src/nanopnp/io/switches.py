@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
 
+from nanopnp.core.errors import UnknownNameError
+
 __all__ = [
     "SWITCHES",
     "Conflict",
@@ -118,14 +120,14 @@ def switch(name: str) -> Switch:
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         If no record has the name; the message names the records.
     """
     for record in SWITCHES:
         if record.name == name:
             return record
     known = ", ".join(record.name for record in SWITCHES)
-    raise KeyError(f"no switch is called {name!r}; the switches are {known}")
+    raise UnknownNameError(f"no switch is called {name!r}; the switches are {known}")
 
 
 def switch_at(path: str) -> Switch | None:
