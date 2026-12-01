@@ -1075,7 +1075,7 @@ def _compare(
 def _is_default(path: str, value: FieldValue) -> bool:
     try:
         has_default, default = schema_default(path)
-    except KeyError:
+    except UnknownCasePathError:
         return False
     return has_default and default == value
 

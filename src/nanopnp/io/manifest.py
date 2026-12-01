@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from nanopnp.core.errors import EXIT_CASE, MissingFileError, NanopnpError
 from nanopnp.core.hashing import (
     Canonicalisable,
+    CanonicalisationError,
     canonical,
     content_hash,
     decode_floats,
@@ -188,7 +189,7 @@ def materials_group(
     for each in read:
         try:
             path = correction_source(each)
-        except FileNotFoundError as error:
+        except MissingFileError as error:
             # A null hash here, or another file of that name's, is a manifest that cannot
             # reconstruct the run it records, which is what FR-25 asks of it.
             raise MissingFileError(
@@ -403,7 +404,7 @@ class Manifest:
                 f"The document lacks the manifest field {error}, so the program cannot "
                 "recompute its hash."
             ) from None
-        except (TypeError, ValueError) as error:
+        except (CanonicalisationError, TypeError, ValueError) as error:
             raise ManifestHashError(
                 f"The document holds a manifest field of the wrong shape ({error}). The "
                 "program cannot recompute its hash."
