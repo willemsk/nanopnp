@@ -89,7 +89,13 @@ Q_NET_INTEGER_E = 1e-6
 def _exercise_mdanalysis(structure: Path) -> str:
     import MDAnalysis
 
-    atoms = MDAnalysis.Universe(str(structure)).atoms.n_atoms
+    # The universe's reader holds the file open until a cycle collection; Windows then refuses to
+    # delete the scratch directory under it, so the reader is closed here.
+    universe = MDAnalysis.Universe(str(structure))
+    try:
+        atoms = universe.atoms.n_atoms
+    finally:
+        universe.trajectory.close()
     if atoms != 3:
         raise ValueError(f"read {atoms} atoms from a three-atom structure")
     return f"MDAnalysis {MDAnalysis.__version__}: read 3 atoms"
