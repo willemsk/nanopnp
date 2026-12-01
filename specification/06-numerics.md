@@ -357,7 +357,7 @@ flow-free transport no rung above 6 carries. Single-rung runs (`numerics.continu
 switch as given; that is how an ablation asks for a configuration the ladder cannot express
 (§8.2.63 BM2).
 
-NOTE (NUM-18, the trial of another path; §8.2.53 BC24; REV-283): Phase 7's speed-up package tries a path that
+NOTE (NUM-18, the trial of another path; §8.2.53 BC24; RUL-P7.1-3; REV-283): Phase 7's trial package tries a path that
 ramps the salt in the classical model and switches the corrections on at the target concentration, at the
 corners of FR-17's envelope. Its plan registers the pass marks before any run: every corner converges, and no
 quantity of VER-62's walks moves beyond Newton's stopping tolerance. On a full pass the package amends this

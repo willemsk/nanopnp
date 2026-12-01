@@ -120,7 +120,7 @@ fixed: from v1.0 the case file and the run record are converted (BC20).
 | Phase 7's packages, their numbers and grouping | Settled by the author, 30 November 2026 (RUL-P7.1-3) |
 | What AM2's "moves one of them" means, and the drift that stops the re-pin | The author, at the plan of Phase 7's equations package, before any measurement |
 | A run above order 2; the speed-up's thresholds; the names after `Project` splits | Their packages' plans, in Phase 7 |
-| The pass marks of the continuation trial | The plan of Phase 7's speed-up, before any run (BC24) |
+| The pass marks of the continuation trial | The plan of WP7.15, the continuation trial, before any run (BC24; RUL-P7.1-3) |
 | The pass marks of the kit's trial, and the kit on a miss | `/np-plan phase 8`, then the author (BC13) |
 | Whether parametric shapes come before the sketcher or in its place | The author, at `/np-plan phase 10` (BC14) |
 | Whether VAL-12 to VAL-14 are Phase 11's, if the PlyAB files arrive (§7.5) | `/np-plan phase 11` (review 079, finding 6) |
