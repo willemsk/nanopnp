@@ -1723,8 +1723,6 @@ class _MolecularPane(_Pane[MolecularModel]):
             chosen = self.choices(typed=True)
             folder = model.project.root / INPUTS_FOLDER
             written = await run.io_bound(lambda: prepared_pore(source, directory=folder, **chosen))
-            if written is None:
-                return
         except (ValueError, OSError) as error:
             ui.notify(str(error), type="negative", multi_line=True)
             return
@@ -2207,8 +2205,6 @@ class _MolecularPane(_Pane[MolecularModel]):
             try:
                 found = await run.io_bound(protein_chains, source)
             except (ValueError, OSError):
-                return
-            if found is None:
                 return
             _CHAINS[key] = found
         chosen = list(control.value or [])
