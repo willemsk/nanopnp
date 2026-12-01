@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias
 from pydantic import ValidationError
 
 from nanopnp.core.errors import InvalidValueError, MissingFileError, UnknownNameError
+from nanopnp.core.stages import MissingExtraError
 from nanopnp.geometry.profile import (
     HAND_EDIT_SOURCE,
     PROFILE_SCHEMA,
@@ -116,7 +117,7 @@ def colour_maps() -> tuple[str, ...]:
 
     Raises
     ------
-    InvalidValueError
+    MissingExtraError
         If Matplotlib, of the ``gui`` extra, is not installed.
     """
     borrowed = sorted(name for name in _matplotlib_maps() if name not in _PALETTES)
@@ -130,7 +131,7 @@ def lookup_table(palette: Palette = "viridis") -> np.ndarray:
     ------
     UnknownNameError
         If no colour map has that name.
-    InvalidValueError
+    MissingExtraError
         If Matplotlib, of the ``gui`` extra, is not installed.
     """
     import numpy as np
@@ -159,9 +160,10 @@ def _matplotlib_maps() -> Any:  # noqa: ANN401 - Matplotlib's colour-map registr
     try:
         from matplotlib import colormaps
     except ImportError as error:
-        raise InvalidValueError(
+        raise MissingExtraError(
             "a colour map other than the workbench's own needs Matplotlib: install nanopnp's "
-            f"gui extra ({error})"
+            f"gui extra ({error})",
+            name=error.name,
         ) from None
     return colormaps
 
