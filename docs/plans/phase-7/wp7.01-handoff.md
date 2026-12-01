@@ -1,31 +1,28 @@
 # WP7.01 hand-off
 
-**Step.** Implement, finished: items 1 to 9 ticked, the delivered records committed, the package's pull request
-[#684](https://github.com/willemsk/nanopnp/pull/684) open as a draft (D9). Item 10 is the ship's.
+**Step.** Ship, at §4: preflight and PR reuse done, the review pass is next.
 
 **Done.**
 
-- `760db8b` docs: tick WP7.01 item 9
-- `0f70da8` docs: WP7.01 delivered, its status lines and the stream's position
-- This commit, `docs: WP7.01 hand-off, implement`.
+- Preflight (§1): PR [#684](https://github.com/willemsk/nanopnp/pull/684) found open, head `ccr-3f423304-8mjwu2`;
+  `changelog.d/wp7.01.md` and `knowledge/log.d/2026-12-01-wp7.01.md` exist; `CHANGELOG.md` and
+  `knowledge/log.md` are unchanged against `origin/main`.
+- The branch is 5 commits behind `origin/main` (`f361f51`), 25 ahead: this commit's hand-back carries
+  `land: onto-main`, so the head changes at the land.
+- This commit, `docs: WP7.01 hand-off, ship`.
 
-**Measured.**
+**Measured.** Nothing new.
 
-- Item 9's `RUN` of item 7's command on the landed tree `8696bd0`: 43 passed in 284.98 s, exit 0, each of the
-  thirteen walks `same-mesh` on linux-x86_64/X86_V3, the largest drift 1.848e-15 (`example-03-charged`,
-  `point-2.eof_m3_s`); log `/home/user/nanopnp/.git/wp7.01/final.log`.
-- The finishing helper: about 0.2 agent hours, 0 touches. The PR's **Measured** holds the sessions' lines.
-
-**Decided.**
-
-- The WP plan's Status reads delivered with item 10 named as the ship's, as WP6.17's precedent marks a package
-  delivered before its ship. `docs/plans/current.md`'s Phase 7 line now reads in progress, next `/np-ship wp 7.01`.
-- PR #684's head is `ccr-3f423304-8mjwu2`, opened at `8696bd0`; the land brings it to this commit. Its In brief asks
-  for no merge until the nine legs pass.
+**Decided.** Nothing new.
 
 **Open.** None.
 
-**Next.** The ship: `/np-ship wp 7.01` on Sonnet 5.5 at medium effort. Its first helper reads
-`.claude/workflow/helper.md`, then `.claude/skills/np-ship/SKILL.md` with `wp 7.01`, which finds PR #684
-(`gh api repos/willemsk/nanopnp/pulls/684`); after the review it dispatches `ci.yml` with `full: true` on the head
-for item 10 (D9), and deletes this note in its commit after the review.
+**Next.** After the land (`land: pushed <sha>`), the main session runs the hunt on that head and starts
+`np-reviewer`. The helper that follows the review: records base (`origin/main`) and head SHAs under PR #684's
+**Verification** with `gh api` (REST only), then does §4 steps 1 to 4 of
+`.claude/skills/np-ship/wp.md` (small findings to `np-builder` as `WORKER`, review items as
+`docs/project/review/REV-7.01-<k>.md`, delete this note, the plan's Outcome with the measured cost, the stream's
+`docs/plans/phase-7/current.md`, commit `docs: WP7.01 review recorded`), then `WAIT` (§5). Item 10 (RUL-7.01-3,
+D9): after the review, dispatch `ci.yml` with `full: true` on the head
+(`gh api repos/willemsk/nanopnp/actions/workflows/ci.yml/dispatches -f ref=ccr-3f423304-8mjwu2 -f 'inputs[full]=true'`,
+or per the plan), and lift the draft only when all nine legs pass.
