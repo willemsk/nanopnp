@@ -26,6 +26,7 @@ from nanopnp.geometry.profile import (
     write_profile,
 )
 from nanopnp.geometry.region import (
+    GRID_NM,
     JUNCTION_CLEARANCE_NM,
     KEY_CONSTANTS,
     RegionGateError,
@@ -36,6 +37,7 @@ from nanopnp.geometry.region import (
     derive_region,
     lumen_interval,
     measure,
+    on_grid,
     profile_digest,
     read_region,
     to_model_frame,
@@ -146,7 +148,8 @@ def test_ver52_the_fixture_s_chord_and_the_drawn_one_give_one_region(
     fixture_profile: PoreProfile, fixture_region: region_module.RegionRecord
 ) -> None:
     membrane = fixture_region.membrane
-    assert membrane.inner_trans_nm == pytest.approx(1.981845238095238, abs=1e-12)
+    # 1.725 + (r2 - 1.725) 16/64 = 1.98184523809..., rounded to stage 5's grid.
+    assert membrane.inner_trans_nm == pytest.approx(1.981845238, abs=1e-12)
     assert membrane.inner_cis_nm == pytest.approx(3.47, abs=1e-12)
     assert membrane.clearance_nm == pytest.approx(0.23645835468143087, abs=1e-9)
     assert fixture_region.junction_nm == pytest.approx({"trans": 2.7523809523809524, "cis": 4.88})
@@ -389,6 +392,36 @@ def test_ver52_the_stage_writes_its_record_and_a_hand_edit_is_recorded(tmp_path:
     path.write_text(path.read_text(encoding="utf-8").replace("250.0", "240.0"), encoding="utf-8")
     reloaded = store.get(key.schema, key.hash)
     assert reloaded is not None and reloaded.hand_substituted
+
+
+def test_ver62_a_profile_moved_by_round_off_assembles_the_same_region(
+    fixture_profile: PoreProfile, fixture_region: region_module.RegionRecord
+) -> None:
+    # A round-off move of the profile, as NumPy's SIMD dispatch makes across platforms,
+    # must not reach the mesher: Netgen then meshes another mesh on another platform.
+    base = fixture_profile.as_array() * 1.000000314159265
+    off_grid = base[base != 0.0]
+    assert np.abs(on_grid(off_grid) - off_grid).max() > GRID_NM / 10
+    midpoint_offset = np.abs(np.abs(off_grid / GRID_NM - np.floor(off_grid / GRID_NM)) - 0.5)
+    assert midpoint_offset.min() * GRID_NM > 1e-12  # no coordinate in reach of a midpoint
+    noise = np.random.default_rng(7).uniform(-1e-13, 1e-13, base.shape)
+    noise[base == 0.0] = 0.0
+    one = derive_region(_profile([tuple(p) for p in base]), MEMBRANE, RESERVOIR)
+    other = derive_region(_profile([tuple(p) for p in base + noise]), MEMBRANE, RESERVOIR)
+    assert not np.array_equal(base, base + noise)
+    assert one.profile == other.profile
+    assert one.axis_split_nm == other.axis_split_nm
+    assert one.junction_nm == other.junction_nm
+    assert one.membrane == other.membrane
+    assert on_grid(np.array([one.membrane.inner_trans_nm]))[0] == one.membrane.inner_trans_nm
+    assert np.array_equal(on_grid(one.points()), one.points())
+    assert np.abs(one.points() - to_model_frame(base, MEMBRANE.centre_z_nm)).max() <= GRID_NM / 2
+    assert np.array_equal(fixture_region.points(), fixture_profile.as_array())
+
+    # The quantiser's limit: two values straddling a grid midpoint land one step apart.
+    midpoint = (1234567.0 + 0.5) * GRID_NM
+    low, high = on_grid(np.array([midpoint - 1e-13, midpoint + 1e-13]))
+    assert high - low == pytest.approx(GRID_NM, rel=1e-6)
 
 
 def test_ver52_to_model_frame_shifts_z_only() -> None:

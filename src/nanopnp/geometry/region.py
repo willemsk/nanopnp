@@ -58,8 +58,11 @@ JUNCTION_CLEARANCE_NM = 0.01
 
 MEMBRANE_OVERSHOOT = "half_thickness"
 
+GRID_NM = 1e-9
+
 KEY_CONSTANTS: Mapping[str, Canonicalisable] = {
     "chord_divisions": CHORD_DIVISIONS,
+    "grid_nm": GRID_NM,
     "junction_clearance_nm": JUNCTION_CLEARANCE_NM,
     "junction_tolerance_nm": TOL_NM,
     "membrane_overshoot": MEMBRANE_OVERSHOOT,
@@ -310,6 +313,15 @@ def read_idealised_region(path: Path) -> IdealisedRegionRecord:
             return record
         case _:
             raise ValueError(f"{path} is the region of a structure, not an idealised pore's")
+
+
+def on_grid(values_nm: np.ndarray) -> np.ndarray:
+    """Return ``values_nm`` rounded to the nearest multiple of :data:`GRID_NM`."""
+    import numpy as np
+
+    steps = float(round(1.0 / GRID_NM))
+    rounded: np.ndarray = np.rint(np.asarray(values_nm, dtype=np.float64) * steps) / steps
+    return rounded
 
 
 def to_model_frame(points: np.ndarray, centre_z_nm: float) -> np.ndarray:
@@ -1011,13 +1023,20 @@ def derive_region(
     RegionGateError
         At the first junction criterion the region fails.
     """
+    import numpy as np
+
     half = 0.5 * membrane.thickness_nm
     radius = reservoir.radius_nm
-    points = to_model_frame(profile.as_array(), membrane.centre_z_nm)
+    # Netgen's mesh can change at a round-off move of a vertex (section 5.2.2 NOTE on the
+    # region's grid), so every coordinate stage 5 hands the mesher sits on the grid. The
+    # chord's ends among them: the pore face cuts the chord away, but OCC's cut of the
+    # bilayer planes still reads them at round-off.
+    points = on_grid(to_model_frame(profile.as_array(), membrane.centre_z_nm))
     _check_inside_reservoir(points, radius)
     trans = lumen_interval(points, -half, centre_z_nm=membrane.centre_z_nm)
     cis = lumen_interval(points, half, centre_z_nm=membrane.centre_z_nm)
-    r_trans, r_cis, clearance = best_chord(points, trans, cis, half)
+    *ends, clearance = best_chord(points, trans, cis, half)
+    r_trans, r_cis = (float(r) for r in on_grid(np.asarray(ends)))
     if not clearance >= JUNCTION_CLEARANCE_NM:
         raise RegionGateError(
             "chord clearance",
@@ -1043,7 +1062,8 @@ def derive_region(
         if h_c_nm is None:
             raise ValueError("an exclusion shell needs h_c_nm, the contour's size target")
         shell = exclusion_shell(points, exclusion_offset_nm, h_c_nm, reservoir_radius_nm=radius)
-        record = record.model_copy(update={"exclusion": shell})
+        loop = [(float(r), float(z)) for r, z in on_grid(shell.points())]
+        record = record.model_copy(update={"exclusion": shell.model_copy(update={"loop": loop})})
     shape = build_region(record)
     check_junction(record, shape)
     areas, counts = measure(shape)
