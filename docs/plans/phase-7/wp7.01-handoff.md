@@ -32,23 +32,18 @@ region-*.yaml, *.log, ci/*.log).
 
 ## Decided
 
-Nothing. No tolerance, ceiling, fold bound or golden was touched.
+The author answered the mesh-noise question: "Round the geometry (Recommended)", option (1): quantise the
+region geometry to a fixed grid (about 1e-9 nm) in `src/nanopnp/geometry/region.py`, with a tier-1
+platform-independence test, a §5.2.2 clause and a knowledge concept, then re-pin every generated-mesh walk of
+`tests/tier2/data/number_stability.json`. Options (2) hold at 2606 and (3) raise the ceiling are dropped.
 
 ## Open
 
-Put to the author (`.claude/workflow/author.md`): how to end the 2wcd-charged knife-edge.
-(1) Quantise the region geometry to a fixed grid (about 1e-9 nm) in `src/nanopnp/geometry/region.py`, with a
-tier-1 platform-independence test, a §5.2.2 clause and a knowledge concept, then re-pin every generated-mesh
-walk of `tests/tier2/data/number_stability.json` (needs a D5/D6 ruling); residual risk: Netgen's own
-cross-platform round-off, confirmed only by the three-platform CI. (2) Hold NGSolve/Netgen at 2606 (D6): the
-measured agreement returns, but by luck, the knife-edge is as live. (3) Fold both branches: needs a ruling
-raising the ceiling above 1e-3 (D5/VER-62).
+None.
 
 ## Next
 
-The main session puts the Open question to the author. On (1): `WORKER` for `np-builder` to implement the
-quantisation, the test, the clause and the concept, and re-pin by `merge_number_stability.py` from a fresh
-three-platform run; then `just land`, dispatch `ci.yml` with `full: true`, WAIT. On (2): a `WORKER` to put the
-upper bound in `pyproject.toml` with its item comment, revert the item 7 pin (`git revert b35612ff` parts
-named by D6), write `REV-7.01-<k>`, and a row of item 9's table. On (3): the author names the ceiling; a
-`WORKER` changes VER-62 and the fold. Use REST (`gh api repos/willemsk/nanopnp/...`), GraphQL is blocked.
+`np-builder` worker (handed back as WORKER) implements the quantisation, the test, the clause and the concept
+and commits. Then a helper: re-pin by `merge_number_stability.py` from a fresh three-platform run (`just land`,
+dispatch `ci.yml` with `full: true`, WAIT), the re-pin needing the D5/D6 ruling the author's answer covers.
+Use REST (`gh api repos/willemsk/nanopnp/...`), GraphQL is blocked.
