@@ -1,4 +1,4 @@
-# WP7.01 hand-off, ship: the region on a grid
+# WP7.01 hand-off, ship: the region on a grid, reviewed
 
 ## Step
 
@@ -42,8 +42,9 @@ None.
 
 ## Next
 
-The main session lands, then serves the `REVIEW` (medium, the diff `aa3b13cd..HEAD`). A fresh ship helper then, with the
-review's commits landed, dispatches `ci.yml` with `full: true` on the PR's head by REST (`gh api
-repos/willemsk/nanopnp/actions/workflows/ci.yml/dispatches -f ref=ccr-3f423304-8mjwu2 -f inputs[full]=true`) and hands
-back `WAIT`. On its return it folds the printed records of the three walks into
+The medium review of `aa3b13cd..HEAD` is done (a9f7792f, f2f4d102 `docs/code_reviews/wp7.01-2.md`); the land failed at the
+documentation build on two adjacent `[tested: …]` markers, read as a reference link, which the commit of this note
+separates. The main session lands. A fresh ship helper then dispatches `ci.yml` with `full: true` on the PR's head by
+REST (`gh api repos/willemsk/nanopnp/actions/workflows/ci.yml/dispatches -f ref=ccr-3f423304-8mjwu2 -f
+inputs[full]=true`) and hands back `WAIT`. On its return it folds the printed records of the three walks into
 `tests/tier2/data/number_stability.json` with `tests/tier2/data/merge_number_stability.py`, within RUL-7.01-4's bound.

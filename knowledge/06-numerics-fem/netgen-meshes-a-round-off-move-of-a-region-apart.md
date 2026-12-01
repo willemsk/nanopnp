@@ -50,7 +50,7 @@ triangles: content hash `110510a3e6b1` under Netgen 6.2.2608 and `2fe52567d73c` 
 [verified][^grid-measure]. No coordinate moves by more than 5 × 10⁻¹⁰ nm, a vertex by at most 7.1 × 10⁻¹⁰ nm,
 four orders below the finest wall size of 0.04 nm. A profile that rounding would leave with a repeated vertex or a
 crossing is refused, naming the gate `profile on the grid`.
-[tested: tests/tier1/test_region.py::test_ver62_a_profile_moved_by_round_off_assembles_the_same_region]
+[tested: tests/tier1/test_region.py::test_ver62_a_profile_moved_by_round_off_assembles_the_same_region],
 [tested: tests/tier1/test_region.py::test_ver62_a_profile_whose_rounding_repeats_a_vertex_is_refused]
 
 The membrane's inner chord lies inside the pore polygon, which the face assembly cuts away, yet its ends
