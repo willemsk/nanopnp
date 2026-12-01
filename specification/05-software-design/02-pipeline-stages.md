@@ -499,14 +499,15 @@ Netgen's mesh of a profile is not continuous in it: two regions of `2wcd-charged
 and AVX512 dispatch derive at most 9.7 × 10⁻¹⁴ nm apart meshed to 6171 and 6185 triangles, and a
 random move of 10⁻¹² nm splits half and half between 6185 and 6193, under Netgen 2606 and 2608
 alike. On the grid both regions mesh to one mesh, 3194 vertices and 6199 triangles, under either
-version, and a vertex moves by at most 5 × 10⁻¹⁰ nm, four orders under the 0.04 nm of the finest
-wall size. The chord is cut away with the pore face, but the cut of the bilayer planes reads its
-ends at round-off: one profile meshed with the chord on the grid and off it gives two content
+version, and a coordinate moves by at most 5 × 10⁻¹⁰ nm, four orders under the 0.04 nm of the finest
+wall size. A profile that rounding would leave with a repeated vertex or a crossing is refused at
+stage 5's gate `profile on the grid`. The chord is cut away with the pore face, but the cut of the
+bilayer planes reads its ends at round-off: one profile meshed with the chord on the grid and off it gives two content
 hashes. The grid cures a move that leaves each coordinate on one side of a grid midpoint,
 `(k + ½) × 10⁻⁹` nm. A coordinate within the move of a midpoint still rounds to either neighbour.
 Between those two regions 279 of 322 coordinates moved, by 5.1 × 10⁻¹² nm in sum, so a midpoint
-falls inside one of the moves with a chance of 0.5 %, one derivation in about 200; such a walk
-deploys a second mesh, which VER-62 folds as any other. A region drawn as a record (FR-27), as
+falls inside one of the moves with a chance of at most 0.5 %, up to one derivation in about 200;
+such a walk deploys a second mesh, which VER-62 folds as any other. A region drawn as a record (FR-27), as
 `nanopnp.mesh.reference` draws one, is meshed as written.
 
 NOTE (the pore's 3D mesh; CON-01's NOTE; §8.2.62 BL4): the 3D benchmarks' pore is the fluid alone, the lumen

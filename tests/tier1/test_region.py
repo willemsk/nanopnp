@@ -417,11 +417,27 @@ def test_ver62_a_profile_moved_by_round_off_assembles_the_same_region(
     assert np.array_equal(on_grid(one.points()), one.points())
     assert np.abs(one.points() - to_model_frame(base, MEMBRANE.centre_z_nm)).max() <= GRID_NM / 2
     assert np.array_equal(fixture_region.points(), fixture_profile.as_array())
+    shelled = derive_region(
+        _parallelogram(0.5 * 1.000000314159265),
+        MEMBRANE,
+        RESERVOIR,
+        exclusion_offset_nm=0.25,
+        h_c_nm=0.05,
+    )
+    assert shelled.exclusion is not None
+    assert np.array_equal(on_grid(shelled.exclusion.points()), shelled.exclusion.points())
 
     # The quantiser's limit: two values straddling a grid midpoint land one step apart.
     midpoint = (1234567.0 + 0.5) * GRID_NM
     low, high = on_grid(np.array([midpoint - 1e-13, midpoint + 1e-13]))
     assert high - low == pytest.approx(GRID_NM, rel=1e-6)
+
+
+def test_ver62_a_profile_whose_rounding_repeats_a_vertex_is_refused() -> None:
+    profile = _profile([(2.0, -3.0), (3.0, -3.0), (3.0, 0.0), (3.0, 3e-10), (3.0, 3.0), (2.0, 3.0)])
+    with pytest.raises(RegionGateError, match="profile on the grid") as caught:
+        derive_region(profile, MEMBRANE, RESERVOIR)
+    assert "coincide" in caught.value.measured
 
 
 def test_ver52_to_model_frame_shifts_z_only() -> None:

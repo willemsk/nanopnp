@@ -27,6 +27,7 @@ from nanopnp.geometry.outlines import RegionOutlines
 from nanopnp.geometry.pore import MOUTH, IdealisedRegionRecord
 from nanopnp.geometry.profile import (
     PoreProfile,
+    check_loop,
     load_profile,
     min_vertex_spacing,
     plane_crossings,
@@ -1032,6 +1033,15 @@ def derive_region(
     # chord's ends among them: the pore face cuts the chord away, but OCC's cut of the
     # bilayer planes still reads them at round-off.
     points = on_grid(to_model_frame(profile.as_array(), membrane.centre_z_nm))
+    try:
+        check_loop(points)
+    except ValueError as error:
+        raise RegionGateError(
+            "profile on the grid",
+            str(error),
+            "a simple loop with no repeated vertex",
+            f"after rounding every vertex to {GRID_NM:g} nm",
+        ) from error
     _check_inside_reservoir(points, radius)
     trans = lumen_interval(points, -half, centre_z_nm=membrane.centre_z_nm)
     cis = lumen_interval(points, half, centre_z_nm=membrane.centre_z_nm)
