@@ -16,7 +16,7 @@ from nanopnp.core.paths import REFERENCE_DATA_VARIABLE, profile_file, reference_
 from nanopnp.geometry.contour import PAYLOAD_NAME as CONTOUR_PAYLOAD
 from nanopnp.geometry.profile import load_profile
 from nanopnp.geometry.region import PAYLOAD_NAME as REGION_PAYLOAD
-from nanopnp.geometry.region import read_region
+from nanopnp.geometry.region import on_grid, read_region
 from nanopnp.io.store import Store
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
@@ -89,7 +89,7 @@ def test_val05_ensemble_against_the_reference_polygon(
     record = read_region(result.artefacts["region"].payload[REGION_PAYLOAD])
     stage4 = load_profile(result.artefacts["contour"].payload[CONTOUR_PAYLOAD]).as_array()
     assert record.membrane.centre_z_nm == 0.0
-    assert np.array_equal(record.points(), stage4)
+    assert np.array_equal(record.points(), on_grid(stage4))
     ours = record.points()
 
     comparison = compare_profiles(ours, reference)
