@@ -297,11 +297,18 @@ part; the ship sets RUL-7.01-3's to `spent`.
   > | `.github/scripts/next_tag.sh` | Kept | `tag.yml`'s tag |
   > | `.github/scripts/fold_notes.py` | Kept | A phase's close |
   > | `.github/scripts/mirror_items.py` | Changed: its inline `requires-python` to 3.12 | D1 |
-- [ ] 3. The updates that compute no number, a commit each (D3, D4): Pint, with knowledge note
+- [x] 3. The updates that compute no number, a commit each (D3, D4): Pint, with knowledge note
   `07-software-stack/24-…`; the tools and the `docs` group; the runtime, with the transitive packages; done when
   `tests/tier1/test_variables.py`, `tests/tier1/test_gui_selftest.py`, `uv run just docs` and the land's push
   gate pass. **Executor:** main
-- [ ] 4. Compaction checkpoint. **Executor:** main
+
+  > **Outcome — every update taken, one adapted (D4).** Pint 0.25.3 → 0.26.2; the tools and the `docs` group,
+  > with no new finding of ruff 0.17.6 or mypy 2.4.1; the runtime as the trial found it, but that NiceGUI 4.1.0's
+  > `run.io_bound` raises `CancelledError` where 3.18 returned `None`, so mypy found two `None` tests of
+  > `gui/web/tools.py` unreachable and they went
+  > ([knowledge note 5](../../../knowledge/07-software-stack/05-gui-and-packaging.md#from-nicegui-40-a-pool-call-raises-cancellederror-at-shutdown-and-never-returns-none)).
+  > httpx gives way to httpx2 under NiceGUI; every new package is permissive (CON-09) and a wheel (CON-07).
+- [x] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. The fold's `--update` (D5): `src/nanopnp/validation/stability.py`,
   `tests/tier2/data/merge_number_stability.py`; done when `tests/tier1/test_stability_golden.py` passes.
   **Executor:** main
