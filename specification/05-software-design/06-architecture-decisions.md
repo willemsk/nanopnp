@@ -8,7 +8,7 @@ description: "Records the architecture decisions, beginning with NGSolve as the 
 
 #### ADR-001 FEM backend
 
-Decision: NGSolve 6.2.2606+ (LGPL-2.1) as the single production backend; the weak forms are stated
+Decision: NGSolve 6.2.2608+ (LGPL-2.1) as the single production backend; the weak forms are stated
 once against it (§5.4.1).
 
 | Alternative | Assessment |
