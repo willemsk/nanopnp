@@ -51,7 +51,7 @@ xhigh", for when Fable's quota is spent. On Opus, pass `model: "opus"` and `effo
 **Decided**. The planning model runs the plan's first helper, the one that surveys, grounds and
 drafts.
 
-**A follow-up's model.** Every later `np-planner` of the stage, after an `ASK`, a `WORKER`, a `RUN`
+**A follow-up's model** (RUL-p683-1). Every later `np-planner` of the stage, after an `ASK`, a `WORKER`, a `RUN`
 or a failed land, on resuming from the plan's hand-off note, or for a change the author asks on the
 plan's PR, starts on the model the author picks for it: ask with `AskUserQuestion` just before the
 helper starts, after the answers it carries are in, one question with three options, your

@@ -238,8 +238,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   word or decision cap, and keeps its compaction checkpoints (§8.2.23 Y11). WP5.08's plan holds the
   words its seven decisions need (§8.2.33 AI11).
 * Each work item names its executor: the main session, or a sub-agent by type and model. The plan's
-  status line names the model and effort that wrote it, each helper's under `/np-carry`; the models of the build and the ship are
-  the agents' (§8.4.5). One commit per work item, ticked `[x]`, its commit's subject ending
+  status line names the model and effort that wrote it, each helper's under `/np-carry`
+  (RUL-p683-1); the models of the build and the ship are the agents' (§8.4.5). One commit per work item, ticked `[x]`, its commit's subject ending
   `(WP<n> item <k>)`: a tick names no commit, so a rebase moves none. A commit that an Outcome or a
   review report names is the pull request's own, which `refs/pull/<n>/head` keeps reachable, and a
   merge's rewrite of it is not corrected. (§8.2.11 L7; §8.2.16 R11; §8.2.56 BF1, BF9; the
@@ -301,7 +301,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   author picks it when asked at the plan's start, for when Fable's quota is spent. Under `/np-carry`
   that model runs the plan's first helper; each later one, which goes on from its note, runs on
   Sonnet 5.5, Opus 5.5 or Fable 5.2 at high, as the author picks just before it starts, on the main
-  session's recommendation from the work left. Opus 5.5 at high
+  session's recommendation from the work left (RUL-p683-1). Opus 5.5 at high
   effort builds and reviews; Sonnet 5.5 at medium effort ships and runs `/np-carry`'s main session. A
   `/np-chore` runs on Sonnet 5.5 at medium effort, and on Opus 5.5 at high where it touches `src/` or `tests/`
   (§8.2.57 BG6); `/np-adopt` reads on Sonnet 5.5 at medium, and its take-over runs as a chore.
