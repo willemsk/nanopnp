@@ -30,8 +30,8 @@ shows it before the merge.
 - **WP7.01, Python 3.12, the CI pipeline and the dependencies, is built**
   ([its plan](wp7.01-python-312-ci-and-dependencies.md);
   [the rulings](../../../specification/history/wp7.01-python-312-ci-and-dependencies.md), RUL-7.01-1 to
-  RUL-7.01-4), its items 1 to 9 ticked and its pull request `feat: WP7.01 — Python 3.12, the CI pipeline and the
-  dependencies` open as a draft (D9). Every update taken, none held; the thirteen walks re-pinned at NGSolve
+  RUL-7.01-4), its items 1 to 9 ticked and its pull request, [#684](https://github.com/willemsk/nanopnp/pull/684), open as a draft
+  (D9). Every update taken, none held; the thirteen walks re-pinned at NGSolve
   6.2.2608, the largest drift 1.179 × 10⁻⁴ (`2wcd-charged`) against 10⁻³. Item 10, the nine legs on the three
   platforms, is the ship's. Its merge takes `v0.8.0-alpha.1`.
 - **Next:** `/np-ship wp 7.01` on Sonnet 5.5 at medium effort, which under `/np-carry` is its ship step: the
