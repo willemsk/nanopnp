@@ -1,37 +1,47 @@
 # WP7.02 hand-off
 
-**Step.** Plan, finished: the plan is committed and its self-check run; the plan's pull request is opened at this
-step. Next is the author's merge, then the implement step.
+**Step.** Implement, item 1 done and ticked; item 2 started: its first group's worker (`io`) is handed back.
 
 **Done.**
 
-- `9c01277` docs: WP7.02 plan draft.
-- `9671131` docs: WP7.02 implementation plan ([the plan](wp7.02-the-error-base.md); the ruling record
-  `specification/history/wp7.02-the-error-base.md`; IF-02's exit-code NOTE, VER-32, VER-70 amended; VER-88 born).
-- This note's commit.
+- `17202f6` feat: the error base and each class's exit code (WP7.02 item 1).
+- This note's commit, with item 1's tick.
 
-**Measured** (on `296a6e6`, by syntax tree; the scripts are not kept).
+**Measured** (on `17202f6`, by `nanopnp.validation.errors`).
 
-- `except` clauses: `ValueError` 106, `OSError` 59, `KeyError` 55, `ImportError` 12, `FileNotFoundError` 10,
-  `RuntimeError` 4; `ValidationError` 18, `json.JSONDecodeError` 3.
-- `tests/`: 100 `pytest.raises` of `ValueError`, 15 of `KeyError`, 6 of other built-in classes, in 46 files.
-- 87 numpydoc `Raises` sections name a built-in class.
-- The plan: 3,300 words; 1,649 outside Grounding and Implementation details (cap 1,650); Grounding 1,198;
-  Implementation details 455; the In brief 270.
+- Error classes 76: the 71, the base and the four general ones; `gate_classes` 43 (41, `ComputedValueError`,
+  `StoreBusy`).
+- `raise_findings().violations` 459: `ValueError` 288 (validators excluded), `KeyError` 51, `HTTPException` 36,
+  `FileNotFoundError` 29, `TypeError` 16, `RuntimeError` 11, `NotImplementedError` 6, `ArgumentTypeError` 6,
+  `AttributeError` 4, `AssertionError` 3, `IndexError` 2, `SystemExit` 1, helpers' returns 6.
+- `case_path_findings` 83 raises of an own class.
+- The commit hook's Tier 1: 168 s.
 
 **Decided.**
 
-- The author's answers: D4 "Classify each now, by one rule (Recommended)" (RUL-7.02-1); D2 "The family alone"
-  (RUL-7.02-2), not the recommendation.
-- Under D2 the plan decided: a handler keeps a built-in class only for a foreign raise its body reaches; the two
-  `REFUSED` tuples become `(NanopnpError, ValueError, KeyError, OSError)`; validators and their two helpers
-  (`check_loop`, `ProbeDocument._check_disjoint`) keep `ValueError` as `BUILTIN_RAISES` rows.
-- `UnknownNameError` and `MissingFileError` subclass `InvalidValueError`. Items 1 to 5 keep a second built-in
-  parent on each class so each commit stays green; item 6 drops them all.
-- The plan needs eight decisions, not six: D7 and D8 are settled or small but each changes a public surface.
-- Close call: VER-88 (d) reads `case_fields()`, so the guard imports the case schema; the row says so.
+- `validation/errors.py` holds `error_classes`, `gate_classes`, `class_findings`, `raise_findings(listed=)`,
+  `case_path_findings(paths)` and an empty `BUILTIN_RAISES`. Item 3 adds its test and reviews the rows.
+- **Each item-2 worker writes its own `BUILTIN_RAISES` rows** (`path:function: Class` or `*: Class`, each with its
+  reason) into `validation/errors.py`, and **puts its change table in its commit body**: so the next helper needs
+  no worker reply. Exit-4 conversions (`ComputedValueError`) are marked `exit 4` in that table.
+- A `ComputedValueError` raise under an ordering comparison becomes a VER-70 gate: the worker makes a float
+  comparison refuse a NaN (`not (x <= limit)`, or `not math.isfinite(x) or`), or, for integers by meaning, adds a
+  `NAN_EXEMPT` row in `validation/modularity.py` and in `tests/tier1/test_nan_gates.py` `EXEMPT`; each is listed
+  in the commit body for main to read.
+- The general classes keep a built-in parent until item 6 (`InvalidValueError`, `ComputedValueError`:
+  `ValueError`; `UnknownNameError`: `KeyError`; `MissingFileError`: `FileNotFoundError`). A worker that converts a
+  `RuntimeError`, `TypeError` or another class checks the `except` of that class that reaches it and widens it to
+  the new class, so its commit stays green.
+- `_rebuilt` makes the instance with the built-in class of its layout (`MissingFileError` needs `OSError`'s
+  `__new__`). `MissingExtraError` keeps its `name` keyword.
 
 **Open.** None.
 
-**Next.** The author merges the plan's pull request. Then `/np-implement wp 7.02` on Opus 5.5 at high effort:
-read `docs/plans/phase-7/wp7.02-the-error-base.md` from `main` and start at item 1.
+**Next.** Serve the `io` worker's reply: run `uv run pytest tests/tier1/test_errors.py tests/tier1/test_nan_gates.py
+-q -p no:randomly` and `uv run python -c "from nanopnp.validation.errors import raise_findings; print([str(v) for v
+in raise_findings().violations if v.path.startswith('io/')])"` (expect `[]`); then hand back the next group's
+`WORKER` (plan, item 2's *Implementation details*: `pipeline` and `api`; then `structure`, `density`, `symmetry`,
+`geometry`; `mesh`, `numerics`, `physics`, `solve`; `charge`, `materials`, `post`; `validation`, `sweep`, `core`;
+`gui`, `cli`). Its prompt: the plan's item 2, its *Implementation details* and D4, D6 whole, the *Decided* bullets
+above, the check commands above for its group, and *How the work lands* of `.claude/skills/np-implement/wp.md`.
+After the last group, tick item 2 and go to item 3.
