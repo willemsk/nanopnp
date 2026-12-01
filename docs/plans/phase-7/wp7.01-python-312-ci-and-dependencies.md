@@ -1,6 +1,7 @@
 # WP7.01 — Python 3.12, the CI pipeline and the dependencies
 
-**Status: draft, 1 December 2026, awaiting the author's rulings on D5, D7 and D9.** Written by Fable 5.2 at high
+**Status: draft, 1 December 2026: D5, D7 and D9 are ruled (RUL-7.01-1 to RUL-7.01-3), and the rule for a
+moved number is asked again (D5, D6).** Written by Fable 5.2 at high
 effort, on the code at `6f1bd6e`. Inherits §8.2.53 BC22, RUL-P7.1-9, the number-stability golden (VER-62;
 VER-80) and the test scope (§8.2.13 N1). Its last commit on `main` takes `v0.8.0-alpha.1` (§8.4.1).
 
@@ -25,11 +26,11 @@ CON-09, CON-10, CON-12, VER-62 and VER-80 bind it. No `IF-`, no open `OPN-` but 
 | **D2 Python 3.12's syntax** | The 13 generic functions and classes take PEP 695's form by ruff's fix (UP046, UP047). UP040 joins ruff's `ignore`, with its reason: the 53 aliases stay `TypeAlias`. A later package writes either form | `get_args` and Pydantic read an alias at run time, and a `type` statement hands them a `TypeAliasType`. Decided by the plan |
 | **D3 What is updated, and in which order** | A dependency is a package that `pyproject.toml` or `uv.lock` names, or an action a workflow uses. Five steps, each its own commit: Pint; the tools and the `docs` group; the runtime that computes no number; the numeric libraries but NGSolve, one at a time; NGSolve with Netgen, alone (D5). An update is taken where the push gate passes, CON-07, CON-09, CON-10 and CON-12 hold and the thirteen walks hold. **Not** the three JavaScript libraries the workbench ships: Phase 8's rebuild owns them (§2.6's NOTE) | RUL-P7.1-9. The order isolates a cause: decided by the plan |
 | **D4 An update that needs the program changed** | Adapted where the change is small: no screen, public name, case key or oracle changes, and it fits its step's commit. A test of a library's fact (`test_library_behaviour.py`) is rewritten to the new fact, with its knowledge note. Anything larger is held (D6) | The trial: every update but NGSolve passes Tier 1 and the workbench's browser tests as it is, two library facts aside. Decided by the plan |
-| **D5 NGSolve 6.2.2608** | **The author's.** Asked: the update moves the reference mesh at round-off, which VER-62 fails on the reference environment by design. Drafted, *the recommendation*: taken and re-pinned in its own commit only if each of the thirteen walks keeps its element count and every stored quantity stays within 10⁻⁸ of its pin, the pull request listing each walk's old and new mesh and largest drift; otherwise held (D6) | RUL-P7.1-9; G10; the Phase 7 plan's open decision 14. A re-pin adds VER-62's pre-ruled sentence |
+| **D5 NGSolve 6.2.2608** | Taken, with Netgen, in its own commit: `materials/fields.py` reads a triangle's nodes from `nodes`, and the thirteen walks are recorded again on the meshes the reference environment then deploys. The pull request lists each walk's old and new mesh, their element counts and its largest drift. **Asked again:** whether a bound holds a moved number, in this package and in a later update | Ruled by the author: "Take them all, just report on the delta" (RUL-7.01-1), which amends RUL-P7.1-9's reading. The answer's question back is the rule asked |
 | **D6 A held update** | Its upper bound in `pyproject.toml`, with a comment naming its item, as Pint's was; `REV-7.01-<k>` with the evidence; a row of item 8's table. A moved number is never re-recorded to fit | RUL-P7.1-9; G10. The form: decided by the plan |
-| **D7 The declared minimums** | **The author's.** Asked: whether each minimum in `pyproject.toml` rises to the version this package tested, or only `uv.lock` moves. Drafted, *the recommendation*: each rises to the tested version, and §2.6's table follows | RUL-P7.1-9's consequence reads "raises each dependency's pin", which was not put as a question |
+| **D7 The declared minimums** | Every lower bound of `pyproject.toml`, in the runtime, the extras and the `dev` and `docs` groups, is the version `uv.lock` holds after the last update; an upper bound stays where its comment gives a reason (`mkdocs<2`, a held update), as does `apbs-binary`'s exact pin. §2.6's table names the same versions, and the note lists the raise under **Changed** | Ruled by the author (RUL-7.01-2) |
 | **D8 The CI review** | Each job of the six workflows, the composite action and the four scripts gets a verdict in item 2's Outcome: kept, changed or removed, with its reason. Changed: `full-matrix` to nine legs and the recorded `nightly` legs to six; those legs run the self-test after Tier 1, as §7.6 asks of each leg that runs Tier 1; `ci.yml` gets a top-level `permissions: contents: read`; each action moves to its newest major; the comments say 3.12. Nothing §7.6 asks is dropped. A finding that would drop one is an item, not an edit | RUL-P7.1-9; §7.6. Decided by the plan, from its own reading of `ci.yml` and the action |
-| **D9 The three platforms before the merge** | **The author's.** Asked: whether this package is run once on the three platforms and Python 3.12 to 3.14 before its merge, against AZ8. Drafted, *the recommendation*: one dispatch of `ci.yml` with `full: true` on the branch after the review, nine legs green before the merge is offered | AZ8 rules a branch's platforms at a phase's close alone, WP6.01 its one exception |
+| **D9 The three platforms before the merge** | After its review the ship dispatches `ci.yml` with `full: true` on the package's head, once: nine legs. The pull request is a draft, and its In brief asks for no merge, until every leg is `success` on its head; a commit pushed after the run dispatches it again. A leg that fails on an unseen mesh prints its record, which is folded as VER-62 has it; a leg a library fails is fixed, or the update held (D6) | Ruled by the author (RUL-7.01-3). The hold is RUL-P7.1-5's, as `np-ship/phase.md` steps 3 and 4 run it: decided by the plan |
 
 ### Grounding
 
@@ -165,9 +166,12 @@ foreground: `tests/tier2/test_examples_01_quickstart.py`, `tests/tier2/test_exam
 - [ ] 4. The numeric libraries but NGSolve, one at a time (D3, D4). **Executor:** main
 - [ ] 5. Compaction checkpoint. **Executor:** main
 - [ ] 6. NGSolve, as D5 is ruled, with the thirteen walks. **Executor:** main
-- [ ] 7. The minimums, as D7 is ruled, with §2.6. **Executor:** main
+- [ ] 7. The minimums (D7): `pyproject.toml`'s lower bounds from `uv.lock`, `uv lock` moving no version, §2.6's
+  table in `specification/02-product-overview.md`, `changelog.d/wp7.01.md`; done when the code and review say
+  so. **Executor:** main
 - [ ] 8. The records: the table of updates taken and held, the knowledge notes, the licence notice. **Executor:** main
-- [ ] 9. The three platforms, as D9 is ruled. **Executor:** main
+- [ ] 9. The three platforms (D9), at the ship, after the review; done when the nine legs are `success` on the
+  pull request's head. **Executor:** main
 
 ### Verification
 
@@ -182,4 +186,5 @@ VER-62 and VER-80 are its oracle, on the thirteen walks.
 
 ### Open questions
 
-D5, D7 and D9, put to the author on 1 December 2026.
+D7 and D9 are ruled, and D5 as far as RUL-7.01-1 goes. One is asked again on 1 December 2026: the rule for a
+moved number, here and in a later update (D5, D6), which the author's answer raised.

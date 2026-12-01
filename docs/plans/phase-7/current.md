@@ -30,9 +30,11 @@ only once it is merged.
   RUL-P7.1-9): WP7.01 to WP7.16 and the close, WP7.17, each carried.
 - **Reviewed** ([the report](../../code_reviews/pr664.md)): nine findings, each fixed.
 - **WP7.01, Python 3.12, the CI pipeline and the dependencies: its plan is drafted**
-  ([the draft](wp7.01-python-312-ci-and-dependencies.md)), carried by `/np-carry wp 7.01`. Three rulings are asked
-  of the author: the solver library's update, which moves the reference mesh at round-off; the declared
-  minimums; the three platforms before the merge.
-- **Next:** the author's answers; then the plan is finished, reviewed and opened as its pull request.
+  ([the draft](wp7.01-python-312-ci-and-dependencies.md)), carried by `/np-carry wp 7.01`. The author ruled three
+  points ([the rulings](../../../specification/history/wp7.01-python-312-ci-and-dependencies.md), RUL-7.01-1 to
+  RUL-7.01-3): every update is taken, the solver library's among them, with a report of how the stored numbers
+  moved; each declared minimum rises to the tested version; the package is run once on the three platforms before
+  its merge. The first answer asked for a rule for later updates, which is put to the author.
+- **Next:** the author's answer on that rule; then the plan is finished, reviewed and opened as its pull request.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning
   (WP7.09's plan); a pore shape's interface (WP7.08's plan); the paper's figure data (the close).
