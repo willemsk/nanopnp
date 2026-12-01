@@ -41,7 +41,7 @@ from nanopnp.io.switches import SWITCHES, Conflict, away, conflicts, switch
 from nanopnp.materials.electrolyte import NO_STERIC_MODEL, Electrolyte
 from nanopnp.materials.models import PropertyKind, applies_part
 from nanopnp.materials.models import registered_models as correction_models
-from nanopnp.mesh.ingest import SOLID_MATERIALS, fluid_permittivity_refusal
+from nanopnp.mesh.ingest import SOLID_MATERIALS, fluid_permittivity_refusal, permittivity_paths
 from nanopnp.mesh.meshers import registered_meshers
 from nanopnp.numerics.linear import registered_solvers, rejection
 from nanopnp.physics.interface import LADDER_STRATEGY
@@ -463,7 +463,7 @@ def _check_pore(document: CaseDocument) -> None:
             "physics.solid_permittivities.membrane is not set. The solid around an idealised "
             "pore is the membrane domain. The program takes an unlisted solid as ion-free "
             f"water ({note}). Set its relative permittivity.",
-            case_paths=("physics.solid_permittivities",),
+            case_paths=("physics.solid_permittivities.membrane",),
         )
     if geometry.membrane.centre_z_nm != 0.0:
         raise CaseValidationError(
@@ -893,7 +893,7 @@ def _check_solid_permittivity_keys(document: CaseDocument) -> None:
     named = document.physics.solid_permittivities
     refusal = fluid_permittivity_refusal(named)
     if refusal is not None:
-        raise CaseValidationError(refusal, case_paths=("physics.solid_permittivities",))
+        raise CaseValidationError(refusal, case_paths=permittivity_paths(named))
     solids = sorted(SOLID_MATERIALS)
     for name in named:
         if name not in SOLID_MATERIALS:
@@ -902,7 +902,7 @@ def _check_solid_permittivity_keys(document: CaseDocument) -> None:
             raise CaseValidationError(
                 f"physics.solid_permittivities names {name!r}. That name is not a material of "
                 f"the vocabulary. The solids are {solids}.{hint}",
-                case_paths=("physics.solid_permittivities",),
+                case_paths=(f"physics.solid_permittivities.{name}",),
             )
 
 

@@ -379,6 +379,13 @@ def fluid_permittivity_refusal(names: Iterable[str]) -> str | None:
     )
 
 
+def permittivity_paths(names: Iterable[str]) -> tuple[str, ...]:
+    """Return the case path of each fluid domain named in ``physics.solid_permittivities``."""
+    return tuple(
+        f"physics.solid_permittivities.{name}" for name in sorted(names) if name in FLUID_MATERIALS
+    )
+
+
 def check_solid_permittivities(
     data: MeshData,
     solid_permittivities: dict[str, float],
@@ -404,7 +411,7 @@ def check_solid_permittivities(
     refusal = fluid_permittivity_refusal(solid_permittivities)
     if refusal is not None:
         raise MeshVocabularyError(
-            f"{where}: {refusal}", case_paths=("physics.solid_permittivities",)
+            f"{where}: {refusal}", case_paths=permittivity_paths(solid_permittivities)
         )
     if not solids:
         present = sorted(name for name in data.materials if name not in FLUID_MATERIALS)
@@ -432,7 +439,7 @@ def check_solid_permittivities(
         "Poisson is solved there too, so the electrolyte's eps_r would stand in at about 24 times "
         "the right value with nothing to say so (PHY-03). PHY-20 gives eps_r = 3.2 for the "
         "membrane and 20 for the protein and the analyte",
-        case_paths=("physics.solid_permittivities",),
+        case_paths=tuple(f"physics.solid_permittivities.{name}" for name in missing),
     )
 
 

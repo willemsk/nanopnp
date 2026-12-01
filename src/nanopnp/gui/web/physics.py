@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import yaml
 from pydantic import ValidationError
 
-from nanopnp.gui.web.builds import REFUSED, BuiltModel, StageState
+from nanopnp.core.errors import Refusal, refusal_of
+from nanopnp.gui.web.builds import REFUSED, BuiltModel, StageState, relative
 from nanopnp.io import case as schema
 from nanopnp.io.case_paths import schema_default
 from nanopnp.io.models import ModelKind, leaves, owner_of
@@ -40,11 +40,6 @@ class PhysicsModel(BuiltModel):
 
     kind: ClassVar[ModelKind] = "physics"
     stages: ClassVar[tuple[str, ...]] = ()
-    paths: ClassVar[re.Pattern[str]] = re.compile(
-        # A bare "physics", as in "physics model", names no value.
-        r"\b(?:(?:physics|electrolyte|boundary_conditions)(?=\.[a-z_])|"
-        r"numerics\.(?:elements|stabilisation|wall_distance))(?:\.[A-Za-z0-9_]+)*"
-    )
 
     def within(self) -> str | None:
         """Return the study the model is shown in, or None where the project holds no study.
@@ -69,9 +64,8 @@ class PhysicsModel(BuiltModel):
         target = self.project.path(self.kind, self.name).resolve()
         return isinstance(physics, str) and (location.parent / physics).resolve() == target
 
-    def _built_case(self) -> Case | str:
+    def _built_case(self) -> Case | Refusal:
         study = self.within()
-        root = f"{self.project.root}/"
         try:
             case = self.project.physics_case(self.name, study)
             # A study refuses a model its own values cannot run with once it resolves, and its
@@ -80,9 +74,11 @@ class PhysicsModel(BuiltModel):
             keyed_walk(resolved, store=self.project.session().store, planned=set())
         except REFUSED as error:
             # The case's own label, such as "<study S with physics model P>", names what the
-            # prefix says.
-            said = re.sub(r"^<[^<>]*>:\s*", "", str(error).replace(root, ""))
-            return said if study is None else f"In study {study}: {said}"
+            # study's place says.
+            said = relative(refusal_of(error), self.project.root)
+            file = None if said.file is not None and said.file.startswith("<") else said.file
+            place = None if study is None else f"In study {study}"
+            return replace(said, file=": ".join(part for part in (place, file) if part) or None)
         return case
 
     def resolved(self) -> ResolvedCase | None:
@@ -114,13 +110,14 @@ class PhysicsModel(BuiltModel):
         except (*REFUSED, ValidationError):
             return None
 
-    def refused_path(self, message: str) -> str | None:
-        """Return the case path a refusal names: a value the model's choice refuses, else any."""
-        found = [match.group(0) for match in self.paths.finditer(message)]
+    def refused_path(self, refusal: Refusal) -> str | None:
+        """Return the case path a refusal is about: a value the model's choice refuses, else any."""
+        own = [path for path in refusal.case_paths if self.owns(path)]
         # A refusal of the model's switch names the model and the switch: the switch is the
-        # field to change, as Undo or another model is the other way out.
-        return next((path for path in found if path != "physics.model"), None) or (
-            found[0] if found else None
+        # field to change, as Undo or another model is the other way out. A value of another
+        # model is named where it is held.
+        return next((path for path in own if path != "physics.model"), None) or next(
+            iter((*own, *refusal.case_paths)), None
         )
 
     def study_values(self) -> dict[str, Any]:

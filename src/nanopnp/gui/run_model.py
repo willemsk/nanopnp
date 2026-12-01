@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypeAlias
 
-from nanopnp.core.errors import EXIT_OK, EXIT_UNEXPECTED
+from nanopnp.core.errors import EXIT_OK
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.solver import (
     Cancelled,
@@ -20,6 +20,7 @@ from nanopnp.gui.solver import (
     SolverProcess,
     Stage,
     Started,
+    failed,
 )
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -170,14 +171,11 @@ class RunControl:
             if not alive and not self.model.settled:
                 self.model.consume(
                     (
-                        Failed(
-                            exit_code=EXIT_UNEXPECTED,
-                            error="ChildExited",
-                            message=(
-                                f"the run process exited with status {self.process.exit_code} "
-                                "without reporting a result (killed, out of memory, or a fault "
-                                "in a compiled library)"
-                            ),
+                        failed(
+                            "ChildExited",
+                            f"the run process exited with status {self.process.exit_code} "
+                            "without reporting a result (killed, out of memory, or a fault "
+                            "in a compiled library)",
                         ),
                     )
                 )
