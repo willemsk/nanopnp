@@ -233,11 +233,14 @@ and `cli/__init__.py` `main`.
 
 ### Work items
 
-- [ ] 1. The base, the general classes, `classify`, `Refusal` and the reader (D1, D3): `core/errors.py`, each
+- [x] 1. The base, the general classes, `classify`, `Refusal` and the reader (D1, D3): `core/errors.py`, each
   class's statement and `exit_code`, the nine `__init__`s, `validation/errors.py`, `validation/modularity.py`,
   `cli/reference.py`, `docs/project/modularity-layering.yaml`; done when `tests/tier1/test_errors.py`,
   `tests/tier1/test_nan_gates.py`, `tests/tier1/test_cli.py`, `tests/tier1/test_library_behaviour.py` and
   `tests/tier1/test_layering.py` pass. **Executor:** main
+  > **Outcome — the log readers moved.** `validation/findings.py` is loaded by path by the issue mirror and
+  > imports nothing of the package, so `LogFormatError` and the readers that raise it, `read_item`, `read_items`
+  > and `parse_log`, moved to `validation/logs.py`; `gate_classes` moved to `validation/errors.py`.
 - [ ] 2. The conversion and the fields (D4, D6): the 450 raises and the sites of D6, in about 120 modules; done when
   the land's push gate passes. **Executor:** `general-purpose` on Sonnet, high effort, a group each; main reads
   the tables
