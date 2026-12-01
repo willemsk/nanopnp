@@ -1,6 +1,6 @@
 # WP7.01 — Python 3.12, the CI pipeline and the dependencies
 
-**Status: delivered, 1 December 2026; item 10, the nine legs on the three platforms, is the ship's (D9).**
+**Status: delivered, 1 December 2026; item 10, the full run's Linux legs, is the ship's; macOS and Windows are parked for the nightly run (D9; RUL-7.01-6).**
 nanopnp needs Python 3.12 to 3.14 (QR-09; §2.5; §8.4.2; BC22); the generics take PEP 695's form, the aliases stay
 `TypeAlias`. Every dependency is at its newest release, none held (RUL-P7.1-9; RUL-7.01-1): NGSolve and Netgen
 6.2.2608 moved every walk's mesh, and the fold's `--update` re-pinned the thirteen, the largest drift 1.179 × 10⁻⁴
@@ -27,14 +27,14 @@ later update: when one moves any of the thirteen stored reference runs, its numb
 stays within a tenth of a percent of its old value, and the pull request lists what moved.
 
 **Cost.** One carried session, 1 to 4 agent hours and 6 touches, as Phase 6's carried packages measured; one run
-on the three platforms before the merge, about 10 machine hours and 1 h 45 min of waiting. For a user, an
+on the platforms, about 10 machine hours and 1 h 45 min of waiting; the author then parked the macOS and Windows legs for the nightly run (RUL-7.01-6). For a user, an
 install into an environment that holds older libraries upgrades them.
 
 **What could go wrong.** The new solver library builds its meshes with round-off differences. In a trial three
 stored runs moved by one part in ten trillion; ten are not yet measured. A run that moves by more than a tenth
 of a percent keeps its library at the old version and comes to you. Recordings could add up over
 updates: the analytic benchmarks, which hold exact answers, must pass at each. An update may break macOS or
-Windows: the three-platform run shows it before the merge.
+Windows: the nightly run after the merge shows it (RUL-7.01-6).
 
 **Your call.** Merge this plan's pull request? *Recommendation:* yes; it holds your four rulings, and the build starts from the merge.
 
@@ -56,7 +56,7 @@ grounds, and claims no new identifier. CON-07, CON-09, CON-10 and CON-12 bind it
 | **D6 A held update** | An update that fails the gate or a constraint, needs more than D4 allows, or misses one of D5's three: its upper bound in `pyproject.toml`, with a comment naming its item; `REV-7.01-<k>` with the evidence; a row of item 9's table. It goes to the author. No number beyond D5's bound is recorded | RUL-P7.1-9; RUL-7.01-4. The form: decided by the plan |
 | **D7 The declared minimums** | Every lower bound of `pyproject.toml`, the extras and groups among them, is the version `uv.lock` holds after the last update; an upper bound with a reason stays (`mkdocs<2`, a held update), as does `apbs-binary`'s exact pin. §2.6's table follows | Ruled by the author (RUL-7.01-2) |
 | **D8 The CI review** | Each job of the six workflows, the composite action and the four scripts gets a verdict in item 2's Outcome. Changed: `full-matrix` to nine legs and `nightly` to six, which run the self-test after Tier 1 (§7.6); `ci.yml` gets a top-level `permissions: contents: read`; each action moves to its newest release. A finding that would drop what §7.6 asks is an item, not an edit | RUL-P7.1-9; §7.6. Decided by the plan |
-| **D9 The three platforms before the merge** | After its review the ship dispatches `ci.yml` with `full: true` on the package's head, once: nine legs. The pull request is a draft, its In brief asking for no merge, until every leg is `success` on its head; a later commit dispatches it again. A leg that fails on an unseen mesh prints its record, which is folded as VER-62 has it; a leg a library fails is fixed, or the update held (D6) | Ruled by the author (RUL-7.01-3). The hold is RUL-P7.1-5's (`np-ship/phase.md`, steps 3 and 4): decided by the plan |
+| **D9 The platforms** | After its review the ship dispatches `ci.yml` with `full: true` on the package's head, once. Under RUL-7.01-3 the pull request was to be a draft until all nine legs passed; the author then parked the macOS and Windows legs for the nightly run (RUL-7.01-6). The pull request is lifted from draft when its Linux run and the three Linux legs of that full run are `success`; macOS and Windows run on `main` after the merge and nightly (§7.6), as AZ8 has it. A mesh a leg there finds unseen prints its record, which is folded as VER-62 has it, and a leg a library fails is fixed, or the update held (D6), in a later package or chore | Ruled by the author (RUL-7.01-3, amended by RUL-7.01-6). The hold of a draft is RUL-P7.1-5's shape (`np-ship/phase.md`, steps 3 and 4): decided by the plan |
 
 ### Grounding
 
@@ -266,7 +266,7 @@ Outcome and under **Changed** in `changelog.d/wp7.01.md`.
 `[tested: test_ver30_the_solid_branch_off_the_solids_is_the_nearest_solids_eps_p]` (`tests/tier1/test_dielectric_field.py`); the two library facts of item 6 go
 to their notes; one line in `knowledge/log.d/`. `src/nanopnp/THIRD-PARTY-LICENSES.md` names the versions `uv.lock`
 then holds. The `holds` lines of RUL-P7.1-9, RUL-7.01-1, RUL-7.01-2 (`§2.6`) and RUL-7.01-4 lose their `open:`
-part; the ship sets RUL-7.01-3's to `spent`.
+part; RUL-7.01-3's is superseded by RUL-7.01-6.
 
 ### Work items
 
@@ -380,8 +380,9 @@ part; the ship sets RUL-7.01-3's to `spent`.
   > | Material for MkDocs, mkdocstrings | 9.7.7, 1.0.6 | 9.8.2, 1.0.8 | Taken | The strict documentation build passes; MkDocs stays below 2 |
   > | The transitive packages | 47 moved, 5 gone, 6 new | newest | Taken | Each a wheel (CON-07) under a licence CON-09 allows; httpx2, httpcore2, httpx2-jsfetch, truststore, cloudpickle and tzdata come, httpx, httpcore, loro, pyee and six go |
   > | `actions/checkout`, `astral-sh/setup-uv`, `awalsh128/cache-apt-pkgs-action` | v5, v7, v1.6.3 | v7, v10.4.0, v2.0.0 | Taken | Every input the workflows pass is there with its meaning |
-- [ ] 10. The three platforms (D9), at the ship; done when the nine legs are `success` on the pull request's
-  head. **Executor:** main
+- [ ] 10. The platforms (D9), at the ship; done when the pull request's Linux run and the three Linux legs of the
+  full run are `success` on its head; the six macOS and Windows legs are parked for the nightly run (RUL-7.01-6).
+  **Executor:** main
 
   > **Outcome, the review and the cost so far.** The review (`docs/code_reviews/wp7.01.md`, head `ce32753`) confirmed
   > the hunt's six nits and fixed them in `7a70628`: the fold's `seen_on` on a held mesh, the zero check before the
