@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypeAlias
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, MissingFileError, NanopnpError
 from nanopnp.core.hashing import content_hash
 from nanopnp.core.typing import Expression
 
@@ -366,10 +366,12 @@ def read_grid(path: str | Path, *, format: str | None = None) -> RadialGrid:
     ------
     GridFormatError
         If the format is unknown, or the file is not a grid this release can read.
+    MissingFileError
+        If there is no file at ``path``.
     """
     source = Path(path)
     if not source.is_file():
-        raise FileNotFoundError(f"no grid file at {str(source)!r}")
+        raise MissingFileError(f"no grid file at {str(source)!r}")
     chosen = detect_format(source, format)
     if chosen == "npz":
         return _read_npz(source)

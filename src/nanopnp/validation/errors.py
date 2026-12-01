@@ -35,12 +35,28 @@ _UNWALKABLE = (
     "for, which no case or caller gives"
 )
 
+_MODULE_ATTRIBUTE = (
+    "a module's __getattr__ refuses an unknown attribute with AttributeError, which Python's "
+    "attribute protocol (hasattr, getattr's default, import ... from) reads by its class"
+)
+
+_LOOP_HELPER = (
+    "a helper of check_loop, which raises into the model validator of PoreProfile, where "
+    "Pydantic turns a ValueError into its ValidationError and lets any other class through, and "
+    "into derive_region, which catches the ValueError into RegionGateError"
+)
+
 BUILTIN_RAISES: dict[str, str] = {
     "io/case.py:value: ValueError": "a charge edit its validator admitted sets none of its three "
     "kinds, a state no case can reach, so a programmer's broken invariant",
     "pipeline/registrar.py:_open: ValueError": "an extension that opens a door before it declares "
     "its interface version has made a wrong call in the order of the protocol, which no case or "
     "caller value is refused for, so a programmer's wrong call",
+    "__init__.py:__getattr__: AttributeError": _MODULE_ATTRIBUTE,
+    "structure/__init__.py:__getattr__: AttributeError": _MODULE_ATTRIBUTE,
+    "plot/__init__.py:__getattr__: AttributeError": _MODULE_ATTRIBUTE,
+    "geometry/profile.py:_check_no_repeats: ValueError": _LOOP_HELPER,
+    "geometry/profile.py:_check_simple: ValueError": _LOOP_HELPER,
     "io/case_paths.py:_collect_leaves: NotImplementedError": _UNWALKABLE,
     "io/case_paths.py:_walk_fields: NotImplementedError": _UNWALKABLE,
 }

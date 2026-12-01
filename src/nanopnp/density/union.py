@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypeAlias
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import CancelToken, Progress, check_cancelled, report
 from nanopnp.density.radii import DensityInputError
@@ -69,7 +69,13 @@ class DensityGrid:
         return (-self.half_width * h, -self.half_width * h, self.z_first * h)
 
     def axis_nm(self, axis: str) -> np.ndarray:
-        """Return the node coordinates along ``"x"``, ``"y"`` or ``"z"``, in nm."""
+        """Return the node coordinates along ``"x"``, ``"y"`` or ``"z"``, in nm.
+
+        Raises
+        ------
+        InvalidValueError
+            If ``axis`` is none of the three.
+        """
         import numpy as np
 
         h = self.spacing_nm
@@ -77,7 +83,7 @@ class DensityGrid:
             return (self.z_first + np.arange(self.nz, dtype=np.float64)) * h
         if axis in ("x", "y"):
             return np.arange(-self.half_width, self.half_width + 1, dtype=np.float64) * h
-        raise ValueError(f"axis {axis!r} is not one of 'x', 'y', 'z'")
+        raise InvalidValueError(f"axis {axis!r} is not one of 'x', 'y', 'z'")
 
     def summary(self) -> dict[str, Canonicalisable]:
         """Return the grid as plain data, for the header and the manifest."""

@@ -79,7 +79,7 @@ class SweepResult:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             No row reports a current, or the sweep is not over the bias.
         MissingExtraError
             Matplotlib is not installed.

@@ -14,6 +14,7 @@ from nanopnp.charge.kernel import check_charged, check_spacing, source_atoms, vo
 from nanopnp.charge.protonation import PAYLOAD_NAME as PROTONATION_PAYLOAD
 from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.charge.stage import CHARGE_PAYLOAD, EPS_R_PAYLOAD, frame_shift_nm, stored_lattice
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import decode_floats
 from nanopnp.density.grid import read_grid
 from nanopnp.density.map import PAYLOAD_NAME as DENSITY_PAYLOAD
@@ -255,6 +256,11 @@ def region_edges(record: Stage5Region) -> dict[str, np.ndarray]:
 
     The boundaries are the region's own shape's, named as the mesher reads them, so they show
     before a mesh is built.
+
+    Raises
+    ------
+    InvalidValueError
+        If ``record`` is neither of the two region records.
     """
     import numpy as np
 
@@ -266,7 +272,7 @@ def region_edges(record: Stage5Region) -> dict[str, np.ndarray]:
     elif isinstance(record, RegionRecord):
         shape = build_region(record)
     else:
-        raise TypeError(f"a region record of type {type(record).__name__} has no shape")
+        raise InvalidValueError(f"a region record of type {type(record).__name__} has no shape")
     found: dict[str, list[np.ndarray]] = {}
     for edge in shape.edges:
         if edge.name is None:
@@ -757,17 +763,22 @@ class DensityAtoms:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             If the case carries no density block, or names the protonated atoms without a table.
         """
         import numpy as np
 
         spec = resolved.density
         if spec is None:
-            raise ValueError(f"case {resolved.name!r} carries no density block")
+            raise InvalidValueError(
+                f"case {resolved.name!r} carries no density block", case_paths=("geometry.density",)
+            )
         if spec.atoms == "protonated":
             if protonation is None:
-                raise ValueError("the density smears the protonated atoms, and none are built")
+                raise InvalidValueError(
+                    "the density smears the protonated atoms, and none are built",
+                    case_paths=("geometry.density.atoms",),
+                )
             table = ProtonationTable.read(Path(protonation.payload[PROTONATION_PAYLOAD]))
             letters = table_letters(table)
             radii = resolve_protonated_radii(KERNEL_RADII[spec.kernel], table).radii_nm

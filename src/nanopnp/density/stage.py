@@ -54,7 +54,8 @@ def _density(inputs: StageInputs) -> Density:
     if resolved.density is None:
         raise UnsupportedCaseSection(
             f"case {inputs.resolved.name!r} carries no structure: section, so stage 2 has no "
-            "ensemble to deposit"
+            "ensemble to deposit",
+            case_paths=("structure",),
         )
     return resolved.density
 

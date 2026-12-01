@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.io.resolved import parse_chains
 from nanopnp.structure import cavity
@@ -134,7 +135,7 @@ def _channel_line(
         if passes and (best is None or record.straightness_nm < best.straightness_nm):
             best = record
     if best is None:
-        raise ValueError(
+        raise ComputedValueError(
             f"the C-alpha covariance has eigenvalues {np.round(values / 100.0, 3).tolist()} nm²; "
             "none stands apart from the other two, and the channel's axis found from each of "
             "the three covariance axes fails the convergence or coverage gate "
@@ -223,9 +224,13 @@ def orient_pore(
     ------
     MissingExtraError
         MDAnalysis is not installed; the message names the ``structure`` extra.
-    ValueError
-        A chain is not in the file, no C-alpha is selected, the axis is a zero vector, or no axis
-        can be estimated.
+    InvalidValueError
+        ``cis_end`` is neither of its two words, a chain is not in the file, too few C-alpha are
+        selected, the axis is a zero vector, or no kept C-alpha lies in the registration
+        residues.
+    ComputedValueError
+        No axis can be estimated: none of the three covariance axes gives a channel that
+        converges and covers the structure.
     """
     try:
         import MDAnalysis  # noqa: F401 - imported for its error only
@@ -241,13 +246,13 @@ def orient_pore(
     import numpy as np
 
     if cis_end not in ("wider", "narrower"):
-        raise ValueError(f"cis_end is 'wider' or 'narrower', got {cis_end!r}")
+        raise InvalidValueError(f"cis_end is 'wider' or 'narrower', got {cis_end!r}")
     typed: np.ndarray | None = None
     if axis is not None:
         typed = np.asarray(axis, dtype=np.float64)
         length = float(np.linalg.norm(typed)) if typed.shape == (3,) else float("nan")
         if not 0.0 < length < float("inf"):
-            raise ValueError(f"axis is three finite numbers, not all zero, got {axis!r}")
+            raise InvalidValueError(f"axis is three finite numbers, not all zero, got {axis!r}")
         typed = typed / length
     universe = read.load_universe(Path(source))
     protein = universe.select_atoms("protein")
@@ -257,14 +262,16 @@ def orient_pore(
         present = tuple(dict.fromkeys(keys))
         missing_chains = [chain for chain in listed if chain not in present]
         if missing_chains:
-            raise ValueError(
+            raise InvalidValueError(
                 f"chains {', '.join(missing_chains)} are not in {Path(source).name}; its protein "
                 f"holds chains {', '.join(present)} by {chain_key}"
             )
         protein = protein[np.isin(np.asarray(keys), np.asarray(listed))]
     calpha_atoms = protein.select_atoms("name CA")
     if len(calpha_atoms) < 3:
-        raise ValueError(f"the chains kept hold {len(calpha_atoms)} C-alpha atoms; at least 3")
+        raise InvalidValueError(
+            f"the chains kept hold {len(calpha_atoms)} C-alpha atoms; at least 3"
+        )
     calpha = calpha_atoms.positions.astype(np.float64)
     method: Literal["covariance", "channel", "typed"]
     point = calpha.mean(axis=0)
@@ -297,7 +304,7 @@ def orient_pore(
         first, last = registration_residues
         anchor = calpha_atoms.select_atoms(f"resid {first}:{last}")
         if len(anchor) == 0:
-            raise ValueError(f"no kept C-alpha lies in residues {first} to {last}")
+            raise InvalidValueError(f"no kept C-alpha lies in residues {first} to {last}")
     centroid = anchor.positions.astype(np.float64).mean(axis=0)
     offset = centroid - point
     off_axis = float(np.linalg.norm(offset - (offset @ axis_used) * axis_used)) / _ANGSTROM_PER_NM
