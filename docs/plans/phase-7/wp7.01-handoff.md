@@ -43,9 +43,14 @@ one of these: (a) find out why Linux's 6.2.2608 meshes `2wcd-charged` differentl
 the update (D6); (b) a ruling that changes D5/VER-62's ceiling or fold bound for this walk; (c) another
 way the author names.
 
-## Next
+## Next (updated: the author chose "Find the cause on Linux", option (a))
 
-The main session puts the Open question to the author (`.claude/workflow/author.md`). The record files
+The author's answer to the Open question is (a), unchanged: "Find the cause on Linux (Recommended)". A
+`WORKER` for `np-builder` was handed back to compare the Linux 6.2.2608 mesh of `2wcd-charged` with the
+pre-update mesh cf215dadd492. The next helper reads the worker's report, then decides: fix the cause
+(a code fix goes to `np-builder`), or hold item 7's update (D6) and put the fall-back to the author. macos
+3.14 (142604814410) was still in progress; check it with `gh api repos/willemsk/nanopnp/actions/jobs/142604814410`.
+The earlier line follows. The main session puts the Open question to the author (`.claude/workflow/author.md`). The record files
 are in the CI logs of run 46636630533: jobs 142604814470 (windows 3.12), 142604814328 and 142604814329
 (windows 3.13, 3.14), 142604814495 and 142604814541 (macos 3.12, 3.13). Fetch them with
 `gh api repos/willemsk/nanopnp/actions/jobs/<id>/logs`. On (a), an `np-builder` compares the
