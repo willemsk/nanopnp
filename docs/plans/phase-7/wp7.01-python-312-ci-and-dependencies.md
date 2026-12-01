@@ -264,8 +264,39 @@ part; the ship sets RUL-7.01-3's to `spent`.
 - [x] 1. The minimum (D1, D2): `pyproject.toml`, `uv.lock`, the 13 generics, the clauses and files that name
   3.11, `changelog.d/wp7.01.md`; done when `tests/tier1/test_library_behaviour.py` and the land's push gate pass.
   **Executor:** main
-- [ ] 2. The CI review (D8): `.github/workflows/`, `.github/actions/tier12/action.yml`, `.github/scripts/`,
+- [x] 2. The CI review (D8): `.github/workflows/`, `.github/actions/tier12/action.yml`, `.github/scripts/`,
   §7.6; done when the code and review say so. **Executor:** main
+
+  > **Outcome — nine release legs, six nightly legs with the self-test, `ci.yml` read-only by default, each
+  > action at its newest tag.** Each action's `action.yml` was read at the new tag (1 December 2026): every input
+  > the workflows pass is there with its meaning. `checkout@v7` refuses a fork's code under
+  > `pull_request_target`, which no workflow checks out; `cache-apt-pkgs-action@v2` is a TypeScript rewrite whose
+  > inputs are v1's, its maintainer calling it early, so the nine release legs are its first trial (D9).
+  >
+  > | Job or file | Verdict | Reason |
+  > |---|---|---|
+  > | `ci.yml`, the workflow | Changed: `permissions: contents: read` | It set none, so a job without its own took the repository's default token; the jobs that need more name it |
+  > | `ci.yml:changes` | Kept | The mode and the prose-only test; its own `pull-requests: read` |
+  > | `ci.yml:lint` | Kept | Ruff on every change, mypy on code (§7.6) |
+  > | `ci.yml:docs` | Kept | VER-45 and the records' and links' checks on every push (§7.6) |
+  > | `ci.yml:tests` | Kept | A pull request's per-push selection in two shards, the self-test on Tier 1's (§7.6) |
+  > | `ci.yml:ci-result` | Kept | The one required check; a skipped job fails it |
+  > | `ci.yml:platforms` | Kept | The per-push selection, and nightly the full Tiers 1 and 2, on the three platforms (§7.6) |
+  > | `ci.yml:full-matrix` | Changed: Python 3.12 to 3.14, nine legs | 3.11 is dropped (D1); the 617 job minutes of these nine at Phase 6 |
+  > | `ci.yml:nightly` | Changed: 3.12 and 3.13, six legs; the self-test after Tier 1 | §7.6 asks each leg that runs Tier 1 for the self-test, and these legs ran none |
+  > | `ci.yml:nightly-issue` | Kept | A failed night's issue; the recorded legs stay out of it (§8.2.13 N4) |
+  > | `ci.yml:tier3` | Kept | Recorded, not gated (§7.1, §7.6) |
+  > | `conflicts.yml:conflicts` | Kept | Checks out nothing; `pull-requests: write` alone |
+  > | `guard.yml:guard` | Kept | `pull_request_target`, checks out nothing (§7.6) |
+  > | `mirror-items.yml:mirror` | Kept, its actions moved | Checks out the base branch without credentials, which `checkout@v7` allows |
+  > | `release.yml:tests` | Kept | Its permissions are the most `ci.yml`'s jobs ask; the top-level read narrows none of them (out of scope) |
+  > | `release.yml:release` | Kept, its actions moved | Builds and releases a tag |
+  > | `tag.yml:tag` | Kept, its checkout moved | Tags a merge, dispatches the release (§8.4.1) |
+  > | `.github/actions/tier12/action.yml` | Kept, its actions moved | The `platforms` and `full-matrix` steps, the self-test last |
+  > | `.github/scripts/prose-only.sh` | Kept | The gate's and `changes`' one rule |
+  > | `.github/scripts/next_tag.sh` | Kept | `tag.yml`'s tag |
+  > | `.github/scripts/fold_notes.py` | Kept | A phase's close |
+  > | `.github/scripts/mirror_items.py` | Changed: its inline `requires-python` to 3.12 | D1 |
 - [ ] 3. The updates that compute no number, a commit each (D3, D4): Pint, with knowledge note
   `07-software-stack/24-…`; the tools and the `docs` group; the runtime, with the transitive packages; done when
   `tests/tier1/test_variables.py`, `tests/tier1/test_gui_selftest.py`, `uv run just docs` and the land's push
