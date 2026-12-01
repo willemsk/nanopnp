@@ -309,7 +309,7 @@ part; the ship sets RUL-7.01-3's to `spent`.
   > ([knowledge note 5](../../../knowledge/07-software-stack/05-gui-and-packaging.md#from-nicegui-40-a-pool-call-raises-cancellederror-at-shutdown-and-never-returns-none)).
   > httpx gives way to httpx2 under NiceGUI; every new package is permissive (CON-09) and a wheel (CON-07).
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. The fold's `--update` (D5): `src/nanopnp/validation/stability.py`,
+- [x] 5. The fold's `--update` (D5): `src/nanopnp/validation/stability.py`,
   `tests/tier2/data/merge_number_stability.py`; done when `tests/tier1/test_stability_golden.py` passes.
   **Executor:** main
 - [ ] 6. NumPy, SciPy, MDAnalysis and Shapely, a commit each (D3 to D5): `uv.lock`, the two library facts with
