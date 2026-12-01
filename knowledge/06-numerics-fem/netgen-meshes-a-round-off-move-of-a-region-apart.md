@@ -28,15 +28,16 @@ number-stability walks of VER-62 then see an unseen mesh on another platform.
 
 WP7.01's run on the three platforms (CI run 46636630533, on `88abf1f3`) passed on Linux and failed on every
 Windows and macOS leg on one walk alone, `2wcd-charged`, an unseen mesh whose numbers lay 1.18 × 10⁻⁴ from the
-Linux pin.[^wp701-ship]
+Linux pin [verified][^wp701-ship].
 
 - The stage-5 region derived under NumPy's `X86_V3` (AVX2) dispatch and under its AVX512 dispatch differs by
   at most 9.7 × 10⁻¹⁴ nm per coordinate: 279 of its 322 coordinates moved, by 5.1 × 10⁻¹² nm in sum.
 - Netgen 6.2.2608 meshes the AVX2 region to 3180 vertices and 6171 triangles, and the AVX512 one to 3187
   and 6185. Netgen 6.2.2606 meshes both to 6185. Its wheel was built with 14,226 FMA instructions and
-  2608's with none, so the two versions round differently as well.
+  2608's with none, so the two versions round differently as well [verified][^wp701-ship].
 - A random move of every vertex by up to 10⁻¹² nm splits half and half between 6185 and 6193 triangles,
-  under either version. Meshing one fixed region is bit-for-bit the same across thread counts.
+  under either version. Meshing one fixed region is bit-for-bit the same across thread counts
+  [verified][^wp701-ship].
 
 ### The grid
 
@@ -45,23 +46,27 @@ ion-exclusion shell's loop and the ends of the membrane's inner chord, to the ne
 `GRID_NM = 10⁻⁹` nm, and its key carries the grid
 (`SPECIFICATION.md` §5.2.2, NOTE on the region's grid). Re-derived on the grid from either region, with
 the walks' sizes at `size_scale` 4 and a wall size of 0.2 nm, both mesh to 3194 vertices and 6199
-triangles: content hash `110510a3e6b1` under Netgen 6.2.2608 and `2fe52567d73c` under 6.2.2606.[^grid-measure]
-No vertex moves by more than 5 × 10⁻¹⁰ nm, four orders below the finest wall size of 0.04 nm.
+triangles: content hash `110510a3e6b1` under Netgen 6.2.2608 and `2fe52567d73c` under 6.2.2606
+[verified][^grid-measure]. No coordinate moves by more than 5 × 10⁻¹⁰ nm, a vertex by at most 7.1 × 10⁻¹⁰ nm,
+four orders below the finest wall size of 0.04 nm. A profile that rounding would leave with a repeated vertex or a
+crossing is refused, naming the gate `profile on the grid`.
 [tested: tests/tier1/test_region.py::test_ver62_a_profile_moved_by_round_off_assembles_the_same_region]
+[tested: tests/tier1/test_region.py::test_ver62_a_profile_whose_rounding_repeats_a_vertex_is_refused]
 
 The membrane's inner chord lies inside the pore polygon, which the face assembly cuts away, yet its ends
 reach the mesh: OpenCASCADE's cut of the bilayer planes against the profile reads them at round-off. The
 same rounded profile meshed with the chord's ends rounded and not rounded gave the same counts under two
-content hashes (`110510a3e6b1` and `64bfb9882794` under 6.2.2608), so the ends are rounded too.[^grid-measure]
+content hashes (`110510a3e6b1` and `64bfb9882794` under 6.2.2608), so the ends are rounded too
+[verified][^grid-measure].
 
 ### What the grid does not cure
 
 Rounding is a step function, so it moves the knife-edge to the grid's midpoints, `(k + ½) × 10⁻⁹` nm, and
 does not remove it. Two values on either side of a midpoint round one grid step apart however close they
-are. For the two regions above the chance that some midpoint lies inside one of the coordinate moves is the
-sum of the moves over the grid step, 5.1 × 10⁻¹² / 10⁻⁹ = 0.5 %: about one derivation in 200 still deploys a
-second mesh, which VER-62 folds as it folds any other. A coarser grid lowers the chance in proportion, and
-moves the vertices further.
+are. For the two regions above the chance that some midpoint lies inside one of the coordinate moves is at most
+the sum of the moves over the grid step, 5.1 × 10⁻¹² / 10⁻⁹ = 0.5 %, for a grid offset uniform over the
+step: up to about one derivation in 200 still deploys a second mesh [verified][^grid-measure], which VER-62
+folds as it folds any other. A coarser grid lowers the chance in proportion, and moves the vertices further.
 
 [^wp701-ship]: WP7.01's ship, item 10, 1 December 2026: the hand-off note `docs/plans/phase-7/wp7.01-handoff.md`
     at `aa3b13cd`, *Measured*, from the CI logs and the worker's probe of both Netgen wheels.

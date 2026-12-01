@@ -85,8 +85,7 @@ class PoreProfile(_Strict):
                 f"vertex radius must be non-negative in the (r, z) half-plane; the smallest is "
                 f"{float(points[index, 0]):.6g} nm, at vertex {index}"
             )
-        _check_no_repeats(points)
-        _check_simple(points)
+        check_loop(points)
         if abs(signed_area(points)) <= 0.0:
             raise ValueError("this polygon encloses no area")
         return self
@@ -231,6 +230,12 @@ def plane_crossings(profile: PoreProfile | np.ndarray, z_nm: float) -> tuple[flo
     fraction = (z_nm - z0[crossing]) / (z1[crossing] - z0[crossing])
     radii = starts[crossing, 0] + fraction * (ends[crossing, 0] - starts[crossing, 0])
     return tuple(sorted(float(value) for value in radii))
+
+
+def check_loop(points: np.ndarray) -> None:
+    """Raise ``ValueError`` unless ``points`` is a simple closed loop with no repeated vertex."""
+    _check_no_repeats(points)
+    _check_simple(points)
 
 
 def _check_no_repeats(points: np.ndarray) -> None:
