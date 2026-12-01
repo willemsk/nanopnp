@@ -480,6 +480,15 @@ Two Windows behaviours held the screens test's server for three weeks:
   is no longer alive, and uvicorn's handler runs the shutdown. On Linux a worker outlived its killed supervisor by
   more than 5 s before, and 0.3 s after.
 
+### From NiceGUI 4.0 a pool call raises `CancelledError` at shutdown, and never returns `None` **[verified][^wp701-nicegui]** {#from-nicegui-40-a-pool-call-raises-cancellederror-at-shutdown-and-never-returns-none}
+
+NiceGUI 3.18's `run.io_bound` and `run.cpu_bound` returned `None` when the call was cancelled or the app was
+shutting down, so a handler tested the result for `None` before it used it. From 4.0 each is typed `-> R` and raises
+`asyncio.CancelledError` in those cases instead, a `BaseException` that no `except Exception` takes. Under mypy's
+`warn_unreachable` a `None` test of the result fails as unreachable code, which is how the move to 4.1.0 showed it
+(WP7.01): such a test is deleted, not kept as a guard.
+
+[^wp701-nicegui]: NiceGUI 4.1.0's `nicegui/run.py`, the docstrings of `io_bound` and `cpu_bound` ("*updated in version 4.0.0*"), read 1 December 2026; `src/nanopnp/gui/web/tools.py` (WP7.01 item 3).
 [^wp601-runs]: `docs/plans/phase-6/wp6.01-the-windows-leg.md`, items 1 and 2's Outcomes (runs 851, 852 and 854 on `windows-latest`, Python 3.14.10), and item 5's, the ship's review (the worker's stop, measured on Linux).
 [^wp521-plan]: `docs/plans/phase-5/wp5.21-the-analysis-suite.md` (`webgui.js` 0.2.39's `setGuiSettings`, `loadSettings` and `getBackgroundColor`; `gui/render.py`'s host page).
 [^wp14-plan]: `docs/plans/phase-1/wp14-gui-shell-packaging-probe.md` (PySide6 GL system-library requirement and Playwright Chromium GL shim).
