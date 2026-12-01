@@ -24,8 +24,8 @@
       }
     },
     "2wcd-shell": {
-      "reference_mesh": "d27c03ab8e7077df9afd4299fd0a67bc2aa8169a0b3f2d4139eb39d719dd9a44",
-      "moved_tolerance": 0.0005195957983179587,
+      "reference_mesh": "edd876d8d795d2ddea04144c8535263c66a40d8134f49eb6090f1db957e22c91",
+      "moved_tolerance": 0.0005460450877115197,
       "meshes": {
         "47b8e51f7225d9deea531156ddafa0ad9990a24a05570944583b36285a0d9084": {
           "values": {
@@ -59,6 +59,18 @@
             "currents_A[Cl-]": "0x1.714d1744e5efbp-36",
             "currents_A[Na+]": "0x1.b78deb83e506ep-36",
             "q_mesh_e": "-0x1.dffffffffffc6p+5"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
+          ]
+        },
+        "edd876d8d795d2ddea04144c8535263c66a40d8134f49eb6090f1db957e22c91": {
+          "values": {
+            "conductance_S": "0x1.f9898fe043dbap-31",
+            "current_A": "0x1.946e0cb3697c8p-35",
+            "currents_A[Cl-]": "0x1.714d57495cd5fp-36",
+            "currents_A[Na+]": "0x1.b78ec21d76232p-36",
+            "q_mesh_e": "-0x1.dffffffffffe8p+5"
           },
           "seen_on": [
             "linux-x86_64/X86_V3"
@@ -349,7 +361,7 @@
       }
     },
     "example-07": {
-      "reference_mesh": "a8a02eeeffb57079a3f9253d2ca563f588ac848d1a47fae480c2e4064395c988",
+      "reference_mesh": "f5a47b3716ec10be018ac07934441ab36cacaf4555683d944be95c2b8a2bbd06",
       "moved_tolerance": 1e-08,
       "meshes": {
         "a8a02eeeffb57079a3f9253d2ca563f588ac848d1a47fae480c2e4064395c988": {
@@ -374,6 +386,18 @@
           },
           "seen_on": [
             "linux-x86_64/AVX512_SPR"
+          ]
+        },
+        "f5a47b3716ec10be018ac07934441ab36cacaf4555683d944be95c2b8a2bbd06": {
+          "values": {
+            "conductance_S": "0x1.07d6164a856b2p-30",
+            "current_A": "0x1.a62356dda2451p-35",
+            "currents_A[Cl-]": "0x1.82954b5a3dc36p-36",
+            "currents_A[Na+]": "0x1.c9b1626106c6cp-36",
+            "transport_number": "0x1.158fd06679202p-1"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
           ]
         },
         "fbe4c04c0351366de01b434d8db6e70d27dedce9409c15aefba9496ba7076ea6": {
