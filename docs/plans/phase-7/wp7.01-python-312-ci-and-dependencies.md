@@ -312,7 +312,7 @@ part; the ship sets RUL-7.01-3's to `spent`.
 - [x] 5. The fold's `--update` (D5): `src/nanopnp/validation/stability.py`,
   `tests/tier2/data/merge_number_stability.py`; done when `tests/tier1/test_stability_golden.py` passes.
   **Executor:** main
-- [ ] 6. NumPy, SciPy, MDAnalysis and Shapely, a commit each (D3 to D5): `uv.lock`, the two library facts with
+- [x] 6. NumPy, SciPy, MDAnalysis and Shapely, a commit each (D3 to D5): `uv.lock`, the two library facts with
   their notes; done when `tests/tier1/test_library_behaviour.py` and *Implementation details*' three walks pass
   after each. **Executor:** main
 - [ ] 7. NGSolve with Netgen (D5): `src/nanopnp/materials/fields.py`, `uv.lock`,
