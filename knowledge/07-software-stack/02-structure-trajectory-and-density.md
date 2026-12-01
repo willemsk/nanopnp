@@ -106,7 +106,7 @@ predict, all found while building the `(r, z)` grid IO:
   and y alone swapped, 57 % do **[tested: tests/tier1/test_density.py::test_ver49_nm_written_map_is_refused]**, WP25, 29 September 2026.
 
 **GridDataFormats ≥ 1.2, which needs Python ≥ 3.11, has the MRC writer; below 1.2 there is none
-[verified][^wp17-plan]**, so the 3.11 floor leaves the code no writer-availability branch (§8.2.2 B4).
+[verified][^wp17-plan]**, so the 3.12 floor leaves the code no writer-availability branch (§8.2.2 B4; §8.2.53 BC22).
 
 **Symmetry-axis detection:** do not use raw principal axes. Use **chain-permutation
 superposition**: superpose chain A onto chain B, and the rotation's eigenvector with eigenvalue 1

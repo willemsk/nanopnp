@@ -2,7 +2,7 @@
 
 Open-source Python reimplementation of the **ePNP-NS** framework for biological nanopores
 (Willems et al., *Nanoscale* **12**, 16775–16795, 2020). It replaces a COMSOL workflow.
-2D-axisymmetric steady state; structure → mesh → solve → analyse. Python 3.11–3.14, developed on 3.14.
+2D-axisymmetric steady state; structure → mesh → solve → analyse. Python 3.12–3.14, developed on 3.14.
 
 ## Before doing anything
 

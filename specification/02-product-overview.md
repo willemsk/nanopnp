@@ -56,7 +56,7 @@ ClyA's C₁₂ symmetry.
 | Aspect | Value |
 |---|---|
 | Operating systems | Windows, macOS, Linux |
-| Python | 3.11 to 3.14 (§8.2.2 B4) |
+| Python | 3.12 to 3.14 (§8.2.2 B4; §8.2.53 BC22) |
 | Execution modes | Headless library and CLI; HPC job arrays; the browser workbench |
 | Solver hardware | Single node, serial per solve; parallelism at the job level |
 | Direct-solve ceiling | About 2–5 × 10⁶ DOF for a sparse direct factorisation |

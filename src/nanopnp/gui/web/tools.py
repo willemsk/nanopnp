@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, Generic, Literal, TypeVar, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
 from nicegui import events, run, ui
 from nicegui.elements.mixins.text_element import TextElement
@@ -348,9 +348,6 @@ def _registration(text: str) -> tuple[int, int] | None:
         ) from None
 
 
-ModelT = TypeVar("ModelT", bound=BuiltModel)
-
-
 UNITS = {
     "molar": "M",
     "volt": "V",
@@ -389,7 +386,7 @@ def _view_table(head: tuple[str, ...], rows: Sequence[tuple[str, ...]], control:
                         TextElement(tag="td", text=str(text))
 
 
-class _Pane(Generic[ModelT]):
+class _Pane[ModelT: BuiltModel]:
     """One tool's page of a suite: its list of tools, its pane of values, its build and its view.
 
     A suite's own pane adds its sections, its readout and its view.

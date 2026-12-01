@@ -28,7 +28,7 @@ S17; §8.2.34 AJ2; §8.2.42 AR8).
 Rationale (IF-06): MSH 4.1 is the only format in the toolchain carrying physical-group tags,
 higher-order elements and mixed element types without loss.
 
-NOTE (IF-05, QR-09): the 3.11 floor takes GridDataFormats 1.2 or later everywhere, which
+NOTE (IF-05, QR-09): the 3.12 floor takes GridDataFormats 1.2 or later everywhere, which
 has an MRC writer, so IF-05 is met unconditionally and VER-29 asserts the CCP4 round trip without a
 refusal branch.
 
@@ -252,7 +252,7 @@ cell–annulus overlaps. §5.2's NOTE on stage 3 is the contract.
 | **QR-06** | A full-envelope sweep of 3,675 solves SHOULD complete within a day-scale wall-clock time, throughput scaling linearly with the number of independent workers. | Performance |
 | **QR-07** | A sparse direct factorisation of a production-sized problem (about 1.2 × 10⁵ cells, five fields) SHALL complete in acceptable time and memory on a laptop. | Performance |
 | **QR-08** | Re-running a case file with the recorded library versions SHALL reproduce every scalar QoI to within the solver tolerance, the FR-25 manifest sufficing to reconstruct the run. | Reproducibility |
-| **QR-09** | SHALL install from binary wheels on Windows, macOS and Linux for Python 3.11–3.14, with no compilation on the target machine. | Portability |
+| **QR-09** | SHALL install from binary wheels on Windows, macOS and Linux for Python 3.12–3.14, with no compilation on the target machine. | Portability |
 | **QR-10** | A nanopore experimentalist without Python knowledge SHALL be able to install the workbench, load a structure, accept defaults and obtain a conductance prediction and a field visualisation in it unaided. | Usability |
 | **QR-11** | Withdrawn (§8.2.53 BC11); the identifier is not reused. A capability is built and tested in the library first, and IF-09, FR-31 and §8.1 require the workbench. | Usability |
 | **QR-12** | Every automatic gate failure SHALL abort the run with a diagnostic naming the gate, the offending quantity and its location. | Usability |

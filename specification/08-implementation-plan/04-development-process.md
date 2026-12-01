@@ -58,8 +58,8 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
   `main` that is behind it. In any other state it writes nothing and prints a warning. A failed fetch
   or a failed `uv sync` is a warning and never fails the session. (§8.2.16 R7;
   `.claude/hooks/session-start.sh`)
-* Python 3.14 is the development and continuous-integration default and 3.11 the minimum. Lazy imports
-  (PEP 810) are not adopted. (§8.2.10 J5, J6; OPN-09)
+* Python 3.14 is the development and continuous-integration default and 3.12 the minimum. Lazy imports
+  (PEP 810) are not adopted. (§8.2.10 J5, J6; §8.2.53 BC22; OPN-09)
 * In-code prose follows one rule: a docstring on every public function, class and method of `src/`
   (a dunder method counts as public), a one-line docstring on every module, none on a test or private
   code, and a comment only where the code cannot say why it is so and for the source of a physical

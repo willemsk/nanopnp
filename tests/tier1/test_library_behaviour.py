@@ -74,7 +74,7 @@ def test_mdanalysis_and_gemmi_wheel_and_format_facts() -> None:
     lock = tomllib.loads((okf.REPOSITORY / "uv.lock").read_text(encoding="utf-8"))
     gemmi_pkg = next(p for p in lock["package"] if p["name"] == "gemmi")
     urls = [w["url"] for w in gemmi_pkg["wheels"]]
-    for py in ("cp311", "cp312", "cp313", "cp314"):
+    for py in ("cp312", "cp313", "cp314"):
         assert any(py in u and "manylinux" in u for u in urls)
         assert any(py in u and "musllinux" in u for u in urls)
         assert any(py in u and "macosx" in u for u in urls)
