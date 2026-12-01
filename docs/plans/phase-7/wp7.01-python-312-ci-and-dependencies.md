@@ -380,7 +380,7 @@ part; RUL-7.01-3's is superseded by RUL-7.01-6.
   > | Material for MkDocs, mkdocstrings | 9.7.7, 1.0.6 | 9.8.2, 1.0.8 | Taken | The strict documentation build passes; MkDocs stays below 2 |
   > | The transitive packages | 47 moved, 5 gone, 6 new | newest | Taken | Each a wheel (CON-07) under a licence CON-09 allows; httpx2, httpcore2, httpx2-jsfetch, truststore, cloudpickle and tzdata come, httpx, httpcore, loro, pyee and six go |
   > | `actions/checkout`, `astral-sh/setup-uv`, `awalsh128/cache-apt-pkgs-action` | v5, v7, v1.6.3 | v7, v10.4.0, v2.0.0 | Taken | Every input the workflows pass is there with its meaning |
-- [ ] 10. The platforms (D9), at the ship; done when the pull request's Linux run and the three Linux legs of the
+- [x] 10. The platforms (D9), at the ship; done when the pull request's Linux run and the three Linux legs of the
   full run are `success` on its head; the six macOS and Windows legs are parked for the nightly run (RUL-7.01-6).
   **Executor:** main
 
@@ -400,8 +400,16 @@ part; RUL-7.01-3's is superseded by RUL-7.01-6.
   > (RUL-7.01-5, D9). The change and the two VAL-05 comparisons it moved (`2e20ecab`) were reviewed at medium
   > effort (`docs/code_reviews/wp7.01-3.md`, head `f04b05fe`; no finding). `2wcd-charged` was re-pinned on the new
   > mesh (110510a3e6b1, with the windows 6bf19ce7ba7d and the macOS a48ee1d4926d folded); `example-07` and
-  > `2wcd-shell` are folded from linux. A fresh full run is the next step. Cost, the carry's whole before the last
+  > `2wcd-shell` are folded from linux. Cost, the carry's whole before the last
   > stretch: 1 session, 28 sub-agents, 5.7 agent hours, 6 touches.
+  >
+  > **Outcome, item 10.** The pull_request run on `c9ddf466` finished with no failed suite. The full run 46704010960
+  > on `af22b11c` has its three Linux legs (`ubuntu-latest`, py3.12, 3.13, 3.14) `success`. The macOS and Windows
+  > legs are parked for the nightly run (RUL-7.01-6): when this was written macOS py3.12 and py3.14 were cancelled
+  > for want of a hosted runner, and macOS py3.13 and Windows py3.12 to py3.14 were still running. The Windows
+  > self-test fix `af22b11c` is unverified on Windows until the first night after the merge. Cost, the carry's whole:
+  > 1 session, 28 sub-agents, 5.7 agent hours and 6 touches before the last stretch, plus the ship's closing stretch
+  > (one shipper helper, under 0.1 agent hour, no touch).
 
 ### Verification
 
