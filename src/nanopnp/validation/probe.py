@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import content_hash
 from nanopnp.io.case import CaseValidationError, render_problems
 
@@ -38,8 +39,10 @@ DEFAULT_MARGIN_NM = 0.05
 COMSOL_LENGTH_SCALE_M = 1e-9
 
 
-class ProbeGridError(ValueError):
+class ProbeGridError(NanopnpError, ValueError):
     """A probe grid cannot be built, or cannot be compared against."""
+
+    exit_code = EXIT_GATE
 
 
 class _Strict(BaseModel):

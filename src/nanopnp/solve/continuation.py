@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
+from nanopnp.core.errors import EXIT_CONVERGENCE, NanopnpError
 from nanopnp.core.scaling import debye_length_nm
 from nanopnp.core.stages import Cancelled
 from nanopnp.core.typing import Expression, GridFunction, Mesh, Option
@@ -50,8 +51,10 @@ ELECTRODES: frozenset[str] = frozenset({"cis", "trans"})
 LADDER_START_CONCENTRATION_M = 0.05
 
 
-class TransferError(RuntimeError):
+class TransferError(NanopnpError, RuntimeError):
     """A solution cannot be carried onto the next rung's space; raised rather than guessed at."""
+
+    exit_code = EXIT_CONVERGENCE
 
 
 @dataclass(frozen=True)

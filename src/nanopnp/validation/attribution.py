@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, canonical, content_hash, decode_floats
 from nanopnp.validation.compare import (
     COMPARED_QUANTITIES,
@@ -46,8 +47,10 @@ IDENTITY_TOLERANCE = 1e-14
 Verdict = Literal["reference-limited", "attributed", "reference-unbounded"]
 
 
-class LadderError(ValueError):
+class LadderError(NanopnpError, ValueError):
     """Raised when the ladder's rungs cannot be attributed against each other."""
+
+    exit_code = EXIT_GATE
 
 
 @dataclass(frozen=True)

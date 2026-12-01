@@ -12,6 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from nanopnp.charge.stage import charge_grid_key, derived_parameters, read_fields
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, canonical, content_hash, decode_floats
 from nanopnp.core.stages import create
 from nanopnp.density.grid import (
@@ -102,8 +103,10 @@ PROTONATION_VERDICT_KEYS: frozenset[str] = frozenset({"gates"})
 AXIS_TOL_NM = 1e-6
 
 
-class GoldenError(ValueError):
+class GoldenError(NanopnpError, ValueError):
     """Raised when a golden cannot be ingested, or cannot be trusted once read."""
+
+    exit_code = EXIT_GATE
 
 
 class _Strict(BaseModel):

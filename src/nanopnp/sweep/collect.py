@@ -8,6 +8,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, canonical, decode_floats
 from nanopnp.io.artefact import SWEEP_SCHEMA, SweepArtefact
 from nanopnp.io.store import atomic_write_bytes
@@ -36,8 +37,10 @@ CSV_NOTE = (
 )
 
 
-class SweepCollectionError(RuntimeError):
+class SweepCollectionError(NanopnpError, RuntimeError):
     """A dataset cannot be built from the members that ran."""
+
+    exit_code = EXIT_GATE
 
 
 def read_members(directory: Path) -> tuple[MemberResult, ...]:

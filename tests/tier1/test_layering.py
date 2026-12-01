@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from nanopnp.validation.findings import ITEM_ID, REPOSITORY, parse_log, read_items
+from nanopnp.validation.findings import ITEM_ID, REPOSITORY
+from nanopnp.validation.logs import parse_log, read_items
 from nanopnp.validation.modularity import (
     DEFERRED_UPWARD,
     LAYER_ORDER,

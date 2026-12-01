@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypeAlias
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import content_hash
 from nanopnp.core.typing import Expression
 
@@ -35,8 +36,10 @@ NM2_TO_M2 = 1e-18
 UNIFORM_TOL_NM = 1e-9
 
 
-class GridFormatError(ValueError):
+class GridFormatError(NanopnpError, ValueError):
     """A grid file cannot be read or written in the format it names."""
+
+    exit_code = EXIT_GATE
 
 
 @dataclass(frozen=True)

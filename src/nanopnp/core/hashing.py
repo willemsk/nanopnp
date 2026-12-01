@@ -8,6 +8,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, TypeAlias
 
+from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
+
 Canonicalisable: TypeAlias = Any
 
 JSONValue: TypeAlias = "bool | int | float | str | list[JSONValue] | dict[str, JSONValue] | None"
@@ -19,8 +21,16 @@ SHORT_LENGTH = 12
 _CHUNK = 1 << 20
 
 
-class CanonicalisationError(ValueError):
-    """A value has no canonical serialisation, so it cannot enter a hash."""
+class CanonicalisationError(NanopnpError, ValueError):
+    """A value has no canonical serialisation, so it cannot enter a hash.
+
+    Exit 1: an internal contract violation, not a user-facing condition: it is raised when a
+    stage hands the hasher a value no artefact parameter may hold. A user cannot provoke it
+    from a case file, and if one reaches the CLI it is a bug whose traceback is the diagnostic
+    -- which is exactly what exit code 1 means.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
 
 def canonical(obj: Canonicalisable) -> bytes:

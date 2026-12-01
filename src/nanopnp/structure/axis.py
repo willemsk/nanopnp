@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -25,8 +26,10 @@ DISPLACEMENT_BUDGET_NM = 0.01
 _Z = (0.0, 0.0, 1.0)
 
 
-class SymmetryGateError(ValueError):
+class SymmetryGateError(NanopnpError, ValueError):
     """A stage-1 symmetry gate refused the structure."""
+
+    exit_code = EXIT_GATE
 
 
 @dataclass(frozen=True)

@@ -14,6 +14,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
+
 SCHEMA = "nanopnp/golden/stability/v0.5"
 
 SAME_MESH_TOLERANCE = 1e-8
@@ -229,8 +231,14 @@ def compare(
     return Verdict(walk, mode, tolerance, drifts, failure)
 
 
-class FoldError(ValueError):
-    """A record :func:`fold` refuses: it would overwrite, or push a tolerance past the ceiling."""
+class FoldError(NanopnpError, ValueError):
+    """A record :func:`fold` refuses: it would overwrite, or push a tolerance past the ceiling.
+
+    Exit 1: raised only when the VER-62 golden's merge script folds a recorded walk in; no
+    command of the CLI reads or writes the number-stability golden.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
 
 def _record_floats(record: Mapping[str, object]) -> dict[str, float]:

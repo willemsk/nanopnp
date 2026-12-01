@@ -16,6 +16,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.validation import explain_validity
 from skimage.measure import find_contours
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     CancelToken,
@@ -98,7 +99,7 @@ KEY_CONSTANTS: Mapping[str, Canonicalisable] = {
 }
 
 
-class ContourGateError(ValueError):
+class ContourGateError(NanopnpError, ValueError):
     """Stage 4's contour failed a geometric criterion.
 
     Parameters
@@ -106,6 +107,8 @@ class ContourGateError(ValueError):
     location_nm
         The ``(r, z)`` of the failure in nm, where there is one point to name; else ``None``.
     """
+
+    exit_code = EXIT_GATE
 
     def __init__(
         self,
@@ -115,6 +118,8 @@ class ContourGateError(ValueError):
         where: str,
         *,
         location_nm: tuple[float, float] | None = None,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
     ) -> None:
         self.criterion = criterion
         self.measured = measured
@@ -123,7 +128,9 @@ class ContourGateError(ValueError):
         self.location_nm = location_nm
         super().__init__(
             f"stage 4 contour gate, {criterion}: {measured}, against {threshold}, {where} "
-            "(section 5.2.1, FR-08)"
+            "(section 5.2.1, FR-08)",
+            case_paths=case_paths,
+            file=file,
         )
 
 

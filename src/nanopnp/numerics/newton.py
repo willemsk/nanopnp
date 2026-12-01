@@ -7,6 +7,7 @@ import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
+from nanopnp.core.errors import EXIT_CONVERGENCE, NanopnpError
 from nanopnp.core.typing import Expression, GridFunction, Option
 from nanopnp.numerics.defaults import DEFAULT_NONLINEAR_MAX_ITER, DEFAULT_NONLINEAR_RTOL
 from nanopnp.numerics.gates import Gate, GateViolationError, check_all
@@ -124,11 +125,13 @@ class NewtonResult:
         }
 
 
-class NewtonDivergenceError(RuntimeError):
+class NewtonDivergenceError(NanopnpError, RuntimeError):
     """Newton stopped without converging.
 
     It stops at its iteration cap, or on a non-finite trial residual at minimum damping.
     """
+
+    exit_code = EXIT_CONVERGENCE
 
 
 def _largest_update(ratios: Sequence[float]) -> float:

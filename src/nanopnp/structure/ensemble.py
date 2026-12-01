@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, content_hash
 from nanopnp.io.artefact import STRUCTURE_SCHEMA
 
@@ -29,8 +30,10 @@ ORIENTATION_RULE = (
 )
 
 
-class EnsembleFormatError(ValueError):
+class EnsembleFormatError(NanopnpError, ValueError):
     """A stage-1 payload file is not an aligned ensemble this release reads."""
+
+    exit_code = EXIT_GATE
 
 
 def chain_characters(chains: Iterable[str]) -> dict[str, str]:

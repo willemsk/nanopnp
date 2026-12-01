@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import math
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     CancelToken,
@@ -96,7 +97,7 @@ EXCLUSION_CONSTANTS: Mapping[str, Canonicalisable] = {
 _ARC_RTOL = 1e-9
 
 
-class RegionGateError(ValueError):
+class RegionGateError(NanopnpError, ValueError):
     """Stage 5's region failed a junction criterion.
 
     Parameters
@@ -105,14 +106,27 @@ class RegionGateError(ValueError):
         The criterion that failed, e.g. ``"chord clearance"``.
     """
 
-    def __init__(self, criterion: str, measured: str, threshold: str, where: str) -> None:
+    exit_code = EXIT_GATE
+
+    def __init__(
+        self,
+        criterion: str,
+        measured: str,
+        threshold: str,
+        where: str,
+        *,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+    ) -> None:
         self.criterion = criterion
         self.measured = measured
         self.threshold = threshold
         self.where = where
         super().__init__(
             f"stage 5 junction gate, {criterion}: {measured}, against {threshold}, {where} "
-            "(section 5.2.1 NOTE on the membrane junction on any profile, FR-09)"
+            "(section 5.2.1 NOTE on the membrane junction on any profile, FR-09)",
+            case_paths=case_paths,
+            file=file,
         )
 
 

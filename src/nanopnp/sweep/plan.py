@@ -11,6 +11,7 @@ from itertools import product
 from pathlib import Path
 from typing import cast
 
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.hashing import (
     Canonicalisable,
     canonical,
@@ -100,8 +101,10 @@ WARM_START_BARRIERS: tuple[str, ...] = (
 )
 
 
-class SweepPlanError(ValueError):
+class SweepPlanError(NanopnpError, ValueError):
     """A sweep cannot be planned as written; the message names what was wrong and where."""
+
+    exit_code = EXIT_CASE
 
 
 @dataclass(frozen=True)

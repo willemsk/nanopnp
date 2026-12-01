@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import content_hash
 from nanopnp.core.typing import Mesh
 from nanopnp.io.artefact import MESH_ARTEFACT_SCHEMA
@@ -47,12 +48,16 @@ writes.
 _SUFFIXES: dict[str, str] = {".msh": "gmsh", ".vol": "netgen", ".vol.gz": "netgen"}
 
 
-class MeshFormatError(ValueError):
+class MeshFormatError(NanopnpError, ValueError):
     """A mesh file cannot be read: unknown format, or unreadable contents."""
 
+    exit_code = EXIT_GATE
 
-class MeshDataError(ValueError):
+
+class MeshDataError(NanopnpError, ValueError):
     """A :class:`MeshData` is not a well-formed tagged mesh."""
+
+    exit_code = EXIT_GATE
 
 
 def detect_format(path: Path, declared: str | None = None) -> str:

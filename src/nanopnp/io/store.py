@@ -22,6 +22,7 @@ if sys.platform == "win32":  # pragma: no cover - the Windows runners
 else:
     import fcntl
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.paths import store_root
 from nanopnp.core.stages import registered_stages
 from nanopnp.io.artefact import CHARGE_GRID_SCHEMA, PROTONATION_FRAME_SCHEMA, Artefact, timestamp
@@ -57,8 +58,10 @@ AUXILIARY_SCHEMAS = (PROTONATION_FRAME_SCHEMA, CHARGE_GRID_SCHEMA)
 """Schemas that stages store besides the ones they register."""
 
 
-class StoreError(RuntimeError):
+class StoreError(NanopnpError, RuntimeError):
     """A stored artefact could not be read, or a write could not be completed."""
+
+    exit_code = EXIT_GATE
 
 
 class StoreBusy(StoreError):  # noqa: N818 - the plan's name, read as a state

@@ -32,6 +32,7 @@ from nanopnp.charge.pqr import (
     read_pqr,
     write_pqr,
 )
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, file_hash
 from nanopnp.core.stages import (
     CancelToken,
@@ -144,8 +145,10 @@ _LOGGERS: tuple[str, ...] = ("pdb2pqr", "propka")
 _EXTRA = "structure"
 
 
-class ProtonationError(RuntimeError):
+class ProtonationError(NanopnpError, RuntimeError):
     """A protonation gate failed, naming the frame and the residue or atom."""
+
+    exit_code = EXIT_GATE
 
 
 def pdb2pqr_arguments(settings: ResolvedProtonation) -> tuple[str, ...]:

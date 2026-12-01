@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.structure.ensemble import chain_characters
 from nanopnp.structure.protonated import PARENT_RESIDUE, parent_residue
 
@@ -49,8 +50,10 @@ MIN_COORDINATE_A = -999.999
 """The smallest: one character goes to the sign."""
 
 
-class PQRError(ValueError):
+class PQRError(NanopnpError, ValueError):
     """A PQR file this release cannot read, or one that does not match its ensemble."""
+
+    exit_code = EXIT_CASE
 
 
 def is_hydrogen(atom: str) -> bool:

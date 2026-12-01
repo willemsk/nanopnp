@@ -7,6 +7,7 @@ import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.typing import AssembledForm, Expression, GridFunction, Option
 from nanopnp.io.vocabulary import concentration_field_name
 from nanopnp.numerics.gates import FieldSampler
@@ -45,8 +46,10 @@ logger = logging.getLogger(__name__)
 ROUTE_AGREEMENT_TOLERANCE = 1.0e-3
 
 
-class RouteDisagreementError(RuntimeError):
+class RouteDisagreementError(NanopnpError, RuntimeError):
     """The two current routes disagree beyond tolerance, so no current is reported."""
+
+    exit_code = EXIT_GATE
 
 
 def _coupled(solution: ModelSolution) -> TransportModel:

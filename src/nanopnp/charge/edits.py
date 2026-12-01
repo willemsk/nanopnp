@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.paths import charge_data_file
 from nanopnp.io.resolved import ResolvedEdit
@@ -28,8 +29,10 @@ POSITION_TOLERANCE_NM = 1e-9
 """Below this a coordinate counts as unchanged: the table rounds them to 1e-4 nm (0.001 Å)."""
 
 
-class EditError(ValueError):
+class EditError(NanopnpError, ValueError):
     """A residue edit that names a residue or group atoms the table does not hold."""
+
+    exit_code = EXIT_CASE
 
 
 class TitratableGroups(BaseModel):

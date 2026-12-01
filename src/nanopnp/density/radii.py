@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import file_hash
 from nanopnp.core.paths import radii_file
 from nanopnp.structure.protonated import parent_residue
@@ -27,8 +28,10 @@ ANGSTROM_TO_NM = 0.1
 WILDCARD = "*"
 
 
-class DensityInputError(ValueError):
+class DensityInputError(NanopnpError, ValueError):
     """An atom the radius set does not resolve, or an ensemble that cannot be deposited."""
+
+    exit_code = EXIT_GATE
 
 
 class _Strict(BaseModel):

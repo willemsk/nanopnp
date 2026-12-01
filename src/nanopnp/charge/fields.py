@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Literal, TypeAlias
@@ -11,6 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from nanopnp.core.constants import ELEMENTARY_CHARGE
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.typing import Expression, Mesh
 from nanopnp.density.grid import (
     RadialGrid,
@@ -149,16 +151,28 @@ size ``h``, 6e-4 on ClyA's 0.1 nm protein elements, where the ramp's kinks leave
 """
 
 
-class FieldDocumentError(ValueError):
+class FieldDocumentError(NanopnpError, ValueError):
     """A field document is not one, or does not describe the data it names."""
 
+    exit_code = EXIT_GATE
 
-class ChargeFieldError(ValueError):
+
+class ChargeFieldError(NanopnpError, ValueError):
     """A supplied field failed one of the charge gates."""
 
-    def __init__(self, gate: str, quantity: str, location: str | None = None) -> None:
+    exit_code = EXIT_GATE
+
+    def __init__(
+        self,
+        gate: str,
+        quantity: str,
+        location: str | None = None,
+        *,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+    ) -> None:
         where = f" at {location}" if location is not None else ""
-        super().__init__(f"{gate}: {quantity}{where}")
+        super().__init__(f"{gate}: {quantity}{where}", case_paths=case_paths, file=file)
         self.gate = gate
         self.quantity = quantity
         self.location = location

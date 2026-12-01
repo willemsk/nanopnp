@@ -318,13 +318,13 @@ def test_cli_deferred_imports_and_hashing_duck_typing() -> None:
     assert not any(name.startswith("numpy") for name in imported)
     for entry in stages._REGISTRY.values():
         assert ":" in entry.target
-    table_keys = set(errors.EXIT_CODES)
-    assert all(":" in k for k in table_keys)
+    assert all(key.count(":") == 1 for key in errors.FOREIGN_EXIT_CODES)
 
     class SubMissingError(FileNotFoundError):
         pass
 
     assert errors.classify(SubMissingError("x")) == errors.EXIT_CASE
+    assert errors.classify(errors.MissingFileError("x")) == errors.EXIT_CASE
     code = (
         "import sys, nanopnp.io.case; "
         "subs = sorted(m for m in sys.modules if m.startswith('nanopnp.') and m.count('.') == 1); "

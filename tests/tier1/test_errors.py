@@ -1,0 +1,121 @@
+"""VER-32: each error resolves its exit code, and its fields survive a process boundary."""
+
+from __future__ import annotations
+
+import importlib
+import pickle
+
+import pytest
+from pydantic import BaseModel, ValidationError
+
+from nanopnp.charge.fields import ChargeFieldError
+from nanopnp.core.errors import (
+    EXIT_CANCELLED,
+    EXIT_CASE,
+    EXIT_GATE,
+    EXIT_UNEXPECTED,
+    ComputedValueError,
+    InvalidValueError,
+    MissingFileError,
+    NanopnpError,
+    Refusal,
+    UnknownNameError,
+    classify,
+    refusal_of,
+)
+from nanopnp.geometry.contour import ContourGateError
+from nanopnp.geometry.region import RegionGateError
+from nanopnp.gui.web.selftest import PayloadError
+from nanopnp.io.case import CaseValidationError
+from nanopnp.io.store import StoreBusy
+from nanopnp.mesh.generate import WallSizeGateError
+from nanopnp.mesh.quality import MeshQualityError
+from nanopnp.numerics.gates import GateViolationError
+from nanopnp.validation.errors import error_classes
+from nanopnp.validation.geometry import GeometryToleranceError
+
+PLACE = {"case_paths": ("numerics.mesh.maxh_nm",), "file": "case.yaml"}
+
+
+class _Model(BaseModel):
+    value: int
+
+
+def _validation_error() -> ValidationError:
+    try:
+        _Model(value="x")  # type: ignore[arg-type]
+    except ValidationError as error:
+        return error
+    raise AssertionError("the model accepted a string")
+
+
+def test_ver32_every_error_class_resolves_the_code_classify_gives() -> None:
+    for error in error_classes():
+        if error.key == "nanopnp.core.errors:NanopnpError":
+            continue
+        klass = getattr(importlib.import_module(error.module), error.name)
+        instance = klass.__new__(klass) if not issubclass(klass, OSError) else klass("x")
+        assert error.exit_code is not None, error.key
+        assert classify(instance) == error.exit_code, error.key
+
+
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        (InvalidValueError("x"), EXIT_CASE),
+        (UnknownNameError("x"), EXIT_CASE),
+        (MissingFileError("x"), EXIT_CASE),
+        (ComputedValueError("x"), EXIT_GATE),
+        (StoreBusy("x"), EXIT_GATE),
+        (FileNotFoundError("x"), EXIT_CASE),
+        (KeyboardInterrupt(), EXIT_CANCELLED),
+        (ZeroDivisionError("x"), EXIT_UNEXPECTED),
+    ],
+)
+def test_ver32_classify_reads_the_class_then_the_foreign_table(
+    error: BaseException, code: int
+) -> None:
+    assert classify(error) == code
+
+
+def test_ver32_pydantics_validation_error_exits_as_a_refused_case() -> None:
+    assert classify(_validation_error()) == EXIT_CASE
+
+
+def test_ver32_a_refusal_carries_an_errors_fields_or_a_foreign_errors_words() -> None:
+    own = refusal_of(InvalidValueError("too fine", **PLACE))
+    assert own == Refusal("InvalidValueError", "too fine", PLACE["case_paths"], "case.yaml", 3)
+    assert str(own) == "case.yaml: too fine"
+    foreign = refusal_of(ZeroDivisionError("division by zero"))
+    assert foreign == Refusal("ZeroDivisionError", "division by zero", (), None, EXIT_UNEXPECTED)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ChargeFieldError("charge-balance", "net charge", "membrane", **PLACE),
+        ContourGateError(
+            "closure", "1 nm", "0.1 nm", "at the rim", location_nm=(1.0, 2.0), **PLACE
+        ),
+        RegionGateError("chord clearance", "0.1 nm", "0.2 nm", "at the rim", **PLACE),
+        PayloadError("pdb2pqr", ImportError("absent"), **PLACE),
+        CaseValidationError("2 problems in the case document", None, **PLACE),
+        WallSizeGateError("mean ratio", "2.0", "1.5", "on the wall", **PLACE),
+        MeshQualityError("sicn", "0.1", "element 3", "inverted", **PLACE),
+        GateViolationError("positivity", "c_Na", -1.0, (1.0, 2.0), detail="at rung 2", **PLACE),
+        GeometryToleranceError("rim", "radius", "0.3 nm", "0.2 nm", "at z = 1 nm", **PLACE),
+        MissingFileError("no such file", **PLACE),
+        UnknownNameError("no such stage", **PLACE),
+    ],
+    ids=lambda error: type(error).__name__,
+)
+def test_ver32_an_error_pickled_and_loaded_keeps_its_class_fields_and_words(
+    error: NanopnpError,
+) -> None:
+    loaded = pickle.loads(pickle.dumps(error))
+    assert type(loaded) is type(error)
+    assert loaded.case_paths == error.case_paths == PLACE["case_paths"]
+    assert loaded.file == error.file == "case.yaml"
+    assert loaded.message == error.message
+    assert str(loaded) == str(error) == f"case.yaml: {error.message}"
+    assert vars(loaded) == vars(error)

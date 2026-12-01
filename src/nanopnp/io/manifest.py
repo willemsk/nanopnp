@@ -10,6 +10,7 @@ from functools import cached_property
 from importlib import metadata
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.hashing import (
     Canonicalisable,
     canonical,
@@ -82,8 +83,10 @@ DISTRIBUTIONS: tuple[str, ...] = (
 )
 
 
-class ManifestHashError(ValueError):
+class ManifestHashError(NanopnpError, ValueError):
     """A manifest read back does not reproduce the hash it records."""
+
+    exit_code = EXIT_CASE
 
 
 def not_run(reason: str) -> dict[str, Canonicalisable]:

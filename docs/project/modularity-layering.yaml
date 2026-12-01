@@ -4,8 +4,8 @@
 #
 # `edges`: one row per subpackage edge: `from` imports `to`. `relation` is `static`
 # (an import at module scope, inside a function or under `if TYPE_CHECKING:`) or
-# `string` (a string constant naming the module, as the stage registry, PUBLIC and
-# the exit-code table of core/errors.py do). `finding` names the MOD-nn of
+# `string` (a string constant naming the module, as the stage registry and PUBLIC
+# do). `finding` names the MOD-nn of
 # docs/project/modularity-findings.md or the REV-nn of
 # docs/project/review-findings.md, or of its archive review-archive.md, that bears
 # on the edge, or is null.
@@ -194,11 +194,9 @@ edges:
   - {from: core, to: charge, relation: string, finding: MOD-15}
   - {from: core, to: density, relation: string, finding: MOD-15}
   - {from: core, to: geometry, relation: string, finding: MOD-15}
-  - {from: core, to: gui, relation: string, finding: MOD-05}
   - {from: core, to: io, relation: string, finding: MOD-15}
   - {from: core, to: materials, relation: string, finding: MOD-15}
   - {from: core, to: mesh, relation: string, finding: MOD-15}
-  - {from: core, to: numerics, relation: string, finding: MOD-05}
   - {from: core, to: physics, relation: string, finding: null}
   - {from: core, to: api, relation: string, finding: null}
   - {from: core, to: pipeline, relation: string, finding: null}
@@ -206,9 +204,7 @@ edges:
   - {from: core, to: post, relation: string, finding: MOD-15}
   - {from: core, to: solve, relation: string, finding: MOD-15}
   - {from: core, to: structure, relation: string, finding: MOD-15}
-  - {from: core, to: sweep, relation: string, finding: MOD-05}
   - {from: core, to: symmetry, relation: string, finding: MOD-15}
-  - {from: core, to: validation, relation: string, finding: MOD-05}
 upward: []
 deferred_upward: []
 backend:

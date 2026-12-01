@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, decode_floats, file_hash
 from nanopnp.io.artefact import FIELD_NORMS
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, environment
@@ -40,12 +41,16 @@ logger = logging.getLogger(__name__)
 DEFAULT_TOLERANCE = 1e-6
 
 
-class InputMovedError(RuntimeError):
+class InputMovedError(NanopnpError, RuntimeError):
     """An input file's contents differ from what the manifest recorded."""
 
+    exit_code = EXIT_GATE
 
-class ReproductionError(RuntimeError):
+
+class ReproductionError(NanopnpError, RuntimeError):
     """The run could not be reproduced, or the check could not be made honestly."""
+
+    exit_code = EXIT_GATE
 
 
 @dataclass(frozen=True)

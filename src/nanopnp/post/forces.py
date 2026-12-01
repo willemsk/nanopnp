@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.typing import (
     AssembledForm,
     Expression,
@@ -64,16 +65,22 @@ logger = logging.getLogger(__name__)
 FORCE_ROUTE_TOLERANCE_N = 1.0e-13
 
 
-class ExtensionError(ValueError):
+class ExtensionError(NanopnpError, ValueError):
     """``w`` is not the smooth extension of ``e_z`` the force needs."""
 
+    exit_code = EXIT_GATE
 
-class ForceDisagreementError(RuntimeError):
+
+class ForceDisagreementError(NanopnpError, RuntimeError):
     """Two force routes disagree beyond tolerance, so no force is reported."""
 
+    exit_code = EXIT_GATE
 
-class ForceSurfaceError(ValueError):
+
+class ForceSurfaceError(NanopnpError, ValueError):
     """The force surface does not lie between one pair of materials all along it."""
+
+    exit_code = EXIT_GATE
 
 
 def axial_extension(  # noqa: PLR0913
