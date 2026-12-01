@@ -11,6 +11,7 @@ from typing import Annotated, Any, Literal
 import yaml
 from pydantic import Field, JsonValue, TypeAdapter, ValidationError
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import RECENT_PROJECTS_KEPT, config_root
 from nanopnp.io.store import atomic_write_bytes
 
@@ -94,14 +95,14 @@ SETTINGS: dict[str, Setting] = {}
 
 
 def register(setting: Setting) -> Setting:
-    """Declare a setting; ValueError for a taken identifier, an unknown section or a bad default."""
+    """Declare a setting; InvalidValueError for a taken id, unknown section or bad default."""
     if setting.id in SETTINGS:
-        raise ValueError(f"the setting {setting.id!r} is declared already")
+        raise InvalidValueError(f"the setting {setting.id!r} is declared already")
     if setting.section not in SECTIONS:
-        raise ValueError(f"{setting.id}: no section {setting.section!r}")
+        raise InvalidValueError(f"{setting.id}: no section {setting.section!r}")
     setting.validate(setting.default)
     if setting.choices is not None and setting.default not in setting.choices:
-        raise ValueError(f"{setting.id}: the default {setting.default!r} is not a choice")
+        raise InvalidValueError(f"{setting.id}: the default {setting.default!r} is not a choice")
     SETTINGS[setting.id] = setting
     return setting
 

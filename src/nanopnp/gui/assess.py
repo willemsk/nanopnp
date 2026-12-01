@@ -10,6 +10,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, TypeAlias
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.stages import MissingExtraError, create
 from nanopnp.io.artefact import StageInputs
 from nanopnp.io.case import UnsupportedCaseSection
@@ -218,13 +219,13 @@ def assess(request: AssessRequest) -> Assessment:
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the request carries no loop.
     """
     import numpy as np
 
     if request.vertices is None:
-        raise ValueError("an assessment needs a loop; ask for a seed instead")
+        raise InvalidValueError("an assessment needs a loop; ask for a seed instead")
     return measure_loop(np.asarray(request.vertices, dtype=np.float64), _context(request))
 
 

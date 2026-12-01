@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, TypeVar, cast
 
 from nanopnp.api.project import Problem, Project
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.stages import describe
 from nanopnp.gui.solver import Cancelled, Failed, Finished, RunRequest, SolverProcess, Stage
 from nanopnp.gui.web.queue import Entry, Queue
@@ -339,7 +340,7 @@ class BuiltModel:
             return
         case = self.case()
         if case is None:
-            raise ValueError(self.problem() or f"{self.kind} {self.name!r} forms no case")
+            raise InvalidValueError(self.problem() or f"{self.kind} {self.name!r} forms no case")
         folder = Path(tempfile.mkdtemp(prefix="nanopnp-build-"))
         written = folder / f"{self.name}.case.yaml"
         written.write_text(case.dumps(), encoding="utf-8")

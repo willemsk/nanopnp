@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.settings import SETTINGS
 
@@ -127,7 +128,7 @@ def command(identifier: str) -> Command:
     for entry in COMMANDS:
         if entry.id == identifier:
             return entry
-    raise KeyError(f"no command {identifier!r}")
+    raise UnknownNameError(f"no command {identifier!r}")
 
 
 def bindings(keys: Mapping[str, str] | None = None) -> dict[str, str]:

@@ -18,6 +18,7 @@ from nicegui.elements.mixins.text_element import TextElement
 from nicegui.elements.mixins.validation_element import ValidationElement
 
 from nanopnp.api.project import Project
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.web import numbers, settings
 from nanopnp.gui.web.builds import REFUSED, BuiltModel
@@ -343,7 +344,7 @@ def _registration(text: str) -> tuple[int, int] | None:
     try:
         return int(first), int(last)
     except ValueError:
-        raise ValueError(
+        raise InvalidValueError(
             f"registration residues {text!r}: give the first and the last as 164:186"
         ) from None
 

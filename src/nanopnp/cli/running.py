@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, cast
 
 from nanopnp.cli.common import _common, _emit, _positive_int, _progress, _progress_flag
 from nanopnp.cli.export import EXPORTS, export_artefact, refusal
-from nanopnp.core.errors import EXIT_OK, EXIT_USAGE
+from nanopnp.core.errors import EXIT_OK, EXIT_USAGE, MissingFileError
 from nanopnp.io.artefact import CASE_SCHEMA
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -159,7 +159,7 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
                 target = target / candidate
                 break
         else:
-            raise FileNotFoundError(
+            raise MissingFileError(
                 f"{args.target} holds no {MANIFEST_FILENAME}, meta.json, {RUN_RECORD_FILENAME} or "
                 f"{DATASET_FILENAME}; give a run directory, a stored artefact directory, a sweep "
                 "directory, or one of those files"

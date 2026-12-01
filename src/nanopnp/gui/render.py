@@ -14,6 +14,8 @@ from pathlib import Path
 from string import Template
 from typing import TYPE_CHECKING, Literal, TypeAlias
 
+from nanopnp.core.errors import MissingFileError, UnknownNameError
+
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess
     from multiprocessing.queues import Queue
@@ -408,7 +410,7 @@ def _state_path(run: Path) -> Path:
 
     record_path = run / RUN_RECORD_FILENAME
     if not record_path.is_file():
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"{record_path} is not there, so this directory records no run to draw"
         )
     record = json.loads(record_path.read_text(encoding="utf-8"))
@@ -416,26 +418,26 @@ def _state_path(run: Path) -> Path:
     solve = artefacts.get("solve")
     if solve is None:
         walked = ", ".join(sorted(artefacts)) or "nothing"
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"{record_path} records no solve artefact; the run produced {walked}, so there is "
             "no converged state to draw"
         )
     root = record.get("store")
     if root is None:
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"{record_path} names no artefact store, so the converged state it refers to cannot "
             "be located"
         )
     artefact = Store(Path(root)).get(str(solve["schema"]), str(solve["hash"]))
     if artefact is None:
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"{solve['schema']} {solve['hash'][:12]} is not in the store at {root}; the run "
             "record refers to a converged state that has been removed"
         )
     payload = artefact.payload.get(STATE_KEY)
     if payload is None:
         carried = ", ".join(sorted(artefact.payload)) or "nothing"
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"the solve artefact carries no {STATE_KEY!r} payload; it carries {carried}, so there "
             "is no state to restore"
         )
@@ -453,7 +455,7 @@ def _recorded_artefact(run: Path, stage: str, *, needed: str | None) -> Artefact
         return None
     artefact = Store(Path(root)).get(str(entry["schema"]), str(entry["hash"]))
     if artefact is None and needed is not None:
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"{entry['schema']} {entry['hash'][:12]} is not in the store at {root}; the run "
             f"record refers to {needed} that has been removed"
         )
@@ -535,8 +537,8 @@ def _replace(path: Path, text: str) -> None:
 def render(request: RenderRequest) -> Rendered:
     """Restore a finished run and write one field's scene into its ``viewer/``.
 
-    Raises FileNotFoundError if the run records no converged state, and KeyError if the field is
-    not one this solution carries.
+    Raises MissingFileError if the run records no converged state, and UnknownNameError if the field
+    is not one this solution carries.
     """
     from nanopnp.post.export import (
         attribute_name,
@@ -560,10 +562,12 @@ def render(request: RenderRequest) -> Rendered:
     drawable = [declared for declared in model.fields if declared.element != "number"]
     names = tuple(attribute_name(declared.name) for declared in drawable)
     if not names:
-        raise KeyError(f"{model.name!r} declares no field with a spatial extent to draw")
+        raise UnknownNameError(f"{model.name!r} declares no field with a spatial extent to draw")
     wanted = request.field or names[0]
     if wanted not in names:
-        raise KeyError(f"no field {wanted!r} in this solution; it carries {', '.join(names)}")
+        raise UnknownNameError(
+            f"no field {wanted!r} in this solution; it carries {', '.join(names)}"
+        )
     declared = drawable[names.index(wanted)]
 
     import ngsolve as ngs
@@ -650,8 +654,8 @@ class DeployedCoefficient:
 def deployed_coefficient(run: Path, quantity: ChargeQuantity) -> DeployedCoefficient:
     """Return the coefficient a run's solve reads for ``quantity``, on its deployed mesh.
 
-    Raises FileNotFoundError if a needed stage artefact has left the store, and KeyError if the
-    run carries no such coefficient.
+    Raises MissingFileError if a needed stage artefact has left the store, and UnknownNameError if
+    the run carries no such coefficient.
     """
     from nanopnp.charge.dielectric import SOLID_FRACTION
     from nanopnp.charge.fields import CANONICAL_UNITS
@@ -663,14 +667,14 @@ def deployed_coefficient(run: Path, quantity: ChargeQuantity) -> DeployedCoeffic
     resolved = _resolved_run(run)
     mesh_artefact = _recorded_artefact(run, "mesh", needed=_mesh_need(resolved.mesh))
     if mesh_artefact is None and _mesh_need(resolved.mesh) is not None:
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"{run} records no stage-6 artefact, so there is no deployed mesh to draw on; run "
             "the build through 'charge' first"
         )
     stage7 = _stage7_need(resolved)
     charge_artefact = _recorded_artefact(run, "charge", needed=stage7)
     if stage7 is not None and charge_artefact is None:
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"{run} records no stage-7 artefact, and case {resolved.name!r} reads {stage7} from "
             "one; run the build through 'charge' first"
         )
@@ -683,7 +687,7 @@ def deployed_coefficient(run: Path, quantity: ChargeQuantity) -> DeployedCoeffic
     fields = case_fields(resolved, read, charge_artefact, mesh, measures=measures)
     if quantity == "charge":
         if fields.charge is None:
-            raise KeyError(
+            raise UnknownNameError(
                 f"case {resolved.name!r} carries no fixed charge: it neither deposits one in "
                 "stage 7 nor supplies one through inputs.charge, so there is nothing to draw"
             )
@@ -697,7 +701,7 @@ def deployed_coefficient(run: Path, quantity: ChargeQuantity) -> DeployedCoeffic
             rule_order=assembled.rule_order,
         )
     if fields.eps_r is None:
-        raise KeyError(
+        raise UnknownNameError(
             f"case {resolved.name!r} has no solid fraction: its permittivity is sharp, one value "
             "per material, so there is no chi to draw"
         )
@@ -801,7 +805,7 @@ def render_charge_elements(request: ChargeRequest) -> RenderedElements:
 def render_fields(request: FieldsRequest) -> RenderedFields:
     """Restore a finished run and write its solved fields into its ``viewer/``.
 
-    Raises FileNotFoundError if the run records no converged state or the store lost it.
+    Raises MissingFileError if the run records no converged state or the store lost it.
     """
     from nanopnp.pipeline.run import open_run
     from nanopnp.post.export import write_solution_fields

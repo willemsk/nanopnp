@@ -12,6 +12,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import config_root
 from nanopnp.gui.web.assets import TOKENS
 from nanopnp.gui.web.settings import Settings, write_atomically
@@ -124,16 +125,16 @@ def save(theme: Theme) -> Path:
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the name is not a file name, shadows a shipped theme, or a colour is not ``#rrggbb``
         or not a token of the default theme.
     """
     if not NAME.match(theme.name) or theme.name in shipped():
-        raise ValueError(f"{theme.name!r} is not a name for a theme of your own")
+        raise InvalidValueError(f"{theme.name!r} is not a name for a theme of your own")
     known = shipped()["light"].colours
     for token, value in theme.colours.items():
         if token not in known or not HEX.match(value):
-            raise ValueError(f"{token}: {value!r} is not a colour token set to #rrggbb")
+            raise InvalidValueError(f"{token}: {value!r} is not a colour token set to #rrggbb")
     path = _folder() / f"{theme.name}.yaml"
     dumped = theme.model_dump(mode="json", by_alias=True)
     write_atomically(path, yaml.safe_dump(dumped, sort_keys=False))

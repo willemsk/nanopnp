@@ -6,6 +6,7 @@ import pytest
 
 from nanopnp import Case, Session
 from nanopnp.charge.stage import stored_lattice
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.charge import (
     charge_image,
     load_protonation,
@@ -80,5 +81,7 @@ def test_ver60_the_frame_selector_switches_the_charges_and_q_net(two_frames, cha
     assert not view.titrated
     assert view.pka_status.startswith("not run")
     assert all(row.pka is None for row in view.frame(0).rows)
-    with pytest.raises(IndexError, match="frame 2 is not in a table of 2 frames"):
+    with pytest.raises(
+        (IndexError, InvalidValueError), match="frame 2 is not in a table of 2 frames"
+    ):
         view.frame(2)

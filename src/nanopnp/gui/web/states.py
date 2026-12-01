@@ -12,7 +12,7 @@ from nanopnp.api.case import Case
 from nanopnp.api.project import Project
 from nanopnp.api.session import Session
 from nanopnp.api.sweep import run_plan
-from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, classify
+from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, ComputedValueError, UnknownNameError, classify
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.runs import write_sweep
@@ -186,7 +186,7 @@ def boot(state: str, work: Path) -> Workbench:
     if state == "empty":
         return Workbench("empty")
     if state not in (*STATES, SOLVED):
-        raise ValueError(f"no state {state!r}; the states are {', '.join((*STATES, SOLVED))}")
+        raise UnknownNameError(f"no state {state!r}; the states are {', '.join((*STATES, SOLVED))}")
     write = write_dielectric_tube if state == "uncharged" else write_charged_tube
     case = write(work / state)
     project = Project.create(work / state / "project", name=state)
@@ -196,7 +196,9 @@ def boot(state: str, work: Path) -> Workbench:
         model = project.path("continuum", project.items("continuum")[0])
         text = model.read_text(encoding="utf-8")
         if "radius_nm: 30.0" not in text:
-            raise ValueError(f"{model} holds no radius_nm: 30.0 for the refused state to replace")
+            raise ComputedValueError(
+                f"{model} holds no radius_nm: 30.0 for the refused state to replace"
+            )
         model.write_text(text.replace("radius_nm: 30.0", "radius_nm: wide"), encoding="utf-8")
     if state == SOLVED:
         _solve(project)

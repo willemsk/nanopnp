@@ -6,6 +6,8 @@ import math
 from dataclasses import dataclass, field
 from typing import Literal, TypeAlias
 
+from nanopnp.core.errors import InvalidValueError
+
 __all__ = [
     "RESIDUAL",
     "UPDATE",
@@ -268,7 +270,7 @@ class ConvergenceModel:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             If ``band`` is not one of this model's.
         """
         start = 0.0
@@ -276,7 +278,7 @@ class ConvergenceModel:
             if earlier is band:
                 return start, start + band.width
             start += earlier.width
-        raise ValueError(f"band {band.name!r} is not one this model opened")
+        raise InvalidValueError(f"band {band.name!r} is not one this model opened")
 
     def points(self, band: Band, series: Series) -> tuple[tuple[float, float], ...]:
         """Return one band's ``(x, log₁₀ y)`` polyline for one series, skipping non-positives."""
