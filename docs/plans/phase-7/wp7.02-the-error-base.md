@@ -211,8 +211,8 @@ and the checks of D5 as functions returning their findings in VER-70's `path:lin
 `gate_classes(root)` keeps the classes whose code is 4; `nan_permissive_gates` and `test_nan_gates.py` pass it the
 root. `render_exit_codes` writes, per code, its meaning and its classes, and the `Exit 1:` reasons.
 
-**Item 2.** A sub-agent per group (`io`; `pipeline` and `api`; `structure`, `density`, `symmetry` and
-`geometry`; `mesh`, `numerics`, `physics` and `solve`; `charge`, `materials` and `post`; `validation`, `sweep` and
+**Item 2.** A sub-agent per group (`io`; `pipeline` and `api`; `structure`, `density`, `symmetry`,
+`geometry`, `plot` and the package's `__init__.py`; `mesh`, `numerics`, `physics` and `solve`; `charge`, `materials` and `post`; `validation`, `sweep` and
 `core`; `gui` and `cli`). Each, in its modules alone:
 
 1. Lists each `raise` of a built-in class with `error_classes` and the reader's raise check.
