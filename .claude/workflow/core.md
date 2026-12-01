@@ -65,7 +65,8 @@ the plans and §8.2.
 ## Models and executors
 
 Fable 5.2 at high effort plans, or Opus 5.5 at `xhigh` where the author picks it at the plan's
-start; Opus 5.5 at high builds and reviews; Sonnet 5.5 at medium ships and runs `/np-carry`'s main
+start, and under `/np-carry` a later plan helper on Sonnet, Opus or Fable at high, as the author
+picks for it; Opus 5.5 at high builds and reviews; Sonnet 5.5 at medium ships and runs `/np-carry`'s main
 session (`CLAUDE.md`, *Models*; §8.4.5; §8.2.56 BF1, BF9). The author picks a session's model, so each
 pause's prompt names the model of the next step. A survey goes to Sonnet, or to Haiku where *Models* allows; read what it
 returns before you use it. Physics and numerics decisions stay in this session.
