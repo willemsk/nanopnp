@@ -250,7 +250,7 @@ and `cli/__init__.py` `main`.
   the five models' `paths`, `gui/web/physics.py`, `gui/solver.py`, `gui/run_model.py`; done when the code and
   review say so, with `tests/tier1/test_gui_screens.py` and `tests/tier1/test_project.py` passing.
   **Executor:** main
-- [ ] 5. Compaction checkpoint. **Executor:** main
+- [x] 5. Compaction checkpoint. **Executor:** main
 - [ ] 6. The parents dropped (D2): the class statements, then each catch of a built-in class in `src/` and
   `tests/`; done when the land's push gate passes. **Executor:** main, with `general-purpose` on
   Sonnet, high effort, a group each
