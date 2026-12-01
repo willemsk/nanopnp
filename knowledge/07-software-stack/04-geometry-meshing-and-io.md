@@ -39,7 +39,7 @@ sources:
   title: WP23 Gmsh backend plan (ubuntu-latest runtime library packages)
 tested_with:
   scikit-image: 0.26.0
-  shapely: 2.1.2
+  shapely: 2.2.0
   gmsh: 4.15.2
   meshio: 5.3.5
   h5py: 3.16.0
@@ -84,7 +84,7 @@ scikit-image 0.26.0 on 26 September 2026.
 fill a slot narrower than 2δ completely, and remove a fin thinner than 2δ with no bump at its root.
 A 90° corner moves by `δ²(1 − π/4)` in area, concave corners gaining and convex ones losing. The
 output ring is densely sampled on its arcs, with edges of about `δπ/16`, which is why stage 4
-resamples before it measures a feature size. Measured with Shapely 2.1.2 (VER-51).
+resamples before it measures a feature size. Measured with Shapely 2.1.2 and again with 2.2.0 (VER-51).
 
 **Keep MSH 4.1 as the archival interchange format** — physical groups survive round-trips there;
 some VTU paths are reported to lose them (unverified).

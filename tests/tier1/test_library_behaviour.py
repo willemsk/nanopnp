@@ -240,7 +240,7 @@ def test_shapely_and_skimage_contour_and_offset_facts() -> None:
     )
     expected_gain = delta**2 * (1.0 - math.pi / 4.0)
     assert closed.area - l_shape.area == pytest.approx(expected_gain, rel=2e-2)
-    assert shapely.__version__ == "2.1.2"
+    assert shapely.__version__ == "2.2.0"
 
 
 def test_netgen_vol_round_trip_and_read_gmsh_msh41_failure(tmp_path: Path) -> None:
