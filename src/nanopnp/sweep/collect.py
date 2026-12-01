@@ -8,7 +8,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, MissingFileError, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, canonical, decode_floats
 from nanopnp.io.artefact import SWEEP_SCHEMA, SweepArtefact
 from nanopnp.io.store import atomic_write_bytes
@@ -51,7 +51,7 @@ def read_members(directory: Path) -> tuple[MemberResult, ...]:
         try:
             raw = decode_floats(json.loads(path.read_text(encoding="utf-8")))
             if not isinstance(raw, dict):
-                raise TypeError(f"holds a {type(raw).__name__}, not a member record")
+                raise InvalidValueError(f"holds a {type(raw).__name__}, not a member record")
             found.append(member_from_row(raw))
         except (OSError, ValueError, KeyError, TypeError) as error:
             raise SweepCollectionError(
@@ -206,7 +206,7 @@ def read_dataset(directory: Path) -> SweepArtefact:
 
     Raises
     ------
-    FileNotFoundError
+    MissingFileError
         The directory lacks ``dataset.json`` or ``plan.json``.
     SweepCollectionError
         The dataset is not of this schema, or was collected from another plan.
@@ -215,7 +215,7 @@ def read_dataset(directory: Path) -> SweepArtefact:
     path = source / DATASET_FILENAME
     for needed in (path, source / PLAN_FILENAME):
         if not needed.is_file():
-            raise FileNotFoundError(
+            raise MissingFileError(
                 f"{source} is not a sweep directory as nanopnp sweep writes it: it holds no "
                 f"{needed.name}"
             )

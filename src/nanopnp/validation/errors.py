@@ -62,6 +62,11 @@ _ABSTRACT_METHOD = (
     "overrides: a programmer's contract, no value is refused"
 )
 
+_MEASUREMENT = (
+    "validation/modularity.py adds no import edge of its own (VER-61), so it cannot import the "
+    "package's error classes and refuses a malformed record or argument with a built-in class"
+)
+
 BUILTIN_RAISES: dict[str, str] = {
     "io/case.py:value: ValueError": "a charge edit its validator admitted sets none of its three "
     "kinds, a state no case can reach, so a programmer's broken invariant",
@@ -89,6 +94,19 @@ BUILTIN_RAISES: dict[str, str] = {
     "post/forces.py:_density: RuntimeError": "a term was registered with no force density and "
     "the assembler asked it for one, a programmer's broken wiring that no case or caller "
     "value reaches",
+    "validation/modularity.py:_rows: ValueError": _MEASUREMENT,
+    "validation/modularity.py:accepted_relation: ValueError": _MEASUREMENT,
+    "validation/modularity.py:upward_edges: ValueError": _MEASUREMENT,
+    "validation/modularity.py:accepted_upward: ValueError": _MEASUREMENT,
+    "validation/modularity.py:function_literals: KeyError": _MEASUREMENT,
+    "validation/modularity.py:accepted_backend: ValueError": _MEASUREMENT,
+    "validation/modularity.py:accepted_term_modules: ValueError": _MEASUREMENT,
+    "validation/modularity.py:tagged_releases: ValueError": _MEASUREMENT,
+    "validation/probe.py:_check_disjoint: ValueError": "a helper of the model validator of "
+    "ProbeDocument, where Pydantic turns a ValueError into its ValidationError and lets any "
+    "other class through",
+    "validation/costs.py:<module>: SystemExit": "the cost-study script's exit through Python's "
+    "process protocol, which reads the code main returns and a bare SystemExit's class",
     "physics/kernel.py:variables: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:coefficients: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:require_species: RuntimeError": _UNWIRED_TERM,

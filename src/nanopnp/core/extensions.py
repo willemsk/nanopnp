@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from importlib.metadata import EntryPoint, entry_points
 from typing import Protocol
 
-from nanopnp.core.errors import EXIT_CASE, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
 
 __all__ = [
     "GROUP",
@@ -154,7 +154,7 @@ class ExtensionState:
         named = f"{entry.name} = {entry.value}"
         try:
             if UNKNOWN in (package, version):
-                raise ValueError(
+                raise InvalidValueError(
                     "its distribution's metadata names no Name or no Version, so no run can "
                     "record it"
                 )
@@ -162,7 +162,7 @@ class ExtensionState:
             entry.load()(registrar)
             if not registrar.declared:
                 version_now = getattr(registrar_class, "API_VERSION", None)
-                raise ValueError(
+                raise InvalidValueError(
                     "declared no interface version; its function calls "
                     f"registrar.written_for({version_now}) first"
                 )
@@ -178,7 +178,7 @@ class ExtensionState:
             key = (registration.kind, registration.name)
             earlier = self._records.get(key)
             if earlier is not None:
-                raise ValueError(
+                raise InvalidValueError(
                     f"the {registration.kind} {registration.name!r} is already registered by "
                     f"{earlier.package} {earlier.version}"
                 )

@@ -10,6 +10,7 @@ from typing import Any, TypeAlias
 
 import sympy as sp
 
+from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.core.typing import Expression, Mesh, Option
 from nanopnp.io.vocabulary import (
     POTENTIAL,
@@ -70,7 +71,7 @@ def constant_coefficients(model: TransportModel) -> ConstantCoefficients:
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If any coefficient varies with concentration, which means a correction is active.
     """
     probes = [_numeric_coefficients(model, value) for value in _PROBE_CONCENTRATIONS]
@@ -110,7 +111,7 @@ def _numeric_coefficients(model: TransportModel, value: float) -> Nondimensional
 
 def _require_equal(first: float, second: float, what: str, model: TransportModel) -> None:
     if not math.isclose(float(first), float(second), rel_tol=1e-12, abs_tol=0.0):
-        raise ValueError(
+        raise InvalidValueError(
             f"{what} varies with concentration ({first:.6g} against {second:.6g}), so a "
             f"correction is active on {model.name!r}. The manufactured sources of VER-18 assume "
             "constant transport coefficients; build the model with every correction set to 'none'"
@@ -140,10 +141,10 @@ class ManufacturedSolution:
     def __post_init__(self) -> None:
         missing = [name for name in self.model.species if name not in self.concentrations]
         if missing:
-            raise ValueError(f"no manufactured concentration for {', '.join(missing)}")
+            raise InvalidValueError(f"no manufactured concentration for {', '.join(missing)}")
         has_flow = self.velocity is not None and self.pressure is not None
         if has_flow != self.model.flow:
-            raise ValueError(
+            raise InvalidValueError(
                 f"{self.model.name!r} solves flow: {self.model.flow}, but manufactured velocity "
                 f"and pressure were {'given' if has_flow else 'omitted'}"
             )
@@ -264,7 +265,7 @@ class ManufacturedSolution:
         if self.model.steric:
             named = self.model.electrolyte.switches.steric
             if named != VALIDATED_STERIC_MODEL:
-                raise ValueError(
+                raise InvalidValueError(
                     f"the manufactured source builds the {VALIDATED_STERIC_MODEL!r} steric flux "
                     f"only; the model names {named!r}, so a convergence rate would test a "
                     "different flux from the one solved"
@@ -354,7 +355,7 @@ def _assert_regular_on_axis(expression: Symbolic, name: str) -> None:
             except ZeroDivisionError:
                 value = math.nan
             if not math.isfinite(value):
-                raise ValueError(
+                raise ComputedValueError(
                     f"the manufactured source for {name!r} is singular on the axis at z = "
                     f"{height}; a 1/r factor survived cancellation, which usually means a "
                     "manufactured field has the wrong parity in r (see ManufacturedSolution)"
@@ -413,8 +414,10 @@ def weighted_l2_error(
         what=f"{what} norm",
         **kwargs,
     )
-    if scale <= 0.0:
-        raise ValueError(f"the exact {what} has zero norm, so a relative error is undefined")
+    if not scale > 0.0:  # NaN fails too
+        raise ComputedValueError(
+            f"the exact {what} has zero norm, so a relative error is undefined"
+        )
     return math.sqrt(error / scale)
 
 
@@ -423,15 +426,19 @@ def convergence_rates(errors: Sequence[float], sizes: Sequence[float]) -> list[f
 
     Raises
     ------
-    ValueError
-        If fewer than two levels are given, or if an error has reached zero.
+    InvalidValueError
+        If fewer than two levels are given.
+    ComputedValueError
+        If an error has reached zero.
     """
     if len(errors) != len(sizes) or len(errors) < 2:
-        raise ValueError(
+        raise InvalidValueError(
             f"need at least two matched levels, got {len(errors)} errors and {len(sizes)} sizes"
         )
-    if any(error <= 0.0 for error in errors):
-        raise ValueError(f"a refinement level reported a non-positive error: {list(errors)}")
+    if any(not error > 0.0 for error in errors):  # NaN fails too
+        raise ComputedValueError(
+            f"a refinement level reported a non-positive error: {list(errors)}"
+        )
     return [
         math.log(errors[index] / errors[index + 1]) / math.log(sizes[index] / sizes[index + 1])
         for index in range(len(errors) - 1)

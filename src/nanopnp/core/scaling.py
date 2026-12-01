@@ -13,6 +13,7 @@ from nanopnp.core.constants import (
     VACUUM_PERMITTIVITY,
     thermal_voltage,
 )
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 
 NM_PER_M: Final = 1e9
 
@@ -35,9 +36,9 @@ def debye_length_nm(
     temperature_K: float = REFERENCE_TEMPERATURE_K,
     valence: int = 1,
 ) -> float:
-    """Return the Debye length in nm of a symmetric z:z electrolyte; ValueError for c <= 0."""
+    """Return the Debye length in nm of a symmetric z:z electrolyte; refuse c <= 0."""
     if not concentration_M > 0.0:  # NaN fails too
-        raise ValueError(f"concentration must be positive, got {concentration_M} M")
+        raise InvalidValueError(f"concentration must be positive, got {concentration_M} M")
     permittivity = VACUUM_PERMITTIVITY * relative_permittivity
     concentration_mol_m3 = concentration_M * MOL_PER_M3_PER_MOL_PER_L
     squared = (
@@ -71,7 +72,7 @@ class Scales:
         ):
             value = getattr(self, name)
             if not value > 0.0:  # NaN fails too
-                raise ValueError(f"scale {name} must be positive, got {value}")
+                raise InvalidValueError(f"scale {name} must be positive, got {value}")
 
     @property
     def length_m(self) -> float:
@@ -160,7 +161,7 @@ class Scales:
         Parameters
         ----------
         quantity
-            A scaled field name, e.g. ``length`` or ``potential``; KeyError if unknown.
+            A scaled field name, e.g. ``length`` or ``potential``; UnknownNameError if unknown.
         """
         return value / self._scale(quantity)
 
@@ -184,7 +185,7 @@ class Scales:
             "surface_charge": self.surface_charge_C_m2,
         }
         if quantity not in scales:
-            raise KeyError(
+            raise UnknownNameError(
                 f"{quantity!r} is not a scaled quantity; expected one of {sorted(scales)}"
             )
         return scales[quantity]
