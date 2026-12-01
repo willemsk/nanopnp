@@ -57,6 +57,11 @@ _LOOP_HELPER = (
     "into derive_region, which catches the ValueError into RegionGateError"
 )
 
+_ABSTRACT_METHOD = (
+    "the unimplemented body of an abstract method of a private mixin, which each subclass "
+    "overrides: a programmer's contract, no value is refused"
+)
+
 BUILTIN_RAISES: dict[str, str] = {
     "io/case.py:value: ValueError": "a charge edit its validator admitted sets none of its three "
     "kinds, a state no case can reach, so a programmer's broken invariant",
@@ -76,6 +81,14 @@ BUILTIN_RAISES: dict[str, str] = {
     "physics/interface.py:_check_fixed_charge: TypeError": _CALL_PROTOCOL,
     "physics/interface.py:_reject_unknown: TypeError": _CALL_PROTOCOL,
     "physics/single_field.py:_refuse_concentrations: TypeError": _CALL_PROTOCOL,
+    "charge/dielectric.py:chi: NotImplementedError": _ABSTRACT_METHOD,
+    "charge/dielectric.py:chi_gradient: NotImplementedError": _ABSTRACT_METHOD,
+    "charge/protonation.py:_instance_annotations: AttributeError": "a replacement __getattr__ "
+    "of PROPKA's Parameters refuses an unknown attribute with AttributeError, which Python's "
+    "attribute protocol (hasattr, getattr's default) reads by its class",
+    "post/forces.py:_density: RuntimeError": "a term was registered with no force density and "
+    "the assembler asked it for one, a programmer's broken wiring that no case or caller "
+    "value reaches",
     "physics/kernel.py:variables: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:coefficients: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:require_species: RuntimeError": _UNWIRED_TERM,

@@ -11,6 +11,7 @@ from typing import cast
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import correction_file
 from nanopnp.materials.forms import FORM_PARAMETERS, FORMS
 
@@ -187,7 +188,7 @@ def load_corrections(name_or_path: str | Path) -> CorrectionDocument:
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the schema is not understood or validation fails.
     """
     path = (
@@ -200,5 +201,5 @@ def load_corrections(name_or_path: str | Path) -> CorrectionDocument:
     # The schema first, so a future schema fails naming the file and version found.
     schema = raw.get("schema")
     if schema != SCHEMA:
-        raise ValueError(f"{path}: expected schema {SCHEMA!r}, found {schema!r}")
+        raise InvalidValueError(f"expected schema {SCHEMA!r}, found {schema!r}", file=str(path))
     return CorrectionDocument.model_validate(raw)

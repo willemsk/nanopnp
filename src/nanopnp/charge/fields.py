@@ -12,7 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from nanopnp.core.constants import ELEMENTARY_CHARGE
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, MissingFileError, NanopnpError
 from nanopnp.core.typing import Expression, Mesh
 from nanopnp.density.grid import (
     RadialGrid,
@@ -395,7 +395,7 @@ def load_document(path: str | Path) -> FieldDocument:
     """Read and validate a field header document; refuse invalid YAML or fields."""
     source = Path(path)
     if not source.is_file():
-        raise FileNotFoundError(f"no field document at {str(source)!r}")
+        raise MissingFileError(f"no field document at {str(source)!r}")
     try:
         payload = yaml.safe_load(source.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
@@ -489,7 +489,7 @@ def register_form(name: str, builder: FormBuilder, *, charge_parameter: str | No
         The parameter that states the form's total charge in e, if one does.
     """
     if name in _FORMS:
-        raise ValueError(f"field form {name!r} is already registered")
+        raise InvalidValueError(f"field form {name!r} is already registered")
     _FORMS[name] = builder
     if charge_parameter is not None:
         _CHARGE_PARAMETERS[name] = charge_parameter

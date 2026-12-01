@@ -7,7 +7,7 @@ import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, ComputedValueError, InvalidValueError, NanopnpError
 from nanopnp.core.typing import AssembledForm, Expression, GridFunction, Option
 from nanopnp.io.vocabulary import concentration_field_name
 from nanopnp.numerics.gates import FieldSampler
@@ -60,14 +60,14 @@ def _check_indicator_matches(
     solution: ModelSolution, model: TransportModel, indicator: GridFunction
 ) -> None:
     if indicator.space.mesh is not solution.space.mesh:
-        raise ValueError(
+        raise InvalidValueError(
             "the indicator was built on a different mesh from the solution; grad(psi) would "
             "then be evaluated outside its own domain, which returns a plausible number "
             "rather than raising"
         )
     order = int(indicator.space.globalorder)
     if order != model.order:
-        raise ValueError(
+        raise InvalidValueError(
             f"the indicator is order {order} but {model.name!r} solves at order {model.order}; "
             "grad(psi) would be represented in a coarser space than the flux it is integrated "
             "against, and the two routes of NUM-26 would no longer test the same discretisation"
@@ -143,7 +143,7 @@ def indicator_currents(
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the indicator is not on this solution's mesh and element order.
     """
     model = _coupled(solution)
@@ -184,9 +184,10 @@ def indicator_eof(solution: ModelSolution, measures: Measures, indicator: GridFu
 
     model = _coupled(solution)
     if not model.flow:
-        raise TypeError(
+        raise InvalidValueError(
             f"{model.name!r} solves no flow block, so it has no Q_EOF to report; enable the "
-            "flow or read the current only"
+            "flow or read the current only",
+            case_paths=("physics.model",),
         )
     _check_indicator_matches(solution, model, indicator)
     mesh = solution.space.mesh
@@ -217,13 +218,13 @@ def reaction_flux_currents(
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the solution carries no residual form, or its mesh is not of the measure's dimension.
     """
     measures.require_dimension(solution.space.mesh)
     model = _coupled(solution)
     if solution.residual is None:
-        raise ValueError(
+        raise InvalidValueError(
             "this solution carries no residual form, so the NUM-25 reaction flux cannot be "
             "taken from it; solve through the model's own solve, which records it"
         )
@@ -255,25 +256,27 @@ def transport_number(currents: Mapping[str, float], cations: Iterable[str]) -> f
 
     Raises
     ------
-    ValueError
-        If the total current vanishes or ``cations`` names an unknown species.
+    InvalidValueError
+        If ``cations`` names an unknown species.
+    ComputedValueError
+        If the total current vanishes.
     """
     unknown = sorted(set(cations) - set(currents))
     if unknown:
-        raise ValueError(
+        raise InvalidValueError(
             f"no current for {', '.join(unknown)}; the currents are for "
             f"{', '.join(sorted(currents))}"
         )
     total = total_current(currents)
     if total == 0.0:
-        raise ValueError("the transport number is undefined at zero total current")
+        raise ComputedValueError("the transport number is undefined at zero total current")
     return math.fsum(currents[name] for name in cations) / total
 
 
 def rectification_ratio(current_plus_A: float, current_minus_A: float) -> float:
     """Return the rectification ratio ``RR = |I(+V)| / |I(-V)|``."""
     if current_minus_A == 0.0:
-        raise ValueError("the rectification ratio is undefined at zero reverse current")
+        raise ComputedValueError("the rectification ratio is undefined at zero reverse current")
     return abs(current_plus_A) / abs(current_minus_A)
 
 
@@ -283,13 +286,16 @@ def cis_referenced_bias(bias_V: float, ground: str) -> float:
         return bias_V
     if ground == "trans":
         return -bias_V
-    raise ValueError(f"ground={ground!r} must be 'cis' or 'trans'")
+    raise InvalidValueError(
+        f"ground={ground!r} must be 'cis' or 'trans'",
+        case_paths=("boundary_conditions.ground",),
+    )
 
 
 def conductance(current_A: float, bias_V: float) -> float:
-    """Return the chord conductance ``G = I / V_bias`` in siemens; ValueError at zero bias."""
+    """Return the chord conductance ``G = I / V_bias`` in siemens; refuse a zero bias."""
     if bias_V == 0.0:
-        raise ValueError("the conductance is undefined at zero bias")
+        raise InvalidValueError("the conductance is undefined at zero bias")
     return current_A / bias_V
 
 
@@ -496,13 +502,13 @@ def report_clamp_activations(solution: ModelSolution, measures: Measures) -> int
 def rectification(forward: QuantitiesOfInterest, reverse: QuantitiesOfInterest) -> float:
     """Return the rectification ratio of a matched pair of opposite biases."""
     if not forward.bias_V > 0.0:
-        raise ValueError(
+        raise InvalidValueError(
             f"'forward' must be the positive bias: RR is |I(+V)|/|I(-V)|, so a swapped pair "
             f"returns the reciprocal and inverts the rectification direction with no other "
             f"symptom. Got forward={forward.bias_V} V and reverse={reverse.bias_V} V"
         )
     if not forward.bias_V * reverse.bias_V < 0.0:
-        raise ValueError(
+        raise InvalidValueError(
             f"a rectification ratio compares opposite biases, got {forward.bias_V} V and "
             f"{reverse.bias_V} V"
         )
