@@ -67,8 +67,10 @@ def test_ngsolve_newton_and_webgui_api() -> None:
 
 def test_mdanalysis_and_gemmi_wheel_and_format_facts() -> None:
     assert callable(align.AlignTraj) and callable(align.rotation_matrix)
-    for key in ("CIF", "MMCIF", "PDBX"):
-        assert key not in MDAnalysis._PARSERS and key not in MDAnalysis._READERS
+    for key in ("CIF", "MMCIF"):
+        assert MDAnalysis._PARSERS[key].__name__ == "MMCIFParser"
+        assert MDAnalysis._READERS[key].__name__ == "MMCIFReader"
+    assert "PDBX" not in MDAnalysis._PARSERS and "PDBX" not in MDAnalysis._READERS
     with pytest.raises(ImportError):
         __import__("MDAnalysis.topology.PDBxParser")
     lock = tomllib.loads((okf.REPOSITORY / "uv.lock").read_text(encoding="utf-8"))
