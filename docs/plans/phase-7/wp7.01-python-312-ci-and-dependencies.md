@@ -341,9 +341,13 @@ part; the ship sets RUL-7.01-3's to `spent`.
   > | `guard-no-inertia` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 1.137e-15 | `currents_A[Na+]` |
   > | `guard-reference` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 1.052e-15 | `eof_m3_s` |
   > | `guard-supg` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 8.280e-16 | `conductance_S` |
-- [ ] 8. The minimums (D7): `pyproject.toml`'s lower bounds from `uv.lock`, `uv lock` moving no version, §2.6's
+- [x] 8. The minimums (D7): `pyproject.toml`'s lower bounds from `uv.lock`, `uv lock` moving no version, §2.6's
   table in `specification/02-product-overview.md`, `changelog.d/wp7.01.md`; done when the code and review say
   so. **Executor:** main
+
+  > **Outcome — every lower bound is the locked version, and `uv lock` moved none.** The floor NGSolve 6.2.2608
+  > is also stated by CON-06, ADR-001's decision and stage 10's row, which follow §2.6; the measurements that name
+  > 6.2.2606 stay, as the version they ran on.
 - [ ] 9. The records (D5, D6): `CONTRIBUTING.md`, the table of updates, the knowledge notes,
   `src/nanopnp/THIRD-PARTY-LICENSES.md`, the `holds` lines; done when `tests/tier1/test_gui_selftest.py` and a
   `RUN` of item 7's command pass on this tree. **Executor:** main
