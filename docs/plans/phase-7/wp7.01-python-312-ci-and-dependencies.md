@@ -315,9 +315,32 @@ part; the ship sets RUL-7.01-3's to `spent`.
 - [x] 6. NumPy, SciPy, MDAnalysis and Shapely, a commit each (D3 to D5): `uv.lock`, the two library facts with
   their notes; done when `tests/tier1/test_library_behaviour.py` and *Implementation details*' three walks pass
   after each. **Executor:** main
-- [ ] 7. NGSolve with Netgen (D5): `src/nanopnp/materials/fields.py`, `uv.lock`,
+- [x] 7. NGSolve with Netgen (D5): `src/nanopnp/materials/fields.py`, `uv.lock`,
   `tests/tier2/data/number_stability.json`; done when `before.log` passes, the fold accepts every record, and
   step 6's files and the land's push gate pass; or the update is held (D6). **Executor:** main
+
+  > **Outcome — taken: NGSolve and Netgen 6.2.2606 → 6.2.2608, the thirteen walks re-pinned.** The guard reads
+  > `nodes[:, 3:]`, as step 1 found 6.2.2606's eight-wide and 6.2.2608's four-wide quads and refused both. The two
+  > runs, one after the other, `-n auto`: before, 43 passed in 267 s, each walk within 2.9 × 10⁻¹² of its pin;
+  > after, 43 passed in 269 s, recording. The fold's `--update` took every record; step 6's files passed. Every
+  > mesh hash moves; one element count does. 2wcd-charged's two older meshes are more than 10⁻⁴ from the new one
+  > and leave, so the walk holds one mesh, with no mesh-moved tolerance.
+  >
+  > | Walk | Old mesh | New mesh | Elements, old and new | Largest drift | Quantity |
+  > |---|---|---|---|---|---|
+  > | `example-01` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 1.315e-13 | `eof_m3_s` |
+  > | `example-02-classical` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 1.348e-15 | `currents_A[Cl-]` |
+  > | `example-02-epnpns` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 1.011e-15 | `currents_A[Cl-]` |
+  > | `example-03-charged` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 2.042e-15 | `point-1.currents_A[Cl-]` |
+  > | `example-07` | `fbe4c04c0351` | `a8a02eeeffb5` | 6059, 6059 | 1.205e-14 | `currents_A[Na+]` |
+  > | `2wcd-charged` | `cf215dadd492` | `b1b8e5089f7f` | 6185, 6171 | 1.179e-04 | `currents_A[Na+]` |
+  > | `2wcd-shell` | `6e5d6e071724` | `d27c03ab8e70` | 14028, 14028 | 1.184e-06 | `currents_A[Na+]` |
+  > | `guard-constant-density` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 8.986e-16 | `currents_A[Cl-]` |
+  > | `guard-dielectric` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 6.174e-16 | `current_A` |
+  > | `guard-log` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 3.566e-16 | `eof_m3_s` |
+  > | `guard-no-inertia` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 1.137e-15 | `currents_A[Na+]` |
+  > | `guard-reference` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 1.052e-15 | `eof_m3_s` |
+  > | `guard-supg` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 8.280e-16 | `conductance_S` |
 - [ ] 8. The minimums (D7): `pyproject.toml`'s lower bounds from `uv.lock`, `uv lock` moving no version, §2.6's
   table in `specification/02-product-overview.md`, `changelog.d/wp7.01.md`; done when the code and review say
   so. **Executor:** main
