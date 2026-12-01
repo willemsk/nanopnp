@@ -463,6 +463,10 @@ def _decorator_name(node: ast.expr) -> str | None:
     return node.id if isinstance(node, ast.Name) else None
 
 
+def _place(finding: ErrorFinding) -> tuple[str, int]:
+    return finding.path, finding.line
+
+
 def _raises(index: _Index) -> Iterator[_Raise]:
     for name, module in sorted(index.modules.items(), key=lambda item: item[1].path):
         stack: list[tuple[ast.AST, str, bool]] = [(module.tree, "<module>", False)]
@@ -542,7 +546,7 @@ def raise_findings(
             what = f"raises {name}, no error class of the package, and BUILTIN_RAISES lists none"
         found.append(ErrorFinding(site.path, site.node.lineno, site.function, what))
     stale = tuple(sorted(set(table) - matched))
-    return RaiseFindings(tuple(found), stale)
+    return RaiseFindings(tuple(sorted(found, key=_place)), stale)
 
 
 def _leaf_pattern(paths: Iterable[str]) -> re.Pattern[str]:
@@ -596,4 +600,4 @@ def case_path_findings(
                 f"names the case path {named.group(1)} and passes no case_paths",
             )
         )
-    return tuple(found)
+    return tuple(sorted(found, key=_place))
