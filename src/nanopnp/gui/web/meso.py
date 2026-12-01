@@ -8,7 +8,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, TypeVar
+from typing import TYPE_CHECKING, ClassVar
 
 from nanopnp.api.project import own_outline
 from nanopnp.charge.protonation import PAYLOAD_NAME, ProtonationTable
@@ -39,7 +39,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = ["DX_DIGITS", "VOLUMES", "MesoModel", "kept"]
 
-_T = TypeVar("_T")
 
 # What a stored charge draws, by the hashes of the artefacts it is read from: reading them parses
 # the lattice and the protonation table, which a window's every redraw would repeat.
@@ -58,7 +57,7 @@ DRAWS_OWN_PORE = ("geometry.pore", "inputs.mesh")
 """The values with which a continuum model draws a pore of its own, which no molecule charges."""
 
 
-def kept(key: tuple[str, ...], read: Callable[[], _T]) -> _T:
+def kept[T](key: tuple[str, ...], read: Callable[[], T]) -> T:
     """Return what ``read`` gives, kept by ``key`` for the next reads of the same artefacts."""
     with _READ_LOCK:
         if key in _READ:

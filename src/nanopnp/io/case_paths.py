@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from typing import Any, Literal, TypeVar, get_args, get_origin
+from typing import Any, Literal, get_args, get_origin
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from pydantic.fields import FieldInfo
@@ -26,8 +26,6 @@ from nanopnp.io.case import (
     _model_of,
     render_problems,
 )
-
-D = TypeVar("D", bound=CaseDocument)
 
 
 def _literal_options(annotation: FieldType) -> tuple[str, ...] | None:
@@ -474,7 +472,7 @@ def _sequence_entry(
         ) from None
 
 
-def substitute(
+def substitute[D: CaseDocument](
     document: D, assignments: Mapping[str, FieldValue], *, base: Path | None = None
 ) -> D:
     """Return a fresh, re-validated copy of ``document`` with each dotted path set to its value.
@@ -557,7 +555,7 @@ def _model_assignments(named: Mapping[str, FieldValue]) -> dict[str, FieldValue]
     return moved
 
 
-def _revalidated(document: D, payload: dict[str, FieldValue], label: str) -> D:
+def _revalidated[D: CaseDocument](document: D, payload: dict[str, FieldValue], label: str) -> D:
     # A study's record rides on every rebuilt copy, its overrides recomputed against its view.
     record = document.models_record
     if record is not None:
@@ -573,7 +571,7 @@ def _revalidated(document: D, payload: dict[str, FieldValue], label: str) -> D:
     return result if record is None else record.attached(result)
 
 
-def with_profile(document: D, path: str | Path) -> D:
+def with_profile[D: CaseDocument](document: D, path: str | Path) -> D:
     """Return ``document`` rewritten to take its pore profile from ``path``, then re-validated.
 
     Parameters
@@ -595,7 +593,7 @@ def with_profile(document: D, path: str | Path) -> D:
 NEUTRAL_SECTIONS: frozenset[str] = frozenset({"charge"})
 
 
-def with_section(document: D, name: str) -> D:
+def with_section[D: CaseDocument](document: D, name: str) -> D:
     """Return ``document`` with the empty neutral section ``name`` added."""
     if name not in NEUTRAL_SECTIONS:
         raise ValueError(

@@ -10,7 +10,7 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field, fields
 from functools import cache
 from pathlib import Path
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal
 
 import yaml
 
@@ -107,7 +107,6 @@ VARIANT_PATH = "charge.edits"
 # A file's metadata, never one of its values: the header and a study's `models:`.
 METADATA_KEYS = frozenset({*HEADER_KEYS, "models"})
 
-D = TypeVar("D", bound=CaseDocument)
 
 Override = tuple[FieldValue, FieldValue]
 
@@ -320,7 +319,7 @@ class ModelRecord:
         """The kinds of model the study names."""
         return frozenset(file.kind for file in self.files)
 
-    def attached(self, document: D) -> D:
+    def attached[D: CaseDocument](self, document: D) -> D:
         """Return ``document`` carrying this record, its overrides recomputed against the view."""
         document._models = ModelRecord(
             files=self.files,
@@ -358,7 +357,7 @@ class ModelRecord:
                     "keys in the model file. Or substitute the keys of the block one by one."
                 )
 
-    def carried(
+    def carried[D: CaseDocument](
         self, document: D, assignments: Mapping[str, FieldValue], *, base: Path | None = None
     ) -> D:
         """Return ``document`` with the model files in ``assignments`` read again under its study.
@@ -474,7 +473,7 @@ class VariableRecord(Resolution):
             },
         }
 
-    def carried(
+    def carried[D: CaseDocument](
         self, document: D, assignments: Mapping[str, FieldValue], *, base: Path | None = None
     ) -> D:
         """Return ``document`` read again as written, with ``assignments`` set.
@@ -577,7 +576,7 @@ def _redefined(path: str, value: FieldValue, record: VariableRecord) -> Variable
     return Variable(value=float(value), unit=unit)
 
 
-def read_case(path: str | Path, *, model: type[D] = CaseDocument) -> D:  # type: ignore[assignment]
+def read_case[D: CaseDocument](path: str | Path, *, model: type[D] = CaseDocument) -> D:  # type: ignore[assignment]
     """Read a case file and resolve its variables and the model files it names into one document.
 
     Parameters
@@ -597,7 +596,7 @@ def read_case(path: str | Path, *, model: type[D] = CaseDocument) -> D:  # type:
     )
 
 
-def read_case_text(
+def read_case_text[D: CaseDocument](
     text: str,
     *,
     base: str | Path | None = None,
@@ -614,7 +613,7 @@ def read_case_text(
     return read_mapping(yaml.safe_load(text), base=base, source=source, model=model)
 
 
-def read_mapping(
+def read_mapping[D: CaseDocument](
     raw: object,
     *,
     base: str | Path | None = None,
@@ -673,7 +672,7 @@ def _named_files(raw: object, directory: Path, source: str) -> dict[str, Path]:
     return named
 
 
-def _resolve(
+def _resolve[D: CaseDocument](
     study: Mapping[str, Any],
     paths: Mapping[str, Path],
     directory: Path,

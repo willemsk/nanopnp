@@ -1,6 +1,6 @@
 # WP7.01 — Python 3.12, the CI pipeline and the dependencies
 
-**Status: planned, not started.** 1 December 2026, written by Fable 5.2 at high effort on the code at `6f1bd6e`.
+**Status: in build, from 1 December 2026.** Planned 1 December 2026, written by Fable 5.2 at high effort on the code at `6f1bd6e`.
 Inherits §8.2.53 BC22, RUL-P7.1-9, RUL-7.01-1 to RUL-7.01-4
 ([the record](../../../specification/history/wp7.01-python-312-ci-and-dependencies.md)) and the
 number-stability golden (VER-62; VER-80).
@@ -261,7 +261,7 @@ part; the ship sets RUL-7.01-3's to `spent`.
 
 ### Work items
 
-- [ ] 1. The minimum (D1, D2): `pyproject.toml`, `uv.lock`, the 13 generics, the clauses and files that name
+- [x] 1. The minimum (D1, D2): `pyproject.toml`, `uv.lock`, the 13 generics, the clauses and files that name
   3.11, `changelog.d/wp7.01.md`; done when `tests/tier1/test_library_behaviour.py` and the land's push gate pass.
   **Executor:** main
 - [ ] 2. The CI review (D8): `.github/workflows/`, `.github/actions/tier12/action.yml`, `.github/scripts/`,

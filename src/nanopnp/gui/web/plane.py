@@ -11,7 +11,7 @@ import zlib
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal
 
 from nanopnp.core.stages import describe
 from nanopnp.density.map import PAYLOAD_NAME as DENSITY_PAYLOAD
@@ -85,7 +85,6 @@ __all__ = [
 
 Frame = Literal["structure", "model"]
 
-_T = TypeVar("_T")
 
 IMAGES: tuple[str, ...] = ("density", "mean", "cn_variance", "raw_variance")
 """The pictures Density draws, stage 2's section then stage 3's maps; Outline draws stage 3's."""
@@ -632,7 +631,7 @@ _REGION_EDGES: dict[str, dict[str, np.ndarray]] = {}
 _MESHES_LOCK = threading.Lock()
 
 
-def _kept(cache: dict[str, _T], key: str, read: Callable[[], _T]) -> _T:
+def _kept[T](cache: dict[str, T], key: str, read: Callable[[], T]) -> T:
     with _MESHES_LOCK:
         found = cache.pop(key, None)
     if found is None:

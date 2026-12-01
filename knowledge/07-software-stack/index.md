@@ -8,7 +8,7 @@
 * [5. GUI and packaging](05-gui-and-packaging.md) - The GUI and packaging stack: NiceGUI with Mol*, the web viewer and the self-test; what the removed Qt shell and bundle measured.
 * [6. Licence summary](06-licence-summary.md) - The licences of the dependencies.
 * [7. Local assets](07-local-assets.md) - The external sources the knowledge base cites, and where each lives.
-* [8. Python 3.11 floor and the 3.14 development interpreter](08-python-version-floor-the-310-target-is.md) - Why the floor is 3.11, and what the 3.14 development interpreter changes.
+* [8. Python 3.12 floor and the 3.14 development interpreter](08-python-version-floor-the-310-target-is.md) - Why the floor is 3.12, and what the 3.14 development interpreter changes.
 * [9. The CLI's import budget, measured](09-the-clis-import-budget-measured.md) - The import costs of the command line, the case schema and the view-models, and what keeps NGSolve and NumPy out of them.
 * [10. `canonical()` is the on-disk format, not only the hash input](10-canonical-is-the-on-disk-format-not.md) - canonical() is the on-disk format, not only the hash input.
 * [11. A stage never picks its own workspace](11-a-stages-workspace-falls-back-to-the.md) - A stage built without a workspace is refused; the run driver makes a fresh scratch under the store in use.

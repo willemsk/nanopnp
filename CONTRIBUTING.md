@@ -110,7 +110,7 @@ A pull request runs lint and types, the per-push selection in two shards and the
 documentation build, on ubuntu with Python 3.14; `CI result` is the one required check, and the
 documentation build runs on every push, prose-only ones included. After a merge, macOS and
 Windows run the per-push selection; nightly and before a release the whole of Tiers 1 and 2 runs, and
-Python 3.11 to 3.13 runs too (`SPECIFICATION.md` §7.6). `uv.lock` is committed and CI resolves nothing: if you edit
+Python 3.12 and 3.13 run too (`SPECIFICATION.md` §7.6). `uv.lock` is committed and CI resolves nothing: if you edit
 `pyproject.toml`, run `uv lock` in the same commit.
 
 ## The workbench's live loop

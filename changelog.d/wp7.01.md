@@ -1,0 +1,8 @@
+WP7.01: Python 3.12, the CI pipeline and the dependencies; tag `v0.8.0-alpha.1` once merged (QR-09; VER-62;
+VER-80; §8.2.53 BC22; RUL-P7.1-9; RUL-7.01-1 to RUL-7.01-4). The
+[plan](../docs/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md) records the work.
+
+- **Removed** (QR-09; §8.2.53 BC22): Python 3.11. nanopnp needs Python 3.12 to 3.14; a user on 3.11 stays on
+  `v0.7.0`, or moves to Python 3.12.
+- **Changed** (code): the generic functions and classes take Python 3.12's type-parameter syntax (PEP 695); a type
+  alias stays a `TypeAlias`, which `get_args` and Pydantic read at run time.

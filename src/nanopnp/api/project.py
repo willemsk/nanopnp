@@ -12,7 +12,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal
 
 import yaml
 from pydantic import JsonValue, ValidationError
@@ -91,7 +91,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = ["Problem", "Project", "ProjectError", "RunState", "StudyValue"]
 
-T = TypeVar("T")
 
 _RUN_FILES = ("case.yaml", "manifest.json", "run.json")
 
@@ -1774,7 +1773,7 @@ def _exposes(entry: object, path: str) -> bool:
     return isinstance(entry, dict) and entry.get("path") == path
 
 
-def _copied(value: T) -> T:
+def _copied[T](value: T) -> T:
     return copy.deepcopy(value)
 
 

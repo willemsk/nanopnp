@@ -6,7 +6,7 @@ name = "nanopnp"
 dynamic = ["version"]
 description = "Continuum simulation of biological nanopores with the ePNP-NS framework"
 readme = "README.md"
-requires-python = ">=3.11,<3.15"
+requires-python = ">=3.12,<3.15"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 authors = [{ name = "Kherim Willems", email = "kherimwillems@gmail.com" }]
@@ -19,7 +19,6 @@ classifiers = [
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -44,7 +43,7 @@ dependencies = [
 [project.optional-dependencies]
 # Structure -> density -> contour -> charge pipeline (v0.3 and v0.4, phases 2-3).
 # Floors are the versions SPECIFICATION.md section 2.6 names, one across the
-# supported 3.11-3.14 range (section 8.2.2 B4). GridDataFormats 1.2 is the
+# supported 3.12-3.14 range (section 8.2.2 B4). GridDataFormats 1.2 is the
 # release that gained the MRC writer, so CCP4 is written unconditionally (IF-05).
 structure = [
     "MDAnalysis>=2.10",
@@ -146,7 +145,7 @@ cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true 
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"
 src = ["src", "tests"]
 # The design generators write throwaway HTML mockups; they are not the library's code.
 extend-exclude = ["docs/design/generators"]
@@ -164,6 +163,8 @@ ignore = [
     "N806",
     "N815",   # unit suffixes on attributes are required: validity_M, temperature_K
     "N802",   # likewise on functions and properties: potential_V, maximum_packing_M
+    "UP040",  # aliases stay TypeAlias: get_args and Pydantic read them at run time, and a
+              # `type` statement hands them a TypeAliasType instead of the aliased type
 ]
 
 [tool.ruff.lint.pydocstyle]
@@ -192,9 +193,7 @@ max-args = 8
 on_cell_change = "lazy"
 
 [tool.mypy]
-# The development pin, not the 3.11 support floor: NumPy's shipped stubs use
-# `type` statements that only parse under 3.12+. Ruff's target-version = py311
-# is what keeps the source itself compatible with the floor.
+# The support floor, which ruff's target-version = py312 holds the source to.
 python_version = "3.12"
 files = ["src"]
 strict = true
