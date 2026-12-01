@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
 from nanopnp.geometry.profile import PoreProfile, load_profile, plane_crossings
-from nanopnp.geometry.region import to_model_frame
+from nanopnp.geometry.region import on_grid, to_model_frame
 from nanopnp.io.case import Geometry
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import load_case
@@ -547,7 +547,7 @@ def sweep_isolevels(
     workspace: Path,
     isolevels: Sequence[float] = ISOLEVELS,
 ) -> list[IsolevelPoint]:
-    """Re-run stage 4 at each isolevel on ``store``'s cached map, and compare each.
+    """Re-run stage 4 at each isolevel on ``store``'s cached map; compare each on stage 5's grid.
 
     Parameters
     ----------
@@ -578,7 +578,7 @@ def sweep_isolevels(
             points.append(IsolevelPoint(isolevel=isolevel, refusal=str(refusal)))
             continue
         profile = load_profile(result.artefacts["contour"].payload[PAYLOAD_NAME])
-        model = to_model_frame(profile.as_array(), centre_z_nm)
+        model = on_grid(to_model_frame(profile.as_array(), centre_z_nm))
         try:
             comparison = compare_profiles(model, reference, strict=False)
         except GeometryComparisonError as refusal:
