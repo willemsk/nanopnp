@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: planned, not started. Sixteen packages and a close, planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9). Release: v0.8 (`v0.8.0`).**
+**Status: planned, not started. Sixteen packages and a close, planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4; [the record](phase-7-record.md)). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -18,7 +18,7 @@ which are run again.
 
 **What could go wrong.** A restructure could move a number silently: thirteen stored runs are compared after every
 package. The equations package and the continuation trial may move them on purpose; each is reviewed alone. A
-dependency update that moves them is not taken. A missed pass mark
+dependency update moves them a thousandth at most. A missed pass mark
 stops its package before the merge and comes to you.
 
 **Your call.** At three packages' plans: the boundary conditions of unequal reservoirs, what counts as a moved
@@ -68,7 +68,7 @@ electrolyte-specific names (RUL-P7.1-4).
 | Order | Python 3.12, the error base, the results side, the library's shape, the entry points, the equations, the reservoirs, the proofs, the refusals, the trial, the speed-up | Each step is reviewed alone, on numbers nothing else has moved (RUL-P7.1-3; BA4; AY3) |
 | The results file | Phase 8's, with the tree | Its design round is open (RUL-P7.1-1) |
 | An installed package | Three more doors: a pore shape, a charge form, a stage | The author's ruling, against the recommendation (RUL-P7.1-2) |
-| A moved number | Two packages may re-pin, WP7.09 once and WP7.15 on a full pass | AY6; BC24 |
+| A moved number | Two packages may re-pin, WP7.09 once and WP7.15 on a full pass; a dependency update re-pins within 10⁻³ of the old pin, in WP7.01 and after it | AY6; BC24; RUL-7.01-4 |
 | N1 | What the project ships and validates | RUL-P7.1-4 |
 | A missed new criterion | Fixed, or put to the author before the merge | RUL-P7.1-8 |
 | The comparison | Three concentrations, in the close's session | RUL-P7.1-7 |
@@ -91,9 +91,12 @@ clauses in its plan, numbered on from VER-88. No other stream is open, so no pac
 ### WP7.01 — Python 3.12, the CI pipeline and the dependencies (QR-09; BC22; RUL-P7.1-9)
 
 The minimum raised to 3.12, Pint's pin released, QR-09, §2.5 and §8.4.2 amended, the break listed. Each dependency
-updated where the push gate, the licence and install constraints and the thirteen stored walks hold; an update
-that moves a stored number is not taken and goes to the author. `.github/workflows/` reviewed job by job, the
-platform matrix cut to nine legs; nothing §7.6 asks is dropped without a ruling at its plan.
+updated where the push gate and the licence and install constraints hold, the solver library among them, and each
+declared minimum raised to the tested version (RUL-7.01-1, RUL-7.01-2). An update that moves a stored number is
+recorded again in its own commit where each quantity stays within 10⁻³ of its old pin, as VER-62's standing ruling
+has it, the pull request listing each walk's move; beyond that it is held and goes to the author (RUL-7.01-4).
+`.github/workflows/` reviewed job by job, the platform matrix cut to nine legs; nothing §7.6 asks is dropped
+without a ruling at its plan. One full run on the three platforms before its merge (RUL-7.01-3).
 
 ### WP7.02 — The error base (AZ3; REV-254; REV-242)
 
@@ -194,14 +197,15 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 | 11 | What AM2's "moves one of them" means, and the drift that stops the re-pin | The author, at WP7.09's plan, before any measurement |
 | 12 | A pore shape's interface | The author, at WP7.08's plan |
 | 13 | A run above order 2; a `raise` of a built-in class; the names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run |
-| 14 | A dependency update that moves a stored number | The author, when WP7.01 finds one (G10; RUL-P7.1-9) |
+| 14 | A dependency update that moves a stored number | **Settled by the author, 1 December 2026**: recorded again within 10⁻³ of its pin, held beyond it (RUL-7.01-1, RUL-7.01-4) |
 
 ## What the author supplies
 
 | Item | Needed by | If it does not arrive |
 |---|---|---|
 | Merges | Each package | The stream waits |
-| The rulings of rows 10 to 12 and 14 | WP7.10, WP7.09, WP7.08, WP7.01 | That package waits and the next is planned; WP7.01 keeps the old pin |
+| The rulings of rows 10 to 12 | WP7.10, WP7.09, WP7.08 | That package waits and the next is planned |
+| A ruling on a dependency update that misses VER-62's bound | WP7.01, if one does | The update stays at its old version, with its review item |
 | ParaView's reading of three exported files, if no headless ParaView installs | WP7.11 | REV-285 stays open, carried to Phase 8 |
 | The paper's figure data (D6) | WP7.17 | The table holds the values the paper states in its text, and no curve |
 
@@ -214,7 +218,7 @@ uv run just docs
 
 | Package | Tier | Identifiers |
 |---|---|---|
-| WP7.01 | 1, 2 | VER-62, VER-80 unmoved; the constraints' guards (CON-10, CON-12) |
+| WP7.01 | 1, 2 | VER-62 and VER-80, re-pinned by an update within 10⁻³ (RUL-7.01-4), with the fold's bound; the constraints' guards (CON-10, CON-12) |
 | WP7.02 | 1 | The base's guard, proposed, on every class and `raise` the syntax trees hold |
 | WP7.03, WP7.05 | 1 | The reader's refusal of another schema; the array evaluator against the scalar one |
 | WP7.04 | 1 | The exact quadratic read, proposed; VER-62 |
@@ -237,8 +241,10 @@ package merges, RUL-P7.1-8):
 
 1. **Tiers 1 and 2 pass on Linux, macOS and Windows**, Python 3.12 to 3.14, on the close's own full run, its pull
    request a draft until then (AY4; RUL-P7.1-5). No waiver.
-2. **VER-62's walks and VER-80's guards hold 10⁻⁸** in every package but WP7.09, and WP7.15 on a full pass.
-   Predicted: at most 3 × 10⁻¹², Phase 6's largest. A miss is reverted, or re-pinned by ruling (G10).
+2. **VER-62's walks and VER-80's guards hold 10⁻⁸** in every package but WP7.09, WP7.15 on a full pass, and a
+   dependency update of WP7.01, which re-pins where each quantity is within 10⁻³ of its old pin (RUL-7.01-4;
+   three walks measured at 1.3 × 10⁻¹³). Predicted elsewhere: at most 3 × 10⁻¹², Phase 6's largest. A miss is
+   reverted, or re-pinned by ruling (G10).
 3. **A quadratic field is read back within 10⁻¹² between nodes**, on the logarithmic branch too (WP7.04).
 4. **Every library error descends from the one base** and carries its case path and file (WP7.02).
 5. **The workbench computes no physical number** of the survey's list (WP7.06; QR-13), by review, and **VER-61

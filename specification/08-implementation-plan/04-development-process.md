@@ -204,8 +204,10 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   with its migration. The pull request names the restructure. A study package that its plan says
   changes no code changes none. Where a clearer structure and a held number disagree, the more modular and
   maintainable structure is taken; in the kernel's packages, WP6.10 to WP6.12, a stored number it moves is
-  re-pinned once the move is explained, as VER-62 says, and elsewhere a miss of VER-62 is still reverted or
-  re-pinned by ruling. (§8.2.51 BA7, BA13, BA14; §8.2.7 G10; §8.2.62 BL1, BL2; `.claude/rules/python.md`)
+  re-pinned once the move is explained, as VER-62 says; a dependency update that moves one is re-pinned where
+  each number stays within 10⁻³ of its pin, as VER-62 says too; and elsewhere a miss of VER-62 is still reverted
+  or re-pinned by ruling. (§8.2.51 BA7, BA13, BA14; §8.2.7 G10; §8.2.62 BL1, BL2; RUL-7.01-4;
+  `.claude/rules/python.md`)
 * Up to three streams are in flight. A stream is one phase, built one package at a time, and every
   stream may change code. One phase's close is open at a time, as its fold of the notes has one
   writer. The project plan says which phases run together, and a phase plan names what it needs from

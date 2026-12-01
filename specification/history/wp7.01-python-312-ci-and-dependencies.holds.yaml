@@ -1,3 +1,4 @@
-RUL-7.01-1: 'open: WP7.01 (VER-62; VER-80; §8.1''s Phase 7 gate), with the rule for later updates, asked again'
+RUL-7.01-1: 'VER-62; VER-80; §8.1''s Phase 7 row and gate; §2.7''s v0.8 row; its bound is RUL-7.01-4''s; open: WP7.01, which takes the updates'
 RUL-7.01-2: 'open: WP7.01 (§2.6)'
 RUL-7.01-3: 'open: WP7.01''s ship, its one full run before the merge; §8.2.50 AZ8 stands'
+RUL-7.01-4: 'VER-62; VER-80; §8.1''s Phase 7 row and gate; §2.7''s v0.8 row; §8.4.4; open: WP7.01 (the fold''s bound, CONTRIBUTING.md)'
