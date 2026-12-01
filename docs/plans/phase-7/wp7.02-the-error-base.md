@@ -1,60 +1,57 @@
 # WP7.02 — The error base
 
-**Status: draft, 1 December 2026; two decisions are with the author (D2, D4), and the work items, the verification
-and the amendments follow their rulings.** Written by Fable 5.2 at high effort on the code at `296a6e6`. It
-inherits WP7.01's Python 3.12 and nothing else.
+**Status: planned, not started, 1 December 2026.** Drafted by Fable 5.2 at high effort on the code at `296a6e6`,
+finished by Opus 5.5 at high effort. It inherits WP7.01's Python 3.12 and nothing else.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
 
 ## In brief
 
-**What changes.** Every refusal the program makes joins one family of errors. Each carries, as data beside its
-sentence, the values of the case file it is about and the file it read. The workbench then finds the field to
-correct from that data; today it searches the sentence for a name, so a reworded sentence can lead to the wrong
-field. Each kind of error states its own exit status, so a new kind cannot be forgotten: four are forgotten today,
-and one of them exits as an unexpected failure where the documentation says a refused case. No sentence is
-reworded; that is a later package.
+**What changes.** Every refusal the program makes joins one family of errors and stops being one of Python's general
+kinds: a script catches the family, and the program's own catches move with it. Each error carries, as data beside
+its sentence, the values of the case file it is about and the file it read; the workbench finds the field to correct
+from that data, where today it searches the sentence for a name. Each kind states its own exit status: about 400
+refusals that exit as unexpected failures today exit as a refused case or a failed check. No sentence is reworded;
+that is a later package.
 
-**Cost.** One carried session, 3 to 5 agent hours and four times you act: these answers and two merges. Nothing for
-a user of the program.
+**Cost.** One carried session, 4 to 6 agent hours, and four times you act: these answers and two merges. Your
+second answer adds about an hour: some 220 places that catch an error, and about 120 tests, are each read. A
+user's script written for version 0.7 that catches a refusal by Python's kind must catch the family instead.
 
-**What could go wrong.** About 150 files change. A refusal that lost its place would show its card without the
-button that leads to its field: a new check reads every refusal whose sentence names a case value, and the review
-reads the others. A refusal the program handles today could stop a run instead; your second answer sets how large
-that risk is. No stored number can move, and the thirteen stored runs are compared as after every package.
+**What could go wrong.** About 170 files change. A catch that was not moved would let a refusal the program handles
+today stop a command or a workbench screen: the tests that provoke a refusal show it, and the review reads each
+catch. A refusal that lost its place would show its card without the button that leads to its field: a new check
+reads every refusal whose sentence names a case value. No stored number can move, and the thirteen stored runs are
+compared as after every package.
 
-**Your call.** Should about 400 refusals that exit as unexpected failures get their proper exit status now?
-*Recommendation:* yes, by one written rule: a job array retries an unexpected failure, and a refused case fails the
-same way again. Should the program's errors stay Python's general error kinds too? *Recommendation:* yes: every
-script that catches them today keeps working.
+**Your call.** None now: you ruled both questions. Approve the plan by merging it.
 
 ## Execution brief
 
-**Scope.** One base for every error the library raises, with its case paths and its file as fields; the exit code
-declared on the class; each `raise` of a built-in class converted, or listed with its reason; a Tier 1 guard read
-from the syntax trees; every reader of a refusal's sentence moved onto the fields. No refusal's words change
-(WP7.14).
+**Scope.** One base for every library error, its case paths and file as fields, no built-in parent; the exit
+code on the class; each built-in `raise` converted or listed; each catch by a built-in class re-read; a Tier 1
+guard; every reader of a refusal's sentence moved onto the fields. No words change (WP7.14), but that a converted
+`KeyError` loses its quotes and a message naming an error's class names the new one.
 
 **Dependencies.** WP7.01, merged. None on another stream.
 
-**Pointers.** §8.2.50 AZ3; FR-35 and its NOTE on the words; QR-12; IF-02's exit-code NOTE and VER-32, both
-amended here; VER-70, whose reader of the gate classes moves; VER-61 and `docs/project/modularity-layering.yaml`;
-VER-72; VER-88, proposed here; REV-254's base and REV-242's fourth point; the phase's criterion 4 and its open
-decision 13.
+**Pointers.** §8.2.50 AZ3; RUL-7.02-1, RUL-7.02-2; FR-35's NOTE on the words; QR-12; IF-02's exit-code NOTE,
+VER-32 and VER-70, amended here; VER-61; VER-72; VER-88, born here; REV-254; REV-242's fourth point; the phase's
+criterion 4.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. The base | `NanopnpError(Exception)` in `core/errors.py`, built as `Class(message, *, case_paths=(), file=None)`. `message` is the words less the file; `case_paths` the dotted paths the refusal is about, as the case writes them, the one to correct first; `file` the file read, or the label of a case built in memory. `str()` gives `<file>: <message>`, and the fields survive pickling. `Refusal`, a frozen record of the same fields with the exit code and the class's name, and `refusal_of(error)` carry them where no exception goes | AZ3 asks for the two fields. Five readers each take the first path their own model owns, so the path is a tuple (Grounding). Decided by the plan |
-| D2. A class's built-in parent | **With the author.** Recommended: each class keeps the built-in parent it has today, after the base (`class PQRError(NanopnpError, ValueError)`), and a converted `raise` takes a class with the parent it raised. The other option: the base alone, each `except` of a built-in class re-read | 220 handlers and two `REFUSED` tuples catch by built-in class, and Pydantic collects only a `ValueError` from a validator (Grounding). To be ruled |
-| D3. The exit code | Each class declares `exit_code` in its body or takes it from an own ancestor; the base declares none. `classify` reads the class, then `FOREIGN_EXIT_CODES` (Pydantic's `ValidationError`, `FileNotFoundError`, `KeyboardInterrupt`) along the MRO, then gives 1. `EXIT_CODES` and `EXCLUDED` go: an excluded class declares `EXIT_UNEXPECTED`, its docstring's line the reason. `SelectionError` exits 3 again; `EditError` 3; `NotBuilt` 1; `StoreBusy` 4, as it inherits | The phase entry. IF-02's NOTE is amended: the enumeration is the classes the tree holds, and VER-88 checks it in place of the two tables. Decided by the plan |
-| D4. A `raise` of a built-in class | **With the author** (the phase's open decision 13). Recommended: classified now, by one rule. A value given by the case, a file, a command or the caller of a public function is refused with `InvalidValueError` (a `ValueError`), `UnknownNameError` (a `KeyError`) or `MissingFileError` (a `FileNotFoundError`), exit 3. A value the program computed is refused with `ComputedValueError` (a `ValueError`), exit 4, which VER-70 then reads. A `ValueError` in a Pydantic validator stays. The 43 raises of other built-in classes are read one by one: a refusal takes a named class; a programmer's wrong call or a Python protocol's own error stays, listed with its reason. The other options: exit 1 kept until WP7.14 classifies; or every one exit 3 unread | IF-02's NOTE gives each code its meaning, and a bare `ValueError` exits 1 today. To be ruled |
-| D5. The guard, VER-88 | Tier 1, from the syntax trees of all of `src/nanopnp`: (a) every exception class descends from the base; (b) each resolves an exit code that the base does not give; (c) every `raise` names such a class, re-raises, or is a validator's `ValueError` or a row of `BUILTIN_RAISES`, keyed `path:function: Class` with its reason; (d) a `raise` whose literal text names a case field passes `case_paths`. A stale row fails | The phase's verification row; the form of VER-61's and VER-70's guards. Decided by the plan |
-| D6. The fields at the sites | A site whose text names a case field passes it in `case_paths`. A site whose text leads with the file it read passes `file` and drops the prefix from its message, so `str()` is unchanged. A gate the shell maps by its words passes its path. `CaseValidationError` takes its paths from Pydantic's locations. No words change, but that a `KeyError`'s text loses the quotes Python adds | FR-35's NOTE keeps the path in the text; the field repeats it for a reader. Decided by the plan |
-| D7. The readers | Each reader of a sentence goes: `_error_path`, `_PLACE`, `problem_path`'s scans, `refused_path` with its five patterns and two gate tables, the label strip. The shell holds a `Refusal`, and `Failed` carries one across the process boundary. No reader falls back to the sentence | AZ3: "moves the three readers onto them"; REV-242's fourth point names the gate tables. Settled |
-| D8. Public names | `NanopnpError` joins `nanopnp.PUBLIC`; the general classes are imported from `nanopnp.core.errors`. `changelog.d/wp7.02.md` lists the removed `EXIT_CODES` and `EXCLUDED` and each exit status that moved. `Registrar.API_VERSION` stays: no door, record or argument changes | §8.2.6 F4; `.claude/rules/python.md`. Decided by the plan |
+| D1. The base | `NanopnpError(Exception)` in `core/errors.py`, built as `Class(message, *, case_paths=(), file=None)`: `message` the words less the file; `case_paths` the dotted paths the refusal is about, as the case writes them, the one to correct first; `file` the file read, or a case's label. `str()` gives `<file>: <message>`; the fields survive pickling. `Refusal`, a frozen record of the fields, the exit code and the class's name, and `refusal_of(error)` carry them where no exception goes | AZ3 asks for the two fields; five readers each take the first path their model owns. Decided by the plan |
+| D2. A class's parents | **The base alone.** Each class, the 71 and D4's four, descends from `NanopnpError` or an own class and from no built-in class; `UnknownCasePathError`'s and `UnknownStageError`'s `__str__` go. Each `except`, `isinstance` and `pytest.raises` of a built-in class is re-read: it names the own classes its body reaches, or `NanopnpError` where it catches any refusal, and keeps a built-in class only for a foreign raise its body reaches (Python's or a library's). The two `REFUSED` tuples become `(NanopnpError, ValueError, KeyError, OSError)`. A Pydantic validator, and each helper it calls, keeps `ValueError` | Ruled by the author, RUL-7.02-2. The handler rule, the tuples (a library's refusal of a user's file keeps its card) and the validators (Pydantic collects only a `ValueError`) decided by the plan |
+| D3. The exit code | Each class declares `exit_code` in its body or takes it from an own ancestor; the base declares none. `classify` reads the class, then `FOREIGN_EXIT_CODES` (Pydantic's `ValidationError` 3, `FileNotFoundError` 3, `KeyboardInterrupt` 130) along the MRO, then gives 1. `EXIT_CODES` and `EXCLUDED` go: an excluded class declares `EXIT_UNEXPECTED` and an `Exit 1: <reason>` paragraph. `SelectionError` exits 3 again; `EditError` 3; `NotBuilt` 1; `StoreBusy` 4, as it inherits | The phase entry; IF-02's NOTE amended. Decided by the plan |
+| D4. A `raise` of a built-in class | **Classified now, by one rule.** A value given by the case, a file, a command or the caller of a public function is refused with `InvalidValueError`, or its subclasses `UnknownNameError` (the `KeyError`s) and `MissingFileError` (the `FileNotFoundError`s): exit 3. A value the program computed is refused with `ComputedValueError`, exit 4, which VER-70 then reads. The 43 raises of other built-in classes are read one by one: a refusal takes a named class; a programmer's wrong call or a Python protocol's own error stays, listed with its reason, as does a framework's (`HTTPException`, `argparse.ArgumentTypeError`) | Ruled by the author, RUL-7.02-1. The names and the two subclasses decided by the plan |
+| D5. The guard, VER-88 | Tier 1, from the syntax trees of `src/nanopnp`: (a) every exception class descends from the base and from no built-in class; (b) each resolves an exit code, and one of 1 has its `Exit 1:` paragraph; (c) every `raise` names such a class, re-raises, calls a function annotated to return one, or is a validator's `ValueError` or a row of `BUILTIN_RAISES` (`path:function: Class`, or `*: Class` for a framework's), each with its reason, a stale row failing; (d) a `raise` whose literal text names a path of `case_fields()` passes `case_paths` | The phase's verification row; the form of VER-61's and VER-70's guards. Decided by the plan |
+| D6. The fields at the sites | A site naming a case field passes it in `case_paths`. A site whose text leads with the file it read passes `file` and drops the prefix from its message, so `str()` is unchanged. A gate the shell maps by its words passes its path. `CaseValidationError` takes its paths from Pydantic's locations | FR-35's NOTE keeps the path in the text; the field repeats it for a reader. Decided by the plan |
+| D7. The readers | Each reader of a sentence goes (Grounding). The shell holds a `Refusal`, and `Failed` carries one across the process boundary. No reader falls back to the sentence | AZ3: "moves the three readers onto them"; REV-242's fourth point. Settled |
+| D8. Public names | `NanopnpError` joins `nanopnp.PUBLIC`; the general classes are imported from `nanopnp.core.errors`. `changelog.d/wp7.02.md` lists the parents dropped, the tables removed and each exit status moved. `Registrar.API_VERSION` stays: no door, record or argument changes | §8.2.6 F4; `.claude/rules/python.md`. Decided by the plan |
 
 ### Grounding
 
@@ -73,7 +70,8 @@ Each fact is measured on `296a6e6` by a syntax-tree survey of `src/nanopnp`.
   on.
 - A class on the base and on any of `ValueError`, `RuntimeError`, `KeyError`, `LookupError`, `ImportError`,
   `NotImplementedError`, `AssertionError`, `FileNotFoundError`, `OSError` and `TypeError` is built, caught by its
-  built-in parent, and pickled with its fields by a `__reduce__` on the base: tried on Python 3.14.
+  built-in parent, and pickled with its fields by a `__reduce__` on the base: tried on Python 3.14. Item 1's
+  classes keep that second parent until item 6.
 - A refusal's place is not always a file: `api/case.py` `Case.loads` defaults `source` to `<string>`, and
   `api/project.py` builds labels such as `<study S with physics model P>`. `file` is a `str`.
 - `gui/web/builds.py` `BuiltModel.refused_path` takes the first match of the model's own `paths` pattern, and
@@ -82,13 +80,27 @@ Each fact is measured on `296a6e6` by a syntax-tree survey of `src/nanopnp`.
 
 **D2, the parents**
 
-- `except` clauses name `ValueError` 106 times, `KeyError` 55 and `OSError` 59. `gui/web/builds.py` `REFUSED` and
-  `api/project.py` `_REFUSED` are `(ValueError, KeyError, OSError)`, caught at 30 sites.
-  `gui/web/states.py` `_charge_map` tests `isinstance(error, ValueError)`.
-- 39 `raise ValueError` sit in functions decorated `field_validator` or `model_validator`, in 9 modules
-  (`geometry/profile.py`, `io/case.py`, `validation/comsol.py`, `validation/probe.py`, `sweep/document.py`,
-  `charge/fields.py`, `io/project.py`, `materials/corrections.py`, `io/variables.py`). Pydantic turns a
-  `ValueError` or an `AssertionError` there into its `ValidationError`, and lets any other class through.
+- `except` clauses name `ValueError` 106 times, `KeyError` 55 and `OSError` 59, `RuntimeError` 4, `ImportError` 12
+  and `FileNotFoundError` 10. `gui/web/builds.py` `REFUSED` and `api/project.py` `_REFUSED` are
+  `(ValueError, KeyError, OSError)`, caught at 30 sites. 18 clauses name Pydantic's `ValidationError` and 3
+  `json.JSONDecodeError`, both `ValueError`s.
+- `isinstance` of a built-in error class: `gui/web/states.py` `_charge_map` (`ValueError`, then `classify`),
+  `gui/web/analysis_tools.py` (`KeyError`, to choose the remedy), `mesh/meshers.py` `_missing_gmsh` (`OSError`, a
+  library's).
+- The twelve `except ImportError` wrap imports alone; `MissingExtraError` leaving `ImportError` moves none.
+- 39 `raise ValueError` sit in functions decorated `field_validator` or `model_validator`, in 9 modules. Pydantic
+  turns a `ValueError` or an `AssertionError` there into its `ValidationError`, and lets any other class through.
+  Two helpers raise into a validator: `geometry/profile.py` `check_loop` (with `_check_no_repeats` and
+  `_check_simple`), from `_check_polygon` and from `geometry/region.py`, which catches its `ValueError` into
+  `RegionGateError`; and `validation/probe.py` `ProbeDocument._check_disjoint`. The validators' other calls raise
+  nothing or Pydantic's own error.
+- `tests/` holds 100 `pytest.raises` of `ValueError`, 15 of `KeyError` and 6 of other built-in classes, in 46
+  files, and no `except` of one.
+- 87 numpydoc `Raises` sections name a built-in class. No clause of `specification/` names one.
+- `docs/guide/python.md` says a result's two quantity properties raise `KeyError`; `docs/guide/extensions.md`
+  shows a refusal reading `ValueError: written for extension interface 2`, which `pipeline/registrar.py` raises and
+  `core/extensions.py` prints by its class's name. `api/sweep.py` `_failed`, `mesh/meshers.py` and
+  `charge/protonation.py` name a class the same way.
 
 **D3, the exit code**
 
@@ -105,16 +117,18 @@ Each fact is measured on `296a6e6` by a syntax-tree survey of `src/nanopnp`.
 - Callers of `classify`: `cli/__init__.py` `main`, `gui/solver.py` `failure_event`, `api/sweep.py` `_failed`,
   `gui/web/states.py`. None imports an exception module, and none needs to after the change.
 - `docs/project/modularity-layering.yaml` holds 18 `string` edges from `core`, which the exit table, the stage
-  registry and `PUBLIC` give together. `tests/tier1/test_layering.py` names each row that the table's removal
-  leaves unmeasured, and each `core` edge a subpackage gains.
+  registry and `PUBLIC` give together, and a `static` edge to `core` from every subpackage.
+  `tests/tier1/test_layering.py` names each row that the table's removal leaves unmeasured.
 
 **D4, a built-in raise**
 
 - 1,252 `raise` statements; 692 name an own class and 450 a built-in class, in 110 modules: `ValueError` 327,
   `KeyError` 51, `FileNotFoundError` 29, `TypeError` 16, `RuntimeError` 11, `NotImplementedError` 6,
-  `AttributeError` 4, `AssertionError` 3, `IndexError` 2, `SystemExit` 1. `gui/` holds 76 of them and 36 of
-  `HTTPException`; `cli/` raises `argparse.ArgumentTypeError` 6 times. The other raises name a variable or call a
-  helper that returns the error.
+  `AttributeError` 4, `AssertionError` 3, `IndexError` 2, `SystemExit` 1. `gui/` holds 76 of them.
+- Of the rest, 36 raise `HTTPException` and 6 `argparse.ArgumentTypeError`; 39 call a function annotated to return
+  an error class, but `numerics/measures.py`'s and `solve/state.py`'s local `error` (unannotated) and
+  `charge/stage.py` `_missing_derived` and `_missing_stage` (annotated `KeyError`); `geometry/contour.py` raises a
+  stored failure and `core/extensions.py` a stored `_failure`; 25 re-raise bare and 4 a name.
 - `builtins:FileNotFoundError` is in the table at 3; every other built-in class exits 1, and `cli/__init__.py`
   `main` then prints "unexpected ValueError; re-run with --traceback".
 - With every `ValueError`, `KeyError` and `RuntimeError` raise read as a gate, `nan_permissive_gates` flags 24
@@ -124,11 +138,12 @@ Each fact is measured on `296a6e6` by a syntax-tree survey of `src/nanopnp`.
 
 **D5, the guard**
 
-- `validation/modularity.py` holds VER-61's and VER-70's readers and `parse_package`; `cli` already imports
-  `validation` (a `static` row). The guard's reader is a module of `validation/`, and `gate_classes` and
+- `validation/modularity.py` holds VER-61's and VER-70's readers, `parse_package` and `NAN_EXEMPT`; `cli` already
+  imports `validation` (a `static` row). The guard's reader is a module of `validation/`, and `gate_classes` and
   `render_exit_codes` read the classes through it.
-- `NAN_EXEMPT` and `tests/tier1/test_nan_gates.py` are the form for `BUILTIN_RAISES`: a keyed table with reasons,
-  a stale key reported, source snippets as fixtures.
+- `io/case_paths.py` `case_fields()` gives every leaf of the case schema; `NAN_EXEMPT` and
+  `tests/tier1/test_nan_gates.py` are the form for `BUILTIN_RAISES`: a keyed table with reasons, a stale key
+  reported, source snippets as fixtures.
 
 **D6, the fields at the sites**
 
@@ -142,7 +157,6 @@ Each fact is measured on `296a6e6` by a syntax-tree survey of `src/nanopnp`.
   `geometry/contour.py` ("stage 4 contour gate", to `geometry.contour.isolevel`).
 - `io/case.py` `render_problems` writes `<source>: <n> problems in the case document` and one line per Pydantic
   location, joined with dots; `api/project.py` `_error_path` reads the first location the same way.
-- `str(KeyError("words"))` is `'words'` in quotes: a converted `KeyError` prints without them.
 
 **D7, the readers**
 
@@ -163,7 +177,101 @@ Each fact is measured on `296a6e6` by a syntax-tree survey of `src/nanopnp`.
 - No test names a reader; `tests/tier1/test_gui_screens.py` opens the problems list on a refused project, and
   `tests/tier1/test_project.py` reads `Project.problems()`.
 
+### Implementation details
+
+**Item 1.** In `core/errors.py`:
+
+```python
+class NanopnpError(Exception):
+    exit_code: ClassVar[int]  # each class declares it; the base none
+
+    def __init__(
+        self, message: str = "", *, case_paths: Sequence[str] = (), file: str | None = None
+    ) -> None:
+        super().__init__(message)
+        self.message, self.case_paths, self.file = message, tuple(case_paths), file
+
+    def __str__(self) -> str:
+        return f"{self.file}: {self.message}" if self.file else self.message
+
+    def __reduce__(self) -> tuple[Callable[..., NanopnpError], tuple[object, ...]]:
+        return _rebuilt, (type(self), self.args, self.__dict__)
+```
+
+`_rebuilt(cls, args, state)` makes `cls.__new__(cls, *args)`, sets `args` and updates `__dict__`, so no class's
+own `__init__` runs. `Refusal(kind, message, case_paths, file, exit_code)` is a frozen dataclass; `refusal_of` of
+a foreign error gives its class's name, `str(error)`, `()`, `None` and `classify(error)`. `InvalidValueError` and
+`ComputedValueError` subclass the base, `UnknownNameError` and `MissingFileError` subclass `InvalidValueError`;
+until item 6 each also takes the built-in parent of D4's rule (`ValueError`, `KeyError`, `FileNotFoundError`).
+Each class's `exit_code` is its row of today's table; the nine excluded rows become their `Exit 1:` paragraphs.
+
+`validation/errors.py` holds `ErrorClass(path, name, bases, exit_code, reason)`, `error_classes(root)`, read by
+`parse_package`'s trees (an `exit_code = <constant of core/errors.py | int>` in the body, else the own base's),
+and the checks of D5 as functions returning their findings in VER-70's `path:line: function: …` form.
+`gate_classes(root)` keeps the classes whose code is 4; `nan_permissive_gates` and `test_nan_gates.py` pass it the
+root. `render_exit_codes` writes, per code, its meaning and its classes, and the `Exit 1:` reasons.
+
+**Item 2.** A sub-agent per group (`io`; `pipeline` and `api`; `structure`, `density`, `symmetry` and
+`geometry`; `mesh`, `numerics`, `physics` and `solve`; `charge`, `materials` and `post`; `validation`, `sweep` and
+`core`; `gui` and `cli`). Each, in its modules alone:
+
+1. Lists each `raise` of a built-in class with `error_classes` and the reader's raise check.
+2. Replaces it by D4's rule and adds the import from `nanopnp.core.errors`; leaves a validator's `ValueError`, a
+   helper of a validator and each of D4's protocol and framework raises, and returns those as rows with reasons.
+3. Passes D6's fields at each raise it touched and each own raise its group holds.
+4. Moves each `Raises` section to the class raised.
+5. Returns a table `path:function: Class` of each change, and runs `uv run pytest tests/tier1 -x -q -p no:randomly`.
+
+Main reads each exit-4 row, each of the 43, and `nan_permissive_gates`' new findings, which become a fix or a
+`NAN_EXEMPT` row.
+
+**Item 6.** Main drops every built-in parent in one edit. The same groups as item 2 then read, in their modules,
+each `except`, `isinstance` and `contextlib.suppress` of a built-in class by D2's rule, through the call's body to
+the raises it reaches, and return `path:function: before → after`. A further sub-agent moves each `pytest.raises`
+of a built-in class in `tests/` to the class the call raises. Main changes the two `REFUSED` tuples, `_charge_map`
+and `cli/__init__.py` `main`.
+
+### Work items
+
+- [ ] 1. The base, the general classes, `classify`, `Refusal` and the reader (D1, D3): `core/errors.py`, each
+  class's statement and `exit_code`, the nine `__init__`s, `validation/errors.py`, `validation/modularity.py`,
+  `cli/reference.py`, `docs/project/modularity-layering.yaml`; done when `tests/tier1/test_errors.py`,
+  `tests/tier1/test_nan_gates.py`, `tests/tier1/test_cli.py`, `tests/tier1/test_library_behaviour.py` and
+  `tests/tier1/test_layering.py` pass. **Executor:** main
+- [ ] 2. The conversion and the fields (D4, D6): the 450 raises and the sites of D6, in about 120 modules; done when
+  the land's push gate passes. **Executor:** `general-purpose` on Sonnet, high effort, a group each; main reads
+  the tables
+- [ ] 3. The guard (D5): `BUILTIN_RAISES` in `validation/errors.py`; done when `tests/tier1/test_error_base.py`
+  passes. **Executor:** main
+- [ ] 4. The readers (D7): `api/project.py`, `gui/web/tools.py`, `gui/web/physics_tools.py`, `gui/web/builds.py`,
+  the five models' `paths`, `gui/web/physics.py`, `gui/solver.py`, `gui/run_model.py`; done when the code and
+  review say so, with `tests/tier1/test_gui_screens.py` and `tests/tier1/test_project.py` passing.
+  **Executor:** main
+- [ ] 5. Compaction checkpoint. **Executor:** main
+- [ ] 6. The parents dropped (D2): the class statements, then each catch of a built-in class in `src/` and
+  `tests/`; done when the land's push gate passes. **Executor:** main, with `general-purpose` on
+  Sonnet, high effort, a group each
+- [ ] 7. The public name and the notes (D8): `nanopnp/__init__.py` `PUBLIC`, `docs/guide/python.md` (a paragraph:
+  catch `NanopnpError`), `docs/guide/extensions.md`, `changelog.d/wp7.02.md`; done when `uv run just docs` passes.
+  **Executor:** main
+
+### Verification
+
+| Test | Tier | Identifier | Oracle, and how the test gets it | Tolerance |
+|---|---|---|---|---|
+| `tests/tier1/test_error_base.py`, new | 1 | VER-88 | `validation/errors.py`'s checks on `src/nanopnp`, each empty; on a synthetic package from source snippets, each failure found at its file and class or function: a class off the base, one on a built-in class, one with no code, a code of 1 with no `Exit 1:` paragraph, an unlisted raise, an unannotated helper's raise, a stale row, a raise naming `transport.stabilisation` with no `case_paths` | exact |
+| `tests/tier1/test_errors.py`, new | 1 | VER-32 | `classify` of a declared class, of `StoreBusy` (inherits 4), of `ValidationError` and `FileNotFoundError` (3), `KeyboardInterrupt` (130) and `ZeroDivisionError` (1); `refusal_of` of an own and a foreign error; each of the nine `__init__` classes and a keyword-built error pickled and loaded, its class, fields and `str()` equal | exact |
+| `tests/tier1/test_nan_gates.py` | 1 | VER-70 | `gate_classes` read from the classes, `ComputedValueError` and the ten named among them | exact |
+| `tests/tier1/test_cli.py`, `tests/tier1/test_library_behaviour.py` | 1 | VER-32 | Their table checks read `error_classes`; `MissingFileError` exits 3 | exact |
+
+D2's handlers, D6 and D7: the code and review (§8.2.13 N1).
+
+### Out of scope
+
+- The refusals' words: WP7.14.
+- A sweep member's stored `error`, which keeps its form and names the new class: no reader parses it.
+- A reader outside D7's list: none is known; the review records one it finds as a review item.
+
 ### Open questions
 
-Both are put to the author before the plan is finished: D2, the built-in parents, and D4, the exit status of a
-converted `raise`.
+None: both of the author's questions are ruled (RUL-7.02-1, RUL-7.02-2).

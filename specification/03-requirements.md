@@ -54,11 +54,14 @@ with that member's own code, which is what a job array branches on; a local mult
 exit `0` once every member has reached a terminal state and the dataset has been written, the
 per-member codes being recorded in the dataset (§5.3.4) rather than reduced to one. Non-convergence
 at the corners of the FR-17 envelope is an expected result of a sweep, and an exit status that could
-not distinguish it from a broken dispatch would answer the wrong question. The mapping from exception to code SHALL
-be an explicit enumeration rather than a base-class test, and every public exception type of the
-package SHALL be either classified by it or listed as deliberately excluded with a reason, in both
-directions, so that an error type added later fails the enumeration rather than silently becoming
-`1`. Diagnostics and log records go to standard error; standard output carries only the command's
+not distinguish it from a broken dispatch would answer the wrong question. Every exception class of the
+package SHALL descend from one base, `NanopnpError`, and from no built-in class of Python's, so that a caller
+catches the family (RUL-7.02-2); it carries the case paths it is about and the file it read as fields beside its
+words (§8.2.50 AZ3). Each class SHALL declare its exit code or take it from an ancestor of the package, the base
+declaring none, so that a class added later without one fails VER-88 rather than silently becoming `1`; a class
+that exits `1` states its reason. Pydantic's validation error and Python's `FileNotFoundError` exit `3`, and an
+interrupt `130`. A value given by the case, a file, a command or a caller of the library is refused with exit `3`,
+and a value the program computed with `4` (RUL-7.02-1). Diagnostics and log records go to standard error; standard output carries only the command's
 own result, so that a caller may parse it.
 
 NOTE (IF-02, reading): a command's text output is a reading for a person, and `--json`

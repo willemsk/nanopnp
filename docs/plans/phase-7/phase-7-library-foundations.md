@@ -192,7 +192,7 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 | 10 | The boundary conditions of unequal reservoirs | The author, at WP7.10's plan (BC21) |
 | 11 | What AM2's "moves one of them" means, and the drift that stops the re-pin | The author, at WP7.09's plan, before any measurement |
 | 12 | A pore shape's interface | The author, at WP7.08's plan |
-| 13 | A run above order 2; a `raise` of a built-in class; the names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run |
+| 13 | A run above order 2; the names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run. A `raise` of a built-in class: **settled by the author, 1 December 2026**, classified now by one rule (RUL-7.02-1) |
 | 14 | A dependency update that moves a stored number | **Settled by the author, 1 December 2026**: recorded again within 10⁻³ of its pin, held beyond it (RUL-7.01-1, RUL-7.01-4) |
 
 ## What the author supplies
@@ -215,7 +215,7 @@ uv run just docs
 | Package | Tier | Identifiers |
 |---|---|---|
 | WP7.01 | 1, 2 | VER-62 and VER-80, the thirteen walks re-pinned by the fold's `--update` within 10⁻³ (RUL-7.01-4), its bound in `tests/tier1/test_stability_golden.py`; the constraints' guards (CON-10, CON-12) |
-| WP7.02 | 1 | The base's guard, proposed, on every class and `raise` the syntax trees hold |
+| WP7.02 | 1 | VER-88, the base's guard, on every class and `raise` the syntax trees hold (RUL-7.02-1, RUL-7.02-2) |
 | WP7.03, WP7.05 | 1 | The reader's refusal of another schema; the array evaluator against the scalar one |
 | WP7.04 | 1 | The exact quadratic read, proposed; VER-62 |
 | WP7.06 | 1 | The moved numbers' tests; VER-61 |
