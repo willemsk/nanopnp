@@ -351,6 +351,26 @@ part; the ship sets RUL-7.01-3's to `spent`.
 - [ ] 9. The records (D5, D6): `CONTRIBUTING.md`, the table of updates, the knowledge notes,
   `src/nanopnp/THIRD-PARTY-LICENSES.md`, the `holds` lines; done when `tests/tier1/test_gui_selftest.py` and a
   `RUN` of item 7's command pass on this tree. **Executor:** main
+
+  > **Outcome — every update taken, none held (D6 unused).** `CONTRIBUTING.md` gains *Updating a dependency*;
+  > the notes, the log note and the `holds` lines follow; the licences file's versions are the lock's already.
+  >
+  > | Package | From | To | Taken or held | Why |
+  > |---|---|---|---|---|
+  > | NGSolve, Netgen | 6.2.2606 | 6.2.2608 | Taken | Every walk's mesh moves, the largest drift 1.2 × 10⁻⁴ (2WCD charged), within 10⁻³; the guard of the nearest solid's permittivity reads the vertices, not the dropped `np` field |
+  > | NumPy | 2.5.2 | 2.5.5 | Taken | No walk moves beyond round-off |
+  > | SciPy | 1.18.0 | 1.18.1 | Taken | No walk moves beyond round-off |
+  > | MDAnalysis | 2.10.0 | 2.11.0 | Taken | It now reads mmCIF through gemmi; nanopnp still reads mmCIF with gemmi itself |
+  > | Shapely | 2.1.2 | 2.2.0 | Taken | No walk moves beyond round-off |
+  > | Pint | 0.25.3 | 0.26.2 | Taken | Its bound `<0.26` held it only for Python 3.11 |
+  > | Pydantic, PyYAML | 2.13.4, 6.0.3 | 2.14.4, 6.0.4 | Taken | Computes no number |
+  > | NiceGUI | 3.18.0 | 4.1.0 | Taken | A pool call raises `CancelledError` at shutdown, so two `None` tests went; httpx gives way to httpx2 |
+  > | FastAPI, uvicorn, Matplotlib, marimo | 0.162.0, 0.54.0, 3.11.1, 0.25.2 | 0.165.0, 0.55.0, 3.11.2, 0.26.0 | Taken | Computes no number |
+  > | ruff, mypy, pytest, Playwright, types-PyYAML | 0.16.3, 2.3.1, 9.1.1, 1.64.1, 6.0.12.20260815 | 0.17.6, 2.4.1, 9.2.0, 1.65.2, 6.0.12.20261122 | Taken | No new finding; the workbench's browser tests pass |
+  > | filelock, Markdown | 3.32.3, 3.10.3 | 4.3.2, 3.11.4 | Taken | Computes no number |
+  > | Material for MkDocs, mkdocstrings | 9.7.7, 1.0.6 | 9.8.2, 1.0.8 | Taken | The strict documentation build passes; MkDocs stays below 2 |
+  > | The transitive packages | 47 moved, 5 gone, 6 new | newest | Taken | Each a wheel (CON-07) under a licence CON-09 allows; httpx2, httpcore2, httpx2-jsfetch, truststore, cloudpickle and tzdata come, httpx, httpcore, loro, pyee and six go |
+  > | `actions/checkout`, `astral-sh/setup-uv`, `awalsh128/cache-apt-pkgs-action` | v5, v7, v1.6.3 | v7, v10.4.0, v2 | Taken | Every input the workflows pass is there with its meaning |
 - [ ] 10. The three platforms (D9), at the ship; done when the nine legs are `success` on the pull request's
   head. **Executor:** main
 
