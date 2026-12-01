@@ -2065,22 +2065,22 @@ wheels = [
 
 [[package]]
 name = "netgen-mesher"
-version = "6.2.2606"
+version = "6.2.2608"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "netgen-occt" },
     { name = "numpy" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5d/88/1cd890f5d6f70f1ea9926b73b3c6922e4b74cfba33cf2ae0152f830ad620/netgen_mesher-6.2.2606-cp312-cp312-macosx_10_15_universal2.whl", hash = "sha256:da2f06b783ce0f9f665ae44de8aff5dbaccc9845856cc65876289b1e82166cfd", size = 10818033, upload-time = "2026-06-29T07:27:03.32Z" },
-    { url = "https://files.pythonhosted.org/packages/f9/fe/086125de7ad0f00ee5974dc70d9b5064267de9af623041b5043dfc750531/netgen_mesher-6.2.2606-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:d5d6c117b473921c049f3847571a4c97ce02d432f5874db3cfb78e0cc7c813e6", size = 8463604, upload-time = "2026-06-29T07:02:47.743Z" },
-    { url = "https://files.pythonhosted.org/packages/1a/6f/764301853eef7f55a8c1b2e5272f58928c6cba186aafeacbc5b4214964f0/netgen_mesher-6.2.2606-cp312-cp312-win_amd64.whl", hash = "sha256:d9aba1b2f5b70288a6487f0185f28f82fb61f360f4ac97ae6555c06c939fec85", size = 7972232, upload-time = "2026-06-29T07:07:27.125Z" },
-    { url = "https://files.pythonhosted.org/packages/de/44/c007e40640d205b3f06d259f27bf262f2d8f1e96ff4045d84b57d16f8557/netgen_mesher-6.2.2606-cp313-cp313-macosx_10_15_universal2.whl", hash = "sha256:80e93148dda40cf27bcb0563a877a82d188c0a61024a629a2433e3c07f7fafca", size = 10818799, upload-time = "2026-06-29T07:27:06.285Z" },
-    { url = "https://files.pythonhosted.org/packages/5c/e4/8d038735542cd2c326dac4462bde939dc1057658b3b03ce21892a7879501/netgen_mesher-6.2.2606-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:e8d4a296c018a228f0d9e27f6d0bdb5b2da42af8f5120d55d3bed75498f8c68c", size = 8464569, upload-time = "2026-06-29T07:00:27.457Z" },
-    { url = "https://files.pythonhosted.org/packages/35/9f/8f2d54cafec06c1e1493413d785cb0c6437a448897c4c77e2d25533e7e2d/netgen_mesher-6.2.2606-cp313-cp313-win_amd64.whl", hash = "sha256:adc77d97ab25112a4283257bbde03a4ac3300cd9f114c86694773c55f7f10b2f", size = 7972157, upload-time = "2026-06-29T07:03:17.408Z" },
-    { url = "https://files.pythonhosted.org/packages/af/a4/bf9b2e11c854f660f5d3662dad175e543f9e2d73b8058794f095a5cc5e63/netgen_mesher-6.2.2606-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:81b40dbc2a63a0d948b9b8b2a75386afd76b1d0d9c1e0cda45897b79dc785c68", size = 10802126, upload-time = "2026-06-29T07:27:08.926Z" },
-    { url = "https://files.pythonhosted.org/packages/53/7f/ca21cc483db16780c9ee5eb5fd0abac194da2379440fd569769c76261150/netgen_mesher-6.2.2606-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:25e232b7f83408fcc788d251a4a2dc30d7e4271230b10e9cde13f90fc1551103", size = 8466368, upload-time = "2026-06-29T06:58:06.784Z" },
-    { url = "https://files.pythonhosted.org/packages/3e/6e/ea5196264a980a9bc6ca75357c95d84d52de39f8aff33ee0f9096c21c6ea/netgen_mesher-6.2.2606-cp314-cp314-win_amd64.whl", hash = "sha256:121035953488b835946dff5eaefbe890e617c43e6f7d83b7aafa04c49ad32425", size = 8196960, upload-time = "2026-06-29T06:59:23.646Z" },
+    { url = "https://files.pythonhosted.org/packages/6f/4d/994ee94cb66820bd6480dc252b808a2203c3ca245656fa4a0360e0134fbd/netgen_mesher-6.2.2608-cp312-cp312-macosx_10_15_universal2.whl", hash = "sha256:6d92c6e60adb138e971b90b5257c9b03ac38602363f0f53b42e2973c6c2fbdfe", size = 10951895, upload-time = "2026-10-01T14:01:31.335Z" },
+    { url = "https://files.pythonhosted.org/packages/e2/98/6bab034e8b0d40bd8e15db87f04843009587df01c9b889d19cca00dd16c3/netgen_mesher-6.2.2608-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:d610911dd5a28263d49527cf6376352761534a8d1bfaaab0681fc29e8e81c2f5", size = 8505802, upload-time = "2026-10-01T13:52:29.339Z" },
+    { url = "https://files.pythonhosted.org/packages/47/53/72853102622604964131648d17a4ec89060b1f6f800375c0c935d741997d/netgen_mesher-6.2.2608-cp312-cp312-win_amd64.whl", hash = "sha256:a2ceb102155999e41095218b6d939044279318d597f958ed138565f2412a18db", size = 8090526, upload-time = "2026-10-01T14:01:20.073Z" },
+    { url = "https://files.pythonhosted.org/packages/31/cc/d17ad1878de0d470096909d356330a91d59eb0160391efcfdbe0d8085295/netgen_mesher-6.2.2608-cp313-cp313-macosx_10_15_universal2.whl", hash = "sha256:34dfe1116ebd97cf070c76b6baae8423222acf3277422dc18fb4110ff5203ef6", size = 10953012, upload-time = "2026-10-01T14:01:35.104Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/1e/64d73fd5a97813c86d1267b9f362e405f166854604c9d8d9699615f18ffe/netgen_mesher-6.2.2608-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:d8118835e2aec5739ee5755d61e866505313d92e3d4c6b947be7835f9fbf5122", size = 8506176, upload-time = "2026-10-01T13:51:44.563Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/5a/08faac1e5fdb86827aa44560939e463b8501120c2485e0c4aebab1853d47/netgen_mesher-6.2.2608-cp313-cp313-win_amd64.whl", hash = "sha256:ac943f090d8c7a60de541ba5560ee51b876acc02d02a4cc25b7ae12ecd49e291", size = 8090299, upload-time = "2026-10-01T13:57:31.967Z" },
+    { url = "https://files.pythonhosted.org/packages/64/2a/e208bf5cc06723d88d971da2f0b578df73191eea2ba7f966f5eb66fa80d2/netgen_mesher-6.2.2608-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:a2ea91edbb375f147e3618e334d0c0bf46765309291a25bb16f07ee84204c27b", size = 10960127, upload-time = "2026-10-01T15:30:24.192Z" },
+    { url = "https://files.pythonhosted.org/packages/fe/ab/af980bd18e83bcb691be98914780ac25f6ff9655a92a3b7400402a34a5d8/netgen_mesher-6.2.2608-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:367fc22eb46847c4d705252ec628d3f7fbdd0f4bd5f214edb138ed4800cc3671", size = 8506742, upload-time = "2026-10-01T13:50:59.41Z" },
+    { url = "https://files.pythonhosted.org/packages/1f/d0/560133cb058356d299e227e5b013402056ffc3cc7822877cc7b08efc25b2/netgen_mesher-6.2.2608-cp314-cp314-win_amd64.whl", hash = "sha256:77c21381e4f1f7050a393e12c317d117e14d11c8ee747c1e381fd41351419428", size = 8314840, upload-time = "2026-10-01T13:54:03.871Z" },
 ]
 
 [[package]]
@@ -2105,7 +2105,7 @@ wheels = [
 
 [[package]]
 name = "ngsolve"
-version = "6.2.2606"
+version = "6.2.2608"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "netgen-mesher" },
@@ -2113,15 +2113,15 @@ dependencies = [
     { name = "numpy" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/05/c6/a948437399c5df6ecf4d8ff4b69d95e0c5dc81653aab63906f5823bf190d/ngsolve-6.2.2606-cp312-cp312-macosx_10_15_universal2.whl", hash = "sha256:2baa810cfea5227ab6a1ceeb760626827b875bbbaaa1605c50714f7016f9b5eb", size = 44238968, upload-time = "2026-06-29T08:23:38.194Z" },
-    { url = "https://files.pythonhosted.org/packages/83/1d/87ab6536ed3f86569c4c8884dbfb5a011e7239891dcb30678dee5e39f402/ngsolve-6.2.2606-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:3bb326b77b9fe1bdf5f2e28138e6eb8b2a26083055490f5e022772d24f7ed904", size = 30885529, upload-time = "2026-06-29T07:53:07.557Z" },
-    { url = "https://files.pythonhosted.org/packages/11/9a/11480eb9c844100d6543d7acff21254296b0cb1463caa576f8861e22c399/ngsolve-6.2.2606-cp312-cp312-win_amd64.whl", hash = "sha256:26ec200921ffac8e4227c96acbc95e49ab5f07be238edf4d24794f7568bd8f73", size = 14604300, upload-time = "2026-06-29T09:10:58.049Z" },
-    { url = "https://files.pythonhosted.org/packages/33/95/0d341ec9ecfed3a8780908c0fd2c86bf6d60f13e4037840e55c8a1308098/ngsolve-6.2.2606-cp313-cp313-macosx_10_15_universal2.whl", hash = "sha256:a355e551adc7563cbe54b43fa7f6f86c089ff856dd495f44e4f05b34671121db", size = 44239966, upload-time = "2026-06-29T08:23:48.169Z" },
-    { url = "https://files.pythonhosted.org/packages/e9/4f/c4a887122351b3ee9835c35885fbe003823540b150a170cc78f5990d3903/ngsolve-6.2.2606-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:7a080d7b69ee1013a78a2627189635eb96fd90ad45c573bae36d6d10b75c1307", size = 30883462, upload-time = "2026-06-29T07:44:02.967Z" },
-    { url = "https://files.pythonhosted.org/packages/d0/d0/4e64074b3a98e9f954c1df72aae651f8006a25a61b42b034b06fc42c3b3c/ngsolve-6.2.2606-cp313-cp313-win_amd64.whl", hash = "sha256:37c32b648c0c8f2b16acfca6b8f61f5e1d14dc3ed6c656db11fe696ce9ee033c", size = 14604273, upload-time = "2026-06-29T08:39:58.398Z" },
-    { url = "https://files.pythonhosted.org/packages/0a/04/36a0e1e75c88fa108b1dabec6afca94862256d43176fb56c480eb3c146fb/ngsolve-6.2.2606-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:3b2df8031ea6008413fc17dbc465ae30f0b61c06614919525d01521fb159cc02", size = 44175963, upload-time = "2026-06-29T08:23:54.377Z" },
-    { url = "https://files.pythonhosted.org/packages/c0/0d/e2392e8e7e4ea18224d7d09d47a6de3647fd29df3dccf8a8930385f012a8/ngsolve-6.2.2606-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:cc28966a47c02f40ed5e60b15f60cfc857be88b761f995e0c2ff9aaf68e9bb96", size = 30889511, upload-time = "2026-06-29T07:35:09.521Z" },
-    { url = "https://files.pythonhosted.org/packages/13/60/7b9f7bb74d83876c9abdb2c0ed100115ad56f7b120bb2b2768bd769a688d/ngsolve-6.2.2606-cp314-cp314-win_amd64.whl", hash = "sha256:93a57ced85b044d6a98951a3e6bcebab999a64d7a15ba98635e0d04032e33e76", size = 15026071, upload-time = "2026-06-29T08:08:46.98Z" },
+    { url = "https://files.pythonhosted.org/packages/7e/bf/84f62adb5727f8d6b3c43c384d069168a84b03ef7db4bdd9a8fe3f03d1f6/ngsolve-6.2.2608-cp312-cp312-macosx_10_15_universal2.whl", hash = "sha256:bfb0fd0acea589ed27aa893513de55a4bc428eb3c5b494c482d3d839ae9d74cd", size = 44007934, upload-time = "2026-10-01T17:09:40.296Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/6c/458b18b635a35b9c449f3df15c0b4215f7683754fd4ef4aa987328188125/ngsolve-6.2.2608-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:eac33f65c3ece26ea778d5306553043358ff210daee1294936dde06272ef4a33", size = 30205402, upload-time = "2026-10-01T16:32:20.17Z" },
+    { url = "https://files.pythonhosted.org/packages/57/e9/fa533d1ad8c780fd2baa0c98cd15ed1f7e7059536465d0da6d7a404193de/ngsolve-6.2.2608-cp312-cp312-win_amd64.whl", hash = "sha256:dbc1aa1d5faf70c9c3ecc5d2eaad48c882d40e8e35259ef9b7b9c84e7ba2faf1", size = 15011922, upload-time = "2026-10-01T18:21:36.118Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/c8/978d89c38509e8f2853d19ad60a4fee6b9788624c7a39df03aa058fbca59/ngsolve-6.2.2608-cp313-cp313-macosx_10_15_universal2.whl", hash = "sha256:9c68191944d4996473251a8dab42f4e959c3ad04350b4ca48f18cacd22c519da", size = 44008760, upload-time = "2026-10-01T17:09:49.882Z" },
+    { url = "https://files.pythonhosted.org/packages/61/25/432fd37a2671fcffa13d6958fd04363d2d8a27c2dd0c1b3dcef2857a1cb4/ngsolve-6.2.2608-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:4e02591fe98a1068b4f7ca094aec36844da1f6ddf826088b060e5a8e7780efff", size = 30204991, upload-time = "2026-10-01T16:31:29.545Z" },
+    { url = "https://files.pythonhosted.org/packages/9d/03/8613e74865af5a485d354892d90b95f848395a33438d9863dc5204122f07/ngsolve-6.2.2608-cp313-cp313-win_amd64.whl", hash = "sha256:c4806677a4e3eea816f7a03cbe3062c8d85e519e4874fbd2c7612572ce9d5a65", size = 15011947, upload-time = "2026-10-01T17:39:26.898Z" },
+    { url = "https://files.pythonhosted.org/packages/41/5a/33e0102b1abfb04a8255479f0696d8955c92d31f6f21cd9f333bbfd9900a/ngsolve-6.2.2608-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:06507294d80f123645d002068059c286a0478340b6574f05e537a4f92f9db510", size = 44016679, upload-time = "2026-10-01T17:09:57.382Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/06/5ff977d2b8373e02174bc6c4e86860a332b8c802abfd5b83e700396f8cea/ngsolve-6.2.2608-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:091990bb448b2b4dc829d75f1f2e23139433d37ed537809d8997ce29ca5a3093", size = 30208490, upload-time = "2026-10-01T16:30:32.267Z" },
+    { url = "https://files.pythonhosted.org/packages/53/93/a239c47402fc6bf406a296d26504689d8026d7e888ade370ef3ba45cb2e7/ngsolve-6.2.2608-cp314-cp314-win_amd64.whl", hash = "sha256:d7c1f62143c02811263be78cec046fb24a14f2fd18b4a38d8aecb59d5e9355f1", size = 15449398, upload-time = "2026-10-01T17:03:42.304Z" },
 ]
 
 [[package]]
