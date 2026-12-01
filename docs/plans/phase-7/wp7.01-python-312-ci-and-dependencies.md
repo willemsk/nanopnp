@@ -1,6 +1,15 @@
 # WP7.01 — Python 3.12, the CI pipeline and the dependencies
 
-**Status: in build, from 1 December 2026.** Planned 1 December 2026, written by Fable 5.2 at high effort on the code at `6f1bd6e`.
+**Status: delivered, 1 December 2026; item 10, the nine legs on the three platforms, is the ship's (D9).**
+nanopnp needs Python 3.12 to 3.14 (QR-09; §2.5; §8.4.2; BC22); the generics take PEP 695's form, the aliases stay
+`TypeAlias`. Every dependency is at its newest release, none held (RUL-P7.1-9; RUL-7.01-1): NGSolve and Netgen
+6.2.2608 moved every walk's mesh, and the fold's `--update` re-pinned the thirteen, the largest drift 1.179 × 10⁻⁴
+(`2wcd-charged`) against 10⁻³ (VER-62; VER-80; RUL-7.01-4; item 7's table). Every lower bound of `pyproject.toml`
+is the locked version (§2.6; RUL-7.01-2). CI runs nine release legs and six nightly ones with the self-test,
+`ci.yml` read-only by default (§7.6; item 2's table). `CONTRIBUTING.md`'s *Updating a dependency* holds the
+procedure. Live: an update re-pins by `merge_number_stability.py --update` within 10⁻³, its pull request listing
+each walk's move; `2wcd-charged` holds one mesh, so an unseen mesh of it elsewhere fails until folded (D9).
+Planned 1 December 2026, written by Fable 5.2 at high effort on the code at `6f1bd6e`.
 Inherits §8.2.53 BC22, RUL-P7.1-9, RUL-7.01-1 to RUL-7.01-4
 ([the record](../../../specification/history/wp7.01-python-312-ci-and-dependencies.md)) and the
 number-stability golden (VER-62; VER-80).

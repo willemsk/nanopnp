@@ -1,44 +1,41 @@
 # Phase 7: where the stream stands
 
-**Status: planned, 30 November 2026; WP7.01 planned, 1 December, its plan waiting for the author's merge; no package built.** Navigation; `SPECIFICATION.md` governs; an unmerged
-branch is not shipped. Only Phase 7's packages edit this page (§8.4.4); its word target is in the *Handoff Rules*
-of [the streams' page](../current.md).
+**Status: in progress, from 1 December 2026; WP7.01 built, its pull request a draft until the three platforms pass.**
+Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
+(§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The first package of Phase 7 is planned. It raises the minimum Python version to 3.12, moves
-every library the program uses to its newest release, the solver library among them, raises the oldest version
-of each that the program accepts to the tested one, and reviews the test pipeline job by job. A rule now stands
-for every later update: when one moves any of the thirteen stored reference runs, its numbers are recorded again
-if each stays within a tenth of a percent of its old value, and the pull request lists what moved.
+**What changes.** The first package of Phase 7 is built. The program now needs Python 3.12 or newer; a user on
+3.11 stays on version 0.7. Every library it uses is at its newest release, none held back, and the oldest version
+of each that it accepts is the one it was tested on. The new solver library moved all thirteen stored reference
+runs; each was recorded again, the largest move about one part in ten thousand, within the tenth of a percent you
+allowed. The test pipeline runs nine combinations of platform and Python before a release, and the guide for
+contributors says how to update a library.
 
-**Cost.** One carried session, 1 to 4 agent hours and 6 times you act; one run on the three platforms before the
-merge, about 10 machine hours and 1 h 45 min of waiting.
+**Cost.** So far one carried session, about 3 agent hours and 4 times you acted, all at the plan; then the review
+and one run on the three platforms, about 10 machine hours and 1 h 45 min of waiting.
 
-**What could go wrong.** The new solver library moves the stored runs at round-off: three were measured at one
-part in ten trillion, and ten are not yet measured. A run that moves by more than a tenth of a percent keeps
-its library at the old version and comes to you. An update may break macOS or Windows: the three-platform run
+**What could go wrong.** One stored run now holds a single mesh: on macOS or Windows its mesh may differ, which the
+three-platform run shows and the review records again. An updated library may fail on macOS or Windows; that run
 shows it before the merge.
 
-**Your call.** Merge the plan's pull request? *Recommendation:* yes; it holds your four rulings, and the build
-starts from the merge.
+**Your call.** None now: the review comes next, then the three-platform run.
 
 ## Position
 
-- **Phase 7 planned** ([the plan](phase-7-library-foundations.md);
+- **Phase 7 in flight** ([the plan](phase-7-library-foundations.md);
   [the rulings](../../../specification/history/phase-7.1-phase-6-exit-and-phase-7-decisions.md), RUL-P7.1-1 to
-  RUL-P7.1-9): WP7.01 to WP7.16 and the close, WP7.17, each carried.
-- **Reviewed** ([the report](../../code_reviews/pr664.md)): nine findings, each fixed.
-- **WP7.01, Python 3.12, the CI pipeline and the dependencies: planned**
+  RUL-P7.1-9), `v0.8`: WP7.01 to WP7.16 and the close, WP7.17, each carried.
+- **WP7.01, Python 3.12, the CI pipeline and the dependencies, is built**
   ([its plan](wp7.01-python-312-ci-and-dependencies.md);
   [the rulings](../../../specification/history/wp7.01-python-312-ci-and-dependencies.md), RUL-7.01-1 to
-  RUL-7.01-4), carried by `/np-carry wp 7.01`. The author ruled four points: every update is taken; a stored
-  number that an update moves is recorded again within 10⁻³ of its pin, a standing rule of VER-62; each declared
-  minimum rises to the tested version; one full run on the three platforms before the merge. The Phase 7 plan's
-  WP7.01 entry is amended to them ([the record](phase-7-record.md)).
-- **Next:** the author's merge of the plan's pull request, which approves it; its self-check is run, and
-  `/np-plan wp 7.01 review` repeats it on request. Then the build, `/np-implement wp 7.01`, from `main`.
-- **Live for the build:** no other stream is open; the package waits on nothing. Its two `RUN`s and the
-  recording tree are in the plan's *Implementation details*.
+  RUL-7.01-4), its items 1 to 9 ticked and its pull request `feat: WP7.01 — Python 3.12, the CI pipeline and the
+  dependencies` open as a draft (D9). Every update taken, none held; the thirteen walks re-pinned at NGSolve
+  6.2.2608, the largest drift 1.179 × 10⁻⁴ (`2wcd-charged`) against 10⁻³. Item 10, the nine legs on the three
+  platforms, is the ship's. Its merge takes `v0.8.0-alpha.1`.
+- **Next:** `/np-ship wp 7.01` on Sonnet 5.5 at medium effort, which under `/np-carry` is its ship step: the
+  review, then `ci.yml` dispatched with `full: true` on the head, the draft lifted when the nine legs pass. **By
+  scope after it:** `/np-plan wp 7.02`, the error base.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning
   (WP7.09's plan); a pore shape's interface (WP7.08's plan); the paper's figure data (the close).
