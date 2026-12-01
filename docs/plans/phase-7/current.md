@@ -1,6 +1,6 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 built, its pull request a draft until the three platforms pass.**
+**Status: in progress, from 1 December 2026; WP7.01 built and reviewed, its pull request a draft until the three platforms pass.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -13,14 +13,14 @@ runs; each was recorded again, the largest move about one part in ten thousand, 
 allowed. The test pipeline runs nine combinations of platform and Python before a release, and the guide for
 contributors says how to update a library.
 
-**Cost.** So far one carried session, about 3 agent hours and 4 times you acted, all at the plan; then the review
-and one run on the three platforms, about 10 machine hours and 1 h 45 min of waiting.
+**Cost.** So far one carried session, about 3.7 agent hours and 4 times you acted, all at the plan; then
+one run on the three platforms, about 10 machine hours and 1 h 45 min of waiting.
 
 **What could go wrong.** One stored run now holds a single mesh: on macOS or Windows its mesh may differ, which the
 three-platform run shows and the review records again. An updated library may fail on macOS or Windows; that run
 shows it before the merge.
 
-**Your call.** None now: the review comes next, then the three-platform run.
+**Your call.** None now: the review is done and left nothing for you; the three-platform run comes next.
 
 ## Position
 
@@ -32,10 +32,10 @@ shows it before the merge.
   [the rulings](../../../specification/history/wp7.01-python-312-ci-and-dependencies.md), RUL-7.01-1 to
   RUL-7.01-4), its items 1 to 9 ticked and its pull request, [#684](https://github.com/willemsk/nanopnp/pull/684), open as a draft
   (D9). Every update taken, none held; the thirteen walks re-pinned at NGSolve
-  6.2.2608, the largest drift 1.179 × 10⁻⁴ (`2wcd-charged`) against 10⁻³. Item 10, the nine legs on the three
+  6.2.2608, the largest drift 1.179 × 10⁻⁴ (`2wcd-charged`) against 10⁻³. The review fixed six nits and left no item. Item 10, the nine legs on the three
   platforms, is the ship's. Its merge takes `v0.8.0-alpha.1`.
 - **Next:** `/np-ship wp 7.01` on Sonnet 5.5 at medium effort, which under `/np-carry` is its ship step: the
-  review, then `ci.yml` dispatched with `full: true` on the head, the draft lifted when the nine legs pass. **By
+  nine-leg run: `ci.yml` dispatched with `full: true` on the head, the draft lifted when the nine legs pass. **By
   scope after it:** `/np-plan wp 7.02`, the error base.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning
   (WP7.09's plan); a pore shape's interface (WP7.08's plan); the paper's figure data (the close).

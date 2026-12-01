@@ -383,6 +383,17 @@ part; the ship sets RUL-7.01-3's to `spent`.
 - [ ] 10. The three platforms (D9), at the ship; done when the nine legs are `success` on the pull request's
   head. **Executor:** main
 
+  > **Outcome, the review and the cost so far.** The review (`docs/code_reviews/wp7.01.md`, head `ce32753`) confirmed
+  > the hunt's six nits and fixed them in `7a70628`: the fold's `seen_on` on a held mesh, the zero check before the
+  > drift, the update procedure in `CONTRIBUTING.md`, two comments and notes, and `cache-apt-pkgs-action` pinned at
+  > `v2.0.0`. It left no review item. Item 10 follows, on a head that holds `7a70628`.
+  >
+  > Cost against the In brief's estimate (1 to 4 agent hours, 6 touches), the carry's whole so far: 1 session,
+  > 10 sub-agents, 3.7 agent hours, 4 touches; claude-fable-5-2 0.24 M out, 21 M cached, claude-opus-5-5
+  > 0.21 M out, 40 M cached, claude-sonnet-5-5 0.00 M out. By step: plan 1.2 agent hours, 4 touches; implement
+  > 1.8 agent hours, 0 touches. Reading before the first edit, per implement helper: 7,578; 8,241; 10,166 and
+  > 10,950 words, the last two over the limit of 10,000, the plan file the largest part of each.
+
 ### Verification
 
 | Test | Tier | Identifier | Oracle, and how the test gets it | Tolerance |
