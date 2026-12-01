@@ -6,6 +6,7 @@ import math
 from dataclasses import dataclass, replace
 from typing import Literal, TypeAlias
 
+from nanopnp.core.errors import ComputedValueError, InvalidValueError, NanopnpError
 from nanopnp.core.typing import Expression, IntegralTerm, Mesh, Numeric, Option
 
 Symmetry: TypeAlias = Literal["axisymmetric", "planar", "planar3d"]
@@ -26,23 +27,29 @@ def has_boundary(mesh: Mesh, pattern: str) -> bool:
     return bool(mesh.Boundaries(pattern).Mask().NumSet() != 0)
 
 
-def require_boundary(mesh: Mesh, pattern: str, *, error: type[Exception] = ValueError) -> None:
+def _refusal(error: type[NanopnpError], message: str) -> NanopnpError:
+    return error(message)
+
+
+def require_boundary(
+    mesh: Mesh, pattern: str, *, error: type[NanopnpError] = InvalidValueError
+) -> None:
     """Raise ``error`` naming the mesh's boundaries if ``pattern`` matches none of them."""
     if not has_boundary(mesh, pattern):
         known = ", ".join(sorted(set(mesh.GetBoundaries())))
-        raise error(f"no boundary matching {pattern!r} in this mesh; it has {known}")
+        raise _refusal(error, f"no boundary matching {pattern!r} in this mesh; it has {known}")
 
 
 def _check_rule_order(rule_order: int, *, singular: bool, extra_order: int) -> None:
     if rule_order < SINGULAR_MIN_ORDER:
-        raise ValueError(
+        raise InvalidValueError(
             f"rule_order is {rule_order}; it must be at least NUM-07's minimum of "
             f"{SINGULAR_MIN_ORDER}"
         )
     if singular:
-        raise ValueError("rule_order cannot be combined with singular=True")
+        raise InvalidValueError("rule_order cannot be combined with singular=True")
     if extra_order != 0:
-        raise ValueError(f"rule_order cannot be combined with extra_order={extra_order}")
+        raise InvalidValueError(f"rule_order cannot be combined with extra_order={extra_order}")
 
 
 def _gradient_default_order(element_order: int) -> int:
@@ -59,11 +66,11 @@ class Measures:
 
     def __post_init__(self) -> None:
         if self.symmetry not in _DIMENSION:
-            raise ValueError(
+            raise InvalidValueError(
                 f"symmetry is {self.symmetry!r}; it must be one of {', '.join(_DIMENSION)}"
             )
         if self.weight_extra_order < 0:
-            raise ValueError(
+            raise InvalidValueError(
                 f"weight_extra_order is {self.weight_extra_order}; it adds orders for the r "
                 "weight and cannot remove any (NUM-07 NOTE on the r weight)"
             )
@@ -83,9 +90,9 @@ class Measures:
         return _DIMENSION[self.symmetry]
 
     def require_dimension(self, mesh: Mesh) -> None:
-        """Raise ``ValueError`` if ``mesh`` is not of this symmetry's dimension."""
+        """Raise ``InvalidValueError`` if ``mesh`` is not of this symmetry's dimension."""
         if int(mesh.dim) != self.dimension:
-            raise ValueError(
+            raise InvalidValueError(
                 f"the {self.symmetry} measure integrates over a {self.dimension}D mesh; "
                 f"this mesh is {int(mesh.dim)}D"
             )
@@ -103,14 +110,14 @@ class Measures:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             Under the planar 2D measure, whose integral is per unit depth.
         """
         if self.is_axisymmetric:
             return TWO_PI
         if self.symmetry == "planar3d":
             return 1.0
-        raise ValueError(
+        raise InvalidValueError(
             f"the {self.symmetry} measure's integral is per unit depth, so it has no "
             "three-dimensional quantity to report (NUM-27); extract under the axisymmetric or "
             "the planar 3D measure"
@@ -159,13 +166,15 @@ class Measures:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             For a direct ``bonus_intorder``, or an invalid ``rule_order``.
         """
         import ngsolve as ngs
 
         if "bonus_intorder" in kwargs:
-            raise ValueError("pass extra_order, not bonus_intorder, so the 1/r guarantee holds")
+            raise InvalidValueError(
+                "pass extra_order, not bonus_intorder, so the 1/r guarantee holds"
+            )
         if rule_order is not None:
             _check_rule_order(rule_order, singular=singular, extra_order=extra_order)
             # Every element type a project mesh holds, SEGM and TET included: a missing one
@@ -190,7 +199,9 @@ class Measures:
         import ngsolve as ngs
 
         if "bonus_intorder" in kwargs:
-            raise ValueError("pass extra_order, not bonus_intorder, so the 1/r guarantee holds")
+            raise InvalidValueError(
+                "pass extra_order, not bonus_intorder, so the 1/r guarantee holds"
+            )
         bonus = self._form_bonus(singular=singular, extra=extra_order)
         return integrand * self.radial_weight * ngs.ds(bonus_intorder=bonus, **kwargs)
 
@@ -209,8 +220,10 @@ class Measures:
 
         Raises
         ------
-        ValueError
-            On a non-finite value, or a mesh of another dimension than the symmetry's.
+        InvalidValueError
+            On a mesh of another dimension than the symmetry's, or an invalid ``rule_order``.
+        ComputedValueError
+            On a non-finite value.
         """
         import ngsolve as ngs
 
@@ -222,7 +235,7 @@ class Measures:
             order = self.integration_order(singular=singular, extra=extra_order)
         value = float(ngs.Integrate(integrand * self.radial_weight, mesh, order=order, **kwargs))
         if not math.isfinite(value):
-            raise ValueError(
+            raise ComputedValueError(
                 f"{what} evaluated to {value} at integration order {order}"
                 f"{' (singular form)' if singular else ''}: a 1/r factor sampled on the axis is "
                 "the usual cause; see NUM-07"

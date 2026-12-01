@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
-from nanopnp.core.errors import EXIT_CONVERGENCE, NanopnpError
+from nanopnp.core.errors import EXIT_CONVERGENCE, InvalidValueError, NanopnpError
 from nanopnp.core.scaling import debye_length_nm
 from nanopnp.core.stages import Cancelled
 from nanopnp.core.typing import Expression, GridFunction, Mesh, Option
@@ -80,14 +80,14 @@ def _read_stabilisation_entry(model: object, key: str, *, expect_mapping: bool =
     name = getattr(model, "name", "unknown")
     provenance = getattr(model, "provenance", {})
     if key not in provenance:
-        raise ValueError(
+        raise InvalidValueError(
             f"model {name!r} records no {key} in its provenance; every model names its "
             "stabilisation mode, that mode's parameters and their provenance, 'none' where it "
             "assembles no transport term (NUM-13, section 5.3.3)"
         )
     value = provenance[key]
     if expect_mapping and not isinstance(value, Mapping):
-        raise ValueError(
+        raise InvalidValueError(
             f"model {name!r} records {key} as {type(value).__name__}, not a mapping "
             "(NUM-13, section 5.3.3)"
         )
@@ -241,10 +241,10 @@ def bias_schedule(
     Parameters
     ----------
     fine_step_V, coarse_step_V
-        Step magnitudes below and above the onset; ValueError unless both are positive.
+        Step magnitudes below and above the onset; both must be positive.
     """
     if fine_step_V <= 0.0 or coarse_step_V <= 0.0:
-        raise ValueError(
+        raise InvalidValueError(
             f"the bias steps must be positive, got {fine_step_V} V and {coarse_step_V} V"
         )
     magnitude = abs(target_V)
@@ -264,7 +264,7 @@ def bias_schedule(
 def ramp_schedule(steps: int) -> tuple[float, ...]:
     """Return ``(1/n, 2/n, ..., 1)``, the fractions of a linear ramp."""
     if steps < 1:
-        raise ValueError(f"a ramp needs at least one step, got {steps}")
+        raise InvalidValueError(f"a ramp needs at least one step, got {steps}")
     return tuple((index + 1) / steps for index in range(steps))
 
 
@@ -383,11 +383,11 @@ def run_ladder(
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the ladder is empty.
     """
     if not rungs:
-        raise ValueError("a continuation ladder needs at least one rung")
+        raise InvalidValueError("a continuation ladder needs at least one rung")
 
     previous: ModelSolution | None = initial
     records: list[RungResult] = []
@@ -465,7 +465,7 @@ def run_ladder(
         previous = solution
 
     if previous is None:  # pragma: no cover - the empty ladder was refused above
-        raise ValueError("a continuation ladder needs at least one rung")
+        raise InvalidValueError("a continuation ladder needs at least one rung")
     return LadderResult(
         solution=previous,
         rungs=tuple(records),
@@ -546,27 +546,29 @@ def default_ladder(  # noqa: C901, PLR0913
     targets = LADDER_TARGETS
     if target is not None:
         if target not in targets:
-            raise ValueError(f"the NUM-18 ladder ends at {' or '.join(targets)}, not at {target!r}")
+            raise InvalidValueError(
+                f"the NUM-18 ladder ends at {' or '.join(targets)}, not at {target!r}"
+            )
         corrections_active = target == targets[0]
     if ground not in ELECTRODES:
-        raise ValueError(f"ground={ground!r} must be one of {', '.join(sorted(ELECTRODES))}")
+        raise InvalidValueError(f"ground={ground!r} must be one of {', '.join(sorted(ELECTRODES))}")
     driven = next(iter(ELECTRODES - {ground}))
 
     # ``MaterialCF`` leaves unmatched keys at the default, so a misspelt domain would silently
     # charge nothing (QR-12).
     if fixed_charge_domain is not None and mesh.Materials(fixed_charge_domain).Mask().NumSet() == 0:
-        raise ValueError(
+        raise InvalidValueError(
             f"fixed_charge_domain={fixed_charge_domain!r} matches no material of the mesh; "
             f"it carries {', '.join(sorted(set(mesh.GetMaterials())))}"
         )
     if fixed_charge_field is not None and fixed_charge_C_m3 != 0.0:
-        raise ValueError(
+        raise InvalidValueError(
             "default_ladder takes either fixed_charge_C_m3 (a uniform density) or "
             "fixed_charge_field (a gridded one), not both: the ladder would ramp their sum and "
             "the FR-25 manifest would record two charges, neither of which the solve carried"
         )
     if wall_potential_V != 0.0 and surface_charge_C_m2 != 0.0:
-        raise ValueError(
+        raise InvalidValueError(
             f"default_ladder takes either wall_potential_V ({wall_potential_V}) or "
             f"surface_charge_C_m2 ({surface_charge_C_m2}) on {surface_charge_boundary!r}, not "
             "both: the Poisson-Boltzmann rungs would hold that boundary at a Dirichlet zeta "

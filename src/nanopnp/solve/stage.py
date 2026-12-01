@@ -18,6 +18,7 @@ from nanopnp.charge.stage import (
     read_fields,
     require_charge_artefact,
 )
+from nanopnp.core.errors import ComputedValueError
 from nanopnp.core.hashing import canonical
 from nanopnp.core.stages import (
     CancelToken,
@@ -89,8 +90,8 @@ def _field_norms(solution: ModelSolution, measures: Measures) -> dict[str, dict[
             squared = measures.integrate(
                 integrand, mesh, extra_order=extra, what=f"the squared {what} of {name}"
             )
-            if squared < 0.0:
-                raise ValueError(
+            if not squared >= 0.0:
+                raise ComputedValueError(
                     f"the squared {what} of {name} integrates to {squared:.3e} < 0: the r weight "
                     "is negative somewhere, so the mesh crosses the axis"
                 )

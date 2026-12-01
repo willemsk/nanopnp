@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.typing import GridFunction, Mesh
 from nanopnp.numerics.linear import DEFAULT_SOLVER, solve_linear
 from nanopnp.numerics.measures import Measures, require_boundary
@@ -55,7 +56,7 @@ def wall_distance(
 
     floor = math.exp(-max_distance_nm / scale)
     if not floor > 0.0:
-        raise ValueError(
+        raise InvalidValueError(
             f"diffusion_length_nm = {scale} nm is too small for max_distance_nm = "
             f"{max_distance_nm} nm: exp(-{max_distance_nm / scale:.0f}) underflows to zero, the "
             "lower clamp becomes a no-op and log(0) would return an infinite distance"
@@ -98,7 +99,7 @@ def mollify(
     if sources is not None:
         still_free = space.GetDofs(mesh.Boundaries(sources)) & space.FreeDofs()
         if still_free.NumSet() != 0:
-            raise ValueError(
+            raise InvalidValueError(
                 f"{still_free.NumSet()} degrees of freedom on {sources!r} are free in this "
                 "field's space; build it with dirichlet=sources, or the smoothing pass will "
                 "not hold the boundary at zero"

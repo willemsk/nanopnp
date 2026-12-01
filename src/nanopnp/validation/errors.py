@@ -40,6 +40,17 @@ _MODULE_ATTRIBUTE = (
     "attribute protocol (hasattr, getattr's default, import ... from) reads by its class"
 )
 
+_CALL_PROTOCOL = (
+    "a model's method refused an argument of the wrong type or an unexpected keyword, which "
+    "Python's call protocol reports as TypeError and which the case builder's catch of "
+    "(TypeError, ValueError) reads by its class: a programmer's wrong call, no case value"
+)
+
+_UNWIRED_TERM = (
+    "a term read what the assembler built its side or slot without, a programmer's broken wiring "
+    "that no case or caller value reaches"
+)
+
 _LOOP_HELPER = (
     "a helper of check_loop, which raises into the model validator of PoreProfile, where "
     "Pydantic turns a ValueError into its ValidationError and lets any other class through, and "
@@ -59,6 +70,16 @@ BUILTIN_RAISES: dict[str, str] = {
     "geometry/profile.py:_check_simple: ValueError": _LOOP_HELPER,
     "io/case_paths.py:_collect_leaves: NotImplementedError": _UNWALKABLE,
     "io/case_paths.py:_walk_fields: NotImplementedError": _UNWALKABLE,
+    "physics/coupled.py:_hoop_of_test: RuntimeError": "the assembler closed the hoop slot of a "
+    "geometry without a radial direction, a programmer's broken wiring that no case or caller "
+    "value reaches",
+    "physics/interface.py:_check_fixed_charge: TypeError": _CALL_PROTOCOL,
+    "physics/interface.py:_reject_unknown: TypeError": _CALL_PROTOCOL,
+    "physics/single_field.py:_refuse_concentrations: TypeError": _CALL_PROTOCOL,
+    "physics/kernel.py:variables: RuntimeError": _UNWIRED_TERM,
+    "physics/kernel.py:coefficients: RuntimeError": _UNWIRED_TERM,
+    "physics/kernel.py:require_species: RuntimeError": _UNWIRED_TERM,
+    "physics/kernel.py:require_field: RuntimeError": _UNWIRED_TERM,
 }
 """The raises of a class that is not the package's, keyed ``path:function: Class``, or
 ``*: Class`` for a framework's class raised anywhere, each with its reason."""

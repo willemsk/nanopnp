@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, cast
 
 from nanopnp.core import extensions
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.typing import Option
 from nanopnp.io.switches import SWITCHES
 from nanopnp.io.vocabulary import POTENTIAL
@@ -61,23 +62,24 @@ _REGISTRY: dict[str, _Registration] = {}
 def register_model(name: str, builder: ModelBuilder, declaration: ModelDeclaration) -> None:
     """Register a physics model under ``name``: what it admits and its terms (section 5.4.3)."""
     if name in _REGISTRY:
-        raise ValueError(f"physics model {name!r} is already registered")
+        raise InvalidValueError(f"physics model {name!r} is already registered")
     names = [term.name for term in declaration.kernel_terms]
     if not names:
-        raise ValueError(
+        raise InvalidValueError(
             f"physics model {name!r} declares no term; a model is the list of terms it assembles"
         )
     repeated = sorted({each for each in names if names.count(each) > 1})
     if repeated:
-        raise ValueError(
+        raise InvalidValueError(
             f"physics model {name!r} declares the term {', '.join(map(repr, repeated))} more than "
             "once; each term adds its contributions once"
         )
     if LADDER_STRATEGY in declaration.strategies and name not in LADDER_TARGETS:
-        raise ValueError(
+        raise InvalidValueError(
             f"physics model {name!r} declares numerics.continuation {LADDER_STRATEGY!r}, but "
             f"the NUM-18 ladder is a path through named models and ends at "
-            f"{' or '.join(LADDER_TARGETS)} only (section 6.5); declare strategies=('none',)"
+            f"{' or '.join(LADDER_TARGETS)} only (section 6.5); declare strategies=('none',)",
+            case_paths=("numerics.continuation",),
         )
     _REGISTRY[name] = _Registration(builder=builder, declaration=declaration)
 
@@ -94,27 +96,29 @@ def _registration(name: str) -> _Registration:
         return _REGISTRY[name]
     except KeyError:
         known = ", ".join(registered_models())
-        raise KeyError(f"unknown physics model {name!r}; registered models are {known}") from None
+        raise UnknownNameError(
+            f"unknown physics model {name!r}; registered models are {known}"
+        ) from None
 
 
 def declaration(name: str) -> ModelDeclaration:
-    """Return what the model registered as ``name`` admits; KeyError if unregistered."""
+    """Return what the model registered as ``name`` admits; refuse an unregistered name."""
     return _registration(name).declaration
 
 
 def create(name: str, **kwargs: Option) -> PhysicsModel:
-    """Build the physics model registered as ``name``; ValueError on a name mismatch."""
+    """Build the physics model registered as ``name``; refuse a builder that builds another."""
     registration = _registration(name)
     model = registration.builder(**kwargs)
     if model.name != name:
-        raise ValueError(
+        raise InvalidValueError(
             f"the builder registered as {name!r} built a model named {model.name!r}; the "
             "declaration is found by the built model's own name, so the two must agree "
             "(section 5.4.3)"
         )
     declared = registration.declaration.kernel_terms
     if tuple(model.terms) != declared:
-        raise ValueError(
+        raise InvalidValueError(
             f"the builder registered as {name!r} built a model whose terms are "
             f"{', '.join(term.name for term in model.terms)}; its declaration lists "
             f"{', '.join(term.name for term in declared)}, and the declared terms are the ones "
@@ -164,10 +168,10 @@ def solves_transport(model: PhysicsModel) -> bool:
 
 
 def transport_model(subject: PhysicsModel | ModelSolution) -> TransportModel:
-    """Return the model, or the solution's model, as a transport model; TypeError otherwise."""
+    """Return the model, or the solution's model, as a transport model; refuse any other."""
     model = subject.model if isinstance(subject, ModelSolution) else subject
     if not solves_transport(model):
-        raise TypeError(
+        raise InvalidValueError(
             f"{model.name!r} solves no ionic transport, so it has no species, no flux and no "
             "current; the quantities of NUM-27 and NUM-28 are defined for a model that declares "
             "transport"
@@ -249,13 +253,13 @@ def coupled_variant(
     """
     arguments = _COUPLED_ARGUMENTS.get(of)
     if arguments is None:
-        raise ValueError(
+        raise InvalidValueError(
             f"{name!r} is a variant of {of!r}, which is not a coupled model; a term is added to "
             f"one of {', '.join(sorted(_COUPLED_ARGUMENTS))}"
         )
     shown = [term.name for term in add if term.display is None]
     if shown:
-        raise ValueError(
+        raise InvalidValueError(
             f"the added term {', '.join(map(repr, shown))} has no display record; a term added "
             "to a model states the equation it writes"
         )
@@ -283,7 +287,7 @@ def _symmetric_monovalent(name: str, electrolyte: Electrolyte) -> Electrolyte:
     valences = sorted(ion.valence for ion in electrolyte.species)
     if valences != [-1, 1]:
         carried = ", ".join(f"{ion.name} (z = {ion.valence:+d})" for ion in electrolyte.species)
-        raise ValueError(
+        raise InvalidValueError(
             f"{name!r} is posed for a symmetric monovalent salt, for which its Debye length and "
             f"its screening term are exact; this electrolyte carries {carried}"
         )
@@ -307,7 +311,7 @@ def _screened_builder(name: str, screening: Literal["linear", "sinh"]) -> ModelB
         if debye_length_nm is None:
             resolved = _symmetric_monovalent(name, resolved)
         elif not (math.isfinite(debye_length_nm) and debye_length_nm > 0.0):
-            raise ValueError(
+            raise InvalidValueError(
                 f"{name!r} was given debye_length_nm={debye_length_nm!r}; a screening length is "
                 "finite and positive"
             )

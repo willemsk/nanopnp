@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.typing import Expression, Mesh
 from nanopnp.io.vocabulary import POTENTIAL
 from nanopnp.physics.kernel import Context, Contribution, KernelTerm, Slot
@@ -40,10 +41,10 @@ def dot_test_gradient(total: Expression, context: Context) -> Expression:
 
 
 def permittivity_flux(context: Context) -> Expression:
-    """Return ``eps~_r grad(phi~)``, the stiffness's flux; ValueError without the permittivity."""
+    """Return ``eps~_r grad(phi~)``, the stiffness's flux; refuse a context lacking it."""
     permittivity = context.inputs.permittivity
     if permittivity is None:
-        raise ValueError(
+        raise InvalidValueError(
             "Poisson's stiffness needs the permittivity among the inputs; a context built "
             "without the potential's test function holds none"
         )
@@ -73,7 +74,7 @@ def surface_charge(context: Context) -> Expression | None:
 def _screening(context: Context) -> float:
     screening = context.inputs.screening
     if screening is None:
-        raise ValueError(
+        raise InvalidValueError(
             "a Boltzmann screening needs lambda_D^-2 among the inputs, as inputs.screening"
         )
     return screening
@@ -156,7 +157,7 @@ def surface_charge_region(mesh: Mesh, boundary: str) -> Expression:
     region = mesh.Boundaries(boundary)
     if region.Mask().NumSet() == 0:
         carried = ", ".join(sorted(set(mesh.GetBoundaries())))
-        raise ValueError(
+        raise InvalidValueError(
             f"surface_charge_boundary={boundary!r} matches no boundary of the mesh; it carries "
             f"{carried}. A charge applied to nothing leaves the wall uncharged and the solve "
             "converges (NUM-06, QR-12)"
