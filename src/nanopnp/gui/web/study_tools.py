@@ -15,6 +15,7 @@ from nicegui.elements.mixins.text_element import TextElement
 from nicegui.elements.mixins.validation_element import ValidationElement
 
 from nanopnp.api.project import StudyValue
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import decode_floats
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.builds import REFUSED
@@ -212,9 +213,10 @@ def _written(
     longest = max(len(values) for _, values in rows)
     for path, values in rows:
         if len(values) not in (1, longest):
-            raise ValueError(
+            raise InvalidValueError(
                 f"Give each row of a stepped list 1 value or {longest} values. "
-                f"{labels.get(path, path)} has {len(values)}."
+                f"{labels.get(path, path)} has {len(values)}.",
+                case_paths=(path,),
             )
     steps = [
         {path: values[0] if len(values) == 1 else values[step] for path, values in rows}

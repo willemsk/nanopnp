@@ -6,6 +6,8 @@ import math
 from dataclasses import dataclass
 from typing import Any, Literal, TypeAlias
 
+from nanopnp.core.errors import InvalidValueError
+
 __all__ = [
     "SCALES",
     "Axis",
@@ -94,7 +96,7 @@ class Series:
 
     def __post_init__(self) -> None:
         if len(self.x) != len(self.y):
-            raise ValueError(
+            raise InvalidValueError(
                 f"series {self.id!r} has {len(self.x)} x values and {len(self.y)} y values; a "
                 "series takes one y per x"
             )
@@ -187,7 +189,7 @@ class Chart:
 
     def __post_init__(self) -> None:
         if not self.panels:
-            raise ValueError("a chart has at least one panel")
+            raise InvalidValueError("a chart has at least one panel")
         named = [
             *(series.panel for series in self.series),
             *(band.panel for band in self.bands),
@@ -195,7 +197,7 @@ class Chart:
         ]
         outside = sorted(set(named) - set(range(len(self.panels))))
         if outside:
-            raise ValueError(
+            raise InvalidValueError(
                 f"the chart has {len(self.panels)} panel(s) and an item names panel(s) "
                 f"{', '.join(map(str, outside))}"
             )

@@ -18,7 +18,7 @@ from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import EXIT_CASE, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, ComputedValueError, NanopnpError
 from nanopnp.core.paths import LICENCE_NOTICE, structure_file
 from nanopnp.gui.render import RENDERER_DIRECTORY, RENDERER_URL, host_page
 
@@ -112,7 +112,7 @@ def _exercise_mdanalysis(structure: Path) -> str:
     finally:
         universe.trajectory.close()
     if atoms != 3:
-        raise ValueError(f"read {atoms} atoms from a three-atom structure")
+        raise ComputedValueError(f"read {atoms} atoms from a three-atom structure")
     return f"MDAnalysis {MDAnalysis.__version__}: read 3 atoms"
 
 
@@ -121,7 +121,7 @@ def _exercise_gemmi(structure: Path) -> str:
 
     atoms = gemmi.read_structure(str(structure))[0].count_atom_sites()
     if atoms != 3:
-        raise ValueError(f"read {atoms} atoms from a three-atom structure")
+        raise ComputedValueError(f"read {atoms} atoms from a three-atom structure")
     return f"gemmi {metadata.version('gemmi')}: read 3 atoms"
 
 
@@ -135,7 +135,7 @@ def _exercise_skimage() -> str:
     cross = skimage.morphology.disk(1).astype(float)  # type: ignore[no-untyped-call]
     contours = skimage.measure.find_contours(cross, 0.5)  # type: ignore[no-untyped-call]
     if not contours:
-        raise ValueError("found no contour of a 3 x 3 cross at half its height")
+        raise ComputedValueError("found no contour of a 3 x 3 cross at half its height")
     return (
         f"scikit-image {metadata.version('scikit-image')}: find_contours on a 3 x 3 array, "
         f"{len(contours)} arcs"
@@ -147,7 +147,7 @@ def _exercise_shapely() -> str:
     import shapely.geometry
 
     if not shapely.geometry.Polygon([(0.0, 0.0), (1.0, 0.0), (0.0, 1.0)]).is_valid:
-        raise ValueError("GEOS reports the unit right triangle invalid")
+        raise ComputedValueError("GEOS reports the unit right triangle invalid")
     return f"Shapely {shapely.__version__} (GEOS {shapely.geos_version_string}): is_valid"
 
 
@@ -167,7 +167,7 @@ def _exercise_gmsh() -> str:
     finally:
         gmsh.finalize()
     if triangles == 0:
-        raise ValueError("meshed the unit square into no triangles")
+        raise ComputedValueError("meshed the unit square into no triangles")
     return f"Gmsh {gmsh.__version__}: meshed the unit square into {triangles} triangles"
 
 
@@ -210,10 +210,10 @@ def _exercise_protonation(scratch: Path) -> str:
                 raise PayloadError(propka.__name__, error) from error
             raise
         if report["missing"]:
-            raise ValueError(f"could not parameterise {report['missing']} at pH {ph:g}")
+            raise ComputedValueError(f"could not parameterise {report['missing']} at pH {ph:g}")
         frames = read_pqr(pqr)
         if not frames or frames[0].atoms == 0:
-            raise ValueError(f"wrote no charged atoms at pH {ph:g}")
+            raise ComputedValueError(f"wrote no charged atoms at pH {ph:g}")
         found[ph] = math.fsum(frames[0].charge_e.tolist())
     if len(set(found.values())) == 1:
         raise PayloadError(
@@ -224,8 +224,8 @@ def _exercise_protonation(scratch: Path) -> str:
             ),
         )
     for ph, expected in FRAGMENT_Q_NET_E.items():
-        if abs(found[ph] - expected) > Q_NET_INTEGER_E:
-            raise ValueError(
+        if not abs(found[ph] - expected) <= Q_NET_INTEGER_E:
+            raise ComputedValueError(
                 f"Q_net of {FRAGMENT} at pH {ph:g} is {found[ph]:+.6f} e, not {expected:+.0f} e"
             )
     charges = ", ".join(f"{round(found[ph]):+d} e at pH {ph:g}" for ph in FRAGMENT_Q_NET_E)
@@ -247,10 +247,10 @@ def _exercise_mesh() -> str:
 
     mesh = ngsolve.Mesh(unit_square.GenerateMesh(maxh=0.3))
     if mesh.ne == 0:
-        raise ValueError("meshed the unit square into no triangles")
+        raise ComputedValueError("meshed the unit square into no triangles")
     data = Draw(mesh, show=False).GetData()
     if not data:
-        raise ValueError("the renderer's scene of the unit square holds no data")
+        raise ComputedValueError("the renderer's scene of the unit square holds no data")
     return (
         f"NGSolve {ngsolve.__version__} with Netgen {netgen.version.__version__}: meshed the "
         f"unit square into {mesh.ne} triangles and drew its scene"
@@ -315,7 +315,7 @@ def _exercise_renderer(expected: Path) -> str:
             )
             with opener.open(f"{root}/api/health?token={token}", timeout=30) as answer:
                 if answer.status != 200:
-                    raise ValueError(f"the server's health answered {answer.status}")
+                    raise ComputedValueError(f"the server's health answered {answer.status}")
             with opener.open(f"{root}{RENDERER_URL}", timeout=30) as answer:
                 served = answer.read()
         finally:
@@ -327,12 +327,12 @@ def _exercise_renderer(expected: Path) -> str:
                 child.kill()
                 child.wait()
     if served != expected.read_bytes():
-        raise ValueError(
+        raise ComputedValueError(
             f"the server serves {RENDERER_URL} as {len(served)} bytes that are not the shipped "
             f"renderer {expected}"
         )
     if RENDERER_URL not in host_page("/scene", RENDERER_URL, "self-test"):
-        raise ValueError(f"a field's page does not load the renderer from {RENDERER_URL}")
+        raise ComputedValueError(f"a field's page does not load the renderer from {RENDERER_URL}")
     return f"ngsolve.webgui: a server child served the shipped renderer, {len(served)} bytes"
 
 

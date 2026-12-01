@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, ClassVar
 from nanopnp.api.project import own_outline
 from nanopnp.charge.protonation import PAYLOAD_NAME, ProtonationTable
 from nanopnp.charge.stage import stored_lattice
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.charge import ChargeMap, ConservationView, charge_image
 from nanopnp.gui.render import CHARGE_ELEMENTS_FILENAME, VIEWER_DIRNAME
 from nanopnp.gui.web.builds import REFUSED
@@ -278,7 +279,7 @@ class MesoModel(ContinuumModel):
     def volume_text(self, which: str) -> str | None:
         """Return one overlay volume as OpenDX text in angstroms, or None where none is drawn."""
         if which not in VOLUMES:
-            raise ValueError(f"which: {which!r} is not one of {', '.join(VOLUMES)}")
+            raise InvalidValueError(f"which: {which!r} is not one of {', '.join(VOLUMES)}")
         shown, hashes = self._volumes()
         if shown is None:
             return None

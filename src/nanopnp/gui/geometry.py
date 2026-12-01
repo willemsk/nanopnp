@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias
 
 from pydantic import ValidationError
 
+from nanopnp.core.errors import InvalidValueError, MissingFileError, UnknownNameError
 from nanopnp.geometry.profile import (
     HAND_EDIT_SOURCE,
     PROFILE_SCHEMA,
@@ -115,7 +116,7 @@ def colour_maps() -> tuple[str, ...]:
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If Matplotlib, of the ``gui`` extra, is not installed.
     """
     borrowed = sorted(name for name in _matplotlib_maps() if name not in _PALETTES)
@@ -127,15 +128,17 @@ def lookup_table(palette: Palette = "viridis") -> np.ndarray:
 
     Raises
     ------
-    ValueError
-        If no colour map has that name, or Matplotlib, of the ``gui`` extra, is not installed.
+    UnknownNameError
+        If no colour map has that name.
+    InvalidValueError
+        If Matplotlib, of the ``gui`` extra, is not installed.
     """
     import numpy as np
 
     if palette not in _PALETTES:
         maps = _matplotlib_maps()
         if palette not in maps:
-            raise ValueError(
+            raise UnknownNameError(
                 f"no colour map is named {palette!r}: the workbench's own are "
                 f"{', '.join(_PALETTES)}, and Matplotlib's are listed by colour_maps()"
             )
@@ -156,7 +159,7 @@ def _matplotlib_maps() -> Any:  # noqa: ANN401 - Matplotlib's colour-map registr
     try:
         from matplotlib import colormaps
     except ImportError as error:
-        raise ValueError(
+        raise InvalidValueError(
             "a colour map other than the workbench's own needs Matplotlib: install nanopnp's "
             f"gui extra ({error})"
         ) from None
@@ -291,7 +294,7 @@ def stored_artefact(event: Produced) -> Artefact:
     """Return the stored artefact an event names; say so if it is gone."""
     found = Store(event.store).get(event.schema, event.hash)
     if found is None:
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"{event.name}'s artefact {event.schema} {event.hash[:12]} is not in the store at "
             f"{event.store}; it was removed after the build reported it"
         )
@@ -373,12 +376,12 @@ class ProfileEditor:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             If the loop would be left with fewer than three vertices.
         """
         self._check_index(index)
         if len(self.vertices) <= 3:
-            raise ValueError(
+            raise InvalidValueError(
                 f"a closed polygon needs at least three vertices, and this one has "
                 f"{len(self.vertices)}; vertex {index} cannot be deleted"
             )
@@ -403,7 +406,7 @@ class ProfileEditor:
 
     def _check_index(self, index: int) -> None:
         if not 0 <= index < len(self.vertices):
-            raise IndexError(f"vertex {index} is not in a loop of {len(self.vertices)}")
+            raise InvalidValueError(f"vertex {index} is not in a loop of {len(self.vertices)}")
 
     @property
     def can_undo(self) -> bool:
@@ -430,7 +433,7 @@ class ProfileEditor:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             The loader's sentence, naming the vertex, if the loop is not a simple closed polygon.
         """
         import numpy as np
@@ -457,7 +460,7 @@ class ProfileEditor:
                 vertices=list(self.vertices),
             )
         except ValidationError as error:
-            raise ValueError(_loader_text(error)) from None
+            raise InvalidValueError(_loader_text(error)) from None
 
     @property
     def problem(self) -> str | None:
@@ -478,7 +481,7 @@ class ProfileEditor:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             If the loop would not load; nothing is written.
         """
         profile, path = self._target(directory)
@@ -491,7 +494,7 @@ class ProfileEditor:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             If the loop or the derived case would not load; nothing is written.
         """
         source = Path(case_path).expanduser().resolve()

@@ -18,6 +18,7 @@ from nicegui.elements.mixins.text_element import TextElement
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Problem, Project
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import recent_projects, remember_project
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import commands, theme
@@ -580,7 +581,7 @@ class _Frame:
     def import_case(self, path: Path) -> None:
         project = self.shell.bench.project
         if project is None:
-            raise ValueError("open or create a project first")
+            raise InvalidValueError("open or create a project first")
         name = project.import_case(Case.load(path))
         self.shell.queue.log.append(f"imported {path.name} as study {name}")
         self.reload_to("/study")
@@ -588,7 +589,7 @@ class _Frame:
     def export(self, destination: Path) -> None:
         project = self.shell.bench.project
         if project is None:
-            raise ValueError("open or create a project first")
+            raise InvalidValueError("open or create a project first")
         written = project.export(destination)
         self.shell.queue.log.append(f"exported the project to {written}")
         ui.notify(f"Exported to {written}")

@@ -67,6 +67,26 @@ _MEASUREMENT = (
     "package's error classes and refuses a malformed record or argument with a built-in class"
 )
 
+_FRAMEWORK_ARGPARSE = (
+    "argparse's type callables report a refused command-line value with ArgumentTypeError, "
+    "which the parser turns into its usage error, exit 2, so the framework reads the class"
+)
+
+_FRAMEWORK_HTTP = (
+    "a route of the workbench's web server refuses a request with HTTPException, which the "
+    "framework turns into the response whose status the route names"
+)
+
+_UNREACHABLE = (
+    "the unreachable end of a function whose loop always returns, which a type checker needs "
+    "and no value reaches: a programmer's broken invariant"
+)
+
+_ONE_SHOT = (
+    "a process object started twice is a programmer's wrong call of the object's protocol, "
+    "which no case or caller value is refused for"
+)
+
 BUILTIN_RAISES: dict[str, str] = {
     "io/case.py:value: ValueError": "a charge edit its validator admitted sets none of its three "
     "kinds, a state no case can reach, so a programmer's broken invariant",
@@ -111,6 +131,24 @@ BUILTIN_RAISES: dict[str, str] = {
     "physics/kernel.py:coefficients: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:require_species: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:require_field: RuntimeError": _UNWIRED_TERM,
+    "*: ArgumentTypeError": _FRAMEWORK_ARGPARSE,
+    "*: HTTPException": _FRAMEWORK_HTTP,
+    "cli/common.py:_refuse: AssertionError": "ArgumentParser.error exits the process and returns "
+    "no value, so the line after it is unreachable: a programmer's broken invariant",
+    "cli/workbench.py:_size: AssertionError": _UNREACHABLE,
+    "gui/web/settings_page.py:size_text: AssertionError": _UNREACHABLE,
+    "gui/assess.py:start: RuntimeError": _ONE_SHOT,
+    "gui/render.py:start: RuntimeError": _ONE_SHOT,
+    "gui/solver.py:start: RuntimeError": _ONE_SHOT,
+    "gui/web/selftest.py:_ready_address: RuntimeError": "the self-test's server child printed no "
+    "ready line in time, a failure of a process the self-test started, which its caller wraps "
+    "into the payload's PayloadError and which no case or caller value reaches",
+    "gui/run_model.py:_apply: TypeError": "an event of a variant the run model has no branch for, "
+    "a programmer's broken wiring when a variant joins the RunEvent union, which no case or "
+    "caller value reaches",
+    "gui/convergence.py:step: ValueError": "a Newton step reported before any rung, a "
+    "programmer's wrong call order of the solve hook, which no case or caller value is refused "
+    "for",
 }
 """The raises of a class that is not the package's, keyed ``path:function: Class``, or
 ``*: Class`` for a framework's class raised anywhere, each with its reason."""
