@@ -12,7 +12,14 @@ from nanopnp.api.case import Case
 from nanopnp.api.project import Project
 from nanopnp.api.session import Session
 from nanopnp.api.sweep import run_plan
-from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, ComputedValueError, UnknownNameError, classify
+from nanopnp.core.errors import (
+    EXIT_CASE,
+    EXIT_GATE,
+    ComputedValueError,
+    NanopnpError,
+    UnknownNameError,
+    classify,
+)
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.runs import write_sweep
@@ -167,13 +174,13 @@ def _charge_map(project: Project, study: str, queue: Queue) -> frozenset[str]:
     try:
         # A model that draws its own pore deposits no molecule's charge: nothing to walk.
         case = project.charge_case(continuum)
-    except ValueError:
+    except NanopnpError:
         return frozenset()
     entry = queue.add(f"{continuum} to charge", "running")
     try:
         result = Session(Store(project.root / STORE_FOLDER)).run(case, upto="charge")
     except Exception as error:
-        if not isinstance(error, ValueError) and classify(error) not in {EXIT_CASE, EXIT_GATE}:
+        if classify(error) not in {EXIT_CASE, EXIT_GATE}:
             raise
         queue.set(entry, "failed")
         return frozenset()

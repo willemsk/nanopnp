@@ -246,7 +246,7 @@ def test_fr25_the_summary_records_the_convention_and_the_routes() -> None:
 
 def test_num28_a_model_without_a_flow_block_has_no_hydrodynamic_force() -> None:
     solution = ModelSolution(model=create("pnp"), space=None, state=None)
-    with pytest.raises((TypeError, InvalidValueError)) as raised:
+    with pytest.raises(InvalidValueError) as raised:
         reaction_force(solution, measures=AXISYMMETRIC)
     assert "no flow block" in str(raised.value)
 
