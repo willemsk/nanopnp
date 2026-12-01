@@ -294,7 +294,7 @@ def _default_of(path: str) -> tuple[bool, SwitchValue]:
             pass
     try:
         has_default, default = schema_default(path)
-    except (KeyError, UnknownCasePathError):
+    except UnknownCasePathError:
         return False, None
     return has_default, to_jsonable_python(default)
 
