@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypeAlias
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import CancelToken, Progress, check_cancelled, report
 from nanopnp.density.radii import DensityInputError
@@ -36,8 +37,10 @@ SLAB_CELLS = 4_000_000
 BATCH_TERMS = 1_000_000
 
 
-class DensityGateError(RuntimeError):
+class DensityGateError(NanopnpError, RuntimeError):
     """The density map is not finite or leaves [0, 1]."""
+
+    exit_code = EXIT_GATE
 
 
 @dataclass(frozen=True)

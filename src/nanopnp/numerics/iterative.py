@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.typing import Expression, FESpace, Option
 from nanopnp.numerics.measures import Measures
 
@@ -16,8 +17,10 @@ _SCALAR, _VELOCITY, _NUMBER = "scalar", "velocity", "number"
 _FLOW = (_VELOCITY, _SCALAR, _NUMBER)
 
 
-class IterativeSolveError(RuntimeError):
+class IterativeSolveError(NanopnpError, RuntimeError):
     """An iterative solve that missed its preconditioned or its true-residual gate."""
+
+    exit_code = EXIT_GATE
 
 
 def _kind(component: FESpace) -> str | None:

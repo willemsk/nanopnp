@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -22,8 +23,10 @@ __all__ = ["ReopenedRun", "RunError", "reopen"]
 SOLVE_STAGE = "solve"
 
 
-class RunError(ValueError):
+class RunError(NanopnpError, ValueError):
     """A run directory cannot be reopened for comparison."""
+
+    exit_code = EXIT_CASE
 
 
 @dataclass(frozen=True)

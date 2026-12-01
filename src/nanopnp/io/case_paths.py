@@ -12,6 +12,7 @@ from typing import Any, Literal, get_args, get_origin
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from pydantic.fields import FieldInfo
 
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.paths import names_a_path
 from nanopnp.io.case import (
     CORRECTION_PROPERTIES,
@@ -35,11 +36,10 @@ def _literal_options(annotation: FieldType) -> tuple[str, ...] | None:
     return None
 
 
-class UnknownCasePathError(KeyError):
+class UnknownCasePathError(NanopnpError, KeyError):
     """A dotted path that names no case-schema field; a KeyError, as for a mapping."""
 
-    def __str__(self) -> str:
-        return str(self.args[0]) if self.args else ""
+    exit_code = EXIT_CASE
 
 
 @dataclass(frozen=True)

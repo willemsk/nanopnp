@@ -16,6 +16,7 @@ from MDAnalysis.coordinates.DCD import DCDReader
 from MDAnalysis.coordinates.memory import MemoryReader
 from MDAnalysis.exceptions import SelectionError
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.io.resolved import parse_chain_groups
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -49,8 +50,10 @@ WRAP_BOUND_NM = 1.0
 COVERAGE_FRACTION = 0.5
 
 
-class StructureInputError(ValueError):
+class StructureInputError(NanopnpError, ValueError):
     """A structure, trajectory or frame selection was refused."""
+
+    exit_code = EXIT_GATE
 
 
 def structure_format(path: Path) -> Literal["pdb", "mmcif"]:

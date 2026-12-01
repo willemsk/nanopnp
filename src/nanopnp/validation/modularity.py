@@ -1485,35 +1485,6 @@ def render_measurements(root: Path | None = None) -> str:
     return "\n".join(out)
 
 
-def gate_classes(errors_source: str) -> frozenset[str]:
-    """Return the set of class-4 gate exception class names from ``core/errors.py``."""
-    tree = ast.parse(errors_source)
-    classes: set[str] = set()
-    for stmt in tree.body:
-        target: ast.AST | None = None
-        value: ast.AST | None = None
-        if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
-            target = stmt.targets[0]
-            value = stmt.value
-        elif isinstance(stmt, ast.AnnAssign):
-            target = stmt.target
-            value = stmt.value
-        if (
-            isinstance(target, ast.Name)
-            and target.id == "EXIT_CODES"
-            and isinstance(value, ast.Dict)
-        ):
-            for k, v in zip(value.keys, value.values, strict=True):
-                if (
-                    isinstance(v, ast.Name)
-                    and v.id == "EXIT_GATE"
-                    and isinstance(k, ast.Constant)
-                    and isinstance(k.value, str)
-                ):
-                    classes.add(k.value.split(":")[-1])
-    return frozenset(classes)
-
-
 @dataclass(frozen=True)
 class NanGate:
     """One NaN-permissive gate comparison in the package."""

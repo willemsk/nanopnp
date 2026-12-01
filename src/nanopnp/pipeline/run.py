@@ -13,6 +13,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
+from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, canonical, content_hash, decode_floats
 from nanopnp.core.stages import (
     ArtefactHook,
@@ -104,15 +105,16 @@ def _scratch(store: Store) -> Path:
     return Path(tempfile.mkdtemp(prefix="run-", dir=root))
 
 
-class MissingUpstreamError(RuntimeError):
+class MissingUpstreamError(NanopnpError, RuntimeError):
     """An upstream artefact is not in the store and only forbade computing it."""
 
+    exit_code = EXIT_GATE
 
-class UnknownStageError(KeyError):
+
+class UnknownStageError(NanopnpError, KeyError):
     """The upto argument named a stage this run does not walk."""
 
-    def __str__(self) -> str:
-        return str(self.args[0]) if self.args else ""
+    exit_code = EXIT_CASE
 
 
 @dataclass(frozen=True)

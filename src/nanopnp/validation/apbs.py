@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import BaseModel, ConfigDict
 
 from nanopnp.core.constants import ELEMENTARY_CHARGE
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.io.vocabulary import POTENTIAL
 from nanopnp.post.export import sample_at
 
@@ -108,16 +109,22 @@ TIMEOUT_S = 1800.0
 VISIBILITY = 10.0
 
 
-class ApbsError(RuntimeError):
+class ApbsError(NanopnpError, RuntimeError):
     """Raised when APBS is absent, rejects the deck, fails, or overruns its time limit."""
 
+    exit_code = EXIT_GATE
 
-class BoxError(ValueError):
+
+class BoxError(NanopnpError, ValueError):
     """Raised when the APBS box does not hold the charge with the margin the construction needs."""
 
+    exit_code = EXIT_GATE
 
-class Val06Error(AssertionError):
+
+class Val06Error(NanopnpError, AssertionError):
     """Raised when VAL-06 fails its refinement budget, charge visibility or agreement check."""
+
+    exit_code = EXIT_GATE
 
 
 def apbs_available() -> str | None:

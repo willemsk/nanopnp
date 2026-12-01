@@ -13,10 +13,12 @@ import threading
 import time
 import traceback
 import urllib.request
+from collections.abc import Sequence
 from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.paths import LICENCE_NOTICE, structure_file
 from nanopnp.gui.render import RENDERER_DIRECTORY, RENDERER_URL, host_page
 
@@ -54,12 +56,25 @@ SERVER_TIMEOUT_S = 60.0
 """How long the server child has to print its ready line."""
 
 
-class PayloadError(RuntimeError):
+class PayloadError(NanopnpError, RuntimeError):
     """A payload imported but did not work, or did not import; the message names it."""
 
-    def __init__(self, payload: str, cause: BaseException) -> None:
+    exit_code = EXIT_CASE
+
+    def __init__(
+        self,
+        payload: str,
+        cause: BaseException,
+        *,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+    ) -> None:
         self.payload = payload
-        super().__init__(f"payload {payload!r} failed: {type(cause).__name__}: {cause}")
+        super().__init__(
+            f"payload {payload!r} failed: {type(cause).__name__}: {cause}",
+            case_paths=case_paths,
+            file=file,
+        )
 
 
 _THREE_ATOMS = (

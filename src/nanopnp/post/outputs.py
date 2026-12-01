@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, TypeAlias, get_args
 
 from nanopnp.core import extensions
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.analyte import ANALYTE_BOUNDARY, ANALYTE_DOMAIN
 from nanopnp.mesh.adapter import MeshData
@@ -43,8 +44,10 @@ KeyParameters: TypeAlias = Callable[
 ]
 
 
-class SelectionError(ValueError):
+class SelectionError(NanopnpError, ValueError):
     """A word in ``outputs:`` that this run cannot produce; a ValueError."""
+
+    exit_code = EXIT_CASE
 
 
 @dataclass(frozen=True)

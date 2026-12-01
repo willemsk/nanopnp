@@ -1,0 +1,480 @@
+"""Read the package's error classes and its raises from the source, for the error-base guard."""
+
+from __future__ import annotations
+
+import ast
+import builtins
+import re
+from collections.abc import Iterable, Iterator, Mapping
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+
+from nanopnp.core import errors as core_errors
+from nanopnp.validation.modularity import Module, parse_package
+
+BASE = (core_errors.__name__, core_errors.NanopnpError.__name__)
+
+VALIDATORS: frozenset[str] = frozenset({"field_validator", "model_validator"})
+
+BUILTIN_EXCEPTIONS: frozenset[str] = frozenset(
+    name
+    for name in dir(builtins)
+    if isinstance(getattr(builtins, name), type)
+    and issubclass(getattr(builtins, name), BaseException)
+)
+
+EXIT_CONSTANTS: Mapping[str, int] = {
+    name: value
+    for name, value in vars(core_errors).items()
+    if name.startswith("EXIT_") and isinstance(value, int)
+}
+
+BUILTIN_RAISES: dict[str, str] = {}
+"""The raises of a class that is not the package's, keyed ``path:function: Class``, or
+``*: Class`` for a framework's class raised anywhere, each with its reason."""
+
+_EXIT_ONE = re.compile(r"^Exit 1: (.+)", re.MULTILINE | re.DOTALL)
+
+Key = tuple[str, str]
+
+
+@dataclass(frozen=True)
+class ErrorClass:
+    """One exception class of the package, read from its source.
+
+    Parameters
+    ----------
+    bases
+        Each direct base as ``module:Class`` for one of the package's, or a built-in class's name.
+    exit_code
+        The code its body declares or an ancestor of the package's declares; ``None`` if none.
+    reason
+        The words of its docstring's ``Exit 1:`` paragraph, if it has one.
+    """
+
+    module: str
+    path: str
+    line: int
+    name: str
+    bases: tuple[str, ...]
+    exit_code: int | None
+    reason: str | None
+
+    @property
+    def key(self) -> str:
+        """Return ``module:Class``."""
+        return f"{self.module}:{self.name}"
+
+
+@dataclass(frozen=True)
+class ErrorFinding:
+    """One breach of the error base, at its file, line and class or function."""
+
+    path: str
+    line: int
+    where: str
+    what: str
+
+    def __str__(self) -> str:
+        return f"src/nanopnp/{self.path}:{self.line}: {self.where}: {self.what} (VER-88)"
+
+
+@dataclass(frozen=True)
+class RaiseFindings:
+    """The raises that break the error base, and the rows of the table that name no raise."""
+
+    violations: tuple[ErrorFinding, ...]
+    stale: tuple[str, ...]
+
+
+class _Index:
+    """Name resolution over the parsed package: classes, functions and imports by module."""
+
+    def __init__(self, modules: Iterable[Module]) -> None:
+        self.modules = {module.name: module for module in modules}
+        self.classes: dict[Key, ast.ClassDef] = {}
+        self.functions: dict[str, dict[str, list[ast.FunctionDef | ast.AsyncFunctionDef]]] = {}
+        self.imports: dict[str, dict[str, tuple[str, str | None]]] = {}
+        by_name: dict[str, list[Key]] = {}
+        for name, module in self.modules.items():
+            functions: dict[str, list[ast.FunctionDef | ast.AsyncFunctionDef]] = {}
+            imports: dict[str, tuple[str, str | None]] = {}
+            for node in ast.walk(module.tree):
+                if isinstance(node, ast.ClassDef):
+                    self.classes.setdefault((name, node.name), node)
+                    by_name.setdefault(node.name, []).append((name, node.name))
+                elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    functions.setdefault(node.name, []).append(node)
+                elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                    for alias in node.names:
+                        imports[alias.asname or alias.name] = (node.module, alias.name)
+                elif isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.asname:
+                            imports[alias.asname] = (alias.name, None)
+            self.functions[name] = functions
+            self.imports[name] = imports
+        self.unique = {name: keys[0] for name, keys in by_name.items() if len(keys) == 1}
+
+    def _follow(self, module: str, name: str, depth: int = 0) -> Key | None:
+        if (module, name) in self.classes:
+            return (module, name)
+        target = self.imports.get(module, {}).get(name)
+        if target is None or depth > 8:
+            return None
+        source, attribute = target
+        if attribute is None:
+            return None
+        if source in self.modules:
+            return self._follow(source, attribute, depth + 1)
+        child = f"{source}.{attribute}"
+        return (child, "") if child in self.modules else None
+
+    def resolve(self, node: ast.expr, module: str) -> Key | str | None:
+        """Return the class ``node`` names: the package's as a key, a built-in's as its name."""
+        if isinstance(node, ast.Name):
+            found = self._follow(module, node.id)
+            if found is not None and found[1]:
+                return found
+            if node.id in self.imports.get(module, {}):
+                return None
+            if node.id in BUILTIN_EXCEPTIONS:
+                return node.id
+            return self.unique.get(node.id)
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            target = self.imports.get(module, {}).get(node.value.id)
+            if target is not None:
+                source = target[0] if target[1] is None else f"{target[0]}.{target[1]}"
+                if source in self.modules:
+                    found = self._follow(source, node.attr)
+                    if found is not None and found[1]:
+                        return found
+            if node.value.id == "builtins" and node.attr in BUILTIN_EXCEPTIONS:
+                return node.attr
+        return None
+
+    def function(
+        self, node: ast.expr, module: str
+    ) -> tuple[str, ast.FunctionDef | ast.AsyncFunctionDef] | None:
+        """Return the package's function a call's target names, with its module."""
+        if isinstance(node, ast.Name):
+            local = self.functions.get(module, {}).get(node.id)
+            if local:
+                return module, local[0]
+            target = self.imports.get(module, {}).get(node.id)
+            if target is not None and target[1] is not None and target[0] in self.modules:
+                found = self.functions[target[0]].get(target[1])
+                return (target[0], found[0]) if found else None
+            return None
+        if isinstance(node, ast.Attribute):
+            if isinstance(node.value, ast.Name):
+                target = self.imports.get(module, {}).get(node.value.id)
+                if target is not None:
+                    source = target[0] if target[1] is None else f"{target[0]}.{target[1]}"
+                    found = self.functions.get(source, {}).get(node.attr)
+                    if found:
+                        return source, found[0]
+            local = self.functions.get(module, {}).get(node.attr)
+            if local:
+                return module, local[0]
+        return None
+
+
+@cache
+def _index(root: Path | None, sources: tuple[tuple[str, str], ...]) -> _Index:
+    return _Index(parse_package(root, dict(sources)))
+
+
+def _index_of(root: Path | None, sources: Mapping[str, str] | None) -> _Index:
+    return _index(root, tuple(sorted((sources or {}).items())))
+
+
+def _declared_code(node: ast.ClassDef, index: _Index, module: str) -> int | None:
+    for statement in node.body:
+        target: ast.expr | None = None
+        value: ast.expr | None = None
+        if isinstance(statement, ast.Assign) and len(statement.targets) == 1:
+            target, value = statement.targets[0], statement.value
+        elif isinstance(statement, ast.AnnAssign):
+            target, value = statement.target, statement.value
+        if not (isinstance(target, ast.Name) and target.id == "exit_code") or value is None:
+            continue
+        if isinstance(value, ast.Constant) and isinstance(value.value, int):
+            return value.value
+        name = value.attr if isinstance(value, ast.Attribute) else getattr(value, "id", None)
+        if isinstance(name, str) and name in EXIT_CONSTANTS:
+            return EXIT_CONSTANTS[name]
+    return None
+
+
+def _reason(node: ast.ClassDef) -> str | None:
+    found = _EXIT_ONE.search(ast.get_docstring(node) or "")
+    return " ".join(found.group(1).split()) if found else None
+
+
+def error_classes(
+    root: Path | None = None, sources: Mapping[str, str] | None = None
+) -> tuple[ErrorClass, ...]:
+    """Return every exception class of the package under ``root``, its exit code resolved.
+
+    Parameters
+    ----------
+    sources
+        ``{relative path: text}`` substituted for, or added to, the files on disk.
+    """
+    index = _index_of(root, sources)
+    bases: dict[Key, tuple[Key | str | None, ...]] = {
+        key: tuple(index.resolve(base, key[0]) for base in node.bases)
+        for key, node in index.classes.items()
+    }
+    errors: set[Key] = set()
+    grew = True
+    while grew:
+        grew = False
+        for key, resolved in bases.items():
+            if key in errors:
+                continue
+            if any(
+                (isinstance(base, str) and base in BUILTIN_EXCEPTIONS) or base in errors
+                for base in resolved
+            ):
+                errors.add(key)
+                grew = True
+
+    codes: dict[Key, int | None] = {}
+
+    def code_of(key: Key, seen: frozenset[Key] = frozenset()) -> int | None:
+        if key in codes:
+            return codes[key]
+        code = _declared_code(index.classes[key], index, key[0])
+        for base in bases[key]:
+            if code is not None:
+                break
+            if isinstance(base, tuple) and base in errors and base not in seen:
+                code = code_of(base, seen | {key})
+        codes[key] = code
+        return code
+
+    found = []
+    for key in sorted(errors, key=lambda k: (index.modules[k[0]].path, index.classes[k].lineno)):
+        node = index.classes[key]
+        found.append(
+            ErrorClass(
+                module=key[0],
+                path=index.modules[key[0]].path,
+                line=node.lineno,
+                name=key[1],
+                bases=tuple(
+                    f"{base[0]}:{base[1]}" if isinstance(base, tuple) else str(base)
+                    for base in bases[key]
+                    if base is not None
+                ),
+                exit_code=code_of(key),
+                reason=_reason(node),
+            )
+        )
+    return tuple(found)
+
+
+def gate_classes(
+    root: Path | None = None, sources: Mapping[str, str] | None = None
+) -> frozenset[str]:
+    """Return the names of the package's exception classes whose exit code is the gate's."""
+    return frozenset(
+        error.name
+        for error in error_classes(root, sources)
+        if error.exit_code == core_errors.EXIT_GATE
+    )
+
+
+def class_findings(
+    root: Path | None = None, sources: Mapping[str, str] | None = None
+) -> tuple[ErrorFinding, ...]:
+    """Return each class off the base, on a built-in class, with no exit code or no reason."""
+    classes = error_classes(root, sources)
+    by_key = {error.key: error for error in classes}
+    base = f"{BASE[0]}:{BASE[1]}"
+    found: list[ErrorFinding] = []
+
+    def descends(error: ErrorClass, seen: frozenset[str] = frozenset()) -> bool:
+        return any(
+            parent == base
+            or (
+                parent in by_key
+                and parent not in seen
+                and descends(by_key[parent], seen | {parent})
+            )
+            for parent in error.bases
+        )
+
+    for error in classes:
+        if error.key == base:
+            continue
+
+        def finding(what: str, error: ErrorClass = error) -> ErrorFinding:
+            return ErrorFinding(error.path, error.line, f"class {error.name}", what)
+
+        for parent in error.bases:
+            if parent in BUILTIN_EXCEPTIONS:
+                found.append(finding(f"descends from the built-in {parent}"))
+        if not descends(error):
+            found.append(finding(f"does not descend from {BASE[1]}"))
+        if error.exit_code is None:
+            found.append(finding("resolves no exit code"))
+        elif error.exit_code == core_errors.EXIT_UNEXPECTED and not error.reason:
+            found.append(finding("exits 1 with no 'Exit 1:' paragraph"))
+    return tuple(found)
+
+
+@dataclass(frozen=True)
+class _Raise:
+    module: str
+    path: str
+    node: ast.Raise
+    function: str
+    validator: bool
+
+
+def _decorator_name(node: ast.expr) -> str | None:
+    if isinstance(node, ast.Call):
+        node = node.func
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return node.id if isinstance(node, ast.Name) else None
+
+
+def _raises(index: _Index) -> Iterator[_Raise]:
+    for name, module in sorted(index.modules.items(), key=lambda item: item[1].path):
+        stack: list[tuple[ast.AST, str, bool]] = [(module.tree, "<module>", False)]
+        while stack:
+            node, function, validator = stack.pop()
+            if isinstance(node, ast.Raise):
+                yield _Raise(name, module.path, node, function, validator)
+            for child in ast.iter_child_nodes(node):
+                if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    is_validator = any(
+                        _decorator_name(decorator) in VALIDATORS
+                        for decorator in child.decorator_list
+                    )
+                    stack.append((child, child.name, is_validator))
+                else:
+                    stack.append((child, function, validator))
+
+
+def _returns_error(index: _Index, errors: set[Key], module: str, call: ast.Call) -> bool | None:
+    target = index.function(call.func, module)
+    if target is None:
+        return None
+    source, function = target
+    if function.returns is None:
+        return False
+    resolved = index.resolve(function.returns, source)
+    return isinstance(resolved, tuple) and resolved in errors
+
+
+def _class_name(node: ast.expr) -> str:
+    return node.attr if isinstance(node, ast.Attribute) else ast.unparse(node)
+
+
+def raise_findings(
+    root: Path | None = None,
+    sources: Mapping[str, str] | None = None,
+    *,
+    listed: Mapping[str, str] | None = None,
+) -> RaiseFindings:
+    """Return each raise that names no class of the package's and is not listed, and stale rows.
+
+    A raise passes where it names one of the package's error classes, re-raises, calls a
+    function annotated to return one, raises ``ValueError`` in a Pydantic validator, or is a
+    row of ``listed`` (``BUILTIN_RAISES`` where it is not given).
+    """
+    table = BUILTIN_RAISES if listed is None else listed
+    index = _index_of(root, sources)
+    errors = {(error.module, error.name) for error in error_classes(root, sources)}
+    found: list[ErrorFinding] = []
+    matched: set[str] = set()
+    for site in _raises(index):
+        exc = site.node.exc
+        if exc is None:
+            continue
+        call = exc if isinstance(exc, ast.Call) else None
+        target = call.func if call is not None else exc
+        resolved = index.resolve(target, site.module)
+        if isinstance(resolved, tuple) and resolved in errors:
+            continue
+        if call is None and resolved is None:
+            continue
+        returns = None
+        if call is not None and resolved is None:
+            returns = _returns_error(index, errors, site.module, call)
+            if returns:
+                continue
+        name = resolved if isinstance(resolved, str) else _class_name(target)
+        if site.validator and name == "ValueError":
+            continue
+        row = f"{site.path}:{site.function}: {name}"
+        if row in table or f"*: {name}" in table:
+            matched.add(row if row in table else f"*: {name}")
+            continue
+        if returns is False:
+            what = f"raises what {name} returns, annotated as no error class of the package"
+        else:
+            what = f"raises {name}, no error class of the package, and BUILTIN_RAISES lists none"
+        found.append(ErrorFinding(site.path, site.node.lineno, site.function, what))
+    stale = tuple(sorted(set(table) - matched))
+    return RaiseFindings(tuple(found), stale)
+
+
+def _leaf_pattern(paths: Iterable[str]) -> re.Pattern[str]:
+    parts = sorted({path for path in paths if "." in path}, key=len, reverse=True)
+    alternatives = (re.escape(path).replace(r"\.0\.", r"(?:\.\d+|\[\d+\])?\.") for path in parts)
+    return re.compile(rf"(?<![\w.])({'|'.join(alternatives)})(?![\w])")
+
+
+def _literal_text(call: ast.Call) -> str:
+    texts = []
+    for argument in call.args:
+        for node in ast.walk(argument):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                texts.append(node.value)
+    return "".join(texts)
+
+
+def case_path_findings(
+    paths: Iterable[str],
+    root: Path | None = None,
+    sources: Mapping[str, str] | None = None,
+) -> tuple[ErrorFinding, ...]:
+    """Return each raise of the package's class whose literal text names a case path it omits.
+
+    Parameters
+    ----------
+    paths
+        The case schema's leaves, as ``nanopnp.io.case_paths.case_fields`` gives them.
+    """
+    pattern = _leaf_pattern(paths)
+    index = _index_of(root, sources)
+    errors = {(error.module, error.name) for error in error_classes(root, sources)}
+    found: list[ErrorFinding] = []
+    for site in _raises(index):
+        call = site.node.exc
+        if not isinstance(call, ast.Call):
+            continue
+        resolved = index.resolve(call.func, site.module)
+        if not (isinstance(resolved, tuple) and resolved in errors):
+            continue
+        named = pattern.search(_literal_text(call))
+        if named is None:
+            continue
+        if any(keyword.arg in ("case_paths", None) for keyword in call.keywords):
+            continue
+        found.append(
+            ErrorFinding(
+                site.path,
+                site.node.lineno,
+                site.function,
+                f"names the case path {named.group(1)} and passes no case_paths",
+            )
+        )
+    return tuple(found)

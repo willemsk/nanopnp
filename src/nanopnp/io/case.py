@@ -12,6 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError, model_validator
 
 from nanopnp.core import extensions
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.paths import available_corrections, names_a_path
 from nanopnp.io.artefact import CASE_SCHEMA
 
@@ -39,16 +40,27 @@ CORRECTION_PROPERTIES: tuple[str, ...] = (
 )
 
 
-class CaseValidationError(ValueError):
+class CaseValidationError(NanopnpError, ValueError):
     """A case document failed validation; the message names every offending key by dotted path."""
 
-    def __init__(self, message: str, errors: ValidationError | None = None) -> None:
-        super().__init__(message)
+    exit_code = EXIT_CASE
+
+    def __init__(
+        self,
+        message: str,
+        errors: ValidationError | None = None,
+        *,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+    ) -> None:
+        super().__init__(message, case_paths=case_paths, file=file)
         self.errors = errors
 
 
-class UnsupportedCaseSection(NotImplementedError):  # noqa: N818 - a release gap, not a failure
+class UnsupportedCaseSection(NanopnpError, NotImplementedError):  # noqa: N818 - a release gap, not a failure
     """The case asks for a section this release does not run; the message names its release."""
+
+    exit_code = EXIT_CASE
 
 
 class _Strict(BaseModel):

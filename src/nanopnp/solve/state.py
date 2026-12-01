@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from nanopnp.charge.stage import ResolvedFields, case_fields, read_fields
 from nanopnp.core.constants import thermal_voltage
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, content_hash
 from nanopnp.io.artefact import SOLUTION_SCHEMA, Artefact
 from nanopnp.mesh.ingest import deployed_mesh
@@ -142,8 +143,10 @@ OPERATOR_KEYS: tuple[str, ...] = (
 )
 
 
-class StateMismatchError(RuntimeError):
+class StateMismatchError(NanopnpError, RuntimeError):
     """A stored state does not describe the run it is restored into; raised rather than adapted."""
+
+    exit_code = EXIT_GATE
 
 
 class WarmStartError(StateMismatchError):

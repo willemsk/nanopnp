@@ -1,4 +1,4 @@
-"""Read the findings logs and the review items under ``docs/``, for the layering guard (VER-61)."""
+"""The forms of the findings logs and the review items under ``docs/``, for VER-61."""
 
 # The one home of a review item's name, order, fields and statuses. The issue mirror,
 # `.github/scripts/mirror_items.py`, loads this file by its path and cannot install the package,
@@ -48,10 +48,6 @@ class FindingsLog:
     rows: tuple[Row, ...]
 
 
-class LogFormatError(ValueError):
-    """Raised when a findings log cannot be parsed."""
-
-
 def front_matter(text: str) -> dict[str, object] | None:
     """Return a page's YAML front matter as a mapping, or ``None`` if it has none."""
     match = FRONT_MATTER.match(text)
@@ -98,10 +94,11 @@ REVIEW_ITEMS = REPOSITORY / "docs" / "project" / "review"
 
 def item_problem(path: Path) -> str | None:
     """Return what keeps one item file from parsing, or ``None`` where nothing does."""
-    return _header_problem(front_matter(path.read_text(encoding="utf-8")), path)
+    return header_problem(front_matter(path.read_text(encoding="utf-8")), path)
 
 
-def _header_problem(header: dict[str, object] | None, path: Path) -> str | None:
+def header_problem(header: dict[str, object] | None, path: Path) -> str | None:
+    """Return what keeps an item's front matter from parsing, or ``None`` where nothing does."""
     if header is None or tuple(header) != ITEM_FIELDS:
         return f"the front matter must hold {', '.join(ITEM_FIELDS)}"
     if not all(isinstance(header[field], str) for field in ITEM_FIELDS):
@@ -115,76 +112,9 @@ def _header_problem(header: dict[str, object] | None, path: Path) -> str | None:
     return None
 
 
-def read_item(path: Path) -> ReviewItem:
-    """Parse one review item's front matter.
-
-    Raises
-    ------
-    LogFormatError
-        If the front matter lacks a field or adds one, a field is not text, the identifier
-        is not the file's name or not an item's, or the status is not an item's.
-    """
-    header = front_matter(path.read_text(encoding="utf-8"))
-    problem = _header_problem(header, path)
-    if header is None or problem:
-        raise LogFormatError(f"{path}: {problem}")
-    return ReviewItem(path, *(str(header[field]) for field in ITEM_FIELDS))
-
-
 def item_order(identifier: str) -> tuple[int, ...]:
     """Order review items: the serial ones by number, then a package's, then a pull request's."""
     numbers = tuple(int(part) for part in re.findall(r"\d+", identifier))
     if identifier.startswith("REV-p"):
         return (2, *numbers)
     return (1 if len(numbers) > 1 else 0, *numbers)
-
-
-def read_items(folder: Path = REVIEW_ITEMS) -> tuple[ReviewItem, ...]:
-    """Parse every item of the review register, in the order of `item_order`."""
-    paths = sorted(folder.glob("REV-*.md"), key=lambda path: item_order(path.stem))
-    return tuple(read_item(path) for path in paths)
-
-
-def _cells(line: str) -> tuple[str, ...]:
-    return tuple(cell.strip() for cell in line.strip().strip("|").split("|"))
-
-
-def parse_log(path: Path) -> FindingsLog:
-    """Parse one log's front matter and the first table after it.
-
-    Raises
-    ------
-    LogFormatError
-        If the front matter is not a findings declaration, or no table with the expected
-        header follows it.
-    """
-    text = path.read_text(encoding="utf-8")
-    match = FRONT_MATTER.match(text)
-    header = front_matter(text)
-    declared = header.get("findings") if header else None
-    if match is None or not isinstance(declared, dict):
-        raise LogFormatError(f"{path}: no front matter declaring findings")
-    if set(declared) != {"prefix", "status", "areas"}:
-        raise LogFormatError(f"{path}: findings must declare exactly prefix, status and areas")
-    areas = declared["areas"]
-    if not isinstance(areas, list) or not areas:
-        raise LogFormatError(f"{path}: findings.areas must be a non-empty list")
-    lines = text.splitlines()
-    first = text[: match.end()].count("\n")
-    table = next((n for n in range(first, len(lines)) if lines[n].startswith("|")), None)
-    if table is None:
-        raise LogFormatError(f"{path}: no table follows the front matter")
-    if _cells(lines[table]) != COLUMNS:
-        raise LogFormatError(f"{path}:{table + 1}: the header must be {' | '.join(COLUMNS)}")
-    rows = []
-    for number in range(table + 2, len(lines)):
-        if not lines[number].startswith("|"):
-            break
-        rows.append(Row(number + 1, _cells(lines[number])))
-    return FindingsLog(
-        path,
-        str(declared["prefix"]),
-        str(declared["status"]),
-        tuple(str(area) for area in areas),
-        tuple(rows),
-    )

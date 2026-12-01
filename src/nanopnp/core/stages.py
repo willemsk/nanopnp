@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import importlib
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, runtime_checkable
+
+from nanopnp.core.errors import EXIT_CANCELLED, EXIT_CASE, EXIT_UNEXPECTED, NanopnpError
 
 __all__ = [
     "FIGURE_FREE",
@@ -89,8 +91,10 @@ if TYPE_CHECKING:  # pragma: no cover - imported for annotations only
     from nanopnp.io.defaults import ContributedDeviation
 
 
-class Cancelled(RuntimeError):  # noqa: N818 - see the docstring: this is not a failure
+class Cancelled(NanopnpError, RuntimeError):  # noqa: N818 - see the docstring: this is not a failure
     """A stage was cancelled through its cancel token and did not finish; not a failure."""
+
+    exit_code = EXIT_CANCELLED
 
 
 class Progress(Protocol):
@@ -188,8 +192,14 @@ def report(progress: Progress | None, fraction: float, message: str) -> None:
         progress(min(1.0, max(0.0, fraction)), message)
 
 
-class NotBuilt(LookupError):  # noqa: N818 - a forecast's question, not a failure
-    """A forecast reached into the payload of an upstream artefact that no stage has built yet."""
+class NotBuilt(NanopnpError, LookupError):  # noqa: N818 - a forecast's question, not a failure
+    """A forecast reached into the payload of an upstream artefact that no stage has built yet.
+
+    Exit 1: a forecast's question, which the forecast that asks it catches: it marks a payload
+    no stage has built yet, and no command reaches it.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
 
 @runtime_checkable
@@ -281,8 +291,27 @@ class StageEntry:
     figure: str | None = None
 
 
-class MissingExtraError(ImportError):
-    """Raised when a registered stage needs an optional extra that is not installed."""
+class MissingExtraError(NanopnpError, ImportError):
+    """Raised when a registered stage needs an optional extra that is not installed.
+
+    Parameters
+    ----------
+    name
+        The module whose import failed, where one did.
+    """
+
+    exit_code = EXIT_CASE
+
+    def __init__(
+        self,
+        message: str = "",
+        *,
+        name: str | None = None,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+    ) -> None:
+        super().__init__(message, case_paths=case_paths, file=file)
+        self.name = name
 
 
 _REGISTRY: dict[str, StageEntry] = {}

@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     import numpy as np
 
 from nanopnp.core.constants import AVOGADRO
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.scaling import MOL_PER_M3_PER_MOL_PER_L, NM_PER_M
 from nanopnp.core.typing import Expression, Mesh
 
@@ -37,8 +38,10 @@ def _where(coordinates: Sequence[str], location: Sequence[float], digits: int = 
     )
 
 
-class GateViolationError(RuntimeError):
+class GateViolationError(NanopnpError, RuntimeError):
     """A numerical gate failed (NUM-17); the solve must stop."""
+
+    exit_code = EXIT_GATE
 
     def __init__(
         self,
@@ -48,6 +51,9 @@ class GateViolationError(RuntimeError):
         location: tuple[float, ...] | None = None,
         coordinates: tuple[str, ...] = ("r", "z"),
         detail: str = "",
+        *,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
     ) -> None:
         self.gate = gate
         self.quantity = quantity
@@ -56,7 +62,11 @@ class GateViolationError(RuntimeError):
         self.detail = detail
         where = "" if location is None else f" at {_where(coordinates, location)}"
         clause = f"; {detail}" if detail else ""
-        super().__init__(f"{gate} gate failed: {quantity} = {value:.6g}{where}{clause}")
+        super().__init__(
+            f"{gate} gate failed: {quantity} = {value:.6g}{where}{clause}",
+            case_paths=case_paths,
+            file=file,
+        )
 
 
 _SAMPLER_CACHE = "_nanopnp_field_samplers"

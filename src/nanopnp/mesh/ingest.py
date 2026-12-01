@@ -9,6 +9,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, file_hash
 from nanopnp.core.stages import (
     CancelToken,
@@ -119,8 +120,10 @@ distinction is enforced.
 _METACHARACTERS: frozenset[str] = frozenset(".*+?[](){}^$\\")
 
 
-class MeshVocabularyError(ValueError):
+class MeshVocabularyError(NanopnpError, ValueError):
     """A supplied mesh's groups and the names this run selects on do not line up."""
+
+    exit_code = EXIT_GATE
 
 
 @dataclass(frozen=True)

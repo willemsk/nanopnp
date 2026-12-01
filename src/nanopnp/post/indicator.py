@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.typing import Expression, GridFunction, Mesh
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS
@@ -20,8 +21,10 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 
-class IndicatorError(ValueError):
+class IndicatorError(NanopnpError, ValueError):
     """The indicator does not separate the two reservoirs."""
+
+    exit_code = EXIT_GATE
 
 
 def smoothstep(coordinate: Expression, *, lower_nm: float, upper_nm: float) -> Expression:

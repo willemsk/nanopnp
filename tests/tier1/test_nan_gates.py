@@ -90,12 +90,14 @@ class Holder:
 """
 
 
-def test_ver70_the_gate_classes_are_the_exit_tables_class_four() -> None:
-    from nanopnp.validation.modularity import gate_classes
+def test_ver70_the_gate_classes_are_the_classes_that_exit_four() -> None:
+    from nanopnp.validation.errors import gate_classes
 
-    names = gate_classes((PACKAGE / "core" / "errors.py").read_text(encoding="utf-8"))
-    assert len(names) == 41
+    names = gate_classes(PACKAGE)
+    assert len(names) == 43
     for name in (
+        "ComputedValueError",
+        "StoreBusy",
         "GateViolationError",
         "MeshQualityError",
         "WallSizeGateError",
@@ -150,9 +152,10 @@ def test_ver70_a_nan_permissive_gate_is_found_at_its_line(tmp_path: Path) -> Non
 
 
 def test_ver70_no_gate_comparison_in_the_package_passes_a_nan() -> None:
-    from nanopnp.validation.modularity import NAN_EXEMPT, gate_classes, nan_permissive_gates
+    from nanopnp.validation.errors import gate_classes
+    from nanopnp.validation.modularity import NAN_EXEMPT, nan_permissive_gates
 
-    gates = gate_classes((PACKAGE / "core" / "errors.py").read_text(encoding="utf-8"))
+    gates = gate_classes(PACKAGE)
     found = nan_permissive_gates(PACKAGE, gates=gates, exempt=NAN_EXEMPT)
     assert not found.violations, "\n".join(str(gate) for gate in found.violations)
     assert not found.stale
@@ -161,9 +164,10 @@ def test_ver70_no_gate_comparison_in_the_package_passes_a_nan() -> None:
 
 
 def test_ver70_stale_exemption_for_missing_file_is_reported() -> None:
-    from nanopnp.validation.modularity import gate_classes, nan_permissive_gates
+    from nanopnp.validation.errors import gate_classes
+    from nanopnp.validation.modularity import nan_permissive_gates
 
-    gates = gate_classes((PACKAGE / "core" / "errors.py").read_text(encoding="utf-8"))
+    gates = gate_classes(PACKAGE)
     exempt = {"nonexistent/module.py:func: x > 0": "test reason"}
     findings = nan_permissive_gates(PACKAGE, gates=gates, exempt=exempt)
     assert "nonexistent/module.py:func: x > 0" in findings.stale

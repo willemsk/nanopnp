@@ -10,6 +10,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, model_validator
 
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.io.store import atomic_write_bytes
 
 PROJECT_SCHEMA = "nanopnp/project/v0.6"
@@ -54,8 +55,10 @@ ITEM_SUITES: dict[ItemKind, Suite] = {
 """The suite an item of each kind opens in; Meso edits a continuum model too, over its molecule."""
 
 
-class ProjectFormatError(ValueError):
+class ProjectFormatError(NanopnpError, ValueError):
     """A project file is not a project file of this release."""
+
+    exit_code = EXIT_CASE
 
 
 class _Strict(BaseModel):

@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from importlib.metadata import EntryPoint, entry_points
 from typing import Protocol
 
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
+
 __all__ = [
     "GROUP",
     "ExtensionLoadError",
@@ -30,8 +32,10 @@ UNKNOWN = "unknown"
 """The package or version of an entry point whose distribution's metadata does not name it."""
 
 
-class ExtensionLoadError(RuntimeError):
+class ExtensionLoadError(NanopnpError, RuntimeError):
     """An installed extension failed to import, to declare its version or to register."""
+
+    exit_code = EXIT_CASE
 
 
 @dataclass(frozen=True)

@@ -21,6 +21,7 @@ from pydantic_core import to_jsonable_python
 from nanopnp.api.case import Case
 from nanopnp.api.reproduce import Reproduction, reproduce
 from nanopnp.api.session import Session
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.hashing import canonical, file_hash
 from nanopnp.io import case as schema
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue
@@ -116,8 +117,10 @@ RunState = Literal["solved", "removed", "unsolved"]
 """A run's solve: in the store, recorded but cleaned from the store, or never reached."""
 
 
-class ProjectError(ValueError):
+class ProjectError(NanopnpError, ValueError):
     """A project could not be created, opened, changed or exported."""
+
+    exit_code = EXIT_CASE
 
 
 @dataclass(frozen=True)
