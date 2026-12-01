@@ -241,7 +241,7 @@ and `cli/__init__.py` `main`.
   > **Outcome — the log readers moved.** `validation/findings.py` is loaded by path by the issue mirror and
   > imports nothing of the package, so `LogFormatError` and the readers that raise it, `read_item`, `read_items`
   > and `parse_log`, moved to `validation/logs.py`; `gate_classes` moved to `validation/errors.py`.
-- [ ] 2. The conversion and the fields (D4, D6): the 450 raises and the sites of D6, in about 120 modules; done when
+- [x] 2. The conversion and the fields (D4, D6): the 450 raises and the sites of D6, in about 120 modules; done when
   the land's push gate passes. **Executor:** `general-purpose` on Sonnet, high effort, a group each; main reads
   the tables
 - [ ] 3. The guard (D5): `BUILTIN_RAISES` in `validation/errors.py`; done when `tests/tier1/test_error_base.py`
