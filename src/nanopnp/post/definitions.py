@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import keyword
 import math
 import re
 from collections.abc import Callable, Mapping, Sequence
@@ -460,7 +461,9 @@ def field_names(keys: Mapping[str, int], names: Mapping[str, str]) -> dict[str, 
         "z": "the point's z",
         **{name: f"the library's {name}" for name in _LIBRARY_NAMES},
     }
-    hint = " Give another name in physics.names." if names else ""
+    # The library's name of each name's field: two keys of one library name are renamed as one.
+    sources: dict[str, str] = {}
+    hint = " Give another name in physics.names."
     found: dict[str, str] = {}
     for key, components in keys.items():
         library = symbol(key)
@@ -470,7 +473,8 @@ def field_names(keys: Mapping[str, int], names: Mapping[str, str]) -> dict[str, 
             raise DefinitionError(
                 f"The key {what} gives the name {name!r}, which an expression cannot read."
             )
-        if name in _RESERVED:
+        # A keyword parses as no name, so no formula could read the field.
+        if name in _RESERVED or keyword.iskeyword(name):
             raise DefinitionError(f"The key {what}: {name!r} is reserved.{hint}")
         offered = (
             {f"{name}{suffix}": f"the {suffix[1]} component of {what}" for suffix, _ in _COMPONENTS}
@@ -481,10 +485,12 @@ def field_names(keys: Mapping[str, int], names: Mapping[str, str]) -> dict[str, 
             offered[name] = f"the size of {what}"
         for each, owner in offered.items():
             if each in owners:
+                remedy = "" if sources.get(each) == library else hint
                 raise DefinitionError(
-                    f"The name {each!r} is both {owners[each]} and {owner}.{hint}"
+                    f"The name {each!r} is both {owners[each]} and {owner}.{remedy}"
                 )
             owners[each] = owner
+            sources[each] = library
         found[key] = name
     return found
 

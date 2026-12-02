@@ -660,10 +660,10 @@ written in a physics model's file or in any case file's `physics:` block, and a 
 table whole, as an override. A formula over a run reads the field by the model's name and not by the library's,
 its components by the name with `_r` and `_z` and a current density's size by the name itself; only solved fields
 are renamed. A key or value that does not match `[A-Za-z][A-Za-z0-9_]*`, and two keys of one value, SHALL be
-refused by the schema. At resolution, before any stage runs, a name that is reserved, that `r`, `z` or an entry of
-the library's list holds, or that two of the fields the model stores, or their components, share SHALL be
-refused, naming both and `physics.names`; a key that names no field the model stores is unused, listed with the
-definitions, and refused nowhere. The table keys nothing: the case document's own key leaves it out, so a renamed
+refused by the schema. At resolution, before any stage runs, a name that is reserved, a Python keyword among them
+since an expression cannot read it, that `r`, `z` or an entry of the library's list holds, or that two of the fields
+the model stores, or their components, share SHALL be refused, naming both and `physics.names`; a key that names no
+field the model stores is unused, listed with the definitions, and refused nowhere. The table keys nothing: the case document's own key leaves it out, so a renamed
 case keys as its twin and reuses every stage it built (RUL-P7.2-1). The run writes it in its `case.yaml`, and a
 run folder's key adds a table that is not empty, so a renamed case built in memory takes a folder of its own.
 

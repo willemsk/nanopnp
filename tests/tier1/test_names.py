@@ -181,6 +181,7 @@ def test_ver93_b_a_renamed_run_reads_its_twins_arrays_by_the_models_names(walked
     ("table", "clash"),
     [
         ("{phi: exp}", "reserved"),
+        ("{phi: lambda}", "reserved"),
         ("{phi: r}", "the point's r"),
         ("{phi: speed}", "the library's speed"),
         ("{phi: p}", "'p_Pa'"),
