@@ -13,6 +13,7 @@ from test_models import split_case
 from nanopnp.api.case import Case
 from nanopnp.api.results import RunData
 from nanopnp.api.session import Session
+from nanopnp.core.hashing import content_hash, short
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.models import read_case
@@ -28,6 +29,9 @@ from nanopnp.post.fields import Located, SolutionFields
 NAMES = "  names: {phi: V, u: w, c_Na: sodium, j_Cl: J}\n"
 
 TABLE = {"phi": "V", "u": "w", "c_Na": "sodium", "j_Cl": "J"}
+
+# The run key's schema, written out so that a move of it is seen here.
+RUN_KEY_SCHEMA = "nanopnp/run-key/v0.5"
 
 STAGES = ("case", "mesh", "materials", "solve", "qoi", "report")
 
@@ -243,3 +247,38 @@ def test_ver93_d_the_fields_a_model_lists_are_those_its_fields_file_stores(
     }
     assert listed == stored
     assert ("u_m_s" in listed) is flow
+
+
+def test_ver93_f_a_formula_over_two_runs_reads_the_second_in_the_first_runs_names(
+    walked: Walked,
+) -> None:
+    twin, renamed_run = RunData.open(walked.twin), RunData.open(walked.renamed)
+    assert renamed_run.names() == TABLE
+    assert twin.names() == {}
+    located = _located(_fields(walked.twin))
+    own = _read(twin.definitions(_reads(("phi",), ("V",))), located, 1)
+    assert np.isfinite(own[0]).any()
+    theirs = renamed_run.definitions(_reads(("phi",), ("V",)), names=twin.names())
+    np.testing.assert_array_equal(_read(theirs, located, 1)[0], own[0])
+    default = renamed_run.definitions(_reads(("V",), ("V",)))
+    np.testing.assert_array_equal(_read(default, located, 1)[0], own[0])
+    with pytest.raises(DefinitionError, match="is not a field"):
+        renamed_run.definitions(_reads(("phi",), ("V",)))
+
+
+def test_ver93_g_a_renamed_case_built_in_memory_keeps_off_its_twins_run_folder(
+    cylindrical_pore_case: Path, tmp_path: Path
+) -> None:
+    text = cylindrical_pore_case.read_text(encoding="utf-8")
+    session = Session(Store(tmp_path / "store"))
+    twin = session.run(Case.loads(text))
+    named = session.run(Case.loads(renamed(text)))
+    assert named.directory != twin.directory
+    assert RunData.open(twin.directory).names() == {}
+    assert RunData.open(named.directory).names() == TABLE
+    # A third route to the key of a case with no table: the formula from before the table.
+    files = twin.manifest.inputs["files"]
+    assert isinstance(files, dict)
+    digests = {role: record["sha256"] for role, record in sorted(files.items())}
+    plain = content_hash(RUN_KEY_SCHEMA, {"case": twin.manifest.case_hash, "files": digests})
+    assert twin.directory.name.endswith(short(plain))
