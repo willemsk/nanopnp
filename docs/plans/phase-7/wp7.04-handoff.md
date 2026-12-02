@@ -2,61 +2,57 @@
 
 ## Step
 
-Plan, first helper: the draft is written and grounded on `fc98102`; one decision, D4, is with the author.
+Plan, second helper: the plan is finished on the author's ruling, self-checked and committed; its pull request
+is open. The plan step ends here.
 
 ## Done
 
-- `docs: WP7.04 plan draft`: `docs/plans/phase-7/wp7.04-the-fields.md` and this note.
+- `0f3086a` `docs: WP7.04 implementation plan`: the plan, the specification's NOTEs and VER-91, the ruling record
+  with its holds file, REV-7.04-1, the Phase 7 plan's two rows and the stream's page.
+- `docs: WP7.04 hand-off, plan done`: this note.
 
 ## Measured
 
-By two spikes outside the repository, on `mesh_cylinder_pore(FIRST, maxh_nm=4.0, wall_h_nm=1.0)`, model
-`epnp-ns`, each field set through `Set` and sampled by `fields_of`:
+By a spike outside the repository, on `mesh_cylinder_pore(FIRST, maxh_nm=4.0, wall_h_nm=1.0)` and
+`create("epnp-ns", order=3)`, each field set through `Set` and sampled by `sample_at` at ten nodes per cell:
 
-- 5 × 10⁻¹⁵: the largest error, relative to the field's largest magnitude, of a quadratic read back between
-  nodes by the six P2 basis functions, over 20,000 random points, both branches.
-- 2.6 × 10⁻³: the same error of today's read on the four-triangle split.
-- 5 × 10⁻¹⁵: the largest difference between the P2 read and NGSolve's own point evaluation of a state that is
-  no polynomial, the P1 pressure among its fields.
-- 0.9 s: 10⁶ points located and read among 85 fluid cells, 0.8 s of it the search.
-- 2,494 words in the draft: 836 in Grounding, 358 in Implementation details, 1,300 outside both, before the
-  In brief.
+- 9 × 10⁻¹⁵: the largest error, relative to the field's largest magnitude, of a cubic read back by the ten cubic
+  basis functions at 20,000 random points, on the default branch; the pressure, of order 1, within 2 × 10⁻¹⁵.
+- 4 × 10⁻¹⁴: the same on the logarithmic branch, `ln c` cubic.
+- 5 × 10⁻¹⁵: the largest difference between that read and NGSolve's own point evaluation of a state that is no
+  polynomial.
+- 1.6 × 10⁻³: the error of the same cubic kept at the P2 nodes and read by six functions, as today.
+- 595 and 273: the nodes of the whole domain at ten and at six per cell, on 124 cells.
+- 3,556 words in the plan: 1,066 in Grounding, 872 in Implementation details, 1,647 outside both; 275 in the In
+  brief.
 
 ## Decided
 
-- Seven of the eight decisions are settled by a ruling or decided by the plan; the draft's table gives each
-  its source. Close calls the report
-  names: `plot_field` keeps its shading of the nodal values (D6, on REV-270's "On one run this is drawing");
-  a read concentration may be negative between nodes on the default branch and is shown, not clipped (D2);
-  the file is written on demand at `<run>/fields.npz` and the run record is unchanged (D5).
-- No library reader of a run's fields file by its folder is added: `AnalysisModel.fields` keeps its own read
-  and cache on the new path, and WP7.05's facade owns the rest.
-- The tolerance of the Tier 2 row, 10⁻¹⁰, is argued in the draft before any run on example 01.
-- The finishing commit still owes, beside the sections the draft marks: VER-91's row in
-  `specification/07-verification/02-tier-1.md`; a NOTE beside IF-07's in `specification/03-requirements.md`
-  on a field read between nodes; IF-07's NOTE and §5.3.1's NOTE on `outputs:` for D4 as ruled; Appendix A's
-  rows of FR-30, FR-32 and IF-07; `holds-now.yaml`'s lines of AZ2 and AZ5, edited in place; the ruling record
-  `specification/history/wp7.04-the-fields.md` with its `.holds.yaml`; a work item that sets REV-270 `fixed`;
-  the stream's `current.md`.
-- *Out of scope* defers an exported field's statement of its order and branch to WP7.11: judge whether it is a
-  review item, `REV-7.04-1`, or already WP7.11's entry.
+- The author's answer to D4 is RUL-7.04-1: "Read it exactly, at ten points per cell", against the recommendation,
+  "Refuse".
+- The ten points are the cubic's own Lagrange nodes, laid out per node set, not the six P2 nodes with four added:
+  one basis per set then reads every lower order exactly, and only two places read a set's `cells` by column,
+  `subdivided` and `fluid_outline_nm`.
+- The XDMF export keeps six-node cells at every order, as XDMF and `meshio` name no ten-node triangle. That, and
+  an export's statement of order and branch, is REV-7.04-1, deferred to WP7.11.
+- The parts (a) to (f) of VER-91's Tier 1 test stand in the plan's *Implementation details*, not in its
+  verification table, to hold the cap of 1,650 words outside the two long sections.
+- The Phase 7 plan's entry of WP7.04 is left as written; its open decision 13 and its verification row are
+  brought to the ruling.
+- The pull request's boxes for the push gate and the documentation build are unticked: the land of this hand-back
+  runs both, and whoever sees `land: pushed` ticks them.
+- AZ2's and AZ5's lines in `holds-now.yaml` and RUL-7.04-1's keep `open: WP7.04`; item 7 of the plan drops it.
 
 ## Open
 
-D4, handed back as one question: "What should the program do when the fields of a run solved with
-third-order elements are asked for?" Options: "Refuse, and say why (Recommended)"; "Read it exactly, at ten
-points per cell"; "Read it through the solver library".
+None.
 
 ## Next
 
-Read the draft, `docs/plans/phase-7/wp7.04-the-fields.md`. Record the author's answer as RUL-7.04-1, as
-`.claude/skills/np-plan/rulings.md` says. Where the answer is not "Refuse", ground D4 again in
-`src/nanopnp/post/export.py:sampled_fields` and `p2_nodes`, and rewrite D4, D1's order check, item 4 and
-row (f). Then write the In brief, the work items with their executors, and the rest of the list under
-*Decided*; run the self-check of `.claude/skills/np-plan/review.md`; count the words with
+The author merges the plan's pull request, `docs: plan WP7.04: The fields`. Then `/np-carry wp 7.04` builds from
+`main`: the first helper of the build reads `docs/plans/phase-7/wp7.04-the-fields.md` and starts its item 1 in
+`src/nanopnp/post/fields.py` and `src/nanopnp/post/export.py`, checking it with
 
 ```bash
-wc -w docs/plans/phase-7/wp7.04-the-fields.md
+uv run pytest tests/tier1/test_analysis.py tests/tier1/test_figures.py tests/tier1/test_field_export.py
 ```
-
-and commit `docs: WP7.04 implementation plan`.
