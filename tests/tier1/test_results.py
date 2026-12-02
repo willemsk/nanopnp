@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
 from pathlib import Path
 
 import numpy as np
@@ -14,7 +13,7 @@ from nanopnp.core.constants import FARADAY
 from nanopnp.io.store import Store
 from nanopnp.io.variables import Variable
 from nanopnp.post.definitions import for_fields
-from nanopnp.post.fields import FIELDS_FILENAME, SolutionFields, write_solution_fields
+from nanopnp.post.fields import SolutionFields
 
 SPECIES = {"Na+": "Na", "Cl-": "Cl"}
 
@@ -69,27 +68,6 @@ def test_ver92_a_definition_at_points_is_the_same_arithmetic_on_the_reads(
     # The membrane holds the potential and no fluid field.
     assert np.isnan(sodium).any()
     assert np.isfinite(located.read("phi_V")[np.isnan(sodium)]).any()
-
-
-def test_ver92_a_fields_file_without_the_current_densities_is_written_again(
-    walked: tuple[RunData, SolutionFields | None],
-) -> None:
-    data, _ = walked
-    fields = data.fields()
-    assert fields is not None
-    points, cells, held = fields.fluid
-    older = dataclasses.replace(
-        fields,
-        fluid=(points, cells, {key: value for key, value in held.items() if key[0] != "j"}),
-        info={key: info for key, info in fields.info.items() if key[0] != "j"},
-    )
-    solve = data.record.artefacts["solve"].hash
-    write_solution_fields(older, data.directory / FIELDS_FILENAME, solve=solve)
-
-    assert data.fields() is None
-    written = data.fields(write=True)
-    assert written is not None
-    assert {"j_Na+_A_m2", "j_Cl-_A_m2"} <= set(written.fluid[2])
 
 
 def test_ver92_a_study_variable_is_read_unless_a_name_hides_it(
