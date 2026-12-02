@@ -5,6 +5,7 @@ import math
 import ngsolve as ngs
 import pytest
 
+from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.mesh.primitives import CylinderGeometry
 from nanopnp.numerics.measures import SINGULAR_MIN_ORDER, Measures
 
@@ -47,7 +48,7 @@ def test_singular_forms_are_integrated_at_order_three_or_better() -> None:
 # QR-12, VER-07
 def test_a_non_finite_integral_aborts_with_the_quantity_named(axis_mesh: ngs.Mesh) -> None:
     measures = Measures(symmetry="axisymmetric", element_order=2)
-    with pytest.raises(ValueError, match=r"hoop-strain term.*NUM-07"):
+    with pytest.raises(ComputedValueError, match=r"hoop-strain term.*NUM-07"):
         measures.integrate(
             ngs.CF(1.0) / (ngs.x - ngs.x),
             axis_mesh,
@@ -59,7 +60,7 @@ def test_a_non_finite_integral_aborts_with_the_quantity_named(axis_mesh: ngs.Mes
 # NUM-07
 def test_bonus_intorder_cannot_be_passed_behind_the_guarantee() -> None:
     measures = Measures()
-    with pytest.raises(ValueError, match="pass extra_order"):
+    with pytest.raises(InvalidValueError, match="pass extra_order"):
         measures.volume(ngs.CF(1.0), bonus_intorder=5)
 
 
@@ -101,5 +102,5 @@ def test_num07_weight_extra_order_leaves_the_rest_alone() -> None:
     assert raised._form_bonus(singular=True, extra=0) == default.bonus_order(singular=True)
     assert planar._form_bonus(singular=False, extra=0) == 0
     assert raised.integration_order() == default.integration_order()
-    with pytest.raises(ValueError, match="weight_extra_order"):
+    with pytest.raises(InvalidValueError, match="weight_extra_order"):
         Measures(weight_extra_order=-1)

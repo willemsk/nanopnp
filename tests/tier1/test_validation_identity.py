@@ -11,12 +11,14 @@ import pytest
 import yaml
 
 from nanopnp.charge import protonation as protonation_module
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.hashing import content_hash
 from nanopnp.core.stages import create
 from nanopnp.io.artefact import Artefact, StageInputs
 from nanopnp.io.resolved import ResolvedCase
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import load_case, resolve
+from nanopnp.structure.read import StructureInputError
 from nanopnp.validation import runs
 from nanopnp.validation.comsol import (
     CASE_IDENTITY_SCHEMA,
@@ -230,11 +232,11 @@ def test_val03_run_identity_is_read_from_the_recorded_artefacts(
     assert case_identity(resolved) != expected
     assert case_identity(resolved, recorded=recorded) == expected
     structure.unlink()
-    with pytest.raises(ValueError, match="does not exist"):
+    with pytest.raises(StructureInputError, match="does not exist"):
         case_identity(resolved)
     assert case_identity(resolved, recorded=recorded) == expected
 
-    with pytest.raises(KeyError, match="'protonation'"):
+    with pytest.raises(UnknownNameError, match="'protonation'"):
         case_identity(resolved, recorded={"structure": recorded["structure"]})
 
 

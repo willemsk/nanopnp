@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io import manifest as manifest_io
 from nanopnp.io.artefact import QOI_SCHEMA, REPORT_SCHEMA, CaseArtefact, StageInputs
@@ -500,5 +501,5 @@ def test_fr23_a_report_without_the_extraction_it_describes_is_refused(
     inputs = StageInputs(
         resolved=resolve(solved.case("current")), upstream={"solve": solved.solution}
     )
-    with pytest.raises(KeyError, match="qoi"):
+    with pytest.raises(UnknownNameError, match="qoi"):
         ReportStage(workspace=tmp_path / "fields").run(inputs)

@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.structure import cavity
 from nanopnp.structure.axis import (
     DISPLACEMENT_BUDGET_NM,
@@ -361,7 +362,7 @@ def test_orient_pore_takes_a_typed_axis_as_given_and_refuses_a_zero_one(tmp_path
     positions = mda.Universe(str(out)).select_atoms("name CA").positions.astype(np.float64)
     _, vectors = np.linalg.eigh(np.cov(positions.T))
     assert math.degrees(math.acos(min(1.0, abs(vectors[2, 2])))) < 0.5
-    with pytest.raises(ValueError, match="not all zero"):
+    with pytest.raises(InvalidValueError, match="not all zero"):
         orient_pore(source, cis_end="wider", axis=(0.0, 0.0, 0.0), out=tmp_path / "z.pdb")
 
 

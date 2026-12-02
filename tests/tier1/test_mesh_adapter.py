@@ -9,6 +9,7 @@ import ngsolve as ngs
 import numpy as np
 import pytest
 
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.mesh.adapter import (
     MeshData,
     MeshFormatError,
@@ -94,7 +95,7 @@ def test_if06_meshdata_normalises_the_dtypes_the_hash_is_taken_over() -> None:
 def test_if06_material_and_edge_selection_by_name() -> None:
     assert SQUARE.material_of("membrane").tolist() == [False] * 4 + [True] * 4
     np.testing.assert_array_equal(SQUARE.edges_of("cis"), np.array([[0, 1], [1, 2]]))
-    with pytest.raises(KeyError, match="no boundary group 'lateral'"):
+    with pytest.raises(UnknownNameError, match="no boundary group 'lateral'"):
         SQUARE.edges_of("lateral")
 
 

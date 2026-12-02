@@ -6,6 +6,7 @@ import ngsolve as ngs
 import pytest
 from pydantic import BaseModel
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import CaseDocument
 from nanopnp.io.case_paths import schema_default
@@ -113,9 +114,9 @@ def test_ver82_phy23_the_model_assembles_both_terms_with_the_switch_and_neither_
     off = CoupledModel(electrolyte=electrolyte, concentration_M=0.1, fluid="electrolyte")
     assert not {term.name for term in off.terms_in_force()} & set(PHY23)
 
-    with pytest.raises(ValueError, match="flow"):
+    with pytest.raises(InvalidValueError, match="flow"):
         CoupledModel(electrolyte=electrolyte, flow=False, dielectric_gradient_forces=True)
-    with pytest.raises(ValueError, match="log branch"):
+    with pytest.raises(InvalidValueError, match="log branch"):
         CoupledModel(electrolyte=electrolyte, dielectric_gradient_forces=True, log_variables=True)
 
 

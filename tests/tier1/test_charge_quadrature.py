@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.vocabulary import POTENTIAL
 from nanopnp.mesh.primitives import mesh_cylinder_pore
@@ -106,17 +107,17 @@ def test_qr03_an_explicit_rule_below_num07_s_floor_is_refused() -> None:
 
     mesh = mesh_cylinder_pore(PORE, maxh_nm=4.0)
     test = ngs.H1(mesh, order=2).TestFunction()
-    with pytest.raises(ValueError, match="NUM-07"):
+    with pytest.raises(InvalidValueError, match="NUM-07"):
         AXISYMMETRIC.volume(test, rule_order=2)
-    with pytest.raises(ValueError, match="NUM-07"):
+    with pytest.raises(InvalidValueError, match="NUM-07"):
         AXISYMMETRIC.integrate(ngs.CoefficientFunction(1.0), mesh, rule_order=2)
-    with pytest.raises(ValueError, match="rule_order"):
+    with pytest.raises(InvalidValueError, match="rule_order"):
         AXISYMMETRIC.volume(test, rule_order=8, singular=True)
-    with pytest.raises(ValueError, match="rule_order"):
+    with pytest.raises(InvalidValueError, match="rule_order"):
         AXISYMMETRIC.volume(test, rule_order=8, extra_order=1)
-    with pytest.raises(ValueError, match="rule_order"):
+    with pytest.raises(InvalidValueError, match="rule_order"):
         AXISYMMETRIC.integrate(ngs.CoefficientFunction(1.0), mesh, rule_order=8, singular=True)
-    with pytest.raises(ValueError, match="rule_order"):
+    with pytest.raises(InvalidValueError, match="rule_order"):
         AXISYMMETRIC.integrate(ngs.CoefficientFunction(1.0), mesh, rule_order=8, extra_order=1)
 
 
@@ -197,5 +198,5 @@ def test_qr03_an_explicit_rule_holds_on_a_one_dimensional_mesh() -> None:
     integrand = ngs.x**9
     form = ngs.LinearForm(PLANAR.volume(integrand * test, rule_order=9)).Assemble()
     assert sum(form.vec) == pytest.approx(0.1, rel=1.0e-12)
-    with pytest.raises(ValueError, match="1D"):
+    with pytest.raises(InvalidValueError, match="1D"):
         PLANAR.integrate(integrand, mesh, rule_order=9)
