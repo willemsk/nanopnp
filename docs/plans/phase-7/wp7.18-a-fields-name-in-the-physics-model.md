@@ -246,7 +246,7 @@ Paths under `src/nanopnp/` are written from there.
   > written and shown as the study's problem, the rows listed from the case resolved without the table
   > (`tests/tier1/test_physics_model.py`; the `physics` render group's `names-renamed`, `names-clash` and
   > `names-cleared` shots).
-- [ ] 7. The records: `changelog.d/wp7.18.md`; `physics.names` in `docs/guide/case-files.md`, and `names=` in
+- [x] 7. The records: `changelog.d/wp7.18.md`; `physics.names` in `docs/guide/case-files.md`, and `names=` in
   `docs/guide/python.md`; `open: WP7.18` dropped from RUL-7.05-4's and this package's `.holds.yaml` lines; this
   plan's Outcome, the Phase 7 plan's entry, the stream's page. Done when the code and review say so, and
   `uv run just docs` passes. **Executor:** main
