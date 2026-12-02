@@ -33,7 +33,7 @@ PORE = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_rad
 MAXH_NM = 4.0
 WALL_H_NM = 1.0
 CASE = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: reproduction-probe
 inputs:
   mesh:

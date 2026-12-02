@@ -29,7 +29,7 @@ def _study(directory: Path, *, bias_V: float = 0.05, name: str = "physics") -> P
     )
     (directory / f"{name}.yaml").write_text(
         yaml.safe_dump(
-            {"schema": "nanopnp/physics-model/v0.6", "name": f"quickstart-{name}", **physics}
+            {"schema": "nanopnp/physics-model/v0.8", "name": f"quickstart-{name}", **physics}
         ),
         encoding="utf-8",
     )

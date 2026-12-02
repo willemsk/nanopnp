@@ -278,7 +278,7 @@ def test_fr40_a_variant_appends_its_terms_to_a_coupled_model(isolated: Extension
 
 
 PNP_CASE = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: interface
 inputs:
   mesh: {path: absent.msh, format: msh41}

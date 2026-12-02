@@ -24,7 +24,7 @@ from nanopnp.io.store import READ_MARK
 from nanopnp.pipeline.case import loads_case, resolve
 
 MINIMAL = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: minimal
 inputs: {mesh: {path: pore.vol, format: vol}}
 electrolyte:
