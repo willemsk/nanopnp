@@ -1,6 +1,6 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.04 merged, WP7.05 built and on its pull request for the review.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.04 merged, WP7.05 built, reviewed and on its pull request for CI and the merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -19,7 +19,9 @@ grows by a fifth.
 wall, 42% of the largest value in the shipped charged example. You ruled it shipped as solved, with this stated
 in the guide and beside the variable; arrows pointing into a wall are the sign.
 
-**Your call.** None until the review's report. *Recommendation:* let `/np-ship wp 7.05` review it and drive CI.
+**Your call.** Merge WP7.05 once CI is green. The review left one low item, REV-7.05-2: an expression with a
+computed decimal exponent, such as `a**(0.1111*3)`, can pass the check and then be refused at evaluation.
+*Recommendation:* merge it and settle that item in Phase 8's tree.
 
 ## Position
 
@@ -34,7 +36,9 @@ in the guide and beside the variable; arrows pointing into a wall are the sign.
 - **WP7.05, the definitions, is built** ([its plan](wp7.05-the-definitions.md);
   [the rulings](../../../specification/history/wp7.05-the-definitions.md), RUL-7.05-1 to RUL-7.05-5): VER-92 passes
   in `tests/tier1/test_definitions.py` and `tests/tier1/test_results.py`; REV-7.05-1 stays open for WP7.11.
-- **Next:** `/np-ship wp 7.05` reviews the package and drives CI to green; the author merges it.
+  The review fixed seven findings and left REV-7.05-2 (a computed float exponent can differ by an ulp between the
+  check and the evaluation).
+- **Next:** the author merges WP7.05 once CI is green; it is tagged by the repository.
   **By scope after it:** `/np-plan wp 7.18`, a field's name in the physics model.
 - **Waiting on the author, later:** how two runs whose field names differ are compared (WP7.18's plan); the
   boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning (WP7.09's plan); a pore shape's
