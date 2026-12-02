@@ -8,10 +8,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import InvalidValueError, MissingFileError
+from nanopnp.core.errors import InvalidValueError, MissingFileError, UnknownNameError
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, read
 from nanopnp.io.runs import RunRecord, held_record, read_record
 from nanopnp.io.variables import Variable
+from nanopnp.physics.registry import declaration
 from nanopnp.pipeline.case import loads_case
 from nanopnp.post.definitions import Definitions, for_fields
 from nanopnp.post.export import current_density_name
@@ -21,6 +22,20 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.store import Store
 
 __all__ = ["RunData"]
+
+
+def _densities_held(fields: SolutionFields) -> bool:
+    # The rule `fields_of` writes by: a density for each of the model's species, where the model
+    # declares transport. A model no longer installed is read as written: nothing could rewrite it.
+    try:
+        transport = declaration(fields.model).transport
+    except UnknownNameError:
+        return True
+    held = fields.fluid[2]
+    return not transport or all(
+        current_density_name(concentration_key.removeprefix("c_").removesuffix("_mol_m3")) in held
+        for concentration_key in fields.bulk_mol_m3
+    )
 
 
 @dataclass(frozen=True)
@@ -82,15 +97,7 @@ class RunData:
         named = self.record.artefacts.get("solve")
         if named is None or solve != named.hash:
             return None
-        held = fields.fluid[2]
-        species = [
-            key.removeprefix("c_").removesuffix("_mol_m3")
-            for key in held
-            if key.startswith("c_") and key.endswith("_mol_m3")
-        ]
-        if any(current_density_name(name) not in held for name in species):
-            return None
-        return fields
+        return fields if _densities_held(fields) else None
 
     def write_fields(self, *, store: Store | None = None) -> Path:
         """Write the run's fields file from its solved state; return its path.
@@ -105,24 +112,61 @@ class RunData:
         return write_fields(self.directory, store=store)
 
     def valences(self) -> dict[str, int]:
-        """Return each species' charge number by its name, from the run's case."""
-        path = self.directory / CASE_FILENAME
+        """Return each species' charge number by its name, from the run's case.
+
+        Raises
+        ------
+        MissingFileError
+            The run's folder holds no case file.
+        CaseValidationError
+            The case file is not one this version reads.
+        """
+        path = self._held_file(CASE_FILENAME)
         document = loads_case(path.read_text(encoding="utf-8"), source=str(path))
         return {species.name: species.z for species in document.electrolyte.species}
 
     def variables(self) -> dict[str, Variable]:
-        """Return the study's variables at the values and in the units the run recorded."""
-        manifest = read(self.directory / MANIFEST_FILENAME)
+        """Return the study's variables at the values and in the units the run recorded.
+
+        Raises
+        ------
+        MissingFileError
+            The run's folder holds no manifest.
+        InvalidValueError
+            The manifest is no JSON, or records a variable without a number and a unit.
+        """
+        path = self._held_file(MANIFEST_FILENAME)
+        try:
+            manifest = read(path)
+        except ValueError:
+            raise InvalidValueError("the manifest is not JSON", file=str(path)) from None
         inputs = manifest.get("inputs")
         held = inputs.get("variables") if isinstance(inputs, Mapping) else None
         definitions = held.get("definitions") if isinstance(held, Mapping) else None
         if not isinstance(definitions, Mapping):
             return {}
-        return {
-            name: Variable(value=float(entry["value"]), unit=str(entry["unit"]))
-            for name, entry in definitions.items()
-            if isinstance(entry, Mapping)
-        }
+        found: dict[str, Variable] = {}
+        for name, entry in definitions.items():
+            value = entry.get("value") if isinstance(entry, Mapping) else None
+            unit = entry.get("unit") if isinstance(entry, Mapping) else None
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, int | float)
+                or not math.isfinite(value)
+                or not isinstance(unit, str)
+            ):
+                raise InvalidValueError(
+                    f"the variable {name!r} is recorded without a finite number and a unit",
+                    file=str(path),
+                )
+            found[name] = Variable(value=float(value), unit=unit)
+        return found
+
+    def _held_file(self, name: str) -> Path:
+        path = self.directory / name
+        if not path.is_file():
+            raise MissingFileError(f"the run's folder holds no {name}", file=str(path))
+        return path
 
     def _numbers(self) -> dict[str, float]:
         return {
@@ -139,7 +183,11 @@ class RunData:
         Raises
         ------
         MissingFileError
-            The run's fields file is not written.
+            The run's fields file is not written, or its case or manifest is missing.
+        CaseValidationError
+            The run's case file is not one this version reads.
+        InvalidValueError
+            What ``variables`` refuses.
         DefinitionError
             What ``post.definitions.for_fields`` refuses.
         """

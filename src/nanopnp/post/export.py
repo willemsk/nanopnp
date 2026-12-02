@@ -500,9 +500,11 @@ def fields_of(state: ModelSolution) -> SolutionFields:
     """Sample every field of a solved state at its own set's nodes, in SI."""
     sampled = sampled_fields(state, state.model.scales, own_nodes=True)
     mesh = state.space.mesh
+    declared = {field.name: field for field in state.model.fields}
     for species, density in current_densities(state).items():
         # A flux jumps between cells: its carrier of the concentration's order projects it.
-        order = sampled.info[attribute_name(concentration_field_name(species))].order
+        concentration = declared[concentration_field_name(species)]
+        order = concentration.order
         name = current_density_name(species)
         sampled.restricted[name] = sample_at(
             mesh,
@@ -510,7 +512,7 @@ def fields_of(state: ModelSolution) -> SolutionFields:
             sampled.omega_w.points_nm,
             order=order,
             dimension=2,
-            materials=ELECTROLYTE_DOMAINS,
+            materials=concentration.domain,
             carriers=sampled.carriers,
         )
         sampled.info[name] = FieldInfo(order, False)
