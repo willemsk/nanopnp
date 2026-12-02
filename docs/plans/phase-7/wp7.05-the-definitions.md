@@ -341,7 +341,7 @@ solve hash, each value `RunData.fields()`'s. `render_fields` calls `RunData.open
   `src/nanopnp/post/export.py:fields_of` on it (D9); done when `tests/tier1/test_quantities.py`,
   `tests/tier1/test_field_export.py`, `tests/tier1/test_analysis.py` and `tests/tier1/test_figures.py` pass.
   **Executor:** main
-- [ ] 5. `src/nanopnp/api/results.py`, new; `src/nanopnp/gui/web/analysis.py` and `src/nanopnp/gui/render.py` on
+- [x] 5. `src/nanopnp/api/results.py`, new; `src/nanopnp/gui/web/analysis.py` and `src/nanopnp/gui/render.py` on
   it; the `api → post` row of `docs/project/modularity-layering.yaml` (D6); done when
   `tests/tier1/test_results.py`, new, parts (e) to (g), `tests/tier1/test_analysis.py`,
   `tests/tier1/test_gui_render.py`, `tests/tier1/test_layering.py` and `tests/tier1/test_public_api.py` pass.
