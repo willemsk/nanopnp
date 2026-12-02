@@ -252,7 +252,7 @@ by its schema, and one an earlier version wrote is refused until its case runs a
   > own, which `tests/tier1/test_layering.py` refuses (VER-61), so the guard writes the literal it looks for.
 - [x] 5. Compaction checkpoint. **Executor:** main
 - [x] 6. `src/nanopnp/core/quantities.py` (D7); done when `tests/tier1/test_quantities.py` passes. **Executor:** main
-- [ ] 7. The views (D7): `post/fields.py`, `plot/data.py`, `io/variables.py`, `validation/comsol.py`,
+- [x] 7. The views (D7): `post/fields.py`, `plot/data.py`, `io/variables.py`, `validation/comsol.py`,
   `gui/web/study_tools.py`; done when `tests/tier1/test_quantities.py`, `tests/tier1/test_variables.py`,
   `tests/tier1/test_figures.py`, `tests/tier1/test_comsol_golden.py` and the land's push gate pass.
   **Executor:** `general-purpose` on Sonnet, high effort
