@@ -416,9 +416,11 @@ def _dimensionless(unit: Unit) -> bool:
 def _exponent(number: Number) -> int | Fraction:
     # A unit's exponent is a fraction, as pint parses `mol**(1/3)`: a float exponent near a small
     # fraction is taken as that fraction, so an array's 1/3 and the exact walk's give one unit.
+    # Otherwise it is the decimal its shortest text writes, as the exact walk reads a literal.
     if isinstance(number, float):
         near = Fraction(number).limit_denominator(_UNIT_DENOMINATOR)
-        number = near if abs(near - number) <= _UNIT_TOLERANCE * abs(number) else Fraction(number)
+        close = abs(near - number) <= _UNIT_TOLERANCE * abs(number)
+        number = near if close else Fraction(repr(number))
     return int(number) if number.denominator == 1 else number
 
 

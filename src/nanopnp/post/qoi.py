@@ -113,8 +113,11 @@ def current_densities(solution: ModelSolution) -> dict[str, Expression]:
     """Return each species' current density in A/m^2, by the flux bracket the residual assembles.
 
     Each is ``z_i F`` times the species' flux, the negated sum of its flux slot's contributions
-    with every term in force and no stabilisation; empty for a model that solves no transport.
+    with every term in force and no stabilisation, zero where no term adds to the slot; empty for
+    a model that solves no transport.
     """
+    import ngsolve as ngs
+
     if not solves_transport(solution.model) or not solution.model.species:
         return {}
     model = _coupled(solution)
@@ -131,6 +134,9 @@ def current_densities(solution: ModelSolution) -> dict[str, Expression]:
     for name in model.species:
         flux = kernel.contributions(context.terms, slots[(kernel.FLUX, name)], context)
         if flux is None:
+            # The residual assembles no flux for the species; a field per species keeps the
+            # fields file's rule that each concentration has its density.
+            densities[name] = ngs.CoefficientFunction((0.0, 0.0))
             continue
         valence = float(model.electrolyte.ion(name).valence)
         densities[name] = -(valence * FARADAY * model.scales.flux_mol_m2_s) * flux

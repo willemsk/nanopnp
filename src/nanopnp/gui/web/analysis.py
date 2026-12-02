@@ -173,7 +173,7 @@ class AnalysisModel:
     """What the Analysis suite reads of a project: its runs, their records and their fields."""
 
     # Shared by every model of the server: a fields file read once serves each page.
-    _fields: ClassVar[dict[tuple[Path, int, str], SolutionFields | None]] = {}
+    _fields: ClassVar[dict[tuple[Path, int, str], SolutionFields]] = {}
     _lock: ClassVar[threading.Lock] = threading.Lock()
 
     def __init__(self, project: Project) -> None:
@@ -293,6 +293,8 @@ class AnalysisModel:
             if key in self._fields:
                 return self._fields[key]
         fields = data.fields()
+        if fields is None:
+            return None
         with self._lock:
             self._fields[key] = fields
             while len(self._fields) > _KEPT_FIELDS:

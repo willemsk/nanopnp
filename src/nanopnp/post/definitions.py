@@ -129,7 +129,9 @@ class CheckOps:
         return VARIES if _varies(left, right) else EXACT.multiply(left, right)
 
     def divide(self, left: Magnitude, right: Magnitude, fault: Fault) -> Magnitude:
-        """Return the quotient, refusing an exact division by zero."""
+        """Return the quotient, refusing a division by an exact zero."""
+        if right is not VARIES and right == 0:
+            raise fault.problem("The expression divides by zero.")
         return VARIES if _varies(left, right) else EXACT.divide(left, right, fault)
 
     def power(self, base: Magnitude, exponent: Magnitude, fault: Fault) -> Magnitude:
