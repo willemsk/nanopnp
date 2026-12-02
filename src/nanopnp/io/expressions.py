@@ -27,6 +27,10 @@ _EXACT_BITS = 2048
 
 _EXACT_POWER = 64
 
+_UNIT_DENOMINATOR = 1000
+
+_UNIT_TOLERANCE = 1e-12
+
 _BINARY: dict[type[ast.operator], str] = {
     ast.Add: "+",
     ast.Sub: "-",
@@ -409,10 +413,13 @@ def _dimensionless(unit: Unit) -> bool:
     return not unit.dimensionality
 
 
-def _exponent(number: Number) -> int | float:
-    if isinstance(number, Fraction) and number.denominator == 1:
-        return int(number)
-    return float(number)
+def _exponent(number: Number) -> int | Fraction:
+    # A unit's exponent is a fraction, as pint parses `mol**(1/3)`: a float exponent near a small
+    # fraction is taken as that fraction, so an array's 1/3 and the exact walk's give one unit.
+    if isinstance(number, float):
+        near = Fraction(number).limit_denominator(_UNIT_DENOMINATOR)
+        number = near if abs(near - number) <= _UNIT_TOLERANCE * abs(number) else Fraction(number)
+    return int(number) if number.denominator == 1 else number
 
 
 class _Walk:
@@ -488,6 +495,9 @@ class _Walk:
                 f"A value with a unit is raised to an exponent that varies{self.used()}. "
                 "Make the base dimensionless or the exponent a constant."
             )
+        if not math.isfinite(number):
+            # Only an array's constant exponent that overflowed: every value is NaN already.
+            return Value(magnitude, base.unit)
         return Value(magnitude, base.unit ** _exponent(number))
 
     def _call(self, node: ast.Call) -> Value:

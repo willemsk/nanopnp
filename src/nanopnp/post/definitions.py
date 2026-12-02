@@ -1,0 +1,635 @@
+"""Definitions over a solved run: constants and expressions of its fields, checked, then read."""
+
+from __future__ import annotations
+
+import functools
+import math
+import re
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from fractions import Fraction
+from typing import TYPE_CHECKING, Final
+
+from nanopnp.core.constants import FARADAY
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.quantities import unit_of
+from nanopnp.io.expressions import (
+    DIMENSIONLESS,
+    EXACT,
+    FUNCTIONS,
+    NAME,
+    Expression,
+    Fault,
+    Magnitude,
+    Number,
+    Unit,
+    Value,
+    in_unit,
+    order,
+    parse,
+    quantity,
+    root,
+    units_read,
+    walk,
+)
+from nanopnp.io.variables import Variable
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    import numpy as np
+
+    from nanopnp.post.fields import Located, SolutionFields
+
+__all__ = [
+    "VARIES",
+    "ArrayOps",
+    "CheckOps",
+    "DefinitionError",
+    "Definitions",
+    "check",
+    "for_fields",
+    "symbol",
+]
+
+_OFF_NAME = re.compile(r"[^A-Za-z0-9_]")
+
+_RESERVED: frozenset[str] = frozenset({*FUNCTIONS, "auto"})
+
+_POINT: dict[str, int] = {"r": 0, "z": 1}
+
+_COMPONENTS: tuple[tuple[str, int], ...] = (("_r", 0), ("_z", 1))
+
+_DENSITY = re.compile(r"j_(?P<species>.+)_A_m2\Z")
+
+_LIBRARY_SENTENCES: dict[str, str] = {
+    "F": "The Faraday constant.",
+    "speed": "The size of the flow velocity.",
+    "space_charge": "The ions' charge per volume.",
+}
+
+# The error of the sampled current density at a wall, measured for WP7.05's plan on
+# examples/02-charged-pore (knowledge/06-numerics-fem/the-sampled-current-density-at-a-wall.md).
+_DENSITY_SENTENCE = (
+    "The current density of {species}, as the solver's flux gives it. Near a wall it is only as "
+    "accurate as the wall's mesh: on a coarse mesh it shows a current into a charged wall, 42% of "
+    "the fluid's largest at a wall size of 0.35 nm in the charged example, 3% at 0.1 nm and 0.5% "
+    "at 0.05 nm."
+)
+
+
+class DefinitionError(InvalidValueError):
+    """A definition over a solved run is refused; the message names the definition."""
+
+
+class _Varies:
+    def __repr__(self) -> str:
+        return "VARIES"
+
+
+VARIES: Final = _Varies()
+"""The magnitude of a check where a value varies from point to point."""
+
+
+def _varies(*magnitudes: Magnitude) -> bool:
+    return any(magnitude is VARIES for magnitude in magnitudes)
+
+
+class CheckOps:
+    """Exact arithmetic on constants, as a case's variables have it; ``VARIES`` elsewhere."""
+
+    def constant(self, number: int | float) -> Number:
+        """Return the number as the fraction its text writes."""
+        return EXACT.constant(number)
+
+    def scalar(self, magnitude: Magnitude) -> Number | None:
+        """Return the exact number, ``None`` where it varies."""
+        return None if magnitude is VARIES else EXACT.scalar(magnitude)
+
+    def carry(self, magnitude: Magnitude, fault: Fault) -> Magnitude:
+        """Return an exact number as the exact walk carries it."""
+        return magnitude if magnitude is VARIES else EXACT.carry(magnitude, fault)
+
+    def negative(self, magnitude: Magnitude) -> Magnitude:
+        """Return the negated magnitude."""
+        return magnitude if magnitude is VARIES else EXACT.negative(magnitude)
+
+    def absolute(self, magnitude: Magnitude) -> Magnitude:
+        """Return the magnitude's absolute value."""
+        return magnitude if magnitude is VARIES else EXACT.absolute(magnitude)
+
+    def add(self, left: Magnitude, right: Magnitude) -> Magnitude:
+        """Return the sum."""
+        return VARIES if _varies(left, right) else EXACT.add(left, right)
+
+    def subtract(self, left: Magnitude, right: Magnitude) -> Magnitude:
+        """Return the difference."""
+        return VARIES if _varies(left, right) else EXACT.subtract(left, right)
+
+    def multiply(self, left: Magnitude, right: Magnitude) -> Magnitude:
+        """Return the product."""
+        return VARIES if _varies(left, right) else EXACT.multiply(left, right)
+
+    def divide(self, left: Magnitude, right: Magnitude, fault: Fault) -> Magnitude:
+        """Return the quotient, refusing an exact division by zero."""
+        return VARIES if _varies(left, right) else EXACT.divide(left, right, fault)
+
+    def power(self, base: Magnitude, exponent: Magnitude, fault: Fault) -> Magnitude:
+        """Return the power."""
+        return VARIES if _varies(base, exponent) else EXACT.power(base, exponent, fault)
+
+    def extreme(self, name: str, items: Sequence[Magnitude]) -> Magnitude:
+        """Return the least or the greatest item."""
+        return VARIES if _varies(*items) else EXACT.extreme(name, items)
+
+    def exp(self, magnitude: Magnitude, fault: Fault) -> Magnitude:
+        """Return the exponential."""
+        return magnitude if magnitude is VARIES else EXACT.exp(magnitude, fault)
+
+    def log(self, magnitude: Magnitude, fault: Fault) -> Magnitude:
+        """Return the natural logarithm."""
+        return magnitude if magnitude is VARIES else EXACT.log(magnitude, fault)
+
+
+class ArrayOps:
+    """``float64`` arithmetic on arrays: NaN where a value is not finite, and no refusal."""
+
+    def constant(self, number: int | float) -> Magnitude:
+        """Return the number as a 0-d array."""
+        import numpy as np
+
+        return np.asarray(float(number))
+
+    def scalar(self, magnitude: Magnitude) -> Number | None:
+        """Return the number a 0-d array holds, ``None`` for any other."""
+        import numpy as np
+
+        return float(magnitude) if np.ndim(magnitude) == 0 else None
+
+    def carry(self, magnitude: Magnitude, fault: Fault) -> Magnitude:
+        """Return the array with each value that is not finite as NaN."""
+        import numpy as np
+
+        return np.where(np.isfinite(magnitude), magnitude, np.nan)
+
+    def negative(self, magnitude: Magnitude) -> Magnitude:
+        """Return the negated array."""
+        import numpy as np
+
+        return np.negative(magnitude)
+
+    def absolute(self, magnitude: Magnitude) -> Magnitude:
+        """Return the array's absolute values."""
+        import numpy as np
+
+        return np.abs(magnitude)
+
+    def add(self, left: Magnitude, right: Magnitude) -> Magnitude:
+        """Return the sum."""
+        import numpy as np
+
+        return np.add(left, right)
+
+    def subtract(self, left: Magnitude, right: Magnitude) -> Magnitude:
+        """Return the difference."""
+        import numpy as np
+
+        return np.subtract(left, right)
+
+    def multiply(self, left: Magnitude, right: Magnitude) -> Magnitude:
+        """Return the product."""
+        import numpy as np
+
+        return np.multiply(left, right)
+
+    def divide(self, left: Magnitude, right: Magnitude, fault: Fault) -> Magnitude:
+        """Return the quotient."""
+        import numpy as np
+
+        return np.divide(left, right)
+
+    def power(self, base: Magnitude, exponent: Magnitude, fault: Fault) -> Magnitude:
+        """Return the power, NaN where either operand is, as ``1**nan`` and ``nan**0`` are not."""
+        import numpy as np
+
+        raised = np.power(base, exponent)
+        return np.where(np.isnan(base) | np.isnan(exponent), np.nan, raised)
+
+    def extreme(self, name: str, items: Sequence[Magnitude]) -> Magnitude:
+        """Return the pointwise least or greatest, NaN where any item is."""
+        import numpy as np
+
+        return functools.reduce(np.minimum if name == "min" else np.maximum, items)
+
+    def exp(self, magnitude: Magnitude, fault: Fault) -> Magnitude:
+        """Return the exponential."""
+        import numpy as np
+
+        return np.exp(magnitude)
+
+    def log(self, magnitude: Magnitude, fault: Fault) -> Magnitude:
+        """Return the natural logarithm."""
+        import numpy as np
+
+        return np.log(magnitude)
+
+
+_CHECK = CheckOps()
+
+_ARRAY = ArrayOps()
+
+
+@dataclass(frozen=True)
+class _Site:
+    # The refusals about one definition, over every name it may read.
+    name: str
+    units: Mapping[str, str]
+
+    def problem(self, message: str) -> DefinitionError:
+        return DefinitionError(f"The definition {self.name!r}: {message}")
+
+    def unknown(self, name: str) -> str:
+        known = ", ".join(sorted(self.units)) or "none"
+        return (
+            f"{name!r} is not a field, a number of the run or a definition. The names are {known}."
+        )
+
+    def written(self, name: str) -> str | None:
+        return self.units.get(name)
+
+
+@dataclass(frozen=True)
+class _Cycles:
+    def cycle(self, names: Sequence[str]) -> DefinitionError:
+        return DefinitionError(
+            f"The definition {names[0]!r}: the definitions refer to each other in a cycle: "
+            + " -> ".join(names)
+            + ". Remove one reference of the cycle."
+        )
+
+
+@dataclass(frozen=True)
+class _Entry:
+    # A checked definition: its tree, its root unit, its exact root value where constant, and
+    # the scale and offset that take a root value to its declared unit.
+    variable: Variable
+    expression: Expression | None
+    unit: Unit
+    exact: Number | None
+    scale: float
+    offset: float
+
+
+@dataclass(frozen=True)
+class Definitions:
+    """Checked definitions over a run's names, evaluated where their names are read.
+
+    Parameters
+    ----------
+    hidden
+        The study's variables that a field, ``r``, ``z``, a number or an entry hides, in order.
+    """
+
+    _entries: Mapping[str, _Entry]
+    _available: Mapping[str, float]
+    _numbers: Mapping[str, Number]
+    hidden: tuple[str, ...] = ()
+    _binding: Mapping[str, tuple[str, int | None]] = field(default_factory=dict)
+    _sentences: Mapping[str, str] = field(default_factory=dict)
+    _units: Mapping[str, str] = field(default_factory=dict)
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        """Return each definition's name, the library's among them."""
+        return tuple(self._entries)
+
+    def unit(self, name: str) -> str:
+        """Return the unit a definition is declared in."""
+        return self._entry(name).variable.unit
+
+    def constant(self, name: str) -> float | None:
+        """Return a constant definition's value in its unit, ``None`` where it varies."""
+        entry = self._entry(name)
+        if entry.exact is None:
+            return None
+        return float(in_unit(Value(entry.exact, entry.unit), entry.variable.unit))
+
+    def description(self, name: str) -> str | None:
+        """Return the library's sentence for one of its entries or a current's component."""
+        return self._sentences.get(name)
+
+    def evaluate(self, name: str, read: Callable[[str], np.ndarray]) -> np.ndarray:
+        """Return a definition in its unit, ``read`` giving each name's array in its own unit.
+
+        A point where a value read is NaN, or where the arithmetic has no finite value, reads
+        NaN.
+        """
+        import numpy as np
+
+        done: dict[str, Value] = {}
+        with np.errstate(all="ignore"):
+            value = self._root(name, read, done)
+        entry = self._entry(name)
+        return np.asarray(value.magnitude * entry.scale + entry.offset, dtype=np.float64)
+
+    def at(self, name: str, located: Located) -> np.ndarray:
+        """Return a definition at located points, in its unit, of the located shape."""
+        import numpy as np
+
+        def read(symbol: str) -> np.ndarray:
+            if symbol in _POINT:
+                return located.points_nm[:, _POINT[symbol]].reshape(located.shape)
+            key, component = self._binding[symbol]
+            return located.read(key, component)
+
+        found = self.evaluate(name, read)
+        return np.array(np.broadcast_to(found, located.shape), dtype=np.float64)
+
+    def _entry(self, name: str) -> _Entry:
+        entry = self._entries.get(name)
+        if entry is None:
+            raise DefinitionError(
+                f"{name!r} is no definition; the definitions are {', '.join(self._entries)}."
+            )
+        return entry
+
+    def _root(self, name: str, read: Callable[[str], np.ndarray], done: dict[str, Value]) -> Value:
+        import numpy as np
+
+        held = done.get(name)
+        if held is not None:
+            return held
+        entry = self._entry(name)
+        if entry.exact is not None:
+            value = Value(np.asarray(float(entry.exact)), entry.unit)
+        else:
+            assert entry.expression is not None
+            env: dict[str, Value] = {}
+            for used in entry.expression.names:
+                if used in self._entries:
+                    env[used] = self._root(used, read, done)
+                elif used in self._numbers:
+                    number = root(self._numbers[used], self._units[used])
+                    env[used] = Value(np.asarray(float(number.magnitude)), number.unit)
+                else:
+                    factor = self._available[used]
+                    unit = root(Fraction(1), self._units[used]).unit
+                    values = np.asarray(read(used), dtype=np.float64)
+                    env[used] = Value(values * factor, unit)
+            site = _Site(name, self._units)
+            value = walk(entry.expression, env, _ARRAY, site)
+        done[name] = value
+        return value
+
+
+def symbol(key: str) -> str:
+    """Return the name an expression reads a stored key by: the key less its unit, letters kept."""
+    unit = unit_of(key)
+    stem = key[: -len(unit.suffix)] if unit is not None else key
+    return _OFF_NAME.sub("", stem)
+
+
+def _unit_text(unit: str, site: _Site) -> None:
+    try:
+        quantity(Fraction(1), unit).to_root_units()
+    except Exception:  # pint raises several types, and AssertionError among them
+        raise site.problem(
+            f"{unit!r} is not a unit that the units library knows. Write another unit."
+        ) from None
+
+
+def _reserved(name: str, taken: Mapping[str, str], site: _Site) -> None:
+    if not NAME.match(name):
+        raise site.problem("a name must be a letter, then letters, digits or underscores.")
+    if name in _RESERVED:
+        raise site.problem(f"{name!r} is reserved. It cannot name a definition.")
+    if name in taken:
+        raise site.problem(f"{name!r} is already {taken[name]}. Choose another name.")
+
+
+def check(
+    entries: Mapping[str, Variable],
+    available: Mapping[str, str],
+    numbers: Mapping[str, tuple[float, str]] | None = None,
+) -> Definitions:
+    """Check definitions once, with no field value, and return them ready to evaluate.
+
+    Parameters
+    ----------
+    entries
+        Each definition by name: a constant with its unit, or an expression with the unit of
+        its result.
+    available
+        Each name whose value varies from point to point, with its unit as pint parses it.
+    numbers
+        Each name of a number, with its value and unit.
+
+    Raises
+    ------
+    DefinitionError
+        A name off the whitelist, unknown or reserved, a cycle, unlike dimensions, a declared
+        unit of another dimension, a base with a unit under an exponent that varies, or what the
+        exact walk refuses among constants.
+    """
+    return _checked(entries, available, numbers or {})
+
+
+def _checked(
+    entries: Mapping[str, Variable],
+    available: Mapping[str, str],
+    numbers: Mapping[str, tuple[float, str]],
+    *,
+    hidden: tuple[str, ...] = (),
+    binding: Mapping[str, tuple[str, int | None]] | None = None,
+    sentences: Mapping[str, str] | None = None,
+) -> Definitions:
+    units: dict[str, str] = {
+        **dict(available),
+        **{name: unit for name, (_, unit) in numbers.items()},
+        **{name: variable.unit for name, variable in entries.items()},
+    }
+    taken = {
+        **{name: "a name of the run's fields" for name in available},
+        **{name: "a number of the run" for name in numbers},
+    }
+    env: dict[str, Value] = {}
+    for name, (number, unit) in numbers.items():
+        _unit_text(unit, _Site(name, units))
+        env[name] = root(Fraction(repr(float(number))), unit)
+    factors: dict[str, float] = {}
+    for name, unit in available.items():
+        _unit_text(unit, _Site(name, units))
+        rooted = root(Fraction(1), unit)
+        factors[name] = float(rooted.magnitude)
+        env[name] = Value(VARIES, rooted.unit)
+
+    expressions: dict[str, Expression | None] = {}
+    uses: dict[str, frozenset[str]] = {}
+    for name, variable in entries.items():
+        site = _Site(name, units)
+        _reserved(name, taken, site)
+        _unit_text(variable.unit, site)
+        if variable.expression is None:
+            expressions[name], uses[name] = None, frozenset()
+            continue
+        parsed = parse(variable.expression, site)
+        unknown = sorted(parsed.names - set(units))
+        if unknown:
+            raise site.problem(site.unknown(unknown[0]))
+        expressions[name], uses[name] = parsed, parsed.names
+
+    checked: dict[str, _Entry] = {}
+    for name in order(uses, _Cycles()):
+        variable = entries[name]
+        expression = expressions[name]
+        site = _Site(name, units)
+        declared = root(Fraction(1), variable.unit).unit
+        if expression is None:
+            assert variable.value is not None
+            value = root(Fraction(repr(variable.value)), variable.unit)
+        else:
+            value = walk(expression, env, _CHECK, site)
+            if value.unit.dimensionality != declared.dimensionality:
+                raise site.problem(
+                    f"{expression.text!r}{units_read(expression, site)} does not have the "
+                    f"dimension of its declared unit {variable.unit!r}. Change the expression "
+                    "or the unit."
+                )
+        exact = None if value.magnitude is VARIES else value.magnitude
+        if exact is not None:
+            try:
+                held = float(in_unit(value, variable.unit))
+            except OverflowError:
+                held = math.inf
+            if not math.isfinite(held):
+                raise site.problem("its value is beyond the range of a float.")
+        env[name] = value
+        offset = in_unit(Value(Fraction(0), declared), variable.unit)
+        scale = in_unit(Value(Fraction(1), declared), variable.unit) - offset
+        checked[name] = _Entry(variable, expression, value.unit, exact, float(scale), float(offset))
+    return Definitions(
+        _entries={name: checked[name] for name in entries},
+        _available=factors,
+        _numbers={name: Fraction(repr(float(number))) for name, (number, _) in numbers.items()},
+        hidden=hidden,
+        _binding=dict(binding or {}),
+        _sentences=dict(sentences or {}),
+        _units=units,
+    )
+
+
+def for_fields(
+    fields: SolutionFields,
+    entries: Mapping[str, Variable] | None = None,
+    *,
+    valences: Mapping[str, int] | None = None,
+    numbers: Mapping[str, float] | None = None,
+    variables: Mapping[str, Variable] | None = None,
+) -> Definitions:
+    """Check definitions over a run's fields, its numbers, its study's variables and the library.
+
+    Each field is read by its symbol, a vector's components by its symbol with ``_r`` and
+    ``_z``, and the point by ``r`` and ``z`` in nm. A study's variable that one of those names,
+    or an entry, hides is listed by ``Definitions.hidden``.
+
+    Parameters
+    ----------
+    valences
+        Each species' charge number by its name, for the space charge.
+    numbers
+        The run's numbers by their record key.
+
+    Raises
+    ------
+    DefinitionError
+        Two keys of one symbol, a symbol that is no name, an entry that takes a name the library
+        or the run holds, or what ``check`` refuses.
+    """
+    available: dict[str, str] = {"r": "nanometer", "z": "nanometer"}
+    binding: dict[str, tuple[str, int | None]] = {}
+    owners: dict[str, str] = {"r": "the point's r", "z": "the point's z"}
+    densities: dict[str, str] = {}
+
+    def offer(name: str, key: str, unit: str, component: int | None) -> None:
+        if not NAME.match(name):
+            raise DefinitionError(
+                f"The key {key!r} gives the name {name!r}, which an expression cannot read."
+            )
+        if name in owners:
+            raise DefinitionError(
+                f"The keys {owners[name]!r} and {key!r} both give the name {name!r}."
+            )
+        owners[name] = key
+        available[name] = unit
+        binding[name] = (key, component)
+
+    for values in (fields.whole[2], fields.fluid[2]):
+        for key, array in values.items():
+            unit = unit_of(key)
+            text = unit.pint if unit is not None else DIMENSIONLESS
+            stem = symbol(key)
+            if len(array.shape) == 2:
+                for suffix, component in _COMPONENTS:
+                    offer(f"{stem}{suffix}", key, text, component)
+                match = _DENSITY.match(key)
+                if match is not None:
+                    densities[stem] = match["species"]
+            else:
+                offer(stem, key, text, None)
+
+    held_numbers: dict[str, tuple[float, str]] = {}
+    for key, value in (numbers or {}).items():
+        unit = unit_of(key)
+        stem = symbol(key)
+        if not NAME.match(stem):
+            raise DefinitionError(
+                f"The key {key!r} gives the name {stem!r}, which an expression cannot read."
+            )
+        if stem in owners:
+            raise DefinitionError(
+                f"The keys {owners[stem]!r} and {key!r} both give the name {stem!r}."
+            )
+        owners[stem] = key
+        held_numbers[stem] = (float(value), unit.pint if unit is not None else DIMENSIONLESS)
+
+    library, sentences = _library(available, valences, densities, fields)
+    user = dict(entries or {})
+    for name in user:
+        if name in library:
+            raise DefinitionError(
+                f"The definition {name!r}: {name!r} is the library's. Choose another name."
+            )
+    offered = {*available, *held_numbers, *library, *user}
+    study = dict(variables or {})
+    hidden = tuple(name for name in study if name in offered)
+    kept = {name: variable for name, variable in study.items() if name not in offered}
+    return _checked(
+        {**kept, **library, **user},
+        available,
+        held_numbers,
+        hidden=hidden,
+        binding=binding,
+        sentences=sentences,
+    )
+
+
+def _library(
+    available: Mapping[str, str],
+    valences: Mapping[str, int] | None,
+    densities: Mapping[str, str],
+    fields: SolutionFields,
+) -> tuple[dict[str, Variable], dict[str, str]]:
+    # Faraday's constant is core/constants.py's, the product of e and N_A (CODATA 2018).
+    library: dict[str, Variable] = {"F": Variable(value=FARADAY, unit="C/mol")}
+    if "u_r" in available and "u_z" in available:
+        library["speed"] = Variable(expression="sqrt(u_r**2 + u_z**2)", unit="m/s")
+    if valences:
+        held = {**fields.whole[2], **fields.fluid[2]}
+        keys = {name: f"c_{name}_mol_m3" for name in valences}
+        if all(key in held for key in keys.values()):
+            terms = " + ".join(f"({valences[name]})*{symbol(keys[name])}" for name in valences)
+            library["space_charge"] = Variable(expression=f"F*({terms})", unit="C/m^3")
+    sentences = {name: _LIBRARY_SENTENCES[name] for name in library}
+    for stem, species in densities.items():
+        library[stem] = Variable(expression=f"sqrt({stem}_r**2 + {stem}_z**2)", unit="A/m^2")
+        sentence = _DENSITY_SENTENCE.format(species=species)
+        sentences.update({stem: sentence, f"{stem}_r": sentence, f"{stem}_z": sentence})
+    return library, sentences

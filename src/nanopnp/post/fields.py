@@ -225,16 +225,25 @@ def field_values(
     return points, cells, values
 
 
-def _held(fields: SolutionFields, quantity: str) -> tuple[Domain, str, np.ndarray]:
+def _held(
+    fields: SolutionFields, quantity: str, component: int | None = None
+) -> tuple[Domain, str, np.ndarray]:
     import numpy as np
 
-    key, component = FIELD_ALIASES.get(quantity, (quantity, None))
+    if component is None:
+        key, component = FIELD_ALIASES.get(quantity, (quantity, None))
+    elif component in (0, 1):
+        key = quantity
+    else:
+        raise InvalidValueError(f"a vector's component is 0, r, or 1, z; got {component!r}")
     for domain in DOMAINS:
         values = getattr(fields, domain)[2]
         if key not in values:
             continue
         found = np.asarray(values[key], dtype=np.float64)
         if component is not None:
+            if found.ndim != 2:
+                raise UnknownNameError(f"{quantity!r} is no vector; it has no component")
             return domain, key, found[:, component]
         if found.ndim != 1:
             raise UnknownNameError(f"{quantity!r} is a vector; name a component, 'u_r' or 'u_z'")
@@ -441,17 +450,23 @@ class Located:
             raise InvalidValueError(f"a domain is 'whole' or 'fluid'; got {domain!r}")
         return (self._located(domain)[0] >= 0).reshape(self.shape)
 
-    def read(self, quantity: str) -> np.ndarray:
+    def read(self, quantity: str, component: int | None = None) -> np.ndarray:
         """Return one quantity at the points, NaN outside the set that holds it.
+
+        Parameters
+        ----------
+        component
+            With a vector's key, the column read: 0 for ``r``, 1 for ``z``.
 
         Raises
         ------
         UnknownNameError
-            No field of that name, or a vector named without its component.
+            No field of that name, a vector named without its component, or a component of a
+            field that is no vector.
         """
         import numpy as np
 
-        domain, key, values = _held(self.fields, quantity)
+        domain, key, values = _held(self.fields, quantity, component)
         owner, barycentric = self._located(domain)
         cells = np.asarray(getattr(self.fields, domain)[1])
         basis = _basis(barycentric, int(cells.shape[1]))
