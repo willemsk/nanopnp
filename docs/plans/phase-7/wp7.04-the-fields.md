@@ -274,7 +274,7 @@ path. `render_fields` calls it after `_state_path`, then unlinks `viewer/fields.
   its new schema and place, `write_fields`, the worker and the model (D5); done when
   `tests/tier1/test_field_read.py` (e), `tests/tier1/test_analysis.py` and `tests/tier1/test_gui_render.py` pass.
   **Executor:** main
-- [ ] 6. `tests/tier2/test_examples_01_quickstart.py`: the read against the backend (D7); done when it passes.
+- [x] 6. `tests/tier2/test_examples_01_quickstart.py`: the read against the backend (D7); done when it passes.
   **Executor:** main
 - [ ] 7. The records (D8): `changelog.d/wp7.04.md`; a concept under `knowledge/06-numerics-fem/` with the
   measured reads, and its `knowledge/log.d/` note; `docs/project/review/REV-270.md` set `fixed`; the `open:` of
