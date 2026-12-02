@@ -174,7 +174,9 @@ def _charge_map(project: Project, study: str, queue: Queue) -> frozenset[str]:
     try:
         # A model that draws its own pore deposits no molecule's charge: nothing to walk.
         case = project.charge_case(continuum)
-    except NanopnpError:
+    except NanopnpError as error:
+        if classify(error) != EXIT_CASE:
+            raise
         return frozenset()
     entry = queue.add(f"{continuum} to charge", "running")
     try:

@@ -626,7 +626,7 @@ def build_plan(
                 [axis.points()[index] for axis, index in zip(axes, coordinates, strict=True)], axes
             )
         except InvalidValueError as error:
-            raise SweepPlanError(str(error)) from None
+            raise SweepPlanError(str(error), case_paths=error.case_paths) from None
         enumerated.append(
             (
                 _depth(coordinates, origins, barriers),
@@ -709,7 +709,8 @@ def _resolve_every_point(
             raise SweepPlanError(
                 f"point {point.index} ({point.point_id}) is not a case this build can run.\n"
                 f"  assignments: {_shown(point.assignments)}\n"
-                f"  {error}"
+                f"  {error}",
+                case_paths=error.case_paths,
             ) from None
     return tuple(cases)
 

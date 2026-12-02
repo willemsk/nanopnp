@@ -373,6 +373,7 @@ def _require_pdb2pqr() -> None:
             f"{_EXTRA!r} extra: importing {missing!r} failed. Install the extras with "
             "`uv sync --all-extras`, or supply the charges through inputs.pqr, which needs none",
             name=missing,
+            case_paths=("inputs.pqr",),
         ) from error
 
 
@@ -1040,7 +1041,8 @@ def _resolved(inputs: StageInputs) -> ResolvedCase:
                 "supplies inputs.charge, which replaces what stage 7 makes of the protonation"
                 if resolved.charge is not None
                 else "carries no structure: section and supplies no inputs.pqr"
-            )
+            ),
+            case_paths=("inputs.charge",) if resolved.charge is not None else ("inputs.pqr",),
         )
     return resolved
 

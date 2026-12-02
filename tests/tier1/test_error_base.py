@@ -141,6 +141,10 @@ def carried():
     raise InvalidValueError(
         "transport.stabilisation is off", case_paths=("transport.stabilisation",)
     )
+
+
+def blocked():
+    raise InvalidValueError("supply inputs.profile")
 """
 
 SOURCES = {"core/errors.py": BASE, "classes.py": CLASSES, "raises.py": RAISES}
@@ -194,14 +198,22 @@ def test_ver88_an_unlisted_raise_and_a_stale_row_are_found(tmp_path: Path) -> No
 
 
 def test_ver88_a_raise_naming_a_case_path_without_case_paths_is_found(tmp_path: Path) -> None:
-    found = case_path_findings(["transport.stabilisation", "physics.model"], tmp_path, SOURCES)
+    found = case_path_findings(
+        ["transport.stabilisation", "physics.model", "inputs.profile.path"], tmp_path, SOURCES
+    )
     assert [(f.path, f.line, f.where, f.what) for f in found] == [
         (
             "raises.py",
             _line(RAISES, '    raise InvalidValueError("transport.stabilisation'),
             "stated",
             "names the case path transport.stabilisation and passes no case_paths",
-        )
+        ),
+        (
+            "raises.py",
+            _line(RAISES, '    raise InvalidValueError("supply inputs.profile'),
+            "blocked",
+            "names the case path inputs.profile and passes no case_paths",
+        ),
     ]
 
 

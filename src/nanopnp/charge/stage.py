@@ -295,7 +295,8 @@ def _check_frames(
                 f"inputs.{key} declares model_frame_centre_z_nm {declared:g} nm and {frame} "
                 f"{centre:g} nm: the field was written in another model frame than {mesh}, so "
                 f"every feature would sit {offset:+g} nm along z from where it was written "
-                f"(section 5.3.1 NOTE on inputs.charge, inputs.eps_r); {remedy}"
+                f"(section 5.3.1 NOTE on inputs.charge, inputs.eps_r); {remedy}",
+                case_paths=(f"inputs.{key}",),
             )
 
 

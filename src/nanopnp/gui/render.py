@@ -689,7 +689,8 @@ def deployed_coefficient(run: Path, quantity: ChargeQuantity) -> DeployedCoeffic
         if fields.charge is None:
             raise UnknownNameError(
                 f"case {resolved.name!r} carries no fixed charge: it neither deposits one in "
-                "stage 7 nor supplies one through inputs.charge, so there is nothing to draw"
+                "stage 7 nor supplies one through inputs.charge, so there is nothing to draw",
+                case_paths=("inputs.charge",),
             )
         assembled = fields.charge.fixed_charge_C_m3()
         return DeployedCoefficient(

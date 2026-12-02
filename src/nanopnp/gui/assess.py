@@ -160,7 +160,8 @@ def _context(request: AssessRequest) -> _Context:
         raise UnsupportedCaseSection(
             f"case {document.name!r} supplies inputs.profile, so stages 2 to 4 do not run beside "
             "its structure and there is no stage-3 map to take the planes from; the §5.2.1 "
-            "criteria are measured against the map of a case that builds its own outline"
+            "criteria are measured against the map of a case that builds its own outline",
+            case_paths=("inputs.profile",),
         )
     store = Store(Path(request.store)) if request.store is not None else Store()
     upstream = stored_upstream(document, store=store, feeding="contour")

@@ -145,7 +145,8 @@ def _voids(atoms: np.ndarray) -> _Voids:
         except QhullError:
             raise SymmetryGateError(
                 f"channel gate: the {len(atoms)} heavy atoms span no volume to triangulate, so "
-                "they enclose no channel"
+                "they enclose no channel",
+                case_paths=("structure.symmetry.axis",),
             ) from None
     simplices = np.asarray(mesh.simplices, dtype=np.int64)
     centres, sound = circumcentres(local, simplices)
@@ -410,7 +411,8 @@ def channel_axis(
                 f"channel coverage gate: {len(centres)} of the {planes} planes {SLAB_NM:g} nm "
                 f"apart along the axis hold an enclosed space of at least {MIN_CLEARANCE_NM:g} nm "
                 "clearance, and a line needs two; the structure has no channel this method "
-                "finds (SPECIFICATION.md section 5.2 NOTE on stage 1)"
+                "finds (SPECIFICATION.md section 5.2 NOTE on stage 1)",
+                case_paths=("structure.symmetry.axis",),
             )
         found, centroid = fit_line(centres)
         turn = math.atan2(float(np.linalg.norm(np.cross(axis, found))), abs(float(axis @ found)))
@@ -448,21 +450,24 @@ def gate_channel(record: ChannelRecord) -> ChannelRecord:
             f"channel convergence gate: after {record.iterations} iterations the line through "
             f"the planes' centres still turned {record.turn_rad:.3e} rad and moved "
             f"{record.move_nm:.3e} nm, against limits of {TURN_TOL_RAD:g} rad and "
-            f"{MOVE_TOL_NM:g} nm; the channel fixes no one axis"
+            f"{MOVE_TOL_NM:g} nm; the channel fixes no one axis",
+            case_paths=("structure.symmetry.axis",),
         )
     if not record.coverage >= COVERAGE_FRACTION:
         raise SymmetryGateError(
             f"channel coverage gate: {len(record.centres_nm)} of the {record.planes} planes "
             f"{SLAB_NM:g} nm apart along the axis hold an enclosed space, a fraction of "
             f"{record.coverage:.2f} against a limit of {COVERAGE_FRACTION:g}; the channel does "
-            "not run the length of the structure"
+            "not run the length of the structure",
+            case_paths=("structure.symmetry.axis",),
         )
     if not record.tilt_deg <= ORIENTATION_LIMIT_DEG:
         raise SymmetryGateError(
             f"orientation gate: the channel's axis is {record.tilt_deg:.2f} degrees from the "
             f"file's z against a limit of {ORIENTATION_LIMIT_DEG:g}; the axis is signed by the "
             "file's +z, which must point from trans to cis, and a frame this far from it does "
-            "not name an end (SPECIFICATION.md section 5.2 NOTE on stage 1)"
+            "not name an end (SPECIFICATION.md section 5.2 NOTE on stage 1)",
+            case_paths=("structure.symmetry.axis",),
         )
     return record
 
@@ -562,7 +567,8 @@ def refit(record: ChannelRecord, mean_nm: np.ndarray, atoms_nm: np.ndarray) -> n
         # A line through fewer than two centres is any line: an angle measured to it is none.
         raise SymmetryGateError(
             f"channel drift: {len(centres)} of the {len(record.centres_nm)} planes' centres lie "
-            "in a tetrahedron that is not flat, and a frame's line needs two to be carried"
+            "in a tetrahedron that is not flat, and a frame's line needs two to be carried",
+            case_paths=("structure.symmetry.axis",),
         )
     axis, _ = fit_line(np.asarray(centres))
     return axis

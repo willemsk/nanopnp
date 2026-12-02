@@ -100,9 +100,11 @@ class NanopnpError(Exception):
         self.file = file
 
     def __str__(self) -> str:
+        """Return the words, the file they are about first where there is one."""
         return f"{self.file}: {self.message}" if self.file else str(self.message)
 
     def __reduce__(self) -> tuple[Callable[..., NanopnpError], tuple[object, ...]]:
+        """Return how to rebuild the error with its fields, no class's own constructor run."""
         return _rebuilt, (type(self), self.args, dict(self.__dict__))
 
 
@@ -137,6 +139,7 @@ class Refusal:
     exit_code: int
 
     def __str__(self) -> str:
+        """Return the words, the file they are about first where there is one."""
         return f"{self.file}: {self.message}" if self.file else self.message
 
 

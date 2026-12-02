@@ -177,7 +177,8 @@ class SolidFractionField(_SolidFractionChecks):
             raise FieldDocumentError(
                 f"inputs.eps_r names quantity {self.document.quantity!r}; a dielectric field "
                 f"supplies {SOLID_FRACTION!r}, a fraction in [0, 1] the solver blends as "
-                "eps_r = chi * eps_p + (1 - chi) * eps_r,f(<c>) (§4.4 NOTE)"
+                "eps_r = chi * eps_p + (1 - chi) * eps_r,f(<c>) (§4.4 NOTE)",
+                case_paths=("inputs.eps_r",),
             )
 
     def chi(self) -> Expression:

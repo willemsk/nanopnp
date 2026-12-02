@@ -387,7 +387,9 @@ class Project:
             raise ProjectError(f"The project holds no comparison {name!r}.")
         try:
             return ComparisonFile.model_validate(_body(location))
-        except (ProjectError, ValidationError, ValueError, yaml.YAMLError) as error:
+        except ProjectError:
+            raise
+        except (ValidationError, ValueError, yaml.YAMLError) as error:
             raise ProjectError(_first_error(error), file=str(location)) from None
 
     def set_comparison(self, name: str, **values: JsonValue) -> ComparisonFile:
@@ -716,7 +718,7 @@ class Project:
     def _verify(self, case: Case, study: Path, label: str) -> None:
         try:
             read = Case.load(study)
-        except (CaseValidationError, FileNotFoundError, ValueError) as error:
+        except (NanopnpError, FileNotFoundError, ValueError) as error:
             raise ProjectError(f"The study written to {study} is not readable: {error}") from None
         before = _comparable(case)
         after = _comparable(read)
@@ -1456,7 +1458,13 @@ class Project:
         try:
             body = _body(location)
         except (OSError, ProjectError, yaml.YAMLError, ValueError) as error:  # not UTF-8
-            return [Problem(item, None, f"{location} is not readable: {error}", suite)]
+            # A refusal of the body names its file itself.
+            said = (
+                str(error)
+                if isinstance(error, ProjectError)
+                else f"{location} is not readable: {error}"
+            )
+            return [Problem(item, None, said, suite)]
         found: list[Problem] = []
         if body.get("name") != name:
             found.append(
@@ -1491,6 +1499,9 @@ class Project:
         try:
             document = ComparisonFile.model_validate(_body(location))
         except (ProjectError, ValidationError, ValueError, OSError, yaml.YAMLError) as error:
+            if isinstance(error, ProjectError):
+                # A refusal of the body names its file itself.
+                return [Problem(item, None, str(error), "analysis")]
             return [Problem(item, None, f"{location}: {_first_error(error)}", "analysis")]
         found: list[Problem] = []
         if document.name != name:

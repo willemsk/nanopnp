@@ -517,6 +517,7 @@ def measure(
                 "a simple ring",
                 where,
                 location_nm=location,
+                case_paths=("geometry.contour.isolevel",),
             )
         )
         if polygon is None:
@@ -538,6 +539,7 @@ def measure(
                 f"a clearance of h_c = {h_c} nm",
                 _at(axis_r, float(points[nearest, 1])),
                 location_nm=(axis_r, float(points[nearest, 1])),
+                case_paths=("geometry.contour.isolevel",),
             )
         )
 
@@ -558,6 +560,7 @@ def measure(
                 f">= h_c = {h_c} nm",
                 _at(float(middle[0]), float(middle[1])),
                 location_nm=(float(middle[0]), float(middle[1])),
+                case_paths=("geometry.contour.isolevel",),
             )
         )
 
@@ -577,6 +580,7 @@ def measure(
                 f"> {FEATURE_FACTOR:g} h_c = {FEATURE_FACTOR * h_c:.4g} nm",
                 _at(float(points[pinch, 0]), float(points[pinch, 1])),
                 location_nm=(float(points[pinch, 0]), float(points[pinch, 1])),
+                case_paths=("geometry.contour.isolevel",),
             )
         )
 
@@ -597,6 +601,7 @@ def measure(
                 "no mid-plane between z nodes crosses the loop",
                 "at least one plane",
                 "over the loop's z extent",
+                case_paths=("geometry.contour.isolevel",),
             )
         )
         return ContourMeasurement(record=record, failures=tuple(failures))
@@ -624,6 +629,7 @@ def measure(
                 f"r_c - R_p >= -h_c = {-h_c} nm",
                 _at(float(lumen[low]), float(planes[low])),
                 location_nm=(float(lumen[low]), float(planes[low])),
+                case_paths=("geometry.contour.isolevel",),
             )
         )
     if not margin[high] <= BAND_HIGH_NM:
@@ -635,6 +641,7 @@ def measure(
                 f"r_c - R_p <= {BAND_HIGH_NM} nm",
                 _at(float(lumen[high]), float(planes[high])),
                 location_nm=(float(lumen[high]), float(planes[high])),
+                case_paths=("geometry.contour.isolevel",),
             )
         )
     return ContourMeasurement(record=record, failures=tuple(failures))
