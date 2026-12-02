@@ -27,3 +27,14 @@ record what it was resolved from.
 | Solver | Physics model; `terms`, each term the built model assembles, in its order, as `{name, clause, verified_by}`, `verified_by` the analytic case the term states or `unverified` where it states none, and a not-run record where no model was built (FR-45); element orders, continuation rungs, nonlinear and linear settings, iteration counts, and `threads`: the linear-algebra thread count the solve ran with (`OPENBLAS_NUM_THREADS`), or none where nothing pinned it and the libraries chose their own. The run record states the same count, and each converged field's norm, gradient norm and integral (§5.3.2's NOTE on QR-08). The count is a record and keys no result: a stored solve is reused at any count and keeps the count it was solved with, and two machines' solves of one key may differ at rounding (FR-25; §8.2.42 AR3) |
 | Stabilisation | The stabilisation mode that produced the number, its tuning parameters and the provenance of each, and — where a mode is active — its own contribution to the current and the largest cell Péclet number per species (§6.4, NUM-12, NUM-13) |
 | Deviations | Every switch set away from the validated default, including `dielectric_gradient_forces` (PHY-23) |
+
+NOTE (the run record; §8.2.50 AZ5; §8.2.53 BC20; RUL-7.03-1; WP7.03): the run directory's `run.json` is a
+typed record, `nanopnp/run/v0.8`, written in the canonical encoding of §5.3.2 by one writer and read by one
+reader, which every other reader of the program goes through. It holds the case's and the manifest's hashes, the
+run directory, its store, each stage's record (name, number, schema, key, whether it came from the store, its
+time), each artefact's schema and key, the scalar quantities, the converged fields' norms, the result files and
+the thread count. The reader checks the record's schema identifier before anything else and refuses any other,
+an earlier version's among them, naming the schema found, the one it reads and the `CHANGELOG.md` entry, with
+the remedy to run the case again; it converts nothing, and none is converted before v1.0. The record is no
+stage's input and keys nothing, so a study run again lands in the folder of its earlier run and writes over its
+record. `nanopnp inspect` alone lists a record of another schema, key by key (IF-02's NOTE on reading).

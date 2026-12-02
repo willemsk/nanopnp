@@ -15,7 +15,9 @@ is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model 
 `inputs/`, `runs/<study>/<run>/`, `sweeps/` and `store/`. An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`.
 The folder is the truth: a file the index lacks is appended on opening, and an indexed name without its
 file is a problem, never a refusal to open. A run is `runs/<study>/<short key>`, and
-`upto-<stage>-<short key>` when its walk stopped early. A continuum model's charge built alone in the
+`upto-<stage>-<short key>` when its walk stopped early. A study lists a run only where its record reads
+(§5.3.3's NOTE on the run record): a run an earlier version wrote is absent to every screen, to the store's
+clean-up and to the export, and running its study again writes the new record over it (RUL-7.03-1). A continuum model's charge built alone in the
 meso suite (`Project.charge_case`) writes its record in the store, as
 `store/runs/<model>-upto-charge-<short key>`, from which its deployed charge is drawn; the store's
 clean-up keeps it while its key is the model's (§8.2.42 AR8). `api.Project` is the library's whole
@@ -41,7 +43,7 @@ shows: each model's exposed values in model order, then each key the study sets,
 override, each with its owner, unit, range, the model's value and the study's.
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
 readable files: the project file, the items, `inputs/` with each input at its path there and each linked
-input copied in and its items rewritten, each run's record, resolved case and manifest with its
+input copied in and its items rewritten, each listed run's record, resolved case and manifest with its
 `results/`, each result at its path in the stored report it belongs to, and each sweep's records. The
 copied run record names the copy's directory and files, and the copy's store, which goes only with
 `store=True`. An input the project cannot find, and two inputs that take one path in the copy, are
@@ -53,8 +55,8 @@ folders of the project, first then second, relative to it), `quantity` (`potenti
 `mesh`), `colour_map` and `range` (None by default), and no physics.
 `Project.new_comparison` writes one over two runs, `Project.comparison` reads it and
 `Project.set_comparison` sets its values, each written only once it reads back. A run it names that holds
-no `run.json` is a problem at `runs`, never a refusal to open; an export copies the file unchanged, its
-runs with it. Its difference (`post.fields.field_difference`) samples both runs onto one cell-centred
+no `run.json`, or one the reader refuses (then with the reader's sentence), is a problem at `runs`, never a
+refusal to open; an export copies the file unchanged, its listed runs with it. Its difference (`post.fields.field_difference`) samples both runs onto one cell-centred
 (r, z) grid of about 10⁶ cells over the overlap of their fluids' boxes, each run on the set its quantity
 is solved on, and is NaN where either fluid lacks a cell's centre. From that package, the project's **results**
 are one file, `results.yaml` (`nanopnp/results/v0.9`, the release that ships it: §8.2.7 G6; §8.2.47 AW1; §8.2.49 AY1; §8.2.53 BC7) beside the project file, holding no physics: the tree

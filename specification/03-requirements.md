@@ -69,7 +69,9 @@ prints the whole record a caller parses, unchanged by that reading. `nanopnp ins
 by its schema: a run directory or its manifest as its model, its stages, each rung with its Newton
 iterations and time, its quantities and its deviations; a sweep dataset as a table of its points,
 with each rectification ratio beside the values that make its pair; a stored artefact as its schema,
-key and summary. A record of another schema is listed key by key. Two run directories given together
+key and summary. A record of another schema is listed key by key, and so is a run directory whose run record
+is of another schema, which a comparison of two runs and every other command refuse with exit `3` (§5.3.3's NOTE
+on the run record). Two run directories given together
 are compared: the case fields that differ, the deviations of each run, and each quantity of either
 side by side with their relative difference. A comparison exits `0`, being a reading and not a test.
 
