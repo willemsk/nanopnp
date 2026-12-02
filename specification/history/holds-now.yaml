@@ -401,7 +401,7 @@ AZ1: '§5.4.1 NOTE; Appendix A''s QR-13 row; MOD-10; its round amended by BC1 an
 AZ2: '§2.7; §8.1''s Phase 7 row and GUI increment 7; REV-270; open: Phase 7''s fields package'
 AZ3: 'FR-35''s NOTE; REV-254, REV-242; open: WP7.02, the error base, and WP7.14, the refusals reworded (BA4; BC7; RUL-P7.1-3)'
 AZ4: '§8.1''s Phase 7 row; §8.3; the review register; MOD-08; its packages'' number amended by BA4, their phase by BC7'
-AZ5: '§2.7; open: WP7.03, the run record, and WP7.04, the fields (§5.3.3); the results file Phase 8''s tree (§5.3.5; RUL-P7.1-1)'
+AZ5: '§2.7; open: WP7.04, the fields (§5.3.3); the results file Phase 8''s tree (§5.3.5; RUL-P7.1-1)'
 AZ6: '§8.1''s Phase 7 gate; REV-60, REV-156, REV-171; open: Phase 7''s speed-up'
 AZ7: 'spent; the round is §8.2.51'
 AZ8: '§8.4.4; §7.6; np-ship/phase.md; the Phase 6 plan'
