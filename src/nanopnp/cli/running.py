@@ -154,6 +154,12 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
             if (target / candidate).is_file():
                 target = target / candidate
                 break
+        else:
+            raise MissingFileError(
+                f"{args.target} holds no {MANIFEST_FILENAME}, meta.json, {RUN_RECORD_FILENAME} or "
+                f"{DATASET_FILENAME}; give a run directory, a stored artefact directory, a sweep "
+                "directory, or one of those files"
+            )
         # A run of another version is listed from its record, which says which version wrote it.
         if (
             target.name == MANIFEST_FILENAME
@@ -161,12 +167,6 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
             and held_record(target.parent) is None
         ):
             target = target.with_name(RUN_RECORD_FILENAME)
-        else:
-            raise MissingFileError(
-                f"{args.target} holds no {MANIFEST_FILENAME}, meta.json, {RUN_RECORD_FILENAME} or "
-                f"{DATASET_FILENAME}; give a run directory, a stored artefact directory, a sweep "
-                "directory, or one of those files"
-            )
     if args.section is not None and args.section not in reading.SECTIONS:
         args.parser.error(
             f"--section {args.section!r} names no manifest group; give one of "

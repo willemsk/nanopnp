@@ -8,6 +8,9 @@ worker on Sonnet at high effort, as the plan's Executor says.
 - `b4e2ae8` `feat: the typed run record, its one reader and writer (WP7.03 item 1)`.
 - `c68f132` `feat: the library reads the run record through its one reader (WP7.03 item 2)`.
 - `docs: WP7.03 hand-off, item 3 to a worker`: this note.
+- `fix: inspect reads a run directory again (WP7.03 item 2)`: item 2's switch to `run.json` had taken the
+  `for` loop's `else` in `cli/running.py:_inspect`, so every run directory was refused; the push gate's ten
+  errors in `tests/tier2/test_examples_01_quickstart.py`.
 
 **Measured.**
 
