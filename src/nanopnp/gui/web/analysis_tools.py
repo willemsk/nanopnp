@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 from nicegui import events, run, ui
 
 from nanopnp.api.project import ProjectError
-from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.gui.geometry import colour_maps
 from nanopnp.gui.render import (
     FieldsRequest,
@@ -447,7 +447,13 @@ class _AnalysisPage:
         if choice is None:
             return
         self.shell.result_shown = str(choice.directory)
-        state = self.model.state(choice.directory)
+        try:
+            state = self.model.state(choice.directory)
+        except NanopnpError as error:
+            # A sweep's member stays listed whatever its run's record, which may not read.
+            self.say(str(error))
+            self.empty_tiles("Run it again to see its result here.")
+            return
         fields = self.model.fields(choice.directory) if state == "solved" else None
         self.explain(choice, state, fields is not None)
         with self.pane:
@@ -883,7 +889,12 @@ class _AnalysisPage:
         for lead, path, fields in zip(("first", "second"), runs, held, strict=True):
             if fields is not None:
                 continue
-            state, key = self.model.state(path), (path, "fields")
+            key = (path, "fields")
+            try:
+                state = self.model.state(path)
+            except NanopnpError as error:
+                lacking.append(f"The {lead} run does not read: {error}")
+                continue
             if state == "removed":
                 removed.append(lead)
             elif state == "unsolved":

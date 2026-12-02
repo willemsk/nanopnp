@@ -105,8 +105,8 @@ class RunRecord(_Frozen):
 
 def _refused_schema(found: object) -> str:
     return (
-        f"The run record declares schema {found!r}. This version reads {RUN_SCHEMA!r} and "
-        "converts no earlier record (CHANGELOG.md, WP7.03). Run the case again."
+        f"The run record declares schema {found!r}. This version reads {RUN_SCHEMA!r} alone "
+        "and converts no record of another schema (CHANGELOG.md, WP7.03). Run the case again."
     )
 
 
@@ -125,7 +125,7 @@ def read_record(
     MissingFileError
         The directory holds no ``run.json``.
     RunRecordError
-        The file is not JSON, not an object, of another schema or not a run record.
+        The file does not read, is not JSON, not an object, of another schema or not a run record.
     """
     path = Path(directory) / RUN_RECORD_FILENAME
     if document is None:
@@ -136,9 +136,14 @@ def read_record(
             )
         try:
             parsed = decode_floats(json.loads(path.read_text(encoding="utf-8")))
-        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        except OSError as error:
+            raise RunRecordError(f"the file does not read. {error}", file=str(path)) from None
+        except (ValueError, OverflowError) as error:
+            # A float that is not hexadecimal, or too large, is not the canonical encoding.
             raise RunRecordError(
-                f"the file is not JSON, so it is not a run record. {error}", file=str(path)
+                "the file is not JSON in the canonical encoding, so it is not a run record. "
+                f"{error}",
+                file=str(path),
             ) from None
         if not isinstance(parsed, dict):
             raise RunRecordError(
