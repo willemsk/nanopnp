@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from nanopnp.charge.stage import charge_grid_key, derived_parameters, read_fields
 from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.hashing import Canonicalisable, canonical, content_hash, decode_floats
+from nanopnp.core.quantities import UNITS, plain
 from nanopnp.core.stages import create
 from nanopnp.density.grid import (
     COMSOL_DATA_HEADER,
@@ -71,10 +72,10 @@ GoldenSource = Literal["comsol", "self"]
 
 SignReference = Literal["cis", "trans"]
 
-POTENTIAL_UNIT = "V"
-CONCENTRATION_UNIT = "mol/m^3"
-VELOCITY_UNIT = "m/s"
-PRESSURE_UNIT = "Pa"
+POTENTIAL_UNIT = plain(UNITS["_V"].symbol)
+CONCENTRATION_UNIT = plain(UNITS["_mol_m3"].symbol)
+VELOCITY_UNIT = plain(UNITS["_m_s"].symbol)
+PRESSURE_UNIT = plain(UNITS["_Pa"].symbol)
 
 PROBE_FIELDS: tuple[str, ...] = (
     "potential",

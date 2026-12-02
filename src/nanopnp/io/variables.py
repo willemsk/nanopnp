@@ -14,6 +14,7 @@ from typing import Any, Literal, TypeAlias, get_args
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from nanopnp.core.errors import UnknownNameError
+from nanopnp.core.quantities import UNITS
 from nanopnp.io.case import CaseValidationError, FieldType, FieldValue
 from nanopnp.io.case_paths import SEQUENCE_INDEX, _entry_annotation, _literal_options, case_fields
 
@@ -23,13 +24,7 @@ MAX_EXPRESSION_LENGTH = 256
 
 # A unit follows from the last component of a field's name; the longest suffix is tried first.
 SUFFIX_UNITS: dict[str, str] = {
-    "_C_m2": "coulomb / meter ** 2",
-    "_nm": "nanometer",
-    "_ns": "nanosecond",
-    "_V": "volt",
-    "_M": "molar",
-    "_K": "kelvin",
-    "_e": "elementary_charge",
+    suffix: UNITS[suffix].pint for suffix in ("_C_m2", "_nm", "_ns", "_V", "_M", "_K", "_e")
 }
 
 DIMENSIONLESS: frozenset[str] = frozenset(

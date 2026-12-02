@@ -141,3 +141,24 @@ def test_ver90_every_solved_field_keeps_its_label_alias_and_domain() -> None:
     assert (vector.label, vector.component, vector.domain) == ("u_m_s", None, "fluid")
     other = quantity("current_A")
     assert (other.label, other.domain, other.unit) == ("current_A", "run", UNITS["_A"])
+
+
+def test_ver90_the_views_read_as_the_tables_they_replaced() -> None:
+    import nanopnp.plot.data as plot_data
+    from nanopnp.io.variables import SUFFIX_UNITS as VARIABLE_SUFFIXES
+    from nanopnp.post.fields import field_unit, quantity_name
+    from nanopnp.validation import comsol
+
+    for suffix, symbol in FIELDS_UNITS.items():
+        assert field_unit(f"x{suffix}") == symbol, suffix
+    for name, label, _, _, symbol in OLD_FIELDS:
+        assert field_unit(name) == symbol, name
+        assert quantity_name(name) == label, name
+    assert plot_data.DISPLAY is DISPLAY
+    assert VARIABLE_SUFFIXES == SUFFIX_UNITS
+    assert {
+        "_V": comsol.POTENTIAL_UNIT,
+        "_mol_m3": comsol.CONCENTRATION_UNIT,
+        "_m_s": comsol.VELOCITY_UNIT,
+        "_Pa": comsol.PRESSURE_UNIT,
+    } == COMSOL_UNITS

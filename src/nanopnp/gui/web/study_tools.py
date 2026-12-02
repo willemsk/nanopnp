@@ -16,6 +16,7 @@ from nicegui.elements.mixins.validation_element import ValidationElement
 
 from nanopnp.api.project import StudyValue
 from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal
+from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.chart_view import ChartView
@@ -59,8 +60,8 @@ __all__ = ["current_study", "study_page"]
 
 MODEL_PATHS = tuple(f"models.{kind}" for kind in MODEL_KINDS)
 KIND_TITLES = {"molecular": "Molecular", "continuum": "Continuum", "physics": "Physics"}
-QUANTITY_UNITS = {"V": "volt", "A": "ampere", "S": "siemens"}
-"""The units of the scalar quantities Runs lists, by the symbol their names end in."""
+RECORD_KINDS = frozenset({"potential", "current", "conductance"})
+"""The kinds of quantity Runs lists as scalars: the bias, the current and the conductance."""
 RUNS_LISTED = 12
 """How many of a study's run records Runs lists, the newest first."""
 
@@ -1343,10 +1344,11 @@ class _StudyPane(_Pane[StudyModel]):
         # The scalar quantities, each in its unit with its prefix: the bias, the current, the
         # conductance.
         said = ", ".join(
-            f"{base} {self.text(value, QUANTITY_UNITS[symbol])}"
+            f"{name.removesuffix(unit.suffix)} {self.text(value, unit.pint)}"
             for name, value in (quantities.items() if quantities is not None else ())
-            for base, _, symbol in [name.rpartition("_")]
-            if symbol in QUANTITY_UNITS
+            for unit in [unit_of(name)]
+            if unit is not None
+            and unit.kind in RECORD_KINDS
             and isinstance(value, int | float)
             and not isinstance(value, bool)
         )
