@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from typing import Any, Literal, get_args, get_origin
+from typing import Annotated, Any, Literal, get_args, get_origin
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from pydantic.fields import FieldInfo
@@ -50,16 +50,24 @@ class FieldReference:
     ----------
     container
         ``model``, ``mapping`` or ``sequence``: how the field is reached from its block.
+    constraints
+        What the schema declares beside the annotation, such as a bound or a validator.
     """
 
     path: str
     annotation: FieldType
     container: Literal["model", "mapping", "sequence"] = "model"
+    constraints: tuple[object, ...] = ()
 
     def validate(self, value: FieldValue) -> FieldValue:
         """Return ``value`` as the declared type accepts it; CaseValidationError if refused."""
+        # The field's own constraints, such as a bound or a validator, which pydantic keeps
+        # apart from its annotation.
+        declared = (
+            Annotated[(self.annotation, *self.constraints)] if self.constraints else self.annotation
+        )
         try:
-            return _adapter(self.annotation).validate_python(value)
+            return _adapter(declared).validate_python(value)
         except ValidationError as error:
             reasons = "; ".join(problem["msg"] for problem in error.errors())
             raise CaseValidationError(
@@ -109,6 +117,7 @@ def field_at(path: str) -> FieldReference:
     annotation: FieldType = CaseDocument
     container: Literal["model", "mapping", "sequence"] = "model"
     walked: list[str] = []
+    constraints: tuple[object, ...] = ()
 
     for component in components:
         # Container first: a ``list[Species]`` carries a model and is indexed; asking the block
@@ -124,6 +133,7 @@ def field_at(path: str) -> FieldReference:
             )
         if entry is not None:
             annotation, container = entry
+            constraints = ()
         elif owner is not None:
             field = _field_named(owner, component)
             if field is None:
@@ -137,6 +147,7 @@ def field_at(path: str) -> FieldReference:
                 )
             annotation = field.annotation
             container = "model"
+            constraints = tuple(field.metadata)
         else:
             prefix = ".".join(walked)
             raise UnknownCasePathError(
@@ -146,7 +157,9 @@ def field_at(path: str) -> FieldReference:
         walked.append(component)
         owner = _model_of(annotation)
 
-    return FieldReference(path=path, annotation=annotation, container=container)
+    return FieldReference(
+        path=path, annotation=annotation, container=container, constraints=constraints
+    )
 
 
 SEQUENCE_INDEX = "0"

@@ -481,13 +481,32 @@ def continuum_entries(out: Path, servers: list[subprocess.Popen[str]]) -> list[d
     return manifest
 
 
-PHYSICS_TOOLS = ("equations", "electrolyte", "conditions", "exposed")
+PHYSICS_TOOLS = ("equations", "electrolyte", "conditions", "names", "exposed")
 STUDY_BIAS_V = 0.2
 """A bias the charged tube's study sets itself: shown in it, a physics model marks and leaves it."""
 IONS = [{"name": "Na+", "z": 1}, {"name": "Cl-", "z": -1}]
-PHYSICS_EXTRAS: tuple[tuple[str, str, list[str]], ...] = (
+PHYSICS_EXTRAS: tuple[tuple[str, str, list[str | dict[str, str]]], ...] = (
     ("conditions-picked", "/physics/conditions", ["[data-control=role-wall]"]),
     ("conditions-mesh", "/physics/conditions", ["[data-control=physics-show-mesh]"]),
+    # Two fields named; the pressure named r, a clash with the point's r; the clash removed.
+    (
+        "names-renamed",
+        "/physics/names",
+        [
+            {"fill": "[data-control=field-physics-names-phi]", "value": "V"},
+            {"fill": "[data-control=field-physics-names-c_Na]", "value": "sodium"},
+        ],
+    ),
+    (
+        "names-clash",
+        "/physics/names",
+        [{"fill": "[data-control=field-physics-names-p]", "value": "r"}],
+    ),
+    (
+        "names-cleared",
+        "/physics/names",
+        [{"fill": "[data-control=field-physics-names-p]", "value": ""}],
+    ),
     (
         "conditions-in-tube",
         "/physics/conditions",
@@ -501,8 +520,8 @@ PHYSICS_EXTRAS: tuple[tuple[str, str, list[str]], ...] = (
     ),
 )
 """The quick-start model's tools in states of their own: a role picked, the mesh shown under the
-boundaries, the model shown in the charged tube's study, which sets its own bias, and pnp-ns
-chosen for it."""
+boundaries, two fields named and a clash of names, the model shown in the charged tube's study,
+which sets its own bias, and pnp-ns chosen for it."""
 
 
 def physics_project(out: Path, name: str) -> Path:
