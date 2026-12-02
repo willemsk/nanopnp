@@ -1,26 +1,26 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.03 merged.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.03 merged, WP7.04 planned and awaiting the plan's merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The third package is built. A run's record, the small file that lists a run's stages, results and
-numbers, has one definition and one reader, and the record a version before this one wrote is refused, as you
-ruled: after the update a project opens with its models and studies, and each study shows no runs until it is run
-again. A clean-up of the store and an export treat those old runs as absent too. The units of every quantity, five
-tables before, are one catalogue that each screen, figure and check reads. No number, label or screen changes
-otherwise.
+**What changes.** The fourth package is planned. A map, a cut line, a probe and a difference of two runs will show
+the solved field itself at every point, where today they read along straight lines between a cell's stored
+points. As you ruled, a run solved with third-order elements is kept at ten points per cell and read exactly too,
+so every view works at every order. The workbench's file of fields is written by the library under a new format
+name; an old one is written again. No current, conductance or stored number moves.
 
-**Cost.** The review and the continuous checks remain, then your merge.
+**Cost.** One carried session, 4 to 7 agent hours; your touches are the plan's merge and the package's. A
+third-order run's file of fields is about twice as large.
 
-**What could go wrong.** A place that still read the file by itself would show an old run half-read; a new check
-finds none and fails on any that comes. A wrong unit factor would show a number a thousand times off; each factor is
-checked against the unit library's own. A clean-up after the update removes an old run's stored results unless its
-study is run again first; the change list says so.
+**What could go wrong.** A wrong weight would show a slightly wrong map: a test reads known curves back to twelve
+digits at every order. Between stored points a concentration can read below zero where the solver's curve dips;
+it is shown as it is. A third-order run exported for other viewers stays exact at six points per cell only; an
+open item gives that to the exports package.
 
-**Your call.** None now: merge the package's pull request once its review is done.
+**Your call.** Merge the plan's pull request to approve it.
 
 ## Position
 
@@ -28,11 +28,13 @@ study is run again first; the change list says so.
   [the rulings](../../../specification/history/phase-7.1-phase-6-exit-and-phase-7-decisions.md), RUL-P7.1-1 to
   RUL-P7.1-9), `v0.8`: WP7.01 to WP7.16 and the close, WP7.17, each carried.
 - **WP7.01 to WP7.03 are merged** ([WP7.01](wp7.01-python-312-ci-and-dependencies.md),
-  [WP7.02](wp7.02-the-error-base.md)).
-- **WP7.03, the run record and the quantity catalogue, is merged and tagged `v0.8.0-alpha.3`**
-  ([its plan](wp7.03-the-run-record-and-the-quantity-catalogue.md);
-  [the ruling](../../../specification/history/wp7.03-the-run-record-and-the-quantity-catalogue.md), RUL-7.03-1),
-  reviewed; VER-89 and VER-90 tested in Tier 1.
-- **Next:** by scope, `/np-plan wp 7.04`, the fields.
+  [WP7.02](wp7.02-the-error-base.md), [WP7.03](wp7.03-the-run-record-and-the-quantity-catalogue.md)), WP7.03
+  tagged `v0.8.0-alpha.3`.
+- **WP7.04, the fields, is planned** ([its plan](wp7.04-the-fields.md);
+  [the ruling](../../../specification/history/wp7.04-the-fields.md), RUL-7.04-1); §3.1's NOTE on a field read
+  between its nodes and §5.3.3's NOTE on the solved-fields file written, IF-07's NOTE amended, VER-91 born,
+  REV-7.04-1 opened for WP7.11. It depends on WP7.03 alone.
+- **Next:** the author merges the plan's pull request, `docs: plan WP7.04: The fields`; then `/np-carry wp 7.04`
+  builds it from `main`. **By scope after it:** `/np-plan wp 7.05`, the definitions.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning
   (WP7.09's plan); a pore shape's interface (WP7.08's plan); the paper's figure data (the close).

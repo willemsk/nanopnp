@@ -166,7 +166,10 @@ NOTE (IF-07, field export): solution fields are written as XDMF with HDF5 heavy 
 set — the mesh vertices together with the edge midpoints, `ndof = nv + nedge` — with topology
 `Triangle_6`. A P2 function on a straight-sided triangle is determined by its six nodal values, and a
 P1 function's midpoint value is the mean of its endpoints, so one node set records both orders of
-NUM-01 exactly and no interpolation error is introduced by the export. Midside nodes SHALL be
+NUM-01 exactly and no interpolation error is introduced by the export. A field of order 3, which
+§5.3.1's `numerics.elements` admits, is written at the same node set, XDMF naming no ten-node
+triangle: it is exact at its nodes and a quadratic between them, and the solved-fields file holds it
+exactly (the NOTE below; REV-7.04-1). Midside nodes SHALL be
 identified by the unordered pair of vertices they lie between rather than by any backend's local edge
 numbering. Ω and Ω_w are written as separate files: the fields of NUM-01 that live on the fluid alone
 SHALL NOT be padded over the solid, because a zero concentration inside a wall is indistinguishable
@@ -175,6 +178,23 @@ in a viewer from a converged depletion. Coordinates are in nm, matching the MSH 
 the file so that the nondimensional state remains recoverable. The `2π` of the axisymmetric measure
 SHALL NOT be applied: exported fields are pointwise, and §6.7 restores that factor exactly once, in
 the quantity-of-interest extraction. Heavy data is compressed.
+
+NOTE (a field read between its nodes; FR-30, FR-32; §8.2.50 AZ2; RUL-7.04-1; REV-270; WP7.04): a map, a
+cutline, a probe and the difference of two runs read a solved field at a point by the basis of the cell
+that holds the point, on the field's nodal values: the six quadratic functions of the P2 node set, or
+the ten cubic functions of the P3 node set. A run's fields are kept for this on the nodes of the highest
+order among the fields of each domain, Ω and Ω_w apart and the P2 set at least: at order 3 the mesh
+vertices, the two points at the thirds of each edge and each cell's centroid,
+`ndof = nv + 2·nedge + ne`, a point on an edge identified by the unordered pair of its edge's vertices
+and the nearer of them. A polynomial of the nodes' order or lower on a straight-sided triangle is
+determined by its values at them, so every order `numerics.elements` admits is read as it was solved,
+with no interpolation error, and no view refuses one (RUL-7.04-1). A field of NUM-02's logarithmic
+branch is kept as `c_i` and read as the exponential of the basis's sum over `ln c_i` at the nodes, the
+solver's variable. On the primitive branch a value read between nodes is the solved polynomial's: it
+may leave the range of its nodal values, a concentration below zero among them, and SHALL NOT be
+clipped. The fields carry each field's order and branch beside its values, and fields that state
+neither for a field they hold SHALL be refused. A figure that shades a field over the mesh draws the
+nodal values on each cell's split into linear triangles and reads none between them (REV-270).
 
 ### 3.2 Functional requirements
 

@@ -38,3 +38,13 @@ an earlier version's among them, naming the schema found, the one it reads and t
 the remedy to run the case again; it converts nothing, and none is converted before v1.0. The record is no
 stage's input and keys nothing, so a study run again lands in the folder of its earlier run and writes over its
 record. `nanopnp inspect` alone lists a record of another schema, key by key (IF-02's NOTE on reading).
+
+NOTE (the solved-fields file; §8.2.50 AZ5; RUL-7.04-1; WP7.04): the library writes a run's solved fields,
+when asked, to `fields.npz` in the run directory, under `nanopnp/solved-fields/v0.8`: a header in the
+canonical encoding of §5.3.2, which holds the schema, the solve's hash, the model, each field's domain,
+element order and NUM-02 branch, each species' bulk value and the pore wall's extent, beside the node
+coordinates, the cells of six or ten nodes and the nodal values in SI (§3.1's NOTE on a field read
+between its nodes). The reader refuses a file with no header or of another schema, naming the file and
+the schema it reads; it converts nothing, and a file of another schema, or of another solve than the
+run's, is written again. The walk writes none, as it writes no field export nobody asked for (§5.3.1's
+NOTE on `outputs:`). The file is no stage's input and keys nothing, and the run record does not list it.
