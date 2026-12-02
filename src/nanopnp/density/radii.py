@@ -75,7 +75,7 @@ class RadiusSet(_Strict):
 
         Raises
         ------
-        FileNotFoundError
+        MissingFileError
             If no set of that name is installed.
         """
         text = radii_file(name).read_text(encoding="utf-8")
@@ -175,7 +175,7 @@ def resolve_radii(
         residue, _, name_ = str(unique[index]).partition("\t")
         try:
             radii_A[index] = radius_set.radius_A(residue, name_)
-        except KeyError as error:
+        except UnknownNameError as error:
             first = int(first_seen[index])
             number = f"{int(resid[first])}{str(icode[first]).strip()}"
             raise DensityInputError(
@@ -236,7 +236,7 @@ def resolve_protonated_radii(name: str, table: ProtonationTable) -> ResolvedRadi
             if key not in known:
                 try:
                     known[key] = _patched_radius_A(radius_set, parent, patch, atom)
-                except KeyError as error:
+                except UnknownNameError as error:
                     first = atoms.start + int(first_seen[index])
                     number = f"{int(table.resid[first])}{str(table.icode[first]).strip()}"
                     raise DensityInputError(
