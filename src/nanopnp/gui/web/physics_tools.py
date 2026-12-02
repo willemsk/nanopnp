@@ -62,6 +62,8 @@ FIELD_WORDS = {
     "pressure": "Pressure",
 }
 """What each field a model solves is, in words; an ion's concentration and current say their ion."""
+UNLISTED = "Not listed while the study cannot run"
+"""What a name's field is, while the shown study lists no fields."""
 LATER = ", later"
 """What an option this release does not apply says after its name."""
 STERIC = (
@@ -729,10 +731,13 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             library = field_names(keys, {})
         except DefinitionError:
             library = {}
+        # Unlisted fields leave each name of the table a field of unknown kind, not a stray one.
+        stray = None if library else UNLISTED
         with (
+            ui.element("div").props(f"data-control={field_control(NAMES)}"),
             ui.element("div")
             .classes("names")
-            .props('data-control=tool-parts role=table aria-label="Variable names"')
+            .props('data-control=tool-parts role=table aria-label="Variable names"'),
         ):
             with ui.element("div").classes("names-row names-head").props("role=row"):
                 for text in ("", "Field", "Library", "Name", ""):
@@ -743,7 +748,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
                 self.name_row(name, f"{said}, {unit.symbol}" if unit else said, table)
             for name in table:
                 if name not in library.values():
-                    self.name_row(name, None, table)
+                    self.name_row(name, stray, table)
         if self.model is None:
             ui.label("No physics model is open, so no fields are listed.").classes("later")
         elif not library:
@@ -781,20 +786,35 @@ class _PhysicsPane(_Pane[PhysicsModel]):
 
     def rename(self, library: str, name: str, box: ui.input) -> None:
         """Write the model's table with ``library`` named ``name``; a blank name removes it."""
+        model = self.model
+        if model is None or not self.writing:
+            return
         table = self.names_table()
         table[library] = name.strip()
         kept = {key: value for key, value in table.items() if value and value != key}
-        # The field that typed the name shows a refusal of it.
-        self.controls[NAMES] = box
-        self.write(NAMES, kept or None)
-        if box.value and name == "":
-            self.writing = False
+        written = kept or None
+        if written is not None or _value_of(self.body(), NAMES) is not None:
             try:
-                box.value = ""
-            finally:
-                self.writing = True
+                self.put(NAMES, written)
+            except (NanopnpError, ValueError) as error:
+                # Refused at the row that typed it; the file keeps its table.
+                box.error = str(error).replace(f"{model.project.root}/", "")
+                return
+        self.writing = False
+        try:
+            # Every other row shows the file's table again, a refused name typed there with it.
+            held = self.names_table()
+            for path, each in self.name_rows.items():
+                control = self.controls[path]
+                if isinstance(control, ui.input):
+                    control.error = None
+                    if control is not box or name == "":
+                        control.value = held.get(each, "")
+        finally:
+            self.writing = True
         for path in self.name_rows:
             self.mark(path, False)
+        self.after_write(NAMES)
 
     def names_page(self) -> None:
         """Draw the Variable names tool's view: the name a formula reads each field by."""

@@ -222,6 +222,7 @@ class SweepPlan:
                 f"this plan was built against a different {self.base_path}:\n"
                 f"  planned against: {self.base_hash}\n"
                 f"  on disk now:     {found}\n"
+                "The case was edited, or a release that keys a case otherwise made the plan. "
                 "Every member would solve a case this plan never enumerated and report it under "
                 "the plan's own point identities; re-plan the sweep"
             )

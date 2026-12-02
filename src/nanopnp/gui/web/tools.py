@@ -183,6 +183,7 @@ FIELDS: dict[str, Field] = {
     "boundary_conditions.walls.slip": Field("Flow at walls", "choice"),
     "boundary_conditions.wall_charge_C_m2": Field("Wall charge", "number", unit="C m⁻²"),
     "physics.solid_permittivities": Field("Solid permittivities", "materials"),
+    "physics.names": Field("Variable names", "list"),
     "models.molecular": Field("Molecular model", "choice"),
     "models.continuum": Field("Continuum model", "choice"),
     "models.physics": Field("Physics model", "choice"),

@@ -23,7 +23,7 @@ from nanopnp.api.session import Session
 from nanopnp.core.errors import EXIT_CASE, NanopnpError, UnknownNameError
 from nanopnp.core.hashing import file_hash
 from nanopnp.io import case as schema
-from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue
+from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue, current
 from nanopnp.io.case_paths import (
     SEQUENCE_INDEX,
     UnknownCasePathError,
@@ -36,6 +36,7 @@ from nanopnp.io.case_paths import (
 )
 from nanopnp.io.defaults import Change, changes, mapping_changes
 from nanopnp.io.models import (
+    EARLIER_MODEL_SCHEMAS,
     EXPOSED,
     METADATA_KEYS,
     MODEL_KINDS,
@@ -1339,6 +1340,9 @@ class Project:
         # reads as a case.
         location = self.path("study", name)
         location.parent.mkdir(parents=True, exist_ok=True)
+        if "schema" in body:
+            # Written under the identifier whose keys it may now hold.
+            body = {**body, "schema": current(body["schema"])}
         staged = location.with_name(f".{location.name}.staged")
         staged.write_text(_text(body), encoding="utf-8")
         try:
@@ -1376,6 +1380,9 @@ class Project:
         # only once it reads as a model and, for a kind built alone, as a case.
         location = self.path(kind, name)
         location.parent.mkdir(parents=True, exist_ok=True)
+        if body.get("schema") in EARLIER_MODEL_SCHEMAS.get(kind, ()):
+            # Written under the identifier whose keys it may now hold.
+            body = {**body, "schema": SCHEMAS[kind]}
         staged = location.with_name(f".{location.name}.staged")
         staged.write_text(_text(body), encoding="utf-8")
         try:
