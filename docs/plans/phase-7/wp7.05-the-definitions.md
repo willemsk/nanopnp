@@ -332,7 +332,7 @@ solve hash, each value `RunData.fields()`'s. `render_fields` calls `RunData.open
 - [x] 1. `src/nanopnp/io/expressions.py`, new, and `src/nanopnp/io/variables.py` on it: the parser, the order,
   `walk` and `ExactOps` (D1, D8); done when `tests/tier1/test_variables.py`, with its one more test,
   `tests/tier1/test_models.py` and `tests/tier1/test_error_base.py` pass. **Executor:** main
-- [ ] 2. `src/nanopnp/post/definitions.py`, new: `CheckOps`, `ArrayOps`, `check`, `Definitions`, `for_fields`, the
+- [x] 2. `src/nanopnp/post/definitions.py`, new: `CheckOps`, `ArrayOps`, `check`, `Definitions`, `for_fields`, the
   names, the study's variables, the library and its descriptions; `Located.read`'s component in
   `src/nanopnp/post/fields.py` (D2 to D5, D7); done when `tests/tier1/test_definitions.py`, new, parts (a) to
   (d), and `tests/tier1/test_analysis.py` pass. **Executor:** main
