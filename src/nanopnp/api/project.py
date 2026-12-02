@@ -20,7 +20,7 @@ from pydantic_core import to_jsonable_python
 from nanopnp.api.case import Case
 from nanopnp.api.reproduce import Reproduction, reproduce
 from nanopnp.api.session import Session
-from nanopnp.core.errors import EXIT_CASE, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, NanopnpError, UnknownNameError
 from nanopnp.core.hashing import canonical, file_hash
 from nanopnp.io import case as schema
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue
@@ -387,7 +387,7 @@ class Project:
             raise ProjectError(f"The project holds no comparison {name!r}.")
         try:
             return ComparisonFile.model_validate(_body(location))
-        except (ValidationError, ValueError, yaml.YAMLError) as error:
+        except (ProjectError, ValidationError, ValueError, yaml.YAMLError) as error:
             raise ProjectError(_first_error(error), file=str(location)) from None
 
     def set_comparison(self, name: str, **values: JsonValue) -> ComparisonFile:
@@ -1455,7 +1455,7 @@ class Project:
             return self._comparison_problems(name, location)
         try:
             body = _body(location)
-        except (OSError, yaml.YAMLError, ValueError) as error:  # ValueError: not UTF-8, not a map
+        except (OSError, ProjectError, yaml.YAMLError, ValueError) as error:  # not UTF-8
             return [Problem(item, None, f"{location} is not readable: {error}", suite)]
         found: list[Problem] = []
         if body.get("name") != name:
@@ -1480,7 +1480,7 @@ class Project:
                 resolve(case, base=case.source.base)
             else:
                 read_model_file(kind, location, rebase=False)
-        except (CaseValidationError, FileNotFoundError, ValueError, KeyError) as error:
+        except (NanopnpError, FileNotFoundError, ValueError) as error:
             where_path = _error_path(error)
             refused = _owner_suite(where_path) if where_path and kind == "study" else suite
             found.append(Problem(item, where_path, str(error), refused))
@@ -1490,7 +1490,7 @@ class Project:
         item = item_reference("comparison", name)
         try:
             document = ComparisonFile.model_validate(_body(location))
-        except (ValidationError, ValueError, OSError, yaml.YAMLError) as error:
+        except (ProjectError, ValidationError, ValueError, OSError, yaml.YAMLError) as error:
             return [Problem(item, None, f"{location}: {_first_error(error)}", "analysis")]
         found: list[Problem] = []
         if document.name != name:
@@ -1841,7 +1841,7 @@ def _described(path: str) -> tuple[str, float | None, float | None]:
     generic = ".".join(SEQUENCE_INDEX if part.isdigit() else part for part in path.split("."))
     try:
         unit = field_unit(generic)
-    except KeyError:
+    except UnknownNameError:
         return "", None, None
     return unit, *schema_bounds(generic)
 

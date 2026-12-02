@@ -8,7 +8,7 @@ from collections.abc import Callable, Mapping
 from types import CodeType
 
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.core.hashing import Canonicalisable, canonical
+from nanopnp.core.hashing import Canonicalisable, CanonicalisationError, canonical
 from nanopnp.core.stages import (
     CancelToken,
     Progress,
@@ -137,7 +137,7 @@ class FunctionStage:
             )
         try:
             canonical(dict(found))
-        except (TypeError, ValueError) as error:
+        except CanonicalisationError as error:
             raise InvalidValueError(
                 f"stage {self.name!r} returned a value that cannot be kept: {error}"
             ) from None
