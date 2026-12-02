@@ -8,7 +8,9 @@ and a clash is refused at resolution naming `physics.names` (D2, D3). The table 
 adds a table not empty (D4). `RunData.names()` and `RunData.definitions(names=...)` read a run in its own names or
 another's (RUL-7.18-2; D6). The Physics suite's *Variable names* tool writes the table (D7). VER-93:
 `tests/tier1/test_names.py`; FR-39: `tests/tier1/test_physics_model.py`. Live: no stage key reads the table; a
-map's labels by the names are Phase 8's (REV-7.18-1).
+map's labels by the names are Phase 8's (REV-7.18-1). Left open by the review: a renamed field that takes a record number's symbol (REV-7.18-2) and two schema-refusal tests the test scope rules out (REV-7.18-3).
+
+**Measured cost** (the implement and ship sessions so far, under `/np-carry`; the plan estimated about two agent hours): 1 carried session, 11 sub-agents, 3.0 agent hours, 4 touches; claude-fable-5-2 0.09 M out, 14 M cached; claude-opus-5-5 0.31 M out, 66 M cached; claude-sonnet-5-5 0.01 M out, 1 M cached.
 Planned on 2 December 2026 on the code at `2b8f851`, under `/np-carry`: the draft by Fable 5.2 at high effort, the
 rest by Opus 5.5 at high effort. It inherits WP7.05's definitions and its one maker of a field's symbol,
 `post.definitions.symbol`.
@@ -260,7 +262,7 @@ Paths under `src/nanopnp/` are written from there.
 | The same file | 1 | VER-93 | (f) `renamed.definitions(names=twin.names())` reads under `phi` the array the twin's own read does, and its default read under `V`. (g) The renamed case built in memory by `Case.loads` takes a run folder other than its twin's, and the twin's `case.yaml` keeps its empty table; a case with no table keeps its folder | exact |
 | `tests/tier1/test_case_schema.py` | 1 | VER-47 | `v0.8` validates, `v0.6` reads as its upgrade, any other identifier is refused naming both | exact |
 | `tests/tier1/test_case_leaves.py` | 1 | VER-71 | `physics.names` is in the `provenance` set | exact |
-| `tests/tier1/test_physics_model.py` | 1 | FR-39 | A name typed in the tool is the study's resolved `physics.names`; a clash writes nothing | exact |
+| `tests/tier1/test_physics_model.py` | 1 | FR-39 | A name typed in the tool is the study's resolved `physics.names` (the `EDITS` entry `("physics.names", {"phi": "V"})`) | exact |
 
 Each item runs its own files; the land runs the rest. The tool's render and the records: the code and review (N1).
 

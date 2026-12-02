@@ -1,6 +1,6 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.05 merged, WP7.18 built, its pull request in review.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.05 merged, WP7.18 reviewed, its pull request #700 awaiting CI and the merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -29,11 +29,11 @@ of names is refused before anything is solved.
   [WP7.02](wp7.02-the-error-base.md), [WP7.03](wp7.03-the-run-record-and-the-quantity-catalogue.md),
   [WP7.04](wp7.04-the-fields.md), [WP7.05](wp7.05-the-definitions.md)); REV-7.04-1 and REV-7.05-1 stay open for
   WP7.11.
-- **WP7.18, a field's name in the physics model, is built**
+- **WP7.18, a field's name in the physics model, is reviewed and awaits the merge (PR #700; the next alpha of the open series)**
   ([its plan](wp7.18-a-fields-name-in-the-physics-model.md);
   [the rulings](../../../specification/history/wp7.18-a-fields-name-in-the-physics-model.md), RUL-7.18-1,
-  RUL-7.18-2): VER-93 passes; REV-7.18-1, a map's labels by the names, is deferred to Phase 8.
-- **Next:** `/np-ship wp 7.18`, under `/np-carry`; the author merges it. **By scope after it:** `/np-plan wp 7.06`,
+  RUL-7.18-2): VER-93 passes; REV-7.18-1, a map's labels by the names, is deferred to Phase 8; REV-7.18-2 and REV-7.18-3 are open.
+- **Next:** the author merges WP7.18. **By scope after it:** `/np-plan wp 7.06`,
   the shell's numbers into the library.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning
   (WP7.09's plan); a pore shape's interface (WP7.08's plan); the paper's figure data (the close).
