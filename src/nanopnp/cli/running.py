@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, cast
 
 from nanopnp.cli.common import _common, _emit, _positive_int, _progress, _progress_flag
 from nanopnp.cli.export import EXPORTS, export_artefact, refusal
-from nanopnp.core.errors import EXIT_OK, EXIT_USAGE, MissingFileError
+from nanopnp.core.errors import EXIT_OK, EXIT_USAGE, MissingFileError, UnknownNameError
 from nanopnp.io.artefact import CASE_SCHEMA
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -235,7 +235,7 @@ def _plot_refusal(stage: str) -> str | None:
 
     try:
         schema = describe(stage).artefact_schema
-    except KeyError as error:
+    except UnknownNameError as error:
         return str(error.args[0])
     if stage in FIGURE_FREE or figure_target(schema) is None:
         return f"stage {stage!r} declares no figure; it writes {schema}, which is not drawn"

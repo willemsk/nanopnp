@@ -456,7 +456,7 @@ def _supplied(model: ContinuumModel) -> np.ndarray | None:
         return None
     try:
         return load_profile(path).as_array()
-    except (OSError, ValueError):
+    except (OSError, InvalidValueError, ValueError):
         return None
 
 
@@ -1293,7 +1293,7 @@ def _conditions_plane(
         return Plane("model", axes, extent, (*domains, *lines), (UNMESHED,))
     try:
         mesh_hash, elements, _ = _deployed(resolved, held["mesh"], key)
-    except (KeyError, ValueError, OSError) as error:
+    except REFUSED as error:
         unread = (f"The mesh does not read: {error}",)
         return Plane("model", axes, extent, (*domains, *lines), unread)
     drawn = _mesh_layer(elements, mesh_hash, "material", None, mesh_held=mesh_held)
@@ -1313,7 +1313,7 @@ def _supplied_conditions(
     axes = ("r (nm)", "z (nm)")
     try:
         mesh_hash, elements, edges = _deployed(resolved, None, None)
-    except (KeyError, ValueError, OSError) as error:
+    except REFUSED as error:
         return Plane("model", axes, _extent([], blank), (), (f"The mesh does not read: {error}",))
     r_window, z_window = elements.lumen_nm
     extent = _extent([], (0.0, r_window, -z_window, z_window))

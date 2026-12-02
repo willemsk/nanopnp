@@ -112,7 +112,7 @@ def opening_stage(project: Project, study: str) -> str:
     try:
         case = project.study(study)
         wanted = selected_stages(resolve(case, base=case.source.base), None)
-    except (ValueError, KeyError, OSError):
+    except (NanopnpError, ValueError, KeyError, OSError):
         # A study that does not resolve is refused by the walk itself, naming why.
         return "charge"
     return "charge" if "charge" in wanted else "mesh"

@@ -16,6 +16,7 @@ from nicegui import context, events, run, ui
 from nicegui.elements.mixins.text_element import TextElement
 
 from nanopnp.charge.fields import ChargeFieldError
+from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.gui.assess import (
     Assessed,
     AssessFailed,
@@ -453,7 +454,7 @@ class _MesoPane(_ContinuumPane):
             return
         try:
             self.model.start_edit()
-        except ValueError as error:
+        except (InvalidValueError, ValueError) as error:
             ui.notify(str(error), type="negative", multi_line=True)
             return
         # The refresh deletes the button this click came from, and with it the slot's client.
@@ -506,7 +507,7 @@ class _MesoPane(_ContinuumPane):
             return
         try:
             editor.delete(chosen)
-        except (ValueError, IndexError) as error:
+        except InvalidValueError as error:
             ui.notify(str(error), type="warning", multi_line=True)
             return
         self.vertex = None
@@ -557,7 +558,7 @@ class _MesoPane(_ContinuumPane):
             return
         try:
             model.save_edit(chosen)
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             name.error = str(error).replace(f"{model.project.root}/", "")
             return
         dialog.close()

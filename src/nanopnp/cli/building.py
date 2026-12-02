@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.cli.common import _common, _destination, _emit, _positive_nm, _refuse
-from nanopnp.core.errors import EXIT_OK
+from nanopnp.core.errors import EXIT_OK, InvalidValueError, NanopnpError
 from nanopnp.mesh.defaults import (
     DEFAULT_CYLINDER_MEMBRANE_THICKNESS_NM,
     DEFAULT_CYLINDER_RESERVOIR_RADIUS_NM,
@@ -76,7 +76,7 @@ def _mesh(args: argparse.Namespace) -> int:
 
         try:
             record = read_idealised_region(Path(args.source))
-        except (OSError, ValueError, KeyError) as error:
+        except (OSError, InvalidValueError, ValueError) as error:
             _refuse(
                 args,
                 f"only an idealised pore's geometry file, which `nanopnp geometry` writes, is "
@@ -120,6 +120,7 @@ def _mesh(args: argparse.Namespace) -> int:
 
 
 def _prepare(args: argparse.Namespace) -> int:
+    from nanopnp.core.stages import MissingExtraError
     from nanopnp.structure.orient import orient_pore
 
     out = _destination(args, ".pdb")
@@ -133,7 +134,9 @@ def _prepare(args: argparse.Namespace) -> int:
             axis=args.axis,
             out=out,
         )
-    except ValueError as error:
+    except MissingExtraError:
+        raise
+    except (NanopnpError, ValueError) as error:
         _refuse(args, str(error))
     record = written.with_suffix(".prepare.json")
     payload: dict[str, Canonicalisable] = json.loads(record.read_text(encoding="utf-8"))

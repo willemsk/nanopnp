@@ -12,6 +12,7 @@ from typing import Any, cast
 import yaml
 
 from nanopnp.api.project import Project
+from nanopnp.core.errors import NanopnpError
 from nanopnp.gui.convergence import RESIDUAL, UPDATE, Band, ConvergenceModel
 from nanopnp.gui.run_model import RunControl
 from nanopnp.gui.solver import RunRequest, SolverProcess
@@ -231,7 +232,7 @@ def queue_sweep(
             return
         try:
             collect(read_plan(plan_file), directory)
-        except (OSError, ValueError, RuntimeError) as error:
+        except (NanopnpError, OSError, ValueError) as error:
             logger.warning("the sweep %s was not collected: %s", plan.name, error)
             queue.say(f"{study} sweep not collected: {error}")
             return

@@ -469,7 +469,7 @@ class ProfileEditor:
         """The loader's refusal of the loop as it stands, or ``None`` if it would load."""
         try:
             self.document()
-        except ValueError as error:
+        except InvalidValueError as error:
             return str(error)
         return None
 

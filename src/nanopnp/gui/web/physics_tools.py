@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from nicegui import run, ui
 from nicegui.elements.mixins.text_element import TextElement
 
-from nanopnp.core.errors import Refusal
+from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal, UnknownNameError
 from nanopnp.core.paths import correction_source, names_a_path
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.chart import Chart
@@ -108,7 +108,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
     def declared_unread(self) -> frozenset[str]:
         try:
             return declaration(str(self.model.shown(MODEL))).unread if self.model else frozenset()
-        except KeyError:
+        except UnknownNameError:
             return frozenset()
 
     def aside(self, path: str) -> str | None:
@@ -251,7 +251,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
         name = str(model.shown(MODEL))
         try:
             declared = declaration(name)
-        except KeyError:
+        except UnknownNameError:
             return
         why = None
         record = switch_at(path)
@@ -338,7 +338,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             try:
                 declared = declaration(name)
                 honoured = declared.switches[record.name]
-            except KeyError:
+            except (UnknownNameError, KeyError):
                 return super().lead(path)
             if len(honoured) == 1:
                 # Each switch the model cannot run with, in one line: each is its own refusal.
@@ -388,7 +388,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             return {}
         try:
             document = load_corrections(self.parameter_set())
-        except (ValueError, OSError, KeyError):
+        except (InvalidValueError, ValueError, OSError):
             return {}
         ions = sorted({f"{ion.steric_diameter_nm:g}" for ion in document.species.values()})
         return {
@@ -401,7 +401,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             return None
         try:
             return load_corrections(self.parameter_set()).concentration_validity_M
-        except (ValueError, OSError, KeyError):
+        except (InvalidValueError, ValueError, OSError):
             return None
 
     def parameter_set(self) -> str:
@@ -474,7 +474,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             return
         try:
             earlier = model.project.choose_physics(model.name, chosen)
-        except (ValueError, KeyError) as error:
+        except (NanopnpError, ValueError, KeyError) as error:
             ui.notify(str(error).replace(f"{model.project.root}/", ""), type="negative")
             return
         if earlier:
@@ -534,7 +534,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
                 continue
             try:
                 model.project.set_value("physics", model.name, path, value)
-            except ValueError as error:
+            except (NanopnpError, ValueError) as error:
                 ui.notify(str(error).replace(f"{model.project.root}/", ""), type="negative")
         self.built.changes_moved()
         self.soon(self.built.reopen)
@@ -687,7 +687,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
                 return
             try:
                 roles = role_conditions(case_model(resolved), resolved.ground)
-            except (ValueError, KeyError) as error:
+            except (NanopnpError, KeyError, ValueError) as error:
                 ui.label(f"The roles cannot be read: {error}").classes("later")
                 return
             for name, texts in roles.items():
@@ -764,7 +764,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
         name = str(model.shown(MODEL))
         try:
             declared = declaration(name)
-        except KeyError:
+        except UnknownNameError:
             ui.label(f"No model has the name {name}.").classes("later")
             return
         shown = written(declared.terms, lambda term: self.term_state(term) is None)
@@ -822,7 +822,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             return
         try:
             built = case_model(resolved)
-        except (ValueError, KeyError) as error:
+        except (NanopnpError, KeyError, ValueError) as error:
             ui.label(f"The model does not build: {error}").classes("later")
             return
         heading("Fields", 3)
