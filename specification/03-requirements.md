@@ -196,6 +196,39 @@ clipped. The fields carry each field's order and branch beside its values, and f
 neither for a field they hold SHALL be refused. A figure that shades a field over the mesh draws the
 nodal values on each cell's split into linear triangles and reads none between them (REV-270).
 
+NOTE (a definition over a solved run; FR-32, FR-39; §8.2.31 AG2; RUL-P7.1-1; RUL-7.05-1 to RUL-7.05-5;
+WP7.05): a **definition** is a constant with its unit, or an expression of a run's solved fields, the
+point's `r` and `z`, the numbers of the run's record, the variables of its study and other definitions,
+written in the grammar of a study's variables (§5.3.1's NOTE on `variables:`) and given the unit of its
+result. An expression names a field, and a number of the record, by its stored key less its unit suffix,
+the characters a name cannot hold dropped: `phi`, `p`, `c_Na`, `bias`, `current`; the two components of
+a vector by that symbol with `_r` and `_z`, `u_r` and `j_Na_z`; the point by `r` and `z`, in nm. Two
+keys that give one symbol SHALL be refused, naming both (RUL-7.05-1). It reads a variable of the run's
+study by the variable's own name, as a constant at the value and in the unit the manifest records
+(§5.3.3); where a field, `r`, `z`, a number of the record, an entry of the library's list or a user's
+own definition has that name, that one is read, and the variable is listed as hidden (RUL-7.05-3). The
+definitions are checked once, from each name's unit and with no field value: a construct off the
+whitelist, an unknown or reserved name, a cycle, operands of unlike dimensions, a declared unit of
+another dimension and a base with a unit under an exponent that varies SHALL be refused, naming the
+definition. The evaluation, at the located points of the run's fields (the NOTE above), refuses nothing:
+a point where an operation has no finite value, or where a field it reads has none, reads NaN, and the
+result is in the declared unit. The library's list holds the Faraday constant `F`, the flow speed, the
+space charge `F Σ z_i c_i` and the size of each species' current density (RUL-7.05-2).
+
+A species' current density is sampled with the run's fields: `z_i F` times the flux of PHY-04 as the
+residual's own bracket assembles it (QR-13), every term in force in it, set at the nodes of the
+concentration's order, where it is continuous across cells. It holds no stabilisation term, which
+under a stabilised mode the reported current carries (NUM-24's NOTE on a stabilised mode); the
+production solve runs without one (NUM-11). It is a field for a map, an arrow and a cut: no current,
+conductance or transport number SHALL read it (NUM-23). It is delivered as solved, and no caution is
+computed for a run (RUL-7.05-5): near a wall it is only as accurate as the wall's mesh. At a charged
+wall the diffusive part and the migration are each large and cancel, and the sampled field keeps a
+remainder: on example 02's pore under ePNP-NS, the sodium current into the wall, zero in the model, is
+42% of the fluid's largest current density at the shipped wall size of 0.35 nm, 3% at 0.1 nm and 0.5%
+at 0.05 nm, while its sum over the cross-section at the pore's middle stays within 2.7 × 10⁻³,
+7.9 × 10⁻⁴ and 2.0 × 10⁻⁴ of the recorded current. Through the middle of an uncharged pore that sum is
+each species' recorded current within 2 × 10⁻⁴ (VER-92).
+
 ### 3.2 Functional requirements
 
 | ID | Requirement | Release |

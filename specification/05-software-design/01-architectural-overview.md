@@ -55,12 +55,12 @@ stage 7).
 | `materials/` | Electrolyte models and the pluggable correction registry |
 | `physics/` | Weak forms: Poisson, Nernst–Planck, Navier–Stokes; the wall-distance field |
 | `solve/` | Continuation ladder, warm start, the solve stage |
-| `post/` | QoI extraction: current, transport number, EOF, rectification, forces |
+| `post/` | QoI extraction: current, transport number, EOF, rectification, forces; the solved fields, their read between nodes and the definitions evaluated on them (§3.1's NOTEs; WP7.04, WP7.05) |
 | `plot/` | Figures of every stage's artefact and of a sweep, drawn from the stored results alone with Matplotlib (the `plot` extra); imports no backend (§8.2.14 P3) |
 | `sweep/` | Sweep documents, planning and result collection; the members run through the `Session` (`api/`) |
 | `io/` | Case-file schema, artefact and resolved-case types, the solution-field vocabulary, result store, provenance manifests: the base every stage imports, importing only `core` at run time (`MOD-04`; WP38) |
 | `pipeline/` | Case resolution and the checks against the registries, the pipeline walk: the assembler, which imports the stages (`MOD-04`; WP38) |
-| `api/` | The Python interface: the `Case`, the `Session` that runs, sweeps and reopens it, and reproduction; the command line, the shell and the sweep runner run through it, above `sweep/` (IF-01; §8.2.23 Y4) |
+| `api/` | The Python interface: the `Case`, the `Session` that runs, sweeps and reopens it, and reproduction, and the facade that reads one run's record, fields and definitions from its folder (RUL-P7.1-1; WP7.05); the command line, the shell and the sweep runner run through it, above `sweep/` (IF-01; §8.2.23 Y4) |
 | `cli/` | Command-line entry points |
 | `gui/` | The workbench: its view-models, and the browser shell in `gui/web/` (NiceGUI) |
 | `validation/` | Benchmarks, MMS, COMSOL comparison harness, regression fixtures |
