@@ -1,23 +1,20 @@
 # WP7.02 hand-off
 
-**Step.** Implement, item 6 (the parents dropped): main's part and groups 1 to 4 committed; the fifth of eight
-catch-reading `WORKER`s (group `charge`, `materials`, `post`) is handed back.
+**Step.** Implement, item 6 (the parents dropped): main's part and groups 1 to 5 committed; the sixth of eight
+catch-reading `WORKER`s (group `validation`, `sweep`, `core`) is handed back.
 
 **Done.**
 
 - `082655a` feat: the refused-model tuples and Meso's charge walk catch the base (WP7.02 item 6).
-- `44a3366`, `d078d5b`, `b769d8a`, `d603b54` refactor: the io; pipeline and api; structure, density, symmetry,
-  geometry and plot; mesh, numerics, physics and solve group's catches name the own classes (WP7.02 item 6).
-  Each body holds its table; step 6 found no miss in any of the four groups.
+- `44a3366`, `d078d5b`, `b769d8a`, `d603b54`, `8a72f95` refactor: the io; pipeline and api; structure, density,
+  symmetry, geometry and plot; mesh, numerics, physics and solve; charge, materials and post group's catches name
+  the own classes (WP7.02 item 6). Each body holds its table; step 6 found no miss in any of the five groups.
 
 **Measured.**
 
 - Catches of a built-in class in `src/`: about 220 (gui 96, io 32, api 13, the rest under 10 each); `pytest.raises`
   of one in `tests/`: 127 in 47 files.
 - After the drop, failures for the groups that own them:
-  - Group 5: `charge/protonation.py:836` `_table_radius` catches `KeyError` round `radius_A`, which raises
-    `UnknownNameError`; it fails 8 tests of `test_project.py`, `test_case_fields.py`, `test_study_runs.py` and
-    `test_artefact_hashing.py`, errors 1, and fails 6 of `test_density.py` and `test_protonation.py`.
   - Group 7: `cli/building.py:78` `_mesh` catches `(OSError, ValueError, KeyError)` round
     `read_idealised_region` (`test_cli.py::test_ver32_a_geometry_file_plots_and_a_structures_region_is_not_meshed`).
   - Group 8, a test naming the built-in where an own class is raised: `test_variables.py:149` (`KeyError`,
@@ -29,7 +26,10 @@ catch-reading `WORKER`s (group `charge`, `materials`, `post`) is handed back.
     `test_linear_solver.py` 7 (`test_num21_*`); `test_newton.py` 6 (`test_num16_incoherent_settings_are_rejected`
     5 params, `test_num17_increment_gates_without_an_increment_are_refused`); `test_mesh_adapter.py::
     test_if06_material_and_edge_selection_by_name` (`UnknownNameError`); `test_mesh_ingest.py::
-    test_a_mesh_named_by_store_key_is_the_stored_artefact` (`MissingFileError`).
+    test_a_mesh_named_by_store_key_is_the_stored_artefact` (`MissingFileError`); from group 5's run, 26:
+    `test_charge_stage.py` 1, `test_corrections.py` 2, `test_electrolyte.py` 5, `test_forces.py` 3,
+    `test_model_interface.py` 4, `test_qoi.py` 9, `test_qoi_stage.py` 1, `test_validation_charge.py` 1 (it expects
+    `ValueError` where `validation/charge.py:156` `compare_areal` raises `InvalidValueError`).
 
 **Decided.**
 
@@ -38,6 +38,8 @@ catch-reading `WORKER`s (group `charge`, `materials`, `post`) is handed back.
   drop. The final step's Outcome records this.
 - Group 4 named `InvalidValueError, ComputedValueError` in `SolveStage._warm`, not `NanopnpError`, so the clause
   does not start catching the `RuntimeError`-derived classes it let through.
+- Group 5 left `charge/protonation.py` `_protonate`'s `except (RuntimeError, ValueError)` round PDB2PQR: after the
+  drop a `StoreError` from `store.put` is no longer mislabelled "PDB2PQR gave up".
 - The drop is kept, untracked, in `.git/wp7.02/`: `drop-parents.patch` (`core/errors.py`'s four general classes,
   two docstrings that named the parent, in `io/case_paths.py` and `post/outputs.py`, and `test_error_base.py`, whose
   two class tests merge into `test_ver88_every_class_of_the_package_is_on_the_base_alone_with_an_exit_code`, xfail
@@ -50,11 +52,11 @@ catch-reading `WORKER`s (group `charge`, `materials`, `post`) is handed back.
 **Open.** None.
 
 **Next.** Groups in order, each its own `WORKER` hand-back (`agent: general-purpose`, `model: sonnet`), the prompt
-the template filled: (1) to (4) done; (5) `charge`, `materials`, `post` — handed back now; (6) `validation`,
-`sweep`, `core`; (7) `gui` and `cli`; (8) `tests/`, its prompt given the group 8 list above. A fresh helper given a
-worker's reply: check its commit exists (`git log --oneline -3`), run `git status --short` (empty), fold the reply's
-failures outside the group into Measured, rewrite Step, Done and Next, commit as `docs: WP7.02 hand-off, item 6
-group <k>`, and hand back the next group's `WORKER` with `land: yes`. After group 8: apply the drop (patch, then
-script), run `uv run python -c "from nanopnp.validation.errors import class_findings; print(list(class_findings()))"`
-(expect `[]`), fix what fails, commit as `refactor: the built-in parents dropped (WP7.02 item 6)` under the hook
-(Tier 1), add item 6's Outcome (the order turned round) and tick it in its own commit, then go to item 7.
+the template filled: (1) to (5) done; (6) `validation`, `sweep`, `core` — handed back now; (7) `gui` and `cli`;
+(8) `tests/`, its prompt given the group 8 list above. A fresh helper given a worker's reply: check its commit
+exists (`git log --oneline -3`), run `git status --short` (empty), fold the reply's failures outside the group into
+Measured, rewrite Step, Done and Next, commit as `docs: WP7.02 hand-off, item 6 group <k>`, and hand back the next
+group's `WORKER` with `land: yes`. After group 8: apply the drop (patch, then script), run
+`uv run python -c "from nanopnp.validation.errors import class_findings; print(list(class_findings()))"` (expect
+`[]`), fix what fails, commit as `refactor: the built-in parents dropped (WP7.02 item 6)` under the hook (Tier 1),
+add item 6's Outcome (the order turned round) and tick it in its own commit, then go to item 7.
