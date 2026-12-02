@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.core.scaling import Scales
 from nanopnp.geometry.analyte import AnalyteInBoxGeometry, PoreWithAnalyte, SphereBody
 from nanopnp.geometry.pore import CylinderPore
@@ -253,16 +253,16 @@ def test_num28_a_model_without_a_flow_block_has_no_hydrodynamic_force() -> None:
 
 def test_num27_the_forces_refuse_the_planar_measure_rather_than_put_two_pi_on_it() -> None:
     solution = ModelSolution(model=create("pnp-ns"), space=None, state=None)
-    with pytest.raises(ValueError, match="axisymmetric measure alone"):
+    with pytest.raises(InvalidValueError, match="axisymmetric measure alone"):
         domain_force(solution, PLANAR, extension=None)
-    with pytest.raises(ValueError, match="axisymmetric measure alone"):
+    with pytest.raises(InvalidValueError, match="axisymmetric measure alone"):
         reaction_force(solution, measures=PLANAR)
 
 
 # NUM-25
 def test_num28_the_reaction_route_needs_the_residual_the_solve_assembled() -> None:
     solution = ModelSolution(model=create("pnp-ns"), space=None, state=None)
-    with pytest.raises(ValueError, match="no residual form"):
+    with pytest.raises(InvalidValueError, match="no residual form"):
         reaction_force(solution, measures=AXISYMMETRIC)
 
 
@@ -277,13 +277,13 @@ def test_qr12_the_boundary_checks_of_the_force_routes_refuse_what_a_nan_would_pa
         maxh_nm=4.0,
         wall_h_nm=1.0,
     )
-    with pytest.raises(ValueError, match="no boundary matching"):
+    with pytest.raises(InvalidValueError, match="no boundary matching"):
         _boundary_region(mesh, "no-such-boundary")
     region, arc = _boundary_region(mesh, "wall")
     assert arc > 0.0
-    with pytest.raises(ValueError, match="cannot orient the normal"):
+    with pytest.raises(ComputedValueError, match="cannot orient the normal"):
         _oriented_normal(mesh, region, float("nan"))
-    with pytest.raises(ValueError, match="solid side"):
+    with pytest.raises(ComputedValueError, match="solid side"):
         _check_fluid_side(mesh, ngs.CF(1.0), ngs.CF(1.0), region, float("nan"))
 
 

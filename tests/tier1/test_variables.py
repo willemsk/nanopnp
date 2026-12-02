@@ -12,6 +12,7 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.io import variables
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import CaseValidationError, FieldValue, dumps_case
@@ -145,7 +146,7 @@ def test_fr39_every_numeric_field_has_a_unit_or_is_dimensionless() -> None:
     for path in paths:
         field_unit(path)
     assert field_unit("boundary_conditions.wall_charge_C_m2") == "coulomb / meter ** 2"
-    with pytest.raises(KeyError, match="width_um"):
+    with pytest.raises(UnknownNameError, match="width_um"):
         field_unit("geometry.pore.width_um")
     assert variables.field_unit("numerics.nonlinear.rtol") == "dimensionless"
 

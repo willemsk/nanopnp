@@ -9,6 +9,7 @@ import pytest
 
 from nanopnp.charge.kernel import SourceAtoms, sum_kernel
 from nanopnp.core.constants import ELEMENTARY_CHARGE
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.density.grid import RadialGrid
 from nanopnp.validation.charge import compare_areal, reference_construction
 
@@ -90,5 +91,5 @@ def test_ver01_the_comparison_aligns_offset_grids_by_their_nodes() -> None:
         spacing_nm=ours.spacing_nm,
         values=ours.values,
     )
-    with pytest.raises(ValueError, match="off the"):
+    with pytest.raises(InvalidValueError, match="off the"):
         compare_areal(ours, shifted, (1.0,), smoothing_nm=0.5)

@@ -8,6 +8,7 @@ import ngsolve as ngs
 import numpy as np
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import profile_file
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.artefact import CASE_SCHEMA
@@ -240,12 +241,12 @@ def test_sampler_covers_the_p2_nodal_set(sampler: FieldSampler) -> None:
 
 
 def test_ver08_packing_gate_refuses_an_empty_species_mapping(sampler: FieldSampler) -> None:
-    with pytest.raises(ValueError, match="at least one species"):
+    with pytest.raises(InvalidValueError, match="at least one species"):
         PackingFractionGate(sampler, {})
 
 
 def test_sampler_refuses_a_vector_expression(sampler: FieldSampler) -> None:
-    with pytest.raises(ValueError, match="must be scalar"):
+    with pytest.raises(InvalidValueError, match="must be scalar"):
         sampler.minimum(ngs.CF((ngs.x, ngs.y)))
 
 

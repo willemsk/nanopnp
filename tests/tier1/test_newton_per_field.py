@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from nanopnp.core.errors import InvalidValueError
+
 LARGE = 1.0e3
 
 SMALL = 0.1
@@ -95,14 +97,14 @@ def test_num16_field_floor_ratio_validation() -> None:
 
     from nanopnp.numerics.newton import NewtonSettings
 
-    with pytest.raises(ValueError, match="field_floor_ratio must be positive"):
+    with pytest.raises(InvalidValueError, match="field_floor_ratio must be positive"):
         NewtonSettings(field_floor_ratio=0.0)
-    with pytest.raises(ValueError, match="field_floor_ratio must be positive"):
+    with pytest.raises(InvalidValueError, match="field_floor_ratio must be positive"):
         NewtonSettings(field_floor_ratio=-1.0e-6)
     # NaN passes a ``<= 0`` test, and an infinite floor makes every update zero.
-    with pytest.raises(ValueError, match="field_floor_ratio must be positive and finite"):
+    with pytest.raises(InvalidValueError, match="field_floor_ratio must be positive and finite"):
         NewtonSettings(field_floor_ratio=float("nan"))
-    with pytest.raises(ValueError, match="field_floor_ratio must be positive and finite"):
+    with pytest.raises(InvalidValueError, match="field_floor_ratio must be positive and finite"):
         NewtonSettings(field_floor_ratio=float("inf"))
 
 

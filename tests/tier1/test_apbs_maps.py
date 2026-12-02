@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 from nanopnp.charge.kernel import SourceAtoms, sum_kernel
+from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.density.grid import RadialGrid
 from nanopnp.validation.apbs import (
     TOLERANCE,
@@ -194,7 +195,7 @@ def test_val06_fit_grid_puts_the_axis_on_a_node_line_and_the_membrane_between_pl
         offset = (face - grid.origin_nm[2]) / grid.spacing_nm
         assert offset - math.floor(offset) == pytest.approx(0.5, abs=1e-9)
     assert grid.coarsened().dime == 97 and grid.coarsened().nlev() == 4
-    with pytest.raises(ValueError, match="nlev"):
+    with pytest.raises(InvalidValueError, match="nlev"):
         CubicGrid((0.0, 0.0, 0.0), 0.1, 51).nlev()
 
 
@@ -260,7 +261,7 @@ def test_val06_norms_and_the_check_read_the_budget_before_the_agreement() -> Non
     assert Norms(max=nan, rms=0.0, axis=0.0).exceeding(TOLERANCE) == ["max"]
     with pytest.raises(Val06Error, match="charge moves the probes"):
         check_report(report(small, small, visibility=nan))
-    with pytest.raises(ValueError, match="reference potential is zero"):
+    with pytest.raises(ComputedValueError, match="reference potential is zero"):
         norms(difference, np.zeros(4), axis)
     wide = Norms(max=0.02, rms=0.001, axis=0.001)
     with pytest.raises(Val06Error, match="refinement budget fails in the max norm"):

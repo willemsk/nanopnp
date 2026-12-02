@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 import yaml
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import profile_file
 from nanopnp.geometry import region as region_module
 from nanopnp.geometry.profile import (
@@ -284,7 +285,7 @@ def test_ver52_the_record_round_trips_and_rebuilds(
     other["schema"] = "nanopnp/region/v0"
     wrong = tmp_path / "wrong.yaml"
     wrong.write_text(yaml.safe_dump(other), encoding="utf-8")
-    with pytest.raises(ValueError, match=r"expected schema 'nanopnp/region/v0.5'"):
+    with pytest.raises(InvalidValueError, match=r"expected schema 'nanopnp/region/v0.5'"):
         read_region(wrong)
 
 

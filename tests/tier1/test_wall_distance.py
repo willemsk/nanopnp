@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.adapter import from_ngsolve, write_msh41
 from nanopnp.mesh.ingest import ingest
@@ -90,7 +91,7 @@ def test_ver06_membrane_is_not_a_distance_source() -> None:
 
 
 def test_missing_source_boundary_fails_loudly(cylinder) -> None:
-    with pytest.raises(ValueError, match="no boundary matching 'pore'"):
+    with pytest.raises(InvalidValueError, match="no boundary matching 'pore'"):
         wall_distance(cylinder, "pore")
 
 
@@ -361,7 +362,7 @@ def test_num34_the_gate_reads_the_mollified_field_where_smoothing_is_on() -> Non
 
 # VER-70
 def test_qr12_a_floor_that_underflows_or_is_nan_is_refused(cylinder) -> None:
-    with pytest.raises(ValueError, match="underflows to zero"):
+    with pytest.raises(InvalidValueError, match="underflows to zero"):
         wall_distance(cylinder, "wall", diffusion_length_nm=1.0e-3, max_distance_nm=3.0)
-    with pytest.raises(ValueError, match="underflows to zero"):
+    with pytest.raises(InvalidValueError, match="underflows to zero"):
         wall_distance(cylinder, "wall", max_distance_nm=float("nan"))

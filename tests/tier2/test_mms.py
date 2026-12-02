@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.io.vocabulary import (
     POTENTIAL,
     PRESSURE,
@@ -105,5 +106,5 @@ def test_ver18_manufactured_coefficients_are_constant_by_construction() -> None:
         name="mms-extended",
         fluid="electrolyte",
     )
-    with pytest.raises(ValueError, match="varies with concentration"):
+    with pytest.raises(InvalidValueError, match="varies with concentration"):
         constant_coefficients(extended)

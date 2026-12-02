@@ -20,6 +20,7 @@ import nanopnp
 from nanopnp import Case, Session
 from nanopnp.charge.stage import ResolvedFields, read_fields
 from nanopnp.core.constants import thermal_voltage
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import content_hash
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.artefact import SOLUTION_SCHEMA
@@ -340,12 +341,12 @@ def test_ver56_a_model_whose_list_is_not_its_declaration_is_refused() -> None:
     others = registry.declaration("epnp-ns").kernel_terms
     with (
         registered("mislisted", registry.coupled_builder("mislisted", others), declared),
-        pytest.raises(ValueError, match="its declaration lists"),
+        pytest.raises(InvalidValueError, match="its declaration lists"),
     ):
         registry.create("mislisted")
     twice = (*declared.kernel_terms, declared.kernel_terms[0])
     builder = registry.coupled_builder("twice", twice)
-    with pytest.raises(ValueError, match="more than once"):
+    with pytest.raises(InvalidValueError, match="more than once"):
         registry.register_model("twice", builder, replace(declared, kernel_terms=twice))
     assert "twice" not in registry.registered_models()
 
@@ -363,7 +364,7 @@ def test_ver56_a_term_left_out_of_the_list_is_not_assembled_whatever_its_switch(
     assert with_steric.steric and not without.steric
     deviations = without.provenance["deviations_from_validated_default"]
     assert "electrolyte.corrections.steric.model" in deviations
-    with pytest.raises(ValueError, match="lists no term"):
+    with pytest.raises(InvalidValueError, match="lists no term"):
         registry.create("pnp-ns", dielectric_gradient_forces=True)
 
 
@@ -411,7 +412,7 @@ def _divalent() -> Electrolyte:
 def test_fr19_poisson_boltzmann_refuses_a_salt_that_is_not_symmetric_monovalent() -> None:
     divalent = _divalent()
     for name in ("pb", "pb-linear"):
-        with pytest.raises(ValueError, match=r"symmetric monovalent.*z = \+2"):
+        with pytest.raises(InvalidValueError, match=r"symmetric monovalent.*z = \+2"):
             registry.create(name, electrolyte=divalent)
     assert registry.create("poisson", electrolyte=divalent).name == "poisson"
 
@@ -422,7 +423,7 @@ def test_fr19_the_ladder_initialisers_state_their_own_debye_length_for_any_salt(
     stated = registry.create("pb", electrolyte=divalent, debye_length_nm=0.5)
     assert isinstance(stated, ElectrostaticModel)
     assert stated.debye_length_nm == 0.5
-    with pytest.raises(ValueError, match="finite and positive"):
+    with pytest.raises(InvalidValueError, match="finite and positive"):
         registry.create("pb-linear", debye_length_nm=0.0)
     mesh = mesh_cylinder_pore(CylinderPore(), maxh_nm=4.0)
     rungs = default_ladder(mesh, electrolyte=divalent, solid_permittivities={"membrane": 3.2})

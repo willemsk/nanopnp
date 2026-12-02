@@ -7,6 +7,7 @@ import math
 import pytest
 
 from nanopnp.core.constants import REFERENCE_TEMPERATURE_K, thermal_voltage
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.scaling import Scales
 
 # Pore radius the NUM-09 table is quoted at: SPECIFICATION.md NUM-09.
@@ -114,7 +115,7 @@ def test_num09_conversions_round_trip(quantity: str) -> None:
 
 
 def test_num09_unknown_quantity_names_the_alternatives() -> None:
-    with pytest.raises(KeyError, match="concentration"):
+    with pytest.raises(UnknownNameError, match="concentration"):
         _scales(1.0).nondimensionalise("charge", 1.0)
 
 
@@ -124,7 +125,7 @@ def test_num09_unknown_quantity_names_the_alternatives() -> None:
 )
 def test_num09_non_positive_scale_is_rejected(field: str, value: float) -> None:
     arguments = {"length_nm": CLYA_RADIUS_NM, "concentration_M": 1.0, field: value}
-    with pytest.raises(ValueError, match=field):
+    with pytest.raises(InvalidValueError, match=field):
         Scales(**arguments)  # type: ignore[arg-type]
 
 

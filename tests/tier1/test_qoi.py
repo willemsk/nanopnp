@@ -5,6 +5,7 @@ import math
 import ngsolve as ngs
 import pytest
 
+from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import mesh_cylinder_pore_3d
 from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR_3D
@@ -42,12 +43,12 @@ def test_num27_transport_number_is_the_cation_share() -> None:
 
 
 def test_num27_transport_number_names_a_species_it_has_no_current_for() -> None:
-    with pytest.raises(ValueError, match="no current for K"):
+    with pytest.raises(InvalidValueError, match="no current for K"):
         transport_number(CURRENTS, ["K"])
 
 
 def test_num27_transport_number_is_undefined_at_zero_current() -> None:
-    with pytest.raises(ValueError, match="undefined at zero total current"):
+    with pytest.raises(ComputedValueError, match="undefined at zero total current"):
         transport_number({"Na": 1.0e-9, "Cl": -1.0e-9}, ["Na"])
 
 
@@ -57,7 +58,7 @@ def test_num27_rectification_ratio_is_the_ratio_of_magnitudes() -> None:
 
 
 def test_num27_rectification_ratio_is_undefined_at_zero_reverse_current() -> None:
-    with pytest.raises(ValueError, match="zero reverse current"):
+    with pytest.raises(ComputedValueError, match="zero reverse current"):
         rectification_ratio(1.0e-9, 0.0)
 
 
@@ -69,12 +70,12 @@ def test_num27_conductance_is_the_chord_conductance() -> None:
 def test_num27_a_trans_grounded_bias_is_read_as_its_cis_referenced_negative() -> None:
     assert cis_referenced_bias(0.1, "cis") == 0.1
     assert cis_referenced_bias(0.1, "trans") == -0.1
-    with pytest.raises(ValueError, match="'cis' or 'trans'"):
+    with pytest.raises(InvalidValueError, match="'cis' or 'trans'"):
         cis_referenced_bias(0.1, "bath")
 
 
 def test_num27_conductance_is_undefined_at_zero_bias() -> None:
-    with pytest.raises(ValueError, match="undefined at zero bias"):
+    with pytest.raises(InvalidValueError, match="undefined at zero bias"):
         conductance(1.0e-9, 0.0)
 
 
@@ -95,19 +96,19 @@ def test_num27_rectification_compares_two_operating_points() -> None:
 
 
 def test_num27_rectification_refuses_two_biases_of_the_same_sign() -> None:
-    with pytest.raises(ValueError, match="opposite biases"):
+    with pytest.raises(InvalidValueError, match="opposite biases"):
         rectification(_point(0.05, 4.0e-9), _point(0.1, 8.0e-9))
 
 
 def test_num27_rectification_refuses_a_swapped_pair() -> None:
-    with pytest.raises(ValueError, match="must be the positive bias"):
+    with pytest.raises(InvalidValueError, match="must be the positive bias"):
         rectification(_point(-0.05, -2.0e-9), _point(0.05, 4.0e-9))
 
 
 def test_qr12_rectification_refuses_a_nan_bias_on_either_side() -> None:
-    with pytest.raises(ValueError, match="must be the positive bias"):
+    with pytest.raises(InvalidValueError, match="must be the positive bias"):
         rectification(_point(float("nan"), 4.0e-9), _point(-0.05, -2.0e-9))
-    with pytest.raises(ValueError, match="opposite biases"):
+    with pytest.raises(InvalidValueError, match="opposite biases"):
         rectification(_point(0.05, 4.0e-9), _point(float("nan"), -2.0e-9))
 
 
@@ -201,5 +202,5 @@ def test_num27_a_3d_flow_rate_and_current_carry_no_two_pi() -> None:
     through_the_lumen = model.scales.volumetric_flow_m3_s * math.pi * pore.pore_radius_nm**2
     assert flow == pytest.approx(through_the_lumen, rel=5e-3)
 
-    with pytest.raises(ValueError, match=r"this mesh is 3D"):
+    with pytest.raises(InvalidValueError, match=r"this mesh is 3D"):
         reaction_flux_currents(solution, measures=AXISYMMETRIC)

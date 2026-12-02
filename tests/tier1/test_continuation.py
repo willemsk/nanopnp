@@ -5,6 +5,7 @@ from itertools import pairwise
 
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
@@ -64,14 +65,14 @@ def test_num18_a_zero_bias_needs_no_ramp() -> None:
 
 
 def test_num18_a_non_positive_bias_step_is_refused() -> None:
-    with pytest.raises(ValueError, match="must be positive"):
+    with pytest.raises(InvalidValueError, match="must be positive"):
         bias_schedule(0.2, fine_step_V=0.0)
 
 
 def test_num18_ramp_schedule_ends_at_one() -> None:
     assert ramp_schedule(4) == pytest.approx((0.25, 0.5, 0.75, 1.0))
     assert ramp_schedule(1) == (1.0,)
-    with pytest.raises(ValueError, match="at least one step"):
+    with pytest.raises(InvalidValueError, match="at least one step"):
         ramp_schedule(0)
 
 
@@ -183,7 +184,7 @@ def test_num18_the_charge_ramp_reaches_the_target_and_is_held_afterwards(
 
 
 def test_qr12_a_fixed_charge_domain_the_mesh_does_not_carry_is_refused(mesh: object) -> None:
-    with pytest.raises(ValueError) as raised:
+    with pytest.raises(InvalidValueError) as raised:
         default_ladder(
             mesh,
             bias_V=0.05,
@@ -198,7 +199,7 @@ def test_qr12_a_fixed_charge_domain_the_mesh_does_not_carry_is_refused(mesh: obj
 def test_num18_a_dirichlet_wall_and_a_surface_charge_on_one_wall_are_refused_together(
     mesh: object,
 ) -> None:
-    with pytest.raises(ValueError) as raised:
+    with pytest.raises(InvalidValueError) as raised:
         default_ladder(
             mesh,
             bias_V=0.05,
@@ -267,7 +268,7 @@ def test_num18_transfer_refuses_two_models_with_nothing_in_common(mesh: object) 
 
 
 def test_an_empty_ladder_is_refused() -> None:
-    with pytest.raises(ValueError, match="at least one rung"):
+    with pytest.raises(InvalidValueError, match="at least one rung"):
         run_ladder([])
 
 

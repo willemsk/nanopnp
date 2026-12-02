@@ -3,6 +3,7 @@
 import ngsolve as ngs
 import pytest
 
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.io.vocabulary import POTENTIAL, VELOCITY
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import SlabGeometry
@@ -162,7 +163,7 @@ def test_num11_registry_lists_exactly_the_three_specified_modes() -> None:
 
 
 def test_create_rejects_an_unknown_mode_and_lists_the_known_ones() -> None:
-    with pytest.raises(KeyError) as raised:
+    with pytest.raises(UnknownNameError) as raised:
         stab.create("streamline")
     message = str(raised.value)
     assert "streamline" in message
@@ -171,7 +172,7 @@ def test_create_rejects_an_unknown_mode_and_lists_the_known_ones() -> None:
 
 
 def test_register_refuses_to_shadow_an_existing_mode() -> None:
-    with pytest.raises(ValueError, match="already registered"):
+    with pytest.raises(InvalidValueError, match="already registered"):
         stab.register("reference", stab.NoStabilisation)
 
 
@@ -606,7 +607,7 @@ def test_num16_a_stabilised_assembly_without_a_state_is_refused() -> None:
     from nanopnp.numerics.measures import AXISYMMETRIC
 
     model, _, space, _ = _coupled("reference")
-    with pytest.raises(ValueError, match="needs the solve state") as raised:
+    with pytest.raises(InvalidValueError, match="needs the solve state") as raised:
         model.residual_form(space, AXISYMMETRIC)  # type: ignore[attr-defined]
     for term in ("streamline", "crosswind", "flow_gls", "grad_div"):
         assert term in str(raised.value)
@@ -675,7 +676,7 @@ def test_num12_the_peclet_diagnostic_refuses_an_empty_species_mapping() -> None:
 
     _, mesh, _, _ = _coupled("reference")
     diagnostic = PecletDiagnostic(FieldSampler(mesh, materials="electrolyte"), {})
-    with pytest.raises(ValueError, match="given no species"):
+    with pytest.raises(InvalidValueError, match="given no species"):
         diagnostic.measure()
 
 

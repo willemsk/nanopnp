@@ -18,6 +18,7 @@ from netgen.geom2d import unit_square
 from ngsolve.meshes import MakeStructured2DMesh
 
 from nanopnp.api import sweep as sweep_run
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.primitives import SlabGeometry, mesh_cylinder_pore
@@ -119,7 +120,7 @@ def test_ngsolve_trap_6_reaction_flux_subtracts_load_form() -> None:
     res_vec = f.vec.CreateVector()
     res_vec.data = a.mat * gfu.vec - f.vec
     assert abs(float(ngs.InnerProduct(res_vec, psi_free.vec))) > 1e-2
-    with pytest.raises(ValueError, match="are free"):
+    with pytest.raises(InvalidValueError, match="are free"):
         boundary_reaction_flux(a, gfu, "top", load_form=f)
 
 
