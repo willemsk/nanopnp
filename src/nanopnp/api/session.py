@@ -224,6 +224,11 @@ class Session:
         ----------
         manifest, record
             The files' content already parsed and float-decoded by the caller, so it is read once.
+
+        Raises
+        ------
+        RunRecordError
+            The run record is not one this version reads: an earlier version's is run again.
         """
         from nanopnp.pipeline.run import read_run
 

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 import math
 import tempfile
@@ -18,6 +17,7 @@ from nanopnp.core.hashing import Canonicalisable, decode_floats, file_hash
 from nanopnp.io.artefact import FIELD_NORMS
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, environment
 from nanopnp.io.manifest import read as read_manifest
+from nanopnp.io.runs import RunRecord, read_record
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME, recorded_base
 
@@ -275,24 +275,6 @@ def check_environment(
     return tuple(differences)
 
 
-def _recorded_run(directory: Path) -> Mapping[str, Canonicalisable]:
-    path = directory / RUN_RECORD_FILENAME
-    if not path.is_file():
-        raise ReproductionError(
-            f"{path} is not there, so this run directory records no stages to reproduce. "
-            "A run written by 'nanopnp run' carries one beside its manifest"
-        )
-    # ``RunResult.write`` writes the record through ``canonical``, so every float
-    # on disk is a ``{"__f__": <hex>}`` wrapper. Undo that here rather than in
-    # ``compare``: the live side of the comparison holds bare floats, and a
-    # comparison whose two sides disagree about the *encoding* reports a missing
-    # quantity where the number is in fact there (section 5.3.2, QR-08).
-    record = decode_floats(json.loads(path.read_text(encoding="utf-8")))
-    if not isinstance(record, dict):
-        raise ReproductionError(f"{path} is not a run record")
-    return record
-
-
 FLOOR = 1e-6
 """The share of the largest of a kind that a field's number is compared against at least: the
 absolute floor of NUM-16's update test, under which Newton does not resolve a field."""
@@ -337,13 +319,8 @@ def compare_norms(
     return tuple(drifts), worst
 
 
-def _recorded_stages(record: Mapping[str, Canonicalisable], *, where: Path) -> list[str]:
-    entries = record.get("stages")
-    names = (
-        [str(entry["stage"]) for entry in entries if isinstance(entry, dict)]
-        if isinstance(entries, list)
-        else []
-    )
+def _recorded_stages(record: RunRecord, *, where: Path) -> list[str]:
+    names = [entry.name for entry in record.stages]
     if not names:
         raise ReproductionError(f"{where / RUN_RECORD_FILENAME} lists no stage the run reached")
     return names
@@ -363,23 +340,22 @@ def _target_stage(upto: str | None, recorded: list[str], *, where: Path) -> str 
 
 
 def _compare_artefacts(
-    record: Mapping[str, Canonicalisable], result: RunResult, walked: Sequence[str]
+    record: RunRecord, result: RunResult, walked: Sequence[str]
 ) -> tuple[Drift, ...]:
-    held = record.get("artefacts")
-    recorded = held if isinstance(held, dict) else {}
+    recorded = record.artefacts
     drifts: list[Drift] = []
     # A stage the record made within the walk that the reproduction did not make is a walk that
     # changed, not one that matched.
     for stage in walked:
         entry = recorded.get(stage)
-        was = entry.get("hash") if isinstance(entry, dict) else None
+        was = entry.hash if entry is not None else None
         if was is not None and stage not in result.artefacts:
             drifts.append(
                 Drift(path=f"artefacts.{stage}", recorded=was, reproduced=None, relative=None)
             )
     for stage, artefact in result.artefacts.items():
         entry = recorded.get(stage)
-        was = entry.get("hash") if isinstance(entry, dict) else None
+        was = entry.hash if entry is not None else None
         if was is not None and was != artefact.hash:
             drifts.append(
                 Drift(
@@ -434,7 +410,7 @@ def reproduce(
             "from one string, so one of them has been edited since the run"
         )
 
-    record = _recorded_run(where)
+    record = read_record(where)
     reached = _recorded_stages(record, where=where)
     last = _target_stage(upto, reached, where=where)
     check_inputs(manifest, where=where)
@@ -490,8 +466,8 @@ def reproduce(
         quantity_drifts: tuple[Drift, ...] = ()
         quantity_worst: float | None = None
         if "qoi" in result.artefacts:
-            held = record.get("quantities")
-            if not isinstance(held, dict) or not held:
+            held = dict(record.quantities)
+            if not held:
                 raise ReproductionError(
                     f"{where / RUN_RECORD_FILENAME} records no quantities although the run "
                     "reached the qoi stage; there is no number for a reproduction to compare"
@@ -505,8 +481,8 @@ def reproduce(
         norm_drifts: tuple[Drift, ...] = ()
         norm_worst: float | None = None
         unchecked: tuple[str, ...] = ()
-        held_norms = record.get(FIELD_NORMS)
-        if "solve" in result.artefacts and isinstance(held_norms, dict) and held_norms:
+        held_norms = dict(record.field_norms)
+        if "solve" in result.artefacts and held_norms:
             norm_drifts, norm_worst = compare_norms(
                 held_norms, result.field_norms, tolerance=tolerance
             )
