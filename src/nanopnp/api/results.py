@@ -19,6 +19,7 @@ from nanopnp.post.export import current_density_name
 from nanopnp.post.fields import FIELDS_FILENAME, SolutionFields, read_solution_fields
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.io.case import CaseDocument
     from nanopnp.io.store import Store
 
 __all__ = ["RunData"]
@@ -121,9 +122,23 @@ class RunData:
         CaseValidationError
             The case file is not one this version reads.
         """
+        return {species.name: species.z for species in self._case().electrolyte.species}
+
+    def names(self) -> dict[str, str]:
+        """Return the run's ``physics.names``: each field's library name mapped to the model's.
+
+        Raises
+        ------
+        MissingFileError
+            The run's folder holds no case file.
+        CaseValidationError
+            The case file is not one this version reads.
+        """
+        return dict(self._case().physics.names)
+
+    def _case(self) -> CaseDocument:
         path = self._held_file(CASE_FILENAME)
-        document = loads_case(path.read_text(encoding="utf-8"), source=str(path))
-        return {species.name: species.z for species in document.electrolyte.species}
+        return loads_case(path.read_text(encoding="utf-8"), source=str(path))
 
     def variables(self) -> dict[str, Variable]:
         """Return the study's variables at the values and in the units the run recorded.
@@ -177,8 +192,16 @@ class RunData:
             and math.isfinite(value)
         }
 
-    def definitions(self, entries: Mapping[str, Variable] | None = None) -> Definitions:
+    def definitions(
+        self,
+        entries: Mapping[str, Variable] | None = None,
+        *,
+        names: Mapping[str, str] | None = None,
+    ) -> Definitions:
         """Return ``entries`` and the library checked over the run's fields, numbers and variables.
+
+        Each field is read by the name ``names`` gives it, the run's own ``physics.names`` where
+        ``names`` is None: another run's table reads this run in that run's names.
 
         Raises
         ------
@@ -203,4 +226,5 @@ class RunData:
             valences=self.valences(),
             numbers=self._numbers(),
             variables=self.variables(),
+            names=self.names() if names is None else names,
         )

@@ -1432,7 +1432,9 @@ def _walk(  # noqa: PLR0913
     complete = stages == selected_stages(walk.resolved, None, stages=walk.own)
     result = RunResult(
         directory=walk.store.run_directory(
-            document.name, _run_key(manifest), upto=None if complete else stages[-1]
+            document.name,
+            _run_key(manifest, document.physics.names),
+            upto=None if complete else stages[-1],
         ),
         manifest=manifest,
         artefacts=dict(walk.artefacts),
@@ -1446,7 +1448,7 @@ def _walk(  # noqa: PLR0913
     return result
 
 
-def _run_key(manifest: Manifest) -> str:
+def _run_key(manifest: Manifest, names: Mapping[str, str] | None = None) -> str:
     # The case hash does not cover input file contents; a regenerated file at the same path
     # must not overwrite the earlier run. Nor does it cover an installed extension's code.
     files = manifest.inputs.get("files")
@@ -1458,4 +1460,8 @@ def _run_key(manifest: Manifest) -> str:
     if used:
         # Only where there is one, so no run of a case without an extension moves.
         keyed["extensions"] = used
+    if names:
+        # The case's hash leaves the table out, so a renamed case built in memory would
+        # otherwise write over its twin's folder; only where there is one, as above.
+        keyed["names"] = dict(names)
     return content_hash(_RUN_KEY_SCHEMA, keyed)
