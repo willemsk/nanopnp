@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.12"
 # dependencies = ["pyyaml"]
 # ///
 """Mirror the review register's items and the work packages to issues, one way (§8.4.6).

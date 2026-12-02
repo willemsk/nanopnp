@@ -14,7 +14,6 @@ from test_structure_axis import _tilted_ring_pdb
 from nanopnp import Case, Session
 from nanopnp.cli import build_parser, main
 from nanopnp.core.errors import (
-    EXIT_CODES,
     EXIT_GATE,
     EXIT_OK,
     EXIT_USAGE,
@@ -23,6 +22,7 @@ from nanopnp.mesh.defaults import DEFAULT_CYLINDER_WALL_H_NM, DEFAULT_MAXH_NM
 from nanopnp.pipeline.run import (
     RUN_RECORD_FILENAME,
 )
+from nanopnp.validation.errors import error_classes
 
 IDEALISED_CASE = """\
 schema: nanopnp/case/v0.6
@@ -42,7 +42,10 @@ numerics: {{mesh: {{maxh_nm: {maxh}, wall_h_nm: {wall}}}}}
 
 
 def test_ver32_classifying_imports_no_exception_module() -> None:
-    listed = sorted({key.partition(":")[0] for key in EXIT_CODES} - {"builtins"})
+    listed = sorted(
+        {error.module for error in error_classes()}
+        - {"nanopnp.core.errors", "nanopnp.core.hashing"}
+    )
     code = (
         "import sys, json\n"
         "import nanopnp.cli, nanopnp.core.errors\n"

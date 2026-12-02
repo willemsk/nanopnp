@@ -8,6 +8,7 @@ import ngsolve as ngs
 import pytest
 from netgen import occ
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.mesh.primitives import CylinderGeometry
 from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR, PLANAR_3D
 from nanopnp.physics.backend import geometry_of
@@ -43,7 +44,7 @@ def test_con01_a_measure_refuses_a_mesh_of_another_dimension() -> None:
         lambda: geometry_of(flat, PLANAR_3D),
     ]
     for call in refused:
-        with pytest.raises(ValueError, match=r"D mesh"):
+        with pytest.raises(InvalidValueError, match=r"D mesh"):
             call()
 
     assert PLANAR_3D.coordinate_names == ("x", "y", "z")
@@ -70,5 +71,5 @@ def test_con01_a_stated_rule_is_exact_on_tetrahedra() -> None:
 def test_num27_the_restored_factor_is_the_measures() -> None:
     assert AXISYMMETRIC.azimuthal_factor == 2.0 * math.pi
     assert PLANAR_3D.azimuthal_factor == 1.0
-    with pytest.raises(ValueError, match=r"per unit depth"):
+    with pytest.raises(InvalidValueError, match=r"per unit depth"):
         _ = PLANAR.azimuthal_factor

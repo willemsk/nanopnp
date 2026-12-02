@@ -8,8 +8,8 @@ Up to three streams are open, one phase each, built one package at a time (§8.4
 Position on its own page; only its packages edit it.
 
 - Phases 1 to 6 **closed**, `v0.2.0` to `v0.7.0` ([Phase 6's report](phase-6/phase-6-library-foundations.md#end-of-phase-report)).
-- **Phase 7, the library's foundations**, the `v0.8` series: planned
-  ([its page](phase-7/current.md)). **Next:** its merge; `/np-plan wp 7.01`.
+- **Phase 7, the library's foundations**, the `v0.8` series: in progress
+  ([its page](phase-7/current.md)). **Next:** `/np-ship wp 7.01`.
 
 ## Not to be re-decided
 

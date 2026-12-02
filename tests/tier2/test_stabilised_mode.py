@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.vocabulary import (
     POTENTIAL,
@@ -599,7 +600,7 @@ def _climb_equal_order(mode: str) -> LadderResult:
 # VER-41
 def test_num03_the_equal_order_pair_is_refused_in_every_mode_without_flow_stabilisation() -> None:
     for mode in ("none", "supg"):
-        with pytest.raises(ValueError, match="inf-sup") as raised:
+        with pytest.raises(InvalidValueError, match="inf-sup") as raised:
             _climb_equal_order(mode)
         message = str(raised.value)
         assert "reference" in message, message

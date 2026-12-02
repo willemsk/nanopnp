@@ -32,6 +32,13 @@ from nanopnp.charge.pqr import (
     read_pqr,
     write_pqr,
 )
+from nanopnp.core.errors import (
+    EXIT_GATE,
+    ComputedValueError,
+    MissingFileError,
+    NanopnpError,
+    UnknownNameError,
+)
 from nanopnp.core.hashing import Canonicalisable, file_hash
 from nanopnp.core.stages import (
     CancelToken,
@@ -144,8 +151,10 @@ _LOGGERS: tuple[str, ...] = ("pdb2pqr", "propka")
 _EXTRA = "structure"
 
 
-class ProtonationError(RuntimeError):
+class ProtonationError(NanopnpError):
     """A protonation gate failed, naming the frame and the residue or atom."""
+
+    exit_code = EXIT_GATE
 
 
 def pdb2pqr_arguments(settings: ResolvedProtonation) -> tuple[str, ...]:
@@ -240,7 +249,7 @@ def _angstrom(values_nm: np.ndarray, decimals: int, *, lattice: bool) -> np.ndar
     if not wrong.any():
         return found
     if lattice:
-        raise ValueError(
+        raise ComputedValueError(
             f"{int(wrong.sum())} coordinates are not on the 0.001 Å lattice a PQR file prints"
         )
     target = values[wrong]
@@ -251,7 +260,7 @@ def _angstrom(values_nm: np.ndarray, decimals: int, *, lattice: bool) -> np.ndar
         hit = np.isnan(result) & (candidate * 0.1 == target)
         result[hit] = candidate[hit]
     if np.isnan(result).any():  # pragma: no cover - the original value is always a neighbour
-        raise ValueError("a value has no ångström reading that converts back to it exactly")
+        raise ComputedValueError("a value has no ångström reading that converts back to it exactly")
     found[wrong] = result
     return found
 
@@ -364,6 +373,7 @@ def _require_pdb2pqr() -> None:
             f"{_EXTRA!r} extra: importing {missing!r} failed. Install the extras with "
             "`uv sync --all-extras`, or supply the charges through inputs.pqr, which needs none",
             name=missing,
+            case_paths=("inputs.pqr",),
         ) from error
 
 
@@ -447,7 +457,7 @@ def run_pdb2pqr(
     restore_propka_annotations()
     source = pdb.resolve()
     if not source.is_file():
-        raise FileNotFoundError(f"the frame PDB {source} is not a file")
+        raise MissingFileError(f"the frame PDB {source} is not a file")
     with _quiet_libraries() as warnings, _pinned(pins) if pins else contextlib.nullcontext():
         missing, pka_rows, _ = pdb2pqr_main(
             [*pdb2pqr_arguments(settings), str(source), str(pqr.resolve())]
@@ -831,7 +841,7 @@ def _unapplied(
 def _table_radius(radius_set: RadiusSet, resname: str, name: str) -> float:
     try:
         return radius_set.radius_A(resname, name)
-    except KeyError:
+    except UnknownNameError:
         parent = parent_residue(resname)
         if parent == resname:
             raise
@@ -863,7 +873,7 @@ def _radii(
     for (resname, name, radius), count in sorted(counts.items()):
         try:
             table = _table_radius(radius_set, resname, name)
-        except KeyError:
+        except UnknownNameError:
             unresolved += count
             heavy_unresolved += 0 if is_hydrogen(name) else count
             if len(unresolved_names) < 10:
@@ -1031,7 +1041,8 @@ def _resolved(inputs: StageInputs) -> ResolvedCase:
                 "supplies inputs.charge, which replaces what stage 7 makes of the protonation"
                 if resolved.charge is not None
                 else "carries no structure: section and supplies no inputs.pqr"
-            )
+            ),
+            case_paths=("inputs.charge",) if resolved.charge is not None else ("inputs.pqr",),
         )
     return resolved
 

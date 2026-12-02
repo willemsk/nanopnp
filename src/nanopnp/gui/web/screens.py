@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.io.project import ItemKind
 from nanopnp.io.project import Suite as SuiteId
 from nanopnp.io.switches import SWITCHES
@@ -477,4 +478,6 @@ def screen(identifier: str) -> Screen:
     for entry in SCREENS:
         if entry.id == identifier:
             return entry
-    raise KeyError(f"no screen {identifier!r}; the screens are {', '.join(s.id for s in SCREENS)}")
+    raise UnknownNameError(
+        f"no screen {identifier!r}; the screens are {', '.join(s.id for s in SCREENS)}"
+    )

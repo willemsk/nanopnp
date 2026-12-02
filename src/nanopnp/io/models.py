@@ -10,7 +10,7 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field, fields
 from functools import cache
 from pathlib import Path
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal
 
 import yaml
 
@@ -107,7 +107,6 @@ VARIANT_PATH = "charge.edits"
 # A file's metadata, never one of its values: the header and a study's `models:`.
 METADATA_KEYS = frozenset({*HEADER_KEYS, "models"})
 
-D = TypeVar("D", bound=CaseDocument)
 
 Override = tuple[FieldValue, FieldValue]
 
@@ -192,26 +191,35 @@ def exposed_values(
         entries = [_exposed_entry(entry, source) for entry in declared]
     else:
         raise CaseValidationError(
-            f"{source}: exposes: {declared!r} is not a list of {{name, path, range}}. "
-            "Write a list of entries."
+            f"exposes: {declared!r} is not a list of {{name, path, range}}. "
+            "Write a list of entries.",
+            file=source,
         )
     numeric = _exposable_paths()
     found: list[ExposedValue] = []
     for name, path, span in entries:
-        where = f"{source}: exposes: {name}"
+        where = f"exposes: {name}"
         if not isinstance(name, str) or not _EXPOSED_NAME.fullmatch(name):
-            raise CaseValidationError(f"{where}: the name must match [A-Za-z][A-Za-z0-9_]*.")
+            raise CaseValidationError(
+                f"{where}: the name must match [A-Za-z][A-Za-z0-9_]*.", file=source
+            )
         if any(value.name == name for value in found):
-            raise CaseValidationError(f"{where}: the name is exposed twice. Use each name once.")
+            raise CaseValidationError(
+                f"{where}: the name is exposed twice. Use each name once.", file=source
+            )
         generic = ".".join(SEQUENCE_INDEX if part.isdigit() else part for part in path.split("."))
         if generic not in numeric:
             raise CaseValidationError(
-                f"{where}: {path} is not a numeric field of the case. Use a numeric field."
+                f"{where}: {path} is not a numeric field of the case. Use a numeric field.",
+                case_paths=(path,),
+                file=source,
             )
         if owner_of(path) != kind:
             raise CaseValidationError(
                 f"{where}: {path} belongs to {_holder(owner_of(path))}, not to a {kind} model. "
-                f"Use a field of a {kind} model."
+                f"Use a field of a {kind} model.",
+                case_paths=(path,),
+                file=source,
             )
         own = _value_in(raw, path)
         if own is None:
@@ -220,11 +228,13 @@ def exposed_values(
         if span is None:
             low, high = schema_bounds(generic)
         else:
-            low, high = _range(span, where)
+            low, high = _range(span, where, source)
             if isinstance(own, int | float) and not low <= own <= high:
                 raise CaseValidationError(
                     f"{where}: the value {own!r} of the model is outside its range "
-                    f"[{low}, {high}]. Change the range or the value."
+                    f"[{low}, {high}]. Change the range or the value.",
+                    case_paths=(path,),
+                    file=source,
                 )
         found.append(ExposedValue(name, path, field_unit(generic), low, high, own))
     return tuple(found)
@@ -246,24 +256,26 @@ def _exposable_paths() -> frozenset[str]:
 def _exposed_entry(entry: object, source: str) -> tuple[object, str, object]:
     if not isinstance(entry, Mapping):
         raise CaseValidationError(
-            f"{source}: exposes: {entry!r} is not an entry of {{name, path, range}}."
+            f"exposes: {entry!r} is not an entry of {{name, path, range}}.", file=source
         )
     # YAML reads `yes:` or `1:` as a key that is not a string.
     unknown = sorted(str(key) for key in set(entry) - {"name", "path", "range"})
     if unknown:
         raise CaseValidationError(
-            f"{source}: exposes: {entry.get('name')}: {unknown[0]}: unknown key. An entry "
-            "holds name, path and an optional range."
+            f"exposes: {entry.get('name')}: {unknown[0]}: unknown key. An entry "
+            "holds name, path and an optional range.",
+            file=source,
         )
     name, path = entry.get("name"), entry.get("path")
     if not isinstance(path, str):
         raise CaseValidationError(
-            f"{source}: exposes: {name}: {path!r} is not a case path. Use a path of the schema."
+            f"exposes: {name}: {path!r} is not a case path. Use a path of the schema.",
+            file=source,
         )
     return name, path, entry.get("range")
 
 
-def _range(span: object, where: str) -> tuple[float, float]:
+def _range(span: object, where: str, source: str) -> tuple[float, float]:
     if (
         isinstance(span, list)
         and len(span) == 2
@@ -276,7 +288,8 @@ def _range(span: object, where: str) -> tuple[float, float]:
         return float(span[0]), float(span[1])
     raise CaseValidationError(
         f"{where}: range: {span!r} is not two finite numbers in increasing order. "
-        "Write the low number first."
+        "Write the low number first.",
+        file=source,
     )
 
 
@@ -320,7 +333,7 @@ class ModelRecord:
         """The kinds of model the study names."""
         return frozenset(file.kind for file in self.files)
 
-    def attached(self, document: D) -> D:
+    def attached[D: CaseDocument](self, document: D) -> D:
         """Return ``document`` carrying this record, its overrides recomputed against the view."""
         document._models = ModelRecord(
             files=self.files,
@@ -353,12 +366,14 @@ class ModelRecord:
             )
             if owned:
                 raise CaseValidationError(
-                    f"<{name}>: {path}: None: the block holds {', '.join(owned)}. A named "
+                    f"{path}: None: the block holds {', '.join(owned)}. A named "
                     "model sets these keys, so a study cannot drop the block whole. Set those "
-                    "keys in the model file. Or substitute the keys of the block one by one."
+                    "keys in the model file. Or substitute the keys of the block one by one.",
+                    case_paths=(path,),
+                    file=f"<{name}>",
                 )
 
-    def carried(
+    def carried[D: CaseDocument](
         self, document: D, assignments: Mapping[str, FieldValue], *, base: Path | None = None
     ) -> D:
         """Return ``document`` with the model files in ``assignments`` read again under its study.
@@ -370,15 +385,20 @@ class ModelRecord:
         for path, value in assignments.items():
             kind = path.removeprefix("models.")
             if kind not in MODEL_KINDS:
-                raise CaseValidationError(f"{path}: models: accepts {', '.join(MODEL_KINDS)} only.")
+                raise CaseValidationError(
+                    f"{path}: models: accepts {', '.join(MODEL_KINDS)} only.", case_paths=(path,)
+                )
             if value is None:
-                raise CaseValidationError(f"{path}: a study cannot drop a model that it names.")
+                raise CaseValidationError(
+                    f"{path}: a study cannot drop a model that it names.", case_paths=(path,)
+                )
             if kind not in self.kinds:
                 # The study's document holds a default for every key of the new model, which
                 # cannot be told from a value it wrote, so each default would override it.
                 raise CaseValidationError(
                     f"{path}: the study names no {kind} model. A substitution swaps a model "
-                    f"that the study names. Write models.{kind} in the study file instead."
+                    f"that the study names. Write models.{kind} in the study file instead.",
+                    case_paths=(path,),
                 )
             paths[kind] = (self.base / Path(str(value))).resolve()
         study = study_layer(document, self)
@@ -443,7 +463,8 @@ class VariableRecord(Resolution):
         if name not in self.definitions:
             known = ", ".join(self.definitions) or "none"
             raise UnknownCasePathError(
-                f"variables.{name} is not a variable of the case. The case defines {known}."
+                f"variables.{name} is not a variable of the case. The case defines {known}.",
+                case_paths=(f"variables.{name}",),
             )
         moved = {name}
         grown = True
@@ -474,7 +495,7 @@ class VariableRecord(Resolution):
             },
         }
 
-    def carried(
+    def carried[D: CaseDocument](
         self, document: D, assignments: Mapping[str, FieldValue], *, base: Path | None = None
     ) -> D:
         """Return ``document`` read again as written, with ``assignments`` set.
@@ -535,7 +556,8 @@ def _expanded(assignments: Mapping[str, FieldValue]) -> dict[str, FieldValue]:
             found.update((f"variables.{name}", item) for name, item in value.items())
         else:
             raise CaseValidationError(
-                f"variables: {value!r}: set each variable by name, as variables.<name>."
+                f"variables: {value!r}: set each variable by name, as variables.<name>.",
+                case_paths=("variables",),
             )
     return found
 
@@ -549,12 +571,14 @@ def _variable_name(path: str, known: Mapping[str, Variable]) -> str:
     if len(parts) != 2:
         raise CaseValidationError(
             f"{path}: set a variable whole, as variables.<name>. Use a number in its unit, "
-            "or a definition."
+            "or a definition.",
+            case_paths=(path,),
         )
     if parts[1] not in known:
         raise UnknownCasePathError(
             f"{path!r} is not a variable of the case. The case defines "
-            f"{', '.join(known) or 'none'}."
+            f"{', '.join(known) or 'none'}.",
+            case_paths=(path,),
         )
     return parts[1]
 
@@ -568,16 +592,19 @@ def _redefined(path: str, value: FieldValue, record: VariableRecord) -> Variable
         try:
             return Variable.model_validate(dict(value))
         except ValueError as error:
-            raise CaseValidationError(f"{path}: {value!r} is not a definition: {error}") from None
+            raise CaseValidationError(
+                f"{path}: {value!r} is not a definition: {error}", case_paths=(path,)
+            ) from None
     if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
         raise CaseValidationError(
             f"{path}: {value!r} is neither a finite number in {unit!r} nor a definition. "
-            "Set a number or a definition."
+            "Set a number or a definition.",
+            case_paths=(path,),
         )
     return Variable(value=float(value), unit=unit)
 
 
-def read_case(path: str | Path, *, model: type[D] = CaseDocument) -> D:  # type: ignore[assignment]
+def read_case[D: CaseDocument](path: str | Path, *, model: type[D] = CaseDocument) -> D:  # type: ignore[assignment]
     """Read a case file and resolve its variables and the model files it names into one document.
 
     Parameters
@@ -597,7 +624,7 @@ def read_case(path: str | Path, *, model: type[D] = CaseDocument) -> D:  # type:
     )
 
 
-def read_case_text(
+def read_case_text[D: CaseDocument](
     text: str,
     *,
     base: str | Path | None = None,
@@ -614,7 +641,7 @@ def read_case_text(
     return read_mapping(yaml.safe_load(text), base=base, source=source, model=model)
 
 
-def read_mapping(
+def read_mapping[D: CaseDocument](
     raw: object,
     *,
     base: str | Path | None = None,
@@ -647,13 +674,16 @@ def read_mapping(
 def _named_files(raw: object, directory: Path, source: str) -> dict[str, Path]:
     if not isinstance(raw, Mapping):
         raise CaseValidationError(
-            f"{source}: models: must be a mapping of molecular:, continuum: and physics: model "
-            "file paths."
+            "models: must be a mapping of molecular:, continuum: and physics: model file paths.",
+            case_paths=("models",),
+            file=source,
         )
     unknown = sorted(set(raw) - set(MODEL_KINDS))
     if unknown:
         raise CaseValidationError(
-            f"{source}: models.{unknown[0]}: unknown key. models: accepts {', '.join(MODEL_KINDS)}."
+            f"models.{unknown[0]}: unknown key. models: accepts {', '.join(MODEL_KINDS)}.",
+            case_paths=(f"models.{unknown[0]}",),
+            file=source,
         )
     named: dict[str, Path] = {}
     for kind in MODEL_KINDS:
@@ -662,18 +692,21 @@ def _named_files(raw: object, directory: Path, source: str) -> dict[str, Path]:
             continue
         if not isinstance(value, str):
             raise CaseValidationError(
-                f"{source}: models.{kind}: {value!r} is not a file path. Write a file path."
+                f"models.{kind}: {value!r} is not a file path. Write a file path.",
+                case_paths=(f"models.{kind}",),
+                file=source,
             )
         named[kind] = (directory / value).resolve()
     if not named:
         raise CaseValidationError(
-            f"{source}: models: must name at least one of a molecular:, a continuum: and a "
-            "physics: file."
+            "models: must name at least one of a molecular:, a continuum: and a physics: file.",
+            case_paths=("models",),
+            file=source,
         )
     return named
 
 
-def _resolve(
+def _resolve[D: CaseDocument](
     study: Mapping[str, Any],
     paths: Mapping[str, Path],
     directory: Path,
@@ -739,20 +772,22 @@ def read_model_file(
 def _model_mapping(kind: ModelKind, location: Path, source: str | None) -> Mapping[str, Any]:
     if not location.is_file():
         raise CaseValidationError(
-            f"{source if source is not None else location}: models.{kind}: {location} is not a "
-            "file. Write the path of a file."
+            f"models.{kind}: {location} is not a file. Write the path of a file.",
+            case_paths=(f"models.{kind}",),
+            file=str(source if source is not None else location),
         )
     try:
         raw = yaml.safe_load(location.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
         raise CaseValidationError(
-            f"{location}: a {kind} model is not valid YAML: {error}"
+            f"a {kind} model is not valid YAML: {error}", file=str(location)
         ) from None
     if not isinstance(raw, Mapping):
-        raise CaseValidationError(f"{location}: a {kind} model must be a YAML mapping.")
+        raise CaseValidationError(f"a {kind} model must be a YAML mapping.", file=str(location))
     if raw.get("schema") != SCHEMAS[kind]:
         raise CaseValidationError(
-            f"{location}: the schema must be {SCHEMAS[kind]!r}. It is {raw.get('schema')!r}."
+            f"the schema must be {SCHEMAS[kind]!r}. It is {raw.get('schema')!r}.",
+            file=str(location),
         )
     return raw
 
@@ -764,32 +799,40 @@ def _read_model_file(
     raw = _model_mapping(kind, location, source)
     name = raw.get("name")
     if not isinstance(name, str) or not name:
-        raise CaseValidationError(f"{location}: a {kind} model must have a name.")
+        raise CaseValidationError(f"a {kind} model must have a name.", file=str(location))
     if "models" in raw:
         raise CaseValidationError(
-            f"{location}: a model file cannot hold a models: key, because a model names no model."
+            "a model file cannot hold a models: key, because a model names no model.",
+            case_paths=("models",),
+            file=str(location),
         )
     body = {key: value for key, value in raw.items() if key not in HEADER_KEYS}
     for expression in expression_paths(body):
         entered = _value_in(body, expression)
         raise CaseValidationError(
-            f"{location}: {expression}: you entered {entered!r}, but an expression belongs to the "
+            f"{expression}: you entered {entered!r}, but an expression belongs to the "
             f"study, not to a {kind} model. A model file holds numbers. Write a number here. "
-            "Or give the expression as an override in the study."
+            "Or give the expression as an override in the study.",
+            case_paths=(expression,),
+            file=str(location),
         )
     for leaf in _leaves(body, ""):
         if owner_of(leaf) != kind:
             raise CaseValidationError(
-                f"{location}: {leaf}: belongs to {_holder(owner_of(leaf))}, not to a {kind} "
-                "model. Remove it from this file."
+                f"{leaf}: belongs to {_holder(owner_of(leaf))}, not to a {kind} "
+                "model. Remove it from this file.",
+                case_paths=(leaf,),
+                file=str(location),
             )
     variant = _variant_of(kind, raw.get("variant_of"), location)
     if child is not None and variant is not None:
         # Refused before its own parent is read, so a cycle of variants ends here.
         raise CaseValidationError(
-            f"{child}: variant_of.model: {location.name} is itself a variant or holds "
+            f"variant_of.model: {location.name} is itself a variant or holds "
             f"{VARIANT_PATH}. The parent of a linked variant must be an unedited model. "
-            "Choose another parent."
+            "Choose another parent.",
+            case_paths=(VARIANT_PATH,),
+            file=str(child),
         )
     if variant is None or not variant.linked:
         exposed = exposed_values(kind, raw, str(location))
@@ -799,18 +842,22 @@ def _read_model_file(
     own = sorted(leaf for leaf in _leaves(body, "") if leaf != VARIANT_PATH)
     if own:
         raise CaseValidationError(
-            f"{location}: {own[0]}: a linked variant holds only {VARIANT_PATH}. It reads every "
+            f"{own[0]}: a linked variant holds only {VARIANT_PATH}. It reads every "
             f"other value from {variant.model}. Set the value there, or make the variant a "
-            "full copy (variant_of.linked: false)."
+            "full copy (variant_of.linked: false).",
+            case_paths=(own[0],),
+            file=str(location),
         )
     parent = _read_model_file(
         kind, location.parent / variant.model, rebase=rebase, source=source, child=location
     )
     if _value_in(parent.body, VARIANT_PATH):
         raise CaseValidationError(
-            f"{location}: variant_of.model: {variant.model} is itself a variant or holds "
+            f"variant_of.model: {variant.model} is itself a variant or holds "
             f"{VARIANT_PATH}. The parent of a linked variant must be an unedited model. "
-            "Choose another parent."
+            "Choose another parent.",
+            case_paths=(VARIANT_PATH,),
+            file=str(location),
         )
     merged = _merge(parent.body, body, "")
     listed = raw.get("exposes")
@@ -828,8 +875,9 @@ def _variant_of(kind: ModelKind, raw: object, location: Path) -> VariantOf | Non
         return None
     if kind != "molecular":
         raise CaseValidationError(
-            f"{location}: variant_of: only a molecular model can be a variant, not a {kind} "
-            "model. Remove variant_of."
+            f"variant_of: only a molecular model can be a variant, not a {kind} "
+            "model. Remove variant_of.",
+            file=str(location),
         )
     if (
         not isinstance(raw, Mapping)
@@ -839,8 +887,9 @@ def _variant_of(kind: ModelKind, raw: object, location: Path) -> VariantOf | Non
         or Path(raw["model"]).name != raw["model"]
     ):
         raise CaseValidationError(
-            f"{location}: variant_of: {raw!r} is not {{model: <file name>, linked: true or "
-            "false}. The model is the file of the parent, beside this one. Write both keys."
+            f"variant_of: {raw!r} is not {{model: <file name>, linked: true or "
+            "false}. The model is the file of the parent, beside this one. Write both keys.",
+            file=str(location),
         )
     return VariantOf(raw["model"], raw["linked"])
 
@@ -947,13 +996,15 @@ def _located(
     context: str | None,
 ) -> CaseValidationError:
     lines: list[str] = []
-    for line in str(error).splitlines():
+    for line in error.message.splitlines():
         match = _PROBLEM.match(line)
         origin = _origin(match.group(1), sources) if match else None
         lines.append(f"{line} [from {origin}]" if origin else line)
     if context is not None:
         lines.insert(1 if len(lines) > 1 else len(lines), f"  ({context})")
-    return CaseValidationError("\n".join(lines), error.errors)
+    return CaseValidationError(
+        "\n".join(lines), error.errors, case_paths=error.case_paths, file=error.file
+    )
 
 
 def _origin(dotted: str, sources: list[tuple[str, Mapping[str, Any]]]) -> str | None:
@@ -1024,7 +1075,7 @@ def _compare(
 def _is_default(path: str, value: FieldValue) -> bool:
     try:
         has_default, default = schema_default(path)
-    except KeyError:
+    except UnknownCasePathError:
         return False
     return has_default and default == value
 

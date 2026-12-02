@@ -13,6 +13,14 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
+from nanopnp.core.errors import (
+    EXIT_CASE,
+    EXIT_GATE,
+    InvalidValueError,
+    MissingFileError,
+    NanopnpError,
+    UnknownNameError,
+)
 from nanopnp.core.hashing import Canonicalisable, canonical, content_hash, decode_floats
 from nanopnp.core.stages import (
     ArtefactHook,
@@ -104,15 +112,16 @@ def _scratch(store: Store) -> Path:
     return Path(tempfile.mkdtemp(prefix="run-", dir=root))
 
 
-class MissingUpstreamError(RuntimeError):
+class MissingUpstreamError(NanopnpError):
     """An upstream artefact is not in the store and only forbade computing it."""
 
+    exit_code = EXIT_GATE
 
-class UnknownStageError(KeyError):
+
+class UnknownStageError(NanopnpError):
     """The upto argument named a stage this run does not walk."""
 
-    def __str__(self) -> str:
-        return str(self.args[0]) if self.args else ""
+    exit_code = EXIT_CASE
 
 
 @dataclass(frozen=True)
@@ -173,7 +182,7 @@ class RunResult:
 
         Raises
         ------
-        KeyError
+        UnknownNameError
             The run holds no artefact of ``stage``.
         MissingExtraError
             Matplotlib is not installed.
@@ -182,7 +191,9 @@ class RunResult:
             artefact = self.artefacts[stage]
         except KeyError:
             held = ", ".join(self.artefacts) or "none"
-            raise KeyError(f"This run holds no {stage!r} artefact. It holds {held}.") from None
+            raise UnknownNameError(
+                f"This run holds no {stage!r} artefact. It holds {held}."
+            ) from None
         inputs = None
         if self.resolved is not None and stage in walk_order():
             inputs = StageInputs(
@@ -215,7 +226,7 @@ class RunResult:
 
         Raises
         ------
-        KeyError
+        UnknownNameError
             The run did not reach the solve, or holds no such field.
         MissingExtraError
             Matplotlib is not installed.
@@ -241,9 +252,9 @@ class RunResult:
 
         Raises
         ------
-        KeyError
+        UnknownNameError
             The run did not reach the solve, or holds no such field.
-        ValueError
+        InvalidValueError
             ``along`` is neither ``"z"`` nor ``"r"``.
         MissingExtraError
             Matplotlib is not installed.
@@ -258,7 +269,7 @@ class RunResult:
             return panels.plot_radial_cutline(
                 self.fields, quantity, z_nm=at_nm, ax=ax, relative=relative
             )
-        raise ValueError(f"along is 'z' or 'r', not {along!r}")
+        raise InvalidValueError(f"along is 'z' or 'r', not {along!r}")
 
     def field_choices(self, *, radial: bool = True) -> dict[str, str]:
         """Return the solved fields by label, each the ``quantity`` that :meth:`plot_field` takes.
@@ -268,7 +279,7 @@ class RunResult:
 
         Raises
         ------
-        KeyError
+        UnknownNameError
             The run did not reach the solve.
         """
         from nanopnp.plot import data
@@ -315,7 +326,7 @@ class RunResult:
 
         Raises
         ------
-        KeyError
+        UnknownNameError
             The run did not reach stage 11, ``qoi``.
         """
         return _nano(self._qoi("current_nA"), "current_A")
@@ -326,7 +337,7 @@ class RunResult:
 
         Raises
         ------
-        KeyError
+        UnknownNameError
             The run did not reach stage 11, ``qoi``.
         """
         return _nano(self._qoi("conductance_nS"), "conductance_S")
@@ -335,7 +346,7 @@ class RunResult:
         qoi = self.artefacts.get("qoi")
         if qoi is None:
             held = ", ".join(self.artefacts) or "none"
-            raise KeyError(
+            raise UnknownNameError(
                 f"{wanted} is read from stage 11, 'qoi'. This run did not reach that stage. "
                 f"It holds {held}."
             )
@@ -347,18 +358,20 @@ class RunResult:
 
         Raises
         ------
-        KeyError
+        UnknownNameError
             The run did not reach stage 10, ``solve``, or holds no resolved case.
         """
         solution = self.artefacts.get("solve")
         if solution is None:
             held = ", ".join(self.artefacts) or "none"
-            raise KeyError(
+            raise UnknownNameError(
                 "The fields are read from stage 10, 'solve'. This run did not reach that "
                 f"stage. It holds {held}."
             )
         if self.resolved is None:
-            raise KeyError("The fields are restored with the resolved case. This run has none.")
+            raise UnknownNameError(
+                "The fields are restored with the resolved case. This run has none."
+            )
         inputs = StageInputs(
             resolved=self.resolved, upstream=offered("solve", self.artefacts, own=False)
         )
@@ -448,7 +461,7 @@ class RecordedRun:
 
 def _json_file(path: Path, what: str) -> dict[str, Canonicalisable]:
     if not path.is_file():
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"{path.parent} is not a run directory as nanopnp run writes it. It holds no "
             f"{path.name}, the {what}."
         )
@@ -476,7 +489,7 @@ def read_run(
 
     Raises
     ------
-    FileNotFoundError
+    MissingFileError
         The directory lacks ``run.json``, ``manifest.json`` or ``case.yaml``.
     ManifestHashError
         The manifest does not reproduce its hash, the run record names another manifest, or
@@ -496,7 +509,7 @@ def read_run(
     try:
         manifest = Manifest.from_document(written)
     except ManifestHashError as error:
-        raise ManifestHashError(f"{source / MANIFEST_FILENAME}: {error}") from None
+        raise ManifestHashError(str(error), file=str(source / MANIFEST_FILENAME)) from None
     if record.get("manifest") != manifest.hash:
         raise ManifestHashError(
             f"{source / RUN_RECORD_FILENAME} names manifest {str(record.get('manifest'))[:12]}, "
@@ -505,7 +518,7 @@ def read_run(
         )
     case_path = source / CASE_FILENAME
     if not case_path.is_file():
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"{source} is not a run directory as nanopnp run writes it. It holds no "
             f"{CASE_FILENAME}, the case that the manifest records."
         )
@@ -647,7 +660,7 @@ def _given(
     if resolved is None:
         return resolve(document, base=base)
     if resolved.document is not document:
-        raise ValueError(
+        raise InvalidValueError(
             f"the resolved case {resolved.name!r} was not resolved from the document "
             f"{document.name!r} passed with it"
         )
@@ -708,7 +721,7 @@ def selected_stages(  # noqa: C901
             # ``register`` cannot check this: ``core`` does not import the case
             # schema. Named here rather than left to ``getattr``, because every
             # walk reads every registered stage's section, whatever its target.
-            raise ValueError(
+            raise InvalidValueError(
                 f"stage {name!r} declares needs_section {section!r}, which is not a top-level "
                 f"case section; the sections are {', '.join(sorted(sections))}"
             )
@@ -752,13 +765,15 @@ def selected_stages(  # noqa: C901
         raise UnknownStageError(
             f"Stage {upto!r} is registered, but case {resolved.name!r} has no "
             f"{absent[upto]}: section. There is nothing for the stage to read. Add the "
-            "section, or choose another stage."
+            "section, or choose another stage.",
+            case_paths=(absent[upto],),
         )
     if upto in superseded:
         raise UnknownStageError(
             f"Stage {upto!r} is registered, but case {resolved.name!r} supplies "
             "inputs.profile, the output of stage 4. Stages 2 to 4 do not run. Remove "
-            "inputs.profile, or choose another stage."
+            "inputs.profile, or choose another stage.",
+            case_paths=("inputs.profile",),
         )
     if upto in unfed:
         raise UnknownStageError(
@@ -775,18 +790,23 @@ def selected_stages(  # noqa: C901
                 if resolved.charge is not None
                 else "has no structure: section and supplies no inputs.pqr. There is nothing "
                 "to protonate. Add one of them, or choose another stage."
-            )
+            ),
+            case_paths=(
+                ("inputs.charge",) if resolved.charge is not None else ("structure", "inputs.pqr")
+            ),
         )
     if upto == "region":
         raise UnknownStageError(
             f"Stage 'region' is registered, but case {resolved.name!r} supplies inputs.mesh. "
-            "There is no region to assemble. Remove inputs.mesh, or choose another stage."
+            "There is no region to assemble. Remove inputs.mesh, or choose another stage.",
+            case_paths=("inputs.mesh",),
         )
     if upto in order:
         raise UnknownStageError(
             f"Stage {upto!r} is registered, but case {resolved.name!r} supplies neither "
             "inputs.charge nor inputs.eps_r, and it deposits no charge. There is nothing for "
-            "the stage to read. Choose another stage."
+            "the stage to read. Choose another stage.",
+            case_paths=("inputs.charge", "inputs.eps_r"),
         )
     raise UnknownStageError(
         f"The pipeline has no stage {upto!r}. It walks {', '.join(walked)}. "

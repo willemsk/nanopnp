@@ -1,6 +1,15 @@
 # WP7.01 — Python 3.12, the CI pipeline and the dependencies
 
-**Status: planned, not started.** 1 December 2026, written by Fable 5.2 at high effort on the code at `6f1bd6e`.
+**Status: delivered, 1 December 2026; item 10, the full run's Linux legs, is the ship's; macOS and Windows are parked for the nightly run (D9; RUL-7.01-6).**
+nanopnp needs Python 3.12 to 3.14 (QR-09; §2.5; §8.4.2; BC22); the generics take PEP 695's form, the aliases stay
+`TypeAlias`. Every dependency is at its newest release, none held (RUL-P7.1-9; RUL-7.01-1): NGSolve and Netgen
+6.2.2608 moved every walk's mesh, and the fold's `--update` re-pinned the thirteen, the largest drift 1.179 × 10⁻⁴
+(`2wcd-charged`) against 10⁻³ (VER-62; VER-80; RUL-7.01-4; item 7's table). Every lower bound of `pyproject.toml`
+is the locked version (§2.6; RUL-7.01-2). CI runs nine release legs and six nightly ones with the self-test,
+`ci.yml` read-only by default (§7.6; item 2's table). `CONTRIBUTING.md`'s *Updating a dependency* holds the
+procedure. Live: an update re-pins by `merge_number_stability.py --update` within 10⁻³, its pull request listing
+each walk's move; `2wcd-charged` holds one mesh, so an unseen mesh of it elsewhere fails until folded (D9).
+Planned 1 December 2026, written by Fable 5.2 at high effort on the code at `6f1bd6e`.
 Inherits §8.2.53 BC22, RUL-P7.1-9, RUL-7.01-1 to RUL-7.01-4
 ([the record](../../../specification/history/wp7.01-python-312-ci-and-dependencies.md)) and the
 number-stability golden (VER-62; VER-80).
@@ -18,14 +27,14 @@ later update: when one moves any of the thirteen stored reference runs, its numb
 stays within a tenth of a percent of its old value, and the pull request lists what moved.
 
 **Cost.** One carried session, 1 to 4 agent hours and 6 touches, as Phase 6's carried packages measured; one run
-on the three platforms before the merge, about 10 machine hours and 1 h 45 min of waiting. For a user, an
+on the platforms, about 10 machine hours and 1 h 45 min of waiting; the author then parked the macOS and Windows legs for the nightly run (RUL-7.01-6). For a user, an
 install into an environment that holds older libraries upgrades them.
 
 **What could go wrong.** The new solver library builds its meshes with round-off differences. In a trial three
 stored runs moved by one part in ten trillion; ten are not yet measured. A run that moves by more than a tenth
 of a percent keeps its library at the old version and comes to you. Recordings could add up over
 updates: the analytic benchmarks, which hold exact answers, must pass at each. An update may break macOS or
-Windows: the three-platform run shows it before the merge.
+Windows: the nightly run after the merge shows it (RUL-7.01-6).
 
 **Your call.** Merge this plan's pull request? *Recommendation:* yes; it holds your four rulings, and the build starts from the merge.
 
@@ -47,7 +56,7 @@ grounds, and claims no new identifier. CON-07, CON-09, CON-10 and CON-12 bind it
 | **D6 A held update** | An update that fails the gate or a constraint, needs more than D4 allows, or misses one of D5's three: its upper bound in `pyproject.toml`, with a comment naming its item; `REV-7.01-<k>` with the evidence; a row of item 9's table. It goes to the author. No number beyond D5's bound is recorded | RUL-P7.1-9; RUL-7.01-4. The form: decided by the plan |
 | **D7 The declared minimums** | Every lower bound of `pyproject.toml`, the extras and groups among them, is the version `uv.lock` holds after the last update; an upper bound with a reason stays (`mkdocs<2`, a held update), as does `apbs-binary`'s exact pin. §2.6's table follows | Ruled by the author (RUL-7.01-2) |
 | **D8 The CI review** | Each job of the six workflows, the composite action and the four scripts gets a verdict in item 2's Outcome. Changed: `full-matrix` to nine legs and `nightly` to six, which run the self-test after Tier 1 (§7.6); `ci.yml` gets a top-level `permissions: contents: read`; each action moves to its newest release. A finding that would drop what §7.6 asks is an item, not an edit | RUL-P7.1-9; §7.6. Decided by the plan |
-| **D9 The three platforms before the merge** | After its review the ship dispatches `ci.yml` with `full: true` on the package's head, once: nine legs. The pull request is a draft, its In brief asking for no merge, until every leg is `success` on its head; a later commit dispatches it again. A leg that fails on an unseen mesh prints its record, which is folded as VER-62 has it; a leg a library fails is fixed, or the update held (D6) | Ruled by the author (RUL-7.01-3). The hold is RUL-P7.1-5's (`np-ship/phase.md`, steps 3 and 4): decided by the plan |
+| **D9 The platforms** | After its review the ship dispatches `ci.yml` with `full: true` on the package's head, once. Under RUL-7.01-3 the pull request was to be a draft until all nine legs passed; the author then parked the macOS and Windows legs for the nightly run (RUL-7.01-6). The pull request is lifted from draft when its Linux run and the three Linux legs of that full run are `success`; macOS and Windows run on `main` after the merge and nightly (§7.6), as AZ8 has it. A mesh a leg there finds unseen prints its record, which is folded as VER-62 has it, and a leg a library fails is fixed, or the update held (D6), in a later package or chore | Ruled by the author (RUL-7.01-3, amended by RUL-7.01-6). The hold of a draft is RUL-P7.1-5's shape (`np-ship/phase.md`, steps 3 and 4): decided by the plan |
 
 ### Grounding
 
@@ -257,37 +266,150 @@ Outcome and under **Changed** in `changelog.d/wp7.01.md`.
 `[tested: test_ver30_the_solid_branch_off_the_solids_is_the_nearest_solids_eps_p]` (`tests/tier1/test_dielectric_field.py`); the two library facts of item 6 go
 to their notes; one line in `knowledge/log.d/`. `src/nanopnp/THIRD-PARTY-LICENSES.md` names the versions `uv.lock`
 then holds. The `holds` lines of RUL-P7.1-9, RUL-7.01-1, RUL-7.01-2 (`§2.6`) and RUL-7.01-4 lose their `open:`
-part; the ship sets RUL-7.01-3's to `spent`.
+part; RUL-7.01-3's is superseded by RUL-7.01-6.
 
 ### Work items
 
-- [ ] 1. The minimum (D1, D2): `pyproject.toml`, `uv.lock`, the 13 generics, the clauses and files that name
+- [x] 1. The minimum (D1, D2): `pyproject.toml`, `uv.lock`, the 13 generics, the clauses and files that name
   3.11, `changelog.d/wp7.01.md`; done when `tests/tier1/test_library_behaviour.py` and the land's push gate pass.
   **Executor:** main
-- [ ] 2. The CI review (D8): `.github/workflows/`, `.github/actions/tier12/action.yml`, `.github/scripts/`,
+- [x] 2. The CI review (D8): `.github/workflows/`, `.github/actions/tier12/action.yml`, `.github/scripts/`,
   §7.6; done when the code and review say so. **Executor:** main
-- [ ] 3. The updates that compute no number, a commit each (D3, D4): Pint, with knowledge note
+
+  > **Outcome — nine release legs, six nightly legs with the self-test, `ci.yml` read-only by default, each
+  > action at its newest tag.** Each action's `action.yml` was read at the new tag (1 December 2026): every input
+  > the workflows pass is there with its meaning. `checkout@v7` refuses a fork's code under
+  > `pull_request_target`, which no workflow checks out; `cache-apt-pkgs-action@v2.0.0`, the release its moving `v2` names, pinned exactly as v1.6.3 was, is a TypeScript rewrite whose
+  > inputs are v1's, its maintainer calling it early, so the nine release legs are its first trial (D9).
+  >
+  > | Job or file | Verdict | Reason |
+  > |---|---|---|
+  > | `ci.yml`, the workflow | Changed: `permissions: contents: read` | It set none, so a job without its own took the repository's default token; the jobs that need more name it |
+  > | `ci.yml:changes` | Kept | The mode and the prose-only test; its own `pull-requests: read` |
+  > | `ci.yml:lint` | Kept | Ruff on every change, mypy on code (§7.6) |
+  > | `ci.yml:docs` | Kept | VER-45 and the records' and links' checks on every push (§7.6) |
+  > | `ci.yml:tests` | Kept | A pull request's per-push selection in two shards, the self-test on Tier 1's (§7.6) |
+  > | `ci.yml:ci-result` | Kept | The one required check; a skipped job fails it |
+  > | `ci.yml:platforms` | Kept | The per-push selection, and nightly the full Tiers 1 and 2, on the three platforms (§7.6) |
+  > | `ci.yml:full-matrix` | Changed: Python 3.12 to 3.14, nine legs | 3.11 is dropped (D1); the 617 job minutes of these nine at Phase 6 |
+  > | `ci.yml:nightly` | Changed: 3.12 and 3.13, six legs; the self-test after Tier 1 | §7.6 asks each leg that runs Tier 1 for the self-test, and these legs ran none |
+  > | `ci.yml:nightly-issue` | Kept | A failed night's issue; the recorded legs stay out of it (§8.2.13 N4) |
+  > | `ci.yml:tier3` | Kept | Recorded, not gated (§7.1, §7.6) |
+  > | `conflicts.yml:conflicts` | Kept | Checks out nothing; `pull-requests: write` alone |
+  > | `guard.yml:guard` | Kept | `pull_request_target`, checks out nothing (§7.6) |
+  > | `mirror-items.yml:mirror` | Kept, its actions moved | Checks out the base branch without credentials, which `checkout@v7` allows |
+  > | `release.yml:tests` | Kept | Its permissions are the most `ci.yml`'s jobs ask; the top-level read narrows none of them (out of scope) |
+  > | `release.yml:release` | Kept, its actions moved | Builds and releases a tag |
+  > | `tag.yml:tag` | Kept, its checkout moved | Tags a merge, dispatches the release (§8.4.1) |
+  > | `.github/actions/tier12/action.yml` | Kept, its actions moved | The `platforms` and `full-matrix` steps, the self-test last |
+  > | `.github/scripts/prose-only.sh` | Kept | The gate's and `changes`' one rule |
+  > | `.github/scripts/next_tag.sh` | Kept | `tag.yml`'s tag |
+  > | `.github/scripts/fold_notes.py` | Kept | A phase's close |
+  > | `.github/scripts/mirror_items.py` | Changed: its inline `requires-python` to 3.12 | D1 |
+- [x] 3. The updates that compute no number, a commit each (D3, D4): Pint, with knowledge note
   `07-software-stack/24-…`; the tools and the `docs` group; the runtime, with the transitive packages; done when
   `tests/tier1/test_variables.py`, `tests/tier1/test_gui_selftest.py`, `uv run just docs` and the land's push
   gate pass. **Executor:** main
-- [ ] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. The fold's `--update` (D5): `src/nanopnp/validation/stability.py`,
+
+  > **Outcome — every update taken, one adapted (D4).** Pint 0.25.3 → 0.26.2; the tools and the `docs` group,
+  > with no new finding of ruff 0.17.6 or mypy 2.4.1; the runtime as the trial found it, but that NiceGUI 4.1.0's
+  > `run.io_bound` raises `CancelledError` where 3.18 returned `None`, so mypy found two `None` tests of
+  > `gui/web/tools.py` unreachable and they went
+  > ([knowledge note 5](../../../knowledge/07-software-stack/05-gui-and-packaging.md#from-nicegui-40-a-pool-call-raises-cancellederror-at-shutdown-and-never-returns-none)).
+  > httpx gives way to httpx2 under NiceGUI; every new package is permissive (CON-09) and a wheel (CON-07).
+- [x] 4. Compaction checkpoint. **Executor:** main
+- [x] 5. The fold's `--update` (D5): `src/nanopnp/validation/stability.py`,
   `tests/tier2/data/merge_number_stability.py`; done when `tests/tier1/test_stability_golden.py` passes.
   **Executor:** main
-- [ ] 6. NumPy, SciPy, MDAnalysis and Shapely, a commit each (D3 to D5): `uv.lock`, the two library facts with
+- [x] 6. NumPy, SciPy, MDAnalysis and Shapely, a commit each (D3 to D5): `uv.lock`, the two library facts with
   their notes; done when `tests/tier1/test_library_behaviour.py` and *Implementation details*' three walks pass
   after each. **Executor:** main
-- [ ] 7. NGSolve with Netgen (D5): `src/nanopnp/materials/fields.py`, `uv.lock`,
+- [x] 7. NGSolve with Netgen (D5): `src/nanopnp/materials/fields.py`, `uv.lock`,
   `tests/tier2/data/number_stability.json`; done when `before.log` passes, the fold accepts every record, and
   step 6's files and the land's push gate pass; or the update is held (D6). **Executor:** main
-- [ ] 8. The minimums (D7): `pyproject.toml`'s lower bounds from `uv.lock`, `uv lock` moving no version, §2.6's
+
+  > **Outcome — taken: NGSolve and Netgen 6.2.2606 → 6.2.2608, the thirteen walks re-pinned.** The guard reads
+  > `nodes[:, 3:]`, as step 1 found 6.2.2606's eight-wide and 6.2.2608's four-wide quads and refused both. The two
+  > runs, one after the other, `-n auto`: before, 43 passed in 267 s, each walk within 2.9 × 10⁻¹² of its pin;
+  > after, 43 passed in 269 s, recording. The fold's `--update` took every record; step 6's files passed. Every
+  > mesh hash moves; one element count does. 2wcd-charged's two older meshes are more than 10⁻⁴ from the new one
+  > and leave, so the walk holds one mesh, with no mesh-moved tolerance.
+  >
+  > | Walk | Old mesh | New mesh | Elements, old and new | Largest drift | Quantity |
+  > |---|---|---|---|---|---|
+  > | `example-01` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 1.315e-13 | `eof_m3_s` |
+  > | `example-02-classical` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 1.348e-15 | `currents_A[Cl-]` |
+  > | `example-02-epnpns` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 1.011e-15 | `currents_A[Cl-]` |
+  > | `example-03-charged` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 2.042e-15 | `point-1.currents_A[Cl-]` |
+  > | `example-07` | `fbe4c04c0351` | `a8a02eeeffb5` | 6059, 6059 | 1.205e-14 | `currents_A[Na+]` |
+  > | `2wcd-charged` | `cf215dadd492` | `b1b8e5089f7f` | 6185, 6171 | 1.179e-04 | `currents_A[Na+]` |
+  > | `2wcd-shell` | `6e5d6e071724` | `d27c03ab8e70` | 14028, 14028 | 1.184e-06 | `currents_A[Na+]` |
+  > | `guard-constant-density` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 8.986e-16 | `currents_A[Cl-]` |
+  > | `guard-dielectric` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 6.174e-16 | `current_A` |
+  > | `guard-log` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 3.566e-16 | `eof_m3_s` |
+  > | `guard-no-inertia` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 1.137e-15 | `currents_A[Na+]` |
+  > | `guard-reference` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 1.052e-15 | `eof_m3_s` |
+  > | `guard-supg` | `546c34f4fb4b` | `11ec286086b6` | 392, 392 | 8.280e-16 | `conductance_S` |
+- [x] 8. The minimums (D7): `pyproject.toml`'s lower bounds from `uv.lock`, `uv lock` moving no version, §2.6's
   table in `specification/02-product-overview.md`, `changelog.d/wp7.01.md`; done when the code and review say
   so. **Executor:** main
-- [ ] 9. The records (D5, D6): `CONTRIBUTING.md`, the table of updates, the knowledge notes,
+
+  > **Outcome — every lower bound is the locked version, and `uv lock` moved none.** The floor NGSolve 6.2.2608
+  > is also stated by CON-06, ADR-001's decision and stage 10's row, which follow §2.6; the measurements that name
+  > 6.2.2606 stay, as the version they ran on.
+- [x] 9. The records (D5, D6): `CONTRIBUTING.md`, the table of updates, the knowledge notes,
   `src/nanopnp/THIRD-PARTY-LICENSES.md`, the `holds` lines; done when `tests/tier1/test_gui_selftest.py` and a
   `RUN` of item 7's command pass on this tree. **Executor:** main
-- [ ] 10. The three platforms (D9), at the ship; done when the nine legs are `success` on the pull request's
-  head. **Executor:** main
+
+  > **Outcome — every update taken, none held (D6 unused).** `CONTRIBUTING.md` gains *Updating a dependency*;
+  > the notes, the log note and the `holds` lines follow; the licences file's versions are the lock's already.
+  >
+  > | Package | From | To | Taken or held | Why |
+  > |---|---|---|---|---|
+  > | NGSolve, Netgen | 6.2.2606 | 6.2.2608 | Taken | Every walk's mesh moves, the largest drift 1.2 × 10⁻⁴ (2WCD charged), within 10⁻³; the guard of the nearest solid's permittivity reads the vertices, not the dropped `np` field |
+  > | NumPy | 2.5.2 | 2.5.5 | Taken | No walk moves beyond round-off |
+  > | SciPy | 1.18.0 | 1.18.1 | Taken | No walk moves beyond round-off |
+  > | MDAnalysis | 2.10.0 | 2.11.0 | Taken | It now reads mmCIF through gemmi; nanopnp still reads mmCIF with gemmi itself |
+  > | Shapely | 2.1.2 | 2.2.0 | Taken | No walk moves beyond round-off |
+  > | Pint | 0.25.3 | 0.26.2 | Taken | Its bound `<0.26` held it only for Python 3.11 |
+  > | Pydantic, PyYAML | 2.13.4, 6.0.3 | 2.14.4, 6.0.4 | Taken | Computes no number |
+  > | NiceGUI | 3.18.0 | 4.1.0 | Taken | A pool call raises `CancelledError` at shutdown, so two `None` tests went; httpx gives way to httpx2 |
+  > | FastAPI, uvicorn, Matplotlib, marimo | 0.162.0, 0.54.0, 3.11.1, 0.25.2 | 0.165.0, 0.55.0, 3.11.2, 0.26.0 | Taken | Computes no number |
+  > | ruff, mypy, pytest, Playwright, types-PyYAML | 0.16.3, 2.3.1, 9.1.1, 1.64.1, 6.0.12.20260815 | 0.17.6, 2.4.1, 9.2.0, 1.65.2, 6.0.12.20261122 | Taken | No new finding; the workbench's browser tests pass |
+  > | filelock, Markdown | 3.32.3, 3.10.3 | 4.3.2, 3.11.4 | Taken | Computes no number |
+  > | Material for MkDocs, mkdocstrings | 9.7.7, 1.0.6 | 9.8.2, 1.0.8 | Taken | The strict documentation build passes; MkDocs stays below 2 |
+  > | The transitive packages | 47 moved, 5 gone, 6 new | newest | Taken | Each a wheel (CON-07) under a licence CON-09 allows; httpx2, httpcore2, httpx2-jsfetch, truststore, cloudpickle and tzdata come, httpx, httpcore, loro, pyee and six go |
+  > | `actions/checkout`, `astral-sh/setup-uv`, `awalsh128/cache-apt-pkgs-action` | v5, v7, v1.6.3 | v7, v10.4.0, v2.0.0 | Taken | Every input the workflows pass is there with its meaning |
+- [x] 10. The platforms (D9), at the ship; done when the pull request's Linux run and the three Linux legs of the
+  full run are `success` on its head; the six macOS and Windows legs are parked for the nightly run (RUL-7.01-6).
+  **Executor:** main
+
+  > **Outcome, the review and the cost so far.** The review (`docs/code_reviews/wp7.01.md`, head `ce32753`) confirmed
+  > the hunt's six nits and fixed them in `7a70628`: the fold's `seen_on` on a held mesh, the zero check before the
+  > drift, the update procedure in `CONTRIBUTING.md`, two comments and notes, and `cache-apt-pkgs-action` pinned at
+  > `v2.0.0`. It left no review item. Item 10 follows, on a head that holds `7a70628`.
+  >
+  > Cost against the In brief's estimate (1 to 4 agent hours, 6 touches), the carry's whole so far: 1 session,
+  > 10 sub-agents, 3.7 agent hours, 4 touches; claude-fable-5-2 0.24 M out, 21 M cached, claude-opus-5-5
+  > 0.21 M out, 40 M cached, claude-sonnet-5-5 0.00 M out. By step: plan 1.2 agent hours, 4 touches; implement
+  > 1.8 agent hours, 0 touches. Reading before the first edit, per implement helper: 7,578; 8,241; 10,166 and
+  > 10,950 words, the last two over the limit of 10,000, the plan file the largest part of each.
+  >
+  > **Outcome, the region's grid and the full run.** The first full run (46665377426) showed the new Netgen's
+  > round-off moves reaching the mesh on every platform; the author ruled the region rounded to a 1e-9 nm grid
+  > (RUL-7.01-5, D9). The change and the two VAL-05 comparisons it moved (`2e20ecab`) were reviewed at medium
+  > effort (`docs/code_reviews/wp7.01-3.md`, head `f04b05fe`; no finding). `2wcd-charged` was re-pinned on the new
+  > mesh (110510a3e6b1, with the windows 6bf19ce7ba7d and the macOS a48ee1d4926d folded); `example-07` and
+  > `2wcd-shell` are folded from linux. Cost, the carry's whole before the last
+  > stretch: 1 session, 28 sub-agents, 5.7 agent hours, 6 touches.
+  >
+  > **Outcome, item 10.** The pull_request run on `c9ddf466` finished with no failed suite. The full run 46704010960
+  > on `af22b11c` has its three Linux legs (`ubuntu-latest`, py3.12, 3.13, 3.14) `success`. The macOS and Windows
+  > legs are parked for the nightly run (RUL-7.01-6): when this was written macOS py3.12 and py3.14 were cancelled
+  > for want of a hosted runner, and macOS py3.13 and Windows py3.12 to py3.14 were still running. The Windows
+  > self-test fix `af22b11c` is unverified on Windows until the first night after the merge. Cost, the carry's whole:
+  > 1 session, 28 sub-agents, 5.7 agent hours and 6 touches before the last stretch, plus the ship's closing stretch
+  > (one shipper helper, under 0.1 agent hour, no touch).
 
 ### Verification
 

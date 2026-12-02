@@ -13,6 +13,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only; resolved lazily below
     from nanopnp.api.project import Project as Project
     from nanopnp.api.session import Session as Session
     from nanopnp.api.sweep import SweepResult as SweepResult
+    from nanopnp.core.errors import NanopnpError as NanopnpError
     from nanopnp.core.stages import ArtefactHook as ArtefactHook
     from nanopnp.core.stages import CancelFlag as CancelFlag
     from nanopnp.core.stages import Cancelled as Cancelled

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from nanopnp.charge.stage import ResolvedFields, read_fields
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.scaling import Scales
 from nanopnp.core.typing import Expression, FESpace, Mesh
 from nanopnp.io.vocabulary import (
@@ -157,7 +158,7 @@ def p2_nodes(mesh: Mesh, *, materials: str | None = None) -> P2Nodes:
         )
         elements.append(element.nr)
     if not rows:
-        raise ValueError(
+        raise InvalidValueError(
             f"no element of the mesh carries a material matching {materials!r}; "
             f"it has {', '.join(mesh.GetMaterials())}"
         )
@@ -272,13 +273,13 @@ def restored(
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         The solve artefact carries no state record.
     """
     state_path = solution.payload.get(STATE_KEY)
     if state_path is None:
         carried = ", ".join(sorted(solution.payload)) or "nothing"
-        raise KeyError(
+        raise UnknownNameError(
             f"the solve artefact carries no {STATE_KEY!r} payload (the {STATE_FILENAME} "
             f"record); it carries {carried}, so there is no converged state to read the "
             "fields from"
@@ -501,7 +502,7 @@ def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         The file is not a fields file of this schema.
     """
     import numpy as np
@@ -510,8 +511,9 @@ def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
         held = {key: handle[key] for key in handle.files}
     schema = str(held.pop("schema", ""))
     if schema != FIELDS_FILE_SCHEMA:
-        raise ValueError(
-            f"{path} is not a fields file of {FIELDS_FILE_SCHEMA}; it names {schema or 'no schema'}"
+        raise InvalidValueError(
+            f"is not a fields file of {FIELDS_FILE_SCHEMA}; it names {schema or 'no schema'}",
+            file=str(path),
         )
     extent = held.pop("wall_extent_nm")
     sets: dict[str, tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]] = {}

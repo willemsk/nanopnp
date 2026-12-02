@@ -22,6 +22,7 @@ if sys.platform == "win32":  # pragma: no cover - the Windows runners
 else:
     import fcntl
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.paths import store_root
 from nanopnp.core.stages import registered_stages
 from nanopnp.io.artefact import CHARGE_GRID_SCHEMA, PROTONATION_FRAME_SCHEMA, Artefact, timestamp
@@ -57,8 +58,10 @@ AUXILIARY_SCHEMAS = (PROTONATION_FRAME_SCHEMA, CHARGE_GRID_SCHEMA)
 """Schemas that stages store besides the ones they register."""
 
 
-class StoreError(RuntimeError):
+class StoreError(NanopnpError):
     """A stored artefact could not be read, or a write could not be completed."""
+
+    exit_code = EXIT_GATE
 
 
 class StoreBusy(StoreError):  # noqa: N818 - the plan's name, read as a state
@@ -218,9 +221,11 @@ class Store:
         except FileNotFoundError:
             return None  # a clean-up renamed the entry away after the check above
         except json.JSONDecodeError as error:
-            raise StoreError(f"{meta_path}: cannot read the file as JSON: {error}") from error
+            raise StoreError(
+                f"cannot read the file as JSON: {error}", file=str(meta_path)
+            ) from error
         if not isinstance(meta, dict):
-            raise StoreError(f"{meta_path}: a stored record must be a JSON object.")
+            raise StoreError("a stored record must be a JSON object.", file=str(meta_path))
         try:
             entries = _payload_entries(meta)
             artefact = Artefact(
@@ -234,7 +239,9 @@ class Store:
                 recorded_payload={name: str(entry["sha256"]) for name, entry in entries.items()},
             )
         except (KeyError, TypeError) as error:
-            raise StoreError(f"{meta_path}: the artefact record is incomplete: {error}") from error
+            raise StoreError(
+                f"the artefact record is incomplete: {error}", file=str(meta_path)
+            ) from error
         if artefact.recorded_hash != artefact.hash:
             logger.warning(
                 "artefact %s records hash %s but its parameters hash to %s; "

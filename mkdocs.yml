@@ -373,7 +373,7 @@ nav:
               - "5. GUI and packaging": _generated/model/knowledge/07-software-stack/05-gui-and-packaging.md
               - "6. Licence summary": _generated/model/knowledge/07-software-stack/06-licence-summary.md
               - "7. Local assets": _generated/model/knowledge/07-software-stack/07-local-assets.md
-              - "8. Python 3.11 floor and the 3.14 development interpreter": _generated/model/knowledge/07-software-stack/08-python-version-floor-the-310-target-is.md
+              - "8. Python 3.12 floor and the 3.14 development interpreter": _generated/model/knowledge/07-software-stack/08-python-version-floor-the-310-target-is.md
               - "9. The CLI's import budget, measured": _generated/model/knowledge/07-software-stack/09-the-clis-import-budget-measured.md
               - "10. canonical() is the on-disk format, not only the hash input": _generated/model/knowledge/07-software-stack/10-canonical-is-the-on-disk-format-not.md
               - "11. A stage never picks its own workspace": _generated/model/knowledge/07-software-stack/11-a-stages-workspace-falls-back-to-the.md

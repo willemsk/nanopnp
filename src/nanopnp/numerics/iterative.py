@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from nanopnp.core.errors import EXIT_GATE, ComputedValueError, InvalidValueError, NanopnpError
 from nanopnp.core.typing import Expression, FESpace, Option
 from nanopnp.numerics.measures import Measures
 
@@ -16,8 +17,10 @@ _SCALAR, _VELOCITY, _NUMBER = "scalar", "velocity", "number"
 _FLOW = (_VELOCITY, _SCALAR, _NUMBER)
 
 
-class IterativeSolveError(RuntimeError):
+class IterativeSolveError(NanopnpError):
     """An iterative solve that missed its preconditioned or its true-residual gate."""
+
+    exit_code = EXIT_GATE
 
 
 def _kind(component: FESpace) -> str | None:
@@ -57,7 +60,7 @@ def _velocity_index(space: FESpace) -> int | None:
         return scalars
     position = scalars + broken if scalars else 0
     found = type(components[position]).__name__ if position < len(components) else "missing"
-    raise ValueError(
+    raise InvalidValueError(
         f"the split preconditioner takes scalar H1 fields, then optionally a VectorH1 velocity, "
         f"an H1 pressure and a NumberSpace multiplier (NUM-22); component {position} is "
         f"{found} in the layout {kinds}"
@@ -84,7 +87,7 @@ def _layout(space: FESpace, lo: int, hi: int) -> _Layout:
     numbered = numbered[numbered < hi]
     expected = np.flatnonzero(free[:hi])
     if not np.array_equal(numbered, expected):
-        raise ValueError(
+        raise ComputedValueError(
             f"the smoothing blocks number {numbered.size} unknowns, not the {expected.size} free "
             "unknowns of the potential, the ions and the velocity once each (NUM-22)"
         )
@@ -135,8 +138,10 @@ class SplitGmres:
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         For a layout of fields the split does not take, or a velocity without ``measures``.
+    ComputedValueError
+        Where the space's smoothing blocks do not number its free unknowns once each.
     """
 
     name: str = "split-gmres"
@@ -153,7 +158,7 @@ class SplitGmres:
             self._lo = self._hi = space.ndof
         else:
             if measures is None:
-                raise ValueError(
+                raise InvalidValueError(
                     "a space with a velocity needs the measures of its pressure mass matrix "
                     "(NUM-22)"
                 )
@@ -178,7 +183,7 @@ class SplitGmres:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             Where ``freedofs`` is not the space's own set.
         IterativeSolveError
             Where GMRES stops at its cap, or the true residual misses its reduction.
@@ -186,7 +191,7 @@ class SplitGmres:
         import ngsolve as ngs
 
         if not freedofs == self._free:
-            raise ValueError(
+            raise InvalidValueError(
                 "the split preconditioner solves on its space's own free unknowns (NUM-22)"
             )
         projector = ngs.Projector(self._free, True)

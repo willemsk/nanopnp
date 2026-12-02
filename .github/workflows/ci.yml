@@ -6,10 +6,10 @@
 #   A dispatch without `full` runs the same, and Tier 3;
 # - nightly: Tiers 1 and 2 with `--nightly` and the `slow` tests on the three
 #   platforms, Python 3.14, with the self-test as the probe of the runner images' drift;
-#   Tier 3, and Tier 1 on Python 3.11 to 3.13 on the three platforms from wheels,
-#   recorded and not gated. A failed night opens an issue and blocks nothing;
+#   Tier 3, and Tier 1 and the self-test on Python 3.12 and 3.13 on the three platforms
+#   from wheels, recorded and not gated. A failed night opens an issue and blocks nothing;
 # - `full: true` (a dispatch, or `release.yml` before it builds a tag): Tiers 1 and
-#   2 with `--nightly` and the `slow` tests on the three platforms and Python 3.11
+#   2 with `--nightly` and the `slow` tests on the three platforms and Python 3.12
 #   to 3.14, and Tier 3. Tier 4 has no job yet: there are no experimental fixtures.
 name: CI
 
@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: "The release matrix: three platforms, Python 3.11-3.14, --nightly"
+        description: "The release matrix: three platforms, Python 3.12-3.14, --nightly"
         type: boolean
         default: false
   workflow_call:
@@ -42,6 +42,10 @@ on:
 concurrency:
   group: ${{ github.workflow }}-ci-${{ github.event_name == 'schedule' && 'night-' || '' }}${{ github.ref }}-${{ inputs.ref || '' }}
   cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+# Read-only by default: a job that writes, or reads more, names its own permissions.
+permissions:
+  contents: read
 
 env:
   # Fail if uv.lock no longer matches pyproject.toml. UV_LOCKED asserts that;
@@ -107,7 +111,7 @@ jobs:
       code: ${{ steps.diff.outputs.code }}
       mode: ${{ steps.mode.outputs.mode }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
@@ -164,11 +168,11 @@ jobs:
     env:
       CODE: ${{ needs.changes.outputs.code }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
           python-version: "3.14"
@@ -193,11 +197,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
           python-version: "3.14"
@@ -224,15 +228,15 @@ jobs:
     env:
       CODE: ${{ needs.changes.outputs.code }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.0
         if: env.CODE == 'true'
         with:
           enable-cache: true
           python-version: "3.14"
-      - uses: awalsh128/cache-apt-pkgs-action@v1.6.3
+      - uses: awalsh128/cache-apt-pkgs-action@v2.0.0
         if: env.CODE == 'true'
         with:
           packages: ${{ env.GMSH_APT_PACKAGES }}
@@ -301,7 +305,7 @@ jobs:
     env:
       NANOPNP_REQUIRE_APBS: ${{ matrix.os == 'windows-latest' && '0' || '1' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
@@ -325,11 +329,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.12", "3.13", "3.14"]
     env:
       NANOPNP_REQUIRE_APBS: ${{ matrix.os == 'windows-latest' && '0' || '1' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
@@ -339,8 +343,9 @@ jobs:
           code: ${{ needs.changes.outputs.code }}
           nightly: "true"
 
-  # QR-09's evidence for Python 3.11 to 3.13 between releases: each installs its
-  # dependencies from wheels alone and runs Tier 1. RECORDED, NOT GATED (section
+  # QR-09's evidence for Python 3.12 and 3.13 between releases: each installs its
+  # dependencies from wheels alone, runs Tier 1, then the installation's self-test
+  # (RSK-13; section 7.6). RECORDED, NOT GATED (section
   # 8.2.10 J4). UV_NO_BUILD is set on the dependency step only, so a missing wheel
   # fails rather than compiles (CON-07): uv refuses it for the project itself,
   # whose editable install is a pure-Python hatchling build.
@@ -355,18 +360,18 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.12", "3.13"]
     env:
       NANOPNP_REQUIRE_APBS: ${{ matrix.os == 'windows-latest' && '0' || '1' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
           python-version: ${{ matrix.python-version }}
-      - uses: awalsh128/cache-apt-pkgs-action@v1.6.3
+      - uses: awalsh128/cache-apt-pkgs-action@v2.0.0
         if: runner.os == 'Linux'
         with:
           packages: ${{ env.GMSH_APT_PACKAGES }}
@@ -377,6 +382,7 @@ jobs:
       - run: uv sync --all-extras
       - run: >-
           uv run pytest -rs -n auto --dist loadfile -m "tier1 and not slow"
+      - run: uv run nanopnp gui --selftest
 
   # A failed night opens one issue naming the failed jobs and the run; it blocks
   # nothing (section 8.2.13 N4). A leg cancelled at its time limit counts as failed
@@ -433,15 +439,15 @@ jobs:
       # without it; `nanopnp --env` reports which it found.
       NANOPNP_REFERENCE_DATA: ${{ vars.NANOPNP_REFERENCE_DATA }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
           python-version: "3.14"
-      - uses: awalsh128/cache-apt-pkgs-action@v1.6.3
+      - uses: awalsh128/cache-apt-pkgs-action@v2.0.0
         with:
           packages: ${{ env.GMSH_APT_PACKAGES }}
           version: "1"

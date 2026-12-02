@@ -6,13 +6,12 @@ import copy
 import hashlib
 import json
 import os
-import re
 import shutil
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal
 
 import yaml
 from pydantic import JsonValue, ValidationError
@@ -21,6 +20,7 @@ from pydantic_core import to_jsonable_python
 from nanopnp.api.case import Case
 from nanopnp.api.reproduce import Reproduction, reproduce
 from nanopnp.api.session import Session
+from nanopnp.core.errors import EXIT_CASE, NanopnpError, UnknownNameError
 from nanopnp.core.hashing import canonical, file_hash
 from nanopnp.io import case as schema
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue
@@ -91,7 +91,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = ["Problem", "Project", "ProjectError", "RunState", "StudyValue"]
 
-T = TypeVar("T")
 
 _RUN_FILES = ("case.yaml", "manifest.json", "run.json")
 
@@ -111,14 +110,16 @@ BUILD_UPTO: Mapping[ModelKind, str] = {"molecular": "protonation", "continuum": 
 OWN_OUTLINE: tuple[str, ...] = ("geometry.pore", "inputs.profile", "inputs.mesh")
 """The values with which a continuum model draws its own pore, and reads no molecular model."""
 
-_REFUSED = (ValueError, KeyError, OSError)
+_REFUSED = (NanopnpError, ValueError, KeyError, OSError)
 
 RunState = Literal["solved", "removed", "unsolved"]
 """A run's solve: in the store, recorded but cleaned from the store, or never reached."""
 
 
-class ProjectError(ValueError):
+class ProjectError(NanopnpError):
     """A project could not be created, opened, changed or exported."""
+
+    exit_code = EXIT_CASE
 
 
 @dataclass(frozen=True)
@@ -267,7 +268,9 @@ class Project:
         try:
             document = read_project(root)
         except ProjectFormatError as error:
-            raise ProjectError(str(error)) from None
+            raise ProjectError(
+                error.message, case_paths=error.case_paths, file=error.file
+            ) from None
         project = cls(root, document)
         if project._index():
             write_project(root, project._file)
@@ -384,8 +387,10 @@ class Project:
             raise ProjectError(f"The project holds no comparison {name!r}.")
         try:
             return ComparisonFile.model_validate(_body(location))
+        except ProjectError:
+            raise
         except (ValidationError, ValueError, yaml.YAMLError) as error:
-            raise ProjectError(f"{location}: {_first_error(error)}") from None
+            raise ProjectError(_first_error(error), file=str(location)) from None
 
     def set_comparison(self, name: str, **values: JsonValue) -> ComparisonFile:
         """Set values of a comparison, as its file names them; nothing is written if refused.
@@ -713,7 +718,7 @@ class Project:
     def _verify(self, case: Case, study: Path, label: str) -> None:
         try:
             read = Case.load(study)
-        except (CaseValidationError, FileNotFoundError, ValueError) as error:
+        except (NanopnpError, FileNotFoundError, ValueError) as error:
             raise ProjectError(f"The study written to {study} is not readable: {error}") from None
         before = _comparable(case)
         after = _comparable(read)
@@ -900,7 +905,7 @@ class Project:
 
         Raises
         ------
-        KeyError
+        UnknownNameError
             If no model is registered as ``model``.
         CaseValidationError
             If the edited model is refused.
@@ -989,23 +994,26 @@ class Project:
         """
         if owner_of(path) != kind:
             raise ProjectError(
-                f"{path} belongs to {_holder(owner_of(path))}, not to the {kind} model {name!r}."
+                f"{path} belongs to {_holder(owner_of(path))}, not to the {kind} model {name!r}.",
+                case_paths=(path,),
             )
         body = _body(self.path(kind, name))
         if _linked(body) and path != VARIANT_PATH:
             raise ProjectError(
                 f"{kind} {name!r} is a linked variant of {body['variant_of']['model']} and reads "
-                f"{path} from it. Set the value there, or save the variant as a full copy."
+                f"{path} from it. Set the value there, or save the variant as a full copy.",
+                case_paths=(path,),
             )
         children = self._linked_variants(kind, name)
         if children and path == VARIANT_PATH:
             raise ProjectError(
                 f"{kind} {name!r} is the parent of the linked variant {children[0]!r}. The "
-                f"variant holds its own {VARIANT_PATH}. Edit the variant."
+                f"variant holds its own {VARIANT_PATH}. Edit the variant.",
+                case_paths=(VARIANT_PATH,),
             )
         if value is None:
             if not _delete(body, path):
-                raise ProjectError(f"{kind} {name!r} sets no {path}.")
+                raise ProjectError(f"{kind} {name!r} sets no {path}.", case_paths=(path,))
         else:
             _put(body, path, value)
         self._checked_write(kind, name, body)
@@ -1056,7 +1064,8 @@ class Project:
             ):
                 raise ProjectError(
                     f"{kind} {name!r} already exposes a value named {entry['name']!r}. Rename "
-                    f"it before you expose {path} under that name."
+                    f"it before you expose {path} under that name.",
+                    case_paths=(path,),
                 )
             at = next((k for k, other in enumerate(listed) if _exposes(other, path)), len(kept))
             kept.insert(at, entry)
@@ -1107,7 +1116,8 @@ class Project:
             if source.variant_of is not None or source.body.get("charge", {}).get("edits"):
                 raise ProjectError(
                     f"{kind} {parent!r} is itself a variant or holds {VARIANT_PATH}. A linked "
-                    "variant follows an unedited model. Save a full copy instead."
+                    "variant follows an unedited model. Save a full copy instead.",
+                    case_paths=(VARIANT_PATH,),
                 )
             body = {**head, "variant_of": link}
         _put(body, VARIANT_PATH, _copied(edits))
@@ -1142,7 +1152,8 @@ class Project:
         for path in values:
             if owner_of(path) != kind:
                 raise ProjectError(
-                    f"{path} belongs to {_holder(owner_of(path))}, not to a {kind} model."
+                    f"{path} belongs to {_holder(owner_of(path))}, not to a {kind} model.",
+                    case_paths=(path,),
                 )
         location = self.path(kind, parent)
         body: dict[str, Any] = {"schema": SCHEMAS[kind], "name": name}
@@ -1196,18 +1207,24 @@ class Project:
         """
         head = path.split(".", 1)[0]
         if head == "variables":
-            raise ProjectError(f"{path} is a variable. Set it with set_variable.")
+            raise ProjectError(
+                f"{path} is a variable. Set it with set_variable.", case_paths=(path,)
+            )
         if head in METADATA_KEYS and not path.startswith("models."):
-            raise ProjectError(f"{path} is the study file's own. It is not a value to set.")
+            raise ProjectError(
+                f"{path} is the study file's own. It is not a value to set.", case_paths=(path,)
+            )
         body = _body(self.path("study", name))
         if path.startswith("models.") and value is not None:
             kind = next((k for k in MODEL_KINDS if f"models.{k}" == path), None)
             if kind is None:
-                raise ProjectError(f"{path}: models: holds {', '.join(MODEL_KINDS)} only.")
+                raise ProjectError(
+                    f"{path}: models: holds {', '.join(MODEL_KINDS)} only.", case_paths=(path,)
+                )
             value = self._model_path(kind, str(value))
         if value is None:
             if not _delete(body, path):
-                raise ProjectError(f"study {name!r} sets no {path}.")
+                raise ProjectError(f"study {name!r} sets no {path}.", case_paths=(path,))
         else:
             _put(body, path, value)
         self._checked_study(name, body)
@@ -1409,7 +1426,7 @@ class Project:
         location = self.path(target_kind, target)
         body = _body(location)
         if not _delete(body, path):
-            raise ProjectError(f"{target_kind} {target!r} sets no {path}.")
+            raise ProjectError(f"{target_kind} {target!r} sets no {path}.", case_paths=(path,))
         self._write_item(target_kind, target, body)
 
     def problems(self) -> tuple[Problem, ...]:
@@ -1440,8 +1457,14 @@ class Project:
             return self._comparison_problems(name, location)
         try:
             body = _body(location)
-        except (OSError, yaml.YAMLError, ValueError) as error:  # ValueError: not UTF-8, not a map
-            return [Problem(item, None, f"{location} is not readable: {error}", suite)]
+        except (OSError, ProjectError, yaml.YAMLError, ValueError) as error:  # not UTF-8
+            # A refusal of the body names its file itself.
+            said = (
+                str(error)
+                if isinstance(error, ProjectError)
+                else f"{location} is not readable: {error}"
+            )
+            return [Problem(item, None, said, suite)]
         found: list[Problem] = []
         if body.get("name") != name:
             found.append(
@@ -1465,7 +1488,7 @@ class Project:
                 resolve(case, base=case.source.base)
             else:
                 read_model_file(kind, location, rebase=False)
-        except (CaseValidationError, FileNotFoundError, ValueError, KeyError) as error:
+        except (NanopnpError, FileNotFoundError, ValueError) as error:
             where_path = _error_path(error)
             refused = _owner_suite(where_path) if where_path and kind == "study" else suite
             found.append(Problem(item, where_path, str(error), refused))
@@ -1475,7 +1498,10 @@ class Project:
         item = item_reference("comparison", name)
         try:
             document = ComparisonFile.model_validate(_body(location))
-        except (ValidationError, ValueError, OSError, yaml.YAMLError) as error:
+        except (ProjectError, ValidationError, ValueError, OSError, yaml.YAMLError) as error:
+            if isinstance(error, ProjectError):
+                # A refusal of the body names its file itself.
+                return [Problem(item, None, str(error), "analysis")]
             return [Problem(item, None, f"{location}: {_first_error(error)}", "analysis")]
         found: list[Problem] = []
         if document.name != name:
@@ -1774,7 +1800,7 @@ def _exposes(entry: object, path: str) -> bool:
     return isinstance(entry, dict) and entry.get("path") == path
 
 
-def _copied(value: T) -> T:
+def _copied[T](value: T) -> T:
     return copy.deepcopy(value)
 
 
@@ -1826,7 +1852,7 @@ def _described(path: str) -> tuple[str, float | None, float | None]:
     generic = ".".join(SEQUENCE_INDEX if part.isdigit() else part for part in path.split("."))
     try:
         unit = field_unit(generic)
-    except KeyError:
+    except UnknownNameError:
         return "", None, None
     return unit, *schema_bounds(generic)
 
@@ -1835,7 +1861,9 @@ def _check_leaf(path: str, value: FieldValue, location: Path) -> None:
     try:
         field_at(path).validate(value)
     except UnknownCasePathError as error:
-        raise CaseValidationError(f"{location}: {path}: {error}") from None
+        raise CaseValidationError(
+            f"{path}: {error}", case_paths=(path,), file=str(location)
+        ) from None
 
 
 def _delete(body: dict[str, Any], dotted: str) -> bool:
@@ -1864,21 +1892,8 @@ def _comparable(case: Case) -> dict[str, Any]:
 
 
 def _error_path(error: Exception) -> str | None:
-    errors = getattr(error, "errors", None)
-    if errors is None or not hasattr(errors, "errors"):
-        # A refusal in words names its case path first: the first dotted name that is a field.
-        for match in _DOTTED.finditer(str(error)):
-            try:
-                field_at(match.group(0))
-            except (KeyError, ValueError):
-                continue
-            return match.group(0)
-        return None
-    first = errors.errors()[0]["loc"]
-    return ".".join(str(part) for part in first) or None
-
-
-_DOTTED = re.compile(r"\b[a-z_]+(?:\.[A-Za-z0-9_]+)+")
+    paths = error.case_paths if isinstance(error, NanopnpError) else ()
+    return paths[0] if paths else None
 
 
 def _owner_suite(path: str | None) -> Suite:

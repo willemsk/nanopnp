@@ -4,17 +4,33 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
+
 __all__ = ["MissingWorkspaceError", "WorkspaceInUseError", "require_workspace", "scratch_directory"]
 
 _MAX_NAMED = 5
 
 
-class MissingWorkspaceError(ValueError):
-    """A stage that writes a payload was run without the workspace to write it in."""
+class MissingWorkspaceError(NanopnpError):
+    """A stage that writes a payload was run without the workspace to write it in.
+
+    Exit 1: raised only to a library caller that constructs a stage without its workspace; the
+    walk behind every command of the CLI gives each stage one, so no command reaches it and the
+    traceback is the diagnostic.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
 
-class WorkspaceInUseError(ValueError):
-    """A stage was about to write into a workspace that already holds files."""
+class WorkspaceInUseError(NanopnpError):
+    """A stage was about to write into a workspace that already holds files.
+
+    Exit 1: raised only to a library caller that names a workspace an earlier run left files
+    in; the walk behind every command of the CLI gives each stage a fresh directory, so no
+    command reaches it and the message names the files and the overwrite_workspace switch.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
 
 def require_workspace(workspace: Path | None, stage: str) -> Path:

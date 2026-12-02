@@ -10,6 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from nanopnp.core.constants import thermal_voltage
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.paths import correction_file
 from nanopnp.materials import models
 from nanopnp.materials.corrections import (
@@ -139,13 +140,13 @@ def test_none_is_a_registered_model_not_a_code_branch() -> None:
 
 
 def test_unknown_model_and_species_fail_with_a_useful_message() -> None:
-    with pytest.raises(KeyError, match="registered models are"):
+    with pytest.raises(UnknownNameError, match="registered models are"):
         models.create("willems2020_kcl", "viscosity")
-    with pytest.raises(KeyError, match="no species 'K\\+'"):
+    with pytest.raises(UnknownNameError, match="no species 'K\\+'"):
         models.create("willems2020_nacl", "diffusivity", "K+")
-    with pytest.raises(ValueError, match="takes an ion name"):
+    with pytest.raises(InvalidValueError, match="takes an ion name"):
         models.create("willems2020_nacl", "diffusivity")
-    with pytest.raises(ValueError, match="takes no species"):
+    with pytest.raises(InvalidValueError, match="takes no species"):
         models.create("willems2020_nacl", "viscosity", "Na+")
 
 
@@ -427,5 +428,5 @@ def test_fr16_two_correction_files_of_one_name_are_refused_rather_than_keyed_as_
         "    density: {model: two/visc.yaml, wall: true, concentration: true}",
     )
     resolved = resolve(loads_case(text), base=tmp_path)
-    with pytest.raises(ValueError, match=r"two correction files called 'visc\.yaml'"):
+    with pytest.raises(InvalidValueError, match=r"two correction files called 'visc\.yaml'"):
         MaterialsStage().key(StageInputs(resolved=resolved))

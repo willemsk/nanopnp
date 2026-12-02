@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import math
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     CancelToken,
@@ -27,6 +28,7 @@ from nanopnp.geometry.outlines import RegionOutlines
 from nanopnp.geometry.pore import MOUTH, IdealisedRegionRecord
 from nanopnp.geometry.profile import (
     PoreProfile,
+    check_loop,
     load_profile,
     min_vertex_spacing,
     plane_crossings,
@@ -58,8 +60,11 @@ JUNCTION_CLEARANCE_NM = 0.01
 
 MEMBRANE_OVERSHOOT = "half_thickness"
 
+GRID_NM = 1e-9
+
 KEY_CONSTANTS: Mapping[str, Canonicalisable] = {
     "chord_divisions": CHORD_DIVISIONS,
+    "grid_nm": GRID_NM,
     "junction_clearance_nm": JUNCTION_CLEARANCE_NM,
     "junction_tolerance_nm": TOL_NM,
     "membrane_overshoot": MEMBRANE_OVERSHOOT,
@@ -92,7 +97,7 @@ EXCLUSION_CONSTANTS: Mapping[str, Canonicalisable] = {
 _ARC_RTOL = 1e-9
 
 
-class RegionGateError(ValueError):
+class RegionGateError(NanopnpError):
     """Stage 5's region failed a junction criterion.
 
     Parameters
@@ -101,14 +106,27 @@ class RegionGateError(ValueError):
         The criterion that failed, e.g. ``"chord clearance"``.
     """
 
-    def __init__(self, criterion: str, measured: str, threshold: str, where: str) -> None:
+    exit_code = EXIT_GATE
+
+    def __init__(
+        self,
+        criterion: str,
+        measured: str,
+        threshold: str,
+        where: str,
+        *,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+    ) -> None:
         self.criterion = criterion
         self.measured = measured
         self.threshold = threshold
         self.where = where
         super().__init__(
             f"stage 5 junction gate, {criterion}: {measured}, against {threshold}, {where} "
-            "(section 5.2.1 NOTE on the membrane junction on any profile, FR-09)"
+            "(section 5.2.1 NOTE on the membrane junction on any profile, FR-09)",
+            case_paths=case_paths,
+            file=file,
         )
 
 
@@ -285,13 +303,15 @@ def read_region(path: Path) -> RegionRecord | IdealisedRegionRecord:
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the document declares another schema.
     """
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     schema = raw.get("schema") if isinstance(raw, dict) else None
     if schema != REGION_SCHEMA:
-        raise ValueError(f"{path}: expected schema {REGION_SCHEMA!r}, found {schema!r}")
+        raise InvalidValueError(
+            f"expected schema {REGION_SCHEMA!r}, found {schema!r}", file=str(path)
+        )
     if "pore" in raw:
         return IdealisedRegionRecord.model_validate(raw)
     return RegionRecord.model_validate(raw)
@@ -302,14 +322,23 @@ def read_idealised_region(path: Path) -> IdealisedRegionRecord:
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the document declares another schema, or is the region of a structure.
     """
     match read_region(path):
         case IdealisedRegionRecord() as record:
             return record
         case _:
-            raise ValueError(f"{path} is the region of a structure, not an idealised pore's")
+            raise InvalidValueError(f"{path} is the region of a structure, not an idealised pore's")
+
+
+def on_grid(values_nm: np.ndarray) -> np.ndarray:
+    """Return ``values_nm`` rounded to the nearest multiple of :data:`GRID_NM`."""
+    import numpy as np
+
+    steps = float(round(1.0 / GRID_NM))
+    rounded: np.ndarray = np.rint(np.asarray(values_nm, dtype=np.float64) * steps) / steps
+    return rounded
 
 
 def to_model_frame(points: np.ndarray, centre_z_nm: float) -> np.ndarray:
@@ -330,6 +359,7 @@ def lumen_interval(points: np.ndarray, z_nm: float, *, centre_z_nm: float) -> tu
             "at least 2",
             f"with the profile spanning z = [{lower:.4f}, {upper:.4f}] nm in the model frame "
             f"after geometry.membrane.centre_z_nm = {centre_z_nm:g} nm",
+            case_paths=("geometry.membrane.centre_z_nm",),
         )
     import numpy as np
 
@@ -450,6 +480,7 @@ def _missing_shapely(error: ImportError) -> MissingExtraError:
         "the extras with `uv sync --all-extras`, or set charge.exclusion_offset_nm: 0 (section "
         "5.2.1 NOTE on the ion-exclusion shell)",
         name=missing,
+        case_paths=("charge.exclusion_offset_nm",),
     )
 
 
@@ -1010,14 +1041,32 @@ def derive_region(
     ------
     RegionGateError
         At the first junction criterion the region fails.
+    InvalidValueError
+        If an exclusion offset is set and ``h_c_nm`` is not.
     """
+    import numpy as np
+
     half = 0.5 * membrane.thickness_nm
     radius = reservoir.radius_nm
-    points = to_model_frame(profile.as_array(), membrane.centre_z_nm)
+    # Netgen's mesh can change at a round-off move of a vertex (section 5.2.2 NOTE on the
+    # region's grid), so every coordinate stage 5 hands the mesher sits on the grid. The
+    # chord's ends among them: the pore face cuts the chord away, but OCC's cut of the
+    # bilayer planes still reads them at round-off.
+    points = on_grid(to_model_frame(profile.as_array(), membrane.centre_z_nm))
+    try:
+        check_loop(points)
+    except ValueError as error:
+        raise RegionGateError(
+            "profile on the grid",
+            str(error),
+            "a simple loop with no repeated vertex",
+            f"after rounding every vertex to {GRID_NM:g} nm",
+        ) from error
     _check_inside_reservoir(points, radius)
     trans = lumen_interval(points, -half, centre_z_nm=membrane.centre_z_nm)
     cis = lumen_interval(points, half, centre_z_nm=membrane.centre_z_nm)
-    r_trans, r_cis, clearance = best_chord(points, trans, cis, half)
+    *ends, clearance = best_chord(points, trans, cis, half)
+    r_trans, r_cis = (float(r) for r in on_grid(np.asarray(ends)))
     if not clearance >= JUNCTION_CLEARANCE_NM:
         raise RegionGateError(
             "chord clearance",
@@ -1041,9 +1090,10 @@ def derive_region(
     )
     if exclusion_offset_nm > 0.0:
         if h_c_nm is None:
-            raise ValueError("an exclusion shell needs h_c_nm, the contour's size target")
+            raise InvalidValueError("an exclusion shell needs h_c_nm, the contour's size target")
         shell = exclusion_shell(points, exclusion_offset_nm, h_c_nm, reservoir_radius_nm=radius)
-        record = record.model_copy(update={"exclusion": shell})
+        loop = [(float(r), float(z)) for r, z in on_grid(shell.points())]
+        record = record.model_copy(update={"exclusion": shell.model_copy(update={"loop": loop})})
     shape = build_region(record)
     check_junction(record, shape)
     areas, counts = measure(shape)
@@ -1057,13 +1107,14 @@ def derive_idealised_region(
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the pore's radius is not below the reservoir's.
     """
     if not pore.radius_nm < reservoir.radius_nm:
-        raise ValueError(
+        raise InvalidValueError(
             f"geometry.pore.radius_nm {pore.radius_nm} nm is not below "
-            f"geometry.reservoir.radius_nm {reservoir.radius_nm} nm"
+            f"geometry.reservoir.radius_nm {reservoir.radius_nm} nm",
+            case_paths=("geometry.pore.radius_nm", "geometry.reservoir.radius_nm"),
         )
     record = IdealisedRegionRecord(
         pore=pore,
@@ -1083,7 +1134,8 @@ def _profile_identity(inputs: StageInputs, resolved: ResolvedCase) -> str:
     if resolved.structure is None:
         raise UnsupportedCaseSection(
             f"case {inputs.resolved.name!r} supplies inputs.mesh, so there is no region for "
-            "stage 5 to assemble"
+            "stage 5 to assemble",
+            case_paths=("inputs.mesh",),
         )
     return inputs.require("contour").hash
 

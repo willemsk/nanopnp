@@ -9,6 +9,7 @@ from collections.abc import Callable
 from typing import ClassVar
 
 from nanopnp.core import extensions
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import CanonicalisationError, canonical
 from nanopnp.materials import models as corrections
 from nanopnp.mesh.meshers import MesherBuilder, register_mesher
@@ -74,7 +75,7 @@ def handed_digest(*objects: object) -> str:
                 digest.update(part)
             continue
         if not inspect.isfunction(handed):
-            raise TypeError(
+            raise InvalidValueError(
                 f"{handed!r} has no code to key a result by; hand a Python function or a class"
             )
         digest.update(code_digest(handed).encode())
@@ -131,7 +132,7 @@ class Registrar:
     def written_for(self, version: int) -> None:
         """Declare the interface version the extension was written for; another is refused."""
         if version != self.API_VERSION:
-            raise ValueError(
+            raise InvalidValueError(
                 f"written for extension interface {version}; this nanopnp provides "
                 f"{self.API_VERSION}"
             )
@@ -173,7 +174,7 @@ class Registrar:
         self._open("correction_model")
         digest = handed_digest(builder)
         if name in corrections.registered_models():
-            raise ValueError(f"correction model {name!r} is already registered")
+            raise InvalidValueError(f"correction model {name!r} is already registered")
         corrections.register(name, builder)
         self._record("correction_model", name, digest)
 

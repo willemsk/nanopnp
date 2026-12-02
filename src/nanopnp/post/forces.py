@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import EXIT_GATE, ComputedValueError, InvalidValueError, NanopnpError
 from nanopnp.core.typing import (
     AssembledForm,
     Expression,
@@ -64,16 +65,22 @@ logger = logging.getLogger(__name__)
 FORCE_ROUTE_TOLERANCE_N = 1.0e-13
 
 
-class ExtensionError(ValueError):
+class ExtensionError(NanopnpError):
     """``w`` is not the smooth extension of ``e_z`` the force needs."""
 
+    exit_code = EXIT_GATE
 
-class ForceDisagreementError(RuntimeError):
+
+class ForceDisagreementError(NanopnpError):
     """Two force routes disagree beyond tolerance, so no force is reported."""
 
+    exit_code = EXIT_GATE
 
-class ForceSurfaceError(ValueError):
+
+class ForceSurfaceError(NanopnpError):
     """The force surface does not lie between one pair of materials all along it."""
+
+    exit_code = EXIT_GATE
 
 
 def axial_extension(  # noqa: PLR0913
@@ -266,9 +273,10 @@ def electrostatic_surface_force(
 
     Raises
     ------
-    ValueError
-        If the measure is not axisymmetric, the boundary matches nothing or the normal's
-        orientation is undetermined.
+    InvalidValueError
+        If the measure is not axisymmetric or the boundary matches nothing.
+    ComputedValueError
+        If the normal's orientation is undetermined.
     """
     import ngsolve as ngs
 
@@ -398,10 +406,11 @@ class AnalyteForces:
 def _coupled(solution: ModelSolution) -> TransportModel:
     model = transport_model(solution)
     if not model.flow:
-        raise TypeError(
+        raise InvalidValueError(
             f"{model.name!r} solves no flow block, so it has no hydrodynamic force to report; "
             "NUM-28 splits the force into an electromagnetic and a hydrodynamic half and "
-            "reporting the second as zero would claim a computed result"
+            "reporting the second as zero would claim a computed result",
+            case_paths=("physics.model",),
         )
     return model
 
@@ -441,7 +450,7 @@ class _Integrands:
 def _require_axisymmetric(measures: Measures) -> None:
     # Every route multiplies by the azimuthal 2π and the tensors are in-plane, 2 by 2.
     if not measures.is_axisymmetric:
-        raise ValueError(
+        raise InvalidValueError(
             f"the forces are built under the axisymmetric measure alone, and this is the "
             f"{measures.symmetry} measure: the factor 2π would be put on its integral (NUM-27). "
             "They are axisymmetric-only until they are built in 3D (CON-01)"
@@ -630,7 +639,7 @@ def _boundary_region(mesh: Mesh, boundary: str) -> tuple[Option, float]:
     region = mesh.Boundaries(boundary)
     arc = float(ngs.Integrate(ngs.CF(1.0), mesh, definedon=region))
     if not arc > 0.0:
-        raise ValueError(f"the boundary {boundary!r} has no length in this mesh")
+        raise InvalidValueError(f"the boundary {boundary!r} has no length in this mesh")
     return region, arc
 
 
@@ -642,7 +651,7 @@ def _check_fluid_side(
     departure = float(ngs.Integrate((piecewise - fluid) ** 2, mesh, definedon=region)) / arc
     reference = float(ngs.Integrate(fluid**2, mesh, definedon=region)) / arc
     if not departure <= 1e-4 * max(reference, 1.0):
-        raise ValueError(
+        raise ComputedValueError(
             "the boundary lift is evaluating the analyte surface on the solid side: the "
             f"piecewise permittivity there departs from the fluid's by {departure:.3e} in mean "
             f"square against {reference:.3e}. The traction would then be the body's own stress "
@@ -665,7 +674,7 @@ def _oriented_normal(mesh: Mesh, region: Option, arc: float) -> Expression:
     sense = float(ngs.Integrate(ngs.InnerProduct(normal, radial), mesh, definedon=region)) / arc
     span = float(ngs.Integrate(ngs.sqrt(ngs.InnerProduct(radial, radial)), mesh, definedon=region))
     if not abs(sense) >= 0.1 * span / arc:
-        raise ValueError(
+        raise ComputedValueError(
             f"cannot orient the normal on this surface: the mean of n.(x - c) is {sense:.3e} "
             f"against a mean radius of {span / arc:.3e}. The surface is not star-shaped about "
             "its own centroid, and an unoriented normal negates the force with no other symptom"
@@ -776,14 +785,14 @@ def reaction_force(
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the measure is not axisymmetric, the solution carries no residual form, or its
         mesh is not of the measure's dimension.
     """
     _require_axisymmetric(measures)
     model = _coupled(solution)
     if solution.residual is None:
-        raise ValueError(
+        raise InvalidValueError(
             "this solution carries no residual form, so the NUM-28 reaction force cannot be "
             "taken from it; solve through the model's own solve, which records it"
         )

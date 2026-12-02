@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.typing import AssembledForm, Expression, FESpace, GridFunction
 from nanopnp.numerics.measures import require_boundary
 
@@ -52,7 +53,7 @@ def boundary_reaction_flux(
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If ``boundary`` matches nothing, carries no degrees of freedom of the field, or any of
         them are free.
     """
@@ -64,13 +65,13 @@ def boundary_reaction_flux(
     require_boundary(mesh, boundary)
     on_boundary = field_space.GetDofs(mesh.Boundaries(boundary))
     if on_boundary.NumSet() == 0:
-        raise ValueError(
+        raise InvalidValueError(
             f"boundary {boundary!r} carries no degrees of freedom of this field, so it has no "
             "reaction flux"
         )
     still_free = on_boundary & field_space.FreeDofs()
     if still_free.NumSet() != 0:
-        raise ValueError(
+        raise InvalidValueError(
             f"{still_free.NumSet()} of the {on_boundary.NumSet()} degrees of freedom on "
             f"{boundary!r} are free, so the residual there is not the boundary flux; the "
             "reaction flux of NUM-25 needs a boundary the solve constrained"

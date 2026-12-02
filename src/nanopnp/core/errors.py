@@ -1,21 +1,29 @@
-"""The exception to exit-code table, and the classifier over it."""
+"""The package's error base, its general classes, the exit codes and the classifier over them."""
 
 from __future__ import annotations
 
-from typing import Final
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import ClassVar, Final, cast
 
 __all__ = [
-    "EXCLUDED",
     "EXIT_CANCELLED",
     "EXIT_CASE",
-    "EXIT_CODES",
     "EXIT_CONVERGENCE",
     "EXIT_GATE",
     "EXIT_MEANINGS",
     "EXIT_OK",
     "EXIT_UNEXPECTED",
     "EXIT_USAGE",
+    "FOREIGN_EXIT_CODES",
+    "ComputedValueError",
+    "InvalidValueError",
+    "MissingFileError",
+    "NanopnpError",
+    "Refusal",
+    "UnknownNameError",
     "classify",
+    "refusal_of",
 ]
 
 EXIT_OK: Final = 0
@@ -44,140 +52,117 @@ EXIT_MEANINGS: Final[dict[int, str]] = {
     EXIT_CANCELLED: "cancelled, by a token or by SIGINT",
 }
 
-EXIT_CODES: Final[dict[str, int]] = {
-    # -- 3, the case ---------------------------------------------------------
-    "nanopnp.io.case:CaseValidationError": EXIT_CASE,
-    "nanopnp.charge.pqr:PQRError": EXIT_CASE,
-    "nanopnp.structure.protonated:ProtonationTableError": EXIT_CASE,
-    "nanopnp.io.case:UnsupportedCaseSection": EXIT_CASE,
+FOREIGN_EXIT_CODES: Final[dict[str, int]] = {
     "pydantic_core._pydantic_core:ValidationError": EXIT_CASE,
-    # no result is in doubt; the fix is an edit to the case file
-    "nanopnp.post.stage:SelectionError": EXIT_CASE,
-    # 3 not 2: argparse owns 2, and the case may be what gives the named stage nothing to read
-    "nanopnp.pipeline.run:UnknownStageError": EXIT_CASE,
-    # the installation is wrong, not the case; a retry fails until the extra is installed
-    "nanopnp.core.stages:MissingExtraError": EXIT_CASE,
-    # likewise: an installed extension is refused until it is removed or updated
-    "nanopnp.core.extensions:ExtensionLoadError": EXIT_CASE,
-    # likewise the installation: a compiled payload the self-test found broken or absent
-    "nanopnp.gui.web.selftest:PayloadError": EXIT_CASE,
-    "nanopnp.io.case_paths:UnknownCasePathError": EXIT_CASE,
-    "nanopnp.sweep.plan:SweepPlanError": EXIT_CASE,
-    # the project folder or the file named is wrong; a retry fails identically
-    "nanopnp.api.project:ProjectError": EXIT_CASE,
-    "nanopnp.io.project:ProjectFormatError": EXIT_CASE,
     # the path is as wrong on a retry, and a job array retries "unexpected"
     "builtins:FileNotFoundError": EXIT_CASE,
-    # 3 not 4: the fix is the run directory as written, or a re-run, as for a file the case named
-    "nanopnp.io.manifest:ManifestHashError": EXIT_CASE,
-    # -- 4, the gates --------------------------------------------------------
-    "nanopnp.numerics.gates:GateViolationError": EXIT_GATE,
-    "nanopnp.numerics.iterative:IterativeSolveError": EXIT_GATE,
-    "nanopnp.post.qoi:RouteDisagreementError": EXIT_GATE,
-    "nanopnp.post.forces:ForceDisagreementError": EXIT_GATE,
-    "nanopnp.post.indicator:IndicatorError": EXIT_GATE,
-    "nanopnp.post.forces:ExtensionError": EXIT_GATE,
-    "nanopnp.post.forces:ForceSurfaceError": EXIT_GATE,
-    "nanopnp.mesh.ingest:MeshVocabularyError": EXIT_GATE,
-    "nanopnp.mesh.quality:MeshQualityError": EXIT_GATE,
-    "nanopnp.mesh.adapter:MeshFormatError": EXIT_GATE,
-    "nanopnp.mesh.adapter:MeshDataError": EXIT_GATE,
-    "nanopnp.geometry.analyte:AnalyteGeometryError": EXIT_GATE,
-    "nanopnp.density.grid:GridFormatError": EXIT_GATE,
-    "nanopnp.structure.read:StructureInputError": EXIT_GATE,
-    "nanopnp.structure.axis:SymmetryGateError": EXIT_GATE,
-    "nanopnp.structure.ensemble:EnsembleFormatError": EXIT_GATE,
-    "nanopnp.density.radii:DensityInputError": EXIT_GATE,
-    "nanopnp.density.union:DensityGateError": EXIT_GATE,
-    "nanopnp.geometry.contour:ContourGateError": EXIT_GATE,
-    "nanopnp.geometry.region:RegionGateError": EXIT_GATE,
-    "nanopnp.mesh.generate:WallSizeGateError": EXIT_GATE,
-    # 4 not 1: the mesh is a function of the recipe, so a retry fails identically
-    "nanopnp.mesh.gmsh_backend:GmshMeshingError": EXIT_GATE,
-    "nanopnp.charge.fields:FieldDocumentError": EXIT_GATE,
-    "nanopnp.charge.fields:ChargeFieldError": EXIT_GATE,
-    # a malformed or mismatched inputs.pqr is the case's, and exits 3
-    "nanopnp.charge.protonation:ProtonationError": EXIT_GATE,
-    "nanopnp.solve.state:StateMismatchError": EXIT_GATE,
-    # listed because the enumeration walks the source, not the class hierarchy
-    "nanopnp.solve.state:WarmStartError": EXIT_GATE,
-    "nanopnp.io.store:StoreError": EXIT_GATE,
-    "nanopnp.pipeline.run:MissingUpstreamError": EXIT_GATE,
-    # 4 not 3: the members already ran, and the fix is to re-run the missing ones
-    "nanopnp.sweep.collect:SweepCollectionError": EXIT_GATE,
-    "nanopnp.api.reproduce:InputMovedError": EXIT_GATE,
-    "nanopnp.api.reproduce:ReproductionError": EXIT_GATE,
-    "nanopnp.validation.probe:ProbeGridError": EXIT_GATE,
-    "nanopnp.validation.comsol:GoldenError": EXIT_GATE,
-    "nanopnp.validation.attribution:LadderError": EXIT_GATE,
-    "nanopnp.validation.geometry:GeometryComparisonError": EXIT_GATE,
-    "nanopnp.validation.geometry:MissingPlaneError": EXIT_GATE,
-    "nanopnp.validation.geometry:GeometryToleranceError": EXIT_GATE,
-    "nanopnp.validation.apbs:BoxError": EXIT_GATE,
-    "nanopnp.validation.apbs:ApbsError": EXIT_GATE,
-    "nanopnp.validation.apbs:Val06Error": EXIT_GATE,
-    # 3 not 4: the fix is another directory or a re-run, as for a file the case named
-    "nanopnp.validation.runs:RunError": EXIT_CASE,
-    # -- 5, convergence ------------------------------------------------------
-    # distinguished from 4 because a different starting point may survive it
-    "nanopnp.numerics.newton:NewtonDivergenceError": EXIT_CONVERGENCE,
-    "nanopnp.solve.continuation:TransferError": EXIT_CONVERGENCE,
-    # -- 130, cancellation ---------------------------------------------------
-    "nanopnp.core.stages:Cancelled": EXIT_CANCELLED,
     "builtins:KeyboardInterrupt": EXIT_CANCELLED,
 }
+"""The exit codes of errors the package does not define, keyed ``module:Class``, so that
+classifying imports none of their modules."""
 
-EXCLUDED: Final[dict[str, str]] = {
-    "nanopnp.core.hashing:CanonicalisationError": (
-        "an internal contract violation, not a user-facing condition: it is raised when a stage "
-        "hands the hasher a value no artefact parameter may hold. A user cannot provoke it from a "
-        "case file, and if one reaches the CLI it is a bug whose traceback is the diagnostic -- "
-        "which is exactly what exit code 1 means"
-    ),
-    "nanopnp.validation.examples:ExampleCommandError": (
-        "raised by the VER-46 test harness that executes the worked examples' README commands, "
-        "never by a command of the CLI: it reports that one of those commands exited nonzero, "
-        "and the command's own exit code is the classified one"
-    ),
-    "nanopnp.validation.costs:CostStudyError": (
-        "raised by the cost-study script, run as a module and never by a command of the CLI: it "
-        "reports a measurement that cannot be trusted, and the traceback is the diagnostic"
-    ),
-    "nanopnp.io.defaults:UnknownSwitchPathError": (
-        "likewise internal: the switch paths are a frozen enumeration checked by VER-24 in both "
-        "directions, so an unknown one means the manifest code and the case schema have diverged "
-        "in this build, not that the user asked for something impossible"
-    ),
-    "nanopnp.io.workspace:MissingWorkspaceError": (
-        "raised only to a library caller that constructs a stage without its workspace; the "
-        "walk behind every command of the CLI gives each stage one, so no command reaches it and "
-        "the traceback is the diagnostic"
-    ),
-    "nanopnp.io.workspace:WorkspaceInUseError": (
-        "raised only to a library caller that names a workspace an earlier run left files in; the "
-        "walk behind every command of the CLI gives each stage a fresh directory, so no command "
-        "reaches it and the message names the files and the overwrite_workspace switch"
-    ),
-    "nanopnp.validation.findings:LogFormatError": (
-        "raised only when the VER-61 guard reads a malformed findings log; "
-        "no command of the CLI reads a findings log"
-    ),
-    "nanopnp.validation.stability:FoldError": (
-        "raised only when the VER-62 golden's merge script folds a recorded walk in; no command "
-        "of the CLI reads or writes the number-stability golden"
-    ),
-    "nanopnp.mesh.gmsh_backend:GmshInitialisationError": (
-        "an internal backend error caught by the Gmsh mesher entry and translated into "
-        "MissingExtraError naming gmsh (D11 b); it never reaches the CLI directly, and "
-        "MissingExtraError is already classified, as EXIT_CASE"
-    ),
-}
+
+def _rebuilt(
+    cls: type[NanopnpError], args: tuple[object, ...], state: dict[str, object]
+) -> NanopnpError:
+    # The built-in class whose layout the instance has makes it, so that no own __init__ runs.
+    native: type[BaseException] = cls
+    while native.__module__ != "builtins":
+        native = cast("type[BaseException]", native.__base__)
+    error = native.__new__(cls, *args)
+    error.args = args
+    error.__dict__.update(state)
+    return error
+
+
+class NanopnpError(Exception):
+    """The base of every error the package raises.
+
+    Parameters
+    ----------
+    message
+        The words, less the file they are about.
+    case_paths
+        The dotted case paths the error is about, as the case writes them, the one to correct
+        first.
+    file
+        The file read, or a case's label, which ``str()`` puts before the words.
+    """
+
+    exit_code: ClassVar[int]
+
+    def __init__(
+        self, message: str = "", *, case_paths: Sequence[str] = (), file: str | None = None
+    ) -> None:
+        super().__init__(message)
+        self.message = message
+        self.case_paths = tuple(case_paths)
+        self.file = file
+
+    def __str__(self) -> str:
+        """Return the words, the file they are about first where there is one."""
+        return f"{self.file}: {self.message}" if self.file else str(self.message)
+
+    def __reduce__(self) -> tuple[Callable[..., NanopnpError], tuple[object, ...]]:
+        """Return how to rebuild the error with its fields, no class's own constructor run."""
+        return _rebuilt, (type(self), self.args, dict(self.__dict__))
+
+
+class InvalidValueError(NanopnpError):
+    """A value given by the case, a file, a command or a public function's caller is refused."""
+
+    exit_code = EXIT_CASE
+
+
+class UnknownNameError(InvalidValueError):
+    """A name given by the case, a file, a command or a caller names nothing known."""
+
+
+class MissingFileError(InvalidValueError):
+    """A file given by the case, a command or a caller does not exist."""
+
+
+class ComputedValueError(NanopnpError):
+    """A value the program computed is refused."""
+
+    exit_code = EXIT_GATE
+
+
+@dataclass(frozen=True)
+class Refusal:
+    """An error's fields, its class's name and its exit code, where no exception goes."""
+
+    kind: str
+    message: str
+    case_paths: tuple[str, ...]
+    file: str | None
+    exit_code: int
+
+    def __str__(self) -> str:
+        """Return the words, the file they are about first where there is one."""
+        return f"{self.file}: {self.message}" if self.file else self.message
+
+
+def refusal_of(error: BaseException) -> Refusal:
+    """Return the refusal an error carries; a foreign error's words are its ``str()``."""
+    if isinstance(error, NanopnpError):
+        return Refusal(
+            type(error).__name__,
+            str(error.message),
+            error.case_paths,
+            error.file,
+            classify(error),
+        )
+    return Refusal(type(error).__name__, str(error), (), None, classify(error))
 
 
 def classify(error: BaseException) -> int:
     """Return the exit code for an exception: its class's code, or the unexpected-error code."""
     for klass in type(error).__mro__:
-        code = EXIT_CODES.get(f"{klass.__module__}:{klass.__qualname__}")
+        code = vars(klass).get("exit_code")
+        if isinstance(code, int) and issubclass(klass, NanopnpError):
+            return code
+        code = FOREIGN_EXIT_CODES.get(f"{klass.__module__}:{klass.__qualname__}")
         if code is not None:
             return code
     return EXIT_UNEXPECTED

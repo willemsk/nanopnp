@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, content_hash
 from nanopnp.io.artefact import PROTONATION_SCHEMA
 
@@ -59,8 +60,10 @@ PARENT_RESIDUE: Mapping[str, str] = {
 """Protonation-variant residue names and the parent each is written as (PHY-16 step-3 NOTE)."""
 
 
-class ProtonationTableError(ValueError):
+class ProtonationTableError(NanopnpError):
     """A protonation table that lacks an array its schema requires."""
+
+    exit_code = EXIT_CASE
 
 
 RadiusEdit = tuple[str, int, str, float]

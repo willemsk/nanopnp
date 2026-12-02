@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol, TypeAlias
 
 from nanopnp.core import extensions
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.geometry.region import RegionRecord, build_region, region_graph
@@ -172,7 +173,7 @@ _REGISTRY: dict[str, MesherBuilder] = {}
 def register_mesher(name: str, builder: MesherBuilder) -> None:
     """Register a mesher backend under ``name``; refuses a name already registered."""
     if name in _REGISTRY:
-        raise ValueError(f"mesher {name!r} is already registered")
+        raise InvalidValueError(f"mesher {name!r} is already registered")
     _REGISTRY[name] = builder
 
 
@@ -189,7 +190,7 @@ def create_mesher(name: str) -> Mesher:
         builder = _REGISTRY[name]
     except KeyError:
         known = ", ".join(registered_meshers())
-        raise KeyError(f"unknown mesher {name!r}; registered meshers are {known}") from None
+        raise UnknownNameError(f"unknown mesher {name!r}; registered meshers are {known}") from None
     return builder()
 
 

@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from nicegui import events, run, ui
 
 from nanopnp.api.project import ProjectError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.gui.geometry import colour_maps
 from nanopnp.gui.render import (
     FieldsRequest,
@@ -162,7 +163,7 @@ def comparison_maps(
 
     Raises
     ------
-    ValueError
+    UnknownNameError
         If the two runs carry no common quantity of that name.
     """
     compared = model.comparison(name)
@@ -862,7 +863,7 @@ class _AnalysisPage:
             return
         try:
             compared = self.model.comparison(self.compared)
-        except (ProjectError, ValueError) as error:
+        except ProjectError as error:
             self.say(f"Comparison {self.compared} does not read: {error}")
             return
         runs = tuple(self.model.run_path(item) for item in compared.runs)
@@ -938,7 +939,7 @@ class _AnalysisPage:
                     return
                 try:
                     self.model.project.new_comparison(name.value, first.value, second.value)
-                except (ProjectError, ValueError) as error:
+                except ProjectError as error:
                     ui.notify(str(error))
                     return
                 self.compared = name.value
@@ -1038,12 +1039,12 @@ class _AnalysisPage:
                 if maps is not None
                 else None
             )
-        except (KeyError, ValueError) as error:
+        except (UnknownNameError, InvalidValueError, ProjectError, ValueError) as error:
             # A file edited by hand can name a quantity one run lacks, or runs whose fluids
             # do not overlap.
             remedy = (
                 "Choose a quantity both runs hold."
-                if isinstance(error, KeyError)
+                if isinstance(error, UnknownNameError)
                 else "Choose two runs whose fluids overlap."
             )
             message = error.args[0] if error.args else str(error)
@@ -1159,7 +1160,7 @@ class _AnalysisPage:
         assert self.model is not None and self.compared is not None
         try:
             self.model.project.set_comparison(self.compared, **values)
-        except (ProjectError, ValueError) as error:
+        except ProjectError as error:
             ui.notify(str(error))
             return
         await self.redraw()

@@ -8,6 +8,7 @@ import importlib
 import numpy as np
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.stages import FIGURE_FREE, _catalogue, figure_target, walk_order
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.mesh.adapter import MeshData
@@ -221,7 +222,7 @@ def test_concentration_panel_is_log_relative_to_each_species_bulk() -> None:
         image = plot_field(fields, key, relative=True).collections[0]
         np.testing.assert_allclose(np.asarray(image.get_array()), np.log10(2.0), rtol=1e-12)
         assert getattr(image.norm, "vcenter", None) == 0.0
-    with pytest.raises(ValueError, match="record no bulk"):
+    with pytest.raises(InvalidValueError, match="record no bulk"):
         plot_field(_fields({"c_K_mol_m3": np.full(9, 1.0)}), "c_K_mol_m3", relative=True)
 
 

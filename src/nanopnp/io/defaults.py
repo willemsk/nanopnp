@@ -8,6 +8,7 @@ from typing import Any, Literal, TypeAlias
 
 from pydantic_core import to_jsonable_python
 
+from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
 from nanopnp.io.artefact import CASE_SCHEMA
 from nanopnp.io.case import CaseDocument
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
@@ -208,8 +209,15 @@ class ContributedDeviation:
         return {"source": self.source, "description": self.description}
 
 
-class UnknownSwitchPathError(KeyError):
-    """A dotted path does not name a field of the case document."""
+class UnknownSwitchPathError(NanopnpError):
+    """A dotted path does not name a field of the case document.
+
+    Exit 1: internal: the switch paths are a frozen enumeration checked by VER-24 in
+    both directions, so an unknown one means the manifest code and the case schema have
+    diverged in this build, not that the user asked for something impossible.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
 
 def value_at(document: CaseDocument, path: str) -> SwitchValue:
@@ -217,7 +225,9 @@ def value_at(document: CaseDocument, path: str) -> SwitchValue:
     try:
         return case_value_at(document, path)
     except UnknownCasePathError as error:
-        raise UnknownSwitchPathError(str(error)) from None
+        raise UnknownSwitchPathError(
+            error.message, case_paths=error.case_paths, file=error.file
+        ) from None
 
 
 def deviations(document: CaseDocument) -> tuple[Deviation, ...]:
@@ -284,7 +294,7 @@ def _default_of(path: str) -> tuple[bool, SwitchValue]:
             pass
     try:
         has_default, default = schema_default(path)
-    except (KeyError, UnknownCasePathError):
+    except UnknownCasePathError:
         return False, None
     return has_default, to_jsonable_python(default)
 

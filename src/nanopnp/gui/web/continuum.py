@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
 from nanopnp.api.project import BUILD_UPTO, own_outline
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.profile import PAYLOAD_NAME as PROFILE_PAYLOAD
 from nanopnp.geometry.profile import PoreProfile, load_profile
 from nanopnp.gui.geometry import ProfileEditor
@@ -33,14 +33,6 @@ class ContinuumModel(BuiltModel):
     kind: ClassVar[ModelKind] = "continuum"
     stages: ClassVar[tuple[str, ...]] = STAGES
     upto: ClassVar[str] = BUILD_UPTO["continuum"]
-    paths: ClassVar[re.Pattern[str]] = re.compile(
-        # A bare "geometry", as in "a geometry: section" or "element geometry", names no value.
-        r"\b(?:geometry(?=\.[a-z_])|numerics\.mesh|inputs\.profile|inputs\.mesh|"
-        r"charge\.exclusion_offset_nm)(?:\.[a-z_]+)*"
-    )
-    gate_paths: ClassVar[tuple[tuple[str, str], ...]] = (
-        ("stage 4 contour gate", "geometry.contour.isolevel"),
-    )
 
     def own_outline(self) -> str | None:
         """Return the value with which the model draws its own pore, or None where it has none."""
@@ -88,16 +80,17 @@ class ContinuumModel(BuiltModel):
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             If the model has no outline to edit: none built, none supplied.
         """
         key = (self.project.root, self.name)
         if key not in _EDITS:
             outline = self.outline()
             if outline is None:
-                raise ValueError(
+                raise InvalidValueError(
                     f"continuum model {self.name!r} has no outline to edit: build its geometry, "
-                    "or supply one as inputs.profile"
+                    "or supply one as inputs.profile",
+                    case_paths=("inputs.profile",),
                 )
             _EDITS[key] = ProfileEditor.from_profile(outline)
         return _EDITS[key]
@@ -119,12 +112,12 @@ class ContinuumModel(BuiltModel):
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             If no edit is held, the loop would not load, or the new model is refused.
         """
         editor = self.editor()
         if editor is None:
-            raise ValueError(f"continuum model {self.name!r} holds no edit to save")
+            raise InvalidValueError(f"continuum model {self.name!r} holds no edit to save")
         folder = self.project.root / INPUTS_FOLDER
         folder.mkdir(parents=True, exist_ok=True)
         held = {path.name for path in folder.iterdir()}

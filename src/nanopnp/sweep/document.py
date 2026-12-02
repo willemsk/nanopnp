@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.case import CaseValidationError, FieldValue, render_problems
 
@@ -184,10 +185,11 @@ def merged(assignments: Sequence[Assignment], axes: Sequence[Axis]) -> dict[str,
     for axis, assignment in zip(axes, assignments, strict=True):
         for path, value in assignment.items():
             if path in owner:
-                raise ValueError(
+                raise InvalidValueError(
                     f"axes {owner[path]!r} and {axis.name!r} both write {path!r}; one would "
                     "silently overwrite the other and the dataset would report an axis the "
-                    "members never varied"
+                    "members never varied",
+                    case_paths=(path,),
                 )
             owner[path] = axis.name
             merged_assignment[path] = value

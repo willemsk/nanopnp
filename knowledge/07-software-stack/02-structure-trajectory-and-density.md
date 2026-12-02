@@ -49,7 +49,7 @@ sources:
   resource: docs/plans/phase-2/wp19-density-and-reduction.md
   title: WP19 density and reduction plan, Design §1–§5 (prototype measurements)
 tested_with:
-  mdanalysis: 2.10.0
+  mdanalysis: 2.11.0
   gemmi: 0.7.5
   griddataformats: 1.2.0
   scipy: 1.18.0
@@ -62,8 +62,8 @@ Versions are in `uv.lock`, and the role and licence of each dependency in `SPECI
 
 | Tool | Licence | Notes |
 |---|---|---|
-| **MDAnalysis** | LGPLv3+ | PDB, DCD/XTC/TRR/NCDF; `analysis.align.AlignTraj`, `rotation_matrix` **[tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts]**. **Not mmCIF**; see below |
-| **gemmi** | MPL-2.0 | mmCIF (and PDB) reader; wheels cp311–cp314 on manylinux, musllinux, macOS and win_amd64 **[tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts]**, 25 Sep 2026 |
+| **MDAnalysis** | LGPLv3+ | PDB, DCD/XTC/TRR/NCDF; `analysis.align.AlignTraj`, `rotation_matrix` **[tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts]**. mmCIF from 2.11, through gemmi, unused; see below |
+| **gemmi** | MPL-2.0 | mmCIF (and PDB) reader; wheels cp312–cp314 on manylinux, musllinux, macOS and win_amd64 **[tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts]**, 25 Sep 2026 |
 | MDTraj, not used | LGPLv2.1+ | Faster I/O, leaner; no density-on-grid |
 | **GridDataFormats** | LGPL-3.0-or-later | OpenDX/CCP4 I/O; `Density` subclasses `gridData.core.Grid` |
 | mdahole2 (MDAKit), not used | GPL and the HOLE binary's academic licence, from its project pages (unverified) | Pore-radius profile — use to *validate* the contour |
@@ -106,7 +106,7 @@ predict, all found while building the `(r, z)` grid IO:
   and y alone swapped, 57 % do **[tested: tests/tier1/test_density.py::test_ver49_nm_written_map_is_refused]**, WP25, 29 September 2026.
 
 **GridDataFormats ≥ 1.2, which needs Python ≥ 3.11, has the MRC writer; below 1.2 there is none
-[verified][^wp17-plan]**, so the 3.11 floor leaves the code no writer-availability branch (§8.2.2 B4).
+[verified][^wp17-plan]**, so the 3.12 floor leaves the code no writer-availability branch (§8.2.2 B4; §8.2.53 BC22).
 
 **Symmetry-axis detection:** do not use raw principal axes. Use **chain-permutation
 superposition**: superpose chain A onto chain B, and the rotation's eigenvector with eigenvalue 1
@@ -132,9 +132,12 @@ the Cα set:
   axis up to 6° astray, and 0.1 nm sends it up to 24°. The permutation axis stays within 0.02° and
   0.1° respectively.
 
-**MDAnalysis 2.10 reads no mmCIF [tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts].** `mda._PARSERS` and `mda._READERS` in 2.10.0 have no
-`CIF`, `MMCIF` or `PDBX` entry, and `MDAnalysis.topology.PDBxParser` does not import. Only the
-retired `MMTF` format is there. IF-04's mmCIF leg goes through gemmi (§2.6, WP18).
+**MDAnalysis 2.11 reads mmCIF through gemmi; nanopnp does not use it [tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts].**
+In 2.11.0, `mda._PARSERS` and `mda._READERS` map `CIF` and `MMCIF` to `MMCIFParser` and `MMCIFReader`,
+which import gemmi as an optional backend; `PDBX` has no entry, and `MDAnalysis.topology.PDBxParser` does
+not import. 2.10.0 had none of the three entries. IF-04's mmCIF leg reads the file with gemmi itself
+(`structure/read.py`) and builds the Universe from it, so the new readers change nothing it reads (§2.6,
+WP18; WP7.01).
 
 **What the readers do with a blank or odd field [tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_blank_and_odd_fields].** Measured 25 September 2026 on MDAnalysis
 2.10.0 and gemmi 0.7.5, while building stage 1 (WP18):

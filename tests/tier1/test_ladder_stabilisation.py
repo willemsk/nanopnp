@@ -7,6 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
+
 STABILISATION_KEYS = ("stabilisation", "stabilisation_parameters", "stabilisation_provenance")
 
 
@@ -40,7 +42,7 @@ def test_num13_a_ladder_result_refuses_a_model_that_records_no_mode(key: str) ->
     del recorded[key]
     model = SimpleNamespace(name="probe", provenance=recorded)
     result = LadderResult(solution=SimpleNamespace(model=model), rungs=(), mesh={})
-    with pytest.raises(ValueError) as raised:
+    with pytest.raises(InvalidValueError) as raised:
         getattr(result, key)
     assert str(raised.value) == (
         f"model 'probe' records no {key} in its provenance; every model names its "
@@ -61,7 +63,7 @@ def test_num13_a_ladder_result_refuses_a_mapping_recorded_as_something_else(key:
     recorded[key] = "C_cw = 1"
     model = SimpleNamespace(name="probe", provenance=recorded)
     result = LadderResult(solution=SimpleNamespace(model=model), rungs=(), mesh={})
-    with pytest.raises(ValueError) as raised:
+    with pytest.raises(InvalidValueError) as raised:
         getattr(result, key)
     assert str(raised.value) == (
         f"model 'probe' records {key} as str, not a mapping (NUM-13, section 5.3.3)"

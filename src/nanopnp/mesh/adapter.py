@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError, UnknownNameError
 from nanopnp.core.hashing import content_hash
 from nanopnp.core.typing import Mesh
 from nanopnp.io.artefact import MESH_ARTEFACT_SCHEMA
@@ -47,12 +48,16 @@ writes.
 _SUFFIXES: dict[str, str] = {".msh": "gmsh", ".vol": "netgen", ".vol.gz": "netgen"}
 
 
-class MeshFormatError(ValueError):
+class MeshFormatError(NanopnpError):
     """A mesh file cannot be read: unknown format, or unreadable contents."""
 
+    exit_code = EXIT_GATE
 
-class MeshDataError(ValueError):
+
+class MeshDataError(NanopnpError):
     """A :class:`MeshData` is not a well-formed tagged mesh."""
+
+    exit_code = EXIT_GATE
 
 
 def detect_format(path: Path, declared: str | None = None) -> str:
@@ -68,7 +73,8 @@ def detect_format(path: Path, declared: str | None = None) -> str:
         if route is None:
             known = ", ".join(sorted(FORMATS))
             raise MeshFormatError(
-                f"inputs.mesh.format is {declared!r}; the readable formats are {known}"
+                f"inputs.mesh.format is {declared!r}; the readable formats are {known}",
+                case_paths=("inputs.mesh.format",),
             )
         return route
     name = path.name.lower()
@@ -78,7 +84,8 @@ def detect_format(path: Path, declared: str | None = None) -> str:
     known = ", ".join(sorted(_SUFFIXES))
     raise MeshFormatError(
         f"cannot tell the format of {path.name!r} from its name; the recognised suffixes are "
-        f"{known}, or name the format in inputs.mesh.format"
+        f"{known}, or name the format in inputs.mesh.format",
+        case_paths=("inputs.mesh.format",),
     )
 
 
@@ -234,14 +241,16 @@ class MeshData:
     def material_of(self, name: str) -> np.ndarray:
         """Return the boolean mask of triangles carrying the material ``name``."""
         if name not in self.materials:
-            raise KeyError(f"no material {name!r}; the mesh carries {list(self.materials)}")
+            raise UnknownNameError(f"no material {name!r}; the mesh carries {list(self.materials)}")
         mask: np.ndarray = self.triangle_material == self.materials.index(name)
         return mask
 
     def edges_of(self, name: str) -> np.ndarray:
         """Return the ``(k, 2)`` edges of the boundary group ``name``."""
         if name not in self.boundaries:
-            raise KeyError(f"no boundary group {name!r}; the mesh carries {list(self.boundaries)}")
+            raise UnknownNameError(
+                f"no boundary group {name!r}; the mesh carries {list(self.boundaries)}"
+            )
         rows: np.ndarray = self.edges[self.edge_group == self.boundaries.index(name)]
         return rows
 

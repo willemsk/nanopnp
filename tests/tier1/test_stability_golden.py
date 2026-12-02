@@ -13,6 +13,7 @@ from nanopnp.validation.stability import (
     StabilityGolden,
     compare,
     fold,
+    pin_drift,
 )
 
 MESH_A = "a" * 64
@@ -118,3 +119,67 @@ def test_ver62_a_known_mesh_gains_the_environment_that_deployed_it() -> None:
     assert entry.seen_on == sorted([REFERENCE_ENVIRONMENT, ELSEWHERE])
     assert entry.floats()["current_A"] == 1.0e-10
     assert golden.walks["walk"].moved_tolerance is None
+
+
+def test_ver62_an_update_within_the_ceiling_becomes_the_reference_and_keeps_a_near_mesh() -> None:
+    golden = _golden(_record(MESH_A, 1.0e-10, REFERENCE_ENVIRONMENT))
+    update = _record(MESH_B, 1.0e-10 * (1 + 5e-5), REFERENCE_ENVIRONMENT)
+    drift, quantity = pin_drift(golden, update)
+    assert drift == pytest.approx(5e-5, rel=1e-6) and quantity == "current_A"
+    walk = fold(golden, update, update=True).walks["walk"]
+    assert walk.reference_mesh == MESH_B and set(walk.meshes) == {MESH_A, MESH_B}
+    assert walk.meshes[MESH_B].floats()["current_A"] == 1.0e-10 * (1 + 5e-5)
+    assert walk.moved_tolerance == pytest.approx(SAFETY_FACTOR * 5e-5, rel=1e-4)
+
+
+def test_ver62_an_update_beyond_the_ceiling_is_held() -> None:
+    golden = _golden(_record(MESH_A, 1.0e-10, REFERENCE_ENVIRONMENT))
+    update = _record(MESH_B, 1.0e-10 * (1 + 2 * CEILING), REFERENCE_ENVIRONMENT)
+    with pytest.raises(FoldError, match=r"current_A drifts .* the update is held"):
+        fold(golden, update, update=True)
+    with pytest.raises(FoldError, match="zero or not finite"):
+        fold(golden, _record(MESH_B, 0.0, REFERENCE_ENVIRONMENT), update=True)
+
+
+def test_ver62_an_update_drops_an_older_mesh_that_would_argue_past_the_ceiling() -> None:
+    golden = _golden(
+        _record(MESH_A, 1.0e-10, REFERENCE_ENVIRONMENT),
+        _record(MESH_C, 1.0e-10 * (1 + 2e-5), ELSEWHERE),
+    )
+    drift = 5 * CEILING / SAFETY_FACTOR
+    walk = fold(
+        golden, _record(MESH_B, 1.0e-10 * (1 + drift), REFERENCE_ENVIRONMENT), update=True
+    ).walks["walk"]
+    assert walk.reference_mesh == MESH_B and set(walk.meshes) == {MESH_B}
+    assert walk.moved_tolerance is None
+
+
+def test_ver62_an_update_refuses_another_environment_or_an_unknown_walk() -> None:
+    golden = _golden(_record(MESH_A, 1.0e-10, REFERENCE_ENVIRONMENT))
+    with pytest.raises(FoldError, match="reference environment"):
+        fold(golden, _record(MESH_B, 1.0e-10, ELSEWHERE), update=True)
+    with pytest.raises(FoldError, match="no such walk"):
+        fold(golden, _record(MESH_B, 1.0e-10, REFERENCE_ENVIRONMENT, walk="other"), update=True)
+
+
+def test_ver62_an_update_on_a_held_mesh_keeps_round_off_and_stores_a_move() -> None:
+    golden = _golden(
+        _record(MESH_A, 1.0e-10, REFERENCE_ENVIRONMENT),
+        _record(MESH_B, 1.0e-10 * (1 + 2e-5), ELSEWHERE),
+    )
+    stored = golden.walks["walk"].meshes[MESH_B].floats()["current_A"]
+    same = fold(
+        golden, _record(MESH_B, stored * (1 + 1e-13), REFERENCE_ENVIRONMENT), update=True
+    ).walks["walk"]
+    assert same.reference_mesh == MESH_B and set(same.meshes) == {MESH_A, MESH_B}
+    assert same.meshes[MESH_B].floats()["current_A"] == stored
+    assert same.meshes[MESH_B].seen_on == sorted([REFERENCE_ENVIRONMENT, ELSEWHERE])
+    moved = fold(
+        golden, _record(MESH_A, 1.0e-10 * (1 + 1e-6), REFERENCE_ENVIRONMENT), update=True
+    ).walks["walk"]
+    assert moved.reference_mesh == MESH_A
+    assert moved.meshes[MESH_A].floats()["current_A"] == 1.0e-10 * (1 + 1e-6)
+    elsewhere = fold(
+        golden, _record(MESH_B, stored * (1 + 1e-6), REFERENCE_ENVIRONMENT), update=True
+    ).walks["walk"]
+    assert elsewhere.meshes[MESH_B].seen_on == [REFERENCE_ENVIRONMENT]

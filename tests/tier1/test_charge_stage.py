@@ -9,6 +9,7 @@ import pytest
 
 from nanopnp import Case, Session
 from nanopnp.charge.stage import FieldStage
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.stages import CancelFlag, Cancelled, create, describe
 from nanopnp.io.artefact import CASE_SCHEMA, StageInputs
 from nanopnp.io.case import UnsupportedCaseSection
@@ -379,7 +380,7 @@ def test_ver29_a_producer_case_handed_no_stage_7_artefact_is_refused_naming_it(
 
     case, _, result = produced
     upstream = {name: result.artefacts[name] for name in ("mesh",)}
-    with pytest.raises(KeyError, match="stage 7 \\('charge'\\)"):
+    with pytest.raises(UnknownNameError, match="stage 7 \\('charge'\\)"):
         SolveStage().key(StageInputs(resolved=resolve(load_case(case)), upstream=upstream))
 
 

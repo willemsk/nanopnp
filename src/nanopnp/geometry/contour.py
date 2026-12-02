@@ -16,6 +16,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.validation import explain_validity
 from skimage.measure import find_contours
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     CancelToken,
@@ -98,7 +99,7 @@ KEY_CONSTANTS: Mapping[str, Canonicalisable] = {
 }
 
 
-class ContourGateError(ValueError):
+class ContourGateError(NanopnpError):
     """Stage 4's contour failed a geometric criterion.
 
     Parameters
@@ -106,6 +107,8 @@ class ContourGateError(ValueError):
     location_nm
         The ``(r, z)`` of the failure in nm, where there is one point to name; else ``None``.
     """
+
+    exit_code = EXIT_GATE
 
     def __init__(
         self,
@@ -115,6 +118,8 @@ class ContourGateError(ValueError):
         where: str,
         *,
         location_nm: tuple[float, float] | None = None,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
     ) -> None:
         self.criterion = criterion
         self.measured = measured
@@ -123,7 +128,9 @@ class ContourGateError(ValueError):
         self.location_nm = location_nm
         super().__init__(
             f"stage 4 contour gate, {criterion}: {measured}, against {threshold}, {where} "
-            "(section 5.2.1, FR-08)"
+            "(section 5.2.1, FR-08)",
+            case_paths=case_paths,
+            file=file,
         )
 
 
@@ -179,6 +186,7 @@ def extract_loops(
                     f"the contour at isolevel {isolevel} is open at the axis",
                     "a closed loop clear of the axis",
                     f"because the lumen is closed on the axis over {spans or 'no node'}",
+                    case_paths=("geometry.contour.isolevel",),
                 )
             edges = {
                 "the outer radial edge": np.any(ends[:, 1] == columns - 1),
@@ -192,6 +200,7 @@ def extract_loops(
                 f"the contour at isolevel {isolevel} is open at {named}",
                 "a closed loop inside the grid",
                 _at(r0 + first[1] * dr, z0 + first[0] * dz),
+                case_paths=("geometry.contour.isolevel",),
             )
         loop = np.column_stack((r0 + contour[:-1, 1] * dr, z0 + contour[:-1, 0] * dz))
         loops.append(loop)
@@ -240,6 +249,7 @@ def close_and_open(
             "no region lies above the isolevel",
             "one component",
             f"after a closing and opening of radius {delta_nm:.4f} nm",
+            case_paths=("geometry.contour.isolevel",),
         )
     if len(parts) > 1:
         others = "; ".join(
@@ -252,6 +262,7 @@ def close_and_open(
             f"{len(parts)} components remain",
             "one component, no detached island",
             f"beside the body of area {parts[0].area:.4g} nm^2: {others}",
+            case_paths=("geometry.contour.isolevel",),
         )
     body = parts[0]
     holes = [Polygon(ring) for ring in body.interiors]
@@ -317,6 +328,7 @@ def simplify(loop: np.ndarray, tolerance_nm: float) -> np.ndarray:
             f"simplification at {tolerance_nm} nm left {simplified.geom_type}",
             "one polygon",
             "over the whole loop",
+            case_paths=("geometry.contour.isolevel", "geometry.contour.simplify_tol_nm"),
         )
     return exterior(simplified)
 
@@ -424,6 +436,7 @@ def condition(
             f"the map has no closed contour at isolevel {isolevel}",
             "one closed loop",
             f"over the whole grid, whose largest value is {float(np.max(mean)):.4g}",
+            case_paths=("geometry.contour.isolevel",),
         )
     steps: dict[str, Canonicalisable] = {}
 
@@ -504,6 +517,7 @@ def measure(
                 "a simple ring",
                 where,
                 location_nm=location,
+                case_paths=("geometry.contour.isolevel",),
             )
         )
         if polygon is None:
@@ -525,6 +539,7 @@ def measure(
                 f"a clearance of h_c = {h_c} nm",
                 _at(axis_r, float(points[nearest, 1])),
                 location_nm=(axis_r, float(points[nearest, 1])),
+                case_paths=("geometry.contour.isolevel",),
             )
         )
 
@@ -545,6 +560,7 @@ def measure(
                 f">= h_c = {h_c} nm",
                 _at(float(middle[0]), float(middle[1])),
                 location_nm=(float(middle[0]), float(middle[1])),
+                case_paths=("geometry.contour.isolevel",),
             )
         )
 
@@ -564,6 +580,7 @@ def measure(
                 f"> {FEATURE_FACTOR:g} h_c = {FEATURE_FACTOR * h_c:.4g} nm",
                 _at(float(points[pinch, 0]), float(points[pinch, 1])),
                 location_nm=(float(points[pinch, 0]), float(points[pinch, 1])),
+                case_paths=("geometry.contour.isolevel",),
             )
         )
 
@@ -584,6 +601,7 @@ def measure(
                 "no mid-plane between z nodes crosses the loop",
                 "at least one plane",
                 "over the loop's z extent",
+                case_paths=("geometry.contour.isolevel",),
             )
         )
         return ContourMeasurement(record=record, failures=tuple(failures))
@@ -611,6 +629,7 @@ def measure(
                 f"r_c - R_p >= -h_c = {-h_c} nm",
                 _at(float(lumen[low]), float(planes[low])),
                 location_nm=(float(lumen[low]), float(planes[low])),
+                case_paths=("geometry.contour.isolevel",),
             )
         )
     if not margin[high] <= BAND_HIGH_NM:
@@ -622,6 +641,7 @@ def measure(
                 f"r_c - R_p <= {BAND_HIGH_NM} nm",
                 _at(float(lumen[high]), float(planes[high])),
                 location_nm=(float(lumen[high]), float(planes[high])),
+                case_paths=("geometry.contour.isolevel",),
             )
         )
     return ContourMeasurement(record=record, failures=tuple(failures))
@@ -725,7 +745,8 @@ def _specs(inputs: StageInputs) -> tuple[Contour, Density]:
     if resolved.contour is None or resolved.density is None:
         raise UnsupportedCaseSection(
             f"case {inputs.resolved.name!r} carries no structure: section, so stage 4 has no map "
-            "to contour"
+            "to contour",
+            case_paths=("structure",),
         )
     return resolved.contour, resolved.density
 

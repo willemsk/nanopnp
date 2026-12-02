@@ -8,7 +8,7 @@ description: "Records the architecture decisions, beginning with NGSolve as the 
 
 #### ADR-001 FEM backend
 
-Decision: NGSolve 6.2.2606+ (LGPL-2.1) as the single production backend; the weak forms are stated
+Decision: NGSolve 6.2.2608+ (LGPL-2.1) as the single production backend; the weak forms are stated
 once against it (§5.4.1).
 
 | Alternative | Assessment |
@@ -19,7 +19,7 @@ once against it (§5.4.1).
 | SfePy 2026.2 | BSD-3 and covers coupled multi-field, but PyPI ships sdist only, parallel support is self-described work-in-progress, and it is effectively single-maintainer |
 | PyMFEM, deal.II | No symbolic language, no automatic differentiation; Jacobian integrators for a five-field system must be hand-coded |
 
-Grounds: self-contained wheels (15 MB Windows, 44 MB macOS universal2) for Python 3.11–3.14 on all
+Grounds: self-contained wheels (15 MB Windows, 44 MB macOS universal2) for Python 3.12–3.14 on all
 three operating systems, no compiler at runtime; Netgen built in, so the default path never links
 GPL Gmsh; product spaces `X = V*Q` giving the five-field monolithic system and Taylor–Hood
 directly; symbolic differentiation giving `Newton(a, gfu, dampfactor=...)`; axisymmetric assembly

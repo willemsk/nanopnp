@@ -6,6 +6,7 @@ import ngsolve as ngs
 import numpy as np
 import pytest
 
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.mesh.primitives import SlabGeometry
 from nanopnp.numerics.linear import (
     check_solver,
@@ -37,13 +38,13 @@ def slab() -> ngs.Mesh:
     ],
 )
 def test_num21_unusable_solvers_are_rejected_with_a_reason(name: str, reason: str) -> None:
-    with pytest.raises(ValueError) as caught:
+    with pytest.raises(InvalidValueError) as caught:
         check_solver(name)
     assert reason in str(caught.value)
 
 
 def test_num21_unknown_solver_lists_the_alternatives() -> None:
-    with pytest.raises(ValueError, match="umfpack"):
+    with pytest.raises(InvalidValueError, match="umfpack"):
         check_solver("superlu_dist")
 
 
@@ -61,7 +62,7 @@ def test_num21_register_solver_rejects_sparsecholesky() -> None:
         def solve(self, matrix: object, rhs: object, correction: object, freedofs: object) -> None:
             pass
 
-    with pytest.raises(ValueError, match="NUM-21") as caught:
+    with pytest.raises(InvalidValueError, match="NUM-21") as caught:
         register_solver("sparsecholesky", Dummy)
     assert "cannot be registered" in str(caught.value)
     assert "sparsecholesky" in str(caught.value)
@@ -74,12 +75,12 @@ def test_num21_register_solver_rejects_duplicate() -> None:
         def solve(self, matrix: object, rhs: object, correction: object, freedofs: object) -> None:
             pass
 
-    with pytest.raises(ValueError, match="already registered"):
+    with pytest.raises(InvalidValueError, match="already registered"):
         register_solver("umfpack", Dummy)
 
 
 def test_num21_create_solver_unknown_raises_key_error() -> None:
-    with pytest.raises(KeyError, match="registered solvers are superlu, umfpack"):
+    with pytest.raises(UnknownNameError, match="registered solvers are superlu, umfpack"):
         create_solver("nonexistent")
 
 

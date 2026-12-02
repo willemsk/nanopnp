@@ -32,13 +32,13 @@ KEYS_V2 = {
     "solve": "b1370ee6183a4bdebd8697f9dc41846fd5bf8c89d51e246495b498033726806a",
 }
 
-# Keys under repo-wide v0.5 schemas, with the stage-6 wall record of WP46 D2 and the charge-grid
-# lattice record of REV-101.
+# Keys under repo-wide v0.5 schemas, with the stage-6 wall record of WP46 D2, the charge-grid
+# lattice record of REV-101 and the stage-5 grid of WP7.01.
 KEYS_V05 = {
-    "region": "85d3b34627c4a56b38640ffa6222ec8e53838090cab296a4d596b02cac68b7e2",
-    "mesh": "4be21a3052091a42d579d43c923b55d4097bdd358a1fd53b5cb82a998be88c55",
-    "charge": "3b8a969645c474fdbd205a2063763234cc428b9389576cf5c56631a97283dfe5",
-    "solve": "1d2f0c3c0f940cf96acb7d38c6fdfecdcfbfd896aef51d3214d4a34b566d1a69",
+    "region": "410dc8346b96f8316785bc2aedc2f064bda89a0b505a7b0e1bfd7bcca2118946",
+    "mesh": "8c6c0f3b805dc5467fb7cca85469c07866e9de88ab425950b801c23316aefb61",
+    "charge": "299d01836516e4dee31f14da329c47e15a81df46dc8dd51b82bb75319229ee0d",
+    "solve": "d6d3baf42b491d16210e69d609f6afc2131c339f8dd9dc63cc7a78add8a3ee4f",
 }
 
 PROFILE_SCHEMA_V1 = "nanopnp/profile/v1"
@@ -179,7 +179,10 @@ def test_ver59_with_both_keys_at_zero_every_key_and_the_record_are_unchanged(
     prof = load_profile(resolved.profile.path)
     dump_v1 = {**prof.model_dump(by_alias=True, mode="json"), "schema": PROFILE_SCHEMA_V1}
     prof_v1 = content_hash(PROFILE_SCHEMA_V1, dump_v1)
-    region_v1 = content_hash(REGION_SCHEMA_V1, region.parameters, {"profile": prof_v1})
+    # The grid of WP7.01 entered the stage-5 key's constants after bbca737.
+    constants_bbca = {k: v for k, v in region.parameters["constants"].items() if k != "grid_nm"}
+    region_parameters_bbca = {**region.parameters, "constants": constants_bbca}
+    region_v1 = content_hash(REGION_SCHEMA_V1, region_parameters_bbca, {"profile": prof_v1})
     # At bbca737 the stage-6 key carried the Debye length beside the wall size (WP46 D2 took it
     # out); the manifest's sizing block still holds it.
     sizing = mesh.parameters["sizing"]

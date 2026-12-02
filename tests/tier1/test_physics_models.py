@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import pytest
 
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.io.vocabulary import (
     POTENTIAL,
     PRESSURE,
@@ -24,7 +25,7 @@ def test_phy21_every_specified_model_is_registered() -> None:
 
 
 def test_create_rejects_an_unknown_model_and_lists_the_known_ones() -> None:
-    with pytest.raises(KeyError) as raised:
+    with pytest.raises(UnknownNameError) as raised:
         create("epnpns")
     message = str(raised.value)
     assert "epnpns" in message
@@ -76,7 +77,7 @@ def test_num01_field_set_matches_the_specified_discretisation() -> None:
 def test_num03_equal_order_velocity_pressure_is_rejected_without_a_flow_stabilisation() -> None:
     electrolyte = Electrolyte.from_parameter_file()
     for mode in ("none", "supg"):
-        with pytest.raises(ValueError, match="inf-sup") as raised:
+        with pytest.raises(InvalidValueError, match="inf-sup") as raised:
             CoupledModel(electrolyte=electrolyte, order=2, pressure_order=2, stabilisation=mode)
         assert "reference" in str(raised.value), "the refusal must name the permitting mode"
         assert repr(mode) in str(raised.value)
@@ -98,7 +99,7 @@ def test_num03_equal_order_velocity_pressure_is_accepted_in_the_reference_mode()
     assert declared[PRESSURE].order == 1
     # And the gate is on the *pair*, not on the mode: an equal-order pair is still
     # refused in ``none`` even when the velocity order is set explicitly.
-    with pytest.raises(ValueError, match="inf-sup"):
+    with pytest.raises(InvalidValueError, match="inf-sup"):
         CoupledModel(electrolyte=electrolyte, order=2, velocity_order=1, pressure_order=1)
 
 
@@ -133,7 +134,7 @@ def test_phy23_dielectric_gradient_forces_is_one_switch_and_defaults_off() -> No
 
 def test_phy23_dielectric_gradient_forces_cannot_use_the_log_branch() -> None:
     electrolyte = Electrolyte.from_parameter_file()
-    with pytest.raises(ValueError, match="log branch"):
+    with pytest.raises(InvalidValueError, match="log branch"):
         CoupledModel(electrolyte=electrolyte, dielectric_gradient_forces=True, log_variables=True)
 
 
@@ -158,7 +159,7 @@ def test_fr25_provenance_records_the_stabilisation_mode() -> None:
         CoupledModel(electrolyte=electrolyte, stabilisation="supg").provenance["stabilisation"]
         == "supg"
     )
-    with pytest.raises(ValueError, match="'streamline' is not a registered mode") as raised:
+    with pytest.raises(InvalidValueError, match="'streamline' is not a registered mode") as raised:
         CoupledModel(electrolyte=electrolyte, stabilisation="streamline")
     for mode in ("none", "supg", "reference"):
         assert mode in str(raised.value)

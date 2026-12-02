@@ -19,7 +19,7 @@ from nanopnp.charge.fields import (
     GridSpec,
 )
 from nanopnp.cli import build_parser
-from nanopnp.core.errors import EXCLUDED, EXIT_CODES, EXIT_MEANINGS
+from nanopnp.core.errors import EXIT_MEANINGS, EXIT_UNEXPECTED, FOREIGN_EXIT_CODES
 from nanopnp.core.public import PUBLIC
 from nanopnp.io.case import (
     SCHEMA,
@@ -33,6 +33,7 @@ from nanopnp.io.case_paths import (
 )
 from nanopnp.io.defaults import SWITCH_PATHS, VALIDATED_DEFAULT_CASE, value_at
 from nanopnp.pipeline.checks import options_at, registered_terms
+from nanopnp.validation.errors import error_classes
 
 __all__ = [
     "API_SECTIONS",
@@ -58,6 +59,7 @@ API_SECTIONS: dict[str, str] = {
     "nanopnp.physics.interface": "Physics models",
     "nanopnp.pipeline.registrar": "Extensions",
     "nanopnp.core.stages": "Stages, progress and cancellation",
+    "nanopnp.core.errors": "Refusals",
 }
 
 
@@ -348,13 +350,20 @@ def render_cli_reference() -> str:
 
 
 def render_exit_codes() -> str:
-    """Return the exit-code reference: the classes and their exceptions."""
+    """Return the exit-code reference: each code's meaning, its classes and the reasons for 1."""
+    classes = error_classes()
+    by_code: dict[int, list[str]] = {}
+    for error in classes:
+        if error.exit_code is not None:
+            by_code.setdefault(error.exit_code, []).append(f"`{error.key}`")
+    for key, code in FOREIGN_EXIT_CODES.items():
+        by_code.setdefault(code, []).append(f"`{key}`")
     lines = [
         "# Exit codes",
         "",
         "The exit status of every `nanopnp` command is a contract (the IF-02 exit-code NOTE):",
         "a job array branches on it, and a member that *failed* must be distinguishable from",
-        "one that was *refused*. Generated from `nanopnp.core.errors`.",
+        "one that was *refused*. Generated from the error classes of the package.",
         "",
         "| Code | Meaning |",
         "|---|---|",
@@ -366,19 +375,24 @@ def render_exit_codes() -> str:
         "",
         "## Which failure exits with which code",
         "",
-        "The mapping is an explicit enumeration. A subclass takes its base class's code.",
+        "Every error of the package descends from `NanopnpError`, and each class declares its",
+        "code or takes its ancestor's. Any other error exits `1`.",
         "",
-        "| Exception | Code |",
+        "| Code | Exceptions |",
         "|---|---|",
-        *(f"| `{name}` | `{code}` |" for name, code in sorted(EXIT_CODES.items())),
+        *(f"| `{code}` | {', '.join(sorted(names))} |" for code, names in sorted(by_code.items())),
         "",
-        "## Deliberately unclassified",
+        "## Classes that exit 1",
         "",
-        "These exit `1`, each for a stated reason.",
+        "Each states its reason.",
         "",
         "| Exception | Why |",
         "|---|---|",
-        *(f"| `{name}` | {_cell(reason)} |" for name, reason in sorted(EXCLUDED.items())),
+        *(
+            f"| `{error.key}` | {_cell(error.reason or '')} |"
+            for error in sorted(classes, key=lambda error: error.key)
+            if error.exit_code == EXIT_UNEXPECTED
+        ),
         "",
     ]
     return "\n".join(lines)

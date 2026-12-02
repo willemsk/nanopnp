@@ -6,7 +6,7 @@ name = "nanopnp"
 dynamic = ["version"]
 description = "Continuum simulation of biological nanopores with the ePNP-NS framework"
 readme = "README.md"
-requires-python = ">=3.11,<3.15"
+requires-python = ">=3.12,<3.15"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 authors = [{ name = "Kherim Willems", email = "kherimwillems@gmail.com" }]
@@ -19,7 +19,6 @@ classifiers = [
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -30,45 +29,45 @@ classifiers = [
 # implemented keep their dependencies in the extras below, so the default
 # install stays small and wheel-only (QR-09, CON-07).
 dependencies = [
-    "ngsolve>=6.2.2606",
-    "numpy>=1.26",
-    "scipy>=1.11",
-    "pyyaml>=6.0",
-    "pydantic>=2.7",
-    "meshio>=5.3",
-    "h5py>=3.10",
+    "ngsolve>=6.2.2608",
+    "numpy>=2.5.5",
+    "scipy>=1.18.1",
+    "pyyaml>=6.0.4",
+    "pydantic>=2.14.4",
+    "meshio>=5.3.5",
+    "h5py>=3.16.0",
     "sympy>=1.14.0",
-    "pint>=0.25.3,<0.26",
+    "pint>=0.26.2",
 ]
 
 [project.optional-dependencies]
 # Structure -> density -> contour -> charge pipeline (v0.3 and v0.4, phases 2-3).
 # Floors are the versions SPECIFICATION.md section 2.6 names, one across the
-# supported 3.11-3.14 range (section 8.2.2 B4). GridDataFormats 1.2 is the
+# supported 3.12-3.14 range (section 8.2.2 B4). GridDataFormats 1.2 is the
 # release that gained the MRC writer, so CCP4 is written unconditionally (IF-05).
 structure = [
-    "MDAnalysis>=2.10",
-    "GridDataFormats>=1.2",
-    "scikit-image>=0.22",
-    "shapely>=2.0",
-    "pdb2pqr>=3.8",
-    "gemmi>=0.7",
+    "MDAnalysis>=2.11.0",
+    "GridDataFormats>=1.2.0",
+    "scikit-image>=0.26.0",
+    "shapely>=2.2.0",
+    "pdb2pqr>=3.8.0",
+    "gemmi>=0.7.5",
 ]
 # The workbench (ADR-004): the browser shell is NiceGUI over FastAPI (MIT, BSD-3).
 gui = [
-    "fastapi>=0.115",
-    "matplotlib>=3.8",
-    "nicegui>=3.0",
-    "uvicorn>=0.30",
+    "fastapi>=0.165.0",
+    "matplotlib>=3.11.2",
+    "nicegui>=4.1.0",
+    "uvicorn>=0.55.0",
 ]
 # OPTIONAL MESHER BACKEND ONLY. gmsh is GPLv2+; the default path must never
 # import it and the library must stay functional without it (CON-10, ADR-002).
-gmsh = ["gmsh>=4.13"]
+gmsh = ["gmsh>=4.15.2"]
 # The figures of nanopnp.plot (SPECIFICATION.md section 8.2.14 P3). Never needed to
 # run a case: a result without it displays as text.
-plot = ["matplotlib>=3.8"]
+plot = ["matplotlib>=3.11.2"]
 # The interactive notebooks of notebooks/ (section 8.2.14 P5).
-notebook = ["nanopnp[plot]", "marimo>=0.25.2"]
+notebook = ["nanopnp[plot]", "marimo>=0.26.0"]
 # The worked examples' plots (examples/, WP16 D12). Never needed to run a case:
 # every example writes its numbers as CSV and plots only when this imports.
 examples = ["nanopnp[plot]"]
@@ -86,25 +85,25 @@ nanopnp = "nanopnp.cli:main"
 
 [dependency-groups]
 dev = [
-    "pytest>=8.2",
-    "ruff>=0.6",
-    "mypy>=1.11",
-    "types-PyYAML>=6.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "mypy>=2.4.1",
+    "types-PyYAML>=6.0.12.20261122",
     "pytest-xdist>=3.8.0",
-    "filelock>=3.12",
-    "markdown>=3.5",
-    "playwright>=1.49",
+    "filelock>=4.3.2",
+    "markdown>=3.11.4",
+    "playwright>=1.65.2",
     "rust-just>=1.59.0",
-    "pytest-timeout>=2.4",
+    "pytest-timeout>=2.4.0",
 ]
 # The documentation site (QR-15, VER-45; WP16 D1, D12). Not a default group:
 # nothing on the end-user path needs it. Material for MkDocs is in maintenance
 # mode and does not support MkDocs 2, so MkDocs is pinned below 2
 # (knowledge/07-software-stack/13-documentation-tooling-mkdocs-material.md).
 docs = [
-    "mkdocs>=1.6,<2",
-    "mkdocs-material>=9.5",
-    "mkdocstrings[python]>=0.26",
+    "mkdocs>=1.6.1,<2",
+    "mkdocs-material>=9.8.2",
+    "mkdocstrings[python]>=1.0.8",
 ]
 # VAL-06's second solver (SPECIFICATION.md section 8.2.4 D3; WP29 D11). Test-only:
 # a group never reaches a wheel, so APBS is not on the end-user path (CON-07).
@@ -146,7 +145,7 @@ cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true 
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"
 src = ["src", "tests"]
 # The design generators write throwaway HTML mockups; they are not the library's code.
 extend-exclude = ["docs/design/generators"]
@@ -164,6 +163,8 @@ ignore = [
     "N806",
     "N815",   # unit suffixes on attributes are required: validity_M, temperature_K
     "N802",   # likewise on functions and properties: potential_V, maximum_packing_M
+    "UP040",  # aliases stay TypeAlias: get_args and Pydantic read them at run time, and a
+              # `type` statement hands them a TypeAliasType instead of the aliased type
 ]
 
 [tool.ruff.lint.pydocstyle]
@@ -192,9 +193,7 @@ max-args = 8
 on_cell_change = "lazy"
 
 [tool.mypy]
-# The development pin, not the 3.11 support floor: NumPy's shipped stubs use
-# `type` statements that only parse under 3.12+. Ruff's target-version = py311
-# is what keeps the source itself compatible with the floor.
+# The support floor, which ruff's target-version = py312 holds the source to.
 python_version = "3.12"
 files = ["src"]
 strict = true

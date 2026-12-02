@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.scaling import Scales
 from nanopnp.core.typing import Expression, FESpace, GridFunction, IntegralTerm, Mesh, Option
 from nanopnp.io.vocabulary import POTENTIAL
@@ -293,7 +294,7 @@ class PoissonModel(_SingleFieldModel):
 
     def _check_order(self, measures: Measures) -> None:
         if measures.element_order != self.order:
-            raise ValueError(
+            raise InvalidValueError(
                 f"measures.element_order is {measures.element_order} but {self.name!r} is order "
                 f"{self.order}; the NUM-07 quadrature bonus is computed from the element order"
             )

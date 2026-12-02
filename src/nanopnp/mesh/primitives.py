@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.typing import Mesh, Shape
 from nanopnp.geometry.analyte import PoreWithAnalyte
 from nanopnp.geometry.pore import CylinderPore
@@ -32,7 +33,7 @@ class CoupledBoundaries:
 
         Raises
         ------
-        KeyError
+        UnknownNameError
             If a per-species mapping omits the species.
         """
         if isinstance(self.concentration, str):
@@ -41,7 +42,7 @@ class CoupledBoundaries:
             return self.concentration[species]
         except KeyError:
             known = ", ".join(sorted(self.concentration))
-            raise KeyError(
+            raise UnknownNameError(
                 f"no concentration boundary for {species!r}; the mapping names {known}"
             ) from None
 
@@ -98,7 +99,7 @@ class SlabGeometry:
 
     def __post_init__(self) -> None:
         if not 0.0 <= self.exclusion_nm < self.width_nm:
-            raise ValueError(
+            raise InvalidValueError(
                 f"exclusion_nm={self.exclusion_nm} must lie in [0, width_nm) and the slab is "
                 f"{self.width_nm} nm wide; an exclusion layer spanning the slab leaves no "
                 "electrolyte for the diffuse layer"

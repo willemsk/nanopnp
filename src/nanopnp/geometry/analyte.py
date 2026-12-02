@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from nanopnp.core.constants import ELEMENTARY_CHARGE
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.typing import Mesh, Shape
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.geometry.tolerance import TOL_NM
@@ -29,8 +30,10 @@ ANALYTE_BOUNDARY = "analyte"
 NM3_PER_M3 = 1e27
 
 
-class AnalyteGeometryError(ValueError):
+class AnalyteGeometryError(NanopnpError):
     """The body and the domain it is to be embedded in are incompatible."""
+
+    exit_code = EXIT_GATE
 
 
 class AnalyteBody(Protocol):

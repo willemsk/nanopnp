@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -21,16 +24,29 @@ it is a CLI flag that taints the manifest, not a line in the case.
 """
 
 
-class MeshQualityError(ValueError):
+class MeshQualityError(NanopnpError):
     """A mesh fails a geometric gate, naming the gate, the quantity and where."""
 
-    def __init__(self, gate: str, quantity: str, location: str, detail: str = "") -> None:
+    exit_code = EXIT_GATE
+
+    def __init__(
+        self,
+        gate: str,
+        quantity: str,
+        location: str,
+        detail: str = "",
+        *,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+    ) -> None:
         self.gate = gate
         self.quantity = quantity
         self.location = location
         self.detail = detail
         message = f"mesh quality gate {gate!r} failed: {quantity} at {location}"
-        super().__init__(f"{message}; {detail}" if detail else message)
+        super().__init__(
+            f"{message}; {detail}" if detail else message, case_paths=case_paths, file=file
+        )
 
 
 @dataclass(frozen=True)

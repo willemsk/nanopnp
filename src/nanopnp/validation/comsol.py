@@ -12,6 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from nanopnp.charge.stage import charge_grid_key, derived_parameters, read_fields
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.hashing import Canonicalisable, canonical, content_hash, decode_floats
 from nanopnp.core.stages import create
 from nanopnp.density.grid import (
@@ -102,8 +103,10 @@ PROTONATION_VERDICT_KEYS: frozenset[str] = frozenset({"gates"})
 AXIS_TOL_NM = 1e-6
 
 
-class GoldenError(ValueError):
+class GoldenError(NanopnpError):
     """Raised when a golden cannot be ingested, or cannot be trusted once read."""
+
+    exit_code = EXIT_GATE
 
 
 class _Strict(BaseModel):
@@ -144,7 +147,7 @@ def case_identity(resolved: ResolvedCase, *, recorded: Mapping[str, Artefact] | 
 
     Raises
     ------
-    FileNotFoundError
+    MissingFileError
         Without ``recorded``, if a case's ``inputs.pqr`` is not on disk.
     """
     record: dict[str, object] = {
@@ -218,15 +221,16 @@ def _upstream(
 ) -> Artefact:
     if recorded is None:
         if resolved.mesh is not None and resolved.mesh.artefact is not None:
-            raise ValueError(
+            raise InvalidValueError(
                 f"case {resolved.name!r} names the stored mesh {resolved.mesh.artefact[:12]} "
                 "(inputs.mesh.artefact), and the COMSOL comparison keys a case without a store; "
-                "compare a finished run of it instead, or supply the mesh as inputs.mesh.path"
+                "compare a finished run of it instead, or supply the mesh as inputs.mesh.path",
+                case_paths=("inputs.mesh.artefact",),
             )
         return create(name).key(StageInputs(resolved=resolved, upstream=offered(name, upstream)))
     found = recorded.get(name)
     if found is None:
-        raise KeyError(
+        raise UnknownNameError(
             f"case {resolved.name!r}: the recorded artefacts hold no {name!r} artefact, which its "
             "identity is read from; reopen the run with the store it was made against"
         )
@@ -721,10 +725,11 @@ def _read_patch(path: Path, patch: ProbePatch, field: str) -> np.ndarray:
         worst = float(np.max(np.abs(found - wanted)))
         if not worst <= AXIS_TOL_NM:
             raise GoldenError(
-                f"{path}: the {name} axis differs from patch {patch.name!r}'s by up to "
+                f"the {name} axis differs from patch {patch.name!r}'s by up to "
                 f"{worst:.6g} nm, against a tolerance of {AXIS_TOL_NM:g} nm. The export was taken "
                 "on a grid this probe document does not name, so every value is at a coordinate "
-                "the comparison would attribute to another"
+                "the comparison would attribute to another",
+                file=str(path),
             )
     return np.asarray(grid.values, dtype=np.float64).ravel()
 

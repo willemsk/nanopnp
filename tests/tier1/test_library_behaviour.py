@@ -67,14 +67,16 @@ def test_ngsolve_newton_and_webgui_api() -> None:
 
 def test_mdanalysis_and_gemmi_wheel_and_format_facts() -> None:
     assert callable(align.AlignTraj) and callable(align.rotation_matrix)
-    for key in ("CIF", "MMCIF", "PDBX"):
-        assert key not in MDAnalysis._PARSERS and key not in MDAnalysis._READERS
+    for key in ("CIF", "MMCIF"):
+        assert MDAnalysis._PARSERS[key].__name__ == "MMCIFParser"
+        assert MDAnalysis._READERS[key].__name__ == "MMCIFReader"
+    assert "PDBX" not in MDAnalysis._PARSERS and "PDBX" not in MDAnalysis._READERS
     with pytest.raises(ImportError):
         __import__("MDAnalysis.topology.PDBxParser")
     lock = tomllib.loads((okf.REPOSITORY / "uv.lock").read_text(encoding="utf-8"))
     gemmi_pkg = next(p for p in lock["package"] if p["name"] == "gemmi")
     urls = [w["url"] for w in gemmi_pkg["wheels"]]
-    for py in ("cp311", "cp312", "cp313", "cp314"):
+    for py in ("cp312", "cp313", "cp314"):
         assert any(py in u and "manylinux" in u for u in urls)
         assert any(py in u and "musllinux" in u for u in urls)
         assert any(py in u and "macosx" in u for u in urls)
@@ -238,7 +240,7 @@ def test_shapely_and_skimage_contour_and_offset_facts() -> None:
     )
     expected_gain = delta**2 * (1.0 - math.pi / 4.0)
     assert closed.area - l_shape.area == pytest.approx(expected_gain, rel=2e-2)
-    assert shapely.__version__ == "2.1.2"
+    assert shapely.__version__ == "2.2.0"
 
 
 def test_netgen_vol_round_trip_and_read_gmsh_msh41_failure(tmp_path: Path) -> None:
@@ -316,13 +318,13 @@ def test_cli_deferred_imports_and_hashing_duck_typing() -> None:
     assert not any(name.startswith("numpy") for name in imported)
     for entry in stages._REGISTRY.values():
         assert ":" in entry.target
-    table_keys = set(errors.EXIT_CODES)
-    assert all(":" in k for k in table_keys)
+    assert all(key.count(":") == 1 for key in errors.FOREIGN_EXIT_CODES)
 
     class SubMissingError(FileNotFoundError):
         pass
 
     assert errors.classify(SubMissingError("x")) == errors.EXIT_CASE
+    assert errors.classify(errors.MissingFileError("x")) == errors.EXIT_CASE
     code = (
         "import sys, nanopnp.io.case; "
         "subs = sorted(m for m in sys.modules if m.startswith('nanopnp.') and m.count('.') == 1); "

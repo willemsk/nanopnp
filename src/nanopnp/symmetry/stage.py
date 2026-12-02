@@ -34,7 +34,8 @@ def reduction_parameters(inputs: StageInputs) -> dict[str, Canonicalisable]:
     if resolved.structure is None or resolved.density is None:
         raise UnsupportedCaseSection(
             f"case {inputs.resolved.name!r} carries no structure: section, so stage 3 has no point "
-            "group to reduce by"
+            "group to reduce by",
+            case_paths=("structure",),
         )
     return {
         "n": resolved.structure.n,

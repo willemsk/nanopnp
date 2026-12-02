@@ -8,7 +8,7 @@
 * [5. GUI and packaging](05-gui-and-packaging.md) - The GUI and packaging stack: NiceGUI with Mol*, the web viewer and the self-test; what the removed Qt shell and bundle measured.
 * [6. Licence summary](06-licence-summary.md) - The licences of the dependencies.
 * [7. Local assets](07-local-assets.md) - The external sources the knowledge base cites, and where each lives.
-* [8. Python 3.11 floor and the 3.14 development interpreter](08-python-version-floor-the-310-target-is.md) - Why the floor is 3.11, and what the 3.14 development interpreter changes.
+* [8. Python 3.12 floor and the 3.14 development interpreter](08-python-version-floor-the-310-target-is.md) - Why the floor is 3.12, and what the 3.14 development interpreter changes.
 * [9. The CLI's import budget, measured](09-the-clis-import-budget-measured.md) - The import costs of the command line, the case schema and the view-models, and what keeps NGSolve and NumPy out of them.
 * [10. `canonical()` is the on-disk format, not only the hash input](10-canonical-is-the-on-disk-format-not.md) - canonical() is the on-disk format, not only the hash input.
 * [11. A stage never picks its own workspace](11-a-stages-workspace-falls-back-to-the.md) - A stage built without a workspace is refused; the run driver makes a fresh scratch under the store in use.
@@ -24,7 +24,7 @@
 * [Tier-2 test evidence: budgets, timings and reference checks](21-tier-2-test-evidence-budgets-timings.md) - What the Tier-2 tests of budgets, timings and reference checks establish.
 * [Tier-2 test evidence: analytic benchmarks and reference checks](22-tier-2-test-evidence-analytic.md) - What the Tier-2 tests of analytic benchmarks and reference checks establish.
 * [23. Pinning a protonation state through PDB2PQR's apply_pka_values (WP5.04)](23-pinning-a-protonation-state-through-apply-pka-values.md) - How to hold a residue in a chosen protonation state during PDB2PQR 3.8's call, why renaming the input cannot do it, and what the pin moves besides the residue.
-* [24. pint with a Fraction registry converts exactly, and formats nothing (WP5.07)](24-pint-with-a-fraction-registry-exact-units.md) - Why the case's units go through pint with Fraction magnitudes, what that registry converts exactly, which version the Python 3.11 floor allows, and the calls that raise.
+* [24. pint with a Fraction registry converts exactly, and formats nothing (WP5.07)](24-pint-with-a-fraction-registry-exact-units.md) - Why the case's units go through pint with Fraction magnitudes, what that registry converts exactly, which version the project takes, and the calls that raise.
 * [25. xenon and import-linter beside ruff's C901 and VER-61 (WP5.10)](25-complexity-and-import-contract-tools.md) - What xenon and import-linter report on nanopnp, what each adds over ruff's complexity rules and the layering test, and why neither is adopted.
 * [26. What a Claude Code helper can do (WP6.05)](26-what-a-claude-code-helper-can-do.md) - What a general-purpose helper that the Agent tool starts can and cannot do, which decides how /np-carry splits a package between its main session and its helpers.
 * [An installed extension found by its entry point (WP6.17)](an-installed-extension-found-by-entry-point.md) - How importlib.metadata finds an extension's distribution, from an install or a folder on PYTHONPATH, what the registrar's digest keys and does not, and where an extension is refused before its version is read.

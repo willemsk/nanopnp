@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nanopnp.core.typing import Expression
+from nanopnp.io.case import UnsupportedCaseSection
 from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, PRESSURE_MEAN, VELOCITY
 from nanopnp.materials.fields import SolidBlend, blend_gradient
 from nanopnp.physics.coefficients import NondimensionalCoefficients
@@ -109,7 +110,7 @@ def permittivity_gradient(
     if not coefficients.permittivity_varies:
         total = None
     elif variables.logarithmic:
-        raise NotImplementedError(
+        raise UnsupportedCaseSection(
             "the dielectric-gradient body force is not implemented for the NUM-02 log branch: "
             "d(eps~_r)/d(c~_i) would come back as the derivative in w_i"
         )

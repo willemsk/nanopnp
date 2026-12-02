@@ -89,14 +89,14 @@ The jobs:
   `ci.yml` on the close's head and stops while a leg is not `success` (§8.2.50 AZ8). A
   platform-only failure shows up on `main`, at night or at the close. Fix it forward in a new PR.
 - **`full-matrix`** runs when `full: true` (a dispatch, or `release.yml` before it builds a tag). It
-  covers the three platforms × 3.11 to 3.14, with `--nightly`: the whole of Tiers 1 and 2 (QR-09,
+  covers the three platforms × 3.12 to 3.14, with `--nightly`: the whole of Tiers 1 and 2 (QR-09,
   CON-13).
 - **`nightly`** is the scheduled run. It has two parts:
     - every Tier 1 and Tier 2 test outside the per-push selection, under `--nightly`, on the three
       platforms (§8.2.13 N4);
-    - Tier 1 on 3.11 to 3.13 on the three platforms, with dependencies from wheels only.
+    - Tier 1 on 3.12 and 3.13 on the three platforms, with dependencies from wheels only.
 
-  A failure of the first part opens an issue and blocks nothing; the 3.11–3.13 legs
+  A failure of the first part opens an issue and blocks nothing; the 3.12 and 3.13 legs
   and `tier3` are recorded in the run only. Fix it forward in a PR.
 - **`tier3`** runs nightly, on a dispatch and before a release, with `continue-on-error`. It is
   recorded and never gated (§7.1, §7.6). Without `$NANOPNP_REFERENCE_DATA`, every Tier 3 test skips
@@ -116,7 +116,7 @@ two you have before you change a line. A stale `uv.lock` also fails at `uv sync`
 failure with a real fix.
 
 Before you change anything, reproduce the failing job's exact command locally. For a failure in one
-matrix leg, reproduce it under that interpreter (`uv run --python 3.11 pytest …`).
+matrix leg, reproduce it under that interpreter (`uv run --python 3.12 pytest …`).
 
 ## Failure classes
 
@@ -127,7 +127,7 @@ matrix leg, reproduce it under that interpreter (`uv run --python 3.11 pytest �
 | `mypy src/` | Strict-mode gap | Annotate; extend `core/typing.py`'s aliases rather than `Any` or a bare `type: ignore` |
 | Lockfile out of date | `pyproject.toml` moved without `uv lock` | `uv lock`, commit it |
 | `nanopnp gui --selftest` | A compiled payload broken on that runner, or the served renderer changed (RSK-13) | Root-cause it. Never add `continue-on-error` |
-| One Python version only | A compatibility gap | Fix across 3.11–3.14; **never** narrow `requires-python` (QR-09) |
+| One Python version only | A compatibility gap | Fix across 3.12–3.14; **never** narrow `requires-python` (QR-09) |
 | Windows or macOS only | Paths, line endings, thread counts, float repr | `pathlib` everywhere; pin thread counts in the test |
 | A tier 1 test | A real regression | Root-cause it |
 | A `nightly` run | A test outside the per-push selection failed (a walk, a golden or a platform); the run opened an issue and blocks nothing | Reproduce it locally with `uv run pytest --nightly --slow <node id>`, root-cause it and fix forward in a PR, under the Tier 2 rules below |

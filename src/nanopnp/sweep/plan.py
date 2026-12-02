@@ -11,6 +11,7 @@ from itertools import product
 from pathlib import Path
 from typing import cast
 
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
 from nanopnp.core.hashing import (
     Canonicalisable,
     canonical,
@@ -24,6 +25,7 @@ from nanopnp.io.case import (
     CaseDocument,
     CaseValidationError,
     FieldValue,
+    UnsupportedCaseSection,
 )
 from nanopnp.io.case_paths import (
     UnknownCasePathError,
@@ -100,8 +102,10 @@ WARM_START_BARRIERS: tuple[str, ...] = (
 )
 
 
-class SweepPlanError(ValueError):
+class SweepPlanError(NanopnpError):
     """A sweep cannot be planned as written; the message names what was wrong and where."""
+
+    exit_code = EXIT_CASE
 
 
 @dataclass(frozen=True)
@@ -426,7 +430,7 @@ def _wall_size_barriers(
                 document.axes,
             )
             member = substitute(base, assignments)
-        except (CaseValidationError, UnknownCasePathError, ValueError):
+        except (CaseValidationError, UnknownCasePathError, InvalidValueError):
             sizes[coordinates] = None
             continue
         if member.inputs.mesh is not None or member.numerics.mesh.wall_h_nm != "auto":
@@ -437,7 +441,7 @@ def _wall_size_barriers(
             sizes[coordinates] = resolve_wall_size(
                 member, permittivity_0=parameters.solvent.permittivity.eps_r0
             ).wall_h_nm
-        except (ValueError, FileNotFoundError) as error:
+        except (InvalidValueError, ValueError, FileNotFoundError) as error:
             raise SweepPlanError(
                 f"the point {dict(assignments)} generates its mesh with wall_h_nm: auto, and its "
                 f"wall size cannot be resolved: {error}"
@@ -486,7 +490,8 @@ def _check_model_files(document: SweepDocument, beside: Path) -> None:
                 if path.startswith("models.") and not (beside / str(value)).is_file():
                     raise SweepPlanError(
                         f"axis {axis.name!r}, value {position}: {path} names {value!r}, which "
-                        f"is not a file beside {beside}"
+                        f"is not a file beside {beside}",
+                        case_paths=(path,),
                     )
 
 
@@ -499,7 +504,9 @@ def _check_axes(document: SweepDocument) -> None:
                 try:
                     field_at(path).validate(value)
                 except (UnknownCasePathError, CaseValidationError) as error:
-                    raise SweepPlanError(f"axis {axis.name!r}, value {position}: {error}") from None
+                    raise SweepPlanError(
+                        f"axis {axis.name!r}, value {position}: {error}", case_paths=(path,)
+                    ) from None
 
 
 def _check_variable_axes(document: SweepDocument, base: CaseDocument) -> None:
@@ -511,7 +518,9 @@ def _check_variable_axes(document: SweepDocument, base: CaseDocument) -> None:
                 try:
                     substitute(base, {path: value})
                 except (UnknownCasePathError, CaseValidationError) as error:
-                    raise SweepPlanError(f"axis {axis.name!r}, value {position}: {error}") from None
+                    raise SweepPlanError(
+                        f"axis {axis.name!r}, value {position}: {error}", case_paths=(path,)
+                    ) from None
 
 
 def _warnings(
@@ -616,8 +625,8 @@ def build_plan(
             assignments = merged(
                 [axis.points()[index] for axis, index in zip(axes, coordinates, strict=True)], axes
             )
-        except ValueError as error:
-            raise SweepPlanError(str(error)) from None
+        except InvalidValueError as error:
+            raise SweepPlanError(str(error), case_paths=error.case_paths) from None
         enumerated.append(
             (
                 _depth(coordinates, origins, barriers),
@@ -673,7 +682,8 @@ def build_plan(
             "I(+V)/I(-V) and can only come from a matched pair of members, but no two points "
             f"of the axes {named} resolve to cases that differ only in "
             "'boundary_conditions.bias_V' at exactly opposite values. Give the bias axis a "
-            "symmetric set of values, or drop the output"
+            "symmetric set of values, or drop the output",
+            case_paths=("boundary_conditions.bias_V",),
         )
     plan = replace(
         plan,
@@ -695,11 +705,12 @@ def _resolve_every_point(
     for point in plan.points:
         try:
             cases.append(resolve(_member(base, point), base=beside))
-        except (CaseValidationError, UnknownCasePathError, NotImplementedError) as error:
+        except (CaseValidationError, UnknownCasePathError, UnsupportedCaseSection) as error:
             raise SweepPlanError(
                 f"point {point.index} ({point.point_id}) is not a case this build can run.\n"
                 f"  assignments: {_shown(point.assignments)}\n"
-                f"  {error}"
+                f"  {error}",
+                case_paths=error.case_paths,
             ) from None
     return tuple(cases)
 
@@ -820,13 +831,15 @@ def read_plan(path: Path) -> SweepPlan:
     for point in plan.points:
         if short(content_hash(POINT_SCHEMA, dict(point.assignments)), ID_LENGTH) != point.point_id:
             raise SweepPlanError(
-                f"{path}: point {point.index} is recorded as {point.point_id!r} but its "
-                "assignments hash to another identity; the plan was edited, re-plan it"
+                f"point {point.index} is recorded as {point.point_id!r} but its "
+                "assignments hash to another identity; the plan was edited, re-plan it",
+                file=str(path),
             )
     if plan.hash != raw["hash"]:
         raise SweepPlanError(
-            f"{path}: records hash {raw['hash']} but its contents hash to {plan.hash}; "
-            "the plan was edited, re-plan it"
+            f"records hash {raw['hash']} but its contents hash to {plan.hash}; "
+            "the plan was edited, re-plan it",
+            file=str(path),
         )
     return plan
 

@@ -4,10 +4,19 @@ from __future__ import annotations
 
 import importlib
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, runtime_checkable
+
+from nanopnp.core.errors import (
+    EXIT_CANCELLED,
+    EXIT_CASE,
+    EXIT_UNEXPECTED,
+    InvalidValueError,
+    NanopnpError,
+    UnknownNameError,
+)
 
 __all__ = [
     "FIGURE_FREE",
@@ -89,8 +98,10 @@ if TYPE_CHECKING:  # pragma: no cover - imported for annotations only
     from nanopnp.io.defaults import ContributedDeviation
 
 
-class Cancelled(RuntimeError):  # noqa: N818 - see the docstring: this is not a failure
+class Cancelled(NanopnpError):  # noqa: N818 - see the docstring: this is not a failure
     """A stage was cancelled through its cancel token and did not finish; not a failure."""
+
+    exit_code = EXIT_CANCELLED
 
 
 class Progress(Protocol):
@@ -188,8 +199,14 @@ def report(progress: Progress | None, fraction: float, message: str) -> None:
         progress(min(1.0, max(0.0, fraction)), message)
 
 
-class NotBuilt(LookupError):  # noqa: N818 - a forecast's question, not a failure
-    """A forecast reached into the payload of an upstream artefact that no stage has built yet."""
+class NotBuilt(NanopnpError):  # noqa: N818 - a forecast's question, not a failure
+    """A forecast reached into the payload of an upstream artefact that no stage has built yet.
+
+    Exit 1: a forecast's question, which the forecast that asks it catches: it marks a payload
+    no stage has built yet, and no command reaches it.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
 
 @runtime_checkable
@@ -281,8 +298,27 @@ class StageEntry:
     figure: str | None = None
 
 
-class MissingExtraError(ImportError):
-    """Raised when a registered stage needs an optional extra that is not installed."""
+class MissingExtraError(NanopnpError):
+    """Raised when a registered stage needs an optional extra that is not installed.
+
+    Parameters
+    ----------
+    name
+        The module whose import failed, where one did.
+    """
+
+    exit_code = EXIT_CASE
+
+    def __init__(
+        self,
+        message: str = "",
+        *,
+        name: str | None = None,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+    ) -> None:
+        super().__init__(message, case_paths=case_paths, file=file)
+        self.name = name
 
 
 _REGISTRY: dict[str, StageEntry] = {}
@@ -295,7 +331,7 @@ FIGURE_FREE: frozenset[str] = frozenset({"case", "report"})
 
 def _checked_target(target: str, what: str) -> None:
     if target.count(":") != 1:
-        raise ValueError(f"{what} target {target!r} must be of the form 'module:attribute'")
+        raise InvalidValueError(f"{what} target {target!r} must be of the form 'module:attribute'")
 
 
 def register(
@@ -305,9 +341,9 @@ def register(
     extra: str | None = None,
     figure: str | None = None,
 ) -> None:
-    """Register a stage under its name; ValueError for a duplicate or malformed entry."""
+    """Register a stage under its name; InvalidValueError for a duplicate or malformed entry."""
     if description.name in _REGISTRY:
-        raise ValueError(
+        raise InvalidValueError(
             f"stage {description.name!r} is already registered as "
             f"{_REGISTRY[description.name].target!r}; replacing it would let two runs share a "
             "manifest and execute different code"
@@ -317,19 +353,19 @@ def register(
         _checked_target(figure, "stage figure")
     for name in description.inputs:
         if name != "case_path" and name not in _REGISTRY:
-            raise ValueError(
+            raise InvalidValueError(
                 f"stage {description.name!r} takes input {name!r}, which is neither 'case_path' "
                 "nor a stage registered before it; the walk runs stages in registration order, "
                 "so register its inputs first"
             )
     stray = [name for name in description.optional_inputs if name not in description.inputs]
     if stray:
-        raise ValueError(
+        raise InvalidValueError(
             f"stage {description.name!r} declares optional input {stray[0]!r}, which is not one "
             f"of its inputs {description.inputs}"
         )
     if not (math.isfinite(description.weight) and description.weight > 0):
-        raise ValueError(
+        raise InvalidValueError(
             f"stage {description.name!r} has progress weight {description.weight!r}; a weight "
             "must be finite and positive"
         )
@@ -401,16 +437,16 @@ def registered_stages() -> tuple[StageDescription, ...]:
 
 
 def describe(name: StageIdentifier | str) -> StageDescription:
-    """Return one stage's description without importing its module; KeyError if unregistered."""
+    """Return one stage's description without importing its module; refuse an unregistered one."""
     entry = _REGISTRY.get(str(name))
     if entry is None:
         known = ", ".join(sorted(_REGISTRY)) or "none"
-        raise KeyError(f"no stage {name!r}; registered stages are {known}")
+        raise UnknownNameError(f"no stage {name!r}; registered stages are {known}")
     return entry.description
 
 
 def create(name: StageIdentifier | str, **kwargs: StageOption) -> Stage:
-    """Import a stage's module and construct it with ``kwargs``; KeyError if unregistered."""
+    """Import a stage's module and construct it with ``kwargs``; refuse an unregistered one."""
     describe(name)
     entry = _REGISTRY[str(name)]
     module_name, _, attribute = entry.target.partition(":")

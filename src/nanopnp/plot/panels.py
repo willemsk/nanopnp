@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.plot import data
 from nanopnp.plot.data import DISPLAY, axis_label
 from nanopnp.post.fields import field_split
@@ -82,11 +83,13 @@ def _norm(shown: _Shown, halfrange: float | None = None) -> Normalize | None:
 
     if not shown.centred:
         if halfrange is not None:
-            raise ValueError(f"{shown.label} is not drawn about zero, so it takes no halfrange")
+            raise InvalidValueError(
+                f"{shown.label} is not drawn about zero, so it takes no halfrange"
+            )
         return None
     if halfrange is not None:
         if not halfrange > 0.0:
-            raise ValueError(f"the colour halfrange must be positive, got {halfrange}")
+            raise InvalidValueError(f"the colour halfrange must be positive, got {halfrange}")
         return CenteredNorm(vcenter=0.0, halfrange=halfrange)
     finite = np.abs(shown.values[np.isfinite(shown.values)])
     reach = float(finite.max()) if finite.size else 0.0
@@ -101,7 +104,9 @@ def _bulk(fields: SolutionFields, key: str, relative: bool) -> float | None:
         return fields.bulk_mol_m3[key]
     except KeyError:
         known = ", ".join(sorted(fields.bulk_mol_m3)) or "none"
-        raise ValueError(f"the fields record no bulk for {key!r}; they record {known}") from None
+        raise InvalidValueError(
+            f"the fields record no bulk for {key!r}; they record {known}"
+        ) from None
 
 
 def _axes(ax: Axes | None, size: tuple[float, float]) -> Axes:
@@ -115,7 +120,7 @@ def _axes(ax: Axes | None, size: tuple[float, float]) -> Axes:
 def _figure(ax: Axes) -> Figure | SubFigure:
     figure = ax.get_figure()
     if figure is None:
-        raise ValueError("the Axes belongs to no figure")
+        raise InvalidValueError("the Axes belongs to no figure")
     return figure
 
 
@@ -195,10 +200,11 @@ def plot_field(
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         The run holds no such field.
-    ValueError
-        ``halfrange`` is given for a field not drawn about zero, or is not positive.
+    InvalidValueError
+        ``halfrange`` is given for a field not drawn about zero, or is not positive, or
+        ``relative`` is set for a species the fields record no bulk for.
     """
     points, cells, values = data.field_values(fields, quantity)
     key = data.FIELD_ALIASES.get(quantity, (quantity, None))[0]
@@ -394,17 +400,19 @@ def plot_iv(artefact: Artefact, *, ax: Axes | None = None, annotate: bool = True
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         The artefact is not a sweep, none of its rows reports a current, or it is not swept
         over the bias.
     """
     rows = data.sweep_rows(artefact)
     curves = None if rows is None else data.sweep_curves(rows)
     if curves is None or "current_A" not in curves.quantities:
-        raise ValueError(f"{artefact.schema}: no row reports a current to draw against the bias")
+        raise InvalidValueError(
+            f"{artefact.schema}: no row reports a current to draw against the bias"
+        )
     if curves.axis.rsplit(".", 1)[-1] != "bias_V":
         # Any other axis would be read as a bias in mV: a concentration of 0.2 M as 200 mV.
-        raise ValueError(f"{artefact.schema}: swept over {curves.axis}, not the bias")
+        raise InvalidValueError(f"{artefact.schema}: swept over {curves.axis}, not the bias")
     ax = _axes(ax, (5.6, 4.0))
     bias = data.cis_referenced_bias_V(curves) * DISPLAY["potential"].per_SI
     current = curves.quantities["current_A"] * DISPLAY["current"].per_SI

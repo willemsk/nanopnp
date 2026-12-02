@@ -28,7 +28,7 @@ S17; §8.2.34 AJ2; §8.2.42 AR8).
 Rationale (IF-06): MSH 4.1 is the only format in the toolchain carrying physical-group tags,
 higher-order elements and mixed element types without loss.
 
-NOTE (IF-05, QR-09): the 3.11 floor takes GridDataFormats 1.2 or later everywhere, which
+NOTE (IF-05, QR-09): the 3.12 floor takes GridDataFormats 1.2 or later everywhere, which
 has an MRC writer, so IF-05 is met unconditionally and VER-29 asserts the CCP4 round trip without a
 refusal branch.
 
@@ -54,11 +54,14 @@ with that member's own code, which is what a job array branches on; a local mult
 exit `0` once every member has reached a terminal state and the dataset has been written, the
 per-member codes being recorded in the dataset (§5.3.4) rather than reduced to one. Non-convergence
 at the corners of the FR-17 envelope is an expected result of a sweep, and an exit status that could
-not distinguish it from a broken dispatch would answer the wrong question. The mapping from exception to code SHALL
-be an explicit enumeration rather than a base-class test, and every public exception type of the
-package SHALL be either classified by it or listed as deliberately excluded with a reason, in both
-directions, so that an error type added later fails the enumeration rather than silently becoming
-`1`. Diagnostics and log records go to standard error; standard output carries only the command's
+not distinguish it from a broken dispatch would answer the wrong question. Every exception class of the
+package SHALL descend from one base, `NanopnpError`, and from no built-in class of Python's, so that a caller
+catches the family (RUL-7.02-2); it carries the case paths it is about and the file it read as fields beside its
+words (§8.2.50 AZ3). Each class SHALL declare its exit code or take it from an ancestor of the package, the base
+declaring none, so that a class added later without one fails VER-88 rather than silently becoming `1`; a class
+that exits `1` states its reason. Pydantic's validation error and Python's `FileNotFoundError` exit `3`, and an
+interrupt `130`. A value given by the case, a file, a command or a caller of the library is refused with exit `3`,
+and a value the program computed with `4` (RUL-7.02-1). Diagnostics and log records go to standard error; standard output carries only the command's
 own result, so that a caller may parse it.
 
 NOTE (IF-02, reading): a command's text output is a reading for a person, and `--json`
@@ -252,7 +255,7 @@ cell–annulus overlaps. §5.2's NOTE on stage 3 is the contract.
 | **QR-06** | A full-envelope sweep of 3,675 solves SHOULD complete within a day-scale wall-clock time, throughput scaling linearly with the number of independent workers. | Performance |
 | **QR-07** | A sparse direct factorisation of a production-sized problem (about 1.2 × 10⁵ cells, five fields) SHALL complete in acceptable time and memory on a laptop. | Performance |
 | **QR-08** | Re-running a case file with the recorded library versions SHALL reproduce every scalar QoI to within the solver tolerance, the FR-25 manifest sufficing to reconstruct the run. | Reproducibility |
-| **QR-09** | SHALL install from binary wheels on Windows, macOS and Linux for Python 3.11–3.14, with no compilation on the target machine. | Portability |
+| **QR-09** | SHALL install from binary wheels on Windows, macOS and Linux for Python 3.12–3.14, with no compilation on the target machine. | Portability |
 | **QR-10** | A nanopore experimentalist without Python knowledge SHALL be able to install the workbench, load a structure, accept defaults and obtain a conductance prediction and a field visualisation in it unaided. | Usability |
 | **QR-11** | Withdrawn (§8.2.53 BC11); the identifier is not reused. A capability is built and tested in the library first, and IF-09, FR-31 and §8.1 require the workbench. | Usability |
 | **QR-12** | Every automatic gate failure SHALL abort the run with a diagnostic naming the gate, the offending quantity and its location. | Usability |
@@ -308,7 +311,7 @@ comparison would, which is why the Tier-2 benchmarks, which localise to a single
 | **CON-03** | Consequent on CON-01, only the axial force component is meaningful; radial force is zero by symmetry, and the radial stiffness of an electro-osmotic trap SHALL NOT be reported. |
 | **CON-04** | Consequent on CON-01, azimuthal averaging of a Cₙ structure systematically widens the constriction, the most conductance-sensitive geometric parameter; residual azimuthal variance SHALL therefore accompany every reduced geometry (FR-06). |
 | **CON-05** | All concentration-dependent parameters are driven by one local mean concentration `⟨c⟩` (PHY-01) rather than by each ion's own concentration, as in the source model. This breaks down inside double layers, where local electroneutrality is violated, and SHALL be documented as the origin of residual discrepancy below 0.05 M. |
-| **CON-06** | The single production FEM backend SHALL be NGSolve/Netgen 6.2.2606+ (LGPL-2.1); its reach SHALL stay within QR-13's recorded set, so that a second backend stays bounded work (§5.4.1 NOTE). |
+| **CON-06** | The single production FEM backend SHALL be NGSolve/Netgen 6.2.2608+ (LGPL-2.1); its reach SHALL stay within QR-13's recorded set, so that a second backend stays bounded work (§5.4.1 NOTE). |
 | **CON-07** | No component on the end-user execution path SHALL require a C++ compiler, a source build or a JIT toolchain on the end-user machine. |
 | **CON-08** | The distributed wheels are serial-only and ship without MUMPS. The default path SHALL need no closed-source component and SHALL use UMFPACK, as NGSolve's wheel provides it, or scipy SuperLU. A solver of Intel's MKL, as the reference model's PARDISO, MAY be registered by a user where the engine can load it (§5.5) and SHALL NOT be a default (§8.2.53 BC12). |
 | **CON-09** | The core library SHALL be licensed BSD-3-Clause. LGPL dependencies are acceptable under dynamic linking (NGSolve/Netgen LGPL-2.1, MDAnalysis LGPLv3, PROPKA LGPL-2.1). MPL-2.0 dependencies are acceptable used unmodified as separate packages (gemmi, the mmCIF reader of the `structure` extra). The field viewer's renderer, npm `webgui` (LGPL-2.1-or-later, bundling three.js under MIT and dat.gui under Apache-2.0), MAY be redistributed with the package, **unmodified and as a separate file** loaded at run time, beside its licence texts and a notice naming its corresponding source, which the repository and the source distribution carry verbatim; nothing in the library SHALL be linked against it. A dependency of the workbench's front end SHALL be under a permissive licence, or under the LGPL or the MPL-2.0 used unmodified as a separate file as the renderer is. PyQt SHALL NOT be used, being GPL-3 or commercial only. |

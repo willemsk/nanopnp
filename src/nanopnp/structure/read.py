@@ -16,6 +16,7 @@ from MDAnalysis.coordinates.DCD import DCDReader
 from MDAnalysis.coordinates.memory import MemoryReader
 from MDAnalysis.exceptions import SelectionError
 
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.io.resolved import parse_chain_groups
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -49,8 +50,10 @@ WRAP_BOUND_NM = 1.0
 COVERAGE_FRACTION = 0.5
 
 
-class StructureInputError(ValueError):
+class StructureInputError(NanopnpError):
     """A structure, trajectory or frame selection was refused."""
+
+    exit_code = EXIT_GATE
 
 
 def structure_format(path: Path) -> Literal["pdb", "mmcif"]:
@@ -69,7 +72,8 @@ def structure_format(path: Path) -> Literal["pdb", "mmcif"]:
         accepted = ", ".join(f"{suffix}[.gz]" for suffix in STRUCTURE_SUFFIXES)
         raise StructureInputError(
             f"structure.source.path {path.name!r} is not a structure file this stage reads; the "
-            f"accepted extensions are {accepted} (IF-04)"
+            f"accepted extensions are {accepted} (IF-04)",
+            case_paths=("structure.source.path",),
         )
     return found
 
@@ -80,14 +84,17 @@ def trajectory_format(path: Path) -> str:
     if found is None:
         raise StructureInputError(
             f"structure.ensemble.trajectory {path.name!r} is not a trajectory this stage reads; "
-            f"the accepted extensions are {', '.join(TRAJECTORY_FORMATS)} (IF-04)"
+            f"the accepted extensions are {', '.join(TRAJECTORY_FORMATS)} (IF-04)",
+            case_paths=("structure.ensemble.trajectory",),
         )
     return found
 
 
 def _require_file(path: Path, key: str) -> None:
     if not path.is_file():
-        raise StructureInputError(f"{key} {str(path)!r} does not exist or is not a file")
+        raise StructureInputError(
+            f"{key} {str(path)!r} does not exist or is not a file", case_paths=(key,)
+        )
 
 
 def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
@@ -119,13 +126,15 @@ def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
                 raise StructureInputError(
                     f"structure.ensemble.trajectory {trajectory.name!r} cannot be read against "
                     f"structure.source.path {source.name!r}, which holds {len(universe.atoms)} "
-                    f"atoms: {error}"
+                    f"atoms: {error}",
+                    case_paths=("structure.ensemble.trajectory", "structure.source.path"),
                 ) from error
             except OSError as error:
                 # MDAnalysis raises a bare OSError for a file holding no frame.
                 raise StructureInputError(
                     f"structure.ensemble.trajectory {trajectory.name!r} holds no frame or cannot "
-                    f"be read: {error}"
+                    f"be read: {error}",
+                    case_paths=("structure.ensemble.trajectory",),
                 ) from error
     return universe
 
@@ -285,10 +294,14 @@ def select(  # noqa: C901
         group = universe.select_atoms(selection)
     except SelectionError as error:
         raise StructureInputError(
-            f"structure.source.selection {selection!r} is not an MDAnalysis selection: {error}"
+            f"structure.source.selection {selection!r} is not an MDAnalysis selection: {error}",
+            case_paths=("structure.source.selection",),
         ) from error
     if len(group) == 0:
-        raise StructureInputError(f"structure.source.selection {selection!r} selects no atom")
+        raise StructureInputError(
+            f"structure.source.selection {selection!r} selects no atom",
+            case_paths=("structure.source.selection",),
+        )
     keys, chain_key = chain_keys(group)
     listed_groups = parse_chain_groups(chains)
     listed = None if listed_groups is None else tuple(c for group in listed_groups for c in group)
@@ -301,7 +314,8 @@ def select(  # noqa: C901
         if missing:
             raise StructureInputError(
                 f"structure.source.chains lists {', '.join(missing)}, which the selection does not "
-                f"contain; it holds chains {', '.join(present)} by {chain_key} (FR-03)"
+                f"contain; it holds chains {', '.join(present)} by {chain_key} (FR-03)",
+                case_paths=("structure.source.chains",),
             )
         mask = np.isin(np.asarray(keys), np.asarray(listed))
         group = group[mask]
@@ -313,7 +327,8 @@ def select(  # noqa: C901
             f"no atom of structure.source.selection {selection!r} carries an element in the file; "
             "every selected atom must, in the PDB element columns or the mmCIF type_symbol, "
             "because a guessed element is how a C-alpha becomes calcium (section 5.2 NOTE on "
-            "stage 1)"
+            "stage 1)",
+            case_paths=("structure.source.selection",),
         )
     elements = [str(value).strip() for value in group.elements]
     for index, element in enumerate(elements):
@@ -342,13 +357,15 @@ def select(  # noqa: C901
         if len(sizes) > 1:
             raise StructureInputError(
                 f"structure.source.chains {chains!r} has groups of unequal size; each group is "
-                "one repeating unit of the ring (FR-03)"
+                "one repeating unit of the ring (FR-03)",
+                case_paths=("structure.source.chains",),
             )
         if len(units) != n:
             raise StructureInputError(
                 f"C{n} expects {n} groups, and structure.source.chains lists {len(units)} "
                 f"({', '.join('+'.join(group) for group in units)}); list the units of one "
-                "assembly, or correct symmetry.point_group (FR-03)"
+                "assembly, or correct symmetry.point_group (FR-03)",
+                case_paths=("structure.symmetry.point_group", "structure.source.chains"),
             )
     else:
         units = tuple((chain,) for chain in present)
@@ -356,7 +373,8 @@ def select(  # noqa: C901
             raise StructureInputError(
                 f"C{n} expects {n} chains, and the selection holds {len(present)} "
                 f"({', '.join(present)}) by {chain_key}; list the chains of one assembly in "
-                "structure.source.chains, or correct symmetry.point_group (FR-03)"
+                "structure.source.chains, or correct symmetry.point_group (FR-03)",
+                case_paths=("structure.symmetry.point_group", "structure.source.chains"),
             )
 
     key_array = np.asarray(keys)
@@ -492,7 +510,8 @@ def select_frames(
                 f"structure.ensemble.frames.last_ns is {last_ns:g} ns, but the file records "
                 f"{available} frames spanning {span:.6g} ns at an interval of {interval_ns:.6g} "
                 "ns. A file written without a timestep reads as 1 ps or 0 ps per frame, so this "
-                "window would be the whole trajectory in silence (section 5.2 NOTE on stage 1)"
+                "window would be the whole trajectory in silence (section 5.2 NOTE on stage 1)",
+                case_paths=("structure.ensemble.frames.last_ns",),
             )
         start = times_ns[-1] - last_ns
         # Slack for float32 dt accumulated as frame * dt (a DCD stores it so); a thousandth of
@@ -503,7 +522,8 @@ def select_frames(
         if count > len(window):
             raise StructureInputError(
                 f"structure.ensemble.frames.count is {count}, and the window holds "
-                f"{len(window)} frames (section 5.2 NOTE on stage 1)"
+                f"{len(window)} frames (section 5.2 NOTE on stage 1)",
+                case_paths=("structure.ensemble.frames.count",),
             )
         stride = len(window) // count
         last = len(window) - 1

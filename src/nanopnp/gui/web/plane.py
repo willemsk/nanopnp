@@ -11,8 +11,9 @@ import zlib
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal
 
+from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.core.stages import describe
 from nanopnp.density.map import PAYLOAD_NAME as DENSITY_PAYLOAD
 from nanopnp.density.map import DensityMap
@@ -85,7 +86,6 @@ __all__ = [
 
 Frame = Literal["structure", "model"]
 
-_T = TypeVar("_T")
 
 IMAGES: tuple[str, ...] = ("density", "mean", "cn_variance", "raw_variance")
 """The pictures Density draws, stage 2's section then stage 3's maps; Outline draws stage 3's."""
@@ -376,14 +376,14 @@ def _picture(artefact: Artefact, layer: str) -> ImageModel:
         )
     reduced = reduced_map(artefact)
     if reduced is None:
-        raise ValueError(f"stage 3's artefact {artefact.hash[:12]} holds no reduced map")
+        raise ComputedValueError(f"stage 3's artefact {artefact.hash[:12]} holds no reduced map")
     return reduced_image(reduced.r_nm, reduced.z_nm, getattr(reduced, layer), quantity=layer)
 
 
 def image_png(model: ContinuumModel, layer: str) -> bytes | None:
     """Return one picture of the model's built stages as a PNG, or None where it is not built."""
     if layer not in IMAGES:
-        raise ValueError(f"layer {layer!r} is not one of {', '.join(IMAGES)}")
+        raise InvalidValueError(f"layer {layer!r} is not one of {', '.join(IMAGES)}")
     held = model.artefacts()
     stage = "density" if layer == "density" else "symmetry"
     if stage not in held:
@@ -456,7 +456,7 @@ def _supplied(model: ContinuumModel) -> np.ndarray | None:
         return None
     try:
         return load_profile(path).as_array()
-    except (OSError, ValueError):
+    except (OSError, InvalidValueError, ValueError):
         return None
 
 
@@ -632,7 +632,7 @@ _REGION_EDGES: dict[str, dict[str, np.ndarray]] = {}
 _MESHES_LOCK = threading.Lock()
 
 
-def _kept(cache: dict[str, _T], key: str, read: Callable[[], _T]) -> _T:
+def _kept[T](cache: dict[str, T], key: str, read: Callable[[], T]) -> T:
     with _MESHES_LOCK:
         found = cache.pop(key, None)
     if found is None:
@@ -649,7 +649,7 @@ def _elements(artefact: Artefact) -> MeshElements:
     def read() -> MeshElements:
         found = mesh_of(artefact, None)
         if found is None:
-            raise ValueError(f"stage 6's artefact {artefact.hash[:12]} holds no mesh")
+            raise ComputedValueError(f"stage 6's artefact {artefact.hash[:12]} holds no mesh")
         return found
 
     return _kept(_MESHES, artefact.hash, read)
@@ -658,7 +658,7 @@ def _elements(artefact: Artefact) -> MeshElements:
 def mesh_quality(model: ContinuumModel, colour: str) -> np.ndarray | None:
     """Return each element's SICN or gamma in the model's built mesh, or None unbuilt."""
     if colour not in ("sicn", "gamma"):
-        raise ValueError(f"colour {colour!r} is not a quality: sicn or gamma")
+        raise InvalidValueError(f"colour {colour!r} is not a quality: sicn or gamma")
     held = model.artefacts()
     if "mesh" not in held:
         return None
@@ -971,17 +971,17 @@ def plane(
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the tool, the picture, the colouring or the pick is not one this view draws.
     """
     if image not in (STAGE_THREE if tool == "outline" else IMAGES):
-        raise ValueError(f"image {image!r} is not one of {tool}'s pictures")
+        raise InvalidValueError(f"image {image!r} is not one of {tool}'s pictures")
     if colour not in COLOURINGS:
-        raise ValueError(f"colour {colour!r} is not one of {', '.join(COLOURINGS)}")
+        raise InvalidValueError(f"colour {colour!r} is not one of {', '.join(COLOURINGS)}")
     if tool not in (*MESO_TOOLS, "region", "mesh"):
-        raise ValueError(f"tool {tool!r} is not a tool of a continuum model's (r, z) view")
+        raise InvalidValueError(f"tool {tool!r} is not a tool of a continuum model's (r, z) view")
     if pick and pick not in (DOMAINS if tool == "region" else PARTS):
-        raise ValueError(f"pick {pick!r} is not a domain or a part of the {tool} tool")
+        raise InvalidValueError(f"pick {pick!r} is not a domain or a part of the {tool} tool")
     blank = (0.0, 10.0, -10.0, 10.0)
     frame: Frame = "structure" if tool in MESO_TOOLS else "model"
     if model is None:
@@ -1293,7 +1293,7 @@ def _conditions_plane(
         return Plane("model", axes, extent, (*domains, *lines), (UNMESHED,))
     try:
         mesh_hash, elements, _ = _deployed(resolved, held["mesh"], key)
-    except (KeyError, ValueError, OSError) as error:
+    except REFUSED as error:
         unread = (f"The mesh does not read: {error}",)
         return Plane("model", axes, extent, (*domains, *lines), unread)
     drawn = _mesh_layer(elements, mesh_hash, "material", None, mesh_held=mesh_held)
@@ -1313,7 +1313,7 @@ def _supplied_conditions(
     axes = ("r (nm)", "z (nm)")
     try:
         mesh_hash, elements, edges = _deployed(resolved, None, None)
-    except (KeyError, ValueError, OSError) as error:
+    except REFUSED as error:
         return Plane("model", axes, _extent([], blank), (), (f"The mesh does not read: {error}",))
     r_window, z_window = elements.lumen_nm
     extent = _extent([], (0.0, r_window, -z_window, z_window))
@@ -1397,13 +1397,13 @@ def physics_plane(
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If the tool or the pick is not one this view draws.
     """
     if tool != "conditions":
-        raise ValueError(f"tool {tool!r} is not a Physics tool the (r, z) view draws")
+        raise InvalidValueError(f"tool {tool!r} is not a Physics tool the (r, z) view draws")
     if pick and pick not in BOUNDARY_VOCABULARY:
-        raise ValueError(f"pick {pick!r} is not one of {', '.join(BOUNDARY_VOCABULARY)}")
+        raise InvalidValueError(f"pick {pick!r} is not one of {', '.join(BOUNDARY_VOCABULARY)}")
     blank = (0.0, 10.0, -10.0, 10.0)
     axes, empty = ("r (nm)", "z (nm)"), _extent([], blank)
     if case is None:

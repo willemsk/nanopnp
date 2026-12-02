@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: planned, not started. Sixteen packages and a close, planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4; [the record](phase-7-record.md)). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02. Sixteen packages and a close, planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4; [the record](phase-7-record.md)). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -88,22 +88,17 @@ electrolyte-specific names (RUL-P7.1-4).
 Each package is carried (`/np-carry wp <n>`), takes `v0.8.0-alpha.N` in merge order, and claims its proposed
 clauses in its plan, numbered on from VER-88. No other stream is open, so no package waits on one.
 
-### WP7.01 — Python 3.12, the CI pipeline and the dependencies (QR-09; BC22; RUL-P7.1-9)
+### WP7.01 — delivered
 
-The minimum raised to 3.12, Pint's pin released, QR-09, §2.5 and §8.4.2 amended, the break listed. Each dependency
-updated where the push gate and the licence and install constraints hold, the solver library among them, and each
-declared minimum raised to the tested version (RUL-7.01-1, RUL-7.01-2). An update that moves a stored number is
-recorded again in its own commit where each quantity stays within 10⁻³ of its old pin, as VER-62's standing ruling
-has it, the pull request listing each walk's move; beyond that it is held and goes to the author (RUL-7.01-4).
-`.github/workflows/` reviewed job by job, the platform matrix cut to nine legs; nothing §7.6 asks is dropped
-without a ruling at its plan. One full run on the three platforms before its merge (RUL-7.01-3).
+| Package | Live |
+|---|---|
+| [WP7.01](wp7.01-python-312-ci-and-dependencies.md), Python 3.12, the CI pipeline and the dependencies (QR-09; §2.6; §7.6; VER-62; VER-80; BC22; RUL-P7.1-9; RUL-7.01-1 to RUL-7.01-4), 1 December 2026 | Python 3.12 to 3.14; every lower bound the locked version. A dependency update re-pins by the fold's `--update` within 10⁻³ of the old pin, its pull request listing each walk's move (`CONTRIBUTING.md`, *Updating a dependency*); NGSolve 6.2.2608 re-pinned the thirteen, the largest drift 1.179 × 10⁻⁴; `2wcd-charged` holds one mesh |
 
-### WP7.02 — The error base (AZ3; REV-254; REV-242)
+### WP7.02 — delivered
 
-One base for every library error, carrying its case path and its file as fields; exit codes read from the class;
-the three readers that parse a refusal's sentence moved onto the fields. Proposed: a Tier 1 guard, read from the
-syntax tree as VER-61's is, that every error class of the library descends from the base. Its plan decides what
-a `raise` of a built-in class becomes, which the guard reads too.
+| Package | Live |
+|---|---|
+| [WP7.02](wp7.02-the-error-base.md), the error base (AZ3; IF-02; VER-32; VER-70; VER-88; RUL-7.02-1, RUL-7.02-2; REV-254 and REV-242 in part), 2 December 2026 | Every error class on `NanopnpError` alone, declaring `exit_code`; a built-in raise a `BUILTIN_RAISES` row; a raise naming a case field passes `case_paths`; a catch names the own class (VER-88). WP7.14 rewords the refusals |
 
 ### WP7.03 — The run record and the quantity catalogue (R1, R2; AZ5)
 
@@ -196,7 +191,7 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 | 10 | The boundary conditions of unequal reservoirs | The author, at WP7.10's plan (BC21) |
 | 11 | What AM2's "moves one of them" means, and the drift that stops the re-pin | The author, at WP7.09's plan, before any measurement |
 | 12 | A pore shape's interface | The author, at WP7.08's plan |
-| 13 | A run above order 2; a `raise` of a built-in class; the names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run |
+| 13 | A run above order 2; the names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run. A `raise` of a built-in class: **settled by the author, 1 December 2026**, classified now by one rule (RUL-7.02-1) |
 | 14 | A dependency update that moves a stored number | **Settled by the author, 1 December 2026**: recorded again within 10⁻³ of its pin, held beyond it (RUL-7.01-1, RUL-7.01-4) |
 
 ## What the author supplies
@@ -218,8 +213,8 @@ uv run just docs
 
 | Package | Tier | Identifiers |
 |---|---|---|
-| WP7.01 | 1, 2 | VER-62 and VER-80, re-pinned by an update within 10⁻³ (RUL-7.01-4), with the fold's bound; the constraints' guards (CON-10, CON-12) |
-| WP7.02 | 1 | The base's guard, proposed, on every class and `raise` the syntax trees hold |
+| WP7.01 | 1, 2 | VER-62 and VER-80, the thirteen walks re-pinned by the fold's `--update` within 10⁻³ (RUL-7.01-4), its bound in `tests/tier1/test_stability_golden.py`; the constraints' guards (CON-10, CON-12) |
+| WP7.02 | 1 | VER-88, the base's guard, on every class and `raise` the syntax trees hold (RUL-7.02-1, RUL-7.02-2) |
 | WP7.03, WP7.05 | 1 | The reader's refusal of another schema; the array evaluator against the scalar one |
 | WP7.04 | 1 | The exact quadratic read, proposed; VER-62 |
 | WP7.06 | 1 | The moved numbers' tests; VER-61 |
@@ -244,7 +239,8 @@ package merges, RUL-P7.1-8):
 2. **VER-62's walks and VER-80's guards hold 10⁻⁸** in every package but WP7.09, WP7.15 on a full pass, and a
    dependency update of WP7.01, which re-pins where each quantity is within 10⁻³ of its old pin (RUL-7.01-4;
    three walks measured at 1.3 × 10⁻¹³). Predicted elsewhere: at most 3 × 10⁻¹², Phase 6's largest. A miss is
-   reverted, or re-pinned by ruling (G10).
+   reverted, or re-pinned by ruling (G10). WP7.01 re-pinned the thirteen at NGSolve 6.2.2608, the largest drift
+   1.179 × 10⁻⁴ (2WCD charged).
 3. **A quadratic field is read back within 10⁻¹² between nodes**, on the logarithmic branch too (WP7.04).
 4. **Every library error descends from the one base** and carries its case path and file (WP7.02).
 5. **The workbench computes no physical number** of the survey's list (WP7.06; QR-13), by review, and **VER-61

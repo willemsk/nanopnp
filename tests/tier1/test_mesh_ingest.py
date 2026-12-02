@@ -8,6 +8,7 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
+from nanopnp.core.errors import MissingFileError
 from nanopnp.core.stages import CancelFlag, Cancelled
 from nanopnp.io.artefact import StageInputs
 from nanopnp.io.case import CaseDocument
@@ -336,5 +337,5 @@ def test_a_mesh_named_by_store_key_is_the_stored_artefact(tmp_path: Path) -> Non
 
     missing = raw | {"inputs": {"mesh": {"artefact": "0" * 64}}}
     named.write_text(yaml.safe_dump(missing), encoding="utf-8")
-    with pytest.raises(FileNotFoundError, match="0" * 64):
+    with pytest.raises(MissingFileError, match="0" * 64):
         session.run(Case.load(named), upto="mesh")

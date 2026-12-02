@@ -62,6 +62,11 @@ from nanopnp.charge.kernel import (
 from nanopnp.charge.protonation import PAYLOAD_NAME as PROTONATION_PAYLOAD
 from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.core.constants import ELEMENTARY_CHARGE
+from nanopnp.core.errors import (
+    ComputedValueError,
+    MissingFileError,
+    UnknownNameError,
+)
 from nanopnp.core.hashing import Canonicalisable, file_hash
 from nanopnp.core.stages import (
     CancelToken,
@@ -230,7 +235,9 @@ def _field_path(supplied: object, *, key: str) -> Path:
         raise stored_artefact_refused(key)
     if not Path(path).is_file():
         # Quoted rather than ``!r``, which doubles a Windows path's separators.
-        raise FileNotFoundError(f"inputs.{key}.path '{path}' does not exist")
+        raise MissingFileError(
+            f"inputs.{key}.path '{path}' does not exist", case_paths=(f"inputs.{key}.path",)
+        )
     return Path(path)
 
 
@@ -288,7 +295,8 @@ def _check_frames(
                 f"inputs.{key} declares model_frame_centre_z_nm {declared:g} nm and {frame} "
                 f"{centre:g} nm: the field was written in another model frame than {mesh}, so "
                 f"every feature would sit {offset:+g} nm along z from where it was written "
-                f"(section 5.3.1 NOTE on inputs.charge, inputs.eps_r); {remedy}"
+                f"(section 5.3.1 NOTE on inputs.charge, inputs.eps_r); {remedy}",
+                case_paths=(f"inputs.{key}",),
             )
 
 
@@ -301,7 +309,7 @@ def check_stored_frame(
     ------
     FieldDocumentError
         A declared ``model_frame_centre_z_nm`` differs from the region's membrane centre.
-    FileNotFoundError
+    MissingFileError
         The store holds no region for the stored mesh, so the declaration cannot be checked.
     """
     region_hash = mesh.inputs.get("region")
@@ -312,11 +320,12 @@ def check_stored_frame(
     found = store.get(REGION_SCHEMA, region_hash) if store is not None else None
     if found is None:
         where = f"the store at {store.root}" if store is not None else "no store"
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"inputs.mesh.artefact {resolved.mesh.artefact[:12]} was generated from the region "
             f"{region_hash[:12]}, which {where} holds, so the model frame a supplied field "
             "declares cannot be checked against it; run the generating case through 'region' "
-            "against this store, or drop model_frame_centre_z_nm from the field"
+            "against this store, or drop model_frame_centre_z_nm from the field",
+            case_paths=("inputs.mesh.artefact",),
         )
     record = read_region(Path(found.payload[REGION_PAYLOAD]))
     _check_frames(
@@ -414,12 +423,13 @@ def derived_parameters(resolved: ResolvedCase) -> dict[str, Canonicalisable]:
     }
 
 
-def _missing_derived(resolved: ResolvedCase) -> KeyError:
-    return KeyError(
+def _missing_derived(resolved: ResolvedCase) -> UnknownNameError:
+    return UnknownNameError(
         f"case {resolved.name!r} derives its solid fraction in stage 7 ('charge') from "
         "charge.dielectric_transition_nm, and this stage was handed no stage-7 artefact holding "
         "it; run the pipeline through 'charge' first. A consumer reads the derived chi and never "
-        "solves with a sharp permittivity in its place (WP30 D5)"
+        "solves with a sharp permittivity in its place (WP30 D5)",
+        case_paths=("charge.dielectric_transition_nm",),
     )
 
 
@@ -546,8 +556,8 @@ def produced_gates(resolved: ResolvedCase) -> dict[str, Canonicalisable]:
     }
 
 
-def _missing_stage(resolved: ResolvedCase) -> KeyError:
-    return KeyError(
+def _missing_stage(resolved: ResolvedCase) -> UnknownNameError:
+    return UnknownNameError(
         f"case {resolved.name!r} deposits its fixed charge in stage 7 ('charge'), and this stage "
         "was handed no stage-7 artefact to read it from; run the pipeline through 'charge' "
         "first. A consumer reads the deposited charge and never solves a producer case "
@@ -675,9 +685,10 @@ def write_field_document(lattice: KernelLattice, data: Path, path: Path) -> Path
 def export_charge(artefact: Artefact, path: Path) -> tuple[Path, ...]:
     """Write stage 7's charge to path in the format its suffix names; return the files."""
     if CHARGE_PAYLOAD not in artefact.payload:
-        raise KeyError(
+        raise UnknownNameError(
             "stage 7's artefact carries no charge lattice: the run supplied inputs.eps_r or "
-            "derived its solid fraction from charge.dielectric_transition_nm, and has no charge"
+            "derived its solid fraction from charge.dielectric_transition_nm, and has no charge",
+            case_paths=("inputs.eps_r", "charge.dielectric_transition_nm"),
         )
     source = Path(artefact.payload[CHARGE_PAYLOAD])
     if path.suffix.lower() != ".yaml":
@@ -690,14 +701,15 @@ def export_charge(artefact: Artefact, path: Path) -> tuple[Path, ...]:
             partial.unlink(missing_ok=True)
         return (path,)
     if CHARGE_DOCUMENT_PAYLOAD not in artefact.payload:
-        raise KeyError(
+        raise UnknownNameError(
             "stage 7's artefact carries no field document: its charge was supplied through "
-            "inputs.charge, whose own document is the one to keep"
+            "inputs.charge, whose own document is the one to keep",
+            case_paths=("inputs.charge",),
         )
     data = path.with_suffix(".npz")
     stored = load_document(Path(artefact.payload[CHARGE_DOCUMENT_PAYLOAD]))
     if stored.data is None:  # the stage writes ``data:``, never ``form:``
-        raise KeyError("stage 7's field document names no data file to export beside it")
+        raise ComputedValueError("stage 7's field document names no data file to export beside it")
     document = stored.model_copy(
         update={"data": stored.data.model_copy(update={"path": Path(data.name)})}
     )
@@ -737,7 +749,9 @@ def stored_lattice(artefact: Artefact) -> StoredLattice | None:
     else:
         record = artefact.summary.get("charge")
         if not isinstance(record, dict) or not isinstance(record.get("quantity"), str):
-            raise KeyError("stage 7's artefact carries a charge lattice but records no quantity")
+            raise ComputedValueError(
+                "stage 7's artefact carries a charge lattice but records no quantity"
+            )
         quantity = str(record["quantity"])
     return StoredLattice(grid=grid, quantity=quantity, units=CANONICAL_UNITS[quantity])
 
@@ -1063,7 +1077,8 @@ class FieldStage:
                 f"case {resolved.name!r} supplies neither inputs.charge nor inputs.eps_r, "
                 "deposits no charge and derives no solid fraction: it carries no structure: "
                 "section and no inputs.pqr, and charge.dielectric_transition_nm is 0, so "
-                "stage 7 has nothing to read (FR-12 to FR-15)"
+                "stage 7 has nothing to read (FR-12 to FR-15)",
+                case_paths=("inputs.charge", "inputs.eps_r", "charge.dielectric_transition_nm"),
             )
         mesh = inputs.upstream.get("mesh")
         ingested: IngestedMesh | None = None

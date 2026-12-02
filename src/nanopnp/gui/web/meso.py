@@ -3,21 +3,21 @@
 from __future__ import annotations
 
 import dataclasses
-import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, TypeVar
+from typing import TYPE_CHECKING, ClassVar
 
 from nanopnp.api.project import own_outline
 from nanopnp.charge.protonation import PAYLOAD_NAME, ProtonationTable
 from nanopnp.charge.stage import stored_lattice
+from nanopnp.core.errors import InvalidValueError, Refusal, UnknownNameError, refusal_of
 from nanopnp.gui.charge import ChargeMap, ConservationView, charge_image
 from nanopnp.gui.render import CHARGE_ELEMENTS_FILENAME, VIEWER_DIRNAME
-from nanopnp.gui.web.builds import REFUSED
+from nanopnp.gui.web.builds import REFUSED, relative
 from nanopnp.gui.web.continuum import ContinuumModel
-from nanopnp.gui.web.study import STAGES, StudyModel, charge_record
+from nanopnp.gui.web.study import STAGES, charge_record
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME
@@ -39,7 +39,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = ["DX_DIGITS", "VOLUMES", "MesoModel", "kept"]
 
-_T = TypeVar("_T")
 
 # What a stored charge draws, by the hashes of the artefacts it is read from: reading them parses
 # the lattice and the protonation table, which a window's every redraw would repeat.
@@ -58,7 +57,7 @@ DRAWS_OWN_PORE = ("geometry.pore", "inputs.mesh")
 """The values with which a continuum model draws a pore of its own, which no molecule charges."""
 
 
-def kept(key: tuple[str, ...], read: Callable[[], _T]) -> _T:
+def kept[T](key: tuple[str, ...], read: Callable[[], T]) -> T:
     """Return what ``read`` gives, kept by ``key`` for the next reads of the same artefacts."""
     with _READ_LOCK:
         if key in _READ:
@@ -82,13 +81,16 @@ class MesoModel(ContinuumModel):
     slot: ClassVar[str] = "meso"
     stages: ClassVar[tuple[str, ...]] = STAGES
     upto: ClassVar[str] = "charge"
-    paths: ClassVar[re.Pattern[str]] = StudyModel.paths
 
-    def _built_case(self) -> Case | str:
+    def owns(self, path: str) -> bool:
+        """Return True: the walk to the charge pairs the molecular model's values with its own."""
+        return True
+
+    def _built_case(self) -> Case | Refusal:
         try:
             return self.project.charge_case(self.name)
         except REFUSED as error:
-            return str(error).replace(f"{self.project.root}/", "")
+            return relative(refusal_of(error), self.project.root)
 
     def molecular(self) -> str | None:
         """Return the molecular model the pore is drawn from, or None where it draws its own."""
@@ -183,7 +185,7 @@ class MesoModel(ContinuumModel):
             return None
         try:
             return ConservationView.from_record(record)
-        except KeyError:
+        except UnknownNameError:
             return None
 
     def charges(self) -> ResidueCharges | None:
@@ -279,7 +281,7 @@ class MesoModel(ContinuumModel):
     def volume_text(self, which: str) -> str | None:
         """Return one overlay volume as OpenDX text in angstroms, or None where none is drawn."""
         if which not in VOLUMES:
-            raise ValueError(f"which: {which!r} is not one of {', '.join(VOLUMES)}")
+            raise InvalidValueError(f"which: {which!r} is not one of {', '.join(VOLUMES)}")
         shown, hashes = self._volumes()
         if shown is None:
             return None

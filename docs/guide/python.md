@@ -95,6 +95,31 @@ takes an object with three methods, `rung`, `step` and `rung_solved`, which repo
 continuation ladder and each accepted Newton step. `session.stages` lists the stages without
 running one: their number, name, the artefacts they read and the schema they write.
 
+## Catch a refusal
+
+Every refusal nanopnp makes is a `NanopnpError`: a case value or a file it refuses, a numerical gate
+that aborts, a solve that does not converge, a cancelled run. None is one of Python's general kinds,
+such as `ValueError` or `KeyError`, so a script catches the family:
+
+```python
+from nanopnp import NanopnpError
+
+try:
+    result = session.run(case)
+except NanopnpError as error:
+    print(error.exit_code, error.case_paths, error.file, error.message)
+```
+
+`error.case_paths` holds the case fields the refusal is about, as the case file writes them, the
+one to correct first; it is empty where the refusal is about no field. `error.file` names the file
+read, or a label such as `<string>` for a case given as text, and is `None` where no file is read.
+`str(error)` is the message `nanopnp run` prints after its name, and `error.exit_code` the status
+it exits with ([Running and exit codes](running.md)). An error of another class is no refusal: a
+library's own, or a call the code does not take, such as an argument of the wrong type.
+The kinds are classes of their own: the general ones, `InvalidValueError`, `UnknownNameError`,
+`MissingFileError` and `ComputedValueError`, are imported from `nanopnp.core.errors`, and the
+[exit-code reference](../_generated/reference/exit-codes.md) lists every class.
+
 ## Read the result
 
 A `RunResult` holds the run directory, the manifest, each stage's artefact and the quantities the
@@ -111,7 +136,7 @@ print(result.files)
 `result.quantities` is the whole mapping that `nanopnp inspect` prints, in SI; `current_nA` and
 `conductance_nS` are the two most asked for, in nanoamperes and nanosiemens, and are `None` when the
 case asks for none; a run stopped with `upto=` before the quantities has no quantities, and the two
-properties raise `KeyError`. `result.artefacts["mesh"]` is the artefact of a stage, `result.stages`
+properties raise `UnknownNameError`. `result.artefacts["mesh"]` is the artefact of a stage, `result.stages`
 its records in walk order (name, hash, whether it was cached, seconds), and `result.files` the files
 that the file-writing stages exported ([Outputs and quantities](outputs.md)). `result.manifest` is
 the record that `nanopnp reproduce` reads ([Provenance and deviations](provenance.md)).

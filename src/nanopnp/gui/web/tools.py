@@ -11,13 +11,14 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, Generic, Literal, TypeVar, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
 from nicegui import events, run, ui
 from nicegui.elements.mixins.text_element import TextElement
 from nicegui.elements.mixins.validation_element import ValidationElement
 
-from nanopnp.api.project import Project
+from nanopnp.api.project import Project, ProjectError
+from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.web import numbers, settings
 from nanopnp.gui.web.builds import REFUSED, BuiltModel
@@ -46,7 +47,7 @@ from nanopnp.gui.web.screens import (
 from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.web.shell import Shell
 from nanopnp.io.case import ChargeEdit, Membrane
-from nanopnp.io.case_paths import schema_default
+from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import exposable_paths, owner_of, read_model_file
 from nanopnp.io.project import INPUTS_FOLDER, ItemKind, split_reference
 from nanopnp.pipeline.checks import options_at
@@ -78,8 +79,6 @@ LINKED_NOTE = ("prepare", "ensemble", "protonation")
 """The tools whose values a linked variant reads from its parent."""
 CARD_SHORT = 200
 """A card shows this much of a message; the rest unfolds."""
-_PLACE = re.compile(r"^(?:In study [^\s:]+:\s+)?(?:[^\s:]+:\s+)+")
-"""The study, file and case path a refusal starts with."""
 _POWER = re.compile(r"\^([+-]?\d+)")
 _MINUS = re.compile(r"(?<![\w.)/\\-])-(?=\d)")
 _RAISED = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
@@ -312,7 +311,7 @@ def _value_of(body: Any, path: str) -> Any:  # noqa: ANN401 - a parsed YAML body
 def _default_of(path: str) -> Any:  # noqa: ANN401 - whatever the schema declares
     try:
         has_default, default = schema_default(path)
-    except KeyError:
+    except UnknownCasePathError:
         return None
     return default if has_default else None
 
@@ -343,12 +342,9 @@ def _registration(text: str) -> tuple[int, int] | None:
     try:
         return int(first), int(last)
     except ValueError:
-        raise ValueError(
+        raise InvalidValueError(
             f"registration residues {text!r}: give the first and the last as 164:186"
         ) from None
-
-
-ModelT = TypeVar("ModelT", bound=BuiltModel)
 
 
 UNITS = {
@@ -389,7 +385,7 @@ def _view_table(head: tuple[str, ...], rows: Sequence[tuple[str, ...]], control:
                         TextElement(tag="td", text=str(text))
 
 
-class _Pane(Generic[ModelT]):
+class _Pane[ModelT: BuiltModel]:
     """One tool's page of a suite: its list of tools, its pane of values, its build and its view.
 
     A suite's own pane adds its sections, its readout and its view.
@@ -508,7 +504,7 @@ class _Pane(Generic[ModelT]):
             return set()
         try:
             listed = self.model.project.changes(self.model.kind, self.model.name)
-        except (ValueError, OSError):
+        except (NanopnpError, ValueError, OSError):
             return set()
         return {change.path for change in listed}
 
@@ -519,7 +515,7 @@ class _Pane(Generic[ModelT]):
             kind = cast("ModelKind", self.model.kind)
             location = self.model.project.path(kind, self.model.name)
             return {value.path for value in read_model_file(kind, location).exposed}
-        except (ValueError, OSError):
+        except (NanopnpError, ValueError, OSError):
             return set()
 
     def usable(self) -> bool:
@@ -597,7 +593,7 @@ class _Pane(Generic[ModelT]):
         """Return why the tool's build waits, such as an edit not yet saved, or None."""
         return None
 
-    def holds(self, tool_id: str, problem: str) -> tuple[str, str, str] | None:
+    def holds(self, tool_id: str, problem: Refusal) -> tuple[str, str, str] | None:
         """Return the glyph, word and look of a tool whose value a refusal names, or None."""
         return None
 
@@ -754,7 +750,7 @@ class _Pane(Generic[ModelT]):
             return
         try:
             self.put(path, value)
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             # Refused at its field: the rule, the value entered and the case path.
             said = str(error).replace(f"{self.model.project.root}/", "")
             if isinstance(control, ValidationElement):
@@ -857,7 +853,7 @@ class _Pane(Generic[ModelT]):
             return
         try:
             self.put(path, None)
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             ui.notify(str(error), type="negative")
             return
         control = self.controls[path]
@@ -1024,7 +1020,7 @@ class _Pane(Generic[ModelT]):
             model.project.set_exposed(
                 cast("ModelKind", self.model_kind), model.name, path, True, label=label, span=ranged
             )
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             ui.notify(str(error).replace(f"{model.project.root}/", ""), type="negative")
             return
         self.show_exposed()
@@ -1036,7 +1032,7 @@ class _Pane(Generic[ModelT]):
             return
         try:
             model.project.set_exposed(cast("ModelKind", self.model_kind), model.name, path, False)
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             ui.notify(str(error), type="negative")
             return
         self.show_exposed()
@@ -1117,7 +1113,8 @@ class _Pane(Generic[ModelT]):
         refusal = None if model is None else model.refusal()
         running = None if model is None else model.running_stage()
         signature = json.dumps(
-            [states, problem, refusal, running, self.signature(), sorted(self.dismissed)]
+            [states, problem, refusal, running, self.signature(), sorted(self.dismissed)],
+            default=repr,  # a Refusal, by each of its fields
         )
         if signature == self.shown_state:
             return
@@ -1190,7 +1187,7 @@ class _Pane(Generic[ModelT]):
                     "outline dense no-caps data-control=tool-cancel"
                 ).classes("tool-cancel")
 
-    def show_cards(self, problem: str | None, refusal: tuple[str, str] | None) -> None:
+    def show_cards(self, problem: Refusal | None, refusal: tuple[str, Refusal] | None) -> None:
         self.cards.clear()
         for path, control in self.controls.items():
             if isinstance(control, ValidationElement) and path == self.flagged:
@@ -1220,13 +1217,20 @@ class _Pane(Generic[ModelT]):
         return None
 
     def card(
-        self, kind: str, title: str, text: str, path: str | None, *, dismiss: str | None = None
+        self,
+        kind: str,
+        title: str,
+        said: str | Refusal,
+        path: str | None,
+        *,
+        dismiss: str | None = None,
     ) -> None:
         glyph = "✕" if kind == "err" else "●"
         # The plain line leads, else the refusal's own words with its value and remedy, less
         # the place it names; the whole message is one click away.
+        text = str(said)
         lead = self.lead(path) if kind in ("err", "warn") else None
-        shown = lead or (_plain(text) if kind in ("err", "warn") else text)
+        shown = lead or (_plain(_words(said)) if kind in ("err", "warn") else text)
         if lead is None and len(shown) > CARD_SHORT:
             head = shown[:CARD_SHORT]
             cut = max(head.rfind(". "), head.rfind("; "), head.rfind(", "), head.rfind(" "))
@@ -1312,7 +1316,7 @@ class _Pane(Generic[ModelT]):
             return
         try:
             model.build(self.stage)
-        except ValueError as error:
+        except InvalidValueError as error:
             ui.notify(str(error), type="negative", multi_line=True)
         self.was_building = model.building
         # The view first: the refresh rebuilds the box that holds the button that asked.
@@ -1439,7 +1443,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         try:
             location = self.model.project.path("molecular", self.model.name)
             held = read_model_file("molecular", location).variant_of
-        except (ValueError, OSError):
+        except (NanopnpError, ValueError, OSError):
             return None
         return Path(held.model).stem if held is not None and held.linked else None
 
@@ -1449,7 +1453,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         try:
             location = self.model.project.path("molecular", self.model.name)
             return read_model_file("molecular", location).variant_of is not None
-        except (ValueError, OSError):
+        except (NanopnpError, ValueError, OSError):
             return False
 
     def open_button(self) -> None:
@@ -1517,7 +1521,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             return
         try:
             copied = self.project.add_input(str(path.value).strip())
-        except ValueError as error:
+        except ProjectError as error:
             path.error = str(error)
             return
         self.use_input(dialog, copied.name)
@@ -1534,7 +1538,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             await event.file.save(held)
             try:
                 copied = self.project.add_input(held)
-            except ValueError as error:
+            except ProjectError as error:
                 path.error = str(error).replace(f"{folder}/", "")
                 return
         self.use_input(dialog, copied.name)
@@ -1706,7 +1710,7 @@ class _MolecularPane(_Pane[MolecularModel]):
                 record = PreparationRecord.model_validate_json(
                     out.with_suffix(".prepare.json").read_text(encoding="utf-8")
                 )
-        except (ValueError, OSError) as error:
+        except (NanopnpError, ValueError, OSError) as error:
             ui.notify(str(error), type="negative", multi_line=True)
             return
         finally:
@@ -1726,9 +1730,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             chosen = self.choices(typed=True)
             folder = model.project.root / INPUTS_FOLDER
             written = await run.io_bound(lambda: prepared_pore(source, directory=folder, **chosen))
-            if written is None:
-                return
-        except (ValueError, OSError) as error:
+        except (NanopnpError, ValueError, OSError) as error:
             ui.notify(str(error), type="negative", multi_line=True)
             return
         finally:
@@ -1919,7 +1921,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         if self.in_place():
             try:
                 model.project.set_value("molecular", model.name, "charge.edits", edits or None)
-            except ValueError as error:
+            except (NanopnpError, ValueError) as error:
                 ui.notify(
                     str(error).replace(f"{model.project.root}/", ""),
                     type="negative",
@@ -1985,7 +1987,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         try:
             model.project.save_variant(model.name, chosen, self.staged, copy=copy)
             model.project.open_item(f"molecular/{chosen}")
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             name.error = str(error).replace(f"{model.project.root}/", "")
             return
         dialog.close()
@@ -2209,9 +2211,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         if key not in _CHAINS:
             try:
                 found = await run.io_bound(protein_chains, source)
-            except (ValueError, OSError):
-                return
-            if found is None:
+            except (NanopnpError, ValueError, OSError):
                 return
             _CHAINS[key] = found
         chosen = list(control.value or [])
@@ -2291,8 +2291,19 @@ def tool_page(shell: Shell, tool: Tool) -> Callable[..., None]:
     return page
 
 
+def _words(said: str | Refusal) -> str:
+    if isinstance(said, str):
+        return said
+    # The words less the file, and less the case path they lead with, which the card's button
+    # names.
+    words = said.message
+    for path in said.case_paths:
+        words = words.removeprefix(f"{path}: ")
+    return words
+
+
 def _plain(text: str) -> str:
-    words = _PLACE.sub("", text, count=1).strip()
+    words = text.strip()
     if not words:
         return text
     # A message's numbers as the panes set them: powers raised, the minus sign U+2212.

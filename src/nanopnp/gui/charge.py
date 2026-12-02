@@ -12,6 +12,7 @@ from nanopnp.charge.protonation import PAYLOAD_NAME as PROTONATION_PAYLOAD
 from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.charge.stage import StoredLattice, stored_lattice
 from nanopnp.core.constants import ELEMENTARY_CHARGE
+from nanopnp.core.errors import ComputedValueError, InvalidValueError, UnknownNameError
 from nanopnp.gui.geometry import MODEL_FRAME, ImageModel, stored_artefact
 from nanopnp.gui.render import ChargeQuantity
 from nanopnp.plot.data import colour_scale
@@ -138,7 +139,7 @@ def charge_image(
     grid = lattice.grid
     k = block_size(grid.values.shape) if block is None else int(block)
     if k < 1:
-        raise ValueError(f"a block is at least one node wide, not {k}")
+        raise InvalidValueError(f"a block is at least one node wide, not {k}")
     weights_z, weights_r = lattice.weights_m()
     sums, areas = _block_sums(grid.values, weights_z, weights_r, k)
     carried = areas > 0.0
@@ -245,12 +246,12 @@ class ConservationView:
 
         Raises
         ------
-        KeyError
+        UnknownNameError
             If the record carries no conservation report.
         """
         report = record.get("conservation")
         if not isinstance(report, dict):
-            raise KeyError("stage 7's charge record carries no conservation report")
+            raise UnknownNameError("stage 7's charge record carries no conservation report")
         deposited = record.get("source") == "deposited"
         legs = [
             _leg("producer", report.get("producer")),
@@ -324,13 +325,13 @@ def load_charge(event: Produced, *, block: int | None = None) -> ChargeView:
 
     Raises
     ------
-    FileNotFoundError
+    MissingFileError
         If the artefact has left the store.
-    ValueError
+    InvalidValueError
         If the event is not stage 7's.
     """
     if event.name != BUILD_UPTO:
-        raise ValueError(f"stage {event.name!r} is not stage 7 ({BUILD_UPTO!r})")
+        raise InvalidValueError(f"stage {event.name!r} is not stage 7 ({BUILD_UPTO!r})")
     artefact = stored_artefact(event)
     summary = dict(artefact.summary)
     record = summary.get("charge")
@@ -398,7 +399,7 @@ class ProtonationView:
 
         Raises
         ------
-        ValueError
+        ComputedValueError
             If the residues the table flags as unapplied are not the ones the record lists.
         """
         view = cls(table=table, summary=summary)
@@ -412,7 +413,7 @@ class ProtonationView:
             if isinstance(entry, dict)
         }
         if flagged != recorded:
-            raise ValueError(
+            raise ComputedValueError(
                 "the protonation table's unapplied states are not the ones its record lists: "
                 f"the table flags {sorted(flagged)} and the record {sorted(recorded)}"
             )
@@ -463,11 +464,11 @@ class ProtonationView:
 
         Raises
         ------
-        IndexError
+        InvalidValueError
             If the frame is not in the table.
         """
         if not 0 <= index < self.frames:
-            raise IndexError(f"frame {index} is not in a table of {self.frames} frames")
+            raise InvalidValueError(f"frame {index} is not in a table of {self.frames} frames")
         table = self.table
         rows: list[ResidueRow] = []
 
@@ -526,13 +527,15 @@ def load_protonation(event: Produced) -> ProtonationView:
 
     Raises
     ------
-    FileNotFoundError
+    MissingFileError
         If the artefact has left the store.
-    ValueError
-        If the event is not the protonation stage's, or its table and record disagree.
+    InvalidValueError
+        If the event is not the protonation stage's.
+    ComputedValueError
+        If its table and record disagree.
     """
     if event.name != CHARGE_STAGES[0]:
-        raise ValueError(f"stage {event.name!r} is not {CHARGE_STAGES[0]!r}")
+        raise InvalidValueError(f"stage {event.name!r} is not {CHARGE_STAGES[0]!r}")
     artefact = stored_artefact(event)
     table = ProtonationTable.read(Path(artefact.payload[PROTONATION_PAYLOAD]))
     return ProtonationView.build(table, dict(artefact.summary))

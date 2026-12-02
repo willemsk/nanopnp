@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 import gmsh
 
+from nanopnp.core.errors import EXIT_GATE, EXIT_UNEXPECTED, NanopnpError
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.sizing import (
     GMSH_ALGORITHM,
@@ -41,12 +42,21 @@ _SAMPLING_MARGIN = 2
 _MODEL_IDS = itertools.count()
 
 
-class GmshMeshingError(RuntimeError):
+class GmshMeshingError(NanopnpError):
     """Gmsh refused the region or failed to mesh it; its own log is quoted."""
 
+    exit_code = EXIT_GATE
 
-class GmshInitialisationError(RuntimeError):
-    """Gmsh failed to initialise."""
+
+class GmshInitialisationError(NanopnpError):
+    """Gmsh failed to initialise.
+
+    Exit 1: an internal backend error caught by the Gmsh mesher entry and translated into
+    MissingExtraError naming gmsh (D11 b); it never reaches the CLI directly, and
+    MissingExtraError is already classified, as EXIT_CASE.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
 
 def version() -> str:

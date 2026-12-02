@@ -7,6 +7,7 @@ import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
+from nanopnp.core.errors import EXIT_CONVERGENCE, InvalidValueError, NanopnpError
 from nanopnp.core.typing import Expression, GridFunction, Option
 from nanopnp.numerics.defaults import DEFAULT_NONLINEAR_MAX_ITER, DEFAULT_NONLINEAR_RTOL
 from nanopnp.numerics.gates import Gate, GateViolationError, check_all
@@ -40,23 +41,23 @@ class NewtonSettings:
 
     def __post_init__(self) -> None:
         if not 0.0 < self.minimum_damping <= self.initial_damping <= 1.0:
-            raise ValueError(
+            raise InvalidValueError(
                 "damping factors must satisfy 0 < minimum <= initial <= 1, got "
                 f"minimum {self.minimum_damping}, initial {self.initial_damping}"
             )
         if not 0.0 < self.recovery_damping < 1.0:
-            raise ValueError(
+            raise InvalidValueError(
                 f"recovery_damping must cut the step, so 0 < f < 1, got {self.recovery_damping}"
             )
         if self.growth_factor < 1.0:
-            raise ValueError(
+            raise InvalidValueError(
                 f"growth_factor must restore damping, so f >= 1, got {self.growth_factor}"
             )
         if self.max_iterations < 1:
-            raise ValueError(f"max_iterations must be positive, got {self.max_iterations}")
+            raise InvalidValueError(f"max_iterations must be positive, got {self.max_iterations}")
         # ``not 0 < x < inf`` rather than ``x <= 0``, so that NaN is refused too.
         if not 0.0 < self.field_floor_ratio < math.inf:
-            raise ValueError(
+            raise InvalidValueError(
                 f"field_floor_ratio must be positive and finite, got {self.field_floor_ratio}"
             )
 
@@ -124,11 +125,13 @@ class NewtonResult:
         }
 
 
-class NewtonDivergenceError(RuntimeError):
+class NewtonDivergenceError(NanopnpError):
     """Newton stopped without converging.
 
     It stops at its iteration cap, or on a non-finite trial residual at minimum damping.
     """
+
+    exit_code = EXIT_CONVERGENCE
 
 
 def _largest_update(ratios: Sequence[float]) -> float:
@@ -164,7 +167,7 @@ def damped_newton(  # noqa: C901, PLR0913
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If ``increment_gates`` is given without ``increment``.
     NewtonDivergenceError
         At the iteration cap if ``raise_on_failure``; on a non-finite Newton direction, with the
@@ -177,7 +180,7 @@ def damped_newton(  # noqa: C901, PLR0913
     import ngsolve as ngs
 
     if increment_gates and increment is None:
-        raise ValueError(
+        raise InvalidValueError(
             "increment_gates were given without an increment; the gates would inspect a grid "
             "function this loop never writes and the NUM-17 cap would pass unconditionally"
         )

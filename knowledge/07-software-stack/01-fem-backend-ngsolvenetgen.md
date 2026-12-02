@@ -10,8 +10,8 @@ generated:
   by: claude-code/0.5.0-alpha.13
   at: '2026-10-14T00:00:00Z'
 tested_with:
-  ngsolve: 6.2.2606
-  netgen-mesher: 6.2.2606
+  ngsolve: 6.2.2608
+  netgen-mesher: 6.2.2608
 verified:
 - by: process:tests/tier1/test_library_behaviour.py::test_ngsolve_newton_and_webgui_api
   at: '2026-10-16T00:00:00Z'
@@ -21,11 +21,12 @@ verified:
 
 ## 1. FEM backend — NGSolve/Netgen
 
-**Chosen backend.** `ngsolve` / `netgen-mesher` **6.2.2606** (29 Jun 2026), **LGPL-2.1-only**.
+**Chosen backend.** `ngsolve` / `netgen-mesher` **6.2.2608**, the floor since WP7.01 (1 December 2026; 6.2.2606 before it),
+**LGPL-2.1-only**.
 
 | Fact | Value |
 |---|---|
-| Locked wheels | cp311–cp314, all three OSes. win_amd64 14–15.5 MB, macOS universal2 43–45 MB |
+| Locked wheels | cp312–cp314, all three OSes. win_amd64 14–15.5 MB, macOS universal2 43–45 MB |
 | Compiler at runtime | **not needed** — forms are evaluated by the compiled C++ core. `Compile(realcompile=True)` is opt-in and *does* need one |
 | Mixed spaces | `X = V*Q` product spaces; Taylor–Hood directly |
 | Newton | `ngsolve.solvers.Newton(a, gfu, dampfactor=...)`, symbolic differentiation for the Jacobian **[tested: tests/tier1/test_library_behaviour.py::test_ngsolve_newton_and_webgui_api]** |

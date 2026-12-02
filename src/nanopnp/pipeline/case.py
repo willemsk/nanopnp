@@ -11,6 +11,7 @@ from typing import Any
 import yaml
 
 from nanopnp.core import extensions
+from nanopnp.core.errors import InvalidValueError, MissingFileError
 from nanopnp.core.paths import correction_source, names_a_path
 from nanopnp.core.stages import (
     CancelToken,
@@ -150,8 +151,8 @@ def _correction_files(electrolyte: schema.Electrolyte, base: Path) -> dict[str, 
             continue
         try:
             found[key] = correction_source(value, base=base)
-        except FileNotFoundError as error:
-            raise CaseValidationError(f"{key}: {error}") from None
+        except MissingFileError as error:
+            raise CaseValidationError(f"{key}: {error}", case_paths=(key,)) from None
     return found
 
 
@@ -165,7 +166,8 @@ def _resolve_structure(document: CaseDocument, base: Path) -> ResolvedStructure 
         raise CaseValidationError(
             f"structure.symmetry.point_group {group!r} is not a cyclic point group. Use the form "
             "C<n> with n >= 1. For example, use C12 for ClyA, C7 for alpha-hemolysin or C8 for "
-            "MspA (section 5.3.1 NOTE on structure:)."
+            "MspA (section 5.3.1 NOTE on structure:).",
+            case_paths=("structure.symmetry.point_group",),
         )
     n = int(match.group(1))
     # The ring's rules hold where the ring gives the axis; the channel's axis takes any chains.
@@ -179,19 +181,22 @@ def _resolve_structure(document: CaseDocument, base: Path) -> ResolvedStructure 
             raise CaseValidationError(
                 f"structure.source.chains {spec.source.chains!r} has an empty entry. Set it to "
                 "`all`, or to a comma-separated list of chain identifiers. To make a group of "
-                "chains, join the identifiers with `+`, such as A+B,C+D."
+                "chains, join the identifiers with `+`, such as A+B,C+D.",
+                case_paths=("structure.source.chains",),
             )
         repeated = sorted({chain for chain in chains if chains.count(chain) > 1})
         if repeated:
             raise CaseValidationError(
                 f"structure.source.chains lists {', '.join(repeated)} more than once. "
-                "List each chain one time."
+                "List each chain one time.",
+                case_paths=("structure.source.chains",),
             )
         if grouped and n == 1:
             raise CaseValidationError(
                 f"structure.source.chains {spec.source.chains!r} groups chains with `+`. "
                 "structure.symmetry.point_group C1 has no ring of repeating units to group them "
-                "into. List the chains with commas."
+                "into. List the chains with commas.",
+                case_paths=("structure.source.chains", "structure.symmetry.point_group"),
             )
         if ring and len({len(group) for group in groups}) > 1:
             odd = next(group for group in groups if len(group) != len(groups[0]))
@@ -199,30 +204,35 @@ def _resolve_structure(document: CaseDocument, base: Path) -> ResolvedStructure 
                 f"structure.source.chains {spec.source.chains!r} has groups of unequal size. "
                 f"{'+'.join(groups[0])} holds {len(groups[0])} chains. "
                 f"{'+'.join(odd)} holds {len(odd)}. "
-                "Each group must be one repeating unit of the ring (FR-03)."
+                "Each group must be one repeating unit of the ring (FR-03).",
+                case_paths=("structure.source.chains",),
             )
         if ring and grouped and len(groups) != n:
             raise CaseValidationError(
                 f"structure.source.chains lists {len(groups)} groups "
                 f"({', '.join('+'.join(group) for group in groups)}). "
                 f"structure.symmetry.point_group {group} has {n} units (FR-03). "
-                "Make the two counts equal."
+                "Make the two counts equal.",
+                case_paths=("structure.source.chains", "structure.symmetry.point_group"),
             )
         if ring and not grouped and len(chains) != n:
             raise CaseValidationError(
                 f"structure.source.chains lists {len(chains)} chains ({', '.join(chains)}). "
                 f"structure.symmetry.point_group {group} has {n} units (FR-03). "
-                "Make the two counts equal."
+                "Make the two counts equal.",
+                case_paths=("structure.source.chains", "structure.symmetry.point_group"),
             )
     frames = spec.ensemble.frames
     if frames.last_ns is not None and not frames.last_ns > 0.0:
         raise CaseValidationError(
             f"structure.ensemble.frames.last_ns is {frames.last_ns}. It must be a positive time "
-            "in ns."
+            "in ns.",
+            case_paths=("structure.ensemble.frames.last_ns",),
         )
     if frames.count is not None and frames.count < 1:
         raise CaseValidationError(
-            f"structure.ensemble.frames.count is {frames.count}. It must be at least 1."
+            f"structure.ensemble.frames.count is {frames.count}. It must be at least 1.",
+            case_paths=("structure.ensemble.frames.count",),
         )
     trajectory = spec.ensemble.trajectory
     spec = spec.model_copy(
@@ -246,13 +256,15 @@ def _resolve_density(document: CaseDocument) -> Density | None:
         raise CaseValidationError(
             f"geometry.density.grid_spacing_nm is {spec.grid_spacing_nm} nm. FR-04 requires "
             f"{low}-{high} nm (0.25-0.5 A). The contour of the trans constriction moves with "
-            "the resolution (section 5.3.1 NOTE on geometry.density). Set a value in this range."
+            "the resolution (section 5.3.1 NOTE on geometry.density). Set a value in this range.",
+            case_paths=("geometry.density.grid_spacing_nm",),
         )
     if not 0.0 < spec.sharpness < math.inf:
         raise CaseValidationError(
             f"geometry.density.sharpness is {spec.sharpness}. It scales the radius of each atom "
             "to its Gaussian width. It must be a positive number (section 5.3.1 NOTE on "
-            "geometry.density)."
+            "geometry.density).",
+            case_paths=("geometry.density.sharpness",),
         )
     forcefield = document.charge.forcefield if document.charge is not None else "CHARMM"
     if spec.atoms == "protonated" and document.inputs.pqr is None and forcefield != "CHARMM":
@@ -260,7 +272,8 @@ def _resolve_density(document: CaseDocument) -> Density | None:
             f"geometry.density.atoms is 'protonated' beside charge.forcefield {forcefield!r}. "
             "Stage 2 takes the radius of each protonated atom from the CHARMM set. That set does "
             "not hold the hydrogen names of this force field. Use charge.forcefield: CHARMM, or "
-            "set geometry.density.atoms: as_loaded (section 5.3.1 NOTE on geometry.density)."
+            "set geometry.density.atoms: as_loaded (section 5.3.1 NOTE on geometry.density).",
+            case_paths=("geometry.density.atoms", "charge.forcefield"),
         )
     return spec
 
@@ -272,7 +285,8 @@ def _resolve_contour(document: CaseDocument, density: Density | None) -> Contour
     if not (math.isfinite(spec.isolevel) and 0.0 < spec.isolevel < 1.0):
         raise CaseValidationError(
             f"geometry.contour.isolevel is {spec.isolevel}. It is a level of a density in "
-            "[0, 1]. It must lie in (0, 1) (section 5.3.1 NOTE on geometry.contour)."
+            "[0, 1]. It must lie in (0, 1) (section 5.3.1 NOTE on geometry.contour).",
+            case_paths=("geometry.contour.isolevel",),
         )
     h = density.grid_spacing_nm
     if not (math.isfinite(spec.simplify_tol_nm) and 0.0 < spec.simplify_tol_nm < h):
@@ -280,7 +294,8 @@ def _resolve_contour(document: CaseDocument, density: Density | None) -> Contour
             f"geometry.contour.simplify_tol_nm is {spec.simplify_tol_nm} nm. It must be positive "
             f"and below the density grid spacing h = {h} nm. A larger tolerance discards "
             "resolved geometry. It also breaks the feature-size margin of the closing of "
-            "radius 2h (section 5.3.1 NOTE on geometry.contour, section 5.2.1)."
+            "radius 2h (section 5.3.1 NOTE on geometry.contour, section 5.2.1).",
+            case_paths=("geometry.contour.simplify_tol_nm",),
         )
     return spec
 
@@ -358,9 +373,10 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
         model = build_case_model(
             physics.model, electrolyte, document.electrolyte.concentration_M, options
         )
-    except (TypeError, ValueError) as error:
+    except (InvalidValueError, ValueError, TypeError) as error:
         raise CaseValidationError(
-            f"physics.model {physics.model!r} cannot be built for this case: {error}"
+            f"physics.model {physics.model!r} cannot be built for this case: {error}",
+            case_paths=("physics.model",),
         ) from error
     spacing = _outline_spacing(document, where)
     resolved = ResolvedCase(
@@ -436,6 +452,33 @@ def _extensions(document: CaseDocument) -> tuple[extensions.Registration, ...]:
     return tuple(registration for registration in found if registration is not None)
 
 
+def check_referenced_files(document: CaseDocument, *, base: Path | None = None) -> None:
+    """Verify that every external file a case document references exists on disk.
+
+    Parameters
+    ----------
+    base
+        The directory a relative path is taken against; the working directory when ``None``.
+    """
+    where = base if base is not None else Path.cwd()
+
+    def check(key: str, path: Path | None) -> None:
+        if path is not None and not (where / path).is_file():
+            raise MissingFileError(f"{key} '{where / path}' does not exist", case_paths=(key,))
+
+    # Every ``inputs:`` key, read from the schema: a key added later is checked too.
+    for leaf in type(document.inputs).model_fields:
+        supplied = getattr(document.inputs, leaf)
+        if supplied is not None:
+            check(f"inputs.{leaf}.path", supplied.path)
+
+    if document.structure is not None:
+        if document.structure.source is not None:
+            check("structure.source.path", document.structure.source.path)
+        if document.structure.ensemble is not None:
+            check("structure.ensemble.trajectory", document.structure.ensemble.trajectory)
+
+
 def _outline_spacing(document: CaseDocument, base: Path) -> float | None:
     # The point spacing a supplied outline's file records, read only where its shell is on.
     profile = _rebased(document.inputs.profile, base)
@@ -444,10 +487,11 @@ def _outline_spacing(document: CaseDocument, base: Path) -> float | None:
         return None
     try:
         return load_profile(profile.path).provenance.min_vertex_spacing_nm
-    except (OSError, ValueError, yaml.YAMLError) as error:
+    except (OSError, InvalidValueError, ValueError, yaml.YAMLError) as error:
         raise CaseValidationError(
             f"inputs.profile: {profile.path} is not an outline the ion-exclusion shell can be "
-            f"built on: {error}"
+            f"built on: {error}",
+            case_paths=("inputs.profile.path",),
         ) from None
 
 
@@ -473,7 +517,8 @@ def _check_structure_beside_profile(resolved: ResolvedCase) -> None:
         f"{reason}. No charge is deposited from the protonation of the structure. Stages 2 "
         "to 4 do not run beside a supplied profile. The structure is recorded as an "
         "input to a run that never read it (section 5.3.1 NOTE on inputs.profile). Remove "
-        "structure: or inputs.profile."
+        "structure: or inputs.profile.",
+        case_paths=("structure.source.path", "inputs.profile.path"),
     )
 
 

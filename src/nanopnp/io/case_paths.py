@@ -7,11 +7,12 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from typing import Any, Literal, TypeVar, get_args, get_origin
+from typing import Any, Literal, get_args, get_origin
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from pydantic.fields import FieldInfo
 
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
 from nanopnp.core.paths import names_a_path
 from nanopnp.io.case import (
     CORRECTION_PROPERTIES,
@@ -24,10 +25,8 @@ from nanopnp.io.case import (
     FieldValue,
     _keys_of,
     _model_of,
-    render_problems,
+    case_refusal,
 )
-
-D = TypeVar("D", bound=CaseDocument)
 
 
 def _literal_options(annotation: FieldType) -> tuple[str, ...] | None:
@@ -37,11 +36,10 @@ def _literal_options(annotation: FieldType) -> tuple[str, ...] | None:
     return None
 
 
-class UnknownCasePathError(KeyError):
-    """A dotted path that names no case-schema field; a KeyError, as for a mapping."""
+class UnknownCasePathError(NanopnpError):
+    """A dotted path that names no case-schema field."""
 
-    def __str__(self) -> str:
-        return str(self.args[0]) if self.args else ""
+    exit_code = EXIT_CASE
 
 
 @dataclass(frozen=True)
@@ -66,7 +64,8 @@ class FieldReference:
             reasons = "; ".join(problem["msg"] for problem in error.errors())
             raise CaseValidationError(
                 f"{self.path}: {value!r} is not a value that this field accepts "
-                f"({_annotation_name(self.annotation)}): {reasons}"
+                f"({_annotation_name(self.annotation)}): {reasons}",
+                case_paths=(self.path,),
             ) from None
 
 
@@ -349,10 +348,14 @@ def schema_default(path: str) -> tuple[bool, FieldValue]:
         if _is_index(component):
             continue
         if owner is None:
-            raise UnknownCasePathError(f"{path!r} does not end at a declared field of a block.")
+            raise UnknownCasePathError(
+                f"{path!r} does not end at a declared field of a block.", case_paths=(path,)
+            )
         info = _field_named(owner, component)
         if info is None:
-            raise UnknownCasePathError(f"{path!r} does not end at a declared field of a block.")
+            raise UnknownCasePathError(
+                f"{path!r} does not end at a declared field of a block.", case_paths=(path,)
+            )
         owner = _model_of(info.annotation)
     if info is None or info.is_required():
         return False, None
@@ -437,13 +440,15 @@ def value_at(document: CaseDocument, path: str) -> FieldValue:
         if value is None:
             raise UnknownCasePathError(
                 f"{path!r} cannot be read from this case. {'.'.join(walked[:-1])} is absent "
-                "from it."
+                "from it.",
+                case_paths=(path,),
             )
         if isinstance(value, Mapping):
             if component not in value:
                 raise UnknownCasePathError(
                     f"{path!r} cannot be read from this case. {'.'.join(walked[:-1])} "
-                    f"has no entry {component!r}."
+                    f"has no entry {component!r}.",
+                    case_paths=(path,),
                 )
             value = value[component]
         elif isinstance(value, list):
@@ -470,11 +475,12 @@ def _sequence_entry(
     except (ValueError, IndexError):
         raise UnknownCasePathError(
             f"{path!r} cannot be read from this case. {'.'.join(walked[:-1])} holds "
-            f"{len(values)} entries. {component!r} is not an index into them."
+            f"{len(values)} entries. {component!r} is not an index into them.",
+            case_paths=(path,),
         ) from None
 
 
-def substitute(
+def substitute[D: CaseDocument](
     document: D, assignments: Mapping[str, FieldValue], *, base: Path | None = None
 ) -> D:
     """Return a fresh, re-validated copy of ``document`` with each dotted path set to its value.
@@ -498,8 +504,10 @@ def substitute(
             # ``models`` is outside the dump, so set into the payload it would validate and be
             # ignored: the document would claim a model it never read.
             raise CaseValidationError(
-                f"<{document.name}>: {', '.join(sorted(named))}: the case names no model. "
-                "Add models: to the case file."
+                f"{', '.join(sorted(named))}: the case names no model. "
+                "Add models: to the case file.",
+                case_paths=tuple(sorted(named)),
+                file=f"<{document.name}>",
             )
         moved = _model_assignments(named)
         for path, value in moved.items():
@@ -514,8 +522,10 @@ def substitute(
     )
     if variables is None and named_variables:
         raise CaseValidationError(
-            f"<{document.name}>: {', '.join(named_variables)}: the case defines no variables. "
-            "Add variables: to the case file."
+            f"{', '.join(named_variables)}: the case defines no variables. "
+            "Add variables: to the case file.",
+            case_paths=tuple(named_variables),
+            file=f"<{document.name}>",
         )
     if variables is not None:
         # Read again as written, so an expression a substitution leaves alone still follows the
@@ -551,13 +561,14 @@ def _model_assignments(named: Mapping[str, FieldValue]) -> dict[str, FieldValue]
         if not isinstance(block, Mapping):
             raise CaseValidationError(
                 f"models: {value!r}: a study cannot drop the models that it names. Set "
-                "models.molecular, models.continuum or models.physics to swap one."
+                "models.molecular, models.continuum or models.physics to swap one.",
+                case_paths=("models",),
             )
         moved.update((f"models.{kind}", item) for kind, item in block.items())
     return moved
 
 
-def _revalidated(document: D, payload: dict[str, FieldValue], label: str) -> D:
+def _revalidated[D: CaseDocument](document: D, payload: dict[str, FieldValue], label: str) -> D:
     # A study's record rides on every rebuilt copy, its overrides recomputed against its view.
     record = document.models_record
     if record is not None:
@@ -565,7 +576,7 @@ def _revalidated(document: D, payload: dict[str, FieldValue], label: str) -> D:
     try:
         result = type(document).model_validate(payload)
     except ValidationError as error:
-        raise CaseValidationError(render_problems(label, error), error) from None
+        raise case_refusal(label, error) from None
     # The variables ride on it too, or a rebuild would write the case without them.
     variables = document.variables_record
     if variables is not None:
@@ -573,7 +584,7 @@ def _revalidated(document: D, payload: dict[str, FieldValue], label: str) -> D:
     return result if record is None else record.attached(result)
 
 
-def with_profile(document: D, path: str | Path) -> D:
+def with_profile[D: CaseDocument](document: D, path: str | Path) -> D:
     """Return ``document`` rewritten to take its pore profile from ``path``, then re-validated.
 
     Parameters
@@ -595,17 +606,17 @@ def with_profile(document: D, path: str | Path) -> D:
 NEUTRAL_SECTIONS: frozenset[str] = frozenset({"charge"})
 
 
-def with_section(document: D, name: str) -> D:
+def with_section[D: CaseDocument](document: D, name: str) -> D:
     """Return ``document`` with the empty neutral section ``name`` added."""
     if name not in NEUTRAL_SECTIONS:
-        raise ValueError(
+        raise InvalidValueError(
             f"Section {name!r} cannot be added from a default. Only "
             f"{', '.join(sorted(NEUTRAL_SECTIONS))} gives the same run when it is empty as "
             "when it is absent. Any other section changes the run or is refused. Write "
             "the section in the case file."
         )
     if getattr(document, name) is not None:
-        raise ValueError(f"Case {document.name!r} already has a {name}: section.")
+        raise InvalidValueError(f"Case {document.name!r} already has a {name}: section.")
     payload = document.model_dump(by_alias=True, mode="json")
     payload[name] = {}
     return _revalidated(document, payload, f"<{document.name} with {name}: {{}}>")
@@ -622,7 +633,8 @@ def _set_at(payload: dict[str, FieldValue], path: str, value: FieldValue) -> Non
         if not isinstance(cursor, dict) or cursor.get(component) is None:
             raise UnknownCasePathError(
                 f"{path!r} cannot be set on this case. {prefix} is absent from it, so there "
-                "is no block to substitute into. Give the base case that section first."
+                "is no block to substitute into. Give the base case that section first.",
+                case_paths=(path,),
             )
         cursor = cursor[component]
     last = components[-1]

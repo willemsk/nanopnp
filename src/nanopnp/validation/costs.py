@@ -23,6 +23,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import cast
 
+from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
 from nanopnp.io.case import CaseDocument, dump_case
 from nanopnp.io.case_paths import substitute
 from nanopnp.io.models import read_case
@@ -126,8 +127,14 @@ SOLVE_RUN = "nanopnp.solve.stage.SolveStage.run"
 _STAGE_TOTAL_GROUP = "stage-total"
 
 
-class CostStudyError(RuntimeError):
-    """A measurement cannot be trusted, or a leg cannot be run."""
+class CostStudyError(NanopnpError):
+    """A measurement cannot be trusted, or a leg cannot be run.
+
+    Exit 1: raised by the cost-study script, run as a module and never by a command of the CLI:
+    it reports a measurement that cannot be trusted, and the traceback is the diagnostic.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
 
 class CategoryTimer:

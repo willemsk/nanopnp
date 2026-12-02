@@ -12,7 +12,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from nanopnp.core.errors import EXIT_GATE, EXIT_OK
+from nanopnp.core.errors import EXIT_GATE, EXIT_OK, EXIT_UNEXPECTED, NanopnpError
 
 __all__ = [
     "EXPECTED_EXIT",
@@ -42,8 +42,15 @@ UP = "../"
 GENERATED = ("__pycache__",)
 
 
-class ExampleCommandError(RuntimeError):
-    """Raised when a documented command failed, or could not be run as written."""
+class ExampleCommandError(NanopnpError):
+    """Raised when a documented command failed, or could not be run as written.
+
+    Exit 1: raised by the VER-46 test harness that executes the worked examples' README
+    commands, never by a command of the CLI: it reports that one of those commands exited
+    nonzero, and the command's own exit code is the classified one.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
 
 @dataclass(frozen=True)
@@ -74,8 +81,9 @@ def tagged_commands(readme: Path, tag: str) -> list[list[str]]:
             argv = shlex.split(line[2:])
             if not argv or argv[0] not in PROGRAMS:
                 raise ExampleCommandError(
-                    f"{readme}: {line!r} runs {argv[0] if argv else 'nothing'}; a tagged "
-                    f"command runs one of {', '.join(PROGRAMS)}, without a shell"
+                    f"{line!r} runs {argv[0] if argv else 'nothing'}; a tagged "
+                    f"command runs one of {', '.join(PROGRAMS)}, without a shell",
+                    file=str(readme),
                 )
             commands.append(argv)
     return commands

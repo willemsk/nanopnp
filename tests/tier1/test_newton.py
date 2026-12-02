@@ -8,6 +8,7 @@ import math
 import ngsolve as ngs
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.mesh.primitives import SlabGeometry
 from nanopnp.numerics.gates import (
     FieldSampler,
@@ -76,7 +77,7 @@ def test_num16_reference_settings_are_the_defaults() -> None:
     ],
 )
 def test_num16_incoherent_settings_are_rejected(field: str, value: float) -> None:
-    with pytest.raises(ValueError, match=field.split("_")[0]):
+    with pytest.raises(InvalidValueError, match=field.split("_")[0]):
         NewtonSettings(**{field: value})  # type: ignore[arg-type]
 
 
@@ -238,7 +239,7 @@ def test_num17_increment_gates_without_an_increment_are_refused(
     orphan = ngs.GridFunction(space)
     sampler = FieldSampler(mesh, coordinates=("x", "y"))
 
-    with pytest.raises(ValueError, match="without an increment"):
+    with pytest.raises(InvalidValueError, match="without an increment"):
         damped_newton(
             _residual_form(space, screening_nm),
             state,

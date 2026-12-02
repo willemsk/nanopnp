@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from scipy.sparse import csr_matrix
 
 from nanopnp.core import extensions
+from nanopnp.core.errors import ComputedValueError, InvalidValueError, UnknownNameError
 from nanopnp.core.typing import AssembledForm, Expression, FESpace, GridFunction, Mesh, Option
 
 DEFAULT_SOLVER = "umfpack"
@@ -80,13 +81,13 @@ _REGISTRY: dict[str, SolverBuilder] = {}
 
 
 def register_solver(name: str, builder: SolverBuilder) -> None:
-    """Register a linear solver under ``name``; ValueError if rejected or taken."""
+    """Register a linear solver under ``name``; refuse one rejected or taken."""
     if name == "sparsecholesky":
-        raise ValueError(
+        raise InvalidValueError(
             f"linear solver 'sparsecholesky' cannot be registered: {_REJECTED['sparsecholesky']}"
         )
     if name in _REGISTRY:
-        raise ValueError(f"linear solver {name!r} is already registered")
+        raise InvalidValueError(f"linear solver {name!r} is already registered")
     _REGISTRY[name] = builder
 
 
@@ -97,13 +98,15 @@ def registered_solvers() -> tuple[str, ...]:
 
 
 def create_solver(name: str) -> LinearSolver:
-    """Build the linear solver registered as ``name``; KeyError if none is."""
+    """Build the linear solver registered as ``name``; refuse a name none is registered as."""
     extensions.load()
     try:
         builder = _REGISTRY[name]
     except KeyError:
         known = ", ".join(registered_solvers())
-        raise KeyError(f"unknown linear solver {name!r}; registered solvers are {known}") from None
+        raise UnknownNameError(
+            f"unknown linear solver {name!r}; registered solvers are {known}"
+        ) from None
     return builder()
 
 
@@ -117,15 +120,21 @@ def rejection(name: str) -> str | None:
 
 
 def check_solver(name: str) -> str:
-    """Return ``name`` if usable on this build; otherwise ValueError saying why."""
+    """Return ``name`` if usable on this build; otherwise refuse it, saying why."""
     extensions.load()
     if name in _REGISTRY:
         return name
     reason = rejection(name)
     if reason is not None:
-        raise ValueError(f"linear solver {name!r} is not usable: {reason}")
+        raise InvalidValueError(
+            f"linear solver {name!r} is not usable: {reason}",
+            case_paths=("numerics.linear.solver",),
+        )
     known = list(registered_solvers())
-    raise ValueError(f"unknown linear solver {name!r}; this build offers {known}")
+    raise InvalidValueError(
+        f"unknown linear solver {name!r}; this build offers {known}",
+        case_paths=("numerics.linear.solver",),
+    )
 
 
 def build_solver(solver: str | SpaceSolverBuilder, space: FESpace) -> LinearSolver:
@@ -212,7 +221,7 @@ def solve_superlu(
     try:
         factorisation = splu(system.tocsc())
     except RuntimeError as error:  # pragma: no cover - depends on the input matrix
-        raise RuntimeError(
+        raise ComputedValueError(
             f"SuperLU factorisation failed on a {system.shape[0]}x{system.shape[1]} system "
             f"with {system.nnz} nonzeros: {error}"
         ) from error

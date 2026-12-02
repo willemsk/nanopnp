@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Callable
-from typing import Any, ClassVar, Concatenate, ParamSpec, TypeVar
+from typing import Any, ClassVar, Concatenate
 from urllib.parse import urlencode
 
 from nicegui import events, ui
 
+from nanopnp.api.project import ProjectError
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.frame import Views, heading
@@ -75,15 +76,14 @@ SUPPLIED = {
     "inputs.mesh": "supplies its mesh (inputs.mesh)",
 }
 
-_S = TypeVar("_S", bound="_Pane[Any]")
-_P = ParamSpec("_P")
 
-
-def _keyed(method: Callable[Concatenate[_S, _P], None]) -> Callable[Concatenate[_S, _P], None]:
+def _keyed[S: "_Pane[Any]", **P](
+    method: Callable[Concatenate[S, P], None],
+) -> Callable[Concatenate[S, P], None]:
     # A section redrawn by an event reads the model's case and keys its walk once, as the
     # pane's build and refresh do: each read alone re-keys the walk.
     @functools.wraps(method)
-    def keyed(self: _S, /, *args: _P.args, **kwargs: _P.kwargs) -> None:
+    def keyed(self: S, /, *args: P.args, **kwargs: P.kwargs) -> None:
         with self.keyed_once():
             method(self, *args, **kwargs)
 
@@ -172,7 +172,7 @@ class _ContinuumPane(_Pane[ContinuumModel]):
             return
         try:
             self.model.pair(str(molecular) if molecular else None)
-        except ValueError as error:
+        except ProjectError as error:
             ui.notify(str(error), type="negative")
             return
         self.model.dismiss()

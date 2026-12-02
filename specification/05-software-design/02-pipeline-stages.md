@@ -8,7 +8,7 @@ description: "Each stage's inputs, outputs, tools and gate; contour conditioning
 
 | # | Stage | Inputs | Outputs | Tools | Validation gate |
 |---|---|---|---|---|---|
-| 1 | Structure ingestion and alignment (`structure`; FR-01 to FR-03) | PDB/mmCIF, optional trajectory, expected point group | Aligned ensemble; Cₙ axis on z at r = 0 | MDAnalysis 2.10+ (LGPLv3) for PDB and every trajectory format; gemmi 0.7+ (MPL-2.0) for mmCIF, which MDAnalysis 2.10 does not read; the Kabsch rotation for superposition, cross-checked against MDAnalysis `rotation_matrix` | Oligomeric state matches (ClyA 12, αHL 7, MspA 8); abort on missing chains (FR-03) |
+| 1 | Structure ingestion and alignment (`structure`; FR-01 to FR-03) | PDB/mmCIF, optional trajectory, expected point group | Aligned ensemble; Cₙ axis on z at r = 0 | MDAnalysis 2.11+ (LGPLv3) for PDB and every trajectory format; gemmi 0.7.5+ (MPL-2.0) for mmCIF, read with gemmi itself, as MDAnalysis reads mmCIF only from 2.11 and through gemmi; the Kabsch rotation for superposition, cross-checked against MDAnalysis `rotation_matrix` | Oligomeric state matches (ClyA 12, αHL 7, MspA 8); abort on missing chains (FR-03) |
 | 2 | Density map (`density`; FR-04) | Aligned ensemble, or stage 7's protonation artefact under `geometry.density.atoms: protonated` (the default); grid spacing, kernel | 3D density map | Vectorised numpy Gaussian deposition over a spherical stencil truncated at 10⁻⁶, per-atom width σR_i from the CHARMM radius set of the NOTE on stage 2 below, multiplied under `protonated` by the table's `charge.edits` radius scales, and keyed on the protonation key with its charge edits dropped (§5.3.1 NOTE on `charge.edits`), sharpness 0.93; the atoms are the protonated frames, hydrogens included, or the atoms as stage 1 loaded them under `as_loaded` (PHY-16); `gridData` IO. MDAnalysis `DensityAnalysis` is histogram-only and is not used (WP19) | Grid spacing 0.25–0.5 Å (FR-04); every atom has a radius; the map is finite and within [0, 1] |
 | 3 | Symmetry reduction to (r, z) (`symmetry`; FR-05, FR-06) | 3D map, n | (r, z) map; residual azimuthal variance, Cₙ-averaged and raw | numpy and `scipy.sparse`; exact cell–annulus overlap weights; the Cₙ average in the angular harmonic basis (WP19) | Variance emitted with the geometry (FR-06, CON-04); annular weights summing to the exact annulus areas. The radius profile against the probe-radius profile is stage 4's gate (§5.2.1, §8.2.2 B5) |
 | 4 | Contour extraction and conditioning (`contour`; FR-07, FR-08) | Stage 3's (r, z) mean; the aligned ensemble and its radius set, for the probe-radius profile, scaled under `geometry.density.atoms: protonated` by the `charge.edits` radius scales as stage 2's radii are (§5.3.1 NOTE on `charge.edits`); isolevel, smoothing and simplification tolerance | Closed conditioned polyline, a `nanopnp/profile/v0.5` document | scikit-image, Shapely (both BSD-3) and numpy, per §5.2.1 (WP20) | §5.2.1 (FR-08) |
@@ -18,7 +18,7 @@ description: "Each stage's inputs, outputs, tools and gate; contour conditioning
 | 7 | Charge assembly (`charge`; FR-13 to FR-15) | The protonation artefact, **and the deployed mesh** (its gate is evaluated there, PHY-19); on the consumer path, a supplied field document instead | ρ_pore(r, z), Q_net, dielectric field, ion-exclusion surface | The closed-form azimuthal kernel deposited on the deployed mesh (PHY-16, §8.2.4 D2); APBS 3.4.1 (BSD-3) cross-check through the test-only `apbs-binary` package; settings per PHY-16 | Charge conservation to 10⁻³ of Q_net on the deployed FE mesh, plus the per-z-slice cumulative check (FR-14, QR-03, PHY-19) |
 | 8 | Materials (`materials`; FR-16) | Electrolyte specification, correction model names, coefficient files | D_i, μ_i, η, ϱ, ε_r as fields in ⟨c⟩ and d | Correction registry, `data/corrections/willems2020_nacl.yaml` | Conformance values of §4.3 reproduced; clamps above 5.3 M logged with location and species (PHY-13) |
 | 9 | Case assembly (`case`; FR-26) | The case file | Resolved, validated case document, read by every other stage | `io/` schema validator, `physics/` model registry | Schema 'nanopnp/case/v0.6' validates, unknown keys rejected with a diagnostic naming the key (IF-03); round trip semantically identical (FR-26) |
-| 10 | Solve (`solve`; FR-17) | Resolved case, mesh, charge and dielectric fields, materials; continuation ladder, optional warm start | Converged fields, iteration history | NGSolve 6.2.2606+ (LGPL-2.1), damped Newton; UMFPACK (GPL-2+) or scipy SuperLU (BSD) (CON-08) | No negative concentration at any nonlinear iterate; ladder completed to the target rung (FR-17); §6.5, §6.6 govern |
+| 10 | Solve (`solve`; FR-17) | Resolved case, mesh, charge and dielectric fields, materials; continuation ladder, optional warm start | Converged fields, iteration history | NGSolve 6.2.2608+ (LGPL-2.1), damped Newton; UMFPACK (GPL-2+) or scipy SuperLU (BSD) (CON-08) | No negative concentration at any nonlinear iterate; ladder completed to the target rung (FR-17); §6.5, §6.6 govern |
 | 11 | QoI extraction (`qoi`; FR-22, FR-23) | Converged fields | I, t₊, RR, EOF rate, F^em(z), F^hd(z), ΔU(z) | Domain/indicator form and variational reaction flux, both implemented | The two routes agree within the stated tolerance, checked in CI (FR-23, QR-04); §6.7 governs |
 | 12 | Reporting and export (`report`; FR-25, FR-28) | Results, artefact hashes, environment | XDMF/HDF5 field export (when `outputs:` asks for `fields`), run record, case file, manifest | `post/`, `io/` | Manifest complete and sufficient to reconstruct the run (FR-25, QR-08) |
 
@@ -491,6 +491,24 @@ For a straight-sided tetrahedron they are the same two measures: SICN is `3/(‖
 `3 r_in / R_circ`. Both equal Gmsh's, and the floor is the triangle's. On a unit equilateral base with the
 apex at height `t` over its centroid, `SICN = 0.3` at `t = 0.118496`, where gamma is 0.116545, and
 `gamma = 0.3` at `t = 0.204269`, where SICN is 0.492667.
+
+NOTE (the region's grid; FR-09, FR-10, VER-62; WP7.01): stage 5 rounds every coordinate it hands the
+mesher, the profile's vertices in the model frame, the ion-exclusion shell's loop and the ends of the
+membrane's inner chord, to the nearest multiple of 10⁻⁹ nm (`GRID_NM`), and its key carries the grid.
+Netgen's mesh of a profile is not continuous in it: two regions of `2wcd-charged` that NumPy's AVX2
+and AVX512 dispatch derive at most 9.7 × 10⁻¹⁴ nm apart meshed to 6171 and 6185 triangles, and a
+random move of 10⁻¹² nm splits half and half between 6185 and 6193, under Netgen 2606 and 2608
+alike. On the grid both regions mesh to one mesh, 3194 vertices and 6199 triangles, under either
+version, and a coordinate moves by at most 5 × 10⁻¹⁰ nm, four orders under the 0.04 nm of the finest
+wall size. A profile that rounding would leave with a repeated vertex or a crossing is refused at
+stage 5's gate `profile on the grid`. The chord is cut away with the pore face, but the cut of the
+bilayer planes reads its ends at round-off: one profile meshed with the chord on the grid and off it gives two content
+hashes. The grid cures a move that leaves each coordinate on one side of a grid midpoint,
+`(k + ½) × 10⁻⁹` nm. A coordinate within the move of a midpoint still rounds to either neighbour.
+Between those two regions 279 of 322 coordinates moved, by 5.1 × 10⁻¹² nm in sum, so a midpoint
+falls inside one of the moves with a chance of at most 0.5 %, up to one derivation in about 200;
+such a walk deploys a second mesh, which VER-62 folds as any other. A region drawn as a record (FR-27), as
+`nanopnp.mesh.reference` draws one, is meshed as written.
 
 NOTE (the pore's 3D mesh; CON-01's NOTE; §8.2.62 BL4): the 3D benchmarks' pore is the fluid alone, the lumen
 and two half-ball reservoirs, meshed by netgen at the idealised pore's grading with `optsteps3d` 8, gated on

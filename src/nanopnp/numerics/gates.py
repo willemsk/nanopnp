@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     import numpy as np
 
 from nanopnp.core.constants import AVOGADRO
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
 from nanopnp.core.scaling import MOL_PER_M3_PER_MOL_PER_L, NM_PER_M
 from nanopnp.core.typing import Expression, Mesh
 
@@ -37,8 +38,10 @@ def _where(coordinates: Sequence[str], location: Sequence[float], digits: int = 
     )
 
 
-class GateViolationError(RuntimeError):
+class GateViolationError(NanopnpError):
     """A numerical gate failed (NUM-17); the solve must stop."""
+
+    exit_code = EXIT_GATE
 
     def __init__(
         self,
@@ -48,6 +51,9 @@ class GateViolationError(RuntimeError):
         location: tuple[float, ...] | None = None,
         coordinates: tuple[str, ...] = ("r", "z"),
         detail: str = "",
+        *,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
     ) -> None:
         self.gate = gate
         self.quantity = quantity
@@ -56,7 +62,11 @@ class GateViolationError(RuntimeError):
         self.detail = detail
         where = "" if location is None else f" at {_where(coordinates, location)}"
         clause = f"; {detail}" if detail else ""
-        super().__init__(f"{gate} gate failed: {quantity} = {value:.6g}{where}{clause}")
+        super().__init__(
+            f"{gate} gate failed: {quantity} = {value:.6g}{where}{clause}",
+            case_paths=case_paths,
+            file=file,
+        )
 
 
 _SAMPLER_CACHE = "_nanopnp_field_samplers"
@@ -113,7 +123,7 @@ class FieldSampler:
 
         dimension = int(self.mesh.dim)
         if len(self.coordinates) != dimension:
-            raise ValueError(
+            raise InvalidValueError(
                 f"the sampler names {len(self.coordinates)} coordinates, "
                 f"{', '.join(self.coordinates)}, for a {dimension}D mesh"
             )
@@ -122,7 +132,7 @@ class FieldSampler:
             selected = self.mesh.Materials(self.materials).Mask()
             if selected.NumSet() == 0:
                 known = ", ".join(sorted(set(self.mesh.GetMaterials())))
-                raise ValueError(
+                raise InvalidValueError(
                     f"no material matching {self.materials!r} in this mesh; it has {known}"
                 )
             elements = [el for el in elements if selected[el.index]]
@@ -149,12 +159,12 @@ class FieldSampler:
         return np.unique(rounded, axis=0)
 
     def evaluate(self, expression: Expression) -> np.ndarray:
-        """Return ``expression`` at every sample point; ValueError if not scalar."""
+        """Return ``expression`` at every sample point; refuse one that is not scalar."""
         import numpy as np
 
         values = np.asarray(expression(self.located)).reshape(len(self.points), -1)
         if values.shape[1] != 1:
-            raise ValueError(
+            raise InvalidValueError(
                 f"gate expressions must be scalar, got {values.shape[1]} components; "
                 "sample each component separately"
             )
@@ -236,7 +246,7 @@ class PackingFractionGate:
 
     def __post_init__(self) -> None:
         if not self.concentrations:
-            raise ValueError(
+            raise InvalidValueError(
                 "the packing-fraction gate needs at least one species; an empty mapping "
                 "would make Phi undefined and the NUM-17 assertion vacuous"
             )
@@ -433,7 +443,7 @@ class PecletDiagnostic:
         import numpy as np
 
         if not self.peclet:
-            raise ValueError(
+            raise InvalidValueError(
                 "the Pe_h diagnostic was given no species; NUM-12 evaluates it on the "
                 "advective velocity of each ion, so an empty mapping reports a maximum of "
                 "zero from a diagnostic that sampled nothing"

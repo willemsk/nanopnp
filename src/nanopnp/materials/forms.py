@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Protocol, TypeAlias
 
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.typing import Numeric
 
 __all__ = [
@@ -205,9 +206,11 @@ FORM_PARAMETERS: Mapping[str, frozenset[str]] = {
 
 
 def get_form(name: str) -> FormFunction:
-    """Return the correction form registered under ``name``; KeyError if none is."""
+    """Return the correction form registered under ``name``; refuse an unknown name."""
     try:
         return FORMS[name]
     except KeyError:
         known = ", ".join(sorted(FORMS))
-        raise KeyError(f"unknown correction form {name!r}; registered forms are {known}") from None
+        raise UnknownNameError(
+            f"unknown correction form {name!r}; registered forms are {known}"
+        ) from None

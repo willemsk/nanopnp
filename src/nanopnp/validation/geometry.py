@@ -14,8 +14,9 @@ from pydantic import BaseModel, ConfigDict
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.geometry.profile import PoreProfile, load_profile, plane_crossings
-from nanopnp.geometry.region import to_model_frame
+from nanopnp.geometry.region import on_grid, to_model_frame
 from nanopnp.io.case import Geometry
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import load_case
@@ -53,8 +54,10 @@ PQR2GRID_SPACING_NM = 0.05
 ISOLEVELS = (0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.50)
 
 
-class GeometryComparisonError(ValueError):
+class GeometryComparisonError(NanopnpError):
     """Raised when a VAL-05 comparison cannot be made, or fails its leg's tolerance."""
+
+    exit_code = EXIT_GATE
 
 
 class MissingPlaneError(GeometryComparisonError):
@@ -64,12 +67,24 @@ class MissingPlaneError(GeometryComparisonError):
 class GeometryToleranceError(GeometryComparisonError):
     """Raised when a gated quantity exceeds its leg's tolerance, naming the leg, value and z."""
 
-    def __init__(self, leg: str, quantity: str, value: str, threshold: str, location: str) -> None:
+    def __init__(
+        self,
+        leg: str,
+        quantity: str,
+        value: str,
+        threshold: str,
+        location: str,
+        *,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+    ) -> None:
         self.leg = leg
         self.quantity = quantity
         super().__init__(
             f"VAL-05 ({leg} leg): {quantity} is {value}, above the tolerance {threshold}, "
-            f"{location}"
+            f"{location}",
+            case_paths=case_paths,
+            file=file,
         )
 
 
@@ -547,7 +562,7 @@ def sweep_isolevels(
     workspace: Path,
     isolevels: Sequence[float] = ISOLEVELS,
 ) -> list[IsolevelPoint]:
-    """Re-run stage 4 at each isolevel on ``store``'s cached map, and compare each.
+    """Re-run stage 4 at each isolevel on ``store``'s cached map; compare each on stage 5's grid.
 
     Parameters
     ----------
@@ -578,7 +593,7 @@ def sweep_isolevels(
             points.append(IsolevelPoint(isolevel=isolevel, refusal=str(refusal)))
             continue
         profile = load_profile(result.artefacts["contour"].payload[PAYLOAD_NAME])
-        model = to_model_frame(profile.as_array(), centre_z_nm)
+        model = on_grid(to_model_frame(profile.as_array(), centre_z_nm))
         try:
             comparison = compare_profiles(model, reference, strict=False)
         except GeometryComparisonError as refusal:

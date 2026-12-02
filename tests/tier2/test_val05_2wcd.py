@@ -17,7 +17,7 @@ from nanopnp.core.paths import profile_file
 from nanopnp.geometry.contour import PAYLOAD_NAME as CONTOUR_PAYLOAD
 from nanopnp.geometry.profile import load_profile
 from nanopnp.geometry.region import PAYLOAD_NAME as REGION_PAYLOAD
-from nanopnp.geometry.region import read_region, to_model_frame
+from nanopnp.geometry.region import on_grid, read_region, to_model_frame
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import RunResult
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
@@ -128,7 +128,7 @@ def walked(
     }
     record = read_region(region.artefacts["region"].payload[REGION_PAYLOAD])
     stage4 = load_profile(stage1.artefacts["contour"].payload[CONTOUR_PAYLOAD]).as_array()
-    assert np.array_equal(record.points(), to_model_frame(stage4, centre))
+    assert np.array_equal(record.points(), on_grid(to_model_frame(stage4, centre)))
     assert record.membrane.centre_z_nm == centre
     logger.info(
         "2WCD stages 1-5: %s s; C-alpha centroid z = %.4f nm in the stage-1 frame, "

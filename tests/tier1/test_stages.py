@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.core.stages import (
     CancelFlag,
     Cancelled,
@@ -178,7 +179,7 @@ def test_ver25_cancellation_is_not_an_error_subclass_of_the_gates() -> None:
     from nanopnp.numerics.gates import GateViolationError
 
     assert not issubclass(Cancelled, GateViolationError)
-    assert issubclass(Cancelled, RuntimeError)
+    assert issubclass(Cancelled, NanopnpError)
 
 
 # -- the materials stage, which needs no mesh ---------------------------------
@@ -224,14 +225,14 @@ def test_fr27_a_function_stage_is_keyed_by_its_code_and_its_inputs(tmp_path: Pat
     assert "elements" not in [info.name for info in other.stages]
     assert "elements" not in other.run(case, upto="mesh").artefacts
 
-    with pytest.raises(ValueError, match="stage of the pipeline"):
+    with pytest.raises(InvalidValueError, match="stage of the pipeline"):
         session.register_stage(elements, name="mesh")
-    with pytest.raises(ValueError, match="'nonsense'"):
+    with pytest.raises(InvalidValueError, match="'nonsense'"):
         session.register_stage(lambda nonsense: {}, name="bad")
     session.register_stage(lambda mesh: [1], name="listing")
-    with pytest.raises(TypeError, match="mapping"):
+    with pytest.raises(InvalidValueError, match="mapping"):
         session.run(case, upto="listing")
-    with pytest.raises(ValueError, match="elements"):
+    with pytest.raises(InvalidValueError, match="elements"):
         session.sweep(case, axis="bias_V", values=[0.0, 0.1], workers=2)
 
 

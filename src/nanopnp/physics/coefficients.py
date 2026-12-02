@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from nanopnp.core.constants import FARADAY
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.scaling import NM_PER_M, Scales
 from nanopnp.core.typing import Expression, Numeric
 from nanopnp.materials.electrolyte import Electrolyte
@@ -59,7 +60,7 @@ class NondimensionalCoefficients:
 
     def __post_init__(self) -> None:
         if self.scales.length_nm != MESH_LENGTH_UNIT_NM:
-            raise ValueError(
+            raise InvalidValueError(
                 f"the reference length is {self.scales.length_nm} nm but the mesh is built in "
                 f"{MESH_LENGTH_UNIT_NM} nm units; every gradient in the weak forms would be wrong "
                 "by that ratio with no diagnostic. Build the scales with mesh_unit_scales()"
@@ -68,7 +69,7 @@ class NondimensionalCoefficients:
             ion.name for ion in self.electrolyte.species if ion.name not in self.concentrations
         ]
         if missing:
-            raise ValueError(
+            raise InvalidValueError(
                 f"no concentration expression for {', '.join(missing)}; the electrolyte solves for "
                 f"{', '.join(ion.name for ion in self.electrolyte.species)}"
             )

@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from nanopnp.charge.stage import ResolvedFields, case_fields, read_fields
 from nanopnp.core.constants import thermal_voltage
+from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, content_hash
 from nanopnp.io.artefact import SOLUTION_SCHEMA, Artefact
 from nanopnp.mesh.ingest import deployed_mesh
@@ -142,8 +143,10 @@ OPERATOR_KEYS: tuple[str, ...] = (
 )
 
 
-class StateMismatchError(RuntimeError):
+class StateMismatchError(NanopnpError):
     """A stored state does not describe the run it is restored into; raised rather than adapted."""
+
+    exit_code = EXIT_GATE
 
 
 class WarmStartError(StateMismatchError):
@@ -385,16 +388,21 @@ def _descriptor(
     return record
 
 
+def _refusal(error: type[StateMismatchError], message: str) -> StateMismatchError:
+    return error(message)
+
+
 def _check_descriptor_keys(
     stored: Mapping[str, Any], path: Path, error: type[StateMismatchError]
 ) -> None:
     if sorted(stored) != sorted(DESCRIPTOR_KEYS):
         missing = sorted(set(DESCRIPTOR_KEYS) - set(stored))
         extra = sorted(set(stored) - set(DESCRIPTOR_KEYS))
-        raise error(
+        raise _refusal(
+            error,
             f"{path} carries a descriptor this version cannot gate: "
             f"missing {missing or 'nothing'}, unexpected {extra or 'nothing'}. "
-            "A changed payload contract is a changed artefact schema version (section 5.3.2)"
+            "A changed payload contract is a changed artefact schema version (section 5.3.2)",
         )
 
 

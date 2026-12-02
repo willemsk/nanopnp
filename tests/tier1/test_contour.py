@@ -13,6 +13,7 @@ import yaml
 from shapely.geometry import Point, Polygon, box
 
 from nanopnp import Case, Session
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.stages import create
 from nanopnp.geometry import contour
 from nanopnp.geometry.contour import (
@@ -359,7 +360,7 @@ def test_ver51_probe_ring_closed_form() -> None:
     assert np.max(np.abs(probe_radius_profile(frames[:1], radii, z) - exact(z0))) <= 1e-12
     mean = 0.5 * (exact(z0) + exact(z0 + shift))
     assert np.max(np.abs(probe_radius_profile(frames, radii, z) - mean)) <= 1e-12
-    with pytest.raises(ValueError, match="11 radii for 12 atoms"):
+    with pytest.raises(InvalidValueError, match="11 radii for 12 atoms"):
         probe_radius_profile(frames, radii[:11], z)
 
 

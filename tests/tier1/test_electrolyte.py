@@ -5,6 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte, IonSpecies
 from nanopnp.materials.forms import NGSolveOps, NumpyOps
 
@@ -36,7 +37,7 @@ def test_ionic_strength_is_available_as_a_named_option(epnpns: Electrolyte) -> N
     assert replace(divalent, driver="average").average_concentration(
         [2000.0, 1000.0]
     ) == pytest.approx(1.5)
-    with pytest.raises(ValueError, match="unknown correction driver"):
+    with pytest.raises(InvalidValueError, match="unknown correction driver"):
         Electrolyte.from_parameter_file("willems2020_nacl", driver="ionic-strength")
 
 
@@ -46,7 +47,7 @@ def test_driver_accepts_arrays(epnpns: Electrolyte) -> None:
 
 
 def test_wrong_species_count_is_rejected(epnpns: Electrolyte) -> None:
-    with pytest.raises(ValueError, match="expected 2 concentrations"):
+    with pytest.raises(InvalidValueError, match="expected 2 concentrations"):
         epnpns.average_concentration([1000.0])
 
 
@@ -122,7 +123,7 @@ def test_langevin_is_accurate_across_the_series_cutoff() -> None:
 
 def test_species_temperature_must_match_the_electrolyte(epnpns: Electrolyte) -> None:
     warm = IonSpecies(name="Na+", valence=1, diffusivity_0=1.334e-9, steric_diameter=0.5e-9)
-    with pytest.raises(ValueError, match="different from the electrolyte"):
+    with pytest.raises(InvalidValueError, match="different from the electrolyte"):
         replace(epnpns, temperature_K=310.0, species=(warm, epnpns.species[1]))
 
 
@@ -139,7 +140,7 @@ def test_a_parameter_file_becomes_selectable_without_a_code_change() -> None:
 # FR-25
 def test_phy21_switches_and_corrections_cannot_disagree() -> None:
     full = Electrolyte.from_parameter_file()
-    with pytest.raises(ValueError, match="switches and its resolved corrections disagree"):
+    with pytest.raises(InvalidValueError, match="switches and its resolved corrections disagree"):
         replace(full, switches=CorrectionSwitches.classical())
 
 
@@ -169,7 +170,7 @@ def test_phy21_with_switches_round_trips_back_to_the_full_configuration() -> Non
 def test_phy21_an_ablated_sub_switch_is_caught_too() -> None:
     full = Electrolyte.from_parameter_file()
     ablated = replace(full.switches, mobility=replace(full.switches.mobility, wall=False))
-    with pytest.raises(ValueError, match="wall="):
+    with pytest.raises(InvalidValueError, match="wall="):
         replace(full, switches=ablated)
 
     honest = full.with_switches(ablated)

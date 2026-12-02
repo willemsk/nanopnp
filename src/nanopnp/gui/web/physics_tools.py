@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from nicegui import run, ui
 from nicegui.elements.mixins.text_element import TextElement
 
+from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal, UnknownNameError
 from nanopnp.core.paths import correction_source, names_a_path
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.chart import Chart
@@ -107,7 +108,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
     def declared_unread(self) -> frozenset[str]:
         try:
             return declaration(str(self.model.shown(MODEL))).unread if self.model else frozenset()
-        except KeyError:
+        except UnknownNameError:
             return frozenset()
 
     def aside(self, path: str) -> str | None:
@@ -195,7 +196,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
                 return
             self.own_status()
 
-    def show_cards(self, problem: str | None, refusal: tuple[str, str] | None) -> None:
+    def show_cards(self, problem: Refusal | None, refusal: tuple[str, Refusal] | None) -> None:
         self.cards.clear()
         self.flagged = None
         with self.cards:
@@ -250,7 +251,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
         name = str(model.shown(MODEL))
         try:
             declared = declaration(name)
-        except KeyError:
+        except UnknownNameError:
             return
         why = None
         record = switch_at(path)
@@ -286,7 +287,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             with self.rows[path]:
                 ui.label(why).classes("field-hint")
 
-    def holds(self, tool_id: str, problem: str) -> tuple[str, str, str] | None:
+    def holds(self, tool_id: str, problem: Refusal) -> tuple[str, str, str] | None:
         model = self.model
         path = None if model is None else self.problem_path(problem)
         found = None if path is None else self.tool_of(path)
@@ -318,23 +319,17 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             if path in given:
                 control.props(f'hint="{given[path]} in the set"')
 
-    def problem_path(self, problem: str) -> str | None:
-        """Return the field a shown case's refusal names, its solid's row or another suite's."""
+    def problem_path(self, problem: Refusal) -> str | None:
+        """Return the field a shown case's refusal is about, its solid's row or another suite's."""
         model = self.model
         if model is None:
             return None
         path = model.refused_path(problem)
-        if path is not None and path.startswith(PERMITTIVITIES):
-            # A missing permittivity names its solid: its row takes the mark.
-            # A name in quotes is the one refused; a bare one may be listed as allowed.
-            named = [solid for solid in self.solids() if f"'{solid}'" in problem] or [
-                solid for solid in self.solids() if solid in problem
-            ]
-            return f"{PERMITTIVITIES}.{named[0]}" if named else path
-        if path is not None:
-            return path
-        # A value of the study's continuum model: its field, in the Continuum suite.
-        return next((key for key in sorted(FIELDS, key=len, reverse=True) if key in problem), None)
+        if path is not None and path.startswith(f"{PERMITTIVITIES}."):
+            # A permittivity names its solid: its row takes the mark where the model shows one.
+            solid = path.removeprefix(f"{PERMITTIVITIES}.")
+            return path if solid in self.solids() else PERMITTIVITIES
+        return path
 
     def lead(self, path: str | None) -> str | None:
         record = None if path is None else switch_at(path)
@@ -343,7 +338,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             try:
                 declared = declaration(name)
                 honoured = declared.switches[record.name]
-            except KeyError:
+            except (UnknownNameError, KeyError):
                 return super().lead(path)
             if len(honoured) == 1:
                 # Each switch the model cannot run with, in one line: each is its own refusal.
@@ -393,7 +388,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             return {}
         try:
             document = load_corrections(self.parameter_set())
-        except (ValueError, OSError, KeyError):
+        except (InvalidValueError, ValueError, OSError):
             return {}
         ions = sorted({f"{ion.steric_diameter_nm:g}" for ion in document.species.values()})
         return {
@@ -406,7 +401,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             return None
         try:
             return load_corrections(self.parameter_set()).concentration_validity_M
-        except (ValueError, OSError, KeyError):
+        except (InvalidValueError, ValueError, OSError):
             return None
 
     def parameter_set(self) -> str:
@@ -479,7 +474,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             return
         try:
             earlier = model.project.choose_physics(model.name, chosen)
-        except (ValueError, KeyError) as error:
+        except (NanopnpError, ValueError, KeyError) as error:
             ui.notify(str(error).replace(f"{model.project.root}/", ""), type="negative")
             return
         if earlier:
@@ -539,7 +534,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
                 continue
             try:
                 model.project.set_value("physics", model.name, path, value)
-            except ValueError as error:
+            except (NanopnpError, ValueError) as error:
                 ui.notify(str(error).replace(f"{model.project.root}/", ""), type="negative")
         self.built.changes_moved()
         self.soon(self.built.reopen)
@@ -692,7 +687,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
                 return
             try:
                 roles = role_conditions(case_model(resolved), resolved.ground)
-            except (ValueError, KeyError) as error:
+            except (NanopnpError, KeyError, ValueError) as error:
                 ui.label(f"The roles cannot be read: {error}").classes("later")
                 return
             for name, texts in roles.items():
@@ -769,7 +764,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
         name = str(model.shown(MODEL))
         try:
             declared = declaration(name)
-        except KeyError:
+        except UnknownNameError:
             ui.label(f"No model has the name {name}.").classes("later")
             return
         shown = written(declared.terms, lambda term: self.term_state(term) is None)
@@ -827,7 +822,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             return
         try:
             built = case_model(resolved)
-        except (ValueError, KeyError) as error:
+        except (NanopnpError, KeyError, ValueError) as error:
             ui.label(f"The model does not build: {error}").classes("later")
             return
         heading("Fields", 3)

@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from nanopnp.core.errors import EXIT_GATE, ComputedValueError, InvalidValueError, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -25,8 +26,10 @@ DISPLACEMENT_BUDGET_NM = 0.01
 _Z = (0.0, 0.0, 1.0)
 
 
-class SymmetryGateError(ValueError):
+class SymmetryGateError(NanopnpError):
     """A stage-1 symmetry gate refused the structure."""
+
+    exit_code = EXIT_GATE
 
 
 @dataclass(frozen=True)
@@ -45,13 +48,19 @@ class RigidFit:
 
 
 def kabsch(mobile: np.ndarray, reference: np.ndarray) -> RigidFit:
-    """Return the rigid transform that best superposes ``mobile`` on ``reference``."""
+    """Return the rigid transform that best superposes ``mobile`` on ``reference``.
+
+    Raises
+    ------
+    InvalidValueError
+        If the arrays are not two ``(m, 3)`` arrays of one shape.
+    """
     import numpy as np
 
     mobile = np.asarray(mobile, dtype=np.float64)
     reference = np.asarray(reference, dtype=np.float64)
     if mobile.shape != reference.shape or mobile.ndim != 2 or mobile.shape[1] != 3:
-        raise ValueError(
+        raise InvalidValueError(
             f"a superposition needs two (m, 3) arrays of the same shape; got {mobile.shape} and "
             f"{reference.shape}"
         )
@@ -195,14 +204,20 @@ def tilt_deg(axis: np.ndarray) -> float:
 
 
 def measure_axis(chains: np.ndarray, n: int) -> AxisRecord:
-    """Find the Cₙ axis of an assembly, without gating it."""
+    """Find the Cₙ axis of an assembly, without gating it.
+
+    Raises
+    ------
+    InvalidValueError
+        If ``n`` is below 2, or ``chains`` does not hold ``n`` chains.
+    """
     import numpy as np
 
     chains = np.asarray(chains, dtype=np.float64)
     if n < 2:
-        raise ValueError("a permutation needs two units to superpose, and C1 has one")
+        raise InvalidValueError("a permutation needs two units to superpose, and C1 has one")
     if chains.shape[0] != n:
-        raise ValueError(f"expected {n} chains for C{n}, got {chains.shape[0]}")
+        raise InvalidValueError(f"expected {n} chains for C{n}, got {chains.shape[0]}")
 
     order = chain_order(chains, initial_axis(chains))
     fit = cyclic_fit(chains, order)
@@ -329,23 +344,30 @@ def check_z_axis(record: AxisRecord, z_extent_nm: tuple[float, float]) -> Displa
             f"the detected C{record.n} axis over the C-alpha axial extent "
             f"[{z_extent_nm[0]:.2f}, {z_extent_nm[1]:.2f}] nm (tilt {found.tilt_deg:.3f} "
             f"degrees, offset {found.offset_nm:.4f} nm), against a budget of "
-            f"{DISPLACEMENT_BUDGET_NM:g} nm; use symmetry.axis: auto"
+            f"{DISPLACEMENT_BUDGET_NM:g} nm; use symmetry.axis: auto",
+            case_paths=("structure.symmetry.axis",),
         )
     return found
 
 
 def minimal_rotation(axis: np.ndarray) -> np.ndarray:
-    """Return the smallest rotation taking the unit ``axis`` to the file's z."""
+    """Return the smallest rotation taking the unit ``axis`` to the file's z.
+
+    Raises
+    ------
+    ComputedValueError
+        If the axis is antiparallel to z, or is not a finite unit vector.
+    """
     import numpy as np
 
     z = np.array(_Z)
     cross = np.cross(axis, z)
     sine = float(np.linalg.norm(cross))
     cosine = float(axis @ z)
-    if sine < 1e-15:
+    if not sine >= 1e-15:
         if cosine > 0.0:
             return np.eye(3)
-        raise ValueError("the axis is antiparallel to z; the orientation gate refuses this")
+        raise ComputedValueError("the axis is antiparallel to z; the orientation gate refuses this")
     k = cross / sine
     skew = np.array([[0.0, -k[2], k[1]], [k[2], 0.0, -k[0]], [-k[1], k[0], 0.0]])
     return np.asarray(np.eye(3) + sine * skew + (1.0 - cosine) * (skew @ skew), dtype=np.float64)

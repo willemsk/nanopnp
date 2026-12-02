@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -22,8 +23,10 @@ __all__ = ["ReopenedRun", "RunError", "reopen"]
 SOLVE_STAGE = "solve"
 
 
-class RunError(ValueError):
+class RunError(NanopnpError):
     """A run directory cannot be reopened for comparison."""
+
+    exit_code = EXIT_CASE
 
 
 @dataclass(frozen=True)
@@ -54,7 +57,7 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
     ------
     RunError
         The run stopped before the solve, or the store lacks its artefact.
-    FileNotFoundError
+    MissingFileError
         Not a run directory.
     ManifestHashError
         The manifest, the run record or the case file was edited after the run wrote it.

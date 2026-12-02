@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.typing import Expression, Mesh
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -83,7 +84,7 @@ def nearest_solid_permittivity(mesh: Mesh, permittivities: Mapping[str, float]) 
 
     Raises
     ------
-    ValueError
+    InvalidValueError
         If no mesh material is in ``permittivities``, or the mesh holds a non-triangle cell.
     """
     key = tuple(sorted(permittivities.items()))
@@ -103,19 +104,23 @@ def nearest_solid_permittivity(mesh: Mesh, permittivities: Mapping[str, float]) 
 
     names = mesh.GetMaterials()
     elements = mesh.ngmesh.Elements2D().NumPy()
-    if not bool(np.all(np.asarray(elements["np"]) == 3)):
-        raise ValueError("the nearest-solid permittivity is taken over triangles only")
+    # `nodes` is as wide as the widest element (6.2.2608) or eight wide (6.2.2606), zero past a
+    # triangle's three vertices, and a quad's fourth, numbered from one, is never zero
+    nodes = np.asarray(elements["nodes"])
+    if not bool(np.all(nodes[:, 3:] == 0)):
+        raise InvalidValueError("the nearest-solid permittivity is taken over triangles only")
     # Netgen numbers from one; NGSolve's element order is Elements2D order
-    vertices = np.asarray(elements["nodes"])[:, :3] - 1
+    vertices = nodes[:, :3] - 1
     coordinates = np.asarray(mesh.ngmesh.Coordinates(), dtype=np.float64)[:, :2]
     centroids = coordinates[vertices].mean(axis=1)
     by_material = np.array([permittivities.get(name, np.nan) for name in names])
     own = by_material[np.asarray(elements["index"]) - 1]
     solid = np.isfinite(own)
     if not bool(solid.any()):
-        raise ValueError(
+        raise InvalidValueError(
             f"no material of this mesh ({', '.join(sorted(set(names)))}) has a solid "
-            "permittivity, so a solid fraction has no eps_p to blend towards (§4.4)"
+            "permittivity, so a solid fraction has no eps_p to blend towards (§4.4)",
+            case_paths=("physics.solid_permittivities",),
         )
     values = own.copy()
     if not bool(solid.all()):

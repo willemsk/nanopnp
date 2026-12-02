@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
@@ -25,13 +24,6 @@ class MolecularModel(BuiltModel):
     kind: ClassVar[ModelKind] = "molecular"
     stages: ClassVar[tuple[str, ...]] = STAGES
     upto: ClassVar[str] = BUILD_UPTO["molecular"]
-    paths: ClassVar[re.Pattern[str]] = re.compile(r"\b(?:structure|charge)(?:\.[a-z_]+)+")
-    gate_paths: ClassVar[tuple[tuple[str, str], ...]] = (
-        ("axis: z", "structure.symmetry.axis"),
-        ("displacement gate", "structure.symmetry.axis"),
-        ("channel", "structure.symmetry.axis"),
-        ("expects", "structure.symmetry.point_group"),
-    )
 
     def membrane(self) -> tuple[Membrane, str | None]:
         """Return the membrane of the first study that names this model, and that study.

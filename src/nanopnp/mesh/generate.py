@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.core import extensions
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.pore import IdealisedRegionRecord
 from nanopnp.geometry.region import RegionRecord
@@ -46,17 +47,30 @@ MESH_FILENAME = "mesh.msh"
 """The generated mesh's file in the stage-6 workspace, and its payload file name."""
 
 
-class WallSizeGateError(ValueError):
+class WallSizeGateError(NanopnpError):
     """A generated mesh's ``wall`` is coarser than its size field asked for."""
 
-    def __init__(self, criterion: str, measured: str, threshold: str, where: str) -> None:
+    exit_code = EXIT_GATE
+
+    def __init__(
+        self,
+        criterion: str,
+        measured: str,
+        threshold: str,
+        where: str,
+        *,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+    ) -> None:
         self.criterion = criterion
         self.measured = measured
         self.threshold = threshold
         self.where = where
         super().__init__(
             f"stage 6 wall-size gate, {criterion}: {measured}, against {threshold}, {where} "
-            "(section 5.3.1 NOTE on numerics.mesh, FR-10)"
+            "(section 5.3.1 NOTE on numerics.mesh, FR-10)",
+            case_paths=case_paths,
+            file=file,
         )
 
 
@@ -143,7 +157,7 @@ def sizing_parameters(
     settings = create_mesher(backend).settings(exclusion=exclusion)
     clash = sorted(set(settings) & COMMON_RECIPE_KEYS)
     if clash:
-        raise ValueError(
+        raise InvalidValueError(
             f"mesher {backend!r} returns settings {', '.join(clash)}, which the common stage-6 "
             "recipe already keys; a mesher's settings carry only its own entries"
         )

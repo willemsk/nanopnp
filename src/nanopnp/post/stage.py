@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.charge.stage import fixed_charge_density
+from nanopnp.core.errors import ComputedValueError
 from nanopnp.core.stages import (
     CancelToken,
     Progress,
@@ -241,7 +242,7 @@ class QoIStage:
         state_path = prepared.solution.payload.get(STATE_KEY)
         if state_path is None:
             carried = ", ".join(sorted(prepared.solution.payload)) or "nothing"
-            raise KeyError(
+            raise ComputedValueError(
                 f"the solve artefact carries no {STATE_KEY!r} payload (the {STATE_FILENAME} "
                 f"record); it carries {carried}. "
                 "Stage 11 restores the state to reassemble the NUM-25 residual and cannot extract "
@@ -294,7 +295,7 @@ class QoIStage:
                 extracted = extract(extraction)
                 clash = sorted(set(extracted) & (_ALWAYS | {"indicator_band_nm"}))
                 if clash:
-                    raise ValueError(
+                    raise ComputedValueError(
                         f"the output {word!r} would overwrite {', '.join(clash)} of the summary, "
                         "which the stage always reports"
                     )

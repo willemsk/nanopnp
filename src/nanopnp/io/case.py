@@ -12,6 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError, model_validator
 
 from nanopnp.core import extensions
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.paths import available_corrections, names_a_path
 from nanopnp.io.artefact import CASE_SCHEMA
 
@@ -39,16 +40,27 @@ CORRECTION_PROPERTIES: tuple[str, ...] = (
 )
 
 
-class CaseValidationError(ValueError):
+class CaseValidationError(NanopnpError):
     """A case document failed validation; the message names every offending key by dotted path."""
 
-    def __init__(self, message: str, errors: ValidationError | None = None) -> None:
-        super().__init__(message)
+    exit_code = EXIT_CASE
+
+    def __init__(
+        self,
+        message: str,
+        errors: ValidationError | None = None,
+        *,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+    ) -> None:
+        super().__init__(message, case_paths=case_paths, file=file)
         self.errors = errors
 
 
-class UnsupportedCaseSection(NotImplementedError):  # noqa: N818 - a release gap, not a failure
+class UnsupportedCaseSection(NanopnpError):  # noqa: N818 - a release gap, not a failure
     """The case asks for a section this release does not run; the message names its release."""
+
+    exit_code = EXIT_CASE
 
 
 class _Strict(BaseModel):
@@ -87,7 +99,8 @@ def stored_artefact_refused(key: str) -> UnsupportedCaseSection:
     return UnsupportedCaseSection(
         f"inputs.{key}: artefact: names {SUPPLIED_FIELDS[key]} by its store hash. The "
         "substitution of FR-27 reads a supplied field by path only. No release of "
-        f"SPECIFICATION.md schedules the store form. Set inputs.{key}: path: instead."
+        f"SPECIFICATION.md schedules the store form. Set inputs.{key}: path: instead.",
+        case_paths=(f"inputs.{key}.artefact", f"inputs.{key}.path"),
     )
 
 
@@ -826,11 +839,10 @@ def _keys_of(model: type[BaseModel]) -> list[str]:
     return sorted(field.alias or name for name, field in model.model_fields.items())
 
 
-def render_problems(source: str, error: ValidationError) -> str:
-    """Render a pydantic error as one ``<dotted.path>: <what>`` line per problem."""
+def _problem_lines(error: ValidationError) -> list[str]:
     problems = error.errors()
     count = len(problems)
-    lines = [f"{source}: {count} problem{'' if count == 1 else 's'} in the case document"]
+    lines = [f"{count} problem{'' if count == 1 else 's'} in the case document"]
     for problem in problems:
         loc = problem["loc"]
         dotted = ".".join(str(part) for part in loc) if loc else "<document>"
@@ -845,7 +857,25 @@ def render_problems(source: str, error: ValidationError) -> str:
             lines.append(f"  {dotted}: unknown key. {hint}")
         else:
             lines.append(f"  {dotted}: {problem['msg']}")
-    return "\n".join(lines)
+    return lines
+
+
+def render_problems(source: str, error: ValidationError) -> str:
+    """Render a pydantic error as one ``<dotted.path>: <what>`` line per problem."""
+    first, *rest = _problem_lines(error)
+    return "\n".join([f"{source}: {first}", *rest])
+
+
+def case_refusal(source: str, error: ValidationError) -> CaseValidationError:
+    """Return the refusal of a document whose validation raised ``error``, at its locations."""
+    paths = dict.fromkeys(
+        ".".join(str(part) for part in problem["loc"])
+        for problem in error.errors()
+        if problem["loc"]
+    )
+    return CaseValidationError(
+        "\n".join(_problem_lines(error)), error, case_paths=tuple(paths), file=source
+    )
 
 
 def validate_mapping(
@@ -854,20 +884,26 @@ def validate_mapping(
     """Validate a parsed case mapping against the schema, the `models:` key included."""
     if not isinstance(raw, Mapping):
         raise CaseValidationError(
-            f"{source}: a case file must be a YAML mapping. It is a {type(raw).__name__}."
+            f"a case file must be a YAML mapping. It is a {type(raw).__name__}.", file=source
         )
     declared = raw.get("schema")
     if declared in RETIRED_SCHEMAS:
         raise CaseValidationError(
-            f"{source}: schema {declared!r} is retired. Declare {SCHEMA!r}. A case with "
-            "structure: that keeps its geometry must add geometry.density.atoms: as_loaded."
+            f"schema {declared!r} is retired. Declare {SCHEMA!r}. A case with "
+            "structure: that keeps its geometry must add geometry.density.atoms: as_loaded.",
+            case_paths=("schema", "geometry.density.atoms"),
+            file=source,
         )
     if declared != SCHEMA:
-        raise CaseValidationError(f"{source}: the schema must be {SCHEMA!r}. It is {declared!r}.")
+        raise CaseValidationError(
+            f"the schema must be {SCHEMA!r}. It is {declared!r}.",
+            case_paths=("schema",),
+            file=source,
+        )
     try:
         return model.model_validate(dict(raw))
     except ValidationError as error:
-        raise CaseValidationError(render_problems(source, error), error) from error
+        raise case_refusal(source, error) from error
 
 
 def dump_case(document: CaseDocument, path: str | Path) -> Path:

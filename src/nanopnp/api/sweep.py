@@ -15,7 +15,7 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
-from nanopnp.core.errors import classify
+from nanopnp.core.errors import MissingFileError, classify
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import CancelToken, SolveHook, StageHook
 from nanopnp.io.artefact import SOLUTION_SCHEMA, SWEEP_SCHEMA, Artefact, StageInputs, SweepArtefact
@@ -79,7 +79,7 @@ class SweepResult:
 
         Raises
         ------
-        ValueError
+        InvalidValueError
             No row reports a current, or the sweep is not over the bias.
         MissingExtraError
             Matplotlib is not installed.
@@ -540,7 +540,7 @@ def _pool(
 
     plan_path = directory / PLAN_FILENAME
     if not plan_path.is_file():
-        raise FileNotFoundError(
+        raise MissingFileError(
             f"a parallel sweep runs its workers from {plan_path}, which is not there; "
             "write the plan into the sweep directory before dispatching it"
         )

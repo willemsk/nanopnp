@@ -9,6 +9,13 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import (
+    EXIT_GATE,
+    InvalidValueError,
+    MissingFileError,
+    NanopnpError,
+    UnknownNameError,
+)
 from nanopnp.core.hashing import Canonicalisable, file_hash
 from nanopnp.core.stages import (
     CancelToken,
@@ -119,8 +126,10 @@ distinction is enforced.
 _METACHARACTERS: frozenset[str] = frozenset(".*+?[](){}^$\\")
 
 
-class MeshVocabularyError(ValueError):
+class MeshVocabularyError(NanopnpError):
     """A supplied mesh's groups and the names this run selects on do not line up."""
+
+    exit_code = EXIT_GATE
 
 
 @dataclass(frozen=True)
@@ -290,7 +299,8 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
             "inputs.mesh.groups reads file group -> vocabulary name, and this mapping looks "
             f"written the other way round: every key ({', '.join(sorted(groups))}) is a "
             f"vocabulary name and no value ({', '.join(sorted(set(groups.values())))}) is. The "
-            "key is what the mesh file says; the value is what the solver selects on"
+            "key is what the mesh file says; the value is what the solver selects on",
+            case_paths=("inputs.mesh.groups",),
         )
 
     stale = sorted(set(groups) - set(data.materials) - set(data.boundaries))
@@ -298,7 +308,8 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
         raise MeshVocabularyError(
             f"inputs.mesh.groups names {', '.join(repr(name) for name in stale)}, which no group "
             f"in this mesh is called; it carries the domains {list(data.materials)} and the "
-            f"boundaries {list(data.boundaries)}"
+            f"boundaries {list(data.boundaries)}",
+            case_paths=("inputs.mesh.groups",),
         )
 
     material_map, unclaimed_m, wrong_m = _mapped(
@@ -312,7 +323,8 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
             "inputs.mesh.groups maps a group into the wrong namespace: "
             + "; ".join(wrong_m + wrong_b)
             + f". The domain names are {list(MATERIAL_VOCABULARY)} and the boundary names are "
-            f"{list(BOUNDARY_VOCABULARY)}"
+            f"{list(BOUNDARY_VOCABULARY)}",
+            case_paths=("inputs.mesh.groups",),
         )
     if unclaimed_m or unclaimed_b:
         parts = []
@@ -324,7 +336,8 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
             f"this mesh carries {' and '.join(parts)} that inputs.mesh.groups does not claim and "
             "that the solver does not speak; every group must map onto one of the vocabulary "
             f"names {sorted(VOCABULARY)}, because a boundary nothing selects on carries the "
-            "natural condition and is silently free (NUM-06)"
+            "natural condition and is silently free (NUM-06)",
+            case_paths=("inputs.mesh.groups",),
         )
 
     applied = {**material_map, **boundary_map}
@@ -366,6 +379,13 @@ def fluid_permittivity_refusal(names: Iterable[str]) -> str | None:
     )
 
 
+def permittivity_paths(names: Iterable[str]) -> tuple[str, ...]:
+    """Return the case path of each fluid domain named in ``physics.solid_permittivities``."""
+    return tuple(
+        f"physics.solid_permittivities.{name}" for name in sorted(names) if name in FLUID_MATERIALS
+    )
+
+
 def check_solid_permittivities(
     data: MeshData,
     solid_permittivities: dict[str, float],
@@ -390,7 +410,9 @@ def check_solid_permittivities(
     """
     refusal = fluid_permittivity_refusal(solid_permittivities)
     if refusal is not None:
-        raise MeshVocabularyError(f"{where}: {refusal}")
+        raise MeshVocabularyError(
+            f"{where}: {refusal}", case_paths=permittivity_paths(solid_permittivities)
+        )
     if not solids:
         present = sorted(name for name in data.materials if name not in FLUID_MATERIALS)
         if present:
@@ -398,7 +420,8 @@ def check_solid_permittivities(
                 f"{where} carries the solid {'domains' if len(present) > 1 else 'domain'} "
                 f"{', '.join(repr(name) for name in present)}, and physics.model {model!r} "
                 "cannot be posed on a mesh with a solid domain: it carries no solid materials, "
-                "and its screening term would treat the solid as electrolyte (PHY-21 NOTE)"
+                "and its screening term would treat the solid as electrolyte (PHY-21 NOTE)",
+                case_paths=("physics.model", "physics.solid_permittivities"),
             )
         return
     missing = sorted(
@@ -415,7 +438,8 @@ def check_solid_permittivities(
         f"{', '.join(repr(name) for name in missing)} with no physics.solid_permittivities entry. "
         "Poisson is solved there too, so the electrolyte's eps_r would stand in at about 24 times "
         "the right value with nothing to say so (PHY-03). PHY-20 gives eps_r = 3.2 for the "
-        "membrane and 20 for the protein and the analyte"
+        "membrane and 20 for the protein and the analyte",
+        case_paths=tuple(f"physics.solid_permittivities.{name}" for name in missing),
     )
 
 
@@ -480,13 +504,16 @@ class IngestedMesh:
 
 def _source_path(supplied: SuppliedArtefact) -> Path:
     if supplied.path is None:
-        raise ValueError(
+        raise InvalidValueError(
             "inputs.mesh names a stored artefact; ingest reads a file, and the mesh stage reads "
-            "a stored mesh from the store"
+            "a stored mesh from the store",
+            case_paths=("inputs.mesh.artefact",),
         )
     if not supplied.path.is_file():
         # Quoted rather than ``!r``, which doubles a Windows path's separators.
-        raise FileNotFoundError(f"inputs.mesh.path '{supplied.path}' does not exist")
+        raise MissingFileError(
+            f"inputs.mesh.path '{supplied.path}' does not exist", case_paths=("inputs.mesh.path",)
+        )
     return supplied.path
 
 
@@ -495,6 +522,10 @@ def ingest(supplied: SuppliedArtefact, resolved: ResolvedCase) -> IngestedMesh:
 
     Raises
     ------
+    InvalidValueError
+        If the supplied artefact names a stored mesh rather than a file.
+    MissingFileError
+        If the mesh file does not exist.
     MeshVocabularyError
         On any naming failure.
     MeshQualityError
@@ -544,13 +575,13 @@ def deployed_mesh(resolved: ResolvedCase, generated: Artefact | None) -> Ingeste
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         If the case generates its mesh or names a stored one, and no stage-6 artefact is given.
     """
     if resolved.mesh is not None and resolved.mesh.path is not None:
         return ingest(resolved.mesh, resolved)
     if generated is None or MESH_PAYLOAD not in generated.payload:
-        raise KeyError(
+        raise UnknownNameError(
             f"case {resolved.name!r} generates or names its mesh, and this stage was handed no "
             "stage-6 mesh artefact to read it from; run the pipeline through 'mesh' first. A "
             "consumer reads the stage-6 mesh and never regenerates it"
@@ -595,16 +626,18 @@ class MeshStage:
 
     def _stored(self, digest: str) -> Artefact:
         if self._store is None:
-            raise ValueError(
+            raise InvalidValueError(
                 f"inputs.mesh.artefact names the stored mesh {digest[:12]}, and this stage was "
-                "built without a store to read it from"
+                "built without a store to read it from",
+                case_paths=("inputs.mesh.artefact",),
             )
         found = self._store.get(MESH_ARTEFACT_SCHEMA, digest)
         if found is None:
-            raise FileNotFoundError(
+            raise MissingFileError(
                 f"inputs.mesh.artefact {digest} is not in the store at {self._store.root}; run "
                 "the case that generated this mesh through 'mesh' there, or supply "
-                "inputs.mesh.path: instead"
+                "inputs.mesh.path: instead",
+                case_paths=("inputs.mesh.artefact", "inputs.mesh.path"),
             )
         return found
 

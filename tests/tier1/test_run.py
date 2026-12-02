@@ -18,6 +18,7 @@ from nanopnp.charge.stage import (
     smoothed_dielectric_deviations,
 )
 from nanopnp.core import stages as stages_module
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.hashing import file_hash
 from nanopnp.core.stages import StageDescription, _catalogue, describe, register, walk_order
 from nanopnp.io.artefact import CASE_SCHEMA, StageInputs
@@ -32,6 +33,7 @@ from nanopnp.pipeline.run import (
     RUN_SCHEMA,
     WORKSPACE_DIRNAME,
     MissingUpstreamError,
+    UnknownStageError,
 )
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -357,11 +359,11 @@ def test_ver32_only_refuses_an_upstream_the_store_does_not_hold(
 def test_ver32_upto_names_a_stage_this_case_does_not_walk(
     cylindrical_pore_case: Path, tmp_path: Path
 ) -> None:
-    with pytest.raises(KeyError, match="nothing for the stage to read"):
+    with pytest.raises(UnknownStageError, match="nothing for the stage to read"):
         Session(Store(tmp_path / "store"), write=False).run(
             Case.load(cylindrical_pore_case), upto="charge"
         )
-    with pytest.raises(KeyError, match="no stage 'sovle'"):
+    with pytest.raises(UnknownStageError, match="no stage 'sovle'"):
         Session(Store(tmp_path / "store"), write=False).run(
             Case.load(cylindrical_pore_case), upto="sovle"
         )
@@ -483,7 +485,7 @@ def test_run_result_current_and_conductance_in_nano_units(tmp_path: Path) -> Non
     unbiased = result(current_A=None, conductance_S=None)
     assert unbiased.current_nA is None
     assert unbiased.conductance_nS is None
-    with pytest.raises(KeyError, match="qoi"):
+    with pytest.raises(UnknownNameError, match="qoi"):
         _ = RunResult(tmp_path, cast("Any", None), {}).current_nA
 
 

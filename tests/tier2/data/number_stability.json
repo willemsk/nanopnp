@@ -6,39 +6,50 @@
   "reference_environment": "linux-x86_64/X86_V3",
   "walks": {
     "2wcd-charged": {
-      "reference_mesh": "cf215dadd4920727a9f1b1743ce60424321594ef1b7670cb28bb436f973b707f",
+      "reference_mesh": "110510a3e6b1d86a116c9284b7f7e60be212e25cc4230f3bee2285055f9a18df",
       "moved_tolerance": 1e-08,
       "meshes": {
-        "cf215dadd4920727a9f1b1743ce60424321594ef1b7670cb28bb436f973b707f": {
+        "110510a3e6b1d86a116c9284b7f7e60be212e25cc4230f3bee2285055f9a18df": {
           "values": {
-            "conductance_S": "0x1.5b39932b3bbb7p-30",
-            "current_A": "0x1.15c7a8ef62fc6p-34",
-            "currents_A[Cl-]": "0x1.128811e222b44p-35",
-            "currents_A[Na+]": "0x1.19073ffca3447p-35",
-            "q_mesh_e": "-0x1.dffffffffff40p+5"
+            "conductance_S": "0x1.5b2d6615bf0dbp-30",
+            "current_A": "0x1.15bdeb4498d7cp-34",
+            "currents_A[Cl-]": "0x1.12d4a59bd4799p-35",
+            "currents_A[Na+]": "0x1.18a730ed5d360p-35",
+            "q_mesh_e": "-0x1.dffffffffff19p+5"
           },
           "seen_on": [
-            "linux-x86_64/X86_V2",
             "linux-x86_64/X86_V3"
           ]
         },
-        "f7a54456bbb25a4f89e43d78de739c5fa63769a14b7187957428e994c46da70e": {
+        "6bf19ce7ba7d9eacad368f8a5fca9e8490f25308e17e06d40394348aed1a965d": {
           "values": {
-            "conductance_S": "0x1.5b39932b3bbb3p-30",
-            "current_A": "0x1.15c7a8ef62fc3p-34",
-            "currents_A[Cl-]": "0x1.128811e222b82p-35",
-            "currents_A[Na+]": "0x1.19073ffca3404p-35",
-            "q_mesh_e": "-0x1.dfffffffffe84p+5"
+            "conductance_S": "0x1.5b2d6615bf0b8p-30",
+            "current_A": "0x1.15bdeb4498d60p-34",
+            "currents_A[Cl-]": "0x1.12d4a59bd4772p-35",
+            "currents_A[Na+]": "0x1.18a730ed5d34fp-35",
+            "q_mesh_e": "-0x1.dffffffffff44p+5"
           },
           "seen_on": [
-            "linux-x86_64/X86_V4"
+            "win32-AMD64/X86_V3"
+          ]
+        },
+        "a48ee1d4926d4ade6c35abbfe4693e4e1fe9caf8f8acdb38e80913e493d7d402": {
+          "values": {
+            "conductance_S": "0x1.5b2d6615bf0bdp-30",
+            "current_A": "0x1.15bdeb4498d64p-34",
+            "currents_A[Cl-]": "0x1.12d4a59bd4746p-35",
+            "currents_A[Na+]": "0x1.18a730ed5d381p-35",
+            "q_mesh_e": "-0x1.dffffffffffd8p+5"
+          },
+          "seen_on": [
+            "darwin-arm64/ASIMDDP"
           ]
         }
       }
     },
     "2wcd-shell": {
-      "reference_mesh": "6e5d6e0717249059ac279830ca26f0851d53e6fe46d33749bc46f85ec70cc9b4",
-      "moved_tolerance": 0.0005159124000510494,
+      "reference_mesh": "edd876d8d795d2ddea04144c8535263c66a40d8134f49eb6090f1db957e22c91",
+      "moved_tolerance": 0.0005460450877115197,
       "meshes": {
         "47b8e51f7225d9deea531156ddafa0ad9990a24a05570944583b36285a0d9084": {
           "values": {
@@ -64,11 +75,35 @@
             "linux-x86_64/X86_V2",
             "linux-x86_64/X86_V3"
           ]
+        },
+        "d27c03ab8e7077df9afd4299fd0a67bc2aa8169a0b3f2d4139eb39d719dd9a44": {
+          "values": {
+            "conductance_S": "0x1.f988e1bd7eda1p-31",
+            "current_A": "0x1.946d8164657b4p-35",
+            "currents_A[Cl-]": "0x1.714d1744e5efbp-36",
+            "currents_A[Na+]": "0x1.b78deb83e506ep-36",
+            "q_mesh_e": "-0x1.dffffffffffc6p+5"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
+          ]
+        },
+        "edd876d8d795d2ddea04144c8535263c66a40d8134f49eb6090f1db957e22c91": {
+          "values": {
+            "conductance_S": "0x1.f9898fe043dbap-31",
+            "current_A": "0x1.946e0cb3697c8p-35",
+            "currents_A[Cl-]": "0x1.714d57495cd5fp-36",
+            "currents_A[Na+]": "0x1.b78ec21d76232p-36",
+            "q_mesh_e": "-0x1.dffffffffffe8p+5"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
+          ]
         }
       }
     },
     "example-01": {
-      "reference_mesh": "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631",
+      "reference_mesh": "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de",
       "moved_tolerance": 1e-08,
       "meshes": {
         "10eb4a477f15ec03566de96614bbff4ed3b6e83aca366a3f25fdcbdcb4418941": {
@@ -82,6 +117,19 @@
           },
           "seen_on": [
             "darwin-arm64/ASIMDDP"
+          ]
+        },
+        "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de": {
+          "values": {
+            "conductance_S": "0x1.6c178cb915dfcp-30",
+            "current_A": "0x1.23460a2dab197p-34",
+            "currents_A[Cl-]": "0x1.66480017f5657p-35",
+            "currents_A[Na+]": "0x1.c0882886c19aep-36",
+            "eof_m3_s": "0x1.ba4df033b1a31p-76",
+            "transport_number": "0x1.8a36cf7f2ac50p-2"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
           ]
         },
         "137ec9d01fa4f1250909c44154ce81f09a0dfbc3c6fd288bd7dbd9a76226c23e": {
@@ -115,7 +163,7 @@
       }
     },
     "example-02-classical": {
-      "reference_mesh": "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631",
+      "reference_mesh": "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de",
       "moved_tolerance": 1e-08,
       "meshes": {
         "10eb4a477f15ec03566de96614bbff4ed3b6e83aca366a3f25fdcbdcb4418941": {
@@ -129,6 +177,19 @@
           },
           "seen_on": [
             "darwin-arm64/ASIMDDP"
+          ]
+        },
+        "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de": {
+          "values": {
+            "conductance_S": "0x1.da918365b0699p-30",
+            "current_A": "0x1.7ba79c5159ee1p-34",
+            "currents_A[Cl-]": "0x1.51742b73a4697p-35",
+            "currents_A[Na+]": "0x1.a5db0d2f0f72bp-35",
+            "eof_m3_s": "0x1.b96aa17f8b158p-63",
+            "transport_number": "0x1.1c74b9fc16d5ap-1"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
           ]
         },
         "137ec9d01fa4f1250909c44154ce81f09a0dfbc3c6fd288bd7dbd9a76226c23e": {
@@ -162,7 +223,7 @@
       }
     },
     "example-02-epnpns": {
-      "reference_mesh": "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631",
+      "reference_mesh": "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de",
       "moved_tolerance": 1e-08,
       "meshes": {
         "10eb4a477f15ec03566de96614bbff4ed3b6e83aca366a3f25fdcbdcb4418941": {
@@ -176,6 +237,19 @@
           },
           "seen_on": [
             "darwin-arm64/ASIMDDP"
+          ]
+        },
+        "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de": {
+          "values": {
+            "conductance_S": "0x1.59a9efb00182dp-30",
+            "current_A": "0x1.1487f2f33468bp-34",
+            "currents_A[Cl-]": "0x1.fa1140dd28014p-36",
+            "currents_A[Na+]": "0x1.2c074577d4d0cp-35",
+            "eof_m3_s": "0x1.3ed910e65e051p-63",
+            "transport_number": "0x1.15c0b6f439c59p-1"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
           ]
         },
         "137ec9d01fa4f1250909c44154ce81f09a0dfbc3c6fd288bd7dbd9a76226c23e": {
@@ -209,7 +283,7 @@
       }
     },
     "example-03-charged": {
-      "reference_mesh": "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631",
+      "reference_mesh": "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de",
       "moved_tolerance": 1e-08,
       "meshes": {
         "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de": {
@@ -240,6 +314,7 @@
             "point-3.transport_number": "0x1.064afec8de00ap-1"
           },
           "seen_on": [
+            "linux-x86_64/X86_V3",
             "win32-AMD64/X86_V3"
           ]
         },
@@ -310,9 +385,21 @@
       }
     },
     "example-07": {
-      "reference_mesh": "fbe4c04c0351366de01b434d8db6e70d27dedce9409c15aefba9496ba7076ea6",
+      "reference_mesh": "f5a47b3716ec10be018ac07934441ab36cacaf4555683d944be95c2b8a2bbd06",
       "moved_tolerance": 1e-08,
       "meshes": {
+        "a8a02eeeffb57079a3f9253d2ca563f588ac848d1a47fae480c2e4064395c988": {
+          "values": {
+            "conductance_S": "0x1.07d6164aed17cp-30",
+            "current_A": "0x1.a62356de48260p-35",
+            "currents_A[Cl-]": "0x1.82954b5b12e9ep-36",
+            "currents_A[Na+]": "0x1.c9b162617d621p-36",
+            "transport_number": "0x1.158fd06653fc4p-1"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
+          ]
+        },
         "c1fdaab6a1936e60f1e0867b1074ce73e873bbde29597867d7922810de800142": {
           "values": {
             "conductance_S": "0x1.07d6164aed18cp-30",
@@ -323,6 +410,18 @@
           },
           "seen_on": [
             "linux-x86_64/AVX512_SPR"
+          ]
+        },
+        "f5a47b3716ec10be018ac07934441ab36cacaf4555683d944be95c2b8a2bbd06": {
+          "values": {
+            "conductance_S": "0x1.07d6164a856b2p-30",
+            "current_A": "0x1.a62356dda2451p-35",
+            "currents_A[Cl-]": "0x1.82954b5a3dc36p-36",
+            "currents_A[Na+]": "0x1.c9b1626106c6cp-36",
+            "transport_number": "0x1.158fd06679202p-1"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
           ]
         },
         "fbe4c04c0351366de01b434d8db6e70d27dedce9409c15aefba9496ba7076ea6": {
@@ -340,9 +439,22 @@
       }
     },
     "guard-constant-density": {
-      "reference_mesh": "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631",
-      "moved_tolerance": null,
+      "reference_mesh": "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de",
+      "moved_tolerance": 1e-08,
       "meshes": {
+        "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de": {
+          "values": {
+            "conductance_S": "0x1.59a9f083714dcp-30",
+            "current_A": "0x1.1487f39c5aa4ap-34",
+            "currents_A[Cl-]": "0x1.fa1142cea630ap-36",
+            "currents_A[Na+]": "0x1.2c0745d162310p-35",
+            "eof_m3_s": "0x1.3ed9117ceec91p-63",
+            "transport_number": "0x1.15c0b69d3b81ap-1"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
+          ]
+        },
         "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631": {
           "values": {
             "conductance_S": "0x1.59a9f083714dap-30",
@@ -359,9 +471,22 @@
       }
     },
     "guard-dielectric": {
-      "reference_mesh": "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631",
-      "moved_tolerance": null,
+      "reference_mesh": "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de",
+      "moved_tolerance": 1e-08,
       "meshes": {
+        "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de": {
+          "values": {
+            "conductance_S": "0x1.5948919b31b6ap-30",
+            "current_A": "0x1.143a0e15c15efp-34",
+            "currents_A[Cl-]": "0x1.f8c479029b8a5p-36",
+            "currents_A[Na+]": "0x1.2c11dfaa34f8cp-35",
+            "eof_m3_s": "0x1.3fb79f59c94adp-63",
+            "transport_number": "0x1.1618dd6e6b5b4p-1"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
+          ]
+        },
         "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631": {
           "values": {
             "conductance_S": "0x1.5948919b31b67p-30",
@@ -378,9 +503,22 @@
       }
     },
     "guard-log": {
-      "reference_mesh": "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631",
-      "moved_tolerance": null,
+      "reference_mesh": "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de",
+      "moved_tolerance": 1e-08,
       "meshes": {
+        "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de": {
+          "values": {
+            "conductance_S": "0x1.59a95b97b5f9bp-30",
+            "current_A": "0x1.14877c795e616p-34",
+            "currents_A[Cl-]": "0x1.fa0f045f5b337p-36",
+            "currents_A[Na+]": "0x1.2c0776c30f290p-35",
+            "eof_m3_s": "0x1.3ed9ae8bf9498p-63",
+            "transport_number": "0x1.15c15b96a68c5p-1"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
+          ]
+        },
         "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631": {
           "values": {
             "conductance_S": "0x1.59a95b97b5f9bp-30",
@@ -397,9 +535,22 @@
       }
     },
     "guard-no-inertia": {
-      "reference_mesh": "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631",
-      "moved_tolerance": null,
+      "reference_mesh": "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de",
+      "moved_tolerance": 1e-08,
       "meshes": {
+        "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de": {
+          "values": {
+            "conductance_S": "0x1.59a9efaffc735p-30",
+            "current_A": "0x1.1487f2f3305c4p-34",
+            "currents_A[Cl-]": "0x1.fa1140db8c15ap-36",
+            "currents_A[Na+]": "0x1.2c0745789aadcp-35",
+            "eof_m3_s": "0x1.3ed910ffc28eep-63",
+            "transport_number": "0x1.15c0b6f4f502ep-1"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
+          ]
+        },
         "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631": {
           "values": {
             "conductance_S": "0x1.59a9efaffc730p-30",
@@ -416,9 +567,24 @@
       }
     },
     "guard-reference": {
-      "reference_mesh": "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631",
-      "moved_tolerance": null,
+      "reference_mesh": "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de",
+      "moved_tolerance": 1e-08,
       "meshes": {
+        "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de": {
+          "values": {
+            "conductance_S": "0x1.575c590db3ebbp-30",
+            "current_A": "0x1.12b0473e29896p-34",
+            "currents_A[Cl-]": "0x1.f5d5744c3fbb1p-36",
+            "currents_A[Na+]": "0x1.2a75d45633353p-35",
+            "eof_m3_s": "0x1.442262c2da2aep-63",
+            "stabilisation_currents_A[Cl-]": "-0x1.5205478582e71p-42",
+            "stabilisation_currents_A[Na+]": "-0x1.8acda7f8fa830p-41",
+            "transport_number": "0x1.16278472957c4p-1"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
+          ]
+        },
         "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631": {
           "values": {
             "conductance_S": "0x1.575c590db3ebap-30",
@@ -437,9 +603,24 @@
       }
     },
     "guard-supg": {
-      "reference_mesh": "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631",
-      "moved_tolerance": null,
+      "reference_mesh": "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de",
+      "moved_tolerance": 1e-08,
       "meshes": {
+        "11ec286086b6c9a55a358301e3bc5daf5022400d7e4e6019aee9efd2b915b9de": {
+          "values": {
+            "conductance_S": "0x1.5744931928b0dp-30",
+            "current_A": "0x1.129d427a86f3ep-34",
+            "currents_A[Cl-]": "0x1.f641ae37968e5p-36",
+            "currents_A[Na+]": "0x1.2a19add942a09p-35",
+            "eof_m3_s": "0x1.41af1fde1bba2p-63",
+            "stabilisation_currents_A[Cl-]": "-0x1.51edf124d206ep-42",
+            "stabilisation_currents_A[Na+]": "-0x1.8a91700edfa25p-41",
+            "transport_number": "0x1.15e4e087fc0d7p-1"
+          },
+          "seen_on": [
+            "linux-x86_64/X86_V3"
+          ]
+        },
         "546c34f4fb4b625162ad2aeb2893b1ba6e221a5d40c868f615c6048e1731c631": {
           "values": {
             "conductance_S": "0x1.5744931928b08p-30",
