@@ -29,6 +29,7 @@ PUBLIC: dict[str, str] = {
     "StageHook": "nanopnp.core.stages",
     "SolveHook": "nanopnp.core.stages",
     "ArtefactHook": "nanopnp.core.stages",
+    "NanopnpError": "nanopnp.core.errors",
 }
 
 __all__ = ["PUBLIC", "__version__"]

@@ -59,6 +59,7 @@ API_SECTIONS: dict[str, str] = {
     "nanopnp.physics.interface": "Physics models",
     "nanopnp.pipeline.registrar": "Extensions",
     "nanopnp.core.stages": "Stages, progress and cancellation",
+    "nanopnp.core.errors": "Refusals",
 }
 
 
