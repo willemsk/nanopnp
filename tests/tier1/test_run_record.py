@@ -152,6 +152,10 @@ def renamed(t: Path) -> Path:
     return t.with_name(RUN_RECORD_FILENAME)
 
 
+def joined(d: Path) -> str:
+    return Path(f"{d}/{RUN_RECORD_FILENAME}").read_text(encoding="utf-8")
+
+
 class Reader:
     def via(self, d: Path) -> bytes:
         return (d / runs.RUN_RECORD_FILENAME).read_bytes()
@@ -183,6 +187,7 @@ def test_ver89_a_use_of_the_record_name_outside_its_reader_is_found_at_its_funct
     )
     assert found.uses == (
         "forbidden.py:<module>",
+        "forbidden.py:joined",
         "forbidden.py:opened",
         "forbidden.py:parsed",
         "forbidden.py:via",

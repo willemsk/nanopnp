@@ -21,7 +21,7 @@ from nanopnp.core.errors import (
     NanopnpError,
     UnknownNameError,
 )
-from nanopnp.core.hashing import Canonicalisable, content_hash, decode_floats
+from nanopnp.core.hashing import Canonicalisable, JSONValue, canonical, content_hash, decode_floats
 from nanopnp.core.stages import (
     ArtefactHook,
     CancelToken,
@@ -133,6 +133,12 @@ class UnknownStageError(NanopnpError):
 
 def _has_figure(artefact: Artefact) -> bool:
     return figure_target(artefact.schema) is not None
+
+
+def _as_written(values: Mapping[str, Canonicalisable]) -> dict[str, JSONValue]:
+    # The record holds what its file holds: a tuple as a list, a NumPy scalar as its number.
+    found = decode_floats(json.loads(canonical(dict(values))))
+    return found if isinstance(found, dict) else {}
 
 
 def _nano(quantities: Mapping[str, Canonicalisable], key: str) -> float | None:
@@ -392,8 +398,8 @@ class RunResult:
                 name: ArtefactRef(schema=artefact.schema, hash=artefact.hash)
                 for name, artefact in sorted(self.artefacts.items())
             },
-            quantities=dict(self.quantities),
-            field_norms=dict(self.field_norms),
+            quantities=_as_written(self.quantities),
+            field_norms=_as_written(self.field_norms),
             files=tuple(str(path) for path in self.files),
             threads=self.threads,
         )

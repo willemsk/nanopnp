@@ -18,6 +18,11 @@ VER-90; §8.2.50 AZ5; RUL-7.03-1). The
   the study runs again first; the export copies no folder of such a run. No folder is removed.
 - **Changed** (exit status, IF-02): `nanopnp reproduce` on a folder that holds no `run.json` exits `3`, as for a
   file a user gave, where it exited `4`.
+- **Changed** (code): `StageRecord` and the new `ArtefactRef` are frozen Pydantic models of `nanopnp.io.runs`,
+  built by keyword; `nanopnp.pipeline.run` still exports `StageRecord`. A stage's or an artefact's schema is
+  `schema_`, where it was `schema`, which on a Pydantic model names Pydantic's own method; `summary()`, `document()`
+  and the file keep the key `schema`. `RUN_SCHEMA` and `RUN_RECORD_FILENAME` move from `nanopnp.io.manifest` to
+  `nanopnp.io.runs`, and `nanopnp.pipeline.run` still exports both.
 - **Changed** (code; VER-90): the units of the quantities by key suffix, their display units and the solved
   fields' names are one catalogue, `nanopnp.core.quantities`. `DISPLAY` and `Display` move there from
   `nanopnp.plot.data`, which still exports them; `post.fields.FIELD_ALIASES`, `plot.data.QOI_UNITS`,

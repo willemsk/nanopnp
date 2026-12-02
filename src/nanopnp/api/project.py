@@ -329,6 +329,8 @@ class Project:
 
         Raises
         ------
+        MissingFileError
+            The run's folder holds no run record.
         RunRecordError
             The run's record is not one this version reads.
         """

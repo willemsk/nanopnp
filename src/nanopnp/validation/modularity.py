@@ -1699,6 +1699,8 @@ _FILE_TESTS = frozenset({"is_file", "exists", "stat"})
 
 _FILE_LISTS = frozenset({"glob", "rglob"})
 
+_PATH_MAKERS = frozenset({"Path", "PurePath", "open"})
+
 
 @dataclass(frozen=True)
 class RecordUses:
@@ -1728,10 +1730,21 @@ def _file_names(node: ast.Tuple) -> bool:
     )
 
 
+def _made_a_path(text: ast.AST | None, parents: Mapping[int, ast.AST]) -> bool:
+    above = parents.get(id(text)) if text is not None else None
+    if isinstance(above, ast.BinOp) and isinstance(above.op, ast.Div):
+        return True
+    if not isinstance(above, ast.Call) or text not in above.args:
+        return False
+    func = above.func
+    name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)
+    return name in _PATH_MAKERS
+
+
 def _record_use_allowed(node: ast.AST, parents: Mapping[int, ast.AST]) -> bool:
     parent = parents.get(id(node))
     if isinstance(parent, ast.FormattedValue):
-        return True
+        return not _made_a_path(parents.get(id(parent)), parents)
     if isinstance(parent, ast.Compare):
         return True
     if isinstance(parent, ast.Tuple):
@@ -1742,7 +1755,7 @@ def _record_use_allowed(node: ast.AST, parents: Mapping[int, ast.AST]) -> bool:
     if isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Div) and parent.right is node:
         above = parents.get(id(parent))
         if isinstance(above, ast.FormattedValue):
-            return True
+            return not _made_a_path(parents.get(id(above)), parents)
         called = parents.get(id(above)) if above is not None else None
         return (
             isinstance(above, ast.Attribute)
@@ -1781,9 +1794,10 @@ def record_uses(
 
     A use passes in ``io/runs.py``; as the right operand of ``/`` whose result receives
     ``is_file``, ``exists`` or ``stat``; as an argument of ``glob`` or ``rglob``; as an operand of
-    a comparison or a member of a tuple of file names; as a part of an f-string; in an import or
-    an ``__all__`` entry; or in a function that is a row of ``listed`` (``RECORD_USE_EXEMPT``
-    where it is not given).
+    a comparison or a member of a tuple of file names; as a part of an f-string that no ``/``,
+    ``Path`` or ``open`` makes a path; in an import or an ``__all__`` entry; or in a function that
+    is a row of ``listed`` (``RECORD_USE_EXEMPT`` where it is not given). The paths a listing
+    yields are not followed.
     """
     table = RECORD_USE_EXEMPT if listed is None else listed
     found: set[str] = set()
