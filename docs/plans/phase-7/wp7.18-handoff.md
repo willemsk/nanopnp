@@ -2,33 +2,36 @@
 
 ## Step
 
-Implement, by the first build helper (Opus 5.5 at high): item 1 done and ticked; item 2, the sweep, handed to a
-`general-purpose` worker on Sonnet at high effort.
+Implement, by the second build helper (Opus 5.5 at high): items 2, 3 and 4 (the checkpoint) ticked. Item 5 is next.
 
 ## Done
 
-- `7ad121f` `feat: case schema v0.8 with physics.names (WP7.18 item 1)`.
-- `792f802` `docs: tick WP7.18 item 1`.
-- The next commit, `test: track the case artefact's v0.8 store name in FR-39's study test`, fixes the land's push
-  gate: `tests/tier2/test_named_models.py` named the case artefact's store directory `nanopnp-case-v0.6`.
+- `f63c1f9` `chore: move case and physics-model identifiers to v0.8 (WP7.18 item 2)`, by the Sonnet worker.
+- `b350dae` `docs: tick WP7.18 item 2`.
+- `0a63d8c` `feat: read each field by the physics model's name (WP7.18 item 3)`.
+- `1ebaa37` `docs: tick WP7.18 item 3`.
+- The next commit, `docs: WP7.18 hand-off, checkpoint`, ticks item 4 and writes this note.
 
 ## Measured
 
-- Item 1's six test files and `test_case_json_schema.py`, `test_stages.py`, `test_manifest.py`: 160 passed, 71 s.
-- `tests/tier1/test_names.py` parts (a) and (e): 2 passed, 1.0 s.
-- The failed land's push gate: 1 failed, 2129 passed; `tests/tier2/test_named_models.py` after the fix: 1 passed, 9 s.
+- Item 2's 54 edited test files and `test_case_schema.py`: 577 passed, 252 s (`-n auto --dist loadfile`).
+- `test_names.py`, parts (a) to (e): 13 passed, 3.0 s.
+- Item 3's files with `test_results.py`, `test_qoi_stage.py` and `test_case_schema.py`: all pass.
 
 ## Decided
 
-- `DEFAULT_CASE_HASH` moves to `d3fff55d…` and not back to the plan's measured `f4cbe9b9…`: the case artefact's own
-  `schema` is `CASE_SCHEMA` too, so the identifier's move changes the hash besides the dumped `schema` key.
-- The cylindrical pore fixture's walk has six stages, no `region` (its mesh is supplied): `test_names.py` lists
-  `case`, `mesh`, `materials`, `solve`, `qoi`, `report`.
-- The schema's refusal of `physics.names` is a `field_validator`, so its location is `physics.names`.
-- An earlier physics model identifier is `io/models.py:EARLIER_MODEL_SCHEMAS`; an earlier case one
-  `io/case.py:EARLIER_SCHEMAS` with `current(declared)`.
-- Item 1 already swept `tests/tier1/test_case_schema.py`, `test_case_schema_v05.py` and `test_case_leaves.py`, and
-  added VER-47's test to `test_case_schema.py`.
+- `field_names` refuses a stored name that is reserved, or a clash among fields, components, a current density's
+  size, `r`, `z`, `F`, `speed` and `space_charge`, whether or not the table renamed it; its message ends
+  "Give another name in physics.names." only where the table is not empty. `check_names` prefixes `physics.names: `.
+- `speed` is built from the field whose library symbol is `u`, under its model name; `space_charge` from each
+  `c_<species>_mol_m3` key's model name.
+- `field_keys` adds a current density per species only where `solves_transport(model)`, as `current_densities` does.
+- `check_names` carries a one-line docstring: `pipeline/checks.py` sits at 1261 lines under MOD-13's bound of 1266
+  (`tests/tier1/test_layering.py`).
+- `Definitions.unused` is a public dataclass field after `hidden`; `_checked` takes `unused=`.
+- `test_names.py` part (b) reads the renamed run through `for_fields(..., names=TABLE)`: `RunData.names()` comes in
+  item 5, whose part (f) reads the run's own table by default. Part (d) without flow sets `numerics.continuation:
+  none`, as the ladder refuses `physics.flow: false`.
 
 ## Open
 
@@ -36,7 +39,8 @@ None.
 
 ## Next
 
-Tick item 2 when the worker's commit is on the branch: run `uv run pytest -q tests/tier1/test_case_schema.py` and the
-test files the worker's report lists, then tick `- [ ] 2.` in
-`docs/plans/phase-7/wp7.18-a-fields-name-in-the-physics-model.md` in its own commit, and start item 3 in
-`src/nanopnp/post/definitions.py`.
+Start item 5: `src/nanopnp/api/results.py` gains `RunData.names()` (reading `physics.names` of `<run>/case.yaml` as
+`valences` does) and `definitions(entries=None, *, names=None)`; `src/nanopnp/pipeline/run.py:_run_key(manifest,
+names)` adds `keyed["names"]` only for a table not empty, `_walk` passing `document.physics.names`. Add parts (f)
+and (g) to `tests/tier1/test_names.py`, then run `uv run pytest -q tests/tier1/test_results.py tests/tier1/test_run.py
+tests/tier1/test_names.py`.
