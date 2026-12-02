@@ -156,19 +156,31 @@ class SolutionFields:
         return Located(self, shape, _points(r_nm, z_nm))
 
 
+_SPLIT_6 = ((0, 3, 5), (3, 1, 4), (5, 4, 2), (3, 4, 5))
+_SPLIT_10 = (
+    (0, 3, 8),
+    (3, 4, 9),
+    (4, 1, 5),
+    (3, 9, 8),
+    (4, 5, 9),
+    (8, 9, 7),
+    (9, 5, 6),
+    (9, 6, 7),
+    (7, 6, 2),
+)
+
+
 def subdivided(cells: np.ndarray) -> np.ndarray:
-    """Split each Triangle_6 cell into its four linear triangles, ``(n, 6)`` to ``(4n, 3)``."""
+    """Split each cell into the linear triangles between its nodes.
+
+    A six-node cell gives four, ``(n, 6)`` to ``(4n, 3)``; a ten-node cell nine, ``(n, 10)`` to
+    ``(9n, 3)``. The triangles are grouped by their place in the cell, each group in the cells'
+    order.
+    """
     import numpy as np
 
-    a, b, c, ab, bc, ca = (cells[:, k] for k in range(6))
-    return np.concatenate(
-        [
-            np.stack([a, ab, ca], axis=1),
-            np.stack([ab, b, bc], axis=1),
-            np.stack([ca, bc, c], axis=1),
-            np.stack([ab, bc, ca], axis=1),
-        ]
-    )
+    split = _SPLIT_6 if cells.shape[1] == 6 else _SPLIT_10
+    return np.concatenate([cells[:, list(triangle)] for triangle in split])
 
 
 def field_values(
@@ -231,7 +243,8 @@ class FieldSplit:
     Parameters
     ----------
     triangles
-        The linear triangles the cells are drawn on, four of each six-node cell.
+        The linear triangles the cells are drawn on, four of a six-node cell and nine of a
+        ten-node one.
     box_nm
         ``(r_min, r_max, z_min, z_max)`` of the vertices.
     corners
@@ -335,14 +348,29 @@ def _basis(barycentric: np.ndarray, nodes: int) -> np.ndarray:
     # The Lagrange basis of the cell's nodes, in its columns' order.
 
     l0, l1, l2 = barycentric[:, 0], barycentric[:, 1], barycentric[:, 2]
+    if nodes == 6:
+        return np.column_stack(
+            [
+                l0 * (2.0 * l0 - 1.0),
+                l1 * (2.0 * l1 - 1.0),
+                l2 * (2.0 * l2 - 1.0),
+                4.0 * l0 * l1,
+                4.0 * l1 * l2,
+                4.0 * l2 * l0,
+            ]
+        )
     return np.column_stack(
         [
-            l0 * (2.0 * l0 - 1.0),
-            l1 * (2.0 * l1 - 1.0),
-            l2 * (2.0 * l2 - 1.0),
-            4.0 * l0 * l1,
-            4.0 * l1 * l2,
-            4.0 * l2 * l0,
+            0.5 * l0 * (3.0 * l0 - 1.0) * (3.0 * l0 - 2.0),
+            0.5 * l1 * (3.0 * l1 - 1.0) * (3.0 * l1 - 2.0),
+            0.5 * l2 * (3.0 * l2 - 1.0) * (3.0 * l2 - 2.0),
+            4.5 * l0 * l1 * (3.0 * l0 - 1.0),
+            4.5 * l0 * l1 * (3.0 * l1 - 1.0),
+            4.5 * l1 * l2 * (3.0 * l1 - 1.0),
+            4.5 * l1 * l2 * (3.0 * l2 - 1.0),
+            4.5 * l2 * l0 * (3.0 * l2 - 1.0),
+            4.5 * l2 * l0 * (3.0 * l0 - 1.0),
+            27.0 * l0 * l1 * l2,
         ]
     )
 

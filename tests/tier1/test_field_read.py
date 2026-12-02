@@ -8,13 +8,20 @@ from collections.abc import Callable
 import numpy as np
 import pytest
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.typing import Expression, Mesh, Numeric
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore
 from nanopnp.physics.interface import ModelSolution, PhysicsModel
 from nanopnp.physics.registry import create
-from nanopnp.post.export import field_scale, fields_of
-from nanopnp.post.fields import FieldInfo, SolutionFields, field_at
+from nanopnp.post.export import field_scale, fields_of, sampled_fields
+from nanopnp.post.fields import (
+    FieldInfo,
+    SolutionFields,
+    field_at,
+    field_difference,
+    subdivided,
+)
 
 PORE = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_radius_nm=10.0)
 
@@ -176,6 +183,10 @@ def test_ver91_the_logarithmic_branch_is_read_through_ln_c(logarithmic: Run) -> 
 
 def test_ver91_the_read_at_every_node_is_the_nodal_value(run: Run) -> None:
     # (c): the axis's nodes lie on the cells' boundary edges, where a point lost reads NaN.
+    _assert_nodes(run)
+
+
+def _assert_nodes(run: Run) -> None:
     for quantity, field, component in QUANTITIES:
         points, _, values = _held(run.fields, quantity)
         nodal = np.asarray(values[_key(quantity)], dtype=np.float64)
@@ -191,6 +202,10 @@ def test_ver91_the_read_at_every_node_is_the_nodal_value(run: Run) -> None:
 def test_ver91_points_located_once_read_as_the_direct_read(run: Run) -> None:
     # (d): a located table shared wrongly between the two sets reads the fluid's cells for the
     # potential, or the reverse.
+    _assert_located(run)
+
+
+def _assert_located(run: Run) -> None:
     rng = np.random.default_rng(7)
     r_nm = rng.uniform(-1.0, PORE.reservoir_radius_nm + 1.0, (40, 50))
     z_nm = rng.uniform(-20.0, 20.0, (40, 50))
@@ -203,3 +218,86 @@ def test_ver91_points_located_once_read_as_the_direct_read(run: Run) -> None:
     assert not membrane.inside("fluid")[0] and membrane.inside("whole")[0]
     assert np.isfinite(membrane.read("phi_V")[0])
     assert np.isnan(membrane.read("c_Na+_mol_m3")[0])
+
+
+@pytest.fixture(scope="module", params=["primitive", "logarithmic"])
+def cubic(request: pytest.FixtureRequest) -> Run:
+    return _run(order=3, log_variables=request.param == "logarithmic")
+
+
+def test_ver91_a_cubic_reads_back_from_ten_node_cells(cubic: Run) -> None:
+    # (f): a third-order run kept at the P2 nodes reads a quadratic stand-in between them.
+    assert cubic.fields.whole[1].shape[1] == 10 and cubic.fields.fluid[1].shape[1] == 10
+    _assert_reads(cubic)
+    _assert_nodes(cubic)
+    _assert_located(cubic)
+    for quantity, _, _ in QUANTITIES:
+        found = field_difference(cubic.fields, cubic.fields, quantity, cells=2_000)
+        kept = np.isfinite(found.difference)
+        assert kept.sum() > 500 and (found.difference[kept] == 0.0).all(), quantity
+
+
+def test_ver91_a_cubic_kept_at_the_p2_nodes_misses_between_them(cubic: Run) -> None:
+    # (f)'s control: the read of (a) is exact for the ten nodes alone.
+    sampled = sampled_fields(cubic.solution, cubic.solution.model.scales)
+    stand_in = SolutionFields(
+        model=cubic.fields.model,
+        whole=(sampled.omega.points_nm * 1e-9, sampled.omega.cells, sampled.whole),
+        fluid=(sampled.omega_w.points_nm * 1e-9, sampled.omega_w.cells, sampled.restricted),
+        info={
+            key: FieldInfo(min(info.order, 2), info.logarithmic)
+            for key, info in sampled.info.items()
+        },
+    )
+    for seed, quantity in enumerate(("phi_V", "c_Na+_mol_m3", "u_z")):
+        at = _inside_cells(stand_in, quantity, 10_000, seed)
+        expected = cubic.expected(quantity, at[:, 0], at[:, 1])
+        missed = np.abs(field_at(stand_in, quantity, at[:, 0], at[:, 1]) - expected).max()
+        assert missed > MISSED * np.abs(expected).max(), quantity
+
+
+def test_ver91_a_ten_node_cell_is_drawn_on_nine_triangles_tiling_it(cubic: Run) -> None:
+    # A triangle paired with the wrong nodes overlaps another and leaves a gap: the areas of
+    # the nine no longer sum to the cell's.
+    points, cells, _ = cubic.fields.fluid
+
+    def areas(triangles: np.ndarray) -> np.ndarray:
+        a, b, c = (points[triangles[:, k]] for k in range(3))
+        return np.asarray(
+            0.5 * np.abs((b - a)[:, 0] * (c - a)[:, 1] - (c - a)[:, 0] * (b - a)[:, 1])
+        )
+
+    np.testing.assert_allclose(
+        areas(subdivided(cells)).reshape(9, -1),
+        np.broadcast_to(areas(cells[:, :3]) / 9.0, (9, cells.shape[0])),
+        rtol=1e-9,
+    )
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    from nanopnp.plot.panels import plot_field
+
+    for quantity in ("potential", "u_z"):
+        ax = plot_field(cubic.fields, quantity)
+        assert ax.collections, quantity
+        plt.close(ax.figure)
+
+
+def test_ver91_the_velocity_alone_at_order_3_keeps_six_nodes_on_the_whole_domain() -> None:
+    # (f): each set is laid out for its own fields; a layout shared between the sets gives the
+    # potential ten nodes it was not solved on, or the velocity six.
+    run = _run(velocity_order=3, pressure_order=2)
+    assert run.fields.whole[1].shape[1] == 6 and run.fields.fluid[1].shape[1] == 10
+    _assert_reads(run)
+
+
+def test_ver91_fields_that_state_no_order_or_order_3_on_six_nodes_are_refused() -> None:
+    points_m = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [0.5, 0.0], [0.5, 0.5], [0.0, 0.5]])
+    cells = np.array([[0, 1, 2, 3, 4, 5]])
+    held = (points_m * 1e-9, cells, {"phi_V": np.zeros(6)})
+    empty = (points_m * 1e-9, cells, {})
+    with pytest.raises(InvalidValueError, match="phi_V"):
+        SolutionFields(model="test", whole=held, fluid=empty)
+    with pytest.raises(InvalidValueError, match="order 3"):
+        SolutionFields(model="test", whole=held, fluid=empty, info={"phi_V": FieldInfo(3)})
+    SolutionFields(model="test", whole=held, fluid=empty, info={"phi_V": FieldInfo(2)})
