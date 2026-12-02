@@ -11,14 +11,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from nanopnp.api.project import Project, RunState
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.api.results import RunData
 from nanopnp.core.hashing import decode_floats
 from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import ComparisonFile
-from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, held_record
+from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord
 from nanopnp.plot.data import fields_lumen_nm, qoi_rows
 from nanopnp.post.fields import (
     FIELD_ALIASES,
@@ -31,7 +31,6 @@ from nanopnp.post.fields import (
     field_values,
     joint_range,
     quantity_name,
-    read_solution_fields,
 )
 from nanopnp.sweep.collect import SweepCollectionError, read_members
 
@@ -174,7 +173,7 @@ class AnalysisModel:
     """What the Analysis suite reads of a project: its runs, their records and their fields."""
 
     # Shared by every model of the server: a fields file read once serves each page.
-    _fields: ClassVar[dict[tuple[Path, int], tuple[SolutionFields, str]]] = {}
+    _fields: ClassVar[dict[tuple[Path, int, str], SolutionFields | None]] = {}
     _lock: ClassVar[threading.Lock] = threading.Lock()
 
     def __init__(self, project: Project) -> None:
@@ -189,7 +188,7 @@ class AnalysisModel:
         found: list[RunChoice] = []
         # A run's folder is named by its hash, so its record's time orders the runs.
         for directory in sorted(self.project.runs(study), key=_written, reverse=True):
-            record = held_record(directory)
+            record = self.record(directory)
             held: Mapping[str, Any] = {} if record is None else record.quantities
             bias = _number(held.get("bias_V"))
             found.append(
@@ -229,7 +228,8 @@ class AnalysisModel:
 
     def record(self, run: Path) -> RunRecord | None:
         """Return a run's record, or None where the run holds none this version reads."""
-        return held_record(run)
+        data = RunData.held(run)
+        return None if data is None else data.record
 
     def state(self, run: Path) -> RunState:
         """Return whether a run's solve is in the store, cleaned from it, or never reached."""
@@ -279,25 +279,25 @@ class AnalysisModel:
         A file written from another solve than the record names is not this run's, and reads
         as not written. The last four read are kept.
         """
+        data = RunData.held(run)
+        named = None if data is None else data.record.artefacts.get("solve")
+        if data is None or named is None:
+            return None
         path = run / FIELDS_FILENAME
         try:
             stamp = path.stat().st_mtime_ns
         except OSError:
             return None
-        key = (path, stamp)
+        key = (path, stamp, named.hash)
         with self._lock:
-            held = self._fields.get(key)
-        if held is None:
-            try:
-                held = read_solution_fields(path)
-            except (OSError, InvalidValueError, ValueError, KeyError):
-                return None
-            with self._lock:
-                self._fields[key] = held
-                while len(self._fields) > _KEPT_FIELDS:
-                    self._fields.pop(next(iter(self._fields)))
-        fields, solve = held
-        return fields if solve == self.solve_hash(run) else None
+            if key in self._fields:
+                return self._fields[key]
+        fields = data.fields()
+        with self._lock:
+            self._fields[key] = fields
+            while len(self._fields) > _KEPT_FIELDS:
+                self._fields.pop(next(iter(self._fields)))
+        return fields
 
     def comparisons(self) -> tuple[str, ...]:
         """Return the project's comparisons."""

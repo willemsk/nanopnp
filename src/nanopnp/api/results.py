@@ -1,0 +1,158 @@
+"""A finished run read from its folder: its record, its fields and the definitions over them."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from nanopnp.core.errors import InvalidValueError, MissingFileError
+from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, read
+from nanopnp.io.runs import RunRecord, held_record, read_record
+from nanopnp.io.variables import Variable
+from nanopnp.pipeline.case import loads_case
+from nanopnp.post.definitions import Definitions, for_fields
+from nanopnp.post.export import current_density_name
+from nanopnp.post.fields import FIELDS_FILENAME, SolutionFields, read_solution_fields
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.io.store import Store
+
+__all__ = ["RunData"]
+
+
+@dataclass(frozen=True)
+class RunData:
+    """One finished run's folder, read through its record.
+
+    Parameters
+    ----------
+    directory
+        The run's folder.
+    record
+        Its run record.
+    """
+
+    directory: Path
+    record: RunRecord
+
+    @classmethod
+    def open(cls, directory: str | Path) -> RunData:
+        """Read the run of ``directory``.
+
+        Raises
+        ------
+        MissingFileError
+            The directory holds no run record.
+        RunRecordError
+            The record is not one this version reads.
+        """
+        return cls(Path(directory), read_record(directory))
+
+    @classmethod
+    def held(cls, directory: str | Path) -> RunData | None:
+        """Read the run of ``directory``; None where it holds no record this version reads."""
+        record = held_record(directory)
+        return None if record is None else cls(Path(directory), record)
+
+    def fields(self, *, write: bool = False) -> SolutionFields | None:
+        """Return the run's fields from its fields file; None while no current file is written.
+
+        A file of another solve than the record names, one its reader refuses, and one that holds
+        a species' concentration and not its current density read as not written.
+
+        Parameters
+        ----------
+        write
+            Write the fields file first where it reads as not written.
+        """
+        fields = self._written()
+        if fields is None and write:
+            self.write_fields()
+            fields = self._written()
+        return fields
+
+    def _written(self) -> SolutionFields | None:
+        try:
+            fields, solve = read_solution_fields(self.directory / FIELDS_FILENAME)
+        except (OSError, InvalidValueError, ValueError, KeyError):
+            return None
+        named = self.record.artefacts.get("solve")
+        if named is None or solve != named.hash:
+            return None
+        held = fields.fluid[2]
+        species = [
+            key.removeprefix("c_").removesuffix("_mol_m3")
+            for key in held
+            if key.startswith("c_") and key.endswith("_mol_m3")
+        ]
+        if any(current_density_name(name) not in held for name in species):
+            return None
+        return fields
+
+    def write_fields(self, *, store: Store | None = None) -> Path:
+        """Write the run's fields file from its solved state; return its path.
+
+        Parameters
+        ----------
+        store
+            Artefact store overriding the one the run record names.
+        """
+        from nanopnp.pipeline.run import write_fields
+
+        return write_fields(self.directory, store=store)
+
+    def valences(self) -> dict[str, int]:
+        """Return each species' charge number by its name, from the run's case."""
+        path = self.directory / CASE_FILENAME
+        document = loads_case(path.read_text(encoding="utf-8"), source=str(path))
+        return {species.name: species.z for species in document.electrolyte.species}
+
+    def variables(self) -> dict[str, Variable]:
+        """Return the study's variables at the values and in the units the run recorded."""
+        manifest = read(self.directory / MANIFEST_FILENAME)
+        inputs = manifest.get("inputs")
+        held = inputs.get("variables") if isinstance(inputs, Mapping) else None
+        definitions = held.get("definitions") if isinstance(held, Mapping) else None
+        if not isinstance(definitions, Mapping):
+            return {}
+        return {
+            name: Variable(value=float(entry["value"]), unit=str(entry["unit"]))
+            for name, entry in definitions.items()
+            if isinstance(entry, Mapping)
+        }
+
+    def _numbers(self) -> dict[str, float]:
+        return {
+            key: float(value)
+            for key, value in self.record.quantities.items()
+            if isinstance(value, int | float)
+            and not isinstance(value, bool)
+            and math.isfinite(value)
+        }
+
+    def definitions(self, entries: Mapping[str, Variable] | None = None) -> Definitions:
+        """Return ``entries`` and the library checked over the run's fields, numbers and variables.
+
+        Raises
+        ------
+        MissingFileError
+            The run's fields file is not written.
+        DefinitionError
+            What ``post.definitions.for_fields`` refuses.
+        """
+        fields = self.fields()
+        if fields is None:
+            raise MissingFileError(
+                f"{self.directory} holds no fields file of its solve; write it first with "
+                "RunData.write_fields()"
+            )
+        return for_fields(
+            fields,
+            entries,
+            valences=self.valences(),
+            numbers=self._numbers(),
+            variables=self.variables(),
+        )
