@@ -38,11 +38,14 @@ Two mechanisms keep it there, and both are load-bearing rather than tidy:
   therefore answers from data. Asserted in a subprocess: after `main(["stage", "--list"])` no
   module matching `ngsolve*` or `netgen*` is in `sys.modules` **[tested: tests/tier1/test_cli.py::test_ver32_stage_list_imports_no_stage_module]**.
 
-- **The IF-02 exit-code table is keyed on `f"{cls.__module__}:{cls.__qualname__}"` strings**, and
-  `classify` walks `type(error).__mro__` looking each name up. Classifying an error therefore
-  imports no exception module — which matters because the table names classes in `solve`, `mesh`,
+- **Each exception class declares its IF-02 exit code as its `exit_code`**, from WP7.02 on, and
+  `classify` walks `type(error).__mro__` reading it from the error it is handed; the errors the
+  package does not define (Pydantic's `ValidationError`, `FileNotFoundError`, `KeyboardInterrupt`)
+  stay keyed on `f"{cls.__module__}:{cls.__qualname__}"` strings. Classifying an error therefore
+  imports no exception module — which matters because the classes live in `solve`, `mesh`,
   `charge` and `post`, and a table of *class objects* would import all four at CLI start.
-  Asserted the same way, on the table's own module list **[tested: tests/tier1/test_cli.py::test_ver32_classifying_imports_no_exception_module]**.
+  Asserted the same way, on the modules of every class the source declares **[tested: tests/tier1/test_cli.py::test_ver32_classifying_imports_no_exception_module]**.
+  Until WP7.02 the codes were a table keyed the same way, `EXIT_CODES`.
 
 The MRO walk is not incidental: it is what makes a subclass of a classified exception inherit its
 exit code, so a narrower gate error added later is still a `4` rather than falling to `1`.

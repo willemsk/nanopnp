@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01. Sixteen packages and a close, planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4; [the record](phase-7-record.md)). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02. Sixteen packages and a close, planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4; [the record](phase-7-record.md)). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -94,12 +94,11 @@ clauses in its plan, numbered on from VER-88. No other stream is open, so no pac
 |---|---|
 | [WP7.01](wp7.01-python-312-ci-and-dependencies.md), Python 3.12, the CI pipeline and the dependencies (QR-09; §2.6; §7.6; VER-62; VER-80; BC22; RUL-P7.1-9; RUL-7.01-1 to RUL-7.01-4), 1 December 2026 | Python 3.12 to 3.14; every lower bound the locked version. A dependency update re-pins by the fold's `--update` within 10⁻³ of the old pin, its pull request listing each walk's move (`CONTRIBUTING.md`, *Updating a dependency*); NGSolve 6.2.2608 re-pinned the thirteen, the largest drift 1.179 × 10⁻⁴; `2wcd-charged` holds one mesh |
 
-### WP7.02 — The error base (AZ3; REV-254; REV-242)
+### WP7.02 — delivered
 
-One base for every library error, carrying its case path and its file as fields; exit codes read from the class;
-the three readers that parse a refusal's sentence moved onto the fields. Proposed: a Tier 1 guard, read from the
-syntax tree as VER-61's is, that every error class of the library descends from the base. Its plan decides what
-a `raise` of a built-in class becomes, which the guard reads too.
+| Package | Live |
+|---|---|
+| [WP7.02](wp7.02-the-error-base.md), the error base (AZ3; IF-02; VER-32; VER-70; VER-88; RUL-7.02-1, RUL-7.02-2; REV-254 and REV-242 in part), 2 December 2026 | Every error class on `NanopnpError` alone, declaring `exit_code`; a built-in raise a `BUILTIN_RAISES` row; a raise naming a case field passes `case_paths`; a catch names the own class (VER-88). WP7.14 rewords the refusals |
 
 ### WP7.03 — The run record and the quantity catalogue (R1, R2; AZ5)
 
