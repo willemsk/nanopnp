@@ -11,7 +11,7 @@ from typing import Any
 import yaml
 
 from nanopnp.core import extensions
-from nanopnp.core.errors import MissingFileError
+from nanopnp.core.errors import InvalidValueError, MissingFileError
 from nanopnp.core.paths import correction_source, names_a_path
 from nanopnp.core.stages import (
     CancelToken,
@@ -151,7 +151,7 @@ def _correction_files(electrolyte: schema.Electrolyte, base: Path) -> dict[str, 
             continue
         try:
             found[key] = correction_source(value, base=base)
-        except FileNotFoundError as error:
+        except MissingFileError as error:
             raise CaseValidationError(f"{key}: {error}", case_paths=(key,)) from None
     return found
 
@@ -373,7 +373,7 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
         model = build_case_model(
             physics.model, electrolyte, document.electrolyte.concentration_M, options
         )
-    except (TypeError, ValueError) as error:
+    except (InvalidValueError, ValueError, TypeError) as error:
         raise CaseValidationError(
             f"physics.model {physics.model!r} cannot be built for this case: {error}",
             case_paths=("physics.model",),
@@ -487,7 +487,7 @@ def _outline_spacing(document: CaseDocument, base: Path) -> float | None:
         return None
     try:
         return load_profile(profile.path).provenance.min_vertex_spacing_nm
-    except (OSError, ValueError, yaml.YAMLError) as error:
+    except (OSError, InvalidValueError, ValueError, yaml.YAMLError) as error:
         raise CaseValidationError(
             f"inputs.profile: {profile.path} is not an outline the ion-exclusion shell can be "
             f"built on: {error}",
