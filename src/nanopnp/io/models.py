@@ -20,6 +20,7 @@ from nanopnp.io.case import (
     CaseDocument,
     CaseValidationError,
     FieldValue,
+    current,
     validate_mapping,
 )
 from nanopnp.io.case_paths import (
@@ -48,7 +49,10 @@ MOLECULAR_SCHEMA = "nanopnp/molecular-model/v0.6"
 
 CONTINUUM_SCHEMA = "nanopnp/continuum-model/v0.6"
 
-PHYSICS_SCHEMA = "nanopnp/physics-model/v0.6"
+PHYSICS_SCHEMA = "nanopnp/physics-model/v0.8"
+
+# A model file under an earlier identifier reads as its upgrade, unchanged.
+EARLIER_MODEL_SCHEMAS: dict[str, tuple[str, ...]] = {"physics": ("nanopnp/physics-model/v0.6",)}
 
 ModelKind = Literal["molecular", "continuum", "physics"]
 
@@ -657,7 +661,7 @@ def read_mapping[D: CaseDocument](
     if (
         not isinstance(resolved, Mapping)
         or "models" not in resolved
-        or resolved.get("schema") != SCHEMA
+        or current(resolved.get("schema")) != SCHEMA
     ):
         document = validate_mapping(resolved, source, model)
         assert isinstance(document, model)
@@ -784,7 +788,9 @@ def _model_mapping(kind: ModelKind, location: Path, source: str | None) -> Mappi
         ) from None
     if not isinstance(raw, Mapping):
         raise CaseValidationError(f"a {kind} model must be a YAML mapping.", file=str(location))
-    if raw.get("schema") != SCHEMAS[kind]:
+    if raw.get("schema") != SCHEMAS[kind] and raw.get("schema") not in EARLIER_MODEL_SCHEMAS.get(
+        kind, ()
+    ):
         raise CaseValidationError(
             f"the schema must be {SCHEMAS[kind]!r}. It is {raw.get('schema')!r}.",
             file=str(location),

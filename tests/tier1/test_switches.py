@@ -168,7 +168,7 @@ def test_ver82_the_records_are_the_schemas_and_every_declarations() -> None:
 
 
 # Recorded on the tree before the key existed (WP6.11's plan, item 2).
-DEFAULT_CASE_HASH = "fddada5f03d5e951e54a95804e19f2006f056412c4b4a7d9ae86d08d9fed071c"
+DEFAULT_CASE_HASH = "d3fff55de5382704bbadd3ee4938711297cb328438dc2506ce696f48fd8d926f"
 
 
 def test_ver82_an_unset_log_key_moves_no_case_hash_and_no_model_option() -> None:
