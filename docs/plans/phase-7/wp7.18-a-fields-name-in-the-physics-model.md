@@ -1,6 +1,6 @@
 # WP7.18 — A field's name in the physics model
 
-**Status: planned, not started.**
+**Status: in progress.**
 Planned on 2 December 2026 on the code at `2b8f851`, under `/np-carry`: the draft by Fable 5.2 at high effort, the
 rest by Opus 5.5 at high effort. It inherits WP7.05's definitions and its one maker of a field's symbol,
 `post.definitions.symbol`.
@@ -214,7 +214,7 @@ table)`; an unused key of the file is a row with a remove control.
 
 Paths under `src/nanopnp/` are written from there.
 
-- [ ] 1. The schema: `io/artefact.py`, `io/case.py`, `io/models.py`, `validation/case_leaves.py`,
+- [x] 1. The schema: `io/artefact.py`, `io/case.py`, `io/models.py`, `validation/case_leaves.py`,
   `core/stages.py`, `cli/reference.py`, `DEFAULT_CASE_HASH` (D1, D4, D5); done when
   `tests/tier1/test_case_schema.py`, `tests/tier1/test_case_schema_v05.py`, `tests/tier1/test_case_leaves.py`,
   `tests/tier1/test_switches.py`, `tests/tier1/test_models.py` and `tests/tier1/test_names.py`, new, parts (a) and
