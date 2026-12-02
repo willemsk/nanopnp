@@ -62,7 +62,8 @@ is solved on, and is NaN where either fluid lacks a cell's centre. From that pac
 are one file, `results.yaml` (`nanopnp/results/v0.9`, the release that ships it: §8.2.7 G6; §8.2.47 AW1; §8.2.49 AY1; §8.2.53 BC7) beside the project file, holding no physics: the tree
 of results' data (a run, which may follow its study's newest, a sweep's runs, two runs compared, a
 revolution about the axis), definitions (constants with their units, and variables from the library's
-list or as expressions parsed as a study's variables are), probes and cuts, the quantities shown in their
+list or as expressions parsed as a study's variables are, which read a run's fields, its record's numbers and its
+study's variables by name: §3.1's NOTE on a definition over a solved run), probes and cuts, the quantities shown in their
 order, and plot groups, each naming its data. A comparison file is read once into its data, and the
 `comparisons/` folder goes; a variable is evaluated by the library at each sampled point (QR-13; WB-54,
 WB-58, WB-60, WB-61). `Project.sweeps` lists a study's

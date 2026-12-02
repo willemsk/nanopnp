@@ -78,3 +78,7 @@ The In brief read:
 The row of what the author supplies read:
 
 > | The rulings of rows 10 to 12 | WP7.10, WP7.09, WP7.08 | That package waits and the next is planned |
+
+With RUL-7.05-4 and RUL-7.05-5, WP7.05's entry, as RUL-7.05-2 had left it, ended:
+
+> density, sampled with a run's fields and read by no current (NUM-23). No results file.
