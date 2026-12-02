@@ -1,6 +1,14 @@
 # WP7.18 — A field's name in the physics model
 
-**Status: in progress.**
+**Status: delivered, 2 December 2026.**
+A physics model names its solved fields in `physics.names`, from the library's name to its own, in a model file or
+any case's `physics:` block, under `nanopnp/case/v0.8` and `nanopnp/physics-model/v0.8`; a `v0.6` file reads as its
+upgrade (RUL-7.18-1; D1, D5). Every formula reads a field by the model's name through `post.definitions.field_names`,
+and a clash is refused at resolution naming `physics.names` (D2, D3). The table keys no stage, and a run folder's key
+adds a table not empty (D4). `RunData.names()` and `RunData.definitions(names=...)` read a run in its own names or
+another's (RUL-7.18-2; D6). The Physics suite's *Variable names* tool writes the table (D7). VER-93:
+`tests/tier1/test_names.py`; FR-39: `tests/tier1/test_physics_model.py`. Live: no stage key reads the table; a
+map's labels by the names are Phase 8's (REV-7.18-1).
 Planned on 2 December 2026 on the code at `2b8f851`, under `/np-carry`: the draft by Fable 5.2 at high effort, the
 rest by Opus 5.5 at high effort. It inherits WP7.05's definitions and its one maker of a field's symbol,
 `post.definitions.symbol`.
@@ -230,6 +238,14 @@ Paths under `src/nanopnp/` are written from there.
 - [x] 6. The tool: `gui/web/screens.py`, `gui/web/tools.py`, `gui/web/physics_tools.py`; the suite's tables in
   `docs/design/workbench.md` and `docs/guide/workbench.md` (D7); done when `tests/tier1/test_physics_model.py`
   passes, with one test more, and the code and review say so. **Executor:** main
+
+  > **Outcome — a model file's leaf honours its constraints.** `Project.set_value` checks a physics model's leaf by
+  > its type alone (`case_paths.field_at`), which pydantic gives without a field's constraints, so `{phi: V, p: V}`
+  > was written. The table's check moved onto its type, and `FieldReference.constraints` carries a field's declared
+  > bounds and validators into the leaf's check; Tier 1 passes whole. A clash at resolution, `{p: r}`, is still
+  > written and shown as the study's problem, the rows listed from the case resolved without the table
+  > (`tests/tier1/test_physics_model.py`; the `physics` render group's `names-renamed`, `names-clash` and
+  > `names-cleared` shots).
 - [ ] 7. The records: `changelog.d/wp7.18.md`; `physics.names` in `docs/guide/case-files.md`, and `names=` in
   `docs/guide/python.md`; `open: WP7.18` dropped from RUL-7.05-4's and this package's `.holds.yaml` lines; this
   plan's Outcome, the Phase 7 plan's entry, the stream's page. Done when the code and review say so, and

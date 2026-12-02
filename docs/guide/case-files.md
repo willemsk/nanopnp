@@ -41,13 +41,35 @@ by listing every correction as a deviation. To solve ePNP-NS, name the correctio
 | `inputs` | Stage outputs supplied from outside, each by `path` and `format` (the §5.3.1 `inputs:` NOTE): a `mesh`, or a pore `profile` that stages 5 and 6 assemble and mesh, and optionally `charge` and `eps_r`, or a `pqr` of the structure's charges and radii, which replaces PDB2PQR and PROPKA (see [From a structure to a charge](charge.md#supplying-a-pqr)) |
 | `electrolyte` | Species and valences, concentration, temperature, the correction parameter file, and each correction's model and parts |
 | `boundary_conditions` | The bias, which electrode is grounded, and the wall conditions |
-| `physics` | The model (`epnp-ns`, `pnp-ns`, `pnp`, `pb`, `pb-linear`, `poisson`), the flow switches, and the solid permittivities, which are set here and nowhere else |
+| `physics` | The model (`epnp-ns`, `pnp-ns`, `pnp`, `pb`, `pb-linear`, `poisson`), the flow switches, the solid permittivities, which are set here and nowhere else, and `names`, the model's names of its solved fields (below) |
 | `numerics` | Element orders, the nonlinear and linear solvers, the continuation ladder, stabilisation, the wall-distance field, and the sizes of a generated mesh (`numerics.mesh`) |
 | `outputs` | Which quantities to report: `current`, `transport_numbers`, `eof_rate`, `rectification`, `analyte_force`, `fields` |
 | `structure`, `geometry` | The geometry pipeline: the structure file and its symmetry, the density map, the contour, the membrane and the reservoir, or `geometry.pore`, an idealised pore that stage 6 meshes. A `structure:` case walks every stage. See [Structures and trajectories](structures.md) and [From a structure to a mesh](geometry.md) |
 | `charge` | Stage 7 on a structure: the pH, force field and titration of the protonation, a residue's pinned state (`edits`), the smearing of the deposit, and the two FR-15 switches, the ion-exclusion shell and the derived dielectric. See [From a structure to a charge](charge.md) |
 | `models` | The molecular, continuum and physics model files a study is merged over. See the [case-file reference](../_generated/reference/case-file.md#models) |
 | `variables` | Named values and expressions that a leaf of the case may name. See [§5.3.1's `variables:` NOTE](../_generated/model/specification/05-software-design/03-1-case-file.md) |
+
+### The names of the solved fields
+
+`physics.names` gives a solved field a name of the model's own. A key is the library's name of a field, as a
+formula reads it by default (`phi`, `u`, `p`, `c_Na`, `j_Na`); its value is the model's name:
+
+```yaml
+physics:
+  model: epnp-ns
+  names: {phi: V, c_Na: sodium}
+```
+
+Every formula over the model's runs then reads `V` and `sodium`, and no longer `phi` and `c_Na`. A vector's
+components take the name with `_r` and `_z`, so `names: {u: w}` gives `w_r` and `w_z`; a current density's size is
+the name itself. A name is a letter, then letters, digits or underscores. Two keys of one name are refused when the
+file is read. A name that is reserved, that `r`, `z`, `F`, `speed` or `space_charge` holds, or that two fields or
+components share is refused before anything is solved, naming `physics.names`. A key that is no field of the model
+is not used, and `Definitions.unused` lists it.
+
+The table keys no stage: a renamed case reuses every stored stage of its twin. It is written in a physics model's
+file or in any case's `physics:` block; a study's own table replaces its model's whole. Maps and plot labels keep the
+library's names.
 
 ## Validation
 
