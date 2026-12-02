@@ -1,0 +1,264 @@
+# WP7.05 — The definitions
+
+**Status: draft, not started; D2 and D4 wait for the author.** Drafted 2 December 2026 on the code at `70413af` by
+Fable 5.2 at high effort, under `/np-carry`. It inherits WP7.03's catalogue of quantities and WP7.04's `Located`.
+
+A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
+are pointers, and where this plan and the specification disagree, the plan is wrong.
+
+## In brief
+
+*Written with the rulings, by the helper that finishes the plan.*
+
+## Execution brief
+
+**Scope.** AG2's evaluator of expressions is split. One walk reads the vetted tree; its arithmetic is exact for a
+case's variables, as today, or runs on NumPy arrays for a **definition**: a constant with its unit, or an
+expression of a run's fields, `r`, `z`, the run's numbers and other definitions (§5.3.5). A definition is checked
+once, without a field value, then evaluated at the located points of a run's fields. A facade in `api` reads a
+run's record, fields and definitions from its folder. No results file and no screen (RUL-P7.1-1); no case's
+resolved number, stage key or stored number moves.
+
+**Dependencies.** WP7.04, merged. None on another stream.
+
+**Pointers.** §8.2.31 AG2; §5.3.1's NOTE on `variables:`; §5.3.5's sentence on the results; WB-58; RUL-P7.1-1;
+FR-32; FR-39; QR-13; RSK-15; VER-45; VER-61; VER-88; VER-92, proposed, born with the finished plan; the
+architecture survey's R4 and its targets for `post/definitions.py` and `api/results.py`.
+
+### Decisions
+
+| Decision | Choice | Why/source |
+|---|---|---|
+| D1. The split | A new `io/expressions.py` holds the parser, the order of definitions and one `walk` over the vetted tree. The walk checks the dimensions; the magnitudes' arithmetic belongs to its `ops`, as `MathOps` has it: `ExactOps`, today's fractions and refusals; `CheckOps`, exact on constants and *varies* elsewhere; `ArrayOps`, NumPy. `io/variables.py:resolve` walks with `ExactOps`, and returns and refuses what it does today | The phase entry; R4; the semantics written once, as QR-13 asks of the forms. Decided by the plan |
+| D2. The names an expression reads | **The author's.** Proposed: short symbols. A field, and a number of the run's record, is named by its stored key less its unit suffix, the characters a name cannot hold dropped: `phi`, `p`, `c_Na`, `c_Cl`, `bias`, `current`; a vector's components by their alias, `u_r` and `u_z`; the point by `r` and `z`. The library carries each unit. Two keys of one symbol are refused, naming both | WB-58 names the fields, the constants, `r`, `z` and the run's quantities, and no spelling. A run stores `c_Na+_mol_m3`, which no expression can hold |
+| D3. Checked once, then evaluated | The check needs each name's unit and no field value. It refuses a construct off AG2's whitelist, an unknown or reserved name, a cycle, unlike dimensions, a declared unit of another dimension, a base with a unit under an exponent that varies, and what the exact walk refuses among constants. Evaluation refuses nothing: a point with no finite value reads NaN, as a point outside a field's set does, and later operations carry it. The result is in the declared unit | §5.3.5: "parsed as a study's variables are". NaN: WP7.04's D2 and D3 show a gap where a field has no value, and a map must not fail on one point. Decided by the plan |
+| D4. The library's list | **The author's.** Proposed: three entries, each a definition a user can read: the Faraday constant `F`; `speed`, `sqrt(u_r**2 + u_z**2)` in m/s, on a run with a velocity; `space_charge`, `F` times the sum of each species' charge number and concentration, in C/m³, the charge numbers read from the run's case. Each ion's current density is left to WP7.11, as REV-7.05-1 | WB-58 lists "space charge, flow speed, each ion's current density"; the phase entry names no list; the survey has the current density sampled when the fields are saved |
+| D5. The module | `post/definitions.py`: `check(entries, available, numbers)` returns a `Definitions`; `Definitions.evaluate(name, read)` takes a function from a name to its array; `for_fields(fields, entries, valences, numbers)` binds the names to a run's fields, and `Definitions.at(name, located)` reads through WP7.04's `Located`. An entry is an `io.variables.Variable`. A refusal is a `DefinitionError`, an `InvalidValueError` naming the definition | §5.3.5; R4. A walk free of the mesh is what the test of arrays against scalars needs. Decided by the plan |
+| D6. The facade | `api/results.py:RunData` reads one run's folder: `open` and `held`, `record`, `fields(write=False)`, `write_fields`, `valences` and `definitions(entries)`. The Analysis suite's model reads its records and its fields file through it, and the workbench's worker writes the file through it. It is no name of `nanopnp.PUBLIC`. `docs/project/modularity-layering.yaml` gains `api → post` | RUL-P7.1-1: "a facade that reads a run through `api` alone"; the survey's `api/results.py`. Phase 8's tree names the public results side. Decided by the plan |
+| D7. The test, VER-92 | Tier 1. Arrays against the exact walk, point by point: fourteen well-conditioned expressions within 10⁻¹²; on special values, NaN exactly where the exact walk refuses; each refusal of the check with no field value. On the walked test pore, through the facade, each definition against the same arithmetic on `Located.read` | The phase's verification row. The bound: at most twelve operations, each within an ulp, none cancelling, about 10⁻¹⁴; two decades are left to a platform's `pow`, `exp` and `log`. Decided by the plan |
+| D8. Public names | Nothing breaks: `resolve`, `Variable` and every name another module imports from `io.variables` stay there. `changelog.d/wp7.05.md` lists what is added. `Registrar.API_VERSION` and the case schema stay | F4. Decided by the plan |
+
+### Grounding
+
+Each fact is read on `70413af`.
+
+**D1.**
+
+- `io/variables.py:_parse` vets a tree against the whitelist (`_admit`), at most `MAX_EXPRESSION_LENGTH`
+  characters; `_names` gives the names read; `_order` sorts the variables and refuses a cycle.
+- `io/variables.py:_Evaluator(env, units, where, text)` walks the tree over pint quantities in root units with
+  `Fraction` magnitudes, checking dimensions and values in the one walk. `_carry` turns a fraction above
+  `_EXACT_BITS` into a float and refuses a non-finite one; `_power` is exact for an integral exponent up to
+  `_EXACT_POWER` and `float ** float` otherwise; `sqrt` is `_power(·, 0.5)`; `exp` and `log` are `math`'s.
+- `resolve` is the evaluator's one caller, through `_variable_value` and the field sites. `io/models.py`,
+  `api/project.py`, `gui/web/frame.py` and three test modules import `Resolution`, `Variable`,
+  `expression_paths`, `field_unit`, `numeric_paths`, `resolve` and `SUFFIX_UNITS` from `io.variables`.
+- Every refusal is `_Where.problem`, a `CaseValidationError` with `case_paths` and `file`; `_order` builds its
+  own, on `variables.<name>` paths; an unknown name's sentence says "of the case". VER-88 (c) passes
+  `raise x.problem(...)` by the return annotation of a function named `problem` in the raising module
+  (`validation/errors.py:_returns_error`).
+- `_registry()` is `pint.UnitRegistry(non_int_type=Fraction)`, pint 0.26.2. Its root unit of mass is the gram:
+  1 V is 1000 root units, 1 Pa and 1 N 1000, 1 S 10⁻³; m/s, mol/m³, C/m³ and A are 1 (measured). `str()` of a
+  root unit that has an exponent raises `ValueError` in this registry (measured), so a message names a unit by
+  the text the user or the catalogue wrote.
+- `np.power(nan, 0.0)` and `np.power(1.0, nan)` are 1.0, and `1/inf` is 0.0 (measured): a walk that maps
+  non-finite values to NaN only at its end reads `1/(1/n)`, `(1/n)**0` and `1**(1/n)` finite at `n = 0`.
+- Measured by a spike outside the repository, a NumPy walk of `_parse`'s trees against `_Evaluator` point by
+  point: over the fourteen expressions of D7 at 2,000 points each, operands in [0.5, 2] times their unit, the
+  largest relative difference is 9.7 × 10⁻¹⁶; over thirteen expressions on the 64 pairs of
+  {0, −0, 1, −1, 2, −8, 0.5, 10³⁰⁸} the array is NaN exactly where the exact walk refuses. At a subnormal
+  operand, 10⁻³²⁰, the array is NaN where the exact walk carries a fraction beyond a double's range and returns
+  a number. 10⁶ points take 0.18 s; one exact evaluation takes 0.58 ms.
+
+**D2.**
+
+- `post/fields.py:_held` resolves a quantity through `FIELD_ALIASES` (`potential`, `u_r`, `u_z`), then as a key
+  of `whole[2]` or `fluid[2]`. The keys are `post/export.py:attribute_name`'s: `phi_V`, `u_m_s`, an `(n, 2)`
+  vector, `p_Pa` and `c_<species>_mol_m3`.
+- A species takes its parameter file's name, `Na+` and `Cl-` in `data/corrections/willems2020_nacl.yaml`;
+  `io/case.py:Species.name` is any string. Example 01 and the test pore hold `c_Na+_mol_m3` and `c_Cl-_mol_m3`,
+  which `_NAME`, `[A-Za-z][A-Za-z0-9_]*`, refuses and `ast.parse` reads as a sum.
+- `core/quantities.py:unit_of(key)` gives the `Unit` of a key's longest suffix, `None` for none; `Unit.pint` is
+  the text pint parses.
+- The test pore's `RunRecord.quantities` hold the floats `bias_V`, `conductance_S`, `current_A`, `eof_m3_s`
+  and `transport_number`, the integer `clamp_activations`, and booleans, lists and mappings.
+- `Located.points_nm` is `(n, 2)` in `(r, z)`; `Located.read(quantity)` returns an array of `Located.shape`,
+  NaN outside the field's set.
+- `io/variables.py:Variable` is frozen and strict: `value` or `expression`, and `unit`, `dimensionless` by
+  default.
+
+**D4.**
+
+- `core/constants.py:FARADAY` is 96485.33212331001 C/mol.
+- A run's charge numbers are in its `case.yaml` (`io/manifest.py:CASE_FILENAME`), which
+  `pipeline/case.py:loads_case` reads: `electrolyte.species`, each a `name` and a `z`. `SolutionFields` holds
+  none; its `bulk_mol_m3` is keyed by each species' attribute.
+- No module computes a space charge or a speed of the solved fields.
+- A species' current density needs the model's coefficients and the fields' gradients
+  (`physics/nernst_planck.py`); no stored array holds either.
+
+**D6.**
+
+- `api/session.py:Session.open` returns `pipeline.run.open_run`'s `RunResult`, which needs the store and
+  restores the fields through the backend; `Session.read` returns a `RecordedRun`, with no field.
+- `gui/web/analysis.py:AnalysisModel.record` is `io.runs.held_record`, which `choices` and `solve_hash` call
+  too. `AnalysisModel.fields(run)` reads `run / FIELDS_FILENAME` by `post.fields.read_solution_fields`, keeps
+  the last four by path and modification time in a table of the class, and returns `None` where the file is
+  absent, refused or of another solve than the record's. `gui/web/analysis_tools.py` reads through the model.
+- `gui/render.py:render_fields`, a child process, calls `pipeline.run.write_fields(run)`, which opens the run
+  with its store and writes `<run>/fields.npz`.
+- `docs/project/modularity-layering.yaml` holds no `api → post` row. It holds `api → io`, `api → pipeline`,
+  `post → io`, `gui → api`, `gui → io`, `gui → post` and `gui → pipeline`, each kept by other imports.
+- Six more modules of `gui/` read a record through `held_record` or `read_record`, or name its file: `render.py`,
+  `web/runs.py`, `web/study.py`, `web/study_tools.py`, `web/meso.py` and `web/pages.py`.
+- `core/public.py:PUBLIC` holds twenty names; `tests/tier1/test_public_api.py` keeps `import nanopnp` free of
+  the solver and of NumPy. `numpy` and `pint` are imported inside functions (`.claude/rules/python.md`).
+
+**D7.**
+
+- `tests/conftest.py:cylindrical_pore_case` is walked by
+  `Session(Store(tmp_path / "store")).run(Case.load(case))` in 1.2 s (measured). Its run directory,
+  `store/runs/run-probe-<hash>`, holds `case.yaml`, `manifest.json` and `run.json`; `write_fields` adds
+  `fields.npz` in 0.03 s, with `phi_V` on `whole` and `c_Cl-_mol_m3`, `c_Na+_mol_m3`, `p_Pa` and `u_m_s` on
+  `fluid`.
+- The highest `VER-` identifier is VER-91.
+
+### Implementation details
+
+**Item 1, the walk.** A value is a magnitude and a pint unit in root units. `walk(tree, env, ops, site)` returns
+one. Each refusal is raised through a method of the caller's site that is annotated to return an error, so that
+VER-88 (c) reads it: `problem(message)`, `unknown(name)` and, for the order, `cycle(names)`. The unit rules are
+the walk's, for every `ops`:
+
+| Node | Unit rule |
+|---|---|
+| number | dimensionless |
+| `+`, `-`, `min`, `max` | one dimension, else refused; the first operand's unit |
+| `*`, `/` | the product, the quotient |
+| `**`, `sqrt` | the exponent dimensionless, else refused. A dimensionless base gives dimensionless; a base with a unit takes `ops.scalar(exponent)`, refused where that is `None` |
+| `exp`, `log` | the argument dimensionless, else refused |
+
+| `ops` | Magnitudes | Where no value |
+|---|---|---|
+| `ExactOps` | `Fraction` or `float`, as `_Evaluator` computes them today, `_carry` after each node | refuses through `site` |
+| `CheckOps` | an exact number, or `VARIES`, which any operation on it returns | as `ExactOps` on exact operands |
+| `ArrayOps` | `float64` arrays, 0-d for a constant, under `np.errstate(all="ignore")` | NaN |
+
+`ops.scalar` is the number itself, `None` for `VARIES`, and for an array its `float` where 0-d. `ArrayOps` maps
+a non-finite result to NaN after each node, takes `min` and `max` by `np.minimum` and `np.maximum`, and sets a
+power NaN where either operand is.
+
+**Item 2, the names (D2, as ruled).** `symbol(key)` is `key` less `unit_of(key).suffix`, each character outside
+`[A-Za-z0-9_]` dropped. `for_fields` offers every scalar field by its symbol, the components of `u_m_s` as `u_r`
+and `u_z`, `r` and `z`, and each entry of `numbers` by its symbol. A field's unit is its suffix's `Unit.pint`,
+dimensionless without one; `r` and `z` are in `nanometer`. A symbol that is no name, or two keys of one symbol,
+is a `DefinitionError` naming the keys. A user's entry may not take a symbol, a library entry, `r`, `z`, `auto`
+or a function's name.
+
+**Item 2, check and evaluate.**
+
+```python
+def check(
+    entries: Mapping[str, Variable],
+    available: Mapping[str, str],
+    numbers: Mapping[str, tuple[float, str]] | None = None,
+) -> Definitions: ...
+def for_fields(
+    fields: SolutionFields,
+    entries: Mapping[str, Variable] | None = None,
+    *,
+    valences: Mapping[str, int] | None = None,
+    numbers: Mapping[str, float] | None = None,
+) -> Definitions: ...
+```
+
+`available` maps a name to its unit as pint parses it; `for_fields` takes `numbers` by record key. `check`
+parses each entry, orders them, and walks each with `CheckOps`: a `value:`
+entry is exact, a name of `available` is `VARIES`, a name of `numbers`, `(value, unit)`, is exact. It keeps each
+entry's tree, its root unit and, where exact, its value, and refuses a declared unit of another dimension and an
+exact value that no `float` holds.
+`Definitions.names` lists the entries, the library's among them, `unit(name)` is the declared unit, and
+`constant(name)` the exact value in it, or `None`. `evaluate(name, read)` walks with
+`ArrayOps`: `read(symbol)` is multiplied by the root factor of the symbol's unit, an entry it reads is evaluated
+first, once, and the result goes to the declared unit by `scale` and `offset`, taken from the exact conversions
+of 0 and 1 root unit. `at(name, located)`, of a `Definitions` that `for_fields` made, reads a field by `located.read`, `r` and `z`
+from `located.points_nm`, and returns an array of `located.shape`.
+
+**Item 2, the library (D4, as ruled).** `for_fields` adds `F`, `{value: FARADAY, unit: "C/mol"}`; `speed`,
+`{expression: "sqrt(u_r**2 + u_z**2)", unit: "m/s"}`, where the fields hold `u_m_s`; and, where `valences` are
+given and each species has its concentration, `space_charge`, `{expression: "F*((1)*c_Na + (-1)*c_Cl)", unit:
+"C/m^3"}`, written from the species' charge numbers and symbols.
+
+**Item 4, `RunData`.** A frozen dataclass of `directory` and `record`.
+
+| Member | Does |
+|---|---|
+| `open(directory)` | `io.runs.read_record`, with its refusals |
+| `held(directory)` | The same, `None` where `held_record` gives `None` |
+| `fields(*, write=False)` | The fields of `directory / FIELDS_FILENAME`; `None` where the file is absent, refused by its reader or of another solve than `record.artefacts["solve"]`. With `write`, such a file is written first |
+| `write_fields(*, store=None)` | `pipeline.run.write_fields`, imported in the method |
+| `valences()` | Each species' `z` by name, from `directory / CASE_FILENAME` through `loads_case` |
+| `definitions(entries=None)` | `for_fields` on `fields()`, the valences and the record's finite top-level numbers that are no boolean; `MissingFileError` naming `write_fields` where `fields()` is `None` |
+
+`AnalysisModel.record` is `RunData.held(run)`'s record, and `choices` and `solve_hash` read through it;
+`AnalysisModel.fields` keeps its table of four, keyed by the file's path and modification time and the record's
+solve hash, each value `RunData.fields()`'s. `render_fields` calls `RunData.open(run).write_fields()`.
+
+**The parts of VER-92.** In `tests/tier1/test_definitions.py`, with no mesh:
+
+- (a) The fourteen expressions, over `a` nm, `b` Å, `c` mM, `d` mol/m³, `p` mV, `q` V and `n`, `t` dimensionless,
+  128 points each in [0.5, 2]: `a + b`, `a*b/(a + 3*b)`, `sqrt(a*a + b*b)`, `(a/b)**2.5`, `a**3/b`, `c/d + d/c`,
+  `exp(-p/q) + log(1 + c/d)`, `abs(-a) + min(a, b, 2*a) + max(a, 3*b)`, `n**t`, `exp(n)*log(1 + t)/sqrt(n)`,
+  `a**-2*b**2`, `2.5e-3*a/(b + 1e-3*a)`, `(c*a**3)**(1/3)`, `p*c*a/(q*d*b)`. `evaluate` on the arrays equals,
+  at each point, `constant` of the same entry checked with the point's values as `numbers`.
+- (b) Over the 64 pairs `(n, t)` of {0, −0, 1, −1, 2, −8, 0.5, 10³⁰⁸}: `1/n`, `log(n)`, `n**0.5`, `n**-1`,
+  `1/(1/n)`, `exp(700*t)*exp(700*t)`, `n**t`, `0*log(n)`, `min(1/n, t)`, `(1/n)**0`, `1**(1/n)`, `n/(n - t)` and
+  `sqrt(n)` are NaN exactly where the check with the pair as `numbers` raises, and elsewhere as (a).
+- (c) With no value given, the check refuses, naming the definition: an unknown name, a reserved one, a cycle,
+  `a + p`, `exp(a)`, a declared unit of another dimension, `a**n` with `n` a field, and `1/0`.
+- (d) A result declared in `degC`, in `mV` and in `percent` is the root value converted.
+- (e) In `tests/tier1/test_results.py`, on the walked test pore: `fields()` is `None` before `write_fields` and
+  the written fields after. At 10⁴ points of the box, `at` gives `speed` as `hypot` of the two reads,
+  `space_charge` as `FARADAY` times the difference of the two concentrations, and a typed `phi*r/L`, `L` 1 nm,
+  in mV, as 10³ times the potential's read times `r_nm`. Each is NaN exactly where a field it reads is, in the
+  membrane among them.
+
+### Work items
+
+*A draft; the helper that finishes the plan sets the items, their executors and the checkpoints.*
+
+1. `io/expressions.py`, new, and `io/variables.py` on it: the parser, the order, the walk and `ExactOps` (D1).
+2. `post/definitions.py`, new: `CheckOps`, `ArrayOps`, `check`, `Definitions`, `for_fields`, the names and the
+   library (D2 to D5), with `tests/tier1/test_definitions.py`.
+3. A compaction checkpoint.
+4. `api/results.py`, new; `gui/web/analysis.py` and `gui/render.py` on it; the layering row (D6), with
+   `tests/tier1/test_results.py`.
+5. The records: `changelog.d/wp7.05.md`, `docs/guide/python.md`, a concept on the array walk's traps with its
+   log note.
+
+### Verification
+
+| Test file | Tier | Identifiers | Oracle, and how the test gets it | Tolerance |
+|---|---|---|---|---|
+| `tests/tier1/test_definitions.py`, new | 1 | VER-92 | Parts (a) to (d): arrays drawn by a seeded generator and handed to `evaluate` through `read`; the exact walk through `check` and `constant` | (a) 10⁻¹² relative (D7); (b), (c) exact; (d) 10⁻¹² relative |
+| `tests/tier1/test_results.py`, new | 1 | VER-92 | Part (e): the test pore walked into `tmp_path` and opened by `RunData.open(result.directory)`, its definitions against the same arithmetic on `Located.read` | 10⁻¹² relative |
+| `tests/tier1/test_variables.py` | 1 | FR-39 | Unchanged tests pass; one more: `0.1*a + 0.2*a` at `a` 1 nm resolves to 0.3, which float arithmetic gives as 0.30000000000000004 | exact |
+
+`uv run pytest tests/tier1/test_definitions.py tests/tier1/test_results.py tests/tier1/test_variables.py
+tests/tier1/test_analysis.py tests/tier1/test_layering.py tests/tier1/test_error_base.py`; the land runs the rest.
+The Analysis model's and the worker's move: the code and review (§8.2.13 N1).
+
+### Out of scope
+
+- The results file, the tree's Definitions node and any screen of a definition: Phase 8 (RUL-P7.1-1).
+- A definition on a map's grid, along a cut, in a difference of two runs or over a sweep: Phase 8's tree, on
+  `Definitions.at`.
+- Each ion's current density: D4, as ruled.
+- The six other modules of `gui/` that read a record, and the caches of a run's fields: Phase 8's rebuild
+  (REV-270's placement).
+- A gradient, an integral or a comparison in an expression: AG2's whitelist is unchanged.
+- The shell's numbers: WP7.06.
+
+### Open questions
+
+- D2 and D4, put to the author with this draft.
