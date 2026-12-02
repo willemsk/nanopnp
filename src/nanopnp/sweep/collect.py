@@ -53,7 +53,7 @@ def read_members(directory: Path) -> tuple[MemberResult, ...]:
             if not isinstance(raw, dict):
                 raise InvalidValueError(f"holds a {type(raw).__name__}, not a member record")
             found.append(member_from_row(raw))
-        except (OSError, ValueError, KeyError, TypeError) as error:
+        except (InvalidValueError, OSError, ValueError, KeyError, TypeError) as error:
             raise SweepCollectionError(
                 f"{path} is not a readable member record: {error}. A member whose result cannot "
                 "be read is not a member that failed; re-run it rather than collecting around it"
