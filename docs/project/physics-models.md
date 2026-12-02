@@ -149,7 +149,8 @@ register_model(
 ```
 
 Every builder receives `electrolyte` and `concentration_M` beside the declared options, and may
-refuse a configuration by raising `ValueError` or `TypeError`: `resolve` builds the model once and
+refuse a configuration by raising `InvalidValueError` (`nanopnp.core.errors`), `ValueError` or
+`TypeError`: `resolve` builds the model once and
 reports the refusal naming `physics.model`. The model it returns must answer to the name it is
 registered by, because every consumer finds the declaration by that name, and hold the declaration's
 list of terms; `create` refuses one that does not. A coupled variant needs no builder of its own:
