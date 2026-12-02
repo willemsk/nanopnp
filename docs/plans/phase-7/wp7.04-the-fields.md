@@ -1,7 +1,19 @@
 # WP7.04 — The fields
 
-**Status: planned, not started.** Planned 2 December 2026 on the code at `fc98102`: drafted, then finished after
-the author's ruling, by Fable 5.2 at high effort, under `/np-carry`. It inherits WP7.02's error base and WP7.03's
+**Status: delivered, 2 December 2026.**
+A run's solved fields carry each field's order and branch, `FieldInfo`, and are read between their nodes by their
+cell's own basis, six quadratic functions or, at order 3, ten cubic, of `ln c` on the logarithmic branch (§8.2.50
+AZ2; D1, D2; REV-270 fixed). A point is located once, `SolutionFields.locate`, and every quantity read there; the
+locator is `mesh/locate.py` (D3). A third-order run is kept at ten nodes per cell and read exactly (RUL-7.04-1; D4).
+The library writes `<run>/fields.npz` under `nanopnp/solved-fields/v0.8`, a canonical header beside the arrays,
+through `pipeline.run.write_fields`; the workbench calls it (§8.2.50 AZ5; D5). VER-91 reads a quadratic and a
+cubic back within 10⁻¹⁴ on both branches (`tests/tier1/test_field_read.py`) and example 01's fields within
+1.8 × 10⁻¹⁵ of the backend (`tests/tier2/test_examples_01_quickstart.py`). Live: a view reads a field through
+`field_at` or `Located`, never on the split; a set's cells hold six nodes or ten; a change of the file's header
+takes a new schema. The [change list](../../../changelog.d/wp7.04.md) names the breaks.
+
+Planned 2 December 2026 on the code at `fc98102`: drafted, then finished after the author's ruling, by Fable 5.2 at
+high effort, under `/np-carry`; built by Opus 5.5 at high effort. It inherits WP7.02's error base and WP7.03's
 catalogue of quantities.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
@@ -276,7 +288,7 @@ path. `render_fields` calls it after `_state_path`, then unlinks `viewer/fields.
   **Executor:** main
 - [x] 6. `tests/tier2/test_examples_01_quickstart.py`: the read against the backend (D7); done when it passes.
   **Executor:** main
-- [ ] 7. The records (D8): `changelog.d/wp7.04.md`; a concept under `knowledge/06-numerics-fem/` with the
+- [x] 7. The records (D8): `changelog.d/wp7.04.md`; a concept under `knowledge/06-numerics-fem/` with the
   measured reads, and its `knowledge/log.d/` note; `docs/project/review/REV-270.md` set `fixed`; the `open:` of
   AZ2 and AZ5 in `specification/history/holds-now.yaml` and of RUL-7.04-1 in its holds file dropped; done when
   `uv run just docs` and the land's push gate pass. **Executor:** main
