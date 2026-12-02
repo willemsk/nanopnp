@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03. Sixteen packages and a close, planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4; [the record](phase-7-record.md)). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04. Sixteen packages and a close, planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4; [the record](phase-7-record.md)). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -106,12 +106,11 @@ clauses in its plan, numbered on from VER-88. No other stream is open, so no pac
 |---|---|
 | [WP7.03](wp7.03-the-run-record-and-the-quantity-catalogue.md), the run record and the quantity catalogue (R1, R2; AZ5; FR-25; IF-02; VER-89; VER-90; RUL-7.03-1), 2 December 2026 | `run.json` is read by `io.runs.read_record` alone, under `nanopnp/run/v0.8`, an earlier schema refused, an exempt use a `RECORD_USE_EXEMPT` row (VER-89); a change of the record's keys takes a new schema; a key's unit is a row of `core.quantities.UNITS` (VER-90). WP7.04 adds the fields' order and branch; Phase 8 the run labels and the results file |
 
-### WP7.04 — The fields (R3; REV-270; AZ2)
+### WP7.04 — delivered
 
-Fields carrying their order and their branch, located once and read by the cell's six P2 basis functions, of
-`ln c` on the logarithmic branch; the library writes the fields file under a new name. Proposed: a Tier 1 test
-that a quadratic field is read back within 10⁻¹² between nodes. Its plan decides a run above order 2. It moves
-the values read between nodes and no stored number.
+| Package | Live |
+|---|---|
+| [WP7.04](wp7.04-the-fields.md), the fields (R3; AZ2; AZ5; FR-30; FR-32; VER-91; RUL-7.04-1; REV-270), 2 December 2026 | A view reads a field through `post.fields.field_at` or `Located`, by the cell's basis, never on the split; a node set's cells hold six nodes or ten; `<run>/fields.npz` is written by `pipeline.run.write_fields` under `nanopnp/solved-fields/v0.8`, and a change of its header takes a new schema. WP7.05 evaluates the definitions on `Located`; WP7.11 exports from the file (REV-7.04-1) |
 
 ### WP7.05 — The definitions (R4; RUL-P7.1-1)
 
