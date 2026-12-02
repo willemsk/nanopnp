@@ -11,7 +11,7 @@ from itertools import product
 from pathlib import Path
 from typing import cast
 
-from nanopnp.core.errors import EXIT_CASE, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
 from nanopnp.core.hashing import (
     Canonicalisable,
     canonical,
@@ -25,6 +25,7 @@ from nanopnp.io.case import (
     CaseDocument,
     CaseValidationError,
     FieldValue,
+    UnsupportedCaseSection,
 )
 from nanopnp.io.case_paths import (
     UnknownCasePathError,
@@ -429,7 +430,7 @@ def _wall_size_barriers(
                 document.axes,
             )
             member = substitute(base, assignments)
-        except (CaseValidationError, UnknownCasePathError, ValueError):
+        except (CaseValidationError, UnknownCasePathError, InvalidValueError):
             sizes[coordinates] = None
             continue
         if member.inputs.mesh is not None or member.numerics.mesh.wall_h_nm != "auto":
@@ -440,7 +441,7 @@ def _wall_size_barriers(
             sizes[coordinates] = resolve_wall_size(
                 member, permittivity_0=parameters.solvent.permittivity.eps_r0
             ).wall_h_nm
-        except (ValueError, FileNotFoundError) as error:
+        except (InvalidValueError, ValueError, FileNotFoundError) as error:
             raise SweepPlanError(
                 f"the point {dict(assignments)} generates its mesh with wall_h_nm: auto, and its "
                 f"wall size cannot be resolved: {error}"
@@ -624,7 +625,7 @@ def build_plan(
             assignments = merged(
                 [axis.points()[index] for axis, index in zip(axes, coordinates, strict=True)], axes
             )
-        except ValueError as error:
+        except InvalidValueError as error:
             raise SweepPlanError(str(error)) from None
         enumerated.append(
             (
@@ -704,7 +705,7 @@ def _resolve_every_point(
     for point in plan.points:
         try:
             cases.append(resolve(_member(base, point), base=beside))
-        except (CaseValidationError, UnknownCasePathError, NotImplementedError) as error:
+        except (CaseValidationError, UnknownCasePathError, UnsupportedCaseSection) as error:
             raise SweepPlanError(
                 f"point {point.index} ({point.point_id}) is not a case this build can run.\n"
                 f"  assignments: {_shown(point.assignments)}\n"
