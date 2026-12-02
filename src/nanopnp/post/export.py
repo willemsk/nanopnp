@@ -42,9 +42,9 @@ __all__ = [
     "FIXED_CHARGE_ATTRIBUTE",
     "OMEGA_STEM",
     "OMEGA_W_STEM",
+    "CellNodes",
     "FieldExport",
     "FieldInfo",
-    "P2Nodes",
     "SampledFields",
     "SolutionFields",
     "attribute_name",
@@ -54,6 +54,7 @@ __all__ = [
     "logarithmic_fields",
     "lumen_extent_nm",
     "p2_nodes",
+    "p3_nodes",
     "read_solution_fields",
     "restored",
     "sample_at",
@@ -76,17 +77,20 @@ MATERIAL_ID = "material_id"
 
 WALL_DISTANCE = "wall_distance_nm"
 
-_MIDSIDES: tuple[tuple[int, int], ...] = ((0, 1), (1, 2), (2, 0))
+_EDGES: tuple[tuple[int, int], ...] = ((0, 1), (1, 2), (2, 0))
 
 
 @dataclass(frozen=True)
-class P2Nodes:
-    """The P2 node set of a mesh, or of a selection of its materials.
+class CellNodes:
+    """The nodes of a mesh's cells at order 2 or 3, or of a selection of its materials.
 
     Parameters
     ----------
     points_nm
-        ``(n, 2)`` node coordinates in nm, vertices before edge midpoints.
+        ``(n, 2)`` node coordinates in nm: vertices, then edge nodes, then centroids.
+    cells
+        ``(m, 6)`` or ``(m, 10)``, in the columns' order of
+        :class:`~nanopnp.post.fields.SolutionFields`.
     """
 
     points_nm: np.ndarray
@@ -140,30 +144,57 @@ def logarithmic_fields(model: PhysicsModel) -> frozenset[str]:
     return frozenset(concentration_field_name(species) for species in model.species)
 
 
-def p2_nodes(mesh: Mesh, *, materials: str | None = None) -> P2Nodes:
-    """Return the P2 node set and Triangle_6 cells of ``mesh``."""
+def p2_nodes(mesh: Mesh, *, materials: str | None = None) -> CellNodes:
+    """Return the P2 node set and six-node cells of ``mesh``."""
+    return _cell_nodes(mesh, materials, 2)
+
+
+def p3_nodes(mesh: Mesh, *, materials: str | None = None) -> CellNodes:
+    """Return the P3 node set and ten-node cells of ``mesh``.
+
+    Each edge holds two nodes at its thirds, and each cell one at its centroid.
+    """
+    return _cell_nodes(mesh, materials, 3)
+
+
+def _cell_nodes(mesh: Mesh, materials: str | None, order: int) -> CellNodes:
     import ngsolve as ngs
     import numpy as np
 
+    # Before compression vertex v is node v; edge e holds order - 1 nodes from nv + (order - 1) e,
+    # from its lower-numbered vertex on; cell k holds nv + (order - 1) nedge + k at order 3.
+    per_edge = order - 1
     vertices = np.array([vertex.point for vertex in mesh.vertices], dtype=float)
-    midpoints = np.empty((mesh.nedge, vertices.shape[1]), dtype=float)
+    on_edges = np.empty((mesh.nedge * per_edge, vertices.shape[1]), dtype=float)
     pair_to_edge: dict[frozenset[int], int] = {}
     for edge in mesh.edges:
-        ends = [vertex.nr for vertex in edge.vertices]
-        pair_to_edge[frozenset(ends)] = edge.nr
-        midpoints[edge.nr] = 0.5 * (vertices[ends[0]] + vertices[ends[1]])
+        low, high = sorted(vertex.nr for vertex in edge.vertices)
+        pair_to_edge[frozenset((low, high))] = edge.nr
+        if order == 2:
+            on_edges[edge.nr] = 0.5 * (vertices[low] + vertices[high])
+        else:
+            on_edges[2 * edge.nr] = (2.0 * vertices[low] + vertices[high]) / 3.0
+            on_edges[2 * edge.nr + 1] = (vertices[low] + 2.0 * vertices[high]) / 3.0
+    first_centroid = mesh.nv + per_edge * mesh.nedge
 
     keep = None if materials is None else mesh.Materials(materials).Mask()
     rows: list[list[int]] = []
     elements: list[int] = []
+    centroids: list[np.ndarray] = []
     for element in mesh.Elements(ngs.VOL):
         if keep is not None and not keep[element.index]:
             continue
         ends = [vertex.nr for vertex in element.vertices]
-        rows.append(
-            ends + [mesh.nv + pair_to_edge[frozenset((ends[a], ends[b]))] for a, b in _MIDSIDES]
-        )
+        row = list(ends)
+        for a, b in _EDGES:
+            first = mesh.nv + per_edge * pair_to_edge[frozenset((ends[a], ends[b]))]
+            nodes = [first + step for step in range(per_edge)]
+            row.extend(nodes if ends[a] < ends[b] else nodes[::-1])
+        if order == 3:
+            row.append(first_centroid + element.nr)
+        rows.append(row)
         elements.append(element.nr)
+        centroids.append(vertices[ends].mean(axis=0))
     if not rows:
         raise InvalidValueError(
             f"no element of the mesh carries a material matching {materials!r}; "
@@ -172,11 +203,16 @@ def p2_nodes(mesh: Mesh, *, materials: str | None = None) -> P2Nodes:
 
     names = mesh.GetMaterials()
     connectivity = np.array(rows, dtype=np.int64)
+    points = [vertices, on_edges]
+    if order == 3:
+        held = np.full((mesh.ne, vertices.shape[1]), np.nan)
+        held[elements] = centroids
+        points.append(held)
     used = np.unique(connectivity)
-    lookup = np.full(mesh.nv + mesh.nedge, -1, dtype=np.int64)
+    lookup = np.full(first_centroid + (mesh.ne if order == 3 else 0), -1, dtype=np.int64)
     lookup[used] = np.arange(used.size, dtype=np.int64)
-    return P2Nodes(
-        points_nm=np.vstack([vertices, midpoints])[used],
+    return CellNodes(
+        points_nm=np.vstack(points)[used],
         cells=lookup[connectivity].astype(np.int32),
         elements=tuple(elements),
         materials=tuple(name for index, name in enumerate(names) if keep is None or keep[index]),
@@ -223,7 +259,7 @@ def sample_at(
     return sampled.reshape(points_nm.shape[0], dimension)
 
 
-def _sample_cells(mesh: Mesh, expression: Expression, nodes: P2Nodes) -> np.ndarray:
+def _sample_cells(mesh: Mesh, expression: Expression, nodes: CellNodes) -> np.ndarray:
     import numpy as np
 
     corners = nodes.points_nm[nodes.cells[:, :3]]
@@ -231,7 +267,7 @@ def _sample_cells(mesh: Mesh, expression: Expression, nodes: P2Nodes) -> np.ndar
     return np.asarray(expression(mesh(centres[:, 0], centres[:, 1]))).reshape(-1)
 
 
-def _material_ids(mesh: Mesh, nodes: P2Nodes) -> np.ndarray:
+def _material_ids(mesh: Mesh, nodes: CellNodes) -> np.ndarray:
     import ngsolve as ngs
     import numpy as np
 
@@ -248,7 +284,7 @@ def _as_vector(values: np.ndarray) -> np.ndarray:
 
 def _write_pair(
     path: Path,
-    nodes: P2Nodes,
+    nodes: CellNodes,
     *,
     point_data: dict[str, np.ndarray],
     cell_data: dict[str, np.ndarray],
@@ -307,7 +343,7 @@ def restored(
 
 @dataclass(frozen=True)
 class SampledFields:
-    """Every solved field in SI at the P2 nodes of the whole domain or of the fluid.
+    """Every solved field in SI at the nodes of the whole domain or of the fluid.
 
     Parameters
     ----------
@@ -320,8 +356,8 @@ class SampledFields:
         The carrier spaces built on the way, for the caller to reuse.
     """
 
-    omega: P2Nodes
-    omega_w: P2Nodes
+    omega: CellNodes
+    omega_w: CellNodes
     whole: dict[str, np.ndarray]
     restricted: dict[str, np.ndarray]
     info: dict[str, FieldInfo]
@@ -329,15 +365,34 @@ class SampledFields:
 
 
 def sampled_fields(
-    solution: ModelSolution, scales: Scales, *, fluid: str = ELECTROLYTE_DOMAINS
+    solution: ModelSolution,
+    scales: Scales,
+    *,
+    fluid: str = ELECTROLYTE_DOMAINS,
+    own_nodes: bool = False,
 ) -> SampledFields:
-    """Sample every field of ``solution`` at the P2 nodes, exponentiated and scaled to SI."""
+    """Sample every field of ``solution`` at its set's nodes, exponentiated and scaled to SI.
+
+    Parameters
+    ----------
+    own_nodes
+        Lay out each set, the whole domain's and the fluid's, on the P3 nodes where a field of
+        the set is of order 3; otherwise every set is on the P2 nodes.
+    """
     import numpy as np
 
     mesh = solution.space.mesh
     model = solution.model
-    omega = p2_nodes(mesh)
-    omega_w = p2_nodes(mesh, materials=fluid)
+    spatial = [field for field in model.fields if field.element != "number"]
+
+    def nodes(materials: str | None) -> CellNodes:
+        cubic = own_nodes and any(
+            field.order == 3 for field in spatial if (field.domain is None) == (materials is None)
+        )
+        return (p3_nodes if cubic else p2_nodes)(mesh, materials=materials)
+
+    omega = nodes(None)
+    omega_w = nodes(fluid)
 
     # One set of carrier spaces for the whole export.
     carriers: dict[tuple[int, int], FESpace] = {}
@@ -417,7 +472,7 @@ def wall_extent_nm(mesh: Mesh) -> tuple[float, float] | None:
 
 
 def solution_fields(inputs: StageInputs, artefact: Artefact) -> SolutionFields:
-    """Restore the converged state of a solve artefact and sample its fields at the P2 nodes.
+    """Restore the converged state of a solve artefact and sample its fields at their nodes.
 
     The last two restores are kept by the artefact's hash, so a figure and a run's ``fields``
     restore a solve once.
@@ -435,8 +490,8 @@ def solution_fields(inputs: StageInputs, artefact: Artefact) -> SolutionFields:
 
 
 def fields_of(state: ModelSolution) -> SolutionFields:
-    """Sample every field of a solved state at the P2 nodes, in SI."""
-    sampled = sampled_fields(state, state.model.scales)
+    """Sample every field of a solved state at its own set's nodes, in SI."""
+    sampled = sampled_fields(state, state.model.scales, own_nodes=True)
     return SolutionFields(
         model=state.model.name,
         whole=(sampled.omega.points_nm * 1e-9, sampled.omega.cells, sampled.whole),

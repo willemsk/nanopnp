@@ -338,7 +338,7 @@ class RunResult:
 
     @cached_property
     def fields(self) -> SolutionFields:
-        """The solved fields in SI at the P2 nodes, restored once and kept.
+        """The solved fields in SI at their nodes, restored once and kept.
 
         Raises
         ------

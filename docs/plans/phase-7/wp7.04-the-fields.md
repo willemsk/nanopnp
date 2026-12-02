@@ -265,7 +265,7 @@ path. `render_fields` calls it after `_state_path`, then unlinks `viewer/fields.
   `locate`, `Located` and the six-node read; `field_at`, `field_grid`, `field_difference` and `_streamlines`
   through them (D2, D3); done when `tests/tier1/test_field_read.py` (a) to (d), `tests/tier1/test_analysis.py`,
   `tests/tier1/test_figures.py` and `tests/tier1/test_charge_deposit.py` pass. **Executor:** main
-- [ ] 3. `src/nanopnp/post/export.py`, `post/fields.py`: `p3_nodes`, `sampled_fields`' `own_nodes`, which
+- [x] 3. `src/nanopnp/post/export.py`, `post/fields.py`: `p3_nodes`, `sampled_fields`' `own_nodes`, which
   `fields_of` sets, the ten-node read and the nine-triangle split (D4, D6); done when
   `tests/tier1/test_field_read.py` (f), `tests/tier1/test_field_export.py` and `tests/tier1/test_figures.py`
   pass. **Executor:** main
