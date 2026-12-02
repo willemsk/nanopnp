@@ -154,6 +154,7 @@ def test_ver92_the_check_refuses_with_no_field_value() -> None:
         "declared unit": _one("a", "V"),
         "exponent that varies": _one("a**n", "nm"),
         "divides by zero": _one("1/0", "dimensionless"),
+        "too large for a float": _one("a**(1e200*1e200)", "nm"),
     }
     for reason, entries in bad.items():
         with pytest.raises(DefinitionError, match=rf"The definition '(e|sqrt|a)'.*{reason}"):

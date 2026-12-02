@@ -3,8 +3,8 @@ id: REV-7.05-2
 title: A definition's array evaluation can refuse an expression the check passed, where a computed float exponent differs by an ulp from its exact value
 area: numerics
 severity: low
-status: open
-ruling: 'open: left to the author by WP7.05''s review (finding 8); recommended for Phase 8''s tree or the next package that touches `post/definitions.py`'
+status: fixed
+ruling: 'pulled into WP7.05''s ship at the author''s word; fixed in `ab4bfa9`: `ArrayOps` carries each constant subexpression''s exact value, so evaluation takes its units from the check; reviewed in [wp7.05-2](../../code_reviews/wp7.05-2.md)'
 ---
 
 # REV-7.05-2: A definition's array evaluation can refuse an expression the check passed

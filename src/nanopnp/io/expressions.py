@@ -497,8 +497,12 @@ class _Walk:
                 f"A value with a unit is raised to an exponent that varies{self.used()}. "
                 "Make the base dimensionless or the exponent a constant."
             )
-        if not math.isfinite(number):
-            # Only an array's constant exponent that overflowed: every value is NaN already.
+        try:
+            finite = math.isfinite(number)
+        except OverflowError:
+            raise self.fault.problem("The exponent is too large for a float.") from None
+        if not finite:
+            # Only a 0-d array's exponent that overflowed: every value is NaN already.
             return Value(magnitude, base.unit)
         return Value(magnitude, base.unit ** _exponent(number))
 
