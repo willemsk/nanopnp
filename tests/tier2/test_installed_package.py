@@ -42,7 +42,7 @@ FACTOR = 1.5
 ADDED_TERM = "Extra migration"
 
 CASE = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: {model}
 inputs:
   mesh: {{path: {mesh}, format: msh41, groups: {{default: interface}}}}

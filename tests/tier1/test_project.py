@@ -244,7 +244,7 @@ numerics: {mesh: {size_scale: 2}}
 """
 
 PHYSICS = """\
-schema: nanopnp/physics-model/v0.6
+schema: nanopnp/physics-model/v0.8
 name: tube
 electrolyte:
   species: [{name: Na+, z: 1}, {name: Cl-, z: -1}]
@@ -262,7 +262,7 @@ physics: {model: epnp-ns, flow: false, inertia: true, solid_permittivities: {mem
 """
 
 STUDY = """\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: tube-study
 models: {continuum: ../models/continuum/tube.yaml, physics: ../models/physics/tube.yaml}
 boundary_conditions: {bias_V: 0.3}
@@ -402,7 +402,7 @@ def test_fr38_a_linked_variant_follows_its_parent_and_a_copy_does_not(tmp_path: 
 GEOMETRY = ("structure", "density", "symmetry", "contour", "region", "mesh")
 
 CASE_2WCD = """\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: 2wcd
 structure:
   source: {{path: {pdb}}}

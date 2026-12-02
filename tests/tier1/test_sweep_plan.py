@@ -26,7 +26,7 @@ from nanopnp.sweep.plan import (
 REFERENCE_SWEEP = Path("docs/sweeps/phase1-reference.sweep.yaml")
 
 BASE = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: base
 inputs:
   mesh: {{path: {mesh}, format: vol, groups: {{default: interface}}}}
@@ -267,7 +267,7 @@ def test_ver36_a_symmetric_bias_axis_supplies_the_pairs(tmp_path: Path) -> None:
 
 
 VARIABLE_BIAS = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: base
 variables:
   v: {{value: 0.05, unit: V}}

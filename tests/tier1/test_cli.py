@@ -25,7 +25,7 @@ from nanopnp.pipeline.run import (
 from nanopnp.validation.errors import error_classes
 
 IDEALISED_CASE = """\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: idealised
 geometry:
   pore: {{shape: cylinder, radius_nm: 2}}

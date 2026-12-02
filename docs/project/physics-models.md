@@ -1,7 +1,7 @@
 # Adding a physics model
 
 This page is about the registered model. A physics model file (`models.physics`,
-`nanopnp/physics-model/v0.6`) names one of these models with its switches and values.
+`nanopnp/physics-model/v0.8`) names one of these models with its switches and values.
 
 A physics model is a registered list of terms with a builder (FR-20, QR-14; §5.4.4). The geometry, mesh, charge,
 solver, post-processing, sweep, provenance and interface layers read what the model declares and

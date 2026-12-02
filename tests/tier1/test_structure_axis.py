@@ -513,7 +513,7 @@ def test_ver48_chain_groups_superpose_as_one_ring() -> None:
 
     def refused(chains: str, point_group: str = "C8") -> str:
         text = (
-            "schema: nanopnp/case/v0.6\nname: groups\n"
+            "schema: nanopnp/case/v0.8\nname: groups\n"
             f"structure:\n  source: {{path: ring.pdb, chains: '{chains}'}}\n"
             f"  symmetry: {{point_group: {point_group}}}\n"
             "electrolyte:\n  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]\n"

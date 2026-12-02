@@ -22,7 +22,7 @@ from nanopnp.geometry.profile import (
 from nanopnp.io.store import Store
 
 CASE = """\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: hooked
 inputs:
   profile: {{path: {path}}}
