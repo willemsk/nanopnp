@@ -225,7 +225,7 @@ Paths under `src/nanopnp/` are written from there.
   done when `tests/tier1/test_definitions.py`, `tests/tier1/test_names.py` parts (b) to (d) and
   `tests/tier1/test_layering.py` pass. **Executor:** main
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. The run: `api/results.py`, `pipeline/run.py` (D4, D6); done when `tests/tier1/test_results.py`,
+- [x] 5. The run: `api/results.py`, `pipeline/run.py` (D4, D6); done when `tests/tier1/test_results.py`,
   `tests/tier1/test_run.py` and `tests/tier1/test_names.py` parts (f) and (g) pass. **Executor:** main
 - [ ] 6. The tool: `gui/web/screens.py`, `gui/web/tools.py`, `gui/web/physics_tools.py`; the suite's tables in
   `docs/design/workbench.md` and `docs/guide/workbench.md` (D7); done when `tests/tier1/test_physics_model.py`
