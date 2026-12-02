@@ -18,7 +18,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from matplotlib.figure import Figure, SubFigure
 
     from nanopnp.io.artefact import Artefact
-    from nanopnp.post.export import SolutionFields
+    from nanopnp.post.fields import SolutionFields
 
 __all__ = [
     "STREAM_GRID",

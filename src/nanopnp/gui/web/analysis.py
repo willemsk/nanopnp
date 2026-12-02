@@ -21,7 +21,6 @@ from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import ComparisonFile
 from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, held_record
 from nanopnp.plot.data import fields_lumen_nm, qoi_rows
-from nanopnp.post.export import read_solution_fields
 from nanopnp.post.fields import (
     FIELD_ALIASES,
     Window,
@@ -30,13 +29,14 @@ from nanopnp.post.fields import (
     field_grid,
     field_unit,
     quantity_name,
+    read_solution_fields,
 )
 from nanopnp.sweep.collect import SweepCollectionError, read_members
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
-    from nanopnp.post.export import SolutionFields
+    from nanopnp.post.fields import SolutionFields
 
 __all__ = [
     "CUT_POINTS",

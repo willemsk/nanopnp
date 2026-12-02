@@ -14,7 +14,7 @@ from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.quality import element_quality
 from nanopnp.plot import data
-from nanopnp.post.export import SolutionFields
+from nanopnp.post.fields import FieldInfo, SolutionFields
 
 
 def test_figure_classification_both_ways() -> None:
@@ -143,6 +143,7 @@ def _fields(
         whole=(points_m, cells, whole or {}),
         fluid=(points_m, cells, fluid),
         bulk_mol_m3=bulk_mol_m3 or {},
+        info={key: FieldInfo(2) for key in {*fluid, *(whole or {})}},
     )
 
 

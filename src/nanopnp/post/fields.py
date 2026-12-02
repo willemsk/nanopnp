@@ -1,12 +1,14 @@
-"""A run's fields at points and on a grid, and two runs' difference over their fluids' overlap."""
+"""A run's solved fields, read at points and on a grid, and two runs' difference."""
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import threading
 import weakref
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from nanopnp.charge.deposit import locate_points
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
@@ -16,14 +18,15 @@ from nanopnp.core.quantities import quantity as catalogue_quantity
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
-    from nanopnp.post.export import SolutionFields
-
 __all__ = [
+    "FIELDS_FILE_SCHEMA",
     "FIELD_ALIASES",
     "GRID_CELLS",
     "LOCATE_BUCKETS",
     "FieldDifference",
+    "FieldInfo",
     "FieldSplit",
+    "SolutionFields",
     "field_at",
     "field_difference",
     "field_grid",
@@ -33,7 +36,9 @@ __all__ = [
     "joint_range",
     "joint_size_range",
     "quantity_name",
+    "read_solution_fields",
     "subdivided",
+    "write_solution_fields",
 ]
 
 GRID_CELLS = 1_000_000
@@ -48,6 +53,94 @@ _NM = 1e-9
 
 Window = tuple[float, float, float, float]
 """``(r_min, r_max, z_min, z_max)`` in nm."""
+
+ORDERS = (1, 2, 3)
+"""The element orders a solved field may have."""
+
+CELL_NODES = (6, 10)
+"""The nodes a cell of a node set may hold: the quadratic triangle's and the cubic's."""
+
+
+@dataclass(frozen=True)
+class FieldInfo:
+    """How one solved field is read between its nodes.
+
+    Parameters
+    ----------
+    order
+        The element order the field was solved at.
+    logarithmic
+        Whether the solver's unknown is ``ln c``, the logarithmic branch's; the nodal values
+        hold ``c``.
+    """
+
+    order: int
+    logarithmic: bool = False
+
+    def __post_init__(self) -> None:
+        if self.order not in ORDERS:
+            raise InvalidValueError(
+                f"a field's order is one of {', '.join(map(str, ORDERS))}; got {self.order!r}"
+            )
+
+
+@dataclass(frozen=True)
+class SolutionFields:
+    """The solved fields in SI at the nodes of the whole domain and of the fluid.
+
+    Parameters
+    ----------
+    wall_extent_nm
+        The lumen's largest ``r`` and the boundary ``wall``'s largest ``|z|``, in nm, where the mesh
+        names one.
+    bulk_mol_m3
+        Each species' value on the Dirichlet boundaries, in mol/m^3, by attribute name.
+    whole, fluid
+        ``(points_m, cells, fields)``. A six-node cell holds its corners in columns 0 to 2 and the
+        midsides of edges (0, 1), (1, 2), (2, 0) in columns 3 to 5; a ten-node cell its corners,
+        then each of those edges' two third-points, the one nearer the edge's first corner first,
+        then its centroid. A vector field is ``(n, 2)`` in ``(r, z)``.
+    info
+        Each field's order and branch, by attribute name.
+
+    Raises
+    ------
+    InvalidValueError
+        A field without info, info without a field, cells of neither six nor ten nodes, or a
+        field of order 3 on six-node cells.
+    """
+
+    model: str
+    whole: tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]
+    fluid: tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]
+    wall_extent_nm: tuple[float, float] | None = None
+    bulk_mol_m3: dict[str, float] = dataclasses.field(default_factory=dict)
+    info: dict[str, FieldInfo] = dataclasses.field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        import numpy as np
+
+        held: set[str] = set()
+        for name, (_, cells, values) in (("whole", self.whole), ("fluid", self.fluid)):
+            shape = np.shape(cells)
+            columns = shape[1] if len(shape) == 2 else None
+            if columns not in CELL_NODES:
+                raise InvalidValueError(
+                    f"the {name} set's cells have shape {shape}; a cell holds 6 nodes or 10"
+                )
+            for key in values:
+                info = self.info.get(key)
+                if info is None:
+                    raise InvalidValueError(f"the {name} set's field {key!r} has no info")
+                if info.order == 3 and columns == 6:
+                    raise InvalidValueError(
+                        f"the {name} set's field {key!r} is of order 3 on six-node cells; it "
+                        "needs ten"
+                    )
+            held.update(values)
+        unheld = sorted(set(self.info) - held)
+        if unheld:
+            raise InvalidValueError(f"info names fields neither set holds: {', '.join(unheld)}")
 
 
 def subdivided(cells: np.ndarray) -> np.ndarray:
@@ -433,3 +526,87 @@ def joint_size_range(
         sizes.append(np.linalg.norm(np.asarray(held, dtype=np.float64), axis=1))
     found = np.concatenate(sizes)
     return float(np.nanmin(found)), float(np.nanmax(found))
+
+
+FIELDS_FILE_SCHEMA = "nanopnp/fields/v0.6"
+"""The schema a fields file is written under."""
+
+
+def write_solution_fields(fields: SolutionFields, path: Path, *, solve: str) -> Path:
+    """Write ``fields`` and the hash of the solve that made them to one ``.npz``; return it.
+
+    Written beside and renamed, so a write stopped part-way leaves no file a reader takes.
+    """
+    import numpy as np
+
+    arrays: dict[str, Any] = {
+        "schema": np.array(FIELDS_FILE_SCHEMA),
+        "solve": np.array(solve),
+        "model": np.array(fields.model),
+        "wall_extent_nm": np.array(
+            [] if fields.wall_extent_nm is None else fields.wall_extent_nm, dtype=np.float64
+        ),
+    }
+    for name, (points, cells, values) in (("whole", fields.whole), ("fluid", fields.fluid)):
+        arrays[f"{name}_points_m"] = np.asarray(points, dtype=np.float64)
+        arrays[f"{name}_cells"] = np.asarray(cells)
+        for attribute, held in values.items():
+            arrays[f"{name}:{attribute}"] = np.asarray(held, dtype=np.float64)
+    for attribute, bulk in fields.bulk_mol_m3.items():
+        arrays[f"bulk:{attribute}"] = np.array(bulk, dtype=np.float64)
+    for attribute, info in fields.info.items():
+        arrays[f"info:{attribute}"] = np.array([info.order, int(info.logarithmic)])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(f"{path.stem}.partial.npz")
+    np.savez(partial, **arrays)
+    partial.replace(path)
+    return path
+
+
+def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
+    """Return the fields of a fields file and the hash of the solve that made them.
+
+    Raises
+    ------
+    InvalidValueError
+        The file is not a fields file of this schema.
+    """
+    import numpy as np
+
+    with np.load(path, allow_pickle=False) as handle:
+        held = {key: handle[key] for key in handle.files}
+    schema = str(held.pop("schema", ""))
+    if schema != FIELDS_FILE_SCHEMA:
+        raise InvalidValueError(
+            f"is not a fields file of {FIELDS_FILE_SCHEMA}; it names {schema or 'no schema'}",
+            file=str(path),
+        )
+    extent = held.pop("wall_extent_nm")
+    sets: dict[str, tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]] = {}
+    for name in ("whole", "fluid"):
+        sets[name] = (
+            held.pop(f"{name}_points_m"),
+            held.pop(f"{name}_cells"),
+            {
+                key.split(":", 1)[1]: value
+                for key, value in held.items()
+                if key.startswith(f"{name}:")
+            },
+        )
+    fields = SolutionFields(
+        model=str(held["model"]),
+        whole=sets["whole"],
+        fluid=sets["fluid"],
+        wall_extent_nm=None if extent.size == 0 else (float(extent[0]), float(extent[1])),
+        bulk_mol_m3={
+            key.split(":", 1)[1]: float(value)
+            for key, value in held.items()
+            if key.startswith("bulk:")
+        },
+        info={
+            key.split(":", 1)[1]: FieldInfo(int(value[0]), bool(value[1]))
+            for key, value in held.items()
+            if key.startswith("info:")
+        },
+    )
+    return fields, str(held["solve"])

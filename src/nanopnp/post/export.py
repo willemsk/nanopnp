@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import dataclasses
 import json
 import logging
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from nanopnp.charge.stage import ResolvedFields, read_fields
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
@@ -23,6 +22,13 @@ from nanopnp.io.vocabulary import (
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS
 from nanopnp.physics.interface import DIRICHLET_BULK, ModelSolution, PhysicsModel
 from nanopnp.physics.registry import transport_model
+from nanopnp.post.fields import (
+    FIELDS_FILE_SCHEMA,
+    FieldInfo,
+    SolutionFields,
+    read_solution_fields,
+    write_solution_fields,
+)
 from nanopnp.solve.state import STATE_FILENAME, STATE_KEY, restore
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -37,6 +43,7 @@ __all__ = [
     "OMEGA_STEM",
     "OMEGA_W_STEM",
     "FieldExport",
+    "FieldInfo",
     "P2Nodes",
     "SampledFields",
     "SolutionFields",
@@ -307,6 +314,8 @@ class SampledFields:
     whole, restricted
         Field arrays by attribute name; ``(n,)`` for a scalar and ``(n, 2)`` for the
         ``(r, z)`` velocity.
+    info
+        Each field's order and branch, by attribute name.
     carriers
         The carrier spaces built on the way, for the caller to reuse.
     """
@@ -315,6 +324,7 @@ class SampledFields:
     omega_w: P2Nodes
     whole: dict[str, np.ndarray]
     restricted: dict[str, np.ndarray]
+    info: dict[str, FieldInfo]
     carriers: dict[tuple[int, int], FESpace]
 
 
@@ -333,6 +343,7 @@ def sampled_fields(
     carriers: dict[tuple[int, int], FESpace] = {}
     whole: dict[str, np.ndarray] = {}
     restricted: dict[str, np.ndarray] = {}
+    info: dict[str, FieldInfo] = {}
     # The logarithmic branch solves ln c. Its nodal values are exponentiated after sampling:
     # sampling exp(ln c) through a carrier projects it and does not reproduce c at the nodes.
     logarithmic = logarithmic_fields(model)
@@ -354,31 +365,8 @@ def sampled_fields(
         values = values * field_scale(field.name, scales)
         target = whole if field.domain is None else restricted
         target[name] = values if field.element == "vector_h1" else values[:, 0]
-    return SampledFields(omega, omega_w, whole, restricted, carriers)
-
-
-@dataclass(frozen=True)
-class SolutionFields:
-    """The solved fields in SI on the P2 nodes of the whole domain and of the fluid.
-
-    Parameters
-    ----------
-    wall_extent_nm
-        The lumen's largest ``r`` and the boundary ``wall``'s largest ``|z|``, in nm, where the mesh
-        names one.
-    bulk_mol_m3
-        Each species' value on the Dirichlet boundaries, in mol/m^3, by attribute name.
-    whole, fluid
-        ``(points_m, cells, fields)``: the Triangle_6 cells, corners in columns 0 to 2 and the
-        midsides of edges (0, 1), (1, 2), (2, 0) in columns 3 to 5; a vector field is
-        ``(n, 2)`` in ``(r, z)``.
-    """
-
-    model: str
-    whole: tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]
-    fluid: tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]
-    wall_extent_nm: tuple[float, float] | None = None
-    bulk_mol_m3: dict[str, float] = dataclasses.field(default_factory=dict)
+        info[name] = FieldInfo(field.order, field.name in logarithmic)
+    return SampledFields(omega, omega_w, whole, restricted, info, carriers)
 
 
 _RESTORED_FIELDS: dict[str, SolutionFields] = {}
@@ -461,84 +449,8 @@ def fields_of(state: ModelSolution) -> SolutionFields:
             * DIRICHLET_BULK
             for species in state.model.species
         },
+        info=sampled.info,
     )
-
-
-FIELDS_FILE_SCHEMA = "nanopnp/fields/v0.6"
-"""The schema a fields file is written under."""
-
-
-def write_solution_fields(fields: SolutionFields, path: Path, *, solve: str) -> Path:
-    """Write ``fields`` and the hash of the solve that made them to one ``.npz``; return it.
-
-    Written beside and renamed, so a write stopped part-way leaves no file a reader takes.
-    """
-    import numpy as np
-
-    arrays: dict[str, Any] = {
-        "schema": np.array(FIELDS_FILE_SCHEMA),
-        "solve": np.array(solve),
-        "model": np.array(fields.model),
-        "wall_extent_nm": np.array(
-            [] if fields.wall_extent_nm is None else fields.wall_extent_nm, dtype=np.float64
-        ),
-    }
-    for name, (points, cells, values) in (("whole", fields.whole), ("fluid", fields.fluid)):
-        arrays[f"{name}_points_m"] = np.asarray(points, dtype=np.float64)
-        arrays[f"{name}_cells"] = np.asarray(cells)
-        for attribute, held in values.items():
-            arrays[f"{name}:{attribute}"] = np.asarray(held, dtype=np.float64)
-    for attribute, bulk in fields.bulk_mol_m3.items():
-        arrays[f"bulk:{attribute}"] = np.array(bulk, dtype=np.float64)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_name(f"{path.stem}.partial.npz")
-    np.savez(partial, **arrays)
-    partial.replace(path)
-    return path
-
-
-def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
-    """Return the fields of a fields file and the hash of the solve that made them.
-
-    Raises
-    ------
-    InvalidValueError
-        The file is not a fields file of this schema.
-    """
-    import numpy as np
-
-    with np.load(path, allow_pickle=False) as handle:
-        held = {key: handle[key] for key in handle.files}
-    schema = str(held.pop("schema", ""))
-    if schema != FIELDS_FILE_SCHEMA:
-        raise InvalidValueError(
-            f"is not a fields file of {FIELDS_FILE_SCHEMA}; it names {schema or 'no schema'}",
-            file=str(path),
-        )
-    extent = held.pop("wall_extent_nm")
-    sets: dict[str, tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]] = {}
-    for name in ("whole", "fluid"):
-        sets[name] = (
-            held.pop(f"{name}_points_m"),
-            held.pop(f"{name}_cells"),
-            {
-                key.split(":", 1)[1]: value
-                for key, value in held.items()
-                if key.startswith(f"{name}:")
-            },
-        )
-    fields = SolutionFields(
-        model=str(held["model"]),
-        whole=sets["whole"],
-        fluid=sets["fluid"],
-        wall_extent_nm=None if extent.size == 0 else (float(extent[0]), float(extent[1])),
-        bulk_mol_m3={
-            key.split(":", 1)[1]: float(value)
-            for key, value in held.items()
-            if key.startswith("bulk:")
-        },
-    )
-    return fields, str(held["solve"])
 
 
 def export_fields(
