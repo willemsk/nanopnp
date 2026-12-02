@@ -1,8 +1,7 @@
 # WP7.03 — The run record and the quantity catalogue
 
-**Status: draft, not yet a plan.** Drafted 2 December 2026 by Fable 5.2 at high effort on the code at `1c8c6a1`.
-D4 waits for the author's ruling; the In brief, the details, the items and the verification rows are drafted for
-the helper that finishes the plan. It inherits WP7.02's error base and nothing else.
+**Status: planned, not started.** Planned 2 December 2026 on the code at `1c8c6a1`: drafted by Fable 5.2 at high
+effort, finished under `/np-carry` by Opus 5.5 at high effort. It inherits WP7.02's error base and nothing else.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
@@ -13,46 +12,46 @@ are pointers, and where this plan and the specification disagree, the plan is wr
 definition and one reader; today a dozen places in the program each parse the file in their own way. The reader
 refuses a record that version 0.7 or an earlier one wrote, as you ruled: after the update a project opens with its
 models and studies, each study shows no runs, and running it again brings them back, in seconds where the store
-still holds its results. The units of every quantity, written today in four separate tables, move into one
-catalogue that each screen, figure and check looks up. No number, label or screen changes otherwise.
+still holds its results. As you ruled now, a clean-up of the store and an export also treat those old runs as
+absent. The units of every quantity, written today in five separate tables, move into one catalogue that each
+screen, figure and check looks up. No number, label or screen changes otherwise.
 
-**Cost.** One carried session, 4 to 7 agent hours, and three times you act: this answer and two merges. A script
+**Cost.** One carried session, 4 to 7 agent hours, and one touch: the plan's merge, then the package's. A script
 that reads a run's record as a plain table must read its named fields instead.
 
 **What could go wrong.** A place that still reads the file by itself would show an old run half-read: a new check
 fails on any such place. A wrong factor in the catalogue would show a number a thousand times off: a test compares
-each factor with the unit library's own. No stored number can move, and the thirteen stored runs are compared as
-after every package.
+each factor with the unit library's own. A clean-up after the update removes an old run's stored results unless its
+study is run again first; the change list says so. No stored number can move, and the thirteen stored runs are
+compared as after every package.
 
-**Your call.** What should a clean-up of the store and an export of a project do with the runs an earlier version
-left in the folder? *Recommendation:* treat them as absent: one rule everywhere, and a study run again before a
-clean-up keeps its results.
+**Your call.** None now: merge this plan to approve it.
 
 ## Execution brief
 
 **Scope.** A typed run record under a new schema identifier, one reader and one writer, every other reader moved
-onto them, and a guard that keeps them the only ones; one catalogue of units and solved-field quantities, the four
+onto them, and a guard that keeps them the only ones; one catalogue of units and solved-field quantities, the five
 suffix tables read from it. No stage key, stored number, label or screen changes; the record's keys on disk stay
 but `schema`.
 
 **Dependencies.** WP7.02, merged. None on another stream.
 
-**Pointers.** §8.2.50 AZ5; RUL-P7.1-1; §8.2.53 BC20; §8.2.6 F4; §5.3.3; §5.3.2's NOTE on QR-08; IF-02's NOTE on
-reading; FR-25; QR-08; VER-61; VER-88; VER-89 and VER-90, born here; the architecture survey's R1 and R2; the phase's
-verification row.
+**Pointers.** §8.2.50 AZ5; RUL-P7.1-1; RUL-7.03-1; §8.2.53 BC20; §8.2.6 F4; §5.3.3's NOTE on the run record;
+§5.3.2's NOTE on the store's clean-up; §5.3.5; IF-02's NOTE on reading; FR-25; QR-08; VER-61; VER-88; VER-89 and
+VER-90, born here; the architecture survey's R1 and R2.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. The record's type | `RunRecord`, a frozen Pydantic model with `extra="forbid"`, in a new `io/runs.py`, under `nanopnp/run/v0.8`. Its keys on disk are today's: `schema`, `case`, `manifest`, `directory`, `store`, `stages`, `artefacts`, `quantities`, `field_norms`, `files`, `threads`. `StageRecord` becomes a Pydantic model there, and `ArtefactRef` (`schema`, `hash`) joins it. `RunResult.record()` returns the model and `RecordedRun.record` holds it; `document()` gives the plain data. No label: that is Phase 8's | AZ5; the identifier names the release that changes it, as §5.3.5's does (BC7); the Pydantic rule of `.claude/rules/python.md`; RUL-P7.1-1. Decided by the plan |
+| D1. The record's type | `RunRecord`, a frozen Pydantic model with `extra="forbid"`, in a new `io/runs.py`, under `nanopnp/run/v0.8`, its keys on disk today's (item 1's details). `StageRecord` becomes a model there, beside `ArtefactRef` (`schema`, `hash`). `RunResult.record()` returns the model and `RecordedRun.record` holds it; `document()` gives the plain data. No label: Phase 8's | AZ5; the identifier names the release that changes it (BC7); the Pydantic rule of `.claude/rules/python.md`; RUL-P7.1-1. Decided by the plan |
 | D2. The one reader | `read_record(directory, *, document=None)` in `io/runs.py`. No file: `MissingFileError`. Not JSON, not an object or not the model: `RunRecordError`, a new `InvalidValueError`. Another schema: `RunRecordError` naming the schema found, the one read and the changelog entry, with the remedy to run the case again. It converts nothing. `held_record(directory)` gives `None` where the reader refuses; `write_record` is the one writer | AZ5: "checks a document's schema identifier and refuses any other; it migrates nothing". Settled; the names and the sentence decided by the plan |
-| D3. The readers moved | Each reader of Grounding reads through D2 and takes typed fields. `Project.runs` lists a folder only where its record reads, so a study of an earlier version shows no runs in Study and in Analysis; a comparison that names such a run is a problem carrying the reader's sentence. A re-run writes its record over the old one, in the same folder | AZ5: "its studies show no runs until they are run again". Settled; the seam decided by the plan |
-| D4. What an earlier version's runs leave behind | **The author's.** *Recommended: treated as absent.* A store clean-up keeps only what a readable record names, so the stored results of a run of 0.7 go at the next clean-up unless its study is run again first; an export copies only the runs the project lists. The other option keeps them: the clean-up still reads their digests and the export copies their folders as they are | AZ5 says the runs are not shown and not converted; it does not say what a clean-up and an export do with them, and a clean-up removes data. Waits for the ruling |
-| D5. `inspect` | `nanopnp inspect` keeps IF-02's reading: it lists a record of another schema key by key, `--json` prints any record as written, and a run directory whose record is of another schema is read as that record. Every other command meets D2's refusal, exit 3 | IF-02's NOTE on reading. Settled |
+| D3. The readers moved | Each reader of Grounding reads through D2 and takes typed fields. `Project.runs` lists a folder only where its record reads, so an earlier version's study shows no runs in Study and Analysis; a comparison naming such a run is a problem carrying the reader's sentence. A re-run writes its record over the old one, in the same folder | AZ5: "its studies show no runs until they are run again". Settled; the seam decided by the plan |
+| D4. What an earlier version's runs leave behind | Treated as absent. `Project.kept_artefacts` reads each record through `held_record` and keeps nothing a refused one names; a sweep member's solve stays kept from its member file. `Project._export_runs` walks `Project.runs`, so only listed runs are copied; a comparison file is copied unchanged. No code removes an old run's folder | Ruled by the author: RUL-7.03-1, "Treat them as absent (Recommended)" |
+| D5. `inspect` | `nanopnp inspect` keeps IF-02's reading: it lists a record of another schema key by key, `--json` prints any record as written, and a run directory whose record is of another schema is listed from that record. Comparing two run directories reads each through `Session.read`, so one of another schema meets D2's refusal, exit 3, as every other command does | IF-02's NOTE on reading, amended here. Settled; the comparison's refusal decided by the plan |
 | D6. The guard, VER-89 | Tier 1: (a) the reader refuses a record of `nanopnp/run/v0.5`, of no schema and of an unknown key, each with its sentence, and migrates nothing; (b) a written record reads back equal, its floats through the canonical encoding, a NaN among them; (c) from the syntax trees, outside `io/runs.py` the record's file name is used only to test, list, time or name the file, or in a function listed with its reason | The phase's verification row; BQ1; the form of VER-88's guard. Decided by the plan |
-| D7. The catalogue | `core/quantities.py`: `UNITS`, one row per key suffix (suffix, symbol, pint text, display kind); `DISPLAY`, moved from `plot/data.py`; `FIELDS`, the solved fields (key, label, alias, component, domain `whole` or `fluid`); `unit_of(key)`, by the longest suffix; `quantity(name)`, which resolves an alias, a field key, a species' concentration or any suffixed key, a scalar's domain being `run`. The tables of `post/fields.py`, `plot/data.py`, `io/variables.py`, `validation/comsol.py` and `gui/web/study_tools.py` become views of it and their functions wrappers. No shipped key's unit, label or row changes | The phase entry; R2. `core`, not the survey's `post`: `io/variables.py` reads it and `io` imports no `post` (VER-61). Decided by the plan |
-| D8. Public names | `RunResult.record()` and `Session.read(...).record` give a `RunRecord`: a break, listed in `changelog.d/wp7.03.md` with the refused schema and its migration, "run the case again". `nanopnp reproduce` on a folder with no record exits 3, as a file a user gave, where it exited 4. `Registrar.API_VERSION` stays | F4; AZ5; RUL-7.02-1's rule for the exit; the clean break of RUL-7.02-2. Decided by the plan |
+| D7. The catalogue | `core/quantities.py`: `UNITS` by key suffix, `DISPLAY` moved from `plot/data.py`, `FIELDS` the solved fields, `unit_of(key)` by the longest suffix, and `quantity(name)` (item 6's details). The five tables of Grounding's D7 become views of it and their functions wrappers. No shipped key's unit, label or row changes | The phase entry; R2. `core`, not the survey's `post`: `io/variables.py` reads it and `io` imports no `post` (VER-61). Decided by the plan |
+| D8. Public names | `RunResult.record()` and `Session.read(...).record` give a `RunRecord`: a break, listed in `changelog.d/wp7.03.md` with the refused schema, the clean-up and export of RUL-7.03-1, and the migration, "run the case again". `nanopnp reproduce` on a folder with no record exits 3, as a file a user gave, where it exited 4. `Registrar.API_VERSION` stays | F4; AZ5; RUL-7.02-1's rule for the exit; the clean break of RUL-7.02-2. Decided by the plan |
 
 ### Grounding
 
@@ -110,13 +109,13 @@ Each fact is read on `1c8c6a1`.
 - `api/project.py:Project.kept_artefacts` globs every `run.json` under `runs/` and `sweeps/` and keeps each
   `artefacts.*.hash` it finds, through `_json_object`; `clean_store` evicts the rest. A sweep member's solve is
   kept from `members/*.json` (`solution`), whatever its run's record.
+- `gui/web/states.py:cap_store` applies the unused clean-up where a cap is set, after a walk and on opening; it
+  reads `kept_artefacts`, so it follows the ruling with no change.
 - `Project._export_runs` copies `_RUN_FILES` and each file of `files` for every folder holding the record, and
-  writes the copy's record.
+  writes the copy's record; `_write_export` copies the item files, comparisons among them, and `sweeps/` whole.
 - No code removes a run's folder. A stage's key covers no library version, so a study run again in 0.8 takes
   from the store each result its 0.7 run left there, and its new record names them.
-- Treated as absent: `kept_artefacts` reads `held_record` and `_export_runs` walks `Project.runs`. Kept:
-  `io/runs.py` gains `named_digests(path)`, which reads `artefacts.*.hash` of any JSON object with no schema
-  check, and `_export_runs` copies an unread run's files and `results/` byte for byte.
+- Treated as absent: `kept_artefacts` reads `held_record` and `_export_runs` walks `Project.runs`.
 
 **D5, `inspect`**
 
@@ -125,6 +124,7 @@ Each fact is read on `1c8c6a1`.
   beside it. A run of 0.7 has a readable manifest (`nanopnp/manifest/v0.5` stays), so it would meet D2's refusal:
   `is_run` must also ask that the record beside it declares `RUN_SCHEMA`, and a directory that fails it is listed
   from its `run.json`.
+- With two targets, `_inspect` asks only that each holds `run.json`, then calls `Session.read` on each.
 
 **D7, the catalogue**
 
@@ -183,7 +183,11 @@ record)` writes `canonical(record.document()) + b"\n"` through `atomic_write_byt
 **Items 2 and 3, the readers.** A reader that refused keeps its own class and sentence for a state of the run
 (no solve, no store, a removed artefact) and lets D2's refusal pass for the file. A reader that gave `{}` calls
 `held_record` and treats `None` as it treated `{}`. `Project._comparison_problems` keeps its sentence for a
-missing file and gives the reader's for a refused one.
+missing file and gives the reader's for a refused one. `Project.runs` keeps a folder where `held_record` is not
+`None`. `kept_artefacts` takes `ref.hash` of each `held_record(...).artefacts` value, for every `run.json` its globs
+find; `_export_runs` loops over `self.runs(study)` for each study folder and builds the copy with
+`record.model_copy(update=...)` and `write_record`. `_inspect`'s `is_run` adds `held_record(target.parent) is not
+None`.
 
 **Item 4, the guard.** `validation/modularity.py:record_uses(root)` returns `path:function` for each use of
 `RUN_RECORD_FILENAME`, or of its literal, outside `io/runs.py` that is none of: the right operand of `/` whose
@@ -223,30 +227,45 @@ the fluid; any other key takes its own name as its label and the domain `run`.
 current and conductance. `validation/comsol.py`'s four constants are `plain(...)` of their rows.
 `field_menu` keeps its own words for a concentration against the bulk.
 
+**Item 8, the records.** `changelog.d/wp7.03.md` in the form of `wp7.02.md`, under **Changed**: the record's type
+and schema, the refusal, RUL-7.03-1's clean-up and export, the exit of `reproduce`. `docs/guide/concepts.md`'s run directory paragraph adds a sentence: the record is read
+by its schema, and one an earlier version wrote is refused until its case runs again. `holds-now.yaml`'s AZ5 drops
+"WP7.03, the run record, and".
+
 ### Work items
 
-Drafted; the finishing helper sets the executors and the checkpoints.
-
-- [ ] 1. `src/nanopnp/io/runs.py` and `pipeline/run.py` onto it (D1, D2).
+- [ ] 1. `src/nanopnp/io/runs.py`, `io/manifest.py`, `pipeline/run.py` onto it (D1, D2); done when
+  `tests/tier1/test_run_record.py` (a, b) and `tests/tier1/test_run.py` pass. **Executor:** main
 - [ ] 2. The library's readers: `api/project.py`, `api/reproduce.py`, `api/session.py`, `validation/runs.py`,
-  `cli/running.py`, `cli/reading.py` (D3, D4, D5).
-- [ ] 3. The workbench's readers: `gui/render.py`, `gui/web/study.py`, `study_tools.py`, `runs.py`,
-  `analysis.py`, `meso.py`, `pages.py` (D3).
-- [ ] 4. The guard (D6).
-- [ ] 5. `src/nanopnp/core/quantities.py` (D7).
-- [ ] 6. The views (D7).
-- [ ] 7. The records: `changelog.d/wp7.03.md`, `docs/guide/concepts.md`, `holds-now.yaml`'s AZ5 (D8).
+  `cli/running.py`, `cli/reading.py` (D3, D4, D5); done when `tests/tier1/test_project.py`,
+  `tests/tier1/test_cli.py`, `tests/tier1/test_reproduce_diagnostics.py` and `tests/tier1/test_library_behaviour.py`
+  pass. **Executor:** main
+- [ ] 3. The workbench's readers: `gui/render.py`, `gui/web/study.py`, `study_tools.py`, `runs.py`, `analysis.py`,
+  `meso.py`, `pages.py` (D3), by item 2's details; done when `tests/tier1/test_gui_render.py`,
+  `tests/tier1/test_gui_screens.py`, `tests/tier1/test_study_runs.py`, `tests/tier1/test_analysis.py` and
+  `tests/tier1/test_meso_charge.py` pass. **Executor:** `general-purpose` on Sonnet, high effort; main reads the diff
+- [ ] 4. The guard (D6): `validation/modularity.py`; done when `tests/tier1/test_run_record.py` passes.
+  **Executor:** main
+- [ ] 5. Compaction checkpoint. **Executor:** main
+- [ ] 6. `src/nanopnp/core/quantities.py` (D7); done when `tests/tier1/test_quantities.py` passes. **Executor:** main
+- [ ] 7. The views (D7): `post/fields.py`, `plot/data.py`, `io/variables.py`, `validation/comsol.py`,
+  `gui/web/study_tools.py`; done when `tests/tier1/test_quantities.py`, `tests/tier1/test_variables.py`,
+  `tests/tier1/test_figures.py`, `tests/tier1/test_comsol_golden.py` and the land's push gate pass.
+  **Executor:** `general-purpose` on Sonnet, high effort
+- [ ] 8. The records (D8): `changelog.d/wp7.03.md`, `docs/guide/concepts.md`, `holds-now.yaml`'s AZ5; done when
+  `uv run just docs` passes. **Executor:** main
 
 ### Verification
 
-Drafted rows.
-
-| Test file | Tier | Identifiers | Oracle | Tolerance |
+| Test | Tier | Identifier | Oracle, and how the test gets it | Tolerance |
 |---|---|---|---|---|
-| `tests/tier1/test_run_record.py` | 1 | VER-89 (a), (b) | D6's three refusals by class, `file` and schema named; the record a walk to `mesh` of `cylindrical_pore_case` writes, read back equal, and one built with a NaN quantity | Exact |
-| `tests/tier1/test_run_record.py` | 1 | VER-89 (c) | No finding on the tree; each forbidden use found on a synthetic package; a stale exemption fails | Exact |
-| `tests/tier1/test_quantities.py` | 1 | VER-90, proposed | Each row's pint text parses; `shown`'s factor equals pint's conversion to the display unit; every suffix of the five old tables resolves to its old unit | 10⁻¹² relative |
-| `tests/tier1/test_project.py` | 1 | FR-32 | A study whose one record declares `nanopnp/run/v0.5` lists no run; D4's clean-up and export, as ruled | Exact |
+| `tests/tier1/test_run_record.py`, new | 1 | VER-89 (a), (b) | The record of `Session(Store(tmp_path / "store"), workspace=...).run(Case.load(cylindrical_pore_case), upto="mesh")`, as `test_run.py` walks it: read back equal to `RunResult.record()`; rewritten as `nanopnp/run/v0.5`, with `schema` dropped, and with an unknown key, each refused by class with `file` and its bytes unchanged, the first two naming both schemas; a copy with a NaN quantity written and read back NaN | exact |
+| `tests/tier1/test_run_record.py`, new | 1 | VER-89 (c) | `record_uses` of `src/nanopnp` empty; on a synthetic package, each forbidden use found at its file and function; a stale exemption fails | exact |
+| `tests/tier1/test_quantities.py`, new | 1 | VER-90 | Each row's pint text parses and matches its symbol's dimension; `shown`'s factor against pint's conversion to the display unit; every suffix and field of the five old tables, written out in the test, resolves as before | 10⁻¹² relative |
+| `tests/tier1/test_project.py` | 1 | FR-32 | The charged tube's study walked to `mesh` in a project, as the export test imports it, its record naming a stored entry nothing else names, as the export test adds its `report`: kept while the record reads; rewritten to `nanopnp/run/v0.5`, `runs` is empty, `clean_store()` removes the entry, the export holds no folder of the run and its copy has no problem, and a re-run lists the same folder again | exact |
+
+`uv run pytest tests/tier1/test_run_record.py tests/tier1/test_quantities.py tests/tier1/test_project.py`; the land
+runs the rest. The readers of items 2 and 3: their tests and review (§8.2.13 N1).
 
 ### Out of scope
 
@@ -259,4 +278,4 @@ Drafted rows.
 
 ### Open questions
 
-- D4, for the author: the question of the hand-off note.
+None: the author's question is ruled (RUL-7.03-1).
