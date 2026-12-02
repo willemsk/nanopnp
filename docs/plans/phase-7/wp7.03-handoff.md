@@ -1,29 +1,37 @@
 # WP7.03 hand-off
 
-**Step.** Plan, finished: the plan is committed, its pull request opened, and the author approves it by merging.
+**Step.** Implement: items 1 and 2 done and ticked; item 3, the workbench's readers, handed to a `general-purpose`
+worker on Sonnet at high effort, as the plan's Executor says.
 
 **Done.**
 
-- `2f685e8` `docs: WP7.03 plan draft`.
-- `372026b` `docs: WP7.03 implementation plan`: D4 ruled (RUL-7.03-1), the specification amended, VER-89 and
-  VER-90 born, the work items and verification rows, the stream's position page.
-- `docs: WP7.03 hand-off, plan done`: this note.
+- `b4e2ae8` `feat: the typed run record, its one reader and writer (WP7.03 item 1)`.
+- `c68f132` `feat: the library reads the run record through its one reader (WP7.03 item 2)`.
+- `docs: WP7.03 hand-off, item 3 to a worker`: this note.
 
 **Measured.**
 
-- The plan: 3,301 words; 1,648 outside Grounding and Implementation details (cap 1,650); details 712 (cap 1,100);
-  In brief 270 (cap 275).
+- The commit hook's Tier 1 on item 2's tree: 1,742 passed, 142 skipped (no browser), 161 s.
 
 **Decided.**
 
-- The author chose Fable 5.2 at high effort for the draft and Opus 5.5 at high effort for this finishing helper.
-- D4: "Treat them as absent (Recommended)", recorded as RUL-7.03-1.
-- The self-check moved two points into the plan: `inspect` of two run directories refuses one of another schema
-  (D5, IF-02's NOTE), and the project test's oracle is a stored entry only the old record names, since the continuum
-  model's build, kept up to `mesh`, may name the walk's own mesh whatever the record.
+- `StageRecord` is built with its aliases, `StageRecord(stage=..., schema=...)`: mypy reads the Pydantic aliases
+  as the constructor's names, and the project runs no Pydantic plugin. Its schema is read as `.schema_`.
+- `RunRecord.quantities` and `.field_norms` are `dict[str, JsonValue]`, so a tuple a stage wrote reads back as the
+  list the file holds and a record read back equals the one written.
+- `validation/runs.py:_upstream` takes the record's `artefacts` mapping, not the record, so its test builds
+  `ArtefactRef`s.
+- `Project.run_state` lets the reader's `RunRecordError` pass; `_comparison_problems` keeps its sentence for a
+  missing file and gives the reader's for a refused one.
+- `inspect` of a run directory whose record this version refuses switches its target to `run.json` and lists it
+  key by key; `is_run` asks `held_record(target.parent) is not None`.
+- The FR-32 test's entry only the old record names is the quickstart's `case` artefact, put in the project's store
+  by a `Session(store, write=False)` walk to `case`.
 
 **Open.** None.
 
-**Next.** After the author merges the plan's pull request, `docs: plan WP7.03: The run record and the quantity
-catalogue`: the build, `/np-implement wp 7.03`, from `main`, starting at item 1 of
-[`wp7.03-the-run-record-and-the-quantity-catalogue.md`](wp7.03-the-run-record-and-the-quantity-catalogue.md).
+**Next.** When the worker's commit for item 3 is landed: read its diff (`git show <sha>`), run
+`uv run pytest tests/tier1/test_gui_render.py tests/tier1/test_gui_screens.py tests/tier1/test_study_runs.py
+tests/tier1/test_analysis.py tests/tier1/test_meso_charge.py`, tick item 3 in
+[`wp7.03-the-run-record-and-the-quantity-catalogue.md`](wp7.03-the-run-record-and-the-quantity-catalogue.md),
+then start item 4, `validation/modularity.py:record_uses` and VER-89 (c) in `tests/tier1/test_run_record.py`.
