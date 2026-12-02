@@ -16,8 +16,9 @@ from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.render import FIELDS_FILENAME
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
-from nanopnp.io.manifest import MANIFEST_FILENAME, RUN_RECORD_FILENAME
+from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import ComparisonFile
+from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.plot.data import fields_lumen_nm, qoi_rows
 from nanopnp.post.export import read_solution_fields
 from nanopnp.post.fields import (

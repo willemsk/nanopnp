@@ -90,7 +90,7 @@ def test_ver55_the_hook_fires_after_each_stage_is_stored(case_file: Path, tmp_pa
 
     assert [call[0] for call in recorder.calls] == ["case", "region", "mesh"]
     assert recorder.calls == [
-        (record.name, record.schema, record.hash, record.cached) for record in result.stages
+        (record.name, record.schema_, record.hash, record.cached) for record in result.stages
     ]
     assert all(recorder.present), recorder.calls
     assert not any(call[3] for call in recorder.calls)
@@ -129,7 +129,9 @@ def test_ver55_a_watched_walk_keys_what_an_unwatched_one_keys(
             "stages": stages,
         }
 
-    assert stripped(watched_result.record()) == stripped(unwatched_result.record())
+    assert stripped(watched_result.record().document()) == stripped(
+        unwatched_result.record().document()
+    )
     assert _entries(watched) == _entries(quiet)
     assert watched_result.manifest.hash == unwatched_result.manifest.hash
 
@@ -150,7 +152,7 @@ def test_ver60_the_hook_reports_protonation_then_charge_after_each_is_stored(
         "charge",
     ]
     assert recorder.calls == [
-        (record.name, record.schema, record.hash, record.cached) for record in result.stages
+        (record.name, record.schema_, record.hash, record.cached) for record in result.stages
     ]
     assert all(recorder.present), recorder.calls
 
@@ -184,4 +186,6 @@ def test_ver60_a_watched_charged_walk_keys_what_an_unwatched_one_keys(
             for stage in record["stages"]  # type: ignore[attr-defined]
         ]
 
-    assert untimed(watched_result.record()) == untimed(unwatched_result.record())
+    assert untimed(watched_result.record().document()) == untimed(
+        unwatched_result.record().document()
+    )

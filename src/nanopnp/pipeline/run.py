@@ -21,7 +21,7 @@ from nanopnp.core.errors import (
     NanopnpError,
     UnknownNameError,
 )
-from nanopnp.core.hashing import Canonicalisable, canonical, content_hash, decode_floats
+from nanopnp.core.hashing import Canonicalisable, content_hash, decode_floats
 from nanopnp.core.stages import (
     ArtefactHook,
     CancelToken,
@@ -55,13 +55,20 @@ from nanopnp.io.artefact import (
 from nanopnp.io.manifest import (
     CASE_FILENAME,
     MANIFEST_FILENAME,
-    RUN_RECORD_FILENAME,
-    RUN_SCHEMA,
     Manifest,
     ManifestHashError,
     build,
 )
-from nanopnp.io.store import Store, atomic_write_bytes
+from nanopnp.io.runs import (
+    RUN_RECORD_FILENAME,
+    RUN_SCHEMA,
+    ArtefactRef,
+    RunRecord,
+    StageRecord,
+    read_record,
+    write_record,
+)
+from nanopnp.io.store import Store
 from nanopnp.mesh.sizing import case_debye_record, run_debye_record
 from nanopnp.physics.registry import case_model, terms_in_force
 from nanopnp.pipeline.case import loads_case, resolve
@@ -122,35 +129,6 @@ class UnknownStageError(NanopnpError):
     """The upto argument named a stage this run does not walk."""
 
     exit_code = EXIT_CASE
-
-
-@dataclass(frozen=True)
-class StageRecord:
-    """What one stage of a run produced, and whether it had to do the work.
-
-    Parameters
-    ----------
-    cached
-        Whether the store already held the artefact; a run with every stage cached did no physics.
-    """
-
-    name: str
-    number: int
-    schema: str
-    hash: str
-    cached: bool
-    seconds: float
-
-    def summary(self) -> dict[str, Canonicalisable]:
-        """Return this record as plain data, for the run record and the CLI."""
-        return {
-            "stage": self.name,
-            "number": self.number,
-            "schema": self.schema,
-            "hash": self.hash,
-            "cached": self.cached,
-            "seconds": self.seconds,
-        }
 
 
 def _has_figure(artefact: Artefact) -> bool:
@@ -294,7 +272,7 @@ class RunResult:
 
     def _repr_mimebundle_(self, include: object = None, exclude: object = None) -> dict[str, str]:
         rows: dict[str, Canonicalisable] = {
-            f"{record.number:>2} {record.name}": f"{record.schema} {record.hash[:8]}"
+            f"{record.number:>2} {record.name}": f"{record.schema_} {record.hash[:8]}"
             f"{' cached' if record.cached else ''} {record.seconds:.1f} s"
             for record in self.stages
         }
@@ -402,31 +380,28 @@ class RunResult:
             return ()
         return tuple(path for _, path in sorted(written.payload.items()))
 
-    def record(self) -> dict[str, Canonicalisable]:
+    def record(self) -> RunRecord:
         """Return the run record: what this run produced, and where it is."""
-        return {
-            "schema": RUN_SCHEMA,
-            "case": self.manifest.case_hash,
-            "manifest": self.manifest.hash,
-            "directory": str(self.directory),
-            "store": str(self.store.root) if self.store is not None else None,
-            "stages": [record.summary() for record in self.stages],
-            "artefacts": {
-                name: {"schema": artefact.schema, "hash": artefact.hash}
+        return RunRecord(
+            case=self.manifest.case_hash,
+            manifest=self.manifest.hash,
+            directory=str(self.directory),
+            store=str(self.store.root) if self.store is not None else None,
+            stages=self.stages,
+            artefacts={
+                name: ArtefactRef(schema=artefact.schema, hash=artefact.hash)
                 for name, artefact in sorted(self.artefacts.items())
             },
-            "quantities": dict(self.quantities),
-            FIELD_NORMS: dict(self.field_norms),
-            "files": [str(path) for path in self.files],
-            "threads": self.threads,
-        }
+            quantities=dict(self.quantities),
+            field_norms=dict(self.field_norms),
+            files=tuple(str(path) for path in self.files),
+            threads=self.threads,
+        )
 
     def write(self) -> Path:
         """Write the manifest, the case and the run record; return the run record's path."""
         self.manifest.write(self.directory)
-        path = self.directory / RUN_RECORD_FILENAME
-        atomic_write_bytes(path, canonical(self.record()) + b"\n")
-        return path
+        return write_record(self.directory, self.record())
 
 
 @dataclass(frozen=True)
@@ -436,27 +411,17 @@ class RecordedRun:
     directory: Path
     document: CaseDocument
     manifest: Manifest
-    record: Mapping[str, Canonicalisable]
+    record: RunRecord
 
     @property
     def stages(self) -> tuple[StageRecord, ...]:
         """The stages the run record lists, in walk order."""
-        return tuple(
-            StageRecord(
-                name=str(entry["stage"]),
-                number=int(entry["number"]),
-                schema=str(entry["schema"]),
-                hash=str(entry["hash"]),
-                cached=bool(entry["cached"]),
-                seconds=float(entry["seconds"]),
-            )
-            for entry in self.record.get("stages", [])
-        )
+        return self.record.stages
 
     @property
     def quantities(self) -> Mapping[str, Canonicalisable]:
         """The stage-11 quantities the run record lists; empty before stage 11."""
-        return dict(self.record.get("quantities") or {})
+        return dict(self.record.quantities)
 
 
 def _json_file(path: Path, what: str) -> dict[str, Canonicalisable]:
@@ -491,16 +456,14 @@ def read_run(
     ------
     MissingFileError
         The directory lacks ``run.json``, ``manifest.json`` or ``case.yaml``.
+    RunRecordError
+        The run record is not one this version reads.
     ManifestHashError
         The manifest does not reproduce its hash, the run record names another manifest, or
         ``case.yaml`` is not the case the manifest embeds.
     """
     source = Path(directory)
-    record = (
-        _json_file(source / RUN_RECORD_FILENAME, "run record")
-        if record_document is None
-        else record_document
-    )
+    record = read_record(source, document=record_document)
     written = (
         _json_file(source / MANIFEST_FILENAME, "provenance manifest")
         if manifest_document is None
@@ -510,9 +473,9 @@ def read_run(
         manifest = Manifest.from_document(written)
     except ManifestHashError as error:
         raise ManifestHashError(str(error), file=str(source / MANIFEST_FILENAME)) from None
-    if record.get("manifest") != manifest.hash:
+    if record.manifest != manifest.hash:
         raise ManifestHashError(
-            f"{source / RUN_RECORD_FILENAME} names manifest {str(record.get('manifest'))[:12]}, "
+            f"{source / RUN_RECORD_FILENAME} names manifest {record.manifest[:12]}, "
             f"but the manifest beside it is {manifest.hash[:12]}. The two files are of "
             "different runs. Use the files of one run."
         )
@@ -562,11 +525,11 @@ def open_run(directory: str | Path, *, store: Store | None = None) -> RunResult:
         Artefact store overriding the one the run record names.
     """
     recorded = read_run(directory)
-    configured = recorded.record.get("store")
-    holding = store if store is not None else Store(str(configured) if configured else None)
+    configured = recorded.record.store
+    holding = store if store is not None else Store(configured or None)
     artefacts: dict[str, Artefact] = {}
-    for name, entry in dict(recorded.record.get("artefacts") or {}).items():
-        found = holding.get(str(entry["schema"]), str(entry["hash"]))
+    for name, entry in recorded.record.artefacts.items():
+        found = holding.get(entry.schema_, entry.hash)
         if found is not None:
             artefacts[name] = found
     return RunResult(
@@ -1409,7 +1372,7 @@ def _walk(  # noqa: PLR0913
         walk.contributed.extend(_contributed(stage, walk.inputs(name, own=True)))
         walk.records.append(
             StageRecord(
-                name=name,
+                stage=name,
                 number=walk.describe(name).number,
                 schema=artefact.schema,
                 hash=artefact.hash,

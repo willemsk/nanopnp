@@ -25,7 +25,8 @@ from test_access_conductance import (
 
 from nanopnp.core.errors import EXIT_CASE, EXIT_OK
 from nanopnp.core.hashing import decode_floats
-from nanopnp.io.manifest import MANIFEST_FILENAME, RUN_RECORD_FILENAME, UNVERIFIED
+from nanopnp.io.manifest import MANIFEST_FILENAME, UNVERIFIED
+from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.physics import registry
 

@@ -1,6 +1,6 @@
 # WP7.03 — The run record and the quantity catalogue
 
-**Status: planned, not started.** Planned 2 December 2026 on the code at `1c8c6a1`: drafted by Fable 5.2 at high
+**Status: in progress.** Planned 2 December 2026 on the code at `1c8c6a1`: drafted by Fable 5.2 at high
 effort, finished under `/np-carry` by Opus 5.5 at high effort. It inherits WP7.02's error base and nothing else.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
@@ -234,7 +234,7 @@ by its schema, and one an earlier version wrote is refused until its case runs a
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/io/runs.py`, `io/manifest.py`, `pipeline/run.py` onto it (D1, D2); done when
+- [x] 1. `src/nanopnp/io/runs.py`, `io/manifest.py`, `pipeline/run.py` onto it (D1, D2); done when
   `tests/tier1/test_run_record.py` (a, b) and `tests/tier1/test_run.py` pass. **Executor:** main
 - [ ] 2. The library's readers: `api/project.py`, `api/reproduce.py`, `api/session.py`, `validation/runs.py`,
   `cli/running.py`, `cli/reading.py` (D3, D4, D5); done when `tests/tier1/test_project.py`,

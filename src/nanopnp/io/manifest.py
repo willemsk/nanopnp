@@ -38,12 +38,8 @@ MANIFEST_FILENAME = "manifest.json"
 
 CASE_FILENAME = "case.yaml"
 
-RUN_SCHEMA = "nanopnp/run/v0.5"
-
 UNVERIFIED = "unverified"
 """The case the Solver group gives a term in force that states no analytic case."""
-
-RUN_RECORD_FILENAME = "run.json"
 
 DEVIATIONS_GROUP = "deviations"
 

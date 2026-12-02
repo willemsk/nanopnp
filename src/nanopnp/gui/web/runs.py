@@ -22,8 +22,9 @@ from nanopnp.gui.web.chart import Chart, Panel, Series
 from nanopnp.gui.web.plane import SERIES
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.io.artefact import SWEEP_SCHEMA
-from nanopnp.io.manifest import MANIFEST_FILENAME, RUN_RECORD_FILENAME
+from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import FOLDERS, RUNS_FOLDER, STORE_FOLDER, SWEEPS_FOLDER, ItemKind
+from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.io.store import Store, atomic_write_bytes
 from nanopnp.plot.data import NewtonRung, newton_history
 from nanopnp.sweep.collect import collect
