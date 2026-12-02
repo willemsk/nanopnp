@@ -50,7 +50,7 @@ WRAP_BOUND_NM = 1.0
 COVERAGE_FRACTION = 0.5
 
 
-class StructureInputError(NanopnpError, ValueError):
+class StructureInputError(NanopnpError):
     """A structure, trajectory or frame selection was refused."""
 
     exit_code = EXIT_GATE

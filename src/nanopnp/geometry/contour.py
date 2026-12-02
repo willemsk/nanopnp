@@ -99,7 +99,7 @@ KEY_CONSTANTS: Mapping[str, Canonicalisable] = {
 }
 
 
-class ContourGateError(NanopnpError, ValueError):
+class ContourGateError(NanopnpError):
     """Stage 4's contour failed a geometric criterion.
 
     Parameters

@@ -38,7 +38,7 @@ def _where(coordinates: Sequence[str], location: Sequence[float], digits: int = 
     )
 
 
-class GateViolationError(NanopnpError, RuntimeError):
+class GateViolationError(NanopnpError):
     """A numerical gate failed (NUM-17); the solve must stop."""
 
     exit_code = EXIT_GATE

@@ -44,8 +44,8 @@ KeyParameters: TypeAlias = Callable[
 ]
 
 
-class SelectionError(NanopnpError, ValueError):
-    """A word in ``outputs:`` that this run cannot produce; a ValueError."""
+class SelectionError(NanopnpError):
+    """A word in ``outputs:`` that this run cannot produce."""
 
     exit_code = EXIT_CASE
 

@@ -60,7 +60,7 @@ PARENT_RESIDUE: Mapping[str, str] = {
 """Protonation-variant residue names and the parent each is written as (PHY-16 step-3 NOTE)."""
 
 
-class ProtonationTableError(NanopnpError, ValueError):
+class ProtonationTableError(NanopnpError):
     """A protonation table that lacks an array its schema requires."""
 
     exit_code = EXIT_CASE

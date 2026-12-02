@@ -17,7 +17,7 @@ _SCALAR, _VELOCITY, _NUMBER = "scalar", "velocity", "number"
 _FLOW = (_VELOCITY, _SCALAR, _NUMBER)
 
 
-class IterativeSolveError(NanopnpError, RuntimeError):
+class IterativeSolveError(NanopnpError):
     """An iterative solve that missed its preconditioned or its true-residual gate."""
 
     exit_code = EXIT_GATE

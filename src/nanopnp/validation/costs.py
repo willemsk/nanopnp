@@ -127,7 +127,7 @@ SOLVE_RUN = "nanopnp.solve.stage.SolveStage.run"
 _STAGE_TOTAL_GROUP = "stage-total"
 
 
-class CostStudyError(NanopnpError, RuntimeError):
+class CostStudyError(NanopnpError):
     """A measurement cannot be trusted, or a leg cannot be run.
 
     Exit 1: raised by the cost-study script, run as a module and never by a command of the CLI:

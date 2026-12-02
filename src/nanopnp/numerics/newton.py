@@ -125,7 +125,7 @@ class NewtonResult:
         }
 
 
-class NewtonDivergenceError(NanopnpError, RuntimeError):
+class NewtonDivergenceError(NanopnpError):
     """Newton stopped without converging.
 
     It stops at its iteration cap, or on a non-finite trial residual at minimum damping.

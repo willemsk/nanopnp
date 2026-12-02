@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from nanopnp.io.case_paths import case_fields
 from nanopnp.validation.errors import (
     BUILTIN_RAISES,
@@ -207,13 +205,7 @@ def test_ver88_a_raise_naming_a_case_path_without_case_paths_is_found(tmp_path: 
     ]
 
 
-def test_ver88_every_class_of_the_package_resolves_its_exit_code() -> None:
-    found = [f for f in class_findings(PACKAGE) if "built-in" not in f.what]
-    assert not found, "\n".join(str(f) for f in found)
-
-
-@pytest.mark.xfail(strict=True, reason="WP7.02 item 6 drops the built-in parents")
-def test_ver88_no_class_of_the_package_descends_from_a_built_in_class() -> None:
+def test_ver88_every_class_of_the_package_is_on_the_base_alone_with_an_exit_code() -> None:
     found = class_findings(PACKAGE)
     assert not found, "\n".join(str(f) for f in found)
 

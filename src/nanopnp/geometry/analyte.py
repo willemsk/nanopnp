@@ -30,7 +30,7 @@ ANALYTE_BOUNDARY = "analyte"
 NM3_PER_M3 = 1e27
 
 
-class AnalyteGeometryError(NanopnpError, ValueError):
+class AnalyteGeometryError(NanopnpError):
     """The body and the domain it is to be embedded in are incompatible."""
 
     exit_code = EXIT_GATE

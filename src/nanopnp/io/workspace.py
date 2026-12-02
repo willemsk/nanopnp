@@ -11,7 +11,7 @@ __all__ = ["MissingWorkspaceError", "WorkspaceInUseError", "require_workspace", 
 _MAX_NAMED = 5
 
 
-class MissingWorkspaceError(NanopnpError, ValueError):
+class MissingWorkspaceError(NanopnpError):
     """A stage that writes a payload was run without the workspace to write it in.
 
     Exit 1: raised only to a library caller that constructs a stage without its workspace; the
@@ -22,7 +22,7 @@ class MissingWorkspaceError(NanopnpError, ValueError):
     exit_code = EXIT_UNEXPECTED
 
 
-class WorkspaceInUseError(NanopnpError, ValueError):
+class WorkspaceInUseError(NanopnpError):
     """A stage was about to write into a workspace that already holds files.
 
     Exit 1: raised only to a library caller that names a workspace an earlier run left files

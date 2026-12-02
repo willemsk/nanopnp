@@ -56,7 +56,7 @@ SERVER_TIMEOUT_S = 60.0
 """How long the server child has to print its ready line."""
 
 
-class PayloadError(NanopnpError, RuntimeError):
+class PayloadError(NanopnpError):
     """A payload imported but did not work, or did not import; the message names it."""
 
     exit_code = EXIT_CASE

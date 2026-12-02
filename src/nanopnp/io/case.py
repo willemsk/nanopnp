@@ -40,7 +40,7 @@ CORRECTION_PROPERTIES: tuple[str, ...] = (
 )
 
 
-class CaseValidationError(NanopnpError, ValueError):
+class CaseValidationError(NanopnpError):
     """A case document failed validation; the message names every offending key by dotted path."""
 
     exit_code = EXIT_CASE
@@ -57,7 +57,7 @@ class CaseValidationError(NanopnpError, ValueError):
         self.errors = errors
 
 
-class UnsupportedCaseSection(NanopnpError, NotImplementedError):  # noqa: N818 - a release gap, not a failure
+class UnsupportedCaseSection(NanopnpError):  # noqa: N818 - a release gap, not a failure
     """The case asks for a section this release does not run; the message names its release."""
 
     exit_code = EXIT_CASE

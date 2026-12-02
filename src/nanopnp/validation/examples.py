@@ -42,7 +42,7 @@ UP = "../"
 GENERATED = ("__pycache__",)
 
 
-class ExampleCommandError(NanopnpError, RuntimeError):
+class ExampleCommandError(NanopnpError):
     """Raised when a documented command failed, or could not be run as written.
 
     Exit 1: raised by the VER-46 test harness that executes the worked examples' README

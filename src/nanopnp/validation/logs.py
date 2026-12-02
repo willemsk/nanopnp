@@ -19,7 +19,7 @@ from nanopnp.validation.findings import (
 )
 
 
-class LogFormatError(NanopnpError, ValueError):
+class LogFormatError(NanopnpError):
     """Raised when a findings log cannot be parsed.
 
     Exit 1: raised only when the VER-61 guard reads a malformed findings log; no command of the

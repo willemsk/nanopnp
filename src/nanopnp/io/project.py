@@ -55,7 +55,7 @@ ITEM_SUITES: dict[ItemKind, Suite] = {
 """The suite an item of each kind opens in; Meso edits a continuum model too, over its molecule."""
 
 
-class ProjectFormatError(NanopnpError, ValueError):
+class ProjectFormatError(NanopnpError):
     """A project file is not a project file of this release."""
 
     exit_code = EXIT_CASE

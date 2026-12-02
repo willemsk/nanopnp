@@ -106,21 +106,21 @@ class NanopnpError(Exception):
         return _rebuilt, (type(self), self.args, dict(self.__dict__))
 
 
-class InvalidValueError(NanopnpError, ValueError):
+class InvalidValueError(NanopnpError):
     """A value given by the case, a file, a command or a public function's caller is refused."""
 
     exit_code = EXIT_CASE
 
 
-class UnknownNameError(InvalidValueError, KeyError):
+class UnknownNameError(InvalidValueError):
     """A name given by the case, a file, a command or a caller names nothing known."""
 
 
-class MissingFileError(InvalidValueError, FileNotFoundError):
+class MissingFileError(InvalidValueError):
     """A file given by the case, a command or a caller does not exist."""
 
 
-class ComputedValueError(NanopnpError, ValueError):
+class ComputedValueError(NanopnpError):
     """A value the program computed is refused."""
 
     exit_code = EXIT_GATE

@@ -114,19 +114,19 @@ TIMEOUT_S = 1800.0
 VISIBILITY = 10.0
 
 
-class ApbsError(NanopnpError, RuntimeError):
+class ApbsError(NanopnpError):
     """Raised when APBS is absent, rejects the deck, fails, or overruns its time limit."""
 
     exit_code = EXIT_GATE
 
 
-class BoxError(NanopnpError, ValueError):
+class BoxError(NanopnpError):
     """Raised when the APBS box does not hold the charge with the margin the construction needs."""
 
     exit_code = EXIT_GATE
 
 
-class Val06Error(NanopnpError, AssertionError):
+class Val06Error(NanopnpError):
     """Raised when VAL-06 fails its refinement budget, charge visibility or agreement check."""
 
     exit_code = EXIT_GATE

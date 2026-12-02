@@ -84,7 +84,7 @@ DISTRIBUTIONS: tuple[str, ...] = (
 )
 
 
-class ManifestHashError(NanopnpError, ValueError):
+class ManifestHashError(NanopnpError):
     """A manifest read back does not reproduce the hash it records."""
 
     exit_code = EXIT_CASE

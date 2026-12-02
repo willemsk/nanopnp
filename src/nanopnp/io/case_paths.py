@@ -36,8 +36,8 @@ def _literal_options(annotation: FieldType) -> tuple[str, ...] | None:
     return None
 
 
-class UnknownCasePathError(NanopnpError, KeyError):
-    """A dotted path that names no case-schema field; a KeyError, as for a mapping."""
+class UnknownCasePathError(NanopnpError):
+    """A dotted path that names no case-schema field."""
 
     exit_code = EXIT_CASE
 

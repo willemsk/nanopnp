@@ -116,7 +116,7 @@ RunState = Literal["solved", "removed", "unsolved"]
 """A run's solve: in the store, recorded but cleaned from the store, or never reached."""
 
 
-class ProjectError(NanopnpError, ValueError):
+class ProjectError(NanopnpError):
     """A project could not be created, opened, changed or exported."""
 
     exit_code = EXIT_CASE

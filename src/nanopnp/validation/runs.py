@@ -23,7 +23,7 @@ __all__ = ["ReopenedRun", "RunError", "reopen"]
 SOLVE_STAGE = "solve"
 
 
-class RunError(NanopnpError, ValueError):
+class RunError(NanopnpError):
     """A run directory cannot be reopened for comparison."""
 
     exit_code = EXIT_CASE

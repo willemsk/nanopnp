@@ -26,7 +26,7 @@ DISPLACEMENT_BUDGET_NM = 0.01
 _Z = (0.0, 0.0, 1.0)
 
 
-class SymmetryGateError(NanopnpError, ValueError):
+class SymmetryGateError(NanopnpError):
     """A stage-1 symmetry gate refused the structure."""
 
     exit_code = EXIT_GATE

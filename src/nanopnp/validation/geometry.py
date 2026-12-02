@@ -54,7 +54,7 @@ PQR2GRID_SPACING_NM = 0.05
 ISOLEVELS = (0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.50)
 
 
-class GeometryComparisonError(NanopnpError, ValueError):
+class GeometryComparisonError(NanopnpError):
     """Raised when a VAL-05 comparison cannot be made, or fails its leg's tolerance."""
 
     exit_code = EXIT_GATE

@@ -32,7 +32,7 @@ UNKNOWN = "unknown"
 """The package or version of an entry point whose distribution's metadata does not name it."""
 
 
-class ExtensionLoadError(NanopnpError, RuntimeError):
+class ExtensionLoadError(NanopnpError):
     """An installed extension failed to import, to declare its version or to register."""
 
     exit_code = EXIT_CASE
