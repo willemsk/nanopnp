@@ -19,6 +19,15 @@ sources:
 generated:
   by: claude-code/0.8.0-alpha.3
   at: '2026-12-02T00:00:00Z'
+verified:
+- by: process:tests/tier1/test_field_read.py::test_ver91_a_polynomial_of_the_fields_order_reads_back_between_its_nodes
+  at: '2026-12-02T00:00:00Z'
+- by: process:tests/tier1/test_field_read.py::test_ver91_a_cubic_reads_back_from_ten_node_cells
+  at: '2026-12-02T00:00:00Z'
+- by: process:tests/tier1/test_field_read.py::test_ver91_a_cubic_kept_at_the_p2_nodes_misses_between_them
+  at: '2026-12-02T00:00:00Z'
+- by: process:tests/tier2/test_examples_01_quickstart.py::test_ver91_a_field_read_between_its_nodes_is_the_solvers_own_value
+  at: '2026-12-02T00:00:00Z'
 ---
 
 ## A solved field is read between its nodes by its cell's basis (WP7.04)
@@ -41,7 +50,8 @@ leave the range of its nodes, a concentration below zero among them, because the
 
 A node set is laid out for the highest order among its fields, 2 at least: at order 3, ten nodes per cell, its
 corners, the thirds of each edge and its centroid, in Gmsh's and VTK's order. Kept at the six P2 nodes, a cubic
-is read through a quadratic stand-in and misses by 1.6 × 10⁻³ of its size.
+is read through a quadratic stand-in and misses by 1.6 × 10⁻³ of its size [verified][^wp704-plan]; that it misses
+by more than 10⁻⁶ is [tested: `tests/tier1/test_field_read.py::test_ver91_a_cubic_kept_at_the_p2_nodes_misses_between_them`].
 
 ### How close
 
@@ -50,15 +60,18 @@ is read through a quadratic stand-in and misses by 1.6 × 10⁻³ of its size.
 | A quadratic in each field, the pressure linear, order 2, 6 × 10⁴ points | 5.0 × 10⁻¹⁵ [tested: `tests/tier1/test_field_read.py::test_ver91_a_polynomial_of_the_fields_order_reads_back_between_its_nodes`] |
 | The same, `ln c` quadratic on the logarithmic branch | 5.5 × 10⁻¹⁵ [tested: the same test] |
 | A cubic in each field at order 3, on ten-node cells | 9.5 × 10⁻¹⁵, and 1.1 × 10⁻¹⁴ on the logarithmic branch [tested: `tests/tier1/test_field_read.py::test_ver91_a_cubic_reads_back_from_ten_node_cells`] |
-| The linear read on the split, the same quadratic | 2.6 × 10⁻³ (the plan's spike, D7) |
+| The linear read on the split, the same quadratic | 2.6 × 10⁻³ [verified][^wp704-plan] |
 | Example 01's solved fields at 25 cell centroids, against the backend's evaluation | 1.8 × 10⁻¹⁵ (φ 6.9 × 10⁻¹⁶, c 1.8 × 10⁻¹⁵, p 1.7 × 10⁻¹⁶) [tested: `tests/tier2/test_examples_01_quickstart.py::test_ver91_a_field_read_between_its_nodes_is_the_solvers_own_value`] |
 
 The test mesh is `mesh_cylinder_pore` of a 2 nm pore in a 6 nm membrane, `maxh_nm=4.0`, `wall_h_nm=1.0`: 273 nodes
-on the whole domain and 208 on the fluid at order 2, 595 and 439 at order 3. Locating 10⁶ points and reading one
-concentration there took 1.2 s on one thread.
+on the whole domain and 208 on the fluid at order 2, 595 and 439 at order 3 [verified][^wp704-review]. Locating
+10⁶ points and reading one concentration there took 0.9 s on one thread [verified][^wp704-review].
 
 ### What is drawn, not read
 
 `plot_field` shades the nodal values on each cell's four triangles, or nine at ten nodes: a drawing, not a read.
 The XDMF export keeps the P2 nodes, since XDMF names no ten-node triangle, so a third-order field is exact there at
 its nodes alone (IF-07's NOTE; REV-7.04-1).
+
+[^wp704-plan]: WP7.04's plan, *Grounding* D4 and D7: spikes outside the repository on the test mesh, before the plan was written.
+[^wp704-review]: Counted by `p2_nodes` and `p3_nodes`, and the read of 10⁶ random points timed through `field_at`, on the test mesh at WP7.04's review, 2 December 2026.
