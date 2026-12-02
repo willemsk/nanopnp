@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from nanopnp.charge.pqr import PQRFrame, read_pqr
+from nanopnp.charge.pqr import PQRError, PQRFrame, read_pqr
 from nanopnp.charge.protonation import PAYLOAD_NAME as TABLE_PAYLOAD
 from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.gui.geometry import lookup_table
@@ -192,7 +192,7 @@ def pqr_frame(path: Path | None) -> PQRFrame | None:
     if key not in _PQR:
         try:
             frames = read_pqr(path)
-        except (ValueError, OSError):
+        except (PQRError, ValueError, OSError):
             return None
         if not frames:
             return None

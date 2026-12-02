@@ -17,8 +17,8 @@ from nicegui import events, run, ui
 from nicegui.elements.mixins.text_element import TextElement
 from nicegui.elements.mixins.validation_element import ValidationElement
 
-from nanopnp.api.project import Project
-from nanopnp.core.errors import InvalidValueError, Refusal
+from nanopnp.api.project import Project, ProjectError
+from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.web import numbers, settings
 from nanopnp.gui.web.builds import REFUSED, BuiltModel
@@ -47,7 +47,7 @@ from nanopnp.gui.web.screens import (
 from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.web.shell import Shell
 from nanopnp.io.case import ChargeEdit, Membrane
-from nanopnp.io.case_paths import schema_default
+from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import exposable_paths, owner_of, read_model_file
 from nanopnp.io.project import INPUTS_FOLDER, ItemKind, split_reference
 from nanopnp.pipeline.checks import options_at
@@ -311,7 +311,7 @@ def _value_of(body: Any, path: str) -> Any:  # noqa: ANN401 - a parsed YAML body
 def _default_of(path: str) -> Any:  # noqa: ANN401 - whatever the schema declares
     try:
         has_default, default = schema_default(path)
-    except KeyError:
+    except UnknownCasePathError:
         return None
     return default if has_default else None
 
@@ -504,7 +504,7 @@ class _Pane[ModelT: BuiltModel]:
             return set()
         try:
             listed = self.model.project.changes(self.model.kind, self.model.name)
-        except (ValueError, OSError):
+        except (NanopnpError, ValueError, OSError):
             return set()
         return {change.path for change in listed}
 
@@ -515,7 +515,7 @@ class _Pane[ModelT: BuiltModel]:
             kind = cast("ModelKind", self.model.kind)
             location = self.model.project.path(kind, self.model.name)
             return {value.path for value in read_model_file(kind, location).exposed}
-        except (ValueError, OSError):
+        except (NanopnpError, ValueError, OSError):
             return set()
 
     def usable(self) -> bool:
@@ -750,7 +750,7 @@ class _Pane[ModelT: BuiltModel]:
             return
         try:
             self.put(path, value)
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             # Refused at its field: the rule, the value entered and the case path.
             said = str(error).replace(f"{self.model.project.root}/", "")
             if isinstance(control, ValidationElement):
@@ -853,7 +853,7 @@ class _Pane[ModelT: BuiltModel]:
             return
         try:
             self.put(path, None)
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             ui.notify(str(error), type="negative")
             return
         control = self.controls[path]
@@ -1020,7 +1020,7 @@ class _Pane[ModelT: BuiltModel]:
             model.project.set_exposed(
                 cast("ModelKind", self.model_kind), model.name, path, True, label=label, span=ranged
             )
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             ui.notify(str(error).replace(f"{model.project.root}/", ""), type="negative")
             return
         self.show_exposed()
@@ -1032,7 +1032,7 @@ class _Pane[ModelT: BuiltModel]:
             return
         try:
             model.project.set_exposed(cast("ModelKind", self.model_kind), model.name, path, False)
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             ui.notify(str(error), type="negative")
             return
         self.show_exposed()
@@ -1316,7 +1316,7 @@ class _Pane[ModelT: BuiltModel]:
             return
         try:
             model.build(self.stage)
-        except ValueError as error:
+        except InvalidValueError as error:
             ui.notify(str(error), type="negative", multi_line=True)
         self.was_building = model.building
         # The view first: the refresh rebuilds the box that holds the button that asked.
@@ -1443,7 +1443,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         try:
             location = self.model.project.path("molecular", self.model.name)
             held = read_model_file("molecular", location).variant_of
-        except (ValueError, OSError):
+        except (NanopnpError, ValueError, OSError):
             return None
         return Path(held.model).stem if held is not None and held.linked else None
 
@@ -1453,7 +1453,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         try:
             location = self.model.project.path("molecular", self.model.name)
             return read_model_file("molecular", location).variant_of is not None
-        except (ValueError, OSError):
+        except (NanopnpError, ValueError, OSError):
             return False
 
     def open_button(self) -> None:
@@ -1521,7 +1521,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             return
         try:
             copied = self.project.add_input(str(path.value).strip())
-        except ValueError as error:
+        except ProjectError as error:
             path.error = str(error)
             return
         self.use_input(dialog, copied.name)
@@ -1538,7 +1538,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             await event.file.save(held)
             try:
                 copied = self.project.add_input(held)
-            except ValueError as error:
+            except ProjectError as error:
                 path.error = str(error).replace(f"{folder}/", "")
                 return
         self.use_input(dialog, copied.name)
@@ -1710,7 +1710,7 @@ class _MolecularPane(_Pane[MolecularModel]):
                 record = PreparationRecord.model_validate_json(
                     out.with_suffix(".prepare.json").read_text(encoding="utf-8")
                 )
-        except (ValueError, OSError) as error:
+        except (NanopnpError, ValueError, OSError) as error:
             ui.notify(str(error), type="negative", multi_line=True)
             return
         finally:
@@ -1730,7 +1730,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             chosen = self.choices(typed=True)
             folder = model.project.root / INPUTS_FOLDER
             written = await run.io_bound(lambda: prepared_pore(source, directory=folder, **chosen))
-        except (ValueError, OSError) as error:
+        except (NanopnpError, ValueError, OSError) as error:
             ui.notify(str(error), type="negative", multi_line=True)
             return
         finally:
@@ -1921,7 +1921,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         if self.in_place():
             try:
                 model.project.set_value("molecular", model.name, "charge.edits", edits or None)
-            except ValueError as error:
+            except (NanopnpError, ValueError) as error:
                 ui.notify(
                     str(error).replace(f"{model.project.root}/", ""),
                     type="negative",
@@ -1987,7 +1987,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         try:
             model.project.save_variant(model.name, chosen, self.staged, copy=copy)
             model.project.open_item(f"molecular/{chosen}")
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             name.error = str(error).replace(f"{model.project.root}/", "")
             return
         dialog.close()
@@ -2211,7 +2211,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         if key not in _CHAINS:
             try:
                 found = await run.io_bound(protein_chains, source)
-            except (ValueError, OSError):
+            except (NanopnpError, ValueError, OSError):
                 return
             _CHAINS[key] = found
         chosen = list(control.value or [])

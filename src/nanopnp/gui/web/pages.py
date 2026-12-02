@@ -14,6 +14,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from nicegui import app as nicegui_app
 from nicegui import ui
 
+from nanopnp.api.project import ProjectError
+from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.gui.render import (
     RENDERER_DIRECTORY,
     RENDERER_ROUTE,
@@ -147,7 +149,7 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
                     pick=pick,
                     mesh_held=held,
                 )
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             raise HTTPException(422, str(error)) from None
         return JSONResponse(drawn.json())
 
@@ -179,7 +181,7 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
                 mesh_held=held,
                 mesh=bool(mesh),
             )
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             raise HTTPException(422, str(error)) from None
         return JSONResponse(drawn.json())
 
@@ -226,7 +228,7 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
                 whole=frame == "whole",
                 positive=charge_colours(shell),
             )
-        except (KeyError, ValueError) as error:
+        except (UnknownNameError, InvalidValueError, ValueError) as error:
             raise HTTPException(422, str(error)) from None
         if shown is None:
             raise HTTPException(404, f"the fields of run {run!r} are not read yet")
@@ -282,7 +284,7 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
             maps = comparison_maps(
                 model, name, whole=whole, positive=charge_colours(shell), scales=scales
             )
-        except (KeyError, ValueError) as error:
+        except (UnknownNameError, InvalidValueError, ProjectError, ValueError) as error:
             raise HTTPException(422, str(error)) from None
         if maps is None:
             raise HTTPException(404, f"the fields of comparison {name!r} are not read yet")
@@ -415,7 +417,7 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
                     image=image or ("density" if tool == "density" else "mean"),
                     marked=(atoms.group(residue), markers) if atoms and markers else None,
                 )
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             raise HTTPException(422, str(error)) from None
         return JSONResponse(drawn.json())
 

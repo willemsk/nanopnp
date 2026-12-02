@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from nanopnp.core.errors import Refusal, refusal_of
 from nanopnp.gui.web.builds import REFUSED, BuiltModel, StageState, relative
 from nanopnp.io import case as schema
-from nanopnp.io.case_paths import schema_default
+from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import ModelKind, leaves, owner_of
 from nanopnp.pipeline.case import block_electrolyte, resolve
 from nanopnp.pipeline.run import keyed_walk
@@ -146,7 +146,7 @@ class PhysicsModel(BuiltModel):
             return cursor
         try:
             has_default, default = schema_default(path)
-        except KeyError:
+        except UnknownCasePathError:
             return None
         return default if has_default else None
 

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from nanopnp.api.project import Project, RunState
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import decode_floats
 from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.render import FIELDS_FILENAME
@@ -28,7 +29,7 @@ from nanopnp.post.fields import (
     field_unit,
     quantity_name,
 )
-from nanopnp.sweep.collect import read_members
+from nanopnp.sweep.collect import SweepCollectionError, read_members
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -199,7 +200,7 @@ class AnalysisModel:
         for sweep in self.project.sweeps(study):
             try:
                 members = read_members(sweep)
-            except ValueError:
+            except SweepCollectionError:
                 continue
             for member in members:
                 if member.directory is None:
@@ -285,7 +286,7 @@ class AnalysisModel:
         if held is None:
             try:
                 held = read_solution_fields(path)
-            except (OSError, ValueError, KeyError):
+            except (OSError, InvalidValueError, ValueError, KeyError):
                 return None
             with self._lock:
                 self._fields[key] = held

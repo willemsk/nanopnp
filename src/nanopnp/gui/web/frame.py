@@ -18,7 +18,7 @@ from nicegui.elements.mixins.text_element import TextElement
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Problem, Project
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.paths import recent_projects, remember_project
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import commands, theme
@@ -120,7 +120,7 @@ def _unit(path: str) -> str | None:
     generic = ".".join(SEQUENCE_INDEX if part.isdigit() else part for part in path.split("."))
     try:
         return field_unit(generic)
-    except KeyError:  # a leaf that takes no number
+    except UnknownNameError:  # a leaf that takes no number
         return None
 
 
@@ -537,7 +537,7 @@ class _Frame:
             return
         try:
             self.ask_then(Path(text).expanduser())
-        except (ValueError, OSError) as error:
+        except (NanopnpError, ValueError, OSError) as error:
             ui.notify(str(error), type="negative")
             return
         self.ask_dialog.close()
@@ -820,7 +820,7 @@ class _Frame:
         # A recent folder may no longer hold a project of this release.
         try:
             self.open_project(folder)
-        except (ValueError, OSError) as error:
+        except (NanopnpError, ValueError, OSError) as error:
             ui.notify(str(error), type="negative")
 
     def on_tree(self, event: events.ValueChangeEventArguments[str | None]) -> None:
@@ -1119,7 +1119,7 @@ class _Frame:
             return
         try:
             project.reset(kind, name, path)  # type: ignore[arg-type]
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             ui.notify(str(error), type="negative")
             return
         self.shell.queue.log.append(f"reset {path} of {kind}/{name}")
@@ -1309,7 +1309,7 @@ def _placed(problem: Problem) -> Problem:
         return problem
     try:
         kind, _ = split_reference(problem.item)
-    except ValueError:
+    except InvalidValueError:
         return problem
     found = place(kind, problem.path) or place(owner_of(problem.path), problem.path)
     if found is None or found[0].id == problem.suite:
@@ -1322,7 +1322,7 @@ def current_suite(shell: Shell) -> Suite:
     current = shell.bench.project.current if shell.bench.project else None
     try:
         kind, _ = split_reference(current or "")
-    except ValueError:
+    except InvalidValueError:
         return "molecular"
     return ITEM_SUITES[kind]
 

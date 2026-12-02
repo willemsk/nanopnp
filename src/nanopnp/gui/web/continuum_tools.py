@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 
 from nicegui import events, ui
 
+from nanopnp.api.project import ProjectError
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.frame import Views, heading
@@ -171,7 +172,7 @@ class _ContinuumPane(_Pane[ContinuumModel]):
             return
         try:
             self.model.pair(str(molecular) if molecular else None)
-        except ValueError as error:
+        except ProjectError as error:
             ui.notify(str(error), type="negative")
             return
         self.model.dismiss()

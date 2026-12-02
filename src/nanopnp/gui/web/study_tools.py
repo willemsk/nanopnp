@@ -15,7 +15,7 @@ from nicegui.elements.mixins.text_element import TextElement
 from nicegui.elements.mixins.validation_element import ValidationElement
 
 from nanopnp.api.project import StudyValue
-from nanopnp.core.errors import InvalidValueError, Refusal
+from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal
 from nanopnp.core.hashing import decode_floats
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.builds import REFUSED
@@ -47,7 +47,7 @@ from nanopnp.gui.web.tools import (
     _view_table,
     current_name,
 )
-from nanopnp.io.case_paths import case_fields, schema_default, value_at
+from nanopnp.io.case_paths import UnknownCasePathError, case_fields, schema_default, value_at
 from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, Kind
 from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.physics.terms import CONDITIONS
@@ -123,7 +123,7 @@ _STAGE_WORDS = {
 def _default(path: str) -> object:
     try:
         has_default, default = schema_default(path)
-    except KeyError:
+    except UnknownCasePathError:
         return None
     return default if has_default else None
 
@@ -335,7 +335,7 @@ class _StudyPane(_Pane[StudyModel]):
         picked = [str(chosen[kind].value or "") for kind in MODEL_KINDS]
         try:
             project.new_study(str(name.value or ""), *picked)
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             name.error = str(error).replace(f"{project.root}/", "")
             return
         dialog.close()
@@ -476,7 +476,7 @@ class _StudyPane(_Pane[StudyModel]):
             for path, label in PHYSICS_SHOWN:
                 try:
                     value = value_at(case, path)
-                except (KeyError, ValueError):
+                except UnknownCasePathError:
                     continue
                 # Who sets it, said in words: the study, a model's file, else the default.
                 if path in overridden:
@@ -535,7 +535,7 @@ class _StudyPane(_Pane[StudyModel]):
             return
         try:
             roles = role_conditions(case_model(resolved), resolved.ground)
-        except (KeyError, ValueError):
+        except (NanopnpError, KeyError, ValueError):
             return
         heading("Boundary conditions", 3)
         # As Physics, Conditions writes them: each field's condition as mathematics.
@@ -673,7 +673,7 @@ class _StudyPane(_Pane[StudyModel]):
             return
         try:
             self.model.project.set_study_value(self.model.name, path, cast("Any", value))
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             said = str(error).replace(f"{self.model.project.root}/", "")
             if isinstance(sender, ValidationElement):
                 sender.error = said
@@ -774,7 +774,7 @@ class _StudyPane(_Pane[StudyModel]):
                 expression=expression,
                 unit=unit or "dimensionless",
             )
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             said = str(error).replace(f"{model.project.root}/", "")
             if isinstance(sender, ValidationElement):
                 sender.error = said
@@ -837,7 +837,7 @@ class _StudyPane(_Pane[StudyModel]):
         try:
             if molecular is not None and project.molecular_for(continuum) != molecular:
                 project.set_built_with(continuum, molecular)
-        except ValueError as error:
+        except (NanopnpError, ValueError) as error:
             ui.notify(str(error), type="negative")
             return
         project.open_item(f"continuum/{continuum}")
