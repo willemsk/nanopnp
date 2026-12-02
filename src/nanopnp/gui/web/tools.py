@@ -206,6 +206,7 @@ BUILDS: dict[str, tuple[str | None, str, str]] = {
     "equations": (None, "", ""),
     "electrolyte": (None, "", ""),
     "conditions": (None, "", ""),
+    "names": (None, "", ""),
     "exposed": (None, "", ""),
     "overview": (None, "", ""),
     "setup": (None, "", ""),

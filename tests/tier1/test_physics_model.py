@@ -12,7 +12,7 @@ from nanopnp.api.case import Case
 from nanopnp.api.project import Project
 from nanopnp.gui.web.physics import PhysicsModel
 from nanopnp.gui.web.screens import SUITES
-from nanopnp.io.case import FieldValue
+from nanopnp.io.case import CaseValidationError, FieldValue
 from nanopnp.io.case_paths import schema_default
 from nanopnp.io.models import leaves, owner_of
 from nanopnp.io.store import Store
@@ -37,8 +37,9 @@ EDITS: tuple[tuple[str, FieldValue], ...] = (
     ("boundary_conditions.ground", "trans"),
     ("boundary_conditions.wall_charge_C_m2", -0.01),
     ("physics.solid_permittivities", {"membrane": 4.0}),
+    ("physics.names", {"phi": "V"}),
 )
-"""One value of each kind of field of the four tools, each valid alone on the quick-start model."""
+"""One value of each kind of field of the tools, each valid alone on the quick-start model."""
 
 SHOWN = tuple(
     path
@@ -47,7 +48,7 @@ SHOWN = tuple(
     for tool in suite.tools
     for path in (*tool.fields, *tool.parts, *tool.conditional)
 )
-"""Every value the four tools show."""
+"""Every value the tools show."""
 
 
 @pytest.fixture
@@ -146,3 +147,17 @@ def test_ver56_choosing_a_model_leaves_no_value_its_declaration_refuses(paired: 
             for path, value in earlier.items():
                 paired.set_value("physics", start, path, value)
             assert _body(paired, start) == before, (start, model)
+
+
+def test_fr39_a_name_typed_in_variable_names_is_the_studys_table_and_a_clash_writes_nothing(
+    paired: Project,
+) -> None:
+    table = {"phi": "V", "c_Na": "sodium"}
+    paired.set_value("physics", "quickstart", "physics.names", table)
+    assert resolve(paired.study("quickstart")).document.physics.names == table
+    location = paired.path("physics", "quickstart")
+    before = location.read_text(encoding="utf-8")
+    with pytest.raises(CaseValidationError) as refused:
+        paired.set_value("physics", "quickstart", "physics.names", {"phi": "V", "p": "V"})
+    assert "physics.names" in refused.value.case_paths
+    assert location.read_text(encoding="utf-8") == before

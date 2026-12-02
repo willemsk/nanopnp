@@ -48,7 +48,7 @@ beside its live view.
 | Molecular | Prepare structure, Ensemble, Protonation, Charge edit, View, Exposed values |
 | Meso | Density, Outline, Charge map |
 | Continuum | Region, Mesh, Exposed values |
-| Physics | Equations, Electrolyte, Conditions, Exposed values |
+| Physics | Equations, Electrolyte, Conditions, Variable names, Exposed values |
 | Study | Overview, Study setup, Sweep, Runs |
 | Analysis | Results explorer, Comparison |
 

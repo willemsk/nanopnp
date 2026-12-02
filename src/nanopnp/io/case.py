@@ -10,12 +10,12 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, TypeAlias, get_args
 
 import yaml
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
     PrivateAttr,
     ValidationError,
-    field_validator,
     model_validator,
 )
 
@@ -519,6 +519,26 @@ class BoundaryConditions(_Strict):
     )
 
 
+def _names_are_names(names: dict[str, str]) -> dict[str, str]:
+    # On the type, not the block: a model file's leaf is checked by its type alone.
+    for key, value in names.items():
+        for word in (key, value):
+            if NAME.match(word) is None:
+                raise ValueError(
+                    f"names: {word!r} is no name. A name is a letter, then letters, digits "
+                    "or underscores."
+                )
+    owners: dict[str, str] = {}
+    for key, value in names.items():
+        if value in owners:
+            raise ValueError(
+                f"names: {owners[value]!r} and {key!r} are both named {value!r}. Give each "
+                "field a name of its own."
+            )
+        owners[value] = key
+    return names
+
+
 class Physics(_Strict):
     """The named physics model and its switches."""
 
@@ -530,33 +550,13 @@ class Physics(_Strict):
     solid_permittivities: dict[str, Annotated[float, Field(gt=0.0, allow_inf_nan=False)]] = Field(
         default_factory=dict
     )
-    names: dict[str, str] = Field(
+    names: Annotated[dict[str, str], AfterValidator(_names_are_names)] = Field(
         default_factory=dict,
         description=(
             "The model's names of its solved fields, from the library's name (phi, u, c_Na) to "
             "the model's; a formula reads each field by it, and no stage key reads it"
         ),
     )
-
-    @field_validator("names")
-    @classmethod
-    def _names_are_names(cls, names: dict[str, str]) -> dict[str, str]:
-        for key, value in names.items():
-            for word in (key, value):
-                if NAME.match(word) is None:
-                    raise ValueError(
-                        f"names: {word!r} is no name. A name is a letter, then letters, digits "
-                        "or underscores."
-                    )
-        owners: dict[str, str] = {}
-        for key, value in names.items():
-            if value in owners:
-                raise ValueError(
-                    f"names: {owners[value]!r} and {key!r} are both named {value!r}. Give each "
-                    "field a name of its own."
-                )
-            owners[value] = key
-        return names
 
 
 class Elements(_Strict):

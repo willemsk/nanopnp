@@ -285,6 +285,7 @@ SUITES: tuple[Suite, ...] = (
                 conditional=("boundary_conditions.wall_charge_C_m2",),
                 view="plane",
             ),
+            Tool("names", "Variable names", parts=("physics.names",), view="page"),
             Tool("exposed", "Exposed values", view="page"),
         ),
         "build",

@@ -12,6 +12,7 @@ from nicegui.elements.mixins.text_element import TextElement
 
 from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal, UnknownNameError
 from nanopnp.core.paths import correction_source, names_a_path
+from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.chart import Chart
 from nanopnp.gui.web.frame import Views, heading
@@ -26,7 +27,7 @@ from nanopnp.gui.web.plane import (
 )
 from nanopnp.gui.web.screens import CORRECTED, Tool, field_control
 from nanopnp.gui.web.shell import Shell
-from nanopnp.gui.web.tools import FIELDS, _Pane, _value_of, current_name
+from nanopnp.gui.web.tools import FIELDS, _Pane, _value_of, _view_table, current_name
 from nanopnp.io.models import Kind, owner_of
 from nanopnp.io.switches import SWITCHES, Conflict, Switch, conflicts, governing, switch, switch_at
 from nanopnp.materials.corrections import load_corrections
@@ -34,7 +35,10 @@ from nanopnp.mesh.ingest import SOLID_MATERIALS
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
 from nanopnp.physics.registry import case_model, declaration, role_conditions
 from nanopnp.physics.terms import CONDITIONS, Symbol, Term, symbols_in, written
+from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.checks import APPLIED_WALLS, options_at
+from nanopnp.post.definitions import DefinitionError, field_names
+from nanopnp.post.export import attribute_name, current_density_name, field_keys
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.case import Case
@@ -51,6 +55,13 @@ PERMITTIVITIES = "physics.solid_permittivities"
 VARIABLE_DENSITY = "physics.variable_density"
 DENSITY_CORRECTION = "electrolyte.corrections.density.model"
 WALL_CHARGE = "boundary_conditions.wall_charge_C_m2"
+NAMES = "physics.names"
+FIELD_WORDS = {
+    "potential": "Electric potential",
+    "velocity": "Flow velocity",
+    "pressure": "Pressure",
+}
+"""What each field a model solves is, in words; an ion's concentration and current say their ion."""
 LATER = ", later"
 """What an option this release does not apply says after its name."""
 STERIC = (
@@ -90,6 +101,8 @@ class _PhysicsPane(_Pane[PhysicsModel]):
         self.later_box: ui.element
         self.view_box: ui.element
         self.roles_box: ui.element
+        # Each field's library name by its row's path, for the mark and the reset of its row.
+        self.name_rows: dict[str, str] = {}
 
     # -- the model and the study it is shown in ---------------------------------------------
 
@@ -413,6 +426,9 @@ class _PhysicsPane(_Pane[PhysicsModel]):
         return str(correction_source(named, base=base))
 
     def mark(self, path: str, changed: bool) -> None:
+        if path in self.name_rows:
+            # One leaf holds the whole table: a row is changed while the table renames its field.
+            changed = self.name_rows[path] in self.names_table()
         # A table's row holds several values: its mark shows while any of them is changed.
         self.flags[path] = changed
         group = self.groups.get(path, (path,))
@@ -663,6 +679,143 @@ class _PhysicsPane(_Pane[PhysicsModel]):
         )
         self.show_roles()
 
+    # -- the model's names of its fields ------------------------------------------------------
+
+    def names_table(self) -> dict[str, str]:
+        """Return the model's own ``physics.names``: each field's library name to the model's."""
+        held = _value_of(self.body(), NAMES)
+        if not isinstance(held, dict):
+            return {}
+        return {str(key): str(value) for key, value in held.items()}
+
+    def named_fields(self) -> tuple[ResolvedCase | None, dict[str, int], dict[str, str]]:
+        """Return the shown case resolved, each field it stores with its components, and its words.
+
+        A table that clashes refuses the case: the fields are then read with no table, so that
+        the clash can be corrected here.
+        """
+        model = self.model
+        if model is None:
+            return None, {}, {}
+        resolved = model.resolved()
+        source = resolved
+        if source is None:
+            case = self.shown_case()
+            if case is None:
+                return None, {}, {}
+            unnamed = case.physics.model_copy(update={"names": {}})
+            plain = case.model_copy(update={"physics": unnamed})
+            try:
+                source = resolve(plain, base=case.source.base)
+            except REFUSED:
+                return None, {}, {}
+        built = case_model(source)
+        words = {current_density_name(ion): f"Current density of {ion}" for ion in built.species}
+        for field in built.fields:
+            ion = field.name.removeprefix("c_")
+            said = f"Concentration of {ion}" if ion != field.name else field.name.capitalize()
+            words[attribute_name(field.name)] = FIELD_WORDS.get(field.name, said)
+        return resolved, field_keys(built), words
+
+    def names_section(self) -> None:
+        self.name_rows = {}
+        _, keys, words = self.named_fields()
+        if self.model is None:
+            return
+        aside = self.aside(NAMES)
+        if aside is not None:
+            ui.label(aside).classes("field-hint")
+        table = self.names_table()
+        try:
+            library = field_names(keys, {})
+        except DefinitionError:
+            library = {}
+        with (
+            ui.element("div")
+            .classes("names")
+            .props('data-control=tool-parts role=table aria-label="Variable names"')
+        ):
+            with ui.element("div").classes("names-row names-head").props("role=row"):
+                for text in ("", "Field", "Library", "Name", ""):
+                    ui.label(text).props("role=columnheader")
+            for key, name in library.items():
+                unit = unit_of(key)
+                said = words.get(key, key)
+                self.name_row(name, f"{said}, {unit.symbol}" if unit else said, table)
+            for name in table:
+                if name not in library.values():
+                    self.name_row(name, None, table)
+        if not library:
+            ui.label(
+                "The shown study cannot run with the model, so its fields are not listed."
+            ).classes("later")
+
+    def name_row(self, library: str, what: str | None, table: dict[str, str]) -> None:
+        """Draw one field's row: what it is, its library name and the model's name of it.
+
+        ``what`` is None for a name of the table that no field of the model has.
+        """
+        path = f"{NAMES}.{library}"
+        with ui.element("div").classes("names-row").props(f'role=row data-field="{path}"') as row:
+            mark = ui.label("◆").classes("changed mark").props("aria-hidden=true")
+            ui.label(what or "Not a field of this model").props("role=rowheader").classes(
+                "names-what" if what else "names-what later"
+            )
+            ui.label(library).classes("names-library").props("role=cell")
+            box = ui.input(value=table.get(library, ""), placeholder=library).props(
+                f"dense outlined debounce=800 no-error-icon data-control={field_control(path)} "
+                f'aria-label="Name of {library}"'
+            )
+            box.on_value_change(lambda e, n=library, b=box: self.rename(n, str(e.value or ""), b))
+            box.set_enabled(not self.idle() and what is not None)
+            icon, said = ("sym_o_undo", "Reset") if what else ("sym_o_close", "Remove")
+            reset = ui.button(
+                icon=icon, on_click=lambda _, n=library, b=box: self.rename(n, "", b)
+            ).props(f'flat dense aria-label="{said} the name of {library}"')
+        self.rows[path] = row
+        self.marks[path] = (mark, reset)
+        self.controls[path] = box
+        self.name_rows[path] = library
+        self.mark(path, False)
+
+    def rename(self, library: str, name: str, box: ui.input) -> None:
+        """Write the model's table with ``library`` named ``name``; a blank name removes it."""
+        table = self.names_table()
+        table[library] = name.strip()
+        kept = {key: value for key, value in table.items() if value and value != key}
+        # The field that typed the name shows a refusal of it.
+        self.controls[NAMES] = box
+        self.write(NAMES, kept or None)
+        if box.value and name == "":
+            self.writing = False
+            try:
+                box.value = ""
+            finally:
+                self.writing = True
+        for path in self.name_rows:
+            self.mark(path, False)
+
+    def names_page(self) -> None:
+        """Draw the Variable names tool's view: the name a formula reads each field by."""
+        resolved, keys, words = self.named_fields()
+        heading("Read in a formula", 2)
+        if resolved is None:
+            ui.label(
+                "The shown study cannot run with the model. Its problem is shown in the pane."
+            ).classes("later")
+            return
+        try:
+            read = field_names(keys, resolved.document.physics.names)
+            library = field_names(keys, {})
+        except DefinitionError as error:
+            ui.label(str(error)).classes("later")
+            return
+        _view_table(
+            ("Name", "Library name", "Field"),
+            [(read[key], library[key], words.get(key, key)) for key in keys],
+            control="names-read",
+        )
+
     def shown_case(self) -> Case | None:
         """Return the shown case as the view draws it: formed, though the study may refuse it."""
         if self.model is None:
@@ -745,6 +898,8 @@ class _PhysicsPane(_Pane[PhysicsModel]):
                 ui.label(self.subject()).classes("later")
             elif self.tool.id == "equations":
                 self.draw_equations()
+            elif self.tool.id == "names":
+                self.names_page()
 
     def term_state(self, term: Term) -> str | None:
         """Return why a term is not in force, or None where it is."""
