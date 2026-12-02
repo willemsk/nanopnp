@@ -575,7 +575,8 @@ class ChargeField:
             raise FieldDocumentError(
                 f"inputs.charge names quantity {self.document.quantity!r}; a fixed-charge field is "
                 f"one of {', '.join(sorted(CHARGE_QUANTITIES))}. A solid fraction is the "
-                "dielectric field of §4.4 and belongs under inputs.eps_r"
+                "dielectric field of §4.4 and belongs under inputs.eps_r",
+                case_paths=("inputs.charge",),
             )
 
     @property

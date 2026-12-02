@@ -242,7 +242,8 @@ def resolve_protonated_radii(name: str, table: ProtonationTable) -> ResolvedRadi
                     raise DensityInputError(
                         f"stage 2 cannot place atom {atom!r} of residue {parent} {number} in "
                         f"chain {str(table.chain[first])!r} of frame {frame}: {error.args[0]} "
-                        "(section 5.3.1 NOTE on geometry.density)"
+                        "(section 5.3.1 NOTE on geometry.density)",
+                        case_paths=("geometry.density",),
                     ) from None
             values[index] = known[key]
         radii_A[atoms] = values[inverse.reshape(-1)]

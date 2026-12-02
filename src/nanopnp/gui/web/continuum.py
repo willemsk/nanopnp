@@ -89,7 +89,8 @@ class ContinuumModel(BuiltModel):
             if outline is None:
                 raise InvalidValueError(
                     f"continuum model {self.name!r} has no outline to edit: build its geometry, "
-                    "or supply one as inputs.profile"
+                    "or supply one as inputs.profile",
+                    case_paths=("inputs.profile",),
                 )
             _EDITS[key] = ProfileEditor.from_profile(outline)
         return _EDITS[key]

@@ -196,6 +196,7 @@ class ErrorFinding:
     what: str
 
     def __str__(self) -> str:
+        """Return the finding as ``path:line: where: what``."""
         return f"src/nanopnp/{self.path}:{self.line}: {self.where}: {self.what} (VER-88)"
 
 
@@ -550,7 +551,16 @@ def raise_findings(
 
 
 def _leaf_pattern(paths: Iterable[str]) -> re.Pattern[str]:
-    parts = sorted({path for path in paths if "." in path}, key=len, reverse=True)
+    named: set[str] = set()
+    for path in paths:
+        components = path.split(".")
+        # A block below the top names a field as a leaf does; a top-level word is prose.
+        named.update(
+            ".".join(components[:depth])
+            for depth in range(2, len(components) + 1)
+            if not components[depth - 1].isdigit()
+        )
+    parts = sorted(named, key=len, reverse=True)
     alternatives = (re.escape(path).replace(r"\.0\.", r"(?:\.\d+|\[\d+\])?\.") for path in parts)
     return re.compile(rf"(?<![\w.])({'|'.join(alternatives)})(?![\w])")
 
@@ -574,7 +584,8 @@ def case_path_findings(
     Parameters
     ----------
     paths
-        The case schema's leaves, as ``nanopnp.io.case_paths.case_fields`` gives them.
+        The case schema's leaves, as ``nanopnp.io.case_paths.case_fields`` gives them; each
+        block that holds one, below the top level, is a path too.
     """
     pattern = _leaf_pattern(paths)
     index = _index_of(root, sources)
