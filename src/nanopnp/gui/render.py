@@ -31,7 +31,6 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "CHARGE_ELEMENTS_FILENAME",
     "CHI_RANGE",
-    "FIELDS_FILENAME",
     "READY_FLAG",
     "RENDERER_DIRECTORY",
     "RENDERER_INTEGRITY",
@@ -316,10 +315,6 @@ class RenderFailed:
     message: str
 
 
-FIELDS_FILENAME = "fields.npz"
-"""The file under a run's ``viewer/`` holding its solved fields at the P2 nodes."""
-
-
 @dataclass(frozen=True)
 class FieldsRequest:
     """What the analysis asks for: a run's solved fields, written for a server without NGSolve."""
@@ -329,11 +324,9 @@ class FieldsRequest:
 
 @dataclass(frozen=True)
 class RenderedFields:
-    """A run's fields were written; the file, the solve that made them and what they hold."""
+    """A run's fields were written to its fields file, the path."""
 
     path: str
-    solve: str
-    quantities: tuple[str, ...]
 
 
 CHARGE_ELEMENTS_FILENAME = "charge.elements.npz"
@@ -798,25 +791,19 @@ def render_charge_elements(request: ChargeRequest) -> RenderedElements:
 
 
 def render_fields(request: FieldsRequest) -> RenderedFields:
-    """Restore a finished run and write its solved fields into its ``viewer/``.
+    """Restore a finished run and write its fields file, removing the one ``viewer/`` held.
 
     Raises MissingFileError if the run records no converged state or the store lost it.
     """
-    from nanopnp.pipeline.run import open_run
-    from nanopnp.post.export import write_solution_fields
+    from nanopnp.pipeline.run import write_fields
+    from nanopnp.post.fields import FIELDS_FILENAME
 
     run = Path(request.run)
     # Its diagnostics name a run that never solved and a state the store lost.
     _state_path(run)
-    opened = open_run(run)
-    solve = opened.artefacts["solve"]
-    fields = opened.fields
-    path = write_solution_fields(fields, run / VIEWER_DIRNAME / FIELDS_FILENAME, solve=solve.hash)
-    return RenderedFields(
-        path=str(path),
-        solve=solve.hash,
-        quantities=tuple(sorted({*fields.whole[2], *fields.fluid[2]})),
-    )
+    path = write_fields(run)
+    (run / VIEWER_DIRNAME / FIELDS_FILENAME).unlink(missing_ok=True)
+    return RenderedFields(path=str(path))
 
 
 AnyRequest: TypeAlias = RenderRequest | ChargeRequest | FieldsRequest

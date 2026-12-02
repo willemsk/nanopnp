@@ -320,9 +320,11 @@ def test_fr27_a_fields_file_reads_back_array_equal_with_its_solve(
     # The server samples maps from this file alone: a dropped set, a renamed attribute or a lost
     # bulk value would draw another run's field, or none, without NGSolve to notice.
     first, _, _ = runs
-    path = write_solution_fields(first, tmp_path / "viewer" / "fields.npz", solve="a" * 64)
+    path = write_solution_fields(first, tmp_path / "fields.npz", solve="a" * 64)
     read, solve = read_solution_fields(path)
     assert solve == "a" * 64
+    with np.load(path, allow_pickle=False) as handle:
+        assert json.loads(str(handle["header"]))["schema"] == "nanopnp/solved-fields/v0.8"
     assert read.model == first.model
     assert read.wall_extent_nm == first.wall_extent_nm
     assert read.bulk_mol_m3 == first.bulk_mol_m3
@@ -333,7 +335,7 @@ def test_fr27_a_fields_file_reads_back_array_equal_with_its_solve(
         assert held[2].keys() == written[2].keys()
         for key, values in written[2].items():
             np.testing.assert_array_equal(held[2][key], values)
-    assert not list(tmp_path.glob("viewer/*.partial.npz"))
+    assert not list(tmp_path.glob("*.partial.npz"))
 
 
 def test_fr25_a_contributed_deviation_is_listed_and_none_is_said_only_at_count_zero(

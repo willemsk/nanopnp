@@ -270,7 +270,7 @@ path. `render_fields` calls it after `_state_path`, then unlinks `viewer/fields.
   `tests/tier1/test_field_read.py` (f), `tests/tier1/test_field_export.py` and `tests/tier1/test_figures.py`
   pass. **Executor:** main
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. `src/nanopnp/post/fields.py`, `pipeline/run.py`, `gui/render.py`, `gui/web/analysis.py`: the file under
+- [x] 5. `src/nanopnp/post/fields.py`, `pipeline/run.py`, `gui/render.py`, `gui/web/analysis.py`: the file under
   its new schema and place, `write_fields`, the worker and the model (D5); done when
   `tests/tier1/test_field_read.py` (e), `tests/tier1/test_analysis.py` and `tests/tier1/test_gui_render.py` pass.
   **Executor:** main

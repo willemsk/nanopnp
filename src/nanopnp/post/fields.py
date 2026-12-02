@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import math
 import threading
 import weakref
@@ -10,7 +11,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.hashing import canonical, decode_floats
 from nanopnp.core.quantities import FIELDS
 from nanopnp.core.quantities import quantity as catalogue_quantity
 from nanopnp.mesh.locate import locate_points
@@ -19,13 +23,16 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
 __all__ = [
+    "FIELDS_FILENAME",
     "FIELDS_FILE_SCHEMA",
     "FIELD_ALIASES",
     "GRID_CELLS",
     "LOCATE_BUCKETS",
     "FieldDifference",
+    "FieldEntry",
     "FieldInfo",
     "FieldSplit",
+    "FieldsHeader",
     "Located",
     "SolutionFields",
     "field_at",
@@ -112,8 +119,8 @@ class SolutionFields:
     Raises
     ------
     InvalidValueError
-        A field without info, info without a field, cells of neither six nor ten nodes, or a
-        field of order 3 on six-node cells.
+        A field without info, info without a field, a field in both sets, cells of neither six
+        nor ten nodes, or a field of order 3 on six-node cells.
     """
 
     model: str
@@ -135,6 +142,8 @@ class SolutionFields:
                     f"the {name} set's cells have shape {shape}; a cell holds 6 nodes or 10"
                 )
             for key in values:
+                if key in held:
+                    raise InvalidValueError(f"the field {key!r} is held by both sets")
                 info = self.info.get(key)
                 if info is None:
                     raise InvalidValueError(f"the {name} set's field {key!r} has no info")
@@ -637,8 +646,46 @@ def joint_size_range(
     return float(np.nanmin(found)), float(np.nanmax(found))
 
 
-FIELDS_FILE_SCHEMA = "nanopnp/fields/v0.6"
+FIELDS_FILE_SCHEMA = "nanopnp/solved-fields/v0.8"
 """The schema a fields file is written under."""
+
+FIELDS_FILENAME = "fields.npz"
+"""The file in a run's directory holding its solved fields at their nodes."""
+
+_HEADER = "header"
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+
+
+class FieldEntry(_Frozen):
+    """One field of a fields file: the node set holding it, its order and its branch."""
+
+    domain: Domain
+    order: Literal[1, 2, 3]
+    logarithmic: bool
+
+
+class FieldsHeader(_Frozen):
+    """The header of a fields file: what its arrays are and the solve that made them.
+
+    Parameters
+    ----------
+    solve
+        The hash of the solve artefact the fields were sampled from.
+    wall_extent_nm
+        As `SolutionFields`'s, or None where the mesh names no wall.
+    bulk_mol_m3, fields
+        By attribute name.
+    """
+
+    schema_: str = Field(default=FIELDS_FILE_SCHEMA, alias="schema")
+    solve: str
+    model: str
+    wall_extent_nm: tuple[float, float] | None
+    bulk_mol_m3: dict[str, float]
+    fields: dict[str, FieldEntry]
 
 
 def write_solution_fields(fields: SolutionFields, path: Path, *, solve: str) -> Path:
@@ -648,28 +695,55 @@ def write_solution_fields(fields: SolutionFields, path: Path, *, solve: str) -> 
     """
     import numpy as np
 
-    arrays: dict[str, Any] = {
-        "schema": np.array(FIELDS_FILE_SCHEMA),
-        "solve": np.array(solve),
-        "model": np.array(fields.model),
-        "wall_extent_nm": np.array(
-            [] if fields.wall_extent_nm is None else fields.wall_extent_nm, dtype=np.float64
-        ),
-    }
-    for name, (points, cells, values) in (("whole", fields.whole), ("fluid", fields.fluid)):
+    entries: dict[str, FieldEntry] = {}
+    arrays: dict[str, Any] = {}
+    for name, (points, cells, values) in zip(DOMAINS, (fields.whole, fields.fluid), strict=True):
         arrays[f"{name}_points_m"] = np.asarray(points, dtype=np.float64)
-        arrays[f"{name}_cells"] = np.asarray(cells)
+        arrays[f"{name}_cells"] = np.asarray(cells, dtype=np.int64)
         for attribute, held in values.items():
             arrays[f"{name}:{attribute}"] = np.asarray(held, dtype=np.float64)
-    for attribute, bulk in fields.bulk_mol_m3.items():
-        arrays[f"bulk:{attribute}"] = np.array(bulk, dtype=np.float64)
-    for attribute, info in fields.info.items():
-        arrays[f"info:{attribute}"] = np.array([info.order, int(info.logarithmic)])
+            info = fields.info[attribute]
+            entries[attribute] = FieldEntry(
+                domain=name,
+                order=info.order,  # type: ignore[arg-type]  # FieldInfo checks it is 1, 2 or 3
+                logarithmic=info.logarithmic,
+            )
+    header = FieldsHeader(
+        solve=solve,
+        model=fields.model,
+        wall_extent_nm=fields.wall_extent_nm,
+        bulk_mol_m3=fields.bulk_mol_m3,
+        fields=entries,
+    )
+    arrays[_HEADER] = np.array(canonical(header.model_dump(by_alias=True)).decode("ascii"))
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_name(f"{path.stem}.partial.npz")
     np.savez(partial, **arrays)
     partial.replace(path)
     return path
+
+
+def _header(held: dict[str, np.ndarray], path: Path) -> FieldsHeader:
+    def refused(found: str) -> InvalidValueError:
+        return InvalidValueError(
+            f"is not a fields file of {FIELDS_FILE_SCHEMA}, the schema this version reads; "
+            f"{found}. Ask for the run's fields again to write it anew",
+            file=str(path),
+        )
+
+    if _HEADER not in held:
+        raise refused("it holds no header")
+    try:
+        document = decode_floats(json.loads(str(held.pop(_HEADER))))
+    except (ValueError, OverflowError) as error:
+        raise refused(f"its header is not JSON in the canonical encoding ({error})") from error
+    schema = document.get("schema") if isinstance(document, dict) else None
+    if schema != FIELDS_FILE_SCHEMA:
+        raise refused(f"it names {schema or 'no schema'}")
+    try:
+        return FieldsHeader.model_validate(document)
+    except ValidationError as error:
+        raise refused(f"its header is refused: {error}") from error
 
 
 def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
@@ -678,44 +752,45 @@ def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
     Raises
     ------
     InvalidValueError
-        The file is not a fields file of this schema.
+        The file has no header, is of another schema, or its arrays are not those its header
+        names.
     """
     import numpy as np
 
     with np.load(path, allow_pickle=False) as handle:
         held = {key: handle[key] for key in handle.files}
-    schema = str(held.pop("schema", ""))
-    if schema != FIELDS_FILE_SCHEMA:
+    header = _header(held, path)
+    named = {f"{entry.domain}:{attribute}" for attribute, entry in header.fields.items()}
+    expected = named | {f"{name}_{part}" for name in DOMAINS for part in ("points_m", "cells")}
+    if set(held) != expected:
+        missing = ", ".join(sorted(expected - set(held))) or "none"
+        unnamed = ", ".join(sorted(set(held) - expected)) or "none"
         raise InvalidValueError(
-            f"is not a fields file of {FIELDS_FILE_SCHEMA}; it names {schema or 'no schema'}",
+            f"holds arrays its header does not name ({unnamed}), or lacks arrays it names "
+            f"({missing})",
             file=str(path),
         )
-    extent = held.pop("wall_extent_nm")
-    sets: dict[str, tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]] = {}
-    for name in ("whole", "fluid"):
-        sets[name] = (
-            held.pop(f"{name}_points_m"),
-            held.pop(f"{name}_cells"),
+    sets = {
+        name: (
+            held[f"{name}_points_m"],
+            held[f"{name}_cells"],
             {
-                key.split(":", 1)[1]: value
-                for key, value in held.items()
-                if key.startswith(f"{name}:")
+                attribute: held[f"{name}:{attribute}"]
+                for attribute, entry in header.fields.items()
+                if entry.domain == name
             },
         )
+        for name in DOMAINS
+    }
     fields = SolutionFields(
-        model=str(held["model"]),
+        model=header.model,
         whole=sets["whole"],
         fluid=sets["fluid"],
-        wall_extent_nm=None if extent.size == 0 else (float(extent[0]), float(extent[1])),
-        bulk_mol_m3={
-            key.split(":", 1)[1]: float(value)
-            for key, value in held.items()
-            if key.startswith("bulk:")
-        },
+        wall_extent_nm=header.wall_extent_nm,
+        bulk_mol_m3=dict(header.bulk_mol_m3),
         info={
-            key.split(":", 1)[1]: FieldInfo(int(value[0]), bool(value[1]))
-            for key, value in held.items()
-            if key.startswith("info:")
+            attribute: FieldInfo(entry.order, entry.logarithmic)
+            for attribute, entry in header.fields.items()
         },
     )
-    return fields, str(held["solve"])
+    return fields, header.solve

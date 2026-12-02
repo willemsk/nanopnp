@@ -74,6 +74,7 @@ from nanopnp.physics.registry import case_model, terms_in_force
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.extension import FunctionStage
 from nanopnp.post.export import SolutionFields, solution_fields
+from nanopnp.post.fields import FIELDS_FILENAME, write_solution_fields
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from matplotlib.axes import Axes
@@ -102,6 +103,7 @@ __all__ = [
     "run_document",
     "selected_stages",
     "stored_upstream",
+    "write_fields",
 ]
 
 logger = logging.getLogger(__name__)
@@ -546,6 +548,27 @@ def open_run(directory: str | Path, *, store: Store | None = None) -> RunResult:
         store=holding,
         resolved=resolve(recorded.document, base=recorded_base(recorded.manifest.inputs)),
     )
+
+
+def write_fields(directory: str | Path, *, store: Store | None = None) -> Path:
+    """Write a finished run's solved fields to its fields file and return the file's path.
+
+    Whatever the directory held under that name is written over.
+
+    Parameters
+    ----------
+    store
+        Artefact store overriding the one the run record names.
+
+    Raises
+    ------
+    UnknownNameError
+        The run did not reach stage 10, ``solve``, or holds no resolved case.
+    """
+    opened = open_run(directory, store=store)
+    fields = opened.fields
+    solve = opened.artefacts["solve"]
+    return write_solution_fields(fields, opened.directory / FIELDS_FILENAME, solve=solve.hash)
 
 
 @dataclass
