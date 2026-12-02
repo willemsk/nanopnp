@@ -68,7 +68,7 @@ from nanopnp.gui.web.settings_page import SettingsPage
 from nanopnp.gui.web.shell import Shell
 from nanopnp.gui.web.study_tools import study_page
 from nanopnp.gui.web.tools import OVERLAY_MOST, charge_colours, tool_page
-from nanopnp.io.manifest import RUN_RECORD_FILENAME
+from nanopnp.io.runs import RUN_RECORD_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from fastapi import FastAPI

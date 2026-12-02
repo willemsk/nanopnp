@@ -38,7 +38,7 @@ def check_figures() -> Callable[[RunResult], None]:
     """Return the check that every declared figure of a cached run draws and displays."""
 
     def check(result: RunResult) -> None:
-        assert all(record.cached for record in result.stages), result.record()["stages"]
+        assert all(record.cached for record in result.stages), result.stages
         for record in result.stages:
             artefact = result.artefacts[record.name]
             declared = figure_target(artefact.schema) is not None

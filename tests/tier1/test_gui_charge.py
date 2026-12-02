@@ -20,7 +20,7 @@ def _produced(result: RunResult, store: Store, name: str) -> Produced:
     record = next(record for record in result.stages if record.name == name)
     return Produced(
         name=name,
-        schema=record.schema,
+        schema=record.schema_,
         hash=record.hash,
         cached=record.cached,
         store=str(store.root),

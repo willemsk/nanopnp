@@ -213,9 +213,9 @@ def test_ver32_a_truncated_run_writes_its_directory_and_reports_monotone_progres
     assert written_case == result.manifest.case_text
 
     record = result.record()
-    assert record["schema"] == RUN_SCHEMA
-    assert record["manifest"] == result.manifest.hash
-    assert set(record["artefacts"]) == {"case", "mesh"}
+    assert record.schema_ == RUN_SCHEMA
+    assert record.manifest == result.manifest.hash
+    assert set(record.artefacts) == {"case", "mesh"}
     assert result.manifest.document()["schema"] == MANIFEST_SCHEMA
 
 
