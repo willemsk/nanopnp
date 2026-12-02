@@ -1,14 +1,13 @@
 # WP7.02 hand-off
 
-**Step.** Implement, item 6 (the parents dropped): main's part and groups 1 to 5 committed; the sixth of eight
-catch-reading `WORKER`s (group `validation`, `sweep`, `core`) is handed back.
+**Step.** Implement, item 6 (the parents dropped): main's part and groups 1 to 6 committed; the seventh of eight
+catch-reading `WORKER`s (group `gui`, `cli`) is handed back.
 
 **Done.**
 
 - `082655a` feat: the refused-model tuples and Meso's charge walk catch the base (WP7.02 item 6).
-- `44a3366`, `d078d5b`, `b769d8a`, `d603b54`, `8a72f95` refactor: the io; pipeline and api; structure, density,
-  symmetry, geometry and plot; mesh, numerics, physics and solve; charge, materials and post group's catches name
-  the own classes (WP7.02 item 6). Each body holds its table; step 6 found no miss in any of the five groups.
+- `44a3366`, `d078d5b`, `b769d8a`, `d603b54`, `8a72f95`, `f215eb4` refactor: groups 1 to 6's catches name the own
+  classes (WP7.02 item 6). Each body holds its table; step 6 found no miss in any group.
 
 **Measured.**
 
@@ -29,7 +28,11 @@ catch-reading `WORKER`s (group `validation`, `sweep`, `core`) is handed back.
     test_a_mesh_named_by_store_key_is_the_stored_artefact` (`MissingFileError`); from group 5's run, 26:
     `test_charge_stage.py` 1, `test_corrections.py` 2, `test_electrolyte.py` 5, `test_forces.py` 3,
     `test_model_interface.py` 4, `test_qoi.py` 9, `test_qoi_stage.py` 1, `test_validation_charge.py` 1 (it expects
-    `ValueError` where `validation/charge.py:156` `compare_areal` raises `InvalidValueError`).
+    `ValueError` where `validation/charge.py:156` `compare_areal` raises `InvalidValueError`); from group 6's run:
+    `test_apbs_maps.py` 2 (`test_val06_fit_grid_*`, `InvalidValueError` from `CubicGrid.nlev`; `test_val06_norms_*`,
+    `ComputedValueError` from `norms`), `test_validation_identity.py::test_val03_run_identity_*`
+    (`StructureInputError`), and Tier 2 `tests/tier2/test_mms.py::test_ver18_manufactured_coefficients_*`
+    (`InvalidValueError` from `constant_coefficients`).
 
 **Decided.**
 
@@ -52,8 +55,8 @@ catch-reading `WORKER`s (group `validation`, `sweep`, `core`) is handed back.
 **Open.** None.
 
 **Next.** Groups in order, each its own `WORKER` hand-back (`agent: general-purpose`, `model: sonnet`), the prompt
-the template filled: (1) to (5) done; (6) `validation`, `sweep`, `core` — handed back now; (7) `gui` and `cli`;
-(8) `tests/`, its prompt given the group 8 list above. A fresh helper given a worker's reply: check its commit
+the template filled: (1) to (6) done; (7) `gui` and `cli` — handed back now; (8) `tests/`, its prompt given the
+group 8 list above, Tier 2 `test_mms.py` among its step 6 files. A fresh helper given a worker's reply: check its commit
 exists (`git log --oneline -3`), run `git status --short` (empty), fold the reply's failures outside the group into
 Measured, rewrite Step, Done and Next, commit as `docs: WP7.02 hand-off, item 6 group <k>`, and hand back the next
 group's `WORKER` with `land: yes`. After group 8: apply the drop (patch, then script), run
