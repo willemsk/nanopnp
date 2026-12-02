@@ -795,13 +795,13 @@ def render_fields(request: FieldsRequest) -> RenderedFields:
 
     Raises MissingFileError if the run records no converged state or the store lost it.
     """
-    from nanopnp.pipeline.run import write_fields
+    from nanopnp.api.results import RunData
     from nanopnp.post.fields import FIELDS_FILENAME
 
     run = Path(request.run)
     # Its diagnostics name a run that never solved and a state the store lost.
     _state_path(run)
-    path = write_fields(run)
+    path = RunData.open(run).write_fields()
     (run / VIEWER_DIRNAME / FIELDS_FILENAME).unlink(missing_ok=True)
     return RenderedFields(path=str(path))
 
