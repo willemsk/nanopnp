@@ -4,7 +4,7 @@ The amended text of [the Phase 7 plan](phase-7-library-foundations.md), quoted a
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 2 December 2026 (RUL-P7.2-1); it states nothing that holds now.**
 
 ---
 
@@ -53,3 +53,28 @@ density, the last built in this package and not in one of its own
 Its verification row read:
 
 > | WP7.03, WP7.05 | 1 | The reader's refusal of another schema; the array evaluator against the scalar one |
+
+## Amended 2 December 2026 (RUL-7.05-4; RUL-P7.2-1)
+
+At WP7.05's plan the author ruled that a solved field's name is set in the physics model, as a package of its own
+after WP7.05 ([WP7.05's record](../../../specification/history/wp7.05-the-definitions.md);
+[the amendment's](../../../specification/history/phase-7.2-a-fields-name-set-in-the-physics-model.md)). WP7.18's
+entry is new, with its rows of the open decisions and the verification. The status read:
+
+> Sixteen packages and a close, planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9);
+> WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4; the record).
+
+The In brief read:
+
+> Phase 7 rebuilds the library's foundations in sixteen small steps and releases them as version 0.8. […] three
+> more ways for an outside package to extend the program; and, last, a faster solve. Python 3.11 is no longer
+> supported. The workbench looks the same.
+
+> **Cost.** About 20 sessions, 35 to 70 agent hours and 100 times you act, mostly merges […]
+
+> **Your call.** At three packages' plans: the boundary conditions of unequal reservoirs, what counts as a moved
+> number, and what an outside pore shape must provide.
+
+The row of what the author supplies read:
+
+> | The rulings of rows 10 to 12 | WP7.10, WP7.09, WP7.08 | That package waits and the next is planned |

@@ -1,36 +1,35 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04. Sixteen packages and a close, planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4; [the record](phase-7-record.md)). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-3), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
-**What changes.** Phase 7 rebuilds the library's foundations in sixteen small steps and releases them as version
+**What changes.** Phase 7 rebuilds the library's foundations in seventeen small steps and releases them as version
 0.8. A user will notice: refusals that say which line of the case file is wrong; maps, cuts and probes that show
-the solved field exactly; two equations brought in line with the written model, which moves the stored reference
-numbers once; reservoirs of unequal concentration, with the reversal potential; exported fields; a page that shows,
-for each term of the model, the test that proves it; an error bar from finer meshes; three more ways for an outside
-package to extend the program; and, last, a faster solve. Python 3.11 is no longer supported. The workbench looks
-the same.
+the solved field exactly; two equations brought in line with the written model, which moves the stored numbers
+once; reservoirs of unequal concentration, with the reversal potential; exported fields; a page showing
+each term's proof; an error bar from finer meshes; three more ways for an outside
+package to extend the program; your own names for the solved fields; and, last, a faster solve. Python 3.11 is no
+longer supported. The workbench looks the same, but for a table of those names.
 
-**Cost.** About 20 sessions, 35 to 70 agent hours and 100 times you act, mostly merges, and three to five
-machine hours for a comparison with the paper at the close. A project saved by version 0.7 opens without its runs,
-which are run again.
+**Cost.** About 21 sessions, 37 to 72 agent hours and 104 times you act, mostly merges, and three to five
+machine hours to compare with the paper. A project saved by version 0.7 opens without its runs.
 
 **What could go wrong.** A restructure could move a number silently: thirteen stored runs are compared after every
 package. The equations package and the continuation trial may move them on purpose; each is reviewed alone. A
-dependency update moves them a thousandth at most. A missed pass mark
-stops its package before the merge and comes to you.
+dependency update moves them a thousandth at most. A missed pass mark stops its package and comes to you.
 
-**Your call.** At three packages' plans: the boundary conditions of unequal reservoirs, what counts as a moved
-number, and what an outside pore shape must provide. *Recommendation:* rule each when its plan asks. By the
-close: the paper's figure data. *Recommendation:* send it; without it the table holds only the values in the
-paper's text.
+**Your call.** At four packages' plans: the boundary conditions of unequal reservoirs, what counts as a moved
+number, what an outside pore shape must provide, and how runs with different field names compare.
+*Recommendation:* rule each when its plan asks. By the close: the paper's figure data. *Recommendation:* send it;
+without it the table holds only the values in the paper's text.
 
 ## Context
 
 `SPECIFICATION.md` governs; identifiers here are pointers, and the rulings are this round's, RUL-P7.1-1 to
 RUL-P7.1-9 ([the record](../../../specification/history/phase-7.1-phase-6-exit-and-phase-7-decisions.md)), on
-§8.2.49 to §8.2.53 (AY, AZ, BA, BC). The [architecture survey](../../project/architecture-survey.md) names the
+§8.2.49 to §8.2.53 (AY, AZ, BA, BC), and RUL-P7.2-1
+([the first amendment](../../../specification/history/phase-7.2-a-fields-name-set-in-the-physics-model.md)). The [architecture survey](../../project/architecture-survey.md) names the
 restructure's steps R1 to R10; [the input note](../sessions/phases-6-to-11.md) gathered the content.
 
 Phase 7 answers one question: **does the library hold one results side, the model's equations as §4 writes them
@@ -86,7 +85,8 @@ electrolyte-specific names (RUL-P7.1-4).
 ## Work packages
 
 Each package is carried (`/np-carry wp <n>`), takes `v0.8.0-alpha.N` in merge order, and claims its proposed
-clauses in its plan, numbered on from VER-88. No other stream is open, so no package waits on one.
+clauses in its plan, numbered on from VER-88. They are built in the order below; WP7.18, added later, keeps the
+last number. No other stream is open, so no package waits on one.
 
 ### WP7.01 — delivered
 
@@ -118,6 +118,13 @@ AG2's evaluator split into parse-and-check and a vectorised evaluation; a Tier 1
 against the scalar one; a facade that reads a run through `api` alone. A formula names the fields by short symbols
 and reads the study's variables. The library's list: the space charge, the flow speed and each ion's current
 density, sampled with a run's fields and read by no current (NUM-23). No results file.
+
+### WP7.18 — A field's name in the physics model (RUL-7.05-4; RUL-P7.2-1)
+
+A table of names in the physics model's file, under a new version of the case file's format, and a *Variable
+names* table in the Physics suite: every run, map and formula of the model carries a field's name, where WP7.05
+derives it from the stored key. A name moves no stage key. Proposed: a Tier 1 test that a renamed model's study
+keys as its twin. The author rules at its plan how two runs whose names differ are compared.
 
 ### WP7.06 — The shell's numbers into the library (QR-13)
 
@@ -195,13 +202,14 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 | 12 | A pore shape's interface | The author, at WP7.08's plan |
 | 13 | The names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run. A `raise` of a built-in class: **settled by the author, 1 December 2026**, classified now by one rule (RUL-7.02-1). A run above order 2: **settled by the author, 2 December 2026**, kept at ten points per cell and read exactly (RUL-7.04-1) |
 | 14 | A dependency update that moves a stored number | **Settled by the author, 1 December 2026**: recorded again within 10⁻³ of its pin, held beyond it (RUL-7.01-1, RUL-7.01-4) |
+| 15 | A solved field's name | **Settled by the author, 2 December 2026**: set in the physics model, by WP7.18 (RUL-7.05-4; RUL-P7.2-1). Two runs whose names differ: the author, at WP7.18's plan |
 
 ## What the author supplies
 
 | Item | Needed by | If it does not arrive |
 |---|---|---|
 | Merges | Each package | The stream waits |
-| The rulings of rows 10 to 12 | WP7.10, WP7.09, WP7.08 | That package waits and the next is planned |
+| The rulings of rows 10 to 12, and row 15's rule | WP7.10, WP7.09, WP7.08, WP7.18 | That package waits and the next is planned |
 | A ruling on a dependency update that misses VER-62's bound | WP7.01, if one does | The update stays at its old version, with its review item |
 | ParaView's reading of three exported files, if no headless ParaView installs | WP7.11 | REV-285 stays open, carried to Phase 8 |
 | The paper's figure data (D6) | WP7.17 | The table holds the values the paper states in its text, and no curve |
@@ -219,6 +227,7 @@ uv run just docs
 | WP7.02 | 1 | VER-88, the base's guard, on every class and `raise` the syntax trees hold (RUL-7.02-1, RUL-7.02-2) |
 | WP7.03, WP7.05 | 1 | The reader's refusal of another schema; the array evaluator against the scalar one; each ion's sampled current density, summed over a cross-section, against its recorded current |
 | WP7.04 | 1, 2 | VER-91, the exact read of a quadratic and, at order 3, of a cubic; VER-62 |
+| WP7.18 | 1 | A renamed model's study keys as its twin, proposed |
 | WP7.06 | 1 | The moved numbers' tests; VER-61 |
 | WP7.07 | 1 | VER-61; VER-56 |
 | WP7.08 | 1, 2 | A test per door, proposed, beside VER-85 |

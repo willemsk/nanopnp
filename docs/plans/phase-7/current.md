@@ -26,7 +26,9 @@ only; an open item gives that to the exports package.
 
 - **Phase 7 in flight** ([the plan](phase-7-library-foundations.md);
   [the rulings](../../../specification/history/phase-7.1-phase-6-exit-and-phase-7-decisions.md), RUL-P7.1-1 to
-  RUL-P7.1-9), `v0.8`: WP7.01 to WP7.16 and the close, WP7.17, each carried.
+  RUL-P7.1-9;
+  [the first amendment](../../../specification/history/phase-7.2-a-fields-name-set-in-the-physics-model.md),
+  RUL-P7.2-1), `v0.8`: WP7.01 to WP7.16, WP7.18 after WP7.05, and the close, WP7.17, each carried.
 - **WP7.01 to WP7.03 are merged** ([WP7.01](wp7.01-python-312-ci-and-dependencies.md),
   [WP7.02](wp7.02-the-error-base.md), [WP7.03](wp7.03-the-run-record-and-the-quantity-catalogue.md)), WP7.03
   tagged `v0.8.0-alpha.3`.
