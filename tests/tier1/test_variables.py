@@ -138,6 +138,11 @@ def test_fr39_a_conversion_of_the_same_dimension_is_exact() -> None:
     assert "variables" not in resolved
 
 
+def test_fr39_the_walk_keeps_a_sum_of_decimals_exact() -> None:
+    # Float arithmetic gives 0.30000000000000004, which would key another cache entry.
+    assert _radius("0.1*a + 0.2*a", a={"value": 1, "unit": "nm"}) == 0.3
+
+
 def test_fr39_every_numeric_field_has_a_unit_or_is_dimensionless() -> None:
     # A field added with no unit suffix must fail here, not accept a number of any dimension.
     paths = numeric_paths()
