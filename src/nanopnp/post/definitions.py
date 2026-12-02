@@ -151,67 +151,100 @@ class CheckOps:
         return magnitude if magnitude is VARIES else EXACT.log(magnitude, fault)
 
 
+def _held(magnitude: Magnitude) -> bool:
+    # A number the exact walk holds: a fraction, or a builtin float (NumPy's float64 subclasses it).
+    return isinstance(magnitude, Fraction) or type(magnitude) is float
+
+
+def _floats(magnitude: Magnitude) -> Magnitude:
+    import numpy as np
+
+    if not _held(magnitude):
+        return magnitude
+    try:
+        return np.asarray(float(magnitude))
+    except OverflowError:
+        return np.asarray(math.inf if magnitude > 0 else -math.inf)
+
+
 class ArrayOps:
-    """``float64`` arithmetic on arrays: NaN where a value is not finite, and no refusal."""
+    """``float64`` arithmetic on arrays, and the check's exact arithmetic on constants.
+
+    A constant subexpression is the check's exact number, so its units are the check's; an array
+    is NaN where a value is not finite, and nothing is refused that the check passed.
+    """
 
     def constant(self, number: int | float) -> Magnitude:
-        """Return the number as a 0-d array."""
-        import numpy as np
-
-        return np.asarray(float(number))
+        """Return the number as the fraction its text writes."""
+        return EXACT.constant(number)
 
     def scalar(self, magnitude: Magnitude) -> Number | None:
-        """Return the number a 0-d array holds, ``None`` for any other."""
+        """Return an exact number, the number a 0-d array holds, ``None`` for any other."""
         import numpy as np
 
+        if _held(magnitude):
+            return EXACT.scalar(magnitude)
         return float(magnitude) if np.ndim(magnitude) == 0 else None
 
     def carry(self, magnitude: Magnitude, fault: Fault) -> Magnitude:
-        """Return the array with each value that is not finite as NaN."""
+        """Return an exact number as the check carries it, an array NaN where not finite."""
         import numpy as np
 
+        if _held(magnitude):
+            return EXACT.carry(magnitude, fault)
         return np.where(np.isfinite(magnitude), magnitude, np.nan)
 
     def negative(self, magnitude: Magnitude) -> Magnitude:
-        """Return the negated array."""
+        """Return the negated magnitude."""
         import numpy as np
 
-        return np.negative(magnitude)
+        return EXACT.negative(magnitude) if _held(magnitude) else np.negative(magnitude)
 
     def absolute(self, magnitude: Magnitude) -> Magnitude:
-        """Return the array's absolute values."""
+        """Return the magnitude's absolute values."""
         import numpy as np
 
-        return np.abs(magnitude)
+        return EXACT.absolute(magnitude) if _held(magnitude) else np.abs(magnitude)
 
     def add(self, left: Magnitude, right: Magnitude) -> Magnitude:
         """Return the sum."""
         import numpy as np
 
-        return np.add(left, right)
+        if _held(left) and _held(right):
+            return EXACT.add(left, right)
+        return np.add(_floats(left), _floats(right))
 
     def subtract(self, left: Magnitude, right: Magnitude) -> Magnitude:
         """Return the difference."""
         import numpy as np
 
-        return np.subtract(left, right)
+        if _held(left) and _held(right):
+            return EXACT.subtract(left, right)
+        return np.subtract(_floats(left), _floats(right))
 
     def multiply(self, left: Magnitude, right: Magnitude) -> Magnitude:
         """Return the product."""
         import numpy as np
 
-        return np.multiply(left, right)
+        if _held(left) and _held(right):
+            return EXACT.multiply(left, right)
+        return np.multiply(_floats(left), _floats(right))
 
     def divide(self, left: Magnitude, right: Magnitude, fault: Fault) -> Magnitude:
         """Return the quotient."""
         import numpy as np
 
-        return np.divide(left, right)
+        if _held(left) and _held(right):
+            return EXACT.divide(left, right, fault)
+        return np.divide(_floats(left), _floats(right))
 
     def power(self, base: Magnitude, exponent: Magnitude, fault: Fault) -> Magnitude:
         """Return the power, NaN where either operand is, as ``1**nan`` and ``nan**0`` are not."""
         import numpy as np
 
+        if _held(base) and _held(exponent):
+            return EXACT.power(base, exponent, fault)
+        base, exponent = _floats(base), _floats(exponent)
         raised = np.power(base, exponent)
         return np.where(np.isnan(base) | np.isnan(exponent), np.nan, raised)
 
@@ -219,19 +252,22 @@ class ArrayOps:
         """Return the pointwise least or greatest, NaN where any item is."""
         import numpy as np
 
-        return functools.reduce(np.minimum if name == "min" else np.maximum, items)
+        if all(_held(item) for item in items):
+            return EXACT.extreme(name, items)
+        arrays = [_floats(item) for item in items]
+        return functools.reduce(np.minimum if name == "min" else np.maximum, arrays)
 
     def exp(self, magnitude: Magnitude, fault: Fault) -> Magnitude:
         """Return the exponential."""
         import numpy as np
 
-        return np.exp(magnitude)
+        return EXACT.exp(magnitude, fault) if _held(magnitude) else np.exp(magnitude)
 
     def log(self, magnitude: Magnitude, fault: Fault) -> Magnitude:
         """Return the natural logarithm."""
         import numpy as np
 
-        return np.log(magnitude)
+        return EXACT.log(magnitude, fault) if _held(magnitude) else np.log(magnitude)
 
 
 _CHECK = CheckOps()
@@ -326,6 +362,9 @@ class Definitions:
         """
         import numpy as np
 
+        held = self.constant(name)
+        if held is not None:
+            return np.asarray(held, dtype=np.float64)
         done: dict[str, Value] = {}
         with np.errstate(all="ignore"):
             value = self._root(name, read, done)
@@ -361,7 +400,7 @@ class Definitions:
             return held
         entry = self._entry(name)
         if entry.exact is not None:
-            value = Value(np.asarray(float(entry.exact)), entry.unit)
+            value = Value(entry.exact, entry.unit)
         else:
             assert entry.expression is not None
             env: dict[str, Value] = {}
@@ -369,8 +408,7 @@ class Definitions:
                 if used in self._entries:
                     env[used] = self._root(used, read, done)
                 elif used in self._numbers:
-                    number = root(self._numbers[used], self._units[used])
-                    env[used] = Value(np.asarray(float(number.magnitude)), number.unit)
+                    env[used] = root(self._numbers[used], self._units[used])
                 else:
                     factor = self._available[used]
                     unit = root(Fraction(1), self._units[used]).unit

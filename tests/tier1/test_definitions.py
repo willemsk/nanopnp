@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -107,6 +108,34 @@ def test_ver92_an_array_is_nan_exactly_where_the_exact_walk_refuses() -> None:
                 assert np.isnan(found[i]), (expression, n, t, found[i])
             else:
                 assert found[i] == pytest.approx(expected, rel=1e-12, abs=0), (expression, n, t)
+
+
+def test_ver92_every_expression_the_check_passes_evaluates_without_a_refusal() -> None:
+    # A computed exponent an ulp off its exact value must not give the array walk another unit.
+    a = np.array([0.5, 1.0, 2.0])
+    computed = {
+        "0.1111*3": "0.3333",
+        "0.0001*3": "0.0003",
+        "2.0001*0.1": "0.20001",
+        "1.1111*0.3": "0.33333",
+        "s*0.1111": "0.3333",
+        "k*0.1111": "0.3333",
+        "0.7*3": "2.1",
+        "1/3": "(1/3)",
+    }
+    for exponent, exact in computed.items():
+        entries = {
+            "k": Variable(value=3.0, unit="dimensionless"),
+            "e": Variable(expression=f"a**({exponent}) + a**{exact}", unit=f"nm**{exact}"),
+        }
+        found = check(entries, {"a": "nm"}, {"s": (3.0, "dimensionless")})
+        np.testing.assert_allclose(
+            found.evaluate("e", {"a": a}.__getitem__),
+            2 * a ** float(Fraction(exact.strip("()"))),
+            rtol=1e-12,
+            atol=0,
+            err_msg=exponent,
+        )
 
 
 def test_ver92_the_check_refuses_with_no_field_value() -> None:
