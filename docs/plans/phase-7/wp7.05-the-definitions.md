@@ -372,7 +372,7 @@ solve hash, each value `RunData.fields()`'s. `render_fields` calls `RunData.open
 > `Definitions` is a frozen dataclass, and a constant entry is evaluated from its exact value. `RunData` keeps the
 > record's numbers private. On the walked test pore each species' sampled axial current density, summed over
 > `z = 0`, is its recorded current within 1.6 × 10⁻⁴ (Na⁺) and 1.8 × 10⁻⁴ (Cl⁻), the spike's figures; a fields file
-> written without the current densities reads as not written and is written again, verified at review (§8.2.13 N1). The review fixed seven findings and left REV-7.05-2. Measured cost: 1 session, 9 sub-agents, 3.1 agent hours, against the estimate of about two agent hours; claude-fable-5-2 0.30 M out, claude-opus-5-5 0.25 M out, claude-sonnet-5-5 0.01 M out.
+> written without the current densities reads as not written and is written again, verified at review (§8.2.13 N1). The review fixed seven findings and left REV-7.05-2, which the ship then fixed: the array walk takes each constant subexpression's exact value from the check. Measured cost: 1 session, 15 sub-agents, 4.9 agent hours, against the estimate of about two agent hours; claude-fable-5-2 0.30 M out, claude-opus-5-5 0.30 M out, claude-sonnet-5-5 0.02 M out.
 
 ### Verification
 

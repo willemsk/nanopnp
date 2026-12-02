@@ -19,9 +19,7 @@ grows by a fifth.
 wall, 42% of the largest value in the shipped charged example. You ruled it shipped as solved, with this stated
 in the guide and beside the variable; arrows pointing into a wall are the sign.
 
-**Your call.** Merge WP7.05 once CI is green. The review left one low item, REV-7.05-2: an expression with a
-computed decimal exponent, such as `a**(0.1111*3)`, can pass the check and then be refused at evaluation.
-*Recommendation:* merge it and settle that item in Phase 8's tree.
+**Your call.** Nothing is open. Merge WP7.05 once CI is green.
 
 ## Position
 
@@ -36,8 +34,8 @@ computed decimal exponent, such as `a**(0.1111*3)`, can pass the check and then 
 - **WP7.05, the definitions, is built** ([its plan](wp7.05-the-definitions.md);
   [the rulings](../../../specification/history/wp7.05-the-definitions.md), RUL-7.05-1 to RUL-7.05-5): VER-92 passes
   in `tests/tier1/test_definitions.py` and `tests/tier1/test_results.py`; REV-7.05-1 stays open for WP7.11.
-  The review fixed seven findings and left REV-7.05-2 (a computed float exponent can differ by an ulp between the
-  check and the evaluation).
+  The review fixed seven findings; REV-7.05-2 (a computed float exponent differing by an ulp between the check and
+  the evaluation) was fixed in the ship.
 - **Next:** the author merges WP7.05 once CI is green; it is tagged by the repository.
   **By scope after it:** `/np-plan wp 7.18`, a field's name in the physics model.
 - **Waiting on the author, later:** how two runs whose field names differ are compared (WP7.18's plan); the
