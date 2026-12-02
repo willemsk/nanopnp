@@ -2,36 +2,40 @@
 
 ## Step
 
-Implement, by the second build helper (Opus 5.5 at high): items 2, 3 and 4 (the checkpoint) ticked. Item 5 is next.
+Implement, by the third build helper (Opus 5.5 at high): items 5, 6 and 7 ticked; every item is done. The package's
+PR is open; the ship is next.
 
 ## Done
 
-- `f63c1f9` `chore: move case and physics-model identifiers to v0.8 (WP7.18 item 2)`, by the Sonnet worker.
-- `b350dae` `docs: tick WP7.18 item 2`.
-- `0a63d8c` `feat: read each field by the physics model's name (WP7.18 item 3)`.
-- `1ebaa37` `docs: tick WP7.18 item 3`.
-- The next commit, `docs: WP7.18 hand-off, checkpoint`, ticks item 4 and writes this note.
+- `f412b71` `feat: read a run in its own names or another run's (WP7.18 item 5)`; `03250cc` its tick.
+- `e11aac6` `feat: the Physics suite's Variable names tool (WP7.18 item 6)`; `74cda45` its tick.
+- `c75d63e` `docs: WP7.18's records (WP7.18 item 7)`; `279cced` its tick.
+- The PR: #700, `feat: WP7.18 — a field's name in the physics model`, opened against `main` before the land.
 
 ## Measured
 
-- Item 2's 54 edited test files and `test_case_schema.py`: 577 passed, 252 s (`-n auto --dist loadfile`).
-- `test_names.py`, parts (a) to (e): 13 passed, 3.0 s.
-- Item 3's files with `test_results.py`, `test_qoi_stage.py` and `test_case_schema.py`: all pass.
+- `test_names.py`, parts (a) to (g): 15 passed, 2.6 s; part (g) fails with `_run_key`'s change reverted.
+- Item 5's files with `test_case_bytes_round_trip.py` and `test_layering.py`: 71 passed, 43 s.
+- Tier 1 whole after item 6: 1792 passed, 146 skipped, 153 s (`-n auto --dist loadfile`).
+- `physics` render group: 32 shots, no page error, no new finding (the tree's selected fill, 1.2:1, is on every
+  screen); about 3 min.
+- `uv run just docs`: green, 11 s.
 
 ## Decided
 
-- `field_names` refuses a stored name that is reserved, or a clash among fields, components, a current density's
-  size, `r`, `z`, `F`, `speed` and `space_charge`, whether or not the table renamed it; its message ends
-  "Give another name in physics.names." only where the table is not empty. `check_names` prefixes `physics.names: `.
-- `speed` is built from the field whose library symbol is `u`, under its model name; `space_charge` from each
-  `c_<species>_mol_m3` key's model name.
-- `field_keys` adds a current density per species only where `solves_transport(model)`, as `current_densities` does.
-- `check_names` carries a one-line docstring: `pipeline/checks.py` sits at 1261 lines under MOD-13's bound of 1266
-  (`tests/tier1/test_layering.py`).
-- `Definitions.unused` is a public dataclass field after `hidden`; `_checked` takes `unused=`.
-- `test_names.py` part (b) reads the renamed run through `for_fields(..., names=TABLE)`: `RunData.names()` comes in
-  item 5, whose part (f) reads the run's own table by default. Part (d) without flow sets `numerics.continuation:
-  none`, as the ladder refuses `physics.flow: false`.
+- `_run_key(manifest, names=None)`: the default keeps `test_case_bytes_round_trip.py`'s calls.
+- `Project.set_value` checked a physics model's leaf by `field_at`'s annotation alone, without pydantic's
+  `FieldInfo.metadata`, so a duplicate-valued table was written. `FieldReference.constraints` now carries a field's
+  metadata into `validate`, and `Physics.names`' check is an `AfterValidator` on its type
+  (`io/case.py:_names_are_names`, listed in `validation/errors.py:BUILTIN_RAISES`). It brings the code to §5.3.1's
+  "a refused edit writes nothing"; no clause changes. The PR names it as a restructure.
+- A resolution clash (`{p: r}`) is written and shown as the study's problem; the tool lists its rows from the case
+  resolved with an empty table. The Outcome under item 6 records it.
+- The tool's rows key `physics.names.<library name>` in `self.rows`/`marks`; `_PhysicsPane.mark` reads a row as
+  changed while the model's table renames it. `Tool.parts = ("physics.names",)` routes a refusal to the tool.
+- `open: WP7.18` dropped from RUL-P7.2-1's holds line too, as its text equals RUL-7.05-4's.
+- `render_shell.py`'s `physics` group shoots `names`, `names-renamed`, `names-clash` and `names-cleared`, before
+  `conditions-in-tube`, which moves the shown study.
 
 ## Open
 
@@ -39,8 +43,5 @@ None.
 
 ## Next
 
-Start item 5: `src/nanopnp/api/results.py` gains `RunData.names()` (reading `physics.names` of `<run>/case.yaml` as
-`valences` does) and `definitions(entries=None, *, names=None)`; `src/nanopnp/pipeline/run.py:_run_key(manifest,
-names)` adds `keyed["names"]` only for a table not empty, `_walk` passing `document.physics.names`. Add parts (f)
-and (g) to `tests/tier1/test_names.py`, then run `uv run pytest -q tests/tier1/test_results.py tests/tier1/test_run.py
-tests/tier1/test_names.py`.
+Run `/np-ship wp 7.18` on PR #700: `.claude/skills/np-ship/SKILL.md`, then its `wp.md` from §0, which resumes from
+the PR; the review's hunt covers `git diff origin/main...HEAD`.
