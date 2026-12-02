@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -112,13 +112,11 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.04](wp7.04-the-fields.md), the fields (R3; AZ2; AZ5; FR-30; FR-32; VER-91; RUL-7.04-1; REV-270), 2 December 2026 | A view reads a field through `post.fields.field_at` or `Located`, by the cell's basis, never on the split; a node set's cells hold six nodes or ten; `<run>/fields.npz` is written by `pipeline.run.write_fields` under `nanopnp/solved-fields/v0.8`, and a change of its header takes a new schema. WP7.05 evaluates the definitions on `Located`; WP7.11 exports from the file (REV-7.04-1) |
 
-### WP7.05 — The definitions (R4; RUL-P7.1-1; RUL-7.05-1 to RUL-7.05-5; VER-92)
+### WP7.05 — delivered
 
-AG2's evaluator split into parse-and-check and a vectorised evaluation; a Tier 1 test of the array evaluator
-against the scalar one; a facade that reads a run through `api` alone. A formula names the fields by short symbols
-and reads the study's variables. The library's list: the space charge, the flow speed and each ion's current
-density, sampled with a run's fields, read by no current (NUM-23) and delivered as solved, its limits stated. No
-results file, and no name changed: WP7.18's. [Its plan](wp7.05-the-definitions.md).
+| Package | Live |
+|---|---|
+| [WP7.05](wp7.05-the-definitions.md), the definitions (R4; AG2; FR-32; FR-39; VER-92; RUL-7.05-1 to RUL-7.05-5), 2 December 2026 | One walk over an expression's tree, `io.expressions.walk`, serves a case's variables and the definitions, the arithmetic in its `ops`; a definition is checked once from its names' units and evaluated on `Located` points, NaN where no value is finite. A field's symbol is made by `post.definitions.symbol` alone, which WP7.18 sets from the physics model. `j_<species>_A_m2` is sampled with the fields and read by no current (NUM-23); its error at a wall is estimated by WP7.11 (REV-7.05-1). `api.results.RunData` reads a run's folder; Phase 8's tree evaluates on `Definitions.at` |
 
 ### WP7.18 — A field's name in the physics model (RUL-7.05-4; RUL-P7.2-1)
 

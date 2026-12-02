@@ -230,3 +230,66 @@ checked = session.check(case)
 print(checked.stages)
 print([stage.name for stage in session.read(result.directory).stages])
 ```
+
+## Define a quantity over a solved run
+
+A **definition** is a formula over a finished run's solved fields, written in the grammar of a study's
+variables and given the unit of its result. `RunData` reads one run's folder: its record, its fields
+file and the definitions over them. It is imported from `nanopnp.api.results`, not `nanopnp`, until the
+results side of the interface is named.
+
+```python
+import numpy as np
+
+from nanopnp.api.results import RunData
+from nanopnp.io.variables import Variable
+
+run = RunData.open(result.directory)
+fields = run.fields(write=True)
+definitions = run.definitions(
+    {
+        "L": Variable(value=1.0, unit="nm"),
+        "scaled": Variable(expression="phi*r/L", unit="mV"),
+        "axial_Na": Variable(expression="j_Na_z", unit="A/m^2"),
+    }
+)
+located = fields.locate(np.linspace(0.0, 2.0, 50), np.zeros(50))
+print(definitions.at("scaled", located))
+print(definitions.at("speed", located))
+print(definitions.hidden)
+```
+
+`run.fields()` reads `<run>/fields.npz`, and is `None` while the file is not written or was written from
+another solve; `write=True` writes it first, from the store. `definitions.at` returns the definition's
+values at the located points, in its declared unit.
+
+A formula names a field, and a number of the run's record, by its stored key less its unit suffix, the
+characters a name cannot hold dropped: `phi`, `p`, `c_Na`, `c_Cl`, `bias`, `current`. A vector's two
+components take `_r` and `_z`: `u_r`, `u_z`, `j_Na_r`, `j_Na_z`. The point is `r` and `z`, in nm. A
+variable of the run's study is read by its own name, at the value and in the unit the run recorded;
+where a field, `r`, `z`, a number of the record or a definition has that name, that one is read, and
+`definitions.hidden` lists the variable.
+
+The library's list comes with every run: `F`, the Faraday constant; `speed`, the size of the flow
+velocity; `space_charge`, `F Σ zᵢ cᵢ` in C/m³; and for each species its current density's size,
+`j_Na` in A/m². `definitions.description(name)` gives each one's sentence.
+
+The definitions are checked once, from each name's unit and before any value is read. An unknown or
+reserved name, a cycle, a sum of unlike dimensions, a declared unit of another dimension and a quantity
+with a unit raised to a power that varies are refused, as a `DefinitionError` that names the definition.
+The evaluation refuses nothing: a point where an operation has no finite value, or where a field it reads
+has none, as in the membrane for a concentration, reads NaN.
+
+### A species' current density
+
+`j_Na_r` and `j_Na_z` are the current density the solver's flux gives, `zᵢ F` times the flux bracket the
+residual assembles, every term in force in it and no stabilisation term. They are for a map, an arrow
+and a cut: the run's currents come from the indicator route and read none of them.
+
+Near a wall the sampled density is only as accurate as the wall's mesh. On a coarse wall mesh it shows a
+current into a charged wall, where the model's is zero: on example 02, a charged pore under ePNP-NS,
+sodium's wall-normal density at the wall is 42% of the fluid's largest at the shipped wall size of
+0.35 nm, 3% at 0.1 nm and 0.5% at 0.05 nm. Arrows pointing into a wall are the sign; a finer wall mesh,
+`wall_h_nm`, cures it. Away from the walls it holds: summed over a cross-section of the pore, it is the
+recorded current within 3 × 10⁻³ on example 02 and within 2 × 10⁻⁴ on a 2 nm test pore
+([the sampled current density at a wall](../_generated/model/knowledge/06-numerics-fem/the-sampled-current-density-at-a-wall.md)).
