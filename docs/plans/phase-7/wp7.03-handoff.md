@@ -1,42 +1,35 @@
 # WP7.03 hand-off
 
-**Step.** Implement: items 1 to 5 done and ticked; item 5, the compaction checkpoint, hands back `DONE`. Item 6,
-`core/quantities.py`, is next.
+**Step.** Implement: items 1 to 6 done and ticked. Item 7, the views, is handed back as `WORKER` (general-purpose on
+Sonnet at high effort). Item 8 follows it.
 
 **Done.**
 
-- `77f61f6` `feat: the workbench reads the run record through its one reader (WP7.03 item 3)`, the worker's; its
-  diff read, its five test files passed here (23 passed, 142 skipped).
-- `117bd1c` `docs: tick WP7.03 item 3`.
-- `704e8a6` `test: the run record's file name is opened by its one reader alone (WP7.03 item 4)`:
-  `validation/modularity.py:record_uses`, `RecordUses`, `RECORD_USE_EXEMPT`, and VER-89 (c)'s two tests in
-  `tests/tier1/test_run_record.py`.
-- `e3723c0` `docs: tick WP7.03 item 4`, with its Outcome.
-- `9a76c2f` `docs: tick WP7.03 item 5, the compaction checkpoint`.
-- `docs: WP7.03 hand-off, checkpoint`: this note.
+- `0f2c1f2` `feat: one catalogue of units by key suffix and of the solved fields (WP7.03 item 6)`:
+  `src/nanopnp/core/quantities.py` and `tests/tier1/test_quantities.py`.
+- `ca38b84` `docs: tick WP7.03 item 6`.
+- `docs: WP7.03 hand-off, item 7 to a worker`: this note.
 
 **Measured.**
 
-- `tests/tier1/test_run_record.py`: 7 passed.
-- `record_uses()` on `src/nanopnp`: no use, no stale row.
+- `tests/tier1/test_quantities.py`: 5 passed; with `tests/tier1/test_layering.py`, 34 passed.
 
 **Decided.**
 
-- `record_uses` returns `RecordUses(uses, stale)`, the form of VER-88's `raise_findings`; `listed=` replaces the
-  table in the synthetic test.
-- A use inside an f-string passes where it is the `FormattedValue` itself or the right operand of `/` directly
-  under one; a tuple counts as file names where each member is a string, a name or an attribute.
-- `validation/modularity.py` imports nothing of the package: `test_layering.py::test_ver61_the_measurement_adds_no_edge_of_its_own`
-  refuses an edge of the measurement's own, so the guard writes `"run.json"` and lists its own `<module>`.
+- `core/quantities.py` holds `Display` beside `DISPLAY`; `plot/data.py` still defines its own copy until item 7
+  makes it the catalogue's.
+- `Quantity(key, component, label, alias, domain, unit)`, `domain` a `Domain` literal `whole | fluid | run`. A solved
+  field's key named without its component (`u_m_s`) takes its own name as label and its row's domain, `fluid`, not
+  `run`.
+- VER-90's test writes the SI unit of each display kind out itself (`SI_OF_KIND`), the third route for the factors,
+  and checks each row's pint text converts to its symbol with factor 1, not only its dimension.
+- Item 7's worker is told: `io.variables.SUFFIX_UNITS` stays the seven suffixes it held, read from `UNITS`, so no
+  case field gains or loses a unit; `QOI_UNITS` is every unit's kind, as `qoi_rows` takes `shown(unit_of(key))`.
 
 **Open.** None.
 
-**Next.** Start item 6: read the plan's *Implementation details* for item 6 and `uv run .claude/scripts/clause.py
-VER-90`, write `src/nanopnp/core/quantities.py` and `tests/tier1/test_quantities.py`, and run
-`uv run pytest tests/tier1/test_quantities.py`. The checkpoint's prompt, for the main session:
-
-```text
-/compact WP7.03, the run record and the quantity catalogue: items 1 to 5 are done and ticked. Next is item 6,
-src/nanopnp/core/quantities.py (VER-90), then item 7 to a general-purpose worker on Sonnet at high effort, then
-item 8. Opus 5.5 at high effort builds. Resume with /np-implement wp 7.03.
-```
+**Next.** When the worker's commit has landed: run its checks again,
+`uv run pytest tests/tier1/test_quantities.py tests/tier1/test_variables.py tests/tier1/test_figures.py
+tests/tier1/test_comsol_golden.py`; read its diff (`git show <sha> --stat`, then the five modules); tick item 7 in
+its own commit. A failure: `git revert` the commit and hand back `WORKER` once more, to the next model. Then item
+8 in this session (plan, *Implementation details*, item 8), done when `uv run just docs` passes; then `finish.md`.
