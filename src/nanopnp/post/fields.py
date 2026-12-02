@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING
 
 from nanopnp.charge.deposit import locate_points
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.quantities import FIELDS
+from nanopnp.core.quantities import quantity as catalogue_quantity
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -38,20 +40,9 @@ GRID_CELLS = 1_000_000
 """The number of cells a grid over a field's box aims at."""
 
 FIELD_ALIASES: dict[str, tuple[str, int | None]] = {
-    "potential": ("phi_V", None),
-    "u_r": ("u_m_s", 0),
-    "u_z": ("u_m_s", 1),
+    field.alias: (field.key, field.component) for field in FIELDS if field.alias
 }
 """Quantity names a field panel takes beside the attribute keys, as ``(key, component)``."""
-
-_UNITS: tuple[tuple[str, str], ...] = (
-    ("_mol_m3", "mol/m³"),
-    ("_C_m3", "C/m³"),
-    ("_m_s", "m/s"),
-    ("_Pa", "Pa"),
-    ("_nm", "nm"),
-    ("_V", "V"),
-)
 
 _NM = 1e-9
 
@@ -111,26 +102,13 @@ def _quantities(fields: SolutionFields) -> list[str]:
 
 def field_unit(quantity: str) -> str:
     """Return the SI unit of a quantity from its attribute key's suffix; ``""`` for none."""
-    key = FIELD_ALIASES.get(quantity, (quantity, None))[0]
-    return next((unit for suffix, unit in _UNITS if key.endswith(suffix)), "")
-
-
-_NAMES: dict[tuple[str, int | None], str] = {
-    ("phi_V", None): "potential φ",
-    ("u_m_s", 0): "radial velocity u_r",
-    ("u_m_s", 1): "axial velocity u_z",
-    ("p_Pa", None): "pressure p",
-}
+    unit = catalogue_quantity(quantity).unit
+    return "" if unit is None else unit.symbol
 
 
 def quantity_name(quantity: str) -> str:
     """Return a quantity as a reader names it, ``potential φ`` for ``phi_V``; else the key."""
-    key, component = FIELD_ALIASES.get(quantity, (quantity, None))
-    if (key, component) in _NAMES:
-        return _NAMES[(key, component)]
-    if key.startswith("c_") and key.endswith("_mol_m3"):
-        return f"{key.removeprefix('c_').removesuffix('_mol_m3')} concentration"
-    return quantity
+    return catalogue_quantity(quantity).label
 
 
 @dataclass(frozen=True)

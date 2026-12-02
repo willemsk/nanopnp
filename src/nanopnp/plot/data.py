@@ -16,6 +16,7 @@ from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.charge.stage import CHARGE_PAYLOAD, EPS_R_PAYLOAD, frame_shift_nm, stored_lattice
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import decode_floats
+from nanopnp.core.quantities import DISPLAY, UNITS, Display, Unit, shown, unit_of
 from nanopnp.density.grid import read_grid
 from nanopnp.density.map import PAYLOAD_NAME as DENSITY_PAYLOAD
 from nanopnp.density.map import DensityMap
@@ -120,30 +121,6 @@ SICN_FLOOR = 0.3
 MAX_ATOMS_DRAWN = 40000
 
 _NM = 1e-9
-
-
-@dataclass(frozen=True)
-class Display:
-    """A quantity's display unit; ``value_display = value_SI * per_SI``."""
-
-    unit: str
-    per_SI: float
-
-
-DISPLAY: dict[str, Display] = {
-    "length": Display("nm", 1e9),
-    "concentration": Display("M", 1e-3),
-    "potential": Display("mV", 1e3),
-    "velocity": Display("µm/s", 1e6),
-    "pressure": Display("Pa", 1.0),
-    "charge_density": Display("C/m³", 1.0),
-    "density": Display("1", 1.0),
-    "current": Display("nA", 1e9),
-    "conductance": Display("nS", 1e9),
-    "flow": Display("µm³/s", 1e18),
-    "force": Display("pN", 1e12),
-}
-"""Every display unit of a figure, in one place; an axis names its unit from here."""
 
 
 def axis_label(name: str, quantity: str) -> str:
@@ -1245,15 +1222,8 @@ def read_newton_history(path: Path) -> list[NewtonRung]:
     return rungs
 
 
-QOI_UNITS: dict[str, str | None] = {
-    "_m3_s": "flow",
-    "_A": "current",
-    "_S": "conductance",
-    "_V": "potential",
-    "_N": "force",
-    "_nm": "length",
-}
-"""A quantity of interest's SI suffix and its :data:`DISPLAY` quantity; ``_nm`` stays as is."""
+QOI_UNITS: dict[str, str | None] = {suffix: unit.kind for suffix, unit in UNITS.items()}
+"""Every key suffix and the :data:`DISPLAY` quantity that shows it; ``None`` shows it as written."""
 
 
 def _qoi_value(value: object, per: float) -> str | None:
@@ -1266,33 +1236,32 @@ def _qoi_value(value: object, per: float) -> str | None:
     return None
 
 
-def _split_unit(key: str) -> tuple[str, str]:
-    suffix = next((end for end in QOI_UNITS if key.endswith(end)), "")
-    return (key.removesuffix(suffix) if suffix else key).replace("_", " "), suffix
+def _split_unit(key: str) -> tuple[str, Unit | None]:
+    unit = unit_of(key)
+    stem = key if unit is None else key.removesuffix(unit.suffix)
+    return stem.replace("_", " "), unit
 
 
 def qoi_rows(summary: Mapping[str, Any]) -> list[dict[str, str]]:
     """Return the quantities of interest as rows of ``quantity``, ``value`` and ``unit``.
 
-    A key's SI suffix (:data:`QOI_UNITS`) sets the display unit; a mapping gives one row per
+    A key's suffix (:data:`QOI_UNITS`) sets the display unit; a mapping gives one row per
     entry, each entry taking its own suffix or, without one, its mapping's.
     """
     rows: list[dict[str, str]] = []
 
-    def visit(label: str, suffix: str, value: object) -> None:
+    def visit(label: str, unit: Unit | None, value: object) -> None:
         if isinstance(value, Mapping):
             for key, inner in value.items():
                 name, own = _split_unit(str(key))
-                visit(f"{label} ({name})" if label else name, own or suffix, inner)
+                visit(f"{label} ({name})" if label else name, own or unit, inner)
             return
-        quantity = QOI_UNITS.get(suffix)
-        display = DISPLAY[quantity] if quantity not in (None, "length") else None
-        shown = _qoi_value(value, display.per_SI if display else 1.0)
-        if shown is not None:
-            unit = display.unit if display else ("nm" if suffix == "_nm" else "")
-            rows.append({"quantity": label, "value": shown, "unit": unit})
+        symbol, per = shown(unit) if unit is not None else ("", 1.0)
+        text = _qoi_value(value, per)
+        if text is not None:
+            rows.append({"quantity": label, "value": text, "unit": symbol})
 
-    visit("", "", summary)
+    visit("", None, summary)
     return rows
 
 
