@@ -46,6 +46,7 @@ __all__ = [
     "DefinitionError",
     "Definitions",
     "check",
+    "field_names",
     "for_fields",
     "symbol",
 ]
@@ -59,6 +60,10 @@ _POINT: dict[str, int] = {"r": 0, "z": 1}
 _COMPONENTS: tuple[tuple[str, int], ...] = (("_r", 0), ("_z", 1))
 
 _DENSITY = re.compile(r"j_(?P<species>.+)_A_m2\Z")
+
+_LIBRARY_NAMES: tuple[str, ...] = ("F", "speed", "space_charge")
+
+_VELOCITY = "u"
 
 _LIBRARY_SENTENCES: dict[str, str] = {
     "F": "The Faraday constant.",
@@ -324,12 +329,15 @@ class Definitions:
     ----------
     hidden
         The study's variables that a field, ``r``, ``z``, a number or an entry hides, in order.
+    unused
+        The keys of the model's names that name no field of the run, in the table's order.
     """
 
     _entries: Mapping[str, _Entry]
     _available: Mapping[str, float]
     _numbers: Mapping[str, Number]
     hidden: tuple[str, ...] = ()
+    unused: tuple[str, ...] = ()
     _binding: Mapping[str, tuple[str, int | None]] = field(default_factory=dict)
     _sentences: Mapping[str, str] = field(default_factory=dict)
     _units: Mapping[str, str] = field(default_factory=dict)
@@ -420,11 +428,65 @@ class Definitions:
         return value
 
 
-def symbol(key: str) -> str:
-    """Return the name an expression reads a stored key by: the key less its unit, letters kept."""
+def symbol(key: str, names: Mapping[str, str] | None = None) -> str:
+    """Return the name an expression reads a stored key by: the key less its unit, letters kept.
+
+    Where ``names``, the model's names by the library's, holds that name, its value is returned.
+    """
     unit = unit_of(key)
-    stem = key[: -len(unit.suffix)] if unit is not None else key
-    return _OFF_NAME.sub("", stem)
+    stem = _OFF_NAME.sub("", key[: -len(unit.suffix)] if unit is not None else key)
+    return (names or {}).get(stem, stem)
+
+
+def field_names(keys: Mapping[str, int], names: Mapping[str, str]) -> dict[str, str]:
+    """Return the name each stored field is read by, under the model's ``names``.
+
+    Parameters
+    ----------
+    keys
+        Each stored key with its number of components, 1 or 2.
+    names
+        The model's name of a field by the library's, ``physics.names``.
+
+    Raises
+    ------
+    DefinitionError
+        A name that is no name or is reserved, or that two of these give: a scalar's name, a
+        vector's name with ``_r`` and ``_z``, a current density's name, ``r``, ``z`` and the
+        library's ``F``, ``speed`` and ``space_charge``.
+    """
+    owners: dict[str, str] = {
+        "r": "the point's r",
+        "z": "the point's z",
+        **{name: f"the library's {name}" for name in _LIBRARY_NAMES},
+    }
+    hint = " Give another name in physics.names." if names else ""
+    found: dict[str, str] = {}
+    for key, components in keys.items():
+        library = symbol(key)
+        name = symbol(key, names)
+        what = f"{key!r} (named {name!r} by physics.names)" if name != library else repr(key)
+        if not NAME.match(name):
+            raise DefinitionError(
+                f"The key {what} gives the name {name!r}, which an expression cannot read."
+            )
+        if name in _RESERVED:
+            raise DefinitionError(f"The key {what}: {name!r} is reserved.{hint}")
+        offered = (
+            {f"{name}{suffix}": f"the {suffix[1]} component of {what}" for suffix, _ in _COMPONENTS}
+            if components == 2
+            else {name: f"the field {what}"}
+        )
+        if components == 2 and _DENSITY.match(key) is not None:
+            offered[name] = f"the size of {what}"
+        for each, owner in offered.items():
+            if each in owners:
+                raise DefinitionError(
+                    f"The name {each!r} is both {owners[each]} and {owner}.{hint}"
+                )
+            owners[each] = owner
+        found[key] = name
+    return found
 
 
 def _unit_text(unit: str, site: _Site) -> None:
@@ -478,6 +540,7 @@ def _checked(
     numbers: Mapping[str, tuple[float, str]],
     *,
     hidden: tuple[str, ...] = (),
+    unused: tuple[str, ...] = (),
     binding: Mapping[str, tuple[str, int | None]] | None = None,
     sentences: Mapping[str, str] | None = None,
 ) -> Definitions:
@@ -550,6 +613,7 @@ def _checked(
         _available=factors,
         _numbers={name: Fraction(repr(float(number))) for name, (number, _) in numbers.items()},
         hidden=hidden,
+        unused=unused,
         _binding=dict(binding or {}),
         _sentences=dict(sentences or {}),
         _units=units,
@@ -563,12 +627,14 @@ def for_fields(
     valences: Mapping[str, int] | None = None,
     numbers: Mapping[str, float] | None = None,
     variables: Mapping[str, Variable] | None = None,
+    names: Mapping[str, str] | None = None,
 ) -> Definitions:
     """Check definitions over a run's fields, its numbers, its study's variables and the library.
 
-    Each field is read by its symbol, a vector's components by its symbol with ``_r`` and
-    ``_z``, and the point by ``r`` and ``z`` in nm. A study's variable that one of those names,
-    or an entry, hides is listed by ``Definitions.hidden``.
+    Each field is read by its symbol, or by the name ``names`` gives that symbol, a vector's
+    components by that name with ``_r`` and ``_z``, and the point by ``r`` and ``z`` in nm. A
+    study's variable that one of those names, or an entry, hides is listed by
+    ``Definitions.hidden``; a key of ``names`` that names no field, by ``Definitions.unused``.
 
     Parameters
     ----------
@@ -576,44 +642,41 @@ def for_fields(
         Each species' charge number by its name, for the space charge.
     numbers
         The run's numbers by their record key.
+    names
+        The model's name of a field by the library's, ``physics.names``.
 
     Raises
     ------
     DefinitionError
-        Two keys of one symbol, a symbol that is no name, an entry that takes a name the library
-        or the run holds, or what ``check`` refuses.
+        What ``field_names`` refuses, a number's key whose symbol is no name or is a field's,
+        an entry that takes a name the library or the run holds, or what ``check`` refuses.
     """
+    table = dict(names or {})
+    keys = {
+        key: 2 if len(array.shape) == 2 else 1
+        for values in (fields.whole[2], fields.fluid[2])
+        for key, array in values.items()
+    }
+    named = field_names(keys, table)
     available: dict[str, str] = {"r": "nanometer", "z": "nanometer"}
     binding: dict[str, tuple[str, int | None]] = {}
     owners: dict[str, str] = {"r": "the point's r", "z": "the point's z"}
     densities: dict[str, str] = {}
-
-    def offer(name: str, key: str, unit: str, component: int | None) -> None:
-        if not NAME.match(name):
-            raise DefinitionError(
-                f"The key {key!r} gives the name {name!r}, which an expression cannot read."
-            )
-        if name in owners:
-            raise DefinitionError(
-                f"The keys {owners[name]!r} and {key!r} both give the name {name!r}."
-            )
-        owners[name] = key
-        available[name] = unit
-        binding[name] = (key, component)
-
-    for values in (fields.whole[2], fields.fluid[2]):
-        for key, array in values.items():
-            unit = unit_of(key)
-            text = unit.pint if unit is not None else DIMENSIONLESS
-            stem = symbol(key)
-            if len(array.shape) == 2:
-                for suffix, component in _COMPONENTS:
-                    offer(f"{stem}{suffix}", key, text, component)
-                match = _DENSITY.match(key)
-                if match is not None:
-                    densities[stem] = match["species"]
-            else:
-                offer(stem, key, text, None)
+    for key, name in named.items():
+        unit = unit_of(key)
+        text = unit.pint if unit is not None else DIMENSIONLESS
+        if keys[key] == 2:
+            for suffix, component in _COMPONENTS:
+                owners[f"{name}{suffix}"] = key
+                available[f"{name}{suffix}"] = text
+                binding[f"{name}{suffix}"] = (key, component)
+            match = _DENSITY.match(key)
+            if match is not None:
+                densities[name] = match["species"]
+        else:
+            owners[name] = key
+            available[name] = text
+            binding[name] = (key, None)
 
     held_numbers: dict[str, tuple[float, str]] = {}
     for key, value in (numbers or {}).items():
@@ -630,7 +693,7 @@ def for_fields(
         owners[stem] = key
         held_numbers[stem] = (float(value), unit.pint if unit is not None else DIMENSIONLESS)
 
-    library, sentences = _library(available, valences, densities, fields)
+    library, sentences = _library(available, valences, densities, named)
     user = dict(entries or {})
     for name in user:
         if name in library:
@@ -641,11 +704,13 @@ def for_fields(
     study = dict(variables or {})
     hidden = tuple(name for name in study if name in offered)
     kept = {name: variable for name, variable in study.items() if name not in offered}
+    stored = {symbol(key) for key in keys}
     return _checked(
         {**kept, **library, **user},
         available,
         held_numbers,
         hidden=hidden,
+        unused=tuple(key for key in table if key not in stored),
         binding=binding,
         sentences=sentences,
     )
@@ -655,17 +720,19 @@ def _library(
     available: Mapping[str, str],
     valences: Mapping[str, int] | None,
     densities: Mapping[str, str],
-    fields: SolutionFields,
+    named: Mapping[str, str],
 ) -> tuple[dict[str, Variable], dict[str, str]]:
     # Faraday's constant is core/constants.py's, the product of e and N_A (CODATA 2018).
     library: dict[str, Variable] = {"F": Variable(value=FARADAY, unit="C/mol")}
-    if "u_r" in available and "u_z" in available:
-        library["speed"] = Variable(expression="sqrt(u_r**2 + u_z**2)", unit="m/s")
+    velocity = next((named[key] for key in named if symbol(key) == _VELOCITY), None)
+    if velocity is not None and {f"{velocity}_r", f"{velocity}_z"} <= set(available):
+        library["speed"] = Variable(
+            expression=f"sqrt({velocity}_r**2 + {velocity}_z**2)", unit="m/s"
+        )
     if valences:
-        held = {**fields.whole[2], **fields.fluid[2]}
         keys = {name: f"c_{name}_mol_m3" for name in valences}
-        if all(key in held for key in keys.values()):
-            terms = " + ".join(f"({valences[name]})*{symbol(keys[name])}" for name in valences)
+        if all(key in named for key in keys.values()):
+            terms = " + ".join(f"({valences[name]})*{named[keys[name]]}" for name in valences)
             library["space_charge"] = Variable(expression=f"F*({terms})", unit="C/m^3")
     sentences = {name: _LIBRARY_SENTENCES[name] for name in library}
     for stem, species in densities.items():
