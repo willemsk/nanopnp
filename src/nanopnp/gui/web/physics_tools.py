@@ -719,9 +719,8 @@ class _PhysicsPane(_Pane[PhysicsModel]):
 
     def names_section(self) -> None:
         self.name_rows = {}
+        # With no model open the table is drawn empty, as every tool that sets parts has its list.
         _, keys, words = self.named_fields()
-        if self.model is None:
-            return
         aside = self.aside(NAMES)
         if aside is not None:
             ui.label(aside).classes("field-hint")
@@ -745,7 +744,9 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             for name in table:
                 if name not in library.values():
                     self.name_row(name, None, table)
-        if not library:
+        if self.model is None:
+            ui.label("No physics model is open, so no fields are listed.").classes("later")
+        elif not library:
             ui.label(
                 "The shown study cannot run with the model, so its fields are not listed."
             ).classes("later")
