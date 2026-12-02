@@ -1,6 +1,18 @@
 # WP7.03 — The run record and the quantity catalogue
 
-**Status: in progress.** Planned 2 December 2026 on the code at `1c8c6a1`: drafted by Fable 5.2 at high
+**Status: delivered, 2 December 2026.**
+A run's record is one frozen Pydantic type, `io.runs.RunRecord`, under `nanopnp/run/v0.8`, with one reader,
+`read_record`, which refuses any other schema and converts nothing, and one writer (§8.2.50 AZ5; D1, D2). The
+library's and the workbench's readers read through it (items 2 and 3); an earlier version's run is listed by no
+study, kept by no clean-up and copied by no export (RUL-7.03-1; D3, D4); `inspect` still lists it (D5). VER-89
+guards the reader and the file's name in Tier 1 (`tests/tier1/test_run_record.py`; item 4's Outcome). The units by
+key suffix, the display units and the solved fields' names are one catalogue, `core/quantities.py`, and the five
+tables are views of it, no shipped unit, label or row changed (VER-90, `tests/tier1/test_quantities.py`). Live: a
+reader of `run.json` goes through `read_record`, or names its reason in `RECORD_USE_EXEMPT`; a change of the
+record's keys takes a new schema; a key's unit is a row of `UNITS`. The [change list](../../../changelog.d/wp7.03.md)
+names the breaks.
+
+Planned 2 December 2026 on the code at `1c8c6a1`: drafted by Fable 5.2 at high
 effort, finished under `/np-carry` by Opus 5.5 at high effort. It inherits WP7.02's error base and nothing else.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
