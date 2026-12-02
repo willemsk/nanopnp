@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import ast
 import math
-import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import cache
-from typing import Any, Literal, TypeAlias, get_args
+from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -17,10 +15,36 @@ from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.quantities import UNITS
 from nanopnp.io.case import CaseValidationError, FieldType, FieldValue
 from nanopnp.io.case_paths import SEQUENCE_INDEX, _entry_annotation, _literal_options, case_fields
+from nanopnp.io.expressions import DIMENSIONLESS as _DIMENSIONLESS
+from nanopnp.io.expressions import (
+    EXACT,
+    FUNCTIONS,
+    MAX_EXPRESSION_LENGTH,
+    NAME,
+    Expression,
+    Number,
+    Value,
+    in_unit,
+    order,
+    parse,
+    quantity,
+    root,
+    units_read,
+    walk,
+)
 
-FUNCTIONS: tuple[str, ...] = ("sqrt", "exp", "log", "abs", "min", "max")
-
-MAX_EXPRESSION_LENGTH = 256
+__all__ = [
+    "DIMENSIONLESS",
+    "FUNCTIONS",
+    "MAX_EXPRESSION_LENGTH",
+    "SUFFIX_UNITS",
+    "Resolution",
+    "Variable",
+    "expression_paths",
+    "field_unit",
+    "numeric_paths",
+    "resolve",
+]
 
 # A unit follows from the last component of a field's name; the longest suffix is tried first.
 SUFFIX_UNITS: dict[str, str] = {
@@ -43,41 +67,7 @@ DIMENSIONLESS: frozenset[str] = frozenset(
     }
 )
 
-_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*\Z")
-
-# Above this many bits an exact Fraction is carried as a float, so a nested power cannot grow
-# without bound inside 256 characters.
-_EXACT_BITS = 2048
-
-_EXACT_POWER = 64
-
-_DIMENSIONLESS = "dimensionless"
-
-_BINARY: dict[type[ast.operator], str] = {
-    ast.Add: "+",
-    ast.Sub: "-",
-    ast.Mult: "*",
-    ast.Div: "/",
-    ast.Pow: "**",
-}
-
-_UNARY: tuple[type[ast.unaryop], ...] = (ast.UAdd, ast.USub)
-
-Number = Fraction | float
-
-# pint's quantities and registry are not typed to the depth mypy --strict reads.
-Quantity: TypeAlias = Any
-
-Registry: TypeAlias = Any
-
-
-@cache
-def _registry() -> Registry:
-    # Deferred: importing pint imports NumPy, and a case without variables never needs either.
-    import pint
-
-    # Exact fractions: 20 Å is 2 nm, not 1.9999999999999998, so equal cases share one key.
-    return pint.UnitRegistry(non_int_type=Fraction)
+_NAME = NAME
 
 
 class Variable(BaseModel):
@@ -202,11 +192,6 @@ def _numeric_leaf(parts: Sequence[str]) -> tuple[str, Literal["int", "float"], F
     return None
 
 
-def _quantity(number: Number, unit: str) -> Quantity:
-    registry = _registry()
-    return registry.Quantity(number, registry.parse_units(unit))
-
-
 @dataclass(frozen=True)
 class _Where:
     # The file read and the case path a refusal is about.
@@ -222,234 +207,44 @@ class _Where:
         return _Where(self.file, f"{self.path}{suffix}")
 
 
+@dataclass(frozen=True)
+class _Site:
+    # A walk's refusals at one case path, over the case's variables and their units.
+    where: _Where
+    units: Mapping[str, str]
+
+    def problem(self, message: str) -> CaseValidationError:
+        return self.where.problem(message)
+
+    def unknown(self, name: str) -> str:
+        known = ", ".join(sorted(self.units)) or "none"
+        return f"{name!r} is not a variable of the case. The case defines {known}."
+
+    def written(self, name: str) -> str | None:
+        return self.units.get(name)
+
+
+@dataclass(frozen=True)
+class _Cycles:
+    file: str
+
+    def cycle(self, names: Sequence[str]) -> CaseValidationError:
+        return CaseValidationError(
+            f"variables.{names[0]}: the variables refer to each other in a cycle: "
+            + " -> ".join(names)
+            + ". Remove one reference of the cycle.",
+            case_paths=tuple(f"variables.{each}" for each in dict.fromkeys(names)),
+            file=self.file,
+        )
+
+
 def _check_unit(unit: str, where: _Where) -> None:
     try:
-        _quantity(Fraction(1), unit).to_root_units()
+        quantity(Fraction(1), unit).to_root_units()
     except Exception:  # pint raises several types, and AssertionError among them
         raise where.problem(
             f"{unit!r} is not a unit that the units library knows. Write another unit."
         ) from None
-
-
-def _parse(text: str, where: _Where) -> ast.Expression:
-    if len(text) > MAX_EXPRESSION_LENGTH:
-        raise where.problem(
-            f"an expression can have at most {MAX_EXPRESSION_LENGTH} characters. "
-            f"This one has {len(text)}. Shorten it."
-        )
-    try:
-        tree = ast.parse(text.strip(), mode="eval")
-    except (SyntaxError, ValueError, RecursionError, MemoryError):
-        raise where.problem(
-            f"{text!r} is not an expression. Use only numbers, variable names, "
-            f"+ - * / **, parentheses and {', '.join(FUNCTIONS)}."
-        ) from None
-    for node in ast.walk(tree):
-        _admit(node, text, where)
-    return tree
-
-
-def _admit(node: ast.AST, text: str, where: _Where) -> None:  # noqa: C901
-    def refuse(what: str) -> CaseValidationError:
-        return where.problem(
-            f"{text!r}: {what} is not allowed. An expression holds numbers, variable "
-            f"names, + - * / **, parentheses and {', '.join(FUNCTIONS)}."
-        )
-
-    if isinstance(node, ast.Expression | ast.Load):
-        return
-    if isinstance(node, ast.Constant):
-        if isinstance(node.value, bool) or not isinstance(node.value, int | float):
-            raise refuse(f"the constant {node.value!r}")
-        if isinstance(node.value, float) and not math.isfinite(node.value):
-            raise refuse("a non-finite number")
-        return
-    if isinstance(node, ast.Name):
-        return
-    if isinstance(node, ast.BinOp):
-        if type(node.op) not in _BINARY:
-            raise refuse(f"the operator {type(node.op).__name__}")
-        return
-    if isinstance(node, ast.operator):
-        return
-    if isinstance(node, ast.UnaryOp):
-        if not isinstance(node.op, _UNARY):
-            raise refuse(f"the operator {type(node.op).__name__}")
-        return
-    if isinstance(node, ast.unaryop):
-        return
-    if isinstance(node, ast.Call):
-        if not isinstance(node.func, ast.Name) or node.func.id not in FUNCTIONS:
-            raise refuse("a call of any other function")
-        if node.keywords or any(isinstance(arg, ast.Starred) for arg in node.args):
-            raise refuse("a keyword or starred argument")
-        return
-    raise refuse(f"the {type(node).__name__} form")
-
-
-def _names(tree: ast.Expression) -> frozenset[str]:
-    callees = {id(node.func) for node in ast.walk(tree) if isinstance(node, ast.Call)}
-    return frozenset(
-        node.id for node in ast.walk(tree) if isinstance(node, ast.Name) and id(node) not in callees
-    )
-
-
-def _bits(number: Number) -> int:
-    if isinstance(number, Fraction):
-        return number.numerator.bit_length() + number.denominator.bit_length()
-    return 0
-
-
-def _carry(quantity: Quantity, where: _Where, text: str) -> Quantity:
-    magnitude = quantity.magnitude
-    if isinstance(magnitude, Fraction) and _bits(magnitude) > _EXACT_BITS:
-        try:
-            magnitude = float(magnitude)
-        except OverflowError:
-            raise where.problem(f"{text!r} is too large for a float.") from None
-        quantity = _quantity(magnitude, _DIMENSIONLESS) * quantity.units
-    if isinstance(magnitude, float) and not math.isfinite(magnitude):
-        raise where.problem(f"{text!r} is not a finite number.")
-    return quantity
-
-
-class _Evaluator:
-    # Evaluates a vetted tree over variables held in SI base units; nothing is run as code.
-
-    def __init__(
-        self, env: Mapping[str, Quantity], units: Mapping[str, str], where: _Where, text: str
-    ) -> None:
-        self.env = env
-        self.units = units
-        self.where = where
-        self.text = text
-
-    def fail(self, reason: str) -> CaseValidationError:
-        return self.where.problem(f"{self.text!r}: {reason}")
-
-    def unlike(self) -> CaseValidationError:
-        return self.fail(
-            f"The expression adds or compares values of different dimensions{self.used()}."
-        )
-
-    def used(self) -> str:
-        used = sorted(
-            name
-            for name in self.units
-            if re.search(rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])", self.text)
-        )
-        return (
-            " (" + ", ".join(f"{name} is in {self.units[name]}" for name in used) + ")"
-            if used
-            else ""
-        )
-
-    def visit(self, node: ast.AST) -> Quantity:
-        quantity = self._visit(node)
-        return _carry(quantity, self.where, self.text)
-
-    def _visit(self, node: ast.AST) -> Quantity:
-        if isinstance(node, ast.Expression):
-            return self._visit(node.body)
-        if isinstance(node, ast.Constant):
-            value = node.value
-            assert isinstance(value, int | float)
-            return _quantity(Fraction(repr(value)), _DIMENSIONLESS)
-        if isinstance(node, ast.Name):
-            if node.id not in self.env:
-                known = ", ".join(sorted(self.env)) or "none"
-                raise self.fail(
-                    f"{node.id!r} is not a variable of the case. The case defines {known}."
-                )
-            return self.env[node.id]
-        if isinstance(node, ast.UnaryOp):
-            operand = self.visit(node.operand)
-            return -operand if isinstance(node.op, ast.USub) else operand
-        if isinstance(node, ast.BinOp):
-            return self._binary(node)
-        if isinstance(node, ast.Call):
-            return self._call(node)
-        raise self.fail("This evaluator does not read this expression.")  # pragma: no cover
-
-    def _binary(self, node: ast.BinOp) -> Quantity:
-        left = self.visit(node.left)
-        right = self.visit(node.right)
-        if isinstance(node.op, ast.Add | ast.Sub):
-            if left.dimensionality != right.dimensionality:
-                raise self.unlike()
-            return left + right if isinstance(node.op, ast.Add) else left - right
-        if isinstance(node.op, ast.Mult):
-            return left * right
-        if isinstance(node.op, ast.Div):
-            if right.magnitude == 0:
-                raise self.fail("The expression divides by zero.")
-            return left / right
-        return self._power(left, right)
-
-    def _dimensionless(self, quantity: Quantity, what: str) -> Number:
-        if not quantity.dimensionless:
-            raise self.fail(f"{what} must be dimensionless{self.used()}.")
-        magnitude = quantity.to(_DIMENSIONLESS).magnitude
-        assert isinstance(magnitude, Fraction | float)
-        return magnitude
-
-    def _power(self, base: Quantity, exponent: Quantity) -> Quantity:
-        power = self._dimensionless(exponent, "The exponent")
-        try:
-            if (
-                isinstance(power, Fraction)
-                and power.denominator == 1
-                and abs(power) <= _EXACT_POWER
-            ):
-                if base.magnitude == 0 and power < 0:
-                    raise self.fail("The expression divides by zero.")
-                return base ** int(power)
-            as_float = float(power)
-            raised = float(base.magnitude) ** as_float
-        except OverflowError:
-            raise self.fail("The result is too large for a float.") from None
-        except ZeroDivisionError:
-            raise self.fail("The expression divides by zero.") from None
-        if isinstance(raised, complex):
-            raise self.fail("The expression raises a negative number to a non-integer power.")
-        return _quantity(raised, _DIMENSIONLESS) * base.units**as_float
-
-    def _call(self, node: ast.Call) -> Quantity:
-        assert isinstance(node.func, ast.Name)
-        name = node.func.id
-        arguments = [self.visit(argument) for argument in node.args]
-        arity = {"sqrt": 1, "exp": 1, "log": 1, "abs": 1}
-        if name in arity and len(arguments) != arity[name]:
-            raise self.fail(f"The function {name} takes {arity[name]} argument.")
-        if name in ("min", "max"):
-            if not arguments:
-                raise self.fail(f"The function {name} takes at least one argument.")
-            if any(item.dimensionality != arguments[0].dimensionality for item in arguments):
-                raise self.fail(
-                    f"The function {name} compares values of different dimensions{self.used()}."
-                )
-            chosen = min if name == "min" else max
-            return chosen(arguments, key=lambda item: item.magnitude)
-        argument = arguments[0]
-        if name == "abs":
-            return abs(argument)
-        if name == "sqrt":
-            return self._power(argument, _quantity(0.5, _DIMENSIONLESS))
-        magnitude = self._dimensionless(argument, f"The argument of {name}")
-        try:
-            number = float(magnitude)
-        except OverflowError:
-            # An exact number beyond the range of a float still has a finite logarithm.
-            if name == "exp" or magnitude <= 0:
-                raise self.fail(f"The argument of {name} is beyond the range of a float.") from None
-            assert isinstance(magnitude, Fraction)  # a float cannot overflow on conversion
-            logarithm = math.log(magnitude.numerator) - math.log(magnitude.denominator)
-            return _quantity(logarithm, _DIMENSIONLESS)
-        try:
-            result = math.exp(number) if name == "exp" else math.log(number)
-        except (ValueError, OverflowError):
-            raise self.fail(f"The function {name} of {number:g} is not a finite number.") from None
-        return _quantity(result, _DIMENSIONLESS)
 
 
 def _definitions(raw: FieldValue, source: str) -> dict[str, Variable]:
@@ -487,61 +282,27 @@ def _definitions(raw: FieldValue, source: str) -> dict[str, Variable]:
     return found
 
 
-def _order(uses: Mapping[str, frozenset[str]], source: str) -> list[str]:
-    order: list[str] = []
-    state: dict[str, int] = {}
-
-    def visit(name: str, trail: list[str]) -> None:
-        if state.get(name) == 2:
-            return
-        if state.get(name) == 1:
-            cycle = [*trail[trail.index(name) :], name]
-            raise CaseValidationError(
-                f"variables.{name}: the variables refer to each other in a cycle: "
-                + " -> ".join(cycle)
-                + ". Remove one reference of the cycle.",
-                case_paths=tuple(f"variables.{each}" for each in dict.fromkeys([name, *cycle])),
-                file=source,
-            )
-        state[name] = 1
-        for used in sorted(uses[name]):
-            if used in uses:
-                visit(used, [*trail, name])
-        state[name] = 2
-        order.append(name)
-
-    for name in uses:
-        visit(name, [])
-    return order
-
-
 def _variable_value(
     name: str,
     variable: Variable,
-    tree: ast.Expression | None,
-    env: dict[str, Quantity],
+    expression: Expression | None,
+    env: dict[str, Value],
     units: Mapping[str, str],
     source: str,
-) -> Quantity:
+) -> Value:
     where = _Where(source, f"variables.{name}")
-    declared = _quantity(Fraction(1), variable.unit).dimensionality
-    if tree is None:
+    if expression is None:
         assert variable.value is not None
-        return _quantity(Fraction(repr(variable.value)), variable.unit).to_root_units()
-    assert variable.expression is not None
-    evaluator = _Evaluator(env, units, where, variable.expression)
-    result = evaluator.visit(tree)
-    if result.dimensionality != declared:
+        return root(Fraction(repr(variable.value)), variable.unit)
+    site = _Site(where, units)
+    result = walk(expression, env, EXACT, site)
+    if result.unit.dimensionality != quantity(Fraction(1), variable.unit).dimensionality:
         raise where.problem(
-            f"{variable.expression!r}{evaluator.used()} does not have the dimension "
+            f"{expression.text!r}{units_read(expression, site)} does not have the dimension "
             f"of its declared unit {variable.unit!r}. Change the expression or the unit."
         )
-    return result.to_root_units()
-
-
-def _back(quantity: Quantity, unit: str) -> float:
-    magnitude = quantity.to(_registry().parse_units(unit)).magnitude
-    return float(magnitude)
+    converted = quantity(result.magnitude, result.unit).to_root_units()
+    return Value(converted.magnitude, converted.units)
 
 
 def resolve(raw: FieldValue, source: str) -> tuple[FieldValue, Resolution | None]:
@@ -566,15 +327,15 @@ def resolve(raw: FieldValue, source: str) -> tuple[FieldValue, Resolution | None
             return {key: value for key, value in raw.items() if key != "variables"}, None
         return raw, None
 
-    trees: dict[str, ast.Expression | None] = {}
+    trees: dict[str, Expression | None] = {}
     uses: dict[str, frozenset[str]] = {}
     for name, variable in definitions.items():
         where = _Where(source, f"variables.{name}")
         if variable.expression is None:
             trees[name], uses[name] = None, frozenset()
         else:
-            tree = _parse(variable.expression, where)
-            trees[name], uses[name] = tree, _names(tree)
+            tree = parse(variable.expression, where)
+            trees[name], uses[name] = tree, tree.names
     unknown = sorted({used for names in uses.values() for used in names} - set(definitions))
     if unknown:
         owner = next(name for name, names in uses.items() if unknown[0] in names)
@@ -583,11 +344,11 @@ def resolve(raw: FieldValue, source: str) -> tuple[FieldValue, Resolution | None
             f"The case defines {', '.join(definitions) or 'none'}."
         )
 
-    env: dict[str, Quantity] = {}
+    env: dict[str, Value] = {}
     units = {name: variable.unit for name, variable in definitions.items()}
-    for name in _order(uses, source):
+    for name in order(uses, _Cycles(source)):
         env[name] = _variable_value(name, definitions[name], trees[name], env, units, source)
-    values = {name: _back(env[name], definitions[name].unit) for name in definitions}
+    values = {name: float(in_unit(env[name], definitions[name].unit)) for name in definitions}
 
     resolved = _copy(raw)
     resolved.pop("variables", None)
@@ -598,18 +359,19 @@ def resolve(raw: FieldValue, source: str) -> tuple[FieldValue, Resolution | None
         assert leaf is not None
         generic, kind, _ = leaf
         where = _Where(source, dotted)
-        tree = _parse(text, where)
-        used = _names(tree)
-        result = _Evaluator(env, units, where, text).visit(tree)
+        site = _Site(where, units)
+        expression = parse(text, where)
+        used = expression.names
+        result = walk(expression, env, EXACT, site)
         unit = field_unit(generic)
-        expected = _quantity(Fraction(1), unit).dimensionality
-        if result.dimensionality != expected:
+        expected = quantity(Fraction(1), unit).dimensionality
+        if result.unit.dimensionality != expected:
             raise where.problem(
-                f"{text!r}{_Evaluator(env, units, where, text).used()} does not have the "
+                f"{text!r}{units_read(expression, site)} does not have the "
                 f"dimension that this field takes: {unit}{_suffix_text(unit)}. "
                 "Change the expression."
             )
-        number = result.to(_registry().parse_units(unit)).magnitude
+        number = in_unit(result, unit)
         _place(resolved, parts, _as_field(number, kind, where, text, unit))
         expressions[dotted] = text
         field_uses[dotted] = used
