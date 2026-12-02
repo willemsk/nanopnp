@@ -2,43 +2,42 @@
 
 ## Step
 
-Plan, fourth helper (Fable 5.2 at high): the third round's answers are recorded, the Phase 7 plan is amended by
-one package, and the plan is finished, self-checked and committed; its pull request is open. The plan step ends
-here.
+Implement, first helper (Opus 5.5 at high): items 1 to 3 are done and ticked; item 3, the compaction checkpoint,
+ends this helper. The branch was restarted from `origin/main` at `1e35866`; this hand-back lands with the lease of
+the plan's last push, `d1108a7`.
 
 ## Done
 
-- `61eefbd` `docs: amend the Phase 7 plan — a field's name set in the physics model, WP7.18`: RUL-7.05-4,
-  RUL-P7.2-1 with its record and holds file, WP7.18's entry, §8.1's Phase 7 row, §8.3 and §2.7's v0.8 row.
-- `794636d` `docs: WP7.05 implementation plan`: the plan, RUL-7.05-5, §3.1's NOTE on a definition over a solved
-  run, §5.3.5's sentence, §5.1's two rows, VER-92 with its rows of Appendix A, REV-7.05-1 and the stream's page.
-- `docs: WP7.05 hand-off, plan done`: this note.
+- `bc8d30b` `refactor: one walk over an expression's tree, its arithmetic in ops (WP7.05 item 1)`
+- `f2acbb2` `docs: tick WP7.05 item 1`
+- `01c9e2d` `feat: definitions over a solved run, checked once and read on arrays (WP7.05 item 2)`
+- `0c44ef6` `docs: tick WP7.05 item 2`
+- `f00515b` `docs: tick WP7.05 item 3, the compaction checkpoint`
+- `docs: WP7.05 hand-off, implement item 3`: this note.
 
 ## Measured
 
-- 5,106 words in the plan (cap 3,850): 1,330 in Grounding, 1,536 in Implementation details (cap 1,100), 2,240
-  outside both (cap 1,650); 275 in the In brief. RUL-7.05-2 exceeds the caps.
-- 3,120 words in the Phase 7 plan without its report; 2,938 before the amendment, against a target of 2,750.
-- 13 s: the strict documentation build on `794636d`, exit 0.
+- 2.2 s: `tests/tier1/test_definitions.py`, parts (a) to (d), 4 tests.
+- 101 s: `tests/tier1/test_variables.py`, `test_models.py` and `test_error_base.py`, 34 tests, on item 1.
 
 ## Decided
 
-- Round three, verbatim. Field names: "In the physics model". Ion currents: "As solved, limits stated
-  (Recommended)".
-- The new package is WP7.18, built after WP7.05 and before WP7.06. It keeps the last number, since records and
-  open items name WP7.06 to WP7.17. Its entry holds what the option stated: a table in the physics model's file,
-  a new version of the case file's format, a table in the Physics suite, and no stored result moved.
-- The estimate rose by the option's cost, with 4 touches taken for "a touch more": 21 sessions, 37 to 72 agent
-  hours and 104 touches.
-- "The variable's description" of the delivery's option is `Definitions.description(name)`, the library's
-  sentence for an entry and for the two components of a current density; its wording is in the plan's details.
-- Part (f) of VER-92 is in `tests/tier1/test_results.py`, on the walked pore's fields.
-- The holds lines of RUL-7.05-1, -2, -3 and -5 keep `open: WP7.05`; the plan's item 6 drops it.
-- `CLAUDE.md`'s lines of `post/` and `api/` are not edited: the last note listed them, and a note of a helper
-  does not authorise that file's change. The author may ask for it.
-- The option's own words and previews were read from the session's transcript, as the last note held the labels
-  alone.
-- The pull request's boxes for the push gate are unticked until the land of this hand-back passes.
+- `io/expressions.py`'s signatures differ from the plan's sketch, not its decisions: `parse(text, site)` returns an
+  `Expression` (text, tree, names); `walk(expression, env, ops, site)`; `Site.unknown(name)` returns the
+  sentence, which the walk raises through `Fault.problem`, so VER-88 (c) reads every raise; `order(uses, site)`
+  raises `site.cycle(names)`. `Value(magnitude, unit)` holds root units; `root`, `in_unit`, `quantity`,
+  `registry`, `units_read`, `EXACT` are public there. `io.variables` re-exports its old names through `__all__`.
+- A unit's exponent is a fraction in the walk (`_exponent`): a float within 10⁻¹² of a fraction of denominator at
+  most 1000 is taken as it. Without it `(c*a**3)**(1/3)` had no dimension that `mol**(1/3)` declares, as pint
+  parses that exponent as a `Fraction`. Case variables gain this too; no resolved number moves.
+- `Definitions` is a frozen dataclass; `check` and `for_fields` build it through `_checked`, which takes the
+  hidden names, the binding of a symbol to `(key, component)` and the sentences. A constant entry is evaluated
+  from its exact value, not by the array walk.
+- The library's `j_<symbol>` entries are made in item 2 from any `(n, 2)` key `j_<species>_A_m2`. Until item 4
+  adds `Unit("_A_m2", …)` to `core/quantities.py:UNITS`, such a key reads as dimensionless and the entry's check
+  refuses: item 4 must add the row before any fields file holds the key.
+- `post/definitions.py:_DENSITY_SENTENCE`'s comment names
+  `knowledge/06-numerics-fem/the-sampled-current-density-at-a-wall.md`: item 6 writes the concept at that path.
 
 ## Open
 
@@ -46,12 +45,13 @@ None.
 
 ## Next
 
-The author merges the plan's pull request, `docs: plan WP7.05: The definitions`. Then `/np-carry wp 7.05` builds
-from `main`: the first helper of the build reads `docs/plans/phase-7/wp7.05-the-definitions.md` and starts its
-item 1 in `src/nanopnp/io/expressions.py`, new, and `src/nanopnp/io/variables.py`, checking it with
+The main session lands this hand-back with `just land <log> --lease d1108a7c460bef43a8e52a30dafea851922c97e8`.
+Then a fresh builder runs `/np-implement wp 7.05` and starts item 4: the `_A_m2` row of
+`src/nanopnp/core/quantities.py:UNITS`, `current_densities` in `src/nanopnp/post/qoi.py` and its sampling in
+`src/nanopnp/post/export.py:fields_of`, checked with
 
 ```bash
-uv run pytest tests/tier1/test_variables.py tests/tier1/test_models.py tests/tier1/test_error_base.py
+uv run pytest tests/tier1/test_quantities.py tests/tier1/test_field_export.py tests/tier1/test_analysis.py tests/tier1/test_figures.py
 ```
 
-After WP7.05's merge, `/np-plan wp 7.18` plans the names in the physics model.
+No pull request is open for the package; item 6's helper opens it after the last item, by `finish.md`.
