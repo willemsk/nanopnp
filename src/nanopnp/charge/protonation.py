@@ -32,7 +32,13 @@ from nanopnp.charge.pqr import (
     read_pqr,
     write_pqr,
 )
-from nanopnp.core.errors import EXIT_GATE, ComputedValueError, MissingFileError, NanopnpError
+from nanopnp.core.errors import (
+    EXIT_GATE,
+    ComputedValueError,
+    MissingFileError,
+    NanopnpError,
+    UnknownNameError,
+)
 from nanopnp.core.hashing import Canonicalisable, file_hash
 from nanopnp.core.stages import (
     CancelToken,
@@ -834,7 +840,7 @@ def _unapplied(
 def _table_radius(radius_set: RadiusSet, resname: str, name: str) -> float:
     try:
         return radius_set.radius_A(resname, name)
-    except KeyError:
+    except UnknownNameError:
         parent = parent_residue(resname)
         if parent == resname:
             raise
@@ -866,7 +872,7 @@ def _radii(
     for (resname, name, radius), count in sorted(counts.items()):
         try:
             table = _table_radius(radius_set, resname, name)
-        except KeyError:
+        except UnknownNameError:
             unresolved += count
             heavy_unresolved += 0 if is_hydrogen(name) else count
             if len(unresolved_names) < 10:

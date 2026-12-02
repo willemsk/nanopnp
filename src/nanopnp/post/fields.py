@@ -349,7 +349,7 @@ def _carried(first: SolutionFields, second: SolutionFields, quantity: str) -> No
     for which, fields in (("first", first), ("second", second)):
         try:
             field_values(fields, quantity)
-        except KeyError as error:
+        except UnknownNameError as error:
             if "is a vector" in str(error):
                 raise
             missing.append(which)
