@@ -2,57 +2,56 @@
 
 ## Step
 
-Plan, third helper (Fable 5.2 at high): round two's answers are read, two of them recorded and written into the
-draft; the first was a question back, so a third round of two questions is with the author.
+Plan, fourth helper (Fable 5.2 at high): the third round's answers are recorded, the Phase 7 plan is amended by
+one package, and the plan is finished, self-checked and committed; its pull request is open. The plan step ends
+here.
 
 ## Done
 
-- `docs: WP7.05 hand-off, plan`: the draft's D2, D4 and new D9 with their facts, details and VER-92 parts (f)
-  and (g); the record of RUL-7.05-1 to RUL-7.05-3; the phase plan's amended WP7.05 entry; this note.
+- `61eefbd` `docs: amend the Phase 7 plan — a field's name set in the physics model, WP7.18`: RUL-7.05-4,
+  RUL-P7.2-1 with its record and holds file, WP7.18's entry, §8.1's Phase 7 row, §8.3 and §2.7's v0.8 row.
+- `794636d` `docs: WP7.05 implementation plan`: the plan, RUL-7.05-5, §3.1's NOTE on a definition over a solved
+  run, §5.3.5's sentence, §5.1's two rows, VER-92 with its rows of Appendix A, REV-7.05-1 and the stream's page.
+- `docs: WP7.05 hand-off, plan done`: this note.
 
 ## Measured
 
-- 4,523 words in the draft: 1,330 in Grounding, 1,415 in Implementation details (cap 1,100), 1,778 outside both
-  (cap 1,650) before an In brief of about 250. RUL-7.05-2 exceeds the caps; trim prose only.
+- 5,106 words in the plan (cap 3,850): 1,330 in Grounding, 1,536 in Implementation details (cap 1,100), 2,240
+  outside both (cap 1,650); 275 in the In brief. RUL-7.05-2 exceeds the caps.
+- 3,120 words in the Phase 7 plan without its report; 2,938 before the amendment, against a target of 2,750.
+- 13 s: the strict documentation build on `794636d`, exit 0.
 
 ## Decided
 
-- Round two, verbatim. Names: "Renamable per project sounds like the better option, but then where is that
-  renaming happening? Where does the user change it in the command line mode, and where in the GUI mode?" Study
-  values: "Yes, read them (Recommended)". Ion currents: "One larger package".
-- The first is no ruling (`.claude/workflow/author.md`); the author was answered with the places, in the
-  round's brief.
-- Round one's "Short symbols" and "All three now" stand, by the main session's word.
-- D9's error at a charged wall is new since the author chose the larger package, so its delivery is asked.
-- The finishing commit still owes: the In brief; the work items with executors, done-criteria and the checkpoint;
-  VER-92's row in `specification/07-verification/02-tier-1.md` and Appendix A's rows of FR-32 and FR-39; the NOTE
-  on a definition beside §3.1's NOTE on a field read between its nodes, stating D2, D3, D4 and D9 as ruled, D9's
-  with NUM-23, the stabilisation's part it lacks and the measured wall error; §5.3.5's sentence, the study's
-  variables added; §5.1's rows of `post/` and `api/`, and `CLAUDE.md`'s; the `.holds.yaml` lines set to their
-  clauses; `REV-7.05-1`, the density in the XDMF export, for WP7.11; the stream's `current.md`; the status line.
+- Round three, verbatim. Field names: "In the physics model". Ion currents: "As solved, limits stated
+  (Recommended)".
+- The new package is WP7.18, built after WP7.05 and before WP7.06. It keeps the last number, since records and
+  open items name WP7.06 to WP7.17. Its entry holds what the option stated: a table in the physics model's file,
+  a new version of the case file's format, a table in the Physics suite, and no stored result moved.
+- The estimate rose by the option's cost, with 4 touches taken for "a touch more": 21 sessions, 37 to 72 agent
+  hours and 104 touches.
+- "The variable's description" of the delivery's option is `Definitions.description(name)`, the library's
+  sentence for an entry and for the two components of a current density; its wording is in the plan's details.
+- Part (f) of VER-92 is in `tests/tier1/test_results.py`, on the walked pore's fields.
+- The holds lines of RUL-7.05-1, -2, -3 and -5 keep `open: WP7.05`; the plan's item 6 drops it.
+- `CLAUDE.md`'s lines of `post/` and `api/` are not edited: the last note listed them, and a note of a helper
+  does not authorise that file's change. The author may ask for it.
+- The option's own words and previews were read from the session's transcript, as the last note held the labels
+  alone.
+- The pull request's boxes for the push gate are unticked until the land of this hand-back passes.
 
 ## Open
 
-1. "May a project change the names the physics gives the solved fields, and where?" Options: "Fixed, own name by
-   a line (Recommended)"; "A table in the results"; "In the physics model".
-2. "How is each ion's current density delivered, given its error at a charged wall?" Options: "As solved, limits
-   stated (Recommended)"; "With a caution on coarse runs"; "Move it to the exports".
+None.
 
 ## Next
 
-Read the draft, `docs/plans/phase-7/wp7.05-the-definitions.md`, and the record. Add RUL-7.05-4 (the renaming) and
-RUL-7.05-5 (the delivery) as `.claude/skills/np-plan/rulings.md` says, each with its `.holds.yaml` line. By answer:
+The author merges the plan's pull request, `docs: plan WP7.05: The definitions`. Then `/np-carry wp 7.05` builds
+from `main`: the first helper of the build reads `docs/plans/phase-7/wp7.05-the-definitions.md` and starts its
+item 1 in `src/nanopnp/io/expressions.py`, new, and `src/nanopnp/io/variables.py`, checking it with
 
-1. "Fixed": D2 as drafted. "A table in the results": `for_fields` and `RunData.definitions` take `names`, a
-   symbol to the project's name, checked as an entry's name, the symbol then unknown; a part of VER-92; a review
-   item for Phase 8's `results.yaml` table and its screen. "In the physics model": D2 as drafted for this
-   package, then `np-plan/amend.md` for a package of its own, RUL-P7.2-1.
-2. "As solved": D9 as drafted. "With a caution": ground `mesh/sizing.py` and the manifest's
-   `geometry_and_mesh.sizing.wall` (`wall_h_nm`, `debye_length_nm`; absent for a supplied mesh), then add
-   `Definitions.caution(name)`, a sentence for an entry reading a `j_` component where the wall size exceeds a
-   fifth of the Debye length or is not recorded. "Move it": take D9, Item 3 and part (g) out, D4's `j_` entries
-   too; `REV-7.05-1` carries them with the measurements to WP7.11, whose phase entry is amended; RUL-7.05-2's
-   first cell gets the pointer; restore the phase plan's verification row.
+```bash
+uv run pytest tests/tier1/test_variables.py tests/tier1/test_models.py tests/tier1/test_error_base.py
+```
 
-Write what *Decided* lists as owed, run the self-check of `.claude/skills/np-plan/review.md`, count the plan's
-words with `wc -w`, and commit `docs: WP7.05 implementation plan`.
+After WP7.05's merge, `/np-plan wp 7.18` plans the names in the physics model.
