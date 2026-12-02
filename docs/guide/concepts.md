@@ -71,6 +71,9 @@ input hashes, the environment, the mesh and its quality, the charge, the materia
 settings, the stabilisation mode, and every switch set away from the validated model. See
 [Provenance and deviations](provenance.md).
 
+The run record is read by its schema. A record an earlier version wrote is refused, and its run is
+not listed, until its case runs again; nothing converts it before version 1.
+
 ## Gates
 
 Wherever a number could go quietly wrong, nanopnp checks it and aborts the run instead of reporting
