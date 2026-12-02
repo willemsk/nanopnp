@@ -200,7 +200,7 @@ def plot_field(
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         The run holds no such field.
     InvalidValueError
         ``halfrange`` is given for a field not drawn about zero, or is not positive, or
