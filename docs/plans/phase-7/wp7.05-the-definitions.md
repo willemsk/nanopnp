@@ -356,7 +356,7 @@ solve hash, each value `RunData.fields()`'s. `render_fields` calls `RunData.open
   `tests/tier1/test_results.py`, new, parts (e) to (g), `tests/tier1/test_analysis.py`,
   `tests/tier1/test_gui_render.py`, `tests/tier1/test_layering.py` and `tests/tier1/test_public_api.py` pass.
   **Executor:** main
-- [ ] 6. The records: `changelog.d/wp7.05.md`, what is added; `docs/guide/python.md`, a section on a definition
+- [x] 6. The records: `changelog.d/wp7.05.md`, what is added; `docs/guide/python.md`, a section on a definition
   over a solved run, with the current density's limits and their numbers (RUL-7.05-5); in
   `knowledge/06-numerics-fem/`, a concept on the array walk's traps and one on the sampled current density's
   error at a wall, each `[tested: …]` by VER-92's tests, with the note `knowledge/log.d/<date>-wp7.05.md`; the
