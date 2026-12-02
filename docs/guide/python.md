@@ -270,6 +270,12 @@ variable of the run's study is read by its own name, at the value and in the uni
 where a field, `r`, `z`, a number of the record or a definition has that name, that one is read, and
 `definitions.hidden` lists the variable.
 
+A model that names its fields (`physics.names`, see [Case files](case-files.md#the-names-of-the-solved-fields))
+is read in its own names: `run.names()` returns the run's table, and `run.definitions()` reads each field by it.
+`run.definitions(entries, names=other.names())` reads the run in another run's names instead, so that one formula,
+written in the first run's names, reads a second run whose names differ. `definitions.unused` lists each key of
+the table that is no field of the run.
+
 The library's list comes with every run: `F`, the Faraday constant; `speed`, the size of the flow
 velocity; `space_charge`, `F Σ zᵢ cᵢ` in C/m³; and for each species its current density's size,
 `j_Na` in A/m². `definitions.description(name)` gives each one's sentence.
