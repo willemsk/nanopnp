@@ -21,7 +21,7 @@ from nanopnp.io.vocabulary import (
 )
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS
 from nanopnp.physics.interface import DIRICHLET_BULK, ModelSolution, PhysicsModel
-from nanopnp.physics.registry import transport_model
+from nanopnp.physics.registry import solves_transport, transport_model
 from nanopnp.post.fields import (
     FIELDS_FILE_SCHEMA,
     FieldInfo,
@@ -51,6 +51,7 @@ __all__ = [
     "attribute_name",
     "current_density_name",
     "export_fields",
+    "field_keys",
     "field_scale",
     "fields_of",
     "logarithmic_fields",
@@ -131,6 +132,18 @@ def attribute_name(field: str) -> str:
 def current_density_name(species: str) -> str:
     """Return the SI attribute name of one species' current density, ``j_<species>_A_m2``."""
     return f"j_{species}_A_m2"
+
+
+def field_keys(model: PhysicsModel) -> dict[str, int]:
+    """Return each key a solved state's fields file stores, with its number of components."""
+    keys = {
+        attribute_name(field.name): 2 if field.element == "vector_h1" else 1
+        for field in model.fields
+        if field.element != "number"
+    }
+    if solves_transport(model):
+        keys.update({current_density_name(species): 2 for species in model.species})
+    return keys
 
 
 def field_scale(field: str, scales: Scales) -> float:

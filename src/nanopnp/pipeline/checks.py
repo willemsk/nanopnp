@@ -44,10 +44,12 @@ from nanopnp.materials.models import registered_models as correction_models
 from nanopnp.mesh.ingest import SOLID_MATERIALS, fluid_permittivity_refusal, permittivity_paths
 from nanopnp.mesh.meshers import registered_meshers
 from nanopnp.numerics.linear import registered_solvers, rejection
-from nanopnp.physics.interface import LADDER_STRATEGY
+from nanopnp.physics.interface import LADDER_STRATEGY, PhysicsModel
 from nanopnp.physics.registry import declaration, registered_models
 from nanopnp.physics.stabilisation import inf_sup_problem, registered_stabilisations
 from nanopnp.physics.steric import registered_steric_models
+from nanopnp.post.definitions import DefinitionError, field_names
+from nanopnp.post.export import field_keys
 from nanopnp.post.outputs import provided, registered_outputs
 
 __all__ = [
@@ -55,6 +57,7 @@ __all__ = [
     "ELEMENT_LABELS",
     "check_document",
     "check_exclusion_offset",
+    "check_names",
     "check_operating_point",
     "check_species",
     "element_orders",
@@ -1223,6 +1226,16 @@ def _check_outputs(document: CaseDocument) -> None:
         f"{', '.join(unoffered)} from outputs.",
         case_paths=("outputs", "physics.model"),
     )
+
+
+def check_names(document: CaseDocument, model: PhysicsModel) -> None:
+    """Refuse a ``physics.names`` that gives a field a name reserved or held twice."""
+    try:
+        field_names(field_keys(model), document.physics.names)
+    except DefinitionError as error:
+        raise CaseValidationError(
+            f"physics.names: {error}", case_paths=("physics.names",)
+        ) from error
 
 
 def check_operating_point(document: CaseDocument) -> None:

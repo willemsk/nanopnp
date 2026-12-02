@@ -52,6 +52,7 @@ from nanopnp.physics.registry import build_case_model, declaration
 from nanopnp.pipeline.checks import (
     check_document,
     check_exclusion_offset,
+    check_names,
     check_operating_point,
     check_species,
     element_orders,
@@ -378,6 +379,7 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
             f"physics.model {physics.model!r} cannot be built for this case: {error}",
             case_paths=("physics.model",),
         ) from error
+    check_names(document, model)
     spacing = _outline_spacing(document, where)
     resolved = ResolvedCase(
         document=document,
