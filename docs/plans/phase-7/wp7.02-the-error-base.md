@@ -37,6 +37,11 @@ compared as after every package.
 
 **Your call.** None now: you ruled both questions. Approve the plan by merging it.
 
+**Outcome.** Reviewed by `np-reviewer` (report `docs/code_reviews/wp7.02.md`): eight findings, all fixed in
+`50c0322`, none left. Measured cost: 1 plan session and 2 carried implement sessions, 9.0 agent hours to the review's
+start, 9.7 agent hours over the whole package (37 sub-agents, 5 touches), against the estimate of 4 to 6 agent hours
+and four touches; claude-fable-5-2 0.07 M out, claude-opus-5-5 0.60 M out, claude-sonnet-5-5 0.41 M out.
+
 ## Execution brief
 
 **Scope.** One base for every library error, its case paths and file as fields, no built-in parent; the exit
