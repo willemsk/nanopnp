@@ -1,7 +1,17 @@
 # WP7.02 — The error base
 
-**Status: planned, not started, 1 December 2026.** Drafted by Fable 5.2 at high effort on the code at `296a6e6`,
-finished by Opus 5.5 at high effort. It inherits WP7.01's Python 3.12 and nothing else.
+**Status: delivered, 2 December 2026.**
+Every library error descends from `NanopnpError` alone, a public name, and carries its case paths and its file as
+fields (§8.2.50 AZ3; RUL-7.02-2); each class declares its exit code, and `EXIT_CODES` and `EXCLUDED` are gone
+(IF-02; VER-32). The 450 raises of a built-in class became `InvalidValueError` (241), `UnknownNameError` (50),
+`MissingFileError` (29), `ComputedValueError` (39) or a listed row (RUL-7.02-1); VER-70 reads the last. The
+workbench's readers take the field from `case_paths` (item 4; REV-242's fourth point and REV-254's readers fixed);
+each catch of a built-in class names the own classes (item 6's Outcome). VER-88 guards it all in Tier 1
+(`tests/tier1/test_error_base.py`). Live: a new error class descends from the base or an own class and declares
+`exit_code`, one exiting 1 with its `Exit 1:` reason; a built-in raise needs a `BUILTIN_RAISES` row; a raise
+naming a case field passes `case_paths`; a catch names the own class. The words are WP7.14's.
+Planned 1 December 2026, drafted by Fable 5.2 at high effort on the code at `296a6e6`, finished by Opus 5.5 at high
+effort. It inherits WP7.01's Python 3.12 and nothing else.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
