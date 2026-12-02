@@ -126,7 +126,7 @@ distinction is enforced.
 _METACHARACTERS: frozenset[str] = frozenset(".*+?[](){}^$\\")
 
 
-class MeshVocabularyError(NanopnpError, ValueError):
+class MeshVocabularyError(NanopnpError):
     """A supplied mesh's groups and the names this run selects on do not line up."""
 
     exit_code = EXIT_GATE

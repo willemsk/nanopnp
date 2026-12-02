@@ -143,7 +143,7 @@ OPERATOR_KEYS: tuple[str, ...] = (
 )
 
 
-class StateMismatchError(NanopnpError, RuntimeError):
+class StateMismatchError(NanopnpError):
     """A stored state does not describe the run it is restored into; raised rather than adapted."""
 
     exit_code = EXIT_GATE

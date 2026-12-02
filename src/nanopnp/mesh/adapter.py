@@ -48,13 +48,13 @@ writes.
 _SUFFIXES: dict[str, str] = {".msh": "gmsh", ".vol": "netgen", ".vol.gz": "netgen"}
 
 
-class MeshFormatError(NanopnpError, ValueError):
+class MeshFormatError(NanopnpError):
     """A mesh file cannot be read: unknown format, or unreadable contents."""
 
     exit_code = EXIT_GATE
 
 
-class MeshDataError(NanopnpError, ValueError):
+class MeshDataError(NanopnpError):
     """A :class:`MeshData` is not a well-formed tagged mesh."""
 
     exit_code = EXIT_GATE

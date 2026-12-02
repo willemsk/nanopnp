@@ -97,7 +97,7 @@ EXCLUSION_CONSTANTS: Mapping[str, Canonicalisable] = {
 _ARC_RTOL = 1e-9
 
 
-class RegionGateError(NanopnpError, ValueError):
+class RegionGateError(NanopnpError):
     """Stage 5's region failed a junction criterion.
 
     Parameters

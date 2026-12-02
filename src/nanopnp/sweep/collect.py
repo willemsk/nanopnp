@@ -37,7 +37,7 @@ CSV_NOTE = (
 )
 
 
-class SweepCollectionError(NanopnpError, RuntimeError):
+class SweepCollectionError(NanopnpError):
     """A dataset cannot be built from the members that ran."""
 
     exit_code = EXIT_GATE

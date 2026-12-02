@@ -98,7 +98,7 @@ if TYPE_CHECKING:  # pragma: no cover - imported for annotations only
     from nanopnp.io.defaults import ContributedDeviation
 
 
-class Cancelled(NanopnpError, RuntimeError):  # noqa: N818 - see the docstring: this is not a failure
+class Cancelled(NanopnpError):  # noqa: N818 - see the docstring: this is not a failure
     """A stage was cancelled through its cancel token and did not finish; not a failure."""
 
     exit_code = EXIT_CANCELLED
@@ -199,7 +199,7 @@ def report(progress: Progress | None, fraction: float, message: str) -> None:
         progress(min(1.0, max(0.0, fraction)), message)
 
 
-class NotBuilt(NanopnpError, LookupError):  # noqa: N818 - a forecast's question, not a failure
+class NotBuilt(NanopnpError):  # noqa: N818 - a forecast's question, not a failure
     """A forecast reached into the payload of an upstream artefact that no stage has built yet.
 
     Exit 1: a forecast's question, which the forecast that asks it catches: it marks a payload
@@ -298,7 +298,7 @@ class StageEntry:
     figure: str | None = None
 
 
-class MissingExtraError(NanopnpError, ImportError):
+class MissingExtraError(NanopnpError):
     """Raised when a registered stage needs an optional extra that is not installed.
 
     Parameters

@@ -102,7 +102,7 @@ WARM_START_BARRIERS: tuple[str, ...] = (
 )
 
 
-class SweepPlanError(NanopnpError, ValueError):
+class SweepPlanError(NanopnpError):
     """A sweep cannot be planned as written; the message names what was wrong and where."""
 
     exit_code = EXIT_CASE

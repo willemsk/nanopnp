@@ -231,7 +231,7 @@ def compare(
     return Verdict(walk, mode, tolerance, drifts, failure)
 
 
-class FoldError(NanopnpError, ValueError):
+class FoldError(NanopnpError):
     """A record :func:`fold` refuses: it would overwrite, or push a tolerance past the ceiling.
 
     Exit 1: raised only when the VER-62 golden's merge script folds a recorded walk in; no

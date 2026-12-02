@@ -51,7 +51,7 @@ ELECTRODES: frozenset[str] = frozenset({"cis", "trans"})
 LADDER_START_CONCENTRATION_M = 0.05
 
 
-class TransferError(NanopnpError, RuntimeError):
+class TransferError(NanopnpError):
     """A solution cannot be carried onto the next rung's space; raised rather than guessed at."""
 
     exit_code = EXIT_CONVERGENCE

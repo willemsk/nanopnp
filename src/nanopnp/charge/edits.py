@@ -29,7 +29,7 @@ POSITION_TOLERANCE_NM = 1e-9
 """Below this a coordinate counts as unchanged: the table rounds them to 1e-4 nm (0.001 Å)."""
 
 
-class EditError(NanopnpError, ValueError):
+class EditError(NanopnpError):
     """A residue edit that names a residue or group atoms the table does not hold."""
 
     exit_code = EXIT_CASE

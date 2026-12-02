@@ -151,13 +151,13 @@ size ``h``, 6e-4 on ClyA's 0.1 nm protein elements, where the ramp's kinks leave
 """
 
 
-class FieldDocumentError(NanopnpError, ValueError):
+class FieldDocumentError(NanopnpError):
     """A field document is not one, or does not describe the data it names."""
 
     exit_code = EXIT_GATE
 
 
-class ChargeFieldError(NanopnpError, ValueError):
+class ChargeFieldError(NanopnpError):
     """A supplied field failed one of the charge gates."""
 
     exit_code = EXIT_GATE

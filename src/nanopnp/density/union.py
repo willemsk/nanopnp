@@ -37,7 +37,7 @@ SLAB_CELLS = 4_000_000
 BATCH_TERMS = 1_000_000
 
 
-class DensityGateError(NanopnpError, RuntimeError):
+class DensityGateError(NanopnpError):
     """The density map is not finite or leaves [0, 1]."""
 
     exit_code = EXIT_GATE

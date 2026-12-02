@@ -36,7 +36,7 @@ NM2_TO_M2 = 1e-18
 UNIFORM_TOL_NM = 1e-9
 
 
-class GridFormatError(NanopnpError, ValueError):
+class GridFormatError(NanopnpError):
     """A grid file cannot be read or written in the format it names."""
 
     exit_code = EXIT_GATE

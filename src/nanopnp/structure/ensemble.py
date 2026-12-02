@@ -30,7 +30,7 @@ ORIENTATION_RULE = (
 )
 
 
-class EnsembleFormatError(NanopnpError, ValueError):
+class EnsembleFormatError(NanopnpError):
     """A stage-1 payload file is not an aligned ensemble this release reads."""
 
     exit_code = EXIT_GATE

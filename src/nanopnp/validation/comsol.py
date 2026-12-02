@@ -103,7 +103,7 @@ PROTONATION_VERDICT_KEYS: frozenset[str] = frozenset({"gates"})
 AXIS_TOL_NM = 1e-6
 
 
-class GoldenError(NanopnpError, ValueError):
+class GoldenError(NanopnpError):
     """Raised when a golden cannot be ingested, or cannot be trusted once read."""
 
     exit_code = EXIT_GATE

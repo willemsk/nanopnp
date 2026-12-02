@@ -47,7 +47,7 @@ MESH_FILENAME = "mesh.msh"
 """The generated mesh's file in the stage-6 workspace, and its payload file name."""
 
 
-class WallSizeGateError(NanopnpError, ValueError):
+class WallSizeGateError(NanopnpError):
     """A generated mesh's ``wall`` is coarser than its size field asked for."""
 
     exit_code = EXIT_GATE

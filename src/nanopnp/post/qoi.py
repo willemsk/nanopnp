@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 ROUTE_AGREEMENT_TOLERANCE = 1.0e-3
 
 
-class RouteDisagreementError(NanopnpError, RuntimeError):
+class RouteDisagreementError(NanopnpError):
     """The two current routes disagree beyond tolerance, so no current is reported."""
 
     exit_code = EXIT_GATE

@@ -209,7 +209,7 @@ class ContributedDeviation:
         return {"source": self.source, "description": self.description}
 
 
-class UnknownSwitchPathError(NanopnpError, KeyError):
+class UnknownSwitchPathError(NanopnpError):
     """A dotted path does not name a field of the case document.
 
     Exit 1: internal: the switch paths are a frozen enumeration checked by VER-24 in

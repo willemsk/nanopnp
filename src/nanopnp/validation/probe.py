@@ -39,7 +39,7 @@ DEFAULT_MARGIN_NM = 0.05
 COMSOL_LENGTH_SCALE_M = 1e-9
 
 
-class ProbeGridError(NanopnpError, ValueError):
+class ProbeGridError(NanopnpError):
     """A probe grid cannot be built, or cannot be compared against."""
 
     exit_code = EXIT_GATE

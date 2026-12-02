@@ -21,7 +21,7 @@ SHORT_LENGTH = 12
 _CHUNK = 1 << 20
 
 
-class CanonicalisationError(NanopnpError, ValueError):
+class CanonicalisationError(NanopnpError):
     """A value has no canonical serialisation, so it cannot enter a hash.
 
     Exit 1: an internal contract violation, not a user-facing condition: it is raised when a

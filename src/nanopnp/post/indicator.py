@@ -21,7 +21,7 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 
-class IndicatorError(NanopnpError, ValueError):
+class IndicatorError(NanopnpError):
     """The indicator does not separate the two reservoirs."""
 
     exit_code = EXIT_GATE

@@ -50,7 +50,7 @@ MIN_COORDINATE_A = -999.999
 """The smallest: one character goes to the sign."""
 
 
-class PQRError(NanopnpError, ValueError):
+class PQRError(NanopnpError):
     """A PQR file this release cannot read, or one that does not match its ensemble."""
 
     exit_code = EXIT_CASE

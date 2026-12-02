@@ -65,19 +65,19 @@ logger = logging.getLogger(__name__)
 FORCE_ROUTE_TOLERANCE_N = 1.0e-13
 
 
-class ExtensionError(NanopnpError, ValueError):
+class ExtensionError(NanopnpError):
     """``w`` is not the smooth extension of ``e_z`` the force needs."""
 
     exit_code = EXIT_GATE
 
 
-class ForceDisagreementError(NanopnpError, RuntimeError):
+class ForceDisagreementError(NanopnpError):
     """Two force routes disagree beyond tolerance, so no force is reported."""
 
     exit_code = EXIT_GATE
 
 
-class ForceSurfaceError(NanopnpError, ValueError):
+class ForceSurfaceError(NanopnpError):
     """The force surface does not lie between one pair of materials all along it."""
 
     exit_code = EXIT_GATE

@@ -28,7 +28,7 @@ ANGSTROM_TO_NM = 0.1
 WILDCARD = "*"
 
 
-class DensityInputError(NanopnpError, ValueError):
+class DensityInputError(NanopnpError):
     """An atom the radius set does not resolve, or an ensemble that cannot be deposited."""
 
     exit_code = EXIT_GATE

@@ -112,13 +112,13 @@ def _scratch(store: Store) -> Path:
     return Path(tempfile.mkdtemp(prefix="run-", dir=root))
 
 
-class MissingUpstreamError(NanopnpError, RuntimeError):
+class MissingUpstreamError(NanopnpError):
     """An upstream artefact is not in the store and only forbade computing it."""
 
     exit_code = EXIT_GATE
 
 
-class UnknownStageError(NanopnpError, KeyError):
+class UnknownStageError(NanopnpError):
     """The upto argument named a stage this run does not walk."""
 
     exit_code = EXIT_CASE

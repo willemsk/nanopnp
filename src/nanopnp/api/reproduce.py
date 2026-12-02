@@ -41,13 +41,13 @@ logger = logging.getLogger(__name__)
 DEFAULT_TOLERANCE = 1e-6
 
 
-class InputMovedError(NanopnpError, RuntimeError):
+class InputMovedError(NanopnpError):
     """An input file's contents differ from what the manifest recorded."""
 
     exit_code = EXIT_GATE
 
 
-class ReproductionError(NanopnpError, RuntimeError):
+class ReproductionError(NanopnpError):
     """The run could not be reproduced, or the check could not be made honestly."""
 
     exit_code = EXIT_GATE

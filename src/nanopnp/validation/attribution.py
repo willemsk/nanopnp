@@ -47,7 +47,7 @@ IDENTITY_TOLERANCE = 1e-14
 Verdict = Literal["reference-limited", "attributed", "reference-unbounded"]
 
 
-class LadderError(NanopnpError, ValueError):
+class LadderError(NanopnpError):
     """Raised when the ladder's rungs cannot be attributed against each other."""
 
     exit_code = EXIT_GATE

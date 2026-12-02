@@ -151,7 +151,7 @@ _LOGGERS: tuple[str, ...] = ("pdb2pqr", "propka")
 _EXTRA = "structure"
 
 
-class ProtonationError(NanopnpError, RuntimeError):
+class ProtonationError(NanopnpError):
     """A protonation gate failed, naming the frame and the residue or atom."""
 
     exit_code = EXIT_GATE

@@ -58,7 +58,7 @@ AUXILIARY_SCHEMAS = (PROTONATION_FRAME_SCHEMA, CHARGE_GRID_SCHEMA)
 """Schemas that stages store besides the ones they register."""
 
 
-class StoreError(NanopnpError, RuntimeError):
+class StoreError(NanopnpError):
     """A stored artefact could not be read, or a write could not be completed."""
 
     exit_code = EXIT_GATE

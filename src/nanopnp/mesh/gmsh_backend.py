@@ -42,13 +42,13 @@ _SAMPLING_MARGIN = 2
 _MODEL_IDS = itertools.count()
 
 
-class GmshMeshingError(NanopnpError, RuntimeError):
+class GmshMeshingError(NanopnpError):
     """Gmsh refused the region or failed to mesh it; its own log is quoted."""
 
     exit_code = EXIT_GATE
 
 
-class GmshInitialisationError(NanopnpError, RuntimeError):
+class GmshInitialisationError(NanopnpError):
     """Gmsh failed to initialise.
 
     Exit 1: an internal backend error caught by the Gmsh mesher entry and translated into

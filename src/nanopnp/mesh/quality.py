@@ -24,7 +24,7 @@ it is a CLI flag that taints the manifest, not a line in the case.
 """
 
 
-class MeshQualityError(NanopnpError, ValueError):
+class MeshQualityError(NanopnpError):
     """A mesh fails a geometric gate, naming the gate, the quantity and where."""
 
     exit_code = EXIT_GATE
