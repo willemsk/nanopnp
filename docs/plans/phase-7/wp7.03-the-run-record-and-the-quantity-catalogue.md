@@ -39,6 +39,11 @@ compared as after every package.
 
 **Your call.** None now: merge this plan to approve it.
 
+**Outcome.** Reviewed by `np-reviewer` (report `docs/code_reviews/wp7.03.md`): seven hunt findings and one of its
+own; six of the hunt's fixed in `4621e7c`, one refuted by measurement, the eighth accepted, none left, no review item.
+Measured cost: 1 session, 12 sub-agents, 2.5 agent hours and 4 touches to the review's end; claude-fable-5-2 0.08 M
+out, claude-opus-5-5 0.26 M out, claude-sonnet-5-5 0.03 M out.
+
 ## Execution brief
 
 **Scope.** A typed run record under a new schema identifier, one reader and one writer, every other reader moved
