@@ -4,7 +4,7 @@ The amended text of [the Phase 7 plan](phase-7-library-foundations.md), quoted a
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 2 December 2026 (RUL-P7.2-1); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 2 December 2026 (RUL-7.18-1, RUL-7.18-2); it states nothing that holds now.**
 
 ---
 
@@ -82,3 +82,33 @@ The row of what the author supplies read:
 With RUL-7.05-4 and RUL-7.05-5, WP7.05's entry, as RUL-7.05-2 had left it, ended:
 
 > density, sampled with a run's fields and read by no current (NUM-23). No results file.
+
+## Amended 2 December 2026 (RUL-7.18-1, RUL-7.18-2)
+
+At WP7.18's plan the author ruled that a physics model's names for its fields are written in the physics block of
+any case, and that a formula over two runs whose names differ is written in the first run's names
+([the record](../../../specification/history/wp7.18-a-fields-name-in-the-physics-model.md)). The WP7.18 entry read:
+
+> ### WP7.18 — A field's name in the physics model (RUL-7.05-4; RUL-P7.2-1)
+>
+> A table of names in the physics model's file, under a new version of the case file's format, and a *Variable
+> names* table in the Physics suite: every run, map and formula of the model carries a field's name, where WP7.05
+> derives it from the stored key. A name moves no stage key. Proposed: a Tier 1 test that a renamed model's study
+> keys as its twin. The author rules at its plan how two runs whose names differ are compared.
+
+Open decision 15 read:
+
+> | 15 | A solved field's name | **Settled by the author, 2 December 2026**: set in the physics model, by WP7.18 (RUL-7.05-4; RUL-P7.2-1). Two runs whose names differ: the author, at WP7.18's plan |
+
+The row of what the author supplies read:
+
+> | The rulings of rows 10 to 12, and row 15's rule | WP7.10, WP7.09, WP7.08, WP7.18 | That package waits and the next is planned |
+
+Its verification row read:
+
+> | WP7.18 | 1 | A renamed model's study keys as its twin, proposed |
+
+The In brief's call read:
+
+> **Your call.** At four packages' plans: the boundary conditions of unequal reservoirs, what counts as a moved
+> number, what an outside pore shape must provide, and how runs with different field names compare.

@@ -11,7 +11,7 @@ description: "The case file: an annotated example, the schema identifier and com
 One declarative YAML document is the unit of reproducibility (IF-03). Everything else is derived.
 
 ```yaml
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: clya-wt-1M-100mV
 
 # models:                           # optional; a study, WP5.05 (the NOTE on `models:`)
@@ -71,6 +71,7 @@ physics:                            # the named model of PHY-21
   inertia: true                      # PHY-22; the reference model retained it
   dielectric_gradient_forces: false  # PHY-23; off in the validated model
   solid_permittivities: {protein: 20.0, membrane: 3.2}   # PHY-20; the only place they are set
+  # names: {phi: V, c_Na: sodium}  # optional; the model's names of its fields (the NOTE on `physics.names`)
 
 numerics:
   elements: {phi: P2, c: P2, u: P2, p: P1}
@@ -90,7 +91,7 @@ A case that takes a supplied mesh names it, with the fields that mesh carries, u
 carries no `structure:` or `geometry:` (the NOTE on `inputs:`):
 
 ```yaml
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: clya-mesh-1M-100mV
 
 inputs:                             # supplied artefacts, §5.3.2
@@ -142,10 +143,11 @@ outputs: [current, transport_numbers, rectification, eof_rate, fields]
 ```
 
 NOTE (the case schema: its identifier and the compatibility rule; §8.2.7 G6): every case document
-must declare schema `nanopnp/case/v0.6` exactly, and any other schema identifier is refused naming
-the expected schema and the declared identifier before any structural validation. The earlier
+declares schema `nanopnp/case/v0.8`. A document declaring `nanopnp/case/v0.6` reads as its v0.8 upgrade,
+unchanged, since v0.8 only adds the optional `physics.names` (RUL-7.18-1); any other schema identifier is
+refused naming the expected schema and the declared identifier before any structural validation. The earlier
 pre-release identifiers `nanopnp/case/v1`, `nanopnp/case/v2` and `nanopnp/case/v0.5` are retired.
-The refusal of `v0.5` names the migration: declare `nanopnp/case/v0.6`, and a case with `structure:`
+The refusal of `v0.5` names the migration: declare `nanopnp/case/v0.8`, and a case with `structure:`
 that keeps v0.5's density adds `geometry.density.atoms: as_loaded`, since v0.6's default moves the
 density (the NOTE on `geometry.density`). **Widening the accepted
 value set of an existing key is compatible and SHALL NOT move the schema version, because every
@@ -314,14 +316,15 @@ also in a case carrying neither `structure:` nor `inputs.pqr`, which has nothing
 NOTE (`models:`, FR-39, FR-32, IF-03; WP5.05, WP5.09; §8.2.31 AG12, AG13; §8.2.34 AJ2, AJ3, AJ5; §8.2.35 AK1 to
 AK3): the optional top-level `models:` block, `{molecular: <path>, continuum: <path>, physics: <path>}` with at least
 one of the three, names a case's **molecular model**, **continuum model** and **physics model**, each a YAML file of
-its own schema, `nanopnp/molecular-model/v0.6`, `nanopnp/continuum-model/v0.6` or `nanopnp/physics-model/v0.6`. A case
+its own schema, `nanopnp/molecular-model/v0.6`, `nanopnp/continuum-model/v0.6` or `nanopnp/physics-model/v0.8`, a physics model
+under `nanopnp/physics-model/v0.6` read as its upgrade. A case
 that names a model is a **study**. A model file holds `schema`, `name`, an optional `exposes:` list and only the keys
 its kind owns; it names no model; a file with another `schema`, no `name`, a `models:` key or a key of another kind
 SHALL be refused, naming the file, the key and the kind that owns it. Ownership is one table, and the longest dotted
 prefix decides; every path with no row is the study's. The molecular model owns `structure`, `charge.ph`,
 `charge.forcefield`, `charge.titration`, `charge.edits` and `inputs.pqr`. The continuum model owns `geometry`,
 `charge.exclusion_offset_nm`, `numerics.mesh`, `inputs.mesh` and `inputs.profile`. The physics model owns `physics`
-(the registered model, its switches and the solid permittivities), `electrolyte`, `boundary_conditions`,
+(the registered model, its switches, the solid permittivities and the fields' names), `electrolyte`, `boundary_conditions`,
 `numerics.elements`, `numerics.stabilisation`, `numerics.log_variables` and `numerics.wall_distance`, the PHY-02 field the wall corrections
 read, so the bias and the walls are the physics model's defaults, which a study overrides for a sweep or a ramp
 (WB-16). The study owns the rest: `schema`, `name`, `outputs`, `models`, `charge.smearing`,
@@ -631,7 +634,7 @@ only pass.
 NOTE (a solid without a permittivity, PHY-03, QR-12): `physics.solid_permittivities` is a map from
 material name to relative permittivity, defaulting to empty; PHY-20 gives ε_r = 3.2 for the membrane
 and 20 for the protein and the analyte, and it is not defaulted because the mesh decides which
-solids exist. It is the one member of `physics:` that is not a switch, and `pb` and `pb-linear`
+solids exist. It and `physics.names` are the members of `physics:` that are not switches, and `pb` and `pb-linear`
 carry no solids, so a non-empty map beside one of them SHALL be refused as §5.3.1's other
 inapplicable switches are; each value SHALL be finite and positive, and each key SHALL name a solid
 material of the vocabulary, because a key naming a fluid domain (`electrolyte`, `cis`, `trans`) would
@@ -649,6 +652,20 @@ one is: its `protein` is a structure's body, not a benchmark's, and the same wro
 from a missing entry. Rationale: boundary conditions are selected by name and the natural condition under the
 `r`-weighted forms is the *free* one (§6.2, NUM-06), so an unmapped wall becomes an open boundary,
 the solve converges, and the current is wrong with no residual, no gate and no diagnostic.
+
+NOTE (`physics.names`, IF-03, FR-39; WP7.18; RUL-7.05-4; RUL-P7.2-1; RUL-7.18-1, RUL-7.18-2): `physics.names` is
+a map, empty by default, from the name the library gives a solved field (§3.1's NOTE on a definition over a solved
+run: `phi`, `u`, `p`, `c_Na`, `j_Na`) to the name the physics model gives it, such as `names: {phi: V}`. It is
+written in a physics model's file or in any case file's `physics:` block, and a study's value replaces its model's
+table whole, as an override. A formula over a run reads the field by the model's name and not by the library's,
+its components by the name with `_r` and `_z` and a current density's size by the name itself; only solved fields
+are renamed. A key or value that does not match `[A-Za-z][A-Za-z0-9_]*`, and two keys of one value, SHALL be
+refused by the schema. At resolution, before any stage runs, a name that is reserved, that `r`, `z` or an entry of
+the library's list holds, or that two of the fields the model stores, or their components, share SHALL be
+refused, naming both and `physics.names`; a key that names no field the model stores is unused, listed with the
+definitions, and refused nowhere. The table keys nothing: the case document's own key leaves it out, so a renamed
+case keys as its twin and reuses every stage it built (RUL-P7.2-1). The run writes it in its `case.yaml`, and a
+run folder's key adds a table that is not empty, so a renamed case built in memory takes a folder of its own.
 
 NOTE (`geometry.membrane`, `geometry.reservoir`, `numerics.mesh`; stages 5 and 6, FR-09, FR-10,
 NUM-30; WP21): `membrane.thickness_nm`, `reservoir.radius_nm` and an

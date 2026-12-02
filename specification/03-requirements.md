@@ -14,7 +14,7 @@ The subject of each requirement is the product unless stated otherwise.
 |---|---|
 | **IF-01** | SHALL expose a Python API through which every pipeline stage is separately invocable and introspectable, stable from v1.0 onward; from v1.0 the case file and the run record are stable with it, and a later change of either SHALL ship its conversion (§8.2.53 BC20). |
 | **IF-02** | SHALL provide a CLI over the same interface, able to execute a case file, run one stage, and dispatch a sweep. |
-| **IF-03** | SHALL accept one declarative YAML case file, identified by `schema: nanopnp/case/v0.6`, as the complete run specification, rejecting unknown keys with a diagnostic naming the key (§5.3.1). |
+| **IF-03** | SHALL accept one declarative YAML case file, identified by `schema: nanopnp/case/v0.8`, as the complete run specification, rejecting unknown keys with a diagnostic naming the key (§5.3.1). |
 | **IF-04** | SHALL read structures in PDB and mmCIF, and trajectories in DCD, XTC, TRR and NetCDF. |
 | **IF-05** | SHALL read and write volumetric density and charge grids in OpenDX and CCP4. |
 | **IF-06** | SHALL write meshes in Gmsh MSH 4.1 as the archival format, and SHOULD read any format meshio supports. |
@@ -203,7 +203,11 @@ written in the grammar of a study's variables (§5.3.1's NOTE on `variables:`) a
 result. An expression names a field, and a number of the record, by its stored key less its unit suffix,
 the characters a name cannot hold dropped: `phi`, `p`, `c_Na`, `bias`, `current`; the two components of
 a vector by that symbol with `_r` and `_z`, `u_r` and `j_Na_z`; the point by `r` and `z`, in nm. Two
-keys that give one symbol SHALL be refused, naming both (RUL-7.05-1). It reads a variable of the run's
+keys that give one symbol SHALL be refused, naming both (RUL-7.05-1). Where the run's physics model names a
+field (§5.3.1's NOTE on `physics.names`), an expression reads it by that name and not by its symbol: its
+components by the name with `_r` and `_z`, a current density's size by the name itself (RUL-7.18-1). A formula
+over two runs is written in the first run's names, and the second run is read under them; a difference of two
+runs' fields matches their stored keys (RUL-7.18-2). It reads a variable of the run's
 study by the variable's own name, as a constant at the value and in the unit the manifest records
 (§5.3.3); where a field, `r`, `z`, a number of the record, an entry of the library's list or a user's
 own definition has that name, that one is read, and the variable is listed as hidden (RUL-7.05-3). The

@@ -1,41 +1,58 @@
 # WP7.18 — A field's name in the physics model
 
-**Status: a draft, not yet a plan; two decisions, D1 and D6, are with the author.**
-Drafted on 2 December 2026 on the code at `2b8f851` by Fable 5.2 at high effort, under `/np-carry`. It inherits
-WP7.05's definitions and its one maker of a field's symbol, `post.definitions.symbol`.
+**Status: planned, not started.**
+Planned on 2 December 2026 on the code at `2b8f851`, under `/np-carry`: the draft by Fable 5.2 at high effort, the
+rest by Opus 5.5 at high effort. It inherits WP7.05's definitions and its one maker of a field's symbol,
+`post.definitions.symbol`.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
 
+## In brief
+
+**What changes.** A physics model can give its solved fields names of your own: the potential called V, or
+sodium's concentration called sodium. You write them in the physics part of a case or of a model file, or in a
+new Variable names table in the workbench's Physics settings, and every formula over that model's runs reads
+them. Renaming solves nothing again: a renamed model reuses every stored result of its twin. The case file's
+format takes a new version; current files still read. Where two runs name a field
+differently, a formula over both is written in the first run's names.
+
+**Cost.** One carried session, about two agent hours; your touches are this plan's merge and the package's. A
+stored run works out its reported numbers again on its next run, in seconds.
+
+**What could go wrong.** A name that clashes, such as two fields given one name or a field called r, is refused
+before anything is solved, naming the table. Maps and plot labels keep the program's own names until the
+workbench's rebuild: a map of the field you called sodium is still labelled c_Na. Once released, the table is a
+file format you write, kept from then on.
+
+**Your call.** Nothing is open: you ruled both questions as recommended. *Recommendation:* merge this plan.
+
 ## Execution brief
 
-**Scope.** A physics model names its solved fields. The case schema gains one key, `physics.names`, a table from
-the name the library gives a field to the name the model gives it; the case file's format becomes
-`nanopnp/case/v0.8`. A run carries the table in its own case file, a formula over the run reads each field by the
-model's name, and the workbench's Physics suite gains a *Variable names* tool. No stage key reads the table, and
-no stored number moves.
+**Scope.** The case schema gains `physics.names`, a table from the library's name of a solved field to the
+model's, under `nanopnp/case/v0.8`. A run carries it in its case file, a formula reads each field by the model's
+name, and the Physics suite gains a *Variable names* tool. No stage key reads it.
 
-**Dependencies.** WP7.05, merged. None on another stream.
+**Dependencies.** WP7.05, merged.
 
-**Pointers.** RUL-7.05-1, RUL-7.05-4; RUL-P7.2-1; §3.1's NOTE on a definition over a solved run; §5.3.1's NOTEs
-on the case schema's identifier and on `models:`; §8.2.6 F4 as §8.2.7 G6 refined it; IF-03; FR-32; FR-39; QR-13;
-VER-47; VER-61; VER-71; VER-92; VER-93, born with this plan; WB-42; WB-58.
+**Pointers.** RUL-7.18-1, RUL-7.18-2 ([the record](../../../specification/history/wp7.18-a-fields-name-in-the-physics-model.md));
+RUL-7.05-1; RUL-7.05-4; RUL-P7.2-1; F4 as G6 refined it; IF-03; FR-32; FR-39; QR-13; VER-47; VER-71; VER-92;
+VER-93, born here; WB-42; WB-58. This commit amends §3.1's NOTE on a definition over a solved run, §5.3.1 (a NOTE
+on `physics.names`, new), §5.2's stage-9 row, §5.3's formats, IF-03, VER-47, VER-93 and Appendix A's IF-03 and FR-39.
 
 ### Decisions
 
-D1 and D6 are drafted at their recommendation; each is the author's.
-
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. Where the table is written | `physics.names`, a key of the case schema that the physics model owns. A physics model's file holds it among its keys, and a case written as one file in its `physics:` block; a study that sets it replaces its model's table whole and is listed among the overrides | RUL-7.05-4 names the model's file and leaves a case of one file open. A model file holds the keys its kind owns (§5.3.1), so import, the split, `Project.set_value` and the run's `case.yaml` need no new rule. **The author's**: the other option is a header key of the model's file, as `exposes:` is |
-| D2. What the table says | A key is the name the library gives a field, WP7.05's symbol: `phi`, `u`, `p`, `c_Na`, `j_Na`; its value is the model's name. A vector's components take the name with `_r` and `_z`, a current density's size the name itself. Fields alone are named: `r`, `z`, the record's numbers and the library's entries keep theirs. The ruling's example reads `names: {phi: V}` | The key is the word a formula reads today, and the rule is closed over whatever a run stores, where a model's own field names have none for a current density. Decided by the plan |
-| D3. What is refused, and where | By the schema: a key or a value that is no name, and two keys of one value. At resolution, before any stage runs, over the fields the model will store: a name that is reserved, that `r`, `z` or a library entry has, or that two fields or their components share, naming both and `physics.names`. A key that is no field of the case is unused, never refused, and `Definitions.unused` lists it | One table serves studies with and without flow. A clash found after the solve would leave a run no formula reads. Decided by the plan |
-| D4. A name keys nothing | No stage's key reads `physics.names`: the case document's own key leaves it out, and stages 11 and 12 key on that. A renamed study has the seven keys of its twin. It is a `provenance` leaf of VER-71's table. The run carries the table in its `case.yaml`, which `RunData.names()` reads; the run record, the manifest and the fields file keep their layouts | RUL-P7.2-1: "A name changes no stage key". Measured: left in the document's hash, the table moves `qoi` and `report`. Decided by the plan |
-| D5. The format's version | `nanopnp/case/v0.8` and `nanopnp/physics-model/v0.8`; the other two models' schemas keep `v0.6`. A document declaring `v0.6` of either reads as its upgrade; `v0.5` stays refused. The identifier moves every case document's own key once, and stages 11 and 12 with it; no solve key | §5.3.1: adding a key moves the version. F4 as G6 refined it: an earlier document reads as its upgrade or is refused naming its migration, and one optional key leaves nothing to migrate. Settled |
-| D6. Two runs whose names differ | Fields are matched by their stored keys. A formula or a difference over the pair is written in the first run's names, and the second run is read under them: `RunData.definitions(names=...)`, the run's own by default. Today's comparison matches stored keys and is unchanged | RUL-P7.2-1 leaves the rule here. **The author's**: the other options are a refusal until the names agree, and the library's names over any pair |
-| D7. The workbench's table | A fifth tool of the Physics suite, *Variable names*, before *Exposed values*: a row for each field of the model as shown, with what it is, the library's name, the model's name in a text box and a reset. It writes through `Project.set_value`; a clash is the case's own refusal. The Analysis suite's labels stay | RUL-7.05-4: "a *Variable names* table beside the model's settings". A tool of its own, as *Exposed values* is (WB-42); the shell computes no name (QR-13). Decided by the plan |
-| D8. The test, VER-93 | Tier 1, exact: a renamed study's keys are its twin's and its run finds every stage stored; each renamed field reads the array its twin reads, and the old name is unknown; D3's clashes are refused at resolution, a swap of two names is not; the keys listed before a run are the keys it stores; a `v0.6` document reads as its `v0.8` twin; the second run of a pair reads under the first's names | The phase's verification row. Decided by the plan |
-| D9. What breaks | Nothing a user must change: `changelog.d/wp7.18.md` lists the format's move, an earlier file still reading. A stored run's reported numbers are worked out again from its stored solve on its next run. No name of `nanopnp.PUBLIC` and no extension interface moves | F4. Decided by the plan |
+| D1. Where the table is written | `physics.names`, a key of the case schema the physics model owns: in a physics model's file, or in any case file's `physics:` block. A study's value replaces its model's table whole and is an override | Ruled by the author, RUL-7.18-1: "In the physics block, any case" |
+| D2. What the table says | A key is the library's name of a field, WP7.05's symbol (`phi`, `u`, `p`, `c_Na`, `j_Na`); its value the model's. A vector's components take the name with `_r` and `_z`, a current density's size the name itself. Only fields are renamed. The ruling's example reads `names: {phi: V}` | The key is the word a formula reads today, closed over whatever a run stores. Decided by the plan |
+| D3. What is refused, and where | The schema: a key or value that is no name, two keys of one value. Resolution, before any stage, over the fields the model stores: a name reserved, held by `r`, `z` or a library entry, or shared by two fields or components, naming both and `physics.names`. A key that is no field is unused, listed by `Definitions.unused` | One table serves studies with and without flow; a clash after the solve leaves a run no formula reads. Decided by the plan |
+| D4. A name keys nothing | `CaseArtefact` leaves the table out, and stages 11 and 12 key on that artefact: a renamed case has its twin's seven keys. A `provenance` leaf (VER-71). The run's `case.yaml` carries it, `RunData.names()` reads it; the run record, manifest and fields file keep their layouts. A run folder's key adds a table not empty, as it adds extensions, so a renamed case built in memory keeps off its twin's folder | RUL-P7.2-1: "A name changes no stage key". Measured: kept in the hash, the table moves `qoi` and `report`. Decided by the plan |
+| D5. The format's version | `nanopnp/case/v0.8` and `nanopnp/physics-model/v0.8`; the other two models stay at `v0.6`. A `v0.6` document of either reads as its upgrade; `v0.5` stays refused. Every case's own key moves once, stages 11 and 12 with it; no solve key | §5.3.1: an added key moves the version; G6: an earlier document reads or is refused naming its migration. Settled |
+| D6. Two runs whose names differ | A formula over two runs is written in the first run's names, the second read under them: `RunData.definitions(names=...)`, the run's own by default. Today's comparison matches stored keys, unchanged | Ruled by the author, RUL-7.18-2: "First run's names" |
+| D7. The workbench's table | *Variable names*, a fifth Physics tool before *Exposed values*: a row per field, with what it is, its library name, a text box for the model's name and a reset, written through `Project.set_value`; a clash is the case's refusal. The Analysis suite's labels stay (REV-7.18-1) | RUL-7.05-4: "a *Variable names* table beside the model's settings"; a tool of its own, as *Exposed values* (WB-42); the shell computes no name (QR-13). Decided by the plan |
+| D8. The test | VER-93, Tier 1, exact, parts (a) to (g) | The phase's verification row. Decided by the plan |
+| D9. What breaks | Nothing a user must change; `changelog.d/wp7.18.md` lists the format's move. A stored run's reported numbers are worked out again from its stored solve. No public name or extension interface moves | F4. Decided by the plan |
 
 ### Grounding
 
@@ -93,6 +110,8 @@ Each fact is read on `2b8f851`.
 - `pipeline/run.py:_run_key` hashes the case's hash and each input file's digest, a model file's among them
   (`input_files`): a renamed file takes a run folder of its own; a renamed case built in memory writes over its
   twin's folder, `case.yaml` included.
+- `pipeline/run.py:input_files` gives a case read from a file the role `case`, so its run folder is keyed by its
+  text. `_run_key` adds `extensions` only where a run has one; `_walk`, its one caller, holds the case's `document`.
 - `validation/case_leaves.py:LEAVES` classifies every leaf `case_fields` walks, and
   `tests/tier1/test_case_leaves.py` pins each kind's set; `name` and `models.physics` are `provenance`.
 
@@ -141,18 +160,25 @@ Each fact is read on `2b8f851`.
 
 ### Implementation details
 
-Drafted for D1 and D6 as recommended.
-
-**The schema.** `io/artefact.py:CASE_SCHEMA` becomes `nanopnp/case/v0.8`, `io/models.py:PHYSICS_SCHEMA`
+**1. The schema.** `io/artefact.py:CASE_SCHEMA` becomes `nanopnp/case/v0.8`, `io/models.py:PHYSICS_SCHEMA`
 `nanopnp/physics-model/v0.8`. `io/case.py` gains `EARLIER_SCHEMAS = ("nanopnp/case/v0.6",)` and one function,
 `current(declared)`, which returns `SCHEMA` for an earlier identifier and the argument otherwise; `validate_mapping`
-validates the mapping with it in place of the declared one, and `read_mapping` tests it. `_model_mapping` takes
+validates the mapping with `schema` set to it, and `read_mapping` tests it. `_model_mapping` takes
 `nanopnp/physics-model/v0.6` for a physics model. `Physics.names` is `dict[str, str]`, empty by default, with a
 validator: each key and value matches `io.expressions.NAME`, and no two keys share a value.
 `CaseArtefact` deletes `parameters["physics"]["names"]`. `LEAVES["physics.names"]` is
-`Leaf("provenance", "", "the names a formula reads the solved fields by; no stage reads it")`.
+`Leaf("provenance", "", "the names a formula reads the solved fields by; no stage reads it")`. The docstrings and
+descriptions naming `v0.6` in `io/case.py` and `cli/reference.py`, and `core/stages.py`'s `artefact_schema`, take
+`v0.8`. `tests/tier1/test_switches.py:DEFAULT_CASE_HASH` is recorded again, once.
 
-**The names.** In `post/definitions.py`:
+**2. The sweep.** In every tracked file that `git grep -l 'nanopnp/case/v0.6\|nanopnp/physics-model/v0.6'` lists,
+replace `nanopnp/case/v0.6` by `nanopnp/case/v0.8` and `nanopnp/physics-model/v0.6` by
+`nanopnp/physics-model/v0.8`, and nothing else; `molecular-model/v0.6` and `continuum-model/v0.6` stay. Skip
+`specification/`, `knowledge/`, `CHANGELOG.md`, `docs/code_reviews/`, `docs/plans/`, `docs/user-testing/`,
+`docs/validation/`, `docs/design/`, and `docs/project/` but `docs/project/physics-models.md`. Skip a test line that
+asserts a refusal or a migration message: list it in the report, unedited. Then run each edited test file.
+
+**3. The names.** In `post/definitions.py`:
 
 ```python
 def symbol(key: str, names: Mapping[str, str] | None = None) -> str: ...
@@ -173,17 +199,63 @@ In `post/export.py`, `field_keys(model)` returns the keys `fields_of` writes wit
 refusal as a `CaseValidationError` with `case_paths=("physics.names",)`; `resolve` calls it once the model is
 built.
 
-**The run.** `api/results.py:RunData.names()` returns `physics.names` of `<run>/case.yaml`;
-`definitions(entries=None, *, names=None)` passes `names`, the run's own where `None`.
+**5. The run.** `api/results.py:RunData.names()` returns `physics.names` of `<run>/case.yaml`, read as `valences`
+reads it; `definitions(entries=None, *, names=None)` passes `names`, the run's own where `None`.
+`pipeline/run.py:_run_key(manifest, names)` adds `keyed["names"] = dict(names)` only where `names` is not empty;
+`_walk` passes `document.physics.names`.
 
-**The tool.** `Tool("names", "Variable names", view="page")` before `exposed`; `BUILDS["names"]`;
+**6. The tool.** `Tool("names", "Variable names", view="page")` before `exposed`; `BUILDS["names"]`;
 `_PhysicsPane.names_section`: a row for each key of `field_keys(case_model(resolved))`, its default from
 `field_names(keys, {})`, its text box holding the model's `physics.names` entry, empty where none. A change
 writes the whole table, less each entry that is empty or the library's name, by `self.write("physics.names",
 table)`; an unused key of the file is a row with a remove control.
 
+### Work items
+
+Paths under `src/nanopnp/` are written from there.
+
+- [ ] 1. The schema: `io/artefact.py`, `io/case.py`, `io/models.py`, `validation/case_leaves.py`,
+  `core/stages.py`, `cli/reference.py`, `DEFAULT_CASE_HASH` (D1, D4, D5); done when
+  `tests/tier1/test_case_schema.py`, `tests/tier1/test_case_schema_v05.py`, `tests/tier1/test_case_leaves.py`,
+  `tests/tier1/test_switches.py`, `tests/tier1/test_models.py` and `tests/tier1/test_names.py`, new, parts (a) and
+  (e), pass. **Executor:** main
+- [ ] 2. The sweep, *Implementation details* 2 (D5); done when the edited test files and
+  `tests/tier1/test_case_schema.py` pass. **Executor:** `general-purpose` on Sonnet, high effort
+- [ ] 3. The names: `post/definitions.py`, `post/export.py`, `pipeline/checks.py`, `pipeline/case.py` (D2, D3);
+  done when `tests/tier1/test_definitions.py`, `tests/tier1/test_names.py` parts (b) to (d) and
+  `tests/tier1/test_layering.py` pass. **Executor:** main
+- [ ] 4. Compaction checkpoint. **Executor:** main
+- [ ] 5. The run: `api/results.py`, `pipeline/run.py` (D4, D6); done when `tests/tier1/test_results.py`,
+  `tests/tier1/test_run.py` and `tests/tier1/test_names.py` parts (f) and (g) pass. **Executor:** main
+- [ ] 6. The tool: `gui/web/screens.py`, `gui/web/tools.py`, `gui/web/physics_tools.py`; the suite's tables in
+  `docs/design/workbench.md` and `docs/guide/workbench.md` (D7); done when `tests/tier1/test_physics_model.py`
+  passes, with one test more, and the code and review say so. **Executor:** main
+- [ ] 7. The records: `changelog.d/wp7.18.md`; `physics.names` in `docs/guide/case-files.md`, and `names=` in
+  `docs/guide/python.md`; `open: WP7.18` dropped from RUL-7.05-4's and this package's `.holds.yaml` lines; this
+  plan's Outcome, the Phase 7 plan's entry, the stream's page. Done when the code and review say so, and
+  `uv run just docs` passes. **Executor:** main
+
+### Verification
+
+| Test file | Tier | Identifiers | Oracle, and how the test gets it | Tolerance |
+|---|---|---|---|---|
+| `tests/tier1/test_names.py`, new | 1 | VER-93 | (a) `cylindrical_pore_case` with `names: {phi: V, u: w, c_Na: sodium, j_Cl: J}` added to its text, and its `split_case` study: `keyed_walk` gives each stage its twin's hash; `Session(Store(tmp_path / "store")).run` after the twin's finds all seven stored. (e) The fixture's text under `v0.6`, and a physics model file under `v0.6`, resolve to their `v0.8` twins' documents and case hashes; `v0.5` is refused | exact |
+| The same file | 1 | VER-93 | (b) (a)'s renamed run, by `RunData.open` after `write_fields()`: `V`, `w_r`, `w_z`, `sodium`, `J` and `J_r` equal the twin's `phi`, `u_r`, `u_z`, `c_Na`, `j_Cl` and `j_Cl_r`, and `phi` is unknown. (c) One assertion each: `{phi: exp}`, `{phi: r}`, `{phi: speed}`, `{phi: p}` and `{u: w, c_Na: w_r}` refused by `resolve`, and `{phi: 1x}` and `{phi: V, p: V}` by the schema, each naming `physics.names`; a swap `{c_Na: c_Cl, c_Cl: c_Na}` reads the arrays swapped; a key `c_K` is in `Definitions.unused`. (d) `field_keys(case_model(resolved))` equals the keys and component counts of the run's fields file, with flow and with `flow: false` | exact |
+| The same file | 1 | VER-93 | (f) `renamed.definitions(names=twin.names())` reads under `phi` the array the twin's own read does, and its default read under `V`. (g) The renamed case built in memory by `Case.loads` takes a run folder other than its twin's, and the twin's `case.yaml` keeps its empty table; a case with no table keeps its folder | exact |
+| `tests/tier1/test_case_schema.py` | 1 | VER-47 | `v0.8` validates, `v0.6` reads as its upgrade, any other identifier is refused naming both | exact |
+| `tests/tier1/test_case_leaves.py` | 1 | VER-71 | `physics.names` is in the `provenance` set | exact |
+| `tests/tier1/test_physics_model.py` | 1 | FR-39 | A name typed in the tool is the study's resolved `physics.names`; a clash writes nothing | exact |
+
+Each item runs its own files; the land runs the rest. The tool's render and the records: the code and review (N1).
+
+### Out of scope
+
+- A map's, a cut's and a plot's labels, and the Analysis suite's lists, by the model's names: Phase 8's rebuild
+  (REV-7.18-1).
+- Two stored keys of one library name: refused, as now (RUL-7.05-1); no package.
+- The XDMF export's attribute names: the stored keys; WP7.11's plan decides.
+- A formula over a sweep, or over two runs in the tree: Phase 8.
+
 ### Open questions
 
-1. **D1.** Where may a model's names be written: in the physics block of any case file, or only at the head of a
-   physics model's own file?
-2. **D6.** How are two runs compared when their models name the fields differently?
+None. The author ruled D1 and D6 (RUL-7.18-1, RUL-7.18-2).

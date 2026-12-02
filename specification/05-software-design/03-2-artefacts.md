@@ -16,10 +16,10 @@ description: "Lists the artefact each stage emits and its format, native or inte
 | 5 | Tagged (r, z) region | `nanopnp/region/v0.5` YAML: a declarative record of the model-frame profile, the membrane with its derived inner edge, the reservoir and the tag counts, from which the OCC region is rebuilt deterministically (WP21): a record hashes by content, where a BRep's bytes need not be stable |
 | 6 | Mesh | Gmsh MSH 4.1 archival, any meshio (MIT) format on read (IF-06). A supplied mesh is keyed on its canonical contents; one named by its store hash (`inputs.mesh.artefact`) is the stored stage-6 artefact itself, and keeps its key; a generated one on its recipe, the stage-5 key and the resolved size fields, with its content hash recorded beside the key (WP21) |
 | 8 | Resolved material coefficient set | Correction file references and evaluated parameters |
-| 9 | Resolved case document | YAML, schema `nanopnp/case/v0.6` |
+| 9 | Resolved case document | YAML, schema `nanopnp/case/v0.8` |
 | 10 | Field set, iteration history | XDMF with HDF5 heavy data (IF-07) |
 | 11, 12 | Scalar QoIs, profiles, field export, run record, manifest | Result store record, manifest |
-| — (a model, §5.3.1) | Molecular, continuum and physics model: the keys of one kind that a study names in `models:`, and the model's `exposes:` | YAML, schemas `nanopnp/molecular-model/v0.6`, `nanopnp/continuum-model/v0.6` and `nanopnp/physics-model/v0.6`; read, never written by the pipeline, and recorded in the manifest by content hash |
+| — (a model, §5.3.1) | Molecular, continuum and physics model: the keys of one kind that a study names in `models:`, and the model's `exposes:` | YAML, schemas `nanopnp/molecular-model/v0.6`, `nanopnp/continuum-model/v0.6` and `nanopnp/physics-model/v0.8`; read, never written by the pipeline, and recorded in the manifest by content hash |
 | — (a sweep, §5.3.4) | Collected dataset over the members of a sweep | Result store record, schema `nanopnp/sweep/v0.5` |
 
 Every artefact carries a content hash over a canonical serialisation of its payload and the
