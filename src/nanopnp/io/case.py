@@ -1,4 +1,4 @@
-"""The ``nanopnp/case/v0.6`` case schema: its shape, its diagnostics, validating and writing."""
+"""The ``nanopnp/case/v0.8`` case schema: its shape, its diagnostics, validating and writing."""
 
 from __future__ import annotations
 
@@ -9,12 +9,21 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal, TypeAlias, get_args
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.paths import available_corrections, names_a_path
 from nanopnp.io.artefact import CASE_SCHEMA
+from nanopnp.io.expressions import NAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.models import ModelRecord, VariableRecord
@@ -23,6 +32,14 @@ SCHEMA: str = CASE_SCHEMA
 
 RETIRED_SCHEMAS: tuple[str, ...] = ("nanopnp/case/v0.5",)
 """Schema identifiers a refusal names the migration for, not just the mismatch."""
+
+EARLIER_SCHEMAS: tuple[str, ...] = ("nanopnp/case/v0.6",)
+"""Schema identifiers a document reads under as its upgrade to ``SCHEMA``, unchanged."""
+
+
+def current(declared: object) -> object:
+    """Return ``SCHEMA`` for an earlier identifier that reads as its upgrade, else ``declared``."""
+    return SCHEMA if declared in EARLIER_SCHEMAS else declared
 
 
 FieldType: TypeAlias = Any
@@ -513,6 +530,33 @@ class Physics(_Strict):
     solid_permittivities: dict[str, Annotated[float, Field(gt=0.0, allow_inf_nan=False)]] = Field(
         default_factory=dict
     )
+    names: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "The model's names of its solved fields, from the library's name (phi, u, c_Na) to "
+            "the model's; a formula reads each field by it, and no stage key reads it"
+        ),
+    )
+
+    @field_validator("names")
+    @classmethod
+    def _names_are_names(cls, names: dict[str, str]) -> dict[str, str]:
+        for key, value in names.items():
+            for word in (key, value):
+                if NAME.match(word) is None:
+                    raise ValueError(
+                        f"names: {word!r} is no name. A name is a letter, then letters, digits "
+                        "or underscores."
+                    )
+        owners: dict[str, str] = {}
+        for key, value in names.items():
+            if value in owners:
+                raise ValueError(
+                    f"names: {owners[value]!r} and {key!r} are both named {value!r}. Give each "
+                    "field a name of its own."
+                )
+            owners[value] = key
+        return names
 
 
 class Elements(_Strict):
@@ -675,7 +719,7 @@ class Models(_Strict):
     physics: Path | None = Field(
         default=None,
         description=(
-            "A physics-model file (schema nanopnp/physics-model/v0.6): the equations and their "
+            "A physics-model file (schema nanopnp/physics-model/v0.8): the equations and their "
             "switches, the electrolyte, the boundary conditions, the element orders, the "
             "stabilisation and the wall distance, read beside the file that names it"
         ),
@@ -691,7 +735,7 @@ class Models(_Strict):
 
 
 class CaseDocument(_Strict):
-    """A validated case file (schema ``nanopnp/case/v0.6``)."""
+    """A validated case file (schema ``nanopnp/case/v0.8``)."""
 
     schema_id: str = Field(alias="schema")
     name: str
@@ -886,7 +930,7 @@ def validate_mapping(
         raise CaseValidationError(
             f"a case file must be a YAML mapping. It is a {type(raw).__name__}.", file=source
         )
-    declared = raw.get("schema")
+    declared = current(raw.get("schema"))
     if declared in RETIRED_SCHEMAS:
         raise CaseValidationError(
             f"schema {declared!r} is retired. Declare {SCHEMA!r}. A case with "
@@ -901,7 +945,7 @@ def validate_mapping(
             file=source,
         )
     try:
-        return model.model_validate(dict(raw))
+        return model.model_validate({**raw, "schema": declared})
     except ValidationError as error:
         raise case_refusal(source, error) from error
 

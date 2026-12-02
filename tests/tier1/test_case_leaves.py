@@ -111,7 +111,7 @@ def meshes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
 def base(model: str, meshes: dict[str, Path]) -> dict[str, Any]:
     electrostatic = model in ("pb", "pb-linear", "poisson")
     document: dict[str, Any] = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "leaves",
         "inputs": {
             "mesh": {
@@ -508,7 +508,7 @@ def test_ver71_a_wall_charge_moves_the_solve_key_and_a_zero_one_moves_nothing() 
     from nanopnp.pipeline.case import loads_case, resolve
 
     document = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "pore",
         "geometry": {
             "pore": {"shape": "cylinder", "radius_nm": 2.0},
@@ -659,7 +659,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
     )
 
     pdb_base = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "test",
         "structure": {"source": {"path": str(p1)}, "symmetry": {"point_group": "C12", "axis": "z"}},
         "geometry": {
@@ -796,7 +796,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
             resolve(loads_case(yaml.safe_dump(doc)))
 
     prof_case1 = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "prof",
         "inputs": {"profile": {"path": str(prof1), "format": "profile1"}},
         "geometry": {"membrane": {"thickness_nm": 4.0}, "reservoir": {"radius_nm": 10.0}},
@@ -814,7 +814,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
     assert stage_key("region", res_p1) != stage_key("region", res_p2)
 
     pqr_case1 = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "pqr",
         "inputs": {
             "mesh": {"path": str(m1), "format": "msh41"},
@@ -840,7 +840,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
     assert stage_key("protonation", res_q1) != stage_key("protonation", res_q2)
 
     mesh_case = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "mesh",
         "inputs": {
             "mesh": {"path": str(m1), "format": "msh41", "groups": {"default": "interface"}}
@@ -878,7 +878,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
                 resolve(loads_case(yaml.safe_dump(doc)))
 
     pore_base = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "pore",
         "geometry": {
             "pore": {"shape": "cylinder", "radius_nm": 2.0},
@@ -972,6 +972,7 @@ def test_ver71_every_case_leaf_is_classified_once_in_both_directions() -> None:
         "models.molecular",
         "models.continuum",
         "models.physics",
+        "physics.names",
     }
     assert {path for path, leaf in LEAVES.items() if leaf.kind == "checked"} == {
         "electrolyte.corrections.steric.a_ion_nm",

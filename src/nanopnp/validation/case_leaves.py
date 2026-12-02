@@ -65,6 +65,9 @@ LEAVES: dict[str, Leaf] = {
         "solve",
         "relative permittivities of solid domains in the electrostatic operator",
     ),
+    "physics.names": Leaf(
+        "provenance", "", "the names a formula reads the solved fields by; no stage reads it"
+    ),
     "numerics.elements.phi": Leaf(
         "solve", "solve", "finite-element polynomial degree for electrostatic potential"
     ),

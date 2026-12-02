@@ -21,7 +21,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only; io must not import at 
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.materials.electrolyte import Electrolyte
 
-CASE_SCHEMA = "nanopnp/case/v0.6"
+CASE_SCHEMA = "nanopnp/case/v0.8"
 
 
 STRUCTURE_SCHEMA = "nanopnp/structure/v0.5"
@@ -181,6 +181,8 @@ class CaseArtefact(Artefact):
         # Likewise the log branch's key while it is off.
         if not parameters["numerics"]["log_variables"]:
             del parameters["numerics"]["log_variables"]
+        # A field's name keys nothing, so a renamed case keys as its twin.
+        del parameters["physics"]["names"]
         super().__init__(schema=CASE_SCHEMA, parameters=parameters, summary=summary or {})
 
 

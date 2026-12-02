@@ -127,7 +127,7 @@ _SECTION_INTRO: dict[str, list[str]] = {
         "A case that names at least one model, molecular, continuum or physics, is a",
         "study. Each model is a file of its own kind,",
         "`nanopnp/molecular-model/v0.6`, `nanopnp/continuum-model/v0.6` or",
-        "`nanopnp/physics-model/v0.6`, holding `schema`, `name`, an optional `exposes:`",
+        "`nanopnp/physics-model/v0.8`, holding `schema`, `name`, an optional `exposes:`",
         "list and only the keys that kind owns. The molecular model owns `structure`,",
         "`charge.ph`, `charge.forcefield`, `charge.titration`, `charge.edits` and",
         "`inputs.pqr`. The continuum model owns `geometry`,",
