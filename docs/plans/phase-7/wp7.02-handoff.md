@@ -1,7 +1,8 @@
 # WP7.02 hand-off
 
-**Step.** Implement, item 6 (the parents dropped): main's part and groups 1 (`io`) and 2 (`pipeline`, `api`)
-committed; the third of eight catch-reading `WORKER`s (group `structure` to `plot`) is handed back.
+**Step.** Implement, item 6 (the parents dropped): main's part and groups 1 (`io`), 2 (`pipeline`, `api`) and 3
+(`structure` to `plot`) committed; the fourth of eight catch-reading `WORKER`s (group `mesh` to `solve`) is handed
+back.
 
 **Done.**
 
@@ -10,6 +11,8 @@ committed; the third of eight catch-reading `WORKER`s (group `structure` to `plo
   step 6 found no miss in io.
 - `d078d5b` refactor: the pipeline and api group's catches name the own classes (WP7.02 item 6). 9 catches
   changed (its body's table). Its step 6, rerun after a restart lost the worker: no miss.
+- `b769d8a` refactor: the structure, density, symmetry, geometry and plot group's catches name the own classes
+  (WP7.02 item 6). 2 catches changed, 15 left; step 6 found no miss in the group.
 
 **Measured.**
 
@@ -25,7 +28,9 @@ committed; the third of eight catch-reading `WORKER`s (group `structure` to `plo
     `pytest.raises(ValueError)` round `CoupledModel(...)` (`InvalidValueError`); `test_run.py:358` and `:486`
     `pytest.raises(KeyError)` (`UnknownStageError`, `UnknownNameError`); `test_stages.py:182`
     `issubclass(Cancelled, RuntimeError)` and `:228` `pytest.raises(ValueError)` round `register_stage`
-    (`InvalidValueError`).
+    (`InvalidValueError`); the `pytest.raises(ValueError)` of `test_structure_axis.py`'s zero-axis test and
+    `test_region.py::test_ver52_the_record_round_trips_and_rebuilds` (`InvalidValueError`).
+  - `_table_radius` (group 5) also fails 6 tests of `test_density.py` and `test_protonation.py`.
 
 **Decided.**
 
@@ -48,7 +53,7 @@ committed; the third of eight catch-reading `WORKER`s (group `structure` to `plo
 
 **Next.** Groups in order, each its own `WORKER` hand-back (`agent: general-purpose`, `model: sonnet`), the prompt
 the template filled: (1) `io` — done; (2) `pipeline` and `api` — done; (3) `structure`, `density`, `symmetry`,
-`geometry`, `plot` and `src/nanopnp/__init__.py` — handed back now; (4) `mesh`, `numerics`, `physics`, `solve`;
+`geometry`, `plot` and `src/nanopnp/__init__.py` — done; (4) `mesh`, `numerics`, `physics`, `solve` — handed back now;
 (5) `charge`, `materials`, `post`; (6) `validation`, `sweep`, `core`; (7) `gui` and `cli`; (8) `tests/`. A fresh
 helper given a worker's reply: check its commit exists (`git log --oneline -3`), run `git status --short` (empty),
 read the reply's failures outside the group, rewrite this note's Step, Done and Next for the next group, commit it
