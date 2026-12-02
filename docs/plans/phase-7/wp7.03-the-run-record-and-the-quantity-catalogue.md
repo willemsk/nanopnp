@@ -240,7 +240,7 @@ by its schema, and one an earlier version wrote is refused until its case runs a
   `cli/running.py`, `cli/reading.py` (D3, D4, D5); done when `tests/tier1/test_project.py`,
   `tests/tier1/test_cli.py`, `tests/tier1/test_reproduce_diagnostics.py` and `tests/tier1/test_library_behaviour.py`
   pass. **Executor:** main
-- [ ] 3. The workbench's readers: `gui/render.py`, `gui/web/study.py`, `study_tools.py`, `runs.py`, `analysis.py`,
+- [x] 3. The workbench's readers: `gui/render.py`, `gui/web/study.py`, `study_tools.py`, `runs.py`, `analysis.py`,
   `meso.py`, `pages.py` (D3), by item 2's details; done when `tests/tier1/test_gui_render.py`,
   `tests/tier1/test_gui_screens.py`, `tests/tier1/test_study_runs.py`, `tests/tier1/test_analysis.py` and
   `tests/tier1/test_meso_charge.py` pass. **Executor:** `general-purpose` on Sonnet, high effort; main reads the diff
