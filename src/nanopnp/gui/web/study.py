@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -14,8 +13,8 @@ from nanopnp.core.stages import walk_order
 from nanopnp.gui.solver import RunRequest
 from nanopnp.gui.web.builds import REFUSED, BuiltModel, relative
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, ItemKind
+from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.pipeline.case import resolve
-from nanopnp.pipeline.run import RUN_RECORD_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.case import Case
@@ -28,28 +27,17 @@ STAGES: tuple[str, ...] = _ORDER[_ORDER.index("structure") : _ORDER.index("charg
 """The stages a study's build walks, stages 1 to 7, in the order the walk runs them."""
 
 
-def _record(directory: Path) -> dict[str, Any]:
-    try:
-        found = json.loads((directory / RUN_RECORD_FILENAME).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return found if isinstance(found, dict) else {}
-
-
 def reached(directory: Path) -> tuple[str, ...]:
     """Return the stages a run record lists, in walk order."""
-    stages = _record(directory).get("stages")
-    if not isinstance(stages, list):
-        return ()
-    return tuple(str(entry.get("stage")) for entry in stages if isinstance(entry, dict))
+    record = held_record(directory)
+    return () if record is None else tuple(stage.name for stage in record.stages)
 
 
 def charge_record(directory: Path) -> str | None:
     """Return the hash of the charge a run record names, or None where it reached no charge."""
-    artefacts = _record(directory).get("artefacts")
-    charge = artefacts.get("charge") if isinstance(artefacts, dict) else None
-    found = charge.get("hash") if isinstance(charge, dict) else None
-    return str(found) if found else None
+    record = held_record(directory)
+    charge = None if record is None else record.artefacts.get("charge")
+    return charge.hash if charge is not None and charge.hash else None
 
 
 @dataclass

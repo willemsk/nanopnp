@@ -19,8 +19,8 @@ from nanopnp.gui.web.builds import REFUSED, relative
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.study import STAGES, charge_record
 from nanopnp.io.project import STORE_FOLDER
+from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.pipeline.case import resolve
-from nanopnp.pipeline.run import RUN_RECORD_FILENAME
 from nanopnp.plot.data import (
     ChargeVolumes,
     DensityAtoms,
@@ -127,7 +127,7 @@ class MesoModel(ContinuumModel):
         found = [
             directory
             for directory in runs.glob(f"{self.name}-upto-charge-*")
-            if (directory / RUN_RECORD_FILENAME).is_file()
+            if held_record(directory) is not None
         ]
         found.sort(key=lambda d: (d / RUN_RECORD_FILENAME).stat().st_mtime, reverse=True)
         return next((d for d in found if charge_record(d) == charge.hash), None)

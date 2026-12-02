@@ -24,7 +24,7 @@ from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import FOLDERS, RUNS_FOLDER, STORE_FOLDER, SWEEPS_FOLDER, ItemKind
-from nanopnp.io.runs import RUN_RECORD_FILENAME
+from nanopnp.io.runs import read_record
 from nanopnp.io.store import Store, atomic_write_bytes
 from nanopnp.plot.data import NewtonRung, newton_history
 from nanopnp.sweep.collect import collect
@@ -279,14 +279,13 @@ def recorded_convergence(directory: Path, store: Store | None = None) -> Converg
         The project's store, read before the one the record names: a project moved or copied
         keeps its store and its records' old folder.
     """
-    record = json.loads((directory / RUN_RECORD_FILENAME).read_text(encoding="utf-8"))
-    artefacts = record.get("artefacts")
-    solve = artefacts.get("solve") if isinstance(artefacts, dict) else None
-    root = record.get("store")
-    if not isinstance(solve, dict):
+    record = read_record(directory)
+    solve = record.artefacts.get("solve")
+    root = record.store
+    if solve is None:
         return None
-    stores = [*([store] if store is not None else []), *([Store(Path(str(root)))] if root else [])]
-    schema, digest = str(solve["schema"]), str(solve["hash"])
+    stores = [*([store] if store is not None else []), *([Store(Path(root))] if root else [])]
+    schema, digest = solve.schema_, solve.hash
     artefact = next(
         (found for each in stores if (found := each.get(schema, digest, mark=False)) is not None),
         None,
@@ -323,13 +322,9 @@ def recorded_convergence(directory: Path, store: Store | None = None) -> Converg
             )
     model.settle(finished=True)
     model.count_omitted()
-    stages = record.get("stages")
     if not _made_by(rungs, directory):
         model.note = OTHER_SOLVE_NOTE
-    elif isinstance(stages, list) and any(
-        isinstance(entry, dict) and entry.get("stage") == "solve" and entry.get("cached")
-        for entry in stages
-    ):
+    elif any(stage.name == "solve" and stage.cached for stage in record.stages):
         model.note = SERVED_NOTE
     return model
 
