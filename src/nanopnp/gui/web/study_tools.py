@@ -16,7 +16,6 @@ from nicegui.elements.mixins.validation_element import ValidationElement
 
 from nanopnp.api.project import StudyValue
 from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal
-from nanopnp.core.hashing import decode_floats
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.chart_view import ChartView
@@ -49,9 +48,9 @@ from nanopnp.gui.web.tools import (
 )
 from nanopnp.io.case_paths import UnknownCasePathError, case_fields, schema_default, value_at
 from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, Kind
+from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.physics.terms import CONDITIONS
-from nanopnp.pipeline.run import RUN_RECORD_FILENAME
 from nanopnp.sweep.document import Axis, load_sweep
 from nanopnp.sweep.forecast import Forecast, forecast
 from nanopnp.sweep.plan import SweepPlan, build_plan
@@ -1339,15 +1338,13 @@ class _StudyPane(_Pane[StudyModel]):
     def record_row(self, index: int, directory: Path) -> None:
         stages = reached(directory)
         done = "qoi" in stages
-        record = decode_floats(
-            json.loads((directory / RUN_RECORD_FILENAME).read_text(encoding="utf-8"))
-        )
-        quantities = record.get("quantities") if isinstance(record, dict) else None
+        record = held_record(directory)
+        quantities = None if record is None else record.quantities
         # The scalar quantities, each in its unit with its prefix: the bias, the current, the
         # conductance.
         said = ", ".join(
             f"{base} {self.text(value, QUANTITY_UNITS[symbol])}"
-            for name, value in (quantities.items() if isinstance(quantities, dict) else ())
+            for name, value in (quantities.items() if quantities is not None else ())
             for base, _, symbol in [name.rpartition("_")]
             if symbol in QUANTITY_UNITS
             and isinstance(value, int | float)
@@ -1360,9 +1357,7 @@ class _StudyPane(_Pane[StudyModel]):
             said or "none",
             "no solve"
             if "solve" not in stages
-            else _text(record.get("threads"))
-            if isinstance(record, dict)
-            else "",
+            else _text(None if record is None else record.threads),
         )
         pressed = self.shell.recorded_shown == str(directory)
         with ui.element("tr"):

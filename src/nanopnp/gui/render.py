@@ -404,34 +404,28 @@ RenderEvent: TypeAlias = (
 
 
 def _state_path(run: Path) -> Path:
+    from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record
     from nanopnp.io.store import Store
-    from nanopnp.pipeline.run import RUN_RECORD_FILENAME
     from nanopnp.solve.state import STATE_KEY
 
-    record_path = run / RUN_RECORD_FILENAME
-    if not record_path.is_file():
-        raise MissingFileError(
-            f"{record_path} is not there, so this directory records no run to draw"
-        )
-    record = json.loads(record_path.read_text(encoding="utf-8"))
-    artefacts = record.get("artefacts", {})
-    solve = artefacts.get("solve")
+    record = read_record(run)
+    solve = record.artefacts.get("solve")
     if solve is None:
-        walked = ", ".join(sorted(artefacts)) or "nothing"
+        walked = ", ".join(sorted(record.artefacts)) or "nothing"
         raise MissingFileError(
-            f"{record_path} records no solve artefact; the run produced {walked}, so there is "
-            "no converged state to draw"
+            f"{run / RUN_RECORD_FILENAME} records no solve artefact; the run produced {walked}, "
+            "so there is no converged state to draw"
         )
-    root = record.get("store")
+    root = record.store
     if root is None:
         raise MissingFileError(
-            f"{record_path} names no artefact store, so the converged state it refers to cannot "
-            "be located"
+            f"{run / RUN_RECORD_FILENAME} names no artefact store, so the converged state it "
+            "refers to cannot be located"
         )
-    artefact = Store(Path(root)).get(str(solve["schema"]), str(solve["hash"]))
+    artefact = Store(Path(root)).get(solve.schema_, solve.hash)
     if artefact is None:
         raise MissingFileError(
-            f"{solve['schema']} {solve['hash'][:12]} is not in the store at {root}; the run "
+            f"{solve.schema_} {solve.hash[:12]} is not in the store at {root}; the run "
             "record refers to a converged state that has been removed"
         )
     payload = artefact.payload.get(STATE_KEY)
@@ -445,18 +439,18 @@ def _state_path(run: Path) -> Path:
 
 
 def _recorded_artefact(run: Path, stage: str, *, needed: str | None) -> Artefact | None:
+    from nanopnp.io.runs import read_record
     from nanopnp.io.store import Store
-    from nanopnp.pipeline.run import RUN_RECORD_FILENAME
 
-    record = json.loads((run / RUN_RECORD_FILENAME).read_text(encoding="utf-8"))
-    entry = record.get("artefacts", {}).get(stage)
-    root = record.get("store")
+    record = read_record(run)
+    entry = record.artefacts.get(stage)
+    root = record.store
     if entry is None or root is None:
         return None
-    artefact = Store(Path(root)).get(str(entry["schema"]), str(entry["hash"]))
+    artefact = Store(Path(root)).get(entry.schema_, entry.hash)
     if artefact is None and needed is not None:
         raise MissingFileError(
-            f"{entry['schema']} {entry['hash'][:12]} is not in the store at {root}; the run "
+            f"{entry.schema_} {entry.hash[:12]} is not in the store at {root}; the run "
             f"record refers to {needed} that has been removed"
         )
     return artefact

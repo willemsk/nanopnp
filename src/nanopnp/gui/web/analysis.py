@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import threading
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -18,7 +19,7 @@ from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import ComparisonFile
-from nanopnp.io.runs import RUN_RECORD_FILENAME
+from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, held_record
 from nanopnp.plot.data import fields_lumen_nm, qoi_rows
 from nanopnp.post.export import read_solution_fields
 from nanopnp.post.fields import (
@@ -142,7 +143,7 @@ def _number(value: object) -> float | None:
 
 def _json(path: Path) -> dict[str, Any]:
     try:
-        # A record writes a float that JSON cannot hold, as NaN, encoded.
+        # A manifest writes a float that JSON cannot hold, as NaN, encoded.
         found = decode_floats(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return {}
@@ -186,16 +187,17 @@ class AnalysisModel:
         found: list[RunChoice] = []
         # A run's folder is named by its hash, so its record's time orders the runs.
         for directory in sorted(self.project.runs(study), key=_written, reverse=True):
-            quantities = _json(directory / RUN_RECORD_FILENAME).get("quantities") or {}
-            bias = _number(quantities.get("bias_V"))
+            record = held_record(directory)
+            held: Mapping[str, Any] = {} if record is None else record.quantities
+            bias = _number(held.get("bias_V"))
             found.append(
                 RunChoice(
                     directory,
                     study,
                     f"Run {directory.name[:8]}, {_bias_text(bias)}",
                     bias,
-                    _number(quantities.get("current_A")),
-                    conductance_S=_number(quantities.get("conductance_S")),
+                    _number(held.get("current_A")),
+                    conductance_S=_number(held.get("conductance_S")),
                 )
             )
         for sweep in self.project.sweeps(study):
@@ -223,9 +225,9 @@ class AnalysisModel:
                 )
         return tuple(found)
 
-    def record(self, run: Path) -> dict[str, Any]:
-        """Return a run's record, or an empty one where it does not read."""
-        return _json(run / RUN_RECORD_FILENAME)
+    def record(self, run: Path) -> RunRecord | None:
+        """Return a run's record, or None where the run holds none this version reads."""
+        return held_record(run)
 
     def state(self, run: Path) -> RunState:
         """Return whether a run's solve is in the store, cleaned from it, or never reached."""
@@ -233,8 +235,8 @@ class AnalysisModel:
 
     def quantity_rows(self, run: Path) -> list[dict[str, str]]:
         """Return a run's quantities of interest as rows of quantity, value and unit."""
-        quantities = self.record(run).get("quantities")
-        return qoi_rows(quantities) if isinstance(quantities, dict) else []
+        record = self.record(run)
+        return [] if record is None else qoi_rows(record.quantities)
 
     def deviations(self, run: Path) -> list[str]:
         """Return each switch the run set away from its validated default, and each a stage made.
@@ -265,10 +267,9 @@ class AnalysisModel:
 
     def solve_hash(self, run: Path) -> str | None:
         """Return the hash of the solve a run's record names, or None."""
-        artefacts = self.record(run).get("artefacts")
-        solve = artefacts.get("solve") if isinstance(artefacts, dict) else None
-        found = solve.get("hash") if isinstance(solve, dict) else None
-        return found if isinstance(found, str) else None
+        record = self.record(run)
+        solve = None if record is None else record.artefacts.get("solve")
+        return None if solve is None else solve.hash
 
     def fields(self, run: Path) -> SolutionFields | None:
         """Return a run's fields from its fields file, or None while it is not written.
