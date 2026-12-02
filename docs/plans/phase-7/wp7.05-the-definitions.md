@@ -336,7 +336,7 @@ solve hash, each value `RunData.fields()`'s. `render_fields` calls `RunData.open
   names, the study's variables, the library and its descriptions; `Located.read`'s component in
   `src/nanopnp/post/fields.py` (D2 to D5, D7); done when `tests/tier1/test_definitions.py`, new, parts (a) to
   (d), and `tests/tier1/test_analysis.py` pass. **Executor:** main
-- [ ] 3. Compaction checkpoint. **Executor:** main
+- [x] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. The row of `src/nanopnp/core/quantities.py:UNITS`, `src/nanopnp/post/qoi.py:current_densities` and
   `src/nanopnp/post/export.py:fields_of` on it (D9); done when `tests/tier1/test_quantities.py`,
   `tests/tier1/test_field_export.py`, `tests/tier1/test_analysis.py` and `tests/tier1/test_figures.py` pass.
