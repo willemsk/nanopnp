@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -19,8 +19,8 @@ machine hours to compare with the paper. A project saved by version 0.7 opens wi
 package. The equations package and the continuation trial may move them on purpose; each is reviewed alone. A
 dependency update moves them a thousandth at most. A missed pass mark stops its package and comes to you.
 
-**Your call.** At four packages' plans: the boundary conditions of unequal reservoirs, what counts as a moved
-number, what an outside pore shape must provide, and how runs with different field names compare.
+**Your call.** At three packages' plans: the boundary conditions of unequal reservoirs, what counts as a moved
+number, and what an outside pore shape must provide.
 *Recommendation:* rule each when its plan asks. By the close: the paper's figure data. *Recommendation:* send it;
 without it the table holds only the values in the paper's text.
 
@@ -118,12 +118,13 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.05](wp7.05-the-definitions.md), the definitions (R4; AG2; FR-32; FR-39; VER-92; RUL-7.05-1 to RUL-7.05-5), 2 December 2026 | One walk over an expression's tree, `io.expressions.walk`, serves a case's variables and the definitions, the arithmetic in its `ops`; a definition is checked once from its names' units and evaluated on `Located` points, NaN where no value is finite. A field's symbol is made by `post.definitions.symbol` alone, which WP7.18 sets from the physics model. `j_<species>_A_m2` is sampled with the fields and read by no current (NUM-23); its error at a wall is estimated by WP7.11 (REV-7.05-1). `api.results.RunData` reads a run's folder; Phase 8's tree evaluates on `Definitions.at` |
 
-### WP7.18 — A field's name in the physics model (RUL-7.05-4; RUL-P7.2-1)
+### WP7.18 — A field's name in the physics model (RUL-7.05-4; RUL-P7.2-1; RUL-7.18-1, RUL-7.18-2)
 
-A table of names in the physics model's file, under a new version of the case file's format, and a *Variable
-names* table in the Physics suite: every run, map and formula of the model carries a field's name, where WP7.05
-derives it from the stored key. A name moves no stage key. Proposed: a Tier 1 test that a renamed model's study
-keys as its twin. The author rules at its plan how two runs whose names differ are compared.
+[Its plan](wp7.18-a-fields-name-in-the-physics-model.md). `physics.names`, a table of names written in the physics
+block of any case file or physics model file, under `nanopnp/case/v0.8`, a `v0.6` file read as its upgrade, and a
+*Variable names* tool in the Physics suite: every formula over the model's runs reads a field by the model's name,
+where WP7.05 derives it from the stored key. A name moves no stage key. A formula over two runs is written in the
+first run's names. VER-93, Tier 1; a map's labels by the names are Phase 8's (REV-7.18-1).
 
 ### WP7.06 — The shell's numbers into the library (QR-13)
 
@@ -201,14 +202,14 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 | 12 | A pore shape's interface | The author, at WP7.08's plan |
 | 13 | The names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run. A `raise` of a built-in class: **settled by the author, 1 December 2026**, classified now by one rule (RUL-7.02-1). A run above order 2: **settled by the author, 2 December 2026**, kept at ten points per cell and read exactly (RUL-7.04-1) |
 | 14 | A dependency update that moves a stored number | **Settled by the author, 1 December 2026**: recorded again within 10⁻³ of its pin, held beyond it (RUL-7.01-1, RUL-7.01-4) |
-| 15 | A solved field's name | **Settled by the author, 2 December 2026**: set in the physics model, by WP7.18 (RUL-7.05-4; RUL-P7.2-1). Two runs whose names differ: the author, at WP7.18's plan |
+| 15 | A solved field's name | **Settled by the author, 2 December 2026**: set in the physics model, by WP7.18 (RUL-7.05-4; RUL-P7.2-1), in the physics block of any case (RUL-7.18-1); a formula over two runs whose names differ is written in the first run's names (RUL-7.18-2) |
 
 ## What the author supplies
 
 | Item | Needed by | If it does not arrive |
 |---|---|---|
 | Merges | Each package | The stream waits |
-| The rulings of rows 10 to 12, and row 15's rule | WP7.10, WP7.09, WP7.08, WP7.18 | That package waits and the next is planned |
+| The rulings of rows 10 to 12 | WP7.10, WP7.09, WP7.08 | That package waits and the next is planned |
 | A ruling on a dependency update that misses VER-62's bound | WP7.01, if one does | The update stays at its old version, with its review item |
 | ParaView's reading of three exported files, if no headless ParaView installs | WP7.11 | REV-285 stays open, carried to Phase 8 |
 | The paper's figure data (D6) | WP7.17 | The table holds the values the paper states in its text, and no curve |
@@ -226,7 +227,7 @@ uv run just docs
 | WP7.02 | 1 | VER-88, the base's guard, on every class and `raise` the syntax trees hold (RUL-7.02-1, RUL-7.02-2) |
 | WP7.03, WP7.05 | 1 | The reader's refusal of another schema; VER-92, the array evaluator against the scalar one, and each ion's sampled current density, summed over a cross-section, against its recorded current |
 | WP7.04 | 1, 2 | VER-91, the exact read of a quadratic and, at order 3, of a cubic; VER-62 |
-| WP7.18 | 1 | A renamed model's study keys as its twin, proposed |
+| WP7.18 | 1 | VER-93: a renamed study keys as its twin, each renamed field reads its twin's array, a clash is refused at resolution and a `v0.6` file reads as its upgrade |
 | WP7.06 | 1 | The moved numbers' tests; VER-61 |
 | WP7.07 | 1 | VER-61; VER-56 |
 | WP7.08 | 1, 2 | A test per door, proposed, beside VER-85 |
