@@ -1,6 +1,6 @@
 # WP7.05 — The definitions
 
-**Status: planned, not started.** Planned on 2 December 2026 on the code at `70413af` by Fable 5.2 at high effort,
+**Status: in progress.** Planned on 2 December 2026 on the code at `70413af` by Fable 5.2 at high effort,
 under `/np-carry`: the draft, then three later helpers on Fable 5.2 at high. It inherits WP7.03's catalogue of
 quantities and WP7.04's `Located`.
 
@@ -329,7 +329,7 @@ solve hash, each value `RunData.fields()`'s. `render_fields` calls `RunData.open
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/io/expressions.py`, new, and `src/nanopnp/io/variables.py` on it: the parser, the order,
+- [x] 1. `src/nanopnp/io/expressions.py`, new, and `src/nanopnp/io/variables.py` on it: the parser, the order,
   `walk` and `ExactOps` (D1, D8); done when `tests/tier1/test_variables.py`, with its one more test,
   `tests/tier1/test_models.py` and `tests/tier1/test_error_base.py` pass. **Executor:** main
 - [ ] 2. `src/nanopnp/post/definitions.py`, new: `CheckOps`, `ArrayOps`, `check`, `Definitions`, `for_fields`, the
