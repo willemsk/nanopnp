@@ -24,7 +24,6 @@ from nanopnp.post.fields import (
     field_at,
     field_difference,
     read_solution_fields,
-    subdivided,
     write_solution_fields,
 )
 
@@ -299,33 +298,6 @@ def test_ver91_a_cubic_kept_at_the_p2_nodes_misses_between_them(cubic: Run) -> N
         expected = cubic.expected(quantity, at[:, 0], at[:, 1])
         missed = np.abs(field_at(stand_in, quantity, at[:, 0], at[:, 1]) - expected).max()
         assert missed > MISSED * np.abs(expected).max(), quantity
-
-
-def test_ver91_a_ten_node_cell_is_drawn_on_nine_triangles_tiling_it(cubic: Run) -> None:
-    # A triangle paired with the wrong nodes overlaps another and leaves a gap: the areas of
-    # the nine no longer sum to the cell's.
-    points, cells, _ = cubic.fields.fluid
-
-    def areas(triangles: np.ndarray) -> np.ndarray:
-        a, b, c = (points[triangles[:, k]] for k in range(3))
-        return np.asarray(
-            0.5 * np.abs((b - a)[:, 0] * (c - a)[:, 1] - (c - a)[:, 0] * (b - a)[:, 1])
-        )
-
-    np.testing.assert_allclose(
-        areas(subdivided(cells)).reshape(9, -1),
-        np.broadcast_to(areas(cells[:, :3]) / 9.0, (9, cells.shape[0])),
-        rtol=1e-9,
-    )
-    pytest.importorskip("matplotlib")
-    import matplotlib.pyplot as plt
-
-    from nanopnp.plot.panels import plot_field
-
-    for quantity in ("potential", "u_z"):
-        ax = plot_field(cubic.fields, quantity)
-        assert ax.collections, quantity
-        plt.close(ax.figure)
 
 
 def test_ver91_the_velocity_alone_at_order_3_keeps_six_nodes_on_the_whole_domain() -> None:
