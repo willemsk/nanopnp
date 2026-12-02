@@ -73,6 +73,7 @@ UNITS: dict[str, Unit] = {
         Unit("_mol_m3", "mol/m³", "mole / meter ** 3", "concentration"),
         Unit("_C_m3", "C/m³", "coulomb / meter ** 3", "charge_density"),
         Unit("_C_m2", "C/m²", "coulomb / meter ** 2", None),
+        Unit("_A_m2", "A/m²", "ampere / meter ** 2", None),
         Unit("_m3_s", "m³/s", "meter ** 3 / second", "flow"),
         Unit("_m_s", "m/s", "meter / second", "velocity"),
         Unit("_Pa", "Pa", "pascal", "pressure"),

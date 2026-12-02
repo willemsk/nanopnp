@@ -7,16 +7,17 @@ import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
+from nanopnp.core.constants import FARADAY
 from nanopnp.core.errors import EXIT_GATE, ComputedValueError, InvalidValueError, NanopnpError
 from nanopnp.core.typing import AssembledForm, Expression, GridFunction, Option
 from nanopnp.io.vocabulary import concentration_field_name
 from nanopnp.numerics.gates import FieldSampler
-from nanopnp.numerics.measures import TWO_PI, Measures
+from nanopnp.numerics.measures import AXISYMMETRIC, TWO_PI, Measures
 from nanopnp.physics import kernel
 from nanopnp.physics.coefficients import species_concentrations_SI
 from nanopnp.physics.coupled import coupled_slots
 from nanopnp.physics.interface import ModelSolution, TransportModel
-from nanopnp.physics.registry import transport_model
+from nanopnp.physics.registry import solves_transport, transport_model
 from nanopnp.physics.stabilisation import TRANSPORT_SLOTS
 from nanopnp.post.reaction_flux import boundary_reaction_flux
 
@@ -28,6 +29,7 @@ __all__ = [
     "RouteDisagreementError",
     "cis_referenced_bias",
     "conductance",
+    "current_densities",
     "extract",
     "indicator_currents",
     "indicator_eof",
@@ -78,6 +80,63 @@ def _functions(solution: ModelSolution) -> dict[str, Expression]:
     return {field.name: solution.component(field.name) for field in solution.model.fields}
 
 
+def _context(
+    solution: ModelSolution,
+    model: TransportModel,
+    measures: Measures,
+    functions: Mapping[str, Expression],
+    distance: Expression,
+    *,
+    tests: Mapping[str, Expression] | None = None,
+) -> kernel.Context:
+    return model.context(
+        solution.space.mesh,
+        measures,
+        trial=functions,
+        tests=tests,
+        wall_distance_nm=distance,
+        solid_fraction=solution.solid_fraction,
+        solid_fraction_gradient=solution.solid_fraction_gradient,
+    )
+
+
+def _slots(
+    model: TransportModel, functions: Mapping[str, Expression]
+) -> dict[tuple[str, str | None], kernel.Slot]:
+    return {
+        (slot.family, slot.species): slot
+        for slot in coupled_slots(model.species, functions, None, ())
+    }
+
+
+def current_densities(solution: ModelSolution) -> dict[str, Expression]:
+    """Return each species' current density in A/m^2, by the flux bracket the residual assembles.
+
+    Each is ``z_i F`` times the species' flux, the negated sum of its flux slot's contributions
+    with every term in force and no stabilisation; empty for a model that solves no transport.
+    """
+    if not solves_transport(solution.model) or not solution.model.species:
+        return {}
+    model = _coupled(solution)
+    functions = _functions(solution)
+    context = _context(
+        solution,
+        model,
+        AXISYMMETRIC.at_order(model.order),
+        functions,
+        solution.wall_distance_nm,
+    )
+    slots = _slots(model, functions)
+    densities: dict[str, Expression] = {}
+    for name in model.species:
+        flux = kernel.contributions(context.terms, slots[(kernel.FLUX, name)], context)
+        if flux is None:
+            continue
+        valence = float(model.electrolyte.ion(name).valence)
+        densities[name] = -(valence * FARADAY * model.scales.flux_mol_m2_s) * flux
+    return densities
+
+
 def _indicator_integrals(
     solution: ModelSolution,
     measures: Measures,
@@ -88,19 +147,15 @@ def _indicator_integrals(
     model = _coupled(solution)
     mesh = solution.space.mesh
     functions = _functions(solution)
-    context = model.context(
-        mesh,
+    context = _context(
+        solution,
+        model,
         measures,
-        trial=functions,
+        functions,
+        distance,
         tests={concentration_field_name(name): indicator for name in model.species},
-        wall_distance_nm=distance,
-        solid_fraction=solution.solid_fraction,
-        solid_fraction_gradient=solution.solid_fraction_gradient,
     )
-    slots = {
-        (slot.family, slot.species): slot
-        for slot in coupled_slots(model.species, functions, None, ())
-    }
+    slots = _slots(model, functions)
     scale = measures.azimuthal_factor * model.scales.current_A
     currents: dict[str, float] = {}
     for name in model.species:
