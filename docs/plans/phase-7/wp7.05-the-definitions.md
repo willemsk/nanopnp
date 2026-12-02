@@ -1,8 +1,18 @@
 # WP7.05 — The definitions
 
-**Status: in progress.** Planned on 2 December 2026 on the code at `70413af` by Fable 5.2 at high effort,
-under `/np-carry`: the draft, then three later helpers on Fable 5.2 at high. It inherits WP7.03's catalogue of
-quantities and WP7.04's `Located`.
+**Status: delivered, 2 December 2026.**
+A definition over a solved run, a constant or an expression of the run's fields by short symbols, `r`, `z`, the
+record's numbers and the study's variables, is checked once from its names' units and evaluated on arrays at
+`Located` points, NaN where no value is finite (§3.1's NOTE; RUL-7.05-1, RUL-7.05-3; D1 to D5). One walk,
+`io/expressions.py`, serves the case's variables, exactly, and the definitions, its arithmetic in an `ops`. The
+library's list holds `F`, `speed`, `space_charge` and each species' current density, sampled with the fields from
+the residual's flux bracket, delivered as solved with its error at a wall stated (RUL-7.05-2, RUL-7.05-5; D9).
+`api/results.py:RunData` reads a run's folder; the Analysis suite and the worker read through it (D6). VER-92:
+`tests/tier1/test_definitions.py`, `tests/tier1/test_results.py`. Live: a field's symbol is made by
+`post.definitions.symbol` alone; no current reads `j_<species>_A_m2`; a fields file without it is written again.
+
+Planned on 2 December 2026 on the code at `70413af` by Fable 5.2 at high effort, under `/np-carry`: the draft, then
+three later helpers on Fable 5.2 at high. It inherits WP7.03's catalogue of quantities and WP7.04's `Located`.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
@@ -353,6 +363,16 @@ solve hash, each value `RunData.fields()`'s. `render_fields` calls `RunData.open
   `open: WP7.05` dropped from `specification/history/wp7.05-the-definitions.holds.yaml`; this plan's Outcome, the
   Phase 7 plan's entry and the stream's page. Done when the code and review say so, and `uv run just docs`
   passes. **Executor:** main
+
+> **Outcome — built as planned; the signatures differ from the sketch, not the decisions.** `io/expressions.py`:
+> `parse(text, site)` returns an `Expression` (text, tree, names); `walk(expression, env, ops, site)`;
+> `Site.unknown(name)` returns the sentence the walk raises through `Fault.problem`; `order(uses, site)` raises
+> `site.cycle(names)`. A unit's exponent within 10⁻¹² of a fraction of denominator at most 1000 is taken as that
+> fraction, for every `ops`, or `(c*a**3)**(1/3)` has no dimension `mol**(1/3)` declares; no resolved number moves.
+> `Definitions` is a frozen dataclass, and a constant entry is evaluated from its exact value. `RunData` keeps the
+> record's numbers private. On the walked test pore each species' sampled axial current density, summed over
+> `z = 0`, is its recorded current within 1.6 × 10⁻⁴ (Na⁺) and 1.8 × 10⁻⁴ (Cl⁻), the spike's figures; a fields file
+> written without the current densities reads as not written and is written again (`tests/tier1/test_results.py`).
 
 ### Verification
 
