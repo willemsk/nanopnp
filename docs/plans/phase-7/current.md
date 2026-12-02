@@ -1,6 +1,6 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 and WP7.02 merged, WP7.03 built and waiting for its review.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.03 merged.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -27,13 +27,12 @@ study is run again first; the change list says so.
 - **Phase 7 in flight** ([the plan](phase-7-library-foundations.md);
   [the rulings](../../../specification/history/phase-7.1-phase-6-exit-and-phase-7-decisions.md), RUL-P7.1-1 to
   RUL-P7.1-9), `v0.8`: WP7.01 to WP7.16 and the close, WP7.17, each carried.
-- **WP7.01 and WP7.02 are merged** ([WP7.01](wp7.01-python-312-ci-and-dependencies.md),
+- **WP7.01 to WP7.03 are merged** ([WP7.01](wp7.01-python-312-ci-and-dependencies.md),
   [WP7.02](wp7.02-the-error-base.md)).
-- **WP7.03, the run record and the quantity catalogue, is built**
+- **WP7.03, the run record and the quantity catalogue, is merged and tagged `v0.8.0-alpha.3`**
   ([its plan](wp7.03-the-run-record-and-the-quantity-catalogue.md);
   [the ruling](../../../specification/history/wp7.03-the-run-record-and-the-quantity-catalogue.md), RUL-7.03-1),
-  its pull request open; VER-89 and VER-90 tested in Tier 1.
-- **Next:** `/np-ship wp 7.03` on Sonnet 5.5 at medium effort, which under `/np-carry` is its ship step. **By scope
-  after it:** `/np-plan wp 7.04`, the fields.
+  reviewed; VER-89 and VER-90 tested in Tier 1.
+- **Next:** by scope, `/np-plan wp 7.04`, the fields.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning
   (WP7.09's plan); a pore shape's interface (WP7.08's plan); the paper's figure data (the close).
