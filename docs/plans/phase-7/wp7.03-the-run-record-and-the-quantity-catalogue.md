@@ -244,8 +244,12 @@ by its schema, and one an earlier version wrote is refused until its case runs a
   `meso.py`, `pages.py` (D3), by item 2's details; done when `tests/tier1/test_gui_render.py`,
   `tests/tier1/test_gui_screens.py`, `tests/tier1/test_study_runs.py`, `tests/tier1/test_analysis.py` and
   `tests/tier1/test_meso_charge.py` pass. **Executor:** `general-purpose` on Sonnet, high effort; main reads the diff
-- [ ] 4. The guard (D6): `validation/modularity.py`; done when `tests/tier1/test_run_record.py` passes.
+- [x] 4. The guard (D6): `validation/modularity.py`; done when `tests/tier1/test_run_record.py` passes.
   **Executor:** main
+
+  > **Outcome — the guard lists its own literal.** `RECORD_USE_EXEMPT` holds a second row,
+  > `validation/modularity.py:<module>`: importing `RUN_RECORD_FILENAME` would give the measurement an edge of its
+  > own, which `tests/tier1/test_layering.py` refuses (VER-61), so the guard writes the literal it looks for.
 - [ ] 5. Compaction checkpoint. **Executor:** main
 - [ ] 6. `src/nanopnp/core/quantities.py` (D7); done when `tests/tier1/test_quantities.py` passes. **Executor:** main
 - [ ] 7. The views (D7): `post/fields.py`, `plot/data.py`, `io/variables.py`, `validation/comsol.py`,
