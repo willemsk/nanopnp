@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -16,11 +18,14 @@ from nanopnp.physics.interface import ModelSolution, PhysicsModel
 from nanopnp.physics.registry import create
 from nanopnp.post.export import field_scale, fields_of, sampled_fields
 from nanopnp.post.fields import (
+    FIELDS_FILE_SCHEMA,
     FieldInfo,
     SolutionFields,
     field_at,
     field_difference,
+    read_solution_fields,
     subdivided,
+    write_solution_fields,
 )
 
 PORE = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_radius_nm=10.0)
@@ -220,17 +225,57 @@ def _assert_located(run: Run) -> None:
     assert np.isnan(membrane.read("c_Na+_mol_m3")[0])
 
 
+def test_ver91_a_fields_file_reads_back_bit_equal_and_refuses_another_schema(
+    run: Run, tmp_path: Path
+) -> None:
+    # (e): a file that drops a field's order or branch reads a cubic by six nodes, or ln c as c,
+    # in a server that has no solver to notice.
+    _assert_file(run, tmp_path)
+
+
+def _assert_file(run: Run, directory: Path) -> None:
+    path = write_solution_fields(run.fields, directory / "fields.npz", solve="a" * 64)
+    read, solve = read_solution_fields(path)
+    assert solve == "a" * 64
+    assert read.info == run.fields.info
+    assert (read.model, read.wall_extent_nm) == (run.fields.model, run.fields.wall_extent_nm)
+    assert read.bulk_mol_m3 == run.fields.bulk_mol_m3
+    for held, written in ((read.whole, run.fields.whole), (read.fluid, run.fields.fluid)):
+        np.testing.assert_array_equal(held[0], written[0])
+        np.testing.assert_array_equal(held[1], written[1])
+        assert held[2].keys() == written[2].keys()
+        for key, values in written[2].items():
+            np.testing.assert_array_equal(held[2][key], values)
+    at = _inside_cells(run.fields, "phi_V", 2_000, 11)
+    for quantity, _, _ in QUANTITIES:
+        np.testing.assert_array_equal(
+            field_at(read, quantity, at[:, 0], at[:, 1]),
+            field_at(run.fields, quantity, at[:, 0], at[:, 1]),
+        )
+    with np.load(path, allow_pickle=False) as handle:
+        arrays = {key: handle[key] for key in handle.files}
+    header = json.loads(str(arrays.pop("header")))
+    np.savez(directory / "headless.npz", **arrays)
+    header["schema"] = "nanopnp/fields/v0.6"
+    np.savez(directory / "older.npz", header=np.array(json.dumps(header)), **arrays)
+    for refused in ("headless.npz", "older.npz"):
+        with pytest.raises(InvalidValueError, match=FIELDS_FILE_SCHEMA) as raised:
+            read_solution_fields(directory / refused)
+        assert str(directory / refused) in str(raised.value), refused
+
+
 @pytest.fixture(scope="module", params=["primitive", "logarithmic"])
 def cubic(request: pytest.FixtureRequest) -> Run:
     return _run(order=3, log_variables=request.param == "logarithmic")
 
 
-def test_ver91_a_cubic_reads_back_from_ten_node_cells(cubic: Run) -> None:
+def test_ver91_a_cubic_reads_back_from_ten_node_cells(cubic: Run, tmp_path: Path) -> None:
     # (f): a third-order run kept at the P2 nodes reads a quadratic stand-in between them.
     assert cubic.fields.whole[1].shape[1] == 10 and cubic.fields.fluid[1].shape[1] == 10
     _assert_reads(cubic)
     _assert_nodes(cubic)
     _assert_located(cubic)
+    _assert_file(cubic, tmp_path)
     for quantity, _, _ in QUANTITIES:
         found = field_difference(cubic.fields, cubic.fields, quantity, cells=2_000)
         kept = np.isfinite(found.difference)

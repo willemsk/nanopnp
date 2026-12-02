@@ -14,7 +14,6 @@ from nanopnp.api.project import Project, RunState
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import decode_floats
 from nanopnp.gui.geometry import ImageModel
-from nanopnp.gui.render import FIELDS_FILENAME
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
 from nanopnp.io.manifest import MANIFEST_FILENAME
@@ -23,6 +22,7 @@ from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, held_record
 from nanopnp.plot.data import fields_lumen_nm, qoi_rows
 from nanopnp.post.fields import (
     FIELD_ALIASES,
+    FIELDS_FILENAME,
     Window,
     field_at,
     field_difference,
@@ -277,7 +277,7 @@ class AnalysisModel:
         A file written from another solve than the record names is not this run's, and reads
         as not written. The last four read are kept.
         """
-        path = run / "viewer" / FIELDS_FILENAME
+        path = run / FIELDS_FILENAME
         try:
             stamp = path.stat().st_mtime_ns
         except OSError:
