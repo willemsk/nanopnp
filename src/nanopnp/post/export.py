@@ -29,6 +29,7 @@ from nanopnp.post.fields import (
     read_solution_fields,
     write_solution_fields,
 )
+from nanopnp.post.qoi import current_densities
 from nanopnp.solve.state import STATE_FILENAME, STATE_KEY, restore
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -48,6 +49,7 @@ __all__ = [
     "SampledFields",
     "SolutionFields",
     "attribute_name",
+    "current_density_name",
     "export_fields",
     "field_scale",
     "fields_of",
@@ -124,6 +126,11 @@ def attribute_name(field: str) -> str:
     if field == PRESSURE:
         return "p_Pa"
     return f"{field}_mol_m3"
+
+
+def current_density_name(species: str) -> str:
+    """Return the SI attribute name of one species' current density, ``j_<species>_A_m2``."""
+    return f"j_{species}_A_m2"
 
 
 def field_scale(field: str, scales: Scales) -> float:
@@ -492,11 +499,26 @@ def solution_fields(inputs: StageInputs, artefact: Artefact) -> SolutionFields:
 def fields_of(state: ModelSolution) -> SolutionFields:
     """Sample every field of a solved state at its own set's nodes, in SI."""
     sampled = sampled_fields(state, state.model.scales, own_nodes=True)
+    mesh = state.space.mesh
+    for species, density in current_densities(state).items():
+        # A flux jumps between cells: its carrier of the concentration's order projects it.
+        order = sampled.info[attribute_name(concentration_field_name(species))].order
+        name = current_density_name(species)
+        sampled.restricted[name] = sample_at(
+            mesh,
+            density,
+            sampled.omega_w.points_nm,
+            order=order,
+            dimension=2,
+            materials=ELECTROLYTE_DOMAINS,
+            carriers=sampled.carriers,
+        )
+        sampled.info[name] = FieldInfo(order, False)
     return SolutionFields(
         model=state.model.name,
         whole=(sampled.omega.points_nm * 1e-9, sampled.omega.cells, sampled.whole),
         fluid=(sampled.omega_w.points_nm * 1e-9, sampled.omega_w.cells, sampled.restricted),
-        wall_extent_nm=wall_extent_nm(state.space.mesh),
+        wall_extent_nm=wall_extent_nm(mesh),
         bulk_mol_m3={
             attribute_name(concentration_field_name(species)): field_scale(
                 concentration_field_name(species), state.model.scales
