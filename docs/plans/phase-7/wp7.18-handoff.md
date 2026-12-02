@@ -9,11 +9,14 @@ Implement, by the first build helper (Opus 5.5 at high): item 1 done and ticked;
 
 - `7ad121f` `feat: case schema v0.8 with physics.names (WP7.18 item 1)`.
 - `792f802` `docs: tick WP7.18 item 1`.
+- The next commit, `test: track the case artefact's v0.8 store name in FR-39's study test`, fixes the land's push
+  gate: `tests/tier2/test_named_models.py` named the case artefact's store directory `nanopnp-case-v0.6`.
 
 ## Measured
 
 - Item 1's six test files and `test_case_json_schema.py`, `test_stages.py`, `test_manifest.py`: 160 passed, 71 s.
 - `tests/tier1/test_names.py` parts (a) and (e): 2 passed, 1.0 s.
+- The failed land's push gate: 1 failed, 2129 passed; `tests/tier2/test_named_models.py` after the fix: 1 passed, 9 s.
 
 ## Decided
 
