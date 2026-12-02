@@ -41,6 +41,13 @@ cell only; an open item gives that to the exports package.
 
 **Your call.** None now: merge this plan to approve it.
 
+**Outcome.** Reviewed by `np-reviewer` (report `docs/code_reviews/wp7.04.md`): seven hunt findings and none of its
+own; six fixed in `e6751a5` (a map is signed only where the nodal range crosses zero; the read keeps owner and
+barycentric coordinates, not the basis; the reader refuses a malformed file; each write has its own partial file;
+a test name; the concept's marks), one test outside the test scope dropped in `270f85a`; none left, no review item
+but REV-7.04-1. Measured cost: 1 session, 7 sub-agents, 2.0 agent hours and 4 touches to the review's end;
+claude-fable-5-2 0.16 M out, claude-opus-5-5 0.21 M out, claude-sonnet-5-5 0.00 M out.
+
 ## Execution brief
 
 **Scope.** A run's solved fields carry each field's element order and whether its unknown is `ln c`; a point is
