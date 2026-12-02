@@ -261,7 +261,7 @@ path. `render_fields` calls it after `_state_path`, then unlinks `viewer/fields.
   type and its file functions moved, `sampled_fields` recording each field's info (D1); done when
   `tests/tier1/test_analysis.py`, `tests/tier1/test_figures.py` and `tests/tier1/test_field_export.py` pass.
   **Executor:** main
-- [ ] 2. `src/nanopnp/mesh/locate.py`, `charge/deposit.py`, `post/fields.py`, `plot/panels.py`: the locator moved;
+- [x] 2. `src/nanopnp/mesh/locate.py`, `charge/deposit.py`, `post/fields.py`, `plot/panels.py`: the locator moved;
   `locate`, `Located` and the six-node read; `field_at`, `field_grid`, `field_difference` and `_streamlines`
   through them (D2, D3); done when `tests/tier1/test_field_read.py` (a) to (d), `tests/tier1/test_analysis.py`,
   `tests/tier1/test_figures.py` and `tests/tier1/test_charge_deposit.py` pass. **Executor:** main

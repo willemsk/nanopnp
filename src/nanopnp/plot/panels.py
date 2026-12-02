@@ -155,10 +155,8 @@ def _streamlines(ax: Axes, fields: SolutionFields, window_nm: tuple[float, float
     reach_r, reach_z = window_nm
     r = np.linspace(0.0, reach_r, STREAM_GRID[0])
     z = np.linspace(-reach_z, reach_z, STREAM_GRID[1])
-    grid_r, grid_z = np.meshgrid(r, z)
-    flat_r, flat_z = grid_r.ravel(), grid_z.ravel()
-    u_r = data.sampled(fields, "u_r", flat_r, flat_z).reshape(grid_r.shape)
-    u_z = data.sampled(fields, "u_z", flat_r, flat_z).reshape(grid_r.shape)
+    located = fields.locate(*np.meshgrid(r, z))
+    u_r, u_z = located.read("u_r"), located.read("u_z")
     if not np.isfinite(u_z).any():
         return
     ax.streamplot(

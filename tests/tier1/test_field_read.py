@@ -1,0 +1,205 @@
+"""VER-91: a solved field read between its nodes is the field the solver held, at every order."""
+
+from __future__ import annotations
+
+import dataclasses
+from collections.abc import Callable
+
+import numpy as np
+import pytest
+
+from nanopnp.core.typing import Expression, Mesh, Numeric
+from nanopnp.geometry.pore import CylinderPore
+from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore
+from nanopnp.physics.interface import ModelSolution, PhysicsModel
+from nanopnp.physics.registry import create
+from nanopnp.post.export import field_scale, fields_of
+from nanopnp.post.fields import FieldInfo, SolutionFields, field_at
+
+PORE = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_radius_nm=10.0)
+
+# The gate of §8.1, relative to the field's largest magnitude.
+EXACT = 1e-12
+
+# A read by the wrong branch, or by the six nodes of a cubic, misses by more than this.
+MISSED = 1e-6
+
+# Each quantity read, the model field it samples, and its component of the velocity.
+QUANTITIES: tuple[tuple[str, str, int | None], ...] = (
+    ("phi_V", "potential", None),
+    ("c_Na+_mol_m3", "c_Na+", None),
+    ("c_Cl-_mol_m3", "c_Cl-", None),
+    ("u_r", "velocity", 0),
+    ("u_z", "velocity", 1),
+    ("p_Pa", "pressure", None),
+)
+
+Polynomial = Callable[[Numeric, Numeric], Numeric]
+
+
+def _polynomial(degree: int, seed: int) -> Polynomial:
+    # Coefficients of order one on coordinates scaled by 10 nm, so every term is of order one
+    # over the mesh and none drowns another.
+    exponents = [(a, b) for a in range(degree + 1) for b in range(degree + 1 - a)]
+    coefficients = np.random.default_rng(seed).uniform(-1.0, 1.0, len(exponents))
+
+    def evaluate(r: Numeric, z: Numeric) -> Numeric:
+        total: Numeric = 0.0
+        for (a, b), coefficient in zip(exponents, coefficients, strict=True):
+            total = total + float(coefficient) * (r / 10.0) ** a * (z / 10.0) ** b
+        return total
+
+    return evaluate
+
+
+def _polynomials(model: PhysicsModel) -> dict[str, Polynomial]:
+    # Each field of its own order: a quadratic at order 2, a cubic at 3, the pressure linear.
+    orders = {field.name: field.order for field in model.fields}
+    held: dict[str, Polynomial] = {}
+    for seed, (_, field, component) in enumerate(QUANTITIES):
+        name = field if component is None else f"{field}_{component}"
+        held[name] = _polynomial(orders[field], seed)
+    return held
+
+
+def _populated(
+    model: PhysicsModel, mesh: Mesh, polynomials: dict[str, Polynomial]
+) -> ModelSolution:
+    import ngsolve as ngs
+
+    space = model.space(mesh)
+    state = model.cold_state(mesh)
+    fluid = mesh.Materials(ELECTROLYTE_DOMAINS)
+    for field, component in zip(model.fields, state.components, strict=True):
+        if field.element == "number":
+            continue
+        target: Expression = (
+            ngs.CF(
+                (
+                    polynomials["velocity_0"](ngs.x, ngs.y),
+                    polynomials["velocity_1"](ngs.x, ngs.y),
+                )
+            )
+            if field.element == "vector_h1"
+            else polynomials[field.name](ngs.x, ngs.y)
+        )
+        if field.domain is None:
+            component.Set(target)
+        else:
+            component.Set(target, definedon=fluid)
+    distance = ngs.GridFunction(ngs.H1(mesh, order=2))
+    distance.Set(ngs.CF(1.0))
+    return ModelSolution(model=model, space=space, state=state, wall_distance_nm=distance)
+
+
+@dataclasses.dataclass(frozen=True)
+class Run:
+    fields: SolutionFields
+    solution: ModelSolution
+    polynomials: dict[str, Polynomial]
+    logarithmic: bool
+
+    def expected(self, quantity: str, r_nm: np.ndarray, z_nm: np.ndarray) -> np.ndarray:
+        field, component = next((f, c) for q, f, c in QUANTITIES if q == quantity)
+        name = field if component is None else f"{field}_{component}"
+        value = np.asarray(self.polynomials[name](r_nm, z_nm), dtype=np.float64)
+        if self.logarithmic and field.startswith("c_"):
+            value = np.exp(value)
+        return value * field_scale(field, self.solution.model.scales)
+
+
+def _run(**options: object) -> Run:
+    model = create("epnp-ns", **options)
+    polynomials = _polynomials(model)
+    solution = _populated(model, mesh_cylinder_pore(PORE, maxh_nm=4.0, wall_h_nm=1.0), polynomials)
+    return Run(fields_of(solution), solution, polynomials, bool(options.get("log_variables")))
+
+
+@pytest.fixture(scope="module")
+def logarithmic() -> Run:
+    return _run(log_variables=True)
+
+
+@pytest.fixture(scope="module", params=["primitive", "logarithmic"])
+def run(request: pytest.FixtureRequest, logarithmic: Run) -> Run:
+    return _run() if request.param == "primitive" else logarithmic
+
+
+def _key(quantity: str) -> str:
+    return "u_m_s" if quantity in ("u_r", "u_z") else quantity
+
+
+def _held(
+    fields: SolutionFields, quantity: str
+) -> tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]:
+    return next(held for held in (fields.whole, fields.fluid) if _key(quantity) in held[2])
+
+
+def _inside_cells(fields: SolutionFields, quantity: str, count: int, seed: int) -> np.ndarray:
+    # Random points of random cells of the set that holds the quantity, in nm.
+    points, cells, _ = _held(fields, quantity)
+    rng = np.random.default_rng(seed)
+    chosen = cells[rng.integers(0, cells.shape[0], count), :3]
+    weights = rng.dirichlet(np.ones(3), count)
+    return np.einsum("nk,nkd->nd", weights, points[chosen] * 1e9)
+
+
+def _assert_reads(run: Run, *, count: int = 10_000) -> None:
+    for seed, (quantity, _, _) in enumerate(QUANTITIES):
+        at = _inside_cells(run.fields, quantity, count, seed)
+        found = field_at(run.fields, quantity, at[:, 0], at[:, 1])
+        expected = run.expected(quantity, at[:, 0], at[:, 1])
+        np.testing.assert_allclose(
+            found, expected, rtol=0.0, atol=EXACT * np.abs(expected).max(), err_msg=quantity
+        )
+
+
+def test_ver91_a_polynomial_of_the_fields_order_reads_back_between_its_nodes(run: Run) -> None:
+    # (a), (b): a linear read on the split, or a basis paired with the wrong column, misses a
+    # quadratic between the nodes by about 10^-3 of its size.
+    _assert_reads(run)
+
+
+def test_ver91_the_logarithmic_branch_is_read_through_ln_c(logarithmic: Run) -> None:
+    # (b): the same nodal values read as the primitive branch's interpolate c, not ln c.
+    run = logarithmic
+    primitive = dataclasses.replace(
+        run.fields,
+        info={key: FieldInfo(info.order) for key, info in run.fields.info.items()},
+    )
+    for seed, quantity in enumerate(("c_Na+_mol_m3", "c_Cl-_mol_m3")):
+        at = _inside_cells(run.fields, quantity, 10_000, seed)
+        expected = run.expected(quantity, at[:, 0], at[:, 1])
+        missed = np.abs(field_at(primitive, quantity, at[:, 0], at[:, 1]) - expected).max()
+        assert missed > MISSED * np.abs(expected).max(), quantity
+
+
+def test_ver91_the_read_at_every_node_is_the_nodal_value(run: Run) -> None:
+    # (c): the axis's nodes lie on the cells' boundary edges, where a point lost reads NaN.
+    for quantity, field, component in QUANTITIES:
+        points, _, values = _held(run.fields, quantity)
+        nodal = np.asarray(values[_key(quantity)], dtype=np.float64)
+        nodal = nodal if component is None else nodal[:, component]
+        r_nm, z_nm = points[:, 0] * 1e9, points[:, 1] * 1e9
+        assert (np.abs(r_nm) < 1e-9).sum() > 5, quantity
+        found = field_at(run.fields, quantity, r_nm, z_nm)
+        np.testing.assert_allclose(
+            found, nodal, rtol=0.0, atol=EXACT * np.abs(nodal).max(), err_msg=field
+        )
+
+
+def test_ver91_points_located_once_read_as_the_direct_read(run: Run) -> None:
+    # (d): a located table shared wrongly between the two sets reads the fluid's cells for the
+    # potential, or the reverse.
+    rng = np.random.default_rng(7)
+    r_nm = rng.uniform(-1.0, PORE.reservoir_radius_nm + 1.0, (40, 50))
+    z_nm = rng.uniform(-20.0, 20.0, (40, 50))
+    located = run.fields.locate(r_nm, z_nm)
+    for quantity, _, _ in QUANTITIES:
+        found = located.read(quantity)
+        assert found.shape == r_nm.shape
+        np.testing.assert_array_equal(found, field_at(run.fields, quantity, r_nm, z_nm))
+    membrane = run.fields.locate(np.array([PORE.pore_radius_nm + 1.0]), np.array([0.0]))
+    assert not membrane.inside("fluid")[0] and membrane.inside("whole")[0]
+    assert np.isfinite(membrane.read("phi_V")[0])
+    assert np.isnan(membrane.read("c_Na+_mol_m3")[0])
