@@ -1,7 +1,8 @@
 # WP7.05 — The definitions
 
-**Status: draft, not started; D2 and D4 wait for the author.** Drafted 2 December 2026 on the code at `70413af` by
-Fable 5.2 at high effort, under `/np-carry`. It inherits WP7.03's catalogue of quantities and WP7.04's `Located`.
+**Status: draft, not started; D2's renaming and D9's delivery wait for the author.** Drafted 2 December 2026 on the
+code at `70413af` by Fable 5.2 at high effort, under `/np-carry`, and carried on by two later helpers on Fable 5.2
+at high. It inherits WP7.03's catalogue of quantities and WP7.04's `Located`.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
@@ -14,29 +15,33 @@ are pointers, and where this plan and the specification disagree, the plan is wr
 
 **Scope.** AG2's evaluator of expressions is split. One walk reads the vetted tree; its arithmetic is exact for a
 case's variables, as today, or runs on NumPy arrays for a **definition**: a constant with its unit, or an
-expression of a run's fields, `r`, `z`, the run's numbers and other definitions (§5.3.5). A definition is checked
-once, without a field value, then evaluated at the located points of a run's fields. A facade in `api` reads a
-run's record, fields and definitions from its folder. No results file and no screen (RUL-P7.1-1); no case's
+expression of a run's fields, `r`, `z`, the run's numbers, its study's variables and other definitions (§5.3.5). A
+definition is checked once, without a field value, then evaluated at the located points of a run's fields. Each
+ion's current density is sampled with a run's fields, for the library's list (RUL-7.05-2). A facade in `api` reads
+a run's record, fields and definitions from its folder. No results file and no screen (RUL-P7.1-1); no case's
 resolved number, stage key or stored number moves.
 
 **Dependencies.** WP7.04, merged. None on another stream.
 
 **Pointers.** §8.2.31 AG2; §5.3.1's NOTE on `variables:`; §5.3.5's sentence on the results; WB-58; RUL-P7.1-1;
-FR-32; FR-39; QR-13; RSK-15; VER-45; VER-61; VER-88; VER-92, proposed, born with the finished plan; the
-architecture survey's R4 and its targets for `post/definitions.py` and `api/results.py`.
+RUL-7.05-1 to RUL-7.05-3; FR-32; FR-39; NUM-23; QR-13; RSK-15; VER-45; VER-61; VER-88; VER-90; VER-92, proposed,
+born with the finished plan; the architecture survey's R4 and its targets for `post/definitions.py` and
+`api/results.py`. The word caps of a plan are exceeded by RUL-7.05-2, which put a second package's work in this
+one.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
 | D1. The split | A new `io/expressions.py` holds the parser, the order of definitions and one `walk` over the vetted tree. The walk checks the dimensions; the magnitudes' arithmetic belongs to its `ops`, as `MathOps` has it: `ExactOps`, today's fractions and refusals; `CheckOps`, exact on constants and *varies* elsewhere; `ArrayOps`, NumPy. `io/variables.py:resolve` walks with `ExactOps`, and returns and refuses what it does today | The phase entry; R4; the semantics written once, as QR-13 asks of the forms. Decided by the plan |
-| D2. The names an expression reads | **The author's.** Proposed: short symbols. A field, and a number of the run's record, is named by its stored key less its unit suffix, the characters a name cannot hold dropped: `phi`, `p`, `c_Na`, `c_Cl`, `bias`, `current`; a vector's components by their alias, `u_r` and `u_z`; the point by `r` and `z`. The library carries each unit. Two keys of one symbol are refused, naming both | WB-58 names the fields, the constants, `r`, `z` and the run's quantities, and no spelling. A run stores `c_Na+_mol_m3`, which no expression can hold |
+| D2. The names an expression reads | Short symbols. A field, and a number of the run's record, is named by its stored key less its unit suffix, the characters a name cannot hold dropped: `phi`, `p`, `c_Na`, `c_Cl`, `bias`, `current`; a vector's two components by its symbol with `_r` and `_z`: `u_r`, `u_z`, `j_Na_r`, `j_Na_z`; the point by `r` and `z`. The library carries each unit. Two keys of one symbol are refused, naming both. A variable of the run's study is read by its own name, as a constant at the value and in the unit the run recorded; where a field, `r`, `z`, a number of the record, a library entry or a user's entry has that name, the variable is hidden and `Definitions.hidden` lists it. **Open, the author's:** whether a project may change a field's name | WB-58 names the fields, the constants, `r`, `z` and the run's quantities, and no spelling. A run stores `c_Na+_mol_m3`, which no expression can hold. A study may name a variable `r`, and its run must stay readable. Ruled by the author: RUL-7.05-1, "Short symbols"; RUL-7.05-3, "Yes, read them" |
 | D3. Checked once, then evaluated | The check needs each name's unit and no field value. It refuses a construct off AG2's whitelist, an unknown or reserved name, a cycle, unlike dimensions, a declared unit of another dimension, a base with a unit under an exponent that varies, and what the exact walk refuses among constants. Evaluation refuses nothing: a point with no finite value reads NaN, as a point outside a field's set does, and later operations carry it. The result is in the declared unit | §5.3.5: "parsed as a study's variables are". NaN: WP7.04's D2 and D3 show a gap where a field has no value, and a map must not fail on one point. Decided by the plan |
-| D4. The library's list | **The author's.** Proposed: three entries, each a definition a user can read: the Faraday constant `F`; `speed`, `sqrt(u_r**2 + u_z**2)` in m/s, on a run with a velocity; `space_charge`, `F` times the sum of each species' charge number and concentration, in C/m³, the charge numbers read from the run's case. Each ion's current density is left to WP7.11, as REV-7.05-1 | WB-58 lists "space charge, flow speed, each ion's current density"; the phase entry names no list; the survey has the current density sampled when the fields are saved |
+| D4. The library's list | Each entry is a definition a user can read: the Faraday constant `F`; `speed`, `sqrt(u_r**2 + u_z**2)` in m/s, on a run with a velocity; `space_charge`, `F` times the sum of each species' charge number and concentration, in C/m³, the charge numbers read from the run's case; and for each species whose current density the fields hold (D9), its size, `j_Na`, `sqrt(j_Na_r**2 + j_Na_z**2)` in A/m² | WB-58 lists "space charge, flow speed, each ion's current density"; the phase entry named no list. Ruled by the author: RUL-7.05-2, "All three now", in "One larger package" |
 | D5. The module | `post/definitions.py`: `check(entries, available, numbers)` returns a `Definitions`; `Definitions.evaluate(name, read)` takes a function from a name to its array; `for_fields(fields, entries, valences, numbers)` binds the names to a run's fields, and `Definitions.at(name, located)` reads through WP7.04's `Located`. An entry is an `io.variables.Variable`. A refusal is a `DefinitionError`, an `InvalidValueError` naming the definition | §5.3.5; R4. A walk free of the mesh is what the test of arrays against scalars needs. Decided by the plan |
 | D6. The facade | `api/results.py:RunData` reads one run's folder: `open` and `held`, `record`, `fields(write=False)`, `write_fields`, `valences` and `definitions(entries)`. The Analysis suite's model reads its records and its fields file through it, and the workbench's worker writes the file through it. It is no name of `nanopnp.PUBLIC`. `docs/project/modularity-layering.yaml` gains `api → post` | RUL-P7.1-1: "a facade that reads a run through `api` alone"; the survey's `api/results.py`. Phase 8's tree names the public results side. Decided by the plan |
-| D7. The test, VER-92 | Tier 1. Arrays against the exact walk, point by point: fourteen well-conditioned expressions within 10⁻¹²; on special values, NaN exactly where the exact walk refuses; each refusal of the check with no field value. On the walked test pore, through the facade, each definition against the same arithmetic on `Located.read` | The phase's verification row. The bound: at most twelve operations, each within an ulp, none cancelling, about 10⁻¹⁴; two decades are left to a platform's `pow`, `exp` and `log`. Decided by the plan |
+| D7. The test, VER-92 | Tier 1. Arrays against the exact walk, point by point: fourteen well-conditioned expressions within 10⁻¹²; on special values, NaN exactly where the exact walk refuses; each refusal of the check with no field value. On the walked test pore, through the facade, each definition against the same arithmetic on `Located.read`, and each species' sampled current density, summed over a cross-section, against its recorded current | The phase's verification row. The bound: at most twelve operations, each within an ulp, none cancelling, about 10⁻¹⁴; two decades are left to a platform's `pow`, `exp` and `log`. Decided by the plan |
 | D8. Public names | Nothing breaks: `resolve`, `Variable` and every name another module imports from `io.variables` stay there. `changelog.d/wp7.05.md` lists what is added. `Registrar.API_VERSION` and the case schema stay | F4. Decided by the plan |
+| D9. Each ion's current density | Sampled with the fields. `post/export.py:fields_of` adds, for each species of a model that solves transport, `j_<species>_A_m2`, an `(n, 2)` array of `(r, z)` on the fluid's nodes: `z_i F D_0 c_0 / a` times the negated sum of the flux slot's contributions, the bracket the residual assembles, set into a carrier of the concentration's order as every field is. It carries every term in force, an extension's drift among them, and no stabilisation. It is a field for a map, an arrow and a cut: no current, conductance or transport number reads it (NUM-23). A fields file that holds a species' concentration and not its current density reads as absent, and is written again. **Open, the author's:** how it is delivered, given its error at a charged wall (Grounding) | QR-13: the bracket is written once, in `physics/`. The survey has it "sampled when the fields are exported". The file's header keeps its layout. Decided by the plan, on the measurements below |
 
 ### Grounding
 
@@ -86,6 +91,13 @@ Each fact is read on `70413af`.
   NaN outside the field's set.
 - `io/variables.py:Variable` is frozen and strict: `value` or `expression`, and `unit`, `dimensionless` by
   default.
+- `post/fields.py:_held` gives a vector's component only through `FIELD_ALIASES`, and refuses any other
+  `(n, 2)` key. `gui/web/analysis.py:quantities_of` lists the keys of one dimension and the aliases;
+  `plot/data.py`'s menu is written by hand. A new `(n, 2)` key enters no list of a view.
+- A run's `manifest.json` holds `inputs.variables`, `None` for a case with no variable, else
+  `{definitions, fields}`; `definitions[name]` is `{written, value, unit}`, the value a float in the declared
+  unit (`io/models.py:VariableRecord.manifest`). `io/manifest.py:read(path)` returns the manifest as a mapping;
+  `MANIFEST_FILENAME` names the file.
 
 **D4.**
 
@@ -94,8 +106,40 @@ Each fact is read on `70413af`.
   `pipeline/case.py:loads_case` reads: `electrolyte.species`, each a `name` and a `z`. `SolutionFields` holds
   none; its `bulk_mol_m3` is keyed by each species' attribute.
 - No module computes a space charge or a speed of the solved fields.
-- A species' current density needs the model's coefficients and the fields' gradients
-  (`physics/nernst_planck.py`); no stored array holds either.
+
+**D9.**
+
+- `physics/kernel.py:contributions(terms, slot, context)` returns a slot's summed contributions before its
+  closing. For `coupled_slots`' `FLUX` slot of a species that is `D̃ ∇c̃` plus `c̃` times each term's drift, on
+  either branch of NUM-02; the slot's closing, `_negated_flux`, is its negated product with the test function's
+  gradient, so the dimensionless flux is the negated sum. `post/qoi.py:_indicator_integrals` builds the context
+  it needs, with the indicator as each test function; without `tests` the context builds no permittivity.
+  `physics/nernst_planck.py` and `physics/steric.py` read no measure.
+- `core/scaling.py:Scales.flux_mol_m2_s` is `D_0 c_0 / a`. `ModelSolution` carries `wall_distance_nm`,
+  `solid_fraction` and `solid_fraction_gradient`; `model.species` is empty for a model with no transport.
+- `post/export.py:sample_at` sets an expression into an `H1` or `VectorH1` carrier over the whole mesh, on the
+  fluid's materials, and reads it at the nodes. For a flux, which jumps between cells, that is a projection: the
+  stored field is continuous.
+- `post/export.py:fields_of` is the one maker of a `SolutionFields` from a state; `pipeline/run.py:write_fields`,
+  `RunResult.fields` and `plot/figures.py` reach it through `solution_fields`. `export_fields`, the XDMF export,
+  calls `sampled_fields` and stays as it is.
+- `core/quantities.py:UNITS` has no `_A_m2`; `unit_of` takes the longest suffix. `post/qoi.py` imports nothing of
+  `post/export.py`.
+- `FieldsHeader` forbids a key it does not name; a field is an entry of its `fields`, so a new field changes no
+  layout. `RunRecord.quantities` holds `currents_A`, each species' current by name.
+- Measured by a spike outside the repository, the density sampled as D9 has it and read through `Located`. On
+  the test pore, uncharged, its `j_z` summed over the cross-section at `z = 0`, 4,000 midpoints, is each
+  species' `currents_A` within 1.6 × 10⁻⁴ for Na⁺ and 1.8 × 10⁻⁴ for Cl⁻. At wall sizes of 1, 0.5, 0.25 and
+  0.125 nm the total is within 1.7 × 10⁻⁴, 6.2 × 10⁻⁵, 2.0 × 10⁻⁵ and 3.3 × 10⁻⁶ of the recorded current at
+  `z = 0`, and 19%, 13%, 5% and 2% below it 0.1 nm inside the pore's mouth, where the flux turns the corner. The
+  wall-normal part over the pore's middle two thirds is 6%, 0.9%, 0.1% and 0.01% of the axial one.
+- On `examples/02-charged-pore/epnpns.case.yaml`, a charged wall under ePNP-NS, Na⁺'s wall-normal part at the
+  wall, which is zero in the model, is 1.4 × 10⁶ A/m² at the shipped wall size of 0.35 nm, 1.0 × 10⁵ at 0.1 nm
+  and 1.7 × 10⁴ at 0.05 nm: 42%, 3% and 0.5% of the fluid's largest, 3.2 × 10⁶. The diffusive part alone is
+  3.3 × 10⁶ there, and migration cancels it. The cross-section's total at `z = 0` is within 2.7 × 10⁻³,
+  7.9 × 10⁻⁴ and 2.0 × 10⁻⁴ of the recorded current.
+- Sampling the two densities takes 0.21 s on 2,839 cells, where `fields_of` takes 0.18 s today; the file grows
+  from 540 kB to 647 kB.
 
 **D6.**
 
@@ -149,11 +193,18 @@ a non-finite result to NaN after each node, takes `min` and `max` by `np.minimum
 power NaN where either operand is.
 
 **Item 2, the names (D2, as ruled).** `symbol(key)` is `key` less `unit_of(key).suffix`, each character outside
-`[A-Za-z0-9_]` dropped. `for_fields` offers every scalar field by its symbol, the components of `u_m_s` as `u_r`
-and `u_z`, `r` and `z`, and each entry of `numbers` by its symbol. A field's unit is its suffix's `Unit.pint`,
-dimensionless without one; `r` and `z` are in `nanometer`. A symbol that is no name, or two keys of one symbol,
-is a `DefinitionError` naming the keys. A user's entry may not take a symbol, a library entry, `r`, `z`, `auto`
-or a function's name.
+`[A-Za-z0-9_]` dropped. `for_fields` offers every scalar field by its symbol, the two components of an `(n, 2)`
+field as its symbol with `_r` and `_z` (`u_r`, `j_Na_z`), `r` and `z`, and each entry of `numbers` by its symbol.
+A field's unit is its suffix's `Unit.pint`, dimensionless without one; `r` and `z` are in `nanometer`. A symbol
+that is no name, or two keys of one symbol, is a `DefinitionError` naming the keys. A user's entry may not take a
+symbol, a library entry, `r`, `z`, `auto` or a function's name. `Located.read(quantity, component=None)` gains
+the component: with one, `quantity` is an `(n, 2)` key and the read is of that column; `_held` takes it, and an
+alias reads as today.
+
+**Item 2, the study's variables (D2).** `for_fields` takes `variables`, a mapping of a name to a `Variable` that
+holds a `value` and a `unit`. One whose name is offered above, or is a library entry's or a user's entry's, is
+left out, and `Definitions.hidden` lists the names left out, in the mapping's order. The others are entries, below
+the library's: `entries = {**kept, **library, **user}`.
 
 **Item 2, check and evaluate.**
 
@@ -169,6 +220,7 @@ def for_fields(
     *,
     valences: Mapping[str, int] | None = None,
     numbers: Mapping[str, float] | None = None,
+    variables: Mapping[str, Variable] | None = None,
 ) -> Definitions: ...
 ```
 
@@ -187,7 +239,28 @@ from `located.points_nm`, and returns an array of `located.shape`.
 **Item 2, the library (D4, as ruled).** `for_fields` adds `F`, `{value: FARADAY, unit: "C/mol"}`; `speed`,
 `{expression: "sqrt(u_r**2 + u_z**2)", unit: "m/s"}`, where the fields hold `u_m_s`; and, where `valences` are
 given and each species has its concentration, `space_charge`, `{expression: "F*((1)*c_Na + (-1)*c_Cl)", unit:
-"C/m^3"}`, written from the species' charge numbers and symbols.
+"C/m^3"}`, written from the species' charge numbers and symbols; and for each key `j_<species>_A_m2`, the
+symbol itself, `j_Na`, `{expression: "sqrt(j_Na_r**2 + j_Na_z**2)", unit: "A/m^2"}`.
+
+**Item 3, the sampling (D9).** `core/quantities.py:UNITS` gains
+`Unit("_A_m2", "A/m²", "ampere / meter ** 2", None)`. In `post/qoi.py`:
+
+```python
+def current_densities(solution: ModelSolution) -> dict[str, Expression]:
+    """Return each species' current density in A/m^2, by the flux bracket the residual assembles."""
+```
+
+It returns `{}` where `solution.model.species` is empty. Else it builds one context,
+`model.context(mesh, AXISYMMETRIC.at_order(model.order), trial=_functions(solution),
+wall_distance_nm=solution.wall_distance_nm, solid_fraction=solution.solid_fraction,
+solid_fraction_gradient=solution.solid_fraction_gradient)`, and gives each species
+`-(z_i * FARADAY * model.scales.flux_mol_m2_s) * kernel.contributions(context.terms, slot, context)`, `slot`
+the species' `FLUX` slot of `coupled_slots(model.species, functions, None, ())`. `_indicator_integrals` builds
+its context by the same private helper, with its `tests`. `post/export.py:fields_of` samples each expression by
+`sample_at(mesh, expression, sampled.omega_w.points_nm, order=<the order of the species' concentration field>,
+dimension=2, materials=ELECTROLYTE_DOMAINS, carriers=sampled.carriers)`, and adds it to the fluid's values under
+`current_density_name(species)`, `f"j_{species}_A_m2"`, beside `attribute_name`, with
+`FieldInfo(order, False)`.
 
 **Item 4, `RunData`.** A frozen dataclass of `directory` and `record`.
 
@@ -195,10 +268,11 @@ given and each species has its concentration, `space_charge`, `{expression: "F*(
 |---|---|
 | `open(directory)` | `io.runs.read_record`, with its refusals |
 | `held(directory)` | The same, `None` where `held_record` gives `None` |
-| `fields(*, write=False)` | The fields of `directory / FIELDS_FILENAME`; `None` where the file is absent, refused by its reader or of another solve than `record.artefacts["solve"]`. With `write`, such a file is written first |
+| `fields(*, write=False)` | The fields of `directory / FIELDS_FILENAME`; `None` where the file is absent, refused by its reader, of another solve than `record.artefacts["solve"]`, or holds a `c_<species>_mol_m3` with no `j_<species>_A_m2`. With `write`, such a file is written first |
 | `write_fields(*, store=None)` | `pipeline.run.write_fields`, imported in the method |
 | `valences()` | Each species' `z` by name, from `directory / CASE_FILENAME` through `loads_case` |
-| `definitions(entries=None)` | `for_fields` on `fields()`, the valences and the record's finite top-level numbers that are no boolean; `MissingFileError` naming `write_fields` where `fields()` is `None` |
+| `variables()` | Each `name: Variable(value=..., unit=...)` of `inputs.variables.definitions` in `io.manifest.read(directory / MANIFEST_FILENAME)`; `{}` where the manifest holds none |
+| `definitions(entries=None)` | `for_fields` on `fields()`, the valences, the variables and the record's finite top-level numbers that are no boolean; `MissingFileError` naming `write_fields` where `fields()` is `None` |
 
 `AnalysisModel.record` is `RunData.held(run)`'s record, and `choices` and `solve_hash` read through it;
 `AnalysisModel.fields` keeps its table of four, keyed by the file's path and modification time and the record's
@@ -222,19 +296,27 @@ solve hash, each value `RunData.fields()`'s. `render_fields` calls `RunData.open
   `space_charge` as `FARADAY` times the difference of the two concentrations, and a typed `phi*r/L`, `L` 1 nm,
   in mV, as 10³ times the potential's read times `r_nm`. Each is NaN exactly where a field it reads is, in the
   membrane among them.
+- (f) With `variables` of `L`, 2 nm, and `r`, 5 nm: `phi*r/L` reads the point's `r` and the variable `L`,
+  `hidden` is `("r",)`, and a user's entry `L` hides the variable too.
+- (g) In `tests/tier1/test_results.py`, on the walked test pore: for each species, a typed `j_Na_z`, in A/m²,
+  read by `at` at 4,000 midpoints of the cross-section `z = 0`, `r` from 0 to 2 nm, and summed with `2πr Δr`, is
+  `record.quantities["currents_A"][species]` within 10⁻³; the library's `j_Na` is `hypot` of the two components.
 
 ### Work items
 
 *A draft; the helper that finishes the plan sets the items, their executors and the checkpoints.*
 
 1. `io/expressions.py`, new, and `io/variables.py` on it: the parser, the order, the walk and `ExactOps` (D1).
-2. `post/definitions.py`, new: `CheckOps`, `ArrayOps`, `check`, `Definitions`, `for_fields`, the names and the
-   library (D2 to D5), with `tests/tier1/test_definitions.py`.
-3. A compaction checkpoint.
+2. `post/definitions.py`, new: `CheckOps`, `ArrayOps`, `check`, `Definitions`, `for_fields`, the names, the
+   study's variables and the library (D2 to D5), with `Located.read`'s component and
+   `tests/tier1/test_definitions.py`.
+3. `post/qoi.py:current_densities`, `fields_of` on it and the unit's row (D9).
 4. `api/results.py`, new; `gui/web/analysis.py` and `gui/render.py` on it; the layering row (D6), with
    `tests/tier1/test_results.py`.
-5. The records: `changelog.d/wp7.05.md`, `docs/guide/python.md`, a concept on the array walk's traps with its
-   log note.
+5. The records: `changelog.d/wp7.05.md`, `docs/guide/python.md`, a concept on the array walk's traps and one on
+   the sampled current density's error at a wall, each with its log note.
+
+A compaction checkpoint follows item 2.
 
 ### Verification
 
@@ -242,6 +324,7 @@ solve hash, each value `RunData.fields()`'s. `render_fields` calls `RunData.open
 |---|---|---|---|---|
 | `tests/tier1/test_definitions.py`, new | 1 | VER-92 | Parts (a) to (d): arrays drawn by a seeded generator and handed to `evaluate` through `read`; the exact walk through `check` and `constant` | (a) 10⁻¹² relative (D7); (b), (c) exact; (d) 10⁻¹² relative |
 | `tests/tier1/test_results.py`, new | 1 | VER-92 | Part (e): the test pore walked into `tmp_path` and opened by `RunData.open(result.directory)`, its definitions against the same arithmetic on `Located.read` | 10⁻¹² relative |
+| The same file | 1 | VER-92 | Part (g): each species' recorded current, the indicator route's, which reads no sampled flux | 10⁻³ relative: six times the 1.6 × 10⁻⁴ and 1.8 × 10⁻⁴ measured on this mesh (Grounding, D9); a wrong sign, charge number, scale or 2π, a species swapped and a dropped diffusion or migration part are each of order one |
 | `tests/tier1/test_variables.py` | 1 | FR-39 | Unchanged tests pass; one more: `0.1*a + 0.2*a` at `a` 1 nm resolves to 0.3, which float arithmetic gives as 0.30000000000000004 | exact |
 
 `uv run pytest tests/tier1/test_definitions.py tests/tier1/test_results.py tests/tier1/test_variables.py
@@ -253,7 +336,9 @@ The Analysis model's and the worker's move: the code and review (§8.2.13 N1).
 - The results file, the tree's Definitions node and any screen of a definition: Phase 8 (RUL-P7.1-1).
 - A definition on a map's grid, along a cut, in a difference of two runs or over a sweep: Phase 8's tree, on
   `Definitions.at`.
-- Each ion's current density: D4, as ruled.
+- Each ion's current density in the XDMF export, and its error at a wall estimated for a run: WP7.11, as a
+  review item the finished plan writes.
+- A total current density and a current through a cut: a user's expression, and Phase 8's tree.
 - The six other modules of `gui/` that read a record, and the caches of a run's fields: Phase 8's rebuild
   (REV-270's placement).
 - A gradient, an integral or a comparison in an expression: AG2's whitelist is unchanged.
@@ -261,4 +346,5 @@ The Analysis model's and the worker's move: the code and review (§8.2.13 N1).
 
 ### Open questions
 
-- D2 and D4, put to the author with this draft.
+- D2: whether a project may change a field's name, and where; asked again with the places a user would reach it.
+- D9: how each ion's current density is delivered, given its error at a charged wall.

@@ -37,3 +37,19 @@ WP7.01's verification row and criterion 2 read:
 
 > 2. **VER-62's walks and VER-80's guards hold 10⁻⁸** in every package but WP7.09, and WP7.15 on a full pass.
 >    Predicted: at most 3 × 10⁻¹², Phase 6's largest. A miss is reverted, or re-pinned by ruling (G10).
+
+## Amended 2 December 2026 (RUL-7.05-1 to RUL-7.05-3)
+
+At WP7.05's plan the author ruled that a formula over a solved run names the fields by short symbols and reads
+the study's variables, and that the library's list holds the space charge, the flow speed and each ion's current
+density, the last built in this package and not in one of its own
+([the record](../../../specification/history/wp7.05-the-definitions.md)). The WP7.05 entry read:
+
+> ### WP7.05 — The definitions (R4; RUL-P7.1-1)
+>
+> AG2's evaluator split into parse-and-check and a vectorised evaluation; a Tier 1 test of the array evaluator
+> against the scalar one; a facade that reads a run through `api` alone. No results file.
+
+Its verification row read:
+
+> | WP7.03, WP7.05 | 1 | The reader's refusal of another schema; the array evaluator against the scalar one |

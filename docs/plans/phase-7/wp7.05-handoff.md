@@ -2,65 +2,57 @@
 
 ## Step
 
-Plan, second helper (Fable 5.2 at high): round one's answers are read, none recorded; a second round of three
-questions is with the author. The draft stands as committed in `c1f7b4a`.
+Plan, third helper (Fable 5.2 at high): round two's answers are read, two of them recorded and written into the
+draft; the first was a question back, so a third round of two questions is with the author.
 
 ## Done
 
-- `docs: WP7.05 hand-off, plan`: this note alone.
+- `docs: WP7.05 hand-off, plan`: the draft's D2, D4 and new D9 with their facts, details and VER-92 parts (f)
+  and (g); the record of RUL-7.05-1 to RUL-7.05-3; the phase plan's amended WP7.05 entry; this note.
 
 ## Measured
 
-- 3,144 words in the draft: 820 in Grounding, 1,051 in Implementation details (cap 1,100), 1,273 outside both
-  (cap 1,650) before an In brief of about 250.
+- 4,523 words in the draft: 1,330 in Grounding, 1,415 in Implementation details (cap 1,100), 1,778 outside both
+  (cap 1,650) before an In brief of about 250. RUL-7.05-2 exceeds the caps; trim prose only.
 
 ## Decided
 
-- Round one, verbatim. Field names: "Short symbols. Qeustion: Is the goal here to define the fields and variables
-  used throughout the program? Where some are added by the physics (and can potentially also be renamed), some
-  are added by the user, and can be constants, formulas, etc. Much like it is done in COMSOL. Is this
-  understanding correct?" Ready-made: "All three now".
-- Not recorded: the first carries a question back (`.claude/workflow/author.md`); the second opens the
-  amendment's ruling round, which commits nothing (`np-plan/amend.md`).
-- The author was answered: partly. A study's variables, before the solve (FR-39), and the definitions, after
-  it, are two lists; no user's formula enters the equations; the physics' names are fixed, a second name being
-  a definition, `V = phi`; the draft's formula reads no study's variable.
-- Read on `c1f7b4a`: a run's `manifest.json` holds `inputs.variables.definitions`, each
-  `{written, value, unit}` (`io/models.py:VariableRecord.manifest`). A species' flux exists only closed with a test
-  function (`post/qoi.py:_indicator_integrals`, on `physics/coupled.py:coupled_slots`' `FLUX` slot);
-  `post/export.py:sampled_fields` samples `model.fields` alone; NUM-23 forbids the current from the sampled flux.
-- Phase 6's BN1 placed an added package by renumbering the later ones.
-- The finishing commit still owes: the In brief; the work items with executors and done-criteria; VER-92's row
-  in `specification/07-verification/02-tier-1.md` and Appendix A's rows of FR-32 and FR-39; a NOTE on a
-  definition beside §3.1's NOTE on a field read between its nodes, stating D2 to D4 as ruled; §5.1's rows of
-  `post/` and `api/`, and `CLAUDE.md`'s; the record `specification/history/wp7.05-the-definitions.md` with its
-  `.holds.yaml`; the stream's `current.md`; the phase plan's WP7.05 entry.
+- Round two, verbatim. Names: "Renamable per project sounds like the better option, but then where is that
+  renaming happening? Where does the user change it in the command line mode, and where in the GUI mode?" Study
+  values: "Yes, read them (Recommended)". Ion currents: "One larger package".
+- The first is no ruling (`.claude/workflow/author.md`); the author was answered with the places, in the
+  round's brief.
+- Round one's "Short symbols" and "All three now" stand, by the main session's word.
+- D9's error at a charged wall is new since the author chose the larger package, so its delivery is asked.
+- The finishing commit still owes: the In brief; the work items with executors, done-criteria and the checkpoint;
+  VER-92's row in `specification/07-verification/02-tier-1.md` and Appendix A's rows of FR-32 and FR-39; the NOTE
+  on a definition beside §3.1's NOTE on a field read between its nodes, stating D2, D3, D4 and D9 as ruled, D9's
+  with NUM-23, the stabilisation's part it lacks and the measured wall error; §5.3.5's sentence, the study's
+  variables added; §5.1's rows of `post/` and `api/`, and `CLAUDE.md`'s; the `.holds.yaml` lines set to their
+  clauses; `REV-7.05-1`, the density in the XDMF export, for WP7.11; the stream's `current.md`; the status line.
 
 ## Open
 
-1. "Can the names the physics gives the solved fields be changed?" Options: "Fixed, alias by a line
-   (Recommended)"; "Renamable per project".
-2. "May a formula over a solved run also read the study's variables?" Options: "Yes, read them (Recommended)";
-   "No, keep them apart".
-3. "How is each ion's current density delivered?" Options: "A second package, next (Recommended)"; "With the
-   exports package"; "One larger package".
+1. "May a project change the names the physics gives the solved fields, and where?" Options: "Fixed, own name by
+   a line (Recommended)"; "A table in the results"; "In the physics model".
+2. "How is each ion's current density delivered, given its error at a charged wall?" Options: "As solved, limits
+   stated (Recommended)"; "With a caution on coarse runs"; "Move it to the exports".
 
 ## Next
 
-Read the draft, `docs/plans/phase-7/wp7.05-the-definitions.md`. Record RUL-7.05-1 (the names: both rounds'
-answers), RUL-7.05-2 (the list: "All three now", with answer 3) and RUL-7.05-3 (the study's variables), as
-`.claude/skills/np-plan/rulings.md` says. Then, by answer:
+Read the draft, `docs/plans/phase-7/wp7.05-the-definitions.md`, and the record. Add RUL-7.05-4 (the renaming) and
+RUL-7.05-5 (the delivery) as `.claude/skills/np-plan/rulings.md` says, each with its `.holds.yaml` line. By answer:
 
-1. "Renamable per project": D2 stays; write `docs/project/review/REV-7.05-<k>.md` for Phase 8's results file.
-2. "Yes": `RunData.definitions` passes the manifest's variables as exact constants with their units; a name the
-   run already offers wins, and `Definitions` lists each hidden one. Add it to D2, the Grounding, Item 4 and a
-   part of VER-92, trimming Implementation details under its cap. "No": a review item for Phase 8.
-3. "A second package, next": follow `np-plan/amend.md` first, RUL-P7.2-1 in a record
-   `specification/history/phase-7.2-<slug>.md`, the new entry after WP7.05's and the old text in
-   `phase-7-record.md`, committed `docs: amend the Phase 7 plan — each ion's current density`; D4 then names
-   that package. "With the exports package": D4 as drafted, with REV-7.05-1 and WP7.11's
-   entry amended the same way. "One larger package": ground the flux's sampling, add it, and record the caps as
-   waived by the ruling.
+1. "Fixed": D2 as drafted. "A table in the results": `for_fields` and `RunData.definitions` take `names`, a
+   symbol to the project's name, checked as an entry's name, the symbol then unknown; a part of VER-92; a review
+   item for Phase 8's `results.yaml` table and its screen. "In the physics model": D2 as drafted for this
+   package, then `np-plan/amend.md` for a package of its own, RUL-P7.2-1.
+2. "As solved": D9 as drafted. "With a caution": ground `mesh/sizing.py` and the manifest's
+   `geometry_and_mesh.sizing.wall` (`wall_h_nm`, `debye_length_nm`; absent for a supplied mesh), then add
+   `Definitions.caution(name)`, a sentence for an entry reading a `j_` component where the wall size exceeds a
+   fifth of the Debye length or is not recorded. "Move it": take D9, Item 3 and part (g) out, D4's `j_` entries
+   too; `REV-7.05-1` carries them with the measurements to WP7.11, whose phase entry is amended; RUL-7.05-2's
+   first cell gets the pointer; restore the phase plan's verification row.
 
 Write what *Decided* lists as owed, run the self-check of `.claude/skills/np-plan/review.md`, count the plan's
 words with `wc -w`, and commit `docs: WP7.05 implementation plan`.

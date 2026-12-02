@@ -35,7 +35,9 @@ question dialog may be all the author sees, so the context lives in it, not in t
   Where the options differ in how much they leave open, the question says in plain words which is the more
   general one, and what each means without its jargon.
 - **Each option's preview**, short lines in Markdown:
-  - **You get:** the change for the user, with a concrete example: a command, a screen, a file;
+  - **You get:** the change for the user, with a concrete example: a command, a screen, a file. Where
+    an option gives the user something to set, it says where they set it on the command line and
+    where in the workbench, and which package or phase builds each place;
   - **It costs:** sessions, agent hours and your touches (§8.3), and what it adds, delays or leaves
     out;
   - **You lose or risk:** what the user can no longer do under this option, and what can go wrong
