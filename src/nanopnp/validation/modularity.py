@@ -1677,3 +1677,123 @@ def nan_permissive_gates(
         violations=tuple(violations),
         stale=stale,
     )
+
+
+RECORD_MODULE = "io/runs.py"
+"""The run record's one reader and writer, the only module that may open the record by name."""
+
+RECORD_NAME = "RUN_RECORD_FILENAME"
+
+RECORD_LITERAL = "run.json"
+
+RECORD_USE_EXEMPT: dict[str, str] = {
+    "cli/running.py:_inspect": "inspect lists the file a user names as it is written, a record "
+    "of another schema among them (IF-02's NOTE on reading), so it finds and parses the record by "
+    "its name and reads a run through the one reader only where that reader holds it",
+    "validation/modularity.py:<module>": "the guard names the file name it looks for, and "
+    "imports no reader's module, which would add an edge of its own to the measurement (VER-61)",
+}
+"""Each function that may use the run record's file name otherwise, with its reason."""
+
+_FILE_TESTS = frozenset({"is_file", "exists", "stat"})
+
+_FILE_LISTS = frozenset({"glob", "rglob"})
+
+
+@dataclass(frozen=True)
+class RecordUses:
+    """The uses of the run record's file name outside its reader, and the exemptions naming none."""
+
+    uses: tuple[str, ...]
+    stale: tuple[str, ...]
+
+
+def _names_record(node: ast.AST, docstrings: set[int]) -> bool:
+    if isinstance(node, ast.Name):
+        return node.id == RECORD_NAME and isinstance(node.ctx, ast.Load)
+    if isinstance(node, ast.Attribute):
+        return node.attr == RECORD_NAME and isinstance(node.ctx, ast.Load)
+    return (
+        isinstance(node, ast.Constant)
+        and node.value == RECORD_LITERAL
+        and id(node) not in docstrings
+    )
+
+
+def _file_names(node: ast.Tuple) -> bool:
+    return all(
+        isinstance(each, (ast.Name, ast.Attribute))
+        or (isinstance(each, ast.Constant) and isinstance(each.value, str))
+        for each in node.elts
+    )
+
+
+def _record_use_allowed(node: ast.AST, parents: Mapping[int, ast.AST]) -> bool:
+    parent = parents.get(id(node))
+    if isinstance(parent, ast.FormattedValue):
+        return True
+    if isinstance(parent, ast.Compare):
+        return True
+    if isinstance(parent, ast.Tuple):
+        return _file_names(parent)
+    if isinstance(parent, ast.Call):
+        func = parent.func
+        return isinstance(func, ast.Attribute) and func.attr in _FILE_LISTS and node in parent.args
+    if isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Div) and parent.right is node:
+        above = parents.get(id(parent))
+        if isinstance(above, ast.FormattedValue):
+            return True
+        called = parents.get(id(above)) if above is not None else None
+        return (
+            isinstance(above, ast.Attribute)
+            and above.attr in _FILE_TESTS
+            and isinstance(called, ast.Call)
+            and called.func is above
+        )
+    return False
+
+
+def _record_uses_of(module: Module) -> Iterator[str]:
+    docstrings = _docstrings(module.tree)
+    parents: dict[int, ast.AST] = {}
+    stack: list[tuple[ast.AST, str]] = [(module.tree, "<module>")]
+    while stack:
+        node, function = stack.pop()
+        if _names_record(node, docstrings) and not _record_use_allowed(node, parents):
+            yield f"{module.path}:{function}"
+        for child in ast.iter_child_nodes(node):
+            parents[id(child)] = node
+            inner = (
+                child.name
+                if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
+                else function
+            )
+            stack.append((child, inner))
+
+
+def record_uses(
+    root: Path | None = None,
+    sources: Mapping[str, str] | None = None,
+    *,
+    listed: Mapping[str, str] | None = None,
+) -> RecordUses:
+    """Return each function that uses the run record's file name but to test, list, time or name it.
+
+    A use passes in ``io/runs.py``; as the right operand of ``/`` whose result receives
+    ``is_file``, ``exists`` or ``stat``; as an argument of ``glob`` or ``rglob``; as an operand of
+    a comparison or a member of a tuple of file names; as a part of an f-string; in an import or
+    an ``__all__`` entry; or in a function that is a row of ``listed`` (``RECORD_USE_EXEMPT``
+    where it is not given).
+    """
+    table = RECORD_USE_EXEMPT if listed is None else listed
+    found: set[str] = set()
+    matched: set[str] = set()
+    for module in parse_package(root, sources):
+        if module.path == RECORD_MODULE:
+            continue
+        for use in _record_uses_of(module):
+            if use in table:
+                matched.add(use)
+            else:
+                found.add(use)
+    return RecordUses(tuple(sorted(found)), tuple(sorted(set(table) - matched)))

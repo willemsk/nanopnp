@@ -1,4 +1,4 @@
-"""VER-89: the run record's one reader refuses another schema and reads its own back exactly."""
+"""VER-89: the run record's one reader refuses another schema, reads its own back, and is alone."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from nanopnp.io.runs import (
     write_record,
 )
 from nanopnp.io.store import Store
+from nanopnp.validation.modularity import RECORD_USE_EXEMPT, record_uses
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -96,3 +97,102 @@ def test_ver89_the_reader_refuses_a_record_it_does_not_define_and_converts_nothi
         assert "label" in refused.value.message
     assert (walked.directory / RUN_RECORD_FILENAME).read_bytes() == written
     assert held_record(walked.directory) is None
+
+
+ALLOWED = '''\
+"""Every use here tests, lists, times or names run.json."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from nanopnp.io.runs import RUN_RECORD_FILENAME
+
+__all__ = ["RUN_RECORD_FILENAME"]
+
+_FILES = ("case.yaml", "manifest.json", "run.json")
+
+
+def listed(root: Path) -> list[Path]:
+    found = root.rglob(RUN_RECORD_FILENAME)
+    return [d for d in found if (d.parent / RUN_RECORD_FILENAME).is_file()]
+
+
+def timed(d: Path) -> float:
+    return (d / RUN_RECORD_FILENAME).stat().st_mtime
+
+
+def named(d: Path, name: str) -> str:
+    if name == RUN_RECORD_FILENAME or name in (RUN_RECORD_FILENAME, "manifest.json"):
+        return f"{d / RUN_RECORD_FILENAME} holds no {RUN_RECORD_FILENAME}"
+    return str((d / "run.json").exists())
+'''
+
+FORBIDDEN = """\
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from nanopnp.io import runs
+from nanopnp.io.runs import RUN_RECORD_FILENAME
+
+KEYED = {RUN_RECORD_FILENAME: 1}
+
+
+def parsed(d: Path) -> object:
+    return json.loads((d / RUN_RECORD_FILENAME).read_text(encoding="utf-8"))
+
+
+def opened(d: Path) -> object:
+    return (d / "run.json").open()
+
+
+def renamed(t: Path) -> Path:
+    return t.with_name(RUN_RECORD_FILENAME)
+
+
+class Reader:
+    def via(self, d: Path) -> bytes:
+        return (d / runs.RUN_RECORD_FILENAME).read_bytes()
+"""
+
+READER = """\
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+RUN_RECORD_FILENAME = "run.json"
+
+
+def read(d: Path) -> object:
+    return json.loads((d / RUN_RECORD_FILENAME).read_text(encoding="utf-8"))
+"""
+
+
+# VER-89 (c)
+def test_ver89_a_use_of_the_record_name_outside_its_reader_is_found_at_its_function(
+    tmp_path: Path,
+) -> None:
+    sources = {"allowed.py": ALLOWED, "forbidden.py": FORBIDDEN, "io/runs.py": READER}
+    found = record_uses(
+        tmp_path,
+        sources,
+        listed={"forbidden.py:renamed": "names its sibling", "gone.py:nothing": "no use"},
+    )
+    assert found.uses == (
+        "forbidden.py:<module>",
+        "forbidden.py:opened",
+        "forbidden.py:parsed",
+        "forbidden.py:via",
+    )
+    assert found.stale == ("gone.py:nothing",)
+
+
+# VER-89 (c)
+def test_ver89_only_the_reader_opens_the_run_record_by_name() -> None:
+    found = record_uses()
+    assert not found.uses, "\n".join(found.uses)
+    assert not found.stale
+    assert all(reason.strip() for reason in RECORD_USE_EXEMPT.values())
