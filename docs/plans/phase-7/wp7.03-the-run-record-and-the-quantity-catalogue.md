@@ -236,7 +236,7 @@ by its schema, and one an earlier version wrote is refused until its case runs a
 
 - [x] 1. `src/nanopnp/io/runs.py`, `io/manifest.py`, `pipeline/run.py` onto it (D1, D2); done when
   `tests/tier1/test_run_record.py` (a, b) and `tests/tier1/test_run.py` pass. **Executor:** main
-- [ ] 2. The library's readers: `api/project.py`, `api/reproduce.py`, `api/session.py`, `validation/runs.py`,
+- [x] 2. The library's readers: `api/project.py`, `api/reproduce.py`, `api/session.py`, `validation/runs.py`,
   `cli/running.py`, `cli/reading.py` (D3, D4, D5); done when `tests/tier1/test_project.py`,
   `tests/tier1/test_cli.py`, `tests/tier1/test_reproduce_diagnostics.py` and `tests/tier1/test_library_behaviour.py`
   pass. **Executor:** main

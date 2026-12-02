@@ -140,6 +140,37 @@ def test_fr32_an_exported_project_reads_back(tmp_path: Path) -> None:
     assert all(cached for name, (_, cached) in again.items() if name != "case")
 
 
+def test_fr32_a_run_an_earlier_version_recorded_is_absent_to_the_list_the_clean_up_and_export(
+    tmp_path: Path,
+) -> None:
+    # An old record read in part would list a run that cannot open, or keep what nothing reads.
+    project = Project.create(tmp_path / "project")
+    study = project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
+    run = project.session().run(project.study(study), upto="mesh")
+    store = Store(project.root / STORE_FOLDER)
+    only = Session(store, write=False).run(Case.load(QUICKSTART), upto="case").artefacts["case"]
+    path = run.directory / "run.json"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["artefacts"]["report"] = {"schema": only.schema, "hash": only.hash}
+    path.write_text(json.dumps(record), encoding="utf-8")
+    assert project.runs(study) == (run.directory,)
+    project.clean_store()
+    assert store.get(only.schema, only.hash, mark=False) is not None
+
+    record["schema"] = "nanopnp/run/v0.5"
+    path.write_text(json.dumps(record), encoding="utf-8")
+    assert project.runs(study) == ()
+    project.clean_store()
+    assert store.get(only.schema, only.hash, mark=False) is None
+    copy = project.export(tmp_path / "copy")
+    assert not (copy / run.directory.relative_to(project.root)).exists()
+    assert Project.open(copy).problems() == ()
+
+    again = project.session().run(project.study(study), upto="mesh")
+    assert again.directory == run.directory
+    assert project.runs(study) == (run.directory,)
+
+
 def test_fr32_an_export_keeps_every_result_and_points_its_records_at_the_copy(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

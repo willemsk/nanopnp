@@ -21,7 +21,7 @@ from nanopnp.api.case import Case
 from nanopnp.api.reproduce import Reproduction, reproduce
 from nanopnp.api.session import Session
 from nanopnp.core.errors import EXIT_CASE, NanopnpError, UnknownNameError
-from nanopnp.core.hashing import canonical, file_hash
+from nanopnp.core.hashing import file_hash
 from nanopnp.io import case as schema
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue
 from nanopnp.io.case_paths import (
@@ -35,7 +35,6 @@ from nanopnp.io.case_paths import (
     value_at,
 )
 from nanopnp.io.defaults import Change, changes, mapping_changes
-from nanopnp.io.manifest import RUN_RECORD_FILENAME
 from nanopnp.io.models import (
     EXPOSED,
     METADATA_KEYS,
@@ -75,6 +74,14 @@ from nanopnp.io.project import (
     split_reference,
     valid_name,
     write_project,
+)
+from nanopnp.io.runs import (
+    RUN_RECORD_FILENAME,
+    RunRecord,
+    RunRecordError,
+    held_record,
+    read_record,
+    write_record,
 )
 from nanopnp.io.store import LOCKS, StaleEntry, Store, StoreUsage, atomic_write_bytes
 from nanopnp.io.switches import SWITCHES
@@ -291,11 +298,14 @@ class Project:
         return Case.load(self.path("study", name))
 
     def runs(self, study: str) -> tuple[Path, ...]:
-        """Return the run directories of one study."""
+        """Return the run directories of one study whose record this version reads.
+
+        A run an earlier version recorded is not listed until its study is run again.
+        """
         base = self._root / RUNS_FOLDER / study
         if not base.is_dir():
             return ()
-        return tuple(sorted(d for d in base.iterdir() if (d / "run.json").is_file()))
+        return tuple(sorted(d for d in base.iterdir() if held_record(d) is not None))
 
     def sweeps(self, study: str) -> tuple[Path, ...]:
         """Return the sweep directories of one study, each holding its plan."""
@@ -316,16 +326,21 @@ class Project:
 
         The project's store is read first, then the store the record names: a project moved
         or copied keeps its store and its records' old folder.
+
+        Raises
+        ------
+        RunRecordError
+            The run's record is not one this version reads.
         """
-        record = _json_object(self._run_folder(run) / RUN_RECORD_FILENAME)
-        artefacts = record.get("artefacts")
-        solve = artefacts.get("solve") if isinstance(artefacts, dict) else None
-        if not isinstance(solve, dict):
+        record = read_record(self._run_folder(run))
+        solve = record.artefacts.get("solve")
+        if solve is None:
             return "unsolved"
-        named = record.get("store")
-        stores = [self._store(), *([Store(Path(str(named)))] if named else [])]
-        schema, digest = str(solve.get("schema")), str(solve.get("hash"))
-        found = any(store.get(schema, digest, mark=False) is not None for store in stores)
+        named = record.store
+        stores = [self._store(), *([Store(Path(named))] if named else [])]
+        found = any(
+            store.get(solve.schema_, solve.hash, mark=False) is not None for store in stores
+        )
         return "solved" if found else "removed"
 
     def rebuild(
@@ -470,14 +485,11 @@ class Project:
         for folder in (self._root / RUNS_FOLDER, self._root / SWEEPS_FOLDER):
             if not folder.is_dir():
                 continue
-            for record in folder.rglob(RUN_RECORD_FILENAME):
-                artefacts = _json_object(record).get("artefacts")
-                if isinstance(artefacts, dict):
-                    named.update(
-                        str(entry["hash"])
-                        for entry in artefacts.values()
-                        if isinstance(entry, dict) and "hash" in entry
-                    )
+            for path in folder.rglob(RUN_RECORD_FILENAME):
+                # A record this version does not read names nothing: its run is treated as absent.
+                record = held_record(path.parent)
+                if record is not None:
+                    named.update(entry.hash for entry in record.artefacts.values())
             for member in folder.rglob(f"{MEMBERS_DIRNAME}/*.json"):
                 solution = _json_object(member).get("solution")
                 if isinstance(solution, str):
@@ -1521,6 +1533,11 @@ class Project:
                         item, "runs", f"{self._root / run} holds no run. Pick another.", "analysis"
                     )
                 )
+                continue
+            try:
+                read_record(self._root / run)
+            except RunRecordError as error:
+                found.append(Problem(item, "runs", str(error), "analysis"))
         return found
 
     # -- export -------------------------------------------------------------
@@ -1654,27 +1671,32 @@ class Project:
         if not base.is_dir():
             return
         for study in sorted(p for p in base.iterdir() if p.is_dir()):
-            for run in sorted(p for p in study.iterdir() if (p / "run.json").is_file()):
+            # Only the runs listed: one an earlier version recorded is treated as absent.
+            for run in self.runs(study.name):
+                record = read_record(run)
                 relative = Path(RUNS_FOLDER, study.name, run.name)
                 place = partial / relative
                 place.mkdir(parents=True, exist_ok=True)
                 for name in _RUN_FILES:
                     if (run / name).is_file():
                         shutil.copyfile(run / name, place / name)
-                record = json.loads((run / "run.json").read_text(encoding="utf-8"))
                 files: list[str] = []
-                for entry in record.get("files", []):
-                    result = Path(str(entry))
+                for entry in record.files:
+                    result = Path(entry)
                     if not result.is_file():
                         continue
                     inside = Path("results", _report_path(record, result, run))
                     (place / inside).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(result, place / inside)
                     files.append(str(target / relative / inside))
-                record["directory"] = str(target / relative)
-                record["files"] = files
-                record["store"] = str(store) if store is not None else None
-                (place / RUN_RECORD_FILENAME).write_bytes(canonical(record) + b"\n")
+                copied = record.model_copy(
+                    update={
+                        "directory": str(target / relative),
+                        "files": tuple(files),
+                        "store": str(store) if store is not None else None,
+                    }
+                )
+                write_record(place, copied)
 
     # -- the index and the item files ----------------------------------------
 
@@ -1747,13 +1769,13 @@ def _take(places: dict[str, Path], place: str, source: Path) -> None:
         )
 
 
-def _report_path(record: Mapping[str, Any], result: Path, run: Path) -> str:
+def _report_path(record: RunRecord, result: Path, run: Path) -> str:
     # A result's path in the stored report it belongs to, or in the run's results/ of a copy that
     # carries no store, so two of one name stay apart.
-    report = record.get("artefacts", {}).get("report")
-    store = record.get("store")
-    if isinstance(report, dict) and isinstance(store, str):
-        location = Store(store).location(str(report.get("schema")), str(report.get("hash")))
+    report = record.artefacts.get("report")
+    store = record.store
+    if report is not None and store is not None:
+        location = Store(store).location(report.schema_, report.hash)
         if location in result.parents:
             return result.relative_to(location).as_posix()
     results = run / "results"

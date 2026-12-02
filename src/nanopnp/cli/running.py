@@ -39,7 +39,7 @@ def _run(args: argparse.Namespace) -> int:
         result = dataclasses.replace(result, directory=Path(args.run_dir))
     record = result.write()
 
-    payload = dict(result.record())
+    payload = result.record().document()
     lines = [f"run      {result.directory}", f"record   {record}"]
     lines += [stage_line(entry) for entry in result.stages]
     structure = result.artefacts.get("structure")
@@ -130,13 +130,9 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
     from nanopnp.cli import reading
     from nanopnp.core.hashing import decode_floats
     from nanopnp.io.artefact import SWEEP_SCHEMA
-    from nanopnp.io.manifest import (
-        MANIFEST_FILENAME,
-        MANIFEST_SCHEMA,
-        RUN_RECORD_FILENAME,
-        RUN_SCHEMA,
-    )
+    from nanopnp.io.manifest import MANIFEST_FILENAME, MANIFEST_SCHEMA
     from nanopnp.io.manifest import read as read_manifest
+    from nanopnp.io.runs import RUN_RECORD_FILENAME, RUN_SCHEMA, held_record
     from nanopnp.sweep.collect import DATASET_FILENAME, read_dataset
 
     if args.other is not None:
@@ -158,6 +154,13 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
             if (target / candidate).is_file():
                 target = target / candidate
                 break
+        # A run of another version is listed from its record, which says which version wrote it.
+        if (
+            target.name == MANIFEST_FILENAME
+            and target.with_name(RUN_RECORD_FILENAME).is_file()
+            and held_record(target.parent) is None
+        ):
+            target = target.with_name(RUN_RECORD_FILENAME)
         else:
             raise MissingFileError(
                 f"{args.target} holds no {MANIFEST_FILENAME}, meta.json, {RUN_RECORD_FILENAME} or "
@@ -188,6 +191,7 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
         readable
         and target.name in (MANIFEST_FILENAME, RUN_RECORD_FILENAME)
         and target.with_name(RUN_RECORD_FILENAME).is_file()
+        and held_record(target.parent) is not None
     )
     if args.section is not None and not is_run:
         args.parser.error(
@@ -252,7 +256,8 @@ def _is_region_file(path: Path) -> bool:
 
 def _plot(args: argparse.Namespace) -> int:  # noqa: C901
     from nanopnp.core.stages import MissingExtraError
-    from nanopnp.io.manifest import MANIFEST_FILENAME, RUN_RECORD_FILENAME
+    from nanopnp.io.manifest import MANIFEST_FILENAME
+    from nanopnp.io.runs import RUN_RECORD_FILENAME
     from nanopnp.sweep.collect import DATASET_FILENAME
 
     out = Path(args.out)

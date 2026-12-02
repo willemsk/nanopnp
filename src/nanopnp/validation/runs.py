@@ -15,6 +15,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.case import CaseDocument
     from nanopnp.io.resolved import ResolvedCase
+    from nanopnp.io.runs import ArtefactRef, RunRecord
     from nanopnp.io.store import Store
     from nanopnp.physics.interface import ModelSolution
 
@@ -59,6 +60,8 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
         The run stopped before the solve, or the store lacks its artefact.
     MissingFileError
         Not a run directory.
+    RunRecordError
+        The run record is not one this version reads.
     ManifestHashError
         The manifest, the run record or the case file was edited after the run wrote it.
     """
@@ -73,13 +76,12 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
     record = recorded.record
     entry = _solve_entry(source, record)
 
-    configured = record.get("store")
-    holding = store if store is not None else Store(str(configured) if configured else None)
-    artefact = holding.get(str(entry["schema"]), str(entry["hash"]))
+    holding = store if store is not None else Store(record.store or None)
+    artefact = holding.get(entry.schema_, entry.hash)
     if artefact is None:
         raise RunError(
-            f"the store at {holding.root} holds no {entry['schema']} artefact "
-            f"{str(entry['hash'])[:12]}, which is the converged state {source} names. The run "
+            f"the store at {holding.root} holds no {entry.schema_} artefact "
+            f"{entry.hash[:12]}, which is the converged state {source} names. The run "
             "was made against another store, or the store has been pruned; point --store at the "
             "one the run used, or re-run the member"
         )
@@ -88,29 +90,23 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
     # Against the directory of the case file the run read, as ``open_run`` reads it: a relative
     # path of the case would otherwise be read against whatever directory the reader stands in.
     resolved = resolve(document, base=recorded_base(recorded.manifest.inputs))
-    mesh = record.get("artefacts", {}).get("mesh")
+    mesh = record.artefacts.get("mesh")
     # A generated mesh is read from the run's own stage-6 payload, never
     # regenerated; a supplied one is re-read from inputs.mesh.
-    generated = (
-        holding.get(str(mesh["schema"]), str(mesh["hash"])) if isinstance(mesh, dict) else None
-    )
+    generated = holding.get(mesh.schema_, mesh.hash) if mesh is not None else None
     stored = resolved.mesh is not None and resolved.mesh.path is None
-    if isinstance(mesh, dict) and generated is None and (resolved.generates_mesh or stored):
+    if mesh is not None and generated is None and (resolved.generates_mesh or stored):
         raise RunError(
-            f"the store at {holding.root} holds no {mesh['schema']} artefact "
-            f"{str(mesh['hash'])[:12]}, which is the mesh {source} was solved on. The "
+            f"the store at {holding.root} holds no {mesh.schema_} artefact "
+            f"{mesh.hash[:12]}, which is the mesh {source} was solved on. The "
             "run was made against another store, or the store has been pruned; point --store at "
             "the one the run used, or re-run the member"
         )
     # A deposited charge and a derived chi are read from the run's own stage-7
     # artefact, never made again; a supplied field is re-read
     # from inputs:.
-    charge = record.get("artefacts", {}).get("charge")
-    stage7 = (
-        holding.get(str(charge["schema"]), str(charge["hash"]))
-        if isinstance(charge, dict)
-        else None
-    )
+    charge = record.artefacts.get("charge")
+    stage7 = holding.get(charge.schema_, charge.hash) if charge is not None else None
     needed = (
         "deposited charge"
         if resolved.deposits_charge
@@ -118,52 +114,50 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
         if resolved.derives_eps_r
         else None
     )
-    if isinstance(charge, dict) and stage7 is None and needed is not None:
+    if charge is not None and stage7 is None and needed is not None:
         raise RunError(
-            f"the store at {holding.root} holds no {charge['schema']} artefact "
-            f"{str(charge['hash'])[:12]}, which is the {needed} {source} was solved with. "
+            f"the store at {holding.root} holds no {charge.schema_} artefact "
+            f"{charge.hash[:12]}, which is the {needed} {source} was solved with. "
             "The run was made against another store, or the store has been pruned; point --store "
             "at the one the run used, or re-run the member"
         )
-    upstream = _upstream(source, record, holding, resolved) if needed is not None else {}
+    upstream = _upstream(source, record.artefacts, holding, resolved) if needed is not None else {}
     solution = restore(
         warm_start_payload(artefact),
         resolved=resolved,
         mesh_artefact=generated,
         charge_artefact=stage7,
     )
-    quantities = record.get("quantities")
     return ReopenedRun(
         directory=source,
         case=document,
         resolved=resolved,
         solution=solution,
         scales=mesh_unit_scales(resolved.electrolyte, resolved.concentration_M),
-        quantities=dict(quantities) if isinstance(quantities, dict) else {},
+        quantities=dict(record.quantities),
         upstream=upstream,
     )
 
 
 def _upstream(
-    source: Path, record: Mapping[str, Canonicalisable], holding: Store, resolved: ResolvedCase
+    source: Path, artefacts: Mapping[str, ArtefactRef], holding: Store, resolved: ResolvedCase
 ) -> dict[str, Artefact]:
     names = (["structure"] if resolved.structure is not None else []) + (
         ["protonation"] if resolved.deposits_charge else []
     )
-    artefacts = record.get("artefacts", {})
     found: dict[str, Artefact] = {}
     for name in names:
-        entry = artefacts.get(name) if isinstance(artefacts, dict) else None
-        if not isinstance(entry, dict):
+        entry = artefacts.get(name)
+        if entry is None:
             raise RunError(
                 f"{source} records no {name!r} artefact, which the case's identity is read from; "
                 "re-run the member"
             )
-        artefact = holding.get(str(entry["schema"]), str(entry["hash"]))
+        artefact = holding.get(entry.schema_, entry.hash)
         if artefact is None:
             raise RunError(
-                f"the store at {holding.root} holds no {entry['schema']} artefact "
-                f"{str(entry['hash'])[:12]}, which is the {name} {source} was solved from. The "
+                f"the store at {holding.root} holds no {entry.schema_} artefact "
+                f"{entry.hash[:12]}, which is the {name} {source} was solved from. The "
                 "run was made against another store, or the store has been pruned; point --store "
                 "at the one the run used, or re-run the member"
             )
@@ -171,13 +165,12 @@ def _upstream(
     return found
 
 
-def _solve_entry(directory: Path, record: Mapping[str, Canonicalisable]) -> Mapping[str, str]:
-    artefacts = record.get("artefacts")
-    entry = artefacts.get(SOLVE_STAGE) if isinstance(artefacts, dict) else None
-    if not isinstance(entry, dict) or "schema" not in entry or "hash" not in entry:
-        produced = ", ".join(sorted(artefacts)) if isinstance(artefacts, dict) else "nothing"
+def _solve_entry(directory: Path, record: RunRecord) -> ArtefactRef:
+    entry = record.artefacts.get(SOLVE_STAGE)
+    if entry is None:
+        produced = ", ".join(sorted(record.artefacts)) or "nothing"
         raise RunError(
             f"{directory} records no {SOLVE_STAGE!r} artefact; it produced {produced}. The run "
             "stopped before the solve, so there is no converged state to compare"
         )
-    return {"schema": str(entry["schema"]), "hash": str(entry["hash"])}
+    return entry
