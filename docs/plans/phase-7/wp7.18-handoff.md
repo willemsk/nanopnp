@@ -10,6 +10,8 @@ PR is open; the ship is next.
 - `f412b71` `feat: read a run in its own names or another run's (WP7.18 item 5)`; `03250cc` its tick.
 - `e11aac6` `feat: the Physics suite's Variable names tool (WP7.18 item 6)`; `74cda45` its tick.
 - `c75d63e` `docs: WP7.18's records (WP7.18 item 7)`; `279cced` its tick.
+- `014915b` `fix: draw the Variable names table with no physics model open`: the land's push gate failed VER-78's
+  `[empty-p-names]` (no `tool-parts` with no model); all 20 `p-*` screens pass across states, 45 s.
 - The PR: #700, `feat: WP7.18 — a field's name in the physics model`, opened against `main` before the land.
 
 ## Measured
