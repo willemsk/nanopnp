@@ -251,9 +251,14 @@ and `cli/__init__.py` `main`.
   review say so, with `tests/tier1/test_gui_screens.py` and `tests/tier1/test_project.py` passing.
   **Executor:** main
 - [x] 5. Compaction checkpoint. **Executor:** main
-- [ ] 6. The parents dropped (D2): the class statements, then each catch of a built-in class in `src/` and
+- [x] 6. The parents dropped (D2): the class statements, then each catch of a built-in class in `src/` and
   `tests/`; done when the land's push gate passes. **Executor:** main, with `general-purpose` on
   Sonnet, high effort, a group each
+  > **Outcome — the order turned round.** The catches were narrowed first, on the tree with the parents, so that
+  > each group's commit passed the commit hook's Tier 1 and each narrowed catch held before and after; the eight
+  > groups found the catches by dropping the parents on a scratch tree and running the tests. The class statements
+  > were dropped last, in one commit that changes no catch. Left on a built-in class: the catches of foreign raises
+  > (Pydantic, PDB2PQR, gmsh, the filesystem) and of `validation/modularity.py`'s exempt `ValueError`s.
 - [ ] 7. The public name and the notes (D8): `nanopnp/__init__.py` `PUBLIC`, `docs/guide/python.md` (a paragraph:
   catch `NanopnpError`), `docs/guide/extensions.md`, `changelog.d/wp7.02.md`; done when `uv run just docs` passes.
   **Executor:** main
