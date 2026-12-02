@@ -18,7 +18,7 @@ from nanopnp.charge.stage import (
     read_fields,
     require_charge_artefact,
 )
-from nanopnp.core.errors import ComputedValueError
+from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.core.hashing import canonical
 from nanopnp.core.stages import (
     CancelToken,
@@ -322,7 +322,14 @@ class SolveStage:
                 mesh_content_hash=mesh_content_hash,
                 source=self._warm_start.hash,
             )
-        except (StateMismatchError, OSError, ValueError, BadZipFile) as error:
+        except (
+            StateMismatchError,
+            InvalidValueError,
+            ComputedValueError,
+            OSError,
+            ValueError,
+            BadZipFile,
+        ) as error:
             logger.warning(
                 "warm start from %s refused, climbing the ladder cold: %s",
                 self._warm_start.short_hash,
