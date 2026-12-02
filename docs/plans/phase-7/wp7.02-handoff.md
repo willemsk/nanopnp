@@ -1,11 +1,13 @@
 # WP7.02 hand-off
 
-**Step.** Implement, item 6 (the parents dropped): main's part committed; the first of eight catch-reading `WORKER`s
-(group `io`) is handed back.
+**Step.** Implement, item 6 (the parents dropped): main's part and group 1 (`io`) committed; the second of eight
+catch-reading `WORKER`s (group `pipeline` and `api`) is handed back.
 
 **Done.**
 
 - `082655a` feat: the refused-model tuples and Meso's charge walk catch the base (WP7.02 item 6).
+- `44a3366` refactor: the io group's catches name the own classes (WP7.02 item 6). 4 catches changed, 37 left;
+  step 6 found no miss in io.
 
 **Measured.**
 
@@ -13,6 +15,11 @@
   `test_mesh_sizing.py` and `test_gui_screens.py[empty-molecular]` (first three of `-x`).
 - Catches of a built-in class in `src/`: about 220 (gui 96, io 32, api 13, the rest under 10 each); `pytest.raises`
   of one in `tests/`: 127 in 47 files.
+- After the drop, on group 1's commit, outside io (for the groups that own them): `charge/protonation.py:836`
+  `_table_radius` catches `KeyError` round `radius_A`, which raises `UnknownNameError` (group 5; breaks 6 tests in
+  `test_artefact_hashing.py`, `test_case_fields.py`, `test_project.py` and errors 1); `tests/tier1/test_variables.py:149`
+  `pytest.raises(KeyError)` round `field_unit` (group 8); `tests/tier1/test_switches.py:117` `pytest.raises(ValueError)`
+  round `CoupledModel(...)`, which raises `InvalidValueError` from `physics/coupled_model.py:138` (group 8).
 
 **Decided.**
 
@@ -32,7 +39,7 @@
 **Open.** None.
 
 **Next.** Groups in order, each its own `WORKER` hand-back (`agent: general-purpose`, `model: sonnet`), the prompt
-the template filled: (1) `io` — handed back now; (2) `pipeline` and `api`; (3) `structure`, `density`, `symmetry`,
+the template filled: (1) `io` — done; (2) `pipeline` and `api` — handed back now; (3) `structure`, `density`, `symmetry`,
 `geometry`, `plot` and `src/nanopnp/__init__.py`; (4) `mesh`, `numerics`, `physics`, `solve`; (5) `charge`,
 `materials`, `post`; (6) `validation`, `sweep`, `core`; (7) `gui` and `cli`; (8) `tests/`. A fresh helper given a
 worker's reply: check its commit exists (`git log --oneline -3`), run `git status --short` (empty), read the reply's
