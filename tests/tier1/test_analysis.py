@@ -246,7 +246,7 @@ def test_fr32_a_point_on_the_axis_is_read_and_one_off_the_mesh_is_nan(
     assert np.isfinite(found[0]) and np.isnan(found[1:]).all()
 
 
-def test_fr32_a_quadratic_differenced_against_zero_reads_as_itself_between_the_nodes(
+def test_a_quadratic_differenced_against_zero_reads_as_itself_between_the_nodes(
     runs: tuple[SolutionFields, SolutionFields, ModelSolution],
 ) -> None:
     # r^2 + z^2 is the cells' own quadratic: a read linear on the split, or a basis paired with

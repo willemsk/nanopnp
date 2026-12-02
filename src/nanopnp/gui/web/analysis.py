@@ -28,6 +28,8 @@ from nanopnp.post.fields import (
     field_difference,
     field_grid,
     field_unit,
+    field_values,
+    joint_range,
     quantity_name,
     read_solution_fields,
 )
@@ -347,10 +349,10 @@ def _diverging(positive: Positive) -> str:
     return "diverging_r" if positive == "blue" else "diverging"
 
 
-def _palette(scale: tuple[float, float], palette: str | None, positive: Positive) -> str:
+def _palette(signed: bool, palette: str | None, positive: Positive) -> str:
     if palette:
         return palette
-    return _diverging(positive) if scale[0] < 0.0 < scale[1] else "viridis"
+    return _diverging(positive) if signed else "viridis"
 
 
 def dark_palette(palette: str) -> str:
@@ -359,24 +361,31 @@ def dark_palette(palette: str) -> str:
 
 
 def _scale(
-    values: np.ndarray, colour_range: tuple[float, float] | None
-) -> tuple[tuple[float, float], bool]:
-    """Return the scale and whether it clips the values: across zero, their size's percentile."""
+    values: np.ndarray,
+    colour_range: tuple[float, float] | None,
+    nodal: tuple[float, float],
+) -> tuple[tuple[float, float], bool, bool]:
+    """Return the scale, whether it clips the values, and whether it is signed.
+
+    A scale is signed where the values cross zero and the field's nodal range ``nodal`` does too,
+    and spans their size's percentile; a value read between nodes can cross zero where the nodes
+    keep one sign. A typed range is signed where it crosses zero.
+    """
     import numpy as np
 
     if colour_range is not None:
-        return colour_range, False
+        return colour_range, False, colour_range[0] < 0.0 < colour_range[1]
     finite = values[np.isfinite(values)]
     if not finite.size:
-        return (0.0, 1.0), False
+        return (0.0, 1.0), False, False
     low, high = float(finite.min()), float(finite.max())
-    if low < 0.0 < high:
+    if low < 0.0 < high and nodal[0] < 0.0 < nodal[1]:
         # A range across zero takes a diverging map, centred on zero.
         largest = max(-low, high)
         top = float(np.percentile(np.abs(finite), MAP_PERCENTILE))
         top = top if top > 0.0 else largest
-        return (-top, top), top < largest
-    return ((low, high) if high > low else (low - 0.5, high + 0.5)), False
+        return (-top, top), top < largest, True
+    return ((low, high) if high > low else (low - 0.5, high + 0.5)), False, False
 
 
 def field_map(
@@ -391,11 +400,16 @@ def field_map(
 ) -> FieldMap:
     """Return one run's map of a quantity over its field's box, cut to ``window_nm``.
 
-    Its scale is the typed range, else the values' own, centred on zero where they cross it,
-    where the colour ``positive`` names takes the positive side.
+    Its scale is the typed range, else the values' own, centred on zero where they and the
+    field's nodal values cross it, where the colour ``positive`` names takes the positive side.
     """
+    import numpy as np
+
     r_nm, z_nm, values = field_grid(fields, quantity, window_nm=window_nm, cells=cells)
-    scale, clipped = _scale(values, colour_range)
+    nodal = field_values(fields, quantity)[2]
+    scale, clipped, signed = _scale(
+        values, colour_range, (float(np.nanmin(nodal)), float(np.nanmax(nodal)))
+    )
     unit = field_unit(quantity)
     note = (
         f"Colours to ±{scale[1]:.3g}{f' {unit}' if unit else ''}, the {MAP_PERCENTILE:g}th "
@@ -410,7 +424,7 @@ def field_map(
         z_nm,
         values,
         scale,
-        _palette(scale, palette, positive),
+        _palette(signed, palette, positive),
         note,
     )
 
@@ -461,8 +475,12 @@ def pair_maps(
 
     found = field_difference(first, second, quantity, window_nm=window_nm, cells=cells)
     # The scale is the fluid's both maps draw, centred on zero where it spans it.
-    scale = colour_range or _scale(np.concatenate([found.first, found.second]), None)[0]
-    shown, name = _palette(scale, palette, positive), quantity_name(quantity)
+    scale, _, signed = _scale(
+        np.concatenate([found.first, found.second]),
+        colour_range,
+        joint_range(first, second, quantity),
+    )
+    shown, name = _palette(signed, palette, positive), quantity_name(quantity)
     return (
         FieldMap(name, found.unit, found.r_nm, found.z_nm, found.first, scale, shown),
         FieldMap(name, found.unit, found.r_nm, found.z_nm, found.second, scale, shown),

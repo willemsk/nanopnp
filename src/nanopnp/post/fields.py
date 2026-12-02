@@ -6,6 +6,7 @@ import dataclasses
 import json
 import math
 import threading
+import uuid
 import weakref
 from dataclasses import dataclass
 from pathlib import Path
@@ -120,7 +121,8 @@ class SolutionFields:
     ------
     InvalidValueError
         A field without info, info without a field, a field in both sets, cells of neither six
-        nor ten nodes, or a field of order 3 on six-node cells.
+        nor ten nodes or naming a node the set lacks, a field without one value per node, or a
+        field of order 3 on six-node cells.
     """
 
     model: str
@@ -134,16 +136,26 @@ class SolutionFields:
         import numpy as np
 
         held: set[str] = set()
-        for name, (_, cells, values) in (("whole", self.whole), ("fluid", self.fluid)):
+        for name, (points, cells, values) in (("whole", self.whole), ("fluid", self.fluid)):
             shape = np.shape(cells)
             columns = shape[1] if len(shape) == 2 else None
             if columns not in CELL_NODES:
                 raise InvalidValueError(
                     f"the {name} set's cells have shape {shape}; a cell holds 6 nodes or 10"
                 )
+            nodes = len(points)
+            if np.size(cells) and not (np.min(cells) >= 0 and np.max(cells) < nodes):
+                raise InvalidValueError(
+                    f"the {name} set's cells name nodes outside its {nodes} points"
+                )
             for key in values:
                 if key in held:
                     raise InvalidValueError(f"the field {key!r} is held by both sets")
+                if len(values[key]) != nodes:
+                    raise InvalidValueError(
+                        f"the {name} set's field {key!r} holds {len(values[key])} values for "
+                        f"{nodes} points"
+                    )
                 info = self.info.get(key)
                 if info is None:
                     raise InvalidValueError(f"the {name} set's field {key!r} has no info")
@@ -419,8 +431,7 @@ class Located:
         held = self._table.get(domain)
         if held is None:
             points, cells, _ = getattr(self.fields, domain)
-            owner, barycentric = _parents(field_split(points, cells), self.points_nm)
-            held = (owner, _basis(barycentric, int(cells.shape[1])))
+            held = _parents(field_split(points, cells), self.points_nm)
             self._table[domain] = held
         return held
 
@@ -441,8 +452,9 @@ class Located:
         import numpy as np
 
         domain, key, values = _held(self.fields, quantity)
-        owner, basis = self._located(domain)
+        owner, barycentric = self._located(domain)
         cells = np.asarray(getattr(self.fields, domain)[1])
+        basis = _basis(barycentric, int(cells.shape[1]))
         found = owner >= 0
         nodal = values[cells[owner[found]]]
         out = np.full(owner.shape[0], np.nan)
@@ -717,9 +729,14 @@ def write_solution_fields(fields: SolutionFields, path: Path, *, solve: str) -> 
     )
     arrays[_HEADER] = np.array(canonical(header.model_dump(by_alias=True)).decode("ascii"))
     path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_name(f"{path.stem}.partial.npz")
-    np.savez(partial, **arrays)
-    partial.replace(path)
+    # A name of its own, so two writers of one run do not move each other's partial file.
+    partial = path.with_name(f".{path.stem}.{uuid.uuid4().hex}.partial.npz")
+    try:
+        np.savez(partial, **arrays)
+        partial.replace(path)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
     return path
 
 
@@ -753,7 +770,7 @@ def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
     ------
     InvalidValueError
         The file has no header, is of another schema, or its arrays are not those its header
-        names.
+        names or do not fit together.
     """
     import numpy as np
 
@@ -782,15 +799,20 @@ def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
         )
         for name in DOMAINS
     }
-    fields = SolutionFields(
-        model=header.model,
-        whole=sets["whole"],
-        fluid=sets["fluid"],
-        wall_extent_nm=header.wall_extent_nm,
-        bulk_mol_m3=dict(header.bulk_mol_m3),
-        info={
-            attribute: FieldInfo(entry.order, entry.logarithmic)
-            for attribute, entry in header.fields.items()
-        },
-    )
+    try:
+        fields = SolutionFields(
+            model=header.model,
+            whole=sets["whole"],
+            fluid=sets["fluid"],
+            wall_extent_nm=header.wall_extent_nm,
+            bulk_mol_m3=dict(header.bulk_mol_m3),
+            info={
+                attribute: FieldInfo(entry.order, entry.logarithmic)
+                for attribute, entry in header.fields.items()
+            },
+        )
+    except InvalidValueError as error:
+        raise InvalidValueError(
+            f"holds arrays that are no run's fields: {error}", file=str(path)
+        ) from error
     return fields, header.solve
