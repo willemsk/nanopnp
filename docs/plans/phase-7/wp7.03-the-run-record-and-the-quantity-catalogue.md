@@ -256,7 +256,7 @@ by its schema, and one an earlier version wrote is refused until its case runs a
   `gui/web/study_tools.py`; done when `tests/tier1/test_quantities.py`, `tests/tier1/test_variables.py`,
   `tests/tier1/test_figures.py`, `tests/tier1/test_comsol_golden.py` and the land's push gate pass.
   **Executor:** `general-purpose` on Sonnet, high effort
-- [ ] 8. The records (D8): `changelog.d/wp7.03.md`, `docs/guide/concepts.md`, `holds-now.yaml`'s AZ5; done when
+- [x] 8. The records (D8): `changelog.d/wp7.03.md`, `docs/guide/concepts.md`, `holds-now.yaml`'s AZ5; done when
   `uv run just docs` passes. **Executor:** main
 
 ### Verification
