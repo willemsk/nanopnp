@@ -259,7 +259,7 @@ and `cli/__init__.py` `main`.
   > groups found the catches by dropping the parents on a scratch tree and running the tests. The class statements
   > were dropped last, in one commit that changes no catch. Left on a built-in class: the catches of foreign raises
   > (Pydantic, PDB2PQR, gmsh, the filesystem) and of `validation/modularity.py`'s exempt `ValueError`s.
-- [ ] 7. The public name and the notes (D8): `nanopnp/__init__.py` `PUBLIC`, `docs/guide/python.md` (a paragraph:
+- [x] 7. The public name and the notes (D8): `nanopnp/__init__.py` `PUBLIC`, `docs/guide/python.md` (a paragraph:
   catch `NanopnpError`), `docs/guide/extensions.md`, `changelog.d/wp7.02.md`; done when `uv run just docs` passes.
   **Executor:** main
 
