@@ -2,42 +2,36 @@
 
 ## Step
 
-Implement, first helper (Opus 5.5 at high): items 1 to 3 are done and ticked; item 3, the compaction checkpoint,
-ends this helper. The branch was restarted from `origin/main` at `1e35866`; this hand-back lands with the lease of
-the plan's last push, `d1108a7`.
+Implement, second helper (Opus 5.5 at high): items 4 to 6 are done and ticked; the implement step is finished and
+the package's pull request is open. Next is the ship.
 
 ## Done
 
-- `bc8d30b` `refactor: one walk over an expression's tree, its arithmetic in ops (WP7.05 item 1)`
-- `f2acbb2` `docs: tick WP7.05 item 1`
-- `01c9e2d` `feat: definitions over a solved run, checked once and read on arrays (WP7.05 item 2)`
-- `0c44ef6` `docs: tick WP7.05 item 2`
-- `f00515b` `docs: tick WP7.05 item 3, the compaction checkpoint`
-- `docs: WP7.05 hand-off, implement item 3`: this note.
+- `00cb439` `feat: each ion's current density sampled with a run's fields (WP7.05 item 4)`
+- `ee4952f` `docs: tick WP7.05 item 4`
+- `3354902` `feat: RunData reads a run's record, fields and definitions through api (WP7.05 item 5)`
+- `7c668a4` `docs: tick WP7.05 item 5`
+- `b94d3b2` `docs: the records of the definitions (WP7.05 item 6)`
+- `af5120d` `docs: tick WP7.05 item 6`
+- `docs: WP7.05 hand-off, implement item 6`: this note.
 
 ## Measured
 
-- 2.2 s: `tests/tier1/test_definitions.py`, parts (a) to (d), 4 tests.
-- 101 s: `tests/tier1/test_variables.py`, `test_models.py` and `test_error_base.py`, 34 tests, on item 1.
+- 1.64 × 10⁻⁴ (Na⁺) and 1.75 × 10⁻⁴ (Cl⁻): the sampled axial current density summed over `z = 0` of the walked test
+  pore, 4,000 midpoints, against the recorded current, relative; stabilisation none.
+- 5.2 s: `test_quantities.py`, `test_field_export.py`, `test_analysis.py`, `test_figures.py`, 44 tests, 4 workers.
+- 43 s: `test_analysis.py`, `test_gui_render.py`, `test_layering.py`, `test_public_api.py`, `test_results.py`, 46 tests,
+  4 workers; `test_results.py` alone, 4 tests, 1.2 s.
+- 21 s: `uv run just docs`, strict, passed.
 
 ## Decided
 
-- `io/expressions.py`'s signatures differ from the plan's sketch, not its decisions: `parse(text, site)` returns an
-  `Expression` (text, tree, names); `walk(expression, env, ops, site)`; `Site.unknown(name)` returns the
-  sentence, which the walk raises through `Fault.problem`, so VER-88 (c) reads every raise; `order(uses, site)`
-  raises `site.cycle(names)`. `Value(magnitude, unit)` holds root units; `root`, `in_unit`, `quantity`,
-  `registry`, `units_read`, `EXACT` are public there. `io.variables` re-exports its old names through `__all__`.
-- A unit's exponent is a fraction in the walk (`_exponent`): a float within 10⁻¹² of a fraction of denominator at
-  most 1000 is taken as it. Without it `(c*a**3)**(1/3)` had no dimension that `mol**(1/3)` declares, as pint
-  parses that exponent as a `Fraction`. Case variables gain this too; no resolved number moves.
-- `Definitions` is a frozen dataclass; `check` and `for_fields` build it through `_checked`, which takes the
-  hidden names, the binding of a symbol to `(key, component)` and the sentences. A constant entry is evaluated
-  from its exact value, not by the array walk.
-- The library's `j_<symbol>` entries are made in item 2 from any `(n, 2)` key `j_<species>_A_m2`. Until item 4
-  adds `Unit("_A_m2", …)` to `core/quantities.py:UNITS`, such a key reads as dimensionless and the entry's check
-  refuses: item 4 must add the row before any fields file holds the key.
-- `post/definitions.py:_DENSITY_SENTENCE`'s comment names
-  `knowledge/06-numerics-fem/the-sampled-current-density-at-a-wall.md`: item 6 writes the concept at that path.
+- `RunData` keeps the record's numbers private, `_numbers()`; the plan's member table is otherwise as built.
+- `AnalysisModel.fields` caches `RunData.fields()`'s result, `None` included, by path, modification time and the
+  record's solve hash.
+- `render_fields` imports `RunData` inside the function, as the module's other imports of the library are.
+- `test_results.py` adds a test the plan's parts do not list: a fields file written without the current densities
+  reads as not written and `fields(write=True)` writes it again (D9's sentence).
 
 ## Open
 
@@ -45,13 +39,6 @@ None.
 
 ## Next
 
-The main session lands this hand-back with `just land <log> --lease d1108a7c460bef43a8e52a30dafea851922c97e8`.
-Then a fresh builder runs `/np-implement wp 7.05` and starts item 4: the `_A_m2` row of
-`src/nanopnp/core/quantities.py:UNITS`, `current_densities` in `src/nanopnp/post/qoi.py` and its sampling in
-`src/nanopnp/post/export.py:fields_of`, checked with
-
-```bash
-uv run pytest tests/tier1/test_quantities.py tests/tier1/test_field_export.py tests/tier1/test_analysis.py tests/tier1/test_figures.py
-```
-
-No pull request is open for the package; item 6's helper opens it after the last item, by `finish.md`.
+The main session lands this hand-back with `just land <log>`. Then a fresh shipper runs `/np-ship wp 7.05` on the
+package's pull request, #696 (`feat: WP7.05 — definitions over a solved run`), from `.claude/skills/np-ship/SKILL.md`; the
+ship deletes this note in its commit after the review.
