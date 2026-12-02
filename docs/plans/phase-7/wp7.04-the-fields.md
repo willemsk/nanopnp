@@ -257,7 +257,7 @@ path. `render_fields` calls it after `_state_path`, then unlinks `viewer/fields.
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/post/fields.py`, `post/export.py`: `FieldInfo`, `SolutionFields.info` and its checks, the
+- [x] 1. `src/nanopnp/post/fields.py`, `post/export.py`: `FieldInfo`, `SolutionFields.info` and its checks, the
   type and its file functions moved, `sampled_fields` recording each field's info (D1); done when
   `tests/tier1/test_analysis.py`, `tests/tier1/test_figures.py` and `tests/tier1/test_field_export.py` pass.
   **Executor:** main

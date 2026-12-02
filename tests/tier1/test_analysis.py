@@ -25,6 +25,7 @@ from nanopnp.post.export import (
     write_solution_fields,
 )
 from nanopnp.post.fields import (
+    FieldInfo,
     field_at,
     field_difference,
     field_grid,
@@ -253,15 +254,18 @@ def test_fr32_each_point_is_read_on_the_lowest_split_triangle_holding_it(
     first, _, _ = runs
     points, cells, _ = first.fluid
     r_nm, z_nm = points[:, 0] * 1e9, points[:, 1] * 1e9
+    info = {**{key: first.info[key] for key in first.whole[2]}, "c_Na+_mol_m3": FieldInfo(2)}
     quadratic = SolutionFields(
         model=first.model,
         whole=first.whole,
         fluid=(points, cells, {"c_Na+_mol_m3": r_nm**2 + z_nm**2}),
+        info=info,
     )
     zero = SolutionFields(
         model=first.model,
         whole=first.whole,
         fluid=(points.copy(), cells.copy(), {"c_Na+_mol_m3": np.zeros(len(points))}),
+        info=info,
     )
     found = field_difference(
         zero, quadratic, "c_Na+_mol_m3", window_nm=(0.0, 4.0, -5.0, 5.0), cells=300
@@ -329,6 +333,7 @@ def test_fr27_a_fields_file_reads_back_array_equal_with_its_solve(
     assert read.model == first.model
     assert read.wall_extent_nm == first.wall_extent_nm
     assert read.bulk_mol_m3 == first.bulk_mol_m3
+    assert read.info == first.info
     for held, written in ((read.whole, first.whole), (read.fluid, first.fluid)):
         np.testing.assert_array_equal(held[0], written[0])
         np.testing.assert_array_equal(held[1], written[1])

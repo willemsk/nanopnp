@@ -46,7 +46,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.materials.electrolyte import Electrolyte
     from nanopnp.materials.models import CorrectionModel
-    from nanopnp.post.export import SolutionFields
+    from nanopnp.post.fields import SolutionFields
 
 __all__ = [
     "CLIP_PERCENTILE",
