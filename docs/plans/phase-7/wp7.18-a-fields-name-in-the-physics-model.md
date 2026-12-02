@@ -219,7 +219,7 @@ Paths under `src/nanopnp/` are written from there.
   `tests/tier1/test_case_schema.py`, `tests/tier1/test_case_schema_v05.py`, `tests/tier1/test_case_leaves.py`,
   `tests/tier1/test_switches.py`, `tests/tier1/test_models.py` and `tests/tier1/test_names.py`, new, parts (a) and
   (e), pass. **Executor:** main
-- [ ] 2. The sweep, *Implementation details* 2 (D5); done when the edited test files and
+- [x] 2. The sweep, *Implementation details* 2 (D5); done when the edited test files and
   `tests/tier1/test_case_schema.py` pass. **Executor:** `general-purpose` on Sonnet, high effort
 - [ ] 3. The names: `post/definitions.py`, `post/export.py`, `pipeline/checks.py`, `pipeline/case.py` (D2, D3);
   done when `tests/tier1/test_definitions.py`, `tests/tier1/test_names.py` parts (b) to (d) and
