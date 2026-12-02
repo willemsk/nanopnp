@@ -37,7 +37,7 @@ from nanopnp.post.fields import (
 FIRST = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_radius_nm=10.0)
 SECOND = CylinderPore(pore_radius_nm=2.5, membrane_thickness_nm=8.0, reservoir_radius_nm=12.0)
 
-# Round-off of a linear field read through a P2 Set and the four-triangle split.
+# Round-off of a linear field read through a P2 Set and the cell's basis.
 EXACT = 1e-10
 
 # A dyadic step: a window of this width has its one cell's centre 2^-10 nm, about 10^-3 nm,
@@ -246,11 +246,11 @@ def test_fr32_a_point_on_the_axis_is_read_and_one_off_the_mesh_is_nan(
     assert np.isfinite(found[0]) and np.isnan(found[1:]).all()
 
 
-def test_fr32_each_point_is_read_on_the_lowest_split_triangle_holding_it(
+def test_fr32_a_quadratic_differenced_against_zero_reads_as_itself_between_the_nodes(
     runs: tuple[SolutionFields, SolutionFields, ModelSolution],
 ) -> None:
-    # A linear field reads the same on any triangle; r^2 + z^2 does not, so a wrong owner or a
-    # weight paired with another node shows. The oracle tests every triangle of the split.
+    # r^2 + z^2 is the cells' own quadratic: a read linear on the split, or a basis paired with
+    # the wrong node, misses it between the nodes. The mask is held to the cells' own corners.
     first, _, _ = runs
     points, cells, _ = first.fluid
     r_nm, z_nm = points[:, 0] * 1e9, points[:, 1] * 1e9
@@ -272,12 +272,10 @@ def test_fr32_each_point_is_read_on_the_lowest_split_triangle_holding_it(
     )
     grid_r, grid_z = np.meshgrid(found.r_nm, found.z_nm)
     at = np.column_stack([grid_r.ravel(), grid_z.ravel()])
-    triangles = subdivided(cells)
-    corners = np.column_stack([r_nm, z_nm])[triangles]
-    # The oracle shares the split, so the split is held to the geometry itself: a cell's three
-    # corner triangles and its middle one, on its vertices and its edges' midpoints. A midside
-    # node paired with the wrong edge passes a linear field and fails this.
-    a, b, c = (np.column_stack([r_nm, z_nm])[cells[:, k]] for k in range(3))
+    vertices = np.column_stack([r_nm, z_nm])
+    # The split the figures shade on: a cell's three corner triangles and its middle one, on its
+    # vertices and its edges' midpoints. A midside node paired with the wrong edge fails this.
+    a, b, c = (vertices[cells[:, k]] for k in range(3))
     ab, bc, ca = 0.5 * (a + b), 0.5 * (b + c), 0.5 * (c + a)
     tiling = np.concatenate(
         [
@@ -285,23 +283,18 @@ def test_fr32_each_point_is_read_on_the_lowest_split_triangle_holding_it(
             for corner in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))
         ]
     )
-    np.testing.assert_allclose(corners, tiling, rtol=0.0, atol=1e-12)
+    np.testing.assert_allclose(vertices[subdivided(cells)], tiling, rtol=0.0, atol=1e-12)
+    corners = vertices[cells[:, :3]]
     v0, e1, e2 = corners[:, 0], corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]
     inverse = np.linalg.inv(np.stack([e1, e2], axis=2))
     local = np.einsum("tij,ptj->pti", inverse, at[:, None, :] - v0[None])
     weights = np.concatenate([1.0 - local.sum(axis=2, keepdims=True), local], axis=2)
-    inside = (weights >= -1e-12).all(axis=2)
-    owner = np.where(inside.any(axis=1), inside.argmax(axis=1), -1)
-    values = (r_nm**2 + z_nm**2)[triangles]
-    expected = np.where(
-        owner >= 0,
-        np.einsum("pk,pk->p", weights[np.arange(len(at)), owner], values[owner]),
-        np.nan,
-    ).reshape(grid_r.shape)
-    np.testing.assert_array_equal(np.isnan(found.difference), np.isnan(expected))
-    kept = np.isfinite(expected)
-    assert kept.sum() > 100
-    np.testing.assert_allclose(found.difference[kept], expected[kept], rtol=1e-12, atol=1e-12)
+    inside = (weights >= -1e-12).all(axis=2).any(axis=1).reshape(grid_r.shape)
+    np.testing.assert_array_equal(np.isfinite(found.difference), inside)
+    assert inside.sum() > 100
+    np.testing.assert_allclose(
+        found.difference[inside], (grid_r**2 + grid_z**2)[inside], rtol=1e-12, atol=1e-12
+    )
 
 
 def test_fr32_one_runs_map_and_the_joint_range(

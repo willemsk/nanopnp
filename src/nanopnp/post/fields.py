@@ -8,12 +8,12 @@ import threading
 import weakref
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
-from nanopnp.charge.deposit import locate_points
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.quantities import FIELDS
 from nanopnp.core.quantities import quantity as catalogue_quantity
+from nanopnp.mesh.locate import locate_points
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -26,6 +26,7 @@ __all__ = [
     "FieldDifference",
     "FieldInfo",
     "FieldSplit",
+    "Located",
     "SolutionFields",
     "field_at",
     "field_difference",
@@ -56,6 +57,11 @@ Window = tuple[float, float, float, float]
 
 ORDERS = (1, 2, 3)
 """The element orders a solved field may have."""
+
+Domain = Literal["whole", "fluid"]
+"""A node set of a run's fields."""
+
+DOMAINS: tuple[Domain, ...] = ("whole", "fluid")
 
 CELL_NODES = (6, 10)
 """The nodes a cell of a node set may hold: the quadratic triangle's and the cubic's."""
@@ -142,6 +148,13 @@ class SolutionFields:
         if unheld:
             raise InvalidValueError(f"info names fields neither set holds: {', '.join(unheld)}")
 
+    def locate(self, r_nm: np.ndarray, z_nm: np.ndarray) -> Located:
+        """Locate the points ``(r_nm, z_nm)`` once, to read any quantity there."""
+        import numpy as np
+
+        shape = np.broadcast_shapes(np.shape(r_nm), np.shape(z_nm))
+        return Located(self, shape, _points(r_nm, z_nm))
+
 
 def subdivided(cells: np.ndarray) -> np.ndarray:
     """Split each Triangle_6 cell into its four linear triangles, ``(n, 6)`` to ``(4n, 3)``."""
@@ -174,18 +187,25 @@ def field_values(
     UnknownNameError
         No field of that name, or a vector named without its component.
     """
+    domain, _, values = _held(fields, quantity)
+    points, cells, _ = getattr(fields, domain)
+    return points, cells, values
+
+
+def _held(fields: SolutionFields, quantity: str) -> tuple[Domain, str, np.ndarray]:
     import numpy as np
 
     key, component = FIELD_ALIASES.get(quantity, (quantity, None))
-    for points, cells, values in (fields.whole, fields.fluid):
+    for domain in DOMAINS:
+        values = getattr(fields, domain)[2]
         if key not in values:
             continue
         found = np.asarray(values[key], dtype=np.float64)
         if component is not None:
-            return points, cells, found[:, component]
+            return domain, key, found[:, component]
         if found.ndim != 1:
             raise UnknownNameError(f"{quantity!r} is a vector; name a component, 'u_r' or 'u_z'")
-        return points, cells, found
+        return domain, key, found
     raise UnknownNameError(f"no field {quantity!r}; the run holds {', '.join(_quantities(fields))}")
 
 
@@ -206,21 +226,26 @@ def quantity_name(quantity: str) -> str:
 
 @dataclass(frozen=True)
 class FieldSplit:
-    """The four linear triangles of each P2 cell, in nm, with the bucket size to locate in.
+    """A node set's cells in nm: the linear triangles they are drawn on, and their corners.
 
     Parameters
     ----------
-    cell_nm
-        The bucket size: the median edge of the triangles, or larger where that would give the
-        box more than :data:`LOCATE_BUCKETS` buckets.
+    triangles
+        The linear triangles the cells are drawn on, four of each six-node cell.
     box_nm
         ``(r_min, r_max, z_min, z_max)`` of the vertices.
+    corners
+        ``(n, 3)``: each cell's corners, the triangle a point is located in.
+    corner_nm
+        The bucket size of ``corners``: their median edge, or larger where that would give the
+        box more than :data:`LOCATE_BUCKETS` buckets.
     """
 
     vertices_nm: np.ndarray
     triangles: np.ndarray
-    cell_nm: float
     box_nm: tuple[float, float, float, float]
+    corners: np.ndarray
+    corner_nm: float
 
 
 LOCATE_BUCKETS = 4_000_000
@@ -233,12 +258,19 @@ _SPLIT_LOCK = threading.Lock()
 _KEPT_SPLITS = 4
 
 
-def field_split(points_m: np.ndarray, cells: np.ndarray) -> FieldSplit:
-    """Return the split of a P2 mesh in nm; the last few are kept.
+def _bucket_nm(vertices_nm: np.ndarray, triangles: np.ndarray, area_nm2: float) -> float:
+    import numpy as np
 
-    A value is exact at the P2 nodes only on this split. The arrays are matched by identity, so
-    a map and a cut that read the same fields build it once. An entry never keeps its arrays
-    alive: it is dropped when either is collected.
+    corners = vertices_nm[triangles]
+    edges = np.linalg.norm(corners - np.roll(corners, 1, axis=1), axis=2)
+    return max(float(np.median(edges)), math.sqrt(area_nm2 / LOCATE_BUCKETS))
+
+
+def field_split(points_m: np.ndarray, cells: np.ndarray) -> FieldSplit:
+    """Return the split of a node set in nm; the last few are kept.
+
+    The arrays are matched by identity, so a map and a cut that read the same fields build it
+    once. An entry never keeps its arrays alive: it is dropped when either is collected.
     """
     import numpy as np
 
@@ -250,16 +282,17 @@ def field_split(points_m: np.ndarray, cells: np.ndarray) -> FieldSplit:
             if held_points() is points_m and held_cells() is cells:
                 return held
     vertices = np.ascontiguousarray(points_m[:, :2], dtype=np.float64) / _NM
-    triangles = subdivided(np.asarray(cells, dtype=np.int64))
-    corners = vertices[triangles]
-    edges = np.linalg.norm(corners - np.roll(corners, 1, axis=1), axis=2)
+    connectivity = np.asarray(cells, dtype=np.int64)
+    triangles = subdivided(connectivity)
+    corners = np.ascontiguousarray(connectivity[:, :3])
     low, high = vertices.min(axis=0), vertices.max(axis=0)
     area = float(np.prod(np.maximum(high - low, np.finfo(np.float64).tiny)))
     built = FieldSplit(
         vertices,
         triangles,
-        max(float(np.median(edges)), math.sqrt(area / LOCATE_BUCKETS)),
         (float(low[0]), float(high[0]), float(low[1]), float(high[1])),
+        corners,
+        _bucket_nm(vertices, corners, area),
     )
     with _SPLIT_LOCK:
         _SPLITS.append((weakref.ref(points_m), weakref.ref(cells), built))
@@ -267,48 +300,51 @@ def field_split(points_m: np.ndarray, cells: np.ndarray) -> FieldSplit:
     return built
 
 
-def _weights(split: FieldSplit, points_nm: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return each point's triangle (-1 outside) and its three barycentric weights."""
+def _parents(split: FieldSplit, points_nm: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     import numpy as np
 
     # A point off the mesh's box, or not finite, is outside; the bucket table spans the points
     # located, so one far point would size it to the gap.
     r_low, r_high, z_low, z_high = split.box_nm
+    margin = split.corner_nm
     near = (
         np.isfinite(points_nm).all(axis=1)
-        & (points_nm[:, 0] >= r_low - split.cell_nm)
-        & (points_nm[:, 0] <= r_high + split.cell_nm)
-        & (points_nm[:, 1] >= z_low - split.cell_nm)
-        & (points_nm[:, 1] <= z_high + split.cell_nm)
+        & (points_nm[:, 0] >= r_low - margin)
+        & (points_nm[:, 0] <= r_high + margin)
+        & (points_nm[:, 1] >= z_low - margin)
+        & (points_nm[:, 1] <= z_high + margin)
     )
     owner = np.full(points_nm.shape[0], -1, dtype=np.int64)
     owner[near] = locate_points(
-        split.vertices_nm, split.triangles, points_nm[near], cell_nm=split.cell_nm
+        split.vertices_nm, split.corners, points_nm[near], cell_nm=split.corner_nm
     )
-    weights = np.full((points_nm.shape[0], 3), np.nan)
     found = owner >= 0
-    corners = split.vertices_nm[split.triangles[owner[found]]]
+    corners = split.vertices_nm[split.corners[owner[found]]]
     v0 = corners[:, 0]
     e1, e2 = corners[:, 1] - v0, corners[:, 2] - v0
     relative = points_nm[found] - v0
     determinant = e1[:, 0] * e2[:, 1] - e2[:, 0] * e1[:, 1]
     l1 = (relative[:, 0] * e2[:, 1] - relative[:, 1] * e2[:, 0]) / determinant
     l2 = (e1[:, 0] * relative[:, 1] - e1[:, 1] * relative[:, 0]) / determinant
-    weights[found] = np.column_stack([1.0 - l1 - l2, l1, l2])
-    return owner, weights
+    return owner, np.column_stack([1.0 - l1 - l2, l1, l2])
 
 
-def _interpolated(
-    split: FieldSplit, values: np.ndarray, located: tuple[np.ndarray, np.ndarray]
-) -> np.ndarray:
+def _basis(barycentric: np.ndarray, nodes: int) -> np.ndarray:
     import numpy as np
 
-    owner, weights = located
-    out = np.full(owner.shape[0], np.nan)
-    found = owner >= 0
-    nodes = split.triangles[owner[found]]
-    out[found] = np.einsum("nk,nk->n", weights[found], values[nodes])
-    return out
+    # The Lagrange basis of the cell's nodes, in its columns' order.
+
+    l0, l1, l2 = barycentric[:, 0], barycentric[:, 1], barycentric[:, 2]
+    return np.column_stack(
+        [
+            l0 * (2.0 * l0 - 1.0),
+            l1 * (2.0 * l1 - 1.0),
+            l2 * (2.0 * l2 - 1.0),
+            4.0 * l0 * l1,
+            4.0 * l1 * l2,
+            4.0 * l2 * l0,
+        ]
+    )
 
 
 def _points(r_nm: np.ndarray, z_nm: np.ndarray) -> np.ndarray:
@@ -320,21 +356,75 @@ def _points(r_nm: np.ndarray, z_nm: np.ndarray) -> np.ndarray:
     return np.column_stack([r.ravel(), z.ravel()])
 
 
+@dataclass(frozen=True, eq=False)
+class Located:
+    """Points located once in a run's node sets; each quantity is read there by its cells' basis.
+
+    A value between nodes is the solved field's own: the quadratic or cubic of its cell, of
+    ``ln c`` on the logarithmic branch. It may leave the range of its cell's nodal values.
+
+    Parameters
+    ----------
+    shape
+        The shape of every array read.
+    points_nm
+        ``(n, 2)`` in ``(r, z)``.
+    """
+
+    fields: SolutionFields
+    shape: tuple[int, ...]
+    points_nm: np.ndarray
+    _table: dict[str, tuple[np.ndarray, np.ndarray]] = dataclasses.field(
+        default_factory=dict, init=False, repr=False
+    )
+
+    def _located(self, domain: Domain) -> tuple[np.ndarray, np.ndarray]:
+        held = self._table.get(domain)
+        if held is None:
+            points, cells, _ = getattr(self.fields, domain)
+            owner, barycentric = _parents(field_split(points, cells), self.points_nm)
+            held = (owner, _basis(barycentric, int(cells.shape[1])))
+            self._table[domain] = held
+        return held
+
+    def inside(self, domain: Domain) -> np.ndarray:
+        """Return whether each point lies in the node set ``"whole"`` or ``"fluid"``."""
+        if domain not in DOMAINS:
+            raise InvalidValueError(f"a domain is 'whole' or 'fluid'; got {domain!r}")
+        return (self._located(domain)[0] >= 0).reshape(self.shape)
+
+    def read(self, quantity: str) -> np.ndarray:
+        """Return one quantity at the points, NaN outside the set that holds it.
+
+        Raises
+        ------
+        UnknownNameError
+            No field of that name, or a vector named without its component.
+        """
+        import numpy as np
+
+        domain, key, values = _held(self.fields, quantity)
+        owner, basis = self._located(domain)
+        cells = np.asarray(getattr(self.fields, domain)[1])
+        found = owner >= 0
+        nodal = values[cells[owner[found]]]
+        out = np.full(owner.shape[0], np.nan)
+        if self.fields.info[key].logarithmic:
+            logarithm = np.log(np.maximum(nodal, np.finfo(np.float64).tiny))
+            out[found] = np.exp(np.einsum("nk,nk->n", basis, logarithm))
+        else:
+            out[found] = np.einsum("nk,nk->n", basis, nodal)
+        return out.reshape(self.shape)
+
+
 def field_at(
     fields: SolutionFields, quantity: str, r_nm: np.ndarray, z_nm: np.ndarray
 ) -> np.ndarray:
     """Return one field at the points ``(r_nm, z_nm)``, NaN outside the field's domain.
 
-    The value is linear on each of the four triangles of a P2 cell, so it is the field's at
-    every P2 node.
+    The value is the solved field's own, read by the basis of the cell that holds the point.
     """
-    import numpy as np
-
-    shape = np.broadcast_shapes(np.shape(r_nm), np.shape(z_nm))
-    points, cells, values = field_values(fields, quantity)
-    split = field_split(points, cells)
-    at = _points(r_nm, z_nm)
-    return _interpolated(split, values, _weights(split, at)).reshape(shape)
+    return fields.locate(r_nm, z_nm).read(quantity)
 
 
 def _box_nm(points_m: np.ndarray) -> Window:
@@ -460,22 +550,13 @@ def field_difference(
     _carried(first, second, quantity)
     r, z = _grid(_intersected(_box_nm(first.fluid[0]), _box_nm(second.fluid[0]), window_nm), cells)
     grid_r, grid_z = np.meshgrid(r, z)
-    at = _points(grid_r, grid_z)
-    kept = np.ones(at.shape[0], dtype=bool)
+    kept = np.ones(grid_r.shape, dtype=bool)
     sampled = []
     for fields in (first, second):
-        fluid = field_split(fields.fluid[0], fields.fluid[1])
-        located = _weights(fluid, at)
-        kept &= located[0] >= 0
-        points, cells_, values = field_values(fields, quantity)
-        split = field_split(points, cells_)
-        if split is not fluid:
-            located = _weights(split, at)
-        sampled.append(_interpolated(split, values, located))
-    shape = grid_r.shape
-    first_values, second_values = (
-        np.where(kept, values, np.nan).reshape(shape) for values in sampled
-    )
+        located = fields.locate(grid_r, grid_z)
+        kept &= located.inside("fluid")
+        sampled.append(located.read(quantity))
+    first_values, second_values = (np.where(kept, values, np.nan) for values in sampled)
     return FieldDifference(
         quantity=quantity,
         unit=field_unit(quantity),
