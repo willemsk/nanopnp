@@ -1,0 +1,163 @@
+"""The catalogue of units by key suffix, their display units and the solved fields' quantities."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+__all__ = [
+    "DISPLAY",
+    "FIELDS",
+    "UNITS",
+    "Display",
+    "Domain",
+    "Quantity",
+    "Unit",
+    "plain",
+    "quantity",
+    "shown",
+    "unit_of",
+]
+
+Domain = Literal["whole", "fluid", "run"]
+"""Where a quantity lives: the whole domain, the fluid, or wherever the run's own model puts it."""
+
+
+@dataclass(frozen=True)
+class Display:
+    """A quantity's display unit; ``value_display = value_SI * per_SI``."""
+
+    unit: str
+    per_SI: float
+
+
+DISPLAY: dict[str, Display] = {
+    "length": Display("nm", 1e9),
+    "concentration": Display("M", 1e-3),
+    "potential": Display("mV", 1e3),
+    "velocity": Display("µm/s", 1e6),
+    "pressure": Display("Pa", 1.0),
+    "charge_density": Display("C/m³", 1.0),
+    "density": Display("1", 1.0),
+    "current": Display("nA", 1e9),
+    "conductance": Display("nS", 1e9),
+    "flow": Display("µm³/s", 1e18),
+    "force": Display("pN", 1e12),
+}
+"""Every display unit of a figure or a table, by kind of quantity."""
+
+
+@dataclass(frozen=True)
+class Unit:
+    """The unit a key's suffix names.
+
+    Parameters
+    ----------
+    symbol
+        The unit as a reader sees it, ``mol/m³``.
+    pint
+        The unit as pint parses it, ``mole / meter ** 3``.
+    kind
+        The key of :data:`DISPLAY` that shows a value of this unit; ``None`` shows it as written.
+    """
+
+    suffix: str
+    symbol: str
+    pint: str
+    kind: str | None
+
+
+UNITS: dict[str, Unit] = {
+    unit.suffix: unit
+    for unit in (
+        Unit("_mol_m3", "mol/m³", "mole / meter ** 3", "concentration"),
+        Unit("_C_m3", "C/m³", "coulomb / meter ** 3", "charge_density"),
+        Unit("_C_m2", "C/m²", "coulomb / meter ** 2", None),
+        Unit("_m3_s", "m³/s", "meter ** 3 / second", "flow"),
+        Unit("_m_s", "m/s", "meter / second", "velocity"),
+        Unit("_Pa", "Pa", "pascal", "pressure"),
+        Unit("_nm", "nm", "nanometer", "length"),
+        Unit("_ns", "ns", "nanosecond", None),
+        Unit("_V", "V", "volt", "potential"),
+        Unit("_A", "A", "ampere", "current"),
+        Unit("_S", "S", "siemens", "conductance"),
+        Unit("_N", "N", "newton", "force"),
+        Unit("_M", "M", "molar", "concentration"),
+        Unit("_K", "K", "kelvin", None),
+        Unit("_e", "e", "elementary_charge", None),
+    )
+}
+"""Every unit a key may name by its suffix, by suffix."""
+
+_LONGEST_FIRST: tuple[Unit, ...] = tuple(
+    sorted(UNITS.values(), key=lambda unit: len(unit.suffix), reverse=True)
+)
+
+
+def unit_of(key: str) -> Unit | None:
+    """Return the unit a key names by its longest matching suffix; ``None`` where it names none."""
+    return next((unit for unit in _LONGEST_FIRST if key.endswith(unit.suffix)), None)
+
+
+def shown(unit: Unit) -> tuple[str, float]:
+    """Return the unit a value of ``unit`` is shown in and the factor that converts it there."""
+    if unit.kind is None or DISPLAY[unit.kind].unit == unit.symbol:
+        return unit.symbol, 1.0
+    display = DISPLAY[unit.kind]
+    return display.unit, display.per_SI
+
+
+def plain(symbol: str) -> str:
+    """Return a unit's symbol in ASCII powers, ``mol/m^3`` for ``mol/m³``."""
+    return symbol.replace("³", "^3").replace("²", "^2")
+
+
+@dataclass(frozen=True)
+class Quantity:
+    """A quantity a run holds, as a reader names it.
+
+    Parameters
+    ----------
+    key
+        The key the run stores it under, ``u_m_s``.
+    component
+        The component of a vector key, or ``None`` for the whole value.
+    alias
+        The short name a field panel also takes, ``u_r``, or ``None``.
+    """
+
+    key: str
+    component: int | None
+    label: str
+    alias: str | None
+    domain: Domain
+    unit: Unit | None
+
+
+FIELDS: tuple[Quantity, ...] = (
+    Quantity("phi_V", None, "potential φ", "potential", "whole", UNITS["_V"]),
+    Quantity("u_m_s", 0, "radial velocity u_r", "u_r", "fluid", UNITS["_m_s"]),
+    Quantity("u_m_s", 1, "axial velocity u_z", "u_z", "fluid", UNITS["_m_s"]),
+    Quantity("p_Pa", None, "pressure p", None, "fluid", UNITS["_Pa"]),
+)
+"""The shipped models' solved fields but the concentrations, one row per scalar a reader names."""
+
+_CONCENTRATION = ("c_", "_mol_m3")
+
+
+def quantity(name: str) -> Quantity:
+    """Return the quantity a key or an alias names.
+
+    A solved field's key or alias gives its row of :data:`FIELDS`; ``c_<s>_mol_m3`` is the
+    concentration of ``<s>`` on the fluid; any other key is labelled by itself, its unit read from
+    its suffix, on the run's own domain.
+    """
+    for field in FIELDS:
+        if name == field.alias or (name == field.key and field.component is None):
+            return field
+    prefix, suffix = _CONCENTRATION
+    species = name.removeprefix(prefix).removesuffix(suffix)
+    if name.startswith(prefix) and name.endswith(suffix) and species:
+        return Quantity(name, None, f"{species} concentration", None, "fluid", UNITS[suffix])
+    domain: Domain = next((field.domain for field in FIELDS if field.key == name), "run")
+    return Quantity(name, None, name, None, domain, unit_of(name))
