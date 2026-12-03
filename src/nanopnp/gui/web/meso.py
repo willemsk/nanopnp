@@ -75,8 +75,8 @@ def kept[T](key: tuple[str, ...], read: Callable[[], T]) -> T:
 class MesoModel(ContinuumModel):
     """A continuum model walked over its molecular model to the charge, as Meso shows it.
 
-    Its case is :meth:`Project.charge_case`'s; a build to the charge writes its run record under
-    the store's ``runs/``, from which the deployed charge is drawn.
+    Its case is :meth:`Project.models.charge_case`'s; a build to the charge writes its run record
+    under the store's ``runs/``, from which the deployed charge is drawn.
     """
 
     slot: ClassVar[str] = "meso"
@@ -89,7 +89,7 @@ class MesoModel(ContinuumModel):
 
     def _built_case(self) -> Case | Refusal:
         try:
-            return self.project.charge_case(self.name)
+            return self.project.models.charge_case(self.name)
         except REFUSED as error:
             return relative(refusal_of(error), self.project.root)
 
@@ -97,7 +97,7 @@ class MesoModel(ContinuumModel):
         """Return the molecular model the pore is drawn from, or None where it draws its own."""
         if own_outline(self.body()) in DRAWS_OWN_PORE:
             return None
-        return self.project.molecular_for(self.name)
+        return self.project.models.molecular_for(self.name)
 
     def request(self, case: Path, upto: str) -> RunRequest:
         """Return the walk to a stage: to the charge, its run record written under the store."""

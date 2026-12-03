@@ -34,7 +34,7 @@ class MolecularModel(BuiltModel):
         mine = self.project.path("molecular", self.name).resolve()
         for study in self.project.items("study"):
             try:
-                case = self.project.study(study)
+                case = self.project.studies.case(study)
             except REFUSED:
                 continue
             record = case.models_record

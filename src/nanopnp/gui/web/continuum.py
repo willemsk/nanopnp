@@ -42,7 +42,7 @@ class ContinuumModel(BuiltModel):
         """Return the molecular model the model is built over, or None where it reads none."""
         if self.own_outline() is not None:
             return None
-        return self.project.molecular_for(self.name)
+        return self.project.models.molecular_for(self.name)
 
     def pair(self, molecular: str | None) -> None:
         """Build the model over a molecular model from now on; None returns to the default one.
@@ -52,7 +52,7 @@ class ContinuumModel(BuiltModel):
         ProjectError
             If the project holds no such molecular model.
         """
-        self.project.set_built_with(self.name, molecular)
+        self.project.models.set_built_with(self.name, molecular)
 
     def profile(self) -> Path | None:
         """Return the outline file the model supplies as ``inputs.profile``, or None."""
@@ -122,9 +122,9 @@ class ContinuumModel(BuiltModel):
         folder.mkdir(parents=True, exist_ok=True)
         held = {path.name for path in folder.iterdir()}
         written = editor.save(folder)
-        value = {"path": self.project.input_path(self.kind, written), "format": PROFILE_FORMAT}
+        value = {"path": self.project.inputs.path_for(self.kind, written), "format": PROFILE_FORMAT}
         try:
-            location = self.project.derive_model(
+            location = self.project.models.derive(
                 "continuum",
                 self.name,
                 name,

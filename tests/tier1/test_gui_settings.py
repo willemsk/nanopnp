@@ -62,9 +62,9 @@ def test_ver78_every_declared_setting_reaches_its_search_its_command_and_its_fil
 
     if setting.per_project:
         project = Project.create(tmp_path / "project")
-        project.save_setting(identifier, changed)
+        project.window.save_setting(identifier, changed)
         reopened = Project.open(project.root)
-        mine = Settings().with_project(reopened.settings)
+        mine = Settings().with_project(reopened.window.settings)
         assert mine.value(identifier) == changed
         assert mine.source(identifier) == "project"
     else:

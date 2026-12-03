@@ -80,11 +80,11 @@ def cap_store(project: Project, held: frozenset[str] = frozenset()) -> tuple[Sta
     Nothing is removed where no cap is set, or while a walk in any program holds the store; a
     store that cannot be cleaned now is left as it is, and the next walk or opening tries again.
     """
-    cap = settings.load().with_project(project.settings).value("store_cap_gb")
+    cap = settings.load().with_project(project.window.settings).value("store_cap_gb")
     if not isinstance(cap, float | int):
         return ()
     try:
-        return project.clean_store(cap_bytes=int(cap * GB), holding=held)
+        return project.storage.clean(cap_bytes=int(cap * GB), holding=held)
     except (StoreError, OSError) as error:
         logger.warning("the store's cap was not applied: %s", error)
         return ()
@@ -110,7 +110,7 @@ def opening_stage(project: Project, study: str) -> str:
     A study whose charge is neither deposited nor supplied runs no charge stage.
     """
     try:
-        case = project.study(study)
+        case = project.studies.case(study)
         wanted = selected_stages(resolve(case, base=case.source.base), None)
     except (NanopnpError, ValueError, KeyError, OSError):
         # A study that does not resolve is refused by the walk itself, naming why.
@@ -133,7 +133,7 @@ def boot_project(project: Project, queue: Queue | None = None) -> Workbench:
     session = project.session()
     session.write = False
     try:
-        result = session.run(project.study(study), upto=upto)
+        result = session.run(project.studies.case(study), upto=upto)
     except Exception as error:
         if classify(error) not in {EXIT_CASE, EXIT_GATE}:
             raise
@@ -173,7 +173,7 @@ def _charge_map(project: Project, study: str, queue: Queue) -> frozenset[str]:
         return frozenset()
     try:
         # A model that draws its own pore deposits no molecule's charge: nothing to walk.
-        case = project.charge_case(continuum)
+        case = project.models.charge_case(continuum)
     except NanopnpError as error:
         if classify(error) != EXIT_CASE:
             raise
@@ -218,7 +218,7 @@ def _solve(project: Project) -> None:
     """Solve a project's study, sweep its bias over -0.05 and 0.05 V, and compare the two runs."""
     study = project.items("study")[0]
     session = project.session()
-    run = session.run(project.study(study))
+    run = session.run(project.studies.case(study))
     points = [{_BIAS: -0.05}, {_BIAS: 0.05}]
     source = write_sweep(project, study, [Axis(name="bias", assignments=points)])
     plan = build_plan(load_sweep(source), source=source, check_meshes=False)
@@ -232,7 +232,7 @@ def _solve(project: Project) -> None:
         if member.assignments.get(_BIAS) == -0.05 and member.directory is not None
     )
     assert minus.directory is not None
-    project.new_comparison(
+    project.runs.new_comparison(
         "tube-bias",
         run.directory.relative_to(project.root).as_posix(),
         Path(minus.directory).relative_to(project.root).as_posix(),

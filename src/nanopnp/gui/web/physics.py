@@ -67,7 +67,7 @@ class PhysicsModel(BuiltModel):
     def _built_case(self) -> Case | Refusal:
         study = self.within()
         try:
-            case = self.project.physics_case(self.name, study)
+            case = self.project.models.physics_case(self.name, study)
             # A study refuses a model its own values cannot run with once it resolves, and its
             # stages' checks, such as a mesh's solids against the permittivities, once it keys.
             resolved = resolve(case, base=case.source.base)
@@ -89,7 +89,7 @@ class PhysicsModel(BuiltModel):
         # The shown case as it resolves, though a later stage's check, such as the mesh's
         # solids, refuses it: what it holds is shown beside the refusal.
         try:
-            case = self.project.physics_case(self.name, self.within())
+            case = self.project.models.physics_case(self.name, self.within())
             return resolve(case, base=case.source.base)
         except REFUSED:
             return None

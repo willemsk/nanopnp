@@ -271,7 +271,7 @@ def test_ver78_l_a_project_value_writes_the_project_file(browser: Browser, tmp_p
         figures.fill("6")
         figures.press("Tab")
         page.locator("[data-control=reset-significant_figures]").wait_for()
-        assert Project.open(project.root).settings == {"significant_figures": 6}
+        assert Project.open(project.root).window.settings == {"significant_figures": 6}
         assert not (tmp_path / "config" / "workbench.yaml").exists()
     finally:
         page.close()

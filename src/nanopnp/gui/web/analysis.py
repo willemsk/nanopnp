@@ -184,7 +184,7 @@ class AnalysisModel:
         """Return a study's runs, newest first, then its sweeps' members in their order."""
         found: list[RunChoice] = []
         # A run's folder is named by its hash, so its record's time orders the runs.
-        for directory in sorted(self.project.runs(study), key=_written, reverse=True):
+        for directory in sorted(self.project.runs.of(study), key=_written, reverse=True):
             record = self.record(directory)
             held: Mapping[str, Any] = {} if record is None else record.quantities
             bias = _number(held.get("bias_V"))
@@ -198,7 +198,7 @@ class AnalysisModel:
                     conductance_S=_number(held.get("conductance_S")),
                 )
             )
-        for sweep in self.project.sweeps(study):
+        for sweep in self.project.runs.sweeps(study):
             try:
                 members = read_members(sweep)
             except SweepCollectionError:
@@ -230,7 +230,7 @@ class AnalysisModel:
 
     def state(self, run: Path) -> RunState:
         """Return whether a run's solve is in the store, cleaned from it, or never reached."""
-        return self.project.run_state(run)
+        return self.project.runs.state(run)
 
     def quantity_rows(self, run: Path) -> list[dict[str, str]]:
         """Return a run's quantities of interest as rows of quantity, value and unit."""
@@ -304,7 +304,7 @@ class AnalysisModel:
 
     def comparison(self, name: str) -> ComparisonFile:
         """Return a comparison's file."""
-        return self.project.comparison(name)
+        return self.project.runs.comparison(name)
 
     def run_path(self, run: str) -> Path:
         """Return a run folder named relative to the project, as a comparison records it."""

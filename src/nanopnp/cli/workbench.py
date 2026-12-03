@@ -217,10 +217,10 @@ def _project_import(args: argparse.Namespace) -> int:
     payload: dict[str, Canonicalisable] = {
         "project": str(project.root),
         "study": study,
-        "linked": [str(path) for path in project.linked()],
+        "linked": [str(path) for path in project.inputs.linked()],
     }
     lines = [f"imported {args.case} as study {study!r} in {project.root}"]
-    lines += [f"  linked, not copied: {path}" for path in project.linked()]
+    lines += [f"  linked, not copied: {path}" for path in project.inputs.linked()]
     _emit(payload, lines, as_json=_as_json(args))
     return EXIT_OK
 
@@ -229,7 +229,7 @@ def _project_embed(args: argparse.Namespace) -> int:
     from nanopnp.api.project import Project
 
     project = Project.open(args.project)
-    embedded = project.embed(args.input)
+    embedded = project.inputs.embed(args.input)
     payload: dict[str, Canonicalisable] = {"project": str(project.root), "input": str(embedded)}
     _emit(payload, [f"embedded {args.input} as {embedded}"], as_json=_as_json(args))
     return EXIT_OK

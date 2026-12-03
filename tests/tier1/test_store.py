@@ -151,7 +151,7 @@ def test_fr27_a_cleaned_store_rebuilds_what_it_removed_and_never_reads_half_an_e
 def test_fr27_a_project_clean_keeps_what_its_runs_and_its_window_hold(tmp_path: Path) -> None:
     project = Project.create(tmp_path / "p")
     study = project.import_case(Case.load(QUICKSTART))
-    case = project.study(study)
+    case = project.studies.case(study)
     session = project.session()
     session.run(case, upto="mesh")
     variant = case.with_({"geometry.pore.radius_nm": 2.5})
@@ -161,19 +161,21 @@ def test_fr27_a_project_clean_keeps_what_its_runs_and_its_window_hold(tmp_path: 
     scratch.mkdir()
     unused = _put(session.store, "nanopnp/stage/x/v1", scratch, "u")
     before = _hashes(session.store)
-    assert holding - project.kept_artefacts(), "the window's walk is one no record names"
+    assert holding - project.storage.kept(), "the window's walk is one no record names"
 
     # (6) The unused clean takes only what no run and no window holds, inputs kept.
-    removed = project.clean_store(holding=holding)
+    removed = project.storage.clean(holding=holding)
     assert {entry.hash for entry in removed} == {unused.hash}
     assert _hashes(session.store) == before - {unused.hash}
-    assert project.store_usage(holding).kept_entries == len(before) - 1
-    assert {entry.hash for entry in project.clean_store(everything=True)} == before - {unused.hash}
+    assert project.storage.usage(holding).kept_entries == len(before) - 1
+    assert {entry.hash for entry in project.storage.clean(everything=True)} == before - {
+        unused.hash
+    }
     assert _hashes(session.store) == set()
     misses = session.store.misses
     session.run(case, upto="mesh")
     assert session.store.misses > misses
-    assert project.kept_artefacts() <= _hashes(session.store)
+    assert project.storage.kept() <= _hashes(session.store)
 
 
 def test_fr27_a_walk_in_another_program_stops_a_clean_up(tmp_path: Path) -> None:
