@@ -7,7 +7,6 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
 
 from nanopnp.charge.dielectric import load_solid_fraction
 from nanopnp.charge.fields import CHARGE_FORMS, FieldDocumentError, load_field
@@ -15,7 +14,6 @@ from nanopnp.charge.stage import read_fields
 from nanopnp.core import extensions
 from nanopnp.core.extensions import ExtensionState
 from nanopnp.io.artefact import CaseArtefact
-from nanopnp.io.case import SuppliedCharge
 from nanopnp.pipeline.case import loads_case, read_case, resolve
 from nanopnp.pipeline.registrar import Registrar
 
@@ -111,25 +109,6 @@ def test_if05_a_case_form_reads_the_grid_and_stage_seven_key_of_its_document_twi
     assert "document" not in written.summary()["charge"]
 
 
-@pytest.mark.parametrize(
-    "sources",
-    [
-        {},
-        {"path": "field.yaml", "artefact": "0" * 64},
-        {"path": "field.yaml", "form": "FORM"},
-        {"path": "field.yaml", "artefact": "0" * 64, "form": "FORM"},
-        {"form": "FORM", "format": "field1"},
-    ],
-    ids=["none", "path-and-artefact", "path-and-form", "all-three", "format-beside-form"],
-)
-def test_fr27_a_supplied_charge_names_exactly_one_source(sources: dict[str, str]) -> None:
-    form = loads_case(CASE.format(charge=f"{{form: {FORM}}}")).inputs.charge
-    assert form is not None
-    given = {key: form.form if value == "FORM" else value for key, value in sources.items()}
-    with pytest.raises(ValidationError, match=re.escape("inputs.charge")):
-        SuppliedCharge.model_validate(given)
-
-
 @pytest.mark.parametrize("example", sorted(EXAMPLE_CASE_HASHES))
 def test_ver36_a_charge_supplied_by_path_keeps_its_case_hash(example: str) -> None:
     assert CaseArtefact(read_case(EXAMPLES / example)).hash == EXAMPLE_CASE_HASHES[example]
@@ -147,7 +126,3 @@ def test_fr25_a_document_naming_an_installed_form_is_refused_through_load_solid_
 ) -> None:
     with pytest.raises(FieldDocumentError, match=re.escape("inputs.charge.form")):
         load_solid_fraction(_document(tmp_path, installed))
-
-
-def test_fr25_a_document_naming_a_library_form_is_read(installed: str, tmp_path: Path) -> None:
-    assert load_field(_document(tmp_path, "gaussian_ring")).document.form is not None

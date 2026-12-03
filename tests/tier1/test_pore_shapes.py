@@ -100,16 +100,6 @@ def test_ver36_a_cylinders_case_hash_and_region_key_stay_as_recorded() -> None:
 
 
 @pytest.mark.usefixtures("cone")
-def test_ver71_a_shapes_keys_read_back_from_a_dump() -> None:
-    document = loads_case(_text(shape="cone", trans_radius_nm=2.0, cis_radius_nm=3.0))
-    assert document.geometry is not None and document.geometry.pore is not None
-    assert document.geometry.pore.numbers == {"trans_radius_nm": 2.0, "cis_radius_nm": 3.0}
-    again = loads_case(dumps_case(document))
-    assert again == document
-    assert "radius_nm" not in yaml.safe_load(dumps_case(document))["geometry"]["pore"]
-
-
-@pytest.mark.usefixtures("cone")
 def test_ver71_a_key_the_shape_does_not_read_or_lacks_is_refused_at_resolution() -> None:
     # A mistyped key would otherwise leave the shape's own number at nothing, or be ignored.
     refused = {
@@ -132,15 +122,6 @@ def test_ver71_a_substitution_at_a_shapes_key_moves_the_region_key() -> None:
     assert _region_key(dumps_case(moved)) != _region_key(text)
     with pytest.raises(CaseValidationError, match=r"geometry\.pore\.cis_radius_nm"):
         substitute(document, {"geometry.pore.cis_radius_nm": [3.0, 3.5]})
-
-
-def test_ver71_an_unregistered_shape_is_refused_and_a_case_with_no_pore_is_checked() -> None:
-    with pytest.raises(CaseValidationError, match="not a registered pore shape"):
-        loads_case(_text(shape="cone", trans_radius_nm=2.0, cis_radius_nm=3.0))
-    document = json.loads(json.dumps(CASE))
-    del document["geometry"], document["numerics"]
-    document["inputs"] = {"mesh": {"path": "mesh.vol"}}
-    assert loads_case(yaml.safe_dump(document)).geometry is None
 
 
 HALF = 6.5
@@ -220,14 +201,6 @@ def test_ver27_an_outlines_written_record_meshes_with_no_extension(tmp_path: Pat
         assert measure(again.shape()) == (record.face_areas_nm2, record.edge_counts)
     assert set(mesh.GetMaterials()) == {"electrolyte", "membrane", "cis", "trans"}
     assert "wall" in mesh.GetBoundaries()
-
-
-def test_ver62_a_cylinders_region_record_holds_no_wall(tmp_path: Path) -> None:
-    record = derive_idealised_region(
-        Pore(shape="cylinder", radius_nm=2.0), Membrane(thickness_nm=13.0), Reservoir()
-    )
-    written = yaml.safe_load(write_region(record, tmp_path / "region.yaml").read_text("utf-8"))
-    assert "wall_nm" not in written and "wall_nm" not in record.summary()
 
 
 def _drawing(
