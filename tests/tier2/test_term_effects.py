@@ -59,6 +59,7 @@ def _laid_out(name: str, root: Path) -> Path:
     folder = root / "validation" / "cases"
     folder.mkdir(parents=True)
     shutil.copyfile(CASES / name, folder / name)
+    (root / "sweeps").mkdir()
     _reference_mesh(root / "sweeps" / "clya-reference.msh")
     return folder / name
 
