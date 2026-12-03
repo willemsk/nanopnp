@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from nanopnp.core.errors import UnknownNameError
+from nanopnp.core.errors import ComputedValueError, UnknownNameError
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io import manifest as manifest_io
 from nanopnp.io.artefact import QOI_SCHEMA, REPORT_SCHEMA, CaseArtefact, StageInputs
@@ -281,6 +281,7 @@ def test_mod09_an_output_registered_at_run_time_is_extracted_with_no_schema_edit
                 name="probe",
                 needs=frozenset({"transport"}),
                 extract=lambda extraction: {"probe_A": 2.0 * extraction.quantities.current_A},
+                keys=frozenset({"probe_A"}),
             ),
         )
         artefact = QoIStage().run(solved.inputs("current, probe"))
@@ -289,6 +290,23 @@ def test_mod09_an_output_registered_at_run_time_is_extracted_with_no_schema_edit
     with pytest.raises(CaseValidationError, match="probe") as refused:
         solved.case("current, probe")
     assert "current" in str(refused.value)
+
+
+def test_ver93_c_stage_11_refuses_a_key_an_output_writes_beyond_those_it_states(
+    solved: Solved,
+) -> None:
+    with outputs.OUTPUTS.scoped():
+        outputs.OUTPUTS.register(
+            "probe",
+            outputs.Output(
+                name="probe",
+                needs=frozenset({"transport"}),
+                extract=lambda extraction: {"probe_A": 1.0, "stray_A": 2.0},
+                keys=frozenset({"probe_A"}),
+            ),
+        )
+        with pytest.raises(ComputedValueError, match="'probe' wrote stray_A"):
+            QoIStage().run(solved.inputs("current, probe"))
 
 
 def test_num27_grounding_trans_reports_the_quantities_of_the_same_state_grounded_at_cis(

@@ -1,6 +1,6 @@
-WP7.07: the library's shape (QR-14; FR-25; FR-27; VER-61; VER-64; VER-66; MOD-08; RUL-7.07-1). The
-[plan](../docs/plans/phase-7/wp7.07-the-librarys-shape.md) records the work. No number, case file, run record or
-screen changes.
+WP7.07: the library's shape (QR-14; FR-25; FR-27; VER-61; VER-64; VER-66; VER-93; MOD-08; RUL-7.07-1 to
+RUL-7.07-4). The [plan](../docs/plans/phase-7/wp7.07-the-librarys-shape.md) records the work. No number, run record
+or screen changes.
 
 - **Changed** (RUL-7.07-1): `Project` keeps `create`, `open`, `root`, `name`, `items`, `path`, `session`,
   `import_case`, `export`, `problems`, `changes` and `reset`; the rest of its operations moved to six parts it
@@ -30,8 +30,20 @@ screen changes.
   `materials.models.CORRECTION_MODELS`, `physics.steric.STERIC_MODELS`, `physics.stabilisation.STABILISATIONS`,
   `numerics.linear.SOLVERS`, `mesh.meshers.MESHERS`, `post.outputs.OUTPUTS`, `charge.fields.CHARGE_FORMS`,
   `materials.forms.CORRECTION_FORMS` and `core.stages.STAGES`. `pipeline.checks.REGISTRIES` lists those a case
-  names, which the case check and the manifest's extensions read (FR-25). `Registrar`'s doors and `API_VERSION`
-  do not change.
+  names, which the case check and the manifest's extensions read (FR-25).
+- **Changed** (VER-93; RUL-7.07-2): a case whose `physics.names` gives a field the name of a number of the run's
+  record is refused at resolution, naming the number's key and `physics.names`: the numbers every run writes, such
+  as `bias` (`bias_V`) and `clamp_activations`, and those of each output in `outputs`, such as `current` where
+  `outputs` selects `current`. Such a case used to solve, and every read of its run's definitions then refused.
+  An output states the record keys it writes, `Output.keys`: one that extracts and states none, or states a key
+  stage 11 writes for every run, is refused at registration, and stage 11 refuses a key an output writes beyond
+  them, naming the output. `Registrar.output` takes `keys`; an extension registering an extracting output adds
+  `keys={...}` to its call.
+- **Changed** (RUL-7.07-3): `Registrar.API_VERSION` is 0, and stays 0 through every change before v1.0, each break
+  listed here with its migration. An extension declares `registrar.written_for(0)`; one declaring 1 is refused.
+- **Changed** (RUL-7.07-4): a stage of one's own emits an artefact of schema `nanopnp/stage/<name>/v0.8`, where it
+  emitted `nanopnp/stage/<name>/v1`, so each such stage misses the store once and runs again. An entry stored at
+  `v1` is kept until a clean-up removes it.
 - **Removed** (code; QR-14): each registry's `registered_*` and plain `register*`: `physics.registry.register_model`
   and `registered_models`, `materials.models.register` and `registered_models`, `physics.steric.register_steric_model`,
   `registered_steric_models` and `OFF`, `physics.stabilisation.register` and `registered_stabilisations`,

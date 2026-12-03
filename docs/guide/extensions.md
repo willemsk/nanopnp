@@ -58,7 +58,7 @@ HALF = KernelTerm(
 
 
 def register(registrar):
-    registrar.written_for(1)
+    registrar.written_for(0)
     registrar.variant("pnp-half", of="pnp", add=(HALF,))
 ```
 
@@ -81,7 +81,7 @@ door takes a name, which the case key beside it selects:
 | `stabilisation(name, builder)` | A stabilisation mode | `numerics.stabilisation` |
 | `solver(name, builder)` | A linear solver | `numerics.linear.solver` |
 | `mesher(name, builder)` | A mesher | `numerics.mesh.backend` |
-| `output(name, *, needs, extract, parameters, export, refusal)` | An output | an entry of `outputs` |
+| `output(name, *, needs, extract, parameters, export, refusal, keys)` | An output; an output that extracts states in `keys` the record keys it writes | an entry of `outputs` |
 
 A name already registered is refused. A term added by `variant` needs a display record, its `Term`,
 so that the workbench can write it into the equations. A variant runs without the continuation ladder,
@@ -97,11 +97,13 @@ the library's own terms.
 
 `Registrar.API_VERSION` is the version of the extension interface: its doors, the records a door
 takes, such as `KernelTerm` and `Term`, and the arguments the library passes to a function handed
-through one, such as `_half`'s. It is 1. It rises by one with a change that an extension written for
-it would not survive, any of these removed, renamed or changed in meaning; an addition raises
-nothing. Your function declares the version it was written for, `registrar.written_for(1)`, before
-any door. A package that needs a door added later states the `nanopnp` it needs in its own
-`dependencies`.
+through one, such as `_half`'s. It is 0, and stays 0 through every change before nanopnp's v1.0: a
+change that breaks an extension is listed in the release notes with its migration, and the `nanopnp`
+your package states in its own `dependencies` tells which doors it was written for. From v1.0 the
+version rises by one with a change that an extension written for it would not survive, any of these
+removed, renamed or changed in meaning; an addition raises nothing. Your function declares the
+version it was written for, `registrar.written_for(0)`, before any door. A package that needs a door
+added later states the `nanopnp` it needs in its own `dependencies`.
 
 ## The refusal
 
@@ -112,7 +114,7 @@ silently lacked a term would be a plausible wrong answer. The refusal names the 
 version, the entry point and the cause:
 
 ```text
-extension my-terms 0.1.0 (my_terms = my_terms:register) was refused: InvalidValueError: written for extension interface 2; this nanopnp provides 1
+extension my-terms 0.1.0 (my_terms = my_terms:register) was refused: InvalidValueError: written for extension interface 1; this nanopnp provides 0
 ```
 
 Every command then exits `3` ([Running and exit codes](running.md)), and `nanopnp env` prints the

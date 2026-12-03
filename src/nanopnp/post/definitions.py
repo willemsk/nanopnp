@@ -6,7 +6,7 @@ import functools
 import keyword
 import math
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import TYPE_CHECKING, Final
@@ -439,7 +439,9 @@ def symbol(key: str, names: Mapping[str, str] | None = None) -> str:
     return (names or {}).get(stem, stem)
 
 
-def field_names(keys: Mapping[str, int], names: Mapping[str, str]) -> dict[str, str]:
+def field_names(
+    keys: Mapping[str, int], names: Mapping[str, str], *, numbers: Iterable[str] = ()
+) -> dict[str, str]:
     """Return the name each stored field is read by, under the model's ``names``.
 
     Parameters
@@ -448,15 +450,18 @@ def field_names(keys: Mapping[str, int], names: Mapping[str, str]) -> dict[str, 
         Each stored key with its number of components, 1 or 2.
     names
         The model's name of a field by the library's, ``physics.names``.
+    numbers
+        The keys of the run record's numbers, whose symbols no field may take.
 
     Raises
     ------
     DefinitionError
         A name that is no name or is reserved, or that two of these give: a scalar's name, a
-        vector's name with ``_r`` and ``_z``, a current density's name, ``r``, ``z`` and the
-        library's ``F``, ``speed`` and ``space_charge``.
+        vector's name with ``_r`` and ``_z``, a current density's name, ``r``, ``z``, the
+        library's ``F``, ``speed`` and ``space_charge``, and a number of the record.
     """
     owners: dict[str, str] = {
+        **{symbol(key): f"the record's number {key!r}" for key in sorted(numbers)},
         "r": "the point's r",
         "z": "the point's z",
         **{name: f"the library's {name}" for name in _LIBRARY_NAMES},
@@ -663,7 +668,7 @@ def for_fields(
         for values in (fields.whole[2], fields.fluid[2])
         for key, array in values.items()
     }
-    named = field_names(keys, table)
+    named = field_names(keys, table, numbers=(numbers or {}).keys())
     available: dict[str, str] = {"r": "nanometer", "z": "nanometer"}
     binding: dict[str, tuple[str, int | None]] = {}
     owners: dict[str, str] = {"r": "the point's r", "z": "the point's z"}

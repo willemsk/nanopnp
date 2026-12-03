@@ -70,7 +70,7 @@ RAISING_PACKAGE = "nanopnp-broken-ext"
 RAISING_VERSION = "0.0.9"
 RAISING_SOURCE = """
 def register(registrar):
-    registrar.written_for(1)
+    registrar.written_for(0)
     raise RuntimeError("the broken extension's own failure")
 """
 
