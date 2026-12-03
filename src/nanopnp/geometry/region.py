@@ -1179,6 +1179,10 @@ class RegionStage:
         wall = _wall(resolved.pore, resolved.membrane, resolved.reservoir)
         if wall is not None:
             parameters["wall_nm"] = [list(point) for point in wall]
+        drawn = PORE_SHAPES.used(resolved.pore.shape)
+        if drawn is not None and PORE_SHAPES.get(resolved.pore.shape).draw is not None:
+            # A drawing has no serial form, so its code keys the region in its place.
+            parameters["extension"] = drawn.summary()
         return RegionArtefact(parameters=parameters, inputs={})
 
     def _key(self, resolved: ResolvedCase, identity: str) -> RegionArtefact:

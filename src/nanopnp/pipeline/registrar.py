@@ -11,7 +11,7 @@ from typing import ClassVar
 from nanopnp.core import extensions
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import CanonicalisationError, canonical
-from nanopnp.geometry.shapes import PORE_SHAPES, Outline, PoreShape
+from nanopnp.geometry.shapes import PORE_SHAPES, Drawing, Outline, PoreShape
 from nanopnp.materials import models as corrections
 from nanopnp.mesh.meshers import MESHERS, MesherBuilder
 from nanopnp.numerics.linear import SOLVERS, SolverBuilder
@@ -235,6 +235,24 @@ class Registrar:
         self._open("pore_shape")
         digest = handed_digest(outline)
         PORE_SHAPES.register(name, PoreShape(_shape_parameters(name, parameters), outline=outline))
+        self._record("pore_shape", name, digest)
+
+    def pore_drawing(self, name: str, draw: Drawing, *, parameters: Iterable[str]) -> None:
+        """Register a pore shape by its whole region, selected by ``geometry.pore.shape``.
+
+        Parameters
+        ----------
+        draw
+            Called as ``draw(parameters=..., thickness_nm=..., reservoir_radius_nm=...)``;
+            returns one glued ``netgen.occ`` shape with one face each of ``electrolyte``,
+            ``membrane``, ``cis`` and ``trans``, and every edge named as the faces it bounds
+            admit, one of them ``wall``.
+        parameters
+            The keys of ``geometry.pore`` the shape reads, each a number.
+        """
+        self._open("pore_drawing")
+        digest = handed_digest(draw)
+        PORE_SHAPES.register(name, PoreShape(_shape_parameters(name, parameters), draw=draw))
         self._record("pore_shape", name, digest)
 
     def output(

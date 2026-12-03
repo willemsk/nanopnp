@@ -26,6 +26,7 @@ from nanopnp.geometry.profile import PAYLOAD_NAME as PROFILE_PAYLOAD
 from nanopnp.geometry.profile import load_profile
 from nanopnp.geometry.region import PAYLOAD_NAME as REGION_PAYLOAD
 from nanopnp.geometry.region import read_region
+from nanopnp.geometry.shapes import edge_points
 from nanopnp.io.artefact import SWEEP_SCHEMA, Artefact, StageInputs
 from nanopnp.materials.electrolyte import MOLAR_PER_SI
 from nanopnp.mesh.adapter import MeshData
@@ -227,10 +228,6 @@ def region_drawing(artefact: Artefact) -> RegionDrawing | None:
     )
 
 
-REGION_EDGE_SAMPLES = 33
-"""How many points a curved boundary of a region is drawn through."""
-
-
 def region_edges(record: Stage5Region) -> dict[str, np.ndarray]:
     """Return each named boundary of a stage-5 region as ``(k, 2, 2)`` segments in nm.
 
@@ -257,17 +254,8 @@ def region_edges(record: Stage5Region) -> dict[str, np.ndarray]:
     for edge in shape.edges:
         if edge.name is None:
             continue
-        low, high = edge.parameter_interval
-        ends = np.array([[edge.start[0], edge.start[1]], [edge.end[0], edge.end[1]]])
         # A straight edge is its two ends; a curve, as the reservoir's arc, is sampled.
-        straight = abs(float(edge.mass) - float(np.linalg.norm(ends[1] - ends[0]))) <= 1e-9 * max(
-            float(edge.mass), 1.0
-        )
-        if straight:
-            points = ends
-        else:
-            values = [edge.Value(t) for t in np.linspace(low, high, REGION_EDGE_SAMPLES)]
-            points = np.array([[value[0], value[1]] for value in values])
+        points = np.array(edge_points(edge))
         found.setdefault(str(edge.name), []).append(np.stack((points[:-1], points[1:]), axis=1))
     return {name: np.concatenate(parts) for name, parts in found.items()}
 
