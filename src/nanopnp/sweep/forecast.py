@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from nanopnp.core.stages import describe, walk_order
+from nanopnp.pipeline import extension
 from nanopnp.pipeline.run import Identity, keyed_walk
 
 if TYPE_CHECKING:
@@ -97,7 +98,7 @@ def _order(
     walked: list[dict[str, Identity]], stages: Mapping[str, FunctionStage] | None
 ) -> list[str]:
     seen = {name for point in walked for name in point}
-    return [name for name in (*walk_order(), *(stages or {})) if name in seen]
+    return [name for name in (*walk_order(), *extension.walked(stages)) if name in seen]
 
 
 def _moved(

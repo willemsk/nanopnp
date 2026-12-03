@@ -26,8 +26,10 @@ from nanopnp.charge import fields
 from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, classify
 from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
+from nanopnp.io.artefact import Artefact
 from nanopnp.io.case import ChargeForm, SuppliedCharge
 from nanopnp.io.case_paths import field_at
+from nanopnp.io.store import Store
 from nanopnp.materials import models as corrections
 from nanopnp.mesh import meshers
 from nanopnp.numerics import linear
@@ -35,10 +37,14 @@ from nanopnp.physics import nernst_planck, registry, stabilisation, steric
 from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.terms import Term
 from nanopnp.pipeline import case as case_module
+from nanopnp.pipeline import extension
+from nanopnp.pipeline import run as run_module
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.checks import REGISTRIES
 from nanopnp.pipeline.registrar import Registrar, handed_digest
+from nanopnp.pipeline.run import WALK_RECORDED
 from nanopnp.post import outputs
+from nanopnp.sweep import forecast as forecast_module
 
 PACKAGE = "nanopnp-test-ext"
 VERSION = "4.5.6"
@@ -463,11 +469,12 @@ def _recorded_kinds() -> set[str]:
 
 def test_fr25_every_registry_with_a_door_is_read_by_the_case_check_and_the_record() -> None:
     built = _built_with_a_door()
-    assert len(built) == len(REGISTRIES)
+    recorded = (*REGISTRIES, *WALK_RECORDED)
+    assert len(built) == len(recorded)
     for module, name in built:
-        assert getattr(importlib.import_module(module), name) in REGISTRIES, (module, name)
+        assert getattr(importlib.import_module(module), name) in recorded, (module, name)
     kinds = _recorded_kinds()
-    for each in REGISTRIES:
+    for each in recorded:
         assert each.door in kinds, each.noun
         for path in each.case_paths:
             field_at(path)
@@ -530,3 +537,75 @@ def test_fr25_an_extension_selected_at_each_registry_path_is_in_the_case_record(
         selected = _selecting(document, chosen.case_paths[0], name)
         found = {(each.kind, each.name) for each in case_module._extensions(selected)}
     assert (door, name) in found
+
+
+def _elements(mesh: Artefact) -> dict[str, object]:
+    return {"keys": sorted(mesh.summary)}
+
+
+@pytest.fixture
+def installed_stage(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    monkeypatch.setattr(extensions, "_STATE", ExtensionState(list))
+    with extension.INSTALLED_STAGES.scoped():
+        _declared().stage(_elements, name="elements")
+        yield "elements"
+
+
+def test_fr27_an_installed_stage_is_in_every_walk_and_the_forecasts_order(
+    installed_stage: str, tmp_path: Path
+) -> None:
+    case = Case.load(QUICKSTART)
+    document = loads_case(QUICKSTART.read_text(encoding="utf-8"))
+    resolved = resolve(document, base=QUICKSTART.parent)
+    store = Store(tmp_path / "store")
+    assert installed_stage in run_module.selected_stages(resolved, None)
+    assert installed_stage in run_module._keying_walk(resolved, store, None).own
+    assert installed_stage in Session(store.root, write=False).run(case, upto="elements").artefacts
+    assert "mesh" in run_module.stage_inputs(document, installed_stage, store=store).upstream
+    assert forecast_module._order([{"mesh": None, installed_stage: None}], None) == [
+        "mesh",
+        installed_stage,
+    ]
+
+
+def test_fr25_an_installed_stage_a_run_walks_is_named_in_its_manifest_and_keys_no_solve(
+    installed_stage: str, tmp_path: Path
+) -> None:
+    run = Session(tmp_path / "store", write=False).run(Case.load(QUICKSTART), upto="elements")
+    named = [(each["kind"], each["name"]) for each in run.manifest.inputs["extensions"]]
+    assert named == [("stage", installed_stage)]
+    assert resolve(loads_case(QUICKSTART.read_text(encoding="utf-8"))).extensions == ()
+
+
+def test_fr27_an_installed_stage_walks_before_a_sessions_own_which_reads_it(
+    installed_stage: str, tmp_path: Path
+) -> None:
+    def tally(elements: Artefact) -> dict[str, object]:
+        return {"count": len(elements.summary["keys"])}
+
+    session = Session(tmp_path / "store", write=False)
+    session.register_stage(tally)
+    names = [info.name for info in session.stages]
+    assert names[-2:] == [installed_stage, "tally"]
+    assert session.own_stages["tally"].number == 1 + next(
+        info.number for info in session.stages if info.name == installed_stage
+    )
+    with pytest.raises(InvalidValueError, match="installed package"):
+        session.register_stage(_elements, name=installed_stage)
+
+
+@pytest.mark.parametrize(
+    ("function", "name", "refusal"),
+    [
+        (_elements, "mesh", "stage of the pipeline"),
+        (_elements, "Bad Name", "not a stage name"),
+        (lambda *mesh: {}, "spread", "variadic"),
+        (lambda nonsense: {}, "unknown", "'nonsense'"),
+    ],
+    ids=["pipeline-name", "bad-name", "variadic", "unknown-input"],
+)
+def test_fr27_the_stage_door_refuses_what_a_session_refuses(
+    isolated: ExtensionState, function: Callable[..., Any], name: str, refusal: str
+) -> None:
+    with extension.INSTALLED_STAGES.scoped(), pytest.raises(InvalidValueError, match=refusal):
+        _declared().stage(function, name=name)

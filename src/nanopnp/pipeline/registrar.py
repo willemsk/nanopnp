@@ -5,13 +5,14 @@ from __future__ import annotations
 import functools
 import hashlib
 import inspect
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from typing import ClassVar
 
 from nanopnp.charge.fields import CHARGE_FORMS, Form, FormBuilder
 from nanopnp.core import extensions
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.core.hashing import CanonicalisationError, canonical
+from nanopnp.core.hashing import Canonicalisable, CanonicalisationError, canonical
+from nanopnp.core.stages import descriptions, walk_order
 from nanopnp.geometry.shapes import PORE_SHAPES, Drawing, Outline, PoreShape
 from nanopnp.materials import models as corrections
 from nanopnp.mesh.meshers import MESHERS, MesherBuilder
@@ -22,7 +23,7 @@ from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.nernst_planck import StericForm
 from nanopnp.physics.registry import MODELS, Model, coupled_variant, register_variant
 from nanopnp.physics.steric import STERIC_MODELS
-from nanopnp.pipeline.extension import code_digest
+from nanopnp.pipeline.extension import INSTALLED_STAGES, code_digest, function_stage
 from nanopnp.post.outputs import OUTPUTS, Extractor, KeyParameters, Need, Output
 
 __all__ = ["Registrar", "handed_digest"]
@@ -273,6 +274,37 @@ class Registrar:
         digest = handed_digest(builder)
         CHARGE_FORMS.register(name, Form(builder, charge_parameter))
         self._record("charge_form", name, digest)
+
+    def stage(
+        self,
+        function: Callable[..., Mapping[str, Canonicalisable]],
+        *,
+        name: str | None = None,
+    ) -> None:
+        """Register a stage every walk takes after the pipeline's own, numbered after them.
+
+        Parameters
+        ----------
+        function
+            Called with one artefact for each parameter, each named for a stage of the pipeline
+            or an installed one before it; returns a mapping that becomes the stage's artefact.
+
+        Raises
+        ------
+        InvalidValueError
+            On any of ``Session.register_stage``'s refusals.
+        """
+        self._open("stage")
+        digest = handed_digest(function)
+        installed = INSTALLED_STAGES.order()
+        stage = function_stage(
+            function,
+            name,
+            known={*walk_order(), *installed},
+            number=1 + max(each.number for each in descriptions()) + len(installed),
+        )
+        INSTALLED_STAGES.register(stage.name, stage)
+        self._record("stage", stage.name, digest)
 
     def output(
         self,
