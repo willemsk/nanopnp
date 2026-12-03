@@ -2,27 +2,32 @@
 
 ## Step
 
-Implement, third helper (Opus 5.5 at high): item 7 of [the plan](wp7.07-the-librarys-shape.md) is done and
-ticked. Item 8's executor is a `general-purpose` agent on Sonnet at high effort, handed back as `WORKER`.
-Items 8 and 9 remain.
+Implement, done: items 1 to 9 of [the plan](wp7.07-the-librarys-shape.md) are ticked. The package's PR is
+[#707](https://github.com/willemsk/nanopnp/pull/707), `feat: WP7.07 — the library's shape`, opened on the branch
+`ccr-e5177109-xnba3l` before the land of this step's commits. The ship comes next.
 
 ## Done
 
-- `faeba158` refactor: the callers name Project's parts (WP7.07 item 7), by the worker.
-- `dd7d95ff` docs: tick WP7.07 item 7.
+- `b57ac791` refactor: delete the names nothing reads (WP7.07 item 8), by the worker.
+- `e70d355b` refactor: delete tagged_releases, which the sweep left unread (WP7.07 item 8).
+- `afa32ac9` docs: tick WP7.07 item 8.
+- `423c5e47` docs: WP7.07's records, changelog note and Outcome (WP7.07 item 9).
+- `0fe3af6d` docs: tick WP7.07 item 9.
 
 ## Measured
 
-- Item 7's done-criterion, the eleven test files on 8 workers with a browser: 247 passed, 0 skipped, 407 s.
-  The worker's run without a browser had 101 passed and 146 skipped.
-- `uv run mypy src/`: 237 files, no issue. `uv run just docs`: builds, 22 s.
+- Item 8's files, as the worker ran them on 4 workers with a browser: 281 passed.
+- After `e70d355b`: `test_qoi`, `test_errors`, `test_error_base`, `test_layering`, `test_written_architecture`,
+  `test_backend_guard`, `test_source_conventions` and `test_public_api`, 4 workers: 99 passed, 46 s.
+- `uv run mypy src/`: 237 files, no issue. `uv run just docs`: builds, 13 s.
 
 ## Decided
 
-- The GUI browser tests run here. Playwright 1.65.2 looks for `chromium_headless_shell-1255`, but the
-  container has build 1243, so the tests need `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
-  `NANOPNP_REQUIRE_BROWSER=1` turns a skip into a failure. `tests/tier1/test_gui_screens.py`'s `_launch` reads
-  both variables.
+- `validation.modularity.tagged_releases`, `MILESTONE` and its row in `validation/errors.py`'s raise-site map
+  went with item 8: nothing read them after the sweep (D6's rule). The changelog note lists it.
+- `docs/design/kernel.md`'s mention of `register_model` and `registered_models` stays: it records WP6.17's build.
+- The GUI browser tests need `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`
+  and `NANOPNP_REQUIRE_BROWSER=1` here; Playwright 1.65.2 looks for build 1255.
 
 ## Open
 
@@ -30,9 +35,5 @@ None.
 
 ## Next
 
-Hand item 8 to the worker whose prompt the hand-back carries. When it replies, the next helper reads *Item 8* of
-`docs/plans/phase-7/wp7.07-the-librarys-shape.md`. It runs `uv run ruff check .` and `uv run mypy src/`. It
-checks with `grep -rn "PACKAGE_ROOT\|RADII_SCHEMA\|chord_nm\|require_reference\|field_bounds\|deviations_group\|DEFAULT_WALL_H_NM\|mesh_size_report\|default_potential_range_mV\|DELTA_LABELS\|read_report\|PROBE_FIELDS\|A16_IO\|has_run\|module_differs\|stale_release_literals\|requirement_releases\|release_pairing_mismatches\|plane_row\|pixel_centre\|pixel_of\|def summarise" src/ tests/ .claude/scripts/ docs/design/generators/`
-that no listed name survives. It runs `uv run pytest tests/tier1/test_qoi.py` and the test files the worker's
-commit touched (`git show --stat <sha>`), with the browser variables above where a GUI file is among them. Then it
-ticks item 8 in its own commit and starts item 9 in the main session.
+Run `/np-ship wp 7.07` on PR #707 (`.claude/skills/np-ship/wp.md` §0), its head the land's sha. The PR body's
+**Measured** gains the implement helpers' usage lines that the main session holds.
