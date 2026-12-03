@@ -1,6 +1,6 @@
 # WP7.07 — The library's shape
 
-**Status: planned, not started.**
+**Status: in progress.**
 Planned on 3 December 2026 on the code at `b75f975`, under `/np-carry`: the draft by Fable 5.2 at high effort, the
 rest by Opus 5.5 at high effort. It inherits WP7.02's error classes, with which the registries and stages refuse.
 
@@ -249,7 +249,7 @@ private name or constant of the same module that nothing then reads; `uv run ruf
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/pipeline/run.py`, `api/session.py`, `solve/stage.py`, `charge/stage.py`, `post/stage.py`,
+- [x] 1. `src/nanopnp/pipeline/run.py`, `api/session.py`, `solve/stage.py`, `charge/stage.py`, `post/stage.py`,
   `mesh/stage.py`, `mesh/ingest.py`, `core/stages.py`, the six test files of D3's third fact, the seven that
   import `MeshStage`, and `tests/tier1/test_stage_conformance.py`: no stage builds its upstream (D3); done when
   those test files and `tests/tier1/test_layering.py` pass. **Executor:** main
