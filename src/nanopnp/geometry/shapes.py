@@ -29,6 +29,7 @@ __all__ = [
     "PoreShape",
     "admitted_names",
     "drawn_region",
+    "edge_lines",
     "edge_points",
     "face_loop",
     "faces_of_edges",
@@ -390,6 +391,39 @@ def edge_points(edge: Shape) -> list[tuple[float, float]]:
 
 def _close(a: tuple[float, float], b: tuple[float, float]) -> bool:
     return math.dist(a, b) <= _CHAIN_TOL_NM
+
+
+def edge_lines(shape: Shape, name: str) -> list[list[tuple[float, float]]]:
+    """Return the edges named ``name`` chained into lines of points in nm.
+
+    Each line runs from its lower end, the one nearer the axis among equals, and the lines are
+    ordered by their first points the same way.
+    """
+    pieces = [edge_points(edge) for edge in set(shape.edges) if edge.name == name]
+    lines = []
+    while pieces:
+        line = pieces.pop()
+        grown = True
+        while grown:
+            grown = False
+            for index, piece in enumerate(pieces):
+                if _close(piece[0], line[-1]):
+                    line += piece[1:]
+                elif _close(piece[-1], line[-1]):
+                    line += piece[-2::-1]
+                elif _close(piece[-1], line[0]):
+                    line = piece[:-1] + line
+                elif _close(piece[0], line[0]):
+                    line = piece[:0:-1] + line
+                else:
+                    continue
+                pieces.pop(index)
+                grown = True
+                break
+        if (line[-1][1], line[-1][0]) < (line[0][1], line[0][0]):
+            line.reverse()
+        lines.append(line)
+    return sorted(lines, key=lambda line: (line[0][1], line[0][0]))
 
 
 def face_loop(shape: Shape, name: str) -> list[tuple[float, float]]:

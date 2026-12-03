@@ -560,22 +560,26 @@ def _region_layers(
     return layers, drawing
 
 
-def _part_line(drawing: RegionDrawing, part: str) -> dict[str, Any] | None:
-    """Return a boundary part of the mesh as a line the view draws over it, or None."""
+def _part_lines(drawing: RegionDrawing, part: str) -> list[dict[str, Any]]:
+    """Return a boundary part of the mesh as the lines the view draws over it, none for another."""
     outlines = drawing.record.outlines_nm()
+    lines: list[Sequence[Sequence[float]]]
     if part == "arc":
-        points: Sequence[Sequence[float]] = _arc(outlines.reservoir_radius_nm)
+        lines = [_arc(outlines.reservoir_radius_nm)]
     elif part == "axis":
         low, high = outlines.z_extent_nm
-        points = [(0.0, low), (0.0, high)]
+        lines = [[(0.0, low), (0.0, high)]]
     elif part == "wall":
         if drawing.record.is_idealised:
-            points = [(float(r), float(z)) for r, z in outlines.pore_nm[1:-1]]
+            lines = [[(float(r), float(z)) for r, z in line] for line in outlines.wall_nm]
         else:
-            points = [*outlines.pore_nm, outlines.pore_nm[0]]
+            lines = [[*outlines.pore_nm, outlines.pore_nm[0]]]
     else:
-        return None
-    return _line("part", "picked", points, PARTS[part])
+        return []
+    return [
+        _line("part" if k == 0 else f"part-{k}", "picked", points, PARTS[part])
+        for k, points in enumerate(lines)
+    ]
 
 
 def _labels(
@@ -1012,13 +1016,13 @@ def plane(
     if "mesh" not in held:
         notes.append(_unbuilt(model, "The mesh is not built yet: build it to draw it."))
         return Plane("model", ("r (nm)", "z (nm)"), extent, tuple(outlines), tuple(notes))
-    over = None if drawing is None or not pick else _part_line(drawing, pick)
+    over = [] if drawing is None or not pick else _part_lines(drawing, pick)
     mesh = _mesh_layer(_elements(held["mesh"]), held["mesh"].hash, colour, band, pick, mesh_held)
     return Plane(
         "model",
         ("r (nm)", "z (nm)"),
         extent,
-        (mesh, *outlines, *([over] if over else [])),
+        (mesh, *outlines, *over),
         tuple(notes),
     )
 

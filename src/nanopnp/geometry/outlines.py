@@ -28,6 +28,9 @@ class RegionOutlines:
         idealised pore.
     z_extent_nm
         The pore's z extent.
+    wall_nm
+        An idealised pore's lumen wall, its edges named ``wall`` as lines from their lower ends;
+        empty for a structure's pore, whose wall is ``pore_nm``.
     """
 
     pore_nm: np.ndarray
@@ -37,6 +40,7 @@ class RegionOutlines:
     membrane_centre_z_nm: float
     reservoir_radius_nm: float
     z_extent_nm: tuple[float, float]
+    wall_nm: tuple[np.ndarray, ...] = ()
 
 
 class Stage5Region(Protocol):
