@@ -2,39 +2,34 @@
 
 ## Step
 
-Implement, at the compaction checkpoint, item 8: items 5 to 7 are committed and ticked, and item 8 ticks itself in
-this note's commit. No pull request is open for the package yet.
+Implement, done: items 1 to 10 are committed and ticked, and the package's pull request is open, #710. The ship
+comes next.
 
 ## Done
 
-- `2f33bbe` feat: a charge form written in the case (WP7.08 item 5)
-- `89f557d` docs: tick WP7.08 item 5
-- `3b5995e` feat: a stage an installed package adds (WP7.08 item 6)
-- `90cdaec` docs: tick WP7.08 item 6
-- `8a92fc4` feat: a reproduction checks the extensions a run used (WP7.08 item 7)
-- `6f594d6` docs: tick WP7.08 item 7
+- `d584d03` test: a shape, a form and a stage from an installed package (WP7.08 item 9)
+- `b0b2751` docs: tick WP7.08 item 9
+- `c99d3ac` docs: the doors in the guides, the changelog and the records (WP7.08 item 10)
+- `bd07354` docs: tick WP7.08 item 10
 
 ## Measured
 
-- Items 5 to 7's named test files, run in the foreground: 224 passed (item 5's set with its neighbours, 39 s with
-  `-n auto`), 89 passed (item 6's, 40 s), 34 passed (`test_extensions.py` with `test_reproduce_diagnostics.py`, 2 s).
+- `tests/tier2/test_installed_package.py`, run in the foreground: 11 passed in 12 s, VER-85's four with VER-94's.
+- VER-94: each cone 1.403605 × 10⁻⁸ S against the closed form's 1.407632 × 10⁻⁸ S, 0.286 %; the ring's `q_mesh_e`
+  6.82 × 10⁻⁵ from −2. One CLI run of a cone: 1.3 s.
+- `tests/tier1/test_extensions.py` with `test_reproduce_diagnostics.py`: 34 passed, 2 s. `uv run just docs`: green, 24 s.
 
 ## Decided
 
-- `io/case.py` gains `FiniteNumber`; `PoreNumber` is that alias. `SuppliedCharge` is the type of `Inputs.charge`
-  and of `ResolvedCase.charge`; `pipeline/case.py:_rebased` is generic over `SuppliedArtefact` so it keeps it.
-- `io/variables.py:_kind` returns None for a tuple, so `origin_nm`, `spacing_nm` and `shape` are no numeric leaf.
-- `CaseArtefact` deletes `inputs.charge.form` where None. `tests/tier1/test_charge_forms.py` holds the three
-  example case hashes, recorded on the code before item 5 and unchanged after it.
-- `tests/tier1/test_case_leaves.py`'s stage-leaf test moves the stage-7 key at each of the form's eight leaves.
-- `tests/tier1/test_field_frame.py` builds a charge as a `SuppliedCharge`.
-- `Session.register_stage`'s `_STAGE_NAME` and its four checks moved to `pipeline/extension.py:function_stage`.
-  `pipeline/run.py` imports `walked` as `with_installed`, because `selected_stages` has a local `walked`;
-  `sweep/forecast.py` calls `extension.walked`.
-- An installed stage's number is one past the pipeline's highest plus the installed ones before it; a session's
-  own come after both. `Session.stages` lists the installed ones between the two.
-- `check_extensions` is in `api/reproduce.py`'s `__all__`; its differences join `check_environment`'s, so
-  `Reproduction.environment` holds both.
+- A reproduction at another extension version exited 1: §5.3.3 puts each extension's record, version included, in
+  the solve key, so every hash from the solve on moved. `api/reproduce.py:reproduce` now drops a differing artefact
+  hash when `check_extensions` reports a drift, keeps a stage not reached as a drift, and names the skip in
+  `Reproduction.unchecked`; §5.5's NOTE says so (`d584d03`). The plan's D6 grounding carries the correction.
+- The doors' fixture is `tests/conftest.py:FIXTURE_DOORS_SOURCE`, written by the `doors_distribution` fixture;
+  `_drawn_cone` takes its reservoirs from `CylinderPore(1.0, …).faces()[2:]`, as the plan says.
+- `nanopnp env` lists four registrations, not the plan's five; the plan's row is corrected.
+- The pull request body's Verification leaves the gate box for the land, and the knowledge box unticked: no
+  durable finding.
 
 ## Open
 
@@ -42,8 +37,4 @@ None.
 
 ## Next
 
-Start item 9, VER-94: read `tests/conftest.py` (`write_extension_distribution`, `FIXTURE_EXTENSION_SOURCE`) and
-`tests/tier2/test_installed_package.py` (`_cli`, the VER-85 tests), then follow the plan's *Item 9, the fixture* and
-rows 1 to 5 of *Verification* in `docs/plans/phase-7/wp7.08-the-entry-points.md`. Time one cone's run first
-(`uv run pytest tests/tier2/test_installed_package.py -k <the outline cone's test>`); if the file takes over
-4 minutes, commit and hand back `RUN` for it.
+Run `/np-ship wp 7.08` on PR #710: read `.claude/skills/np-ship/wp.md` and start at its §0, from the PR.
