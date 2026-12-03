@@ -63,8 +63,10 @@ def _stage(args: argparse.Namespace) -> int:
     if args.list:
         if args.export is not None:
             args.parser.error("--list writes no artefact; --export needs a stage and a case file")
-        # Answered from the registry alone: no stage module, NGSolve or netgen is imported.
-        described = descriptions()
+        # Answered from the registries alone: no stage module, NGSolve or netgen is imported.
+        from nanopnp.pipeline.extension import walked
+
+        described = (*descriptions(), *(stage.describe() for stage in walked().values()))
         payload: dict[str, Canonicalisable] = {
             "stages": [description.summary() for description in described]
         }

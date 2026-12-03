@@ -15,11 +15,13 @@ from nanopnp.api.session import Session
 from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, decode_floats, file_hash
+from nanopnp.core.stages import describe, walk_order
 from nanopnp.io.artefact import FIELD_NORMS
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, environment
 from nanopnp.io.manifest import read as read_manifest
 from nanopnp.io.runs import RunRecord, read_record
 from nanopnp.io.store import Store
+from nanopnp.pipeline.extension import walked as installed_stages
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME, recorded_base
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -294,6 +296,10 @@ def check_extensions(manifest: Mapping[str, Canonicalisable]) -> tuple[Environme
     for entry in recorded:
         if not isinstance(entry, dict):
             continue
+        if "kind" not in entry or "name" not in entry:
+            raise ReproductionError(
+                f"the manifest records an extension with no kind or no name: {entry!r}"
+            )
         kind, name = str(entry["kind"]), str(entry["name"])
         was = {key: entry.get(key) for key in ("package", "version", "digest")}
         loaded = extensions.used(kind, name)
@@ -308,6 +314,29 @@ def check_extensions(manifest: Mapping[str, Canonicalisable]) -> tuple[Environme
                 EnvironmentDrift(key=f"extensions.{kind}.{name}", recorded=was, current=now)
             )
     return tuple(differences)
+
+
+# The first stage whose key a case-selected extension of each kind enters; any other kind keys
+# the solve first (section 5.3.3), and an installed stage keys its own artefact alone.
+_FIRST_KEYED: Mapping[str, str] = {
+    "pore_shape": "region",
+    "mesher": "mesh",
+    "charge_form": "charge",
+}
+
+
+def _keyed_by(moved: Sequence[EnvironmentDrift]) -> frozenset[str]:
+    # Each stage whose key holds a moved extension's record, and each stage that reads one.
+    keyed: set[str] = set()
+    for item in moved:
+        _, kind, name = item.key.split(".", 2)
+        keyed.add(name if kind == "stage" else _FIRST_KEYED.get(kind, "solve"))
+    installed = installed_stages()
+    for stage in (*walk_order(), *installed):
+        reads = installed[stage].describe().inputs if stage in installed else describe(stage).inputs
+        if keyed.intersection(reads):
+            keyed.add(stage)
+    return frozenset(keyed)
 
 
 FLOOR = 1e-6
@@ -488,13 +517,18 @@ def reproduce(
         walked = reached if last is None else reached[: reached.index(last) + 1]
         stage_drifts = _compare_artefacts(record, result, walked)
         unchecked: tuple[str, ...] = ()
-        if moved:
-            # An extension's record keys the artefacts of a case that selects it, so another
-            # version moves their hashes by construction; the numbers decide.
-            stage_drifts = tuple(each for each in stage_drifts if each.reproduced is None)
+        keyed = _keyed_by(moved) & {*walked, *result.artefacts}
+        if keyed:
+            # A moved extension's record is in these stages' keys, so their hashes move by
+            # construction; a stage it does not key is compared, and the numbers decide.
+            stage_drifts = tuple(
+                each
+                for each in stage_drifts
+                if each.reproduced is None or each.path.removeprefix("artefacts.") not in keyed
+            )
             unchecked = (
-                "the artefacts' hashes: an extension the run used has moved, and its record is "
-                "in the keys of the artefacts that select it",
+                f"the hashes of {', '.join(sorted(keyed))}: the record of an extension the run "
+                "used has moved, and it is in their keys",
             )
             logger.warning("%s: %s", where, unchecked[0])
         # A walk stopped short of the record's that did not run stage 7 records why it did not,

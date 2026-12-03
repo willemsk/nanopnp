@@ -189,7 +189,8 @@ class IdealisedRegionRecord(BaseModel):
         Parameters
         ----------
         name_mouths
-            Name the two seams where the lumen meets a reservoir ``interface``.
+            Name the two seams where the lumen meets a reservoir ``interface``; a drawing keeps
+            the names its package gave them.
 
         Raises
         ------

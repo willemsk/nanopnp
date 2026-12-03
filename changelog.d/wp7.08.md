@@ -18,8 +18,8 @@ REV-6.17-3). The [plan](../docs/plans/phase-7/wp7.08-the-entry-points.md) record
   `inputs.charge.form`; the case names such a form.
 - **Changed** (reproduction): `nanopnp reproduce` compares each extension the manifest records with the one loaded.
   Another version or digest is listed with the environment's differences and refused under
-  `--strict-environment`; the artefacts' hashes, which the record keys, are then not compared, and
-  `Reproduction.unchecked` says so. A registration that is not installed is refused, naming its package and
+  `--strict-environment`; the hashes of the stages whose keys hold the record, and of those that read them, are
+  then not compared, and `Reproduction.unchecked` names them. A registration that is not installed is refused, naming its package and
   version. `api.reproduce.check_extensions` is new.
 - **Added** (VER-94): a Tier 2 test that a second fixture package, found by a fresh process, runs a cone through
   each pore door within 2 % of the cone's closed form, conserves a Gaussian ring written as a case's charge form,

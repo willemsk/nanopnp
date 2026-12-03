@@ -192,6 +192,8 @@ def test_fr09_an_outline_that_is_no_wall_is_refused() -> None:
     refused([(2.0, -HALF), (0.0, 0.0), (3.0, HALF)], "off the axis")
     refused([(2.0, -HALF), (RESERVOIR, 0.0), (3.0, HALF)], "reservoir radius")
     refused([(2.0, -HALF), (3.0, HALF + 1.0), (3.0, HALF)], "membrane's span")
+    # Run back along itself, the wall glues into four faces and names a slit membrane_outer.
+    refused([(2.0, -HALF), (3.0, 0.0), (2.5, -HALF / 2), (2.0, HALF)], "runs back along itself")
 
 
 def test_fr09_a_wall_that_crosses_itself_is_a_region_gate_error() -> None:

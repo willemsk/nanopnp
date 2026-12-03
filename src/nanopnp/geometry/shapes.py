@@ -14,6 +14,8 @@ from nanopnp.geometry.tolerance import TOL_NM
 from nanopnp.io.case import CaseValidationError, Pore
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    import numpy as np
+
     from nanopnp.core.typing import Shape
 
 __all__ = [
@@ -115,8 +117,8 @@ def wall_of(
     ------
     InvalidValueError
         If the outline is no wall of a pore through the membrane: fewer than two points, a value
-        that is not finite, an end off its mouth, or a point off the axis, the reservoir or the
-        membrane's span.
+        that is not finite, an end off its mouth, a point off the axis, the reservoir or the
+        membrane's span, or a wall that crosses, touches or runs back along itself or a mouth.
     """
     entry = PORE_SHAPES.get(pore.shape)
     if entry.outline is None:
@@ -159,7 +161,64 @@ def wall_of(
             )
         if abs(z) > half:
             raise refused(f"the point {at_point(r, z)} is outside the membrane's span")
+    lumen = [(0.0, -half), *points, (0.0, half)]
+    membrane = [*points, (reservoir_radius_nm, half), (reservoir_radius_nm, -half)]
+    for loop in (lumen, membrane):
+        meeting = _not_simple(loop)
+        if meeting is not None:
+            raise refused(f"it crosses, touches or runs back along itself {at_point(*meeting)}")
     return points
+
+
+def _not_simple(loop: Sequence[tuple[float, float]]) -> tuple[float, float] | None:
+    # A point where the closed polygon meets itself other than at a shared corner, or None.
+    import numpy as np
+
+    corners = np.asarray(loop, dtype=float)
+    ends = np.roll(corners, -1, axis=0)
+    count = len(corners)
+    for i in range(count):
+        a, b = corners[i], ends[i]
+        if math.dist(a, b) <= TOL_NM:
+            return float(a[0]), float(a[1])
+        before = corners[i - 1] - a
+        after = b - a
+        cross = before[0] * after[1] - before[1] * after[0]
+        if abs(cross) <= 1e-12 * np.linalg.norm(before) * np.linalg.norm(after) and (
+            float(before @ after) > 0.0
+        ):
+            return float(a[0]), float(a[1])
+        others = [j for j in range(i + 2, count) if (j + 1) % count != i]
+        if not others:
+            continue
+        c, d = corners[others], ends[others]
+        if np.any(_gap(a, b, c, d) <= TOL_NM):
+            return float(a[0]), float(a[1])
+    return None
+
+
+def _gap(a: np.ndarray, b: np.ndarray, c: np.ndarray, d: np.ndarray) -> np.ndarray:
+    # The distance between the segment a-b and each segment c-d, zero where they cross.
+    import numpy as np
+
+    def side(p: np.ndarray, q: np.ndarray, x: np.ndarray) -> np.ndarray:
+        found: np.ndarray = (q[..., 0] - p[..., 0]) * (x[..., 1] - p[..., 1]) - (
+            q[..., 1] - p[..., 1]
+        ) * (x[..., 0] - p[..., 0])
+        return found
+
+    def to_segment(x: np.ndarray, p: np.ndarray, q: np.ndarray) -> np.ndarray:
+        span = q - p
+        length = np.maximum(np.sum(span * span, axis=-1), 1e-300)
+        t = np.clip(np.sum((x - p) * span, axis=-1) / length, 0.0, 1.0)
+        found: np.ndarray = np.linalg.norm(p + t[..., None] * span - x, axis=-1)
+        return found
+
+    crossing = (side(c, d, a) * side(c, d, b) < 0.0) & (side(a, b, c) * side(a, b, d) < 0.0)
+    nearest = np.minimum.reduce(
+        [to_segment(a, c, d), to_segment(b, c, d), to_segment(c, a, b), to_segment(d, a, b)]
+    )
+    return np.where(crossing, 0.0, nearest)
 
 
 def reservoir_faces(thickness_nm: float, reservoir_radius_nm: float) -> tuple[Shape, Shape]:
