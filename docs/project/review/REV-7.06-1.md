@@ -4,7 +4,7 @@ title: No screen asks for the 3D scene of the deployed charge or of chi, which a
 area: interface
 severity: low
 status: fixed
-ruling: 'deferred by WP7.06''s plan (D9) to WP7.07; pulled into WP7.06''s ship at the author''s word, "Delete"; fixed in `refactor: the render child''s 3D charge scene that no screen asks for goes`'
+ruling: 'deferred by WP7.06''s plan (D9) to WP7.07; pulled into WP7.06''s ship at the author''s word, "Delete"; fixed in `614908d`, `refactor: the render child''s 3D charge scene that no screen asks for goes`; reviewed in [wp7.06](../../code_reviews/wp7.06.md), its last section'
 ---
 
 # REV-7.06-1: No screen asks for the 3D scene of the deployed charge or of chi, which a test of VER-60 alone draws
