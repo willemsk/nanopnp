@@ -1,0 +1,222 @@
+"""What is wrong with a project, and each value of an item away from its default."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+from pydantic import ValidationError
+
+from nanopnp.api.project.folder import (
+    ProjectError,
+    ProjectFolder,
+    _body,
+    _delete,
+    _first_error,
+)
+from nanopnp.api.project.studies import ProjectStudies
+from nanopnp.core.errors import NanopnpError
+from nanopnp.io.case_paths import input_paths
+from nanopnp.io.defaults import Change, mapping_changes
+from nanopnp.io.defaults import changes as case_changes
+from nanopnp.io.models import MODEL_KINDS, leaves, owner_of, read_model_file
+from nanopnp.io.project import (
+    ITEM_KINDS,
+    ITEM_SUITES,
+    ComparisonFile,
+    ItemKind,
+    Suite,
+    item_reference,
+)
+from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecordError, read_record
+from nanopnp.pipeline.case import resolve
+
+__all__ = ["Problem", "changes", "problems", "reset"]
+
+
+@dataclass(frozen=True)
+class Problem:
+    """One thing wrong with a project: an item, the case path, what is wrong and where to fix it.
+
+    Parameters
+    ----------
+    item
+        The item as ``<kind>/<name>``.
+    path
+        The dotted case path the refusal names; ``None`` where it names none.
+    suite
+        The suite whose tool edits the item or the path.
+    """
+
+    item: str
+    path: str | None
+    message: str
+    suite: Suite
+
+    def summary(self) -> dict[str, str | None]:
+        """Return this problem as plain data."""
+        return {
+            "item": self.item,
+            "path": self.path,
+            "message": self.message,
+            "suite": self.suite,
+        }
+
+
+def changes(
+    folder: ProjectFolder, studies: ProjectStudies, kind: ItemKind, name: str
+) -> tuple[Change, ...]:
+    """Return each value of an item away from its default, and each override of a study.
+
+    A variant's changes are its differences from its parent, each ``default`` the parent's
+    value.
+    """
+    if kind == "study":
+        return case_changes(studies.case(name))
+    if kind not in MODEL_KINDS:
+        return ()
+    location = folder.path(kind, name)
+    body = _body(location)
+    link = body.get("variant_of")
+    if isinstance(link, dict) and (location.parent / str(link.get("model"))).is_file():
+        own = dict(leaves(read_model_file(kind, location, rebase=False).body))
+        parent = dict(
+            leaves(read_model_file(kind, location.parent / link["model"], rebase=False).body)
+        )
+        return tuple(
+            Change(path, "value", owner_of(path), own.get(path), parent.get(path))
+            for path in sorted({*own, *parent})
+            if own.get(path) != parent.get(path)
+        )
+    return mapping_changes(body)
+
+
+def reset(
+    folder: ProjectFolder, studies: ProjectStudies, kind: ItemKind, name: str, path: str
+) -> None:
+    """Remove a value from the item that sets it, so that it reads its default again.
+
+    Raises
+    ------
+    ProjectError
+        If no item sets the path.
+    """
+    target_kind, target = kind, name
+    if kind == "study":
+        record = studies.case(name).models_record
+        owner = owner_of(path)
+        if record is not None and path not in record.overrides and owner in record.kinds:
+            file = next(f for f in record.files if f.kind == owner)
+            target_kind, target = owner, file.path.stem
+    body = _body(folder.path(target_kind, target))
+    if not _delete(body, path):
+        raise ProjectError(f"{target_kind} {target!r} sets no {path}.", case_paths=(path,))
+    folder.write_item(target_kind, target, body)
+
+
+def problems(folder: ProjectFolder, studies: ProjectStudies) -> tuple[Problem, ...]:
+    """Return each missing file, mismatched name, refused item and missing input."""
+    found: list[Problem] = []
+    for kind in ITEM_KINDS:
+        for name in folder.names(kind):
+            found.extend(_problems_of(folder, studies, kind, name))
+    shown: list[Problem] = []
+    for problem in found:
+        message = problem.message.replace(f"{folder.root}/", "")
+        # A study refused for a model's file repeats that model's problem: list the cause once.
+        if problem.item.startswith("study/") and any(other.message == message for other in shown):
+            continue
+        shown.append(Problem(problem.item, problem.path, message, problem.suite))
+    return tuple(shown)
+
+
+def _problems_of(
+    folder: ProjectFolder, studies: ProjectStudies, kind: ItemKind, name: str
+) -> list[Problem]:
+    item, suite = item_reference(kind, name), ITEM_SUITES[kind]
+    location = folder.path(kind, name)
+    if not location.is_file():
+        return [Problem(item, None, f"{location} is indexed, but the file does not exist.", suite)]
+    if kind == "comparison":
+        return _comparison_problems(folder.root, name, location)
+    try:
+        body = _body(location)
+    except (OSError, ProjectError, yaml.YAMLError, ValueError) as error:  # not UTF-8
+        # A refusal of the body names its file itself.
+        said = (
+            str(error)
+            if isinstance(error, ProjectError)
+            else f"{location} is not readable: {error}"
+        )
+        return [Problem(item, None, said, suite)]
+    found: list[Problem] = []
+    if body.get("name") != name:
+        found.append(
+            Problem(
+                item,
+                "name",
+                f"The file is {location.name}, but its name: is {body.get('name')!r}. "
+                "Make the two the same.",
+                suite,
+            )
+        )
+    for dotted, value in input_paths(body).items():
+        resolved = folder.resolved(kind, value)
+        if not resolved.is_file():
+            where = ITEM_SUITES[kind] if kind != "study" else _owner_suite(dotted)
+            found.append(Problem(item, dotted, f"{resolved} does not exist", where))
+    try:
+        if kind == "study":
+            # Resolved as well as read, so a study its own models cannot run with is listed.
+            case = studies.case(name)
+            resolve(case, base=case.source.base)
+        else:
+            read_model_file(kind, location, rebase=False)
+    except (NanopnpError, FileNotFoundError, ValueError) as error:
+        where_path = _error_path(error)
+        refused = _owner_suite(where_path) if where_path and kind == "study" else suite
+        found.append(Problem(item, where_path, str(error), refused))
+    return found
+
+
+def _comparison_problems(root: Path, name: str, location: Path) -> list[Problem]:
+    item = item_reference("comparison", name)
+    try:
+        document = ComparisonFile.model_validate(_body(location))
+    except (ProjectError, ValidationError, ValueError, OSError, yaml.YAMLError) as error:
+        if isinstance(error, ProjectError):
+            # A refusal of the body names its file itself.
+            return [Problem(item, None, str(error), "analysis")]
+        return [Problem(item, None, f"{location}: {_first_error(error)}", "analysis")]
+    found: list[Problem] = []
+    if document.name != name:
+        found.append(
+            Problem(
+                item,
+                "name",
+                f"The file is {location.name}, but its name: is {document.name!r}. "
+                "Make the two the same.",
+                "analysis",
+            )
+        )
+    for run in document.runs:
+        if not (root / run / RUN_RECORD_FILENAME).is_file():
+            found.append(
+                Problem(item, "runs", f"{root / run} holds no run. Pick another.", "analysis")
+            )
+            continue
+        try:
+            read_record(root / run)
+        except RunRecordError as error:
+            found.append(Problem(item, "runs", str(error), "analysis"))
+    return found
+
+
+def _error_path(error: Exception) -> str | None:
+    paths = error.case_paths if isinstance(error, NanopnpError) else ()
+    return paths[0] if paths else None
+
+
+def _owner_suite(path: str | None) -> Suite:
+    return ITEM_SUITES[owner_of(path)] if path else "study"

@@ -221,7 +221,7 @@ def test_fr32_an_export_keeps_every_result_and_points_its_records_at_the_copy(
     def broken(*_: object, **__: object) -> None:
         raise OSError("disk full")
 
-    monkeypatch.setattr("nanopnp.api.project.shutil.copytree", broken)
+    monkeypatch.setattr("nanopnp.api.project.transfer.shutil.copytree", broken)
     with pytest.raises(OSError, match="disk full"):
         project.export(tmp_path / "failed")
     assert sorted(p.name for p in tmp_path.iterdir()) == [
