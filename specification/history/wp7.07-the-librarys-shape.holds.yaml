@@ -1,4 +1,4 @@
-RUL-7.07-1: '§5.3.1''s, §5.3.2''s and §5.3.5''s pointers to a `Project` method; VER-60; open: WP7.07'
-RUL-7.07-2: '§5.3.1''s NOTE on `physics.names`; §5.5; VER-93; open: WP7.07'
-RUL-7.07-3: '§2.7''s Versioning NOTE; §5.5''s NOTE on an installed package; open: WP7.07'
-RUL-7.07-4: '§2.7''s Versioning NOTE; §5.5''s NOTE on a stage of one''s own; open: WP7.07'
+RUL-7.07-1: '§5.3.1''s, §5.3.2''s and §5.3.5''s pointers to a `Project` method; VER-60'
+RUL-7.07-2: '§5.3.1''s NOTE on `physics.names`; §5.5; VER-93'
+RUL-7.07-3: '§2.7''s Versioning NOTE; §5.5''s NOTE on an installed package'
+RUL-7.07-4: '§2.7''s Versioning NOTE; §5.5''s NOTE on a stage of one''s own'
