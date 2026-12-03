@@ -18,7 +18,7 @@ generated:
 
 Stated in `.claude/rules/physics-numerics.md`; derived here.
 
-1. **The wall function is `1 − exp(−6.2(d + 0.01))`**: plus, and 6.2 nm⁻¹ (ESI `0.62e1`). → `knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md`.
+1. **The wall function is `1 − exp(−6.2(d + 0.01))`**: plus, and 6.2 nm⁻¹ (the COMSOL report's `0.62e1`). → `knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md`.
 2. **The steric flux sign:** `β_i` enters the bracket with `+`, and the bracket is negated. → `knowledge/01-physics-epnpns/02-governing-equations.md#22-size-modified-nernstplanck`.
 3. **No dielectric-gradient body force** in the published model (`f = ρ_ion E` only); adding one is a
    deviation. → `knowledge/01-physics-epnpns/02-governing-equations.md#23-navierstokes-variable-density-and-viscosity`.

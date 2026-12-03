@@ -34,15 +34,17 @@ KEYS_V2 = {
 
 # Keys under repo-wide v0.5 schemas, with the stage-6 wall record of WP46 D2, the charge-grid
 # lattice record of REV-101 and the stage-5 grid of WP7.01; the stage-10 key at algorithm
-# revision 2 (WP7.09), whose key at revision 1 is SOLVE_V05_REVISION_1.
+# revision 2 and the correction file of WP7.09, whose key at revision 1 and the file before it,
+# CORRECTIONS_SHA256_V05, is SOLVE_V05_REVISION_1.
 KEYS_V05 = {
     "region": "410dc8346b96f8316785bc2aedc2f064bda89a0b505a7b0e1bfd7bcca2118946",
     "mesh": "8c6c0f3b805dc5467fb7cca85469c07866e9de88ab425950b801c23316aefb61",
     "charge": "299d01836516e4dee31f14da329c47e15a81df46dc8dd51b82bb75319229ee0d",
-    "solve": "d0d89166a319c8917594f35ec649fe534d722637f24e10ca4baf4b4963f1345c",
+    "solve": "445e0d6a8d53f769570835a71d06ab9f83cc32e041a7b3b324b8a1acf692821c",
 }
 
 SOLVE_V05_REVISION_1 = "d6d3baf42b491d16210e69d609f6afc2131c339f8dd9dc63cc7a78add8a3ee4f"
+CORRECTIONS_SHA256_V05 = "38f07876c14168eb76cca16d4500feff574af9d30ed2e36208a123794b8963a8"
 
 PROFILE_SCHEMA_V1 = "nanopnp/profile/v1"
 
@@ -176,9 +178,13 @@ def test_ver59_with_both_keys_at_zero_every_key_and_the_record_are_unchanged(
     for artefact in (region, mesh, materials, grid, charge, solve):
         assert content_hash(artefact.schema, artefact.parameters, artefact.inputs) == artefact.hash
     assert solve.inputs["charge"] == charge.hash
-    # The revision is all that moved the stage-10 key in WP7.09.
+    # The revision and the correction file are all that moved the stage-10 key in WP7.09.
     revision_1 = {**solve.parameters, "algorithm_revision": 1}
-    assert content_hash(solve.schema, revision_1, solve.inputs) == SOLVE_V05_REVISION_1
+    materials_before = content_hash(
+        materials.schema, materials.parameters, {"corrections": CORRECTIONS_SHA256_V05}
+    )
+    inputs_before = {**solve.inputs, "materials": materials_before}
+    assert content_hash(solve.schema, revision_1, inputs_before) == SOLVE_V05_REVISION_1
 
     resolved = resolve(load_case(case))
     assert resolved.profile is not None and resolved.profile.path is not None
