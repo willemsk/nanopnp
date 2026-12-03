@@ -37,7 +37,6 @@ __all__ = [
     "rectification",
     "rectification_ratio",
     "report_clamp_activations",
-    "summarise",
     "total_current",
     "transport_number",
 ]
@@ -574,8 +573,3 @@ def rectification(forward: QuantitiesOfInterest, reverse: QuantitiesOfInterest) 
             f"{reverse.bias_V} V"
         )
     return rectification_ratio(forward.current_A, reverse.current_A)
-
-
-def summarise(quantities: Sequence[QuantitiesOfInterest]) -> list[dict[str, Option]]:
-    """Return the summaries of several operating points, for a sweep's manifest."""
-    return [point.summary() for point in quantities]

@@ -24,7 +24,6 @@ from nanopnp.post.qoi import (
     reaction_flux_currents,
     rectification,
     rectification_ratio,
-    summarise,
     total_current,
     transport_number,
 )
@@ -180,11 +179,6 @@ def test_fr25_the_summary_states_the_two_pi_convention() -> None:
         **{**checked.__dict__, "agreement": RouteAgreement(4.0e-9, 4.0e-9)}
     )
     assert checked.summary()["route_agreement"]["relative_difference"] == 0.0
-
-
-def test_summarise_returns_one_record_per_operating_point() -> None:
-    records = summarise([_point(0.05, 4.0e-9), _point(-0.05, -2.0e-9)])
-    assert [record["bias_V"] for record in records] == [0.05, -0.05]
 
 
 def test_num27_a_3d_flow_rate_and_current_carry_no_two_pi() -> None:

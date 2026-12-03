@@ -13,8 +13,6 @@ _PACKAGED_DATA = _PACKAGE_ROOT / "data"
 _REPO_DATA = _PACKAGE_ROOT.parents[1] / "data"
 _REPO_TEST_STRUCTURES = _PACKAGE_ROOT.parents[1] / "tests" / "data" / "structures"
 
-PACKAGE_ROOT: Path = _PACKAGE_ROOT
-
 LICENCE_NOTICE: Path = _PACKAGE_ROOT / "THIRD-PARTY-LICENSES.md"
 """The installation's licence notice, which hatchling packs from ``src/nanopnp/``."""
 

@@ -42,7 +42,6 @@ __all__ = [
     "KERNEL_DISCRETISATION_KEYS",
     "MANIFEST_NAME",
     "MODEL_OPTION_DISCRETISATION_KEYS",
-    "PROBE_FIELDS",
     "PROTONATION_VERDICT_KEYS",
     "Golden",
     "GoldenError",
@@ -76,14 +75,6 @@ POTENTIAL_UNIT = plain(UNITS["_V"].symbol)
 CONCENTRATION_UNIT = plain(UNITS["_mol_m3"].symbol)
 VELOCITY_UNIT = plain(UNITS["_m_s"].symbol)
 PRESSURE_UNIT = plain(UNITS["_Pa"].symbol)
-
-PROBE_FIELDS: tuple[str, ...] = (
-    "potential",
-    "concentration",
-    "velocity_r",
-    "velocity_z",
-    "pressure",
-)
 
 CONCENTRATION_PREFIX = "c_"
 

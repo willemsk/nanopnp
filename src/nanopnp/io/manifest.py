@@ -288,15 +288,6 @@ def _deviations_payload(
     }
 
 
-def deviations_group(
-    document: CaseDocument,
-    *,
-    contributed: tuple[ContributedDeviation, ...] = (),
-) -> dict[str, Canonicalisable]:
-    """Return the Deviations group: every departure from the validated default."""
-    return _deviations_payload(deviations(document), contributed)
-
-
 @dataclass(frozen=True)
 class Manifest:
     """The eight-group provenance record of one run."""

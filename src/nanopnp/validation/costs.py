@@ -38,7 +38,6 @@ __all__ = [
     "A1_THRESHOLD_GB",
     "A8_BUILD",
     "A8_THRESHOLD",
-    "A16_IO",
     "A16_READS",
     "A16_THRESHOLD",
     "A16_WRITES",
@@ -119,8 +118,6 @@ A16_READS: tuple[str, ...] = (
     "nanopnp.geometry.region.read_region",
     "nanopnp.solve.state.restore",
 )
-
-A16_IO: tuple[str, ...] = A16_WRITES + A16_READS
 
 SOLVE_RUN = "nanopnp.solve.stage.SolveStage.run"
 
