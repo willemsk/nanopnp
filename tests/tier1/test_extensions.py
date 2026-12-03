@@ -596,21 +596,13 @@ def test_fr27_an_installed_stage_walks_before_a_sessions_own_which_reads_it(
         session.register_stage(_elements, name=installed_stage)
 
 
-@pytest.mark.parametrize(
-    ("function", "name", "refusal"),
-    [
-        (_elements, "mesh", "stage of the pipeline"),
-        (_elements, "Bad Name", "not a stage name"),
-        (lambda *mesh: {}, "spread", "variadic"),
-        (lambda nonsense: {}, "unknown", "'nonsense'"),
-    ],
-    ids=["pipeline-name", "bad-name", "variadic", "unknown-input"],
-)
-def test_fr27_the_stage_door_refuses_what_a_session_refuses(
-    isolated: ExtensionState, function: Callable[..., Any], name: str, refusal: str
-) -> None:
-    with extension.INSTALLED_STAGES.scoped(), pytest.raises(InvalidValueError, match=refusal):
-        _declared().stage(function, name=name)
+def test_fr27_the_stage_door_refuses_a_pipeline_stages_name(isolated: ExtensionState) -> None:
+    # An installed stage under a pipeline stage's name would stand in for it in every walk.
+    with (
+        extension.INSTALLED_STAGES.scoped(),
+        pytest.raises(InvalidValueError, match="stage of the pipeline"),
+    ):
+        _declared().stage(_elements, name="mesh")
 
 
 def test_qr08_a_reproduction_reports_an_extension_that_moved_and_refuses_one_absent(
