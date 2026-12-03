@@ -658,7 +658,7 @@ def meso_project(out: Path) -> tuple[Path, list[str | dict[str, Any]]]:
         project.charge_case(continuum), upto="charge"
     )
     assert walked.directory is not None
-    render_charge_elements(ChargeRequest(run=str(walked.directory), elements=True))
+    render_charge_elements(ChargeRequest(run=str(walked.directory)))
     project.open_item(f"continuum/{continuum}")
     return folder, outline_edit(walked)
 

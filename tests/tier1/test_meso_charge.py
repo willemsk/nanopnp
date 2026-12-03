@@ -60,7 +60,7 @@ def test_ver60_the_charge_map_shows_the_walks_record(walked, charged_tube) -> No
 
     # The deployed charge, one r-weighted mean per element, keeps the charge the solve assembles.
     assert walked.directory is not None
-    rendered = render_charge_elements(ChargeRequest(run=str(walked.directory), elements=True))
+    rendered = render_charge_elements(ChargeRequest(run=str(walked.directory)))
     layer = deployed_layer(Path(rendered.path))
     assert layer["colour"] == FIXED_CHARGE_ATTRIBUTE
     assert layer["largest"] == rendered.limit
