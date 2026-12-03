@@ -252,7 +252,7 @@ residues or within the tolerance. `tools.py` keeps the rounding and the warning'
   `knowledge/07-software-stack/05-gui-and-packaging.md`, a `knowledge/log.d/` note: the 3D scenes (D9); done
   when `tests/tier1/test_scenes.py`, `tests/tier1/test_gui_render.py`, `tests/tier1/test_backend_guard.py` and
   `tests/tier1/test_gui_viewmodels.py` pass. **Executor:** main
-- [ ] 5. Compaction checkpoint. **Executor:** main
+- [x] 5. Compaction checkpoint. **Executor:** main
 - [ ] 6. `src/nanopnp/mesh/quality.py`, `gui/web/continuum_tools.py`, `gui/web/plane.py`,
   `tests/tier1/test_mesh_quality.py`: the quality bars (D5); done when `tests/tier1/test_mesh_quality.py`
   passes. **Executor:** main
