@@ -267,7 +267,7 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
   > The 3 M and 0.5 M cases change by 1.6 × 10⁻⁷ or less but in the flow rate (2.6 × 10⁻⁵ at 3 M −200 mV); the
   > 0.05 M ones by up to 2.6 × 10⁻⁶. Example 02 has no in-pore averages. The route agreement's relative difference moves by
   > 2.5 × 10⁻⁴ of its own 5.6 × 10⁻⁹. The tables are the test's JSON records; the run wrote them outside the tree.
-- [ ] 4. Compaction checkpoint. **Executor:** main
+- [x] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. `physics/flow.py`, `physics/terms.py`, `physics/coupled.py`, `physics/interface.py`,
   `physics/coupled_model.py`, `solve/state.py`, `post/forces.py`, `tests/tier2/test_force_routes.py`: the pore
   charge's force (D4); done when `tests/tier2/test_force_routes.py` and `tests/tier1/test_forces.py` pass.
