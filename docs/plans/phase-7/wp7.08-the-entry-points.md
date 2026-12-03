@@ -426,7 +426,7 @@ quadrature leg 3.3 × 10⁻⁵ against 10⁻⁴.
   `gui/web/plane.py`, `pipeline/registrar.py`, `core/extensions.py` (the kinds in `Registration`'s docstring),
   `tests/tier1/test_pore_shapes.py`, `tests/tier1/test_extensions.py`: the outline (D1, D3); done when those
   two test files, `tests/tier1/test_region.py` and `test_stability_golden.py` pass. **Executor:** main
-- [ ] 3. `geometry/shapes.py`, `geometry/pore.py`, `geometry/region.py`, `plot/data.py`,
+- [x] 3. `geometry/shapes.py`, `geometry/pore.py`, `geometry/region.py`, `plot/data.py`,
   `pipeline/registrar.py`, `tests/tier1/test_pore_shapes.py`, `tests/tier1/test_extensions.py`: the drawing
   (D1, D3); done when those two test files and `tests/tier1/test_backend_guard.py` pass. **Executor:** main
 - [ ] 4. Compaction checkpoint. **Executor:** main
