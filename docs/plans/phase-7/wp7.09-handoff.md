@@ -2,47 +2,31 @@
 
 ## Step
 
-Implement, at item 5: items 1 to 4 are done and ticked; item 4, the compaction checkpoint, ends this helper.
+Implement, in item 7: items 1 to 6 are done and ticked; item 7's walks are a `RUN` hand-back.
 
 ## Done
 
-- `145b757` `feat: PHY-07's density continuity as a switch, off by default (WP7.09 item 1)`; `99113b4` its tick.
-- `966aa4b` `test: VER-18's manufactured solution under a varying density with PHY-07's term (WP7.09 item 2)`;
-  `1e0b612` its tick.
-- `efb2a01` `test: the density continuity's measurement on the five ClyA cases and example 02 (WP7.09 item 3)`;
-  `78760ef` its fix, the `sweeps/` folder laid out before the reference mesh.
-- `ae03378` `docs: tick WP7.09 item 3, the density continuity's measurement`: the table is item 3's Outcome.
-- This commit: item 4's tick and this note.
+- `7ef5c92` `feat: the pore charge's force in the force split (WP7.09 item 5)`; `ede98f1` its tick.
+- `3b0d883` `feat: the blend's solid permittivity continuous outside the solids (WP7.09 item 6)`; `a0517c2` its tick.
+- `28945e9` `test: log REV-257's force on 2wcd-shell's walk (WP7.09 item 7)`, with the plan's correction of the
+  REV-257 measurement (the walk solves `pnp`, which refuses the dielectric switch).
+- This commit: this note.
 
 ## Measured
 
-- AM2's run: 6 passed in 2,044 s, `-n 2`, on this host. Largest change of a compared quantity: `eof_m3_s`
-  −2.25×10⁻⁴ on example 02; on the five ClyA cases +1.15×10⁻⁴ (0.05 M −200 mV); every other quantity
-  under 4.2×10⁻⁶. No `MOVES`: REV-223 closes at item 10, and NUM-04's NOTE takes the 2.25×10⁻⁴.
-- This host is `linux-x86_64/AVX512_SPR`, 4 cores and 15 GB. With
-  `NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL AVX512_SPR"`, as CI and `.claude/hooks/gate.sh` set it,
-  `nanopnp.validation.stability.environment()` returns `linux-x86_64/X86_V3`, the golden's reference
-  environment (checked). The earlier skips came from the variable's absence alone: item 7's walks can run and
-  record here.
+- VER-22's fluid-charge case: work of the charge +1.57 pN; routes 0.024 pN apart; reaction route 1.3 × 10⁻⁴ pN.
+  Omitted or flipped: about 1.6 pN apart, refused. `tests/tier2/test_force_routes.py`: 5 passed in 18 s.
+- Revision 2: the five stage-ten keys moved; at revision 1 each equals its old digest (checked).
 
 ## Decided
 
-- Item 1: the case check (`pipeline/checks.py:_check_switch_partners`) also refuses `density_continuity: true` beside
-  a density model that applies no fit, as it refuses `variable_density: false` there (PHY-22). The ladder's
-  `RUNG_HASHES` in `tests/tier1/test_model_interface.py` were re-recorded: each new digest equals the old with
-  the `density_continuity` key removed.
-- Item 3: example 02 is measured in `test_term_effects.py` beside the five cases, not by the guard walk.
-- Item 7 adds the guard walk with its pin, in `tests/tier2/test_guard_numbers.py`:
-  `test_ver80_the_density_continuity_holds_its_numbers`, the pattern of
-  `test_ver80_a_flow_without_inertia_holds_its_numbers` with `{**SINGLE_RUNG, "physics.density_continuity": True}`,
-  `_check_model(result, {"density_continuity": True}, "none")`, an assertion that `physics.density_continuity`
-  is among the manifest's deviations, and walk `guard-density-continuity`; `DEFAULT` gains
-  `"density_continuity": False` after `inertia`. It was left out of item 3 because
-  `test_number_stability_file.py::test_ver62_every_golden_walk_is_asserted_by_exactly_one_test` fails on a walk
-  with no pin.
-- Item 7's `RUN` sets `NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL AVX512_SPR"` and the three thread variables
-  to 1, with `NANOPNP_RECORD_STABILITY=<git dir>/wp7.09-walks`. A factorisation at the reference mesh is
-  6.2 GB, so no more than `-n 2` at that mesh.
+- `terms.PORE_CHARGE_FORCE` is the display record, outside `EPNP_NS_TERMS` (`test_switches.py` pins that list
+  to the switches' table). `coupled.PORE_CHARGE_FORCE` is the term's name.
+- Item 6 also writes `+ χ ∇ε_p` into the Equations tool's `∇ε_r` (`physics/terms.py`), and VER-88 required
+  `ComputedValueError` for the H1 space's dof check in `materials/fields.py`.
+- The guard walk's test is not committed: `test_number_stability_file.py` refuses a walk with no pin, so it is
+  `.git/wp7.09-guard.patch`, committed with its pin after the run. The run uses two worktrees under `.git`,
+  each importing its own `src` through `PYTHONPATH` with the checkout's `.venv`; dry-run checked.
 
 ## Open
 
@@ -50,9 +34,19 @@ None.
 
 ## Next
 
-Item 5, the pore charge's force (D4), as the plan's *Implementation details*, item 5, says: start in
-`src/nanopnp/physics/flow.py` with `pore_charge_force(context, side)`, then `physics/coupled.py`'s
-`PORE_CHARGE_FORCE` and `MAXWELL_FORCES`, `physics/interface.py:ModelSolution.fixed_charge`, `post/forces.py`,
-and VER-22's new case in `tests/tier2/test_force_routes.py`. Read NUM-28 and NUM-29 first
-(`uv run .claude/scripts/clause.py NUM-28`). Done when
-`uv run pytest tests/tier2/test_force_routes.py tests/tier1/test_forces.py` passes.
+1. Read the `RUN`'s logs: `.git/wp7.09-run.log` (its last line `exit 0`), `.git/wp7.09-undone.log` (2wcd-shell
+   on `ede98f19`, the tree without item 6: it must pass, so its old pin holds to 10⁻⁸ with D5 undone; a failure
+   stops for the author under RUL-7.09-3) and `.git/wp7.09-new.log` (the `REV-257 2WCD` line in pN, the walks
+   recorded into `.git/wp7.09-walks/`).
+2. Compare `.git/wp7.09-walks/2wcd-shell.json` with the golden's `2wcd-shell` entry,
+   `tests/tier2/data/number_stability.json`: each quantity within 10⁻³ (D3), else stop for the author.
+3. `git apply .git/wp7.09-guard.patch`, then fold: read `uv run python tests/tier2/data/merge_number_stability.py
+   --help` and fold both records (`--replace` for 2wcd-shell's known mesh, per the plan's item 7). Check
+   whether the golden holds other environments' entries for `2wcd-shell` and follow `CONTRIBUTING.md`,
+   *Updating a dependency*, for them. `CONTRIBUTING.md`: "thirteen walks" becomes fourteen.
+4. Run `tests/tier1/test_stability_golden.py tests/tier1/test_number_stability_file.py`, commit
+   `test: VER-62's walks re-recorded for the blend and the density continuity (WP7.09 item 7)` with each old and
+   new value in the body, and add item 7's Outcome (old and new values, largest drift, REV-257's force).
+5. Hand back `RUN` for the done-criterion, with the same environment as `.git/wp7.09-run.sh`:
+   `uv run pytest --nightly tests/tier2/test_guard_numbers.py tests/tier2/test_exclusion_2wcd_walk.py`
+   to a log under `.git`; then tick item 7.
