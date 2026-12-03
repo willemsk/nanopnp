@@ -26,7 +26,13 @@ from nanopnp.physics.stabilisation import (
     flow_contribution,
     transport_contribution,
 )
-from nanopnp.physics.terms import CLASSICAL, EPNP_NS_TERMS, WITHOUT_FLOW, Term
+from nanopnp.physics.terms import (
+    CLASSICAL,
+    EPNP_NS_TERMS,
+    WITHOUT_FLOW,
+    Term,
+)
+from nanopnp.physics.terms import PORE_CHARGE_FORCE as PORE_CHARGE_FORCE_RECORD
 
 __all__ = [
     "BODY_FORCE",
@@ -34,8 +40,10 @@ __all__ = [
     "DENSITY_CONTINUITY",
     "DIELECTRIC_FORCE",
     "EPNP_NS",
+    "MAXWELL_FORCES",
     "PNP",
     "PNP_NS",
+    "PORE_CHARGE_FORCE",
     "PRESSURE_CONSTRAINT",
     "SOURCES",
     "STABILISATION",
@@ -52,6 +60,7 @@ STABILISATION = "Stabilisation"
 SOURCES = "Sources"
 VARIABLE_DENSITY = "Variable density"
 DENSITY_CONTINUITY = "Density continuity"
+PORE_CHARGE_FORCE = "Pore-charge force"
 
 
 def _dot_test(total: Expression, context: Context) -> Expression:
@@ -327,6 +336,23 @@ def _rebuilt(each: KernelTerm, record: Term | None, case: str | None) -> KernelT
     if case is not None:
         each = replace(each, verified_by=case)
     return each
+
+
+MAXWELL_FORCES: tuple[KernelTerm, ...] = (
+    term(BODY_FORCE),
+    term(DIELECTRIC_FORCE),
+    KernelTerm(
+        PORE_CHARGE_FORCE,
+        "NUM-28",
+        PORE_CHARGE_FORCE_RECORD,
+        force=flow.pore_charge_force,
+        verified_by="VER-22",
+    ),
+)
+"""The force densities in the Maxwell stress's divergence, which the force split subtracts.
+
+The pore charge's is in no model's list of terms: the momentum does not carry it.
+"""
 
 
 EPNP_NS: tuple[KernelTerm, ...] = COUPLED_TERMS

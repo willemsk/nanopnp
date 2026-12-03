@@ -17,6 +17,7 @@ __all__ = [
     "LINEARISED_POISSON_BOLTZMANN",
     "POISSON_ALONE",
     "POISSON_BOLTZMANN",
+    "PORE_CHARGE_FORCE",
     "SYMBOLS",
     "WITHOUT_FLOW",
     "Symbol",
@@ -432,6 +433,15 @@ POISSON_ALONE = Term(
     r"\rho_{\mathrm{pore}}(\mathbf{x})",
     note=r"The electrolyte is water with no ions, at $\varepsilon_{r,f}^0$.",
 )
+
+PORE_CHARGE_FORCE = Term(
+    "Pore-charge force",
+    "NUM-28",
+    r"-\rho_{\mathrm{pore}}(\mathbf{x})\, \nabla \phi",
+    note="The force on the body subtracts its work in the electrolyte; the momentum does not "
+    "carry it.",
+)
+"""The force on the fixed charge in the electrolyte, which the force split reads and no model."""
 
 CONDITIONS: dict[str, tuple[str, str]] = {
     "phi = 0": (r"\phi = 0", "ground"),

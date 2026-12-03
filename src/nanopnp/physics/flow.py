@@ -23,6 +23,7 @@ __all__ = [
     "inertia_force",
     "ionic_force",
     "permittivity_gradient",
+    "pore_charge_force",
     "pressure",
     "pressure_constraint",
     "viscous_stress",
@@ -76,6 +77,14 @@ def ionic_force(context: Context, side: Side) -> Expression:
     coefficients = side.coefficients
     field = context.ops.grad(side.functions[POTENTIAL])
     return -(coefficients.screening * coefficients.ionic_charge_density()) * field
+
+
+def pore_charge_force(context: Context, side: Side) -> Expression | None:
+    """Return the force density on the fixed charge ``-rho~_pore grad(phi~)``; None without one."""
+    charge = context.inputs.fixed_charge
+    if charge is None:
+        return None
+    return -charge.density * context.ops.grad(side.functions[POTENTIAL])
 
 
 def dielectric_force(context: Context, side: Side) -> Expression | None:
