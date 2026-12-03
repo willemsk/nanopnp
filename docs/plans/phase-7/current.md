@@ -1,6 +1,6 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.06 and WP7.18 merged, WP7.07 built, on its pull request for the review.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.06 and WP7.18 merged, WP7.07 built, with REV-7.18-2 pulled in as its item 10 before the review.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -10,9 +10,11 @@ Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only 
 it. The project interface is a small project with six named parts, and a script calls a part where it called the
 project; the release notes list every old call beside its new one. Each step of the pipeline takes what it needs
 from the walk and no longer rebuilds an earlier step itself. The ten lists of things a case can name share one
-shape. Code that nothing read is gone. No number, case file, run record or screen changes.
+shape. Code that nothing read is gone. No number, run record or screen changes; a field given a name a number of
+the run's record holds, such as `bias`, is refused before the run.
 
-**Cost.** The carried session goes on to the review and the ship; your touch is the package's merge.
+**Cost.** The carried session builds item 10, then goes on to the review and the ship; your touch is the package's
+merge.
 
 **What could go wrong.** A restructure could move a number: the stored runs are compared at 10⁻⁸ on every push, and
 the review reads the moves again. A renamed call fails at once and by name.
@@ -31,11 +33,12 @@ the review reads the moves again. A renamed call fails at once and by name.
   [WP7.04](wp7.04-the-fields.md), [WP7.05](wp7.05-the-definitions.md),
   [WP7.06](wp7.06-the-shells-numbers-into-the-library.md),
   [WP7.18](wp7.18-a-fields-name-in-the-physics-model.md)); REV-7.04-1 and REV-7.05-1 stay open for WP7.11,
-  REV-7.18-1 for Phase 8, and REV-7.18-2 and REV-7.18-3 are open.
+  REV-7.18-1 for Phase 8, REV-7.18-2 is WP7.07's item 10, and REV-7.18-3 is open.
 - **WP7.07, the library's shape, is built** on its pull request ([its plan](wp7.07-the-librarys-shape.md);
-  [the ruling](../../../specification/history/wp7.07-the-librarys-shape.md), RUL-7.07-1): `Project`'s six parts, no
-  stage building its upstream, one registry shape, the dead code gone; MOD-08 is fixed.
-- **Next:** `/np-ship wp 7.07`, under the carry, then the author merges it. **By scope after it:**
+  [the rulings](../../../specification/history/wp7.07-the-librarys-shape.md), RUL-7.07-1 and RUL-7.07-2): `Project`'s six parts, no
+  stage building its upstream, one registry shape, the dead code gone; MOD-08 is fixed. Item 10, pulled in, reserves
+  the record's numbers from `physics.names` (REV-7.18-2).
+- **Next:** item 10 of WP7.07's plan, by `np-builder`, then `/np-ship wp 7.07`, under the carry, then the author merges it. **By scope after it:**
   `/np-plan wp 7.08`, the entry points.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning
   (WP7.09's plan); a pore shape's interface (WP7.08's plan); the paper's figure data (the close).

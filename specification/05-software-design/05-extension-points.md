@@ -16,7 +16,9 @@ cannot be registered (NUM-21). An installed package registers through one regist
 registering functions stay internal (REV-67; §8.2.62 BL8). The outputs a case may select (`outputs:`, `post/outputs.py`) and the steric models
 (`electrolyte.corrections.steric.model`, `physics/steric.py`) are registries of the same kind, each added by one
 registration and checked against its registry when a case is loaded (MOD-09; §8.2.18 T4); an output states what it needs of a
-model's declaration, and a model provides every output whose need it meets (§5.4.3; §8.2.32 AH1). A pipeline stage is extended through one call on a `Session`, below;
+model's declaration, and a model provides every output whose need it meets (§5.4.3; §8.2.32 AH1). An output that
+extracts states the keys it writes in the run's record, and stage 11 SHALL refuse a key it writes beyond them, naming
+the output: resolution reserves their symbols from `physics.names` (§5.3.1's NOTE on it; RUL-7.07-2). A pipeline stage is extended through one call on a `Session`, below;
 `core.stages.STAGES.register` and `StageDescription` are internal (§8.2.23 Y10). A physics model's
 registry, unlike it, serves the whole process: a case names its model and is checked when it is
 loaded, before any `Session` exists (§8.2.23 Y9).
