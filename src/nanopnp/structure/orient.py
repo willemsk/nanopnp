@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 import os
 import warnings
 from pathlib import Path
@@ -23,9 +24,12 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = [
     "DEGENERACY",
+    "MEMBRANE_OFF_NM",
     "OFF_AXIS_WARNING_NM",
     "PreparationRecord",
     "SourceFile",
+    "angles_of_axis",
+    "axis_of_angles",
     "orient_pore",
     "prepared_pore",
     "protein_chains",
@@ -41,6 +45,9 @@ END_FRACTION = 0.2
 
 OFF_AXIS_WARNING_NM = 0.1
 """The registration centroid's distance from the axis, in nm, above which a warning is logged."""
+
+MEMBRANE_OFF_NM = 0.01
+"""How far the registration centroid may lie from the membrane's centre, in nm, before a warning."""
 
 _ANGSTROM_PER_NM = 10.0
 
@@ -84,6 +91,42 @@ class PreparationRecord(BaseModel):
         description="What the preparation went on despite: the channel's straightness where "
         "over its limit, and a triangulation of joggled input; empty when nothing was.",
     )
+
+    def off_membrane_nm(self, centre_z_nm: float) -> float | None:
+        """Return how far the registration centroid lies above the membrane's centre, in nm.
+
+        None where the record names no registration residues or the offset is within
+        ``MEMBRANE_OFF_NM``.
+        """
+        if self.registration_residues is None:
+            return None
+        off = self.centroid_z_nm - centre_z_nm
+        return None if abs(off) <= MEMBRANE_OFF_NM else off
+
+
+def axis_of_angles(tilt_deg: float, azimuth_deg: float) -> tuple[float, float, float]:
+    """Return the unit axis tilted ``tilt_deg`` from z, its projection ``azimuth_deg`` from x."""
+    tilt, azimuth = math.radians(tilt_deg), math.radians(azimuth_deg)
+    return (
+        math.sin(tilt) * math.cos(azimuth),
+        math.sin(tilt) * math.sin(azimuth),
+        math.cos(tilt),
+    )
+
+
+def angles_of_axis(axis: tuple[float, float, float]) -> tuple[float, float]:
+    """Return the tilt, 0 to 90 degrees, and the azimuth of the line along ``axis``.
+
+    The line is taken along whichever sense has ``z >= 0``, so the tilt is that of
+    ``PreparationRecord.tilt_deg``; an axis along z has azimuth 0.
+    """
+    x, y, z = axis
+    if z < 0:
+        x, y, z = -x, -y, -z
+    tilt = math.degrees(math.acos(max(-1.0, min(1.0, z / math.sqrt(x * x + y * y + z * z)))))
+    # A flipped (0, 0, -1) holds -0.0 twice, and atan2(-0.0, -0.0) is -pi.
+    azimuth = 0.0 if x == 0 and y == 0 else math.degrees(math.atan2(y, x))
+    return tilt, azimuth
 
 
 def _covariance(calpha: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

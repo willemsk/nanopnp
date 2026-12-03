@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import math
 import re
 import tempfile
 import typing
@@ -53,6 +52,8 @@ from nanopnp.io.project import INPUTS_FOLDER, ItemKind, split_reference
 from nanopnp.pipeline.checks import options_at
 from nanopnp.structure.orient import (
     PreparationRecord,
+    angles_of_axis,
+    axis_of_angles,
     orient_pore,
     prepared_pore,
     protein_chains,
@@ -82,8 +83,6 @@ CARD_SHORT = 200
 _POWER = re.compile(r"\^([+-]?\d+)")
 _MINUS = re.compile(r"(?<![\w.)/\\-])-(?=\d)")
 _RAISED = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
-MEMBRANE_OFF_NM = 0.01
-"""How far the registration residues' centre may lie from the membrane's before Prepare warns."""
 STRUCTURE_SUFFIXES = (".pdb", ".ent", ".cif", ".mmcif", ".gz")
 
 
@@ -318,23 +317,11 @@ def _default_of(path: str) -> Any:  # noqa: ANN401 - whatever the schema declare
     return default if has_default else None
 
 
-def _axis_of(tilt_deg: float, azimuth_deg: float) -> tuple[float, float, float]:
-    tilt, azimuth = math.radians(tilt_deg), math.radians(azimuth_deg)
-    return (
-        math.sin(tilt) * math.cos(azimuth),
-        math.sin(tilt) * math.sin(azimuth),
-        math.cos(tilt),
-    )
-
-
 def _angles_of(axis: tuple[float, float, float]) -> tuple[float, float]:
-    x, y, z = axis
-    if z < 0:
-        x, y, z = -x, -y, -z
-    tilt = math.degrees(math.acos(max(-1.0, min(1.0, z / math.sqrt(x * x + y * y + z * z)))))
+    tilt, azimuth = angles_of_axis(axis)
     tilt = round(tilt, 3)
-    # An axis along z has no azimuth to speak of.
-    return tilt, round(math.degrees(math.atan2(y, x)), 3) if tilt else 0.0
+    # An axis whose shown tilt is 0 has no azimuth to speak of.
+    return tilt, round(azimuth, 3) if tilt else 0.0
 
 
 def _registration(text: str) -> tuple[int, int] | None:
@@ -1689,7 +1676,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         tilt, azimuth = self.prepare["tilt"], self.prepare["azimuth"]
         axis = None
         if typed and tilt is not None:
-            axis = _axis_of(float(tilt), float(azimuth or 0.0))
+            axis = axis_of_angles(float(tilt), float(azimuth or 0.0))
         return {
             "chains": chains,
             "cis_end": self.prepare["cis_end"],
@@ -2159,8 +2146,8 @@ class _MolecularPane(_Pane[MolecularModel]):
         if self.model is None or record is None or record.registration_residues is None:
             return []
         membrane, study = self.model.membrane()
-        off = record.centroid_z_nm - membrane.centre_z_nm
-        if abs(off) <= MEMBRANE_OFF_NM:
+        off = record.off_membrane_nm(membrane.centre_z_nm)
+        if off is None:
             return []
         whose = f"study {study}'s membrane" if study is not None else "the default membrane"
         centre = self.text(membrane.centre_z_nm, "nm")
