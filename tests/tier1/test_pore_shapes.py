@@ -29,10 +29,13 @@ from nanopnp.geometry.shapes import (
     PORE_SHAPES,
     PoreShape,
     drawn_region,
+    edge_points,
+    name_outline_region,
     outline_region,
     reservoir_faces,
     wall_of,
 )
+from nanopnp.gui.web.plane import ROUND_NM, _part_lines
 from nanopnp.io.artefact import CaseArtefact, StageInputs
 from nanopnp.io.case import (
     CaseValidationError,
@@ -45,6 +48,7 @@ from nanopnp.io.case_paths import substitute
 from nanopnp.mesh.idealised import generate_idealised
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.registrar import Registrar
+from nanopnp.plot.data import RegionDrawing
 
 CYLINDER_CASE_HASH = "951c358f1d8fa7382a41e35de775f12181dd15d6e2f64454841d0ed0bdcfd382"
 CYLINDER_REGION_KEY = "05dc7d9cafbdbcdc6b25172768407964ac522c69a0d24bc974e29e49fa6adbf3"
@@ -341,6 +345,63 @@ def test_fr09_a_record_whose_drawing_changed_or_left_is_refused() -> None:
         PORE_SHAPES.remove("cone")
         with pytest.raises(UnknownNameError, match="'cone'"):
             record.shape()
+
+
+def test_fr09_a_drawn_pores_curved_mouth_is_not_drawn_as_its_wall() -> None:
+    # The workbench's picked `wall` once took the lumen's loop, the mouth's samples with it.
+    import netgen.occ as occ
+
+    def draw(**_: float) -> Shape:
+        mouth = occ.ArcOfCircle(
+            occ.Pnt(0, -HALF, 0), occ.Pnt(1, -HALF - 0.5, 0), occ.Pnt(2, -HALF, 0)
+        )
+        lumen = occ.Face(
+            occ.Wire(
+                [
+                    mouth,
+                    occ.Segment(occ.Pnt(2, -HALF, 0), occ.Pnt(3, HALF, 0)),
+                    occ.Segment(occ.Pnt(3, HALF, 0), occ.Pnt(0, HALF, 0)),
+                    occ.Segment(occ.Pnt(0, HALF, 0), occ.Pnt(0, -HALF, 0)),
+                ]
+            )
+        )
+        membrane = occ.MoveTo(0.0, -HALF).Rectangle(RESERVOIR, 2 * HALF).Face() - lumen
+        cis, trans = reservoir_faces(2 * HALF, RESERVOIR)
+        trans = trans - lumen
+        for face, name in ((lumen, "electrolyte"), (membrane, "membrane"), (trans, "trans")):
+            face.name = name
+        glued = occ.Glue([lumen, membrane, trans, cis])
+        name_outline_region(glued)
+        return glued
+
+    with PORE_SHAPES.scoped():
+        _register_drawing("cone", draw)
+        record = derive_idealised_region(
+            _cone_pore(), Membrane(thickness_nm=2 * HALF), Reservoir(radius_nm=RESERVOIR)
+        )
+        shape = record.shape()
+        outlines = record.outlines_nm()
+        drawing = RegionDrawing(
+            pore_m=outlines.pore_nm * 1e-9,
+            membrane_m=outlines.membrane_nm * 1e-9,
+            exclusion_m=None,
+            membrane_half_thickness_m=HALF * 1e-9,
+            reservoir_radius_m=RESERVOIR * 1e-9,
+            z_extent_m=(-HALF * 1e-9, HALF * 1e-9),
+            record=record,
+        )
+        (line,) = _part_lines(drawing, "wall")
+
+    def rounded(points: list[tuple[float, float]]) -> set[tuple[float, float]]:
+        return {(round(r, ROUND_NM), round(z, ROUND_NM)) for r, z in points}
+
+    drawn = line["points_nm"]
+    points = set(zip(drawn[::2], drawn[1::2], strict=True))
+    walls = [edge_points(edge) for edge in set(shape.edges) if edge.name == "wall"]
+    mouths = [edge_points(edge) for edge in set(shape.edges) if edge.name == "interface"]
+    assert max(len(mouth) for mouth in mouths) > 2  # the mouth is sampled as a curve
+    assert points == rounded([point for wall in walls for point in wall])
+    assert not points & rounded([point for mouth in mouths for point in mouth[1:-1]])
 
 
 def test_fr25_an_edited_drawing_moves_the_region_key(monkeypatch: pytest.MonkeyPatch) -> None:

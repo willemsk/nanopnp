@@ -17,6 +17,7 @@ from nanopnp.geometry.shapes import (
     MOUTH,
     PORE_SHAPES,
     drawn_region,
+    edge_lines,
     face_loop,
     numbers_of,
     outline_region,
@@ -268,6 +269,7 @@ class IdealisedRegionRecord(BaseModel):
                 membrane_centre_z_nm=0.0,
                 reservoir_radius_nm=outer,
                 z_extent_nm=(-half, half),
+                wall_nm=tuple(np.array(line) for line in edge_lines(shape, "wall")),
             )
         if self.wall_nm is not None:
             wall = [(float(r), float(z)) for r, z in self.wall_nm]
@@ -282,6 +284,7 @@ class IdealisedRegionRecord(BaseModel):
             membrane_centre_z_nm=0.0,
             reservoir_radius_nm=outer,
             z_extent_nm=(-half, half),
+            wall_nm=(np.array(wall),),
         )
 
     def summary(self) -> dict[str, Canonicalisable]:
