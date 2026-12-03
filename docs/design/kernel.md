@@ -261,7 +261,8 @@ As built by WP6.17 (§8.2.62 BL8; RUL-6.17-1 to RUL-6.17-3), the registrar is th
 - **The interface's version.** `Registrar.API_VERSION`, 1, over the doors, the records a door takes and the
   arguments the library passes to a function handed through one. An extension's function calls
   `registrar.written_for(1)` before any door; another version, or none, is refused naming both. Review holds that
-  the version rises with a break; no test does.
+  the version rises with a break; no test does. WP7.07 set the number to 0, as every version stays below 1 until the
+  first stable release, so `written_for(0)` is the call now (RUL-7.07-3; §5.5).
 - **The digest.** Each registration is recorded with a sha256 of the code handed over, the functions' bytecode,
   constants, names, nested code and defaults, and a class's methods, properties and plain data attributes. It keys
   the solve, a generated mesh's recipe and the run's directory, beside the package's version, so an edited
