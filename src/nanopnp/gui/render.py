@@ -14,7 +14,7 @@ from pathlib import Path
 from string import Template
 from typing import TYPE_CHECKING, TypeAlias
 
-from nanopnp.core.errors import MissingFileError, UnknownNameError
+from nanopnp.core.errors import MissingFileError
 from nanopnp.plot.data import colour_scale
 from nanopnp.post.deployed import (
     ChargeQuantity,
@@ -22,12 +22,12 @@ from nanopnp.post.deployed import (
     deployed_coefficient,
     element_means,
 )
+from nanopnp.post.scenes import coefficient_scene, drawable_fields, field_scene
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess
     from multiprocessing.queues import Queue
 
-    from nanopnp.core.typing import Mesh
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.case import SuppliedArtefact
     from nanopnp.io.resolved import ResolvedCase
@@ -489,19 +489,6 @@ def _write_scene(
     return scene_path, document_path
 
 
-def _element_count(mesh: Mesh, domain: str | None) -> int:
-    import numpy as np
-
-    if domain is None:
-        return int(mesh.ne)
-    # The mask has one bit per material, so the elements' 1-based indices are looked up as an array,
-    # not by a loop over ~121k elements on every render.
-    keep = mesh.Materials(domain).Mask()
-    wanted = np.array([keep[index] for index in range(len(keep))], dtype=bool)
-    materials = np.asarray(mesh.ngmesh.Elements2D().NumPy()["index"], dtype=np.int64) - 1
-    return int(np.count_nonzero(wanted[materials]))
-
-
 def _fix_range(scene: dict[str, object], colour_range: tuple[float, float]) -> None:
     # webgui autoscales unless the scene's three keys and gui_settings' three all fix the range
     # (knowledge/07-software-stack/05-gui-and-packaging.md).
@@ -528,11 +515,6 @@ def render(request: RenderRequest) -> Rendered:
     Raises MissingFileError if the run records no converged state, and UnknownNameError if the field
     is not one this solution carries.
     """
-    from nanopnp.post.export import (
-        attribute_name,
-        field_scale,
-        logarithmic_fields,
-    )
     from nanopnp.solve.state import restore
 
     run = Path(request.run)
@@ -544,33 +526,8 @@ def render(request: RenderRequest) -> Rendered:
         mesh_artefact=_recorded_artefact(run, "mesh", needed=_mesh_need(resolved.mesh)),
         charge_artefact=_recorded_artefact(run, "charge", needed=_stage7_need(resolved)),
     )
-    # Any model: each reports the NUM-09 scale set that turns its state into SI numbers (§5.4.3).
-    model = solution.model
-    # A 'number'-element field is a scalar unknown with no spatial extent: nothing to draw.
-    drawable = [declared for declared in model.fields if declared.element != "number"]
-    names = tuple(attribute_name(declared.name) for declared in drawable)
-    if not names:
-        raise UnknownNameError(f"{model.name!r} declares no field with a spatial extent to draw")
-    wanted = request.field or names[0]
-    if wanted not in names:
-        raise UnknownNameError(
-            f"no field {wanted!r} in this solution; it carries {', '.join(names)}"
-        )
-    declared = drawable[names.index(wanted)]
-
-    import ngsolve as ngs
-    from ngsolve.webgui import Draw
-
-    mesh = solution.space.mesh
-    # Restricted to the field's domain as the IF-07 export is: over the whole mesh a concentration
-    # would read zero in the membrane, like a depletion.
-    region = mesh if declared.domain is None else mesh.Materials(declared.domain)
-    drawn = solution.component(declared.name)
-    if declared.name in logarithmic_fields(model):
-        drawn = ngs.exp(drawn)
-    drawn = drawn * field_scale(declared.name, model.scales)
-    scene = Draw(drawn, region, show=False, order=declared.order).GetData()
-    elements = _element_count(mesh, declared.domain)
+    drawn = field_scene(solution, request.field)
+    wanted, scene = drawn.name, drawn.data
     if request.colour_range is not None:
         _fix_range(scene, request.colour_range)
 
@@ -614,8 +571,8 @@ def render(request: RenderRequest) -> Rendered:
         document=str(document_path) if request.document else "",
         scene=str(scene_path),
         field=wanted,
-        fields=names,
-        elements=elements,
+        fields=drawable_fields(solution.model),
+        elements=drawn.elements,
     )
 
 
@@ -640,18 +597,14 @@ def _deployed(run: Path, quantity: ChargeQuantity) -> DeployedCoefficient:
 
 def render_charge(request: ChargeRequest) -> RenderedCharge:
     """Draw a run's deployed charge or ``chi`` into its ``viewer/``."""
+    import numpy as np
+
     run = Path(request.run)
     deployed = _deployed(run, request.quantity)
-
-    import numpy as np
-    from ngsolve.webgui import Draw
-
-    mesh = deployed.mesh
-    scene = Draw(
-        deployed.coefficient, mesh, show=False, order=deployed.measures.element_order
-    ).GetData()
+    drawn = coefficient_scene(deployed)
+    scene = drawn.data
     # The sampled extremes are drawn and the range fixed, so autoscale cannot move zero off centre.
-    sampled = (float(scene["funcmin"]), float(scene["funcmax"]))
+    sampled = drawn.sampled
     if request.quantity == "charge":
         scale = colour_scale(np.asarray(sampled))
         limit = scale.largest
@@ -672,8 +625,8 @@ def render_charge(request: ChargeRequest) -> RenderedCharge:
         units=deployed.units,
         colour_range=colour_range,
         limit=limit,
-        elements=int(mesh.ne),
-        materials=tuple(str(name) for name in mesh.GetMaterials()),
+        elements=drawn.elements,
+        materials=tuple(str(name) for name in deployed.mesh.GetMaterials()),
     )
 
 

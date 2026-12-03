@@ -9,6 +9,8 @@ generated:
   by: claude-code/0.5.0-alpha.13
   at: '2026-10-14T00:00:00Z'
 verified:
+- by: process:tests/tier1/test_scenes.py::test_ver44_a_field_scene_samples_the_solved_field_s_extremes
+  at: '2026-12-03T00:00:00Z'
 - by: process:tests/tier1/test_gui_selftest.py::test_rsk13_the_selftest_names_the_payloads_it_must_carry
   at: '2026-11-21T00:00:00Z'
 - by: process:tests/tier1/test_gui_screens.py::test_ver78_a_rebound_shortcut_runs_its_command_and_the_old_chord_nothing
@@ -214,6 +216,18 @@ a wall* that a reader cannot distinguish from a converged depletion — which is
 The same call draws a **two-component vector** field without special handling: all five fields of
 the `epnp-ns` family (the potential, two concentrations, the velocity and the pressure) produce a
 scene from one code path, the vector one costing about 1.5x the scalars.
+
+### A scene samples each triangle at its nodes of the drawn order, so its extremes are the field's nodal ones **[tested: tests/tier1/test_scenes.py::test_ver44_a_field_scene_samples_the_solved_field_s_extremes]** {#a-scene-samples-each-triangle-at-its-nodes-of-the-drawn-order}
+
+`Draw(function, region, show=False, order=k).GetData()`, `k` at most 3, samples each triangle on
+the lattice `(i/k, j/k)`, its Lagrange nodes of order `k`, and sets `funcmin` and `funcmax` to the
+samples' extremes. A scalar field drawn at its own order therefore samples exactly its nodal
+values: on the test pore, primitive and logarithmic, each field's extremes equal those of its
+nodal array in `post.export.fields_of` within 5 × 10⁻¹⁵ of its largest size, a logarithmic
+concentration's those of c, not ln c. A two-component vector's extremes are its components' least
+and greatest, with a padding 0 among the samples. The element count of a scene on a region is the
+region's, 85 of the mesh's 124 for the fluid there. Measured 3 December 2026 (WP7.06); the library
+returns these as `post.scenes.Scene.sampled` and `elements`.
 
 ### A fixed colour range needs the scene's keys and the viewer's own settings **[verified][^wp31-plan]** {#a-fixed-colour-range-needs-the-scenes-keys-and-the-viewers-own-settings}
 
