@@ -38,13 +38,13 @@ by listing every correction as a deviation. To solve ePNP-NS, name the correctio
 
 | Section | Holds |
 |---|---|
-| `inputs` | Stage outputs supplied from outside, each by `path` and `format` (the §5.3.1 `inputs:` NOTE): a `mesh`, or a pore `profile` that stages 5 and 6 assemble and mesh, and optionally `charge` and `eps_r`, or a `pqr` of the structure's charges and radii, which replaces PDB2PQR and PROPKA (see [From a structure to a charge](charge.md#supplying-a-pqr)) |
+| `inputs` | Stage outputs supplied from outside, each by `path` and `format` (the §5.3.1 `inputs:` NOTE): a `mesh`, or a pore `profile` that stages 5 and 6 assemble and mesh, and optionally `charge`, by a file or by an analytic `form` (below), and `eps_r`, or a `pqr` of the structure's charges and radii, which replaces PDB2PQR and PROPKA (see [From a structure to a charge](charge.md#supplying-a-pqr)) |
 | `electrolyte` | Species and valences, concentration, temperature, the correction parameter file, and each correction's model and parts |
 | `boundary_conditions` | The bias, which electrode is grounded, and the wall conditions |
 | `physics` | The model (`epnp-ns`, `pnp-ns`, `pnp`, `pb`, `pb-linear`, `poisson`), the flow switches, the solid permittivities, which are set here and nowhere else, and `names`, the model's names of its solved fields (below) |
 | `numerics` | Element orders, the nonlinear and linear solvers, the continuation ladder, stabilisation, the wall-distance field, and the sizes of a generated mesh (`numerics.mesh`) |
 | `outputs` | Which quantities to report: `current`, `transport_numbers`, `eof_rate`, `rectification`, `analyte_force`, `fields` |
-| `structure`, `geometry` | The geometry pipeline: the structure file and its symmetry, the density map, the contour, the membrane and the reservoir, or `geometry.pore`, an idealised pore that stage 6 meshes. A `structure:` case walks every stage. See [Structures and trajectories](structures.md) and [From a structure to a mesh](geometry.md) |
+| `structure`, `geometry` | The geometry pipeline: the structure file and its symmetry, the density map, the contour, the membrane and the reservoir, or `geometry.pore`, an idealised pore of a registered shape that stage 6 meshes (below). A `structure:` case walks every stage. See [Structures and trajectories](structures.md) and [From a structure to a mesh](geometry.md) |
 | `charge` | Stage 7 on a structure: the pH, force field and titration of the protonation, a residue's pinned state (`edits`), the smearing of the deposit, and the two FR-15 switches, the ion-exclusion shell and the derived dielectric. See [From a structure to a charge](charge.md) |
 | `models` | The molecular, continuum and physics model files a study is merged over. See the [case-file reference](../_generated/reference/case-file.md#models) |
 | `variables` | Named values and expressions that a leaf of the case may name. See [§5.3.1's `variables:` NOTE](../_generated/model/specification/05-software-design/03-1-case-file.md) |
@@ -71,6 +71,37 @@ is not used, and `Definitions.unused` lists it.
 The table keys no stage: a renamed case reuses every stored stage of its twin. It is written in a physics model's
 file or in any case's `physics:` block; a study's own table replaces its model's whole. Maps and plot labels keep the
 library's names.
+
+### A pore's shape
+
+`geometry.pore.shape` names a registered shape, `cylinder` by default, and the shape's numbers are keys of
+`geometry.pore` beside it: a cylinder reads `radius_nm`, and a shape an installed package adds reads the keys it
+declares ([Extensions](extensions.md#a-pore-shape-a-charge-form-and-a-stage)). A key the shape does not read, and
+one it reads that is missing, are refused when the case is resolved, naming `geometry.pore.<key>`. Each is a number,
+which a variable or an expression may give and a sweep may vary.
+
+### A charge written in the case
+
+`inputs.charge` takes a `form` in place of a `path`: a registered analytic form of the fixed charge, the library's
+`uniform`, `gaussian_ring` or `slab` or one an installed package adds, evaluated on a grid the case states:
+
+```yaml
+inputs:
+  charge:
+    form:
+      name: gaussian_ring
+      quantity: areal_charge_density
+      parameters: {centre_r_nm: 6, centre_z_nm: 0, width_nm: 1, charge_e: -2}
+      origin_nm: [0, -6]
+      spacing_nm: [0.1, 0.1]
+      shape: [121, 121]
+      q_net_e: -2
+```
+
+`origin_nm` and `spacing_nm` are `(r, z)` and `shape` is `(n_r, n_z)`. `q_net_e`, when set, is the net charge the
+grid is checked against, and a form's charge parameter, `gaussian_ring`'s `charge_e`, takes its sign. Each
+parameter is a case leaf that keys stage 7. A `form` is written alone: beside `path`, `artefact` or `format` it is
+refused.
 
 ## Validation
 

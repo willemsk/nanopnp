@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -136,13 +136,11 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.07](wp7.07-the-librarys-shape.md), the library's shape (R6 to R8, R10; QR-14; FR-25; FR-27; VER-64; VER-93; MOD-08; RUL-7.07-1 to RUL-7.07-4; REV-7.18-2), 3 December 2026 | `Project` reaches six parts, `models`, `studies`, `runs`, `inputs`, `storage` and `window`, in `api/project/`, no part importing the package; a script calls a part. A stage reads only what it is handed and builds no upstream stage; `Session.inputs` hands it what the walk does. A registry is a `core.registry.Registry` naming its door and case paths; one a case names joins `pipeline.checks.REGISTRIES`, which the case check and the manifest's extensions read. WP7.08's three doors take this shape. An output states the record keys it writes, and resolution reserves their symbols from `physics.names`. `Registrar.API_VERSION` is 0 until v1.0, each break listed in the release notes; a stage of one's own writes `nanopnp/stage/<name>/v0.8` |
 
-### WP7.08 — The entry points (RUL-P7.1-2; REV-6.17-1; REV-6.17-3; RUL-7.08-1 to RUL-7.08-4)
+### WP7.08 — delivered
 
-A registry of pore shapes behind `geometry.pore.shape`, a shape handed over as the wall's outline or as the whole
-drawing, its numbers keys of `geometry.pore`; a charge form a case writes at `inputs.charge.form`; a stage from an
-installed package; each through the registrar and named in the manifest. `reproduce` reports an extension whose
-version or digest differs. VER-94, a Tier 2 test per door on a second fixture package. One package, its plan over
-the plan's limits ([its plan](wp7.08-the-entry-points.md)).
+| Package | Live |
+|---|---|
+| [WP7.08](wp7.08-the-entry-points.md), the entry points (FR-09; FR-25; FR-27; QR-08; QR-14; VER-94; RUL-7.08-1 to RUL-7.08-4; REV-6.17-1; REV-6.17-3), 3 December 2026 | A pore shape is a `geometry.shapes.PORE_SHAPES` entry, an outline or a drawing, its numbers keys of `geometry.pore` checked at resolution; a cylinder's case hash and region key are held. A charge form is a case's `inputs.charge.form`; a document naming an installed form is refused. An installed stage walks after the pipeline's own and before a session's, keying only its artefact. The manifest names each extension; a reproduction reports a moved one, compares no artefact hash then, and refuses an absent one. `API_VERSION` stays 0 |
 
 ### WP7.09 — The model's open terms (AY6; REV-223, REV-224, REV-257, REV-255, REV-230)
 

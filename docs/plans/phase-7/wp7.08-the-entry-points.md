@@ -1,10 +1,21 @@
 # WP7.08 — The entry points
 
-**Status: in progress.** Drafted on 3 December 2026 on the code at `4e19fd5`, under `/np-carry`, by Fable
-5.2 at high effort; rewritten that day by a second helper on Fable 5.2 at high effort for the author's three answers
-(RUL-7.08-1 to RUL-7.08-3), and finished by a third on Opus 5.5 at high effort, one package over the plan's caps by
-the author's ruling (RUL-7.08-4). It inherits WP7.07's `core.registry.Registry` and `pipeline.checks.REGISTRIES`,
-and WP6.17's registrar.
+**Status: delivered, 3 December 2026.**
+An installed package adds a pore shape through `Registrar.pore_shape`, its wall, or `pore_drawing`, its whole
+region, behind `geometry.pore.shape`, the shape's numbers keys of `geometry.pore` (FR-09; RUL-7.08-1, RUL-7.08-2:
+`tests/tier1/test_pore_shapes.py`); a charge form a case writes at `inputs.charge.form` (FR-27; IF-05;
+RUL-7.08-3: `tests/tier1/test_charge_forms.py`); and a stage every walk takes after the pipeline's own (FR-27:
+`tests/tier1/test_extensions.py`). The manifest names each; a shape and a form key the solve, a stage its own
+artefact. A reproduction reports a moved extension and refuses an absent one (QR-08; REV-6.17-3). VER-94:
+`tests/tier2/test_installed_package.py`, each cone 0.286 % from the closed form. REV-6.17-1 and REV-6.17-3 are fixed.
+Live: a cylinder's case hash and region key are held; `API_VERSION` stays 0; a reproduction with a moved extension
+compares no artefact hash, and its numbers decide (§5.5's NOTE).
+
+Drafted on 3 December 2026 on the code at `4e19fd5`, under `/np-carry`, by Fable 5.2 at high effort; rewritten that
+day by a second helper on Fable 5.2 at high effort for the author's three answers (RUL-7.08-1 to RUL-7.08-3), and
+finished by a third on Opus 5.5 at high effort, one package over the plan's caps by the author's ruling
+(RUL-7.08-4). It inherits WP7.07's `core.registry.Registry` and `pipeline.checks.REGISTRIES`, and WP6.17's
+registrar.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where the two disagree, the plan is wrong.
@@ -452,6 +463,13 @@ quadrature leg 3.3 × 10⁻⁵ against 10⁻⁴.
   `docs/guide/case-files.md` (a shape's keys, `inputs.charge.form`), `changelog.d/wp7.08.md`, REV-6.17-1 and
   REV-6.17-3 to `status: fixed`, this plan's Outcome and `docs/plans/phase-7/current.md` (D8); done when
   `uv run just docs` builds and the land's push gate passes. **Executor:** main
+
+> **Outcome — VER-94 measured, and a reproduction's hashes.** Each cone, the outline's and the drawn one,
+> 1.403605 × 10⁻⁸ S against the closed form's 1.407632 × 10⁻⁸ S, 0.286 %; their electrolyte and membrane areas
+> equal to 10⁻⁹; the ring's `q_mesh_e` 6.82 × 10⁻⁵ from −2; the eleven tests of the file 12 s. The solve key holds
+> each extension's version, so a reproduction at 2.0.1 moved every hash from the solve on and exited 1: with an
+> extension moved, `reproduce` now compares no artefact hash and says so in `Reproduction.unchecked`, and §5.5's
+> NOTE states it (`d584d03`). `nanopnp env` lists four registrations, not five.
 
 ### Verification
 
