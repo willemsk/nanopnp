@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import correction_file
-from nanopnp.materials.forms import FORM_PARAMETERS, FORMS
+from nanopnp.materials.forms import CORRECTION_FORMS
 
 SCHEMA: str = "nanopnp/corrections/v0.5"
 
@@ -45,11 +45,12 @@ class FitBlock(BaseModel):
 
     @model_validator(mode="after")
     def _check_coefficients(self) -> FitBlock:
-        if self.form not in FORMS:
-            known = ", ".join(sorted(FORMS))
+        registered = CORRECTION_FORMS.find(self.form)
+        if registered is None:
+            known = ", ".join(CORRECTION_FORMS.names())
             raise ValueError(f"unknown correction form {self.form!r}; registered forms are {known}")
         present = set(self.coefficients)
-        expected = FORM_PARAMETERS[self.form]
+        expected = registered.parameters
         unknown = sorted(present - expected)
         missing = sorted(expected - present)
         if unknown or missing:

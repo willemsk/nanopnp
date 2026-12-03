@@ -12,9 +12,9 @@ import pytest
 
 from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.core.stages import (
+    STAGES,
     CancelFlag,
     Cancelled,
-    _catalogue,
     check_cancelled,
     create,
     describe,
@@ -50,11 +50,11 @@ def _in_subprocess(script: str) -> dict[str, object]:
 def test_ver25_every_stage_describes_itself_without_importing_it() -> None:
     script = (
         "import sys, json;"
-        "from nanopnp.core.stages import registered_stages;"
-        "names = [d.name for d in registered_stages()];"
+        "from nanopnp.core.stages import descriptions;"
+        "names = [d.name for d in descriptions()];"
         "facts = {d.name: [d.summary()[k] for k in ('takes_workspace', 'takes_store',"
         " 'key_is_artefact', 'weight', 'needs_section', 'optional_inputs')]"
-        " for d in registered_stages()};"
+        " for d in descriptions()};"
         "print(json.dumps({'names': names, 'facts': facts,"
         " 'ngsolve': 'ngsolve' in sys.modules,"
         " 'solve': 'nanopnp.solve.stage' in sys.modules,"
@@ -114,11 +114,11 @@ def test_ver25_session_stages_describe_without_importing() -> None:
     script = (
         "import sys, json;"
         "from nanopnp.api.session import Session;"
-        "from nanopnp.core.stages import registered_stages;"
+        "from nanopnp.core.stages import descriptions;"
         "info = Session().stages;"
         "same = [(i.name, i.number, i.title, i.inputs, i.outputs, i.schema) for i in info]"
         " == [(d.name, d.number, d.title, d.inputs, d.outputs, d.artefact_schema)"
-        " for d in registered_stages()];"
+        " for d in descriptions()];"
         "print(json.dumps({'same': same, 'count': len(info),"
         " 'loaded': sorted(m for m in sys.modules if m in {'ngsolve', 'nanopnp.solve.stage',"
         " 'nanopnp.materials.stage', 'nanopnp.charge.stage', 'nanopnp.mesh.ingest',"
@@ -126,12 +126,12 @@ def test_ver25_session_stages_describe_without_importing() -> None:
     )
     found = _in_subprocess(script)
     assert found["same"] is True
-    assert found["count"] == len(__import__("nanopnp.core.stages").core.stages.registered_stages())
+    assert found["count"] == len(__import__("nanopnp.core.stages").core.stages.descriptions())
     assert found["loaded"] == []
 
 
 def test_ver25_a_stage_description_matches_the_stage_it_describes() -> None:
-    for name, entry in _catalogue().items():
+    for name, entry in STAGES.items():
         module_name, _, attribute = entry.target.partition(":")
         stage = getattr(importlib.import_module(module_name), attribute)()
         assert stage.name == name

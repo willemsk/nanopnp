@@ -24,7 +24,7 @@ from nanopnp.materials.electrolyte import (
     Electrolyte,
     log_clamp_activations,
 )
-from nanopnp.materials.forms import FORM_PARAMETERS, FORMS
+from nanopnp.materials.forms import CORRECTION_FORMS
 from nanopnp.pipeline.case import resolve
 
 REL_TOL = 5e-4  # the published check values are quoted to four significant figures
@@ -293,7 +293,9 @@ def test_corrections_reject_an_unknown_block_key() -> None:
 
 
 def test_every_form_declares_its_parameters() -> None:
-    assert set(FORM_PARAMETERS) == set(FORMS)
+    assert CORRECTION_FORMS.names()
+    for name, form in CORRECTION_FORMS.items():
+        assert form.parameters, name
 
 
 SECOND_FILE_CASE = """

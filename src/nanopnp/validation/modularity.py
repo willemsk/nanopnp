@@ -597,20 +597,33 @@ def _extract_constant_or_attr(node: ast.AST | None) -> str | None:
     return None
 
 
-def _registered_stages(stages: Module) -> list[tuple[str, str]]:
+def _stage_registrations(stages: Module) -> list[tuple[ast.Call, str]]:
+    # Each ``STAGES.register(name, StageEntry(StageDescription(...), "module:attr"))``.
     found = []
     for node in ast.walk(stages.tree):
         if not (isinstance(node, ast.Call) and _called(node) == "register" and len(node.args) >= 2):
             continue
-        description, target = node.args[0], node.args[1]
-        if not (isinstance(target, ast.Constant) and isinstance(target.value, str)):
+        entry = node.args[1]
+        if not (isinstance(entry, ast.Call) and _called(entry) == "StageEntry"):
             continue
-        if isinstance(description, ast.Call):
-            for keyword in description.keywords:
-                if keyword.arg == "name":
-                    name = _extract_constant_or_attr(keyword.value)
-                    if name is not None:
-                        found.append((name, target.value))
+        if len(entry.args) < 2:
+            continue
+        description, target = entry.args[0], entry.args[1]
+        if isinstance(description, ast.Call) and (
+            isinstance(target, ast.Constant) and isinstance(target.value, str)
+        ):
+            found.append((description, target.value))
+    return found
+
+
+def _registered_stages(stages: Module) -> list[tuple[str, str]]:
+    found = []
+    for description, target in _stage_registrations(stages):
+        for keyword in description.keywords:
+            if keyword.arg == "name":
+                name = _extract_constant_or_attr(keyword.value)
+                if name is not None:
+                    found.append((name, target))
     return found
 
 
@@ -742,14 +755,7 @@ def undeclared_reads(
 
 def _registered_inputs(stages: Module) -> list[tuple[str, str, frozenset[str]]]:
     found = []
-    for node in ast.walk(stages.tree):
-        if not (isinstance(node, ast.Call) and _called(node) == "register" and len(node.args) >= 2):
-            continue
-        description, target = node.args[0], node.args[1]
-        if not (isinstance(target, ast.Constant) and isinstance(target.value, str)):
-            continue
-        if not isinstance(description, ast.Call):
-            continue
+    for description, target in _stage_registrations(stages):
         facts = {keyword.arg: keyword.value for keyword in description.keywords}
         name_node, inputs = facts.get("name"), facts.get("inputs")
         name = _extract_constant_or_attr(name_node)
@@ -759,7 +765,7 @@ def _registered_inputs(stages: Module) -> list[tuple[str, str, frozenset[str]]]:
                 for raw_item in inputs.elts
                 if (item := _extract_constant_or_attr(raw_item)) is not None
             )
-            found.append((name, target.value, declared))
+            found.append((name, target, declared))
     return found
 
 
@@ -889,12 +895,12 @@ EXTENSION_POINTS: tuple[_Point, ...] = (
     _Point("corrections", "registry", "materials/models.py", "files:corrections"),
     _Point("physics models", "registry", "physics/registry.py", "call:register"),
     _Point("stabilisation", "registry", "physics/stabilisation.py", "call:register"),
-    _Point("charge forms", "registry", "charge/fields.py", "call:register_form"),
+    _Point("charge forms", "registry", "charge/fields.py", "call:register"),
     _Point("mesher", "registry", "mesh/meshers.py", "call:register"),
     _Point("linear solver", "registry", "numerics/linear.py", "call:register"),
     _Point("outputs", "registry", "post/outputs.py", "call:register"),
     _Point("steric models", "registry", "physics/steric.py", "call:register"),
-    _Point("correction forms", "branch", "materials/forms.py", "assign:FORMS"),
+    _Point("correction forms", "registry", "materials/forms.py", "call:register"),
 )
 
 
@@ -913,20 +919,6 @@ def _members(module: Module, how: str, data: Path) -> tuple[str, ...]:
                 and isinstance(node.value.args[0], ast.Constant)
             ):
                 found.append(str(node.value.args[0].value))
-    elif mode == "assign":
-        for statement in module.tree.body:
-            assigned = _assignment(statement)
-            if assigned is None or assigned[0] != name:
-                continue
-            value = assigned[1]
-            keys = value.keys if isinstance(value, ast.Dict) else [value]
-            found = [
-                str(c.value)
-                for key in keys
-                if key is not None
-                for c in ast.walk(key)
-                if isinstance(c, ast.Constant) and isinstance(c.value, str)
-            ]
     elif mode == "files":
         found = [path.stem for path in sorted((data / name).glob("*.yaml"))]
     elif mode == "literal":

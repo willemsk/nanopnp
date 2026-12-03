@@ -940,7 +940,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
 
 
 def test_ver71_every_case_leaf_is_classified_once_in_both_directions() -> None:
-    from nanopnp.core.stages import registered_stages
+    from nanopnp.core.stages import descriptions
     from nanopnp.io.case_paths import case_fields
     from nanopnp.validation.case_leaves import KINDS, LEAVES
 
@@ -951,7 +951,7 @@ def test_ver71_every_case_leaf_is_classified_once_in_both_directions() -> None:
         assert leaf.kind in KINDS, path
         assert leaf.reason.strip(), path
         if leaf.kind == "stage":
-            assert leaf.consumer in {stage.name for stage in registered_stages()}, path
+            assert leaf.consumer in {stage.name for stage in descriptions()}, path
     solve = {path for path, leaf in LEAVES.items() if leaf.kind == "solve"}
     assert solve == {path for path, _ in SOLVE_PROBES} | {
         "physics.model",

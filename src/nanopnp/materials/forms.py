@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from typing import Protocol, TypeAlias
 
-from nanopnp.core.errors import UnknownNameError
+from nanopnp.core.registry import Registry
 from nanopnp.core.typing import Numeric
 
 __all__ = [
-    "FORMS",
-    "FORM_PARAMETERS",
+    "CORRECTION_FORMS",
     "NGSOLVE_OPS",
     "NUMPY_OPS",
+    "Form",
     "MathOps",
     "NGSolveOps",
     "Numeric",
@@ -186,31 +187,33 @@ def logistic_plus(p: Mapping[str, float], d: Numeric, ops: MathOps = NUMPY_OPS) 
 
 FormFunction: TypeAlias = Callable[[Mapping[str, float], Numeric, MathOps], Numeric]
 
-FORMS: Mapping[str, FormFunction] = {
-    "inverse_poly_half": inverse_poly_half,
-    "poly_jones_dole": poly_jones_dole,
-    "poly_quadratic": poly_quadratic,
-    "gavish_langevin": gavish_langevin,
-    "exponential_saturation_plus": exponential_saturation_plus,
-    "logistic_plus": logistic_plus,
-}
 
-FORM_PARAMETERS: Mapping[str, frozenset[str]] = {
-    "inverse_poly_half": frozenset({"P1", "P2", "P3", "P4"}),
-    "poly_jones_dole": frozenset({"P1", "P2", "P3", "P4"}),
-    "poly_quadratic": frozenset({"P1", "P2"}),
-    "gavish_langevin": frozenset({"P0", "P1", "P2"}),
-    "exponential_saturation_plus": frozenset({"P1", "P2"}),
-    "logistic_plus": frozenset({"P1", "P2"}),
-}
+@dataclass(frozen=True)
+class Form:
+    """A registered correction form, and the coefficients its fit block carries."""
+
+    function: FormFunction
+    parameters: frozenset[str]
+
+
+CORRECTION_FORMS: Registry[Form] = Registry("correction form")
+"""The forms a correction file's fit block names at ``form`` (PHY-11)."""
 
 
 def get_form(name: str) -> FormFunction:
     """Return the correction form registered under ``name``; refuse an unknown name."""
-    try:
-        return FORMS[name]
-    except KeyError:
-        known = ", ".join(sorted(FORMS))
-        raise UnknownNameError(
-            f"unknown correction form {name!r}; registered forms are {known}"
-        ) from None
+    return CORRECTION_FORMS.get(name).function
+
+
+CORRECTION_FORMS.register(
+    "inverse_poly_half", Form(inverse_poly_half, frozenset({"P1", "P2", "P3", "P4"}))
+)
+CORRECTION_FORMS.register(
+    "poly_jones_dole", Form(poly_jones_dole, frozenset({"P1", "P2", "P3", "P4"}))
+)
+CORRECTION_FORMS.register("poly_quadratic", Form(poly_quadratic, frozenset({"P1", "P2"})))
+CORRECTION_FORMS.register("gavish_langevin", Form(gavish_langevin, frozenset({"P0", "P1", "P2"})))
+CORRECTION_FORMS.register(
+    "exponential_saturation_plus", Form(exponential_saturation_plus, frozenset({"P1", "P2"}))
+)
+CORRECTION_FORMS.register("logistic_plus", Form(logistic_plus, frozenset({"P1", "P2"})))

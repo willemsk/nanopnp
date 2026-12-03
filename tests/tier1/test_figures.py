@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.core.stages import FIGURE_FREE, _catalogue, figure_target, walk_order
+from nanopnp.core.stages import FIGURE_FREE, STAGES, figure_target, walk_order
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.quality import element_quality
@@ -18,7 +18,7 @@ from nanopnp.post.fields import FieldInfo, SolutionFields
 
 
 def test_figure_classification_both_ways() -> None:
-    entries = _catalogue()
+    entries = dict(STAGES.items())
     for name in walk_order():
         declared = entries[name].figure is not None
         assert declared != (name in FIGURE_FREE), name

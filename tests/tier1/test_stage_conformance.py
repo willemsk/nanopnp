@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,6 @@ from nanopnp.core.stages import (
     StageDescription,
     create,
     describe,
-    register,
     walk_order,
 )
 from nanopnp.io.artefact import Artefact, StageInputs
@@ -104,10 +104,13 @@ def _description(**facts: object) -> StageDescription:
 
 
 @pytest.fixture
-def scratch_registry(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
-    copy = dict(stages._REGISTRY)
-    monkeypatch.setattr(stages, "_REGISTRY", copy)
-    return copy  # type: ignore[return-value]
+def scratch_registry() -> Iterator[None]:
+    with stages.STAGES.scoped():
+        yield
+
+
+def register(description: StageDescription, target: str) -> None:
+    stages.STAGES.register(description.name, stages.StageEntry(description, target))
 
 
 # -- the protocol -------------------------------------------------------------
@@ -191,7 +194,7 @@ def test_ver64_each_optional_input_is_one_a_case_drops() -> None:
 
 
 def test_ver64_a_stage_whose_case_drops_a_required_input_is_not_walked(
-    scratch_registry: dict[str, object],
+    scratch_registry: None,
 ) -> None:
     register(_description(inputs=("case", "contour")), "nanopnp.external:ExternalStage")
     profile = _shipped_cases()["profile"]
@@ -204,7 +207,7 @@ def test_ver64_a_stage_whose_case_drops_a_required_input_is_not_walked(
 
 
 def test_ver64_a_stage_walks_without_an_optional_input_its_case_drops(
-    scratch_registry: dict[str, object],
+    scratch_registry: None,
 ) -> None:
     register(
         _description(inputs=("case", "contour"), optional_inputs=("contour",)),
@@ -218,11 +221,11 @@ def test_ver64_a_stage_walks_without_an_optional_input_its_case_drops(
 
 def test_ver64_the_walk_is_registration_order_with_the_case_first() -> None:
     assert walk_order() == WALK
-    assert walk_order() != tuple(d.name for d in stages.registered_stages())
+    assert walk_order() != tuple(d.name for d in stages.descriptions())
 
 
 def test_ver64_a_stage_registered_later_is_walked_after_the_rest(
-    scratch_registry: dict[str, object],
+    scratch_registry: None,
 ) -> None:
     register(_description(), "nanopnp.external:ExternalStage")
     assert walk_order() == (*WALK, "external")

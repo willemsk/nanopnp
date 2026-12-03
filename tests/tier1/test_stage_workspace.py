@@ -14,10 +14,10 @@ from nanopnp.io.workspace import scratch_directory
 
 def _workspace_stages() -> list[tuple[str, Path]]:
     found = []
-    for description in registry.registered_stages():
+    for description in registry.descriptions():
         if not description.takes_workspace:
             continue
-        module = registry._REGISTRY[description.name].target.partition(":")[0]
+        module = registry.STAGES.get(description.name).target.partition(":")[0]
         origin = importlib.util.find_spec(module).origin  # type: ignore[union-attr]
         found.append((description.name, Path(str(origin))))
     return found

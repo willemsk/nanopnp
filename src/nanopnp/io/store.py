@@ -24,7 +24,7 @@ else:
 
 from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.paths import store_root
-from nanopnp.core.stages import registered_stages
+from nanopnp.core.stages import descriptions
 from nanopnp.io.artefact import CHARGE_GRID_SCHEMA, PROTONATION_FRAME_SCHEMA, Artefact, timestamp
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -470,7 +470,7 @@ class Store:
 
 
 def _current_schemas() -> tuple[str, ...]:
-    return tuple(d.artefact_schema for d in registered_stages()) + AUXILIARY_SCHEMAS
+    return tuple(d.artefact_schema for d in descriptions()) + AUXILIARY_SCHEMAS
 
 
 def _version(text: str) -> tuple[int, ...]:
