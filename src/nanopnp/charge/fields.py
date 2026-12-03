@@ -12,7 +12,8 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from nanopnp.core.constants import ELEMENTARY_CHARGE
-from nanopnp.core.errors import EXIT_GATE, InvalidValueError, MissingFileError, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, MissingFileError, NanopnpError
+from nanopnp.core.registry import Registry
 from nanopnp.core.typing import Expression, Mesh
 from nanopnp.density.grid import (
     RadialGrid,
@@ -352,7 +353,8 @@ class FieldDocument(_Strict):
     def _form_charge(self) -> tuple[str, float] | None:
         if self.form is None:
             return None
-        parameter = form_charge_parameter(self.form.name)
+        registered = CHARGE_FORMS.find(self.form.name)
+        parameter = None if registered is None else registered.charge_parameter
         if parameter is None or parameter not in self.form.parameters:
             return None
         return f"form.parameters.{parameter}", self.form.parameters[parameter]
@@ -472,54 +474,38 @@ def load_grid(document: FieldDocument, *, base: Path) -> RadialGrid:
 FormBuilder: TypeAlias = "Callable[[np.ndarray, np.ndarray, Mapping[str, float]], np.ndarray]"
 """A named form: the two axes in nm and its parameters, to SI values ``[i_z, i_r]``."""
 
-_FORMS: dict[str, FormBuilder] = {}
-_CHARGE_PARAMETERS: dict[str, str] = {}
+
+@dataclass(frozen=True)
+class Form:
+    """A registered analytic field form, and the parameter that states its charge in e."""
+
+    builder: FormBuilder
+    charge_parameter: str | None = None
+
+
+CHARGE_FORMS: Registry[Form] = Registry("field form")
+"""The analytic forms a field document names at ``form.name``."""
 
 
 def _sign(value: float) -> int:
     return (value > 0.0) - (value < 0.0)
 
 
-def register_form(name: str, builder: FormBuilder, *, charge_parameter: str | None = None) -> None:
-    """Register an analytic field form under name; refuse a name already taken.
-
-    Parameters
-    ----------
-    charge_parameter
-        The parameter that states the form's total charge in e, if one does.
-    """
-    if name in _FORMS:
-        raise InvalidValueError(f"field form {name!r} is already registered")
-    _FORMS[name] = builder
-    if charge_parameter is not None:
-        _CHARGE_PARAMETERS[name] = charge_parameter
-
-
-def form_charge_parameter(name: str) -> str | None:
-    """Return the parameter of a registered form that states its charge, or None."""
-    return _CHARGE_PARAMETERS.get(name)
-
-
-def registered_forms() -> tuple[str, ...]:
-    """Return every registered form name, sorted."""
-    return tuple(sorted(_FORMS))
-
-
 def create_form(spec: FormSpec) -> RadialGrid:
     """Return the grid a FormSpec describes, in canonical SI units."""
     import numpy as np
 
-    builder = _FORMS.get(spec.name)
-    if builder is None:
+    registered = CHARGE_FORMS.find(spec.name)
+    if registered is None:
         raise FieldDocumentError(
             f"field form {spec.name!r} is not registered; the forms are "
-            f"{', '.join(registered_forms()) or 'none'}"
+            f"{', '.join(CHARGE_FORMS.names()) or 'none'}"
         )
     n_r, n_z = spec.shape
     r_nm = spec.origin_nm[0] + spec.spacing_nm[0] * np.arange(n_r, dtype=np.float64)
     z_nm = spec.origin_nm[1] + spec.spacing_nm[1] * np.arange(n_z, dtype=np.float64)
     try:
-        values = builder(r_nm, z_nm, spec.parameters)
+        values = registered.builder(r_nm, z_nm, spec.parameters)
     except KeyError as error:
         raise FieldDocumentError(
             f"field form {spec.name!r} needs a parameter {error.args[0]!r} the document does not "
@@ -556,9 +542,9 @@ def _slab(r_nm: np.ndarray, z_nm: np.ndarray, parameters: Mapping[str, float]) -
     return np.where(inside_r & inside_z, float(parameters["value"]), 0.0)
 
 
-register_form("uniform", _uniform)
-register_form("gaussian_ring", _gaussian_ring, charge_parameter="charge_e")
-register_form("slab", _slab)
+CHARGE_FORMS.register("uniform", Form(_uniform))
+CHARGE_FORMS.register("gaussian_ring", Form(_gaussian_ring, charge_parameter="charge_e"))
+CHARGE_FORMS.register("slab", Form(_slab))
 
 
 @dataclass(frozen=True)

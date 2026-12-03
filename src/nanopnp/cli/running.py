@@ -58,20 +58,20 @@ def _run(args: argparse.Namespace) -> int:
 
 def _stage(args: argparse.Namespace) -> int:
     from nanopnp.api.session import Session
-    from nanopnp.core.stages import registered_stages
+    from nanopnp.core.stages import descriptions
 
     if args.list:
         if args.export is not None:
             args.parser.error("--list writes no artefact; --export needs a stage and a case file")
         # Answered from the registry alone: no stage module, NGSolve or netgen is imported.
-        descriptions = registered_stages()
+        described = descriptions()
         payload: dict[str, Canonicalisable] = {
-            "stages": [description.summary() for description in descriptions]
+            "stages": [description.summary() for description in described]
         }
         lines = [
             f"{description.number:>2}  {description.name:<11} {description.title:<28} "
             f"{description.artefact_schema}"
-            for description in descriptions
+            for description in described
         ]
         _emit(payload, lines, as_json=args.json)
         return EXIT_OK

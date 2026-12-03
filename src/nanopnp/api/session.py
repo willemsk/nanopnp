@@ -19,8 +19,8 @@ from nanopnp.core.stages import (
     SolveHook,
     StageHook,
     StageOption,
+    descriptions,
     figure_target,
-    registered_stages,
     walk_order,
 )
 from nanopnp.io.store import Store
@@ -257,7 +257,7 @@ class Session:
         """Every stage, by stage number, then the stages of one's own in registration order."""
         built_in = [
             (description, figure_target(description.artefact_schema) is not None)
-            for description in registered_stages()
+            for description in descriptions()
         ]
         own = [(stage.describe(), False) for stage in self._own.values()]
         return tuple(
@@ -320,7 +320,7 @@ class Session:
         number = (
             self._own[label].number
             if label in self._own
-            else 1 + max(d.number for d in registered_stages()) + len(self._own)
+            else 1 + max(d.number for d in descriptions()) + len(self._own)
         )
         stage = FunctionStage(function, name=label, number=number)
         unknown = [parameter for parameter in stage.parameters if parameter not in known]

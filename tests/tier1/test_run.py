@@ -17,10 +17,9 @@ from nanopnp.charge.stage import (
     gate_parameters,
     smoothed_dielectric_deviations,
 )
-from nanopnp.core import stages as stages_module
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.hashing import file_hash
-from nanopnp.core.stages import StageDescription, _catalogue, describe, register, walk_order
+from nanopnp.core.stages import STAGES, StageDescription, StageEntry, describe, walk_order
 from nanopnp.io.artefact import CASE_SCHEMA, StageInputs
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, MANIFEST_SCHEMA
 from nanopnp.io.resolved import ResolvedCase
@@ -55,7 +54,7 @@ def test_ver32_the_pipeline_is_registered_and_in_dependency_order() -> None:
 
 
 def _catalogue_descriptions() -> tuple[object, ...]:
-    return tuple(entry.description for entry in _catalogue().values())
+    return tuple(entry.description for _, entry in STAGES.items())
 
 
 # -- the deviations a stage reads off its own artefact -------------------
@@ -241,29 +240,32 @@ def test_qr08_a_truncated_walk_does_not_overwrite_the_record_of_the_full_run(
 def test_qr08_a_complete_walk_is_complete_when_its_case_drops_the_last_registered_stage(
     cylindrical_pore_case: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(stages_module, "_REGISTRY", dict(stages_module._REGISTRY))
-    register(
-        StageDescription(
-            name="external",
-            number=13,
-            title="External",
-            inputs=("case", "solve"),
-            outputs=(),
-            artefact_schema="external/v1",
-            takes_workspace=False,
-            takes_store=False,
-            key_is_artefact=False,
-            weight=0.1,
-            needs_section="structure",
-            optional_inputs=(),
-        ),
-        "nanopnp.external:ExternalStage",
-    )
-    result = Session(Store(tmp_path / "store"), workspace=tmp_path / "work", write=False).run(
-        Case.load(cylindrical_pore_case)
-    )
-    assert result.stages[-1].name == "report"
-    assert not result.directory.name.startswith("run-probe-upto-"), result.directory.name
+    with STAGES.scoped():
+        STAGES.register(
+            "external",
+            StageEntry(
+                StageDescription(
+                    name="external",
+                    number=13,
+                    title="External",
+                    inputs=("case", "solve"),
+                    outputs=(),
+                    artefact_schema="external/v1",
+                    takes_workspace=False,
+                    takes_store=False,
+                    key_is_artefact=False,
+                    weight=0.1,
+                    needs_section="structure",
+                    optional_inputs=(),
+                ),
+                "nanopnp.external:ExternalStage",
+            ),
+        )
+        result = Session(Store(tmp_path / "store"), workspace=tmp_path / "work", write=False).run(
+            Case.load(cylindrical_pore_case)
+        )
+        assert result.stages[-1].name == "report"
+        assert not result.directory.name.startswith("run-probe-upto-"), result.directory.name
 
 
 @pytest.mark.parametrize("linesep", ["\n", "\r\n"])
