@@ -22,3 +22,7 @@ WP7.06: the shell's numbers into the library (QR-13; VER-44; VER-60; RUL-7.06-1,
   `nanopnp.post.deployed`; `nanopnp.gui.web.analysis.MAP_PERCENTILE`, now in `nanopnp.plot.data`, and `CUT_POINTS`,
   which `plot.data.CUTLINE_POINTS` replaces; `nanopnp.gui.web.continuum_tools.BINS`, which `QUALITY_BINS` replaces;
   `nanopnp.gui.web.tools.MEMBRANE_OFF_NM`, now in `nanopnp.structure.orient`.
+- **Removed** (code; REV-7.06-1): the render child's 3D scene of the deployed charge or χ, which no screen asked
+  for: `nanopnp.gui.render.render_charge`, `RenderedCharge`, `CHI_RANGE`, and `ChargeRequest`'s `renderer` and
+  `elements`; the render child writes no `viewer/charge.*` or `viewer/chi.*`. A `ChargeRequest` asks for each
+  element's mean, which the meso suite draws; `nanopnp.post.scenes.coefficient_scene` stays.

@@ -10,7 +10,8 @@ cuts, `plot/data.py`; the quality bars, `mesh/quality.py`, one rule, a bar count
 `tests/tier1/test_deployed.py`, `test_charge_fields.py`, `test_scenes.py`; VER-44: `test_scenes.py`; the rest
 in `test_figures.py`, `test_mesh_quality.py`, `test_structure_axis.py`. Live: a view's number is computed in the
 library and drawn by the shell; a charge's scale and a field map's keep their two rules until Phase 8's design
-round; `gui` stays in VER-65's set through `gui/web/selftest.py`; REV-7.06-1 waits for WP7.07.
+round; `gui` stays in VER-65's set through `gui/web/selftest.py`; the render child's 3D scene of the deployed charge,
+which no screen asked for, went after the review (REV-7.06-1).
 
 Planned on 3 December 2026 on the code at `078128e`, under `/np-carry`, the draft and the rest by Fable 5.2 at
 high effort. It inherits WP7.04's reader of a field, `post.fields.field_at`, and the library's two existing makers
@@ -65,7 +66,7 @@ row of `post/`. No identifier is born.
 | D6. The axis's angles | `axis_of_angles` and `angles_of_axis`, exact: the tilt of the axis's line, 0° to 90°, as `PreparationRecord.tilt_deg`; the azimuth 0 on z. The shell rounds both to three decimals and shows azimuth 0 where the rounded tilt is 0, as today | A typed angle is written to the file a walk reads; rounding is display. Decided by the plan |
 | D7. The tests | Each number has a Tier 1 test in a file that imports no `gui` module, so the workbench's rebuild removes none; the three shell tests of VER-60 keep every assertion | The phase's verification row; §8.2.13 N1. Decided by the plan |
 | D8. What breaks | Nothing a user writes; on a screen, D5's count alone. `gui.render.deployed_coefficient`, `DeployedCoefficient` and `ChargeQuantity`, and `gui.web.analysis.MAP_PERCENTILE` and `CUT_POINTS`, go; `changelog.d/wp7.06.md` lists them and D5's change | No name of `PUBLIC`, schema or extension interface moves. Decided by the plan |
-| D9. The 3D scenes | `field_scene(solution, field)` and `coefficient_scene(deployed)` return a `Scene`: `ngsolve.webgui`'s data, the name drawn, the element count and the sampled extremes. The library holds what is drawn: a field's domain, branch, scale and order. The render child keeps the run's state and artefacts, the `restore` call, the fixed colour range, the scene files and their sweep | RUL-7.06-1; a function of a solution, as D3's of a case. `gui/render.py` then imports no backend, and `gui/web/selftest.py` keeps `gui` in VER-65's set. Decided by the plan |
+| D9. The 3D scenes | `field_scene(solution, field)` and `coefficient_scene(deployed)` return a `Scene`: `ngsolve.webgui`'s data, the name drawn, the element count and the sampled extremes. The library holds what is drawn: a field's domain, branch, scale and order. The render child keeps the run's state and artefacts, the `restore` call, the fixed colour range, the scene files and their sweep. After the review the author pulled REV-7.06-1 in: the render child's scene of the deployed coefficient, which no screen asked for, goes, and `coefficient_scene` stays for a notebook and Phase 8's views | RUL-7.06-1; a function of a solution, as D3's of a case. `gui/render.py` then imports no backend, and `gui/web/selftest.py` keeps `gui` in VER-65's set. Decided by the plan |
 
 ### Grounding
 
@@ -280,7 +281,9 @@ residues or within the tolerance. `tools.py` keeps the rounding and the warning'
 > test: it is no numerical gate (§8.2.13 N1). `tests/tier1/test_meso_charge.py` imports `_volumes_m3` from
 > `test_deployed.py`. Each item's test files passed before its commit; the land runs Tiers 1 and 2. The review
 > fixed six findings (the hunt's five and its own, four tests outside the test scope dropped) and left
-> none; REV-7.06-1 stays deferred to WP7.07. Measured cost: plan 0.5 agent hours, 2 sub-agents; carry 1 session, 7
+> none. The author then pulled REV-7.06-1 in ("Delete"): `render_charge`, `RenderedCharge`, `CHI_RANGE` and
+> `ChargeRequest`'s `renderer` and `elements` went, with `viewer/charge.*` and `viewer/chi.*`, and
+> `test_gui_render.py`'s check of χ's mean over the protein moved to `test_deployed.py` on `deployed_coefficient`. Measured cost: plan 0.5 agent hours, 2 sub-agents; carry 1 session, 7
 > sub-agents, 1.6 agent hours, 4 touches, 2.1 agent hours in all, against the estimate of about three; claude-fable-5-2
 > 0.16 M out, 24 M cached, claude-opus-5-5 0.14 M out, 29 M cached, claude-sonnet-5-5 0.00 M out, 0 M cached (the
 > carry's).
@@ -307,7 +310,6 @@ own module fixture, written as `test_gui_render.py:charged_run`, and takes `_vol
 ### Out of scope
 
 - `gui` in VER-65's set, held by `gui/web/selftest.py`, and the renderer's host pages: Phase 8's rebuild.
-- The 3D charge scene that no screen asks for: WP7.07's sweep (REV-7.06-1).
 - One colour-scale rule for a charge and a field: Phase 8's design round.
 - The shell's reads of a run's record and store past `api` (`gui/render.py:_resolved_run`,
   `_recorded_artefact`; the survey's §5), and typed layers for the (r, z) view: Phase 8's rebuild.

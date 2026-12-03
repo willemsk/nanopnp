@@ -17,7 +17,7 @@ elements a click on it fills.
 **What could go wrong.** A number could have changed on its way: each is compared in its test with the stored record
 or a value worked by hand, and the review reads the moves again.
 
-**Your call.** Merge WP7.06 once CI is green. The review left no new item; REV-7.06-1, the 3D charge scene no screen asks for, stays deferred to WP7.07.
+**Your call.** Merge WP7.06 once CI is green. The review left no new item, and REV-7.06-1, the 3D charge scene no screen asks for, is fixed as you ruled: it went.
 
 ## Position
 
@@ -34,7 +34,7 @@ or a value worked by hand, and the review reads the moves again.
 - **WP7.06, the shell's numbers into the library, is built and reviewed** on its pull request
   ([its plan](wp7.06-the-shells-numbers-into-the-library.md);
   [the rulings](../../../specification/history/wp7.06-the-shells-numbers-into-the-library.md), RUL-7.06-1,
-  RUL-7.06-2); REV-7.06-1, the 3D charge scene that no screen asks for, is deferred to WP7.07.
+  RUL-7.06-2); REV-7.06-1, the 3D charge scene that no screen asked for, went at the author's pull-in.
 - **Next:** the author merges WP7.06 once CI is green; the repository tags it, the next alpha of `v0.8.0`.
   The review dropped four tests outside the test scope and fixed three small findings. **By scope after it:**
   `/np-plan wp 7.07`, the library's shape.

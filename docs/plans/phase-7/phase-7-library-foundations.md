@@ -128,7 +128,7 @@ last number. No other stream is open, so no package waits on one.
 
 | Package | Live |
 |---|---|
-| [WP7.06](wp7.06-the-shells-numbers-into-the-library.md), the shell's numbers into the library (QR-13; VER-44; VER-60; RUL-7.06-1, RUL-7.06-2), 3 December 2026 | A number a view shows is computed in the library, beside the data it reads, with a Tier 1 test that imports no `gui` module; the shell draws it. `post.deployed` and `post.scenes` hold the deployed coefficient, its element means and the data of a 3D scene; a quality bar counts `mesh.quality.in_band`'s members; a charge's colour scale and a field map's keep their two rules (`plot.data.colour_scale`, `map_scale`) until Phase 8's design round. `gui` imports no `numerics` and stays in VER-65's set through `gui/web/selftest.py`. WP7.07 sweeps the 3D charge scene no screen asks for (REV-7.06-1) |
+| [WP7.06](wp7.06-the-shells-numbers-into-the-library.md), the shell's numbers into the library (QR-13; VER-44; VER-60; RUL-7.06-1, RUL-7.06-2), 3 December 2026 | A number a view shows is computed in the library, beside the data it reads, with a Tier 1 test that imports no `gui` module; the shell draws it. `post.deployed` and `post.scenes` hold the deployed coefficient, its element means and the data of a 3D scene; a quality bar counts `mesh.quality.in_band`'s members; a charge's colour scale and a field map's keep their two rules (`plot.data.colour_scale`, `map_scale`) until Phase 8's design round. `gui` imports no `numerics` and stays in VER-65's set through `gui/web/selftest.py`. The render child's 3D charge scene, which no screen asked for, goes (REV-7.06-1) |
 
 ### WP7.07 — The library's shape (R6 to R8, R10; MOD-08)
 

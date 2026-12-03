@@ -15,14 +15,13 @@ from string import Template
 from typing import TYPE_CHECKING, TypeAlias
 
 from nanopnp.core.errors import MissingFileError
-from nanopnp.plot.data import colour_scale
 from nanopnp.post.deployed import (
     ChargeQuantity,
     DeployedCoefficient,
     deployed_coefficient,
     element_means,
 )
-from nanopnp.post.scenes import coefficient_scene, drawable_fields, field_scene
+from nanopnp.post.scenes import drawable_fields, field_scene
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess
@@ -36,7 +35,6 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "CHARGE_ELEMENTS_FILENAME",
-    "CHI_RANGE",
     "READY_FLAG",
     "RENDERER_DIRECTORY",
     "RENDERER_INTEGRITY",
@@ -51,20 +49,17 @@ __all__ = [
     "RenderProcess",
     "RenderRequest",
     "Rendered",
-    "RenderedCharge",
     "RenderedElements",
     "RenderedFields",
     "host_document",
     "host_page",
     "render",
-    "render_charge",
     "render_charge_elements",
     "render_fields",
     "scene_stem",
 ]
 
-# The webgui version netgen.webgui's template pins for the locked NGSolve; test_gui_render reads the
-# pin.
+# The webgui version netgen.webgui's template pins for the locked NGSolve.
 RENDERER_VERSION = "0.2.39"
 
 RENDERER_INTEGRITY = (
@@ -86,10 +81,6 @@ RENDERER_URL = f"{RENDERER_ROUTE}/webgui.js"
 
 # Never an artefact and never hashed: a picture of a converged state is a view of a result (§5.3.2).
 VIEWER_DIRNAME = "viewer"
-
-# Fixed: a solid fraction lies in [0, 1], and a scale following the data would make a constant 1
-# look varying.
-CHI_RANGE = (0.0, 1.0)
 
 READY_FLAG = "__nanopnp_viewer"
 
@@ -336,42 +327,10 @@ CHARGE_ELEMENTS_FILENAME = "charge.elements.npz"
 
 @dataclass(frozen=True)
 class ChargeRequest:
-    """What the charge view asks for: a run's deployed charge or ``chi``.
-
-    Parameters
-    ----------
-    elements
-        Write each element's mean to :data:`CHARGE_ELEMENTS_FILENAME`, for the (r, z) canvas,
-        in place of a ``webgui`` scene.
-    """
+    """What the charge map asks for: each element's mean of a run's deployed charge or ``chi``."""
 
     run: str
     quantity: ChargeQuantity = "charge"
-    renderer: str = RENDERER_SOURCE
-    elements: bool = False
-
-
-@dataclass(frozen=True)
-class RenderedCharge:
-    """The deployed coefficient was drawn; the paths and the scale it was drawn on.
-
-    Parameters
-    ----------
-    colour_range
-        The fixed ``(min, max)`` of the colour map.
-    limit
-        The largest magnitude the scene samples, printed beside the picture.
-    """
-
-    document: str
-    scene: str
-    quantity: ChargeQuantity
-    name: str
-    units: str
-    colour_range: tuple[float, float]
-    limit: float
-    elements: int
-    materials: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -392,9 +351,7 @@ class RenderedElements:
     elements: int
 
 
-RenderEvent: TypeAlias = (
-    Rendered | RenderedCharge | RenderedElements | RenderedFields | RenderFailed
-)
+RenderEvent: TypeAlias = Rendered | RenderedElements | RenderedFields | RenderFailed
 
 
 def _state_path(run: Path) -> Path:
@@ -473,20 +430,6 @@ def _stage7_need(resolved: ResolvedCase) -> str | None:
     if resolved.derives_eps_r:
         return "a derived solid fraction"
     return None
-
-
-def _write_scene(
-    run: Path, stem: str, scene: dict[str, object], *, renderer: str, title: str
-) -> tuple[Path, Path]:
-    directory = run / VIEWER_DIRNAME
-    directory.mkdir(parents=True, exist_ok=True)
-    scene_path = directory / f"{stem}.json"
-    document_path = directory / f"{stem}.html"
-    payload = json.dumps(scene)
-    _replace(scene_path, payload)
-    _replace(document_path, host_document(payload, renderer=renderer, title=title))
-    logger.info("%s scene written to %s (%d bytes)", title, document_path, len(payload))
-    return scene_path, document_path
 
 
 def _fix_range(scene: dict[str, object], colour_range: tuple[float, float]) -> None:
@@ -595,41 +538,6 @@ def _deployed(run: Path, quantity: ChargeQuantity) -> DeployedCoefficient:
     return deployed_coefficient(resolved, mesh_artefact, charge_artefact, quantity)
 
 
-def render_charge(request: ChargeRequest) -> RenderedCharge:
-    """Draw a run's deployed charge or ``chi`` into its ``viewer/``."""
-    import numpy as np
-
-    run = Path(request.run)
-    deployed = _deployed(run, request.quantity)
-    drawn = coefficient_scene(deployed)
-    scene = drawn.data
-    # The sampled extremes are drawn and the range fixed, so autoscale cannot move zero off centre.
-    sampled = drawn.sampled
-    if request.quantity == "charge":
-        scale = colour_scale(np.asarray(sampled))
-        limit = scale.largest
-        colour_range = scale.full()
-    else:
-        limit = sampled[1]
-        colour_range = CHI_RANGE
-    _fix_range(scene, colour_range)
-
-    scene_path, document_path = _write_scene(
-        run, request.quantity, scene, renderer=request.renderer, title=deployed.name
-    )
-    return RenderedCharge(
-        document=str(document_path),
-        scene=str(scene_path),
-        quantity=request.quantity,
-        name=deployed.name,
-        units=deployed.units,
-        colour_range=colour_range,
-        limit=limit,
-        elements=drawn.elements,
-        materials=tuple(str(name) for name in deployed.mesh.GetMaterials()),
-    )
-
-
 def render_charge_elements(request: ChargeRequest) -> RenderedElements:
     """Write each element's mean of a run's deployed charge or ``chi`` into its ``viewer/``.
 
@@ -673,10 +581,8 @@ def _worker(request: AnyRequest, events: Queue[RenderEvent]) -> None:
     try:
         if isinstance(request, FieldsRequest):
             events.put(render_fields(request))
-        elif isinstance(request, ChargeRequest) and request.elements:
-            events.put(render_charge_elements(request))
         elif isinstance(request, ChargeRequest):
-            events.put(render_charge(request))
+            events.put(render_charge_elements(request))
         else:
             events.put(render(request))
     except BaseException as error:

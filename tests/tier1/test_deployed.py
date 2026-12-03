@@ -1,4 +1,4 @@
-"""VER-60: the deployed charge and its element means keep the charge the solve assembles."""
+"""VER-60: the deployed charge, its element means and chi keep what the solve assembles."""
 
 from __future__ import annotations
 
@@ -90,3 +90,28 @@ def test_ver60_the_element_means_sum_to_q_mesh_and_read_back_whole(
         np.testing.assert_array_equal(getattr(read, key), getattr(means, key))
     assert (read.materials, read.name, read.units) == (means.materials, means.name, means.units)
     assert not (tmp_path / "charge.elements.partial.npz").exists()
+
+
+def test_ver60_the_deployed_chi_s_mean_over_protein_is_the_record_s(charged_run: Path) -> None:
+    # A chi other than the one the solve derives, or one taken over the wrong material, has
+    # another mean over the protein.
+    import ngsolve as ngs
+
+    run = open_run(charged_run)
+    chi = deployed_coefficient(
+        run.resolved, run.artefacts.get("mesh"), run.artefacts.get("charge"), "chi"
+    )
+    assert chi.units == "1"
+    protein = chi.mesh.Materials("protein")
+    mean = chi.measures.integrate(
+        chi.coefficient, chi.mesh, definedon=protein, what="chi over protein"
+    ) / chi.measures.integrate(ngs.CF(1.0), chi.mesh, definedon=protein)
+    record = json.loads((charged_run / "run.json").read_text(encoding="utf-8"))
+    entry = record["artefacts"]["charge"]
+    artefact = Store(Path(record["store"])).get(entry["schema"], entry["hash"])
+    assert artefact is not None
+    recorded = {
+        means["material"]: means["mean"] for means in artefact.summary["eps_r"]["material_means"]
+    }
+    assert mean == pytest.approx(recorded["protein"], rel=1e-12)
+    assert 0.0 < recorded["protein"] < 1.0

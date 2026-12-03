@@ -875,7 +875,7 @@ class _MesoPane(_ContinuumPane):
         held = _RENDERS.get(record)
         if held is not None and (held.running or not held.answered):
             return
-        process = RenderProcess(ChargeRequest(run=str(record), elements=True))
+        process = RenderProcess(ChargeRequest(run=str(record)))
         process.start()
         _RENDERS[record] = process
 
