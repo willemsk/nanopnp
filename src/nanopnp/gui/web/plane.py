@@ -30,6 +30,7 @@ from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk
 from nanopnp.plot.data import (
+    ColourScale,
     MeshElements,
     RegionDrawing,
     axis_label,
@@ -740,7 +741,7 @@ def deployed_layer(
     limit = scale_of.largest
     top = 1.0
     if charge:
-        top = _span(limit, scale_of.clip, span)
+        top = scale_of.reach(span)
         scale = [-top, top]
         palette = _charge_palette(positive)
     else:
@@ -782,15 +783,6 @@ def _charge_palette(positive: Literal["blue", "red"], *, dark: bool = False) -> 
     if positive == "blue":
         return _stops(lookup_table("diverging_dark_r" if dark else "diverging_r"))
     return _stops(lookup_table("diverging_dark" if dark else "diverging"))
-
-
-def _span(limit: float, clip: float, span: float | None) -> float:
-    """Return how far a charge's scale runs each side of zero: ``span``, else the clip."""
-    # An all-zero charge still needs a range a colour map can divide by.
-    for value in (span, clip, limit):
-        if value is not None and value > 0.0:
-            return value
-    return 1.0
 
 
 def charge_ends(positive: Literal["blue", "red"] = "blue") -> tuple[str, str]:
@@ -847,7 +839,7 @@ def charge_plane(
     elif shown is None:
         notes.append(NO_LATTICE)
     else:
-        top = _span(shown.limit, shown.clip, span)
+        top = ColourScale(shown.limit, shown.clip).reach(span)
         layers.append(
             {
                 "id": "lattice",

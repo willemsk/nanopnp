@@ -54,6 +54,7 @@ __all__ = [
     "DISPLAY",
     "FIELD_ALIASES",
     "LUMEN_NM",
+    "MAP_PERCENTILE",
     "OVERLAY_LEVEL",
     "OVERLAY_SMOOTHING_NM",
     "OVERLAY_SPACING_NM",
@@ -65,6 +66,7 @@ __all__ = [
     "Count",
     "DensityAtoms",
     "Display",
+    "MapScale",
     "MeshElements",
     "Moved",
     "NewtonRung",
@@ -77,6 +79,7 @@ __all__ = [
     "SweepCurves",
     "atoms_r_z_m",
     "axial_cutline",
+    "axial_cuts",
     "axial_section",
     "axis_label",
     "boundary_edges",
@@ -98,6 +101,7 @@ __all__ = [
     "fluid_outline_nm",
     "inside_outline",
     "lumen_window_nm",
+    "map_scale",
     "mesh_elements",
     "newton_history",
     "protonation_charges",
@@ -833,6 +837,23 @@ class ColourScale:
     largest: float
     clip: float
 
+    def reach(self, span: float | None = None) -> float:
+        """Return how far the scale runs each side of zero, ``span`` where given.
+
+        The first of ``span``, the clip and the largest size that is above zero; 1 where none
+        is, a range a colour map can divide by.
+        """
+        for value in (span, self.clip, self.largest):
+            if value is not None and value > 0.0:
+                return value
+        return 1.0
+
+    def full(self) -> tuple[float, float]:
+        """Return the range symmetric about zero to the largest size; ``(-1, 1)`` where it is 0."""
+        if self.largest > 0.0:
+            return -self.largest, self.largest
+        return -1.0, 1.0
+
 
 def colour_scale(values: np.ndarray) -> ColourScale:
     """Return the colour scale of a charge's values: the :data:`CLIP_PERCENTILE` of its size.
@@ -848,6 +869,62 @@ def colour_scale(values: np.ndarray) -> ColourScale:
     if not carried.size:
         return ColourScale(0.0, 0.0)
     return ColourScale(float(carried.max()), float(np.percentile(carried, CLIP_PERCENTILE)))
+
+
+MAP_PERCENTILE = 99.0
+"""The percentile of a quantity's size a field map's scale across zero opens on, as the charge
+map's does: a few nodes beside a charged atom then do not wash out the rest."""
+
+
+@dataclass(frozen=True)
+class MapScale:
+    """A field map's colour scale: its ends, whether it clips the values, and whether it is signed.
+
+    Parameters
+    ----------
+    signed
+        The scale is centred on zero and takes a diverging map.
+    """
+
+    low: float
+    high: float
+    clipped: bool
+    signed: bool
+
+    @property
+    def ends(self) -> tuple[float, float]:
+        """The scale's ``(low, high)``."""
+        return self.low, self.high
+
+
+def map_scale(
+    values: np.ndarray, nodal: tuple[float, float], *, typed: tuple[float, float] | None = None
+) -> MapScale:
+    """Return a field map's colour scale over ``values``, the field read on the map's grid.
+
+    A typed range is taken as given, signed where it crosses zero. Otherwise the scale is signed
+    where the values cross zero and the field's nodal range ``nodal`` does too, and spans the
+    :data:`MAP_PERCENTILE` of every finite size, zeros included; a value read between nodes can
+    cross zero where the nodes keep one sign. A one-signed scale spans the values, widened by
+    0.5 each side where they are one number; no finite value gives ``(0, 1)``.
+    """
+    import numpy as np
+
+    if typed is not None:
+        return MapScale(typed[0], typed[1], False, typed[0] < 0.0 < typed[1])
+    array = np.asarray(values, dtype=np.float64)
+    finite = array[np.isfinite(array)]
+    if not finite.size:
+        return MapScale(0.0, 1.0, False, False)
+    low, high = float(finite.min()), float(finite.max())
+    if low < 0.0 < high and nodal[0] < 0.0 < nodal[1]:
+        largest = max(-low, high)
+        top = float(np.percentile(np.abs(finite), MAP_PERCENTILE))
+        top = top if top > 0.0 else largest
+        return MapScale(-top, top, top < largest, True)
+    if high > low:
+        return MapScale(low, high, False, False)
+    return MapScale(low - 0.5, high + 0.5, False, False)
 
 
 OVERLAY_SPACING_NM = 0.2
@@ -1364,6 +1441,32 @@ def axial_cutline(
         z_nm = np.linspace(points[:, 1].min() / _NM, points[:, 1].max() / _NM, CUTLINE_POINTS)
     z = np.asarray(z_nm, dtype=np.float64)
     return z, sampled(fields, quantity, np.full_like(z, r_nm), z)
+
+
+def axial_cuts(
+    runs: Sequence[SolutionFields],
+    quantity: str,
+    *,
+    r_nm: float,
+    window_nm: tuple[float, float, float, float] | None = None,
+) -> tuple[np.ndarray, tuple[np.ndarray, ...]]:
+    """Return ``(z_nm, values)`` along ``r = r_nm`` for several runs, a row of values per run.
+
+    The :data:`CUTLINE_POINTS` samples span the z every run's whole domain and the window,
+    ``(r0, r1, z0, z1)`` in nm, share; a point outside a run's domain is NaN.
+    """
+    import numpy as np
+
+    lows, highs = [], []
+    for fields in runs:
+        z_of = np.asarray(fields.whole[0], dtype=np.float64)[:, 1] * 1e9
+        lows.append(float(z_of.min()))
+        highs.append(float(z_of.max()))
+    if window_nm is not None:
+        lows.append(window_nm[2])
+        highs.append(window_nm[3])
+    z_nm = np.linspace(max(lows), min(highs), CUTLINE_POINTS)
+    return z_nm, tuple(axial_cutline(fields, quantity, r_nm=r_nm, z_nm=z_nm)[1] for fields in runs)
 
 
 def radial_cutline(
