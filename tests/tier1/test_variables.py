@@ -171,6 +171,20 @@ def test_ver36_a_shapes_own_key_reads_its_unit_from_its_suffix() -> None:
         resolve(_case(length, geometry__pore__turns="a"), SOURCE)
 
 
+def test_ver36_a_charge_forms_parameter_reads_its_unit_from_its_suffix() -> None:
+    # A form's parameters are one mapping, so a member's unit is its own name's or none.
+    length = {"a": {"value": 20, "unit": "angstrom"}}
+    voltage = {"V": {"value": 50, "unit": "mV"}}
+    count = {"n": {"value": 3, "unit": "dimensionless"}}
+    at = "inputs__charge__form__parameters__"
+    resolved, _ = resolve(_case(length, **{f"{at}width_nm": "a"}), SOURCE)
+    assert resolved["inputs"]["charge"]["form"]["parameters"]["width_nm"] == 2.0
+    with pytest.raises(CaseValidationError, match=r"parameters\.width_nm.*meter"):
+        resolve(_case(voltage, **{f"{at}width_nm": "V"}), SOURCE)
+    resolved, _ = resolve(_case(count, **{f"{at}value": "2*n"}), SOURCE)
+    assert resolved["inputs"]["charge"]["form"]["parameters"]["value"] == 6.0
+
+
 def test_fr39_a_literal_at_a_numeric_field_stays_a_literal() -> None:
     # `wall_h_nm: auto` is the schema's word; reading it as a variable would refuse every case.
     case = _case({"a": {"value": 1, "unit": "nm"}}, numerics__mesh__wall_h_nm="auto")

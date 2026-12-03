@@ -8,6 +8,7 @@ import inspect
 from collections.abc import Callable, Iterable
 from typing import ClassVar
 
+from nanopnp.charge.fields import CHARGE_FORMS, Form, FormBuilder
 from nanopnp.core import extensions
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import CanonicalisationError, canonical
@@ -254,6 +255,24 @@ class Registrar:
         digest = handed_digest(draw)
         PORE_SHAPES.register(name, PoreShape(_shape_parameters(name, parameters), draw=draw))
         self._record("pore_shape", name, digest)
+
+    def charge_form(
+        self, name: str, builder: FormBuilder, *, charge_parameter: str | None = None
+    ) -> None:
+        """Register an analytic fixed-charge form, selected by ``inputs.charge.form.name``.
+
+        Parameters
+        ----------
+        builder
+            Called as ``builder(r_nm, z_nm, parameters)`` with the grid's two axes in nm and the
+            case's parameters of the form; returns the SI density as an array ``[i_z, i_r]``.
+        charge_parameter
+            The parameter that states the form's charge in e, held to the sign of ``q_net_e``.
+        """
+        self._open("charge_form")
+        digest = handed_digest(builder)
+        CHARGE_FORMS.register(name, Form(builder, charge_parameter))
+        self._record("charge_form", name, digest)
 
     def output(
         self,

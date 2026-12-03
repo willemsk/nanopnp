@@ -84,6 +84,15 @@ CONFIGURATION_PATHS: dict[str, str] = {
         "the idealised pore's shape is geometry the case declares (section 5.3.1 NOTE on "
         "geometry.pore); it is recorded with the region, not a model switch"
     ),
+    "inputs.charge.form.name": (
+        "the analytic form of a fixed-charge field the case supplies (section 5.3.1 NOTE on "
+        "inputs.charge); it is recorded with the charge, not a model switch"
+    ),
+    "inputs.charge.form.quantity": (
+        "whether a fixed-charge field the case supplies is an areal or a volume density "
+        "(section 5.3.1 NOTE on inputs.charge); it is recorded with the charge, not a model "
+        "switch"
+    ),
     "structure.symmetry.axis": (
         "how stage 1 finds the axis, not a model term: z is admitted only inside the 0.01 nm "
         "displacement budget from the detected axis (section 5.2 NOTE on stage 1)"

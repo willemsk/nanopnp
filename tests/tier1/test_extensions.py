@@ -22,9 +22,11 @@ from pydantic import BaseModel
 
 import nanopnp
 from nanopnp import Case, Session
+from nanopnp.charge import fields
 from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, classify
 from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
+from nanopnp.io.case import ChargeForm, SuppliedCharge
 from nanopnp.io.case_paths import field_at
 from nanopnp.materials import models as corrections
 from nanopnp.mesh import meshers
@@ -495,6 +497,9 @@ def _register_through(registrar: Registrar, door: str, name: str) -> None:
         "pore_shape": lambda: registrar.pore_shape(
             name, lambda parameters, thickness_nm: [], parameters=("radius_nm",)
         ),
+        "charge_form": lambda: registrar.charge_form(
+            name, fields.CHARGE_FORMS.get("uniform").builder
+        ),
     }
     doors[door]()
 
@@ -507,6 +512,17 @@ def test_fr25_an_extension_selected_at_each_registry_path_is_in_the_case_record(
     (chosen,) = [each for each in REGISTRIES if each.door == door]
     name = f"probe-{door.replace('_', '-')}"
     document = loads_case(QUICKSTART.read_text(encoding="utf-8"))
+    if door == "charge_form":
+        # The quick-start case supplies no charge, so a form of the library's stands in first.
+        form = ChargeForm(
+            name="gaussian_ring",
+            quantity="areal_charge_density",
+            origin_nm=(0.0, 0.0),
+            spacing_nm=(0.1, 0.1),
+            shape=(2, 2),
+        )
+        inputs = document.inputs.model_copy(update={"charge": SuppliedCharge(form=form)})
+        document = document.model_copy(update={"inputs": inputs})
     with contextlib.ExitStack() as stack:
         for each in REGISTRIES:
             stack.enter_context(each.scoped())

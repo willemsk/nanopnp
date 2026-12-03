@@ -41,6 +41,7 @@ from nanopnp.charge.fields import (
     ConservationReport,
     FieldDocument,
     FieldDocumentError,
+    case_field,
     check_conservation,
     check_deposit_conservation,
     conservation,
@@ -201,10 +202,16 @@ class ResolvedFields:
         if isinstance(self.charge, DepositedCharge):
             record["charge"] = {"source": "deposited", **self.charge.deposit.summary()}
         elif self.charge is not None:
+            source = self.charge.source
+            # A form written in the case has no document; the case records it.
+            document: dict[str, Canonicalisable] = (
+                {}
+                if source is None
+                else {"document": source.name, "document_sha256": file_hash(source)}
+            )
             record["charge"] = {
                 **self.charge.document.summary(),
-                "document": self.charge.source.name,
-                "document_sha256": file_hash(self.charge.source),
+                **document,
                 "grid": self.charge.grid.descriptor(),
                 "grid_digest": self.charge.grid.digest(),
                 "conservation": (
@@ -256,8 +263,13 @@ def gate_parameters(resolved: ResolvedCase, fields: ResolvedFields) -> dict[str,
 
 def read_fields(resolved: ResolvedCase) -> ResolvedFields:
     """Read the fields a case supplies, without gating them on the mesh."""
+    supplied = resolved.charge
     charge = (
-        None if resolved.charge is None else load_field(_field_path(resolved.charge, key="charge"))
+        None
+        if supplied is None
+        else case_field(supplied.form)
+        if supplied.form is not None
+        else load_field(_field_path(supplied, key="charge"))
     )
     eps_r = (
         None

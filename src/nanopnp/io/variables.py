@@ -7,7 +7,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import cache
-from typing import Any, Literal, get_args
+from typing import Any, Literal, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -66,6 +66,7 @@ SUFFIX_UNITS: dict[str, str] = {
 DIMENSIONLESS: frozenset[str] = frozenset(
     {
         "geometry.density.sharpness",
+        "inputs.charge.form.parameters",
         "geometry.contour.isolevel",
         "charge.ph",
         "charge.edits.0.radius_scale",
@@ -125,6 +126,10 @@ class Resolution:
 
 
 def _kind(annotation: FieldType) -> Literal["int", "float"] | None:
+    # A tuple is a pair of coordinates, written as numbers and never as an expression.
+    origin: object = get_origin(annotation)
+    if origin is tuple:
+        return None
     if hasattr(annotation, "__metadata__"):
         return _kind(get_args(annotation)[0])
     options = [annotation, *get_args(annotation)]

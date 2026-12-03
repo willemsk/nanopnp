@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from nanopnp.io.case import SuppliedArtefact
+from nanopnp.io.case import SuppliedArtefact, SuppliedCharge
 
 FORMS = {
     "charge": {
@@ -56,7 +56,8 @@ def _document(tmp_path: Path, key: str, declared: float | None) -> Path:
 
 
 def _resolved(key: str, path: Path, *, centre_z_nm: float, generates_mesh: bool) -> object:
-    supplied = SuppliedArtefact(path=path, format="field1")
+    kind = SuppliedCharge if key == "charge" else SuppliedArtefact
+    supplied = kind(path=path, format="field1")
     return SimpleNamespace(
         charge=supplied if key == "charge" else None,
         eps_r=supplied if key == "eps_r" else None,

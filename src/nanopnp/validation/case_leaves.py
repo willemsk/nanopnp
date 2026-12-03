@@ -384,6 +384,30 @@ LEAVES: dict[str, Leaf] = {
     "inputs.charge.groups": Leaf(
         "stage", "charge", "domain group mapping for supplied charge field in stage 7"
     ),
+    "inputs.charge.form.name": Leaf(
+        "stage", "charge", "registered analytic form of the fixed-charge field evaluated by stage 7"
+    ),
+    "inputs.charge.form.quantity": Leaf(
+        "stage", "charge", "areal or volume density the charge form holds in stage 7"
+    ),
+    "inputs.charge.form.parameters": Leaf(
+        "stage", "charge", "numeric parameters the charge form reads in stage 7"
+    ),
+    "inputs.charge.form.origin_nm": Leaf(
+        "stage", "charge", "first sample of the grid the charge form is evaluated on in stage 7"
+    ),
+    "inputs.charge.form.spacing_nm": Leaf(
+        "stage", "charge", "sample spacing of the grid the charge form is evaluated on in stage 7"
+    ),
+    "inputs.charge.form.shape": Leaf(
+        "stage", "charge", "sample counts of the grid the charge form is evaluated on in stage 7"
+    ),
+    "inputs.charge.form.q_net_e": Leaf(
+        "stage", "charge", "declared net charge the charge form is conserved against in stage 7"
+    ),
+    "inputs.charge.form.axis_cutoff_nm": Leaf(
+        "stage", "charge", "axis guard radius of the areal charge form in stage 7"
+    ),
     "inputs.eps_r.path": Leaf(
         "stage", "charge", "supplied relative permittivity field file read by stage 7"
     ),

@@ -30,6 +30,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     from nanopnp.charge.kernel import SourceAtoms
     from nanopnp.core.scaling import Scales
+    from nanopnp.io.case import ChargeForm
     from nanopnp.numerics.measures import Measures
 
 FIELD_SCHEMA = "nanopnp/field/v0.5"
@@ -407,13 +408,25 @@ def load_document(path: str | Path) -> FieldDocument:
             f"{source.name}: a field document is a mapping, not {type(payload).__name__}"
         )
     try:
-        return FieldDocument.model_validate(payload)
+        document = FieldDocument.model_validate(payload)
     except ValidationError as error:
-        problems = "; ".join(
-            f"{'.'.join(str(part) for part in problem['loc']) or '<document>'}: {problem['msg']}"
-            for problem in error.errors()
+        raise FieldDocumentError(f"{source.name}: {_problems(error)}") from error
+    installed = None if document.form is None else CHARGE_FORMS.used(document.form.name)
+    if installed is not None:
+        raise FieldDocumentError(
+            f"{source.name}: form {installed.name!r} is {installed.package} {installed.version}'s, "
+            "and a field document records no package: write it in the case at "
+            "inputs.charge.form",
+            case_paths=("inputs.charge.form",),
         )
-        raise FieldDocumentError(f"{source.name}: {problems}") from error
+    return document
+
+
+def _problems(error: ValidationError) -> str:
+    return "; ".join(
+        f"{'.'.join(str(part) for part in problem['loc']) or '<document>'}: {problem['msg']}"
+        for problem in error.errors()
+    )
 
 
 def load_grid(document: FieldDocument, *, base: Path) -> RadialGrid:
@@ -483,8 +496,10 @@ class Form:
     charge_parameter: str | None = None
 
 
-CHARGE_FORMS: Registry[Form] = Registry("field form")
-"""The analytic forms a field document names at ``form.name``."""
+CHARGE_FORMS: Registry[Form] = Registry(
+    "field form", door="charge_form", case_paths=("inputs.charge.form.name",)
+)
+"""The analytic forms a case names at ``inputs.charge.form.name``, a document at ``form.name``."""
 
 
 def _sign(value: float) -> int:
@@ -553,7 +568,7 @@ class ChargeField:
 
     document: FieldDocument
     grid: RadialGrid
-    source: Path
+    source: Path | None
     quadrature_order: ClassVar[int] = FIELD_QUADRATURE_ORDER
 
     def __post_init__(self) -> None:
@@ -666,6 +681,34 @@ def load_field(path: str | Path) -> ChargeField:
     return ChargeField(
         document=document, grid=load_grid(document, base=source.parent), source=source
     )
+
+
+def case_field(form: ChargeForm) -> ChargeField:
+    """Return the charge field a form written in the case at ``inputs.charge.form`` describes."""
+    payload: dict[str, object] = {
+        "schema": FIELD_SCHEMA,
+        "name": form.name,
+        "quantity": form.quantity,
+        "units": CANONICAL_UNITS[form.quantity],
+        "provenance": {"source": "inputs.charge.form"},
+        "form": {
+            "name": form.name,
+            "parameters": dict(form.parameters),
+            "origin_nm": form.origin_nm,
+            "spacing_nm": form.spacing_nm,
+            "shape": form.shape,
+        },
+        "q_net_e": form.q_net_e,
+    }
+    if form.axis_cutoff_nm is not None:
+        payload["axis_cutoff_nm"] = form.axis_cutoff_nm
+    try:
+        document = FieldDocument.model_validate(payload)
+    except ValidationError as error:
+        raise FieldDocumentError(
+            f"inputs.charge.form: {_problems(error)}", case_paths=("inputs.charge.form",)
+        ) from error
+    return ChargeField(document=document, grid=load_grid(document, base=Path()), source=None)
 
 
 def _relative(deviation: float, reference: float) -> float:

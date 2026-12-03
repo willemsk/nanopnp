@@ -104,6 +104,76 @@ class SuppliedArtefact(_Strict):
         return self
 
 
+FiniteNumber = Annotated[float, Field(allow_inf_nan=False)]
+
+
+class ChargeForm(_Strict):
+    """A fixed-charge field written in the case as a registered analytic form on a grid."""
+
+    name: str = Field(
+        description="Name of a registered analytic form, such as gaussian_ring or an installed one."
+    )
+    quantity: Literal["areal_charge_density", "volume_charge_density"] = Field(
+        description="What the form holds, in SI units: C/m^2 for an areal density, C/m^3 else."
+    )
+    parameters: dict[str, FiniteNumber] = Field(
+        default_factory=dict,
+        description=(
+            "Numeric parameters the form reads, by name. A charge parameter such as "
+            "gaussian_ring's charge_e (in e) and q_net_e must have one sign."
+        ),
+    )
+    origin_nm: tuple[FiniteNumber, FiniteNumber] = Field(
+        description="Coordinates (r, z) of the first sample the form is evaluated at, in nm."
+    )
+    spacing_nm: tuple[FiniteNumber, FiniteNumber] = Field(
+        description="Sample spacing (dr, dz) of the form's grid, in nm."
+    )
+    shape: tuple[int, int] = Field(description="Sample counts (n_r, n_z) of the form's grid.")
+    q_net_e: float | None = Field(
+        default=None,
+        allow_inf_nan=False,
+        description=(
+            "Declared net charge in e, which the grid is checked against. Unset: the grid "
+            "integral is used."
+        ),
+    )
+    axis_cutoff_nm: float | None = Field(
+        default=None,
+        ge=0.0,
+        allow_inf_nan=False,
+        description=(
+            "Axis cutoff (PHY-18) in nm: an areal charge density is set to zero for r below it. "
+            "Unset: a field document's default."
+        ),
+    )
+
+
+class SuppliedCharge(SuppliedArtefact):
+    """A supplied fixed-charge field: a document by path, or a form written in the case."""
+
+    form: ChargeForm | None = Field(
+        default=None,
+        description="An analytic form written in the case; give exactly one of path and form.",
+    )
+
+    @model_validator(mode="after")
+    def _exactly_one_source(self) -> SuppliedCharge:
+        given = [key for key in ("path", "artefact", "form") if getattr(self, key) is not None]
+        if len(given) != 1:
+            raise ValueError(
+                "inputs.charge names exactly one of path: (a field document on disk), "
+                "artefact: (a content hash that is in the store) and form: (an analytic form "
+                f"written in the case); it names {', '.join(given) or 'none'}."
+            )
+        if self.form is not None and (self.format is not None or self.groups):
+            raise ValueError(
+                "inputs.charge.form is written in the case and has no file, so it takes no "
+                "format: and no groups:. Remove them."
+            )
+        return self
+
+
 SUPPLIED_FIELDS: dict[str, str] = {
     "charge": "a fixed-charge field",
     "eps_r": "a dielectric field",
@@ -127,7 +197,7 @@ class Inputs(_Strict):
     """Supplied upstream artefacts, by the stage whose output each replaces."""
 
     mesh: SuppliedArtefact | None = None
-    charge: SuppliedArtefact | None = None
+    charge: SuppliedCharge | None = None
     eps_r: SuppliedArtefact | None = None
     profile: SuppliedArtefact | None = None
     pqr: SuppliedArtefact | None = None
@@ -283,7 +353,7 @@ class Reservoir(_Strict):
     radius_nm: float = 250.0
 
 
-PoreNumber = Annotated[float, Field(allow_inf_nan=False)]
+PoreNumber = FiniteNumber
 
 
 class Pore(BaseModel):

@@ -19,6 +19,7 @@ from nanopnp.io.case import (
     Smearing,
     Structure,
     SuppliedArtefact,
+    SuppliedCharge,
 )
 
 if TYPE_CHECKING:
@@ -82,7 +83,7 @@ class ResolvedCase:
     wall_distance_sources: str
     wall_distance_max_nm: float
     mesh: SuppliedArtefact | None
-    charge: SuppliedArtefact | None
+    charge: SuppliedCharge | None
     eps_r: SuppliedArtefact | None
     outputs: tuple[str, ...]
     declaration: ModelDeclaration
