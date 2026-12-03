@@ -271,9 +271,12 @@ rest moves code without changing what can be extended.
 
 **User-visible.** No.
 
-**Outcome:** post-1.0, §8.2.8 H5; brought forward to Phase 6's library-shape package, one registry shape with switches as data, by
-REV-272 and §8.2.50 AZ4 (22 November 2026). The package is Phase 7's, and its switches as data are Phase 6's
-kernel (§8.2.53 BC3, BC7, 24 November 2026).
+**Outcome:** fixed, [WP7.07](../plans/phase-7/wp7.07-the-librarys-shape.md). Ruled post-1.0 (§8.2.8 H5), brought
+forward by REV-272 and §8.2.50 AZ4 (22 November 2026) and given to Phase 7, its switches as data Phase 6's kernel
+(§8.2.53 BC3, BC7). Ten registries share `core.registry.Registry`, which states its noun, its extension door and
+the case paths it serves, and writes the duplicate and the unknown-name refusal once; `pipeline.checks.REGISTRIES`
+feeds the case check and the manifest's extensions. Stages stay lazy and corrections stay files: the registry's
+`found` reads the files beside its registered names.
 
 ### MOD-09 — Outputs and steric models are closed enumerations in the assembler
 
