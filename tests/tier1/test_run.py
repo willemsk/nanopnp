@@ -25,7 +25,8 @@ from nanopnp.io.artefact import CASE_SCHEMA, StageInputs
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, MANIFEST_SCHEMA
 from nanopnp.io.resolved import ResolvedCase
 from nanopnp.io.store import Store
-from nanopnp.mesh.ingest import IngestedMesh, MeshStage, exclusion_deviations
+from nanopnp.mesh.ingest import IngestedMesh, exclusion_deviations
+from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline import run as run_module
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.run import (

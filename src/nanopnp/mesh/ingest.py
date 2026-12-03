@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -16,17 +16,7 @@ from nanopnp.core.errors import (
     NanopnpError,
     UnknownNameError,
 )
-from nanopnp.core.hashing import Canonicalisable, file_hash
-from nanopnp.core.stages import (
-    CancelToken,
-    Progress,
-    StageDescription,
-    check_cancelled,
-    describe,
-    report,
-)
-from nanopnp.geometry.region import PAYLOAD_NAME, read_region
-from nanopnp.io.artefact import MESH_ARTEFACT_SCHEMA, MeshArtefact
+from nanopnp.core.hashing import file_hash
 from nanopnp.io.case import SuppliedArtefact
 from nanopnp.io.defaults import ContributedDeviation
 from nanopnp.io.vocabulary import (
@@ -34,20 +24,17 @@ from nanopnp.io.vocabulary import (
     VELOCITY,
     VELOCITY_AXIS,
 )
-from nanopnp.io.workspace import scratch_directory
-from nanopnp.mesh.adapter import MeshData, detect_format, read, write_msh41
+from nanopnp.mesh.adapter import MeshData, detect_format, read
 from nanopnp.mesh.primitives import (
     ELECTROLYTE_DOMAINS,
     PERMITTIVITY_EXEMPT,
 )
 from nanopnp.mesh.quality import QualityReport, check_quality, check_radii
-from nanopnp.mesh.sizing import case_sizes, resolve_wall_size
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.typing import Mesh
-    from nanopnp.io.artefact import Artefact, StageInputs
+    from nanopnp.io.artefact import Artefact
     from nanopnp.io.resolved import ResolvedCase
-    from nanopnp.io.store import Store
 
 logger = logging.getLogger(__name__)
 
@@ -587,201 +574,3 @@ def deployed_mesh(resolved: ResolvedCase, generated: Artefact | None) -> Ingeste
             "consumer reads the stage-6 mesh and never regenerates it"
         )
     return ingest(SuppliedArtefact(path=generated.payload[MESH_PAYLOAD], format="msh41"), resolved)
-
-
-class MeshStage:
-    """Stage 6: a supplied mesh file, or stage 5's region, to a tagged, gated mesh."""
-
-    name = "mesh"
-
-    def __init__(
-        self,
-        *,
-        workspace: Path | None = None,
-        overwrite_workspace: bool = False,
-        store: Store | None = None,
-    ) -> None:
-        self._workspace = Path(workspace) if workspace is not None else None
-        self._overwrite = overwrite_workspace
-        self._store = store
-
-    def describe(self) -> StageDescription:
-        """Return the registry's description of this stage."""
-        return describe(self.name)
-
-    def deviations(self, inputs: StageInputs) -> tuple[ContributedDeviation, ...]:
-        """Return the departures a supplied mesh contributes, from its artefact's materials."""
-        materials = inputs.require(self.name).parameters["materials"]
-        assert isinstance(materials, list)  # MeshArtefact writes it as one
-        return exclusion_deviations(str(name) for name in materials)
-
-    def key(self, inputs: StageInputs) -> Artefact:
-        """Return the artefact key this mesh will produce, without writing it."""
-        resolved = inputs.resolved
-        if resolved.generates_mesh:
-            return self._recipe(inputs, resolved)
-        if resolved.mesh is not None and resolved.mesh.artefact is not None:
-            return self._stored(resolved.mesh.artefact)
-        return self.artefact(self._ingest(inputs))
-
-    def _stored(self, digest: str) -> Artefact:
-        if self._store is None:
-            raise InvalidValueError(
-                f"inputs.mesh.artefact names the stored mesh {digest[:12]}, and this stage was "
-                "built without a store to read it from",
-                case_paths=("inputs.mesh.artefact",),
-            )
-        found = self._store.get(MESH_ARTEFACT_SCHEMA, digest)
-        if found is None:
-            raise MissingFileError(
-                f"inputs.mesh.artefact {digest} is not in the store at {self._store.root}; run "
-                "the case that generated this mesh through 'mesh' there, or supply "
-                "inputs.mesh.path: instead",
-                case_paths=("inputs.mesh.artefact", "inputs.mesh.path"),
-            )
-        return found
-
-    def _recipe(
-        self,
-        inputs: StageInputs,
-        resolved: ResolvedCase,
-        *,
-        payload: dict[str, Path] | None = None,
-        summary: dict[str, object] | None = None,
-    ) -> MeshArtefact:
-        region = inputs.require("region")
-        record = read_region(region.payload[PAYLOAD_NAME])
-        sizing = self._sizing(
-            resolved, idealised=record.is_idealised, exclusion=record.has_exclusion
-        )
-        return MeshArtefact(
-            region=region.hash,
-            materials=tuple(sorted(record.face_areas_nm2)),
-            boundaries=tuple(sorted(record.edge_counts)),
-            groups={},
-            sizing=sizing,
-            payload=payload,
-            summary=summary,
-        )
-
-    def _sizing(
-        self, resolved: ResolvedCase, *, idealised: bool, exclusion: bool
-    ) -> dict[str, Canonicalisable]:
-        from nanopnp.mesh.generate import idealised_recipe, sizing_parameters
-
-        if idealised:
-            return idealised_recipe(resolved)[2]
-        wall = resolve_wall_size(
-            resolved.document, permittivity_0=resolved.electrolyte.permittivity_0
-        )
-        return sizing_parameters(
-            wall,
-            case_sizes(resolved.document).scaled(wall.size_scale),
-            resolved.document.numerics.mesh.backend,
-            exclusion=exclusion,
-        )
-
-    def forecast_parameters(self, inputs: StageInputs) -> Mapping[str, Canonicalisable]:
-        """Return what a generated mesh keys by: its region's hash and its sizing.
-
-        The region's names follow from its hash, so the key reads nothing else of it.
-        """
-        resolved = inputs.resolved
-        if not resolved.generates_mesh:
-            return {}
-        return {
-            "region": inputs.require("region").hash,
-            "sizing": self._sizing(
-                resolved,
-                idealised=resolved.pore is not None,
-                exclusion=resolved.exclusion_offset_nm > 0.0,
-            ),
-        }
-
-    def run(
-        self,
-        inputs: StageInputs,
-        *,
-        progress: Progress | None = None,
-        cancel: CancelToken | None = None,
-    ) -> Artefact:
-        """Ingest the mesh, write the archival copy and emit the stage-6 artefact.
-
-        Raises
-        ------
-        Cancelled
-            If ``cancel`` turns true; no artefact is written.
-        """
-        resolved = inputs.resolved
-        if resolved.generates_mesh:
-            return self._generate(inputs, resolved, progress=progress, cancel=cancel)
-        if resolved.mesh is not None and resolved.mesh.artefact is not None:
-            return self._stored(resolved.mesh.artefact)
-        check_cancelled(cancel, "reading the mesh")
-        report(progress, 0.0, "reading and gating the mesh")
-        ingested = self._ingest(inputs)
-
-        check_cancelled(cancel, "writing the archival mesh")
-        report(progress, 0.6, "writing the archival MSH 4.1 copy")
-        payload = self._write(ingested)
-        report(progress, 1.0, f"{ingested.data.element_count} elements, gates passed")
-        return self.artefact(ingested, payload=payload)
-
-    def _generate(
-        self,
-        inputs: StageInputs,
-        resolved: ResolvedCase,
-        *,
-        progress: Progress | None,
-        cancel: CancelToken | None,
-    ) -> MeshArtefact:
-        from nanopnp.mesh.generate import generate
-
-        check_cancelled(cancel, "meshing the region")
-        report(progress, 0.0, "meshing the region")
-        record = read_region(inputs.require("region").payload[PAYLOAD_NAME])
-        generated = generate(record, resolved, self._directory())
-        found = (set(generated.ingested.data.materials), set(generated.ingested.data.boundaries))
-        wanted = (set(record.face_areas_nm2), set(record.edge_counts))
-        if found != wanted:
-            raise MeshVocabularyError(
-                f"the generated mesh carries the domains {sorted(found[0])} and the boundaries "
-                f"{sorted(found[1])}, and its region named {sorted(wanted[0])} and "
-                f"{sorted(wanted[1])}; the mesher lost or invented a name (VER-27)"
-            )
-        report(
-            progress,
-            1.0,
-            f"{generated.ingested.data.element_count} elements generated, gates passed",
-        )
-        return self._recipe(
-            inputs,
-            resolved,
-            payload={MESH_PAYLOAD: generated.ingested.source},
-            summary=generated.summary(),
-        )
-
-    def _ingest(self, inputs: StageInputs) -> IngestedMesh:
-        resolved = inputs.resolved
-        assert resolved.mesh is not None  # only reached for a supplied mesh
-        return ingest(resolved.mesh, resolved)
-
-    def artefact(
-        self, ingested: IngestedMesh, *, payload: dict[str, Path] | None = None
-    ) -> MeshArtefact:
-        """Return the artefact for an already-gated mesh, with or without its payload."""
-        return MeshArtefact(
-            content_hash=ingested.content_hash,
-            materials=ingested.data.materials,
-            boundaries=ingested.data.boundaries,
-            groups=ingested.applied,
-            payload=payload or {},
-            summary=ingested.summary(),
-        )
-
-    def _write(self, ingested: IngestedMesh) -> dict[str, Path]:
-        directory = self._directory()
-        return {MESH_PAYLOAD: write_msh41(ingested.data, directory / "mesh.msh")}
-
-    def _directory(self) -> Path:
-        return scratch_directory(self._workspace, "mesh", overwrite=self._overwrite)

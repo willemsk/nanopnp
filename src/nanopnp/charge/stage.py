@@ -97,7 +97,7 @@ from nanopnp.io.case import UnsupportedCaseSection, stored_artefact_refused
 from nanopnp.io.defaults import ContributedDeviation
 from nanopnp.io.store import atomic_write_bytes
 from nanopnp.io.workspace import scratch_directory
-from nanopnp.mesh.ingest import IngestedMesh, MeshStage, deployed_mesh
+from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
 from nanopnp.numerics.measures import AXISYMMETRIC, Measures
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -1168,13 +1168,8 @@ class FieldStage:
                 "stage 7 has nothing to read (FR-12 to FR-15)",
                 case_paths=("inputs.charge", "inputs.eps_r", "charge.dielectric_transition_nm"),
             )
-        mesh = inputs.upstream.get("mesh")
-        ingested: IngestedMesh | None = None
-        if ingest_mesh or mesh is None:
-            ingested = deployed_mesh(resolved, mesh)
-        if mesh is None:
-            assert ingested is not None  # ingested above precisely for this
-            mesh = MeshStage().artefact(ingested)
+        mesh = inputs.require("mesh")
+        ingested = deployed_mesh(resolved, mesh) if ingest_mesh else None
         return resolved, ingested, mesh
 
     def _directory(self) -> Path:

@@ -26,9 +26,10 @@ from nanopnp.io.artefact import StageInputs
 from nanopnp.io.store import Store
 from nanopnp.mesh.adapter import read
 from nanopnp.mesh.generate import WallSizeGateError, generate
-from nanopnp.mesh.ingest import MeshStage, MeshVocabularyError, deployed_mesh
+from nanopnp.mesh.ingest import MeshVocabularyError, deployed_mesh
 from nanopnp.mesh.quality import QUALITY_FLOOR
 from nanopnp.mesh.sizing import case_debye_record
+from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline.case import loads_case, resolve
 
 CASE = """\
@@ -174,7 +175,7 @@ from pathlib import Path
 from nanopnp.geometry.region import RegionStage
 from nanopnp.io.artefact import StageInputs
 from nanopnp.pipeline.case import loads_case, resolve
-from nanopnp.mesh.ingest import MeshStage
+from nanopnp.mesh.stage import MeshStage
 
 root = Path(sys.argv[1])
 case = loads_case(Path(sys.argv[2]).read_text())

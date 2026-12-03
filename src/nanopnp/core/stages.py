@@ -632,7 +632,7 @@ def _register_builtins() -> None:
             needs_section=None,
             optional_inputs=("region",),
         ),
-        "nanopnp.mesh.ingest:MeshStage",
+        "nanopnp.mesh.stage:MeshStage",
         figure="nanopnp.plot.figures:mesh_figure",
     )
     register(

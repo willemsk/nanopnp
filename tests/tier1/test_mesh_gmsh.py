@@ -33,10 +33,10 @@ from nanopnp.geometry.region import (
 from nanopnp.io.artefact import StageInputs
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.generate import generate
-from nanopnp.mesh.ingest import MeshStage
 from nanopnp.mesh.meshers import _gmsh_backend
 from nanopnp.mesh.quality import QUALITY_FLOOR, inverted_elements
 from nanopnp.mesh.sizing import SIZES
+from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline.case import loads_case, resolve
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -209,7 +209,7 @@ from pathlib import Path
 from nanopnp.geometry.region import RegionStage
 from nanopnp.io.artefact import StageInputs
 from nanopnp.pipeline.case import loads_case, resolve
-from nanopnp.mesh.ingest import MeshStage
+from nanopnp.mesh.stage import MeshStage
 
 root = Path(sys.argv[1])
 case = loads_case(Path(sys.argv[2]).read_text())
@@ -494,7 +494,7 @@ from pathlib import Path
 from nanopnp.geometry.region import RegionStage
 from nanopnp.io.artefact import StageInputs
 from nanopnp.pipeline.case import loads_case, resolve
-from nanopnp.mesh.ingest import MeshStage
+from nanopnp.mesh.stage import MeshStage
 
 root = Path(sys.argv[1])
 case = loads_case(Path(sys.argv[2]).read_text())

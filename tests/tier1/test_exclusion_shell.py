@@ -44,7 +44,7 @@ from nanopnp.io.case import (
 )
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.mesh.generate import sizing_parameters, wall_statistics
-from nanopnp.mesh.ingest import MeshStage, deployed_mesh
+from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.mesh.sizing import (
     EXCLUSION_WALL_DIVISION,
     SIZES,
@@ -53,6 +53,7 @@ from nanopnp.mesh.sizing import (
     resolve_wall_size,
     wall_divisions,
 )
+from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline.case import loads_case, resolve
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only

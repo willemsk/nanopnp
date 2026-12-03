@@ -15,7 +15,6 @@ from nanopnp.io.case import CaseDocument
 from nanopnp.io.store import Store
 from nanopnp.mesh.adapter import MeshData, read, write_msh41
 from nanopnp.mesh.ingest import (
-    MeshStage,
     MeshVocabularyError,
     apply_groups,
     deployed_mesh,
@@ -23,6 +22,7 @@ from nanopnp.mesh.ingest import (
     required_names,
 )
 from nanopnp.mesh.quality import MeshQualityError
+from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline.case import loads_case, resolve
 
 FILE_GROUPS = (
