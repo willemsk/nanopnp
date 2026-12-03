@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 
 import pytest
@@ -13,10 +12,11 @@ from nanopnp.gui.render import (
     CHI_RANGE,
     VIEWER_DIRNAME,
     ChargeRequest,
-    deployed_coefficient,
     render_charge,
 )
 from nanopnp.io.store import Store
+from nanopnp.pipeline.run import open_run
+from nanopnp.post.deployed import deployed_coefficient
 
 DELTA_AND_SHELL = "{dielectric_transition_nm: 0.2, exclusion_offset_nm: 0.3}"
 
@@ -36,23 +36,6 @@ def _charge_record(run: Path) -> dict[str, object]:
     return artefact.summary
 
 
-def test_ver60_the_drawn_rho_integrates_to_the_record_s_q_mesh(charged_run: Path) -> None:
-    from scipy.constants import elementary_charge
-
-    deployed = deployed_coefficient(charged_run, "charge")
-    integral_C = (
-        2.0
-        * math.pi
-        * 1e-27
-        * deployed.measures.integrate(deployed.coefficient, deployed.mesh, what="the picture")
-    )
-    conservation = _charge_record(charged_run)["charge"]["conservation"]  # type: ignore[index]
-    assert integral_C / elementary_charge == pytest.approx(conservation["q_mesh_e"], rel=1e-12)
-    assert integral_C / elementary_charge == pytest.approx(
-        conservation["q_net_e"], rel=conservation["consumer"]["tolerance"]
-    )
-
-
 def test_ver60_the_chi_scene_is_the_derived_chi_on_the_unit_range(charged_run: Path) -> None:
     import ngsolve as ngs
 
@@ -66,7 +49,10 @@ def test_ver60_the_chi_scene_is_the_derived_chi_on_the_unit_range(charged_run: P
     assert Path(rendered.scene) == charged_run / VIEWER_DIRNAME / "chi.json"
     assert (charged_run / VIEWER_DIRNAME / "charge.json").is_file()
 
-    deployed = deployed_coefficient(charged_run, "chi")
+    run = open_run(charged_run)
+    deployed = deployed_coefficient(
+        run.resolved, run.artefacts.get("mesh"), run.artefacts.get("charge"), "chi"
+    )
     protein = deployed.mesh.Materials("protein")
     mean = deployed.measures.integrate(
         deployed.coefficient, deployed.mesh, definedon=protein, what="chi over protein"

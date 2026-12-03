@@ -93,7 +93,6 @@ edges:
   - {from: gui, to: io, relation: static, finding: null}
   - {from: gui, to: materials, relation: static, finding: null}
   - {from: gui, to: mesh, relation: static, finding: null}
-  - {from: gui, to: numerics, relation: static, finding: null}
   - {from: gui, to: physics, relation: static, finding: null}
   - {from: gui, to: pipeline, relation: static, finding: null}
   - {from: gui, to: plot, relation: static, finding: null}
