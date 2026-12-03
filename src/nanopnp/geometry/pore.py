@@ -254,7 +254,7 @@ class IdealisedRegionRecord(BaseModel):
         return 0.0
 
     def outlines_nm(self) -> RegionOutlines:
-        """Return the lumen's and the membrane's outlines in nm, the lumen's from the axis."""
+        """Return the lumen's and the membrane's outlines and the lumen's wall lines in nm."""
         import numpy as np
 
         half = 0.5 * self.membrane_thickness_nm
