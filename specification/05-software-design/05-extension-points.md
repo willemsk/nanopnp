@@ -98,8 +98,9 @@ a stage of one's own, above, but its door: every walk of every session walks it 
 before a session's own, which may read it and may not take its name, and the manifest names it while the solve
 key does not, so installing one moves no stored solve. A reproduction compares each extension the manifest
 records with the one loaded: another version or digest is reported with the environment's differences and
-refused under `strict_environment`; as the record keys the artefacts of a case that selects it, their hashes are
-then not compared, and the numbers decide; one not installed is refused, naming its package and version (QR-08;
+refused under `strict_environment`; the hashes of the stages whose keys hold its record, and of the stages that
+read one, are then not compared, every other stage's is, and the numbers decide; one not installed is refused,
+naming its package and version (QR-08;
 REV-6.17-3). Every term, the library's own included, states the analytic
 case that verifies it: a `VER-` identifier or, for a package's term, its own test against a closed form or a
 manufactured solution. A run's manifest lists each term in force with its case, and one that states none is

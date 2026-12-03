@@ -22,7 +22,8 @@ from pydantic import BaseModel
 
 import nanopnp
 from nanopnp import Case, Session
-from nanopnp.api.reproduce import ReproductionError, check_extensions
+from nanopnp.api import reproduce as reproduce_module
+from nanopnp.api.reproduce import EnvironmentDrift, ReproductionError, check_extensions
 from nanopnp.charge import fields
 from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, classify
@@ -635,3 +636,18 @@ def test_qr08_a_reproduction_reports_an_extension_that_moved_and_refuses_one_abs
         }
         with pytest.raises(ReproductionError, match=f"'absent' of {PACKAGE} {VERSION}"):
             check_extensions(manifest(name="absent"))
+
+
+def test_qr08_a_moved_extension_excuses_only_the_hashes_its_record_keys(
+    installed_stage: str,
+) -> None:
+    # Excusing every stage would hide a region or a mesh that drifted for another reason.
+    def moved(kind: str, name: str) -> EnvironmentDrift:
+        return EnvironmentDrift(key=f"extensions.{kind}.{name}", recorded={}, current={})
+
+    solver = reproduce_module._keyed_by([moved("solver", "probe-solver")])
+    assert {"solve", "qoi", "report"} <= solver
+    assert solver.isdisjoint({"case", "region", "mesh", "charge", "materials", installed_stage})
+    shape = reproduce_module._keyed_by([moved("pore_shape", "cone")])
+    assert {"region", "mesh", "solve", installed_stage} <= shape
+    assert reproduce_module._keyed_by([moved("stage", installed_stage)]) == {installed_stage}

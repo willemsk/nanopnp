@@ -203,6 +203,6 @@ one moves no stored solve.
 
 `nanopnp reproduce` compares each extension the manifest records with the one loaded. Another
 version or digest is listed with the environment's differences, and `--strict-environment` refuses it;
-since the record is in the keys, the reproduction's artefacts then have other hashes than the
-record's, which it does not compare, and its numbers decide. A registration that is not installed is
-refused, naming its package and its version.
+the stages whose keys hold the record, and those that read them, then have other hashes than the
+record's, which it does not compare, every other stage's hash is compared, and its numbers decide. A
+registration that is not installed is refused, naming its package and its version.

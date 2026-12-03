@@ -74,7 +74,7 @@ library's names.
 
 ### A pore's shape
 
-`geometry.pore.shape` names a registered shape, `cylinder` by default, and the shape's numbers are keys of
+`geometry.pore.shape` names a registered shape, `cylinder` or an installed one, and the shape's numbers are keys of
 `geometry.pore` beside it: a cylinder reads `radius_nm`, and a shape an installed package adds reads the keys it
 declares ([Extensions](extensions.md#a-pore-shape-a-charge-form-and-a-stage)). A key the shape does not read, and
 one it reads that is missing, are refused when the case is resolved, naming `geometry.pore.<key>`. Each is a number,

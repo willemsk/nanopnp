@@ -14,6 +14,7 @@ from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import Canonicalisable, CanonicalisationError, canonical
 from nanopnp.core.stages import descriptions, walk_order
 from nanopnp.geometry.shapes import PORE_SHAPES, Drawing, Outline, PoreShape
+from nanopnp.io.case import Pore
 from nanopnp.materials import models as corrections
 from nanopnp.mesh.meshers import MESHERS, MesherBuilder
 from nanopnp.numerics.linear import SOLVERS, SolverBuilder
@@ -101,10 +102,12 @@ def _model_digest(builder: ModelBuilder, declaration: ModelDeclaration) -> str:
 def _shape_parameters(name: str, parameters: Iterable[str]) -> tuple[str, ...]:
     declared = tuple(parameters)
     for each in declared:
-        if not each.isidentifier() or each == "shape" or declared.count(each) > 1:
+        # A name the pore's model holds, such as ``numbers`` or ``copy``, would read as that.
+        taken = each == "shape" or hasattr(Pore, each)
+        if not each.isidentifier() or taken or declared.count(each) > 1:
             raise InvalidValueError(
                 f"pore shape {name!r} declares the key {each!r}: a shape's key is an identifier "
-                "other than shape, declared once"
+                "that names nothing the pore block holds itself, shape among them, declared once"
             )
     return declared
 

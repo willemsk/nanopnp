@@ -995,6 +995,13 @@ def _mesh_record(walk: _Walk, mesh: Artefact | None) -> dict[str, Canonicalisabl
     return record
 
 
+def _extension_records(walk: _Walk) -> list[dict[str, str]]:
+    # The case's registrations and each installed stage walked, by kind and name (section 5.3.3).
+    stages = [INSTALLED_STAGES.used(name) for name in walk.artefacts]
+    found = [*walk.resolved.extensions, *(each for each in stages if each is not None)]
+    return [each.summary() for each in sorted(found, key=lambda each: (each.kind, each.name))]
+
+
 def _manifest(walk: _Walk, *, case_text: str, case_path: Path | None) -> Manifest:
     case = walk.artefacts.get("case")
     structure = walk.artefacts.get("structure")
@@ -1060,14 +1067,7 @@ def _manifest(walk: _Walk, *, case_text: str, case_path: Path | None) -> Manifes
         warm_start=warm_start,
         wall_distance=wall_distance,
         contributed_deviations=tuple(walk.contributed),
-        extensions=[
-            *(each.summary() for each in walk.resolved.extensions),
-            *(
-                used.summary()
-                for name in walk.artefacts
-                if (used := INSTALLED_STAGES.used(name)) is not None
-            ),
-        ],
+        extensions=_extension_records(walk),
         terms=[
             (term.name, term.clause, term.verified_by)
             for term in terms_in_force(case_model(walk.resolved))
