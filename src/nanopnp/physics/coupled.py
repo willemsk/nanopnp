@@ -31,6 +31,7 @@ from nanopnp.physics.terms import CLASSICAL, EPNP_NS_TERMS, WITHOUT_FLOW, Term
 __all__ = [
     "BODY_FORCE",
     "COUPLED_TERMS",
+    "DENSITY_CONTINUITY",
     "DIELECTRIC_FORCE",
     "EPNP_NS",
     "PNP",
@@ -50,6 +51,7 @@ PRESSURE_CONSTRAINT = "Pressure constraint"
 STABILISATION = "Stabilisation"
 SOURCES = "Sources"
 VARIABLE_DENSITY = "Variable density"
+DENSITY_CONTINUITY = "Density continuity"
 
 
 def _dot_test(total: Expression, context: Context) -> Expression:
@@ -245,6 +247,13 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
     ),
     KernelTerm(VARIABLE_DENSITY, "NUM-04", _display(VARIABLE_DENSITY)),
     KernelTerm(
+        DENSITY_CONTINUITY,
+        "PHY-07",
+        _display(DENSITY_CONTINUITY),
+        (Contribution("continuity", flow.density_continuity),),
+        verified_by="VER-18",
+    ),
+    KernelTerm(
         BODY_FORCE, "PHY-08", _display(BODY_FORCE), force=flow.ionic_force, verified_by="VER-18"
     ),
     KernelTerm(
@@ -325,7 +334,13 @@ EPNP_NS: tuple[KernelTerm, ...] = COUPLED_TERMS
 
 PNP_NS: tuple[KernelTerm, ...] = variant(
     COUPLED_TERMS,
-    without=("Steric flux", "Dielectric decrement", VARIABLE_DENSITY, DIELECTRIC_FORCE),
+    without=(
+        "Steric flux",
+        "Dielectric decrement",
+        VARIABLE_DENSITY,
+        DENSITY_CONTINUITY,
+        DIELECTRIC_FORCE,
+    ),
     displays=CLASSICAL,
     cases={"Corrections": "VER-17"},
 )

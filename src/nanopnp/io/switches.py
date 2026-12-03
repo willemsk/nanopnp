@@ -87,6 +87,23 @@ SWITCHES: tuple[Switch, ...] = (
     Switch("variable_density", "physics.variable_density", True, ("Variable density",)),
     Switch("inertia", "physics.inertia", True, ("Inertia",)),
     Switch(
+        "density_continuity",
+        "physics.density_continuity",
+        False,
+        ("Density continuity",),
+        requires=(
+            Relation(
+                "flow",
+                "PHY-07's density continuity is a term of the flow's continuity row, and a "
+                "model with no flow has no such row",
+            ),
+            Relation(
+                "variable_density",
+                "the term is u . grad(rho), and a constant density has no gradient",
+            ),
+        ),
+    ),
+    Switch(
         "dielectric_gradient_forces",
         "physics.dielectric_gradient_forces",
         False,

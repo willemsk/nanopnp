@@ -103,6 +103,7 @@ class CoupledModel:
     flow: bool = True
     variable_density: bool = True
     inertia: bool = True
+    density_continuity: bool = False
     dielectric_gradient_forces: bool = False
     log_variables: bool = False
     order: int = 2
@@ -263,6 +264,7 @@ class CoupledModel:
                 "flow": self.flow,
                 "variable_density_flow": self.variable_density,
                 "inertia": self.inertia,
+                "density_continuity": self.density_continuity,
                 "steric": self.steric,
                 "dielectric_gradient_forces": self.dielectric_gradient_forces,
                 "log_variables": self.log_variables,

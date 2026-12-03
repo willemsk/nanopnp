@@ -57,6 +57,9 @@ LEAVES: dict[str, Leaf] = {
         "solve", "solve", "switches concentration-dependent fluid density on or off"
     ),
     "physics.inertia": Leaf("solve", "solve", "switches fluid inertial convection on or off"),
+    "physics.density_continuity": Leaf(
+        "solve", "solve", "switches the density's transport term in the flow's continuity on or off"
+    ),
     "physics.dielectric_gradient_forces": Leaf(
         "solve", "solve", "switches dielectric gradient body force on or off"
     ),

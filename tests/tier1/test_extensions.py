@@ -212,6 +212,7 @@ VERIFIED_BY: dict[str, dict[str, str]] = {
         "Inertia": "VER-18",
         "Velocity continuity": "VER-18",
         "Variable density": "",
+        "Density continuity": "VER-18",
         "Body force": "VER-18",
         "Dielectric-gradient force": "",
         "Corrections": "VER-03",
@@ -421,9 +422,11 @@ def test_fr45_the_manifest_lists_each_term_in_force_with_its_case(tmp_path: Path
     in_force = {
         name: case or "unverified"
         for name, case in VERIFIED_BY["epnp-ns"].items()
-        # PHY-23's two terms are off by default; the case is unstabilised and pins no pressure.
+        # PHY-23's two terms and PHY-07's density continuity are off by default; the case is
+        # unstabilised and pins no pressure.
         if name
         not in {
+            "Density continuity",
             "Dielectric decrement",
             "Dielectric-gradient force",
             "Pressure constraint",

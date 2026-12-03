@@ -61,6 +61,7 @@ SOLVE_PROBES: tuple[tuple[str, tuple[Any, ...]], ...] = (
     ("physics.flow", (True, False)),
     ("physics.variable_density", (True, False)),
     ("physics.inertia", (True, False)),
+    ("physics.density_continuity", (True,)),
     ("physics.dielectric_gradient_forces", (True,)),
     ("physics.solid_permittivities", ({"membrane": 4.0},)),
     ("numerics.elements.phi", ("P1", "P3")),
@@ -255,11 +256,13 @@ def test_ver71_the_switch_sets_honour_only_what_changes_the_operator() -> None:
     assert pnp["flow"] == (False,)
     assert pnp["variable_density"] == (False,)
     assert pnp["inertia"] == (False,)
+    assert pnp["density_continuity"] == (False,)
     assert pnp["dielectric_gradient_forces"] == (False,)
     classical = declaration("pnp-ns").switches
     assert set(classical["flow"]) == {False, True}
     assert classical["variable_density"] == (True,)
     assert set(classical["inertia"]) == {False, True}
+    assert classical["density_continuity"] == (False,)
     assert classical["dielectric_gradient_forces"] == (False,)
     assert all(set(values) == {False, True} for values in declaration("epnp-ns").switches.values())
 

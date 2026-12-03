@@ -172,9 +172,21 @@ def _slot_vectors(
     }
 
 
-@pytest.mark.parametrize("left_out", ["Steric flux", "Advection", "Inertia", "Body force"])
-def test_ver81_a_term_left_out_changes_its_own_slots_alone(mesh: ngs.Mesh, left_out: str) -> None:
-    model, space, state = _coupled_state(mesh)
+@pytest.mark.parametrize(
+    ("left_out", "options"),
+    [
+        ("Steric flux", {}),
+        ("Advection", {}),
+        ("Inertia", {}),
+        ("Body force", {}),
+        ("Density continuity", {"density_continuity": True}),
+    ],
+    ids=lambda value: value if isinstance(value, str) else "",
+)
+def test_ver81_a_term_left_out_changes_its_own_slots_alone(
+    mesh: ngs.Mesh, left_out: str, options: dict[str, bool]
+) -> None:
+    model, space, state = _coupled_state(mesh, **options)
     terms = model.terms_in_force()
     (term,) = (term for term in terms if term.name == left_out)
     whole = _slot_vectors(model, space, state, terms)

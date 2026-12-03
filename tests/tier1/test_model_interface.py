@@ -86,9 +86,9 @@ computed -- so the digest is the same on every platform."""
 
 _PB = "e3e283c19d22981885507c78f84d525e032b48b4da15203f26dc3c19ce713137"
 _PB_SINH = "9b707ed86894cf206ce882d1f6dc10077c6ee97e908fae648f0078112f5a53e5"
-_EQUILIBRIUM = "d99735b23fcb2acc60cec4dffff20ec44248868ef923d97a67286796f8f554d7"
-_FLOW = "83e3acf8ea0d12adf072e82b6776c0b83fbcd8b00b9f53f92b53886c368d72de"
-_STERIC = "341fc8f45a8f56c990cc03dc385973956a705b387a0a3e7ed67464028d464638"
+_EQUILIBRIUM = "5f3455da1cd93c17bcf1d11a4b29d1718e50aa8da7445eb922cd7b86d7612238"
+_FLOW = "ed74409b5117fd2e9234be2e0b3add2f6b28fe6b7dff49614cf1b18cacbe44ed"
+_STERIC = "c1aa119908f02ff2b27a9f8480ac35106d7a346c000739ec5555d57d98857c0f"
 _BIAS = tuple((f"5-ramp-bias-+{mV}mV", _EQUILIBRIUM) for mV in (10, 20, 30, 40, 50))
 _SALT = ("9-salt-0.05946M", "9-salt-0.07071M", "9-salt-0.08409M", "9-salt-0.1M")
 RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -98,7 +98,7 @@ RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
         ("3-equilibrium-pnp", _EQUILIBRIUM),
         *_BIAS,
         ("6-flow", _FLOW),
-        ("7-corrections", "f8e0bceb65d611b2997a5fe1d576cab039870b38e5f655f5110670719f8b1031"),
+        ("7-corrections", "f291692e02823eecfe713332918f58ab5ffc98c08450ac7fb3f74b56c6675ab6"),
         ("8-steric", _STERIC),
         *((name, _STERIC) for name in _SALT),
     ),
@@ -116,7 +116,8 @@ RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
 ``scales`` is left out because it carries computed floats (``lambda_D``, ``Pe``,
 ``Re``) whose last bit is the platform's ``libm``; its concentration is asserted
 separately. Recorded from a worktree of ``e58b2bf`` and confirmed equal on this
-branch (WP26 Outcomes)."""
+branch (WP26 Outcomes); re-recorded when the provenance's switches gained
+``density_continuity``, each equal to the old digest with that key removed (WP7.09)."""
 
 
 def _registered_names() -> frozenset[str]:
@@ -297,6 +298,7 @@ DECLARED_TERMS = {
         ("Inertia", "NUM-04"),
         ("Velocity continuity", "NUM-04"),
         ("Variable density", "NUM-04"),
+        ("Density continuity", "PHY-07"),
         ("Body force", "PHY-08"),
         ("Dielectric-gradient force", "PHY-23"),
         ("Corrections", "PHY-10"),

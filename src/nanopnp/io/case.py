@@ -653,6 +653,14 @@ class Physics(_Strict):
     flow: bool = True
     variable_density: bool = True
     inertia: bool = True
+    density_continuity: bool = Field(
+        default=False,
+        description=(
+            "Add PHY-07's density continuity, u . grad(rho), to the flow's continuity row, so "
+            "that it reads div(rho u) = 0: off by default and a deviation when on. It requires "
+            "physics.flow and physics.variable_density, and the NUM-18 ladder refuses it."
+        ),
+    )
     dielectric_gradient_forces: bool = False
     solid_permittivities: dict[str, Annotated[float, Field(gt=0.0, allow_inf_nan=False)]] = Field(
         default_factory=dict
