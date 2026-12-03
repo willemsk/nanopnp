@@ -121,7 +121,6 @@ BUILTIN_RAISES: dict[str, str] = {
     "validation/modularity.py:function_literals: KeyError": _MEASUREMENT,
     "validation/modularity.py:accepted_backend: ValueError": _MEASUREMENT,
     "validation/modularity.py:accepted_term_modules: ValueError": _MEASUREMENT,
-    "validation/modularity.py:tagged_releases: ValueError": _MEASUREMENT,
     "io/case.py:_names_are_names: ValueError": "the AfterValidator on the type of "
     "Physics.names, where Pydantic turns a ValueError into its ValidationError and lets any "
     "other class through",
