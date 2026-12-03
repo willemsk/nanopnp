@@ -135,7 +135,8 @@ with one assertion each. An oracle looser than its decision is a defect.
 ### The stream's `current.md`
 
 In the stream's position page, `docs/plans/phase-<p>/current.md`, link the planned package and its live
-dependencies, those on another stream among them; edit no other stream's page (the core's *Streams*).
+dependencies, those on another stream among them; edit no other stream's page, nor
+`docs/plans/current.md` (the core's *Streams*).
 Its word target is in the *Handoff Rules* of `docs/plans/current.md`.
 
 ## Finishing
