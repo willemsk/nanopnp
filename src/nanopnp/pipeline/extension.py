@@ -90,7 +90,7 @@ class FunctionStage:
     @property
     def schema(self) -> str:
         """The schema of the artefacts this stage emits."""
-        return f"nanopnp/stage/{self.name}/v1"
+        return f"nanopnp/stage/{self.name}/v0.8"
 
     def describe(self) -> StageDescription:
         """Return this stage's description."""

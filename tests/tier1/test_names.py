@@ -22,6 +22,7 @@ from nanopnp.io.variables import Variable
 from nanopnp.physics.registry import case_model
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.run import keyed_walk
+from nanopnp.post import outputs
 from nanopnp.post.definitions import DefinitionError, Definitions, for_fields
 from nanopnp.post.export import field_keys
 from nanopnp.post.fields import Located, SolutionFields
@@ -186,6 +187,9 @@ def test_ver93_b_a_renamed_run_reads_its_twins_arrays_by_the_models_names(walked
         ("{phi: speed}", "the library's speed"),
         ("{phi: p}", "'p_Pa'"),
         ("{u: w, c_Na: w_r}", "the r component"),
+        ("{phi: bias}", "the record's number 'bias_V'"),
+        ("{c_Na: current}", "the record's number 'current_A'"),
+        ("{phi: eof}", "the record's number 'eof_m3_s'"),
     ],
 )
 def test_ver93_c_a_clashing_name_is_refused_at_resolution_naming_physics_names(
@@ -196,6 +200,28 @@ def test_ver93_c_a_clashing_name_is_refused_at_resolution_naming_physics_names(
     )
     with pytest.raises(CaseValidationError, match=clash) as refused:
         resolve(document, base=cylindrical_pore_case.parent)
+    assert refused.value.case_paths == ("physics.names",)
+
+
+def test_ver93_c_a_name_a_selected_output_of_ones_own_writes_is_refused_at_resolution(
+    cylindrical_pore_case: Path,
+) -> None:
+    text = renamed(cylindrical_pore_case.read_text(encoding="utf-8"), "  names: {phi: probe}\n")
+    text = text.replace(
+        "outputs: [current, transport_numbers, eof_rate]", "outputs: [current, probe]"
+    )
+    with outputs.OUTPUTS.scoped():
+        outputs.OUTPUTS.register(
+            "probe",
+            outputs.Output(
+                name="probe",
+                needs=frozenset({"transport"}),
+                extract=lambda extraction: {"probe_A": extraction.quantities.current_A},
+                keys=frozenset({"probe_A"}),
+            ),
+        )
+        with pytest.raises(CaseValidationError, match="the record's number 'probe_A'") as refused:
+            resolve(loads_case(text), base=cylindrical_pore_case.parent)
     assert refused.value.case_paths == ("physics.names",)
 
 

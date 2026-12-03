@@ -50,7 +50,7 @@ from nanopnp.physics.stabilisation import STABILISATIONS, inf_sup_problem
 from nanopnp.physics.steric import STERIC_MODELS
 from nanopnp.post.definitions import DefinitionError, field_names
 from nanopnp.post.export import field_keys
-from nanopnp.post.outputs import OUTPUTS, provided
+from nanopnp.post.outputs import OUTPUTS, provided, record_keys
 
 __all__ = [
     "APPLIED_WALLS",
@@ -1201,9 +1201,11 @@ def _check_outputs(document: CaseDocument) -> None:
 
 
 def check_names(document: CaseDocument, model: PhysicsModel) -> None:
-    """Refuse a ``physics.names`` that gives a field a name reserved or held twice."""
+    """Refuse a ``physics.names`` giving a field a name reserved, taken or a record number's."""
     try:
-        field_names(field_keys(model), document.physics.names)
+        field_names(
+            field_keys(model), document.physics.names, numbers=record_keys(document.outputs)
+        )
     except DefinitionError as error:
         raise CaseValidationError(
             f"physics.names: {error}", case_paths=("physics.names",)

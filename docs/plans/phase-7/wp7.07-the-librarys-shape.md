@@ -1,7 +1,6 @@
 # WP7.07 — The library's shape
 
-**Status: items 1 to 9 delivered, 3 December 2026; item 10, REV-7.18-2, pulled in by the author before the ship
-(RUL-7.07-2), not started.**
+**Status: delivered, 3 December 2026.**
 `Project` keeps twelve members and reaches six parts, `models`, `studies`, `runs`, `inputs`, `storage` and
 `window`, in `api/project/`; the old calls went with no alias, listed old to new in `changelog.d/wp7.07.md`
 (RUL-7.07-1; D1, D2). No stage builds its upstream: a stage handed less refuses naming the artefact, and
@@ -10,7 +9,10 @@ Ten registries share `core.registry.Registry` (QR-14; MOD-08 fixed: `tests/tier1
 `pipeline.checks.REGISTRIES` feeds the case check and the manifest's extensions (FR-25:
 `tests/tier1/test_extensions.py`). The dead code went. Live: a new registry is a `Registry` with its door and case
 paths, and one a case names joins `REGISTRIES`; WP7.08's three doors take this shape. A stage reads only its
-inputs. A script calls a part of the project.
+inputs. A script calls a part of the project. An output states the record keys it writes, and resolution refuses a
+field named as a number of the record (RUL-7.07-2; REV-7.18-2 fixed; VER-93 (c): `tests/tier1/test_names.py`). The
+extension interface is 0 until v1.0, and a stage of one's own writes `nanopnp/stage/<name>/v0.8` (RUL-7.07-3,
+RUL-7.07-4).
 
 Planned on 3 December 2026 on the code at `b75f975`, under `/np-carry`: the draft by Fable 5.2 at high effort, the
 rest by Opus 5.5 at high effort; item 10 added the same day by Opus 5.5 at high effort, on `494d7d52`, and its version revised by Opus 5.5 at high
@@ -349,6 +351,13 @@ RUL-7.07-2 to RUL-7.07-4. REV-7.18-2 takes `status: fixed` and a `ruling:` as RE
   a name a number of the record holds (D9); done when `tests/tier1/test_names.py`, `test_qoi_stage.py`,
   `test_extensions.py`, `test_model_interface.py` and `test_store.py` pass and the land's push gate, with
   `tests/tier2/test_installed_package.py`, passes. **Executor:** main
+
+> **Outcome — built as planned, with three additions.** `_admit` also refuses an output stating a key of
+> `ALWAYS_KEYS`, so stage 11's refusal of a key beyond an output's own replaces its check of an overwrite.
+> `docs/guide/case-files.md` lists a number of the record among the refused names. `test_extensions.py` declares the
+> literal 1 and reads the literal 0, so it asserts the version. `docs/design/kernel.md`'s `API_VERSION`, 1, stays, a
+> record of WP6.17. The five test files of the done-criterion: 108 passed in 15.5 s on 8 workers;
+> `tests/tier2/test_installed_package.py`, 4 passed.
 
 ### Verification
 

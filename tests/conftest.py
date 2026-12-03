@@ -731,7 +731,7 @@ def _term(case):
 
 
 def register(registrar):
-    registrar.written_for(1)
+    registrar.written_for(0)
     registrar.variant("fixture-pnp", of="pnp", add=(_term("VER-85"),))
     registrar.variant("fixture-pnp-unverified", of="pnp", add=(_term(""),))
 """

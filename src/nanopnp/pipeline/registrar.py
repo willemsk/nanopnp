@@ -99,9 +99,10 @@ class Registrar:
     """The doors through which one installed extension registers.
 
     ``API_VERSION`` is the version of the extension interface: its doors, the records a door
-    takes and the arguments the library passes to a function handed through one. It rises by
-    one with a change an extension written for it would not survive, any of these removed,
-    renamed or changed in meaning; an addition raises nothing.
+    takes and the arguments the library passes to a function handed through one. Before v1.0
+    it is 0 through every change; from v1.0 it rises by one with a change an extension written
+    for it would not survive, any of these removed, renamed or changed in meaning, and an
+    addition raises nothing.
 
     Parameters
     ----------
@@ -113,7 +114,7 @@ class Registrar:
         Keeps each registration: the loading state's, the process's by default.
     """
 
-    API_VERSION: ClassVar[int] = 1
+    API_VERSION: ClassVar[int] = 0
 
     def __init__(
         self,
@@ -216,8 +217,9 @@ class Registrar:
         parameters: KeyParameters | None = None,
         export: bool = False,
         refusal: str | None = None,
+        keys: frozenset[str] | set[str] = frozenset(),
     ) -> None:
-        """Register an output, selected by an entry of ``outputs``."""
+        """Register an output, selected by an entry of ``outputs``; ``keys`` are those it writes."""
         self._open("output")
         digest = handed_digest(extract, parameters)
         OUTPUTS.register(
@@ -229,6 +231,7 @@ class Registrar:
                 parameters=parameters,
                 export=export,
                 refusal=refusal,
+                keys=frozenset(keys),
             ),
         )
         self._record("output", name, digest)

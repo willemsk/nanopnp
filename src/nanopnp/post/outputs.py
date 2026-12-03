@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, TypeAlias, get_args
 
@@ -19,6 +19,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.post.qoi import QuantitiesOfInterest
 
 __all__ = [
+    "ALWAYS_KEYS",
     "EXTENSION_INNER",
     "EXTENSION_OUTER",
     "OUTPUTS",
@@ -29,6 +30,7 @@ __all__ = [
     "extension_shell",
     "output",
     "provided",
+    "record_keys",
 ]
 
 EXTENSION_INNER = 1.2
@@ -63,9 +65,23 @@ class Extraction:
     parameters: Mapping[str, Canonicalisable]
 
 
+ALWAYS_KEYS = frozenset(
+    {
+        "bias_V",
+        "clamp_activations",
+        "indicator_band_nm",
+        "route_agreement",
+        "routes_checked",
+        "stabilisation_currents_A",
+        "two_pi_included",
+    }
+)
+"""The keys stage 11 writes in every run's record, whatever ``outputs`` selects."""
+
+
 @dataclass(frozen=True)
 class Output:
-    """One selectable quantity and what it needs of a model."""
+    """One selectable quantity, what it needs of a model and the record keys it writes."""
 
     name: str
     needs: frozenset[Need]
@@ -73,6 +89,7 @@ class Output:
     parameters: KeyParameters | None = None
     export: bool = False
     refusal: str | None = None
+    keys: frozenset[str] = frozenset()
 
 
 def _admit(name: str, entry: Output) -> None:
@@ -89,6 +106,17 @@ def _admit(name: str, entry: Output) -> None:
             f"the output {name!r} extracts a quantity but does not need 'transport'; a model "
             "with no transport would offer it and then leave it out of the summary"
         )
+    if entry.extract is not None and not entry.keys:
+        # Resolution reserves an output's keys from physics.names, so it must know them first.
+        raise InvalidValueError(
+            f"the output {name!r} extracts a quantity but states no keys; give the record keys "
+            "its extractor writes"
+        )
+    taken = sorted(entry.keys & ALWAYS_KEYS)
+    if taken:
+        raise InvalidValueError(
+            f"the output {name!r} states {', '.join(taken)}, which stage 11 writes for every run"
+        )
 
 
 OUTPUTS: Registry[Output] = Registry("output", door="output", case_paths=("outputs",), admit=_admit)
@@ -98,6 +126,14 @@ OUTPUTS: Registry[Output] = Registry("output", door="output", case_paths=("outpu
 def output(name: str) -> Output:
     """Return the output registered as ``name``; refuse an unknown name."""
     return OUTPUTS.get(name)
+
+
+def record_keys(words: Iterable[str]) -> frozenset[str]:
+    """Return the record keys a run selecting ``words`` in ``outputs`` can write."""
+    keys = set(ALWAYS_KEYS)
+    for word in words:
+        keys |= OUTPUTS.get(word).keys
+    return frozenset(keys)
 
 
 def provided(declaration: ModelDeclaration) -> tuple[str, ...]:
@@ -138,12 +174,10 @@ def _shell(data: MeshData, options: Mapping[str, Canonicalisable]) -> tuple[floa
     return (float(inner), float(outer))
 
 
-def _picking(*keys: str) -> Extractor:
-    wanted = frozenset(keys)
-
+def _picking(keys: frozenset[str]) -> Extractor:
     def pick(extraction: Extraction) -> Mapping[str, Canonicalisable]:
         record = extraction.quantities.summary()
-        return {key: value for key, value in record.items() if key in wanted}
+        return {key: value for key, value in record.items() if key in keys}
 
     return pick
 
@@ -173,12 +207,17 @@ def _force(extraction: Extraction) -> Mapping[str, Canonicalisable]:
     return {"analyte_force": record, "extension_shell_nm": shell}
 
 
+_CURRENT_KEYS = frozenset({"current_A", "currents_A", "conductance_S"})
+_TRANSPORT_KEYS = frozenset({"transport_number", "currents_A"})
+_EOF_KEYS = frozenset({"eof_m3_s"})
+
 OUTPUTS.register(
     "current",
     Output(
         name="current",
         needs=frozenset({"transport"}),
-        extract=_picking("current_A", "currents_A", "conductance_S"),
+        extract=_picking(_CURRENT_KEYS),
+        keys=_CURRENT_KEYS,
     ),
 )
 OUTPUTS.register(
@@ -186,12 +225,18 @@ OUTPUTS.register(
     Output(
         name="transport_numbers",
         needs=frozenset({"transport"}),
-        extract=_picking("transport_number", "currents_A"),
+        extract=_picking(_TRANSPORT_KEYS),
+        keys=_TRANSPORT_KEYS,
     ),
 )
 OUTPUTS.register(
     "eof_rate",
-    Output(name="eof_rate", needs=frozenset({"transport", "flow"}), extract=_picking("eof_m3_s")),
+    Output(
+        name="eof_rate",
+        needs=frozenset({"transport", "flow"}),
+        extract=_picking(_EOF_KEYS),
+        keys=_EOF_KEYS,
+    ),
 )
 OUTPUTS.register(
     "rectification",
@@ -210,6 +255,7 @@ OUTPUTS.register(
         needs=frozenset({"transport", "flow"}),
         extract=_force,
         parameters=_force_parameters,
+        keys=frozenset({"analyte_force", "extension_shell_nm"}),
     ),
 )
 OUTPUTS.register("fields", Output(name="fields", needs=frozenset(), export=True))

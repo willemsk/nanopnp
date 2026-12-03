@@ -86,7 +86,8 @@ def _no_code(registrar: Registrar) -> None:
 
 
 def _later_version(registrar: Registrar) -> None:
-    registrar.written_for(Registrar.API_VERSION + 1)
+    # Before v1.0 the interface is 0, so an extension still declaring the old 1 is refused.
+    registrar.written_for(1)
 
 
 def _door_first(registrar: Registrar) -> None:
@@ -104,12 +105,11 @@ REFUSALS: dict[str, tuple[Callable[[Registrar], object] | None, str]] = {
     "no code": (_no_code, "has no code to key a result by"),
     "version": (
         _later_version,
-        f"written for extension interface {Registrar.API_VERSION + 1}; this nanopnp provides "
-        f"{Registrar.API_VERSION}",
+        "written for extension interface 1; this nanopnp provides 0",
     ),
     "door first": (
         _door_first,
-        f"solver called before registrar.written_for({Registrar.API_VERSION})",
+        "solver called before registrar.written_for(0)",
     ),
     "undeclared": (_undeclared, "declared no interface version"),
 }

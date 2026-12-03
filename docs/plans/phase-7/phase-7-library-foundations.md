@@ -134,7 +134,7 @@ last number. No other stream is open, so no package waits on one.
 
 | Package | Live |
 |---|---|
-| [WP7.07](wp7.07-the-librarys-shape.md), the library's shape (R6 to R8, R10; QR-14; FR-25; FR-27; VER-64; MOD-08; RUL-7.07-1), 3 December 2026 | `Project` reaches six parts, `models`, `studies`, `runs`, `inputs`, `storage` and `window`, in `api/project/`, no part importing the package; a script calls a part. A stage reads only what it is handed and builds no upstream stage; `Session.inputs` hands it what the walk does. A registry is a `core.registry.Registry` naming its door and case paths; one a case names joins `pipeline.checks.REGISTRIES`, which the case check and the manifest's extensions read. WP7.08's three doors take this shape |
+| [WP7.07](wp7.07-the-librarys-shape.md), the library's shape (R6 to R8, R10; QR-14; FR-25; FR-27; VER-64; VER-93; MOD-08; RUL-7.07-1 to RUL-7.07-4; REV-7.18-2), 3 December 2026 | `Project` reaches six parts, `models`, `studies`, `runs`, `inputs`, `storage` and `window`, in `api/project/`, no part importing the package; a script calls a part. A stage reads only what it is handed and builds no upstream stage; `Session.inputs` hands it what the walk does. A registry is a `core.registry.Registry` naming its door and case paths; one a case names joins `pipeline.checks.REGISTRIES`, which the case check and the manifest's extensions read. WP7.08's three doors take this shape. An output states the record keys it writes, and resolution reserves their symbols from `physics.names`. `Registrar.API_VERSION` is 0 until v1.0, each break listed in the release notes; a stage of one's own writes `nanopnp/stage/<name>/v0.8` |
 
 ### WP7.08 — The entry points (RUL-P7.1-2; REV-6.17-1; REV-6.17-3)
 

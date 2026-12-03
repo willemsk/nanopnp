@@ -63,7 +63,8 @@ physics:
 Every formula over the model's runs then reads `V` and `sodium`, and no longer `phi` and `c_Na`. A vector's
 components take the name with `_r` and `_z`, so `names: {u: w}` gives `w_r` and `w_z`; a current density's size is
 the name itself. A name is a letter, then letters, digits or underscores. Two keys of one name are refused when the
-file is read. A name that is reserved, that `r`, `z`, `F`, `speed` or `space_charge` holds, or that two fields or
+file is read. A name that is reserved, that `r`, `z`, `F`, `speed` or `space_charge` holds, that a number of the
+run's record is read by, such as `bias` always and `current` where `outputs` selects `current`, or that two fields or
 components share is refused before anything is solved, naming `physics.names`. A key that is no field of the model
 is not used, and `Definitions.unused` lists it.
 

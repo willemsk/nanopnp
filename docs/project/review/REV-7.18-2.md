@@ -3,8 +3,8 @@ id: REV-7.18-2
 title: A renamed field can take the symbol of a number of the run record, and the run then reads nothing
 area: interface
 severity: medium
-status: open
-ruling: found by the review of pull request 700, [wp7.18](../../code_reviews/wp7.18.md), finding 2; the §5.3.1 NOTE's list of refusals has no record numbers, so the code does what the clause says
+status: fixed
+ruling: 'RUL-7.07-2: an output states the record keys it writes, and resolution refuses a name in `physics.names` that a number of the record holds, naming its key and `physics.names`; built by WP7.07''s item 10 (§5.3.1''s NOTE on `physics.names`; VER-93 (c))'
 ---
 
 # REV-7.18-2: A renamed field can take the symbol of a number of the run record, and the run then reads nothing

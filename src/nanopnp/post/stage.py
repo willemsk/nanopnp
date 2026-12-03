@@ -26,6 +26,7 @@ from nanopnp.post import qoi as qoi_post
 from nanopnp.post.export import export_fields, restored
 from nanopnp.post.indicator import axial_indicator
 from nanopnp.post.outputs import (
+    ALWAYS_KEYS,
     EXTENSION_INNER,
     EXTENSION_OUTER,
     Extraction,
@@ -135,18 +136,6 @@ class _Prepared:
     outputs: tuple[str, ...]
     band: tuple[float, float] | None
     parameters: Mapping[str, Canonicalisable]
-
-
-_ALWAYS = frozenset(
-    {
-        "bias_V",
-        "clamp_activations",
-        "route_agreement",
-        "routes_checked",
-        "stabilisation_currents_A",
-        "two_pi_included",
-    }
-)
 
 
 class QoIStage:
@@ -269,19 +258,21 @@ class QoIStage:
         record = quantities.summary()
         summary: dict[str, Canonicalisable] = {
             "indicator_band_nm": list(band),
-            **{key: value for key, value in record.items() if key in _ALWAYS},
+            **{key: value for key, value in record.items() if key in ALWAYS_KEYS},
         }
         for word in prepared.outputs:
-            extract = output(word).extract
-            if extract is not None:
+            selected = output(word)
+            if selected.extract is not None:
                 report(progress, 0.8, f"extracting {word}")
                 check_cancelled(cancel, f"the {word} extraction")
-                extracted = extract(extraction)
-                clash = sorted(set(extracted) & (_ALWAYS | {"indicator_band_nm"}))
-                if clash:
+                extracted = selected.extract(extraction)
+                # Resolution reserved only the stated keys from physics.names; another would be
+                # a number no formula over the run could read.
+                beyond = sorted(set(extracted) - selected.keys)
+                if beyond:
                     raise ComputedValueError(
-                        f"the output {word!r} would overwrite {', '.join(clash)} of the summary, "
-                        "which the stage always reports"
+                        f"the output {word!r} wrote {', '.join(beyond)}, beyond the keys it "
+                        f"states ({', '.join(sorted(selected.keys))})"
                     )
                 summary.update(extracted)
 
