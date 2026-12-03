@@ -241,7 +241,7 @@ residues or within the tolerance. `tools.py` keeps the rounding and the warning'
   `tests/tier1/test_meso_charge.py`: the deployed coefficient and its element means (D2, D3); done when `tests/tier1/test_deployed.py`,
   `tests/tier1/test_gui_render.py`, `tests/tier1/test_meso_charge.py`, `tests/tier1/test_layering.py` and
   `tests/tier1/test_backend_guard.py` pass. **Executor:** main
-- [ ] 2. `src/nanopnp/charge/stage.py`, `gui/charge.py`, `tests/tier1/test_charge_fields.py`: the block means
+- [x] 2. `src/nanopnp/charge/stage.py`, `gui/charge.py`, `tests/tier1/test_charge_fields.py`: the block means
   (D2); done when `tests/tier1/test_charge_fields.py` and `tests/tier1/test_gui_charge.py` pass.
   **Executor:** main
 - [ ] 3. `src/nanopnp/plot/data.py`, `gui/web/analysis.py`, `gui/web/plane.py`, `gui/web/pages.py`,
