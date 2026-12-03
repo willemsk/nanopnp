@@ -244,7 +244,7 @@ residues or within the tolerance. `tools.py` keeps the rounding and the warning'
 - [x] 2. `src/nanopnp/charge/stage.py`, `gui/charge.py`, `tests/tier1/test_charge_fields.py`: the block means
   (D2); done when `tests/tier1/test_charge_fields.py` and `tests/tier1/test_gui_charge.py` pass.
   **Executor:** main
-- [ ] 3. `src/nanopnp/plot/data.py`, `gui/web/analysis.py`, `gui/web/plane.py`, `gui/web/pages.py`,
+- [x] 3. `src/nanopnp/plot/data.py`, `gui/web/analysis.py`, `gui/web/plane.py`, `gui/web/pages.py`,
   `gui/charge.py`, `gui/render.py`, `tests/tier1/test_figures.py`: the scales and the cuts (D4); done when
   `tests/tier1/test_figures.py`, `tests/tier1/test_analysis.py` and `tests/tier1/test_meso_charge.py` pass.
   **Executor:** main
