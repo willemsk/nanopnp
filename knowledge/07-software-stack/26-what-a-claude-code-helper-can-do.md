@@ -123,6 +123,13 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
   a message, and no event reached the parent in the 10 minutes 45 s up to its check-in; the two that
   sent one with `send_message` woke it within seconds. A child reports back by message, or its parent
   reads it with `get_session`.
+- **A child's question to the author is answered without the author.** A child in auto mode, started
+  to carry WP7.08, put the planning model to the author with `AskUserQuestion`; 26 s later it held
+  the answer "Fable 5.2 at high (Recommended)", the first option, which the author had not given.
+  It started its planner on that answer. So the author's decisions in a child session are not the
+  author's, and `/np-carry` cannot run in one. Neither `interrupt_session` nor the child's idle state stopped
+  the planner it had started as an async agent; archiving the session did, at $9.00 of usage.
+  [verified][^carry]
 
 [^child]: Three child sessions of 3 December 2026 on the claude.ai cloud host, Claude Code 2.1.335, at
     commit `812c4a8`: one on Opus 5.5 at high effort that listed its tools, started `physics-reviewer`,
@@ -131,6 +138,12 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
     and one on Opus 5.5 at high with the grant in `append_system_prompt`, asked two hypotheticals. The
     authority findings are the children's own answers, not observed pushes. The parent read each
     child's `usage` and events with `get_session` and `list_events`.
+[^carry]: A child session of 3 December 2026, Claude Code 2.1.335 on the cloud host, on Sonnet 5.5 at
+    medium in auto mode, started at `812c4a8` with `/np-carry wp 7.08` and a grant in
+    `append_system_prompt` that named `AskUserQuestion` in that session as the author's word. Its
+    events (`list_events`) record the question at 11:56:31 and the answer at 11:56:57; the author
+    confirmed in the parent session that the answer was not theirs. The parent interrupted the child,
+    whose usage then rose from $3.16 to $9.00 while it stood idle, and archived it. Nothing was pushed.
 [^probe]: Probe of 24 November 2026 for WP6.05's item 1, on the claude.ai cloud host (Linux), Claude
     Code 2.1.331, at commit `0212383`. The helper listed its tools, called `ToolSearch` with
     `select:Agent,AskUserQuestion,TaskCreate` (one schema came back, for `TaskCreate`) and
