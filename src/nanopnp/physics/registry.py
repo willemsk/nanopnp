@@ -337,6 +337,7 @@ _COUPLED_OPTIONS: tuple[str, ...] = (
     "solid_permittivities",
     "variable_density",
     "inertia",
+    "density_continuity",
     "dielectric_gradient_forces",
     "log_variables",
     "order",
@@ -398,6 +399,7 @@ MODELS.register(
             switches={
                 **_COUPLED.switches,
                 "variable_density": (True,),
+                "density_continuity": (False,),
                 "dielectric_gradient_forces": (False,),
             },
             unread=CORRECTION_LEAVES | WALL_DISTANCE_LEAVES,
@@ -417,6 +419,7 @@ MODELS.register(
                 "flow": (False,),
                 "variable_density": (False,),
                 "inertia": (False,),
+                "density_continuity": (False,),
                 "dielectric_gradient_forces": (False,),
             },
             strategies=("none",),

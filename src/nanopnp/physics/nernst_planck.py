@@ -162,10 +162,12 @@ def state_gradient(
     coefficients: NondimensionalCoefficients,
     variables: ConcentrationVariables,
 ) -> Expression:
-    """Return the gradient of ``eps~_r`` or its sensitivity, by the chain rule in c~_i and d.
+    """Return the gradient of ``eps~_r``, its sensitivity or ``rho~``, by the chain rule.
+
+    The rule runs over each ``c~_i`` and the wall distance ``d``.
 
     The wall distance's part is taken where ``eps~_r`` takes a wall fit and the distance is a
-    field, not a number.
+    field, not a number; ``rho~`` takes no wall fit, so its part there is zero.
     """
     names = list(variables.values)
     total = (

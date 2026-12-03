@@ -337,8 +337,7 @@ EPNP_NS_TERMS: tuple[Term, ...] = (
     Term(
         "Velocity continuity",
         "NUM-04",
-        r"\varrho\, \nabla \cdot \mathbf{u} = 0",
-        note=r"The model leaves out PHY-07's term $\mathbf{u} \cdot \nabla \varrho$.",
+        r"<left>\varrho\, \nabla \cdot \mathbf{u} = 0",
     ),
     Term(
         "Variable density",
@@ -346,6 +345,13 @@ EPNP_NS_TERMS: tuple[Term, ...] = (
         r"\varrho = \varrho(\langle c \rangle)",
         note="The inertia and the continuity use it.",
         absent=(r"\varrho", r"\varrho^0"),
+    ),
+    Term(
+        "Density continuity",
+        "PHY-07",
+        r"\mathbf{u} \cdot \nabla \varrho +",
+        joins="Velocity continuity",
+        left=True,
     ),
     _BODY_FORCE,
     _DIELECTRIC_FORCE,

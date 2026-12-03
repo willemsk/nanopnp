@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "continuity",
+    "density_continuity",
     "dielectric_force",
     "hoop_stress",
     "inertia_force",
@@ -51,6 +52,15 @@ def continuity(context: Context) -> Expression:
     trial = context.trial
     rate = divergence(context.ops, context.geometry, trial.functions[VELOCITY])
     return rate if trial.density is None else trial.density * rate
+
+
+def density_continuity(context: Context) -> Expression | None:
+    """Return PHY-07's density continuity ``u~ . grad(rho~)``; None for a constant density."""
+    trial = context.trial
+    if trial.density is None:
+        return None
+    gradient = state_gradient(context.ops, trial.density, trial.coefficients, trial.variables)
+    return context.ops.dot(trial.functions[VELOCITY], gradient)
 
 
 def inertia_force(context: Context, side: Side) -> Expression:

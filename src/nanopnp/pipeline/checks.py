@@ -1098,18 +1098,26 @@ def _check_switch_partners(document: CaseDocument) -> None:
 
     density = corrections.density
     density_path = "electrolyte.corrections.density"
-    if (
-        not physics.variable_density
+    # Read only where a switch asks: a model named by a path is found against the case's folder.
+    constant_density = (
+        (not physics.variable_density or physics.density_continuity)
         and f"{density_path}.concentration" not in decl.unread
         and not any(
             getattr(density, part) and applies_part(density.model, "density", part)
             for part in ("concentration", "wall")
         )
-    ):
+    )
+    if not physics.variable_density and constant_density:
         paths.append("physics.variable_density")
         lines.append(
             f"  physics.variable_density: false (density model '{density.model}' applies no "
             "fit that changes the density. The flow has a constant density)"
+        )
+    if physics.density_continuity and constant_density:
+        paths.append("physics.density_continuity")
+        lines.append(
+            f"  physics.density_continuity: true (density model '{density.model}' applies no "
+            "fit that changes the density. grad(rho) is zero, so the term is zero)"
         )
 
     permittivity = corrections.permittivity

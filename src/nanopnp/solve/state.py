@@ -127,6 +127,7 @@ OPERATOR_KEYS: tuple[str, ...] = (
     "model.switches.flow",
     "model.switches.variable_density_flow",
     "model.switches.inertia",
+    "model.switches.density_continuity",
     "model.switches.steric",
     "model.switches.dielectric_gradient_forces",
     # ``scales`` follows ``concentration_M``, the salt axis a sweep exists to walk.

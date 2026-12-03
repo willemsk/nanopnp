@@ -181,6 +181,8 @@ class CaseArtefact(Artefact):
         # Likewise the log branch's key while it is off.
         if not parameters["numerics"]["log_variables"]:
             del parameters["numerics"]["log_variables"]
+        if not parameters["physics"]["density_continuity"]:
+            del parameters["physics"]["density_continuity"]
         # A field's name keys nothing, so a renamed case keys as its twin.
         del parameters["physics"]["names"]
         # A charge supplied by path keys as it did before a form could be written in its place.
