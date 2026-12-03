@@ -278,9 +278,12 @@ residues or within the tolerance. `tools.py` keeps the rounding and the warning'
 > `_z_samples` did, so a cut's samples are the shell's to the bit. `angles_of_axis` returns azimuth 0 on z in
 > either sense, where `atan2(−0.0, −0.0)` gives −180°. The block means' refusal of a block under one node has no
 > test: it is no numerical gate (§8.2.13 N1). `tests/tier1/test_meso_charge.py` imports `_volumes_m3` from
-> `test_deployed.py`. Each item's test files passed before its commit; the land runs Tiers 1 and 2. Measured cost
-> to the build: plan 0.5 agent hours, two sub-agents; build 1 session, 1 sub-agent, 0.5 agent hours for items 1 to
-> 5, the rest in the carry's figures.
+> `test_deployed.py`. Each item's test files passed before its commit; the land runs Tiers 1 and 2. The review
+> fixed six findings (the hunt's five and its own, four tests outside the test scope dropped) and left
+> none; REV-7.06-1 stays deferred to WP7.07. Measured cost: plan 0.5 agent hours, 2 sub-agents; carry 1 session, 7
+> sub-agents, 1.6 agent hours, 4 touches, 2.1 agent hours in all, against the estimate of about three; claude-fable-5-2
+> 0.16 M out, 24 M cached, claude-opus-5-5 0.14 M out, 29 M cached, claude-sonnet-5-5 0.00 M out, 0 M cached (the
+> carry's).
 
 ### Verification
 

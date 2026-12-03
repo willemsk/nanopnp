@@ -1,6 +1,6 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.05 and WP7.18 merged, WP7.06 built, on its pull request for the review.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.05 and WP7.18 merged, WP7.06 built and reviewed, on its pull request for CI and the merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -17,7 +17,7 @@ elements a click on it fills.
 **What could go wrong.** A number could have changed on its way: each is compared in its test with the stored record
 or a value worked by hand, and the review reads the moves again.
 
-**Your call.** Nothing yet: the review comes first, then you merge.
+**Your call.** Merge WP7.06 once CI is green. The review left no new item; REV-7.06-1, the 3D charge scene no screen asks for, stays deferred to WP7.07.
 
 ## Position
 
@@ -31,11 +31,12 @@ or a value worked by hand, and the review reads the moves again.
   [WP7.04](wp7.04-the-fields.md), [WP7.05](wp7.05-the-definitions.md),
   [WP7.18](wp7.18-a-fields-name-in-the-physics-model.md)); REV-7.04-1 and REV-7.05-1 stay open for WP7.11,
   REV-7.18-1 for Phase 8, and REV-7.18-2 and REV-7.18-3 are open.
-- **WP7.06, the shell's numbers into the library, is built** on its pull request
+- **WP7.06, the shell's numbers into the library, is built and reviewed** on its pull request
   ([its plan](wp7.06-the-shells-numbers-into-the-library.md);
   [the rulings](../../../specification/history/wp7.06-the-shells-numbers-into-the-library.md), RUL-7.06-1,
   RUL-7.06-2); REV-7.06-1, the 3D charge scene that no screen asks for, is deferred to WP7.07.
-- **Next:** `/np-ship wp 7.06`, under the carry, then the author merges it. **By scope after it:**
+- **Next:** the author merges WP7.06 once CI is green; the repository tags it, the next alpha of `v0.8.0`.
+  The review dropped four tests outside the test scope and fixed three small findings. **By scope after it:**
   `/np-plan wp 7.07`, the library's shape.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning
   (WP7.09's plan); a pore shape's interface (WP7.08's plan); the paper's figure data (the close).
