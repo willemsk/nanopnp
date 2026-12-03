@@ -2,39 +2,46 @@
 
 ## Step
 
-Plan, finished: the plan, its ruling record, the specification's amendments and the Phase 7 plan's amendment are
-committed; the self-check passed. The plan's pull request is not open: the helper's GitHub integration was refused
-(403, "Resource not accessible by integration").
+Implement, at the compaction checkpoint, item 4: items 1 to 3 are committed and ticked, and item 4 ticks itself in
+this note's commit. No pull request is open for the package yet; the branch restarted from `origin/main`.
 
 ## Done
 
-- `docs: WP7.08 implementation plan`: the plan for the four doors and the reproduction; RUL-7.08-1 to RUL-7.08-4
-  in `specification/history/wp7.08-the-entry-points.md`; §5.3.1's NOTEs on the schema, `geometry.pore`, `inputs:`
-  and `inputs.charge`; §5.5; IF-02's NOTE on generators; VER-94's row and NOTE in §7.3; Appendix A's FR-09,
-  FR-25, FR-27, QR-08 and QR-14 rows; the Phase 7 plan's WP7.08 entry, open decision 12, supplies, verification
-  row, criterion 6 and In brief, the old text in `phase-7-record.md`; `current.md`; this note.
+- `d4e2a14` feat: a pore shape's keys and its outline (WP7.08 items 1 and 2)
+- `18096fb` docs: tick WP7.08 items 1 and 2
+- `5df5380` feat: a pore shape handed over as a whole drawing (WP7.08 item 3)
+- `751daf9` docs: tick WP7.08 item 3
 
 ## Measured
 
-- The plan: 5,330 words; 1,330 in Grounding, 1,620 in Implementation details, 2,380 outside both; 273 in the In
-  brief. The caps are waived by RUL-7.08-4.
+- The commit hook's Tier 1 run on item 3's tree: 1,903 passed, 146 skipped, 179 s.
 
 ## Decided
 
-- The form's block is `io/case.py:ChargeForm` under `SuppliedCharge(SuppliedArtefact)`; `axis_cutoff_nm` unset
-  takes the document's default, since `io` may not import `charge`'s constant.
-- `CaseArtefact` deletes `inputs.charge.form` where None, so examples 02 and 03 keep their case hashes.
-- `io/variables.py:_kind` reads no tuple as a number; `inputs.charge.form.parameters` joins `DIMENSIONLESS`, and a
-  member of a mapping or an extra block takes its own suffix's unit first. `test_variables.py`'s refusal of
-  `geometry.pore.width_um` moves to `geometry.membrane.width_um`.
-- The record's question texts are verbatim from the notes at `496f62b` and `7ef481e`.
+- Items 1 and 2 are one commit: `PORE_SHAPES`, built with its door, fails `test_extensions.py`'s registry guard
+  until `Registrar` records `pore_shape`.
+- `io/case.py:extra_annotation` reads the block's `extra_value` class variable (`Pore.extra_value = PoreNumber`),
+  not `__pydantic_extra__` through `get_type_hints`: that compiles text, which
+  `test_variables.py`'s no-code test refuses while a case's expressions resolve.
+- `Pore` drops an unset `radius_nm` from its dump, so a cone's case and region key hold its own keys alone.
+- `io/case_paths.py:schema_default` gives no default to a declared field of a block of keys whose default is
+  None: the cylinder's `radius_nm` is not a change away from a default (`test_project.py`'s changed list).
+- `RegionGateError` moved to `geometry/gate.py` (with `at_point`), the reservoirs' drawing to
+  `geometry/shapes.py:reservoir_faces`, and the edge sampling to `shapes.edge_points` (`EDGE_SAMPLES`, was
+  `plot/data.py:REGION_EDGE_SAMPLES`); `region.py` and `plot/data.py` import them.
+- `IdealisedRegionRecord.shape()` of an outline's record with no `wall_nm` calls `wall_of` again; the summary
+  holds `wall_nm` where set.
+- A drawing's `outlines_nm` are the faces' counter-clockwise loops from their lowest point, nearest the axis
+  among equals; the lumen's drops its trailing points on the axis.
+- `Registrar.pore_drawing` opens as `pore_drawing` and records the kind `pore_shape`.
 
 ## Open
 
-- The plan's pull request, `docs: plan WP7.08: The entry points`, head `ccr-e1a9338f-x3k1cm`, base `main`.
+None.
 
 ## Next
 
-The main session opens the plan's pull request by `.claude/workflow/finish.md`'s *PR contract*, its In brief the
-plan's, its specification changes this note's *Done*. After the author merges the plan's pull request, `docs: plan WP7.08: The entry points`: `/np-implement wp 7.08`
-from `main`, reading `docs/plans/phase-7/wp7.08-the-entry-points.md`, item 1 first.
+Start item 5, the form: read `src/nanopnp/io/case.py` (`SuppliedArtefact`, `Inputs`), `charge/fields.py`
+(`CHARGE_FORMS`, `FieldDocument`, `create_form`, `load_document`) and `charge/stage.py:read_fields`, then follow
+the plan's item 5 in `docs/plans/phase-7/wp7.08-the-entry-points.md`; its tests go in a new
+`tests/tier1/test_charge_forms.py`, and `test_extensions.py`'s `_register_through` gains `charge_form`.
