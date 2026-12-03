@@ -302,7 +302,7 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
   > largest). REV-257's force over the fluid, `electrolyte`, is 0 pN exactly, because `χ` is zero there;
   > the same integral over the `exclusion` layer, where `χ` is non-zero, is +0.022 pN (a probe on the walk's
   > state, not logged by the test).
-- [ ] 8. Compaction checkpoint. **Executor:** main
+- [x] 8. Compaction checkpoint. **Executor:** main
 - [ ] 9. `physics/terms.py`, `gui/web/physics_tools.py`: the drawn equations (D7); done when the code and
   review say so. **Executor:** main
 - [ ] 10. `data/corrections/willems2020_nacl.yaml`, `specification/06-numerics.md` (NUM-04's NOTE),

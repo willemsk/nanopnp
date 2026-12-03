@@ -2,32 +2,34 @@
 
 ## Step
 
-Implement, in item 7: items 1 to 6 are done and ticked; item 7's walks are recorded and folded, its
-done-criterion is a `RUN` hand-back.
+Implement, at item 9: items 1 to 8 are done and ticked; item 8, the compaction checkpoint, ends this helper.
 
 ## Done
 
-- `7ef5c92` `feat: the pore charge's force in the force split (WP7.09 item 5)`; `ede98f1` its tick.
-- `3b0d883` `feat: the blend's solid permittivity continuous outside the solids (WP7.09 item 6)`; `a0517c2` its tick.
 - `28945e9` `test: log REV-257's force on 2wcd-shell's walk (WP7.09 item 7)`.
 - `fe74f2d` `test: VER-59's stage-ten key at algorithm revision 2 (WP7.09 item 6)`, the land's fix.
 - `77cb270` `test: VER-62's walks re-recorded for the blend and the density continuity (WP7.09 item 7)`, with
-  item 7's Outcome in the plan; this note follows it.
+  item 7's Outcome in the plan.
+- `143cf00` `docs: tick WP7.09 item 7, the walks`.
+- This commit: item 8's tick and this note.
 
 ## Measured
 
-- `2wcd-shell` with D5 undone: old pin held to 5.7 × 10⁻¹⁵. Re-pinned: largest move 1.25 × 10⁻⁴ (`currents_A[Na+]`).
-- `guard-density-continuity` against `example-02-epnpns`, same mesh: largest 2.25 × 10⁻⁴ (`eof_m3_s`).
-- REV-257's force over the fluid: 0 pN exactly (`χ` is zero in `electrolyte`); over `exclusion`: +0.022 pN.
-- Item 7's RUN: `new` 105 s, `undone` 97 s, run in parallel.
+- Item 7's done-criterion on `2f0e6f70`: `tests/tier2/test_guard_numbers.py` and
+  `tests/tier2/test_exclusion_2wcd_walk.py` under `--nightly`, `-n 2`: 8 passed in 110.16 s, exit 0, on
+  `linux-x86_64/X86_V3`; every walk's same-mesh drift 0.000e+00, `2wcd-shell` and `guard-density-continuity`
+  included.
+- Measured (plan): 1 session, 2 sub-agents, 0.9 agent hours, 4 touches; claude-fable-5-2 0.15 M out, 20 M
+  cached, claude-opus-5-5 0.06 M out, 10 M cached.
+- Measured (implement, to item 4): 1 session, 3 sub-agents, 1.4 agent hours, 1 touch; claude-opus-5-5 0.09 M
+  out, 25 M cached.
+- Reading: agent-a5c82457bd3de199c (np-implement wp 7.09, first window) 11,709 words of project text before
+  the first edit; agent-a1e0a1746838d9206 3,387 words; agent-ab12009a17df32616 9,097 words.
 
 ## Decided
 
-- The `2wcd-shell` fold is `--update`, not `--replace`: `--replace` keeps the three other meshes' old values,
-  1.3 × 10⁻⁴ off, whose spread argues a tolerance of 1.4 × 10⁻³, above the ceiling. `--update` drops them, as
-  *Updating a dependency* does; the walk now has one mesh and no mesh-moved tolerance.
-- The exclusion layer's +0.022 pN is from a probe on the walk's stored state, not logged by the test; the plan's
-  measure is over the fluid.
+- Item 7's fold is `--update`, not `--replace` (its Outcome says why); the exclusion layer's +0.022 pN is a probe,
+  not logged by the test.
 
 ## Open
 
@@ -35,14 +37,10 @@ None.
 
 ## Next
 
-1. Hand back `RUN` for item 7's done-criterion, its command:
-   `cd /home/user/nanopnp && env -u CI NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL AVX512_SPR" OMP_NUM_THREADS=1
-   OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run pytest --nightly -p no:cacheprovider -n 2 --dist loadfile
-   -o log_cli=true --log-cli-level=INFO tests/tier2/test_guard_numbers.py tests/tier2/test_exclusion_2wcd_walk.py
-   > .git/wp7.09-check.log 2>&1; echo "exit $?" >> .git/wp7.09-check.log`
-   (this note's commit is that hand-back's; the helper after it starts at 2).
-2. Read `.git/wp7.09-check.log`: its last line `exit 0` and every walk passing. A failure of a walk this package
-   did not move is traced before anything else; a failure of `2wcd-shell` or `guard-density-continuity` stops
-   for the author under RUL-7.09-3.
-3. Tick item 7 in `docs/plans/phase-7/wp7.09-the-models-open-terms.md`, commit `docs: tick WP7.09 item 7, the
-   walks`, and go on to item 8, the compaction checkpoint, then item 9.
+Item 9, the drawn equations (D7; REV-255), as the plan's *Implementation details*, item 9, says. Start in
+`src/nanopnp/physics/terms.py:written` (line 92), giving it `*, constant=(), driver="average"` and a table mapping
+`diffusivity`, `mobility`, `viscosity`, `permittivity` and `density` to the corrected symbol and its `X^0`; then
+its one caller, `src/nanopnp/gui/web/physics_tools.py:draw_equations` (line 936), passing the leaves the page
+shows. The item changes a screen: read the `impeccable:impeccable` craft floor first, and run
+`/np-gui render <target>` and read the changed screen before the commit (`np-implement/wp.md`, *How the work
+lands*). Out of test scope (§8.2.13 N1): done when the code and the review say so. Then item 10.
