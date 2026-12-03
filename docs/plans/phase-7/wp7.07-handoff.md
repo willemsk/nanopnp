@@ -2,42 +2,38 @@
 
 ## Step
 
-Implement, first helper (Opus 5.5 at high): items 1 to 5 of
-[the plan](wp7.07-the-librarys-shape.md) are done and ticked; the compaction checkpoint, item 5, ends this helper.
-Items 6 to 9 remain.
+Implement, second helper (Opus 5.5 at high): item 6 of [the plan](wp7.07-the-librarys-shape.md) is done and
+ticked. Item 7's executor is a `general-purpose` agent on Sonnet at high effort, handed back as `WORKER`.
+Items 7 to 9 remain.
 
 ## Done
 
-- `003b8d1` refactor: no stage builds its upstream (item 1).
-- `afee689` feat: one registry shape, `core.registry.Registry` (item 2).
-- `eddec34` refactor: the seven registries with a door on one shape (item 3).
-- `ca718de` refactor: the charge forms, correction forms and stages on one shape (item 4).
-- A tick commit after each, and `ed6fdb6` for item 5.
+- `46e0b2b` refactor: Project's six parts in the package api/project/ (WP7.07 item 6).
+- `96aabeb` docs: tick WP7.07 item 6.
 
 ## Measured
 
-- Each item's done-criterion test files pass in the foreground; each commit passed the commit hook's Tier 1.
-- 7 refusal cases and 2 key cases added to `tests/tier1/test_stage_conformance.py`; 17 tests in the new
-  `tests/tier1/test_registry.py`; 8 added to `tests/tier1/test_extensions.py` (D5's guard and one per door).
+- Item 6's six test files (`test_project.py`, `test_models.py`, `test_study.py`, `test_store.py`,
+  `test_public_api.py`, `test_layering.py`): 65 passed, 73 s on 4 workers; `mypy src/`: 237 files, no issue.
+- `api/project/`: 2,496 lines in ten modules, `models.py` the largest at 585, against 1,931 in one module.
 
 ## Decided
 
-- `Registry` has `remove` and `items` beside D4's members: `scoped()` restores a removed entry, and the outputs,
-  the stages and the correction forms iterate their entries.
-- `pipeline.checks.selected_values(document, registry)` reads each path's value, a list's one by one;
-  `check_document` and `pipeline.case._extensions` share it.
-- `check_document`'s refusal is one text for every registry, so the stabilisation's FR-25 sentence and the
-  outputs' "not selectable" wording are gone; the solver's NUM-21 reason stays.
-- The solve stage requires `charge` where the case supplies `inputs.charge` or `inputs.eps_r`: it built one
-  there before, and the walk always selects `charge` for such a case.
-- `core.stages.walk_order()` stays, returning `STAGES.order()`; `registered_stages()` is now
-  `core.stages.descriptions()`. `STAGES.register(name, StageEntry(description, target, ...))` is the stage
-  call, which `validation.modularity._stage_registrations` and `docs/scripts/architecture.py` read.
-- The correction forms' row of `EXTENSION_POINTS` is now a `registry` read by `call:register`; the `assign`
-  mode of `_members` is gone.
-- `Registrar.API_VERSION` is unchanged: every door keeps its signature and the records it takes.
-- `docs/project/modularity.md` still names `register_model` (line 258) and `registered_stabilisations()`
-  (line 468): item 9 edits that page.
+- `ProjectFolder` (`folder.py`) holds `ProjectError`, the folder's state as public methods (`path`, `names`,
+  `store`, `write`, `index`, `bodies`, `put_item`, `write_item`, `resolved`, `free_name`, `input_path`) and the
+  shared private helpers (`_body`, `_text`, `_delete`, `_holds`, `_linked`, `_copied`, `_first_error`,
+  `_json_object`), which the parts import. `inputs.path_for` calls `folder.input_path`, which import and export
+  read too.
+- `Problem` is in `problems.py`, `StudyValue` in `studies.py`, `RunState` in `runs.py`, `BUILD_UPTO`,
+  `BUILD_LAYER`, `OWN_OUTLINE` and `own_outline` in `models.py`; the package's `__init__` re-exports them.
+- `transfer.import_case(folder, inputs, case, …)` and `transfer.export(folder, runs, destination, …)`;
+  `problems.changes`, `reset` and `problems` take the folder and `studies`.
+- The old calls stay until item 7 as typed one-line methods at the end of `Project`, under the comment
+  "the calls that moved to a part"; a `__getattr__` map was tried and refused by `mypy --strict`. Because
+  `Project.runs` is now the part, `ProjectRuns.__call__` stands in for the old `project.runs(study)`; item 7
+  deletes it with the one-line methods.
+- `open_items` is gone in item 6, as nothing read it.
+- `test_project.py`'s patch names `nanopnp.api.project.transfer.shutil.copytree` already.
 
 ## Open
 
@@ -45,5 +41,10 @@ None.
 
 ## Next
 
-Start item 6: read *Item 6, `api/project/`* of `docs/plans/phase-7/wp7.07-the-librarys-shape.md`, then
-`src/nanopnp/api/project.py`, and build `src/nanopnp/api/project/` as `.claude/skills/np-implement/wp.md` says.
+Hand item 7 to the worker whose prompt the hand-back carries. When it replies, the next helper reads *Item 7* of
+`docs/plans/phase-7/wp7.07-the-librarys-shape.md`, runs `uv run pytest tests/tier1/test_project.py
+tests/tier1/test_models.py tests/tier1/test_study.py tests/tier1/test_store.py tests/tier1/test_public_api.py
+tests/tier1/test_layering.py tests/tier1/test_gui_screens.py tests/tier1/test_gui_settings.py
+tests/tier1/test_meso_charge.py tests/tier1/test_analysis.py tests/tier1/test_physics_model.py -n 4 --dist
+loadfile` and `uv run mypy src/`, checks with `grep -n "moved to a part\|__call__" src/nanopnp/api/project/`
+that the stand-ins are gone, ticks item 7 in its own commit, then hands item 8 to its worker as `WORKER`.
