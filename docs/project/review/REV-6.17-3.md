@@ -3,8 +3,8 @@ id: REV-6.17-3
 title: A reproduction does not compare the extensions a manifest records with those loaded
 area: provenance
 severity: low
-status: deferred
-ruling: 'deferred by WP6.17''s plan (D5) to Phase 7''s plan, which places it in WP7.08, the entry points'
+status: fixed
+ruling: 'deferred by WP6.17''s plan (D5) to Phase 7''s plan, which places it in WP7.08, the entry points; fixed by WP7.08, the entry points, in `8a92fc4`: `api.reproduce.check_extensions` reports another version or digest with the environment''s differences, refused under `strict_environment`, and refuses one not installed; VER-94 (e)'
 ---
 
 # REV-6.17-3: A reproduction does not compare the extensions a manifest records with those loaded

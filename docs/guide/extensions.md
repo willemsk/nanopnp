@@ -1,8 +1,8 @@
 # Extensions
 
 An installed Python package can add to nanopnp without editing it: a physics model, a term of the
-equations, a correction model, a steric form, a stabilisation mode, a linear solver, a mesher or an
-output. The command line, the workbench and the Python interface find the same additions, and a run
+equations, a correction model, a steric form, a stabilisation mode, a linear solver, a mesher, an
+output, a pore shape, a charge form or a stage. The command line, the workbench and the Python interface find the same additions, and a run
 that uses one names the package and its version in its manifest. A script registers nothing: its
 door is a stage of its own, `Session.register_stage` ([The Python interface](python.md)).
 
@@ -82,6 +82,10 @@ door takes a name, which the case key beside it selects:
 | `solver(name, builder)` | A linear solver | `numerics.linear.solver` |
 | `mesher(name, builder)` | A mesher | `numerics.mesh.backend` |
 | `output(name, *, needs, extract, parameters, export, refusal, keys)` | An output; an output that extracts states in `keys` the record keys it writes | an entry of `outputs` |
+| `pore_shape(name, outline, *, parameters)` | A pore shape by its wall, around which the library draws the region | `geometry.pore.shape` |
+| `pore_drawing(name, draw, *, parameters)` | A pore shape by its whole region | `geometry.pore.shape` |
+| `charge_form(name, builder, *, charge_parameter=None)` | An analytic fixed-charge form | `inputs.charge.form.name` |
+| `stage(function, *, name=None)` | A stage every walk takes after the pipeline's own | none: every run walks it |
 
 A name already registered is refused. A term added by `variant` needs a display record, its `Term`,
 so that the workbench can write it into the equations. A variant runs without the continuation ladder,
@@ -92,6 +96,63 @@ closed form, a manufactured solution or a published value, which fails if the te
 term that states none runs, and is marked `unverified` in the run's manifest and beside the
 workbench's equations. The [reference of terms](../_generated/reference/terms.md) lists the cases of
 the library's own terms.
+
+## A pore shape, a charge form and a stage
+
+A pore shape names the keys of `geometry.pore` it reads in `parameters`, each a number; a case writes
+them beside the name, and a key the shape does not read, or one it reads that is missing, is refused
+when the case is resolved:
+
+```yaml
+geometry:
+  pore: {shape: my-cone, trans_radius_nm: 2.0, cis_radius_nm: 3.0}
+  membrane: {thickness_nm: 13.0}
+  reservoir: {radius_nm: 50.0}
+```
+
+An outline is called as `outline(parameters=..., thickness_nm=...)` and returns the lumen's wall as
+`(r, z)` points in nm, from the trans mouth at `z = -h/2` to the cis mouth at `z = +h/2`. The
+library closes it with the axis, cuts the membrane and the reservoirs around it and names every edge.
+A wall of fewer than two points, a point that is not finite, an end off its mouth, a point off the
+axis, the reservoir or the membrane's span, and a wall that crosses itself are refused.
+
+A drawing is called as `draw(parameters=..., thickness_nm=..., reservoir_radius_nm=...)` and returns
+one glued `netgen.occ` shape. Its faces are one each of `electrolyte`, `membrane`, `cis` and `trans`,
+and the package names every edge; the library checks only that each name fits the faces the edge
+bounds:
+
+| The edge bounds | Its name |
+|---|---|
+| The axis | `axis` |
+| The membrane and a fluid face | `wall` or `membrane`; one edge at least is `wall` |
+| Two fluid faces, a mouth | `interface` |
+| The membrane alone | `membrane_outer` |
+| `cis` or `trans` alone | `cis` or `trans` |
+
+The package decides which surface is the pore's wall: the library cannot tell a wall named `membrane`
+from a membrane face. `netgen.occ` is imported inside the function, as the library's own code does.
+
+A charge form is called as `builder(r_nm, z_nm, parameters)` with the grid's two axes in nm and
+returns the SI density as an array indexed `[i_z, i_r]`. A case writes it at `inputs.charge.form`,
+with its grid and its parameters ([Case files](case-files.md)); `charge_parameter` names the
+parameter that states the form's charge in e, which must take the sign of `q_net_e`. A field
+document that names an installed form is refused: the case names it.
+
+A stage is a function whose parameters are named for the stages it reads, each handed that stage's
+artefact, and which returns a mapping of numbers, text, lists and mappings that becomes its own
+artefact. It keeps the rules of `Session.register_stage`: its name is the function's, or `name`, and
+neither one of the pipeline's stages nor an installed one's. Every walk of every session walks it
+after the pipeline's stages and before a session's own, which may read it:
+
+```python
+def resistance(qoi):
+    return {"resistance_ohm": 1.0 / qoi.summary["conductance_S"]}
+
+
+def register(registrar):
+    registrar.written_for(0)
+    registrar.stage(resistance)
+```
 
 ## The interface's version
 
@@ -135,3 +196,13 @@ It does not cover what a function reads besides its arguments: a global, a closu
 function it calls, such as `nernst_planck.migration_drift` above. After an edit there, raise the
 package's version, or the store may serve a result computed before it: the version keys the solve,
 the generated mesh and the run's directory as the digest does.
+
+A shape and a charge form key the solve as a model does. A stage keys its own artefact, by its code's
+digest and the artefacts it reads, and the manifest names it, while the solve key does not: installing
+one moves no stored solve.
+
+`nanopnp reproduce` compares each extension the manifest records with the one loaded. Another
+version or digest is listed with the environment's differences, and `--strict-environment` refuses it;
+since the record is in the keys, the reproduction's artefacts then have other hashes than the
+record's, which it does not compare, and its numbers decide. A registration that is not installed is
+refused, naming its package and its version.

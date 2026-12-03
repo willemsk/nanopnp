@@ -3,8 +3,8 @@ id: REV-6.17-1
 title: An installed package has no door for a pore shape, a charge form or a stage
 area: interface
 severity: low
-status: deferred
-ruling: 'RUL-P7.1-2: all three doors are built in Phase 7, by WP7.08, the entry points; whether the project ships shapes of its own stays Phase 10''s round (§8.2.53 BC14)'
+status: fixed
+ruling: 'RUL-P7.1-2: all three doors are built in Phase 7, by WP7.08, the entry points; whether the project ships shapes of its own stays Phase 10''s round (§8.2.53 BC14); fixed by WP7.08, the entry points: `Registrar.pore_shape`, `pore_drawing`, `charge_form` and `stage`, each named in the manifest (RUL-7.08-1 to RUL-7.08-3), verified by VER-94'
 ---
 
 # REV-6.17-1: An installed package has no door for a pore shape, a charge form or a stage
