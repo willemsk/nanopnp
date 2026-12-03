@@ -237,7 +237,7 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
   and the term (D1); done when `tests/tier1/test_switches.py`, `test_kernel.py`, `test_flow.py`,
   `test_case_leaves.py`, `test_warm_start_descriptor.py`, `test_physics_models.py` and
   `test_stability_golden.py` pass. **Executor:** main
-- [ ] 2. `validation/mms.py`, `tests/tier2/test_mms.py`: VER-18's second solution (D6); done when
+- [x] 2. `validation/mms.py`, `tests/tier2/test_mms.py`: VER-18's second solution (D6); done when
   `tests/tier2/test_mms.py` passes. **Executor:** main
 - [ ] 3. `solve/state.py`, `validation/runs.py`, `validation/terms.py`, `tests/tier2/test_term_effects.py`,
   `tests/tier2/test_axis_weight_order.py`, `tests/tier2/test_guard_numbers.py`: the measurement (D2, D3); done
