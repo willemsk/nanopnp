@@ -24,15 +24,13 @@ from nanopnp.gui.web.screens import Tool
 from nanopnp.gui.web.shell import Shell
 from nanopnp.gui.web.tools import _Pane, current_name
 from nanopnp.io.models import Kind
-from nanopnp.mesh.quality import QUALITY_FLOOR
+from nanopnp.mesh.quality import QUALITY_FLOOR, quality_histogram
 from nanopnp.mesh.sizing import SIZES, case_sizes
 
 __all__ = ["continuum_page", "current_continuum"]
 
 COLOUR_TITLES = {"material": "Material", "sicn": "SICN", "gamma": "Gamma"}
 TIMES = "\N{MULTIPLICATION SIGN}"
-BINS = 10
-"""The histogram's bars, each a tenth of the quality's range."""
 PORE_RADIUS = "geometry.pore.radius_nm"
 OUTLINE_STAGES = ("geometry.density.", "geometry.contour.")
 """The values of stages 2 to 4, which a supplied outline leaves unread."""
@@ -314,8 +312,6 @@ class _ContinuumPane(_Pane[ContinuumModel]):
 
     @_keyed
     def show_histogram(self) -> None:
-        import numpy as np
-
         self.histogram_box.clear()
         colour = self.look["colour"]
         quality = (
@@ -328,7 +324,8 @@ class _ContinuumPane(_Pane[ContinuumModel]):
                     "elements in the view."
                 ).classes("later")
                 return
-            counts, edges = np.histogram(quality, bins=BINS, range=(0.0, 1.0))
+            histogram = quality_histogram(quality)
+            counts, edges = histogram.counts, histogram.edges
             most = max(int(counts.max()), 1)
             table = lookup_table("viridis")
             title = COLOUR_TITLES[colour]
@@ -365,7 +362,7 @@ class _ContinuumPane(_Pane[ContinuumModel]):
                 with ui.element("div").classes("histogram-axis").props("aria-hidden=true"):
                     for tick in (0.0, QUALITY_FLOOR, 0.5, 1.0):
                         ui.label(f"{tick:g}").style(f"left:{100 * tick:g}%")
-            below = int(np.count_nonzero(quality <= QUALITY_FLOOR))
+            below = histogram.at_or_under_floor
             ui.label(
                 f"{title} of {len(quality)} elements; {below} at or under the floor of "
                 f"{QUALITY_FLOOR:g}. A bar fills its elements in the view."

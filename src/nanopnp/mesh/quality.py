@@ -24,6 +24,43 @@ it is a CLI flag that taints the manifest, not a line in the case.
 """
 
 
+QUALITY_BINS = 10
+"""The quality histogram's bars, each a tenth of the measures' range [0, 1]."""
+
+
+def in_band(values: np.ndarray, low: float, high: float) -> np.ndarray:
+    """Return the mask of ``values`` in ``[low, high)``, closed above where ``high >= 1``."""
+    import numpy as np
+
+    values = np.asarray(values)
+    return (values >= low) & ((values < high) | ((high >= 1.0) & (values <= high)))
+
+
+@dataclass(frozen=True)
+class QualityHistogram:
+    """The bars of one quality measure: their ``edges``, ``counts`` and the count at the floor."""
+
+    edges: np.ndarray
+    counts: np.ndarray
+    at_or_under_floor: int
+
+
+def quality_histogram(values: np.ndarray, *, bins: int = QUALITY_BINS) -> QualityHistogram:
+    """Count ``values`` into ``bins`` equal bars over [0, 1], each its ``in_band`` members."""
+    import numpy as np
+
+    values = np.asarray(values, dtype=np.float64)
+    edges = np.arange(bins + 1) / bins
+    counts = np.array(
+        [int(in_band(values, edges[i], edges[i + 1]).sum()) for i in range(bins)], dtype=np.int64
+    )
+    return QualityHistogram(
+        edges=edges,
+        counts=counts,
+        at_or_under_floor=int(np.count_nonzero(values <= QUALITY_FLOOR)),
+    )
+
+
 class MeshQualityError(NanopnpError):
     """A mesh fails a geometric gate, naming the gate, the quantity and where."""
 
