@@ -43,9 +43,10 @@ the one the steps below find.
 §8.4.4 rules the streams: up to three, each one phase, built one package at a time, with one close
 open at a time. `docs/plans/current.md` holds one line per open stream, its phase, its series and a
 link to its page: a phase plan adds the line, and its close removes it. The line holds no state and
-no next step, which change with each package, and no package edits it, however many streams are
-open; its package's state and next step are on the stream's page. While more than one stream is
-open:
+no next step, which change with each package and are on the stream's page, and no package but the
+close edits it, however many streams are open. A close that leaves no stream open puts
+`No stream is open.` and the next step in its place, and the next phase plan replaces that line. While
+more than one stream is open:
 
 - `/np-implement`, `/np-ship` and `/np-carry` take `wp <n>`. Without it, ask which package.
 - Edit only your stream's position page, `docs/plans/phase-<p>/current.md`.
