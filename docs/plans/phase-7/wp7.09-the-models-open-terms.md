@@ -288,6 +288,20 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
 - [ ] 7. `tests/tier2/data/number_stability.json`, `tests/tier2/test_exclusion_2wcd_walk.py`, `CONTRIBUTING.md`'s count of the walks: the walks
   recorded and folded, REV-257's force logged (D3, D5); done when `tests/tier2/test_guard_numbers.py` and
   `tests/tier2/test_exclusion_2wcd_walk.py` pass under `--nightly`, a `RUN` hand-back. **Executor:** main
+
+  > **Outcome — `2wcd-shell` re-pinned, `guard-density-continuity` pinned; REV-257's force is zero in the
+  > fluid.** Recorded on `linux-x86_64/X86_V3` at `fe74f2d8` (14 064 elements). With D5 undone (`ede98f19`)
+  > `2wcd-shell` holds its old pin to 5.7 × 10⁻¹⁵. Its moves on mesh `edd876d8d795`, old → new: `conductance_S`
+  > 9.195671e-10 → 9.196218e-10 (5.95 × 10⁻⁵), `current_A` 4.597835e-11 → 4.598109e-11 (5.95 × 10⁻⁵),
+  > `currents_A[Cl-]` 2.099239e-11 → 2.099202e-11 (1.80 × 10⁻⁵), `currents_A[Na+]` 2.498596e-11 → 2.498908e-11
+  > (1.25 × 10⁻⁴, the largest), `q_mesh_e` −60 unchanged; each is within D3's 10⁻³. The fold is `--update`
+  > (`CONTRIBUTING.md`, *Updating a dependency*), which drops the walk's three other meshes, seen on X86_V2,
+  > X86_V3 and X86_V4: they hold the old blend's values, 1.3 × 10⁻⁴ off, and re-record when a nightly
+  > leg meets them. `guard-density-continuity` against `example-02-epnpns` on mesh `11ec286086b6`: currents
+  > within 4.1 × 10⁻⁶, `transport_number` 4.5 × 10⁻⁷, `eof_m3_s` 1.350373e-19 → 1.350069e-19 (2.25 × 10⁻⁴, the
+  > largest). REV-257's force over the fluid, `electrolyte`, is 0 pN exactly, because `χ` is zero there;
+  > the same integral over the `exclusion` layer, where `χ` is non-zero, is +0.022 pN (a probe on the walk's
+  > state, not logged by the test).
 - [ ] 8. Compaction checkpoint. **Executor:** main
 - [ ] 9. `physics/terms.py`, `gui/web/physics_tools.py`: the drawn equations (D7); done when the code and
   review say so. **Executor:** main
