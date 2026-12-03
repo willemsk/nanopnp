@@ -430,7 +430,7 @@ quadrature leg 3.3 × 10⁻⁵ against 10⁻⁴.
   `pipeline/registrar.py`, `tests/tier1/test_pore_shapes.py`, `tests/tier1/test_extensions.py`: the drawing
   (D1, D3); done when those two test files and `tests/tier1/test_backend_guard.py` pass. **Executor:** main
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. `io/case.py`, `io/artefact.py`, `io/variables.py`, `io/defaults.py`, `validation/case_leaves.py`,
+- [x] 5. `io/case.py`, `io/artefact.py`, `io/variables.py`, `io/defaults.py`, `validation/case_leaves.py`,
   `charge/fields.py`, `charge/stage.py`, `pipeline/checks.py`, `pipeline/registrar.py`,
   `tests/tier1/test_charge_forms.py`, `tests/tier1/test_extensions.py`: the form (D4); done when those two test
   files, `tests/tier1/test_charge_stage.py`, `test_case_leaves.py`, `test_manifest.py`, `test_variables.py` and
