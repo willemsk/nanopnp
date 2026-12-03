@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -141,13 +141,11 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.08](wp7.08-the-entry-points.md), the entry points (FR-09; FR-25; FR-27; QR-08; QR-14; VER-94; RUL-7.08-1 to RUL-7.08-4; REV-6.17-1; REV-6.17-3), 3 December 2026 | A pore shape is a `geometry.shapes.PORE_SHAPES` entry, an outline or a drawing, its numbers keys of `geometry.pore` checked at resolution; a cylinder's case hash and region key are held. A charge form is a case's `inputs.charge.form`; a document naming an installed form is refused. An installed stage walks after the pipeline's own and before a session's, keying only its artefact. The manifest names each extension; a reproduction reports a moved one, compares no artefact hash then, and refuses an absent one. `API_VERSION` stays 0 |
 
-### WP7.09 — The model's open terms (AY6; RUL-7.09-1 to RUL-7.09-3; REV-223, REV-224, REV-257, REV-255, REV-230)
+### WP7.09 — delivered
 
-PHY-07's density continuity as a kernel term under `physics.density_continuity`, off by default, which continuity
-the model states left to Phase 12; its effect measured on the five frozen ClyA cases as they are and on example
-02's charged pore, a change of 10⁻³ keeping REV-223 open. NUM-28's pore-charge force and the blend's jump written
-as terms of the kernel; `post/forces` shares them (R9). VER-18 gains a varying density, VER-80 a seventh walk. The
-one planned re-pin of VER-62, stopped by a drift above 10⁻³.
+| Package | Live |
+|---|---|
+| [WP7.09](wp7.09-the-models-open-terms.md), the model's open terms (PHY-07; PHY-20; PHY-23; NUM-04; NUM-28; VER-18; VER-22; VER-62; VER-80; RUL-7.09-1 to RUL-7.09-3; REV-223; REV-224; REV-230; REV-255; REV-257), 3 December 2026 | `physics.density_continuity` stays off until Phase 12 rules the continuity row; its measured move is NUM-04's NOTE. `F^em` subtracts the pore charge's work. `ε_p` is continuous in the electrolyte; the solve's algorithm revision is 2. WP7.12 inherits VER-18's varying-density solution (D6) |
 
 ### WP7.10 — Unequal reservoirs (FR-48; BC21)
 

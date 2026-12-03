@@ -1,6 +1,17 @@
 # WP7.09 — The model's open terms
 
-**Status: planned, not started.** Drafted on 3 December 2026 on the code at `ffef379`, under `/np-carry`, by Fable
+**Status: delivered, 3 December 2026.**
+PHY-07's density continuity is a kernel term under `physics.density_continuity`, off by default (RUL-7.09-1; VER-18:
+`tests/tier2/test_mms.py`; VER-80: `guard-density-continuity`); measured on the five ClyA cases and example 02, it
+moves no compared quantity by 10⁻³, the flow rate's 2.25 × 10⁻⁴ the largest (NUM-04's NOTE; item 3). NUM-28's
+pore-charge force enters `F^em` (VER-22: `tests/tier2/test_force_routes.py`). `ε_p` is continuous in the
+electrolyte and `∇ε_r` carries `χ ∇ε_p` (PHY-20, PHY-23: `tests/tier1/test_dielectric_field.py`); VER-62's
+`2wcd-shell` re-pinned within 1.25 × 10⁻⁴. The equations follow the corrections set to none; the correction file's
+comments are corrected. REV-223, REV-224, REV-230 and REV-257 are fixed, REV-255's equations too. Live: the solve's
+algorithm revision is 2 and the correction file's bytes moved, so every stored solve's key moved; the density
+continuity stays off until Phase 12 rules the row.
+
+Drafted on 3 December 2026 on the code at `ffef379`, under `/np-carry`, by Fable
 5.2 at high effort; the rulings recorded and the plan finished by Opus 5.5 at high effort. It inherits WP6.12's kernel and WP7.01's re-pin
 procedure.
 
@@ -313,10 +324,16 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
   > its case is still found. Rendered with `/np-gui render shell --only physics`: `fresh-equations`, `epnp-ns` with
   > all five none, writes `pnp-ns`'s block; no page error. The tree's selected-fill (1.2:1) and a hidden input's
   > target finding stand on the base render too, and are not this item's.
-- [ ] 10. `data/corrections/willems2020_nacl.yaml`, `specification/06-numerics.md` (NUM-04's NOTE),
+- [x] 10. `data/corrections/willems2020_nacl.yaml`, `specification/06-numerics.md` (NUM-04's NOTE),
   `changelog.d/wp7.09.md`, the five review items' status, this plan's Outcome and
   `docs/plans/phase-7/current.md` (D8); done when `uv run just docs` builds and the land's push gate passes.
   **Executor:** main
+
+  > **Outcome — the file's comments corrected; four items fixed, REV-255's equations.** The header counts six
+  > traps, numbered as §4.6 numbers them, and cites eq. 5.23; `0.62e1` is the report's; the rationale names
+  > Pederson's clamp. The file's digest moves from `38f07876…` to `e47446f5…`, so VER-59's stage-ten key is
+  > re-recorded in `tests/tier2/test_exclusion_keys.py`, its digest at revision 1 and the file before equal to the
+  > old (asserted). `knowledge/00-orientation/02` placed `0.62e1` in the ESI; it now names the report.
 
 ### Verification
 
