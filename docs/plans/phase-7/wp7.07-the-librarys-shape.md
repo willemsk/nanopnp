@@ -347,7 +347,7 @@ RUL-7.07-2 to RUL-7.07-4. REV-7.18-2 takes `status: fixed` and a `ruling:` as RE
 > 407 s; item 8's, 281 passed. Each item's test files passed before its commit; the land runs Tiers 1 and 2 and
 > VER-62's walks at 10⁻⁸.
 
-- [ ] 10. The files of item 10's details, `tests/tier1/test_names.py`, `test_qoi_stage.py` and this plan's Outcome:
+- [x] 10. The files of item 10's details, `tests/tier1/test_names.py`, `test_qoi_stage.py` and this plan's Outcome:
   a name a number of the record holds (D9); done when `tests/tier1/test_names.py`, `test_qoi_stage.py`,
   `test_extensions.py`, `test_model_interface.py` and `test_store.py` pass and the land's push gate, with
   `tests/tier2/test_installed_package.py`, passes. **Executor:** main
