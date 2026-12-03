@@ -120,21 +120,6 @@ class PoreProfile(_Strict):
         """Whether this profile is the reference geometry."""
         return self.provenance.source in REFERENCE_SOURCES
 
-    def require_reference(self, purpose: str) -> None:
-        """Raise unless this profile is the reference geometry.
-
-        Raises
-        ------
-        InvalidValueError
-            If :attr:`is_reference` is false.
-        """
-        if not self.is_reference:
-            allowed = ", ".join(sorted(REFERENCE_SOURCES))
-            raise InvalidValueError(
-                f"{purpose} needs the reference geometry, but profile {self.name!r} has "
-                f"provenance.source {self.provenance.source!r}; the reference sources are {allowed}"
-            )
-
     def as_array(self) -> np.ndarray:
         """Return the vertices as an ``(n, 2)`` float64 array of ``(r, z)`` in nm."""
         import numpy as np

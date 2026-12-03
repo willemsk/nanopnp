@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.core.registry import Registry
-from nanopnp.core.typing import AssembledForm, Expression, FESpace, GridFunction, Mesh, Option
+from nanopnp.core.typing import AssembledForm, Expression, FESpace, GridFunction, Option
 
 DEFAULT_SOLVER = "umfpack"
 
@@ -214,8 +214,3 @@ def solve_superlu(
     correction = np.zeros(matrix.height)
     correction[free] = factorisation.solve(right)
     return correction
-
-
-def mesh_size_report(mesh: Mesh) -> str:
-    """Return a one-line description of a mesh, for logs and diagnostics."""
-    return f"{mesh.ne} elements, {mesh.nv} vertices, materials {mesh.GetMaterials()}"

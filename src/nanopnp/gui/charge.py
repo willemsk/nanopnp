@@ -83,10 +83,6 @@ class ChargeMap:
         """The picture's charge in e."""
         return self.integral_C / ELEMENTARY_CHARGE
 
-    def plane_row(self, z_nm: float) -> int:
-        """Return the display row whose pixel contains ``z``, where a plane's marker is drawn."""
-        return self.image.pixel_of(float(self.image.x_nm[0]), z_nm)[1]
-
 
 def charge_image(
     lattice: StoredLattice,

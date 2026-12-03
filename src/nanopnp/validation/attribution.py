@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -10,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from nanopnp.core.errors import EXIT_GATE, NanopnpError
-from nanopnp.core.hashing import Canonicalisable, canonical, content_hash, decode_floats
+from nanopnp.core.hashing import Canonicalisable, canonical, content_hash
 from nanopnp.validation.compare import (
     COMPARED_QUANTITIES,
     FieldComparison,
@@ -26,7 +25,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = [
     "ATTRIBUTION_SCHEMA",
-    "DELTA_LABELS",
     "IDENTITY_TOLERANCE",
     "LADDER",
     "Attribution",
@@ -35,7 +33,6 @@ __all__ = [
     "Rung",
     "RungOutcome",
     "attribute",
-    "read_report",
     "reference_error",
     "write_report",
 ]
@@ -124,8 +121,6 @@ LADDER: tuple[Rung, ...] = (
         "(knowledge/09-comsol-reference-settings/04-physics-settings.md, E rows 1, 2, 4)",
     ),
 )
-
-DELTA_LABELS: tuple[str, ...] = ("total", "transport", "flow", "pair")
 
 
 @dataclass(frozen=True)
@@ -597,11 +592,3 @@ def write_report(report: AttributionReport, directory: str | Path) -> tuple[Path
     readable = target / f"{report.case}.attribution.md"
     readable.write_text(report.markdown(), encoding="utf-8")
     return document, readable
-
-
-def read_report(path: str | Path) -> dict[str, Canonicalisable]:
-    """Return a written report's record, floats restored."""
-    decoded = decode_floats(json.loads(Path(path).read_text(encoding="utf-8")))
-    if not isinstance(decoded, dict):
-        raise LadderError(f"{path} does not hold an attribution report object")
-    return decoded

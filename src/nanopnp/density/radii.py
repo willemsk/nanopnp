@@ -19,8 +19,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     from nanopnp.structure.protonated import ProtonationTable
 
-RADII_SCHEMA = "nanopnp/radii/v0.5"
-
 KERNEL_RADII: Mapping[str, str] = {"gaussian_vdw": "pdb2pqr_charmm"}
 
 ANGSTROM_TO_NM = 0.1

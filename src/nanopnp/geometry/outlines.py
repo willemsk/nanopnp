@@ -38,12 +38,6 @@ class RegionOutlines:
     reservoir_radius_nm: float
     z_extent_nm: tuple[float, float]
 
-    @property
-    def chord_nm(self) -> tuple[tuple[float, float], tuple[float, float]]:
-        """Return the membrane's inner edge: its outline's first and last points."""
-        first, last = self.membrane_nm[0], self.membrane_nm[-1]
-        return (float(first[0]), float(first[1])), (float(last[0]), float(last[1]))
-
 
 class Stage5Region(Protocol):
     """What a consumer reads of a stage-5 region record, whichever kind of pore wrote it."""

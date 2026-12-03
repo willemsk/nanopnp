@@ -92,7 +92,6 @@ __all__ = [
     "colour_scale",
     "contour_polygon_m",
     "correction_curves",
-    "default_potential_range_mV",
     "density_section",
     "element_sizes_m",
     "field_menu",
@@ -1384,11 +1383,6 @@ def field_menu(fields: SolutionFields, *, radial: bool = True) -> dict[str, str]
     if "p_Pa" in held:
         menu["pressure p"] = "p_Pa"
     return menu
-
-
-def default_potential_range_mV(bias_mV: float) -> float:
-    """Return the potential colour range to start from: twice the bias, at least 10 mV."""
-    return max(10.0, 2.0 * abs(bias_mV))
 
 
 def fluid_outline_nm(fields: SolutionFields) -> np.ndarray:

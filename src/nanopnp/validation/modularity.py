@@ -34,8 +34,6 @@ MODULE_STRING = re.compile(r"^nanopnp(\.\w+)+(:[\w.]+)?$")
 
 VERSION_LITERAL = re.compile(r"(?<![\w/.-])v(\d+)\.(\d+)(?!\d)")
 
-REQUIREMENT_ROW = re.compile(r"^\| \*\*(FR-\d+)\*\* \|.*\| (v\d+\.\d+|post-1\.0) \|$", re.MULTILINE)
-FR_ID = re.compile(r"\bFR-\d+\b")
 # `findings.ITEM_ID`'s pattern, written out: the measurement imports nothing of the package it
 # measures, and a VER-61 test holds the two equal.
 REVIEW_ROW = re.compile(r"\bREV-(?:p\d+-\d+|\d+(?:\.\d+)?-\d+|\d+)\b")
@@ -546,11 +544,6 @@ class StageConformance:
     def has_key(self) -> bool:
         """Return whether the class defines ``key``, whatever its parameters."""
         return self.key_signature is not None
-
-    @property
-    def has_run(self) -> bool:
-        """Return whether the class defines ``run``, whatever its parameters."""
-        return self.run_signature is not None
 
     @property
     def conforms(self) -> bool:
@@ -1122,23 +1115,11 @@ class Surface:
     public: tuple[str, ...]
     mirror: tuple[str, ...]
     outside: tuple[str, ...]
-    public_modules: tuple[tuple[str, str], ...] = ()
-    mirror_modules: tuple[tuple[str, str], ...] = ()
 
     @property
     def mirror_differs(self) -> tuple[str, ...]:
         """Return the names in exactly one of ``PUBLIC`` and its mirror."""
         return tuple(sorted(set(self.public) ^ set(self.mirror)))
-
-    @property
-    def module_differs(self) -> tuple[tuple[str, str, str], ...]:
-        """Return ``(name, PUBLIC module, mirror module)`` for each name the two place apart."""
-        imported = dict(self.mirror_modules)
-        return tuple(
-            (name, module, imported[name])
-            for name, module in sorted(self.public_modules)
-            if name in imported and imported[name] != module
-        )
 
 
 def surface(root: Path | None = None, sources: Mapping[str, str] | None = None) -> Surface:
@@ -1146,36 +1127,25 @@ def surface(root: Path | None = None, sources: Mapping[str, str] | None = None) 
     modules = _module_map(parse_package(root, sources))
     init = modules[ROOT_NODE]
     home = modules.get("core/public.py")
-    public: list[tuple[str, str]] = []
-    mirror: list[tuple[str, str]] = []
+    public: list[str] = []
+    mirror: list[str] = []
     # ``core/public.py`` first, where ``PUBLIC``; the facade's own
     # body is read too, so that a package which assigns it there is measured.
     for node in [*(home.tree.body if home is not None else []), *init.tree.body]:
         assigned = _assignment(node)
         if assigned is not None and assigned[0] == "PUBLIC" and isinstance(assigned[1], ast.Dict):
-            public = [
-                (str(key.value), str(value.value) if isinstance(value, ast.Constant) else "")
-                for key, value in zip(assigned[1].keys, assigned[1].values, strict=True)
-                if isinstance(key, ast.Constant)
-            ]
+            public = [str(key.value) for key in assigned[1].keys if isinstance(key, ast.Constant)]
             break
     for node in init.tree.body:
         if isinstance(node, ast.If) and _is_type_checking(node.test):
             mirror = [
-                (alias.asname or alias.name, statement.module or "")
+                alias.asname or alias.name
                 for statement in node.body
                 if isinstance(statement, ast.ImportFrom)
                 for alias in statement.names
             ]
-    names = tuple(name for name, _ in public)
-    outside = tuple(name for name in ("with_section", "register") if name not in names)
-    return Surface(
-        names,
-        tuple(name for name, _ in mirror),
-        outside,
-        public_modules=tuple(public),
-        mirror_modules=tuple(mirror),
-    )
+    outside = tuple(name for name in ("with_section", "register") if name not in public)
+    return Surface(tuple(public), tuple(mirror), outside)
 
 
 @dataclass(frozen=True)
@@ -1257,65 +1227,6 @@ def tagged_releases(changelog_text: str) -> tuple[str, ...]:
                 f"and v{after_major}.{after_minor} but nothing between"
             )
     return tuple(f"v{major}.{minor}" for major, minor in found)
-
-
-def stale_release_literals(
-    tagged: Collection[str], root: Path | None = None, sources: Mapping[str, str] | None = None
-) -> tuple[tuple[str, int, str, str], ...]:
-    """Return each non-docstring string naming a release already tagged.
-
-    Parameters
-    ----------
-    tagged
-        The tagged releases, as ``tagged_releases`` returns them.
-    """
-    released = set(tagged)
-    found = {
-        (module.path, line, release, text)
-        for module in parse_package(root, sources)
-        for text, line in _module_strings(module)
-        for release in {f"v{major}.{minor}" for major, minor in VERSION_LITERAL.findall(text)}
-        if release in released
-    }
-    return tuple(sorted(found))
-
-
-def requirement_releases(specification_text: str) -> dict[str, str]:
-    """Return each functional requirement's Release column from section 3.2.
-
-    Parameters
-    ----------
-    specification_text
-        The text of ``specification/03-requirements.md``.
-    """
-    return dict(REQUIREMENT_ROW.findall(specification_text))
-
-
-def release_pairing_mismatches(
-    requirements: Mapping[str, str],
-    root: Path | None = None,
-    sources: Mapping[str, str] | None = None,
-) -> tuple[tuple[str, int, str, str, str, str], ...]:
-    """Return each string pairing a requirement with a release its row does not give.
-
-    Parameters
-    ----------
-    requirements
-        The Release column, as ``requirement_releases`` returns it.
-    """
-    found = set()
-    for module in parse_package(root, sources):
-        for text, line in _module_strings(module):
-            named = set(FR_ID.findall(text))
-            releases = {f"v{major}.{minor}" for major, minor in VERSION_LITERAL.findall(text)}
-            if len(named) != 1 or len(releases) != 1 or REVIEW_ROW.search(text):
-                continue
-            (requirement,) = named
-            (release,) = releases
-            expected = requirements.get(requirement, "absent from section 3.2")
-            if release != ("v1.0" if expected == "post-1.0" else expected):
-                found.add((module.path, line, requirement, release, expected, text))
-    return tuple(sorted(found))
 
 
 def _matrix(relation: Mapping[tuple[str, str], Collection[ImportEdge]], nodes: list[str]) -> str:

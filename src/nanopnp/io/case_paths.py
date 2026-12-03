@@ -419,11 +419,6 @@ def field_description(path: str) -> str | None:
     return None if field is None else field.description
 
 
-def field_bounds(path: str) -> tuple[float | None, float | None]:
-    """Return the inclusive bounds ``(ge, le)`` a field declares; None where undeclared."""
-    return _bounds(path, ("ge",), ("le",))
-
-
 def _bounds(
     path: str, lower: tuple[str, ...], upper: tuple[str, ...]
 ) -> tuple[float | None, float | None]:

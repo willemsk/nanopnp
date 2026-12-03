@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeAlias
@@ -209,17 +208,6 @@ class ImageModel:
             float(self.z_nm[0]) - 0.5 * dz,
             float(self.z_nm[-1]) + 0.5 * dz,
         )
-
-    def pixel_centre(self, column: int, row: int) -> tuple[float, float]:
-        """Return the ``(x, z)`` a display pixel is centred on; row 0 is the top, at maximum z."""
-        return float(self.x_nm[column]), float(self.z_nm[self.height - 1 - row])
-
-    def pixel_of(self, x_nm: float, z_nm: float) -> tuple[int, int]:
-        """Return the display ``(column, row)`` whose pixel contains ``(x, z)``."""
-        dx, dz = self.spacing_nm
-        column = math.floor((x_nm - float(self.x_nm[0])) / dx + 0.5)
-        index = math.floor((z_nm - float(self.z_nm[0])) / dz + 0.5)
-        return column, self.height - 1 - index
 
     def display(self) -> np.ndarray:
         """Return the values in display order: row 0 at maximum z, x increasing to the right."""
