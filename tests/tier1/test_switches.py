@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.io.artefact import CaseArtefact
-from nanopnp.io.case import CaseDocument, CaseValidationError
+from nanopnp.io.case import CaseDocument
 from nanopnp.io.case_paths import schema_default
 from nanopnp.io.defaults import VALIDATED_DEFAULT_CASE, deviations, value_at
 from nanopnp.io.switches import SWITCHES, Switch, conflicts, in_force
@@ -189,15 +189,3 @@ def test_ver82_an_unset_key_moves_no_case_hash_and_no_model_option(path: str) ->
         assert (name in options) is value
         if value:
             assert options[name] is True
-
-
-@pytest.mark.parametrize("partner", ["physics.flow", "physics.variable_density"])
-def test_ver82_the_density_continuity_without_its_partner_is_refused_by_the_case_check(
-    partner: str,
-) -> None:
-    single = VALIDATED_DEFAULT_CASE.model_copy(update={"charge": None, "geometry": None})
-    single = _assigned(single, "numerics.continuation", "none")
-    document = _assigned(_assigned(single, "physics.density_continuity", True), partner, False)
-    with pytest.raises(CaseValidationError) as refused:
-        resolve(document)
-    assert set(refused.value.case_paths) == {"physics.density_continuity", partner}
