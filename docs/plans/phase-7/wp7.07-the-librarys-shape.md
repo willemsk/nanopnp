@@ -255,7 +255,7 @@ private name or constant of the same module that nothing then reads; `uv run ruf
   those test files and `tests/tier1/test_layering.py` pass. **Executor:** main
 - [x] 2. `src/nanopnp/core/registry.py`, `tests/tier1/test_registry.py`: the registry (D4); done when
   `tests/tier1/test_registry.py` passes. **Executor:** main
-- [ ] 3. The seven registries with a door, `pipeline/registrar.py`, `pipeline/checks.py`, `pipeline/case.py`,
+- [x] 3. The seven registries with a door, `pipeline/registrar.py`, `pipeline/checks.py`, `pipeline/case.py`,
   `mesh/generate.py`, their callers and tests (D4, D5); done when `tests/tier1/test_extensions.py`,
   `test_backend_registries.py`, `test_model_interface.py`, `test_physics_models.py`, `test_corrections.py`,
   `test_linear_solver.py`, `test_qoi_stage.py`, `test_case_leaves.py` and `test_nernst_planck.py` pass.
