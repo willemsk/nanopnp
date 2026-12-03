@@ -34,7 +34,14 @@ from nanopnp.materials.corrections import load_corrections
 from nanopnp.mesh.ingest import SOLID_MATERIALS
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
 from nanopnp.physics.registry import case_model, declaration, role_conditions
-from nanopnp.physics.terms import CONDITIONS, Symbol, Term, symbols_in, written
+from nanopnp.physics.terms import (
+    CONDITIONS,
+    Symbol,
+    Term,
+    held_by,
+    symbols_in,
+    written,
+)
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.checks import APPLIED_WALLS, options_at
 from nanopnp.post.definitions import DefinitionError, field_names
@@ -54,6 +61,7 @@ SPECIES = "electrolyte.species"
 PERMITTIVITIES = "physics.solid_permittivities"
 VARIABLE_DENSITY = "physics.variable_density"
 DENSITY_CORRECTION = "electrolyte.corrections.density.model"
+DRIVER = "electrolyte.driver"
 WALL_CHARGE = "boundary_conditions.wall_charge_C_m2"
 NAMES = "physics.names"
 FIELD_WORDS = {
@@ -81,6 +89,10 @@ COMPOSER = (
 # The change of model each window last made and the values it changed, by project and model,
 # which Undo writes back; kept across the page's rebuild that shows the change.
 _CHOSEN: dict[tuple[Path, str], tuple[str, dict[str, Any]]] = {}
+
+
+def _correction_leaf(name: str) -> str:
+    return f"electrolyte.corrections.{name}.model"
 
 
 def current_physics(shell: Shell) -> PhysicsModel | None:
@@ -931,7 +943,22 @@ class _PhysicsPane(_Pane[PhysicsModel]):
                 return f"{_label(record.path)} is off."
         if term.correction is not None and self.model.shown(term.correction) == "none":
             return f"{FIELDS[term.correction].label} is none."
+        held = held_by(term.name, self.constant())
+        if held is not None:
+            return f"{FIELDS[_correction_leaf(held)].label} is none, so the term adds nothing."
         return None
+
+    def constant(self) -> frozenset[str]:
+        """Return the corrected properties the shown model holds at their reference values."""
+        if self.model is None:
+            return frozenset()
+        unread = self.declared_unread()
+        return frozenset(
+            name
+            for name in CORRECTED
+            if _correction_leaf(name) in unread
+            or self.model.shown(_correction_leaf(name)) == "none"
+        )
 
     def draw_equations(self) -> None:
         model = self.model
@@ -943,7 +970,13 @@ class _PhysicsPane(_Pane[PhysicsModel]):
         except UnknownNameError:
             ui.label(f"No model has the name {name}.").classes("later")
             return
-        shown = written(declared.terms, lambda term: self.term_state(term) is None)
+        driver = "average" if DRIVER in declared.unread else model.shown(DRIVER)
+        shown = written(
+            declared.terms,
+            lambda term: self.term_state(term) is None,
+            constant=self.constant(),
+            driver="ionic_strength" if driver == "ionic_strength" else "average",
+        )
         # By the display's name, which ``written`` hands back; a kernel term may name itself apart.
         cases = {
             term.display.name: term.verified_by
@@ -963,13 +996,15 @@ class _PhysicsPane(_Pane[PhysicsModel]):
                         parts = (item.term, *item.joined)
                         clauses = dict.fromkeys(term.clause for term in parts)
                         ui.label(", ".join(clauses)).classes("term-clause")
-                        verified = dict.fromkeys(cases[term.name] for term in parts)
+                        # The case is the model's own term's, where a record stands in for it.
+                        names = (item.declared.name, *(term.name for term in item.joined))
+                        verified = dict.fromkeys(cases[name] for name in names)
                         verified.pop("", None)
                         if verified:
                             ui.label(f"verified by {', '.join(verified)}").classes("term-case")
-                        blank = [term.name for term in parts if not cases[term.name]]
+                        blank = [name for name in names if not cases[name]]
                         if blank:
-                            alone = blank == [item.term.name]
+                            alone = blank == [item.declared.name]
                             ui.label(
                                 "unverified" if alone else f"unverified: {', '.join(blank)}"
                             ).classes("term-unverified")
