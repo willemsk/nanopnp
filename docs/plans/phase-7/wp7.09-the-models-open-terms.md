@@ -268,10 +268,16 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
   > 0.05 M ones by up to 2.6 × 10⁻⁶. Example 02 has no in-pore averages. The route agreement's relative difference moves by
   > 2.5 × 10⁻⁴ of its own 5.6 × 10⁻⁹. The tables are the test's JSON records; the run wrote them outside the tree.
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. `physics/flow.py`, `physics/terms.py`, `physics/coupled.py`, `physics/interface.py`,
+- [x] 5. `physics/flow.py`, `physics/terms.py`, `physics/coupled.py`, `physics/interface.py`,
   `physics/coupled_model.py`, `solve/state.py`, `post/forces.py`, `tests/tier2/test_force_routes.py`: the pore
   charge's force (D4); done when `tests/tier2/test_force_routes.py` and `tests/tier1/test_forces.py` pass.
   **Executor:** main
+
+  > **Outcome — VER-22's new case: a Gaussian charge of 1 e in the fluid, centred on the axis 1.3 nm below the
+  > sphere, where `w = e_z`, width 0.4 nm.** Its own work is +1.57 pN; the domain and surface routes agree to
+  > 0.024 pN with `f_pore`, and the reaction route confirms `F^hd` to 1.3 × 10⁻⁴ pN. With the term omitted or its
+  > sign flipped the routes disagree by about 1.6 pN and the check refuses. The display record is
+  > `terms.PORE_CHARGE_FORCE`, outside `EPNP_NS_TERMS`, as no model draws it.
 - [ ] 6. `materials/fields.py`, `physics/dielectric.py`, `io/resolved.py`,
   `tests/tier1/test_dielectric_field.py`, `tests/tier1/test_forces.py`: the blend (D5); done when those two
   test files pass. **Executor:** main
