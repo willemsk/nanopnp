@@ -239,10 +239,34 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
   `test_stability_golden.py` pass. **Executor:** main
 - [x] 2. `validation/mms.py`, `tests/tier2/test_mms.py`: VER-18's second solution (D6); done when
   `tests/tier2/test_mms.py` passes. **Executor:** main
-- [ ] 3. `solve/state.py`, `validation/runs.py`, `validation/terms.py`, `tests/tier2/test_term_effects.py`,
+- [x] 3. `solve/state.py`, `validation/runs.py`, `validation/terms.py`, `tests/tier2/test_term_effects.py`,
   `tests/tier2/test_axis_weight_order.py`, `tests/tier2/test_guard_numbers.py`: the measurement (D2, D3); done
   when `tests/tier2/test_term_effects.py` passes under `--slow`, a `RUN` hand-back, and its table is in this
   plan's Outcome. **Executor:** main
+
+  > **Outcome — no compared quantity moves: the largest change is the flow rate's, 2.25 × 10⁻⁴ on example 02's
+  > charged pore; REV-223 closes at item 10.** Six cases, 6 passed in 2,044 s with `-n 2` (one factorisation at the
+  > reference mesh is 6.2 GB, §6.6), on `linux-x86_64/AVX512_SPR`. Each ClyA case is solved by its ladder at the
+  > reference mesh, then with `density_continuity` on by one Newton solve from that state; example 02's charged
+  > pore the same way at its own mesh, in `test_term_effects.py` rather than by the guard walk, which runs only in
+  > the reference environment. Every solve converged and every off run's manifest names no deviation. The change
+  > is (on − off)/off; the potential is the pore's mean, as `_in_pore` gives it.
+  >
+  > | Quantity | Clause | Largest change | Case | Largest on the five ClyA cases |
+  > |---|---|---|---|---|
+  > | `eof_m3_s` | VAL-16 | −2.25 × 10⁻⁴ | example 02 | +1.15 × 10⁻⁴, 0.05 M −200 mV |
+  > | `current_A`, `conductance_S` | VAL-16 | +3.60 × 10⁻⁶ | example 02 | +1.25 × 10⁻⁶, 0.05 M +200 mV |
+  > | `currents_A`, Cl⁻ and Na⁺ | VAL-16 | +4.13 × 10⁻⁶ (Cl⁻) | example 02 | −2.61 × 10⁻⁶ (Na⁺), 0.05 M −200 mV |
+  > | Rectification, I(+200)/\|I(−200)\| | VAL-16 | +1.55 × 10⁻⁷ | 0.05 M | — |
+  > | `transport_number` | VAL-16 | +1.51 × 10⁻⁶ | 0.05 M −200 mV | as left |
+  > | `in_pore.c_Na+_M`, `in_pore.c_Cl-_M` | VAL-17 | +2.20 × 10⁻⁶ (Na⁺) | 0.05 M −200 mV | as left |
+  > | `in_pore.phi_mean_V` | VAL-17 | +3.92 × 10⁻⁷ | 0.05 M +200 mV | as left |
+  > | `in_pore.mobile_charge_e` | VAL-17 | +8.00 × 10⁻⁷ | 0.05 M +200 mV | as left |
+  > | `…_surface_e`, `…_bulk_e` | VAL-17 | +1.05 × 10⁻⁶, +6.12 × 10⁻⁷ | 0.05 M +200 mV | as left |
+  >
+  > The 3 M and 0.5 M cases change by 1.6 × 10⁻⁷ or less but in the flow rate (2.6 × 10⁻⁵ at 3 M −200 mV); the
+  > 0.05 M ones by up to 2.6 × 10⁻⁶. Example 02 has no in-pore averages. The route agreement's relative difference moves by
+  > 2.5 × 10⁻⁴ of its own 5.6 × 10⁻⁹. The tables are the test's JSON records; the run wrote them outside the tree.
 - [ ] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. `physics/flow.py`, `physics/terms.py`, `physics/coupled.py`, `physics/interface.py`,
   `physics/coupled_model.py`, `solve/state.py`, `post/forces.py`, `tests/tier2/test_force_routes.py`: the pore
