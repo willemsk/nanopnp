@@ -29,8 +29,8 @@ The core's *Records* table says what each record gets.
   identifiers, live inherited constraints and links to evidence. The phase plan's `### WP<n>` section
   becomes one line: *Delivered <date>.*, the link to the plan, and `Live:` the constraints for later
   packages (§8.4.4).
-- Update the stream's position page, `docs/plans/phase-<p>/current.md`, in place, and no other stream's
-  (the core's *Streams*). Its word target is in the *Handoff Rules* of `docs/plans/current.md`.
+- Update the stream's position page, `docs/plans/phase-<p>/current.md`, in place, and no other stream's;
+  leave `docs/plans/current.md` alone (the core's *Streams*). Its word target is in the *Handoff Rules* of `docs/plans/current.md`.
 - Change both plans' **Status** lines with the summary. The WP plan's line becomes
   `**Status: delivered, <date>.**`. The phase plan's roll-up moves `WP<n>` to the delivered list.
 
