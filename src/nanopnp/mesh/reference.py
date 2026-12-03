@@ -167,7 +167,7 @@ class ReferenceGeometry:
 
         Raises
         ------
-        nanopnp.geometry.region.RegionGateError
+        nanopnp.geometry.gate.RegionGateError
             If either bilayer plane carries no ``membrane`` edge.
         """
         glued = self.shape(wall_h_nm=wall_h_nm)

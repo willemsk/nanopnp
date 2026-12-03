@@ -570,9 +570,7 @@ def _part_line(drawing: RegionDrawing, part: str) -> dict[str, Any] | None:
         points = [(0.0, low), (0.0, high)]
     elif part == "wall":
         if drawing.record.is_idealised:
-            radius = float(outlines.pore_nm[1][0])
-            half = outlines.membrane_half_thickness_nm
-            points = [(radius, -half), (radius, half)]
+            points = [(float(r), float(z)) for r, z in outlines.pore_nm[1:-1]]
         else:
             points = [*outlines.pore_nm, outlines.pore_nm[0]]
     else:

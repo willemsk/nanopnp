@@ -44,7 +44,7 @@ def generate_idealised(record: IdealisedRegionRecord, *, maxh_nm: float, wall_h_
     import netgen.occ as occ
     import ngsolve as ngs
 
-    shape = record.geometry().shape()
+    shape = record.shape()
     size_wall(shape, wall_h_nm)
     geometry = occ.OCCGeometry(shape, dim=2)
     return ngs.Mesh(

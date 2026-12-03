@@ -14,7 +14,14 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.quantities import UNITS
 from nanopnp.io.case import CaseValidationError, FieldType, FieldValue
-from nanopnp.io.case_paths import SEQUENCE_INDEX, _entry_annotation, _literal_options, case_fields
+from nanopnp.io.case_paths import (
+    SEQUENCE_INDEX,
+    _declaration,
+    _entry_annotation,
+    _literal_options,
+    case_fields,
+    extra_blocks,
+)
 from nanopnp.io.expressions import DIMENSIONLESS as _DIMENSIONLESS
 from nanopnp.io.expressions import (
     EXACT,
@@ -194,7 +201,23 @@ def _numeric_leaf(parts: Sequence[str]) -> tuple[str, Literal["int", "float"], F
     if parent in table and table[parent][2]:
         kind, annotation, _ = table[parent]
         return parent, kind, annotation
+    extra = extra_blocks().get(parent)
+    if extra is not None and _declaration(path) is None:
+        return path, "float", extra
     return None
+
+
+def _site_unit(parts: Sequence[str], generic: str) -> str:
+    # A member of a mapping or of a block's own keys names its unit by its own suffix first,
+    # else takes its block's: the mapping's unit, or a pure number in a block of keys.
+    member = _generic(parts)
+    if member == generic and _generic(parts[:-1]) not in extra_blocks():
+        return field_unit(generic)
+    leaf = parts[-1]
+    for suffix in sorted(SUFFIX_UNITS, key=len, reverse=True):
+        if leaf.endswith(suffix):
+            return SUFFIX_UNITS[suffix]
+    return field_unit(generic) if member != generic else _DIMENSIONLESS
 
 
 @dataclass(frozen=True)
@@ -368,7 +391,7 @@ def resolve(raw: FieldValue, source: str) -> tuple[FieldValue, Resolution | None
         expression = parse(text, where)
         used = expression.names
         result = walk(expression, env, EXACT, site)
-        unit = field_unit(generic)
+        unit = _site_unit(parts, generic)
         expected = quantity(Fraction(1), unit).dimensionality
         if result.unit.dimensionality != expected:
             raise where.problem(

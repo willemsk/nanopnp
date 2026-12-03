@@ -11,6 +11,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.defaults import DEFAULT_PORE_RADIUS_NM
 from nanopnp.geometry.outlines import RegionOutlines
+from nanopnp.geometry.shapes import (
+    MOUTH,
+    PORE_SHAPES,
+    numbers_of,
+    outline_region,
+    reservoir_faces,
+    wall_of,
+)
 from nanopnp.geometry.tolerance import TOL_NM
 from nanopnp.io.artefact import REGION_SCHEMA
 from nanopnp.io.case import Pore
@@ -18,7 +26,7 @@ from nanopnp.io.case import Pore
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.typing import Shape
 
-MOUTH = "interface"
+__all__ = ["MOUTH", "CylinderPore", "IdealisedRegionRecord"]
 
 
 @dataclass(frozen=True)
@@ -54,19 +62,8 @@ class CylinderPore:
             .Face()
         )
         membrane.name = "membrane"
-        reservoirs = []
-        for side, sign in (("cis", 1.0), ("trans", -1.0)):
-            centre_z = sign * half
-            disc = occ.WorkPlane().Circle(0.0, centre_z, radius).Face()
-            box = (
-                occ.MoveTo(0, centre_z).Rectangle(radius, radius).Face()
-                if sign > 0
-                else occ.MoveTo(0, centre_z - radius).Rectangle(radius, radius).Face()
-            )
-            half_disc = disc * box
-            half_disc.name = side
-            reservoirs.append(half_disc)
-        return lumen, membrane, reservoirs[0], reservoirs[1]
+        cis, trans = reservoir_faces(self.membrane_thickness_nm, self.reservoir_radius_nm)
+        return lumen, membrane, cis, trans
 
     def name_edges(self, shape: Shape) -> None:
         """Name every unnamed edge of ``shape`` by its centre of mass, in place."""
@@ -159,14 +156,40 @@ class IdealisedRegionRecord(BaseModel):
     reservoir_radius_nm: float
     face_areas_nm2: dict[str, float] = Field(default_factory=dict)
     edge_counts: dict[str, int] = Field(default_factory=dict)
+    wall_nm: list[tuple[float, float]] | None = None
 
     def geometry(self) -> CylinderPore:
         """Return the cylinder the record declares."""
         return CylinderPore(
-            pore_radius_nm=self.pore.radius_nm,
+            pore_radius_nm=numbers_of(self.pore)["radius_nm"],
             membrane_thickness_nm=self.membrane_thickness_nm,
             reservoir_radius_nm=self.reservoir_radius_nm,
         )
+
+    def shape(self, *, name_mouths: bool = True) -> Shape:
+        """Return the region's glued, fully named shape, unmeshed.
+
+        An outline's record is drawn from its ``wall_nm`` alone, with no extension loaded.
+
+        Parameters
+        ----------
+        name_mouths
+            Name the two seams where the lumen meets a reservoir ``interface``.
+        """
+        if self.wall_nm is not None:
+            return outline_region(
+                self.wall_nm,
+                self.membrane_thickness_nm,
+                self.reservoir_radius_nm,
+                name_mouths=name_mouths,
+            )
+        entry = PORE_SHAPES.get(self.pore.shape)
+        if entry.outline is not None:
+            wall = wall_of(self.pore, self.membrane_thickness_nm, self.reservoir_radius_nm)
+            return outline_region(
+                wall, self.membrane_thickness_nm, self.reservoir_radius_nm, name_mouths=name_mouths
+            )
+        return self.geometry().shape(name_mouths=name_mouths)
 
     @property
     def is_idealised(self) -> bool:
@@ -184,15 +207,19 @@ class IdealisedRegionRecord(BaseModel):
         return 0.0
 
     def outlines_nm(self) -> RegionOutlines:
-        """Return the lumen's and the membrane's rectangles in nm."""
+        """Return the lumen's and the membrane's outlines in nm, the lumen's from the axis."""
         import numpy as np
 
-        radius = self.pore.radius_nm
         half = 0.5 * self.membrane_thickness_nm
         outer = self.reservoir_radius_nm
+        if self.wall_nm is not None:
+            wall = [(float(r), float(z)) for r, z in self.wall_nm]
+        else:
+            radius = numbers_of(self.pore)["radius_nm"]
+            wall = [(radius, -half), (radius, half)]
         return RegionOutlines(
-            pore_nm=np.array([(0.0, -half), (radius, -half), (radius, half), (0.0, half)]),
-            membrane_nm=np.array([(radius, -half), (outer, -half), (outer, half), (radius, half)]),
+            pore_nm=np.array([(0.0, -half), *wall, (0.0, half)]),
+            membrane_nm=np.array([wall[0], (outer, -half), (outer, half), *reversed(wall[1:])]),
             exclusion_nm=None,
             membrane_half_thickness_nm=half,
             membrane_centre_z_nm=0.0,
@@ -208,4 +235,7 @@ class IdealisedRegionRecord(BaseModel):
             "reservoir_radius_nm": self.reservoir_radius_nm,
             "face_areas_nm2": dict(sorted(self.face_areas_nm2.items())),
             "edge_counts": dict(sorted(self.edge_counts.items())),
+            **(
+                {} if self.wall_nm is None else {"wall_nm": [list(point) for point in self.wall_nm]}
+            ),
         }

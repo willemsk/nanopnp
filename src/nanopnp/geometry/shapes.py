@@ -1,0 +1,306 @@
+"""The pore shapes a case names at ``geometry.pore.shape``: their registry and their numbers."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.registry import Registry
+from nanopnp.geometry.gate import RegionGateError, at_point
+from nanopnp.geometry.tolerance import TOL_NM
+from nanopnp.io.case import CaseValidationError, Pore
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.core.typing import Shape
+
+__all__ = [
+    "FLUIDS",
+    "MOUTH",
+    "PORE_SHAPES",
+    "REGION_FACES",
+    "Drawing",
+    "Outline",
+    "PoreShape",
+    "admitted_names",
+    "faces_of_edges",
+    "name_outline_region",
+    "numbers_of",
+    "outline_region",
+    "reservoir_faces",
+    "wall_of",
+]
+
+MOUTH = "interface"
+"""The name of a seam between the lumen and a reservoir."""
+
+FLUIDS: frozenset[str] = frozenset({"electrolyte", "cis", "trans"})
+"""The faces an idealised pore's electrolyte fills."""
+
+REGION_FACES: tuple[str, ...] = ("electrolyte", "membrane", "cis", "trans")
+"""The four faces of an idealised pore's region, one of each."""
+
+Outline = Callable[..., Sequence[tuple[float, float]]]
+"""Returns the lumen wall as ``(r, z)`` points in nm, from the trans mouth to the cis mouth."""
+
+Drawing = Callable[..., "Shape"]
+"""Returns the whole region as one glued ``netgen.occ`` shape, its faces and edges named."""
+
+
+@dataclass(frozen=True)
+class PoreShape:
+    """A registered pore shape: the numbers it reads and how it is drawn.
+
+    Parameters
+    ----------
+    parameters
+        The keys of ``geometry.pore`` the shape reads, each a number.
+    outline
+        Returns the wall, around which the library draws and names the region.
+    draw
+        Returns the whole region. With neither, the shape is the library's cylinder.
+    """
+
+    parameters: tuple[str, ...]
+    outline: Outline | None = None
+    draw: Drawing | None = None
+
+
+PORE_SHAPES: Registry[PoreShape] = Registry(
+    "pore shape", door="pore_shape", case_paths=("geometry.pore.shape",)
+)
+PORE_SHAPES.register("cylinder", PoreShape(("radius_nm",)))
+
+
+def numbers_of(pore: Pore) -> dict[str, float]:
+    """Return the numbers the case gives ``pore``'s shape, refusing a key it does not read.
+
+    Raises
+    ------
+    CaseValidationError
+        If the case gives a key the shape does not declare, or lacks one it does.
+    """
+    entry = PORE_SHAPES.get(pore.shape)
+    numbers = pore.numbers
+    declared = ", ".join(entry.parameters) or "none"
+    for name in numbers:
+        if name not in entry.parameters:
+            raise CaseValidationError(
+                f"geometry.pore.{name} is given, and the pore shape {pore.shape!r} does not read "
+                f"it. The shape reads {declared}. Remove the key.",
+                case_paths=(f"geometry.pore.{name}",),
+            )
+    for name in entry.parameters:
+        if name not in numbers:
+            raise CaseValidationError(
+                f"geometry.pore.{name} is not given, and the pore shape {pore.shape!r} reads it. "
+                f"The shape reads {declared}. Set each of them.",
+                case_paths=(f"geometry.pore.{name}",),
+            )
+    return numbers
+
+
+def wall_of(
+    pore: Pore, thickness_nm: float, reservoir_radius_nm: float
+) -> list[tuple[float, float]]:
+    """Return the wall the pore's outline gives, checked, from the trans to the cis mouth.
+
+    Raises
+    ------
+    InvalidValueError
+        If the outline is no wall of a pore through the membrane: fewer than two points, a value
+        that is not finite, an end off its mouth, or a point off the axis, the reservoir or the
+        membrane's span.
+    """
+    entry = PORE_SHAPES.get(pore.shape)
+    if entry.outline is None:
+        raise InvalidValueError(
+            f"pore shape {pore.shape!r} hands over no outline", case_paths=("geometry.pore.shape",)
+        )
+    half = 0.5 * thickness_nm
+    given = entry.outline(parameters=numbers_of(pore), thickness_nm=thickness_nm)
+
+    def refused(reason: str) -> InvalidValueError:
+        return InvalidValueError(
+            f"pore shape {pore.shape!r} outlines no wall: {reason}",
+            case_paths=("geometry.pore.shape",),
+        )
+
+    try:
+        points = [(float(r), float(z)) for r, z in given]
+    except (TypeError, ValueError):
+        raise refused("its points are not (r, z) pairs of numbers") from None
+    if len(points) < 2:
+        raise refused(f"it has {len(points)} points, and a wall runs between two mouths")
+    for r, z in points:
+        if not (math.isfinite(r) and math.isfinite(z)):
+            raise refused(f"the point ({r}, {z}) is not finite")
+    ends = ((points[0], -half, "first", "trans"), (points[-1], half, "last", "cis"))
+    for (_, z), mouth, which, side in ends:
+        if abs(z - mouth) > TOL_NM:
+            raise refused(
+                f"its {which} point is at z = {z:g} nm, off the {side} mouth at {mouth:g}"
+            )
+    points[0] = (points[0][0], -half)
+    points[-1] = (points[-1][0], half)
+    for r, z in points:
+        if r <= 0.0:
+            raise refused(f"the point {at_point(r, z)} is not off the axis")
+        if r >= reservoir_radius_nm:
+            raise refused(
+                f"the point {at_point(r, z)} is not inside the reservoir radius "
+                f"{reservoir_radius_nm:g} nm"
+            )
+        if abs(z) > half:
+            raise refused(f"the point {at_point(r, z)} is outside the membrane's span")
+    return points
+
+
+def reservoir_faces(thickness_nm: float, reservoir_radius_nm: float) -> tuple[Shape, Shape]:
+    """Return the named half-disc reservoirs ``cis`` and ``trans``, unglued."""
+    import netgen.occ as occ
+
+    half = 0.5 * thickness_nm
+    radius = reservoir_radius_nm
+    reservoirs = []
+    for side, sign in (("cis", 1.0), ("trans", -1.0)):
+        centre_z = sign * half
+        disc = occ.WorkPlane().Circle(0.0, centre_z, radius).Face()
+        box = (
+            occ.MoveTo(0, centre_z).Rectangle(radius, radius).Face()
+            if sign > 0
+            else occ.MoveTo(0, centre_z - radius).Rectangle(radius, radius).Face()
+        )
+        half_disc = disc * box
+        half_disc.name = side
+        reservoirs.append(half_disc)
+    return reservoirs[0], reservoirs[1]
+
+
+def _polygon_face(points: Sequence[tuple[float, float]], name: str) -> Shape:
+    import netgen.occ as occ
+
+    twice_area = sum(
+        r0 * z1 - r1 * z0
+        for (r0, z0), (r1, z1) in zip(points, [*points[1:], points[0]], strict=True)
+    )
+    ordered = list(points) if twice_area >= 0.0 else list(reversed(points))
+    plane = occ.WorkPlane().MoveTo(*ordered[0])
+    for point in ordered[1:]:
+        plane = plane.LineTo(*point)
+    face = plane.Close().Face()
+    face.name = name
+    return face
+
+
+def admitted_names(faces: frozenset[str], midpoint: tuple[float, float]) -> frozenset[str]:
+    """Return the names an edge of an idealised pore's region may take, by the faces it bounds.
+
+    Parameters
+    ----------
+    faces
+        The names of the faces the edge bounds.
+    midpoint
+        The edge's midpoint ``(r, z)`` in nm; one on the axis is ``axis``.
+    """
+    if abs(midpoint[0]) < TOL_NM:
+        return frozenset({"axis"})
+    fluids = faces & FLUIDS
+    if "membrane" in faces and len(faces) == 2 and fluids:
+        return frozenset({"wall", "membrane"})
+    if len(faces) == 2 and fluids == faces:
+        return frozenset({MOUTH})
+    if faces == {"membrane"}:
+        return frozenset({"membrane_outer"})
+    if len(faces) == 1 and faces <= {"cis", "trans"}:
+        return faces
+    return frozenset()
+
+
+def faces_of_edges(shape: Shape) -> list[tuple[Shape, frozenset[str], tuple[float, float]]]:
+    """Return each edge of a glued region with the names of the faces it bounds and its midpoint.
+
+    Raises
+    ------
+    RegionGateError
+        If the region's faces are not one each of ``electrolyte``, ``membrane``, ``cis`` and
+        ``trans``.
+    """
+    names = sorted(str(face.name) for face in shape.faces)
+    if names != sorted(REGION_FACES):
+        raise RegionGateError(
+            "pore shape faces",
+            f"the faces {', '.join(names) or 'none'}",
+            f"one each of {', '.join(REGION_FACES)}",
+            "in the whole region",
+        )
+    bounding: dict[Shape, set[str]] = {}
+    for face in shape.faces:
+        for edge in face.edges:
+            bounding.setdefault(edge, set()).add(str(face.name))
+    found = []
+    for edge in set(shape.edges):
+        lower, upper = edge.parameter_interval
+        point = edge.Value(0.5 * (lower + upper))
+        midpoint = (float(point[0]), float(point[1]))
+        found.append((edge, frozenset(bounding.get(edge, set())), midpoint))
+    return found
+
+
+def name_outline_region(shape: Shape, *, name_mouths: bool = True) -> None:
+    """Name every edge of an outline's glued region by the faces it bounds, in place.
+
+    An edge between the lumen and the membrane is ``wall``, and one between a reservoir and the
+    membrane ``membrane``.
+
+    Raises
+    ------
+    RegionGateError
+        If the faces are not the four, or an edge bounds faces no name admits: the wall crosses
+        itself.
+    """
+    for edge, faces, midpoint in faces_of_edges(shape):
+        admitted = admitted_names(faces, midpoint)
+        if not admitted:
+            raise RegionGateError(
+                "pore shape edge naming",
+                f"an edge of the faces {', '.join(sorted(faces)) or 'none'}",
+                "an edge the section 5.3.1 vocabulary names, a wall that does not cross itself",
+                at_point(*midpoint),
+            )
+        if admitted == {"wall", "membrane"}:
+            edge.name = "wall" if "electrolyte" in faces else "membrane"
+        elif admitted == {MOUTH}:
+            if name_mouths:
+                edge.name = MOUTH
+        else:
+            (edge.name,) = admitted
+
+
+def outline_region(
+    wall_nm: Sequence[tuple[float, float]],
+    thickness_nm: float,
+    reservoir_radius_nm: float,
+    *,
+    name_mouths: bool = True,
+) -> Shape:
+    """Return the glued, named region of a pore whose lumen wall is ``wall_nm``, unmeshed.
+
+    Raises
+    ------
+    RegionGateError
+        If the wall crosses itself, so that the faces or an edge fit no name.
+    """
+    import netgen.occ as occ
+
+    half = 0.5 * thickness_nm
+    wall = [(float(r), float(z)) for r, z in wall_nm]
+    lumen = _polygon_face([(0.0, -half), *wall, (0.0, half)], "electrolyte")
+    membrane = _polygon_face(
+        [*wall, (reservoir_radius_nm, half), (reservoir_radius_nm, -half)], "membrane"
+    )
+    glued = occ.Glue([lumen, membrane, *reservoir_faces(thickness_nm, reservoir_radius_nm)])
+    name_outline_region(glued, name_mouths=name_mouths)
+    return glued

@@ -26,6 +26,7 @@ from nanopnp.io.case import (
     _keys_of,
     _model_of,
     case_refusal,
+    extra_annotation,
 )
 
 
@@ -136,6 +137,12 @@ def field_at(path: str) -> FieldReference:
             constraints = ()
         elif owner is not None:
             field = _field_named(owner, component)
+            extra = extra_annotation(owner) if field is None else None
+            if extra is not None:
+                annotation, container, constraints = extra, "model", ()
+                walked.append(component)
+                owner = None
+                continue
             if field is None:
                 accepted = ", ".join(_keys_of(owner))
                 prefix = ".".join(walked) or "<document>"
@@ -356,6 +363,7 @@ def schema_default(path: str) -> tuple[bool, FieldValue]:
     """Return ``(True, default)`` for a defaulted field, ``(False, None)`` if required."""
     field_at(path)  # the named diagnostic for a path that is wrong
     owner: type[BaseModel] | None = CaseDocument
+    block: type[BaseModel] = CaseDocument
     info: FieldInfo | None = None
     for component in path.split("."):
         if _is_index(component):
@@ -364,6 +372,7 @@ def schema_default(path: str) -> tuple[bool, FieldValue]:
             raise UnknownCasePathError(
                 f"{path!r} does not end at a declared field of a block.", case_paths=(path,)
             )
+        block = owner
         info = _field_named(owner, component)
         if info is None:
             raise UnknownCasePathError(
@@ -371,6 +380,9 @@ def schema_default(path: str) -> tuple[bool, FieldValue]:
             )
         owner = _model_of(info.annotation)
     if info is None or info.is_required():
+        return False, None
+    if extra_annotation(block) is not None and info.default is None:
+        # A number of a block of keys, such as the cylinder's radius, is its shape's to require.
         return False, None
     return True, info.get_default(call_default_factory=True)
 
@@ -462,7 +474,15 @@ def value_at(document: CaseDocument, path: str) -> FieldValue:
         elif isinstance(value, list):
             value = _sequence_entry(value, component, path, walked)
         else:
-            value = getattr(value, _attribute_named(type(value), component))
+            name = _attribute_named(type(value), component)
+            declared = getattr(type(value), "model_fields", {})
+            if name not in declared and name not in (getattr(value, "model_extra", None) or {}):
+                raise UnknownCasePathError(
+                    f"{path!r} cannot be read from this case. {'.'.join(walked[:-1])} "
+                    f"has no entry {component!r}.",
+                    case_paths=(path,),
+                )
+            value = getattr(value, name)
     return value
 
 
@@ -739,6 +759,18 @@ def block_paths() -> tuple[str, ...]:
             if not _is_index(parts[depth - 1]) and not _is_index(parts[depth]):
                 blocks.add(".".join(parts[:depth]))
     return tuple(sorted(blocks))
+
+
+@cache
+def extra_blocks() -> dict[str, FieldType]:
+    """Return each block that admits keys it does not declare, with the type it gives them."""
+    found: dict[str, FieldType] = {}
+    for path in block_paths():
+        model = _model_of(field_at(path).annotation)
+        extra = None if model is None else extra_annotation(model)
+        if extra is not None:
+            found[path] = extra
+    return found
 
 
 def field_path(name: str) -> str:

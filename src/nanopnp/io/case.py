@@ -6,7 +6,7 @@ import difflib
 import itertools
 from collections.abc import Hashable, Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any, Literal, TypeAlias, get_args
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, TypeAlias, get_args
 
 import yaml
 from pydantic import (
@@ -15,7 +15,9 @@ from pydantic import (
     ConfigDict,
     Field,
     PrivateAttr,
+    SerializerFunctionWrapHandler,
     ValidationError,
+    model_serializer,
     model_validator,
 )
 
@@ -281,11 +283,46 @@ class Reservoir(_Strict):
     radius_nm: float = 250.0
 
 
-class Pore(_Strict):
-    """An idealised pore declared in the case: its shape and lumen radius."""
+PoreNumber = Annotated[float, Field(allow_inf_nan=False)]
 
-    shape: Literal["cylinder"]
-    radius_nm: float = Field(gt=0.0, allow_inf_nan=False)
+
+class Pore(BaseModel):
+    """An idealised pore declared in the case: its shape's name and the shape's numbers.
+
+    ``radius_nm`` is the cylinder's number; a registered shape declares its own, each a finite
+    number under its own key, which the case check holds against the shape's names.
+    """
+
+    model_config = ConfigDict(extra="allow", frozen=True)
+
+    shape: str = Field(description="The pore shape: cylinder, or one an installed package adds.")
+    radius_nm: float | None = Field(default=None, gt=0.0, allow_inf_nan=False)
+    __pydantic_extra__: dict[str, PoreNumber] = Field(init=False)
+    extra_value: ClassVar[FieldType] = PoreNumber
+
+    @model_serializer(mode="wrap")
+    def _without_an_unset_radius(self, handler: SerializerFunctionWrapHandler) -> FieldValue:
+        # Another shape's dump holds its own keys alone, as its case file writes them.
+        dumped = handler(self)
+        if self.radius_nm is None and isinstance(dumped, dict):
+            dumped.pop("radius_nm", None)
+        return dumped
+
+    @property
+    def numbers(self) -> dict[str, float]:
+        """Return every number the case gives the shape, ``radius_nm`` first where set."""
+        given = {} if self.radius_nm is None else {"radius_nm": self.radius_nm}
+        return {**given, **(self.model_extra or {})}
+
+
+def extra_annotation(model: type[BaseModel]) -> FieldType | None:
+    """Return the value type a block admits under a key it does not declare, or None."""
+    # Read from ``extra_value``, not ``__pydantic_extra__``'s annotation: resolving that
+    # compiles its text, and reading a case's expressions compiles nothing.
+    if model.model_config.get("extra") != "allow":
+        return None
+    extra: FieldType | None = getattr(model, "extra_value", None)
+    return extra
 
 
 class Analyte(_Strict):
