@@ -7,7 +7,12 @@ from collections.abc import Mapping
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.typing import Expression, Mesh
-from nanopnp.materials.fields import SolidBlend, blend, nearest_solid_permittivity
+from nanopnp.materials.fields import (
+    SolidBlend,
+    blend,
+    nearest_solid_gradient,
+    nearest_solid_permittivity,
+)
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
 
 __all__ = [
@@ -76,8 +81,11 @@ def solid_branch(
     mesh: Mesh, solid_permittivities: Mapping[str, float], permittivity_0: float
 ) -> Expression:
     """Return the ``eps~_p`` a solid fraction blends towards, over ``eps_r,f^0``."""
-    named = {material: value / permittivity_0 for material, value in solid_permittivities.items()}
-    return nearest_solid_permittivity(mesh, named)
+    return nearest_solid_permittivity(mesh, _named(solid_permittivities, permittivity_0))
+
+
+def _named(solid_permittivities: Mapping[str, float], permittivity_0: float) -> dict[str, float]:
+    return {material: value / permittivity_0 for material, value in solid_permittivities.items()}
 
 
 def solid_blend(
@@ -108,4 +116,5 @@ def solid_blend(
         chi=solid_fraction,
         gradient=gradient,
         solid_permittivity=solid_branch(mesh, solid_permittivities, permittivity_0),
+        solid_gradient=nearest_solid_gradient(mesh, _named(solid_permittivities, permittivity_0)),
     )

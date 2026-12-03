@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.core.typing import Expression, Mesh
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -37,19 +38,22 @@ class SolidBlend:
         ``grad(chi)`` per mesh length unit.
     solid_permittivity
         The ``eps_p`` of :func:`nearest_solid_permittivity`, in the units of the fluid's.
+    solid_gradient
+        ``grad(eps_p)`` per mesh length unit, zero in each solid.
     """
 
     chi: Expression
     gradient: Expression
     solid_permittivity: Expression
+    solid_gradient: Expression
 
 
 def blend_gradient(
     solid: SolidBlend, fluid_permittivity: Expression, fluid_gradient: Expression | None
 ) -> Expression:
-    """Return the blend's gradient, ``(1 - chi) grad eps_r,f + (eps_p - eps_r,f) grad chi``.
+    """Return the blend's gradient, ``grad(chi eps_p + (1 - chi) eps_r,f)``, term by term.
 
-    ``eps_p`` is piecewise constant, so its own gradient is zero almost everywhere.
+    That is ``(1 - chi) grad eps_r,f + (eps_p - eps_r,f) grad chi + chi grad eps_p``.
 
     Parameters
     ----------
@@ -57,6 +61,7 @@ def blend_gradient(
         ``grad eps_r,f``, or None where it is zero.
     """
     step = (solid.solid_permittivity - fluid_permittivity) * solid.gradient
+    step = step + solid.chi * solid.solid_gradient
     if fluid_gradient is None:
         return step
     return (1.0 - solid.chi) * fluid_gradient + step
@@ -79,25 +84,53 @@ def blend_sensitivity(
 _NEAREST_SOLID_CACHE = "_nanopnp_nearest_solid_permittivity"
 
 
+@dataclass(frozen=True)
+class _SolidBranch:
+    value: Expression
+    gradient: Expression
+
+
 def nearest_solid_permittivity(mesh: Mesh, permittivities: Mapping[str, float]) -> Expression:
     """Return the ``eps_p`` the blend goes towards: each solid's own, elsewhere the nearest solid's.
+
+    Outside the solids it is continuous and piecewise linear, each vertex taking the value of
+    the solid element whose centroid is nearest.
 
     Raises
     ------
     InvalidValueError
         If no mesh material is in ``permittivities``, or the mesh holds a non-triangle cell.
     """
+    return _solid_branch(mesh, permittivities).value
+
+
+def nearest_solid_gradient(mesh: Mesh, permittivities: Mapping[str, float]) -> Expression:
+    """Return ``grad(eps_p)`` of :func:`nearest_solid_permittivity`, zero in each solid.
+
+    Raises
+    ------
+    InvalidValueError
+        As :func:`nearest_solid_permittivity` does.
+    """
+    return _solid_branch(mesh, permittivities).gradient
+
+
+def _solid_branch(mesh: Mesh, permittivities: Mapping[str, float]) -> _SolidBranch:
     key = tuple(sorted(permittivities.items()))
-    cache: dict[tuple[tuple[str, float], ...], Expression] | None = getattr(
+    cache: dict[tuple[tuple[str, float], ...], _SolidBranch] | None = getattr(
         mesh, _NEAREST_SOLID_CACHE, None
     )
     if cache is None:
         cache = {}
         setattr(mesh, _NEAREST_SOLID_CACHE, cache)
     found = cache.get(key)
-    if found is not None:
-        return found
+    if found is None:
+        found = _nearest_solid_branch(mesh, permittivities)
+        cache[key] = found
+    return found
 
+
+def _nearest_solid_branch(mesh: Mesh, permittivities: Mapping[str, float]) -> _SolidBranch:
     import ngsolve as ngs
     import numpy as np
     from scipy.spatial import cKDTree
@@ -122,11 +155,21 @@ def nearest_solid_permittivity(mesh: Mesh, permittivities: Mapping[str, float]) 
             "permittivity, so a solid fraction has no eps_p to blend towards (§4.4)",
             case_paths=("physics.solid_permittivities",),
         )
-    values = own.copy()
-    if not bool(solid.all()):
-        _, nearest = cKDTree(centroids[solid]).query(centroids[~solid])
-        values[~solid] = own[solid][nearest]
-    field = ngs.GridFunction(ngs.L2(mesh, order=0), name="nearest_solid_permittivity")
-    field.vec.FV().NumPy()[:] = values
-    cache[key] = field
-    return field
+    solids = {name: permittivities[name] for name in dict.fromkeys(names) if name in permittivities}
+    others = [name for name in dict.fromkeys(names) if name not in permittivities]
+    zero = ngs.CF((0.0, 0.0))
+    if not others:
+        return _SolidBranch(mesh.MaterialCF(solids), mesh.MaterialCF(dict.fromkeys(solids, zero)))
+    space = ngs.H1(mesh, order=1, definedon=mesh.Materials("|".join(map(re.escape, others))))
+    if space.ndof != coordinates.shape[0]:
+        raise ComputedValueError(
+            f"a first-order H1 space on {mesh.nv} vertices has {space.ndof} degrees of freedom; "
+            "the nearest-solid field sets them as the vertices"
+        )
+    _, nearest = cKDTree(centroids[solid]).query(coordinates)
+    field = ngs.GridFunction(space, name="nearest_solid_permittivity")
+    field.vec.FV().NumPy()[:] = own[solid][nearest]
+    return _SolidBranch(
+        mesh.MaterialCF(solids, default=field),
+        mesh.MaterialCF(dict.fromkeys(solids, zero), default=ngs.grad(field)),
+    )

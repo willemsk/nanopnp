@@ -25,6 +25,7 @@ from nanopnp.core.hashing import content_hash
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.artefact import SOLUTION_SCHEMA
 from nanopnp.io.case import CaseValidationError
+from nanopnp.io.resolved import SOLVE_ALGORITHM_REVISION
 from nanopnp.io.store import Store
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
@@ -71,15 +72,16 @@ every deviation is measured against (FR-25). Exempt from the literal rule only;
 neither may compare with a model name or name a model class."""
 
 SOLVE_HASHES = {
-    "epnp-ns": "06ca76fe4d784fee0b8807fe38463c48ef352cb56cd55f85cb8c588da458b49f",
-    "pnp-ns": "8ddd174fa485c4a12ea62298a97f1d0dcc0f1a3553f94638c45a52e289c636bf",
-    "pnp": "a64f5e0bfff5e8bab4e1a38eac38658a0c6fe06e911d94de032c0e2c7769a7c8",
-    "pb": "87fc20a545d188b213399952244ef2202d2e51eeba9e3debf051d20a9a5401dc",
-    "pb-linear": "45bbe8e49914417576c3d2fa45b06652f48e8bd0d3fff16e04722df81e417497",
+    "epnp-ns": "3fc35c2fae71943e80bac8ed4df69cd5b7870fa88b51902fdd7685b7271dc830",
+    "pnp-ns": "5f994cbbd5ac8d21241454606bd8ebad78e9753f3fc5a47eccc9a94686032c1c",
+    "pnp": "d420cb917dc066e067458e7429716ca9a88f12ef8474f20a9b2f43feddd5cd56",
+    "pb": "431d7cf162b1662082e905d8162015b12b995e509711a629fa02db37d47da9f1",
+    "pb-linear": "1f0713ebb62d717b6645a336e2c3d6b284124293d2dba36263fec2a377b47227",
 }
 """``content_hash(SOLUTION_SCHEMA, solve_provenance)`` of the quick-start variants,
-re-recorded in WP42, and again when the key gained
-``field_floor_ratio`` and ``algorithm_revision`` (REV-71).
+re-recorded in WP42, again when the key gained
+``field_floor_ratio`` and ``algorithm_revision`` (REV-71), and at revision 2 (WP7.09),
+each digest at revision 1 being the one before.
 
 The stage-10 key itself. Its inputs are the case's own values -- no float in it is
 computed -- so the digest is the same on every platform."""
@@ -504,9 +506,10 @@ def test_ver56_the_stage_ten_key_moves_with_the_algorithm_revision(
 ) -> None:
     resolved = resolve(loads_case(_quickstart_variants()["epnp-ns"]))
     before = content_hash(SOLUTION_SCHEMA, resolved.solve_provenance)
-    monkeypatch.setattr("nanopnp.io.resolved.SOLVE_ALGORITHM_REVISION", 2)
+    revision = SOLVE_ALGORITHM_REVISION + 1
+    monkeypatch.setattr("nanopnp.io.resolved.SOLVE_ALGORITHM_REVISION", revision)
     assert content_hash(SOLUTION_SCHEMA, resolved.solve_provenance) != before
-    assert resolved.provenance["algorithm_revision"] == 2
+    assert resolved.provenance["algorithm_revision"] == revision
 
 
 def test_ver56_a_registered_steric_model_moves_the_solve_key(

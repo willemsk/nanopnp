@@ -329,6 +329,53 @@ def test_ver30_the_solid_branch_off_the_solids_is_the_nearest_solids_eps_p(mesh)
         nearest_solid_permittivity(mesh, {"protein": 20.0})
 
 
+def test_phy20_the_solid_branch_is_continuous_outside_the_solids_with_its_own_gradient(
+    mesh,
+) -> None:
+    # An element-wise eps_p jumps where the nearest solid changes, a jump no gradient carries.
+    import ngsolve as ngs
+
+    from nanopnp.materials.fields import nearest_solid_gradient, nearest_solid_permittivity
+
+    permittivities = {"membrane": 2.0, "trans": 5.0}
+    field = nearest_solid_permittivity(mesh, permittivities)
+    gradient = nearest_solid_gradient(mesh, permittivities)
+    assert nearest_solid_gradient(mesh, {"trans": 5.0, "membrane": 2.0}) is gradient
+    points = {vertex.nr: np.array(vertex.point) for vertex in mesh.vertices}
+    elements = [(el.mat, [points[v.nr] for v in el.vertices]) for el in mesh.Elements(ngs.VOL)]
+    solids = [
+        (permittivities[name], np.mean(corners, axis=0))
+        for name, corners in elements
+        if name in permittivities
+    ]
+    centres = np.array([centre for _, centre in solids])
+    values = np.array([value for value, _ in solids])
+
+    def nearest(point: np.ndarray) -> float:
+        return float(values[np.argmin(np.sum((centres - point) ** 2, axis=1))])
+
+    varying = 0
+    for name, corners in elements:
+        if name in permittivities:
+            continue
+        expected = np.array([nearest(corner) for corner in corners])
+        for weights in ((1 / 3, 1 / 3, 1 / 3), (0.7, 0.2, 0.1), (0.1, 0.1, 0.8)):
+            point = sum(w * corner for w, corner in zip(weights, corners, strict=True))
+            value = float(field(mesh(*point)))
+            assert value == pytest.approx(float(np.dot(weights, expected)), abs=1e-12)
+        if np.ptp(expected) == 0.0:
+            continue
+        varying += 1
+        # The plane through the three vertex values, against the field's own gradient.
+        edges = np.array([corners[1] - corners[0], corners[2] - corners[0]])
+        slope = np.linalg.solve(edges, expected[1:] - expected[0])
+        centre = np.mean(corners, axis=0)
+        assert np.allclose(gradient(mesh(*centre)), slope, rtol=0.0, atol=1e-12)
+    assert varying > 0, "no fluid element lies between the two solids, so nothing was tested"
+    assert float(field(mesh(5.0, 0.0))) == 2.0
+    assert tuple(gradient(mesh(5.0, 0.0))) == (0.0, 0.0)
+
+
 def test_ver30_blend_takes_the_whole_solid_branch_not_one_constant() -> None:
     chi, solids, fluid = 0.25, 3.2, 78.0
     assert blend(chi, solids, fluid) == pytest.approx(0.25 * 3.2 + 0.75 * 78.0)
