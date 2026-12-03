@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -124,11 +124,11 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.18](wp7.18-a-fields-name-in-the-physics-model.md), a field's name in the physics model (FR-32; FR-39; IF-03; VER-47; VER-71; VER-93; RUL-7.05-4; RUL-P7.2-1; RUL-7.18-1, RUL-7.18-2), 2 December 2026 | `physics.names` keys no stage: `CaseArtefact` leaves it out, and a run folder's key adds a table not empty. A formula reads a field by `post.definitions.field_names` over `post.export.field_keys`, which `pipeline/checks.py:check_names` runs at resolution; `RunData.definitions(names=...)` reads a run in another's names. `nanopnp/case/v0.8` and `nanopnp/physics-model/v0.8`; a `v0.6` file reads as its upgrade. A leaf checked alone honours its field's constraints (`case_paths.FieldReference.constraints`). A map's labels by the names are Phase 8's (REV-7.18-1) |
 
-### WP7.06 — The shell's numbers into the library (QR-13; RUL-7.06-1, RUL-7.06-2)
+### WP7.06 — delivered
 
-Element and block means, the colour scales, cut sampling, histogram counts, the axis's angles, the membrane-offset
-warning and the data of the two 3D scenes leave `gui/`, each with its Tier 1 test; `gui/render.py` keeps the
-process plumbing. One screen can change: a mesh-quality bar counts the elements its click fills.
+| Package | Live |
+|---|---|
+| [WP7.06](wp7.06-the-shells-numbers-into-the-library.md), the shell's numbers into the library (QR-13; VER-44; VER-60; RUL-7.06-1, RUL-7.06-2), 3 December 2026 | A number a view shows is computed in the library, beside the data it reads, with a Tier 1 test that imports no `gui` module; the shell draws it. `post.deployed` and `post.scenes` hold the deployed coefficient, its element means and the data of a 3D scene; a quality bar counts `mesh.quality.in_band`'s members; a charge's colour scale and a field map's keep their two rules (`plot.data.colour_scale`, `map_scale`) until Phase 8's design round. `gui` imports no `numerics` and stays in VER-65's set through `gui/web/selftest.py`. WP7.07 sweeps the 3D charge scene no screen asks for (REV-7.06-1) |
 
 ### WP7.07 — The library's shape (R6 to R8, R10; MOD-08)
 
