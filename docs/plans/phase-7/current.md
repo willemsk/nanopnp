@@ -1,24 +1,23 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.06 and WP7.18 merged, WP7.07 planned, its plan on its pull request for the merge.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.06 and WP7.18 merged, WP7.07 built, on its pull request for the review.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The next package is planned: four tidy-ups inside the library before the workbench is rebuilt on
-it. The project interface, one class with forty-nine operations, becomes a small project with six named parts, and
-a script calls a part where it called the project. Each step of the pipeline takes what it needs from the walk and
-no longer rebuilds an earlier step itself. The ten lists of things a case can name get one shape. Code that nothing
-reads goes. No number, case file, run record or screen changes.
+**What changes.** The next package is built: four tidy-ups inside the library before the workbench is rebuilt on
+it. The project interface is a small project with six named parts, and a script calls a part where it called the
+project; the release notes list every old call beside its new one. Each step of the pipeline takes what it needs
+from the walk and no longer rebuilds an earlier step itself. The ten lists of things a case can name share one
+shape. Code that nothing read is gone. No number, case file, run record or screen changes.
 
-**Cost.** One or two carried sessions, six to ten agent hours; your touches are the plan's merge and the package's.
+**Cost.** The carried session goes on to the review and the ship; your touch is the package's merge.
 
-**What could go wrong.** A restructure could move a number: the stored runs are compared as after every package. A
-renamed call fails at once and by name, and the release notes list every rename.
+**What could go wrong.** A restructure could move a number: the stored runs are compared at 10⁻⁸ on every push, and
+the review reads the moves again. A renamed call fails at once and by name.
 
-**Your call.** Nothing is open: you ruled that the project splits into named parts and that the old calls go at
-once. Merge the plan.
+**Your call.** Nothing yet: the review comes first, then you merge.
 
 ## Position
 
@@ -33,11 +32,10 @@ once. Merge the plan.
   [WP7.06](wp7.06-the-shells-numbers-into-the-library.md),
   [WP7.18](wp7.18-a-fields-name-in-the-physics-model.md)); REV-7.04-1 and REV-7.05-1 stay open for WP7.11,
   REV-7.18-1 for Phase 8, and REV-7.18-2 and REV-7.18-3 are open.
-- **WP7.07, the library's shape, is planned** ([its plan](wp7.07-the-librarys-shape.md);
-  [the ruling](../../../specification/history/wp7.07-the-librarys-shape.md), RUL-7.07-1): `Project` splits into six
-  named parts and the old calls go; the plan amends no clause, and the build moves the specification's pointers.
-  It depends on WP7.02 and WP7.06, both merged.
-- **Next:** `/np-plan wp 7.07 review`, the plan's self-check, then the author merges the plan; then
-  `/np-carry wp 7.07` builds it from `main`. **By scope after it:** `/np-plan wp 7.08`, the entry points.
+- **WP7.07, the library's shape, is built** on its pull request ([its plan](wp7.07-the-librarys-shape.md);
+  [the ruling](../../../specification/history/wp7.07-the-librarys-shape.md), RUL-7.07-1): `Project`'s six parts, no
+  stage building its upstream, one registry shape, the dead code gone; MOD-08 is fixed.
+- **Next:** `/np-ship wp 7.07`, under the carry, then the author merges it. **By scope after it:**
+  `/np-plan wp 7.08`, the entry points.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning
   (WP7.09's plan); a pore shape's interface (WP7.08's plan); the paper's figure data (the close).

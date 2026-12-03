@@ -1,6 +1,16 @@
 # WP7.07 — The library's shape
 
-**Status: in progress.**
+**Status: delivered, 3 December 2026.**
+`Project` keeps twelve members and reaches six parts, `models`, `studies`, `runs`, `inputs`, `storage` and
+`window`, in `api/project/`; the old calls went with no alias, listed old to new in `changelog.d/wp7.07.md`
+(RUL-7.07-1; D1, D2). No stage builds its upstream: a stage handed less refuses naming the artefact, and
+`Session.inputs` hands one stage what the walk hands it (FR-27; VER-64: `tests/tier1/test_stage_conformance.py`).
+Ten registries share `core.registry.Registry` (QR-14; MOD-08 fixed: `tests/tier1/test_registry.py`), and
+`pipeline.checks.REGISTRIES` feeds the case check and the manifest's extensions (FR-25:
+`tests/tier1/test_extensions.py`). The dead code went. Live: a new registry is a `Registry` with its door and case
+paths, and one a case names joins `REGISTRIES`; WP7.08's three doors take this shape. A stage reads only its
+inputs. A script calls a part of the project.
+
 Planned on 3 December 2026 on the code at `b75f975`, under `/np-carry`: the draft by Fable 5.2 at high effort, the
 rest by Opus 5.5 at high effort. It inherits WP7.02's error classes, with which the registries and stages refuse.
 
@@ -276,6 +286,15 @@ private name or constant of the same module that nothing then reads; `uv run ruf
 - [ ] 9. `changelog.d/wp7.07.md`, MOD-08's row of `docs/project/modularity-findings.md` and its Outcome in
   `docs/project/modularity.md`, `docs/guide/python.md` (`Session.inputs`), this plan's Outcome and
   `docs/plans/phase-7/current.md` (D7); done when the land's push gate passes. **Executor:** main
+
+> **Outcome — built as planned, with four additions.** `core.stages.descriptions` lists the stages by number where
+> `registered_stages` did; `pipeline.checks.selected_values` reads a registry's values from a case, for
+> `check_document` and `_extensions` alike; `charge.fields.Form` is the charge registry's entry. The sweep also
+> took what it left unread: `validation.modularity.tagged_releases`, its `MILESTONE`, `FR_ID`, `REQUIREMENT_ROW`,
+> `Surface`'s two module fields and four unused imports. `docs/design/kernel.md`'s mention of `register_model` stays, a
+> record of WP6.17. Item 7's done-criterion ran the eleven test files with a browser on 8 workers: 247 passed in
+> 407 s; item 8's, 281 passed. Each item's test files passed before its commit; the land runs Tiers 1 and 2 and
+> VER-62's walks at 10⁻⁸.
 
 ### Verification
 

@@ -95,6 +95,18 @@ takes an object with three methods, `rung`, `step` and `rung_solved`, which repo
 continuation ladder and each accepted Newton step. `session.stages` lists the stages without
 running one: their number, name, the artefacts they read and the schema they write.
 
+`session.inputs(case, "solve")` hands one stage what a run hands it, building the stages it reads
+into the store and writing no run directory. A stage invoked on them keys and runs as it does in the
+walk; handed less, it refuses naming the artefact it lacks:
+
+```python
+from nanopnp.core.stages import create
+
+inputs = session.inputs(case, "solve")
+solve = create("solve")
+print(solve.key(inputs).hash)
+```
+
 ## Catch a refusal
 
 Every refusal nanopnp makes is a `NanopnpError`: a case value or a file it refuses, a numerical gate
