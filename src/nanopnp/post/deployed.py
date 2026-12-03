@@ -60,7 +60,8 @@ def deployed_coefficient(
 ) -> DeployedCoefficient:
     """Return the coefficient a case's solve reads for ``quantity``, on its deployed mesh.
 
-    Raises UnknownNameError if the case carries no such coefficient.
+    Raises UnknownNameError if the case carries no such coefficient, or if it reads its mesh or
+    its stage-7 fields from an artefact that is None here.
     """
     mesh = deployed_mesh(resolved, mesh_artefact).mesh
     order = int(resolved.model_options.get("order", AXISYMMETRIC.element_order))
