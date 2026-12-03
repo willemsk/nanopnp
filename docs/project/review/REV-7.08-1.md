@@ -4,7 +4,7 @@ title: A drawing with a curved mouth puts the mouth's samples into the workbench
 area: interface
 severity: low
 status: fixed
-ruling: 'found by the hunt and left to the author by the review of pull request 710, [wp7.08](../../code_reviews/wp7.08.md), finding 8; §5.3.1''s NOTE on `geometry.pore`; pulled into WP7.08''s ship at the author''s word, "Fix REV-7.08-1 now."; fixed by `fix: draw the workbench''s wall line from the wall edges`'
+ruling: 'found by the hunt and left to the author by the review of pull request 710, [wp7.08](../../code_reviews/wp7.08.md), finding 8; §5.3.1''s NOTE on `geometry.pore`; pulled into WP7.08''s ship at the author''s word, "Fix REV-7.08-1 now."; fixed in `c87c488`, `fix: draw the workbench''s wall line from the wall edges`'
 ---
 
 # REV-7.08-1: A drawing with a curved mouth puts the mouth's samples into the workbench's wall line
