@@ -303,8 +303,16 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
   > the same integral over the `exclusion` layer, where `χ` is non-zero, is +0.022 pN (a probe on the walk's
   > state, not logged by the test).
 - [x] 8. Compaction checkpoint. **Executor:** main
-- [ ] 9. `physics/terms.py`, `gui/web/physics_tools.py`: the drawn equations (D7); done when the code and
+- [x] 9. `physics/terms.py`, `gui/web/physics_tools.py`: the drawn equations (D7); done when the code and
   review say so. **Executor:** main
+  > **Outcome — the equations follow the corrections set to none.** `terms.CORRECTED` holds each property's swaps
+  > to `X^0` and the terms a constant property empties: the variable density and the density continuity under a
+  > constant density, the dielectric decrement under a constant permittivity; the page lists them under *Not in
+  > force* as adding nothing. With no corrected property read, the law gives way to PHY-21's record, or to a
+  > PHY-22 record `f^c = f^w = 1` where the steric flux stays. `Written.declared` names the model's own term, so
+  > its case is still found. Rendered with `/np-gui render shell --only physics`: `fresh-equations`, `epnp-ns` with
+  > all five none, writes `pnp-ns`'s block; no page error. The tree's selected-fill (1.2:1) and a hidden input's
+  > target finding stand on the base render too, and are not this item's.
 - [ ] 10. `data/corrections/willems2020_nacl.yaml`, `specification/06-numerics.md` (NUM-04's NOTE),
   `changelog.d/wp7.09.md`, the five review items' status, this plan's Outcome and
   `docs/plans/phase-7/current.md` (D8); done when `uv run just docs` builds and the land's push gate passes.
