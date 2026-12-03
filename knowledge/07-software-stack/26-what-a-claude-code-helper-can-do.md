@@ -119,6 +119,10 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
   grant in `create_session`'s `append_system_prompt` that authorises the first message's task, the
   landing named, an Opus child said it would land on that task, and still not on a later message.
   So a child's task and its authority are fixed when it starts; a parent cannot steer it after.
+- **A child that ends cleanly does not wake its parent.** The Sonnet child ended at 11:27:59 without
+  a message, and no event reached the parent in the 10 minutes 45 s up to its check-in; the two that
+  sent one with `send_message` woke it within seconds. A child reports back by message, or its parent
+  reads it with `get_session`.
 
 [^child]: Three child sessions of 3 December 2026 on the claude.ai cloud host, Claude Code 2.1.335, at
     commit `812c4a8`: one on Opus 5.5 at high effort that listed its tools, started `physics-reviewer`,
