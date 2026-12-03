@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Literal, Protocol, TypeAlias
@@ -156,7 +157,10 @@ CORRECTION_MODELS: Registry[ModelBuilder] = Registry(
 """The correction models a case names, beside the shipped parameter files (FR-16)."""
 
 
-def _resolve(name: str) -> ModelBuilder:
+_SHIPPED_LOCK = threading.RLock()
+
+
+def _resolve(name: str, property_kind: PropertyKind) -> ModelBuilder:
     builder = CORRECTION_MODELS.find(name)
     if builder is not None:
         return builder
@@ -164,10 +168,19 @@ def _resolve(name: str) -> ModelBuilder:
         # A file read by path is read afresh, never held under its name for the process.
         return _file_backed_builder(name)
     if name in available_corrections():
-        builder = _file_backed_builder(name)
-        CORRECTION_MODELS.register(name, builder)
+        # Two threads resolving one file first would both register it, and the second be refused.
+        with _SHIPPED_LOCK:
+            builder = CORRECTION_MODELS.find(name)
+            if builder is None:
+                builder = _file_backed_builder(name)
+                CORRECTION_MODELS.register(name, builder)
         return builder
-    return CORRECTION_MODELS.get(name)
+    try:
+        return CORRECTION_MODELS.get(name)
+    except UnknownNameError as unknown:
+        raise UnknownNameError(
+            unknown.message, case_paths=(f"electrolyte.corrections.{property_kind}.model",)
+        ) from None
 
 
 def create(
@@ -192,7 +205,7 @@ def create(
         raise InvalidValueError(
             f"property {property_kind!r} takes {expected}, got species={species!r}"
         )
-    return _resolve(name)(property_kind, species, concentration, wall)
+    return _resolve(name, property_kind)(property_kind, species, concentration, wall)
 
 
 def _build_none(

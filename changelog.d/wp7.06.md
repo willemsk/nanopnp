@@ -4,8 +4,10 @@ WP7.06: the shell's numbers into the library (QR-13; VER-44; VER-60; RUL-7.06-1,
 - **Changed** (RUL-7.06-2): a mesh-quality bar counts exactly the elements a click on it fills. The ten bars' edges
   are `k/10`, each bar closed below and open above and the last closed above; a quality of exactly 0.6 or 0.7,
   counted one bar below its fill before, now counts in its own bar. No other screen changes.
-- **Added** (RUL-7.06-1): the numbers the workbench worked out in its own code, each beside the data it reads and
-  with a Tier 1 test that imports no `gui` module. `nanopnp.post.deployed`: `deployed_coefficient` of a case and
+- **Added** (RUL-7.06-1): the numbers the workbench worked out in its own code, each beside the data it reads. The
+  deployed coefficient, its element means, the block means, the scenes and the axis's angles have a Tier 1 test that
+  imports no `gui` module; the two colour scales, the cuts and the quality bars are display rules, checked at review
+  and tested by none. `nanopnp.post.deployed`: `deployed_coefficient` of a case and
   its mesh and charge artefacts, `DeployedCoefficient`, `ChargeQuantity`, and `element_means` with `ElementMeans`,
   which reads and writes `charge.elements.npz` in its layout. `charge.stage.StoredLattice.block_means` and
   `BlockMeans`, the charge map's block means and their integral. In `nanopnp.plot.data`: `map_scale`, `MapScale`
