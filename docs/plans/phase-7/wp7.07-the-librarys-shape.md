@@ -283,7 +283,7 @@ private name or constant of the same module that nothing then reads; `uv run ruf
   `uv run just docs` builds. **Executor:** `general-purpose` on Sonnet, high effort
 - [x] 8. The sweep (D6); done when the code and review say so. **Executor:** `general-purpose` on Sonnet, high
   effort
-- [ ] 9. `changelog.d/wp7.07.md`, MOD-08's row of `docs/project/modularity-findings.md` and its Outcome in
+- [x] 9. `changelog.d/wp7.07.md`, MOD-08's row of `docs/project/modularity-findings.md` and its Outcome in
   `docs/project/modularity.md`, `docs/guide/python.md` (`Session.inputs`), this plan's Outcome and
   `docs/plans/phase-7/current.md` (D7); done when the land's push gate passes. **Executor:** main
 
