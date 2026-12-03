@@ -18,7 +18,8 @@ registering functions stay internal (REV-67; §8.2.62 BL8). The outputs a case m
 registration and checked against its registry when a case is loaded (MOD-09; §8.2.18 T4); an output states what it needs of a
 model's declaration, and a model provides every output whose need it meets (§5.4.3; §8.2.32 AH1). An output that
 extracts states the keys it writes in the run's record, and stage 11 SHALL refuse a key it writes beyond them, naming
-the output: resolution reserves their symbols from `physics.names` (§5.3.1's NOTE on it; RUL-7.07-2). A pipeline stage is extended through one call on a `Session`, below;
+the output: resolution reserves their symbols from `physics.names` (§5.3.1's NOTE on it; RUL-7.07-2). A pore shape (`geometry.pore.shape`, `geometry/shapes.py`) and a charge form
+(`inputs.charge.form.name`, `charge/fields.py`) are registries of the same kind (RUL-7.08-1, RUL-7.08-3). A pipeline stage is extended through one call on a `Session`, below, or by an installed package;
 `core.stages.STAGES.register` and `StageDescription` are internal (§8.2.23 Y10). A physics model's
 registry, unlike it, serves the whole process: a case names its model and is checked when it is
 loaded, before any `Session` exists (§8.2.23 Y9).
@@ -68,10 +69,10 @@ so a stage whose `deviations` takes no `inputs` is found by the test and not ski
 | 2, terms | One registered term of the kernel (§5.4.4); a term outside electrolyte transport brings its own tests (N1) | One function, which names no backend (§5.4.1) | Every reader of the term: the weak form, the stabilisation, the indicator current, the forces, the displayed equations and the manifest |
 | 3, physics models | A registered list of terms with a field set, a boundary vocabulary and a strategy (§5.4.3) | One file | Meshing, geometry, charge assembly, continuation, QoI extraction, sweeps, provenance and the GUI |
 
-NOTE (an installed package; FR-40; §8.2.53 BC5; §8.2.62 BL8; RUL-6.17-1 to RUL-6.17-3): an installed package
-declares its terms, corrections, shapes or solvers through one entry point in the group `nanopnp.extensions`
-(a pore shape, a charge form and a stage from Phase 7's entry-points package: RUL-P7.1-2; REV-6.17-1),
-which resolves to a function that receives one registrar and registers through it. An installed package alone
+NOTE (an installed package; FR-40; §8.2.53 BC5; §8.2.62 BL8; RUL-6.17-1 to RUL-6.17-3; RUL-P7.1-2; RUL-7.08-1 to
+RUL-7.08-3): an installed package declares its terms, corrections, shapes, charge forms, stages or solvers through
+one entry point in the group `nanopnp.extensions`, which resolves to a function that receives one registrar and
+registers through it. An installed package alone
 takes the registrar: a script registers nothing, and its door is a stage of its own, above (RUL-6.17-1). The
 library reads the group at the first use of any registry, once a process, so the command line, the workbench
 and the Python interface find the same set. An extension that fails to import or to register SHALL be
@@ -86,7 +87,19 @@ states in its own dependencies, not its declaration, tells a changed door (§2.7
 From v1.0 the version rises by one with a change that an extension written for it would not survive, any of
 these removed, renamed or changed in meaning; an addition raises nothing, and a package that needs a later door
 states the `nanopnp` it needs in its own dependencies (RUL-6.17-3). Each registration is recorded with its package and version, and a run's manifest names every
-extension whose registration the run used (FR-25). Every term, the library's own included, states the analytic
+extension whose registration the run used (FR-25).
+A pore shape comes through either of two doors of the kind `pore_shape`: the wall's outline, a function returning
+the lumen wall as `(r, z)` points in nm from the trans mouth to the cis mouth, around which the library draws and
+names the region; or the whole drawing, a function returning the region as one glued, named `netgen.occ` shape,
+whose names the library checks and whose `wall` the package chooses. Each declares the names of its numbers
+(§5.3.1's NOTE on `geometry.pore`). A charge form is a function of the grid's axes and its parameters, selected
+only from the case (§5.3.1's NOTE on `inputs.charge`). A stage an installed package registers keeps the rules of
+a stage of one's own, above, but its door: every walk of every session walks it after the pipeline's stages and
+before a session's own, which may read it and may not take its name, and the manifest names it while the solve
+key does not, so installing one moves no stored solve. A reproduction compares each extension the manifest
+records with the one loaded: another version or digest is reported with the environment's differences and
+refused under `strict_environment`, and one not installed is refused, naming its package and version (QR-08;
+REV-6.17-3). Every term, the library's own included, states the analytic
 case that verifies it: a `VER-` identifier or, for a package's term, its own test against a closed form or a
 manufactured solution. A run's manifest lists each term in force with its case, and one that states none is
 marked unverified there and beside the displayed equations, which refuses nothing (FR-45; RUL-6.17-2).

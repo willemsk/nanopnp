@@ -144,7 +144,9 @@ outputs: [current, transport_numbers, rectification, eof_rate, fields]
 
 NOTE (the case schema: its identifier and the compatibility rule; §8.2.7 G6): every case document
 declares schema `nanopnp/case/v0.8`. A document declaring `nanopnp/case/v0.6` reads as its v0.8 upgrade,
-unchanged, since v0.8 only adds the optional `physics.names` (RUL-7.18-1); any other schema identifier is
+unchanged, since v0.8 only adds optional keys, `physics.names` (RUL-7.18-1), a pore shape's numbers beside
+`geometry.pore.shape` (RUL-7.08-2) and `inputs.charge.form` (RUL-7.08-3), and widens `geometry.pore.shape` to the
+registered shapes, `radius_nm` the cylinder's; any other schema identifier is
 refused naming the expected schema and the declared identifier before any structural validation. The earlier
 pre-release identifiers `nanopnp/case/v1`, `nanopnp/case/v2` and `nanopnp/case/v0.5` are retired.
 The refusal of `v0.5` names the migration: declare `nanopnp/case/v0.8`, and a case with `structure:`
@@ -265,7 +267,8 @@ protonation (the NOTE on `inputs.profile`). The upstream one would otherwise be 
 manifest as an input to a run that never read it, and the same holds of every key: each key of
 `inputs:` SHALL be read by the stage that consumes it, so that no file is hashed into the manifest
 as an input to a run that never read it (FR-25, VER-47).
-A supplied artefact is read by `path`. `inputs.mesh` alone also takes `artefact:`, the 64-character
+A supplied artefact is read by `path`; `inputs.charge` alone also takes `form:`, an analytic form written in
+the case, which no file holds (the NOTE on `inputs.charge`). `inputs.mesh` alone also takes `artefact:`, the 64-character
 store hash of a stage-6 mesh artefact (REV-62; WP5.05). The mesh stage takes the store and its key is
 the stored artefact itself, so a mesh a run generated keeps its hash when a later case names it by
 that hash, and every stage downstream keys as it does for the generated mesh. A hash the store does
@@ -509,7 +512,7 @@ not enter stage 2's key. `kernel: gaussian_vdw` takes each atom's width as `σ R
 `sharpness` and R_i from the CHARMM radius set. The kernel, the radius set and the union are in
 §5.2's NOTE on stage 2, and stage 3's binning and Cₙ average in its NOTE on stage 3.
 
-NOTE (`geometry.pore`, an idealised pore, IF-02, FR-09, FR-10; §8.2.22 X1): a case without
+NOTE (`geometry.pore`, an idealised pore, IF-02, FR-09, FR-10; §8.2.22 X1; RUL-7.08-1, RUL-7.08-2): a case without
 `structure:`, `inputs.profile` or `inputs.mesh` MAY declare an idealised pore,
 `geometry.pore: {shape: cylinder, radius_nm}`, the membrane's thickness and the reservoir's radius
 read from `geometry.membrane` and `geometry.reservoir`. Stage 5 builds the region from it: the lumen
@@ -517,10 +520,24 @@ surface `r = R`, `|z| < h/2` with `h` the membrane's thickness, is named `wall`,
 `σ_s` is set on, and the membrane's cis and trans faces are excluded from it, as the bilayer's are in
 the reference model. Each reservoir is the quarter disc of radius `geometry.reservoir.radius_nm`
 centred on its mouth, the lumen is the domain `electrolyte` and the reservoirs are `cis` and
-`trans`, and the two mouths are `interface`. Stage 6 meshes it under `numerics.mesh` and its gates,
+`trans`, and the two mouths are `interface`.
+`shape` names an entry of the registry of pore shapes, `cylinder` the library's own and any other an installed
+package's (§5.5's NOTE on an installed package), and is refused naming the registered ones otherwise. A shape's
+numbers are keys of `geometry.pore` beside `shape`, each a finite number, its unit read from its suffix and a pure
+number without one; the cylinder's one is `radius_nm`. A key the shape does not declare, and one it declares that
+the case lacks, SHALL be refused at resolution naming `geometry.pore.<name>` and the shape's list. A shape given
+as the wall's outline is drawn as the cylinder is, its lumen bounded by the outline and the axis and its
+membrane by the outline and `geometry.reservoir.radius_nm`, each edge named by the faces it bounds; an outline
+with fewer than two points, a value that is not finite, an end off its mouth, a point on the axis, at or beyond the
+reservoir's radius or outside the membrane, or a wall that crosses itself SHALL be refused naming the shape. The region
+record keeps the outline, so the region file meshes with no package loaded. A shape given as a drawing is the
+package's region, refused unless its faces are one each of `electrolyte`, `membrane`, `cis` and `trans` and each
+edge's name is one its faces admit, with one edge named `wall` at least; which edge is `wall` is the package's
+choice. Its region file is drawn again through the package, and refused where it measures otherwise than its
+record. Stage 6 meshes it under `numerics.mesh` and its gates,
 with the size field of the §5.2.2 NOTE on an idealised pore; stages 1 to 4 and the charge stages do not run unless `inputs.charge`
 supplies a field. `geometry.pore` beside `structure:`, `inputs.profile` or `inputs.mesh` SHALL be
-refused naming both, and `radius_nm` not below `geometry.reservoir.radius_nm` SHALL be refused
+refused naming both, and a cylinder's `radius_nm` not below `geometry.reservoir.radius_nm` SHALL be refused
 naming both values. The solid around the lumen is the `membrane` domain, so a case declaring
 `geometry.pore` SHALL set `physics.solid_permittivities.membrane` and is refused naming the key
 otherwise, rather than taking ion-free water as an unlisted solid does; `geometry.membrane.thickness_nm`
@@ -583,6 +600,14 @@ feature would be applied at (QR-12). Beside a generated mesh named by its store 
 region that mesh was generated from, read from the store, and refused alike; a store that lacks
 that region SHALL refuse the declaration, since it cannot be checked (REV-191). A header that declares none is read in the model frame, as
 before the key existed, so no document that ran is refused (WP41 D1, REV-06).
+`inputs.charge` MAY write an analytic form in the case in place of a header document (RUL-7.08-3):
+`inputs.charge.form` holds the form's `name`, its `quantity`, an areal or a volume charge density in SI units, its
+`parameters`, the grid it is evaluated on (`origin_nm`, `spacing_nm`, `shape`), and optionally `q_net_e` and
+`axis_cutoff_nm`, each read as the header's key of that name; `format` and `groups` beside it are refused, and
+`inputs.charge` names exactly one of `path`, `artefact` and `form`. `form.name` is checked against the registry
+of forms when the case is resolved, so the run's manifest and its solve key name the package of a form an
+installed package registered. Such a form SHALL NOT be named by a header document, which records no package:
+the document is refused naming `inputs.charge.form`. A case form is in the model frame and declares none.
 An analytic form that carries a charge (`gaussian_ring`'s `charge_e`) need not equal `q_net_e`, the
 field's integral over `r ≥ 0`, planar for an areal density and `2πr`-weighted for a volume density: an
 areal ring on the axis integrates to half its charge. A charge and a `q_net_e` of opposite sign, or one

@@ -4,7 +4,7 @@ The amended text of [the Phase 7 plan](phase-7-library-foundations.md), quoted a
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 3 December 2026 (RUL-7.07-1); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 3 December 2026 (RUL-7.08-1 to RUL-7.08-4); it states nothing that holds now.**
 
 ---
 
@@ -149,3 +149,27 @@ Open decision 13's status read:
 > Their packages' plans, before any run. A `raise` of a built-in class: **settled by the author, 1 December 2026**,
 > classified now by one rule (RUL-7.02-1). A run above order 2: **settled by the author, 2 December 2026**, kept at
 > ten points per cell and read exactly (RUL-7.04-1)
+
+## Amended 3 December 2026 (RUL-7.08-1 to RUL-7.08-4)
+
+At WP7.08's plan the author ruled that a pore shape comes as the wall's outline or as the whole drawing, that its
+numbers are keys of the pore, that a charge form from an installed package is written in the case, and that the
+package stays one, its plan over the plan's limits
+([the record](../../../specification/history/wp7.08-the-entry-points.md)). The WP7.08 entry read:
+
+> ### WP7.08 — The entry points (RUL-P7.1-2; REV-6.17-1; REV-6.17-3)
+>
+> A registry of pore shapes behind `geometry.pore.shape`, a charge form a case names, a stage from an installed
+> package, each through the registrar and named in the manifest; `reproduce` reports an extension whose version or
+> digest differs. Proposed: a Tier 2 test per door on VER-85's fixture package. The shape's interface goes to the
+> author at its plan.
+
+Open decision 12's status read "The author, at WP7.08's plan". The author's supplies listed "The rulings of rows 10
+to 12" for WP7.10, WP7.09 and WP7.08. The verification row read "A test per door, proposed, beside VER-85", and
+criterion 6:
+
+> **A pore shape, a charge form and a stage from an installed package are found and named in the manifest**, each
+> with its test (WP7.08).
+
+The In brief's call read "At three packages' plans: the boundary conditions of unequal reservoirs, what counts as a
+moved number, and what an outside pore shape must provide."

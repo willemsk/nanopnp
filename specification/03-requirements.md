@@ -80,8 +80,11 @@ output is written, which stages run and how much is logged; every quantity that 
 lives in the case file (IF-03). A flag duplicating a case-file setting would make the FR-25 manifest
 describe one of two disagreeing sources of truth.
 
-NOTE (IF-02, generators): an idealised cylindrical pore is geometry a case declares
-(`geometry.pore`, §5.3.1), meshed by stage 6 under `numerics.mesh` as any region is (FR-10).
+NOTE (IF-02, generators): an idealised pore is geometry a case declares
+(`geometry.pore`, §5.3.1), meshed by stage 6 under `numerics.mesh` as any region is (FR-10). Its shape is the
+cylinder or one an installed package registers; a shape's region file holds its outline, and `nanopnp mesh`
+meshes it with no package loaded, but for a shape given as a drawing, whose file needs its package
+(RUL-7.08-1).
 `nanopnp geometry cylinder` writes that geometry as a standalone file, stage 5's region interchange
 document, which `nanopnp plot` draws and `nanopnp mesh` meshes. `nanopnp mesh <geometry file>`
 and `nanopnp mesh reference` write an *input artefact*, a Gmsh MSH 4.1 mesh (IF-06), rather than
