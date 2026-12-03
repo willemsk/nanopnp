@@ -268,7 +268,7 @@ private name or constant of the same module that nothing then reads; `uv run ruf
 - [x] 6. `src/nanopnp/api/project/`, `core/public.py`, `nanopnp/__init__.py`, `cli/reference.py`: the package
   and its parts (D1, D2); done when `tests/tier1/test_project.py`, `test_models.py`, `test_study.py`,
   `test_store.py`, `test_public_api.py` and `test_layering.py` pass. **Executor:** main
-- [ ] 7. The callers and the pointers (D1, D7); done when the files of item 6, `tests/tier1/test_gui_screens.py`,
+- [x] 7. The callers and the pointers (D1, D7); done when the files of item 6, `tests/tier1/test_gui_screens.py`,
   `test_gui_settings.py`, `test_meso_charge.py`, `test_analysis.py` and `test_physics_model.py` pass, and
   `uv run just docs` builds. **Executor:** `general-purpose` on Sonnet, high effort
 - [ ] 8. The sweep (D6); done when the code and review say so. **Executor:** `general-purpose` on Sonnet, high
