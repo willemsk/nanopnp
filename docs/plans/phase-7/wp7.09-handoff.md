@@ -11,6 +11,9 @@ ticked.
 - `966aa4b` `test: VER-18's manufactured solution under a varying density with PHY-07's term (WP7.09 item 2)`;
   `1e0b612` its tick.
 - `efb2a01` `test: the density continuity's measurement on the five ClyA cases and example 02 (WP7.09 item 3)`.
+- `78760ef` `fix: lay out the sweeps folder before the reference mesh in the density continuity's measurement (WP7.09
+  item 3)`: the first RUN failed in 5.8 s on the five ClyA cases, `nanopnp mesh --out` refusing the missing
+  `sweeps/` folder; example 02 passed. The RUN is handed back again.
 
 ## Measured
 
@@ -19,7 +22,9 @@ ticked.
   2×10⁻³ and the pressure's at 3×10⁻² on 0.4, 0.2 and 0.1 nm.
 - Example 02's charged pore, ladder off-solve against one Newton solve with the term on, foreground smoke of
   `test_term_effects.py[epnpns.case.yaml]`, 5 s: `eof_m3_s` −2.254×10⁻⁴ relative; currents and conductance
-  +3.6×10⁻⁶; transport number −4.5×10⁻⁷. The RUN repeats it with the five ClyA cases.
+  +3.6×10⁻⁶; transport number −4.5×10⁻⁷. The first RUN gave the same numbers; the second repeats it with the five
+  ClyA cases.
+- `nanopnp mesh reference` into a fresh `sweeps/` folder: 6.5 s.
 - This host is `linux-x86_64/AVX512_SPR`, 4 cores and 15 GB; the golden's reference environment is
   `linux-x86_64/X86_V3`, so the VER-62 and VER-80 walks skip here.
 
