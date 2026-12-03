@@ -1,6 +1,6 @@
 # WP7.08 — The entry points
 
-**Status: planned, not started.** Drafted on 3 December 2026 on the code at `4e19fd5`, under `/np-carry`, by Fable
+**Status: in progress.** Drafted on 3 December 2026 on the code at `4e19fd5`, under `/np-carry`, by Fable
 5.2 at high effort; rewritten that day by a second helper on Fable 5.2 at high effort for the author's three answers
 (RUL-7.08-1 to RUL-7.08-3), and finished by a third on Opus 5.5 at high effort, one package over the plan's caps by
 the author's ruling (RUL-7.08-4). It inherits WP7.07's `core.registry.Registry` and `pipeline.checks.REGISTRIES`,
@@ -417,12 +417,12 @@ quadrature leg 3.3 × 10⁻⁵ against 10⁻⁴.
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/io/case.py`, `io/case_paths.py`, `io/variables.py`, `geometry/shapes.py` (the registry,
+- [x] 1. `src/nanopnp/io/case.py`, `io/case_paths.py`, `io/variables.py`, `geometry/shapes.py` (the registry,
   the cylinder's entry, `numbers_of`), `geometry/pore.py`, `geometry/region.py`, `pipeline/checks.py`,
   `tests/tier1/test_pore_shapes.py`, `tests/tier1/test_variables.py`: the keys (D2); done when those two test
   files, `tests/tier1/test_case_schema.py`, `test_case_json_schema.py`, `test_case_leaves.py`,
   `test_sweep_plan.py`, `test_idealised_pore.py` and `test_layering.py` pass. **Executor:** main
-- [ ] 2. `geometry/shapes.py`, `geometry/pore.py`, `geometry/region.py`, `mesh/idealised.py`, `plot/data.py`,
+- [x] 2. `geometry/shapes.py`, `geometry/pore.py`, `geometry/region.py`, `mesh/idealised.py`, `plot/data.py`,
   `gui/web/plane.py`, `pipeline/registrar.py`, `core/extensions.py` (the kinds in `Registration`'s docstring),
   `tests/tier1/test_pore_shapes.py`, `tests/tier1/test_extensions.py`: the outline (D1, D3); done when those
   two test files, `tests/tier1/test_region.py` and `test_stability_golden.py` pass. **Executor:** main
