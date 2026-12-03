@@ -335,6 +335,15 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
   > re-recorded in `tests/tier2/test_exclusion_keys.py`, its digest at revision 1 and the file before equal to the
   > old (asserted). `knowledge/00-orientation/02` placed `0.62e1` in the ESI; it now names the report.
 
+  > **Outcome — the review, [wp7.09](../../code_reviews/wp7.09.md): 11 findings, 9 fixed, 1 refuted, 1 left.** Fixed:
+  > the density continuity's gradient takes each unknown's own gradient (right on the log branch), the density's wall
+  > fit, and a density no fit moves; the term-effects test asserts the 10⁻³ bound; REV-257's force now integrates
+  > over every material and records +0.022 pN in the exclusion layer; the drawn equations' claim of `f^w = 1`, the
+  > identifiers in prose and the `PORE_CHARGE_FORCE` clash are corrected; two tests outside the test scope are
+  > dropped. Item 7's `--update` fold was judged to keep VER-62's and VER-80's intent. Left: REV-7.09-1, grad-div
+  > under the density continuity. Cost of the package, plan, implement and ship, `usage.py --label carry`: 1 session,
+  > 9 sub-agents, 2.1 agent hours, 1 touch; claude-opus-5-5 0.32 M out, 66 M cached, claude-sonnet-5-5 0.01 M out.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance source | Command |
