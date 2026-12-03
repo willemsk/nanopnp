@@ -15,9 +15,11 @@ from nanopnp.io.case import CaseDocument
 from nanopnp.io.store import Store
 from nanopnp.materials.stage import MaterialsStage
 from nanopnp.mesh.adapter import read, write_msh41
-from nanopnp.mesh.ingest import MeshStage, MeshVocabularyError, ingest
+from nanopnp.mesh.ingest import MeshVocabularyError, ingest
 from nanopnp.mesh.primitives import mesh_cylinder_pore
+from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline.case import loads_case, resolve
+from nanopnp.pipeline.run import stage_inputs
 from nanopnp.solve.stage import SolveStage
 
 logger = logging.getLogger(__name__)
@@ -57,6 +59,10 @@ outputs: [current]
 """
 
 
+def _inputs(document: CaseDocument, store: Store) -> StageInputs:
+    return stage_inputs(document, "solve", store=store)
+
+
 @dataclass
 class Run:
     store: Store
@@ -78,7 +84,7 @@ def solved(tmp_path_factory: pytest.TempPathFactory) -> Run:
     document = loads_case(text)
     store = Store(work / "store")
     stage = SolveStage(workspace=work / "fields")
-    inputs = StageInputs(resolved=resolve(document))
+    inputs = _inputs(document, store)
 
     computations: list[int] = []
 
@@ -114,20 +120,9 @@ def test_ver26_the_key_computed_before_the_solve_is_the_one_it_produces(solved: 
     assert solved.key.payload == {}, "the key must be computable without doing the work"
 
 
-# FR-27
-def test_ver26_the_key_is_the_same_whether_or_not_stage_8_was_supplied(solved: Run) -> None:
-    inputs = StageInputs(resolved=resolve(solved.document))
-    materials = MaterialsStage().run(inputs)
-    with_upstream = SolveStage().key(
-        StageInputs(resolved=resolve(solved.document), upstream={"materials": materials})
-    )
-    assert with_upstream.hash == solved.key.hash
-    assert solved.key.inputs["materials"] == materials.hash
-
-
 def test_ver26_solving_the_same_case_again_is_a_store_hit(solved: Run) -> None:
     stage = SolveStage()
-    inputs = StageInputs(resolved=resolve(solved.document))
+    inputs = _inputs(solved.document, solved.store)
 
     before = len(solved.computations)
     hits, misses = solved.store.hits, solved.store.misses
@@ -150,7 +145,7 @@ def test_ver26_solving_the_same_case_again_is_a_store_hit(solved: Run) -> None:
 
 def test_ver26_changing_the_bias_misses_the_cache(solved: Run) -> None:
     other = loads_case(case_text(solved.mesh_path, bias_V=BIAS_V + 0.01))
-    key = SolveStage().key(StageInputs(resolved=resolve(other)))
+    key = SolveStage().key(_inputs(other, solved.store))
 
     assert key.hash != solved.key.hash
     assert key.inputs == solved.key.inputs, "only the case changed, not the inputs it consumed"
@@ -164,19 +159,19 @@ def test_ver26_the_mesh_enters_the_key_by_content_and_not_by_its_bytes(
 ) -> None:
     copied = tmp_path / "elsewhere.vol"
     copied.write_bytes(solved.mesh_path.read_bytes())
-    same = SolveStage().key(StageInputs(resolved=resolve(loads_case(case_text(copied)))))
+    same = SolveStage().key(_inputs(loads_case(case_text(copied)), Store(tmp_path / "store")))
     assert same.hash == solved.key.hash
 
     rewritten = write_msh41(read(solved.mesh_path), tmp_path / "rewritten.msh")
     as_msh = SolveStage().key(
-        StageInputs(resolved=resolve(loads_case(case_text(rewritten, mesh_format="gmsh"))))
+        _inputs(loads_case(case_text(rewritten, mesh_format="gmsh")), Store(tmp_path / "store"))
     )
     assert as_msh.inputs["mesh"] == solved.key.inputs["mesh"]
     assert as_msh.hash == solved.key.hash
 
     finer_path = tmp_path / "finer.vol"
     mesh_cylinder_pore(PORE, maxh_nm=MAXH_NM, wall_h_nm=WALL_H_NM / 2).ngmesh.Save(str(finer_path))
-    finer = SolveStage().key(StageInputs(resolved=resolve(loads_case(case_text(finer_path)))))
+    finer = SolveStage().key(_inputs(loads_case(case_text(finer_path)), Store(tmp_path / "store")))
     assert finer.inputs["mesh"] != solved.key.inputs["mesh"]
     assert finer.hash != solved.key.hash
 
@@ -188,7 +183,7 @@ def test_ver27_a_boundary_the_run_selects_on_and_the_mesh_lacks_aborts(
         "groups: {default: interface}", "groups: {default: interface, wall: interface}"
     )
     with pytest.raises(MeshVocabularyError) as raised:
-        SolveStage().key(StageInputs(resolved=resolve(loads_case(text))))
+        SolveStage().key(_inputs(loads_case(text), Store(tmp_path / "store")))
     message = str(raised.value)
     assert "wall" in message
     assert "NUM-06" in message
@@ -206,7 +201,7 @@ def test_ver26_cancelling_mid_ladder_leaves_no_artefact_in_the_store(
             flag.cancel()
 
     stage = SolveStage(workspace=tmp_path / "fields")
-    inputs = StageInputs(resolved=resolve(solved.document))
+    inputs = _inputs(solved.document, Store(tmp_path / "inputs"))
     key = stage.key(inputs)
     store = Store(tmp_path / "store")
 
@@ -233,9 +228,9 @@ def test_ver26_cancelling_inside_a_coupled_rung_stops_between_newton_iterations(
             flag.cancel()
 
     stage = SolveStage(workspace=tmp_path / "fields")
-    inputs = StageInputs(resolved=resolve(solved.document))
-    store = Store(tmp_path / "store")
+    inputs = _inputs(solved.document, Store(tmp_path / "inputs"))
     key = stage.key(inputs)
+    store = Store(tmp_path / "store")
 
     with pytest.raises(Cancelled) as raised:
         store.get_or_compute(key, lambda: stage.run(inputs, progress=progress, cancel=flag))

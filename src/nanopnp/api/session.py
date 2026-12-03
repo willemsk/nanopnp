@@ -28,6 +28,7 @@ from nanopnp.io.store import Store
 if TYPE_CHECKING:  # pragma: no cover - annotations only; the run imports them when it needs them
     from nanopnp.api.case import Case
     from nanopnp.api.sweep import SweepResult
+    from nanopnp.io.artefact import StageInputs
     from nanopnp.io.case import CaseDocument, FieldValue
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.pipeline.extension import FunctionStage
@@ -193,6 +194,23 @@ class Session:
         from nanopnp.pipeline.run import open_run
 
         return open_run(directory, store=self.store if self._store_given else None)
+
+    def inputs(self, case: Case, stage: str, *, cancel: CancelToken | None = None) -> StageInputs:
+        """Return what a run hands ``stage``, building the stages it reads, writing no run.
+
+        The artefacts are the walk's, from this session's store or built into it, so a stage
+        invoked on them keys as it does in a run.
+
+        Raises
+        ------
+        UnknownStageError
+            If a run of ``case`` does not walk ``stage``.
+        """
+        from nanopnp.pipeline.run import stage_inputs
+
+        return stage_inputs(
+            case, stage, store=self.store, base=case.source.base, stages=self._own, cancel=cancel
+        )
 
     def check(self, case: Case, *, files: bool = True) -> CaseCheck:
         """Resolve a case as a run would and list the stages a run walks, without running one.

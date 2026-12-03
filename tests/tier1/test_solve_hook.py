@@ -9,7 +9,6 @@ from nanopnp import Case, Session
 from nanopnp.core.stages import SolveReporting, create, walk_order
 from nanopnp.io.store import Store
 from nanopnp.numerics.newton import DEFAULT_SETTINGS
-from nanopnp.pipeline.case import resolve
 
 
 @dataclass
@@ -147,11 +146,7 @@ def test_ver44_watching_a_run_moves_no_hash_and_a_cached_solve_is_silent(
 def test_ver44_the_hook_is_not_reachable_from_the_stage_key(
     cylindrical_pore_case: Path, tmp_path: Path
 ) -> None:
-    from nanopnp.io.artefact import StageInputs
-    from nanopnp.pipeline.case import load_case
-
-    document = load_case(cylindrical_pore_case)
-    inputs = StageInputs(resolved=resolve(document), upstream={}, options={})
+    inputs = Session(Store(tmp_path / "store")).inputs(Case.load(cylindrical_pore_case), "solve")
     bare = create("solve", workspace=tmp_path / "bare")
     assert isinstance(bare, SolveReporting)
     watched = bare.with_solve_hook(Recorder())

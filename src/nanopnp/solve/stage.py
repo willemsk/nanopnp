@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, Any
 from zipfile import BadZipFile
 
 from nanopnp.charge.stage import (
-    FieldStage,
     ResolvedFields,
     case_fields,
     read_fields,
@@ -31,8 +30,7 @@ from nanopnp.core.stages import (
 )
 from nanopnp.io.artefact import FIELD_NORMS, Artefact, SolutionArtefact, StageInputs
 from nanopnp.io.workspace import require_workspace, scratch_directory
-from nanopnp.materials.stage import MaterialsStage
-from nanopnp.mesh.ingest import IngestedMesh, MeshStage, deployed_mesh
+from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
 from nanopnp.mesh.primitives import CoupledBoundaries
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.registry import declaration
@@ -190,24 +188,16 @@ class SolveStage:
         ResolvedFields | None,
     ]:
         resolved = inputs.resolved
-        mesh = inputs.upstream.get("mesh")
+        mesh = inputs.require("mesh")
         # A key needs the mesh artefact's hash, not the mesh it points at.
-        ingested = deployed_mesh(resolved, mesh) if load or mesh is None else None
-        if mesh is None:
-            assert ingested is not None
-            mesh = MeshStage().artefact(ingested)
-        materials = inputs.upstream.get("materials")
-        if materials is None:
-            materials = MaterialsStage().run(StageInputs(resolved=inputs.resolved))
-        fields = inputs.upstream.get("charge")
+        ingested = deployed_mesh(resolved, mesh) if load else None
+        materials = inputs.require("materials")
         # A deposited charge comes only from the stage-7 artefact handed down.
-        require_charge_artefact(resolved, fields)
+        require_charge_artefact(resolved, inputs.upstream.get("charge"))
+        reads_supplied = resolved.charge is not None or resolved.eps_r is not None
+        fields = inputs.require("charge") if reads_supplied else inputs.upstream.get("charge")
         # Read, not gated: the key must not need an integral over the mesh.
-        supplied: ResolvedFields | None = None
-        if (resolved.charge is not None or resolved.eps_r is not None) and (load or fields is None):
-            supplied = read_fields(resolved)
-        if fields is None and supplied is not None:
-            fields = FieldStage().artefact(supplied, mesh.hash, resolved=resolved)
+        supplied = read_fields(resolved) if reads_supplied and load else None
         return resolved, ingested, mesh, materials, fields, supplied
 
     def run(

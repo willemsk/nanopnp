@@ -102,6 +102,7 @@ __all__ = [
     "recorded_base",
     "run_document",
     "selected_stages",
+    "stage_inputs",
     "stored_upstream",
     "write_fields",
 ]
@@ -1248,6 +1249,61 @@ def stored_upstream(
     return walk.artefacts
 
 
+def stage_inputs(
+    document: CaseDocument,
+    stage: str,
+    *,
+    store: Store | None = None,
+    base: Path | None = None,
+    stages: Mapping[str, FunctionStage] | None = None,
+    resolved: ResolvedCase | None = None,
+    cancel: CancelToken | None = None,
+) -> StageInputs:
+    """Return what a walk hands ``stage``, building the stages it reads as the walk builds them.
+
+    Writes no run directory; the stages' artefacts go into ``store`` as a walk's do.
+
+    Parameters
+    ----------
+    base
+        The directory a relative path of the case is read against.
+    stages
+        Stages of one's own, built as the walk builds them.
+    resolved
+        The document already resolved against ``base``, so it is not resolved again; another
+        document's is refused.
+
+    Raises
+    ------
+    UnknownStageError
+        If this case does not walk ``stage``.
+    nanopnp.core.stages.Cancelled
+        If ``cancel`` turns true.
+    """
+    target = store if store is not None else Store()
+    walk = _Walk(
+        document=document,
+        resolved=_given(document, resolved, base),
+        store=target,
+        arguments={},
+        workspace=None,
+        only=False,
+        own=dict(stages or {}),
+    )
+    try:
+        with target.using():
+            for name in selected_stages(walk.resolved, stage, stages=walk.own)[:-1]:
+                check_cancelled(cancel, f"stage {name!r}")
+                _build_stage(
+                    walk, name, substitute=False, progress=None, cancel=cancel, on_solve=None
+                )
+            return walk.inputs(stage)
+    finally:
+        if walk.scratch is not None:
+            # As in run_document: every payload is in the store by now.
+            shutil.rmtree(walk.scratch, ignore_errors=True)
+
+
 class Identity(NamedTuple):
     """What a forecast knows of one stage: the hash it keys by, and whether a walk builds it."""
 
@@ -1353,6 +1409,55 @@ def _standing_in(key: Artefact, name: str) -> Artefact:
     )
 
 
+def _build_stage(
+    walk: _Walk,
+    name: str,
+    *,
+    substitute: bool,
+    progress: Progress | None,
+    cancel: CancelToken | None,
+    on_solve: SolveHook | None,
+) -> StageRecord:
+    started = time.perf_counter()
+    hits = walk.store.hits
+    stage = walk.construct(name)
+    inputs = walk.inputs(name)
+    artefact = _resolve_stage(
+        walk,
+        stage,
+        name,
+        inputs,
+        stage.key(inputs),
+        substitute=substitute,
+        progress=progress,
+        cancel=cancel,
+        on_solve=on_solve,
+    )
+    walk.artefacts[name] = artefact
+    # After the artefact is recorded, and on inputs rebuilt so that the
+    # stage's own artefact is present under its own name: a stage that
+    # already wrote what it found into its parameters answers from there
+    # rather than reading and gating its input a second time.
+    walk.contributed.extend(_contributed(stage, walk.inputs(name, own=True)))
+    record = StageRecord(
+        stage=name,
+        number=walk.describe(name).number,
+        schema=artefact.schema,
+        hash=artefact.hash,
+        cached=walk.store.hits > hits,
+        seconds=time.perf_counter() - started,
+    )
+    walk.records.append(record)
+    logger.info(
+        "stage %s %s %s in %.3f s",
+        name,
+        artefact.short_hash,
+        "from the store" if record.cached else "computed",
+        record.seconds,
+    )
+    return record
+
+
 def _walk(  # noqa: PLR0913
     walk: _Walk,
     *,
@@ -1378,49 +1483,20 @@ def _walk(  # noqa: PLR0913
         if on_stage is not None:
             on_stage(name, index, len(stages))
         report(progress, low, f"stage {name}")
-        started = time.perf_counter()
-        hits = walk.store.hits
-        stage = walk.construct(name)
-        inputs = walk.inputs(name)
-        artefact = _resolve_stage(
+        record = _build_stage(
             walk,
-            stage,
             name,
-            inputs,
-            stage.key(inputs),
             substitute=walk.only and index < len(stages) - 1,
             progress=_slice(progress, low, high, name),
             cancel=cancel,
             on_solve=on_solve,
         )
-        walk.artefacts[name] = artefact
-        # After the artefact is recorded, and on inputs rebuilt so that the
-        # stage's own artefact is present under its own name: a stage that
-        # already wrote what it found into its parameters answers from there
-        # rather than reading and gating its input a second time.
-        walk.contributed.extend(_contributed(stage, walk.inputs(name, own=True)))
-        walk.records.append(
-            StageRecord(
-                stage=name,
-                number=walk.describe(name).number,
-                schema=artefact.schema,
-                hash=artefact.hash,
-                cached=walk.store.hits > hits,
-                seconds=time.perf_counter() - started,
-            )
-        )
-        logger.info(
-            "stage %s %s %s in %.3f s",
-            name,
-            artefact.short_hash,
-            "from the store" if walk.records[-1].cached else "computed",
-            walk.records[-1].seconds,
-        )
         if on_artefact is not None:
             # After ``_resolve_stage`` has put the artefact in the store or found
             # it there, so a reader told this hash can read the entry at once.
             # Handed the record's values, never a key: the hook cannot reach one.
-            on_artefact(name, artefact.schema, artefact.hash, walk.records[-1].cached)
+            artefact = walk.artefacts[name]
+            on_artefact(name, artefact.schema, artefact.hash, record.cached)
     report(progress, 1.0, f"{len(stages)} stages complete")
 
     manifest = _manifest(walk, case_text=case_text, case_path=case_path)

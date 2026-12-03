@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from nanopnp import Case, Session
 from nanopnp.core import stages
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.stages import (
     StageDescription,
     create,
@@ -14,9 +16,10 @@ from nanopnp.core.stages import (
     register,
     walk_order,
 )
-from nanopnp.io.artefact import StageInputs
+from nanopnp.io.artefact import Artefact, StageInputs
 from nanopnp.io.case import Density, Geometry
 from nanopnp.io.resolved import ResolvedCase
+from nanopnp.io.store import Store
 from nanopnp.pipeline.case import load_case, loads_case, resolve
 from nanopnp.pipeline.run import (
     UnknownStageError,
@@ -307,3 +310,75 @@ def test_ver64_each_optional_member_a_stage_defines_has_its_protocols_signature(
     broken = {stage.name: stage for stage in stage_conformance(sources=sources)}
     assert not broken["charge"].conforms
     assert broken["mesh"].conforms
+
+
+# -- what a stage is handed ---------------------------------------------------
+
+
+def _stand_in(name: str) -> Artefact:
+    return Artefact(schema=describe(name).artefact_schema, parameters={"stand_in": name})
+
+
+@pytest.mark.parametrize(
+    ("stage", "missing"),
+    [
+        ("solve", "mesh"),
+        ("solve", "materials"),
+        ("charge", "mesh"),
+        ("qoi", "solve"),
+        ("qoi", "case"),
+        ("report", "solve"),
+        ("report", "case"),
+    ],
+)
+def test_ver64_a_stage_handed_less_than_it_reads_refuses_naming_the_artefact(
+    cylindrical_pore_case: Path, stage: str, missing: str
+) -> None:
+    resolved = (
+        _shipped_cases()["supplied-charge"]
+        if stage == "charge"
+        else resolve(load_case(cylindrical_pore_case))
+    )
+    optional = describe(stage).optional_inputs
+    upstream = {
+        name: _stand_in(name)
+        for name in describe(stage).inputs
+        if name != missing and name not in optional
+    }
+    with pytest.raises(UnknownNameError, match=f"needs the {missing!r} artefact"):
+        create(stage).key(StageInputs(resolved=resolved, upstream=upstream))
+
+
+def _transport_free(case: Case) -> Case:
+    return case.with_(
+        **{
+            "physics.model": "pnp",
+            "physics.flow": False,
+            "physics.variable_density": False,
+            "physics.inertia": False,
+            "physics.dielectric_gradient_forces": False,
+            "numerics.continuation": "none",
+            "outputs": ["current"],
+            "electrolyte.corrections": {
+                name: {"model": "none"}
+                for name in ("diffusivity", "mobility", "viscosity", "permittivity", "density")
+            }
+            | {"steric": {"model": "none"}},
+        }
+    )
+
+
+@pytest.mark.parametrize("mesh", ["supplied", "generated"])
+def test_ver64_the_inputs_a_session_hands_key_the_stage_as_the_walk_builds_it(
+    cylindrical_pore_case: Path, tmp_path: Path, mesh: str
+) -> None:
+    case = _transport_free(
+        Case.load(cylindrical_pore_case)
+        if mesh == "supplied"
+        else Case.cylinder(concentration_M=0.1, bias_V=0.02, maxh_nm=4.0, wall_h_nm=1.0)
+    )
+    session = Session(Store(tmp_path / "store"))
+    key = create("solve").key(session.inputs(case, "solve"))
+    assert not (tmp_path / "store" / "runs").exists()
+    built = session.run(case, upto="solve").artefacts["solve"]
+    assert key.hash == built.hash

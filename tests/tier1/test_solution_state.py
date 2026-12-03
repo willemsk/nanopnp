@@ -12,14 +12,16 @@ import pytest
 
 from nanopnp.charge.stage import ResolvedFields
 from nanopnp.geometry.pore import CylinderPore
-from nanopnp.io.artefact import CASE_SCHEMA, SOLUTION_SCHEMA, Artefact, StageInputs
+from nanopnp.io.artefact import CASE_SCHEMA, SOLUTION_SCHEMA, Artefact
 from nanopnp.io.case import CaseDocument
 from nanopnp.io.resolved import ResolvedCase
+from nanopnp.io.store import Store
 from nanopnp.mesh.ingest import ingest
 from nanopnp.mesh.primitives import CoupledBoundaries, mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.pipeline.case import loads_case, resolve
+from nanopnp.pipeline.run import stage_inputs
 from nanopnp.post.indicator import axial_indicator
 from nanopnp.post.qoi import indicator_currents, reaction_flux_currents, total_current
 from nanopnp.solve.continuation import run_ladder
@@ -127,7 +129,7 @@ def solved(mesh_path: Path) -> Solved:
         CASE.format(mesh_path=mesh_path, concentration_M=CONCENTRATION_M, bias_V=BIAS_V)
     )
     stage = _KeepingStage(workspace=work / "fields")
-    artefact = stage.run(StageInputs(resolved=resolve(document)))
+    artefact = stage.run(stage_inputs(document, "solve", store=Store(work / "store")))
     assert stage.kept is not None
     return Solved(
         document=document,

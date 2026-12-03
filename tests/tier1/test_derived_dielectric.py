@@ -23,7 +23,8 @@ from nanopnp.geometry.region import RegionRecord, RegionStage, read_region
 from nanopnp.io.artefact import StageInputs
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.resolved import ResolvedCase
-from nanopnp.mesh.ingest import IngestedMesh, MeshStage, deployed_mesh
+from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
+from nanopnp.mesh.stage import MeshStage
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.pipeline.case import loads_case, resolve
 

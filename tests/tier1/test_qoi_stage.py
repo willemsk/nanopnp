@@ -13,10 +13,12 @@ from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io import manifest as manifest_io
 from nanopnp.io.artefact import QOI_SCHEMA, REPORT_SCHEMA, CaseArtefact, StageInputs
 from nanopnp.io.case import CaseDocument, CaseValidationError
+from nanopnp.io.store import Store
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.ingest import ingest
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.pipeline.case import loads_case, resolve
+from nanopnp.pipeline.run import stage_inputs
 from nanopnp.post import outputs
 from nanopnp.post.export import (
     OMEGA_STEM,
@@ -109,11 +111,23 @@ class Solved:
         outputs: str = "current, transport_numbers, eof_rate",
         **options: Canonicalisable,
     ) -> StageInputs:
+        document = self.case(outputs)
         return StageInputs(
-            resolved=resolve(self.case(outputs)),
-            upstream={"solve": self.solution},
+            resolved=resolve(document),
+            upstream={"case": CaseArtefact(document), "solve": self.solution},
             options=dict(options),
         )
+
+
+def _solve_inputs(document: CaseDocument, work: Path) -> StageInputs:
+    return stage_inputs(document, "solve", store=Store(work / "store"))
+
+
+def _qoi_inputs(document: CaseDocument, solution: Artefact) -> StageInputs:
+    return StageInputs(
+        resolved=resolve(document),
+        upstream={"case": CaseArtefact(document), "solve": solution},
+    )
 
 
 @pytest.fixture(scope="module")
@@ -128,7 +142,7 @@ def solved(tmp_path_factory: pytest.TempPathFactory) -> Solved:
         outputs="current, transport_numbers, eof_rate",
     )
     document = loads_case(text)
-    solution = SolveStage(workspace=work / "solve").run(StageInputs(resolved=resolve(document)))
+    solution = SolveStage(workspace=work / "solve").run(_solve_inputs(document, work))
     return Solved(document=document, text=text, solution=solution, mesh_path=mesh_path, work=work)
 
 
@@ -286,13 +300,9 @@ def test_num27_grounding_trans_reports_the_quantities_of_the_same_state_grounded
     ).replace("ground: cis", "ground: trans")
     document = loads_case(text)
     solution = SolveStage(workspace=solved.work / "solve-trans").run(
-        StageInputs(resolved=resolve(document))
+        _solve_inputs(document, solved.work)
     )
-    trans = (
-        QoIStage()
-        .run(StageInputs(resolved=resolve(document), upstream={"solve": solution}))
-        .summary
-    )
+    trans = QoIStage().run(_qoi_inputs(document, solution)).summary
     cis = QoIStage().run(solved.inputs()).summary
     assert trans["bias_V"] == pytest.approx(BIAS_V, rel=1e-15)
     assert isinstance(trans["conductance_S"], float)
@@ -313,13 +323,9 @@ def test_num27_a_zero_bias_case_reports_its_currents_and_leaves_the_ratios_undef
     )
     document = loads_case(text)
     solution = SolveStage(workspace=solved.work / "solve-zero", overwrite_workspace=True).run(
-        StageInputs(resolved=resolve(document))
+        _solve_inputs(document, solved.work)
     )
-    summary = (
-        QoIStage()
-        .run(StageInputs(resolved=resolve(document), upstream={"solve": solution}))
-        .summary
-    )
+    summary = QoIStage().run(_qoi_inputs(document, solution)).summary
     assert summary["bias_V"] == 0.0
     assert summary["routes_checked"] is False
     assert "route_agreement" not in summary
@@ -441,6 +447,7 @@ def test_if07_the_report_writes_the_field_export_when_outputs_asks_for_it(
     inputs = StageInputs(
         resolved=resolve(solved.case("current, fields")),
         upstream={
+            "case": CaseArtefact(solved.case("current, fields")),
             "solve": solved.solution,
             "qoi": QoIStage().run(solved.inputs("current")),
         },
@@ -467,6 +474,7 @@ def test_if07_a_run_that_did_not_ask_for_fields_writes_nothing(
     inputs = StageInputs(
         resolved=resolve(solved.case("current")),
         upstream={
+            "case": CaseArtefact(solved.case("current")),
             "solve": solved.solution,
             "qoi": QoIStage().run(solved.inputs("current")),
         },
@@ -483,7 +491,11 @@ def test_fr23_the_report_is_keyed_on_the_case_the_solve_and_the_extraction(
     qoi = QoIStage().run(solved.inputs("current"))
     inputs = StageInputs(
         resolved=resolve(solved.case("current")),
-        upstream={"solve": solved.solution, "qoi": qoi},
+        upstream={
+            "case": CaseArtefact(solved.case("current")),
+            "solve": solved.solution,
+            "qoi": qoi,
+        },
     )
     stage = ReportStage(workspace=tmp_path / "fields")
     key = stage.key(inputs)
@@ -499,7 +511,8 @@ def test_fr23_a_report_without_the_extraction_it_describes_is_refused(
     solved: Solved, tmp_path: Path
 ) -> None:
     inputs = StageInputs(
-        resolved=resolve(solved.case("current")), upstream={"solve": solved.solution}
+        resolved=resolve(solved.case("current")),
+        upstream={"case": CaseArtefact(solved.case("current")), "solve": solved.solution},
     )
     with pytest.raises(UnknownNameError, match="qoi"):
         ReportStage(workspace=tmp_path / "fields").run(inputs)

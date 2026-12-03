@@ -17,7 +17,7 @@ from nanopnp.core.stages import (
     describe,
     report,
 )
-from nanopnp.io.artefact import Artefact, CaseArtefact, QoIArtefact, ReportArtefact, StageInputs
+from nanopnp.io.artefact import Artefact, QoIArtefact, ReportArtefact, StageInputs
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.numerics.measures import AXISYMMETRIC
@@ -33,7 +33,6 @@ from nanopnp.post.outputs import (
     extension_shell,
     output,
 )
-from nanopnp.solve.stage import SolveStage
 from nanopnp.solve.state import STATE_FILENAME, STATE_KEY, restore
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -109,18 +108,6 @@ def _band(data: MeshData, options: Mapping[str, Canonicalisable]) -> tuple[float
     return (float(lower), float(upper))
 
 
-def _solution(
-    inputs: StageInputs, *, solving: bool, workspace: Path | None = None, overwrite: bool = False
-) -> Artefact:
-    solution = inputs.upstream.get("solve")
-    if solution is not None:
-        return solution
-    stage = SolveStage(
-        workspace=None if workspace is None else workspace / "solve", overwrite_workspace=overwrite
-    )
-    return stage.run(inputs) if solving else stage.key(inputs)
-
-
 def _check_selection(outputs: tuple[str, ...]) -> None:
     for word in outputs:
         refusal = output(word).refusal
@@ -173,7 +160,7 @@ class QoIStage:
 
     def key(self, inputs: StageInputs) -> QoIArtefact:
         """Return the artefact key this extraction will produce, without running it."""
-        prepared = self._prepare(inputs, solving=False)
+        prepared = self._prepare(inputs)
         return QoIArtefact(
             case_hash=prepared.case_hash,
             solution_hash=prepared.solution.hash,
@@ -182,7 +169,7 @@ class QoIStage:
             output_parameters=prepared.parameters,
         )
 
-    def _prepare(self, inputs: StageInputs, *, solving: bool) -> _Prepared:
+    def _prepare(self, inputs: StageInputs) -> _Prepared:
         resolved = inputs.resolved
         ingested = deployed_mesh(resolved, inputs.upstream.get("mesh"))
         outputs = tuple(resolved.outputs)
@@ -191,14 +178,11 @@ class QoIStage:
         # A model without transport has no current to take, and its mesh may carry no membrane.
         transport = declaration(resolved.model).transport
         band = _band(ingested.data, inputs.options) if transport else None
-        solution = _solution(inputs, solving=solving)
-        case = inputs.upstream.get("case")
-        case_hash = case.hash if case is not None else CaseArtefact(inputs.resolved.document).hash
         return _Prepared(
             resolved=resolved,
             data=ingested.data,
-            case_hash=case_hash,
-            solution=solution,
+            case_hash=inputs.require("case").hash,
+            solution=inputs.require("solve"),
             outputs=outputs,
             band=band,
             parameters=parameters,
@@ -222,7 +206,7 @@ class QoIStage:
         """
         check_cancelled(cancel, "the extraction")
         report(progress, 0.0, "resolving the case")
-        prepared = self._prepare(inputs, solving=True)
+        prepared = self._prepare(inputs)
         bias_V = qoi_post.cis_referenced_bias(prepared.resolved.bias_V, prepared.resolved.ground)
         band = prepared.band
         if band is None:
@@ -327,7 +311,7 @@ class ReportStage:
 
     def key(self, inputs: StageInputs) -> ReportArtefact:
         """Return the artefact key this report will produce, without writing it."""
-        case_hash, qoi, solution = self._hashes(inputs, solving=False)
+        case_hash, qoi, solution = self._hashes(inputs)
         return ReportArtefact(
             case_hash=case_hash,
             qoi_hash=qoi.hash,
@@ -338,14 +322,8 @@ class ReportStage:
     def _exports(self, inputs: StageInputs) -> tuple[str, ...]:
         return tuple(word for word in inputs.resolved.outputs if output(word).export)
 
-    def _hashes(self, inputs: StageInputs, *, solving: bool) -> tuple[str, Artefact, Artefact]:
-        qoi = inputs.require("qoi")
-        solution = _solution(
-            inputs, solving=solving, workspace=self._workspace, overwrite=self._overwrite
-        )
-        case = inputs.upstream.get("case")
-        case_hash = case.hash if case is not None else CaseArtefact(inputs.resolved.document).hash
-        return case_hash, qoi, solution
+    def _hashes(self, inputs: StageInputs) -> tuple[str, Artefact, Artefact]:
+        return inputs.require("case").hash, inputs.require("qoi"), inputs.require("solve")
 
     def run(
         self,
@@ -364,7 +342,7 @@ class ReportStage:
         check_cancelled(cancel, "the report")
         report(progress, 0.0, "collecting the run's artefacts")
         exports = self._exports(inputs)
-        case_hash, qoi, solution = self._hashes(inputs, solving=bool(exports))
+        case_hash, qoi, solution = self._hashes(inputs)
 
         payload: dict[str, Path] = {}
         summary: dict[str, Canonicalisable] = {"exports": list(exports)}
