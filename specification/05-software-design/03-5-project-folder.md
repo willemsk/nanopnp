@@ -18,7 +18,7 @@ file is a problem, never a refusal to open. A run is `runs/<study>/<short key>`,
 `upto-<stage>-<short key>` when its walk stopped early. A study lists a run only where its record reads
 (§5.3.3's NOTE on the run record): a run an earlier version wrote is absent to every screen, to the store's
 clean-up and to the export, and running its study again writes the new record over it (RUL-7.03-1). A continuum model's charge built alone in the
-meso suite (`Project.charge_case`) writes its record in the store, as
+meso suite (`Project.models.charge_case`) writes its record in the store, as
 `store/runs/<model>-upto-charge-<short key>`, from which its deployed charge is drawn; the store's
 clean-up keeps it while its key is the model's (§8.2.42 AR8). `api.Project` is the library's whole
 interface to it; the command line and the workbench add none.
@@ -30,15 +30,15 @@ number, so the models form a case alone.
 A case whose `models:` names files imports those files too, each under its `name:`: an identical file
 is reused, a different file of a taken name is stored as `<name>-2`, and the study names the copies. An
 input file is **copied** into `inputs/` and written relative to the item, or **linked** where it lies
-(`link=True`) and written absolute; `Project.embed` copies a linked input in and rewrites each item that
+(`link=True`) and written absolute; `Project.inputs.embed` copies a linked input in and rewrites each item that
 names it. A different file of a taken input name is refused, naming both. A key hashes an input's
 contents and not its path (§5.3.2), so neither choice moves a key.
-A study is made by `Project.new_study`, which pairs one model of each kind by name, and edited value by
-value: `Project.set_study_value` sets a key the study owns, an override of a value its model gives, or
-`models.<kind>` to another model of the project by its name; `Project.set_variable` defines a variable
+A study is made by `Project.studies.new`, which pairs one model of each kind by name, and edited value by
+value: `Project.studies.set_value` sets a key the study owns, an override of a value its model gives, or
+`models.<kind>` to another model of the project by its name; `Project.studies.set_variable` defines a variable
 by its value or its expression, with its unit; `None` removes each. Each writes the study only when it
 reads as a case, so a refused value leaves the file's bytes; a value its models cannot run with is
-written and listed among the problems at its path. `Project.study_values` lists what the Study suite
+written and listed among the problems at its path. `Project.studies.values` lists what the Study suite
 shows: each model's exposed values in model order, then each key the study sets, then each other
 override, each with its owner, unit, range, the model's value and the study's.
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
@@ -53,8 +53,8 @@ Until that package, a **comparison** (`comparisons/<name>.yaml`, `nanopnp/compar
 folders of the project, first then second, relative to it), `quantity` (`potential` by default), `view`
 (`difference`, the default, `maps`, `mirrored`, the two maps as one with the first reflected about the axis, or
 `mesh`), `colour_map` and `range` (None by default), and no physics.
-`Project.new_comparison` writes one over two runs, `Project.comparison` reads it and
-`Project.set_comparison` sets its values, each written only once it reads back. A run it names that holds
+`Project.runs.new_comparison` writes one over two runs, `Project.runs.comparison` reads it and
+`Project.runs.set_comparison` sets its values, each written only once it reads back. A run it names that holds
 no `run.json`, or one the reader refuses (then with the reader's sentence), is a problem at `runs`, never a
 refusal to open; an export copies the file unchanged, its listed runs with it. Its difference (`post.fields.field_difference`) samples both runs onto one cell-centred
 (r, z) grid of about 10⁶ cells over the overlap of their fluids' boxes, each run on the set its quantity
@@ -66,9 +66,9 @@ list or as expressions parsed as a study's variables are, which read a run's fie
 study's variables by name: §3.1's NOTE on a definition over a solved run), probes and cuts, the quantities shown in their
 order, and plot groups, each naming its data. A comparison file is read once into its data, and the
 `comparisons/` folder goes; a variable is evaluated by the library at each sampled point (QR-13; WB-54,
-WB-58, WB-60, WB-61). `Project.sweeps` lists a study's
-sweeps. `Project.run_state` is `solved` while a run's solve is in the store, `removed` once a clean-up
-took it, and `unsolved` for a walk that stopped short of it. `Project.rebuild` reproduces a run into
+WB-58, WB-60, WB-61). `Project.runs.sweeps` lists a study's
+sweeps. `Project.runs.state` is `solved` while a run's solve is in the store, `removed` once a clean-up
+took it, and `unsolved` for a walk that stopped short of it. `Project.runs.rebuild` reproduces a run into
 the project's store (§5.3.2's NOTE on reproduction), so its stage keys and every scalar it recorded come
 back, compared at 10⁻⁶; a drift is returned, naming each value.
 `Project.changes` lists each value of an item away from its default (the schema's, or a switch's

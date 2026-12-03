@@ -491,7 +491,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
         if model is None:
             return
         try:
-            earlier = model.project.choose_physics(model.name, chosen)
+            earlier = model.project.models.choose_physics(model.name, chosen)
         except (NanopnpError, ValueError, KeyError) as error:
             ui.notify(str(error).replace(f"{model.project.root}/", ""), type="negative")
             return
@@ -551,7 +551,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             if value is None and _value_of(self.body(), path) is None:
                 continue
             try:
-                model.project.set_value("physics", model.name, path, value)
+                model.project.models.set_value("physics", model.name, path, value)
             except (NanopnpError, ValueError) as error:
                 ui.notify(str(error).replace(f"{model.project.root}/", ""), type="negative")
         self.built.changes_moved()
@@ -842,7 +842,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
         if self.model is None:
             return None
         try:
-            return self.model.project.physics_case(self.model.name, self.model.within())
+            return self.model.project.models.physics_case(self.model.name, self.model.within())
         except REFUSED:
             return None
 
@@ -1055,7 +1055,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             return physics_chart(None, note=self.subject())
         try:
             # A case the study refuses still loads: the chart says it does not resolve.
-            case: Case | None = self.project.physics_case(model.name, model.within())
+            case: Case | None = self.project.models.physics_case(model.name, model.within())
         except REFUSED:
             case = None
         if case is None:

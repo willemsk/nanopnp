@@ -230,7 +230,7 @@ def filled_cache(out: Path) -> Path:
     project = Project.open(folder)
     session = project.session()
     session.write = False
-    session.run(project.study(project.items("study")[0]), upto="charge")
+    session.run(project.studies.case(project.items("study")[0]), upto="charge")
     return folder
 
 
@@ -397,7 +397,7 @@ def molecular_project(out: Path, name: str, *, off_axis: bool) -> Path:
                 line = f"{line[:30]}{float(line[30:38]) + OFF_AXIS_A:8.3f}{line[38:]}"
             moved.append(line)
         structure.write_text("\n".join(moved) + "\n", encoding="utf-8")
-        project.set_value("molecular", model.stem, "structure.symmetry.axis", "z")
+        project.models.set_value("molecular", model.stem, "structure.symmetry.axis", "z")
     return folder
 
 
@@ -448,14 +448,16 @@ def continuum_project(out: Path, name: str, *, refused: bool) -> Path:
     shutil.copy(model, folder / "models" / "continuum" / model.name)
     project = Project.open(folder)
     if refused:
-        project.set_value("continuum", model.stem, "geometry.contour.isolevel", REFUSING_ISOLEVEL)
+        project.models.set_value(
+            "continuum", model.stem, "geometry.contour.isolevel", REFUSING_ISOLEVEL
+        )
         for kept in UNMOVED_BY_ISOLEVEL:
             shutil.copytree(
                 source / STORE_FOLDER / "artefacts" / kept,
                 folder / STORE_FOLDER / "artefacts" / kept,
                 dirs_exist_ok=True,
             )
-    project.open_item(f"continuum/{model.stem}")
+    project.window.open_item(f"continuum/{model.stem}")
     return folder
 
 
@@ -540,19 +542,19 @@ def physics_project(out: Path, name: str) -> Path:
     # Example 01's mesh stored, so Conditions draws its boundaries.
     session = project.session()
     session.write = False
-    session.run(project.study("quickstart"), upto="mesh")
+    session.run(project.studies.case("quickstart"), upto="mesh")
     study = project.path("study", "charged-tube")
     written = yaml.safe_load(study.read_text(encoding="utf-8"))
     written["boundary_conditions"] = {"bias_V": STUDY_BIAS_V}
     study.write_text(yaml.safe_dump(written, sort_keys=False), encoding="utf-8")
     if name == "fresh":
-        project.new_model("physics", "fresh")
-        project.set_value("physics", "fresh", "electrolyte.species", IONS)
-        project.open_item("physics/fresh")
+        project.models.new("physics", "fresh")
+        project.models.set_value("physics", "fresh", "electrolyte.species", IONS)
+        project.window.open_item("physics/fresh")
     else:
         if name == "refusing":
-            project.set_value("physics", "quickstart", "physics.model", "pnp")
-        project.open_item("physics/quickstart")
+            project.models.set_value("physics", "quickstart", "physics.model", "pnp")
+        project.window.open_item("physics/quickstart")
     return folder
 
 
@@ -655,11 +657,11 @@ def meso_project(out: Path) -> tuple[Path, list[str | dict[str, Any]]]:
     project = Project.open(folder)
     (continuum,) = project.items("continuum")
     walked = Session(Store(folder / STORE_FOLDER), write=True).run(
-        project.charge_case(continuum), upto="charge"
+        project.models.charge_case(continuum), upto="charge"
     )
     assert walked.directory is not None
     render_charge_elements(ChargeRequest(run=str(walked.directory)))
-    project.open_item(f"continuum/{continuum}")
+    project.window.open_item(f"continuum/{continuum}")
     return folder, outline_edit(walked)
 
 
@@ -723,7 +725,7 @@ def study_project(out: Path) -> Path:
     shutil.copytree(source, folder)
     project = Project.open(folder)
     (study,) = project.items("study")
-    project.session().run(project.study(study), upto="charge")
+    project.session().run(project.studies.case(study), upto="charge")
     axis = Axis(name="bias", path="boundary_conditions.bias_V", values=list(SWEPT_BIAS_V))
     write_sweep(project, study, [axis])
     return folder
@@ -825,7 +827,7 @@ def solve_analysis(project: Project) -> tuple[Path, Path, list[Path]]:
     """
     session = project.session()
     (study,) = project.items("study")
-    first = session.run(project.study(study))
+    first = session.run(project.studies.case(study))
     assert first.directory is not None
     points = [{BIAS_PATH: value} for value in ANALYSIS_BIASES_V]
     source = write_sweep(project, study, [Axis(name="bias", assignments=points)])
@@ -843,12 +845,12 @@ def solve_analysis(project: Project) -> tuple[Path, Path, list[Path]]:
     (structure,) = sorted((project.root / "inputs").glob("*.pdb"))
     residue = first_residue(structure, FLIPPED)
     variant = f"{molecular.split('-')[0]}-{residue.replace(' ', '').lower()}n"
-    project.save_variant(molecular, variant, [{"residue": residue, "state": "neutral"}])
-    project.new_study(variant, variant, continuum, physics)
-    project.set_study_value(variant, BIAS_PATH, ANALYSIS_BIAS_V)
-    second = session.run(project.study(variant))
+    project.models.save_variant(molecular, variant, [{"residue": residue, "state": "neutral"}])
+    project.studies.new(variant, variant, continuum, physics)
+    project.studies.set_value(variant, BIAS_PATH, ANALYSIS_BIAS_V)
+    second = session.run(project.studies.case(variant))
     assert second.directory is not None
-    project.new_comparison(
+    project.runs.new_comparison(
         COMPARED,
         first.directory.relative_to(project.root).as_posix(),
         second.directory.relative_to(project.root).as_posix(),
@@ -874,9 +876,9 @@ def draw_analysis(project: Project, first: Path, second: Path, runs: list[Path])
     held = [model.fields(run) for run in (first, second)]
     assert held[0] is not None and held[1] is not None
     quantity = quantities_of(held[0])[0]
-    compared = project.comparison(COMPARED)
+    compared = project.runs.comparison(COMPARED)
     if scene_field(quantity) != scene_field(compared.quantity):
-        compared = project.set_comparison(COMPARED, quantity=quantity)
+        compared = project.runs.set_comparison(COMPARED, quantity=quantity)
     # The ranges the pages ask for: the explorer's opening map's, and the comparison's pair's, the
     # side-by-side scale or a component's vector size; a run keeps both scenes of one field.
     shown = map_of(model, first, quantity)
@@ -986,7 +988,7 @@ def analysis_entries(out: Path, servers: list[subprocess.Popen[str]]) -> list[di
     folder = analysis_project(out, "analysis-2wcd")
     cleaned = analysis_project(out, "analysis-cleaned")
     # Every solve of the copy leaves the store: its runs read as removed.
-    Project.open(cleaned).clean_store(everything=True)
+    Project.open(cleaned).storage.clean(everything=True)
     base = Project.open(cached_project(out)).items("study")[0]
     (variant,) = (name for name in Project.open(folder).items("study") if name != base)
     launched = {

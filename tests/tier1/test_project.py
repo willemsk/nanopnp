@@ -36,7 +36,7 @@ def _keys(project: Project, case: Case, upto: str) -> dict[str, tuple[str, bool]
 
 def _same_keys_from_the_store(project: Project, original: Case, study: str, upto: str) -> None:
     before = _keys(project, original, upto)
-    after = _keys(project, project.study(study), upto)
+    after = _keys(project, project.studies.case(study), upto)
     assert before.keys() == after.keys()
     for name, (digest, _) in before.items():
         if name == "case":
@@ -67,11 +67,11 @@ def test_fr32_a_case_imported_into_a_project_keys_as_it_did(tmp_path: Path) -> N
     linked.import_case(tube, link=True)
     assert list((linked.root / "inputs").iterdir()) == []
     originals = {tmp_path / "tube" / "atoms.pqr", tmp_path / "tube" / "profile.yaml"}
-    assert set(linked.linked()) == {path.resolve() for path in originals}
+    assert set(linked.inputs.linked()) == {path.resolve() for path in originals}
     _keys(linked, tube, "charge")
-    embedded = linked.embed(tmp_path / "tube" / "atoms.pqr")
+    embedded = linked.inputs.embed(tmp_path / "tube" / "atoms.pqr")
     assert embedded == linked.root / "inputs" / "atoms.pqr"
-    assert set(linked.linked()) == {(tmp_path / "tube" / "profile.yaml").resolve()}
+    assert set(linked.inputs.linked()) == {(tmp_path / "tube" / "profile.yaml").resolve()}
     _same_keys_from_the_store(linked, tube, "charged-tube", "charge")
 
 
@@ -91,7 +91,7 @@ def test_fr32_a_study_naming_model_files_imports_them_and_a_second_import_reuses
     assert all(held[kind] == (f"my-{kind}",) for kind in written)
     project.import_case(Case.load(study_file), name="second")
     assert {kind: project.items(kind) for kind in kinds} == held
-    assert project.study(first) == project.study("second").with_(name=first)
+    assert project.studies.case(first) == project.studies.case("second").with_(name=first)
     assert project.problems() == ()
 
 
@@ -99,7 +99,7 @@ def test_fr32_an_exported_project_reads_back(tmp_path: Path) -> None:
     project = Project.create(tmp_path / "project")
     tube = Case.load(write_charged_tube(tmp_path / "tube"))
     project.import_case(tube, link=True)
-    project.embed(tmp_path / "tube" / "profile.yaml")
+    project.inputs.embed(tmp_path / "tube" / "profile.yaml")
     run = project.session().run(tube, upto="charge")
     assert run.directory.parent == project.root / "runs" / "charged-tube"
     # A walk that stops before the report lists no files; name one so that the copy has to carry it.
@@ -117,8 +117,8 @@ def test_fr32_an_exported_project_reads_back(tmp_path: Path) -> None:
         assert reopened.items(kind) == project.items(kind)
     assert (copy / PROJECT_FILENAME).read_bytes() == (project.root / PROJECT_FILENAME).read_bytes()
 
-    [original_run] = project.runs("charged-tube")
-    [copied_run] = reopened.runs("charged-tube")
+    [original_run] = project.runs.of("charged-tube")
+    [copied_run] = reopened.runs.of("charged-tube")
     assert read_run(copied_run).manifest.hash == read_run(original_run).manifest.hash
     assert (copied_run / "results" / "report.txt").read_text(encoding="utf-8") == "a result\n"
 
@@ -136,7 +136,7 @@ def test_fr32_an_exported_project_reads_back(tmp_path: Path) -> None:
     assert (copy / "inputs" / "atoms.pqr").read_bytes() == pqr
 
     whole = project.export(tmp_path / "whole", store=True)
-    again = _keys(Project.open(whole), Project.open(whole).study("charged-tube"), "charge")
+    again = _keys(Project.open(whole), Project.open(whole).studies.case("charged-tube"), "charge")
     assert all(cached for name, (_, cached) in again.items() if name != "case")
 
 
@@ -146,29 +146,29 @@ def test_fr32_a_run_an_earlier_version_recorded_is_absent_to_the_list_the_clean_
     # An old record read in part would list a run that cannot open, or keep what nothing reads.
     project = Project.create(tmp_path / "project")
     study = project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
-    run = project.session().run(project.study(study), upto="mesh")
+    run = project.session().run(project.studies.case(study), upto="mesh")
     store = Store(project.root / STORE_FOLDER)
     only = Session(store, write=False).run(Case.load(QUICKSTART), upto="case").artefacts["case"]
     path = run.directory / "run.json"
     record = json.loads(path.read_text(encoding="utf-8"))
     record["artefacts"]["report"] = {"schema": only.schema, "hash": only.hash}
     path.write_text(json.dumps(record), encoding="utf-8")
-    assert project.runs(study) == (run.directory,)
-    project.clean_store()
+    assert project.runs.of(study) == (run.directory,)
+    project.storage.clean()
     assert store.get(only.schema, only.hash, mark=False) is not None
 
     record["schema"] = "nanopnp/run/v0.5"
     path.write_text(json.dumps(record), encoding="utf-8")
-    assert project.runs(study) == ()
-    project.clean_store()
+    assert project.runs.of(study) == ()
+    project.storage.clean()
     assert store.get(only.schema, only.hash, mark=False) is None
     copy = project.export(tmp_path / "copy")
     assert not (copy / run.directory.relative_to(project.root)).exists()
     assert Project.open(copy).problems() == ()
 
-    again = project.session().run(project.study(study), upto="mesh")
+    again = project.session().run(project.studies.case(study), upto="mesh")
     assert again.directory == run.directory
-    assert project.runs(study) == (run.directory,)
+    assert project.runs.of(study) == (run.directory,)
 
 
 def test_fr32_an_export_keeps_every_result_and_points_its_records_at_the_copy(
@@ -182,7 +182,7 @@ def test_fr32_an_export_keeps_every_result_and_points_its_records_at_the_copy(
     (project.root / "inputs" / "atoms.pqr").rename(project.root / "inputs/sub/atoms.pqr")
     model = project.path("molecular", "charged-tube")
     model.write_text(model.read_text("utf-8").replace("inputs/atoms.pqr", "inputs/sub/atoms.pqr"))
-    run = project.session().run(project.study("charged-tube"), upto="charge")
+    run = project.session().run(project.studies.case("charged-tube"), upto="charge")
     record = json.loads((run.directory / "run.json").read_text(encoding="utf-8"))
     report = {"schema": "nanopnp/report/v1", "hash": "ab" * 32}
     stored = Store(project.root / STORE_FOLDER).location(report["schema"], report["hash"])
@@ -308,7 +308,7 @@ def test_fr34_the_changed_list_holds_every_value_away_from_its_default_and_every
         project.reset("study", "tube-study", path)
         remaining.discard(path)
         assert {c.path for c in project.changes("study", "tube-study")} == remaining
-    assert project.study("tube-study")["bias_V"] == 0.05
+    assert project.studies.case("tube-study")["bias_V"] == 0.05
 
 
 def test_fr32_a_case_with_an_expression_at_a_models_value_imports_as_the_same_case(
@@ -329,7 +329,7 @@ def test_fr32_a_case_with_an_expression_at_a_models_value_imports_as_the_same_ca
     written = yaml.safe_load(project.path("study", study).read_text(encoding="utf-8"))
     assert written["boundary_conditions"]["bias_V"] == "v", "the study keeps the expression"
     assert written["electrolyte"]["species"][0]["z"] == "zz"
-    imported = project.study(study)
+    imported = project.studies.case(study)
     assert CaseArtefact(imported).hash == CaseArtefact(case).hash
     edited = imported.with_({"variables.v": {"value": 80, "unit": "mV"}})
     assert edited.boundary_conditions.bias_V == 0.08, "a variable edit still reaches the field"
@@ -350,11 +350,11 @@ def test_fr38_a_linked_variant_follows_its_parent_and_a_copy_does_not(tmp_path: 
     (project.root / "models" / "molecular" / "pore.yaml").write_text(MOLECULAR, encoding="utf-8")
     project = Project.open(project.root)
     edits = [{"residue": "ASP 21", "state": "neutral"}]
-    project.save_variant("pore", "pore-d21n", edits)
-    project.save_variant("pore", "pore-copy", edits, copy=True)
+    project.models.save_variant("pore", "pore-d21n", edits)
+    project.models.save_variant("pore", "pore-copy", edits, copy=True)
 
     def resolved(name: str) -> dict[str, object]:
-        dumped = project.build_case("molecular", name).model_dump(by_alias=True, mode="json")
+        dumped = project.models.build_case("molecular", name).model_dump(by_alias=True, mode="json")
         return {"structure": dumped["structure"], "charge": dumped["charge"]}
 
     parent, linked = resolved("pore"), resolved("pore-d21n")
@@ -368,7 +368,7 @@ def test_fr38_a_linked_variant_follows_its_parent_and_a_copy_does_not(tmp_path: 
         "charge": {"edits": edits},
     }
 
-    project.set_value("molecular", "pore", "charge.ph", 4.5)
+    project.models.set_value("molecular", "pore", "charge.ph", 4.5)
     assert resolved("pore")["charge"]["ph"] == 4.5, "a set value reads back"
     assert resolved("pore-d21n")["charge"]["ph"] == 4.5, "the parent's pH reaches a linked variant"
     assert resolved("pore-copy")["charge"]["ph"] == 7.5, "and never a full copy"
@@ -384,13 +384,13 @@ def test_fr38_a_linked_variant_follows_its_parent_and_a_copy_does_not(tmp_path: 
     before = project.path("molecular", "pore").read_bytes()
     for path, value in (("charge.ph", "acid"), ("charge.ph", 99.0)):
         with pytest.raises(CaseValidationError):
-            project.set_value("molecular", "pore", path, value)
+            project.models.set_value("molecular", "pore", path, value)
     with pytest.raises(ProjectError, match="electrolyte"):
-        project.set_value("molecular", "pore", "electrolyte.concentration_M", 1.0)
+        project.models.set_value("molecular", "pore", "electrolyte.concentration_M", 1.0)
     with pytest.raises(ProjectError, match="linked variant"):
-        project.set_value("molecular", "pore-d21n", "charge.ph", 3.0)
+        project.models.set_value("molecular", "pore-d21n", "charge.ph", 3.0)
     with pytest.raises(ProjectError, match="parent of the linked variant"):
-        project.set_value("molecular", "pore", "charge.edits", edits)
+        project.models.set_value("molecular", "pore", "charge.edits", edits)
     assert project.path("molecular", "pore").read_bytes() == before, "a refusal writes nothing"
     assert sorted(p.name for p in project.path("molecular", "pore").parent.iterdir()) == [
         "pore-copy.yaml",
@@ -434,26 +434,28 @@ def test_fr39_a_continuum_model_built_alone_keys_as_a_study_at_its_salt(
     study = project.import_case(Case.load(case), link=True)
     (continuum,) = project.items("continuum")
     (molecular,) = project.items("molecular")
-    assert project.molecular_for(continuum) == molecular
+    assert project.models.molecular_for(continuum) == molecular
 
-    built = _identities(project, project.build_case("continuum", continuum))
-    at_015 = _identities(project, project.study(study))
+    built = _identities(project, project.models.build_case("continuum", continuum))
+    at_015 = _identities(project, project.studies.case(study))
     for name in GEOMETRY:
         assert built[name] == at_015[name], name
         assert not built[name][1], f"{name} is held by the seeded store"
 
     (physics,) = project.items("physics")
     # The wall is min(0.05 nm, lambda_D / 5), so it follows the salt only above about 1.5 M.
-    project.set_value("physics", physics, "electrolyte.concentration_M", 3.0)
-    at_3 = _identities(project, project.study(study))
+    project.models.set_value("physics", physics, "electrolyte.concentration_M", 3.0)
+    at_3 = _identities(project, project.studies.case(study))
     assert at_3["region"] == built["region"]
     assert at_3["mesh"][0] != built["mesh"][0]
 
     cylinder = Project.create(tmp_path / "cylinder")
-    cylinder.new_model("continuum", "cyl")
-    cylinder.set_value("continuum", "cyl", "geometry.pore", {"shape": "cylinder", "radius_nm": 2.0})
-    assert cylinder.molecular_for("cyl") is None
-    alone = cylinder.build_case("continuum", "cyl")
+    cylinder.models.new("continuum", "cyl")
+    cylinder.models.set_value(
+        "continuum", "cyl", "geometry.pore", {"shape": "cylinder", "radius_nm": 2.0}
+    )
+    assert cylinder.models.molecular_for("cyl") is None
+    alone = cylinder.models.build_case("continuum", "cyl")
     assert selected_stages(resolve(alone, base=alone.source.base), "mesh") == (
         "case",
         "region",
@@ -462,8 +464,8 @@ def test_fr39_a_continuum_model_built_alone_keys_as_a_study_at_its_salt(
 
     tube = Project.create(tmp_path / "tube")
     tube.import_case(Case.load(write_charged_tube(tmp_path / "charged")))
-    result = tube.session().run(tube.build_case("continuum", "charged-tube"), upto="mesh")
-    kept = tube.kept_artefacts()
+    result = tube.session().run(tube.models.build_case("continuum", "charged-tube"), upto="mesh")
+    kept = tube.storage.kept()
     assert {result.artefacts[name].hash for name in ("region", "mesh")} <= kept
 
 
@@ -471,18 +473,18 @@ def test_fr39_a_continuum_models_charge_keys_as_its_study_and_is_kept(tmp_path: 
     project = Project.create(tmp_path / "tube")
     study = project.import_case(Case.load(write_charged_tube(tmp_path / "charged")))
     (continuum,) = project.items("continuum")
-    case = project.charge_case(continuum)
+    case = project.models.charge_case(continuum)
     # Walked as the meso suite walks it: its record under the store's own runs/, not the project's.
     walked = Session(Store(project.root / STORE_FOLDER)).run(case, upto="charge")
     assert walked.directory is not None
     assert walked.directory.is_relative_to(project.root / STORE_FOLDER)
-    at_study = _identities(project, project.study(study))
+    at_study = _identities(project, project.studies.case(study))
     assert walked.artefacts["charge"].hash == at_study["charge"][0]
     assert walked.artefacts["protonation"].hash == at_study["protonation"][0]
 
     built = {artefact.hash for name, artefact in walked.artefacts.items() if name != "case"}
-    assert built <= project.kept_artefacts()
-    project.clean_store()
+    assert built <= project.storage.kept()
+    project.storage.clean()
     store = Store(project.root / STORE_FOLDER)
     for artefact in walked.artefacts.values():
         if artefact.hash in built:
@@ -494,9 +496,9 @@ def solved_tube(tmp_path_factory: pytest.TempPathFactory) -> tuple[Project, str,
     root = tmp_path_factory.mktemp("solved")
     project = Project.create(root / "project")
     study = project.import_case(Case.load(write_charged_tube(root / "tube")))
-    first = project.session().run(project.study(study)).directory
-    project.set_study_value(study, "boundary_conditions.bias_V", -0.05)
-    second = project.session().run(project.study(study)).directory
+    first = project.session().run(project.studies.case(study)).directory
+    project.studies.set_value(study, "boundary_conditions.bias_V", -0.05)
+    second = project.session().run(project.studies.case(study)).directory
     return project, study, first, second
 
 
@@ -507,19 +509,19 @@ def test_fr32_qr08_a_run_cleaned_from_the_store_is_rebuilt_to_its_record(
     # it never re-entered; its solve hash and every recorded scalar must come back. The study was
     # edited after the first run, which reads its own case.yaml and so does not drift.
     project, study, first, second = solved_tube
-    stopped = project.session().run(project.study(study), upto="mesh").directory
-    assert [project.run_state(run) for run in (first, second, stopped)] == [
+    stopped = project.session().run(project.studies.case(study), upto="mesh").directory
+    assert [project.runs.state(run) for run in (first, second, stopped)] == [
         "solved",
         "solved",
         "unsolved",
     ]
-    project.clean_store(everything=True)
-    assert [project.run_state(run) for run in (first, second)] == ["removed", "removed"]
+    project.storage.clean(everything=True)
+    assert [project.runs.state(run) for run in (first, second)] == ["removed", "removed"]
 
-    reproduction = project.rebuild(first)
+    reproduction = project.runs.rebuild(first)
     assert reproduction.reproduced, [drift.summary() for drift in reproduction.drifts]
     assert reproduction.quantities
     assert reproduction.worst is not None and reproduction.worst <= 1e-6
     recorded = json.loads((first / "run.json").read_text(encoding="utf-8"))
     assert reproduction.run.artefacts["solve"].hash == recorded["artefacts"]["solve"]["hash"]
-    assert [project.run_state(run) for run in (first, second)] == ["solved", "removed"]
+    assert [project.runs.state(run) for run in (first, second)] == ["solved", "removed"]

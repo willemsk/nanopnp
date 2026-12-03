@@ -194,7 +194,7 @@ class BuiltModel:
 
     def _built_case(self) -> Case | Refusal:
         try:
-            return self.project.build_case(cast("ModelKind", self.kind), self.name)
+            return self.project.models.build_case(cast("ModelKind", self.kind), self.name)
         except REFUSED as error:
             return relative(refusal_of(error), self.project.root)
 

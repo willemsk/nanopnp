@@ -334,7 +334,7 @@ class _StudyPane(_Pane[StudyModel]):
             return
         picked = [str(chosen[kind].value or "") for kind in MODEL_KINDS]
         try:
-            project.new_study(str(name.value or ""), *picked)
+            project.studies.new(str(name.value or ""), *picked)
         except (NanopnpError, ValueError) as error:
             name.error = str(error).replace(f"{project.root}/", "")
             return
@@ -347,7 +347,7 @@ class _StudyPane(_Pane[StudyModel]):
 
     def put(self, path: str, value: Any) -> None:  # noqa: ANN401 - a field's value
         if self.model is not None:
-            self.model.project.set_study_value(self.model.name, path, value)
+            self.model.project.studies.set_value(self.model.name, path, value)
 
     def options(self, path: str) -> list[Any]:
         if path in MODEL_PATHS and self.project is not None:
@@ -509,7 +509,7 @@ class _StudyPane(_Pane[StudyModel]):
     def open_model(self, kind: str, name: str) -> None:
         if self.project is None:
             return
-        self.project.open_item(f"{kind}/{name}")
+        self.project.window.open_item(f"{kind}/{name}")
         ui.navigate.to(f"/{kind}")
 
     def overview_view(self) -> None:
@@ -571,7 +571,7 @@ class _StudyPane(_Pane[StudyModel]):
         if self.model is None:
             return ()
         try:
-            return self.model.project.study_values(self.model.name)
+            return self.model.project.studies.values(self.model.name)
         except REFUSED:
             return ()
 
@@ -672,7 +672,7 @@ class _StudyPane(_Pane[StudyModel]):
         if self.model is None:
             return
         try:
-            self.model.project.set_study_value(self.model.name, path, cast("Any", value))
+            self.model.project.studies.set_value(self.model.name, path, cast("Any", value))
         except (NanopnpError, ValueError) as error:
             said = str(error).replace(f"{self.model.project.root}/", "")
             if isinstance(sender, ValidationElement):
@@ -767,7 +767,7 @@ class _StudyPane(_Pane[StudyModel]):
         )
         expression = str(typed) if parsed is not None and number is None else None
         try:
-            model.project.set_variable(
+            model.project.studies.set_variable(
                 model.name,
                 name,
                 value=None if number is None else float(number),
@@ -835,12 +835,12 @@ class _StudyPane(_Pane[StudyModel]):
         if project is None or continuum is None:
             return
         try:
-            if molecular is not None and project.molecular_for(continuum) != molecular:
-                project.set_built_with(continuum, molecular)
+            if molecular is not None and project.models.molecular_for(continuum) != molecular:
+                project.models.set_built_with(continuum, molecular)
         except (NanopnpError, ValueError) as error:
             ui.notify(str(error), type="negative")
             return
-        project.open_item(f"continuum/{continuum}")
+        project.window.open_item(f"continuum/{continuum}")
         ui.navigate.to("/meso/charge")
 
     # -- Sweep ----------------------------------------------------------------------------------

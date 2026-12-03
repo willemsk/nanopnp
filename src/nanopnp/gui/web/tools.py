@@ -262,8 +262,8 @@ def current_name(shell: Shell, kind: ItemKind) -> str | None:
     names = project.items(kind)
     if not names:
         return None
-    if project.current:
-        current_kind, current = split_reference(project.current)
+    if project.window.current:
+        current_kind, current = split_reference(project.window.current)
         if current_kind == kind and current in names:
             return current
     return names[0]
@@ -462,7 +462,7 @@ class _Pane[ModelT: BuiltModel]:
         """Write one value into the model's file, or with None remove it; raise if refused."""
         if self.model is not None:
             kind = cast("ModelKind", self.model.kind)
-            self.model.project.set_value(kind, self.model.name, path, value)
+            self.model.project.models.set_value(kind, self.model.name, path, value)
 
     def options(self, path: str) -> list[Any]:
         """Return the values a choice field offers: those the schema accepts at the path."""
@@ -1006,7 +1006,7 @@ class _Pane[ModelT: BuiltModel]:
             # A range is written whole and a name is never blank: wait for the rest.
             return
         try:
-            model.project.set_exposed(
+            model.project.models.set_exposed(
                 cast("ModelKind", self.model_kind), model.name, path, True, label=label, span=ranged
             )
         except (NanopnpError, ValueError) as error:
@@ -1020,7 +1020,9 @@ class _Pane[ModelT: BuiltModel]:
         if model is None:
             return
         try:
-            model.project.set_exposed(cast("ModelKind", self.model_kind), model.name, path, False)
+            model.project.models.set_exposed(
+                cast("ModelKind", self.model_kind), model.name, path, False
+            )
         except (NanopnpError, ValueError) as error:
             ui.notify(str(error), type="negative")
             return
@@ -1509,7 +1511,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             path.error = "Give the file's path."
             return
         try:
-            copied = self.project.add_input(str(path.value).strip())
+            copied = self.project.inputs.add(str(path.value).strip())
         except ProjectError as error:
             path.error = str(error)
             return
@@ -1526,7 +1528,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             held = Path(folder) / name
             await event.file.save(held)
             try:
-                copied = self.project.add_input(held)
+                copied = self.project.inputs.add(held)
             except ProjectError as error:
                 path.error = str(error).replace(f"{folder}/", "")
                 return
@@ -1536,7 +1538,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         dialog.close()
         if self.project is not None:
             held = self.project.root / INPUTS_FOLDER / name
-            self.set_source(self.project.input_path("molecular", held))
+            self.set_source(self.project.inputs.path_for("molecular", held))
 
     def set_source(self, value: str) -> None:
         path = "structure.source.path"
@@ -1726,7 +1728,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             notice.dismiss()
             self.busy = False
         self.prepare["typed"] = False
-        self.set_source(model.project.input_path("molecular", written))
+        self.set_source(model.project.inputs.path_for("molecular", written))
         ui.notify(f"Saved {INPUTS_FOLDER}/{written.name}; building the ensemble.")
         await self.on_build()
 
@@ -1909,7 +1911,9 @@ class _MolecularPane(_Pane[MolecularModel]):
             return
         if self.in_place():
             try:
-                model.project.set_value("molecular", model.name, "charge.edits", edits or None)
+                model.project.models.set_value(
+                    "molecular", model.name, "charge.edits", edits or None
+                )
             except (NanopnpError, ValueError) as error:
                 ui.notify(
                     str(error).replace(f"{model.project.root}/", ""),
@@ -1974,8 +1978,8 @@ class _MolecularPane(_Pane[MolecularModel]):
             return
         chosen = str(name.value or "").strip()
         try:
-            model.project.save_variant(model.name, chosen, self.staged, copy=copy)
-            model.project.open_item(f"molecular/{chosen}")
+            model.project.models.save_variant(model.name, chosen, self.staged, copy=copy)
+            model.project.window.open_item(f"molecular/{chosen}")
         except (NanopnpError, ValueError) as error:
             name.error = str(error).replace(f"{model.project.root}/", "")
             return

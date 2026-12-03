@@ -145,7 +145,7 @@ NOTE (the store's clean-up, FR-27; WP5.15; §8.2.38 AN5, AN6; RUL-7.03-1): every
 (`keyed_walk`) reads nothing and touches none. `Store.evict` removes the entries outside a kept set, the
 least recently read first, until the store holds at most a given size, or all of them. An entry is renamed to
 a hidden name before it is deleted, so a reader finds it whole or not at all, and a hidden directory, a put's
-staging or a removal under way, is never an entry. A project (`Project.clean_store`) keeps every entry a run
+staging or a removal under way, is never an entry. A project (`Project.storage.clean`) keeps every entry a run
 record or a sweep member names, every entry a walk the window shows names, and every entry their records name
 as inputs, transitively. A run record is one the one reader reads (§5.3.3's NOTE on the run record): a record of
 an earlier schema names nothing, so the results of a run an earlier version made go at the next clean-up unless

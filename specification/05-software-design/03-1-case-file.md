@@ -354,19 +354,19 @@ its own it exposes what its parent does. A **copy** (`linked: false`) holds ever
 parent. `variant_of` on a continuum or physics model, or in another form, SHALL be refused. It keys nothing and enters
 no merge: a linked variant keys as the one case its merged body gives, and the manifest's input files gain the parent
 as `models.molecular.parent`. The workbench writes a model's values, its `exposes:` list and its variants through the
-project (`Project.set_value`, `set_exposed`, `new_model`, `save_variant`), which checks the edited file as a study
+project (`Project.models.set_value`, `set_exposed`, `new`, `save_variant`), which checks the edited file as a study
 would read it before replacing the old one, so a refused edit writes nothing. A molecular model is also built alone,
-with no study (`Project.build_case`): its own values over 0.15 M NaCl at zero bias and the solid permittivities of that
+with no study (`Project.models.build_case`): its own values over 0.15 M NaCl at zero bias and the solid permittivities of that
 salt's parameter set, which no stage up to the protonation reads, so the stages it builds are the ones every study naming
 it reuses (FR-39 (c); WB-11). A continuum model is built alone to the mesh in the same way (§8.2.40 AP2), merged as a
 study merges over the values of one molecular model: the one chosen for it, held in the project file
-(`Project.set_built_with`), else the molecular model of the first study that names both, else the project's first
-(`Project.molecular_for`). A continuum model that declares `geometry.pore` or supplies `inputs.profile` or `inputs.mesh`
+(`Project.models.set_built_with`), else the molecular model of the first study that names both, else the project's first
+(`Project.models.molecular_for`). A continuum model that declares `geometry.pore` or supplies `inputs.profile` or `inputs.mesh`
 reads none, and an idealised pore's layer holds the membrane's permittivity alone. Its stages 1 to 6 key as those of a
 study pairing the two at 0.15 M NaCl. A wall sized `auto` follows the study's salt only where `λ_D/5` falls below the
 0.05 nm ceiling, above about 1.5 M NaCl, so a study there builds a mesh of its own; an explicit wall size or
 `wall_for_concentration_M` is shared by every study. A continuum model's charge is built alone to `charge` the same
-way (`Project.charge_case`; §8.2.42 AR8): its values over the build layer and its molecular model, layered under a
+way (`Project.models.charge_case`; §8.2.42 AR8): its values over the build layer and its molecular model, layered under a
 supplied outline too, so stage 7 deposits that molecule's charge in the outline's frame (§8.2.40 AP1); a model that
 declares `geometry.pore` or supplies `inputs.mesh`, or a project with no molecular model, is refused, naming it. Its
 stage 7 keys as a study's at the build layer's charge settings and physics. The store's clean-up keeps what each build
@@ -374,11 +374,11 @@ stored.
 `set_exposed` writes an entry's name and range as well, replacing the path's entry in its place.
 
 A physics model is built by no stage of its own; the workbench shows it inside a study (§8.2.41 AQ1).
-`Project.physics_case(name, study)` is that study with this model in place of its own physics model and without the
+`Project.models.physics_case(name, study)` is that study with this model in place of its own physics model and without the
 study's own values of the physics model's keys, so every value a Physics tool shows is the case's, and a value the
 study cannot run with is that study's refusal, shown at its field, which writes nothing back. With no study named it
 is the model over the project's current continuum model, else its first, and the molecular model that continuum model
-is built alone over. `Project.choose_physics(name, model)` sets the registered model, sets each switch the model does
+is built alone over. `Project.models.choose_physics(name, model)` sets the registered model, sets each switch the model does
 not honour to the first value it honours, and removes each value its declaration refuses: a leaf it does not read set
 away from its default, the solid permittivities where it carries no solid and a wall charge where it takes none
 (§8.2.41 AQ2; §5.4.3's NOTE). It writes them in one checked write and returns each changed path's earlier value, None

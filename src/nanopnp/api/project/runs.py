@@ -38,10 +38,6 @@ class ProjectRuns:
     def __init__(self, folder: ProjectFolder) -> None:
         self._folder = folder
 
-    def __call__(self, study: str) -> tuple[Path, ...]:
-        """Return :meth:`of` the study, for the callers of ``Project.runs(study)``."""
-        return self.of(study)
-
     def of(self, study: str) -> tuple[Path, ...]:
         """Return the run directories of one study whose record this version reads.
 

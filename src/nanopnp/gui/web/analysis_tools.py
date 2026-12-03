@@ -399,7 +399,7 @@ class _AnalysisPage:
         if self.model is None:
             return
         names = self.model.comparisons()
-        current = self.model.project.current or ""
+        current = self.model.project.window.current or ""
         opened = current.removeprefix("comparison/")
         # The comparison the rail opened last, else the first.
         self.compared = opened if opened in names else names[0] if names else None
@@ -949,7 +949,7 @@ class _AnalysisPage:
                     ui.notify("A comparison takes a name and two runs.")
                     return
                 try:
-                    self.model.project.new_comparison(name.value, first.value, second.value)
+                    self.model.project.runs.new_comparison(name.value, first.value, second.value)
                 except ProjectError as error:
                     ui.notify(str(error))
                     return
@@ -1170,7 +1170,7 @@ class _AnalysisPage:
     async def set_compared(self, **values: Any) -> None:  # noqa: ANN401 - the file's values
         assert self.model is not None and self.compared is not None
         try:
-            self.model.project.set_comparison(self.compared, **values)
+            self.model.project.runs.set_comparison(self.compared, **values)
         except ProjectError as error:
             ui.notify(str(error))
             return

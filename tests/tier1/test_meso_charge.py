@@ -41,7 +41,7 @@ def charged(charged_tube, tmp_path_factory: pytest.TempPathFactory) -> tuple[Mes
     (continuum,) = project.items("continuum")
     # The walk Meso's build runs: the continuum model's charge case, its record under the store.
     session = Session(Store(project.root / STORE_FOLDER))
-    walked = session.run(project.charge_case(continuum), upto="charge")
+    walked = session.run(project.models.charge_case(continuum), upto="charge")
     return MesoModel(project, continuum), walked
 
 

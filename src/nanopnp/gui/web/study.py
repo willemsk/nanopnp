@@ -65,7 +65,7 @@ class StudyModel(BuiltModel):
 
     def _built_case(self) -> Case | Refusal:
         try:
-            return self.project.study(self.name)
+            return self.project.studies.case(self.name)
         except REFUSED as error:
             return relative(refusal_of(error), self.project.root)
 
@@ -95,7 +95,7 @@ class StudyModel(BuiltModel):
 
     def records(self) -> tuple[Path, ...]:
         """Return the study's run directories, the newest first."""
-        found = self.project.runs(self.name)
+        found = self.project.runs.of(self.name)
         return tuple(sorted(found, key=lambda d: (d / RUN_RECORD_FILENAME).stat().st_mtime)[::-1])
 
     def runs(self) -> tuple[Path, ...]:

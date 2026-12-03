@@ -562,7 +562,7 @@ class _MesoPane(_ContinuumPane):
             name.error = str(error).replace(f"{model.project.root}/", "")
             return
         dialog.close()
-        model.project.open_item(f"continuum/{chosen}")
+        model.project.window.open_item(f"continuum/{chosen}")
         ui.run_javascript("window.location.assign('/meso/outline')")
 
     # -- the view's events ---------------------------------------------------------

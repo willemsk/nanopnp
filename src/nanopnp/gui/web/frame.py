@@ -103,7 +103,7 @@ def listed_changes(
                 continue
             try:
                 found = project.changes(kind, name)
-                if kind == "study" and project.study(name).models_record is not None:
+                if kind == "study" and project.studies.case(name).models_record is not None:
                     # Its models' values are listed under each model; its own keys here, as
                     # Study setup marks them.
                     found = tuple(c for c in found if c.kind == "override" or c.owner == "study")
@@ -340,7 +340,7 @@ class _Frame:
 
     def suite_layout(self, suite: Suite) -> SuiteLayout:
         project = self.shell.bench.project
-        return project.layout.get(suite, SuiteLayout()) if project else SuiteLayout()
+        return project.window.layout.get(suite, SuiteLayout()) if project else SuiteLayout()
 
     def on_path(self, path: str) -> None:
         # A key capture begun on the settings page ends with it, or the next chord would be bound.
@@ -599,7 +599,7 @@ class _Frame:
     def save_layout(self) -> None:
         project = self.shell.bench.project
         if project is not None:
-            project.save_layout(self.suite, self.layout)
+            project.window.save_layout(self.suite, self.layout)
 
     def drawer_width(self) -> int:
         return BAR_PX + self.layout.rail_px
@@ -665,7 +665,7 @@ class _Frame:
         if project is not None:
             # The suite shown keeps its panel open or folded, as the window shows it.
             for suite in SUITES:
-                project.save_layout(
+                project.window.save_layout(
                     suite.id, self.layout if suite.id == self.suite else SuiteLayout()
                 )
 
@@ -796,8 +796,8 @@ class _Frame:
                 .classes("rail-tree w-full")
             )
             self.tree.expand()
-            if project.current:
-                self.tree.select(project.current)
+            if project.window.current:
+                self.tree.select(project.window.current)
 
     def no_project(self) -> None:
         heading("No project open", 2).classes("rail-heading")
@@ -834,8 +834,8 @@ class _Frame:
 
     def open_item(self, item: str, suite: str) -> None:
         project = self.shell.bench.project
-        if project is not None and project.current != item:
-            project.open_item(item)
+        if project is not None and project.window.current != item:
+            project.window.open_item(item)
             self.rail_box.clear()
             with self.rail_box:
                 self.rail_items()
@@ -1095,8 +1095,8 @@ class _Frame:
     def open_field(self, item: str, field: str) -> None:
         kind, _ = split_reference(item)
         project = self.shell.bench.project
-        if project is not None and project.current != item:
-            project.open_item(item)
+        if project is not None and project.window.current != item:
+            project.window.open_item(item)
             self.rail_box.clear()
             with self.rail_box:
                 self.rail_items()
@@ -1247,7 +1247,7 @@ def frame(
     router = context.client.sub_pages_router
     project = shell.bench.project
     # The project's values over the user's, as the project file holds them now.
-    shell.settings = shell.settings.with_project(project.settings if project else {})
+    shell.settings = shell.settings.with_project(project.window.settings if project else {})
     built = _Frame(shell, routes, router.current_path, panel)
     ui.add_head_html(
         '<script src="/frame.js"></script><link rel="stylesheet" href="/frame.css">'
@@ -1319,7 +1319,7 @@ def _placed(problem: Problem) -> Problem:
 
 def current_suite(shell: Shell) -> Suite:
     """Return the suite of the project's current item, Molecular where none is open."""
-    current = shell.bench.project.current if shell.bench.project else None
+    current = shell.bench.project.window.current if shell.bench.project else None
     try:
         kind, _ = split_reference(current or "")
     except InvalidValueError:

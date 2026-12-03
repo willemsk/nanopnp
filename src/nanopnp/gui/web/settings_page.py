@@ -93,7 +93,7 @@ class SettingsPage:
 
     def _project_values(self) -> dict[str, JsonValue]:
         project = self.shell.bench.project
-        return {} if project is None else dict(project.settings)
+        return {} if project is None else dict(project.window.settings)
 
     def _shown(self, setting: Setting) -> JsonValue:
         # A project's own value, else the user's, which the project then inherits.
@@ -114,8 +114,8 @@ class SettingsPage:
             return
         project = self.shell.bench.project
         if self.scope == "project" and project is not None and setting.per_project:
-            project.save_setting(setting.id, checked)
-            self.shell.settings = self.shell.settings.with_project(project.settings)
+            project.window.save_setting(setting.id, checked)
+            self.shell.settings = self.shell.settings.with_project(project.window.settings)
         else:
             self.shell.settings = self.shell.settings.with_user(setting.id, checked)
             settings.save(self.shell.settings)
@@ -125,8 +125,8 @@ class SettingsPage:
     def _reset(self, setting: Setting) -> None:
         project = self.shell.bench.project
         if self.scope == "project" and project is not None and setting.per_project:
-            project.save_setting(setting.id, None)
-            self.shell.settings = self.shell.settings.with_project(project.settings)
+            project.window.save_setting(setting.id, None)
+            self.shell.settings = self.shell.settings.with_project(project.window.settings)
         else:
             self.shell.settings = self.shell.settings.without_user(setting.id)
             settings.save(self.shell.settings)
@@ -446,7 +446,7 @@ class SettingsPage:
                     "data-control=store-usage"
                 )
                 return
-            usage = project.store_usage(self.shell.bench.held)
+            usage = project.storage.usage(self.shell.bench.held)
             ui.label(
                 f"The store holds {size_text(usage.total_bytes)} in {usage.entries} results; "
                 f"the project's runs and this window keep {size_text(usage.kept_bytes)} of it."
@@ -478,7 +478,7 @@ class SettingsPage:
         project = self.shell.bench.project
         if project is None:
             return
-        usage = project.store_usage(self.shell.bench.held)
+        usage = project.storage.usage(self.shell.bench.held)
         freed = usage.total_bytes if everything else usage.total_bytes - usage.kept_bytes
         what = (
             "Every stored result goes, and a run rebuilds what it next needs."
@@ -495,7 +495,7 @@ class SettingsPage:
         if project is None:
             return
         try:
-            removed = project.clean_store(
+            removed = project.storage.clean(
                 everything=self.clean_everything, holding=self.shell.bench.held
             )
         except (StoreError, OSError) as error:

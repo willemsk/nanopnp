@@ -170,7 +170,7 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
         model = PhysicsModel(project, name, shell.queue, shown_in=within or None)
         try:
             # A case the study refuses still loads: the view resolves it, and says it does not.
-            case: Case | None = project.physics_case(name, model.within())
+            case: Case | None = project.models.physics_case(name, model.within())
         except REFUSED:
             case = None
         try:
