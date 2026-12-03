@@ -297,3 +297,64 @@ def test_lumen_window_follows_the_lumen_not_the_proteins_outer_face() -> None:
     assert radius == pytest.approx(2.5 + 0.1 * 12.0)
     assert half_length == pytest.approx(12.0)
     assert lumen_extent_nm(np.empty((0, 2))) is None
+
+
+def test_a_field_map_scale_is_signed_only_where_the_values_and_the_nodes_cross_zero() -> None:
+    # A field map that took the charge's rule, dropping the zeros, would open on a larger size
+    # and wash the bulk of a map out to its middle colour.
+    values = np.concatenate([np.zeros(150), np.linspace(-1.0, 1.0, 101), [np.nan, -40.0]])
+    scale = data.map_scale(values, (-1.0, 1.0))
+    sizes = np.abs(values[np.isfinite(values)])
+    top = float(np.percentile(sizes, data.MAP_PERCENTILE))
+    assert scale == data.MapScale(-top, top, True, True)
+    assert top != data.colour_scale(values).clip
+    assert data.colour_scale(values).clip == float(np.percentile(sizes[sizes > 0.0], 99.0))
+    # Values across zero over nodes of one sign stay one-signed, to the values' ends.
+    assert data.map_scale(values, (0.0, 1.0)) == data.MapScale(-40.0, 1.0, False, False)
+    # A percentile of zero falls back to the largest size, which clips nothing.
+    sparse = np.concatenate([np.zeros(1000), [-2.0, 3.0]])
+    assert data.map_scale(sparse, (-1.0, 1.0)) == data.MapScale(-3.0, 3.0, False, True)
+    assert data.map_scale(np.zeros(5), (0.0, 0.0)) == data.MapScale(-0.5, 0.5, False, False)
+    assert data.map_scale(np.full(5, np.nan), (0.0, 0.0)) == data.MapScale(0.0, 1.0, False, False)
+    assert data.map_scale(values, (-1.0, 1.0), typed=(-2.0, 3.0)) == data.MapScale(
+        -2.0, 3.0, False, True
+    )
+    assert data.map_scale(values, (-1.0, 1.0), typed=(1.0, 2.0)).signed is False
+
+
+def test_a_charge_scale_reaches_the_typed_span_else_the_clip_else_the_largest() -> None:
+    # A scale that skipped a fallback would draw a charge on a range a colour map cannot divide.
+    scale = data.ColourScale(largest=5.0, clip=2.0)
+    assert (scale.reach(3.0), scale.reach(), scale.reach(0.0)) == (3.0, 2.0, 2.0)
+    assert data.ColourScale(5.0, 0.0).reach() == 5.0
+    assert data.ColourScale(0.0, 0.0).reach() == 1.0
+    assert scale.full() == (-5.0, 5.0)
+    assert data.ColourScale(0.0, 0.0).full() == (-1.0, 1.0)
+
+
+def test_axial_cuts_share_the_z_every_run_and_the_window_cover() -> None:
+    # A cut over one run's extent alone reads another run outside its domain, or past the window.
+    points_m, cells = _p2_square()
+    r_nm, z_nm = points_m[:, 0] * 1e9, points_m[:, 1] * 1e9
+    first = _fields({"c_Na_mol_m3": 3.0 + 2.0 * r_nm - z_nm})
+    shifted = points_m + np.array([0.0, 0.5e-9])
+    held = {"c_Na_mol_m3": 1.0 - r_nm + 4.0 * (z_nm + 0.5)}
+    second = SolutionFields(
+        model="test",
+        whole=(shifted, cells, {}),
+        fluid=(shifted, cells, held),
+        bulk_mol_m3={},
+        info={"c_Na_mol_m3": FieldInfo(2)},
+    )
+    z, (one, two) = data.axial_cuts(
+        (first, second), "c_Na_mol_m3", r_nm=0.25, window_nm=(0.0, 1.0, 0.2, 2.0)
+    )
+    np.testing.assert_array_equal(z, np.linspace(0.5, 1.0, data.CUTLINE_POINTS))
+    np.testing.assert_allclose(one, 3.0 + 0.5 - z, rtol=1e-12)
+    np.testing.assert_allclose(two, 1.0 - 0.25 + 4.0 * z, rtol=1e-12)
+    z, (one, two) = data.axial_cuts(
+        (first, second), "c_Na_mol_m3", r_nm=0.25, window_nm=(0.0, 1.0, 0.6, 0.9)
+    )
+    np.testing.assert_array_equal(z, np.linspace(0.6, 0.9, data.CUTLINE_POINTS))
+    _, (outside,) = data.axial_cuts((first,), "c_Na_mol_m3", r_nm=1.5)
+    assert np.isnan(outside).all()

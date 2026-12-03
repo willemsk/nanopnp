@@ -69,6 +69,7 @@ from nanopnp.gui.web.shell import Shell
 from nanopnp.gui.web.study_tools import study_page
 from nanopnp.gui.web.tools import OVERLAY_MOST, charge_colours, tool_page
 from nanopnp.io.runs import RUN_RECORD_FILENAME
+from nanopnp.plot.data import ColourScale
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from fastapi import FastAPI
@@ -493,7 +494,7 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
         blue = colours(positive) == "blue"
         # Where the lattice carries no charge the canvas shows through, on either theme.
         values = np.where(shown.image.values == 0.0, np.nan, shown.image.values)
-        top = span if span > 0.0 else shown.clip if shown.clip > 0.0 else shown.image.scale[1]
+        top = ColourScale(shown.limit, shown.clip).reach(span)
         dark = middle == "dark"
         image = replace(
             shown.image,

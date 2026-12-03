@@ -19,12 +19,18 @@ from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import ComparisonFile
 from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord
-from nanopnp.plot.data import fields_lumen_nm, qoi_rows
+from nanopnp.plot.data import (
+    MAP_PERCENTILE,
+    axial_cuts,
+    colour_scale,
+    fields_lumen_nm,
+    map_scale,
+    qoi_rows,
+)
 from nanopnp.post.fields import (
     FIELD_ALIASES,
     FIELDS_FILENAME,
     Window,
-    field_at,
     field_difference,
     field_grid,
     field_unit,
@@ -40,9 +46,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.post.fields import SolutionFields
 
 __all__ = [
-    "CUT_POINTS",
     "MAP_CELLS",
-    "MAP_PERCENTILE",
     "AnalysisModel",
     "FieldMap",
     "Positive",
@@ -60,16 +64,9 @@ __all__ = [
     "scene_field",
 ]
 
-MAP_PERCENTILE = 99.0
-"""The percentile of a quantity's size a map's scale across zero opens on, as the charge map's
-does: a few nodes beside a charged atom then do not wash out the rest."""
-
 MAP_CELLS = 250_000
 """The cells of a map the explorer draws: a quarter of the difference's grid, for a map that
 answers a pick at once."""
-
-CUT_POINTS = 400
-"""The samples of an axial cut along z."""
 
 _KEPT_FIELDS = 4
 
@@ -362,34 +359,6 @@ def dark_palette(palette: str) -> str:
     return {"diverging": "diverging_dark", "diverging_r": "diverging_dark_r"}.get(palette, palette)
 
 
-def _scale(
-    values: np.ndarray,
-    colour_range: tuple[float, float] | None,
-    nodal: tuple[float, float],
-) -> tuple[tuple[float, float], bool, bool]:
-    """Return the scale, whether it clips the values, and whether it is signed.
-
-    A scale is signed where the values cross zero and the field's nodal range ``nodal`` does too,
-    and spans their size's percentile; a value read between nodes can cross zero where the nodes
-    keep one sign. A typed range is signed where it crosses zero.
-    """
-    import numpy as np
-
-    if colour_range is not None:
-        return colour_range, False, colour_range[0] < 0.0 < colour_range[1]
-    finite = values[np.isfinite(values)]
-    if not finite.size:
-        return (0.0, 1.0), False, False
-    low, high = float(finite.min()), float(finite.max())
-    if low < 0.0 < high and nodal[0] < 0.0 < nodal[1]:
-        # A range across zero takes a diverging map, centred on zero.
-        largest = max(-low, high)
-        top = float(np.percentile(np.abs(finite), MAP_PERCENTILE))
-        top = top if top > 0.0 else largest
-        return (-top, top), top < largest, True
-    return ((low, high) if high > low else (low - 0.5, high + 0.5)), False, False
-
-
 def field_map(
     fields: SolutionFields,
     quantity: str,
@@ -409,14 +378,15 @@ def field_map(
 
     r_nm, z_nm, values = field_grid(fields, quantity, window_nm=window_nm, cells=cells)
     nodal = field_values(fields, quantity)[2]
-    scale, clipped, signed = _scale(
-        values, colour_range, (float(np.nanmin(nodal)), float(np.nanmax(nodal)))
+    found = map_scale(
+        values, (float(np.nanmin(nodal)), float(np.nanmax(nodal))), typed=colour_range
     )
+    scale, signed = found.ends, found.signed
     unit = field_unit(quantity)
     note = (
         f"Colours to ±{scale[1]:.3g}{f' {unit}' if unit else ''}, the {MAP_PERCENTILE:g}th "
         "percentile of |values|; beyond, the end colours."
-        if clipped
+        if found.clipped
         else ""
     )
     return FieldMap(
@@ -443,13 +413,9 @@ def difference_map(
     cells: int = MAP_CELLS,
 ) -> FieldMap:
     """Return the second run less the first on their fluids' overlap, its scale symmetric."""
-    import numpy as np
-
     found = field_difference(first, second, quantity, window_nm=window_nm, cells=cells)
     if colour_range is None:
-        finite = found.difference[np.isfinite(found.difference)]
-        top = float(np.abs(finite).max()) if finite.size else 0.0
-        colour_range = (-top, top) if top > 0.0 else (-1.0, 1.0)
+        colour_range = colour_scale(found.difference).full()
     return FieldMap(
         f"{quantity_name(quantity)}, second less first",
         found.unit,
@@ -477,11 +443,12 @@ def pair_maps(
 
     found = field_difference(first, second, quantity, window_nm=window_nm, cells=cells)
     # The scale is the fluid's both maps draw, centred on zero where it spans it.
-    scale, _, signed = _scale(
+    joint = map_scale(
         np.concatenate([found.first, found.second]),
-        colour_range,
         joint_range(first, second, quantity),
+        typed=colour_range,
     )
+    scale, signed = joint.ends, joint.signed
     shown, name = _palette(signed, palette, positive), quantity_name(quantity)
     return (
         FieldMap(name, found.unit, found.r_nm, found.z_nm, found.first, scale, shown),
@@ -613,20 +580,6 @@ def map_drawing(
     return Plane("model", _MAP_AXES, extent, tuple(layers), notes, point_pick=True)
 
 
-def _z_samples(fields: tuple[SolutionFields, ...], window_nm: Window | None = None) -> np.ndarray:
-    import numpy as np
-
-    lows, highs = [], []
-    for one in fields:
-        z_nm = np.asarray(one.whole[0], dtype=np.float64)[:, 1] * 1e9
-        lows.append(float(z_nm.min()))
-        highs.append(float(z_nm.max()))
-    if window_nm is not None:
-        lows.append(window_nm[2])
-        highs.append(window_nm[3])
-    return np.linspace(max(lows), min(highs), CUT_POINTS)
-
-
 def cut_chart(
     runs: tuple[tuple[str, SolutionFields], ...],
     quantity: str,
@@ -638,13 +591,12 @@ def cut_chart(
     The cut spans the z every run's domain and ``window_nm`` cover; a point outside a run's
     domain is a gap.
     """
-    import numpy as np
-
     unit = field_unit(quantity)
-    z_nm = _z_samples(tuple(fields for _, fields in runs), window_nm)
+    z_nm, cuts = axial_cuts(
+        tuple(fields for _, fields in runs), quantity, r_nm=r_nm, window_nm=window_nm
+    )
     series = []
-    for index, (label, fields) in enumerate(runs):
-        values = field_at(fields, quantity, np.full_like(z_nm, r_nm), z_nm)
+    for index, ((label, _), values) in enumerate(zip(runs, cuts, strict=True)):
         series.append(
             Series(
                 f"cut-{index}",

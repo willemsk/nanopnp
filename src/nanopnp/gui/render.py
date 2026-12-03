@@ -15,6 +15,7 @@ from string import Template
 from typing import TYPE_CHECKING, TypeAlias
 
 from nanopnp.core.errors import MissingFileError, UnknownNameError
+from nanopnp.plot.data import colour_scale
 from nanopnp.post.deployed import (
     ChargeQuantity,
     DeployedCoefficient,
@@ -642,6 +643,7 @@ def render_charge(request: ChargeRequest) -> RenderedCharge:
     run = Path(request.run)
     deployed = _deployed(run, request.quantity)
 
+    import numpy as np
     from ngsolve.webgui import Draw
 
     mesh = deployed.mesh
@@ -651,9 +653,9 @@ def render_charge(request: ChargeRequest) -> RenderedCharge:
     # The sampled extremes are drawn and the range fixed, so autoscale cannot move zero off centre.
     sampled = (float(scene["funcmin"]), float(scene["funcmax"]))
     if request.quantity == "charge":
-        limit = max(abs(sampled[0]), abs(sampled[1]))
-        # An all-zero field still needs a range a colour map can divide by.
-        colour_range = (-limit, limit) if limit > 0.0 else (-1.0, 1.0)
+        scale = colour_scale(np.asarray(sampled))
+        limit = scale.largest
+        colour_range = scale.full()
     else:
         limit = sampled[1]
         colour_range = CHI_RANGE

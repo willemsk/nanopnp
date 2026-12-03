@@ -103,21 +103,17 @@ def charge_image(
     planes
         Markers to draw, ``(label, z_nm)``.
     """
-    import numpy as np
-
     k = block_size(lattice.grid.values.shape) if block is None else int(block)
     blocks = lattice.block_means(k)
     means = blocks.means
-    finite = means[np.isfinite(means)]
-    limit = float(np.max(np.abs(finite))) if finite.size else 0.0
-    clip = colour_scale(finite).clip
-    shown = limit if limit > 0.0 else 1.0
+    scale = colour_scale(means)
+    limit = scale.largest
     name = lattice.quantity.replace("_", " ")
     image = ImageModel(
         values=means,
         x_nm=blocks.r_nm,
         z_nm=blocks.z_nm,
-        scale=(-shown, shown),
+        scale=scale.full(),
         title=(
             f"stage 7: {name} ({lattice.units}), {k} x {k} node blocks, scale ±{limit:.3g} "
             f"{lattice.units}, {MODEL_FRAME}"
@@ -132,7 +128,7 @@ def charge_image(
         areas=blocks.areas,
         integral_C=blocks.integral_C,
         limit=limit,
-        clip=clip,
+        clip=scale.clip,
         quantity=lattice.quantity,
         units=lattice.units,
         planes=planes,
