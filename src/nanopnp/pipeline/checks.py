@@ -10,7 +10,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from nanopnp.charge.edits import TitratableGroups, variant_parent
-from nanopnp.charge.fields import FIELD_FORMAT
+from nanopnp.charge.fields import CHARGE_FORMS, FIELD_FORMAT
 from nanopnp.core.paths import available_corrections
 from nanopnp.core.registry import Registry
 from nanopnp.geometry.shapes import PORE_SHAPES, numbers_of
@@ -86,6 +86,7 @@ REGISTRIES: tuple[Registry[Any], ...] = (
     CORRECTION_MODELS,
     OUTPUTS,
     PORE_SHAPES,
+    CHARGE_FORMS,
 )
 """Every registry a case names an entry of, each with its case paths and its door."""
 
@@ -302,9 +303,9 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
     _check_charge(document)
     for supplied in ("charge", "eps_r"):
         given: SuppliedArtefact | None = getattr(document.inputs, supplied)
-        if given is not None and given.path is None:
-            # Stage 7 reads a supplied field by path only; refused here so that
-            # ``nanopnp validate case`` sees what ``run`` would.
+        if given is not None and given.path is None and getattr(given, "form", None) is None:
+            # Stage 7 reads a supplied field by path or a charge's form only; refused here so
+            # that ``nanopnp validate case`` sees what ``run`` would.
             raise stored_artefact_refused(supplied)
     stored = document.inputs.mesh
     if stored is not None and stored.artefact is not None and (stored.format or stored.groups):

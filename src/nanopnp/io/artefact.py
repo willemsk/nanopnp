@@ -183,6 +183,10 @@ class CaseArtefact(Artefact):
             del parameters["numerics"]["log_variables"]
         # A field's name keys nothing, so a renamed case keys as its twin.
         del parameters["physics"]["names"]
+        # A charge supplied by path keys as it did before a form could be written in its place.
+        charge = parameters["inputs"]["charge"]
+        if charge is not None and charge["form"] is None:
+            del charge["form"]
         super().__init__(schema=CASE_SCHEMA, parameters=parameters, summary=summary or {})
 
 

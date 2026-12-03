@@ -134,7 +134,7 @@ def _absolute(path: Path, base: Path) -> Path:
     return (base / path).resolve()
 
 
-def _rebased(supplied: SuppliedArtefact | None, base: Path) -> SuppliedArtefact | None:
+def _rebased[S: SuppliedArtefact](supplied: S | None, base: Path) -> S | None:
     if supplied is None or supplied.path is None:
         return supplied
     return supplied.model_copy(update={"path": _absolute(supplied.path, base)})

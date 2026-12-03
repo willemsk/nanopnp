@@ -866,6 +866,37 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
     doc_c = put(pdb_base, "inputs.charge.path", str(charge_yaml))
     assert stage_key("charge", resolve(loads_case(yaml.safe_dump(doc_c)))) != k_base_charge
 
+    form = {
+        "name": "gaussian_ring",
+        "quantity": "areal_charge_density",
+        "parameters": {
+            "centre_r_nm": 3.0,
+            "centre_z_nm": 0.0,
+            "width_nm": 0.5,
+            "charge_e": -2.0,
+            "value": 1.0,
+        },
+        "origin_nm": [0.0, -2.0],
+        "spacing_nm": [0.1, 0.1],
+        "shape": [61, 41],
+        "q_net_e": -2.0,
+    }
+    doc_f = put(pdb_base, "inputs.charge.form", form)
+    k_form = stage_key("charge", resolve(loads_case(yaml.safe_dump(doc_f))))
+    assert k_form != k_base_charge
+    for p, v in [
+        ("name", "uniform"),
+        ("quantity", "volume_charge_density"),
+        ("parameters.width_nm", 0.6),
+        ("origin_nm", [0.0, -2.5]),
+        ("spacing_nm", [0.1, 0.12]),
+        ("shape", [61, 51]),
+        ("q_net_e", -1.0),
+        ("axis_cutoff_nm", 0.02),
+    ]:
+        doc = put(doc_f, f"inputs.charge.form.{p}", v)
+        assert stage_key("charge", resolve(loads_case(yaml.safe_dump(doc)))) != k_form, p
+
     doc_e = put(pdb_base, "inputs.eps_r.path", str(eps_yaml))
     assert stage_key("charge", resolve(loads_case(yaml.safe_dump(doc_e)))) != k_base_charge
 
@@ -934,6 +965,8 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
         # Its key is the stored artefact (test_mesh_ingest: a mesh named by store key).
         | {"inputs.mesh.artefact"}
         | {f"inputs.charge.{k}" for k in ("path", "format", "groups")}
+        | {f"inputs.charge.form.{k}" for k in form}
+        | {"inputs.charge.form.axis_cutoff_nm"}
         | {f"inputs.eps_r.{k}" for k in ("path", "format", "groups")}
     )
     assert covered == set(p for p, leaf in LEAVES.items() if leaf.kind == "stage")
