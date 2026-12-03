@@ -1,6 +1,7 @@
 # WP7.07 — The library's shape
 
-**Status: delivered, 3 December 2026.**
+**Status: items 1 to 9 delivered, 3 December 2026; item 10, REV-7.18-2, pulled in by the author before the ship
+(RUL-7.07-2), not started.**
 `Project` keeps twelve members and reaches six parts, `models`, `studies`, `runs`, `inputs`, `storage` and
 `window`, in `api/project/`; the old calls went with no alias, listed old to new in `changelog.d/wp7.07.md`
 (RUL-7.07-1; D1, D2). No stage builds its upstream: a stage handed less refuses naming the artefact, and
@@ -12,7 +13,8 @@ paths, and one a case names joins `REGISTRIES`; WP7.08's three doors take this s
 inputs. A script calls a part of the project.
 
 Planned on 3 December 2026 on the code at `b75f975`, under `/np-carry`: the draft by Fable 5.2 at high effort, the
-rest by Opus 5.5 at high effort. It inherits WP7.02's error classes, with which the registries and stages refuse.
+rest by Opus 5.5 at high effort; item 10 added the same day by Opus 5.5 at high effort, on `494d7d52`. It inherits
+WP7.02's error classes, with which the registries and stages refuse.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
@@ -25,31 +27,33 @@ runs, inputs, storage and the window's state. A script then asks the models part
 the project itself. Each step of the pipeline takes what it needs from the walk and no longer rebuilds an
 earlier step for itself. The ten lists of things a case can name get one shape, each saying which line of the
 case file it serves, so the next package adds three more without new plumbing. Code that nothing reads goes. No
-number, case file, run record or screen changes.
+number or screen changes. A field renamed as a number of the run's record, such as bias, is refused before the run.
 
-**Cost.** One or two carried sessions, six to ten agent hours; your touches are this plan's merge and the package's. A
-script written against the old project calls needs the renames, which the release notes list.
+**Cost.** One or two carried sessions, six to ten agent hours; your touch is the package's merge. A script
+written against the old project calls needs the renames, which the release notes list.
 
 **What could go wrong.** A restructure could move a number: the stored runs are compared as after every package.
 A renamed call fails at once and by name. An installed extension could go unrecorded if one list were missed: a
-test checks that every list an extension can add to is read by the case check and by the run's record.
+test checks that every list an extension can add to is read by the case check and by the run's record. An
+extension declares the interface's new version.
 
 **Your call.** Nothing is open. You ruled that the project interface splits into named parts and that the old
-calls go at once, so the rebuilt workbench is written once, against the smaller pieces. *Recommendation:* merge
-this plan.
+calls go at once, and pulled in the fix of a renamed field. *Recommendation:* merge the package.
 
 ## Execution brief
 
 **Scope.** The survey's steps R6, R7, R8 and R10: `Project` split; no stage builds its upstream stages; one
 registry shape, each registry naming the case paths it serves; the dead code swept. No case, key, record, door
-or screen changes; a script's calls on `Project` do (D1).
+or screen changes; a script's calls on `Project` do (D1). Pulled in before the ship: REV-7.18-2, which refuses a
+case and changes the output door (D9).
 
 **Dependencies.** WP7.02 and WP7.06, merged.
 
 **Pointers.** FR-25; FR-27; IF-01's NOTE; QR-14; §5.5; §5.3.5; VER-56; VER-61; VER-62; VER-64; the
 [survey](../../project/architecture-survey.md)'s *The library core*; MOD-08 (§8.2.8 H5; §8.2.50 AZ4; §8.2.53
 BC7); §8.2.62 BL1, BL8; §8.2.51 BA7; §8.2.6 F4; §8.2.47 AW11 with REV-274; §8.2.13 N1; RUL-7.07-1, D1's
-ruling. The plan amends no clause and bears no identifier; the build moves the specification's pointers to a
+ruling; REV-7.18-2 with RUL-7.07-2, D9's, which amended §5.3.1's NOTE on `physics.names`, §5.5 and VER-93 with
+item 10. The plan bears no identifier; the build moves the specification's pointers to a
 renamed name (D7).
 
 ### Decisions
@@ -64,6 +68,7 @@ renamed name (D7).
 | D6. The dead code | A name no module, test, script or page reads goes, with what it alone reads, by the list in *Implementation details*; `post.qoi.summarise`, read by one test, with it. Held: `gui.charge`'s `ProtonationView` and `ChargeView` with their loaders, and `QualityReport`'s two worst-element indices (AW11; REV-274); `post.forces.surface_force` (WP7.09); `gui.web.builds.ToolModel` (the survey's seam) | The phase entry (R10). Decided by the plan |
 | D7. What breaks | D1's calls, listed old to new in `changelog.d/wp7.07.md`; the specification's 35 pointers to a renamed name move in the commit that renames it. `Session.inputs` is added. VER-62's walks hold 10⁻⁸ | F4; IF-01's NOTE. Decided by the plan |
 | D8. The tests | New: the registry's mechanism, D5's guard, each stage's refusal of a missing input, `Session.inputs` against the walk's key. A test that reached a stage's own build takes `pipeline.run.stage_inputs` and keeps every assertion; two tests of the removed builds go | §8.2.13 N1. Decided by the plan |
+| D9. A name a number of the record holds | `Output.keys`: the record keys an output's extractor writes, required where it extracts; stage 11 refuses a key outside them. `check_names` reserves the symbols of the keys stage 11 always writes and of each selected output's, refusing with `physics.names`. `Registrar.output` takes `keys`; `API_VERSION` rises to 2 | REV-7.18-2; §5.3.1's NOTE; §5.5; RUL-6.17-3. Ruled by the author, RUL-7.07-2 |
 
 ### Grounding
 
@@ -150,6 +155,27 @@ Each fact is read on `b75f975`.
 - `post.qoi.summarise` is read by `tests/tier1/test_qoi.py` alone. `post.fields.joint_range`, which the survey
   lists, is read by `gui/web/analysis.py`.
 - AW11: "`ProtonationView` and `ChargeView` stay in `gui/charge.py`", for REV-274's details, placed in Phase 8.
+
+**D9**, read on `494d7d52`.
+
+- `post/outputs.py:Output` has no keys; `register_output` went with item 3, and an output registers by
+  `OUTPUTS.register` or `Registrar.output`. The extractors: `current` writes `current_A`, `currents_A`,
+  `conductance_S`; `transport_numbers` `transport_number`, `currents_A`; `eof_rate` `eof_m3_s`; `analyte_force`
+  `analyte_force`, `extension_shell_nm`. `rectification`, `fields`, `test_model_interface.py`'s `probe`
+  and `test_extensions.py`'s door call extract nothing.
+- `post/stage.py:_ALWAYS` holds `bias_V`, `clamp_activations`, `route_agreement`, `routes_checked`,
+  `stabilisation_currents_A`, `two_pi_included`; `QoIStage.run` adds `indicator_band_nm`, then each output's
+  extraction, refusing one that overwrites those.
+- `RunData._numbers` hands the record's finite numbers to `for_fields(numbers=)`, which refuses, after `field_names`,
+  a number whose symbol (`bias`, `current`, `eof`, …) a field holds, with no hint. Read in another run's names
+  (RUL-7.18-2), a number the first case did not select is refused so, naming both.
+- `pipeline/checks.py:check_names` calls `field_names(field_keys(model), document.physics.names)`, after
+  `check_document` refuses an unregistered output. `field_names`' `owners` start with `r`, `z` and the library's
+  names, and a clash gets the hint "Give another name in physics.names.".
+- `Registrar.API_VERSION` is 1; `written_for(1)` is in `tests/conftest.py`, `tests/tier2/test_installed_package.py`
+  and twice in `docs/guide/extensions.md`, whose door table lists `output`'s arguments.
+- `cylindrical_pore_case` selects `[current, transport_numbers, eof_rate]`; `test_names.py`'s VER-93 (c) test is
+  parametrised on `(table, clash)`; `test_qoi_stage.py`'s MOD-09 test registers `probe` in `OUTPUTS.scoped()`.
 
 ### Implementation details
 
@@ -257,6 +283,17 @@ that calls `shutil.copytree`. The specification's 31 pointers and the one of `do
 private name or constant of the same module that nothing then reads; `uv run ruff check .` and
 `uv run mypy src/` find a reader that was missed.
 
+**Item 10, the record's numbers.** `post/outputs.py`: `ALWAYS_KEYS`, `_ALWAYS` with `indicator_band_nm`, which
+`post/stage.py` imports; `Output.keys: frozenset[str] = frozenset()`, which `_admit` refuses empty beside `extract`
+or holding a key of `ALWAYS_KEYS`; the four extractors state their keys, `_picking` reading the same tuple; and
+`record_keys(words)`, `ALWAYS_KEYS` with each word's `OUTPUTS.get(word).keys`. `QoIStage.run` refuses
+`set(extracted) - output(word).keys` with `ComputedValueError` naming the output and the keys.
+`post/definitions.py:field_names(keys, names, *, numbers: Iterable[str] = ())` first adds
+`owners[symbol(key)] = f"the record's number {key!r}"`; `for_fields` passes its numbers' keys and `check_names`
+`record_keys(document.outputs)`. `Registrar.output` takes `keys`; `API_VERSION = 2`, and the four `written_for(1)`,
+the guide's "It is 1" and its door row follow. `changelog.d/wp7.07.md` gains two **Changed** lines (RUL-7.07-2) and
+drops "case file" from its first sentence. REV-7.18-2 takes `status: fixed` and a `ruling:` as REV-p660-1's.
+
 ### Work items
 
 - [x] 1. `src/nanopnp/pipeline/run.py`, `api/session.py`, `solve/stage.py`, `charge/stage.py`, `post/stage.py`,
@@ -296,6 +333,11 @@ private name or constant of the same module that nothing then reads; `uv run ruf
 > 407 s; item 8's, 281 passed. Each item's test files passed before its commit; the land runs Tiers 1 and 2 and
 > VER-62's walks at 10⁻⁸.
 
+- [ ] 10. The files of item 10's details, `tests/tier1/test_names.py`, `test_qoi_stage.py` and this plan's Outcome:
+  a name a number of the record holds (D9); done when `tests/tier1/test_names.py`, `test_qoi_stage.py`,
+  `test_extensions.py` and `test_model_interface.py` pass and the land's push gate, with
+  `tests/tier2/test_installed_package.py`, passes. **Executor:** main
+
 ### Verification
 
 Tier 1 but the last row; each runs with `uv run pytest <file>`.
@@ -308,6 +350,8 @@ Tier 1 but the last row; each runs with `uv run pytest <file>`.
 | `tests/tier1/test_model_interface.py` | VER-56 | Unchanged, the names read from `MODELS` | as written |
 | `tests/tier1/test_layering.py`, `test_backend_guard.py` | VER-61; VER-65 | The measured relation equals `modularity-layering.yaml`, the module graph acyclic with `api/project/` in it; a row that moves is edited in its commit | exact |
 | `tests/tier1/test_stability_golden.py` | VER-62 | The push gate's two walks, on every land | 10⁻⁸ |
+| `tests/tier1/test_names.py` | VER-93 (c) | Resolution refuses, naming the key and `physics.names` alone: `{phi: bias}` (`'bias_V'`, always written), `{c_Na: current}` and `{phi: eof}` (selected outputs), and `{phi: probe}` with an output `probe` stating `probe_A`, selected, in `OUTPUTS.scoped()` | exact |
+| `tests/tier1/test_qoi_stage.py` | VER-93 (c); MOD-09 | The MOD-09 test's `probe` states `probe_A`; an output stating `probe_A` that also writes `stray_A` is refused by `QoIStage.run`, naming it and `stray_A` | exact |
 | `tests/tier2/test_artefact_cache.py` | VER-26; VER-27 | Every assertion kept on inputs from `stage_inputs`; `…whether_or_not_stage_8_was_supplied` goes with the build it tested | as written |
 
 The five Tier 1 files of D3's third fact keep every assertion on inputs from `stage_inputs`;
@@ -323,4 +367,4 @@ project's tests follow D1's names and keep every assertion.
 
 ### Open questions
 
-None. The author ruled D1 (RUL-7.07-1).
+None. The author ruled D1 (RUL-7.07-1) and D9 (RUL-7.07-2).

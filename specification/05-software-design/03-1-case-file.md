@@ -653,7 +653,7 @@ from a missing entry. Rationale: boundary conditions are selected by name and th
 `r`-weighted forms is the *free* one (§6.2, NUM-06), so an unmapped wall becomes an open boundary,
 the solve converges, and the current is wrong with no residual, no gate and no diagnostic.
 
-NOTE (`physics.names`, IF-03, FR-39; WP7.18; RUL-7.05-4; RUL-P7.2-1; RUL-7.18-1, RUL-7.18-2): `physics.names` is
+NOTE (`physics.names`, IF-03, FR-39; WP7.18; RUL-7.05-4; RUL-P7.2-1; RUL-7.18-1, RUL-7.18-2; RUL-7.07-2): `physics.names` is
 a map, empty by default, from the name the library gives a solved field (§3.1's NOTE on a definition over a solved
 run: `phi`, `u`, `p`, `c_Na`, `j_Na`) to the name the physics model gives it, such as `names: {phi: V}`. It is
 written in a physics model's file or in any case file's `physics:` block, and a study's value replaces its model's
@@ -661,9 +661,12 @@ table whole, as an override. A formula over a run reads the field by the model's
 its components by the name with `_r` and `_z` and a current density's size by the name itself; only solved fields
 are renamed. A key or value that does not match `[A-Za-z][A-Za-z0-9_]*`, and two keys of one value, SHALL be
 refused by the schema. At resolution, before any stage runs, a name that is reserved, a Python keyword among them
-since an expression cannot read it, that `r`, `z` or an entry of the library's list holds, or that two of the fields
-the model stores, or their components, share SHALL be refused, naming both and `physics.names`; a key that names no
-field the model stores is unused, listed with the definitions, and refused nowhere. The table keys nothing: the case document's own key leaves it out, so a renamed
+since an expression cannot read it, that `r`, `z`, an entry of the library's list or a number of the record holds,
+or that two of the fields the model stores, or their components, share SHALL be refused, naming both and
+`physics.names`. A number of the record is read by the symbol of its key (§3.1's NOTE on a definition over a solved
+run), and the keys are those stage 11 writes for every run, `bias_V` among them, and those each output in the case's
+`outputs` states it writes (§5.5): a run that solved under a name its record later took would be read by no formula.
+A key that names no field the model stores is unused, listed with the definitions, and refused nowhere. The table keys nothing: the case document's own key leaves it out, so a renamed
 case keys as its twin and reuses every stage it built (RUL-P7.2-1). The run writes it in its `case.yaml`, and a
 run folder's key adds a table that is not empty, so a renamed case built in memory takes a folder of its own.
 
