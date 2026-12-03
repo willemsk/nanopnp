@@ -186,6 +186,11 @@ Each fact is read on `4e19fd5`, whose code `496f62b` and this plan's commit hold
 - `api/reproduce.py:reproduce` calls `check_inputs`, then `check_environment`, whose `EnvironmentDrift`s it
   logs, returns in `Reproduction.environment` and refuses under `strict_environment`, before it runs the case.
   It reads nothing of `inputs.extensions`. `cli/running.py` passes `--strict-environment`.
+- *Corrected at item 9:* `_compare_artefacts` holds each recorded stage hash against the reproduction's, and the
+  solve key holds `ResolvedCase.extensions` with each version (§5.3.3), so another version moves the solve's hash
+  and every hash after it and the reproduction exited 1. With an extension moved, `reproduce` drops a hash that
+  differs, keeps a stage not reached, names the skip in `Reproduction.unchecked`, and the numbers decide; §5.5's
+  NOTE says so.
 - `core/extensions.py:used(kind, name)` returns the registration loaded, or None.
 
 **D7.**
@@ -457,7 +462,7 @@ on the doors' distribution, beside VER-85's. Rows 6, 8 and 9: `tests/tier1/test_
 | Test | Tier | Identifiers | Oracle | Tolerance |
 |---|---|---|---|---|
 | The outline's cone | 2 | VER-94 (a); FR-09; QR-14 | `nanopnp run` of `fixture-cone`'s case: `conductance_S` against `σ[h/(πab) + 1/(4a) + 1/(4b)]⁻¹`, `a` 2 nm, `b` 3 nm, `h` 13 nm, `σ` from `bulk_conductivity_S_m`; the manifest names the package, its version and `pore_shape fixture-cone` | 2 %, VER-17's; measured 0.29 %, a cylinder in its place 30 % |
-| The drawn cone | 2 | VER-94 (b); FR-25 | `fixture-drawn-cone`'s case against the same form; its manifest names `pore_shape fixture-drawn-cone` and its region holds the outline cone's two areas; `nanopnp env` lists the five registrations | 2 %; measured 0.29 %. 10⁻⁹ on the areas |
+| The drawn cone | 2 | VER-94 (b); FR-25 | `fixture-drawn-cone`'s case against the same form; its manifest names `pore_shape fixture-drawn-cone` and its region holds the outline cone's two areas; `nanopnp env` lists the four registrations | 2 %; measured 0.29 %. 10⁻⁹ on the areas |
 | The form | 2 | VER-94 (c); FR-25 | The form's case to `charge`: the manifest's `charge.conservation.q_mesh_e` against −2, and `inputs.extensions` names `charge_form fixture-ring` | 10⁻³, `CONSERVATION_TOL`; measured 6.8 × 10⁻⁵ |
 | The stage | 2 | VER-94 (d); FR-27 | The outline cone's run walked `resistance` last: its stored `resistance_ohm` is the reciprocal of the record's `conductance_S`; the manifest names `stage resistance`; a second run reads it stored | 10⁻¹²; exact |
 | The reproduction | 2 | VER-94 (e); QR-08 | `nanopnp reproduce` of the outline cone's run with the package at 2.0.1: exit 0 and the two differences `extensions.pore_shape.fixture-cone` and `extensions.stage.resistance`; with `--strict-environment` a refusal naming them; with the package absent a refusal naming it and 2.0.0 | exact |
