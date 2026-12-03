@@ -248,7 +248,7 @@ residues or within the tolerance. `tools.py` keeps the rounding and the warning'
   `gui/charge.py`, `gui/render.py`, `tests/tier1/test_figures.py`: the scales and the cuts (D4); done when
   `tests/tier1/test_figures.py`, `tests/tier1/test_analysis.py` and `tests/tier1/test_meso_charge.py` pass.
   **Executor:** main
-- [ ] 4. `src/nanopnp/post/scenes.py`, `gui/render.py`, `tests/tier1/test_scenes.py`,
+- [x] 4. `src/nanopnp/post/scenes.py`, `gui/render.py`, `tests/tier1/test_scenes.py`,
   `knowledge/07-software-stack/05-gui-and-packaging.md`, a `knowledge/log.d/` note: the 3D scenes (D9); done
   when `tests/tier1/test_scenes.py`, `tests/tier1/test_gui_render.py`, `tests/tier1/test_backend_guard.py` and
   `tests/tier1/test_gui_viewmodels.py` pass. **Executor:** main
