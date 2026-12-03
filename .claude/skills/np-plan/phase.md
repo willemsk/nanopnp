@@ -80,8 +80,9 @@ caps (§8.2.11 L7).
 - Write `docs/plans/phase-<n>/current.md`, the stream's position page: its In brief, and its Position
   with Phase n planned and `/np-plan wp <n>` next, within the *Handoff Rules* of `current.md`.
 - In `docs/plans/current.md`, add Phase n's stream line beside those of the streams still open, up to
-  three (§8.4.4): its phase, its series and a link to its page, with no state and no next step, as
-  no package edits the line (the core's *Streams*). Replace the "not to be re-decided" entries that the rulings supersede.
+  three (§8.4.4), in place of the line `No stream is open.` where there is one: its phase, its series
+  and a link to its page, with no state and no next step, which the stream's page holds (the core's
+  *Streams*). Replace the "not to be re-decided" entries that the rulings supersede.
 - The plan names, for each package, what it needs from another open stream and the package that
   delivers it.
 - Change `CLAUDE.md`, `.claude/workflow/` and the skills only if a ruling changes the workflow.

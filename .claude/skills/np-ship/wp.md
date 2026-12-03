@@ -120,9 +120,10 @@ report it. Then, in this session:
    repository tags the merge (§8.4.1). The stream's position page, `docs/plans/phase-<p>/current.md`,
    says the package is merged and tagged (the tag of §6, or that it gets none), drops the
    `/np-carry`/`/np-ship` line from *Next*, names the next step and rewrites its In brief for that step
-   (`author.md`). It edits no other stream's page (the core's *Streams*). The package's and the phase
-   plan's **Status** lines read delivered, as `np-implement/finish.md` says, with no "awaiting its
-   merge". A tick names no commit (§8.4.4); an item left unticked stays unticked.
+   (`author.md`). It edits no other stream's page, nor `docs/plans/current.md` (the core's
+   *Streams*). The package's and the phase plan's **Status** lines read delivered, as
+   `np-implement/finish.md` says, with no "awaiting its merge". A tick names no commit (§8.4.4); an
+   item left unticked stays unticked.
 4. Commit the rows, the deletion, the plan's Outcome and those records as
    `docs: WP<n> review recorded`, with the identifiers in the body. The Outcome takes the package's
    measured cost: the PR's **Measured** lines and this session's so far, summed, beside the In

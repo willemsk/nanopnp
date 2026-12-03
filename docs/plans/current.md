@@ -61,5 +61,5 @@ Position on its own page; only its packages edit it.
 
 A stream's page, `phase-<n>/current.md`, holds its In brief and its Position: planning or finishing one of its
 packages replaces both, and only that stream's packages edit it. At most 500 words; an In brief of at most 250 (no
-backticks or identifiers) ending in **Your call**. This page holds one line per open stream, its phase and its page
+backticks or identifiers) ending in **Your call**. This page holds one line per open stream, its phase, series and page
 alone, which a phase plan adds and its close removes, and the sections that rarely change, at most 700 words. Measurements stay in their records.
