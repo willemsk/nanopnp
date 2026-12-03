@@ -12,6 +12,7 @@ from nanopnp.core.scaling import NM_PER_M, Scales
 from nanopnp.core.typing import Expression, Numeric
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.materials.forms import NGSOLVE_OPS, MathOps
+from nanopnp.materials.models import PropertyKind
 from nanopnp.numerics.gates import excluded_volume_m3_per_mol
 
 __all__ = [
@@ -106,7 +107,7 @@ class NondimensionalCoefficients:
         return value / self.scales.viscosity_Pa_s
 
     def mass_density(self) -> Expression:
-        """Return ``rho~ = rho(<c>) / rho_0``; density carries no wall correction."""
+        """Return ``rho~ = rho(<c>, d) / rho_0``, its wall fit where the file gives one."""
         value = self.electrolyte.mass_density(self.driver_M, self.wall_distance_nm, self.ops)
         return value / self.electrolyte.mass_density_0
 
@@ -176,7 +177,15 @@ class NondimensionalCoefficients:
     @property
     def permittivity_reads_wall(self) -> bool:
         """Whether ``eps~_r`` takes a wall fit, so that it varies with the distance field."""
-        correction = self.electrolyte.correction("permittivity")
+        return self._reads_wall("permittivity")
+
+    @property
+    def density_reads_wall(self) -> bool:
+        """Whether ``rho~`` takes a wall fit, so that it varies with the distance field."""
+        return self._reads_wall("density")
+
+    def _reads_wall(self, kind: PropertyKind) -> bool:
+        correction = self.electrolyte.correction(kind)
         return bool(getattr(correction, "use_wall", False)) and (
             getattr(correction, "wall_form", None) is not None
         )

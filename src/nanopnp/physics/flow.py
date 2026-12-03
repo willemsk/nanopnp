@@ -56,11 +56,20 @@ def continuity(context: Context) -> Expression:
 
 
 def density_continuity(context: Context) -> Expression | None:
-    """Return PHY-07's density continuity ``u~ . grad(rho~)``; None for a constant density."""
+    """Return the density's transport ``u~ . grad(rho~)``; None for a constant density."""
     trial = context.trial
-    if trial.density is None:
+    density = trial.density
+    # A density that no fit moves is a number: its gradient is zero.
+    if density is None or isinstance(density, int | float):
         return None
-    gradient = state_gradient(context.ops, trial.density, trial.coefficients, trial.variables)
+    coefficients = trial.coefficients
+    gradient = state_gradient(
+        context.ops,
+        density,
+        coefficients,
+        trial.variables,
+        reads_wall=coefficients.density_reads_wall,
+    )
     return context.ops.dot(trial.functions[VELOCITY], gradient)
 
 

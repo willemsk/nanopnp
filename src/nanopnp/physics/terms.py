@@ -20,7 +20,7 @@ __all__ = [
     "LINEARISED_POISSON_BOLTZMANN",
     "POISSON_ALONE",
     "POISSON_BOLTZMANN",
-    "PORE_CHARGE_FORCE",
+    "PORE_CHARGE_FORCE_RECORD",
     "SYMBOLS",
     "WITHOUT_FLOW",
     "Corrected",
@@ -42,7 +42,7 @@ LEFT = "<left>"
 """Where a host equation takes the parts that join its left side."""
 
 READS = "<reads>"
-"""Where a note names the corrected properties the model reads, and those without a wall part."""
+"""Where a note names the corrected properties the model reads."""
 
 
 @dataclass(frozen=True)
@@ -104,7 +104,7 @@ class Written:
 
 @dataclass(frozen=True)
 class Corrected:
-    """A corrected property of PHY-10, as the equations write it corrected and at ``X^0``.
+    """A property the corrections' law corrects, as the equations write it and at ``X^0``.
 
     Parameters
     ----------
@@ -113,8 +113,6 @@ class Corrected:
     swaps
         Each text the equations write while the property is corrected, and what they write in
         its place while its correction is none, applied in order.
-    wall
-        Whether the property has a wall factor.
     read_by
         The term whose being in force makes the model read the property, or None: always.
     vanish
@@ -125,7 +123,6 @@ class Corrected:
 
     symbol: str
     swaps: tuple[tuple[str, str], ...]
-    wall: bool = True
     read_by: str | None = None
     vanish: tuple[str, ...] = ()
     note: str = ""
@@ -145,7 +142,6 @@ CORRECTED: dict[str, Corrected] = {
             (rf"\varepsilon_r({_DRIVER}, \mathbf{{x}})", r"\varepsilon_r(\mathbf{x})"),
             (r"\varepsilon_{r,f}", r"\varepsilon_{r,f}^0"),
         ),
-        wall=False,
         vanish=("Dielectric decrement",),
         note=r"In the electrolyte, $\varepsilon_{r,f} = \varepsilon_{r,f}^0$.",
     ),
@@ -153,12 +149,11 @@ CORRECTED: dict[str, Corrected] = {
     "density": Corrected(
         r"\varrho",
         ((r"\varrho", r"\varrho^0"),),
-        wall=False,
         read_by="Variable density",
         vanish=("Variable density", "Density continuity"),
     ),
 }
-"""The five corrected properties of PHY-22, by the name of their case leaf, in the order a note
+"""The five corrected properties, by the name of their case leaf, in the order a note
 names them."""
 
 _IONIC_STRENGTH = r"I = \tfrac{1}{2} \sum_i z_i^2 c_i"
@@ -226,10 +221,7 @@ def written(
     def reads(note: str) -> str:
         if READS not in note:
             return note
-        walless = [corrected.symbol for corrected in read if not corrected.wall]
-        listed = f"$X$ is {_named(corrected.symbol for corrected in read)}." + (
-            f" $f^w = 1$ for {_named(walless)}." if walless else ""
-        )
+        listed = f"$X$ is {_named(corrected.symbol for corrected in read)}."
         return note.replace(READS, listed)
 
     def driven(text: str) -> str:
@@ -447,8 +439,8 @@ _MANTISSA = f"{CONCENTRATION_FLOOR_M / 10.0**_EXPONENT:.3g}"
 _FLOOR = ("" if _MANTISSA == "1" else rf"{_MANTISSA} \times ") + f"10^{{{_EXPONENT}}}"
 _CLAMPS = (
     rf" Each $c_i$ is clamped to $[{_FLOOR}\,\mathrm{{M}}, c_{{\max}}]$ before "
-    r"$\langle c \rangle$ is formed. A correction with its bulk part off has $f^c = 1$, and with "
-    r"its wall part off, $f^w = 1$."
+    r"$\langle c \rangle$ is formed. A correction with its bulk part off, or no bulk fit, has "
+    r"$f^c = 1$, and with its wall part off, or no wall fit, $f^w = 1$."
 )
 
 
@@ -587,7 +579,7 @@ POISSON_ALONE = Term(
     note=r"The electrolyte is water with no ions, at $\varepsilon_{r,f}^0$.",
 )
 
-PORE_CHARGE_FORCE = Term(
+PORE_CHARGE_FORCE_RECORD = Term(
     "Pore-charge force",
     "NUM-28",
     r"-\rho_{\mathrm{pore}}(\mathbf{x})\, \nabla \phi",

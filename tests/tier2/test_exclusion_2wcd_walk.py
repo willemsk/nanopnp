@@ -59,7 +59,9 @@ numerics:
 
 
 def _solid_gradient_force_pN(run: ReopenedRun) -> float:
-    # REV-257: the axial force of the blend's new part, chi grad(eps_p), on the run's state.
+    # REV-257: the axial force of the blend's new part, chi grad(eps_p), on the run's state, over
+    # every material: zero in each solid, where grad(eps_p) is, and in the electrolyte, where chi
+    # is, so it is the exclusion layer's.
     import ngsolve as ngs
 
     solution = run.solution
@@ -70,9 +72,7 @@ def _solid_gradient_force_pN(run: ReopenedRun) -> float:
     field = ngs.grad(solution.potential)
     density = -0.5 * ngs.InnerProduct(field, field) * solid.chi * solid.solid_gradient[1]
     order = int(run.resolved.model_options.get("order", AXISYMMETRIC.element_order))
-    work = AXISYMMETRIC.at_order(order).integrate(
-        density, mesh, definedon=mesh.Materials(model.fluid), what="the chi grad(eps_p) force"
-    )
+    work = AXISYMMETRIC.at_order(order).integrate(density, mesh, what="the chi grad(eps_p) force")
     return 2.0 * math.pi * model.scales.force_N * work * 1e12
 
 
@@ -137,6 +137,6 @@ def test_ver59_2wcd_with_the_shell_and_a_derived_chi_walks_to_the_report(  # typ
         {record.name: round(record.seconds, 2) for record in result.stages},
     )
     logger.info(
-        "REV-257 2WCD: the axial force of chi grad(eps_p) in the fluid is %+.6e pN",
+        "REV-257 2WCD: the axial force of chi grad(eps_p) outside the solids is %+.6e pN",
         _solid_gradient_force_pN(reopen(result.directory, store=store)),
     )

@@ -29,10 +29,10 @@ from nanopnp.physics.stabilisation import (
 from nanopnp.physics.terms import (
     CLASSICAL,
     EPNP_NS_TERMS,
+    PORE_CHARGE_FORCE_RECORD,
     WITHOUT_FLOW,
     Term,
 )
-from nanopnp.physics.terms import PORE_CHARGE_FORCE as PORE_CHARGE_FORCE_RECORD
 
 __all__ = [
     "BODY_FORCE",
