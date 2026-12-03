@@ -52,6 +52,7 @@ __all__ = [
     "reads_distance",
     "reads_wall",
     "restore",
+    "restore_rung",
     "save",
     "single_rung",
     "wall_distance_field",
@@ -684,6 +685,34 @@ def restore(
     StateMismatchError
         If the payload does not describe this case, mesh, discretisation or model.
     """
+    solution, _ = restore_rung(
+        path,
+        resolved=resolved,
+        mesh_artefact=mesh_artefact,
+        fields=fields,
+        charge_artefact=charge_artefact,
+    )
+    return solution
+
+
+def restore_rung(
+    path: Path,
+    *,
+    resolved: ResolvedCase,
+    mesh_artefact: Artefact | None = None,
+    fields: ResolvedFields | None = None,
+    charge_artefact: Artefact | None = None,
+) -> tuple[ModelSolution, Rung]:
+    """Return the solution stored at ``path`` and the ladder's top rung it was solved as.
+
+    The rung solves the case again from the solution, as a sweep's neighbour is solved; a
+    switch set on its model solves the case with that switch (:func:`restore` says the rest).
+
+    Raises
+    ------
+    StateMismatchError
+        If the payload does not describe this case, mesh, discretisation or model.
+    """
     import ngsolve as ngs
     import numpy as np
 
@@ -724,7 +753,7 @@ def restore(
     keywords = residual_keywords(top)
     residual = ngs.BilinearForm(space)
     residual += model.residual_form(space, top.measures, state=state, **keywords)
-    return ModelSolution(
+    solution = ModelSolution(
         model=model,
         space=space,
         state=state,
@@ -734,3 +763,4 @@ def restore(
         solid_fraction=keywords.get("solid_fraction"),
         solid_fraction_gradient=keywords.get("solid_fraction_gradient"),
     )
+    return solution, top

@@ -20,6 +20,7 @@ from test_mms import BOUNDARIES, LENGTH_NM, MESH_SIZES_NM, RADIUS_NM, _model
 from nanopnp import Case, Session
 from nanopnp.cli import main
 from nanopnp.core.constants import AVOGADRO
+from nanopnp.core.scaling import Scales
 from nanopnp.geometry.contour import innermost_crossings
 from nanopnp.geometry.profile import load_profile
 from nanopnp.io.store import Store
@@ -146,10 +147,7 @@ def _pore_indicator(mesh: ngs.Mesh) -> ngs.GridFunction:
 
 
 # VAL-17
-def _in_pore(directory: Path, store: Store) -> dict[str, float]:
-    run = reopen(directory, store=store)
-    solution = run.solution
-    scales = run.scales
+def _in_pore(solution: ModelSolution, scales: Scales) -> dict[str, float]:
     mesh = solution.space.mesh
     inside = _pore_indicator(mesh)
     weight = inside * ngs.x
@@ -198,7 +196,8 @@ def _solve_example_05(root: Path, mesh: Path) -> tuple[dict[str, float], dict[st
     store = Store(example / "store")
     with contextlib.chdir(example):
         result = Session(store).run(Case.load(Path(CASE_NAME)))
-        return _numbers(result.quantities), _in_pore(result.directory, store), example
+        run = reopen(result.directory, store=store)
+        return _numbers(result.quantities), _in_pore(run.solution, run.scales), example
 
 
 def _restored(example: Path, extra: int) -> ModelSolution:
