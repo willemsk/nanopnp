@@ -1,6 +1,6 @@
 # WP7.06 — The shell's numbers into the library
 
-**Status: planned, not started.**
+**Status: in progress.**
 Planned on 3 December 2026 on the code at `078128e`, under `/np-carry`, the draft and the rest by Fable 5.2 at
 high effort. It inherits WP7.04's reader of a field, `post.fields.field_at`, and the library's two existing makers
 of a view's numbers, `plot/data.py` and `charge.stage.StoredLattice`.
@@ -236,7 +236,7 @@ residues or within the tolerance. `tools.py` keeps the rounding and the warning'
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/post/deployed.py`, `gui/render.py`, `gui/charge.py`, `gui/web/plane.py`, `gui/web/meso.py`,
+- [x] 1. `src/nanopnp/post/deployed.py`, `gui/render.py`, `gui/charge.py`, `gui/web/plane.py`, `gui/web/meso.py`,
   `docs/project/modularity-layering.yaml`, `tests/tier1/test_deployed.py`, `tests/tier1/test_gui_render.py`,
   `tests/tier1/test_meso_charge.py`: the deployed coefficient and its element means (D2, D3); done when `tests/tier1/test_deployed.py`,
   `tests/tier1/test_gui_render.py`, `tests/tier1/test_meso_charge.py`, `tests/tier1/test_layering.py` and
