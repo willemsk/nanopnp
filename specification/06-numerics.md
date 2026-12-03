@@ -93,11 +93,13 @@ Under `physics.inertia` the left side gains `+ ∫ ϱ (u·∇)u·v r dr dz` (`ϱ
 NOTE (NUM-04, PHY-07; §8.2.37 AM2; RUL-7.09-1 to RUL-7.09-3): PHY-07's density continuity, the reference's
 hand-added `∫ (u·∇ϱ) q r dr dz`, is assembled only under `physics.density_continuity`, off by default, as the
 term `Density continuity`, where the continuity row reads `−∫ q (ϱ d̂iv u + u·∇ϱ) r dr dz`; by default the
-assembled `ϱ (u·∇)u` is PHY-07's `(u·∇)(ϱu)` only where `u·∇ϱ = 0`. WP7.09 measures the term's effect on each
+assembled `ϱ (u·∇)u` is PHY-07's `(u·∇)(ϱu)` only where `u·∇ϱ = 0`. WP7.09 measured the term's effect on each
 quantity VAL-16 and VAL-17 compare, on the five frozen ClyA cases as they are and on example 02's charged
-pore: a change of 10⁻³ relative or more at any of them keeps REV-223 open for Phase 12's comparison with the
-published results, and a smaller one closes it. The default stays off either way (§8.2.51 BA3, BA5; §8.2.53
-BC7).
+pore, against a bound of 10⁻³ relative: the largest change is the electro-osmotic flow rate's, 2.25 × 10⁻⁴ on
+example 02 (1.15 × 10⁻⁴ on the ClyA cases, at 0.05 M and −200 mV); the currents, the transport number and the
+in-pore averages change by 4.13 × 10⁻⁶ or less. No compared quantity moves, so REV-223 is closed; Phase 12's
+comparison with the reference report settles which continuity the model states. The default stays off
+(§8.2.51 BA3, BA5; §8.2.53 BC7).
 
 **NUM-05.** The cylindrical hoop-strain term `2η u_r v_r / r²` SHALL be assembled. After
 multiplication by the `r` weight it appears as `2η u_r v_r / r`, which is integrable because
