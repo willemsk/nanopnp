@@ -22,6 +22,7 @@ from pydantic import BaseModel
 
 import nanopnp
 from nanopnp import Case, Session
+from nanopnp.api.reproduce import ReproductionError, check_extensions
 from nanopnp.charge import fields
 from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, classify
@@ -609,3 +610,28 @@ def test_fr27_the_stage_door_refuses_what_a_session_refuses(
 ) -> None:
     with extension.INSTALLED_STAGES.scoped(), pytest.raises(InvalidValueError, match=refusal):
         _declared().stage(function, name=name)
+
+
+def test_qr08_a_reproduction_reports_an_extension_that_moved_and_refuses_one_absent(
+    isolated: ExtensionState,
+) -> None:
+    with linear.SOLVERS.scoped():
+        _declared().solver("probe-solver", linear.UmfpackSolver)
+        loaded = extensions.used("solver", "probe-solver")
+        assert loaded is not None
+        same = loaded.summary()
+
+        def manifest(**moved: str) -> dict[str, object]:
+            return {"inputs": {"extensions": [{**same, **moved}]}}
+
+        assert check_extensions(manifest()) == ()
+        (version,) = check_extensions(manifest(version="9.9.9"))
+        assert version.key == "extensions.solver.probe-solver"
+        (digest,) = check_extensions(manifest(digest="0" * 64))
+        assert digest.current == {
+            "package": PACKAGE,
+            "version": VERSION,
+            "digest": loaded.digest,
+        }
+        with pytest.raises(ReproductionError, match=f"'absent' of {PACKAGE} {VERSION}"):
+            check_extensions(manifest(name="absent"))
