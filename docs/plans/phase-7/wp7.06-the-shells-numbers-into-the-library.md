@@ -253,7 +253,7 @@ residues or within the tolerance. `tools.py` keeps the rounding and the warning'
   when `tests/tier1/test_scenes.py`, `tests/tier1/test_gui_render.py`, `tests/tier1/test_backend_guard.py` and
   `tests/tier1/test_gui_viewmodels.py` pass. **Executor:** main
 - [x] 5. Compaction checkpoint. **Executor:** main
-- [ ] 6. `src/nanopnp/mesh/quality.py`, `gui/web/continuum_tools.py`, `gui/web/plane.py`,
+- [x] 6. `src/nanopnp/mesh/quality.py`, `gui/web/continuum_tools.py`, `gui/web/plane.py`,
   `tests/tier1/test_mesh_quality.py`: the quality bars (D5); done when `tests/tier1/test_mesh_quality.py`
   passes. **Executor:** main
 - [ ] 7. `src/nanopnp/structure/orient.py`, `gui/web/tools.py`, `tests/tier1/test_structure_axis.py`: the angles
