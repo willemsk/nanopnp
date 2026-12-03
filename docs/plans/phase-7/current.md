@@ -1,7 +1,7 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.08 and WP7.18 merged, WP7.09 built, its review
-next.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.08 and WP7.18 merged, WP7.09 reviewed, awaiting its
+merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -33,11 +33,11 @@ the checks with known answers catch a wrong sign.
   [WP7.06](wp7.06-the-shells-numbers-into-the-library.md), [WP7.07](wp7.07-the-librarys-shape.md),
   [WP7.08](wp7.08-the-entry-points.md), [WP7.18](wp7.18-a-fields-name-in-the-physics-model.md)); REV-7.04-1 and
   REV-7.05-1 stay open for WP7.11, REV-7.08-1 and REV-7.18-1 for Phase 8, and REV-7.18-3 is open.
-- **WP7.09, the model's open terms, is built** ([its plan](wp7.09-the-models-open-terms.md);
+- **WP7.09, the model's open terms, is reviewed** ([its plan](wp7.09-the-models-open-terms.md);
   [the rulings](../../../specification/history/wp7.09-the-models-open-terms.md), RUL-7.09-1 to RUL-7.09-3): PHY-07's
   density continuity behind `physics.density_continuity`, measured (NUM-04's NOTE); NUM-28's pore-charge force; the
   blend's continuous `ε_p`; the drawn equations; the correction file's comments. REV-223, REV-224, REV-230 and
-  REV-257 are fixed, and REV-255's equations.
-- **Next:** `/np-ship wp 7.09`; the author merges its pull request; then WP7.10's plan.
+  REV-257 are fixed, and REV-255's equations; REV-7.09-1 (grad-div under the density continuity) is open for Phase 12.
+- **Next:** the author merges pull request 714 (the next alpha tag); then WP7.10's plan.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); the paper's
   figure data (the close).
