@@ -2,34 +2,42 @@
 
 ## Step
 
-Implement, at item 9: items 1 to 8 are done and ticked; item 8, the compaction checkpoint, ends this helper.
+Implement, done: items 1 to 10 are ticked, the plans and the stream's page say delivered and built, and PR #714 is
+open. The ship is next.
 
 ## Done
 
-- `28945e9` `test: log REV-257's force on 2wcd-shell's walk (WP7.09 item 7)`.
-- `fe74f2d` `test: VER-59's stage-ten key at algorithm revision 2 (WP7.09 item 6)`, the land's fix.
-- `77cb270` `test: VER-62's walks re-recorded for the blend and the density continuity (WP7.09 item 7)`, with
-  item 7's Outcome in the plan.
-- `143cf00` `docs: tick WP7.09 item 7, the walks`.
-- This commit: item 8's tick and this note.
+- `ed2eda48` `feat: the drawn equations follow the corrections set to none (WP7.09 item 9)`; `3571939d` its tick.
+- `f3e810dd` `docs: the correction file's comments corrected, and the package's records (WP7.09 item 10)`, with
+  VER-59's stage-ten key re-recorded in `tests/tier2/test_exclusion_keys.py`.
+- `b86a6a17` `docs: tick WP7.09 item 10; the package delivered in its plans`.
+- PR #714, `feat: WP7.09 — the model's open terms: …`, opened against `main` on this branch; its body holds the
+  Measured lines up to item 8.
+- This commit: this note.
 
 ## Measured
 
-- Item 7's done-criterion on `2f0e6f70`: `tests/tier2/test_guard_numbers.py` and
-  `tests/tier2/test_exclusion_2wcd_walk.py` under `--nightly`, `-n 2`: 8 passed in 110.16 s, exit 0, on
-  `linux-x86_64/X86_V3`; every walk's same-mesh drift 0.000e+00, `2wcd-shell` and `guard-density-continuity`
-  included.
-- Measured (plan): 1 session, 2 sub-agents, 0.9 agent hours, 4 touches; claude-fable-5-2 0.15 M out, 20 M
-  cached, claude-opus-5-5 0.06 M out, 10 M cached.
-- Measured (implement, to item 4): 1 session, 3 sub-agents, 1.4 agent hours, 1 touch; claude-opus-5-5 0.09 M
-  out, 25 M cached.
-- Reading: agent-a5c82457bd3de199c (np-implement wp 7.09, first window) 11,709 words of project text before
-  the first edit; agent-a1e0a1746838d9206 3,387 words; agent-ab12009a17df32616 9,097 words.
+- Item 9's render, `/np-gui render shell --only physics`: 32 shots, 0 page errors, 0 console errors, 0 contrast
+  findings; 32 shots carry the tree's selected-fill finding (1.2:1) and 2 a hidden input's target finding, the
+  same on a render of `f9611e41`.
+- Item 10: `uv run just docs` exit 0; `tests/tier2/test_exclusion_keys.py` 2 passed; the correction file's
+  sha256 `38f07876…` to `e47446f5…`; stage-ten key `d0d89166…` to `445e0d6a…`.
+- Reading (this helper, np-implement wp 7.09, items 9 and 10): about 8,000 words of project text before the first
+  edit, estimated, not counted.
 
 ## Decided
 
-- Item 7's fold is `--update`, not `--replace` (its Outcome says why); the exclusion layer's +0.022 pN is a probe,
-  not logged by the test.
+- `terms.CORRECTED` holds each property's swaps and the terms a constant property empties; `written` leaves those
+  out, and the page's `term_state` lists them under *Not in force* as "<property> is none, so the term adds
+  nothing". The kernel's `Term.correction` is unchanged: it would have changed what the kernel assembles.
+- With no corrected property read, the corrections' record is PHY-21's, or, where the steric flux stays, a PHY-22
+  record `f^c = f^w = 1`. `Written.declared` names the model's own term, so the case badge is the declared term's
+  (VER-03 on `epnp-ns`'s, VER-17 on `pnp-ns`'s).
+- With diffusivity and mobility both constant, the flux's parts join the bracket on its line.
+- `WITHOUT_FLOW` loses its `Corrections` record: the note is composed from the properties read.
+- REV-255 stays `accepted`, its equations part marked fixed; the rest is Phase 8's.
+- The first change of this helper was made by a shell script, not an edit tool (AZ17): a slip, no effect on the
+  tree.
 
 ## Open
 
@@ -37,10 +45,6 @@ None.
 
 ## Next
 
-Item 9, the drawn equations (D7; REV-255), as the plan's *Implementation details*, item 9, says. Start in
-`src/nanopnp/physics/terms.py:written` (line 92), giving it `*, constant=(), driver="average"` and a table mapping
-`diffusivity`, `mobility`, `viscosity`, `permittivity` and `density` to the corrected symbol and its `X^0`; then
-its one caller, `src/nanopnp/gui/web/physics_tools.py:draw_equations` (line 936), passing the leaves the page
-shows. The item changes a screen: read the `impeccable:impeccable` craft floor first, and run
-`/np-gui render <target>` and read the changed screen before the commit (`np-implement/wp.md`, *How the work
-lands*). Out of test scope (§8.2.13 N1): done when the code and the review say so. Then item 10.
+Run `/np-ship wp 7.09` on PR #714 (`.claude/skills/np-ship/SKILL.md`, then `np-ship/wp.md` §0): the `/code-review`
+hunt and the `np-reviewer`'s review of the whole package, items 1 to 10. Add this helper's Measured line to the
+PR's **Measured** before the review.
