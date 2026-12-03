@@ -269,7 +269,7 @@ residues or within the tolerance. `tools.py` keeps the rounding and the warning'
   passes. **Executor:** main
 - [x] 7. `src/nanopnp/structure/orient.py`, `gui/web/tools.py`, `tests/tier1/test_structure_axis.py`: the angles
   and the membrane warning (D1, D6); done when `tests/tier1/test_structure_axis.py` passes. **Executor:** main
-- [ ] 8. `changelog.d/wp7.06.md`, this plan's Outcome and `docs/plans/phase-7/current.md` (D5, D8); done when the
+- [x] 8. `changelog.d/wp7.06.md`, this plan's Outcome and `docs/plans/phase-7/current.md` (D5, D8); done when the
   land's push gate passes. **Executor:** main
 
 > **Outcome — built as planned; the sketch's signatures hold, with three additions.** `ElementMeans.read` is a
