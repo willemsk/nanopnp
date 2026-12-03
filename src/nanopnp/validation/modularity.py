@@ -8,7 +8,6 @@ from collections import Counter, defaultdict
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
-from itertools import pairwise
 from pathlib import Path
 
 import yaml
@@ -37,7 +36,6 @@ VERSION_LITERAL = re.compile(r"(?<![\w/.-])v(\d+)\.(\d+)(?!\d)")
 # `findings.ITEM_ID`'s pattern, written out: the measurement imports nothing of the package it
 # measures, and a VER-61 test holds the two equal.
 REVIEW_ROW = re.compile(r"\bREV-(?:p\d+-\d+|\d+(?:\.\d+)?-\d+|\d+)\b")
-MILESTONE = re.compile(r"^## \[(\d+)\.(\d+)\.0\]", re.MULTILINE)
 
 BACKEND_PACKAGES: frozenset[str] = frozenset({"ngsolve", "netgen"})
 
@@ -1190,43 +1188,6 @@ def version_literals(
             if VERSION_LITERAL.search(text):
                 found.append((module.path, line, text))
     return tuple(sorted(found))
-
-
-def tagged_releases(changelog_text: str) -> tuple[str, ...]:
-    """Return the releases ``CHANGELOG.md`` records as tagged, oldest first.
-
-    Parameters
-    ----------
-    changelog_text
-        The text of ``CHANGELOG.md``.
-
-    Raises
-    ------
-    ValueError
-        If the text names no release, or a release is missing from the sequence.
-    """
-    found = sorted({(int(major), int(minor)) for major, minor in MILESTONE.findall(changelog_text)})
-    if not found:
-        raise ValueError("the changelog names no release: no '## [X.Y.0]' heading")
-    first_major, first_minor = found[0]
-    opening = 1 if first_major == 0 else 0  # there was never a v0.0
-    if first_minor != opening:
-        raise ValueError(
-            f"the changelog skips v{first_major}.{opening}: its oldest release is "
-            f"v{first_major}.{first_minor}, and nothing before it"
-        )
-    for (major, minor), (after_major, after_minor) in pairwise(found):
-        if after_major == major and after_minor != minor + 1:
-            raise ValueError(
-                f"the changelog skips v{major}.{minor + 1}: it records v{major}.{minor} "
-                f"and v{after_major}.{after_minor} but nothing between"
-            )
-        if after_major != major and after_minor != 0:
-            raise ValueError(
-                f"the changelog skips v{after_major}.0: it records v{major}.{minor} "
-                f"and v{after_major}.{after_minor} but nothing between"
-            )
-    return tuple(f"v{major}.{minor}" for major, minor in found)
 
 
 def _matrix(relation: Mapping[tuple[str, str], Collection[ImportEdge]], nodes: list[str]) -> str:
