@@ -1,6 +1,17 @@
 # WP7.06 — The shell's numbers into the library
 
-**Status: in progress.**
+**Status: delivered, 3 December 2026.**
+The numbers the workbench worked out itself are the library's, each beside the data it reads with a Tier 1 test
+that imports no `gui` module (QR-13; RUL-7.06-1; D1, D2): the deployed coefficient and its element means,
+`post/deployed.py`; the block means, `charge.stage.StoredLattice.block_means`; the two colour-scale rules and the
+cuts, `plot/data.py`; the quality bars, `mesh/quality.py`, one rule, a bar counting what its click fills
+(RUL-7.06-2; D5); the axis's angles and the membrane offset, `structure/orient.py`; the data of the two 3D scenes,
+`post/scenes.py` (D9). `gui/render.py` imports no backend, and the row `gui → numerics` goes. VER-60:
+`tests/tier1/test_deployed.py`, `test_charge_fields.py`, `test_scenes.py`; VER-44: `test_scenes.py`; the rest
+in `test_figures.py`, `test_mesh_quality.py`, `test_structure_axis.py`. Live: a view's number is computed in the
+library and drawn by the shell; a charge's scale and a field map's keep their two rules until Phase 8's design
+round; `gui` stays in VER-65's set through `gui/web/selftest.py`; REV-7.06-1 waits for WP7.07.
+
 Planned on 3 December 2026 on the code at `078128e`, under `/np-carry`, the draft and the rest by Fable 5.2 at
 high effort. It inherits WP7.04's reader of a field, `post.fields.field_at`, and the library's two existing makers
 of a view's numbers, `plot/data.py` and `charge.stage.StoredLattice`.
@@ -260,6 +271,16 @@ residues or within the tolerance. `tools.py` keeps the rounding and the warning'
   and the membrane warning (D1, D6); done when `tests/tier1/test_structure_axis.py` passes. **Executor:** main
 - [ ] 8. `changelog.d/wp7.06.md`, this plan's Outcome and `docs/plans/phase-7/current.md` (D5, D8); done when the
   land's push gate passes. **Executor:** main
+
+> **Outcome — built as planned; the sketch's signatures hold, with three additions.** `ElementMeans.read` is a
+> classmethod; `MapScale` has `ends`, `(low, high)`, which the shell reads; `render_charge` takes its `limit` and
+> range from `colour_scale(scene.sampled)`, `.largest` and `.full()`. `axial_cuts` samples z in nm as the shell's
+> `_z_samples` did, so a cut's samples are the shell's to the bit. `angles_of_axis` returns azimuth 0 on z in
+> either sense, where `atan2(−0.0, −0.0)` gives −180°. The block means' refusal of a block under one node has no
+> test: it is no numerical gate (§8.2.13 N1). `tests/tier1/test_meso_charge.py` imports `_volumes_m3` from
+> `test_deployed.py`. Each item's test files passed before its commit; the land runs Tiers 1 and 2. Measured cost
+> to the build: plan 0.5 agent hours, two sub-agents; build 1 session, 1 sub-agent, 0.5 agent hours for items 1 to
+> 5, the rest in the carry's figures.
 
 ### Verification
 
