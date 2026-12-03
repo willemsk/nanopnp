@@ -1,7 +1,7 @@
 # WP7.09 — The model's open terms
 
-**Status: draft; three decisions are with the author (D1, D2, D3).** Drafted on 3 December 2026 on the code at
-`ffef379`, under `/np-carry`, by Fable 5.2 at high effort. It inherits WP6.12's kernel and WP7.01's re-pin
+**Status: planned, not started.** Drafted on 3 December 2026 on the code at `ffef379`, under `/np-carry`, by Fable
+5.2 at high effort; the rulings recorded and the plan finished by Opus 5.5 at high effort. It inherits WP6.12's kernel and WP7.01's re-pin
 procedure.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
@@ -26,10 +26,9 @@ measurement could mislead: the repository's five ClyA cases carry no pore charge
 small; the report says which numbers were judged where. A stored number could move too far: the package stops
 and asks.
 
-**Your call.** Which equation does the model state for the flow? *Recommendation:* keep today's and build the
-other as a setting; the reference report settles it later. Which cases stand for the reference case?
-*Recommendation:* the five as they are, with the charged example pore. How large a change counts?
-*Recommendation:* one part in a thousand, as the last re-pin was ruled.
+**Your call.** The plan's merge. You ruled the three questions as recommended: the other equation built as a
+setting and measured, the reference report settling it later; the five cases with the charged example pore; one
+part in a thousand.
 
 ## Execution brief
 
@@ -42,17 +41,17 @@ corrections; the correction file's comments. VER-62 takes one re-pin, `2wcd-shel
 
 **Pointers.** PHY-07; PHY-08; PHY-16; PHY-20; PHY-23; NUM-04; NUM-18's NOTE; NUM-28; NUM-29; §4.6; §5.3.1;
 §5.4.4; FR-25; QR-13; VER-18; VER-22; VER-62; VER-80; VER-81; VER-82; §8.2.37 AM2; §8.2.49 AY6; §8.2.51 BA3;
-§8.2.62 BL2; RUL-7.01-4. The finishing commit amends PHY-07's NOTE, NUM-28 and its NOTE, PHY-20's
-and PHY-23's NOTEs, §5.3.1, §4.6's row 2, VER-18, VER-22 and VER-80; item 10 writes the measured
-move into NUM-04's NOTE.
+§8.2.62 BL2; RUL-7.01-4; RUL-7.09-1 to RUL-7.09-3. The plan's commit amends PHY-07's NOTE, PHY-22's table,
+PHY-20's and PHY-23's NOTEs, §4.6's row 2, NUM-04's, NUM-18's and NUM-28's NOTEs, §5.3.1, VER-18, VER-22, VER-62,
+VER-80 and VER-82; item 10 writes the measured move into NUM-04's NOTE.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. The flow's continuity | The default row stays `ϱ ∇·u = 0`. A kernel term `Density continuity` (PHY-07) adds `ũ·∇ϱ̃` to the `continuity` slot, so the row reads `∇·(ϱu) = 0`, under a switch `density_continuity` at `physics.density_continuity`: off by default, requiring `flow` and `variable_density`, a deviation in the manifest when on, and left out of the case hash and the model options while off. `guard-density-continuity` pins it on example 02 (VER-80) | PHY-07 gives the reference's hand-added term and not its sign against the reference's own continuity row, which the knowledge base does not hold; under one reading the reference's net row is today's. A deviation goes behind a flag, default off (the physics rules). **With the author** |
-| D2. The measurement's cases | The five frozen ClyA cases as written, each solved by the ladder, then with the switch on by one Newton solve from that state; and example 02's charged pore, by the guard walk against `example-02-epnpns`. The frozen cases name no pore charge, so the flow rate is judged on example 02 and recorded on the five | §8.2.37 AM2 names "the reference case at the envelope's corners"; the delivered charge table is not in the repository. §8.2.51 BA3: nothing is compared with the paper. **With the author** |
-| D3. The size of a move | One bound, 10⁻³ relative. The term *moves* a quantity that VAL-16 or VAL-17 compares when it changes by 10⁻³ at any case: REV-223 then stays open with the table for Phase 12, and otherwise closes; the default stays. A re-pin holds §8.2.62 BL2's conditions: the old pins to 10⁻⁸ with the change undone; each moved quantity within 10⁻³ of its old pin; VER-12 to VER-22, VER-31, VER-42 and VER-77 unchanged; a miss stops for the author | Phase decision 11; published values carry two to three figures; RUL-7.01-4 ruled 10⁻³ before. **With the author** |
+| D1. The flow's continuity | The default row stays `ϱ ∇·u = 0`. A kernel term `Density continuity` (PHY-07) adds `ũ·∇ϱ̃` to the `continuity` slot, so the row reads `∇·(ϱu) = 0`, under a switch `density_continuity` at `physics.density_continuity`: off by default, requiring `flow` and `variable_density`, a deviation in the manifest when on, and left out of the case hash and the model options while off. `guard-density-continuity` pins it on example 02 (VER-80) | PHY-07 gives the reference's hand-added term and not its sign against the reference's own continuity row, which the knowledge base does not hold. Ruled by the author: not settled now, built and measured (RUL-7.09-1) |
+| D2. The measurement's cases | The five frozen ClyA cases as written, each solved by the ladder, then with the switch on by one Newton solve from that state; and example 02's charged pore, by the guard walk against `example-02-epnpns`. The frozen cases name no pore charge, so the flow rate is judged on example 02 and recorded on the five | §8.2.37 AM2 names "the reference case at the envelope's corners"; the delivered charge table is not in the repository. §8.2.51 BA3: nothing is compared with the paper. Ruled by the author (RUL-7.09-2) |
+| D3. The size of a move | One bound, 10⁻³ relative. The term *moves* a quantity that VAL-16 or VAL-17 compares when it changes by 10⁻³ at any case: REV-223 then stays open with the table for Phase 12, and otherwise closes; the default stays. A re-pin holds §8.2.62 BL2's conditions: the old pins to 10⁻⁸ with the change undone; each moved quantity within 10⁻³ of its old pin; VER-12 to VER-22, VER-31, VER-42 and VER-77 unchanged; a miss stops for the author | Ruled by the author: 10⁻³ for both, settling the phase plan's open decision 11 (RUL-7.09-3) |
 | D4. The pore charge's force | `Pore-charge force` (NUM-28), density `−ρ̃_pore ∇φ̃`, a kernel term in `MAXWELL_FORCES` and in no model's list: the momentum does not carry it (PHY-08). `F^em` subtracts the work of each of the three densities; `F^hd` stays | REV-224; AM2's "add the term". Decided by the plan |
 | D5. The blend's jump | `ε_p` is continuous in the electrolyte: a P1 field holding the nearest solid's value at each vertex; a solid keeps its own. `blend_gradient` gains `χ ∇ε_p`, so PHY-23's terms and `f_KH` carry it. `SOLVE_ALGORITHM_REVISION` moves to 2; `2wcd-shell` is re-pinned under D3; the new part's force is measured there, switch on | REV-257 allows an edge term or a smooth blend; an edge term needs skeleton integrals, a slot kind the kernel lacks. Decided by the plan |
 | D6. VER-18, extended | A second manufactured solution: the density's correction alone on, the switch on, 2 M, so that the term omitted or mis-signed leaves an error floor. It is the term's `verified_by` | A term enters the kernel with its oracle (§5.4.4; VER-81). Decided by the plan |
@@ -207,7 +206,7 @@ The table goes into this plan's Outcome and its largest entry into NUM-04's NOTE
 verified_by="VER-22")` and display record, and `MAXWELL_FORCES = (term(BODY_FORCE), term(DIELECTRIC_FORCE),
 <it>)`. `ModelSolution.fixed_charge: FixedCharge | None = None`, set by `CoupledModel.solve` and `restore`.
 `post/forces.py:_integrands` passes it to `model.context`; `_domain_force` adds the pore charge's work to the
-subtraction, integrated at `charge.rule_order`. VER-22 gains a case: the same sphere with a Gaussian charge
+subtraction, integrated at `charge.rule_order`; `_density` finds its term in `MAXWELL_FORCES` by name, as `term` looks in `COUPLED_TERMS` alone. VER-22 gains a case: the same sphere with a Gaussian charge
 centred in the fluid inside the shell.
 
 **Item 6, the blend.** `nearest_solid_permittivity` returns `mesh.MaterialCF(<each solid's value>,
@@ -225,8 +224,8 @@ restored, and the log holds each old and new value.
 `terms.py` maps each of `diffusivity`, `mobility`, `viscosity`, `permittivity` and `density` to its corrected
 symbol and its `X^0`. `draw_equations` passes the leaves the page shows.
 
-**Item 10, the file.** The header: six traps, eq. 5.23. The `0.62e1` lines: the article's supplement, the
-report and the thesis all print 6.2 nm⁻¹ (REV-227). The wall function's rationale, from
+**Item 10, the file.** The header: six traps, eq. 5.23. The `0.62e1` lines: the report writes it, and the ESI, the report
+and the thesis all give 6.2 nm⁻¹ (REV-227). The wall function's rationale, from
 `knowledge/01-physics-epnpns/04-rationale-worth-preserving.md`: Simakov's offset makes the function negative
 over the first 0.22 nm, and the clamp that Pederson et al. added left the dead zone.
 
@@ -252,7 +251,7 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
 - [ ] 6. `materials/fields.py`, `physics/dielectric.py`, `io/resolved.py`,
   `tests/tier1/test_dielectric_field.py`, `tests/tier1/test_forces.py`: the blend (D5); done when those two
   test files pass. **Executor:** main
-- [ ] 7. `tests/tier2/data/number_stability.json`, `tests/tier2/test_exclusion_2wcd_walk.py`: the walks
+- [ ] 7. `tests/tier2/data/number_stability.json`, `tests/tier2/test_exclusion_2wcd_walk.py`, `CONTRIBUTING.md`'s count of the walks: the walks
   recorded and folded, REV-257's force logged (D3, D5); done when `tests/tier2/test_guard_numbers.py` and
   `tests/tier2/test_exclusion_2wcd_walk.py` pass under `--nightly`, a `RUN` hand-back. **Executor:** main
 - [ ] 8. Compaction checkpoint. **Executor:** main
@@ -271,17 +270,15 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
 | `tests/tier1/test_switches.py`, `test_kernel.py` | 1 | VER-82; VER-81 | The unset key moves no hash and no option; the term changes its slot alone; the switch alone is refused | VER-81's 10⁻⁸ | `uv run pytest tests/tier1/test_switches.py` |
 | `tests/tier2/test_force_routes.py` | 2 | VER-22; NUM-28; NUM-29 | The surface route, with a charge in the fluid inside the shell whose own work exceeds 0.1 pN | NUM-29's 0.1 pN | `uv run pytest tests/tier2/test_force_routes.py` |
 | `tests/tier1/test_forces.py`, `test_dielectric_field.py` | 1 | VER-81 (c); PHY-20; PHY-23 | The split's densities written by hand with `χ ∇ε_p`; the field's vertex values and continuity across a fluid edge | 10⁻¹² | `uv run pytest tests/tier1/test_forces.py` |
-| `tests/tier2/test_guard_numbers.py`, `test_exclusion_2wcd_walk.py` | 2, `nightly` | VER-80; VER-62 | The golden's pins | The golden's | The first, with `--nightly` |
-| `tests/tier2/test_term_effects.py` | 2, `slow` | NUM-04; AM2 | Each solve's convergence; the changes are recorded, not gated | NUM-16 | *Implementation details*, item 3 |
+| `tests/tier2/test_guard_numbers.py`, `test_exclusion_2wcd_walk.py` | 2, `nightly` | VER-80; VER-62 | The golden's pins; `2wcd-shell` re-pinned only when its old pin holds 10⁻⁸ with D5 undone and each move is within 10⁻³ | The golden's; RUL-7.09-3 | Both files, with `--nightly` |
+| `tests/tier2/test_term_effects.py` | 2, `slow` | NUM-04; AM2 | Each solve's convergence; the changes recorded, not gated; REV-223 closes when each is below 10⁻³ | NUM-16; RUL-7.09-3 | *Implementation details*, item 3 |
 
 ### Out of scope
 
-- The term in the default model, and any comparison with the reference or paper: Phase 12 (BA3).
+- Which continuity the model states, from the report's Laminar Flow section (§2.5), the term in the default
+  model, and any comparison with the reference or paper: Phase 12 (BA3; RUL-7.09-1).
 - PHY-23's own manufactured solution and the ledger of oracles: WP7.12.
 
 ### Open questions
 
-- D1 to D3 are with the author. The reference report's Laminar Flow section (§2.5) prints the continuity
-  expression and the compressibility setting that settle D1's sign; the knowledge base holds neither.
-- The reference's hand-added expressions are transcribed without `2*pi*r`; NUM-04's NOTE writes the term with
-  the weight, and this plan follows it.
+None: D1 to D3 are ruled (RUL-7.09-1 to RUL-7.09-3).

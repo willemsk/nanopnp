@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -19,9 +19,8 @@ machine hours to compare with the paper. A project saved by version 0.7 opens wi
 package. The equations package and the continuation trial may move them on purpose; each is reviewed alone. A
 dependency update moves them a thousandth at most. A missed pass mark stops its package and comes to you.
 
-**Your call.** At two packages' plans: the boundary conditions of unequal reservoirs, and what counts as a moved
-number.
-*Recommendation:* rule each when its plan asks. By the close: the paper's figure data. *Recommendation:* send it;
+**Your call.** At one package's plan: the boundary conditions of unequal reservoirs.
+*Recommendation:* rule them when its plan asks. By the close: the paper's figure data. *Recommendation:* send it;
 without it the table holds only the values in the paper's text.
 
 ## Context
@@ -142,10 +141,13 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.08](wp7.08-the-entry-points.md), the entry points (FR-09; FR-25; FR-27; QR-08; QR-14; VER-94; RUL-7.08-1 to RUL-7.08-4; REV-6.17-1; REV-6.17-3), 3 December 2026 | A pore shape is a `geometry.shapes.PORE_SHAPES` entry, an outline or a drawing, its numbers keys of `geometry.pore` checked at resolution; a cylinder's case hash and region key are held. A charge form is a case's `inputs.charge.form`; a document naming an installed form is refused. An installed stage walks after the pipeline's own and before a session's, keying only its artefact. The manifest names each extension; a reproduction reports a moved one, compares no artefact hash then, and refuses an absent one. `API_VERSION` stays 0 |
 
-### WP7.09 — The model's open terms (AY6; REV-223, REV-224, REV-257, REV-255, REV-230)
+### WP7.09 — The model's open terms (AY6; RUL-7.09-1 to RUL-7.09-3; REV-223, REV-224, REV-257, REV-255, REV-230)
 
-PHY-07's density continuity, NUM-28's pore-charge force and the blend's jump written as terms of the kernel;
-`post/forces` shares them (R9). The one planned re-pin of VER-62. The author rules AM2's meaning at its plan.
+PHY-07's density continuity as a kernel term under `physics.density_continuity`, off by default, which continuity
+the model states left to Phase 12; its effect measured on the five frozen ClyA cases as they are and on example
+02's charged pore, a change of 10⁻³ keeping REV-223 open. NUM-28's pore-charge force and the blend's jump written
+as terms of the kernel; `post/forces` shares them (R9). VER-18 gains a varying density, VER-80 a seventh walk. The
+one planned re-pin of VER-62, stopped by a drift above 10⁻³.
 
 ### WP7.10 — Unequal reservoirs (FR-48; BC21)
 
@@ -197,7 +199,7 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 |---|---|---|
 | 1 to 9 | The results file, the entry points, the sequence, N1, the close's draft, the reading limit, the comparison, a miss, WP7.01's scope | **Settled by the author, 30 November 2026** (RUL-P7.1-1 to RUL-P7.1-9) |
 | 10 | The boundary conditions of unequal reservoirs | The author, at WP7.10's plan (BC21) |
-| 11 | What AM2's "moves one of them" means, and the drift that stops the re-pin | The author, at WP7.09's plan, before any measurement |
+| 11 | What AM2's "moves one of them" means, and the drift that stops the re-pin | **Settled by the author, 3 December 2026**: the term built behind a switch, off (RUL-7.09-1); measured on the five ClyA cases and example 02's charged pore (RUL-7.09-2); 10⁻³ for both (RUL-7.09-3) |
 | 12 | A pore shape's interface | **Settled by the author, 3 December 2026**: an outline or the whole drawing (RUL-7.08-1), its numbers keys of the pore (RUL-7.08-2); a charge form written in the case (RUL-7.08-3); one package (RUL-7.08-4) |
 | 13 | The names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run. The names after `Project` splits: **settled by the author, 3 December 2026**, six named parts and the old calls gone (RUL-7.07-1). A `raise` of a built-in class: **settled by the author, 1 December 2026**, classified now by one rule (RUL-7.02-1). A run above order 2: **settled by the author, 2 December 2026**, kept at ten points per cell and read exactly (RUL-7.04-1) |
 | 14 | A dependency update that moves a stored number | **Settled by the author, 1 December 2026**: recorded again within 10⁻³ of its pin, held beyond it (RUL-7.01-1, RUL-7.01-4) |
@@ -208,7 +210,7 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 | Item | Needed by | If it does not arrive |
 |---|---|---|
 | Merges | Each package | The stream waits |
-| The rulings of rows 10 and 11 | WP7.10, WP7.09 | That package waits and the next is planned |
+| The ruling of row 10 | WP7.10 | That package waits and the next is planned |
 | A ruling on a dependency update that misses VER-62's bound | WP7.01, if one does | The update stays at its old version, with its review item |
 | ParaView's reading of three exported files, if no headless ParaView installs | WP7.11 | REV-285 stays open, carried to Phase 8 |
 | The paper's figure data (D6) | WP7.17 | The table holds the values the paper states in its text, and no curve |
@@ -230,7 +232,7 @@ uv run just docs
 | WP7.06 | 1 | The moved numbers' tests, a 3D scene's against the solved field at its nodes among them; VER-61 |
 | WP7.07 | 1 | VER-61; VER-56 |
 | WP7.08 | 1, 2 | VER-94: a cone through each door of a shape against its closed form, a charge form written in the case conserving its charge, an installed stage walked and recorded, a reproduction reporting another version; beside VER-85 |
-| WP7.09 | 2 | VER-18, extended; VER-62 re-pinned; VER-80 |
+| WP7.09 | 1, 2 | VER-18, a second solution with a varying density and the term on; VER-22, a charge in the fluid; VER-62 re-pinned within 10⁻³ (RUL-7.09-3); VER-80's seventh walk; VER-81; VER-82 |
 | WP7.10 | 2 | The reversal potential's benchmark, proposed |
 | WP7.11 | 1 | FR-28's export read back |
 | WP7.12 | 2 | Two manufactured solutions, proposed; VER-03 |
@@ -238,16 +240,17 @@ uv run just docs
 | WP7.14, WP7.16 | none new | Reviewed; VER-62 |
 | WP7.15 | 2 | VER-62's walks at the trial's marks |
 
-The push gate walks two of VER-62's seven; the other five and VER-80's six carry `nightly` (BA14). WP7.01, WP7.09
-and WP7.15 run all thirteen with `--nightly` before they merge; the nightly run reads them after any other package.
+The push gate walks two of VER-62's seven; the other five and VER-80's seven carry `nightly` (BA14). WP7.01, WP7.09
+and WP7.15 run all of them with `--nightly` before they merge; the nightly run reads them after any other package.
 
 **The phase is complete when** (§8.1's gate; a miss of a new criterion is fixed or put to the author before its
 package merges, RUL-P7.1-8):
 
 1. **Tiers 1 and 2 pass on Linux, macOS and Windows**, Python 3.12 to 3.14, on the close's own full run, its pull
    request a draft until then (AY4; RUL-P7.1-5). No waiver.
-2. **VER-62's walks and VER-80's guards hold 10⁻⁸** in every package but WP7.09, WP7.15 on a full pass, and a
-   dependency update of WP7.01, which re-pins where each quantity is within 10⁻³ of its old pin (RUL-7.01-4;
+2. **VER-62's walks and VER-80's guards hold 10⁻⁸** in every package but WP7.09, which re-pins a walk it moves
+   within 10⁻³ of its old pin, the old pin holding 10⁻⁸ with the change undone (RUL-7.09-3), WP7.15 on a full pass,
+   and a dependency update of WP7.01, which re-pins where each quantity is within 10⁻³ of its old pin (RUL-7.01-4;
    three walks measured at 1.3 × 10⁻¹³). Predicted elsewhere: at most 3 × 10⁻¹², Phase 6's largest. A miss is
    reverted, or re-pinned by ruling (G10). WP7.01 re-pinned the thirteen at NGSolve 6.2.2608, the largest drift
    1.179 × 10⁻⁴ (2WCD charged).

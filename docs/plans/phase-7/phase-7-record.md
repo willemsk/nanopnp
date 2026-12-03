@@ -173,3 +173,23 @@ criterion 6:
 
 The In brief's call read "At three packages' plans: the boundary conditions of unequal reservoirs, what counts as a
 moved number, and what an outside pore shape must provide."
+
+## Amended 3 December 2026 (RUL-7.09-1 to RUL-7.09-3)
+
+At WP7.09's plan the author ruled that which continuity equation the model states is not settled now, the other
+built as a setting and measured; that the five frozen ClyA cases as they are, with example 02's charged pore,
+stand for the reference case; and that one part in a thousand is the size of a move, for the term's effect and
+for the re-pin's drift ([the record](../../../specification/history/wp7.09-the-models-open-terms.md)). The WP7.09
+entry read:
+
+> ### WP7.09 — The model's open terms (AY6; REV-223, REV-224, REV-257, REV-255, REV-230)
+>
+> PHY-07's density continuity, NUM-28's pore-charge force and the blend's jump written as terms of the kernel;
+> `post/forces` shares them (R9). The one planned re-pin of VER-62. The author rules AM2's meaning at its plan.
+
+Open decision 11's status read "The author, at WP7.09's plan, before any measurement". The author's supplies
+listed "The rulings of rows 10 and 11" for WP7.10 and WP7.09. The verification row read "VER-18, extended; VER-62
+re-pinned; VER-80", and the paragraph after the table "VER-80's six" and "run all thirteen". Criterion 2 began
+"**VER-62's walks and VER-80's guards hold 10⁻⁸** in every package but WP7.09, WP7.15 on a full pass, and a
+dependency update of WP7.01". The In brief's call read "At two packages' plans: the boundary conditions of unequal
+reservoirs, and what counts as a moved number. *Recommendation:* rule each when its plan asks."

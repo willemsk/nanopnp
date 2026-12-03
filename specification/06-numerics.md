@@ -90,10 +90,14 @@ Under `physics.inertia` the left side gains `+ ∫ ϱ (u·∇)u·v r dr dz` (`ϱ
 `physics.variable_density` off), and under `physics.variable_density` the continuity row reads
 `−∫ q ϱ d̂iv u r dr dz`; constant-density Stokes is both off.
 
-NOTE (NUM-04, PHY-07; §8.2.37 AM2): PHY-07's density continuity, the reference's hand-added
-`∫ (u·∇ϱ) q r dr dz`, is not assembled, so the assembled `ϱ (u·∇)u` is PHY-07's `(u·∇)(ϱu)` only where
-`u·∇ϱ = 0`. REV-223: Phase 7's equations package, measured against the published results in Phase 12
-(§8.2.49 AY6; §8.2.51 BA5; §8.2.53 BC7).
+NOTE (NUM-04, PHY-07; §8.2.37 AM2; RUL-7.09-1 to RUL-7.09-3): PHY-07's density continuity, the reference's
+hand-added `∫ (u·∇ϱ) q r dr dz`, is assembled only under `physics.density_continuity`, off by default, as the
+term `Density continuity`, where the continuity row reads `−∫ q (ϱ d̂iv u + u·∇ϱ) r dr dz`; by default the
+assembled `ϱ (u·∇)u` is PHY-07's `(u·∇)(ϱu)` only where `u·∇ϱ = 0`. WP7.09 measures the term's effect on each
+quantity VAL-16 and VAL-17 compare, on the five frozen ClyA cases as they are and on example 02's charged
+pore: a change of 10⁻³ relative or more at any of them keeps REV-223 open for Phase 12's comparison with the
+published results, and a smaller one closes it. The default stays off either way (§8.2.51 BA3, BA5; §8.2.53
+BC7).
 
 **NUM-05.** The cylindrical hoop-strain term `2η u_r v_r / r²` SHALL be assembled. After
 multiplication by the `r` weight it appears as `2η u_r v_r / r`, which is integrable because
@@ -347,9 +351,9 @@ Rationale: enabling the corrections last isolates their contribution to any conv
 
 NOTE (NUM-18): the ladder above is a fixed path, not a configuration. Flow is enabled at rung 6 and the
 corrections at rung 7, so a run with a switch record (§5.4.4) off its validated default, `physics.flow`,
-`variable_density` or `inertia` off, the PHY-23 dielectric-gradient forces on or NUM-02's log branch
-(`numerics.log_variables`) on, is not a rung of this ladder but a different run. An implementation SHALL
-NOT read the switch records from the case when `numerics.continuation` selects the ladder, and SHALL
+`variable_density` or `inertia` off, the PHY-23 dielectric-gradient forces, PHY-07's density continuity
+(`physics.density_continuity`) or NUM-02's log branch (`numerics.log_variables`) on, is not a rung of this
+ladder but a different run. An implementation SHALL NOT read the switch records from the case when `numerics.continuation` selects the ladder, and SHALL
 refuse a case that sets one off its default rather than solve it, naming its path and
 `numerics.continuation: none`: the FR-25 manifest would otherwise record a deviation the solve never
 carried, which §5.3.3 exists to make impossible. The same applies to `physics.model: pnp`, whose
@@ -583,11 +587,12 @@ and PHY-08, `∇·T_H = −f + Re ϱ(u·∇)u` with `f` the body force the momen
 carries. Each contribution SHALL therefore carry its own consistency term,
 
 ```
-F^em = −∫ T_M : ∇w − ∫ f_ion·w − ∫ f_KH·w
+F^em = −∫ T_M : ∇w − ∫ f_ion·w − ∫ f_KH·w − ∫ f_pore·w
 F^hd = −∫ T_H : ∇w + ∫ f·w − Re ∫ ϱ (u·∇)u·w
 ```
 
-with `f_ion = ρ_ion E` (PHY-08) and `f_KH = −½|E|²∇ε` the Korteweg–Helmholtz force. Written this
+with `f_ion = ρ_ion E` (PHY-08), `f_KH = −½|E|²∇ε` the Korteweg–Helmholtz force and `f_pore = ρ_pore E` the
+force on the fixed charge PHY-16 deposits in the fluid, which the momentum equation does not carry (PHY-08). Written this
 way each contribution equals the traction of its own tensor over the body's surface, so the domain
 and surface routes agree contribution by contribution. Omitting the consistency terms leaves the
 *split* a function of where the transition shell of `w` was placed — `∫ f_ion·w` is the electrical
@@ -595,8 +600,10 @@ force on all the fluid inside that shell, a quantity of the same order as the co
 themselves — while leaving the total almost unaffected, which is exactly the plausible wrong answer
 RSK-04 describes.
 
-NOTE (NUM-28; §8.2.37 AM2): where PHY-16 deposits charge in the fluid, `∇·T_M` also carries `ρ_pore E`,
-which the consistency terms omit. REV-224, Phase 7.
+NOTE (NUM-28; §8.2.37 AM2; REV-224): where PHY-16 deposits charge in the fluid, `∇·T_M` also carries
+`ρ_pore E`. `f_pore` is the kernel's term `Pore-charge force`, stated once and read by the split alone, in no
+model's list of terms, so no solve assembles it; the run's fixed charge travels with its solution, so a split
+read from a stored state takes the charge the solve took (WP7.09).
 
 NOTE (NUM-28): the two consistency terms cancel in the sum only when the momentum equation carries every
 force the Maxwell tensor implies, that is when `f = f_ion + f_KH`. The validated model omits `f_KH`

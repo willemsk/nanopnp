@@ -137,6 +137,13 @@ u·∇ϱ = 0                                             (density continuity)
 In the reference model the density-continuity contribution is supplied as the hand-added weak term
 `(u*d(rho,r) + w*d(rho,z))*test(p)`.
 
+NOTE (PHY-07, the density continuity as a switch; RUL-7.09-1): the reference's own continuity row, against which
+that term is added, is not held by the knowledge base, so which continuity the model states is not settled
+before Phase 12. The validated default assembles velocity continuity alone, `ϱ ∇·u = 0` (NUM-04).
+`physics.density_continuity: true` adds the kernel term `Density continuity`, `u·∇ϱ` in the same row, so the row
+reads `∇·(ϱu) = 0`. It requires `physics.flow` and `physics.variable_density`, and on it is a deviation that the
+FR-25 manifest records. Its effect is measured as NUM-04's NOTE says.
+
 **PHY-08.** The body force SHALL be the electrostatic force on the mobile ionic charge only:
 
 ```
@@ -420,8 +427,10 @@ there in the model, so `ε_r,f(⟨c⟩)` SHALL be evaluated only in the fluid ma
 of the blend inside a solid material, and in the ion-exclusion shell, is ion-free water, `ε_r,f⁰`.
 `ε_p` is the element's own solid permittivity inside a solid material and, where the 1–2 Å
 transition reaches past the mesh boundary into the fluid or the shell, the permittivity of the
-nearest solid material, whose solid fraction `χ` there is. A single `ε_p` for the whole field would
-blend the fluid beside the membrane towards the protein. With `χ` the sharp material indicator every
+nearest solid material, whose solid fraction `χ` there is. Outside the solids `ε_p` SHALL be continuous:
+a piecewise-linear field holding at each vertex the permittivity of the solid element nearest to it, so that
+where the nearest solid changes the blend has no jump and `∇ε_p` is defined (REV-257; WP7.09). A single `ε_p`
+for the whole field would blend the fluid beside the membrane towards the protein. With `χ` the sharp material indicator every
 one of these choices drops out, and PHY-20's piecewise assignment is recovered exactly.
 
 NOTE (the derived solid fraction, FR-15, PHY-20; WP30): a non-zero
@@ -497,6 +506,7 @@ the correction registry, with "off" a named model rather than a code branch.
 | `electrolyte.corrections.steric.model` | on | `β_i = 0` |
 | `physics.variable_density` | on | constant-density Stokes/NS |
 | `physics.inertia` | on | Stokes flow (reference model retained inertia; Re ≈ 6 × 10⁻⁴) |
+| `physics.density_continuity` | off | the continuity row is `ϱ ∇·u = 0`, without `u·∇ϱ` (PHY-07's NOTE) |
 | `physics.dielectric_gradient_forces` | off | no Korteweg–Helmholtz body force, no dielectric-decrement term in the NP flux |
 
 "On" is the validated default of `io/defaults.py`: `willems2020_nacl` for each property and `borukhov`
@@ -528,12 +538,13 @@ refused. Where a solid fraction `χ` reaches into the electrolyte (PHY-20's NOTE
 terms is the blend, so the momentum term is
 
 ```
-−½ ε_0 |∇φ|² [ (1 − χ) ∇ε_r,f  +  (ε_p − ε_r,f) ∇χ ]
+−½ ε_0 |∇φ|² [ (1 − χ) ∇ε_r,f  +  (ε_p − ε_r,f) ∇χ  +  χ ∇ε_p ]
 ```
 
-and the Nernst–Planck term takes `∂ε_r/∂c_i = (1 − χ) ∂ε_r,f/∂c_i`. `ε_p` is piecewise constant,
-so its own gradient is zero almost everywhere. Where the nearest solid changes inside the blend, its
-jump carries no term (REV-257). `∇χ` SHALL be the derivative of the interpolant that evaluates `χ`,
+and the Nernst–Planck term takes `∂ε_r/∂c_i = (1 − χ) ∂ε_r,f/∂c_i`. `ε_p` is constant in each solid
+and continuous outside them (PHY-20's NOTE on the blend's branches), so `∇ε_p` is the gradient of its
+piecewise-linear field in the fluid and zero in a solid; where the nearest solid changes inside the
+blend, `χ ∇ε_p` carries its change (REV-257; WP7.09). `∇χ` SHALL be the derivative of the interpolant that evaluates `χ`,
 cell by cell: the derivative of the coefficient itself comes back zero for a gridded `χ`, with no
 error. The indicator current takes the same Nernst–Planck term as the solve (FR-23). NUM-28's split
 takes the same blended `ε_r` in the Maxwell stress of its domain route and the same gradient in
@@ -558,7 +569,7 @@ The errata concept holds each row's arithmetic, computed, not asserted, under th
 | # | Source statement | Correct form | Evidence |
 |---|---|---|---|
 | 1 | Thesis eq. 5.23 prints the D/μ wall function as `1 − exp(−P₁(d̄ − P₂))` | offset is `(d̄ + P₂)`, as in Table 5.1 | [E1](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
-| 2 | ESI writes the wall coefficient as `0.62e1`, read in circulation as 62 or 0.62 | `P₁ = 6.2 nm⁻¹` (Table 5.2, Simakov 2010) | [E2](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
+| 2 | The wall coefficient, which the COMSOL report writes `0.62e1`, is read in circulation as 62 or 0.62 | `P₁ = 6.2 nm⁻¹`, as the ESI, the report and the thesis give it (Table 5.2, Simakov 2010; REV-227) | [E2](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
 | 3 | Table 5.1 lists `μ_Na⁰ = 5.192 × 10⁻⁴ m² V⁻¹ s⁻¹` | exponent is 10⁻⁸, per Table 5.2 note (b) | [E3](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
 | 4 | Text states `η(c > 5.3 M) = 1.75 × 10⁻⁴ Pa s` | cap is 1.75 × 10⁻³ Pa s | [E4](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic); the caps at 5.3 M: η = 1.752 × 10⁻³ Pa s, ϱ = 1194 kg m⁻³, `D_Na` = 8.11 × 10⁻¹⁰ m² s⁻¹, `D_Cl` = 1.071 × 10⁻⁹ m² s⁻¹ |
 | 5 | Table 5.2 lists viscosity `P₀ = 0.8904` under a 10⁻⁴ scaling note, implying 8.904 × 10⁻⁵ Pa s | `η⁰ = 8.904 × 10⁻⁴ Pa s`; the scaling is 10⁻³ | [E5](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |

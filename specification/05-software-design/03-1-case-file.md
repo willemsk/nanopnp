@@ -70,6 +70,7 @@ physics:                            # the named model of PHY-21
   variable_density: true
   inertia: true                      # PHY-22; the reference model retained it
   dielectric_gradient_forces: false  # PHY-23; off in the validated model
+  density_continuity: false         # PHY-07's NOTE; a deviation when true
   solid_permittivities: {protein: 20.0, membrane: 3.2}   # PHY-20; the only place they are set
   # names: {phi: V, c_Na: sodium}  # optional; the model's names of its fields (the NOTE on `physics.names`)
 
@@ -128,6 +129,7 @@ physics:                            # the named model of PHY-21
   variable_density: true
   inertia: true                      # PHY-22; the reference model retained it
   dielectric_gradient_forces: false  # PHY-23; off in the validated model
+  density_continuity: false         # PHY-07's NOTE; a deviation when true
   solid_permittivities: {protein: 20.0, membrane: 3.2}   # PHY-20; the only place they are set
 
 numerics:
@@ -793,6 +795,13 @@ NOTE (`numerics.log_variables`, NUM-02): `true` solves for `w_i = ln c~_i` in pl
 the fallback branch of NUM-02, which the validated model does not take; it is a deviation in the FR-25
 manifest. It excludes `physics.dielectric_gradient_forces` and the NUM-18 ladder refuses it (§8.2.63 BM1,
 BM2), so a case sets it beside `numerics.continuation: none`. Off, it is left out of the case's hash.
+
+NOTE (`physics.density_continuity`, PHY-07, NUM-04; RUL-7.09-1): `true` adds PHY-07's density continuity, `u·∇ϱ`,
+to the continuity row, which the validated model leaves out; it is a deviation in the FR-25 manifest. It
+requires `physics.flow` and `physics.variable_density`, and a case that sets it without either SHALL be refused
+naming it and the key it lacks. The NUM-18 ladder refuses it, so a case sets it beside
+`numerics.continuation: none`. Off, it is left out of the case's hash and of the model's options, so no stored
+case or result key moves.
 
 NOTE (`numerics.wall_distance`): `sources` is the boundary-name pattern the PHY-02 distance field
 `d` is measured from, and its validated default is the pore wall alone. PHY-02 excludes the
