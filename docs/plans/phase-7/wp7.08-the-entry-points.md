@@ -435,7 +435,7 @@ quadrature leg 3.3 × 10⁻⁵ against 10⁻⁴.
   `tests/tier1/test_charge_forms.py`, `tests/tier1/test_extensions.py`: the form (D4); done when those two test
   files, `tests/tier1/test_charge_stage.py`, `test_case_leaves.py`, `test_manifest.py`, `test_variables.py` and
   `test_stability_golden.py` pass. **Executor:** main
-- [ ] 6. `pipeline/extension.py`, `pipeline/registrar.py`, `pipeline/run.py`, `sweep/forecast.py`,
+- [x] 6. `pipeline/extension.py`, `pipeline/registrar.py`, `pipeline/run.py`, `sweep/forecast.py`,
   `api/session.py`, `tests/tier1/test_extensions.py`: the stage (D5); done when `tests/tier1/test_extensions.py`,
   `test_stages.py`, `test_run.py` and `test_stage_conformance.py` pass. **Executor:** main
 - [ ] 7. `api/reproduce.py`, `tests/tier1/test_extensions.py`: the reproduction (D6); done when
