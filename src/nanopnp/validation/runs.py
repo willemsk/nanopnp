@@ -18,6 +18,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.runs import ArtefactRef, RunRecord
     from nanopnp.io.store import Store
     from nanopnp.physics.interface import ModelSolution
+    from nanopnp.solve.continuation import Rung
 
 __all__ = ["ReopenedRun", "RunError", "reopen"]
 
@@ -32,7 +33,15 @@ class RunError(NanopnpError):
 
 @dataclass(frozen=True)
 class ReopenedRun:
-    """One finished run, ready to be sampled on a probe grid."""
+    """One finished run, ready to be sampled on a probe grid.
+
+    Parameters
+    ----------
+    rung
+        The ladder's top rung the solution was solved as, to solve the case again from it.
+    mesh
+        The run's stage-6 artefact; None where the case supplies its mesh file.
+    """
 
     directory: Path
     case: CaseDocument
@@ -41,6 +50,8 @@ class ReopenedRun:
     scales: Scales
     quantities: Mapping[str, Canonicalisable]
     upstream: Mapping[str, Artefact]
+    rung: Rung
+    mesh: Artefact | None
 
 
 def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
@@ -69,7 +80,7 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
     from nanopnp.physics.coefficients import mesh_unit_scales
     from nanopnp.pipeline.case import resolve
     from nanopnp.pipeline.run import read_run, recorded_base
-    from nanopnp.solve.state import restore, warm_start_payload
+    from nanopnp.solve.state import restore_rung, warm_start_payload
 
     source = Path(directory)
     recorded = read_run(source)
@@ -122,7 +133,7 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
             "at the one the run used, or re-run the member"
         )
     upstream = _upstream(source, record.artefacts, holding, resolved) if needed is not None else {}
-    solution = restore(
+    solution, rung = restore_rung(
         warm_start_payload(artefact),
         resolved=resolved,
         mesh_artefact=generated,
@@ -136,6 +147,8 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
         scales=mesh_unit_scales(resolved.electrolyte, resolved.concentration_M),
         quantities=dict(record.quantities),
         upstream=upstream,
+        rung=rung,
+        mesh=generated,
     )
 
 
