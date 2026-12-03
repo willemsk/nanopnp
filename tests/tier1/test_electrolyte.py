@@ -134,7 +134,7 @@ def test_a_parameter_file_becomes_selectable_without_a_code_change() -> None:
 
     assert "willems2020_nacl" in available_corrections()
     for name in available_corrections():
-        assert name in models.registered_models()
+        assert name in models.CORRECTION_MODELS.names()
 
 
 # FR-25

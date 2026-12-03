@@ -6,9 +6,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, TypeAlias, get_args
 
-from nanopnp.core import extensions
-from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError, UnknownNameError
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
+from nanopnp.core.registry import Registry
 from nanopnp.geometry.analyte import ANALYTE_BOUNDARY, ANALYTE_DOMAIN
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.post import forces as force_post
@@ -21,6 +21,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "EXTENSION_INNER",
     "EXTENSION_OUTER",
+    "OUTPUTS",
     "Extraction",
     "Need",
     "Output",
@@ -28,7 +29,6 @@ __all__ = [
     "extension_shell",
     "output",
     "provided",
-    "registered_outputs",
 ]
 
 EXTENSION_INNER = 1.2
@@ -75,86 +75,39 @@ class Output:
     refusal: str | None = None
 
 
-_REGISTRY: dict[str, Output] = {}
-
-
-def register_output(
-    name: str,
-    *,
-    needs: frozenset[Need] | set[Need] = frozenset(),
-    extract: Extractor | None = None,
-    parameters: KeyParameters | None = None,
-    export: bool = False,
-    refusal: str | None = None,
-) -> None:
-    """Register an output under ``name``; refuse a name already taken.
-
-    Parameters
-    ----------
-    needs
-        What a model must declare to offer it: ``transport``, ``flow``, or neither.
-    extract
-        Stage 11's reading of the quantity from an :class:`Extraction`.
-    parameters
-        The stage-11 key parameters it adds, from the mesh and the stage's options.
-    export
-        Whether stage 12 writes it to a file.
-    refusal
-        Set to refuse the output at one operating point, with this reason.
-    """
-    if name in _REGISTRY:
-        raise InvalidValueError(f"the output {name!r} is already registered")
-    unknown = sorted(set(needs) - set(get_args(Need)))
+def _admit(name: str, entry: Output) -> None:
+    unknown = sorted(set(entry.needs) - set(get_args(Need)))
     if unknown:
         # A misspelt need would be met by no model, and the output would never be offered.
         raise InvalidValueError(
             f"the output {name!r} needs {', '.join(unknown)}, which a model never declares; "
             f"the needs are {', '.join(get_args(Need))}"
         )
-    if extract is not None and "transport" not in needs:
+    if entry.extract is not None and "transport" not in entry.needs:
         # Stage 11 returns before any extractor runs for a model with no transport.
         raise InvalidValueError(
             f"the output {name!r} extracts a quantity but does not need 'transport'; a model "
             "with no transport would offer it and then leave it out of the summary"
         )
-    _REGISTRY[name] = Output(
-        name=name,
-        needs=frozenset(needs),
-        extract=extract,
-        parameters=parameters,
-        export=export,
-        refusal=refusal,
-    )
 
 
-def registered_outputs() -> tuple[str, ...]:
-    """Return the registered output names, sorted."""
-    extensions.load()
-    return tuple(sorted(_REGISTRY))
+OUTPUTS: Registry[Output] = Registry("output", door="output", case_paths=("outputs",), admit=_admit)
+"""The outputs a case selects in ``outputs`` (FR-23)."""
 
 
 def output(name: str) -> Output:
     """Return the output registered as ``name``; refuse an unknown name."""
-    extensions.load()
-    try:
-        return _REGISTRY[name]
-    except KeyError:
-        raise UnknownNameError(
-            f"no output is registered as {name!r}; the outputs are "
-            f"{', '.join(registered_outputs())}",
-            case_paths=("outputs",),
-        ) from None
+    return OUTPUTS.get(name)
 
 
 def provided(declaration: ModelDeclaration) -> tuple[str, ...]:
     """Return the outputs a model declaration offers: those whose needs it meets."""
-    extensions.load()
     offered: set[str] = set()
     if declaration.transport:
         offered.add("transport")
     if True in declaration.switches["flow"]:
         offered.add("flow")
-    return tuple(sorted(name for name, found in _REGISTRY.items() if found.needs <= offered))
+    return tuple(sorted(name for name, found in OUTPUTS.items() if found.needs <= offered))
 
 
 def extension_shell(data: MeshData, *, material: str = ANALYTE_DOMAIN) -> tuple[float, float]:
@@ -220,30 +173,43 @@ def _force(extraction: Extraction) -> Mapping[str, Canonicalisable]:
     return {"analyte_force": record, "extension_shell_nm": shell}
 
 
-register_output(
+OUTPUTS.register(
     "current",
-    needs={"transport"},
-    extract=_picking("current_A", "currents_A", "conductance_S"),
-)
-register_output(
-    "transport_numbers",
-    needs={"transport"},
-    extract=_picking("transport_number", "currents_A"),
-)
-register_output("eof_rate", needs={"transport", "flow"}, extract=_picking("eof_m3_s"))
-register_output(
-    "rectification",
-    needs={"transport"},
-    refusal=(
-        "outputs asks for rectification, which is the two-point ratio I(+V)/I(-V); this run "
-        "has one operating point. The second bias can only come from a sweep (FR-24), and "
-        "inventing one would report a ratio the run did not measure"
+    Output(
+        name="current",
+        needs=frozenset({"transport"}),
+        extract=_picking("current_A", "currents_A", "conductance_S"),
     ),
 )
-register_output(
-    "analyte_force",
-    needs={"transport", "flow"},
-    extract=_force,
-    parameters=_force_parameters,
+OUTPUTS.register(
+    "transport_numbers",
+    Output(
+        name="transport_numbers",
+        needs=frozenset({"transport"}),
+        extract=_picking("transport_number", "currents_A"),
+    ),
 )
-register_output("fields", export=True)
+OUTPUTS.register(
+    "eof_rate",
+    Output(name="eof_rate", needs=frozenset({"transport", "flow"}), extract=_picking("eof_m3_s")),
+)
+OUTPUTS.register(
+    "rectification",
+    Output(
+        name="rectification",
+        needs=frozenset({"transport"}),
+        refusal="outputs asks for rectification, which is the two-point ratio I(+V)/I(-V); this "
+        "run has one operating point. The second bias can only come from a sweep (FR-24), and "
+        "inventing one would report a ratio the run did not measure",
+    ),
+)
+OUTPUTS.register(
+    "analyte_force",
+    Output(
+        name="analyte_force",
+        needs=frozenset({"transport", "flow"}),
+        extract=_force,
+        parameters=_force_parameters,
+    ),
+)
+OUTPUTS.register("fields", Output(name="fields", needs=frozenset(), export=True))

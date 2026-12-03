@@ -132,7 +132,7 @@ def test_correction_parts_switch_independently() -> None:
 
 # PHY-22
 def test_none_is_a_registered_model_not_a_code_branch() -> None:
-    assert "none" in models.registered_models()
+    assert "none" in models.CORRECTION_MODELS.names()
     off = models.create("none", "viscosity")
     assert off.name == "none"
     assert off.evaluate(3.0, 0.1) == 1.0
@@ -140,7 +140,7 @@ def test_none_is_a_registered_model_not_a_code_branch() -> None:
 
 
 def test_unknown_model_and_species_fail_with_a_useful_message() -> None:
-    with pytest.raises(UnknownNameError, match="registered models are"):
+    with pytest.raises(UnknownNameError, match="the registered ones are"):
         models.create("willems2020_kcl", "viscosity")
     with pytest.raises(UnknownNameError, match="no species 'K\\+'"):
         models.create("willems2020_nacl", "diffusivity", "K+")
@@ -327,19 +327,18 @@ def test_fr16_editing_a_second_correction_file_moves_the_materials_key(
     second = tmp_path / "refitted_nacl.yaml"
     second.write_text(shipped, encoding="utf-8")
     monkeypatch.setattr(paths, "CORRECTIONS_DIR", tmp_path)
-    monkeypatch.setattr(models, "_REGISTRY", dict(models._REGISTRY))
+    with models.CORRECTION_MODELS.scoped():
+        document = loads_case(SECOND_FILE_CASE)
+        single = loads_case(SECOND_FILE_CASE.replace("refitted_nacl", "willems2020_nacl"))
+        before = MaterialsStage().run(StageInputs(resolved=resolve(document)))
+        reference = MaterialsStage().run(StageInputs(resolved=resolve(single)))
+        assert set(before.inputs) == {"corrections", "corrections:refitted_nacl"}
+        assert set(reference.inputs) == {"corrections"}
 
-    document = loads_case(SECOND_FILE_CASE)
-    single = loads_case(SECOND_FILE_CASE.replace("refitted_nacl", "willems2020_nacl"))
-    before = MaterialsStage().run(StageInputs(resolved=resolve(document)))
-    reference = MaterialsStage().run(StageInputs(resolved=resolve(single)))
-    assert set(before.inputs) == {"corrections", "corrections:refitted_nacl"}
-    assert set(reference.inputs) == {"corrections"}
-
-    second.write_text(shipped + "\n# refitted\n", encoding="utf-8")
-    after = MaterialsStage().run(StageInputs(resolved=resolve(document)))
-    assert after.hash != before.hash
-    assert MaterialsStage().run(StageInputs(resolved=resolve(single))).hash == reference.hash
+        second.write_text(shipped + "\n# refitted\n", encoding="utf-8")
+        after = MaterialsStage().run(StageInputs(resolved=resolve(document)))
+        assert after.hash != before.hash
+        assert MaterialsStage().run(StageInputs(resolved=resolve(single))).hash == reference.hash
 
 
 def test_fr16_an_edited_correction_file_is_read_again_in_the_same_process(
@@ -351,19 +350,18 @@ def test_fr16_an_edited_correction_file_is_read_again_in_the_same_process(
     edited = tmp_path / "refitted_nacl.yaml"
     edited.write_text(shipped, encoding="utf-8")
     monkeypatch.setattr(paths, "CORRECTIONS_DIR", tmp_path)
-    monkeypatch.setattr(models, "_REGISTRY", dict(models._REGISTRY))
+    with models.CORRECTION_MODELS.scoped():
+        before = models.create("refitted_nacl", "viscosity")
+        assert isinstance(before, models.FittedCorrection)
+        assert before.concentration_params["P1"] == pytest.approx(0.007558)
 
-    before = models.create("refitted_nacl", "viscosity")
-    assert isinstance(before, models.FittedCorrection)
-    assert before.concentration_params["P1"] == pytest.approx(0.007558)
-
-    assert "      P1: 0.007558 " in shipped
-    edited.write_text(
-        shipped.replace("      P1: 0.007558 ", "      P1: 0.008000 "), encoding="utf-8"
-    )
-    after = models.create("refitted_nacl", "viscosity")
-    assert isinstance(after, models.FittedCorrection)
-    assert after.concentration_params["P1"] == pytest.approx(0.008)
+        assert "      P1: 0.007558 " in shipped
+        edited.write_text(
+            shipped.replace("      P1: 0.007558 ", "      P1: 0.008000 "), encoding="utf-8"
+        )
+        after = models.create("refitted_nacl", "viscosity")
+        assert isinstance(after, models.FittedCorrection)
+        assert after.concentration_params["P1"] == pytest.approx(0.008)
 
 
 PATH_NAMED_CASE = """

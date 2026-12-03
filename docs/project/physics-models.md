@@ -30,7 +30,7 @@ their lists of terms and in what they admit.
 | `solids` | `resolve`, the mesh gate | Whether `physics.solid_permittivities` means anything, and whether a mesh may carry a solid domain |
 | `coefficients` | `resolve`, the solve | Whether `inputs.charge` (`fixed_charge`) and `inputs.eps_r` (`solid_fraction`) are accepted and passed |
 | `wall_distance` | the mesh gate, the solve | Whether the PHY-02 distance field is computed, gated and passed |
-| `strategies` | `resolve` | The values of `numerics.continuation` the model admits; `default_ladder` only for `epnp-ns` and `pnp-ns`, the models NUM-18 ends at, which `register_model` enforces |
+| `strategies` | `resolve` | The values of `numerics.continuation` the model admits; `default_ladder` only for `epnp-ns` and `pnp-ns`, the models NUM-18 ends at, which `MODELS.register` enforces |
 | `transport` | stage 11, the ladder, the GUI | Whether it is reached as a `TransportModel` |
 | `reports_newton` | stage 10 | Whether its `solve` takes a Newton `callback` |
 | `unread` | `resolve`, `require_runnable` | The case paths the model does not read; setting any of these to a non-default value is refused (PHY-21, §5.4.3) |
@@ -134,16 +134,18 @@ data. The source is then integrated by the same form as the operator, as the cou
 **The builder and the declaration.** The live `poisson` registration in `physics/registry.py`:
 
 ```python
-register_model(
+MODELS.register(
     "poisson",
-    _build_poisson,
-    ModelDeclaration(
-        options=("order", "solid_permittivities"),
-        switches=_ELECTROSTATIC_SWITCHES,
-        solids=True,
-        coefficients=COEFFICIENTS,
-        unread=ELECTROSTATIC | LINEAR | frozenset({"electrolyte.concentration_M"}),
-        kernel_terms=POISSON,
+    Model(
+        _build_poisson,
+        ModelDeclaration(
+            options=("order", "solid_permittivities"),
+            switches=_ELECTROSTATIC_SWITCHES,
+            solids=True,
+            coefficients=COEFFICIENTS,
+            unread=ELECTROSTATIC | LINEAR | frozenset({"electrolyte.concentration_M"}),
+            kernel_terms=POISSON,
+        ),
     ),
 )
 ```

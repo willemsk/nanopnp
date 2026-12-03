@@ -2,42 +2,34 @@
 
 from __future__ import annotations
 
-from nanopnp.core import extensions
-from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.registry import Registry
+from nanopnp.materials.electrolyte import NO_STERIC_MODEL
 from nanopnp.physics.nernst_planck import StericForm, borukhov_flux
 
-__all__ = ["register_steric_model", "registered_steric_models", "steric_form"]
-
-OFF = "none"
-
-_REGISTRY: dict[str, StericForm] = {}
+__all__ = ["STERIC_MODELS", "steric_form"]
 
 
-def register_steric_model(name: str, form: StericForm) -> None:
-    """Register a steric form under a name; a duplicate and the off name ``none`` are refused."""
-    if name == OFF:
-        raise InvalidValueError(f"{OFF!r} is the off value of the steric correction, not a model")
-    if name in _REGISTRY:
-        raise InvalidValueError(f"a steric model named {name!r} is already registered")
-    _REGISTRY[name] = form
+def _admit(name: str, form: StericForm) -> None:
+    if name == NO_STERIC_MODEL:
+        raise InvalidValueError(
+            f"{NO_STERIC_MODEL!r} is the off value of the steric correction, not a model"
+        )
 
 
-def registered_steric_models() -> tuple[str, ...]:
-    """Return the registered steric model names, sorted."""
-    extensions.load()
-    return tuple(sorted(_REGISTRY))
+STERIC_MODELS: Registry[StericForm] = Registry(
+    "steric model",
+    door="steric_model",
+    case_paths=("electrolyte.corrections.steric.model",),
+    first=NO_STERIC_MODEL,
+    admit=_admit,
+)
+"""The steric forms a case names at ``electrolyte.corrections.steric.model``."""
 
 
 def steric_form(name: str) -> StericForm:
     """Return the form registered under a name."""
-    extensions.load()
-    try:
-        return _REGISTRY[name]
-    except KeyError:
-        raise UnknownNameError(
-            f"no steric model {name!r}; the registered models are "
-            f"{', '.join(registered_steric_models())}"
-        ) from None
+    return STERIC_MODELS.get(name)
 
 
-register_steric_model("borukhov", borukhov_flux)
+STERIC_MODELS.register("borukhov", borukhov_flux)

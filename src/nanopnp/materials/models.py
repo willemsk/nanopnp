@@ -6,9 +6,10 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Literal, Protocol, TypeAlias
 
-from nanopnp.core import extensions
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.paths import available_corrections, names_a_path
+from nanopnp.core.registry import Registry
+from nanopnp.io.case import CORRECTION_PROPERTIES
 from nanopnp.materials.corrections import (
     CorrectionDocument,
     FitBlock,
@@ -145,25 +146,18 @@ class FittedCorrection:
 
 ModelBuilder: TypeAlias = Callable[[PropertyKind, str | None, bool, bool], CorrectionModel]
 
-_REGISTRY: dict[str, ModelBuilder] = {}
-
-
-def register(name: str, builder: ModelBuilder) -> None:
-    """Register a correction model under ``name``; refuse a name already registered."""
-    if name in _REGISTRY:
-        raise InvalidValueError(f"correction model {name!r} is already registered")
-    _REGISTRY[name] = builder
-
-
-def registered_models() -> tuple[str, ...]:
-    """Return every selectable model name, sorted."""
-    extensions.load()
-    return tuple(sorted(set(_REGISTRY) | set(available_corrections())))
+CORRECTION_MODELS: Registry[ModelBuilder] = Registry(
+    "correction model",
+    door="correction_model",
+    case_paths=tuple(f"electrolyte.corrections.{p}.model" for p in CORRECTION_PROPERTIES),
+    first="none",
+    found=available_corrections,
+)
+"""The correction models a case names, beside the shipped parameter files (FR-16)."""
 
 
 def _resolve(name: str) -> ModelBuilder:
-    extensions.load()
-    builder = _REGISTRY.get(name)
+    builder = CORRECTION_MODELS.find(name)
     if builder is not None:
         return builder
     if names_a_path(name):
@@ -171,10 +165,9 @@ def _resolve(name: str) -> ModelBuilder:
         return _file_backed_builder(name)
     if name in available_corrections():
         builder = _file_backed_builder(name)
-        _REGISTRY[name] = builder
+        CORRECTION_MODELS.register(name, builder)
         return builder
-    known = ", ".join(registered_models())
-    raise UnknownNameError(f"unknown correction model {name!r}; registered models are {known}")
+    return CORRECTION_MODELS.get(name)
 
 
 def create(
@@ -300,4 +293,4 @@ def _file_backed_builder(model_name: str) -> ModelBuilder:
     return build
 
 
-register("none", _build_none)
+CORRECTION_MODELS.register("none", _build_none)

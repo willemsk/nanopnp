@@ -50,6 +50,7 @@ from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES
 from nanopnp.numerics.newton import DEFAULT_SETTINGS, NewtonSettings
 from nanopnp.physics.registry import build_case_model, declaration
 from nanopnp.pipeline.checks import (
+    REGISTRIES,
     check_document,
     check_exclusion_offset,
     check_names,
@@ -57,6 +58,7 @@ from nanopnp.pipeline.checks import (
     check_species,
     element_orders,
     require_runnable,
+    selected_values,
 )
 
 _POINT_GROUP = re.compile(r"C([1-9][0-9]*)")
@@ -436,22 +438,13 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
 
 def _extensions(document: CaseDocument) -> tuple[extensions.Registration, ...]:
     # Each registration of an installed extension the case selects, by its case key.
-    extensions.load()
-    corrections = document.electrolyte.corrections
-    selected = {
-        ("model", document.physics.model),
-        *(
-            ("correction_model", getattr(corrections, name).model)
-            for name in schema.CORRECTION_PROPERTIES
-        ),
-        ("steric_model", corrections.steric.model),
-        ("stabilisation", document.numerics.stabilisation),
-        ("solver", document.numerics.linear.solver),
-        ("mesher", document.numerics.mesh.backend),
-        *(("output", name) for name in document.outputs),
+    found = {
+        (registration.kind, registration.name): registration
+        for registry in REGISTRIES
+        for _, value in selected_values(document, registry)
+        if (registration := registry.used(value)) is not None
     }
-    found = (extensions.used(kind, name) for kind, name in sorted(selected))
-    return tuple(registration for registration in found if registration is not None)
+    return tuple(found[key] for key in sorted(found))
 
 
 def check_referenced_files(document: CaseDocument, *, base: Path | None = None) -> None:

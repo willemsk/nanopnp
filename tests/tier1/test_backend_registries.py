@@ -17,18 +17,11 @@ from nanopnp.core.errors import EXIT_CASE
 from nanopnp.core.paths import profile_file
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.store import Store
-from nanopnp.mesh import meshers
 from nanopnp.mesh.adapter import read as read_mesh
-from nanopnp.mesh.meshers import create_mesher, register_mesher
-from nanopnp.numerics import linear
-from nanopnp.numerics.linear import create_solver, register_solver
-from nanopnp.physics import stabilisation as stabilisation_mod
-from nanopnp.physics.stabilisation import (
-    create as create_stabilisation,
-)
-from nanopnp.physics.stabilisation import (
-    register as register_stabilisation,
-)
+from nanopnp.mesh.meshers import MESHERS, create_mesher
+from nanopnp.numerics.linear import SOLVERS, create_solver
+from nanopnp.physics.stabilisation import STABILISATIONS
+from nanopnp.physics.stabilisation import create as create_stabilisation
 from nanopnp.pipeline.case import loads_case
 from nanopnp.pipeline.run import run_document
 
@@ -111,18 +104,14 @@ def registered_stubs() -> Iterator[tuple[_StubMesher, _StubSolver, _StubStabilis
     solver = _StubSolver("umfpack")
     stabilisation = _StubStabilisation("none")
 
-    # Registered inside the ``try``, so that one refused registration cannot
-    # leave the others behind for the rest of the session, where the exact
-    # registered tuples of ``test_linear_solver.py`` would then fail.
-    try:
-        register_mesher("stub-mesher", lambda: mesher)
-        register_solver("stub-solver", lambda: solver)
-        register_stabilisation("stub-mode", lambda: stabilisation)
+    # Scoped, so that one refused registration cannot leave the others behind for
+    # the rest of the session, where the exact registered tuples of
+    # ``test_linear_solver.py`` would then fail.
+    with MESHERS.scoped(), SOLVERS.scoped(), STABILISATIONS.scoped():
+        MESHERS.register("stub-mesher", lambda: mesher)
+        SOLVERS.register("stub-solver", lambda: solver)
+        STABILISATIONS.register("stub-mode", lambda: stabilisation)
         yield mesher, solver, stabilisation
-    finally:
-        meshers._REGISTRY.pop("stub-mesher", None)
-        linear._REGISTRY.pop("stub-solver", None)
-        stabilisation_mod._REGISTRY.pop("stub-mode", None)
 
 
 @pytest.fixture(scope="module")
@@ -298,8 +287,8 @@ numerics:
 def test_ver66_registered_meshers_in_fresh_process_imports_no_backend() -> None:
     code = (
         "import sys, json\n"
-        "from nanopnp.mesh.meshers import registered_meshers\n"
-        "meshers = registered_meshers()\n"
+        "from nanopnp.mesh.meshers import MESHERS\n"
+        "meshers = MESHERS.names()\n"
         "assert 'gmsh' in meshers\n"
         "assert 'netgen' in meshers\n"
         "prohibited = ('gmsh', 'nanopnp.mesh.gmsh_backend', 'netgen', 'ngsolve')\n"

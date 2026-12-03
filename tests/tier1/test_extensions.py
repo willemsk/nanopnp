@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import ast
+import contextlib
 import functools
+import importlib
 import inspect
 import os
 import subprocess
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from importlib.metadata import EntryPoint
 from pathlib import Path
@@ -15,18 +18,23 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from pydantic import BaseModel
 
+import nanopnp
 from nanopnp import Case, Session
 from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, classify
 from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
+from nanopnp.io.case_paths import field_at
 from nanopnp.materials import models as corrections
 from nanopnp.mesh import meshers
 from nanopnp.numerics import linear
 from nanopnp.physics import nernst_planck, registry, stabilisation, steric
 from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.terms import Term
+from nanopnp.pipeline import case as case_module
 from nanopnp.pipeline.case import loads_case, resolve
+from nanopnp.pipeline.checks import REGISTRIES
 from nanopnp.pipeline.registrar import Registrar, handed_digest
 from nanopnp.post import outputs
 
@@ -119,25 +127,25 @@ def test_qr14_a_failed_extension_is_refused_by_name_on_every_load(case: str) -> 
         assert cause in message
     assert state.failure() is caught.value
     assert classify(caught.value) == EXIT_CASE
-    assert "partial-umfpack" not in linear.registered_solvers()
-    assert "early" not in linear.registered_solvers()
+    assert "partial-umfpack" not in linear.SOLVERS.names()
+    assert "early" not in linear.SOLVERS.names()
 
 
 READS: dict[str, Callable[[], object]] = {
-    "physics registered_models": registry.registered_models,
+    "physics names": registry.MODELS.names,
     "physics _registration": lambda: registry.declaration("pnp"),
     "physics solves_transport": lambda: registry.solves_transport(SimpleNamespace(name="pnp")),  # type: ignore[arg-type]
-    "materials registered_models": corrections.registered_models,
+    "materials names": corrections.CORRECTION_MODELS.names,
     "materials _resolve": lambda: corrections.create("none", "density"),
-    "steric registered": steric.registered_steric_models,
+    "steric names": steric.STERIC_MODELS.names,
     "steric form": lambda: steric.steric_form("borukhov"),
-    "stabilisation registered": stabilisation.registered_stabilisations,
+    "stabilisation names": stabilisation.STABILISATIONS.names,
     "stabilisation create": lambda: stabilisation.create("none"),
-    "linear registered": linear.registered_solvers,
+    "linear names": linear.SOLVERS.names,
     "linear create": lambda: linear.create_solver("umfpack"),
-    "meshers registered": meshers.registered_meshers,
+    "meshers names": meshers.MESHERS.names,
     "meshers create": lambda: meshers.create_mesher("netgen"),
-    "outputs registered": outputs.registered_outputs,
+    "outputs names": outputs.OUTPUTS.names,
     "outputs output": lambda: outputs.output("current"),
     "outputs provided": lambda: outputs.provided(registry.declaration("pnp")),
 }
@@ -165,7 +173,7 @@ def test_qr14_the_group_is_read_once_and_a_registrar_may_read_a_registry(
 
     def reads(registrar: Registrar) -> None:
         registrar.written_for(Registrar.API_VERSION)
-        seen.append(linear.registered_solvers())
+        seen.append(linear.SOLVERS.names())
 
     calls: list[int] = []
     entries = [_Entry("reader", "nanopnp_test_ext:reads", reads)]
@@ -176,10 +184,10 @@ def test_qr14_the_group_is_read_once_and_a_registrar_may_read_a_registry(
 
     state = ExtensionState(listed)
     monkeypatch.setattr(extensions, "_STATE", state)
-    linear.registered_solvers()
-    registry.registered_models()
+    linear.SOLVERS.names()
+    registry.MODELS.names()
     assert calls == [1]
-    assert seen == [linear.registered_solvers()]
+    assert seen == [linear.SOLVERS.names()]
     assert state.failure() is None
 
 
@@ -231,7 +239,7 @@ VERIFIED_BY: dict[str, dict[str, str]] = {
 def test_fr45_every_shipped_term_states_its_analytic_case() -> None:
     found = {
         name: {term.name: term.verified_by for term in registry.declaration(name).kernel_terms}
-        for name in registry.registered_models()
+        for name in registry.MODELS.names()
     }
     assert found == VERIFIED_BY
 
@@ -248,12 +256,12 @@ def _added(name: str, case: str = "a test of my own") -> KernelTerm:
 
 
 @pytest.fixture
-def isolated(monkeypatch: pytest.MonkeyPatch) -> ExtensionState:
+def isolated(monkeypatch: pytest.MonkeyPatch) -> Iterator[ExtensionState]:
     state = ExtensionState(list)
     monkeypatch.setattr(extensions, "_STATE", state)
-    monkeypatch.setattr(registry, "_REGISTRY", dict(registry._REGISTRY))
     monkeypatch.setattr(registry, "_COUPLED_ARGUMENTS", dict(registry._COUPLED_ARGUMENTS))
-    return state
+    with registry.MODELS.scoped():
+        yield state
 
 
 def _declared() -> Registrar:
@@ -414,3 +422,92 @@ def test_fr45_the_manifest_lists_each_term_in_force_with_its_case(tmp_path: Path
     }
     assert terms == in_force
     assert terms["Variable density"] == "unverified"
+
+
+def _built_with_a_door() -> list[tuple[str, str]]:
+    # Every registry a module of the package builds at module scope with a door, by AST.
+    root = Path(nanopnp.__file__).resolve().parent
+    found: list[tuple[str, str]] = []
+    for path in sorted(root.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in tree.body:
+            value = node.value if isinstance(node, ast.Assign | ast.AnnAssign) else None
+            if not (
+                isinstance(value, ast.Call)
+                and isinstance(value.func, ast.Name)
+                and value.func.id == "Registry"
+                and any(keyword.arg == "door" for keyword in value.keywords)
+            ):
+                continue
+            target = node.targets[0] if isinstance(node, ast.Assign) else node.target
+            assert isinstance(target, ast.Name)
+            module = ".".join(("nanopnp", *path.relative_to(root).with_suffix("").parts))
+            found.append((module, target.id))
+    return found
+
+
+def _recorded_kinds() -> set[str]:
+    source = Path(inspect.getfile(Registrar)).read_text(encoding="utf-8")
+    return {
+        node.args[0].value
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "_record"
+        and node.args
+        and isinstance(node.args[0], ast.Constant)
+    }
+
+
+def test_fr25_every_registry_with_a_door_is_read_by_the_case_check_and_the_record() -> None:
+    built = _built_with_a_door()
+    assert len(built) == len(REGISTRIES)
+    for module, name in built:
+        assert getattr(importlib.import_module(module), name) in REGISTRIES, (module, name)
+    kinds = _recorded_kinds()
+    for each in REGISTRIES:
+        assert each.door in kinds, each.noun
+        for path in each.case_paths:
+            field_at(path)
+
+
+def _selecting(document: BaseModel, path: str, value: str) -> BaseModel:
+    head, _, rest = path.partition(".")
+    child = getattr(document, head)
+    new = _selecting(child, rest, value) if rest else [value] if isinstance(child, list) else value
+    return document.model_copy(update={head: new})
+
+
+def _register_through(registrar: Registrar, door: str, name: str) -> None:
+    pnp = registry.declaration("pnp")
+    doors: dict[str, Callable[[], None]] = {
+        "model": lambda: registrar.model(
+            name, registry.coupled_builder(name, pnp.kernel_terms, flow=False), pnp
+        ),
+        "correction_model": lambda: registrar.correction_model(
+            name, corrections.CORRECTION_MODELS.get("none")
+        ),
+        "steric_model": lambda: registrar.steric_model(name, steric.steric_form("borukhov")),
+        "stabilisation": lambda: registrar.stabilisation(name, stabilisation.NoStabilisation),
+        "solver": lambda: registrar.solver(name, linear.UmfpackSolver),
+        "mesher": lambda: registrar.mesher(name, meshers.NetgenMesher),
+        "output": lambda: registrar.output(name, needs={"transport"}),
+    }
+    doors[door]()
+
+
+@pytest.mark.parametrize("door", [each.door for each in REGISTRIES])
+def test_fr25_an_extension_selected_at_each_registry_path_is_in_the_case_record(
+    monkeypatch: pytest.MonkeyPatch, door: str
+) -> None:
+    monkeypatch.setattr(extensions, "_STATE", ExtensionState(list))
+    (chosen,) = [each for each in REGISTRIES if each.door == door]
+    name = f"probe-{door.replace('_', '-')}"
+    document = loads_case(QUICKSTART.read_text(encoding="utf-8"))
+    with contextlib.ExitStack() as stack:
+        for each in REGISTRIES:
+            stack.enter_context(each.scoped())
+        _register_through(_declared(), door, name)
+        selected = _selecting(document, chosen.case_paths[0], name)
+        found = {(each.kind, each.name) for each in case_module._extensions(selected)}
+    assert (door, name) in found

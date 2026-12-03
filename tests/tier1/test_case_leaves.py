@@ -382,11 +382,9 @@ def probe_solver() -> Iterator[str]:
         def solve(self, *args: object, **kwargs: object) -> None:
             raise ReachedLinearProbeError(name)
 
-    linear.register_solver(name, Probe)
-    try:
+    with linear.SOLVERS.scoped():
+        linear.SOLVERS.register(name, Probe)
         yield name
-    finally:
-        del linear._REGISTRY[name]
 
 
 @pytest.mark.parametrize("model", MODELS)
@@ -1023,6 +1021,6 @@ def test_ver71_every_unread_path_is_a_schema_leaf(model: str) -> None:
 
 
 def test_ver71_the_shipped_models_are_the_ones_the_leaf_tests_cover() -> None:
-    from nanopnp.physics.registry import registered_models
+    from nanopnp.physics.registry import MODELS as REGISTERED
 
-    assert set(registered_models()) == set(MODELS)
+    assert set(REGISTERED.names()) == set(MODELS)

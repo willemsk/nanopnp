@@ -120,7 +120,7 @@ branch (WP26 Outcomes)."""
 
 
 def _registered_names() -> frozenset[str]:
-    return frozenset(registry.registered_models())
+    return frozenset(registry.MODELS.names())
 
 
 def _lines_of(tree: ast.Module, relative: str, scopes: tuple[tuple[str, str], ...]) -> set[int]:
@@ -272,7 +272,7 @@ def test_ver56_every_registered_model_states_its_terms() -> None:
         text = (REPOSITORY / "specification" / chapter).read_text(encoding="utf-8")
         defined |= set(re.findall(r"^\*\*((?:PHY|NUM)-\d+)\.\*\*", text, flags=re.MULTILINE))
     assert {"PHY-03", "PHY-04", "PHY-21", "NUM-04"} <= defined
-    for name in registry.registered_models():
+    for name in registry.MODELS.names():
         declared = registry.declaration(name)
         assert declared.terms, name
         for term in declared.terms:
@@ -326,7 +326,7 @@ DECLARED_TERMS = {
 
 # FR-40, section 5.4.4
 def test_ver56_the_declared_terms_are_the_ones_the_built_model_assembles() -> None:
-    assert sorted(registry.registered_models()) == sorted(DECLARED_TERMS)
+    assert sorted(registry.MODELS.names()) == sorted(DECLARED_TERMS)
     for name, table in DECLARED_TERMS.items():
         declared = registry.declaration(name)
         built = registry.create(name, concentration_M=0.1)
@@ -347,8 +347,10 @@ def test_ver56_a_model_whose_list_is_not_its_declaration_is_refused() -> None:
     twice = (*declared.kernel_terms, declared.kernel_terms[0])
     builder = registry.coupled_builder("twice", twice)
     with pytest.raises(InvalidValueError, match="more than once"):
-        registry.register_model("twice", builder, replace(declared, kernel_terms=twice))
-    assert "twice" not in registry.registered_models()
+        registry.MODELS.register(
+            "twice", registry.Model(builder, replace(declared, kernel_terms=twice))
+        )
+    assert "twice" not in registry.MODELS.names()
 
 
 def test_ver56_a_term_left_out_of_the_list_is_not_assembled_whatever_its_switch() -> None:
@@ -508,21 +510,23 @@ def test_ver56_the_stage_ten_key_moves_with_the_algorithm_revision(
 def test_ver56_a_registered_steric_model_moves_the_solve_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(steric, "_REGISTRY", dict(steric._REGISTRY))
-    steric.register_steric_model("borukhov-copy", steric.steric_form("borukhov"))
-    text = _quickstart_variants()["epnp-ns"]
-    base = resolve(loads_case(text)).solve_provenance
-    copy = resolve(
-        loads_case(
-            text.replace("steric:       {model: borukhov", "steric:       {model: borukhov-copy")
-        )
-    ).solve_provenance
-    assert copy["electrolyte"]["steric_model"] == "borukhov-copy"
-    assert {**copy, "electrolyte": {**copy["electrolyte"], "steric_model": None}} == {
-        **base,
-        "electrolyte": {**base["electrolyte"], "steric_model": None},
-    }
-    assert content_hash(SOLUTION_SCHEMA, copy) != content_hash(SOLUTION_SCHEMA, base)
+    with steric.STERIC_MODELS.scoped():
+        steric.STERIC_MODELS.register("borukhov-copy", steric.steric_form("borukhov"))
+        text = _quickstart_variants()["epnp-ns"]
+        base = resolve(loads_case(text)).solve_provenance
+        copy = resolve(
+            loads_case(
+                text.replace(
+                    "steric:       {model: borukhov", "steric:       {model: borukhov-copy"
+                )
+            )
+        ).solve_provenance
+        assert copy["electrolyte"]["steric_model"] == "borukhov-copy"
+        assert {**copy, "electrolyte": {**copy["electrolyte"], "steric_model": None}} == {
+            **base,
+            "electrolyte": {**base["electrolyte"], "steric_model": None},
+        }
+        assert content_hash(SOLUTION_SCHEMA, copy) != content_hash(SOLUTION_SCHEMA, base)
 
 
 def test_ver56_each_model_provides_the_outputs_its_declaration_needs(
@@ -538,13 +542,15 @@ def test_ver56_each_model_provides_the_outputs_its_declaration_needs(
         "pb-linear": ["fields"],
     }
     assert list(outputs.provided(registry.declaration("poisson"))) == ["fields"]
-    monkeypatch.setattr(outputs, "_REGISTRY", dict(outputs._REGISTRY))
-    outputs.register_output("probe", needs={"transport"})
-    assert "probe" in outputs.provided(registry.declaration("pnp"))
-    assert "probe" not in outputs.provided(registry.declaration("pb"))
-    refusal = _refusal(case_text(physics=ELECTROSTATIC_PHYSICS % "pb", outputs="[probe]"))
-    assert "probe" in refusal
-    assert "'pb'" in refusal
+    with outputs.OUTPUTS.scoped():
+        outputs.OUTPUTS.register(
+            "probe", outputs.Output(name="probe", needs=frozenset({"transport"}))
+        )
+        assert "probe" in outputs.provided(registry.declaration("pnp"))
+        assert "probe" not in outputs.provided(registry.declaration("pb"))
+        refusal = _refusal(case_text(physics=ELECTROSTATIC_PHYSICS % "pb", outputs="[probe]"))
+        assert "probe" in refusal
+        assert "'pb'" in refusal
 
 
 # NUM-16
@@ -583,11 +589,9 @@ LISTED = "listed-pnp"
 
 @contextmanager
 def registered(name: str, builder: ModelBuilder, declared: ModelDeclaration) -> Iterator[str]:
-    registry.register_model(name, builder, declared)
-    try:
+    with registry.MODELS.scoped():
+        registry.MODELS.register(name, registry.Model(builder, declared))
         yield name
-    finally:
-        del registry._REGISTRY[name]
 
 
 @pytest.fixture

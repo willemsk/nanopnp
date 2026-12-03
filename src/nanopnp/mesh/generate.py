@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.pore import IdealisedRegionRecord
@@ -17,7 +16,7 @@ from nanopnp.io.case import SuppliedArtefact
 from nanopnp.mesh.adapter import write_msh41
 from nanopnp.mesh.idealised import idealised_parameters, mesh_idealised
 from nanopnp.mesh.ingest import IngestedMesh, ingest
-from nanopnp.mesh.meshers import create_mesher
+from nanopnp.mesh.meshers import MESHERS, create_mesher
 from nanopnp.mesh.sizing import (
     EXCLUSION_SIZE,
     GATE_CONSTANTS,
@@ -171,7 +170,7 @@ def sizing_parameters(
     }
     if exclusion:
         recipe["exclusion"] = EXCLUSION_SIZE
-    registration = extensions.used("mesher", backend)
+    registration = MESHERS.used(backend)
     if registration is not None:
         # An installed mesher's code and version key its meshes, as they key the solve; the
         # library's own keys none of its code.
