@@ -440,7 +440,7 @@ quadrature leg 3.3 × 10⁻⁵ against 10⁻⁴.
   `test_stages.py`, `test_run.py` and `test_stage_conformance.py` pass. **Executor:** main
 - [x] 7. `api/reproduce.py`, `tests/tier1/test_extensions.py`: the reproduction (D6); done when
   `tests/tier1/test_extensions.py` passes. **Executor:** main
-- [ ] 8. Compaction checkpoint. **Executor:** main
+- [x] 8. Compaction checkpoint. **Executor:** main
 - [ ] 9. `tests/conftest.py`, `tests/tier2/test_installed_package.py`: VER-94 (D7); done when
   `tests/tier2/test_installed_package.py` passes. **Executor:** main
 - [ ] 10. `docs/guide/extensions.md` (the four doors, what a drawing names, the record and the reproduction),

@@ -2,38 +2,39 @@
 
 ## Step
 
-Implement, at the compaction checkpoint, item 4: items 1 to 3 are committed and ticked, and item 4 ticks itself in
-this note's commit. No pull request is open for the package yet; the branch restarted from `origin/main`.
+Implement, at the compaction checkpoint, item 8: items 5 to 7 are committed and ticked, and item 8 ticks itself in
+this note's commit. No pull request is open for the package yet.
 
 ## Done
 
-- `d4e2a14` feat: a pore shape's keys and its outline (WP7.08 items 1 and 2)
-- `18096fb` docs: tick WP7.08 items 1 and 2
-- `5df5380` feat: a pore shape handed over as a whole drawing (WP7.08 item 3)
-- `751daf9` docs: tick WP7.08 item 3
+- `2f33bbe` feat: a charge form written in the case (WP7.08 item 5)
+- `89f557d` docs: tick WP7.08 item 5
+- `3b5995e` feat: a stage an installed package adds (WP7.08 item 6)
+- `90cdaec` docs: tick WP7.08 item 6
+- `8a92fc4` feat: a reproduction checks the extensions a run used (WP7.08 item 7)
+- `6f594d6` docs: tick WP7.08 item 7
 
 ## Measured
 
-- The commit hook's Tier 1 run on item 3's tree: 1,903 passed, 146 skipped, 179 s.
+- Items 5 to 7's named test files, run in the foreground: 224 passed (item 5's set with its neighbours, 39 s with
+  `-n auto`), 89 passed (item 6's, 40 s), 34 passed (`test_extensions.py` with `test_reproduce_diagnostics.py`, 2 s).
 
 ## Decided
 
-- Items 1 and 2 are one commit: `PORE_SHAPES`, built with its door, fails `test_extensions.py`'s registry guard
-  until `Registrar` records `pore_shape`.
-- `io/case.py:extra_annotation` reads the block's `extra_value` class variable (`Pore.extra_value = PoreNumber`),
-  not `__pydantic_extra__` through `get_type_hints`: that compiles text, which
-  `test_variables.py`'s no-code test refuses while a case's expressions resolve.
-- `Pore` drops an unset `radius_nm` from its dump, so a cone's case and region key hold its own keys alone.
-- `io/case_paths.py:schema_default` gives no default to a declared field of a block of keys whose default is
-  None: the cylinder's `radius_nm` is not a change away from a default (`test_project.py`'s changed list).
-- `RegionGateError` moved to `geometry/gate.py` (with `at_point`), the reservoirs' drawing to
-  `geometry/shapes.py:reservoir_faces`, and the edge sampling to `shapes.edge_points` (`EDGE_SAMPLES`, was
-  `plot/data.py:REGION_EDGE_SAMPLES`); `region.py` and `plot/data.py` import them.
-- `IdealisedRegionRecord.shape()` of an outline's record with no `wall_nm` calls `wall_of` again; the summary
-  holds `wall_nm` where set.
-- A drawing's `outlines_nm` are the faces' counter-clockwise loops from their lowest point, nearest the axis
-  among equals; the lumen's drops its trailing points on the axis.
-- `Registrar.pore_drawing` opens as `pore_drawing` and records the kind `pore_shape`.
+- `io/case.py` gains `FiniteNumber`; `PoreNumber` is that alias. `SuppliedCharge` is the type of `Inputs.charge`
+  and of `ResolvedCase.charge`; `pipeline/case.py:_rebased` is generic over `SuppliedArtefact` so it keeps it.
+- `io/variables.py:_kind` returns None for a tuple, so `origin_nm`, `spacing_nm` and `shape` are no numeric leaf.
+- `CaseArtefact` deletes `inputs.charge.form` where None. `tests/tier1/test_charge_forms.py` holds the three
+  example case hashes, recorded on the code before item 5 and unchanged after it.
+- `tests/tier1/test_case_leaves.py`'s stage-leaf test moves the stage-7 key at each of the form's eight leaves.
+- `tests/tier1/test_field_frame.py` builds a charge as a `SuppliedCharge`.
+- `Session.register_stage`'s `_STAGE_NAME` and its four checks moved to `pipeline/extension.py:function_stage`.
+  `pipeline/run.py` imports `walked` as `with_installed`, because `selected_stages` has a local `walked`;
+  `sweep/forecast.py` calls `extension.walked`.
+- An installed stage's number is one past the pipeline's highest plus the installed ones before it; a session's
+  own come after both. `Session.stages` lists the installed ones between the two.
+- `check_extensions` is in `api/reproduce.py`'s `__all__`; its differences join `check_environment`'s, so
+  `Reproduction.environment` holds both.
 
 ## Open
 
@@ -41,7 +42,8 @@ None.
 
 ## Next
 
-Start item 5, the form: read `src/nanopnp/io/case.py` (`SuppliedArtefact`, `Inputs`), `charge/fields.py`
-(`CHARGE_FORMS`, `FieldDocument`, `create_form`, `load_document`) and `charge/stage.py:read_fields`, then follow
-the plan's item 5 in `docs/plans/phase-7/wp7.08-the-entry-points.md`; its tests go in a new
-`tests/tier1/test_charge_forms.py`, and `test_extensions.py`'s `_register_through` gains `charge_form`.
+Start item 9, VER-94: read `tests/conftest.py` (`write_extension_distribution`, `FIXTURE_EXTENSION_SOURCE`) and
+`tests/tier2/test_installed_package.py` (`_cli`, the VER-85 tests), then follow the plan's *Item 9, the fixture* and
+rows 1 to 5 of *Verification* in `docs/plans/phase-7/wp7.08-the-entry-points.md`. Time one cone's run first
+(`uv run pytest tests/tier2/test_installed_package.py -k <the outline cone's test>`); if the file takes over
+4 minutes, commit and hand back `RUN` for it.
