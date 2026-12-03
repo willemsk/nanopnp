@@ -25,7 +25,12 @@ from nanopnp.io.vocabulary import (
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS
 from nanopnp.numerics.measures import Measures, require_boundary
 from nanopnp.physics.coefficients import NondimensionalCoefficients
-from nanopnp.physics.coupled import BODY_FORCE, DIELECTRIC_FORCE, term
+from nanopnp.physics.coupled import (
+    BODY_FORCE,
+    DIELECTRIC_FORCE,
+    MAXWELL_FORCES,
+    PORE_CHARGE_FORCE,
+)
 from nanopnp.physics.distance import wall_distance
 from nanopnp.physics.interface import ModelSolution, TransportModel
 from nanopnp.physics.kernel import Context, force_density
@@ -431,7 +436,14 @@ class _Integrands:
     def coefficients(self) -> NondimensionalCoefficients:
         return self.context.trial.coefficients
 
-    def work(self, density: Expression | None, extension: GridFunction, what: str) -> float:
+    def work(
+        self,
+        density: Expression | None,
+        extension: GridFunction,
+        what: str,
+        *,
+        rule_order: int | None = None,
+    ) -> float:
         import ngsolve as ngs
 
         if density is None:
@@ -440,6 +452,7 @@ class _Integrands:
             ngs.InnerProduct(density, extension),
             self.mesh,
             definedon=self.context.fluid,
+            rule_order=rule_order,
             what=what,
         )
 
@@ -472,6 +485,7 @@ def _integrands(
         measures,
         trial=functions,
         wall_distance_nm=distance,
+        fixed_charge=solution.fixed_charge,
         solid_fraction=solution.solid_fraction,
         solid_fraction_gradient=solution.solid_fraction_gradient,
     )
@@ -502,10 +516,10 @@ def _integrands(
 
 
 def _density(name: str, context: Context) -> Expression | None:
-    force = term(name).force
-    if force is None:
-        raise RuntimeError(f"the term {name!r} states no force density")
-    return force(context, context.trial)
+    found = [each.force for each in MAXWELL_FORCES if each.name == name]
+    if not found or found[0] is None:
+        raise RuntimeError(f"no term {name!r} of MAXWELL_FORCES states a force density")
+    return found[0](context, context.trial)
 
 
 def domain_force(
@@ -537,6 +551,13 @@ def _domain_force(terms: _Integrands, extension: GridFunction) -> tuple[ForceCom
         _density(BODY_FORCE, context), extension, "the ionic body-force consistency term"
     )
     dielectric_work = _dielectric_work(terms, extension)
+    charge = context.inputs.fixed_charge
+    pore_work = terms.work(
+        _density(PORE_CHARGE_FORCE, context),
+        extension,
+        "the pore charge's consistency term",
+        rule_order=None if charge is None else charge.rule_order,
+    )
     em_N = electrostatic_domain_force(
         mesh,
         terms.potential_gradient,
@@ -546,7 +567,7 @@ def _domain_force(terms: _Integrands, extension: GridFunction) -> tuple[ForceCom
         force_N=model.scales.force_N,
         fluid=model.fluid,
     )
-    em_N -= scale * (ionic_work + dielectric_work)
+    em_N -= scale * (ionic_work + dielectric_work + pore_work)
 
     hydro = hydrodynamic_stress(terms.velocity_gradient, terms.pressure, terms.viscosity)
     hd = -context.measures.integrate(

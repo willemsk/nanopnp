@@ -96,6 +96,8 @@ class ModelSolution:
         The solid fraction assembled with, or None for the sharp split.
     solid_fraction_gradient
         The gradient of ``solid_fraction``, where it was supplied with one.
+    fixed_charge
+        The fixed charge assembled with, or None; the force split reads it in the electrolyte.
     """
 
     model: PhysicsModel
@@ -106,6 +108,7 @@ class ModelSolution:
     wall_distance_nm: Expression = SATURATED_WALL_DISTANCE_NM
     solid_fraction: Expression | None = None
     solid_fraction_gradient: Expression | None = None
+    fixed_charge: FixedCharge | None = None
 
     def component(self, name: str) -> Expression:
         """Return one field of the solution by name; refuse one the model does not solve for."""

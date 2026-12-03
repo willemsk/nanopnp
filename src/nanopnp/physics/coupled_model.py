@@ -717,6 +717,7 @@ class CoupledModel:
             wall_distance_nm=wall_distance_nm,
             solid_fraction=solid_fraction,
             solid_fraction_gradient=solid_fraction_gradient,
+            fixed_charge=fixed_charge,
         )
 
     def cold_state(

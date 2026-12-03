@@ -13,7 +13,7 @@ from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, VELOCITY
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore, mesh_pore_with_analyte
-from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR
+from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR, FixedCharge
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create
 from nanopnp.post import qoi
@@ -321,14 +321,15 @@ def test_num29_a_force_surface_meeting_two_materials_is_refused() -> None:
 
 
 FLUID_BOUNDARIES = "analyte|outer"
-SPLIT_VARIANTS: dict[str, tuple[dict[str, bool], bool, bool]] = {
-    "default": ({}, False, False),
-    "no inertia": ({"inertia": False}, False, False),
-    "dielectric switch": ({"dielectric_gradient_forces": True}, False, False),
-    "solid fraction, switch off": ({}, True, False),
-    "solid fraction, switch on": ({"dielectric_gradient_forces": True}, True, False),
-    "permittivity wall fit, switch off": ({}, False, True),
-    "permittivity wall fit, switch on": ({"dielectric_gradient_forces": True}, False, True),
+SPLIT_VARIANTS: dict[str, tuple[dict[str, bool], bool, bool, bool]] = {
+    "default": ({}, False, False, False),
+    "no inertia": ({"inertia": False}, False, False, False),
+    "dielectric switch": ({"dielectric_gradient_forces": True}, False, False, False),
+    "solid fraction, switch off": ({}, True, False, False),
+    "solid fraction, switch on": ({"dielectric_gradient_forces": True}, True, False, False),
+    "permittivity wall fit, switch off": ({}, False, True, False),
+    "permittivity wall fit, switch on": ({"dielectric_gradient_forces": True}, False, True, False),
+    "fixed charge in the fluid": ({}, False, False, True),
 }
 
 
@@ -349,6 +350,7 @@ def _smooth_solution(
     *,
     corrections: str = "willems2020_nacl",
     distance: object = None,
+    fixed_charge: FixedCharge | None = None,
     **options: bool,
 ) -> ModelSolution:
     import ngsolve as ngs
@@ -388,6 +390,7 @@ def _smooth_solution(
         wall_distance_nm=SATURATED_WALL_DISTANCE_NM if distance is None else distance,
         solid_fraction=solid,
         solid_fraction_gradient=None if solid is None else ngs.grad(solid),
+        fixed_charge=fixed_charge,
     )
 
 
@@ -403,7 +406,11 @@ def test_ver81_the_force_split_reads_each_density_in_force(
     from nanopnp.post.forces import dielectric_gradient_residual
 
     mesh, extension, fraction = sphere_in_a_box
-    options, solid, wall = SPLIT_VARIANTS[variant]
+    options, solid, wall, charged = SPLIT_VARIANTS[variant]
+    fixed = None
+    if charged:
+        profile = ngs.exp(-(ngs.x * ngs.x + (ngs.y + 3.0) * (ngs.y + 3.0)))
+        fixed = FixedCharge(0.5 * profile, None)
     distance = None
     if wall:
         distance = ngs.GridFunction(ngs.H1(mesh, order=2))
@@ -413,6 +420,7 @@ def test_ver81_the_force_split_reads_each_density_in_force(
         fraction if solid else None,
         corrections=str(permittivity_wall_fit) if wall else "willems2020_nacl",
         distance=distance,
+        fixed_charge=fixed,
         **options,
     )
     model = solution.model
@@ -462,11 +470,14 @@ def test_ver81_the_force_split_reads_each_density_in_force(
         * (ngs.grad(velocity) * velocity),
         "ionic": -coefficients.screening * charge * field,
         "dielectric": -0.5 * ngs.InnerProduct(field, field) * permittivity_gradient,
+        "pore": -(ngs.CF(0.0) if fixed is None else fixed.density) * field,
     }
     in_force = {
         "inertia": model.inertia,
         "ionic": True,
         "dielectric": model.dielectric_gradient_forces,
+        # NUM-28's f_pore: the momentum does not carry it, so F^hd takes no consistency term.
+        "pore": False,
     }
 
     fluid = mesh.Materials(model.fluid)
@@ -484,7 +495,7 @@ def test_ver81_the_force_split_reads_each_density_in_force(
     forces = domain_force(solution, AXISYMMETRIC, extension)
     omitted = dielectric_gradient_residual(solution, AXISYMMETRIC, extension)
     hd = stress_work + sum(works[name] for name in works if in_force[name])
-    em = maxwell - works["ionic"] - works["dielectric"]
+    em = maxwell - works["ionic"] - works["dielectric"] - works["pore"]
     assert abs(forces.hd_N - hd) <= 1e-12 * abs(hd)
     assert abs(forces.em_N - em) <= 1e-12 * abs(em)
     if model.dielectric_gradient_forces:
@@ -494,6 +505,8 @@ def test_ver81_the_force_split_reads_each_density_in_force(
     # Each density must move its half, or the agreements above would hold without it.
     assert abs(works["inertia"]) > 1e-9 * abs(hd)
     assert abs(works["dielectric"]) > 1e-9 * abs(em)
+    if charged:
+        assert abs(works["pore"]) > 1e-3 * abs(em)
     if wall:
         wall_work = work(-0.5 * ngs.InnerProduct(field, field) * (wall_gradient * extension))
         assert abs(wall_work) > 1e-3 * abs(works["dielectric"])

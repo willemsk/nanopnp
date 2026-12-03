@@ -762,5 +762,6 @@ def restore_rung(
         wall_distance_nm=distance,
         solid_fraction=keywords.get("solid_fraction"),
         solid_fraction_gradient=keywords.get("solid_fraction_gradient"),
+        fixed_charge=keywords.get("fixed_charge"),
     )
     return solution, top
