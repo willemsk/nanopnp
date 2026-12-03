@@ -1,6 +1,6 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.07 and WP7.18 merged, WP7.08 built, its review next.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.07 and WP7.18 merged, WP7.08 built and reviewed, awaiting its merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -36,6 +36,6 @@ holds their identifiers.
   [the rulings](../../../specification/history/wp7.08-the-entry-points.md), RUL-7.08-1 to RUL-7.08-4): a pore
   shape through either of two doors, its numbers keys of the pore; a charge form at `inputs.charge.form`; an
   installed stage; the extensions a reproduction compares; VER-94. It fixes REV-6.17-1 and REV-6.17-3.
-- **Next:** `/np-ship wp 7.08`, the review and CI; then the author merges the package's pull request.
+- **Next:** the author merges WP7.08's pull request (#710); REV-7.08-1 is open for Phase 8; then WP7.09's plan.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning
   (WP7.09's plan); the paper's figure data (the close).

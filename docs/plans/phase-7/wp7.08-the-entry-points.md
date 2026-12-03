@@ -470,6 +470,12 @@ quadrature leg 3.3 × 10⁻⁵ against 10⁻⁴.
 > each extension's version, so a reproduction at 2.0.1 moved every hash from the solve on and exited 1: with an
 > extension moved, `reproduce` now compares no artefact hash and says so in `Reproduction.unchecked`, and §5.5's
 > NOTE states it (`d584d03`). `nanopnp env` lists four registrations, not five.
+>
+> **Outcome — the review.** `np-reviewer` fixed 10 of 12 findings, refuted 1 and left 1 to the author (REV-7.08-1,
+> a curved mouth's samples in the workbench's wall line); the report is `docs/code_reviews/wp7.08.md`. A moved
+> extension now excuses only the hashes its record keys (`Reproduction.unchecked`), and an outline whose wall runs back
+> on itself is refused. **Measured (carry):** 1 session, 9 sub-agents, 3.1 agent hours, 8 touches; claude-fable-5-2
+> 0.23 M out, 27 M cached, claude-opus-5-5 0.40 M out, 88 M cached, claude-sonnet-5-5 0.00 M out, 0 M cached.
 
 ### Verification
 
