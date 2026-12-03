@@ -4,7 +4,7 @@ The amended text of [the Phase 7 plan](phase-7-library-foundations.md), quoted a
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 2 December 2026 (RUL-7.18-1, RUL-7.18-2); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 3 December 2026 (RUL-7.06-1, RUL-7.06-2); it states nothing that holds now.**
 
 ---
 
@@ -112,3 +112,24 @@ The In brief's call read:
 
 > **Your call.** At four packages' plans: the boundary conditions of unequal reservoirs, what counts as a moved
 > number, what an outside pore shape must provide, and how runs with different field names compare.
+
+## Amended 3 December 2026 (RUL-7.06-1, RUL-7.06-2)
+
+At WP7.06's plan the author ruled that the data of the workbench's two 3D scenes move into the library with the
+numbers of the survey's list, and that a mesh-quality bar has one rule for its count and its fill
+([the record](../../../specification/history/wp7.06-the-shells-numbers-into-the-library.md)). The WP7.06 entry
+read:
+
+> ### WP7.06 — The shell's numbers into the library (QR-13)
+>
+> Element and block means, the colour scale, cut sampling, histogram counts and the axis's angles leave `gui/`, each
+> with its Tier 1 test; `gui/render.py` keeps the process plumbing. No screen changes.
+
+Its verification row read:
+
+> | WP7.06 | 1 | The moved numbers' tests; VER-61 |
+
+Criterion 5 read:
+
+> 5. **The workbench computes no physical number** of the survey's list (WP7.06; QR-13), by review, and **VER-61
+>    holds**; a cycle goes to the author (H6).

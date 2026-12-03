@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -124,10 +124,11 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.18](wp7.18-a-fields-name-in-the-physics-model.md), a field's name in the physics model (FR-32; FR-39; IF-03; VER-47; VER-71; VER-93; RUL-7.05-4; RUL-P7.2-1; RUL-7.18-1, RUL-7.18-2), 2 December 2026 | `physics.names` keys no stage: `CaseArtefact` leaves it out, and a run folder's key adds a table not empty. A formula reads a field by `post.definitions.field_names` over `post.export.field_keys`, which `pipeline/checks.py:check_names` runs at resolution; `RunData.definitions(names=...)` reads a run in another's names. `nanopnp/case/v0.8` and `nanopnp/physics-model/v0.8`; a `v0.6` file reads as its upgrade. A leaf checked alone honours its field's constraints (`case_paths.FieldReference.constraints`). A map's labels by the names are Phase 8's (REV-7.18-1) |
 
-### WP7.06 — The shell's numbers into the library (QR-13)
+### WP7.06 — The shell's numbers into the library (QR-13; RUL-7.06-1, RUL-7.06-2)
 
-Element and block means, the colour scale, cut sampling, histogram counts and the axis's angles leave `gui/`, each
-with its Tier 1 test; `gui/render.py` keeps the process plumbing. No screen changes.
+Element and block means, the colour scales, cut sampling, histogram counts, the axis's angles, the membrane-offset
+warning and the data of the two 3D scenes leave `gui/`, each with its Tier 1 test; `gui/render.py` keeps the
+process plumbing. One screen can change: a mesh-quality bar counts the elements its click fills.
 
 ### WP7.07 — The library's shape (R6 to R8, R10; MOD-08)
 
@@ -226,7 +227,7 @@ uv run just docs
 | WP7.03, WP7.05 | 1 | The reader's refusal of another schema; VER-92, the array evaluator against the scalar one, and each ion's sampled current density, summed over a cross-section, against its recorded current |
 | WP7.04 | 1, 2 | VER-91, the exact read of a quadratic and, at order 3, of a cubic; VER-62 |
 | WP7.18 | 1 | VER-93: a renamed study keys as its twin, each renamed field reads its twin's array, a clash is refused at resolution and a `v0.6` file reads as its upgrade |
-| WP7.06 | 1 | The moved numbers' tests; VER-61 |
+| WP7.06 | 1 | The moved numbers' tests, a 3D scene's against the solved field at its nodes among them; VER-61 |
 | WP7.07 | 1 | VER-61; VER-56 |
 | WP7.08 | 1, 2 | A test per door, proposed, beside VER-85 |
 | WP7.09 | 2 | VER-18, extended; VER-62 re-pinned; VER-80 |
@@ -252,8 +253,8 @@ package merges, RUL-P7.1-8):
    1.179 × 10⁻⁴ (2WCD charged).
 3. **A quadratic field is read back within 10⁻¹² between nodes**, on the logarithmic branch too (WP7.04).
 4. **Every library error descends from the one base** and carries its case path and file (WP7.02).
-5. **The workbench computes no physical number** of the survey's list (WP7.06; QR-13), by review, and **VER-61
-   holds**; a cycle goes to the author (H6).
+5. **The workbench computes no physical number** of the survey's list, nor a 3D scene's data (WP7.06; QR-13;
+   RUL-7.06-1), by review, and **VER-61 holds**; a cycle goes to the author (H6).
 6. **A pore shape, a charge form and a stage from an installed package are found and named in the manifest**, each
    with its test (WP7.08).
 7. **FR-28, FR-45, FR-46 and FR-48 each have their test**, FR-48's an analytic benchmark of Tier 2 within a
