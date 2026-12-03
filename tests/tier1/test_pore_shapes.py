@@ -5,7 +5,7 @@ from __future__ import annotations
 import itertools
 import json
 import math
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +13,9 @@ import pytest
 import yaml
 
 from nanopnp import Case
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core import extensions
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.extensions import ExtensionState
 from nanopnp.core.stages import create
 from nanopnp.core.typing import Shape
 from nanopnp.geometry.gate import RegionGateError
@@ -23,7 +25,14 @@ from nanopnp.geometry.region import (
     read_idealised_region,
     write_region,
 )
-from nanopnp.geometry.shapes import PORE_SHAPES, PoreShape, outline_region, wall_of
+from nanopnp.geometry.shapes import (
+    PORE_SHAPES,
+    PoreShape,
+    drawn_region,
+    outline_region,
+    reservoir_faces,
+    wall_of,
+)
 from nanopnp.io.artefact import CaseArtefact, StageInputs
 from nanopnp.io.case import (
     CaseValidationError,
@@ -35,6 +44,7 @@ from nanopnp.io.case import (
 from nanopnp.io.case_paths import substitute
 from nanopnp.mesh.idealised import generate_idealised
 from nanopnp.pipeline.case import loads_case, resolve
+from nanopnp.pipeline.registrar import Registrar
 
 CYLINDER_CASE_HASH = "951c358f1d8fa7382a41e35de775f12181dd15d6e2f64454841d0ed0bdcfd382"
 CYLINDER_REGION_KEY = "05dc7d9cafbdbcdc6b25172768407964ac522c69a0d24bc974e29e49fa6adbf3"
@@ -216,3 +226,163 @@ def test_ver62_a_cylinders_region_record_holds_no_wall(tmp_path: Path) -> None:
     )
     written = yaml.safe_load(write_region(record, tmp_path / "region.yaml").read_text("utf-8"))
     assert "wall_nm" not in written and "wall_nm" not in record.summary()
+
+
+def _drawing(
+    lumen: Shape, mouths_nm: tuple[float, float], rename: dict[str, str | None] | None = None
+) -> Shape:
+    # Named by each edge's midpoint, as a package would, never by the faces it bounds.
+    import netgen.occ as occ
+
+    lumen.name = "electrolyte"
+    membrane = occ.MoveTo(0.0, -HALF).Rectangle(RESERVOIR, 2 * HALF).Face() - lumen
+    membrane.name = "membrane"
+    glued = occ.Glue([lumen, membrane, *reservoir_faces(2 * HALF, RESERVOIR)])
+    for edge in glued.edges:
+        low, high = edge.parameter_interval
+        point = edge.Value(0.5 * (low + high))
+        r, z = float(point[0]), float(point[1])
+        if abs(r) < 1e-9:
+            name = "axis"
+        elif abs(z) < HALF - 1e-9:
+            name = "wall" if r < RESERVOIR - 1e-9 else "membrane_outer"
+        elif abs(abs(z) - HALF) < 1e-9:
+            name = "interface" if r < mouths_nm[z > 0] else "membrane"
+        else:
+            name = "cis" if z > 0 else "trans"
+        given = (rename or {}).get(name, name)
+        if given is not None:
+            edge.name = given
+    return glued
+
+
+def _cone_lumen(trans_nm: float, cis_nm: float) -> Shape:
+    import netgen.occ as occ
+
+    return (
+        occ.WorkPlane()
+        .MoveTo(0.0, -HALF)
+        .LineTo(trans_nm, -HALF)
+        .LineTo(cis_nm, HALF)
+        .LineTo(0.0, HALF)
+        .Close()
+        .Face()
+    )
+
+
+def _draw_cone(
+    parameters: dict[str, float], thickness_nm: float, reservoir_radius_nm: float
+) -> Shape:
+    a, b = parameters["trans_radius_nm"], parameters["cis_radius_nm"]
+    return _drawing(_cone_lumen(a, b), (a, b))
+
+
+def _register_drawing(name: str, draw: Callable[..., Shape]) -> None:
+    PORE_SHAPES.register(name, PoreShape(CONE, draw=draw))
+
+
+def test_fr09_a_drawn_cone_measures_as_the_outline_cone_and_an_arc_as_its_arc() -> None:
+    import netgen.occ as occ
+
+    with PORE_SHAPES.scoped():
+        _register_drawing("cone", _draw_cone)
+        drawn = measure(drawn_region(_cone_pore(), 2 * HALF, RESERVOIR))
+    outlined = measure(outline_region([(2.0, -HALF), (3.0, HALF)], 2 * HALF, RESERVOIR))
+    assert drawn[1] == outlined[1]
+    assert drawn[0] == pytest.approx(outlined[0], rel=1e-9)
+
+    def draw_arc(**_: float) -> Shape:
+        pieces = [
+            occ.Segment(occ.Pnt(0, -HALF, 0), occ.Pnt(2, -HALF, 0)),
+            occ.ArcOfCircle(occ.Pnt(2, -HALF, 0), occ.Pnt(3, 0, 0), occ.Pnt(2, HALF, 0)),
+            occ.Segment(occ.Pnt(2, HALF, 0), occ.Pnt(0, HALF, 0)),
+            occ.Segment(occ.Pnt(0, HALF, 0), occ.Pnt(0, -HALF, 0)),
+        ]
+        return _drawing(occ.Face(occ.Wire(pieces)), (2.0, 2.0))
+
+    radius = (1.0 + HALF**2) / 2.0  # the circle through the chord's ends and the bulge of 1 nm
+    angle = 2.0 * math.asin(HALF / radius)
+    arc_area = 2.0 * 2 * HALF + 0.5 * radius**2 * (angle - math.sin(angle))
+    with PORE_SHAPES.scoped():
+        _register_drawing("cone", draw_arc)
+        areas, counts = measure(drawn_region(_cone_pore(), 2 * HALF, RESERVOIR))
+    assert areas["electrolyte"] == pytest.approx(arc_area, rel=1e-9)
+    assert counts["wall"] == 1
+
+
+def test_fr09_a_drawing_whose_names_its_faces_do_not_admit_is_refused() -> None:
+    import netgen.occ as occ
+
+    def without_trans(**_: float) -> Shape:
+        shape = _drawing(_cone_lumen(2.0, 3.0), (2.0, 3.0))
+        return occ.Glue([face for face in shape.faces if face.name != "trans"])
+
+    def membrane_as_lumen(**_: float) -> Shape:
+        shape = _drawing(_cone_lumen(2.0, 3.0), (2.0, 3.0))
+        for face in shape.faces:
+            if face.name == "membrane":
+                face.name = "electrolyte"
+        return shape
+
+    def renamed(rename: dict[str, str | None]) -> Callable[..., Shape]:
+        return lambda **_: _drawing(_cone_lumen(2.0, 3.0), (2.0, 3.0), rename)
+
+    refused = {
+        "faces": without_trans,
+        "faces ": membrane_as_lumen,
+        "unnamed": renamed({"wall": None}),
+        "named 'cis'": renamed({"wall": "cis"}),
+        "named 'wall'": renamed({"interface": "wall"}),
+        "no edge named 'wall'": renamed({"wall": "membrane"}),
+    }
+    for match, draw in refused.items():
+        with PORE_SHAPES.scoped():
+            _register_drawing("cone", draw)
+            with pytest.raises(RegionGateError, match=match.strip()):
+                drawn_region(_cone_pore(), 2 * HALF, RESERVOIR)
+
+
+def test_fr09_a_record_whose_drawing_changed_or_left_is_refused() -> None:
+    # A stored region drawn again by edited code would mesh another geometry under its key.
+    with PORE_SHAPES.scoped():
+        _register_drawing("cone", _draw_cone)
+        record = derive_idealised_region(
+            _cone_pore(), Membrane(thickness_nm=2 * HALF), Reservoir(radius_nm=RESERVOIR)
+        )
+        assert record.wall_nm is None
+        assert measure(record.shape()) == (record.face_areas_nm2, record.edge_counts)
+        outlines = record.outlines_nm()
+        assert outlines.pore_nm.tolist() == [[0, -HALF], [2, -HALF], [3, HALF], [0, HALF]]
+        assert outlines.membrane_nm.tolist() == [
+            [2, -HALF],
+            [RESERVOIR, -HALF],
+            [RESERVOIR, HALF],
+            [3, HALF],
+        ]
+        PORE_SHAPES.remove("cone")
+        _register_drawing("cone", lambda **_: _drawing(_cone_lumen(2.0, 3.5), (2.0, 3.5)))
+        with pytest.raises(RegionGateError, match="has changed"):
+            record.shape()
+        PORE_SHAPES.remove("cone")
+        with pytest.raises(UnknownNameError, match="'cone'"):
+            record.shape()
+
+
+def test_fr25_an_edited_drawing_moves_the_region_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    text = _text(shape="drawn", trans_radius_nm=2.0, cis_radius_nm=3.0)
+
+    def draw_again(
+        parameters: dict[str, float], thickness_nm: float, reservoir_radius_nm: float
+    ) -> Shape:
+        a, b = parameters["trans_radius_nm"], parameters["cis_radius_nm"]
+        return _drawing(_cone_lumen(a, b), (a, b), rename={})
+
+    keys = []
+    for draw in (_draw_cone, draw_again):
+        monkeypatch.setattr(extensions, "_STATE", ExtensionState(list))
+        with PORE_SHAPES.scoped():
+            registrar = Registrar("nanopnp-test-drawing", "1.0", "e = drawing:register")
+            registrar.written_for(Registrar.API_VERSION)
+            registrar.pore_drawing("drawn", draw, parameters=CONE)
+            keys.append(_region_key(text))
+    assert keys[0] != keys[1]

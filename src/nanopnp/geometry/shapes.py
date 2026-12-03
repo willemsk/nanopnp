@@ -17,6 +17,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.typing import Shape
 
 __all__ = [
+    "EDGE_SAMPLES",
     "FLUIDS",
     "MOUTH",
     "PORE_SHAPES",
@@ -25,6 +26,9 @@ __all__ = [
     "Outline",
     "PoreShape",
     "admitted_names",
+    "drawn_region",
+    "edge_points",
+    "face_loop",
     "faces_of_edges",
     "name_outline_region",
     "numbers_of",
@@ -304,3 +308,119 @@ def outline_region(
     glued = occ.Glue([lumen, membrane, *reservoir_faces(thickness_nm, reservoir_radius_nm)])
     name_outline_region(glued, name_mouths=name_mouths)
     return glued
+
+
+EDGE_SAMPLES = 33
+"""The points a curved edge is sampled at, its two ends among them."""
+
+_CHAIN_TOL_NM = 1e-6
+
+
+def edge_points(edge: Shape) -> list[tuple[float, float]]:
+    """Return an edge as points in nm: a straight one's two ends, a curve sampled along it."""
+    start, end = edge.start, edge.end
+    ends = [(float(start[0]), float(start[1])), (float(end[0]), float(end[1]))]
+    length = float(edge.mass)
+    if abs(length - math.dist(*ends)) <= 1e-9 * max(length, 1.0):
+        return ends
+    low, high = edge.parameter_interval
+    steps = EDGE_SAMPLES - 1
+    values = [edge.Value(low + (high - low) * k / steps) for k in range(EDGE_SAMPLES)]
+    return [(float(value[0]), float(value[1])) for value in values]
+
+
+def _close(a: tuple[float, float], b: tuple[float, float]) -> bool:
+    return math.dist(a, b) <= _CHAIN_TOL_NM
+
+
+def face_loop(shape: Shape, name: str) -> list[tuple[float, float]]:
+    """Return the boundary of the face ``name`` as one counter-clockwise loop of points in nm.
+
+    The loop starts at its lowest point, the one nearest the axis among equals, and does not
+    repeat it at the end.
+
+    Raises
+    ------
+    RegionGateError
+        If the face's edges do not chain into one closed loop.
+    """
+    (face,) = [each for each in shape.faces if each.name == name]
+    pieces = [edge_points(edge) for edge in face.edges]
+    loop = pieces.pop(0)
+    while pieces:
+        for index, piece in enumerate(pieces):
+            if _close(piece[0], loop[-1]):
+                loop += piece[1:]
+            elif _close(piece[-1], loop[-1]):
+                loop += piece[-2::-1]
+            else:
+                continue
+            pieces.pop(index)
+            break
+        else:
+            raise RegionGateError(
+                "pore shape outline",
+                f"the {name} face's edges, which do not chain",
+                "one closed loop",
+                at_point(*loop[-1]),
+            )
+    if not _close(loop[0], loop[-1]):
+        raise RegionGateError(
+            "pore shape outline",
+            f"the {name} face's loop, open",
+            "a closed loop",
+            at_point(*loop[0]),
+        )
+    loop.pop()
+    twice_area = sum(
+        r0 * z1 - r1 * z0 for (r0, z0), (r1, z1) in zip(loop, [*loop[1:], loop[0]], strict=True)
+    )
+    if twice_area < 0.0:
+        loop.reverse()
+    first = min(range(len(loop)), key=lambda k: (round(loop[k][1], 9), loop[k][0]))
+    return loop[first:] + loop[:first]
+
+
+def drawn_region(pore: Pore, thickness_nm: float, reservoir_radius_nm: float) -> Shape:
+    """Return the region the pore's drawing gives, its faces and edge names checked.
+
+    Raises
+    ------
+    RegionGateError
+        If the faces are not one each of ``electrolyte``, ``membrane``, ``cis`` and ``trans``,
+        an edge is unnamed or named what the faces it bounds do not admit, or no edge is
+        ``wall``.
+    """
+    entry = PORE_SHAPES.get(pore.shape)
+    if entry.draw is None:
+        raise InvalidValueError(
+            f"pore shape {pore.shape!r} hands over no drawing", case_paths=("geometry.pore.shape",)
+        )
+    shape = entry.draw(
+        parameters=numbers_of(pore),
+        thickness_nm=thickness_nm,
+        reservoir_radius_nm=reservoir_radius_nm,
+    )
+    walls = 0
+    for edge, faces, midpoint in faces_of_edges(shape):
+        admitted = admitted_names(faces, midpoint)
+        name = edge.name
+        if name not in admitted:
+            given = "unnamed" if name is None else f"named {name!r}"
+            raise RegionGateError(
+                f"pore shape {pore.shape!r} edge naming",
+                f"an edge of the faces {', '.join(sorted(faces)) or 'none'} {given}",
+                f"one of {', '.join(sorted(admitted)) or 'no name'}",
+                at_point(*midpoint),
+                case_paths=("geometry.pore.shape",),
+            )
+        walls += name == "wall"
+    if walls == 0:
+        raise RegionGateError(
+            f"pore shape {pore.shape!r} edge naming",
+            "no edge named 'wall'",
+            "the lumen's wall named wall",
+            "in the whole region",
+            case_paths=("geometry.pore.shape",),
+        )
+    return shape
