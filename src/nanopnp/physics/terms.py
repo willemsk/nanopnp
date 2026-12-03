@@ -268,7 +268,7 @@ _DIELECTRIC_FORCE = Term(
     joins="Body force",
     defines=(
         r"\nabla \varepsilon_r = (1 - \chi)\, \nabla \varepsilon_{r,f} + "
-        r"(\varepsilon_p - \varepsilon_{r,f})\, \nabla \chi",
+        r"(\varepsilon_p - \varepsilon_{r,f})\, \nabla \chi + \chi\, \nabla \varepsilon_p",
     ),
     note=r"In the electrolyte, $\chi = 0$ unless a solid fraction is supplied.",
 )

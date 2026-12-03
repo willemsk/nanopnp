@@ -459,9 +459,11 @@ def test_ver81_the_force_split_reads_each_density_in_force(
         fluid_gradient = fluid_gradient + wall_gradient
     if solid:
         blend = model.solid_blend(mesh, fraction, ngs.grad(fraction))
-        permittivity_gradient = (1.0 - fraction) * fluid_gradient + (
-            blend.solid_permittivity - fluid_permittivity
-        ) * ngs.grad(fraction)
+        permittivity_gradient = (
+            (1.0 - fraction) * fluid_gradient
+            + (blend.solid_permittivity - fluid_permittivity) * ngs.grad(fraction)
+            + fraction * blend.solid_gradient
+        )
     else:
         permittivity_gradient = fluid_gradient
     densities = {

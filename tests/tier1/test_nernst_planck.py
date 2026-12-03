@@ -316,7 +316,12 @@ def test_phy23_the_dielectric_terms_differentiate_the_blend_not_the_fluid_alone(
             wall_distance_nm=distance,
         )
     chi = 0.2 + 0.3 * ngs.x + 0.1 * ngs.y
-    solid = SolidBlend(chi=chi, gradient=ngs.CF((0.3, 0.1)), solid_permittivity=ngs.CF(0.256))
+    solid = SolidBlend(
+        chi=chi,
+        gradient=ngs.CF((0.3, 0.1)),
+        solid_permittivity=ngs.CF(0.256),
+        solid_gradient=ngs.CF((0.0, 0.0)),
+    )
     potential = ngs.GridFunction(ngs.H1(mesh, order=2))
     potential.Set(ngs.x * ngs.x + ngs.y)
     fluid = coefficients.relative_permittivity()
