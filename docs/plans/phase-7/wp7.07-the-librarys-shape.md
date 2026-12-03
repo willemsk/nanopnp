@@ -1,7 +1,8 @@
 # WP7.07 — The library's shape
 
-**Status: draft; one decision is with the author (D1).** Drafted on 3 December 2026 on the code at `b75f975`,
-under `/np-carry`, by Fable 5.2 at high effort.
+**Status: planned, not started.**
+Planned on 3 December 2026 on the code at `b75f975`, under `/np-carry`: the draft by Fable 5.2 at high effort, the
+rest by Opus 5.5 at high effort. It inherits WP7.02's error classes, with which the registries and stages refuse.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
@@ -16,16 +17,16 @@ earlier step for itself. The ten lists of things a case can name get one shape, 
 case file it serves, so the next package adds three more without new plumbing. Code that nothing reads goes. No
 number, case file, run record or screen changes.
 
-**Cost.** One or two carried sessions, six to ten agent hours; your touches are one answer now and two merges. A
+**Cost.** One or two carried sessions, six to ten agent hours; your touches are this plan's merge and the package's. A
 script written against the old project calls needs the renames, which the release notes list.
 
 **What could go wrong.** A restructure could move a number: the stored runs are compared as after every package.
 A renamed call fails at once and by name. An installed extension could go unrecorded if one list were missed: a
 test checks that every list an extension can add to is read by the case check and by the run's record.
 
-**Your call.** How is the project interface divided: into named parts with the old calls gone, into parts with
-the old calls kept for one release, or left as one class whose code alone is split? *Recommendation:* named
-parts, the old calls gone; the rebuilt workbench is then written once, against the smaller pieces.
+**Your call.** Nothing is open. You ruled that the project interface splits into named parts and that the old
+calls go at once, so the rebuilt workbench is written once, against the smaller pieces. *Recommendation:* merge
+this plan.
 
 ## Execution brief
 
@@ -37,14 +38,15 @@ or screen changes; a script's calls on `Project` do (D1).
 
 **Pointers.** FR-25; FR-27; IF-01's NOTE; QR-14; §5.5; §5.3.5; VER-56; VER-61; VER-62; VER-64; the
 [survey](../../project/architecture-survey.md)'s *The library core*; MOD-08 (§8.2.8 H5; §8.2.50 AZ4; §8.2.53
-BC7); §8.2.62 BL1, BL8; §8.2.51 BA7; §8.2.6 F4; §8.2.47 AW11 with REV-274; §8.2.13 N1. The draft amends no
-clause and bears no identifier; the build moves the specification's pointers to a renamed name (D7).
+BC7); §8.2.62 BL1, BL8; §8.2.51 BA7; §8.2.6 F4; §8.2.47 AW11 with REV-274; §8.2.13 N1; RUL-7.07-1, D1's
+ruling. The plan amends no clause and bears no identifier; the build moves the specification's pointers to a
+renamed name (D7).
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. `Project`'s split | Six parts reached from the project: `models`, `studies`, `runs`, `inputs`, `storage`, `window`. `Project` keeps `create`, `open`, `root`, `name`, `items`, `path`, `session`, `import_case`, `export`, `problems`, `changes` and `reset`. A part's method drops the word its part says (`studies.new`), and the old names go at once. `nanopnp.PUBLIC` gains the six classes, `ProjectModels` to `ProjectWindow` | 49 members on one class (the survey's §1, high); BL1; F4; Phase 8 rewrites the shell's 120 calls anyway. **The author's: asked** |
+| D1. `Project`'s split | Six parts reached from the project: `models`, `studies`, `runs`, `inputs`, `storage`, `window`. `Project` keeps `create`, `open`, `root`, `name`, `items`, `path`, `session`, `import_case`, `export`, `problems`, `changes` and `reset`. A part's method drops the word its part says (`studies.new`), and the old names go at once. `nanopnp.PUBLIC` gains the six classes, `ProjectModels` to `ProjectWindow` | 49 members on one class (the survey's §1, high); BL1; F4; Phase 8 rewrites the shell's 120 calls anyway. Ruled by the author, RUL-7.07-1 |
 | D2. Its modules | `api/project/`: `Project` in its `__init__`, the folder's state in `folder.py`, a module per part, `transfer.py` for import and export, `problems.py`. No part imports the package | VER-61's module graph gives an importer no edge to its own ancestors. Decided by the plan |
 | D3. A stage's upstream | A stage reads a declared input with `inputs.require`, an optional one with `upstream.get`, and constructs no other stage; handed less, it refuses naming the artefact. `Session.inputs(case, stage)` walks what the stage reads and returns its `StageInputs` (FR-27). `MeshStage` moves to `mesh/stage.py` | The phase entry (R7); a second route to an artefact can key apart from the walk's. Decided by the plan |
 | D4. One registry shape | `core.registry.Registry[T]`: `register`, `names`, `get`, `find`, `options`, `scoped`. It states its noun, its door (the registrar's kind, or none) and its case paths; with a door it loads the extensions on every read; it writes the duplicate and the unknown-name refusal once. Ten registries move onto it, and each home's `registered_*` and plain `register_*` go. The registrar's doors and `API_VERSION` stay | MOD-08, brought forward (AZ4; BC7); BL8; AZ3. Decided by the plan |
@@ -210,7 +212,8 @@ item 3, `core.stages.STAGES.register` (§5.5) and `STAGES.register` (VER-64) in 
 
 **Item 6, `api/project/`.** `folder.py`: `ProjectFolder(root, file)` with `path`, `names`, `store`, `write`
 (`write_project`), and today's `_index`, `_bodies`, `_put_item`, `_write_item`, `_resolved` and `_free_name`.
-Each part is a class over the folder, built once in `Project.__init__` and read as an attribute.
+Each part is a class over the folder, `Project<Part>` (`ProjectModels`, `ProjectStudies`, `ProjectRuns`,
+`ProjectInputs`, `ProjectStorage`, `ProjectWindow`), built once in `Project.__init__` and read as an attribute.
 
 | Part | Module | Methods, old name where it changes |
 |---|---|---|
@@ -301,4 +304,4 @@ project's tests follow D1's names and keep every assertion.
 
 ### Open questions
 
-One, with the author before the plan is finished: D1.
+None. The author ruled D1 (RUL-7.07-1).

@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -130,10 +130,11 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.06](wp7.06-the-shells-numbers-into-the-library.md), the shell's numbers into the library (QR-13; VER-44; VER-60; RUL-7.06-1, RUL-7.06-2), 3 December 2026 | A number a view shows is computed in the library, beside the data it reads, with a Tier 1 test that imports no `gui` module; the shell draws it. `post.deployed` and `post.scenes` hold the deployed coefficient, its element means and the data of a 3D scene; a quality bar counts `mesh.quality.in_band`'s members; a charge's colour scale and a field map's keep their two rules (`plot.data.colour_scale`, `map_scale`) until Phase 8's design round. `gui` imports no `numerics` and stays in VER-65's set through `gui/web/selftest.py`. The render child's 3D charge scene, which no screen asked for, goes (REV-7.06-1) |
 
-### WP7.07 — The library's shape (R6 to R8, R10; MOD-08)
+### WP7.07 — The library's shape (R6 to R8, R10; MOD-08; RUL-7.07-1)
 
-`Project` split; no stage builds its upstream stages; one registry shape, each entry naming its case path; the
-dead code swept. Its plan names the public names after the split.
+`Project` split into six named parts, `models`, `studies`, `runs`, `inputs`, `storage` and `window`, the old calls
+gone at once and listed in the release notes; no stage builds its upstream stages; one registry shape, each entry
+naming its case path; the dead code swept.
 
 ### WP7.08 — The entry points (RUL-P7.1-2; REV-6.17-1; REV-6.17-3)
 
@@ -199,7 +200,7 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 | 10 | The boundary conditions of unequal reservoirs | The author, at WP7.10's plan (BC21) |
 | 11 | What AM2's "moves one of them" means, and the drift that stops the re-pin | The author, at WP7.09's plan, before any measurement |
 | 12 | A pore shape's interface | The author, at WP7.08's plan |
-| 13 | The names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run. A `raise` of a built-in class: **settled by the author, 1 December 2026**, classified now by one rule (RUL-7.02-1). A run above order 2: **settled by the author, 2 December 2026**, kept at ten points per cell and read exactly (RUL-7.04-1) |
+| 13 | The names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run. The names after `Project` splits: **settled by the author, 3 December 2026**, six named parts and the old calls gone (RUL-7.07-1). A `raise` of a built-in class: **settled by the author, 1 December 2026**, classified now by one rule (RUL-7.02-1). A run above order 2: **settled by the author, 2 December 2026**, kept at ten points per cell and read exactly (RUL-7.04-1) |
 | 14 | A dependency update that moves a stored number | **Settled by the author, 1 December 2026**: recorded again within 10⁻³ of its pin, held beyond it (RUL-7.01-1, RUL-7.01-4) |
 | 15 | A solved field's name | **Settled by the author, 2 December 2026**: set in the physics model, by WP7.18 (RUL-7.05-4; RUL-P7.2-1), in the physics block of any case (RUL-7.18-1); a formula over two runs whose names differ is written in the first run's names (RUL-7.18-2) |
 
