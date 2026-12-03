@@ -118,7 +118,7 @@ Python 3.12 and 3.13 run too (`SPECIFICATION.md` §7.6). `uv.lock` is committed 
 Each update is its own commit: `uv lock --upgrade-package <name>`, then the package's lower bound in
 `pyproject.toml`, where it declares one, raised to the version `uv.lock` now holds, `uv lock` again, which moves
 no version, and `uv sync --all-extras`. One that computes no number passes the gate and is taken. One that may
-move a stored number, a numeric library or the mesher, also runs the thirteen walks of the number-stability
+move a stored number, a numeric library or the mesher, also runs the fourteen walks of the number-stability
 golden before and after, and is taken under VER-62's rule for a dependency update (`SPECIFICATION.md`;
 RUL-7.01-4): every walk holds its pin before it, each recorded quantity lies within 10⁻³ of its pin after it,
 and the analytic benchmarks pass unchanged.
