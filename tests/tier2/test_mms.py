@@ -187,3 +187,16 @@ def test_ver18_the_density_continuity_converges_under_a_varying_density(
         assert errors[name][-1] < 1e-4, f"{name}: finest-level error {errors[name][-1]:.3g}"
     rates = convergence_rates(errors[PRESSURE], sizes)
     assert min(rates) > 1.8, f"pressure: observed rates {rates} fall short of P1"
+
+
+def test_ver18_the_density_continuity_differentiates_in_the_log_branchs_unknowns() -> None:
+    # Under the log branch the chain rule's derivative is in w_i: multiplied by grad(c~_i), the
+    # term is c~_i times too large and the velocity stalls at an error floor.
+    model = replace(_varying_model(), log_variables=True)
+    errors = _refine(ManufacturedSolution.polynomial(model, varying=frozenset({DENSITY})))
+    for name in (POTENTIAL, VELOCITY):
+        rates = convergence_rates(errors[name], MESH_SIZES_NM)
+        assert min(rates) > 2.8, f"{name}: observed rates {rates} fall short of P2"
+        assert errors[name][-1] < 1e-4, f"{name}: finest-level error {errors[name][-1]:.3g}"
+    rates = convergence_rates(errors[PRESSURE], MESH_SIZES_NM)
+    assert min(rates) > 1.8, f"pressure: observed rates {rates} fall short of P1"

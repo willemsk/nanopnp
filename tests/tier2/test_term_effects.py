@@ -1,4 +1,4 @@
-"""NUM-04 (§8.2.37 AM2): what PHY-07's density continuity changes in each compared quantity."""
+"""NUM-04 (§8.2.37 AM2): PHY-07's density continuity moving a compared quantity by 10⁻³."""
 
 from __future__ import annotations
 
@@ -84,7 +84,7 @@ def _quantities(run: ReopenedRun, solution: ModelSolution, *, clya: bool) -> dic
 
 
 @pytest.mark.parametrize("name", [*FROZEN, EXAMPLE_02.name])
-def test_num04_the_density_continuity_is_measured_on_each_compared_quantity(
+def test_num04_the_density_continuity_moves_no_compared_quantity_by_the_bound(
     name: str, tmp_path: Path
 ) -> None:
     path = _laid_out(name, tmp_path)
@@ -115,3 +115,5 @@ def test_num04_the_density_continuity_is_measured_on_each_compared_quantity(
     record = tmp_path / f"am2-{name}.json"
     record.write_text(json.dumps(table, indent=1), "utf-8")
     logger.info("AM2 %s: every number is in %s", name, record)
+    moved = sorted(key for key, row in table.items() if abs(row["relative"]) >= MOVE)
+    assert not moved, f"{name}: {moved} change by {MOVE:g} or more; REV-223 reopens"

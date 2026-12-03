@@ -320,7 +320,7 @@ class Electrolyte:
     def mass_density(
         self, c_avg_M: Numeric, wall_distance_nm: Numeric = 0.0, ops: MathOps = NUMPY_OPS
     ) -> Numeric:
-        """Return ``rho(<c>)`` in kg/m^3; there is no wall correction on density."""
+        """Return ``rho(<c>, d)`` in kg/m^3, its wall fit where the file gives one."""
         return self.mass_density_0 * self.correction("density").evaluate(
             c_avg_M, wall_distance_nm, ops
         )

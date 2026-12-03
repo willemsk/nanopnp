@@ -405,7 +405,7 @@ class ManufacturedSolution:
             divergence = divergence + radial / RADIAL
         density = self.density()
         source = density * divergence
-        # PHY-07's density continuity, where the model assembles it.
+        # The density's transport, where the model assembles it.
         if getattr(self.model, "density_continuity", False):
             source = source + radial * sp.diff(density, RADIAL) + axial * sp.diff(density, AXIAL)
         return _reduce(-source)

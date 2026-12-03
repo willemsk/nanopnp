@@ -288,7 +288,7 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
   > sphere, where `w = e_z`, width 0.4 nm.** Its own work is +1.57 pN; the domain and surface routes agree to
   > 0.024 pN with `f_pore`, and the reaction route confirms `F^hd` to 1.3 × 10⁻⁴ pN. With the term omitted or its
   > sign flipped the routes disagree by about 1.6 pN and the check refuses. The display record is
-  > `terms.PORE_CHARGE_FORCE`, outside `EPNP_NS_TERMS`, as no model draws it.
+  > `terms.PORE_CHARGE_FORCE_RECORD`, outside `EPNP_NS_TERMS`, as no model draws it.
 - [x] 6. `materials/fields.py`, `physics/dielectric.py`, `io/resolved.py`,
   `tests/tier1/test_dielectric_field.py`, `tests/tier1/test_forces.py`: the blend (D5); done when those two
   test files pass. **Executor:** main
@@ -344,7 +344,7 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
 | `tests/tier2/test_force_routes.py` | 2 | VER-22; NUM-28; NUM-29 | The surface route, with a charge in the fluid inside the shell whose own work exceeds 0.1 pN | NUM-29's 0.1 pN | `uv run pytest tests/tier2/test_force_routes.py` |
 | `tests/tier1/test_forces.py`, `test_dielectric_field.py` | 1 | VER-81 (c); PHY-20; PHY-23 | The split's densities written by hand with `χ ∇ε_p`; the field's vertex values and continuity across a fluid edge | 10⁻¹² | `uv run pytest tests/tier1/test_forces.py` |
 | `tests/tier2/test_guard_numbers.py`, `test_exclusion_2wcd_walk.py` | 2, `nightly` | VER-80; VER-62 | The golden's pins; `2wcd-shell` re-pinned only when its old pin holds 10⁻⁸ with D5 undone and each move is within 10⁻³ | The golden's; RUL-7.09-3 | Both files, with `--nightly` |
-| `tests/tier2/test_term_effects.py` | 2, `slow` | NUM-04; AM2 | Each solve's convergence; the changes recorded, not gated; REV-223 closes when each is below 10⁻³ | NUM-16; RUL-7.09-3 | *Implementation details*, item 3 |
+| `tests/tier2/test_term_effects.py` | 2, `slow` | NUM-04; AM2 | Each solve's convergence; the changes recorded, each asserted below 10⁻³, on which REV-223 closes (the review's fix) | NUM-16; RUL-7.09-3 | *Implementation details*, item 3 |
 
 ### Out of scope
 
