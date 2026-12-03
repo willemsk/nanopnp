@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
+from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, decode_floats, file_hash
 from nanopnp.io.artefact import FIELD_NORMS
@@ -32,6 +33,7 @@ __all__ = [
     "InputMovedError",
     "Reproduction",
     "ReproductionError",
+    "check_extensions",
     "reproduce",
 ]
 
@@ -74,7 +76,7 @@ class Drift:
 
 @dataclass(frozen=True)
 class EnvironmentDrift:
-    """One library, interpreter or platform key whose value moved."""
+    """One library, interpreter, platform or extension key whose value moved."""
 
     key: str
     recorded: Canonicalisable
@@ -275,6 +277,39 @@ def check_environment(
     return tuple(differences)
 
 
+def check_extensions(manifest: Mapping[str, Canonicalisable]) -> tuple[EnvironmentDrift, ...]:
+    """Return every extension the run used whose package, version or code has moved since.
+
+    Raises
+    ------
+    ReproductionError
+        If an extension the run used is not installed.
+    """
+    inputs = manifest.get("inputs")
+    recorded = inputs.get("extensions") if isinstance(inputs, dict) else None
+    if not isinstance(recorded, list):
+        return ()
+    extensions.load()
+    differences: list[EnvironmentDrift] = []
+    for entry in recorded:
+        if not isinstance(entry, dict):
+            continue
+        kind, name = str(entry["kind"]), str(entry["name"])
+        was = {key: entry.get(key) for key in ("package", "version", "digest")}
+        loaded = extensions.used(kind, name)
+        if loaded is None:
+            raise ReproductionError(
+                f"the run used the {kind} {name!r} of {was['package']} {was['version']}, which "
+                "is not installed"
+            )
+        now = {"package": loaded.package, "version": loaded.version, "digest": loaded.digest}
+        if now != was:
+            differences.append(
+                EnvironmentDrift(key=f"extensions.{kind}.{name}", recorded=was, current=now)
+            )
+    return tuple(differences)
+
+
 FLOOR = 1e-6
 """The share of the largest of a kind that a field's number is compared against at least: the
 absolute floor of NUM-16's update test, under which Newton does not resolve a field."""
@@ -414,7 +449,7 @@ def reproduce(
     reached = _recorded_stages(record, where=where)
     last = _target_stage(upto, reached, where=where)
     check_inputs(manifest, where=where)
-    drift = check_environment(manifest)
+    drift = (*check_environment(manifest), *check_extensions(manifest))
     if drift and strict_environment:
         listed = ", ".join(f"{item.key}: {item.recorded!r} -> {item.current!r}" for item in drift)
         raise ReproductionError(
