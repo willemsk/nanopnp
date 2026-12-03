@@ -736,3 +736,60 @@ def test_ver48_the_channel_axis_gates_fire(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(cavity, "MAX_ITERATIONS", 1)
     message = refused(lambda: cavity.detect_channel(_wall(7) @ TILT.T))
     assert "channel convergence gate: after 1 iterations" in message, message
+
+
+@pytest.mark.parametrize("tilt_deg", [0.5, 1.0, 15.0, 35.0, 60.0, 89.5, 90.0])
+@pytest.mark.parametrize("azimuth_deg", [-179.5, -90.0, -30.0, 0.0, 45.0, 120.0, 179.5])
+def test_a_typed_axis_reads_back_its_angles_from_either_sense(
+    tilt_deg: float, azimuth_deg: float
+) -> None:
+    # A wrong sign or quadrant here writes another axis into the case a walk orients by.
+    from nanopnp.structure.orient import angles_of_axis, axis_of_angles
+
+    axis = axis_of_angles(tilt_deg, azimuth_deg)
+    assert math.isclose(math.hypot(*axis), 1.0, rel_tol=1e-15)
+    for sense in (axis, (-axis[0], -axis[1], -axis[2])):
+        tilt, azimuth = angles_of_axis(sense)
+        assert tilt == pytest.approx(tilt_deg, abs=1e-9)
+        assert azimuth == pytest.approx(azimuth_deg, abs=1e-9)
+
+
+def test_the_axis_tilt_is_the_preparation_records_and_z_has_no_azimuth() -> None:
+    from nanopnp.structure.orient import angles_of_axis
+
+    # Both senses of z, the flipped one holding -0.0 twice, where atan2 gives -180 degrees.
+    assert angles_of_axis((0.0, 0.0, -1.0)) == (0.0, 0.0)
+    assert angles_of_axis((0.0, 0.0, 1.0)) == (0.0, 0.0)
+    rng = np.random.default_rng(7)
+    for vector in rng.normal(size=(50, 3)):
+        unit = vector / np.linalg.norm(vector)
+        tilt, _ = angles_of_axis((float(unit[0]), float(unit[1]), float(unit[2])))
+        # orient_pore's tilt_deg, on the unit axis.
+        expected = float(np.degrees(np.arccos(min(1.0, abs(float(unit[2]))))))
+        assert tilt == pytest.approx(expected, abs=1e-9)
+        assert 0.0 <= tilt <= 90.0
+
+
+def test_the_membrane_offset_warns_only_beyond_its_tolerance() -> None:
+    from nanopnp.structure.orient import MEMBRANE_OFF_NM, PreparationRecord, SourceFile
+
+    def record(centroid_z_nm: float, residues: tuple[int, int] | None) -> PreparationRecord:
+        return PreparationRecord(
+            source=SourceFile(name="pore.pdb", sha256="0" * 64),
+            chains="all",
+            cis_end="wider",
+            registration_residues=residues,
+            centroid_z_nm=centroid_z_nm,
+            axis=(0.0, 0.0, 1.0),
+            tilt_deg=0.0,
+            method="typed",
+            off_axis_nm=0.0,
+        )
+
+    assert record(MEMBRANE_OFF_NM, (10, 20)).off_membrane_nm(0.0) is None
+    assert record(-MEMBRANE_OFF_NM, (10, 20)).off_membrane_nm(0.0) is None
+    assert record(0.25, (10, 20)).off_membrane_nm(0.0) == 0.25
+    assert record(-0.25, (10, 20)).off_membrane_nm(0.0) == -0.25
+    assert record(3.0, (10, 20)).off_membrane_nm(1.0) == 2.0
+    # No registration residues: the centroid is not the pore's, so nothing to compare.
+    assert record(3.0, None).off_membrane_nm(0.0) is None
