@@ -41,11 +41,14 @@ the one the steps below find.
 ## Streams
 
 §8.4.4 rules the streams: up to three, each one phase, built one package at a time, with one close
-open at a time. While more than one stream is open:
+open at a time. `docs/plans/current.md` holds one line per open stream, its phase, its series and a
+link to its page: a phase plan adds the line, and its close removes it. The line holds no state and
+no next step, which change with each package, and no package edits it, however many streams are
+open; its package's state and next step are on the stream's page. While more than one stream is
+open:
 
 - `/np-implement`, `/np-ship` and `/np-carry` take `wp <n>`. Without it, ask which package.
-- Edit only your stream's position page, `docs/plans/phase-<p>/current.md`. `docs/plans/current.md`
-  holds one line per open stream: a phase plan adds its stream's line, and its close removes it.
+- Edit only your stream's position page, `docs/plans/phase-<p>/current.md`.
 - What your package needs from another stream is named in your phase plan. Where it is not merged,
   the package waits for it, or the phase plan is amended (`/np-plan amend`).
 - A branch behind `main` is brought up to date by `just land <log> --onto-main` (*Gate and push*,

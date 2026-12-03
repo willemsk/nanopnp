@@ -1,6 +1,6 @@
 # Current work
 
-Updated 1 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
+Updated 3 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
 
 ## Streams
 
@@ -8,8 +8,7 @@ Up to three streams are open, one phase each, built one package at a time (§8.4
 Position on its own page; only its packages edit it.
 
 - Phases 1 to 6 **closed**, `v0.2.0` to `v0.7.0` ([Phase 6's report](phase-6/phase-6-library-foundations.md#end-of-phase-report)).
-- **Phase 7, the library's foundations**, the `v0.8` series: in progress
-  ([its page](phase-7/current.md)). **Next:** `/np-ship wp 7.01`.
+- **Phase 7, the library's foundations**, the `v0.8` series: [its page](phase-7/current.md).
 
 ## Not to be re-decided
 
@@ -62,5 +61,5 @@ Position on its own page; only its packages edit it.
 
 A stream's page, `phase-<n>/current.md`, holds its In brief and its Position: planning or finishing one of its
 packages replaces both, and only that stream's packages edit it. At most 500 words; an In brief of at most 250 (no
-backticks or identifiers) ending in **Your call**. This page holds one line per open stream, which a phase plan adds
-and its close removes, and the sections that rarely change, at most 700 words. Measurements stay in their records.
+backticks or identifiers) ending in **Your call**. This page holds one line per open stream, its phase and its page
+alone, which a phase plan adds and its close removes, and the sections that rarely change, at most 700 words. Measurements stay in their records.
