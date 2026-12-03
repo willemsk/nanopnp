@@ -2,33 +2,42 @@
 
 ## Step
 
-Plan, done: the plan is finished on the author's three answers and committed; its pull request is open. The build
-waits for the author's merge of the plan.
+Implement, item 3: the measurement's code is committed; its run is handed back as `RUN`. Items 1 and 2 are done and
+ticked.
 
 ## Done
 
-- `b8ccfcd` `docs: WP7.09 plan draft`.
-- `1dc989c` `docs: WP7.09 implementation plan`: RUL-7.09-1 to RUL-7.09-3 recorded in
-  `specification/history/wp7.09-the-models-open-terms.md` with its `.holds.yaml`; the specification amended (PHY-07's
-  NOTE, PHY-22's table, PHY-20's and PHY-23's NOTEs, §4.6 row 2, NUM-04's, NUM-18's and NUM-28's NOTEs, §5.3.1,
-  VER-18, VER-22, VER-62, VER-80, VER-82); the Phase 7 plan's entry, open decision 11, supplies, verification row and
-  criterion 2, the old text in `phase-7-record.md`; `docs/plans/phase-7/current.md`.
-- This note, `docs: WP7.09 hand-off, plan done`.
+- `145b757` `feat: PHY-07's density continuity as a switch, off by default (WP7.09 item 1)`; `99113b4` its tick.
+- `966aa4b` `test: VER-18's manufactured solution under a varying density with PHY-07's term (WP7.09 item 2)`;
+  `1e0b612` its tick.
+- `efb2a01` `test: the density continuity's measurement on the five ClyA cases and example 02 (WP7.09 item 3)`.
 
 ## Measured
 
-- The plan: 2,958 words of 3,850; 639 in Grounding, 699 of 1,100 in Implementation details, 1,620 of 1,650 outside;
-  254 of 275 in the In brief.
-- `uv run just docs`: built, exit 0. `decisions.py --check`: passed.
+- VER-18's second solution (2 M, density correction alone, term on): every field converges at its order, the
+  finest error under 10⁻⁴. With the term left out of the solve or of the source, the velocity's error floors at
+  2×10⁻³ and the pressure's at 3×10⁻² on 0.4, 0.2 and 0.1 nm.
+- Example 02's charged pore, ladder off-solve against one Newton solve with the term on, foreground smoke of
+  `test_term_effects.py[epnpns.case.yaml]`, 5 s: `eof_m3_s` −2.254×10⁻⁴ relative; currents and conductance
+  +3.6×10⁻⁶; transport number −4.5×10⁻⁷. The RUN repeats it with the five ClyA cases.
+- This host is `linux-x86_64/AVX512_SPR`, 4 cores and 15 GB; the golden's reference environment is
+  `linux-x86_64/X86_V3`, so the VER-62 and VER-80 walks skip here.
 
 ## Decided
 
-- The author took the recommendation on all three questions (RUL-7.09-1 to RUL-7.09-3).
-- The self-check found three gaps, fixed in the plan's commit: VER-82 (a) and (d) name the new switch and count
-  thirteen display terms; item 5 says that `post/forces.py:_density` finds the pore charge's term in
-  `MAXWELL_FORCES`, since `physics/coupled.py:term` looks only in `COUPLED_TERMS`; item 7 updates `CONTRIBUTING.md`'s
-  count of the walks. §4.6 row 2 and item 10 say the COMSOL report writes `0.62e1` (`specification/01-introduction.md`;
-  `knowledge/09-comsol-reference-settings/04-physics-settings.md`).
+- Item 1: the case check (`pipeline/checks.py:_check_switch_partners`) also refuses `density_continuity: true` beside
+  a density model that applies no fit, as it refuses `variable_density: false` there (PHY-22). The ladder's
+  `RUNG_HASHES` in `tests/tier1/test_model_interface.py` are re-recorded: the provenance's switches gained
+  `density_continuity`, each new digest equal to the old with that key removed.
+- Item 3: example 02 is measured in `test_term_effects.py` beside the five cases, since the guard walk is held in the
+  reference environment alone. The guard walk's test was taken out of item 3's commit because
+  `test_number_stability_file.py::test_ver62_every_golden_walk_is_asserted_by_exactly_one_test` fails on a walk
+  with no pin: item 7 adds it with its pin. It is `test_ver80_the_density_continuity_holds_its_numbers`, the
+  pattern of `test_ver80_a_flow_without_inertia_holds_its_numbers` with `{**SINGLE_RUNG,
+  "physics.density_continuity": True}`, `_check_model(result, {"density_continuity": True}, "none")`, an assertion
+  that `physics.density_continuity` is among the manifest's deviations, and walk `guard-density-continuity`;
+  `DEFAULT` gains `"density_continuity": False` after `inertia`.
+- The RUN uses `-n 2`, not the plan's `-n 5`: one factorisation at the reference mesh is 6.2 GB (§6.6).
 
 ## Open
 
@@ -36,6 +45,7 @@ None.
 
 ## Next
 
-After the author merges the plan's pull request, `/np-carry wp 7.09` starts the build: `/np-implement wp 7.09` from
-`main`, restarting the branch from `origin/main` as `.claude/workflow/core.md`, *The package's PR and branch*, step 1,
-says, and reading `docs/plans/phase-7/wp7.09-the-models-open-terms.md` from item 1.
+Read `<git dir>/wp7.09-am2.log`: one `AM2 <case> <quantity>: off …, on …, relative change …` line per quantity,
+`MOVES` marking a change of 10⁻³ or more; the JSON tables are under `<git dir>/wp7.09-am2/popen-gw*/`. Write the table
+into item 3's Outcome in `docs/plans/phase-7/wp7.09-the-models-open-terms.md` (each quantity VAL-16 and VAL-17
+compare, its largest change and the case), tick item 3, then item 4, the checkpoint (`finish.md`), then item 5.
