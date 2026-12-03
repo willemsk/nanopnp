@@ -3,7 +3,8 @@
 ## Step
 
 Plan, finished: the plan, its ruling record, the specification's amendments and the Phase 7 plan's amendment are
-committed; the self-check passed. The plan's pull request waits for the author's merge.
+committed; the self-check passed. The plan's pull request is not open: the helper's GitHub integration was refused
+(403, "Resource not accessible by integration").
 
 ## Done
 
@@ -30,9 +31,10 @@ committed; the self-check passed. The plan's pull request waits for the author's
 
 ## Open
 
-None.
+- The plan's pull request, `docs: plan WP7.08: The entry points`, head `ccr-e1a9338f-x3k1cm`, base `main`.
 
 ## Next
 
-After the author merges the plan's pull request, `docs: plan WP7.08: The entry points`: `/np-implement wp 7.08`
+The main session opens the plan's pull request by `.claude/workflow/finish.md`'s *PR contract*, its In brief the
+plan's, its specification changes this note's *Done*. After the author merges the plan's pull request, `docs: plan WP7.08: The entry points`: `/np-implement wp 7.08`
 from `main`, reading `docs/plans/phase-7/wp7.08-the-entry-points.md`, item 1 first.
