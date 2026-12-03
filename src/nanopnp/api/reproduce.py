@@ -449,7 +449,8 @@ def reproduce(
     reached = _recorded_stages(record, where=where)
     last = _target_stage(upto, reached, where=where)
     check_inputs(manifest, where=where)
-    drift = (*check_environment(manifest), *check_extensions(manifest))
+    moved = check_extensions(manifest)
+    drift = (*check_environment(manifest), *moved)
     if drift and strict_environment:
         listed = ", ".join(f"{item.key}: {item.recorded!r} -> {item.current!r}" for item in drift)
         raise ReproductionError(
@@ -486,6 +487,16 @@ def reproduce(
         check_mesh(manifest, result, where=where)
         walked = reached if last is None else reached[: reached.index(last) + 1]
         stage_drifts = _compare_artefacts(record, result, walked)
+        unchecked: tuple[str, ...] = ()
+        if moved:
+            # An extension's record keys the artefacts of a case that selects it, so another
+            # version moves their hashes by construction; the numbers decide.
+            stage_drifts = tuple(each for each in stage_drifts if each.reproduced is None)
+            unchecked = (
+                "the artefacts' hashes: an extension the run used has moved, and its record is "
+                "in the keys of the artefacts that select it",
+            )
+            logger.warning("%s: %s", where, unchecked[0])
         # A walk stopped short of the record's that did not run stage 7 records why it did not,
         # not what the record's stage 7 made, so its charge group has nothing to compare.
         charge_drifts: tuple[Drift, ...] = ()
@@ -515,18 +526,17 @@ def reproduce(
         # numbers a reproduction stopped at its solve compares.
         norm_drifts: tuple[Drift, ...] = ()
         norm_worst: float | None = None
-        unchecked: tuple[str, ...] = ()
         held_norms = dict(record.field_norms)
         if "solve" in result.artefacts and held_norms:
             norm_drifts, norm_worst = compare_norms(
                 held_norms, result.field_norms, tolerance=tolerance
             )
         elif "solve" in result.artefacts:
-            unchecked = (
+            unchecked += (
                 "the solve's state: the record was written before the solve recorded its "
                 "fields' norms, so no number of the solve is compared",
             )
-            logger.warning("%s: %s", where, unchecked[0])
+            logger.warning("%s: %s", where, unchecked[-1])
         drifts = stage_drifts + charge_drifts + quantity_drifts + norm_drifts
         found = [value for value in (charge_worst, quantity_worst, norm_worst) if value is not None]
         worst = max(found) if found else None

@@ -737,6 +737,83 @@ def register(registrar):
 """
 
 
+# VER-94: a second package, through the doors of a shape's wall, a shape's drawing, a charge form
+# and a stage.
+FIXTURE_DOORS_PACKAGE = "nanopnp-fixture-doors"
+FIXTURE_DOORS_VERSION = "2.0.0"
+FIXTURE_DOORS_SOURCE = """
+ELEMENTARY_CHARGE_C = 1.602176634e-19  # exact, SI 2019
+
+
+def _cone(parameters, thickness_nm):
+    half = 0.5 * thickness_nm
+    return [(parameters["trans_radius_nm"], -half), (parameters["cis_radius_nm"], half)]
+
+
+def _polygon(points, name):
+    import netgen.occ as occ
+
+    plane = occ.WorkPlane().MoveTo(*points[0])
+    for point in points[1:]:
+        plane = plane.LineTo(*point)
+    face = plane.Close().Face()
+    face.name = name
+    return face
+
+
+def _drawn_cone(parameters, thickness_nm, reservoir_radius_nm):
+    import netgen.occ as occ
+
+    from nanopnp.geometry.pore import CylinderPore
+
+    half = 0.5 * thickness_nm
+    radius = reservoir_radius_nm
+    (trans, _), (cis, _) = _cone(parameters, thickness_nm)
+    lumen = _polygon([(0.0, -half), (trans, -half), (cis, half), (0.0, half)], "electrolyte")
+    membrane = _polygon([(trans, -half), (radius, -half), (radius, half), (cis, half)], "membrane")
+    reservoirs = CylinderPore(1.0, thickness_nm, radius).faces()[2:]
+    glued = occ.Glue([lumen, membrane, *reservoirs])
+    for edge in glued.edges:
+        start, end = edge.parameter_interval
+        point = edge.Value(0.5 * (start + end))
+        r, z = float(point[0]), float(point[1])
+        if abs(r) < 1e-9:
+            edge.name = "axis"
+        elif abs(z) < half - 1e-9:
+            edge.name = "wall" if r < radius - 1e-9 else "membrane_outer"
+        elif abs(abs(z) - half) < 1e-9:
+            edge.name = "interface" if r < (cis if z > 0 else trans) else "membrane"
+        else:
+            edge.name = "cis" if z > 0 else "trans"
+    return glued
+
+
+def _ring(r_nm, z_nm, parameters):
+    import numpy as np
+
+    r0 = float(parameters["centre_r_nm"])
+    z0 = float(parameters["centre_z_nm"])
+    width_m = float(parameters["width_nm"]) * 1e-9
+    charge_C = float(parameters["charge_e"]) * ELEMENTARY_CHARGE_C
+    dr = (r_nm[None, :] - r0) * 1e-9
+    dz = (z_nm[:, None] - z0) * 1e-9
+    return charge_C / (np.pi * width_m**2) * np.exp(-(dr**2 + dz**2) / width_m**2)
+
+
+def resistance(qoi):
+    return {"resistance_ohm": 1.0 / qoi.summary["conductance_S"]}
+
+
+def register(registrar):
+    registrar.written_for(0)
+    names = ("trans_radius_nm", "cis_radius_nm")
+    registrar.pore_shape("fixture-cone", _cone, parameters=names)
+    registrar.pore_drawing("fixture-drawn-cone", _drawn_cone, parameters=names)
+    registrar.charge_form("fixture-ring", _ring, charge_parameter="charge_e")
+    registrar.stage(resistance)
+"""
+
+
 def write_extension_distribution(
     directory: Path,
     *,
@@ -761,6 +838,17 @@ def write_extension_distribution(
 @pytest.fixture(scope="session")
 def extension_distribution() -> Callable[..., Path]:
     return write_extension_distribution
+
+
+def write_doors_distribution(directory: Path, version: str = FIXTURE_DOORS_VERSION) -> Path:
+    return write_extension_distribution(
+        directory, package=FIXTURE_DOORS_PACKAGE, version=version, source=FIXTURE_DOORS_SOURCE
+    )
+
+
+@pytest.fixture(scope="session")
+def doors_distribution() -> Callable[..., Path]:
+    return write_doors_distribution
 
 
 # Reference COMSOL mesh: SPECIFICATION.md section 5.2.2.
