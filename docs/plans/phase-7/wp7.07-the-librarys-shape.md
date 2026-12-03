@@ -253,7 +253,7 @@ private name or constant of the same module that nothing then reads; `uv run ruf
   `mesh/stage.py`, `mesh/ingest.py`, `core/stages.py`, the six test files of D3's third fact, the seven that
   import `MeshStage`, and `tests/tier1/test_stage_conformance.py`: no stage builds its upstream (D3); done when
   those test files and `tests/tier1/test_layering.py` pass. **Executor:** main
-- [ ] 2. `src/nanopnp/core/registry.py`, `tests/tier1/test_registry.py`: the registry (D4); done when
+- [x] 2. `src/nanopnp/core/registry.py`, `tests/tier1/test_registry.py`: the registry (D4); done when
   `tests/tier1/test_registry.py` passes. **Executor:** main
 - [ ] 3. The seven registries with a door, `pipeline/registrar.py`, `pipeline/checks.py`, `pipeline/case.py`,
   `mesh/generate.py`, their callers and tests (D4, D5); done when `tests/tier1/test_extensions.py`,
