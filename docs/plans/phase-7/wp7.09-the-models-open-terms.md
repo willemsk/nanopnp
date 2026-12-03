@@ -285,7 +285,7 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
   > **Outcome — `ε_p` continuous outside the solids, with `nearest_solid_gradient`; revision 2.** The
   > Equations tool's `∇ε_r` gains `χ ∇ε_p`, and `tests/tier1/test_model_interface.py`'s stage-ten keys are
   > re-recorded, each at revision 1 equal to its old digest.
-- [ ] 7. `tests/tier2/data/number_stability.json`, `tests/tier2/test_exclusion_2wcd_walk.py`, `CONTRIBUTING.md`'s count of the walks: the walks
+- [x] 7. `tests/tier2/data/number_stability.json`, `tests/tier2/test_exclusion_2wcd_walk.py`, `CONTRIBUTING.md`'s count of the walks: the walks
   recorded and folded, REV-257's force logged (D3, D5); done when `tests/tier2/test_guard_numbers.py` and
   `tests/tier2/test_exclusion_2wcd_walk.py` pass under `--nightly`, a `RUN` hand-back. **Executor:** main
 
