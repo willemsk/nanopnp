@@ -274,12 +274,14 @@ def test_fr23_outputs_selects_exactly_the_quantities_asked_for(
 def test_mod09_an_output_registered_at_run_time_is_extracted_with_no_schema_edit(
     solved: Solved, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    with monkeypatch.context() as patch:
-        patch.setattr(outputs, "_REGISTRY", dict(outputs._REGISTRY))
-        outputs.register_output(
+    with outputs.OUTPUTS.scoped():
+        outputs.OUTPUTS.register(
             "probe",
-            needs={"transport"},
-            extract=lambda extraction: {"probe_A": 2.0 * extraction.quantities.current_A},
+            outputs.Output(
+                name="probe",
+                needs=frozenset({"transport"}),
+                extract=lambda extraction: {"probe_A": 2.0 * extraction.quantities.current_A},
+            ),
         )
         artefact = QoIStage().run(solved.inputs("current, probe"))
         assert artefact.summary["probe_A"] == 2.0 * artefact.summary["current_A"]  # type: ignore[operator]

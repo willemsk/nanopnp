@@ -17,7 +17,7 @@ from nanopnp.io.case_paths import schema_default
 from nanopnp.io.models import leaves, owner_of
 from nanopnp.io.store import Store
 from nanopnp.io.switches import SWITCHES
-from nanopnp.physics.registry import declaration, registered_models
+from nanopnp.physics.registry import MODELS, declaration
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk
 from nanopnp.validation.charged_tube import write_charged_tube
@@ -125,7 +125,7 @@ def test_fr39_a_physics_model_edited_in_the_suite_resolves_to_the_case_it_shows(
 def test_ver56_choosing_a_model_leaves_no_value_its_declaration_refuses(paired: Project) -> None:
     for start in ("quickstart", "charged-tube"):
         before = _body(paired, start)
-        for model in registered_models():
+        for model in MODELS.names():
             earlier = paired.choose_physics(start, model)
             declared = declaration(model)
             own = dict(leaves(_body(paired, start)))

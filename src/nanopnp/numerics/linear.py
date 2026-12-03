@@ -9,8 +9,8 @@ if TYPE_CHECKING:
     import numpy as np
     from scipy.sparse import csr_matrix
 
-from nanopnp.core import extensions
-from nanopnp.core.errors import ComputedValueError, InvalidValueError, UnknownNameError
+from nanopnp.core.errors import ComputedValueError, InvalidValueError
+from nanopnp.core.registry import Registry
 from nanopnp.core.typing import AssembledForm, Expression, FESpace, GridFunction, Mesh, Option
 
 DEFAULT_SOLVER = "umfpack"
@@ -77,52 +77,37 @@ class SuperluSolver:
 SolverBuilder: TypeAlias = Callable[[], LinearSolver]
 SpaceSolverBuilder: TypeAlias = Callable[[FESpace], LinearSolver]
 
-_REGISTRY: dict[str, SolverBuilder] = {}
 
-
-def register_solver(name: str, builder: SolverBuilder) -> None:
-    """Register a linear solver under ``name``; refuse one rejected or taken."""
+def _admit(name: str, builder: SolverBuilder) -> None:
     if name == "sparsecholesky":
         raise InvalidValueError(
             f"linear solver 'sparsecholesky' cannot be registered: {_REJECTED['sparsecholesky']}"
         )
-    if name in _REGISTRY:
-        raise InvalidValueError(f"linear solver {name!r} is already registered")
-    _REGISTRY[name] = builder
 
 
-def registered_solvers() -> tuple[str, ...]:
-    """Return every selectable solver name, sorted."""
-    extensions.load()
-    return tuple(sorted(_REGISTRY))
+SOLVERS: Registry[SolverBuilder] = Registry(
+    "linear solver", door="solver", case_paths=("numerics.linear.solver",), admit=_admit
+)
+"""The linear solvers a case names at ``numerics.linear.solver`` (CON-11)."""
 
 
 def create_solver(name: str) -> LinearSolver:
     """Build the linear solver registered as ``name``; refuse a name none is registered as."""
-    extensions.load()
-    try:
-        builder = _REGISTRY[name]
-    except KeyError:
-        known = ", ".join(registered_solvers())
-        raise UnknownNameError(
-            f"unknown linear solver {name!r}; registered solvers are {known}"
-        ) from None
-    return builder()
+    return SOLVERS.get(name)()
 
 
-register_solver("umfpack", UmfpackSolver)
-register_solver("superlu", SuperluSolver)
+SOLVERS.register("umfpack", UmfpackSolver)
+SOLVERS.register("superlu", SuperluSolver)
 
 
 def rejection(name: str) -> str | None:
     """Return the reason for refusing an unregistered ``name``, or None."""
-    return None if name in _REGISTRY else _REJECTED.get(name)
+    return None if SOLVERS.find(name) is not None else _REJECTED.get(name)
 
 
 def check_solver(name: str) -> str:
     """Return ``name`` if usable on this build; otherwise refuse it, saying why."""
-    extensions.load()
-    if name in _REGISTRY:
+    if SOLVERS.find(name) is not None:
         return name
     reason = rejection(name)
     if reason is not None:
@@ -130,7 +115,7 @@ def check_solver(name: str) -> str:
             f"linear solver {name!r} is not usable: {reason}",
             case_paths=("numerics.linear.solver",),
         )
-    known = list(registered_solvers())
+    known = list(SOLVERS.names())
     raise InvalidValueError(
         f"unknown linear solver {name!r}; this build offers {known}",
         case_paths=("numerics.linear.solver",),

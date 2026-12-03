@@ -887,13 +887,13 @@ class _Point:
 EXTENSION_POINTS: tuple[_Point, ...] = (
     _Point("stages", "registry", "core/stages.py", "stages"),
     _Point("corrections", "registry", "materials/models.py", "files:corrections"),
-    _Point("physics models", "registry", "physics/registry.py", "call:register_model"),
+    _Point("physics models", "registry", "physics/registry.py", "call:register"),
     _Point("stabilisation", "registry", "physics/stabilisation.py", "call:register"),
     _Point("charge forms", "registry", "charge/fields.py", "call:register_form"),
-    _Point("mesher", "registry", "mesh/meshers.py", "call:register_mesher"),
-    _Point("linear solver", "registry", "numerics/linear.py", "call:register_solver"),
-    _Point("outputs", "registry", "post/outputs.py", "call:register_output"),
-    _Point("steric models", "registry", "physics/steric.py", "call:register_steric_model"),
+    _Point("mesher", "registry", "mesh/meshers.py", "call:register"),
+    _Point("linear solver", "registry", "numerics/linear.py", "call:register"),
+    _Point("outputs", "registry", "post/outputs.py", "call:register"),
+    _Point("steric models", "registry", "physics/steric.py", "call:register"),
     _Point("correction forms", "branch", "materials/forms.py", "assign:FORMS"),
 )
 

@@ -6,8 +6,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, TypeAlias
 
-from nanopnp.core import extensions
-from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.registry import Registry
 from nanopnp.core.typing import Expression, Numeric
 from nanopnp.io.vocabulary import PRESSURE, VELOCITY
 from nanopnp.physics.kernel import force_density, wind
@@ -25,6 +25,7 @@ __all__ = [
     "MAGNITUDE_FLOOR",
     "SHAKIB_CONVECTIVE",
     "SHAKIB_VISCOUS",
+    "STABILISATIONS",
     "STREAMLINE_BONUS_ORDER",
     "STREAMLINE_CUTOFF",
     "TRANSPORT_SLOTS",
@@ -48,8 +49,6 @@ __all__ = [
     "inf_sup_problem",
     "momentum_parameter",
     "momentum_residual",
-    "register",
-    "registered_stabilisations",
     "streamline_parameter",
     "transport_contribution",
     "transport_state",
@@ -572,38 +571,20 @@ def flow_contribution(family: str) -> Build:
 
 ModelBuilder: TypeAlias = Callable[[], StabilisationModel]
 
-_REGISTRY: dict[str, ModelBuilder] = {}
-
-
-def register(name: str, builder: ModelBuilder) -> None:
-    """Register a stabilisation mode under ``name``; refuse a name taken."""
-    if name in _REGISTRY:
-        raise InvalidValueError(f"stabilisation mode {name!r} is already registered")
-    _REGISTRY[name] = builder
-
-
-def registered_stabilisations() -> tuple[str, ...]:
-    """Return every selectable mode name, sorted."""
-    extensions.load()
-    return tuple(sorted(_REGISTRY))
+STABILISATIONS: Registry[ModelBuilder] = Registry(
+    "stabilisation mode", door="stabilisation", case_paths=("numerics.stabilisation",)
+)
+"""The stabilisation modes a case names at ``numerics.stabilisation`` (section 6.4)."""
 
 
 def create(name: str) -> StabilisationModel:
     """Build the stabilisation mode registered as ``name``; refuse a name none is registered as."""
-    extensions.load()
-    try:
-        builder = _REGISTRY[name]
-    except KeyError:
-        known = ", ".join(registered_stabilisations())
-        raise UnknownNameError(
-            f"unknown stabilisation mode {name!r}; registered modes are {known}"
-        ) from None
-    return builder()
+    return STABILISATIONS.get(name)()
 
 
 def equal_order_stabilisations() -> tuple[str, ...]:
     """Return the registered modes that permit an equal-order velocity-pressure pair."""
-    return tuple(name for name in registered_stabilisations() if create(name).permits_equal_order)
+    return tuple(name for name in STABILISATIONS.names() if create(name).permits_equal_order)
 
 
 def inf_sup_problem(*, velocity_order: int, pressure_order: int, stabilisation: str) -> str | None:
@@ -616,7 +597,7 @@ def inf_sup_problem(*, velocity_order: int, pressure_order: int, stabilisation: 
     """
     if pressure_order < velocity_order:
         return None
-    if stabilisation in registered_stabilisations() and create(stabilisation).permits_equal_order:
+    if stabilisation in STABILISATIONS.names() and create(stabilisation).permits_equal_order:
         return None
     permitting = ", ".join(equal_order_stabilisations()) or "no registered mode"
     return (
@@ -627,6 +608,6 @@ def inf_sup_problem(*, velocity_order: int, pressure_order: int, stabilisation: 
     )
 
 
-register("none", NoStabilisation)
-register("supg", StreamlineStabilisation)
-register("reference", ReferenceStabilisation)
+STABILISATIONS.register("none", NoStabilisation)
+STABILISATIONS.register("supg", StreamlineStabilisation)
+STABILISATIONS.register("reference", ReferenceStabilisation)

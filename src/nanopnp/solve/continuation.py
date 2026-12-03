@@ -542,7 +542,7 @@ def default_ladder(  # noqa: C901, PLR0913
     """
     import ngsolve as ngs
 
-    # The models the ladder can end at, shared with ``register_model``.
+    # The models the ladder can end at, shared with ``physics.registry.MODELS``.
     targets = LADDER_TARGETS
     if target is not None:
         if target not in targets:

@@ -14,11 +14,11 @@ STABILISATION_KEYS = ("stabilisation", "stabilisation_parameters", "stabilisatio
 
 def test_num13_every_registered_model_names_its_stabilisation_mode() -> None:
     from nanopnp.physics import registry
-    from nanopnp.physics.stabilisation import create, registered_stabilisations
+    from nanopnp.physics.stabilisation import STABILISATIONS, create
 
-    for name in registry.registered_models():
+    for name in registry.MODELS.names():
         provenance = registry.create(name).provenance
-        assert provenance["stabilisation"] in registered_stabilisations(), name
+        assert provenance["stabilisation"] in STABILISATIONS.names(), name
         assert isinstance(provenance["stabilisation_parameters"], Mapping), name
         assert isinstance(provenance["stabilisation_provenance"], Mapping), name
         if not registry.declaration(name).transport:

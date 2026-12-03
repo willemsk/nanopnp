@@ -63,8 +63,8 @@ from nanopnp.cli.reference import (
     render_terms_reference,
 )
 from nanopnp.io.case_paths import case_json_schema
-from nanopnp.physics.steric import registered_steric_models
-from nanopnp.post.outputs import registered_outputs
+from nanopnp.physics.steric import STERIC_MODELS
+from nanopnp.post.outputs import OUTPUTS
 from nanopnp.validation.modularity import render_measurements
 from nanopnp.validation.okf import complete_index, listed_folders, site_navigation
 
@@ -219,9 +219,8 @@ def _correction_files() -> str:
 def _schema_with_registered_names() -> dict[str, Any]:
     """Return the case schema with the registered steric models and outputs as enums."""
     schema = case_json_schema()
-    steric = ("none", *registered_steric_models())
-    schema["$defs"]["Steric"]["properties"]["model"]["enum"] = list(steric)
-    schema["properties"]["outputs"]["items"]["enum"] = list(registered_outputs())
+    schema["$defs"]["Steric"]["properties"]["model"]["enum"] = list(STERIC_MODELS.options())
+    schema["properties"]["outputs"]["items"]["enum"] = list(OUTPUTS.names())
     return schema
 
 

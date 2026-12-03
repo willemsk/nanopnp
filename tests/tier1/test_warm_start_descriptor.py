@@ -370,9 +370,9 @@ def test_ver37_a_reworded_stabilisation_note_loads_and_is_recorded(neighbour: Ne
 
 
 def test_ver37_every_registered_stabilisation_mode_records_mode_and_terms() -> None:
-    from nanopnp.physics.stabilisation import create, registered_stabilisations
+    from nanopnp.physics.stabilisation import STABILISATIONS, create
 
-    for name in registered_stabilisations():
+    for name in STABILISATIONS.names():
         mode = create(name)
         provenance = mode.provenance
         assert provenance["mode"] == name

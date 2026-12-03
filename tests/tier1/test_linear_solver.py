@@ -9,10 +9,9 @@ import pytest
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.mesh.primitives import SlabGeometry
 from nanopnp.numerics.linear import (
+    SOLVERS,
     check_solver,
     create_solver,
-    register_solver,
-    registered_solvers,
     solve_superlu,
     to_scipy,
 )
@@ -50,7 +49,7 @@ def test_num21_unknown_solver_lists_the_alternatives() -> None:
 
 # CON-11
 def test_num21_both_licensed_paths_are_available() -> None:
-    assert registered_solvers() == ("superlu", "umfpack")
+    assert SOLVERS.names() == ("superlu", "umfpack")
     assert check_solver("umfpack") == "umfpack"
     assert check_solver("superlu") == "superlu"
 
@@ -63,7 +62,7 @@ def test_num21_register_solver_rejects_sparsecholesky() -> None:
             pass
 
     with pytest.raises(InvalidValueError, match="NUM-21") as caught:
-        register_solver("sparsecholesky", Dummy)
+        SOLVERS.register("sparsecholesky", Dummy)
     assert "cannot be registered" in str(caught.value)
     assert "sparsecholesky" in str(caught.value)
 
@@ -76,11 +75,11 @@ def test_num21_register_solver_rejects_duplicate() -> None:
             pass
 
     with pytest.raises(InvalidValueError, match="already registered"):
-        register_solver("umfpack", Dummy)
+        SOLVERS.register("umfpack", Dummy)
 
 
 def test_num21_create_solver_unknown_raises_key_error() -> None:
-    with pytest.raises(UnknownNameError, match="registered solvers are superlu, umfpack"):
+    with pytest.raises(UnknownNameError, match="the registered ones are superlu, umfpack"):
         create_solver("nonexistent")
 
 
@@ -91,14 +90,10 @@ def test_num21_pardiso_and_mumps_may_be_registered() -> None:
         def solve(self, matrix: object, rhs: object, correction: object, freedofs: object) -> None:
             pass
 
-    try:
-        register_solver("mumps", Dummy)
-        assert "mumps" in registered_solvers()
+    with SOLVERS.scoped():
+        SOLVERS.register("mumps", Dummy)
+        assert "mumps" in SOLVERS.names()
         assert check_solver("mumps") == "mumps"
-    finally:
-        from nanopnp.numerics.linear import _REGISTRY
-
-        _REGISTRY.pop("mumps", None)
 
 
 def test_con11_superlu_agrees_with_umfpack(slab: ngs.Mesh) -> None:

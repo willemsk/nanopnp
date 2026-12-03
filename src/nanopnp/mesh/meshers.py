@@ -6,9 +6,8 @@ import importlib
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol, TypeAlias
 
-from nanopnp.core import extensions
-from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.hashing import Canonicalisable
+from nanopnp.core.registry import Registry
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.geometry.region import RegionRecord, build_region, region_graph
 from nanopnp.mesh.adapter import from_ngsolve
@@ -167,32 +166,16 @@ class GmshMesher:
 MesherBuilder: TypeAlias = Callable[[], Mesher]
 """Builds one mesher."""
 
-_REGISTRY: dict[str, MesherBuilder] = {}
-
-
-def register_mesher(name: str, builder: MesherBuilder) -> None:
-    """Register a mesher backend under ``name``; refuses a name already registered."""
-    if name in _REGISTRY:
-        raise InvalidValueError(f"mesher {name!r} is already registered")
-    _REGISTRY[name] = builder
-
-
-def registered_meshers() -> tuple[str, ...]:
-    """Return every selectable mesher name, sorted."""
-    extensions.load()
-    return tuple(sorted(_REGISTRY))
+MESHERS: Registry[MesherBuilder] = Registry(
+    "mesher", door="mesher", case_paths=("numerics.mesh.backend",)
+)
+"""The meshers a case names at ``numerics.mesh.backend`` (ADR-002)."""
 
 
 def create_mesher(name: str) -> Mesher:
     """Build the mesher registered as ``name``."""
-    extensions.load()
-    try:
-        builder = _REGISTRY[name]
-    except KeyError:
-        known = ", ".join(registered_meshers())
-        raise UnknownNameError(f"unknown mesher {name!r}; registered meshers are {known}") from None
-    return builder()
+    return MESHERS.get(name)()
 
 
-register_mesher("netgen", NetgenMesher)
-register_mesher("gmsh", GmshMesher)
+MESHERS.register("netgen", NetgenMesher)
+MESHERS.register("gmsh", GmshMesher)

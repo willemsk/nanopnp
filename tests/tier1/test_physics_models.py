@@ -15,13 +15,13 @@ from nanopnp.io.vocabulary import (
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, CoupledBoundaries
 from nanopnp.physics.coupled_model import CoupledModel
-from nanopnp.physics.registry import create, registered_models
+from nanopnp.physics.registry import MODELS, create
 
 SPECIFIED_MODELS = ("epnp-ns", "pnp-ns", "pnp", "pb", "pb-linear", "poisson")
 
 
 def test_phy21_every_specified_model_is_registered() -> None:
-    assert set(SPECIFIED_MODELS) <= set(registered_models())
+    assert set(SPECIFIED_MODELS) <= set(MODELS.names())
 
 
 def test_create_rejects_an_unknown_model_and_lists_the_known_ones() -> None:
@@ -170,12 +170,11 @@ def retuned_mode() -> Iterator[str]:
     from nanopnp.physics import stabilisation as stab
 
     name = "reference-cw035"
-    stab.register(name, lambda: stab.ReferenceStabilisation(crosswind_coefficient=0.35))
-    try:
+    with stab.STABILISATIONS.scoped():
+        stab.STABILISATIONS.register(
+            name, lambda: stab.ReferenceStabilisation(crosswind_coefficient=0.35)
+        )
         yield name
-    finally:
-        # No public counterpart to ``register``; the registry is process-global.
-        del stab._REGISTRY[name]
 
 
 def test_fr25_provenance_distinguishes_two_tunings_of_the_same_mode(retuned_mode: str) -> None:

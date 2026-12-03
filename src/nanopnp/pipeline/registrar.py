@@ -12,16 +12,16 @@ from nanopnp.core import extensions
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import CanonicalisationError, canonical
 from nanopnp.materials import models as corrections
-from nanopnp.mesh.meshers import MesherBuilder, register_mesher
-from nanopnp.numerics.linear import SolverBuilder, register_solver
+from nanopnp.mesh.meshers import MESHERS, MesherBuilder
+from nanopnp.numerics.linear import SOLVERS, SolverBuilder
 from nanopnp.physics import stabilisation
 from nanopnp.physics.interface import ModelBuilder, ModelDeclaration
 from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.nernst_planck import StericForm
-from nanopnp.physics.registry import coupled_variant, register_model, register_variant
-from nanopnp.physics.steric import register_steric_model
+from nanopnp.physics.registry import MODELS, Model, coupled_variant, register_variant
+from nanopnp.physics.steric import STERIC_MODELS
 from nanopnp.pipeline.extension import code_digest
-from nanopnp.post.outputs import Extractor, KeyParameters, Need, register_output
+from nanopnp.post.outputs import OUTPUTS, Extractor, KeyParameters, Need, Output
 
 __all__ = ["Registrar", "handed_digest"]
 
@@ -158,7 +158,7 @@ class Registrar:
         """Register a physics model, selected by ``physics.model``."""
         self._open("model")
         digest = _model_digest(builder, declaration)
-        register_model(name, builder, declaration)
+        MODELS.register(name, Model(builder, declaration))
         self._record("model", name, digest)
 
     def variant(self, name: str, of: str, add: tuple[KernelTerm, ...]) -> None:
@@ -173,37 +173,38 @@ class Registrar:
         """Register a correction model, selected by ``electrolyte.corrections.<p>.model``."""
         self._open("correction_model")
         digest = handed_digest(builder)
-        if name in corrections.registered_models():
+        if name in corrections.CORRECTION_MODELS.names():
+            # A shipped parameter file holds the name, though no builder is registered under it.
             raise InvalidValueError(f"correction model {name!r} is already registered")
-        corrections.register(name, builder)
+        corrections.CORRECTION_MODELS.register(name, builder)
         self._record("correction_model", name, digest)
 
     def steric_model(self, name: str, form: StericForm) -> None:
         """Register a steric form, selected by ``electrolyte.corrections.steric.model``."""
         self._open("steric_model")
         digest = handed_digest(form)
-        register_steric_model(name, form)
+        STERIC_MODELS.register(name, form)
         self._record("steric_model", name, digest)
 
     def stabilisation(self, name: str, builder: stabilisation.ModelBuilder) -> None:
         """Register a stabilisation mode, selected by ``numerics.stabilisation``."""
         self._open("stabilisation")
         digest = handed_digest(builder)
-        stabilisation.register(name, builder)
+        stabilisation.STABILISATIONS.register(name, builder)
         self._record("stabilisation", name, digest)
 
     def solver(self, name: str, builder: SolverBuilder) -> None:
         """Register a linear solver, selected by ``numerics.linear.solver``."""
         self._open("solver")
         digest = handed_digest(builder)
-        register_solver(name, builder)
+        SOLVERS.register(name, builder)
         self._record("solver", name, digest)
 
     def mesher(self, name: str, builder: MesherBuilder) -> None:
         """Register a mesher, selected by ``numerics.mesh.backend``."""
         self._open("mesher")
         digest = handed_digest(builder)
-        register_mesher(name, builder)
+        MESHERS.register(name, builder)
         self._record("mesher", name, digest)
 
     def output(
@@ -219,12 +220,15 @@ class Registrar:
         """Register an output, selected by an entry of ``outputs``."""
         self._open("output")
         digest = handed_digest(extract, parameters)
-        register_output(
+        OUTPUTS.register(
             name,
-            needs=needs,
-            extract=extract,
-            parameters=parameters,
-            export=export,
-            refusal=refusal,
+            Output(
+                name=name,
+                needs=frozenset(needs),
+                extract=extract,
+                parameters=parameters,
+                export=export,
+                refusal=refusal,
+            ),
         )
         self._record("output", name, digest)

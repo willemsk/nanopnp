@@ -9,7 +9,7 @@ import pytest
 from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, PRESSURE_MEAN, VELOCITY
 from nanopnp.physics.coupled import coupled_slots
 from nanopnp.physics.poisson import potential_slots
-from nanopnp.physics.registry import declaration, registered_models
+from nanopnp.physics.registry import MODELS, declaration
 from nanopnp.validation.modularity import (
     PACKAGE,
     BackendImport,
@@ -123,7 +123,7 @@ def test_ver65_accepted_backend_refuses_a_repeated_entry(tmp_path: Path) -> None
 def _defining_modules() -> set[str]:
     fields = {POTENTIAL, "c_Na+", VELOCITY, PRESSURE, PRESSURE_MEAN}
     functions: list[object] = []
-    for name in registered_models():
+    for name in MODELS.names():
         for term in declaration(name).kernel_terms:
             functions += [contribution.build for contribution in term.contributions]
             functions += [f for f in (term.drift, term.force) if f is not None]

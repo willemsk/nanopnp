@@ -5,14 +5,15 @@ from __future__ import annotations
 import difflib
 import math
 from collections.abc import Callable, Mapping
+from typing import Any
 
 from pydantic import ValidationError
 
 from nanopnp.charge.edits import TitratableGroups, variant_parent
 from nanopnp.charge.fields import FIELD_FORMAT
 from nanopnp.core.paths import available_corrections
+from nanopnp.core.registry import Registry
 from nanopnp.io.case import (
-    CORRECTION_PROPERTIES,
     PQR_FORMAT,
     PROFILE_FORMAT,
     SUPPLIED_FIELDS,
@@ -38,23 +39,23 @@ from nanopnp.io.case_paths import (
 )
 from nanopnp.io.resolved import ResolvedCase, contour_spacing_nm
 from nanopnp.io.switches import SWITCHES, Conflict, away, conflicts, switch
-from nanopnp.materials.electrolyte import NO_STERIC_MODEL, Electrolyte
-from nanopnp.materials.models import PropertyKind, applies_part
-from nanopnp.materials.models import registered_models as correction_models
+from nanopnp.materials.electrolyte import Electrolyte
+from nanopnp.materials.models import CORRECTION_MODELS, PropertyKind, applies_part
 from nanopnp.mesh.ingest import SOLID_MATERIALS, fluid_permittivity_refusal, permittivity_paths
-from nanopnp.mesh.meshers import registered_meshers
-from nanopnp.numerics.linear import registered_solvers, rejection
+from nanopnp.mesh.meshers import MESHERS
+from nanopnp.numerics.linear import SOLVERS, rejection
 from nanopnp.physics.interface import LADDER_STRATEGY, PhysicsModel
-from nanopnp.physics.registry import declaration, registered_models
-from nanopnp.physics.stabilisation import inf_sup_problem, registered_stabilisations
-from nanopnp.physics.steric import registered_steric_models
+from nanopnp.physics.registry import MODELS, declaration
+from nanopnp.physics.stabilisation import STABILISATIONS, inf_sup_problem
+from nanopnp.physics.steric import STERIC_MODELS
 from nanopnp.post.definitions import DefinitionError, field_names
 from nanopnp.post.export import field_keys
-from nanopnp.post.outputs import provided, registered_outputs
+from nanopnp.post.outputs import OUTPUTS, provided
 
 __all__ = [
     "APPLIED_WALLS",
     "ELEMENT_LABELS",
+    "REGISTRIES",
     "check_document",
     "check_exclusion_offset",
     "check_names",
@@ -65,6 +66,7 @@ __all__ = [
     "registered_terms",
     "registry_options",
     "require_runnable",
+    "selected_values",
 ]
 
 
@@ -74,36 +76,35 @@ APPLIED_WALLS: dict[str, str] = {_SLIP: "no_slip", _ION_FLUX: "no_flux"}
 """The one value of each wall condition the release applies; require_runnable refuses the rest."""
 
 
+REGISTRIES: tuple[Registry[Any], ...] = (
+    MODELS,
+    MESHERS,
+    STABILISATIONS,
+    SOLVERS,
+    STERIC_MODELS,
+    CORRECTION_MODELS,
+    OUTPUTS,
+)
+"""Every registry a case names an entry of, each with its case paths and its door."""
+
+
 def registry_options(path: str) -> tuple[str, ...] | None:
     """Return the values an installed registry admits at a dotted path, or None."""
-    if path == "physics.model":
-        return registered_models()
-    if path == "numerics.mesh.backend":
-        return registered_meshers()
-    if path == "numerics.stabilisation":
-        return registered_stabilisations()
-    if path == "numerics.linear.solver":
-        return registered_solvers()
     if path == "electrolyte.parameters":
         return available_corrections()
-    if path == _STERIC_MODEL_PATH:
-        return (NO_STERIC_MODEL, *registered_steric_models())
-    if path in _CORRECTION_MODEL_PATHS:
-        # ``none`` disables a correction by selecting the registered ``none``
-        # model rather than by taking a code branch (PHY-22), so it is offered
-        # beside the installed parameter files and the registered models, and is not one of them.
-        return ("none", *(name for name in correction_models() if name != "none"))
-    if path == "outputs":
-        return registered_outputs()
+    for registry in REGISTRIES:
+        if path in registry.case_paths:
+            return registry.options()
     return None
 
 
-_STERIC_MODEL_PATH = "electrolyte.corrections.steric.model"
-
-
-_CORRECTION_MODEL_PATHS: frozenset[str] = frozenset(
-    f"electrolyte.corrections.{name}.model" for name in CORRECTION_PROPERTIES
-)
+def selected_values(document: CaseDocument, registry: Registry[Any]) -> list[tuple[str, str]]:
+    """Return each path of ``registry`` with the value the case gives there, a list's one by one."""
+    found: list[tuple[str, str]] = []
+    for path in registry.case_paths:
+        value = value_at(document, path)
+        found += [(path, str(each)) for each in (value if isinstance(value, list) else [value])]
+    return found
 
 
 def registered_terms() -> dict[str, tuple[tuple[str, str, str], ...]]:
@@ -112,7 +113,7 @@ def registered_terms() -> dict[str, tuple[tuple[str, str, str], ...]]:
         model: tuple(
             (term.name, term.clause, term.verified_by) for term in declaration(model).kernel_terms
         )
-        for model in registered_models()
+        for model in MODELS.names()
     }
 
 
@@ -120,50 +121,23 @@ def check_document(document: CaseDocument, *, source: str | None = None) -> Case
     """Check a schema-valid document against the registries and element orders."""
     problems: list[str] = []
     paths: list[str] = []
-    if document.physics.model not in registered_models():
-        paths.append("physics.model")
-        problems.append(
-            f"physics.model {document.physics.model!r} is not registered. "
-            f"Use one of: {', '.join(registered_models())}."
-        )
-    if document.numerics.mesh.backend not in registered_meshers():
-        paths.append("numerics.mesh.backend")
-        problems.append(
-            f"numerics.mesh.backend {document.numerics.mesh.backend!r} is not a registered "
-            f"mesher. Use one of: {', '.join(registered_meshers())}."
-        )
-    if document.numerics.stabilisation not in registered_stabilisations():
-        paths.append("numerics.stabilisation")
-        problems.append(
-            f"numerics.stabilisation {document.numerics.stabilisation!r} is not a registered "
-            f"mode. Use one of: {', '.join(registered_stabilisations())}. "
-            "A mode that the solver does not apply makes the FR-25 manifest "
-            "describe a run that did not happen."
-        )
-    steric = document.electrolyte.corrections.steric.model
-    if steric not in (NO_STERIC_MODEL, *registered_steric_models()):
-        paths.append(_STERIC_MODEL_PATH)
-        problems.append(
-            f"{_STERIC_MODEL_PATH} {steric!r} is not a registered steric model. "
-            f"Use one of: {', '.join((NO_STERIC_MODEL, *registered_steric_models()))}."
-        )
-    unknown = sorted(set(document.outputs) - set(registered_outputs()))
-    if unknown:
-        paths.append("outputs")
-        problems.append(
-            f"outputs {', '.join(unknown)} are not selectable. "
-            f"Use these outputs: {', '.join(registered_outputs())}."
-        )
-    solver = document.numerics.linear.solver
-    if solver not in registered_solvers():
-        paths.append("numerics.linear.solver")
-        reason = rejection(solver)
-        problems.append(
-            f"numerics.linear.solver {solver!r} is not usable: {reason.rstrip('.')}."
-            if reason is not None
-            else f"numerics.linear.solver {solver!r} is not available. "
-            f"Use one of: {', '.join(registered_solvers())}."
-        )
+    for registry in REGISTRIES:
+        if registry is CORRECTION_MODELS:
+            # The schema checks a correction model's name against the installed files.
+            continue
+        options = registry.options()
+        for path, value in selected_values(document, registry):
+            if value in options:
+                continue
+            if path not in paths:
+                paths.append(path)
+            reason = rejection(value) if registry is SOLVERS else None
+            problems.append(
+                f"{path} {value!r} is not usable: {reason.rstrip('.')}."
+                if reason is not None
+                else f"{path} {value!r} is not a registered {registry.noun}. "
+                f"Use one of: {', '.join(options)}."
+            )
     if problems:
         # Rendered as the schema renders a document-level refusal, which is how
         # these read when ``CaseDocument`` asked the registries itself: a caller
@@ -206,9 +180,7 @@ def element_orders(document: CaseDocument) -> tuple[int, int, int]:
     velocity_order = _order(elements.u, "u")
     pressure_order = _order(elements.p, "p")
     model_name = document.physics.model
-    model_unread = (
-        declaration(model_name).unread if model_name in registered_models() else frozenset()
-    )
+    model_unread = declaration(model_name).unread if model_name in MODELS.names() else frozenset()
     if "numerics.elements.u" not in model_unread and document.physics.flow:
         problem = inf_sup_problem(
             velocity_order=velocity_order,
@@ -880,7 +852,7 @@ def _check_ladder_can_honour(document: CaseDocument) -> None:
 
 
 def _admitting(predicate: Callable[[str], bool]) -> str:
-    names = [name for name in registered_models() if predicate(name)]
+    names = [name for name in MODELS.names() if predicate(name)]
     return ", ".join(names) or "no registered model"
 
 
@@ -1041,7 +1013,7 @@ def _check_unread(document: CaseDocument) -> None:
         )
     lines = [header]
     for path, val, default in violations:
-        readers = [m for m in registered_models() if path not in declaration(m).unread]
+        readers = [m for m in MODELS.names() if path not in declaration(m).unread]
         readers_str = ", ".join(sorted(readers)) or "no registered model"
         val_str = (
             "true"
@@ -1216,7 +1188,7 @@ def _check_outputs(document: CaseDocument) -> None:
         )
     offered = provided(declared)
     unoffered = [
-        word for word in document.outputs if word in registered_outputs() and word not in offered
+        word for word in document.outputs if word in OUTPUTS.names() and word not in offered
     ]
     if not unoffered:
         return

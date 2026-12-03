@@ -61,9 +61,9 @@ from nanopnp.physics.nernst_planck import ConcentrationVariables, StericForm
 from nanopnp.physics.poisson import surface_charge_region
 from nanopnp.physics.spaces import set_boundary_values
 from nanopnp.physics.stabilisation import (
+    STABILISATIONS,
     StabilisationModel,
     inf_sup_problem,
-    registered_stabilisations,
     transport_state,
 )
 from nanopnp.physics.stabilisation import cell_peclet as species_cell_peclet
@@ -115,8 +115,8 @@ class CoupledModel:
     terms: tuple[KernelTerm, ...] = COUPLED_TERMS
 
     def __post_init__(self) -> None:
-        if self.stabilisation not in registered_stabilisations():
-            known = ", ".join(registered_stabilisations())
+        if self.stabilisation not in STABILISATIONS.names():
+            known = ", ".join(STABILISATIONS.names())
             raise InvalidValueError(
                 f"stabilisation {self.stabilisation!r} is not a registered mode; the available "
                 f"modes are {known}. Recording a mode the solver does not apply would make the "

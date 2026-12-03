@@ -19,7 +19,7 @@ from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics import kernel
 from nanopnp.physics.coupled import COUPLED_TERMS
 from nanopnp.physics.coupled_model import CoupledModel
-from nanopnp.physics.registry import declaration, registered_models
+from nanopnp.physics.registry import MODELS, declaration
 from nanopnp.physics.terms import EPNP_NS_TERMS
 from nanopnp.pipeline.case import resolve
 
@@ -163,7 +163,7 @@ def test_ver82_the_records_are_the_schemas_and_every_declarations() -> None:
         for relation in (*record.requires, *record.excludes):
             assert relation.switch in names, (record.name, relation)
     assert deviations(VALIDATED_DEFAULT_CASE) == ()
-    for model in registered_models():
+    for model in MODELS.names():
         assert sorted(declaration(model).switches) == sorted(names), model
 
 
