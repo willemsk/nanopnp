@@ -196,9 +196,9 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 
 The guard walk's change is `guard-density-continuity`'s values against `example-02-epnpns`'s on the same mesh.
 The table goes into this plan's Outcome and its largest entry into NUM-04's NOTE. REV-257's force is
-`2π · force_N · ∫ −½|∇φ̃|² χ ∂_z ε̃_p r` over the fluid of `2wcd-shell`'s state under
-`switched(run, dielectric_gradient_forces=True)`, in pN, logged by a `nightly` test in
-`test_exclusion_2wcd_walk.py`.
+`2π · force_N · ∫ −½|∇φ̃|² χ ∂_z ε̃_p r` over the fluid of `2wcd-shell`'s state as solved, in pN, logged by a
+`nightly` test in `test_exclusion_2wcd_walk.py`. *Corrected at item 7:* the walk solves `pnp`, which refuses
+`dielectric_gradient_forces` (PHY-23's NOTE), so the state is the walk's own and no switched solve is made.
 
 **Item 5, the force.** `physics/flow.py:pore_charge_force(context, side)`: `None` without
 `context.inputs.fixed_charge`, else `-charge.density * grad(phi~)`. `physics/coupled.py`:
