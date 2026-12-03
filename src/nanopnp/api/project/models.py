@@ -1,0 +1,585 @@
+"""A project's models: made, edited, derived, and built alone into cases."""
+
+from __future__ import annotations
+
+import copy
+from collections.abc import Mapping
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+from nanopnp.api.case import Case
+from nanopnp.api.project.folder import (
+    ProjectError,
+    ProjectFolder,
+    _body,
+    _copied,
+    _delete,
+    _holds,
+    _linked,
+    _text,
+)
+from nanopnp.io import case as schema
+from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue
+from nanopnp.io.case_paths import UnknownCasePathError, field_at, schema_default
+from nanopnp.io.models import (
+    EARLIER_MODEL_SCHEMAS,
+    EXPOSED,
+    SCHEMAS,
+    VARIANT_PATH,
+    ModelKind,
+    _holder,
+    _put,
+    leaves,
+    merge_layers,
+    owner_of,
+    read_model_file,
+)
+from nanopnp.io.switches import SWITCHES
+from nanopnp.materials.corrections import load_corrections
+from nanopnp.physics.registry import declaration
+
+__all__ = ["BUILD_LAYER", "BUILD_UPTO", "OWN_OUTLINE", "ProjectModels", "own_outline"]
+
+# What a model lacks of a whole case, so that it validates and walks alone. No stage up to a
+# kind's ``BUILD_UPTO`` reads a value of it, so a model built alone keys as its studies do.
+BUILD_LAYER: Mapping[str, Any] = {
+    "electrolyte": {
+        "species": [{"name": "Na+", "z": 1}, {"name": "Cl-", "z": -1}],
+        "concentration_M": 0.15,
+    },
+    "boundary_conditions": {"bias_V": 0.0},
+}
+
+# The last stage a model of each kind builds alone; a kind without a row is built by its studies.
+BUILD_UPTO: Mapping[ModelKind, str] = {"molecular": "protonation", "continuum": "mesh"}
+
+OWN_OUTLINE: tuple[str, ...] = ("geometry.pore", "inputs.profile", "inputs.mesh")
+"""The values with which a continuum model draws its own pore, and reads no molecular model."""
+
+
+class ProjectModels:
+    """The molecular, continuum and physics models of a project, and the cases built of them."""
+
+    def __init__(self, folder: ProjectFolder) -> None:
+        self._folder = folder
+
+    def build_case(self, kind: ModelKind, name: str) -> Case:
+        """Return the case that builds one model alone, up to ``BUILD_UPTO`` of its kind.
+
+        The case is the model's own values over ``BUILD_LAYER`` and its parameter set's solid
+        permittivities, merged as a study merges, so its stages key as they do in every study
+        that names the model at 0.15 M NaCl. A continuum model is built over the values of the
+        molecular model :meth:`molecular_for` names, unless it declares an idealised pore or
+        supplies its outline or mesh.
+
+        Raises
+        ------
+        ProjectError
+            If a model of this kind is built only by its studies.
+        CaseValidationError
+            If the model's file is refused or its values form no case.
+        """
+        return self._build_case(kind, name, self._folder.path(kind, name))
+
+    def charge_case(self, name: str) -> Case:
+        """Return the case that deposits the charge continuum model ``name`` is shown with.
+
+        It is the model's build case to ``charge``: its values over ``BUILD_LAYER`` and the
+        molecular model :meth:`molecular_for` names, layered under a supplied outline too, so
+        stage 7 deposits that molecule's charge in the outline's frame.
+
+        Raises
+        ------
+        ProjectError
+            If the model draws an idealised pore or supplies its mesh, or the project holds no
+            molecular model.
+        CaseValidationError
+            If the model's file is refused or its values form no case.
+        """
+        location = self._folder.path("continuum", name)
+        body = read_model_file("continuum", location).body
+        if _holds(body, "geometry.pore") or _holds(body, "inputs.mesh"):
+            raise ProjectError(
+                f"Continuum model {name} draws its own pore; it deposits no molecule's charge."
+            )
+        molecular = self.molecular_for(name)
+        if molecular is None:
+            raise ProjectError(
+                f"Continuum model {name} has no molecular model to deposit the charge of; the "
+                "project holds none."
+            )
+        layers = [
+            _build_layer(idealised=False),
+            read_model_file("molecular", self._folder.path("molecular", molecular)).body,
+            body,
+        ]
+        document = {"schema": SCHEMA, "name": name, **merge_layers(layers)}
+        return Case.loads(
+            _text(document),
+            base=location.parent,
+            source=f"<continuum model {name} charged over molecular model {molecular}>",
+        )
+
+    def molecular_for(self, name: str) -> str | None:
+        """Return the molecular model continuum model ``name`` is built alone over, or None.
+
+        It is the one :meth:`set_built_with` chose; else the molecular model of the first study
+        that names the continuum model with one; else the project's first molecular model.
+        """
+        folder = self._folder
+        molecules = folder.names("molecular")
+        held = folder.file.built_with.get(name)
+        if held is not None and held in molecules:
+            return held
+        target = folder.path("continuum", name).resolve()
+        by_file = {folder.path("molecular", other).resolve(): other for other in molecules}
+        for study in folder.names("study"):
+            location = folder.path("study", study)
+            named = _body(location).get("models") if location.is_file() else None
+            if not isinstance(named, dict):
+                continue
+            continuum, molecular = named.get("continuum"), named.get("molecular")
+            if not isinstance(continuum, str) or not isinstance(molecular, str):
+                continue
+            if (location.parent / continuum).resolve() != target:
+                continue
+            found = by_file.get((location.parent / molecular).resolve())
+            if found is not None:
+                return found
+        return molecules[0] if molecules else None
+
+    def physics_case(self, name: str, study: str | None = None) -> Case:
+        """Return the case physics model ``name`` is shown in.
+
+        With ``study``, the study with this model in place of its own physics model and
+        without the study's own values of the physics model's keys; without, the model over the
+        project's current continuum model, else its first, and the molecular model that model
+        is built alone over.
+
+        Raises
+        ------
+        ProjectError
+            If no study is given and the project holds no continuum model.
+        CaseValidationError
+            If the case is refused.
+        """
+        folder = self._folder
+        model = str(folder.path("physics", name).resolve())
+        if study is not None:
+            location = folder.path("study", study)
+            body = _body(location)
+            for path, _ in list(leaves(body)):
+                if owner_of(path) == "physics":
+                    _delete(body, path)
+            named = body.get("models")
+            body["models"] = {**(named if isinstance(named, dict) else {}), "physics": model}
+            return Case.loads(
+                _text(body),
+                base=location.parent,
+                source=f"<study {study} with physics model {name}>",
+            )
+        continuum = self._shown_continuum()
+        models = {"continuum": str(folder.path("continuum", continuum).resolve()), "physics": model}
+        if own_outline(_body(folder.path("continuum", continuum))) is None:
+            molecular = self.molecular_for(continuum)
+            if molecular is not None:
+                models["molecular"] = str(folder.path("molecular", molecular).resolve())
+        document = {"schema": SCHEMA, "name": name, "models": models}
+        return Case.loads(
+            _text(document),
+            base=folder.path("physics", name).parent,
+            source=f"<physics model {name} over continuum model {continuum}>",
+        )
+
+    def choose_physics(self, name: str, model: str) -> dict[str, FieldValue | None]:
+        """Set physics model ``name``'s registered model, and every value it must change with it.
+
+        Each switch the model does not honour takes the first value it honours, and each value
+        it refuses is removed: a leaf it does not read set away from its default, the solid
+        permittivities where it carries no solid, and a wall charge where it takes none. All are
+        written at once; nothing is written if refused.
+
+        Returns
+        -------
+        dict
+            Each changed path's earlier value, None where it was unset; :meth:`set_value` with
+            each restores the model.
+
+        Raises
+        ------
+        UnknownNameError
+            If no model is registered as ``model``.
+        CaseValidationError
+            If the edited model is refused.
+        """
+        declared = declaration(model)
+        body = _body(self._folder.path("physics", name))
+        own = dict(leaves(body))
+        wanted: dict[str, FieldValue | None] = {"physics.model": model}
+        for record in SWITCHES:
+            path = record.path
+            honoured = declared.switches[record.name]
+            value = own[path] if path in own else schema_default(path)[1]
+            if value not in honoured:
+                _, default = schema_default(path)
+                wanted[path] = None if honoured[0] == default else honoured[0]
+        for path, value in own.items():
+            if path in declared.unread:
+                has_default, default = schema_default(path)
+                if has_default and value != default:
+                    wanted[path] = None
+        if not declared.solids and "physics.solid_permittivities" in own:
+            wanted["physics.solid_permittivities"] = None
+        if "surface_charge" not in declared.coefficients and (
+            "boundary_conditions.wall_charge_C_m2" in own
+        ):
+            wanted["boundary_conditions.wall_charge_C_m2"] = None
+        earlier: dict[str, FieldValue | None] = {}
+        for path, value in wanted.items():
+            if own.get(path) == value:
+                continue
+            earlier[path] = own.get(path)
+            if value is None:
+                _delete(body, path)
+            else:
+                _put(body, path, value)
+        if earlier:
+            self._checked_write("physics", name, body)
+        return earlier
+
+    def set_built_with(self, name: str, molecular: str | None) -> None:
+        """Choose the molecular model continuum model ``name`` is built alone over.
+
+        ``None`` returns the choice to :meth:`molecular_for`'s default.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such continuum or molecular model.
+        """
+        file = self._folder.file
+        if name not in file.names("continuum"):
+            raise ProjectError(f"The project holds no continuum {name!r}.")
+        if molecular is None:
+            file.built_with.pop(name, None)
+        elif molecular not in file.names("molecular"):
+            raise ProjectError(f"The project holds no molecular {molecular!r}.")
+        else:
+            file.built_with[name] = molecular
+        self._folder.write()
+
+    def new(self, kind: ModelKind, name: str) -> Path:
+        """Create a model that holds no value yet and exposes its kind's list; return its file.
+
+        Raises
+        ------
+        ProjectError
+            If the name is not an item name or the project holds a model of it.
+        """
+        self._folder.free_name(kind, name)
+        exposes = [{"name": label, "path": path} for label, path in EXPOSED[kind]]
+        location = self._folder.write_item(
+            kind, name, {"schema": SCHEMAS[kind], "name": name, "exposes": exposes}
+        )
+        self._folder.write()
+        return location
+
+    def set_value(self, kind: ModelKind, name: str, path: str, value: FieldValue) -> None:
+        """Set one value of a model, or with ``None`` remove it; nothing is written if refused.
+
+        Raises
+        ------
+        ProjectError
+            If another kind of model owns the path, the model sets no such value to remove, or
+            the value is one a linked variant reads from its parent or leaves to its variants.
+        CaseValidationError
+            If the edited model is refused, or its values no longer form a case.
+        """
+        if owner_of(path) != kind:
+            raise ProjectError(
+                f"{path} belongs to {_holder(owner_of(path))}, not to the {kind} model {name!r}.",
+                case_paths=(path,),
+            )
+        body = _body(self._folder.path(kind, name))
+        if _linked(body) and path != VARIANT_PATH:
+            raise ProjectError(
+                f"{kind} {name!r} is a linked variant of {body['variant_of']['model']} and reads "
+                f"{path} from it. Set the value there, or save the variant as a full copy.",
+                case_paths=(path,),
+            )
+        children = self._linked_variants(kind, name)
+        if children and path == VARIANT_PATH:
+            raise ProjectError(
+                f"{kind} {name!r} is the parent of the linked variant {children[0]!r}. The "
+                f"variant holds its own {VARIANT_PATH}. Edit the variant.",
+                case_paths=(VARIANT_PATH,),
+            )
+        if value is None:
+            if not _delete(body, path):
+                raise ProjectError(f"{kind} {name!r} sets no {path}.", case_paths=(path,))
+        else:
+            _put(body, path, value)
+        self._checked_write(kind, name, body)
+
+    def set_exposed(
+        self,
+        kind: ModelKind,
+        name: str,
+        path: str,
+        on: bool,
+        *,
+        label: str | None = None,
+        span: tuple[float, float] | None = None,
+    ) -> None:
+        """List a value of a model among those its studies see first, or take it off the list.
+
+        An entry already listed for the path is replaced in its place.
+
+        Parameters
+        ----------
+        label
+            The entry's name; the last part of its path when None.
+        span
+            The entry's range, low then high; the field's schema bounds when None.
+
+        Raises
+        ------
+        ProjectError
+            If another exposed value already has that name.
+        CaseValidationError
+            If the path is not a numeric value of this kind of model, or the range is refused.
+        """
+        location = self._folder.path(kind, name)
+        body = _body(location)
+        listed = body.get("exposes")
+        if not isinstance(listed, list) and _linked(body):
+            # A linked variant without a list of its own exposes its parent's, as a study reads it.
+            listed = _body(location.parent / str(body["variant_of"].get("model"))).get("exposes")
+        if not isinstance(listed, list):
+            listed = [{"name": label, "path": default} for label, default in EXPOSED[kind]]
+        kept = [entry for entry in listed if not _exposes(entry, path)]
+        if on:
+            entry: dict[str, Any] = {"name": label or path.rsplit(".", 1)[-1], "path": path}
+            if span is not None:
+                entry["range"] = list(span)
+            if any(
+                isinstance(other, dict) and other.get("name") == entry["name"] for other in kept
+            ):
+                raise ProjectError(
+                    f"{kind} {name!r} already exposes a value named {entry['name']!r}. Rename "
+                    f"it before you expose {path} under that name.",
+                    case_paths=(path,),
+                )
+            at = next((k for k, other in enumerate(listed) if _exposes(other, path)), len(kept))
+            kept.insert(at, entry)
+        head: dict[str, Any] = {key: body[key] for key in ("schema", "name") if key in body}
+        rest = {key: item for key, item in body.items() if key not in (*head, "exposes")}
+        self._checked_write(kind, name, {**head, "exposes": kept, **rest})
+
+    def save_variant(
+        self,
+        parent: str,
+        name: str,
+        edits: list[dict[str, Any]],
+        *,
+        copy: bool = False,
+    ) -> Path:
+        """Save a molecular model with residue edits as a variant of ``parent``; return its file.
+
+        A linked variant holds only ``edits`` and reads every other value from its parent, so a
+        change to the parent reaches it. With ``copy`` the variant holds every value itself.
+
+        Parameters
+        ----------
+        edits
+            The whole ``charge.edits`` list of the variant, as a model file writes it.
+
+        Raises
+        ------
+        ProjectError
+            If the name is taken or is not an item name, or a linked variant is asked of a
+            parent that is itself a variant or holds edits.
+        CaseValidationError
+            If the variant is refused, or its values form no case; nothing is written.
+        """
+        kind: ModelKind = "molecular"
+        folder = self._folder
+        folder.free_name(kind, name)
+        if parent not in folder.names(kind):
+            raise ProjectError(f"The project holds no {kind} {parent!r}.")
+        source = read_model_file(kind, folder.path(kind, parent), rebase=False)
+        head: dict[str, Any] = {"schema": SCHEMAS[kind], "name": name}
+        link = {"model": f"{parent}.yaml", "linked": not copy}
+        body: dict[str, Any]
+        if copy:
+            exposes = _body(folder.path(kind, parent)).get("exposes")
+            if exposes is not None:
+                head["exposes"] = exposes
+            body = {**head, "variant_of": link, **_copied(source.body)}
+        else:
+            if source.variant_of is not None or source.body.get("charge", {}).get("edits"):
+                raise ProjectError(
+                    f"{kind} {parent!r} is itself a variant or holds {VARIANT_PATH}. A linked "
+                    "variant follows an unedited model. Save a full copy instead.",
+                    case_paths=(VARIANT_PATH,),
+                )
+            body = {**head, "variant_of": link}
+        _put(body, VARIANT_PATH, _copied(edits))
+        location = self._checked_write(kind, name, body)
+        folder.write()
+        return location
+
+    def derive(
+        self,
+        kind: ModelKind,
+        parent: str,
+        name: str,
+        values: Mapping[str, FieldValue | None],
+    ) -> Path:
+        """Save a copy of ``parent`` with values set or removed as a new model; return its file.
+
+        The copy holds the parent's own values and exposed list. Each entry of ``values`` sets
+        its path, or with ``None`` removes it where the parent sets it.
+
+        Raises
+        ------
+        ProjectError
+            If the name is taken or is not an item name, the project holds no such parent, or
+            another kind of model owns one of the paths.
+        CaseValidationError
+            If the derived model is refused: a molecular model whose values form no case, or a
+            continuum model one of whose values is refused alone; nothing is written.
+        """
+        folder = self._folder
+        folder.free_name(kind, name)
+        if parent not in folder.names(kind):
+            raise ProjectError(f"The project holds no {kind} {parent!r}.")
+        for path in values:
+            if owner_of(path) != kind:
+                raise ProjectError(
+                    f"{path} belongs to {_holder(owner_of(path))}, not to a {kind} model.",
+                    case_paths=(path,),
+                )
+        location = folder.path(kind, parent)
+        body: dict[str, Any] = {"schema": SCHEMAS[kind], "name": name}
+        exposes = _body(location).get("exposes")
+        if exposes is not None:
+            body["exposes"] = exposes
+        body.update(_copied(read_model_file(kind, location, rebase=False).body))
+        for path, value in values.items():
+            if value is None:
+                _delete(body, path)
+            else:
+                _put(body, path, _copied(value))
+        written = self._checked_write(kind, name, body)
+        folder.write()
+        return written
+
+    def _build_case(self, kind: ModelKind, name: str, location: Path) -> Case:
+        if kind not in BUILD_UPTO:
+            raise ProjectError(
+                f"A {kind} model is built by the studies that name it. It is not built alone."
+            )
+        body = read_model_file(kind, location).body
+        layers: list[Mapping[str, Any]] = [_build_layer(idealised=_holds(body, "geometry.pore"))]
+        source = f"<{kind} model {name} built alone>"
+        molecular = None
+        if kind == "continuum" and own_outline(body) is None:
+            molecular = self.molecular_for(name)
+        if molecular is not None:
+            layers.append(
+                read_model_file("molecular", self._folder.path("molecular", molecular)).body
+            )
+            source = f"<continuum model {name} built alone over molecular model {molecular}>"
+        document = {"schema": SCHEMA, "name": name, **merge_layers([*layers, body])}
+        return Case.loads(_text(document), base=location.parent, source=source)
+
+    def _shown_continuum(self) -> str:
+        names = self._folder.names("continuum")
+        if not names:
+            raise ProjectError(
+                "The project holds no continuum model to show a physics model over. Import a "
+                "case, or add a continuum model."
+            )
+        current = self._folder.file.current
+        if current is not None:
+            kind, _, held = current.partition("/")
+            if kind == "continuum" and held in names:
+                return held
+        return names[0]
+
+    def _linked_variants(self, kind: ModelKind, name: str) -> list[str]:
+        found: list[str] = []
+        for other in self._folder.names(kind):
+            location = self._folder.path(kind, other)
+            if other == name or not location.is_file():
+                continue
+            body = _body(location)
+            if _linked(body) and body["variant_of"].get("model") == f"{name}.yaml":
+                found.append(other)
+        return found
+
+    def _checked_write(self, kind: ModelKind, name: str, body: Mapping[str, Any]) -> Path:
+        # Staged beside the item, where a linked variant finds its parent, and moved into place
+        # only once it reads as a model and, for a kind built alone, as a case.
+        location = self._folder.path(kind, name)
+        location.parent.mkdir(parents=True, exist_ok=True)
+        if body.get("schema") in EARLIER_MODEL_SCHEMAS.get(kind, ()):
+            # Written under the identifier whose keys it may now hold.
+            body = {**body, "schema": SCHEMAS[kind]}
+        staged = location.with_name(f".{location.name}.staged")
+        staged.write_text(_text(body), encoding="utf-8")
+        try:
+            read_model_file(kind, staged, rebase=False)
+            # A continuum model is checked by its values alone: its build reads a molecular
+            # model, whose own refusal is no reason to refuse this edit.
+            if kind == "molecular":
+                self._build_case(kind, name, staged)
+            else:
+                for path, value in leaves(read_model_file(kind, staged, rebase=False).body):
+                    _check_leaf(path, value, location)
+            staged.replace(location)
+        finally:
+            staged.unlink(missing_ok=True)
+        names = self._folder.names(kind)
+        if name not in names:
+            names.append(name)
+        return location
+
+
+def own_outline(body: Mapping[str, Any]) -> str | None:
+    """Return the value of :data:`OWN_OUTLINE` a continuum model's body sets, or None."""
+    return next((path for path in OWN_OUTLINE if _holds(body, path)), None)
+
+
+def _exposes(entry: object, path: str) -> bool:
+    return isinstance(entry, dict) and entry.get("path") == path
+
+
+@cache
+def _permittivities() -> Mapping[str, float]:
+    parameters = schema.Electrolyte.model_fields["parameters"].default
+    dielectrics = load_corrections(parameters).dielectrics
+    return {"protein": dielectrics.protein, "membrane": dielectrics.membrane}
+
+
+def _build_layer(*, idealised: bool) -> dict[str, Any]:
+    # An idealised pore's only solid is the membrane.
+    solids = {
+        name: value
+        for name, value in _permittivities().items()
+        if name == "membrane" or not idealised
+    }
+    layer = copy.deepcopy(dict(BUILD_LAYER))
+    layer["physics"] = {"solid_permittivities": solids}
+    return layer
+
+
+def _check_leaf(path: str, value: FieldValue, location: Path) -> None:
+    try:
+        field_at(path).validate(value)
+    except UnknownCasePathError as error:
+        raise CaseValidationError(
+            f"{path}: {error}", case_paths=(path,), file=str(location)
+        ) from None

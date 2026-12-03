@@ -1,0 +1,218 @@
+"""A project folder's state: its index, its item files and its store."""
+
+from __future__ import annotations
+
+import copy
+import json
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import ValidationError
+
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
+from nanopnp.io.models import MODEL_KINDS
+from nanopnp.io.project import (
+    FOLDERS,
+    INPUTS_FOLDER,
+    ITEM_KINDS,
+    RUNS_FOLDER,
+    STORE_FOLDER,
+    SWEEPS_FOLDER,
+    ItemKind,
+    ProjectFile,
+    valid_name,
+    write_project,
+)
+from nanopnp.io.store import Store
+
+__all__ = ["ProjectError", "ProjectFolder"]
+
+
+class ProjectError(NanopnpError):
+    """A project could not be created, opened, changed or exported."""
+
+    exit_code = EXIT_CASE
+
+
+class ProjectFolder:
+    """A project folder and its index, which every part of an open project reads and writes.
+
+    Parameters
+    ----------
+    root
+        The project folder.
+    file
+        The project file as read; the parts change it in place and :meth:`write` saves it.
+    """
+
+    def __init__(self, root: Path, file: ProjectFile) -> None:
+        self.root = root
+        self.file = file
+
+    def path(self, kind: ItemKind, name: str) -> Path:
+        """Return where an item's file is, whether or not it exists."""
+        return self.root / FOLDERS[kind] / f"{name}.yaml"
+
+    def names(self, kind: ItemKind) -> list[str]:
+        """Return the index's list of the items of one kind, which a caller may append to."""
+        return self.file.names(kind)
+
+    def store(self) -> Store:
+        """Return the project's store, with its runs and sweeps."""
+        return Store(
+            self.root / STORE_FOLDER,
+            runs=self.root / RUNS_FOLDER,
+            sweeps=self.root / SWEEPS_FOLDER,
+        )
+
+    def write(self) -> None:
+        """Write the project file."""
+        write_project(self.root, self.file)
+
+    def index(self) -> bool:
+        """Append each item file the index lacks to it; return whether one was."""
+        changed = False
+        for kind in ITEM_KINDS:
+            folder = self.root / FOLDERS[kind]
+            indexed = self.file.names(kind)
+            if not folder.is_dir():
+                continue
+            for file in sorted(folder.glob("*.yaml")):
+                if valid_name(file.stem) and file.stem not in indexed:
+                    indexed.append(file.stem)
+                    changed = True
+        return changed
+
+    def bodies(self) -> list[tuple[ItemKind, str, dict[str, Any]]]:
+        """Return each model's and each study's file as read, with its kind and name."""
+        found: list[tuple[ItemKind, str, dict[str, Any]]] = []
+        kinds: tuple[ItemKind, ...] = (*MODEL_KINDS, "study")
+        for kind in kinds:
+            for name in self.file.names(kind):
+                location = self.path(kind, name)
+                if location.is_file():
+                    found.append((kind, name, _body(location)))
+        return found
+
+    def put_item(
+        self, kind: ItemKind, name: str, body: Mapping[str, Any], written: list[Path]
+    ) -> None:
+        """Write an item unless the same file is there, adding the file written to ``written``.
+
+        Raises
+        ------
+        ProjectError
+            If a different file has the item's name.
+        """
+        location = self.path(kind, name)
+        if location.is_file():
+            if location.read_text(encoding="utf-8") != _text(body):
+                raise ProjectError(f"The project already holds a different {kind} {name!r}.")
+            return
+        written.append(self.write_item(kind, name, body))
+
+    def write_item(self, kind: ItemKind, name: str, body: Mapping[str, Any]) -> Path:
+        """Write an item's file and index it; return the file."""
+        location = self.path(kind, name)
+        location.parent.mkdir(parents=True, exist_ok=True)
+        location.write_text(_text(body), encoding="utf-8")
+        names = self.file.names(kind)
+        if name not in names:
+            names.append(name)
+        return location
+
+    def resolved(self, kind: ItemKind, value: str) -> Path:
+        """Return the file an item of ``kind`` names by ``value``."""
+        path = Path(value)
+        return (
+            path.resolve() if path.is_absolute() else (self.root / FOLDERS[kind] / path).resolve()
+        )
+
+    def free_name(self, kind: ItemKind, name: str) -> None:
+        """Refuse a name that is no item name or that an item of ``kind`` holds.
+
+        Raises
+        ------
+        ProjectError
+            If the name is refused.
+        """
+        if not valid_name(name):
+            raise ProjectError(
+                f"{name!r} is not an item name. Use letters, digits, '.', '_' or '-'. Start "
+                "with a letter or a digit."
+            )
+        if name in self.file.names(kind) or self.path(kind, name).exists():
+            raise ProjectError(f"The project already holds a {kind} {name!r}.")
+
+    def input_path(self, kind: ItemKind, target: Path) -> str:
+        """Return the path by which an item of ``kind`` names a file of the project's inputs."""
+        depth = len(Path(FOLDERS[kind]).parts)
+        inside = target.resolve().relative_to((self.root / INPUTS_FOLDER).resolve())
+        return str(Path(*[".."] * depth, INPUTS_FOLDER, inside).as_posix())
+
+
+def _first_error(error: Exception) -> str:
+    if isinstance(error, ValidationError):
+        first = error.errors()[0]
+        where = ".".join(str(part) for part in first["loc"])
+        message = str(first["msg"]).removeprefix("Value error, ")
+        return f"{where}: {message}" if where else message
+    return str(error)
+
+
+def _json_object(path: Path) -> dict[str, Any]:
+    # A record a crash cut short names nothing; the clean-up keeps what the others name.
+    try:
+        found = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def _text(body: Mapping[str, Any]) -> str:
+    return str(yaml.safe_dump(dict(body), sort_keys=False))
+
+
+def _body(location: Path) -> dict[str, Any]:
+    raw = yaml.safe_load(location.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ProjectError(f"{location} must be a YAML mapping.")
+    return raw
+
+
+def _linked(body: Mapping[str, Any]) -> bool:
+    link = body.get("variant_of")
+    return isinstance(link, dict) and link.get("linked") is True
+
+
+def _copied[T](value: T) -> T:
+    return copy.deepcopy(value)
+
+
+def _holds(body: Mapping[str, Any], dotted: str) -> bool:
+    cursor: object = body
+    for part in dotted.split("."):
+        if not isinstance(cursor, Mapping) or part not in cursor:
+            return False
+        cursor = cursor[part]
+    return cursor is not None
+
+
+def _delete(body: dict[str, Any], dotted: str) -> bool:
+    *parents, last = dotted.split(".")
+    chain: list[dict[str, Any]] = [body]
+    for part in parents:
+        child = chain[-1].get(part)
+        if not isinstance(child, dict):
+            return False
+        chain.append(child)
+    if last not in chain[-1]:
+        return False
+    del chain[-1][last]
+    for depth in range(len(parents), 0, -1):
+        if chain[depth]:
+            break
+        del chain[depth - 1][parents[depth - 1]]
+    return True
