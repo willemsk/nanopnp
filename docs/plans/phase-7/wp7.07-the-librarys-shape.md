@@ -260,7 +260,7 @@ private name or constant of the same module that nothing then reads; `uv run ruf
   `test_backend_registries.py`, `test_model_interface.py`, `test_physics_models.py`, `test_corrections.py`,
   `test_linear_solver.py`, `test_qoi_stage.py`, `test_case_leaves.py` and `test_nernst_planck.py` pass.
   **Executor:** main
-- [ ] 4. `charge/fields.py`, `materials/forms.py`, `materials/corrections.py`, `core/stages.py`,
+- [x] 4. `charge/fields.py`, `materials/forms.py`, `materials/corrections.py`, `core/stages.py`,
   `validation/modularity.py` and their tests (D4); done when `tests/tier1/test_stages.py`,
   `test_stage_conformance.py`, `test_run.py`, `test_stage_workspace.py`, `test_library_behaviour.py`,
   `test_corrections.py` and `test_field_frame.py` pass. **Executor:** main
