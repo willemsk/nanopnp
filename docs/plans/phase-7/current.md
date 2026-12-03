@@ -21,7 +21,6 @@ or a value worked by hand, and the review reads the moves again.
 
 ## Position
 
-
 - **Phase 7 in flight** ([the plan](phase-7-library-foundations.md);
   [the rulings](../../../specification/history/phase-7.1-phase-6-exit-and-phase-7-decisions.md), RUL-P7.1-1 to
   RUL-P7.1-9;

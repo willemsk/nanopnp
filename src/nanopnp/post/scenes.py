@@ -73,7 +73,7 @@ def field_scene(solution: ModelSolution, field: str = "") -> Scene:
     import ngsolve as ngs
     from ngsolve.webgui import Draw
 
-    # Any model: each reports the NUM-09 scale set that turns its state into SI numbers (§5.4.3).
+    # Any model: each reports the scale set that turns its state into SI numbers (§5.4.3).
     model = solution.model
     # A 'number'-element field is a scalar unknown with no spatial extent: nothing to draw.
     drawable = [declared for declared in model.fields if declared.element != "number"]
@@ -87,7 +87,7 @@ def field_scene(solution: ModelSolution, field: str = "") -> Scene:
         )
     declared = drawable[names.index(wanted)]
     mesh = solution.space.mesh
-    # Restricted to the field's domain as the IF-07 export is: over the whole mesh a concentration
+    # Restricted to the field's domain as the fields' export is: over the whole mesh a concentration
     # would read zero in the membrane, like a depletion.
     region = mesh if declared.domain is None else mesh.Materials(declared.domain)
     drawn = solution.component(declared.name)
