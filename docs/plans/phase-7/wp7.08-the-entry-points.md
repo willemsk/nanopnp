@@ -438,7 +438,7 @@ quadrature leg 3.3 × 10⁻⁵ against 10⁻⁴.
 - [x] 6. `pipeline/extension.py`, `pipeline/registrar.py`, `pipeline/run.py`, `sweep/forecast.py`,
   `api/session.py`, `tests/tier1/test_extensions.py`: the stage (D5); done when `tests/tier1/test_extensions.py`,
   `test_stages.py`, `test_run.py` and `test_stage_conformance.py` pass. **Executor:** main
-- [ ] 7. `api/reproduce.py`, `tests/tier1/test_extensions.py`: the reproduction (D6); done when
+- [x] 7. `api/reproduce.py`, `tests/tier1/test_extensions.py`: the reproduction (D6); done when
   `tests/tier1/test_extensions.py` passes. **Executor:** main
 - [ ] 8. Compaction checkpoint. **Executor:** main
 - [ ] 9. `tests/conftest.py`, `tests/tier2/test_installed_package.py`: VER-94 (D7); done when
