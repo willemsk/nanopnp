@@ -359,6 +359,14 @@ RUL-7.07-2 to RUL-7.07-4. REV-7.18-2 takes `status: fixed` and a `ruling:` as RE
 > record of WP6.17. The five test files of the done-criterion: 108 passed in 15.5 s on 8 workers;
 > `tests/tier2/test_installed_package.py`, 4 passed.
 
+> **Outcome of the review.** Five findings, all confirmed and fixed by `np-reviewer` in `96d1c28d`, none left to the
+> author: the first resolution of one correction file from two threads registered it twice (now under a lock), an
+> unknown correction model's error named five case paths, WP7.06's release note and plan claimed tests of the
+> display rules that `28ed8df` dropped, a lost comment on the protonation stage, and a stage named `field` in this
+> package's note. Report: `docs/code_reviews/wp7.07.md`. Measured cost, against the estimate of six to ten agent
+> hours: carry 1 session, 15 sub-agents, 3.4 agent hours, 13 touches; claude-fable-5-2 0.12 M out, 21 M cached,
+> claude-opus-5-5 0.47 M out, 110 M cached, claude-sonnet-5-5 0.04 M out, 7 M cached.
+
 ### Verification
 
 Tier 1 but the last row; each runs with `uv run pytest <file>`.
