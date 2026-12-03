@@ -53,37 +53,6 @@ def block_size(shape: tuple[int, int], limit: int = MAX_PIXELS) -> int:
     return max(1, math.ceil(max(shape) / limit))
 
 
-def _block_starts(values: np.ndarray, block: int) -> tuple[np.ndarray, np.ndarray]:
-    import numpy as np
-
-    return np.arange(0, values.shape[0], block), np.arange(0, values.shape[1], block)
-
-
-def _block_sums(
-    values: np.ndarray, weights_z: np.ndarray, weights_r: np.ndarray, block: int
-) -> tuple[np.ndarray, np.ndarray]:
-    import numpy as np
-
-    starts_z, starts_r = _block_starts(values, block)
-    weighted = values * weights_z[:, None] * weights_r[None, :]
-    sums = np.add.reduceat(np.add.reduceat(weighted, starts_z, axis=0), starts_r, axis=1)
-    areas = np.outer(np.add.reduceat(weights_z, starts_z), np.add.reduceat(weights_r, starts_r))
-    return sums, areas
-
-
-def _plain_means(values: np.ndarray, block: int) -> np.ndarray:
-    import numpy as np
-
-    starts_z, starts_r = _block_starts(values, block)
-    counts = np.outer(
-        np.diff(np.append(starts_z, values.shape[0])), np.diff(np.append(starts_r, values.shape[1]))
-    )
-    plain: np.ndarray = (
-        np.add.reduceat(np.add.reduceat(values, starts_z, axis=0), starts_r, axis=1) / counts
-    )
-    return plain
-
-
 @dataclass(frozen=True)
 class ChargeMap:
     """The export lattice as a picture, and the charge the picture carries.
@@ -136,32 +105,18 @@ def charge_image(
     """
     import numpy as np
 
-    grid = lattice.grid
-    k = block_size(grid.values.shape) if block is None else int(block)
-    if k < 1:
-        raise InvalidValueError(f"a block is at least one node wide, not {k}")
-    weights_z, weights_r = lattice.weights_m()
-    sums, areas = _block_sums(grid.values, weights_z, weights_r, k)
-    carried = areas > 0.0
-    means = np.divide(sums, areas, out=np.zeros_like(sums), where=carried)
-    if not carried.all():
-        # A zero-weight block (the axis column of a volume density) carries no charge and is drawn
-        # at its plain mean; only then is the lattice summed a second time.
-        means = np.where(carried, means, _plain_means(grid.values, k))
+    k = block_size(lattice.grid.values.shape) if block is None else int(block)
+    blocks = lattice.block_means(k)
+    means = blocks.means
     finite = means[np.isfinite(means)]
     limit = float(np.max(np.abs(finite))) if finite.size else 0.0
     clip = colour_scale(finite).clip
     shown = limit if limit > 0.0 else 1.0
-    step_r, step_z = grid.spacing_nm
-    origin_r, origin_z = grid.origin_nm
-    columns, rows = means.shape[1], means.shape[0]
-    x_nm = origin_r + 0.5 * (k - 1) * step_r + k * step_r * np.arange(columns)
-    z_nm = origin_z + 0.5 * (k - 1) * step_z + k * step_z * np.arange(rows)
     name = lattice.quantity.replace("_", " ")
     image = ImageModel(
         values=means,
-        x_nm=x_nm,
-        z_nm=z_nm,
+        x_nm=blocks.r_nm,
+        z_nm=blocks.z_nm,
         scale=(-shown, shown),
         title=(
             f"stage 7: {name} ({lattice.units}), {k} x {k} node blocks, scale ±{limit:.3g} "
@@ -174,8 +129,8 @@ def charge_image(
     return ChargeMap(
         image=image,
         block=k,
-        areas=areas,
-        integral_C=float(np.sum(sums)),
+        areas=blocks.areas,
+        integral_C=blocks.integral_C,
         limit=limit,
         clip=clip,
         quantity=lattice.quantity,

@@ -64,6 +64,7 @@ from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.core.constants import ELEMENTARY_CHARGE
 from nanopnp.core.errors import (
     ComputedValueError,
+    InvalidValueError,
     MissingFileError,
     UnknownNameError,
 )
@@ -721,6 +722,62 @@ def export_charge(artefact: Artefact, path: Path) -> tuple[Path, ...]:
 
 
 @dataclass(frozen=True)
+class BlockMeans:
+    """A stored lattice's weighted mean over each block of ``block x block`` nodes.
+
+    Parameters
+    ----------
+    means
+        Each block's mean, (rows, columns) as the lattice's values; a block of zero weight, as
+        the axis column of a volume density, holds its plain mean.
+    areas
+        Each block's weight, ``A_p``, in m^2 (m^3 for a volume density).
+    integral_C
+        ``sum_p mean_p A_p``, in coulombs for a charge density.
+    r_nm, z_nm
+        The blocks' centres.
+    """
+
+    means: np.ndarray
+    areas: np.ndarray
+    integral_C: float
+    r_nm: np.ndarray
+    z_nm: np.ndarray
+    block: int
+
+
+def _block_starts(values: np.ndarray, block: int) -> tuple[np.ndarray, np.ndarray]:
+    import numpy as np
+
+    return np.arange(0, values.shape[0], block), np.arange(0, values.shape[1], block)
+
+
+def _block_sums(
+    values: np.ndarray, weights_z: np.ndarray, weights_r: np.ndarray, block: int
+) -> tuple[np.ndarray, np.ndarray]:
+    import numpy as np
+
+    starts_z, starts_r = _block_starts(values, block)
+    weighted = values * weights_z[:, None] * weights_r[None, :]
+    sums = np.add.reduceat(np.add.reduceat(weighted, starts_z, axis=0), starts_r, axis=1)
+    areas = np.outer(np.add.reduceat(weights_z, starts_z), np.add.reduceat(weights_r, starts_r))
+    return sums, areas
+
+
+def _plain_means(values: np.ndarray, block: int) -> np.ndarray:
+    import numpy as np
+
+    starts_z, starts_r = _block_starts(values, block)
+    counts = np.outer(
+        np.diff(np.append(starts_z, values.shape[0])), np.diff(np.append(starts_r, values.shape[1]))
+    )
+    plain: np.ndarray = (
+        np.add.reduceat(np.add.reduceat(values, starts_z, axis=0), starts_r, axis=1) / counts
+    )
+    return plain
+
+
+@dataclass(frozen=True)
 class StoredLattice:
     """The charge lattice stage 7's artefact carries, as it is stored."""
 
@@ -737,6 +794,37 @@ class StoredLattice:
         if self.quantity != "areal_charge_density":
             weights_r = weights_r * (2.0 * np.pi * self.grid.r_nm * 1e-9)
         return weights_z, weights_r
+
+    def block_means(self, block: int) -> BlockMeans:
+        """Return the lattice's weighted mean over each block of ``block x block`` nodes.
+
+        A last block along an axis holds the nodes left over. Raises InvalidValueError for a
+        block under one node.
+        """
+        import numpy as np
+
+        if block < 1:
+            raise InvalidValueError(f"a block is at least one node wide, not {block}")
+        values = self.grid.values
+        weights_z, weights_r = self.weights_m()
+        sums, areas = _block_sums(values, weights_z, weights_r, block)
+        carried = areas > 0.0
+        means = np.divide(sums, areas, out=np.zeros_like(sums), where=carried)
+        if not carried.all():
+            # A zero-weight block carries no charge and is drawn at its plain mean; only then is
+            # the lattice summed a second time.
+            means = np.where(carried, means, _plain_means(values, block))
+        step_r, step_z = self.grid.spacing_nm
+        origin_r, origin_z = self.grid.origin_nm
+        rows, columns = means.shape
+        return BlockMeans(
+            means=means,
+            areas=areas,
+            integral_C=float(np.sum(sums)),
+            r_nm=origin_r + 0.5 * (block - 1) * step_r + block * step_r * np.arange(columns),
+            z_nm=origin_z + 0.5 * (block - 1) * step_z + block * step_z * np.arange(rows),
+            block=block,
+        )
 
 
 def stored_lattice(artefact: Artefact) -> StoredLattice | None:

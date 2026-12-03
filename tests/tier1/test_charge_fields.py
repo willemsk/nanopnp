@@ -25,6 +25,7 @@ from nanopnp.charge.fields import (
     load_document,
     load_field,
 )
+from nanopnp.charge.stage import StoredLattice
 from nanopnp.core.constants import ELEMENTARY_CHARGE
 from nanopnp.density.grid import (
     GridFormatError,
@@ -495,3 +496,37 @@ def test_ver29_a_declared_grid_descriptor_is_checked_against_the_data(tmp_path):
 def test_ver29_a_solid_fraction_is_refused_as_a_fixed_charge():
     with pytest.raises(FieldDocumentError, match=r"inputs\.eps_r"):
         _field(_ring(), quantity="solid_fraction", units="1")
+
+
+@pytest.mark.parametrize("quantity", ["volume_charge_density", "areal_charge_density"])
+@pytest.mark.parametrize("block", [1, 4])
+@pytest.mark.parametrize("origin_r_nm", [0.0, 0.5])
+def test_ver60_the_block_means_carry_the_lattice_s_charge_block_by_block(
+    quantity: str, block: int, origin_r_nm: float
+) -> None:
+    # A block weighted otherwise than the lattice, or a partial last block dropped, draws a charge
+    # map whose integral is not the record's q_grid.
+    rng = np.random.default_rng(60)
+    grid = RadialGrid(
+        origin_nm=(origin_r_nm, 1.0), spacing_nm=(0.4, 0.7), values=rng.random((9, 11))
+    )
+    lattice = StoredLattice(grid=grid, quantity=quantity, units="C/m^3")
+    weights_z, weights_r = lattice.weights_m()
+    blocks = lattice.block_means(block)
+
+    expected_C = float(weights_z @ grid.values @ weights_r)
+    assert blocks.integral_C == pytest.approx(expected_C, rel=1e-12)
+    assert blocks.areas.sum() == pytest.approx(weights_z.sum() * weights_r.sum(), rel=1e-12)
+    assert blocks.means.shape == (math.ceil(9 / block), math.ceil(11 / block))
+    for i, j in np.ndindex(blocks.means.shape):
+        rows, columns = slice(i * block, (i + 1) * block), slice(j * block, (j + 1) * block)
+        summed = float(weights_z[rows] @ grid.values[rows, columns] @ weights_r[columns])
+        if blocks.areas[i, j] > 0.0:
+            assert blocks.means[i, j] * blocks.areas[i, j] == pytest.approx(summed, rel=1e-12)
+        else:
+            assert summed == 0.0
+    if block == 1:
+        np.testing.assert_array_equal(blocks.r_nm, grid.r_nm)
+        np.testing.assert_array_equal(blocks.z_nm, grid.z_nm)
+        # The axis column of a volume density weighs nothing and is drawn at its own values.
+        np.testing.assert_allclose(blocks.means, grid.values, rtol=1e-12)
