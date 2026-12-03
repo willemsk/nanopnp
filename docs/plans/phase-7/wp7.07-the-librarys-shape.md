@@ -13,7 +13,8 @@ paths, and one a case names joins `REGISTRIES`; WP7.08's three doors take this s
 inputs. A script calls a part of the project.
 
 Planned on 3 December 2026 on the code at `b75f975`, under `/np-carry`: the draft by Fable 5.2 at high effort, the
-rest by Opus 5.5 at high effort; item 10 added the same day by Opus 5.5 at high effort, on `494d7d52`. It inherits
+rest by Opus 5.5 at high effort; item 10 added the same day by Opus 5.5 at high effort, on `494d7d52`, and its version revised by Opus 5.5 at high
+effort on `622424d6` (RUL-7.07-3). It inherits
 WP7.02's error classes, with which the registries and stages refuse.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
@@ -23,22 +24,22 @@ are pointers, and where this plan and the specification disagree, the plan is wr
 
 **What changes.** Four tidy-ups inside the library, before the workbench is rebuilt on it. The project
 interface, one class with forty-nine operations, becomes a small project with six named parts: models, studies,
-runs, inputs, storage and the window's state. A script then asks the models part to set a value, where it asked
-the project itself. Each step of the pipeline takes what it needs from the walk and no longer rebuilds an
-earlier step for itself. The ten lists of things a case can name get one shape, each saying which line of the
-case file it serves, so the next package adds three more without new plumbing. Code that nothing reads goes. No
-number or screen changes. A field renamed as a number of the run's record, such as bias, is refused before the run.
+runs, inputs, storage and the window's state. A script then asks the models part to set a value. Each step of the
+pipeline takes what it needs from the walk and no longer rebuilds an earlier step. The ten lists of things a case
+can name get one shape, so the next package adds three more without new plumbing. Code that nothing reads goes.
+No number or screen changes. A field renamed as a number of the run's record, such as bias, is refused before the
+run.
 
 **Cost.** One or two carried sessions, six to ten agent hours; your touch is the package's merge. A script
 written against the old project calls needs the renames, which the release notes list.
 
 **What could go wrong.** A restructure could move a number: the stored runs are compared as after every package.
 A renamed call fails at once and by name. An installed extension could go unrecorded if one list were missed: a
-test checks that every list an extension can add to is read by the case check and by the run's record. An
-extension declares the interface's new version.
+test checks each list. An extension written for the interface's old number, 1, is refused by name: the number
+becomes 0, as every version stays below 1 until the first stable release.
 
-**Your call.** Nothing is open. You ruled that the project interface splits into named parts and that the old
-calls go at once, and pulled in the fix of a renamed field. *Recommendation:* merge the package.
+**Your call.** Nothing is open here. You ruled the project's split, the fix of a renamed field and every version
+below 1. Whether three other version tags are renumbered is asked apart. *Recommendation:* merge the package.
 
 ## Execution brief
 
@@ -53,7 +54,7 @@ case and changes the output door (D9).
 [survey](../../project/architecture-survey.md)'s *The library core*; MOD-08 (§8.2.8 H5; §8.2.50 AZ4; §8.2.53
 BC7); §8.2.62 BL1, BL8; §8.2.51 BA7; §8.2.6 F4; §8.2.47 AW11 with REV-274; §8.2.13 N1; RUL-7.07-1, D1's
 ruling; REV-7.18-2 with RUL-7.07-2, D9's, which amended §5.3.1's NOTE on `physics.names`, §5.5 and VER-93 with
-item 10. The plan bears no identifier; the build moves the specification's pointers to a
+item 10, and RUL-7.07-3, which amended §2.7's Versioning NOTE and §5.5's version. The plan bears no identifier; the build moves the specification's pointers to a
 renamed name (D7).
 
 ### Decisions
@@ -68,7 +69,7 @@ renamed name (D7).
 | D6. The dead code | A name no module, test, script or page reads goes, with what it alone reads, by the list in *Implementation details*; `post.qoi.summarise`, read by one test, with it. Held: `gui.charge`'s `ProtonationView` and `ChargeView` with their loaders, and `QualityReport`'s two worst-element indices (AW11; REV-274); `post.forces.surface_force` (WP7.09); `gui.web.builds.ToolModel` (the survey's seam) | The phase entry (R10). Decided by the plan |
 | D7. What breaks | D1's calls, listed old to new in `changelog.d/wp7.07.md`; the specification's 35 pointers to a renamed name move in the commit that renames it. `Session.inputs` is added. VER-62's walks hold 10⁻⁸ | F4; IF-01's NOTE. Decided by the plan |
 | D8. The tests | New: the registry's mechanism, D5's guard, each stage's refusal of a missing input, `Session.inputs` against the walk's key. A test that reached a stage's own build takes `pipeline.run.stage_inputs` and keeps every assertion; two tests of the removed builds go | §8.2.13 N1. Decided by the plan |
-| D9. A name a number of the record holds | `Output.keys`: the record keys an output's extractor writes, required where it extracts; stage 11 refuses a key outside them. `check_names` reserves the symbols of the keys stage 11 always writes and of each selected output's, refusing with `physics.names`. `Registrar.output` takes `keys`; `API_VERSION` rises to 2 | REV-7.18-2; §5.3.1's NOTE; §5.5; RUL-6.17-3. Ruled by the author, RUL-7.07-2 |
+| D9. A name a number of the record holds | `Output.keys`: the record keys an output's extractor writes, required where it extracts; stage 11 refuses a key outside them. `check_names` reserves the symbols of the keys stage 11 always writes and of each selected output's, refusing with `physics.names`. `Registrar.output` takes `keys`, a break listed in the changelog; `API_VERSION` becomes 0, not 2, and stays 0 through every break until v1.0, so an extension declaring 1 is refused | REV-7.18-2; §5.3.1's NOTE; §5.5; §2.7's Versioning NOTE. Ruled by the author, RUL-7.07-2 and RUL-7.07-3 |
 
 ### Grounding
 
@@ -173,7 +174,10 @@ Each fact is read on `b75f975`.
   `check_document` refuses an unregistered output. `field_names`' `owners` start with `r`, `z` and the library's
   names, and a clash gets the hint "Give another name in physics.names.".
 - `Registrar.API_VERSION` is 1; `written_for(1)` is in `tests/conftest.py`, `tests/tier2/test_installed_package.py`
-  and twice in `docs/guide/extensions.md`, whose door table lists `output`'s arguments.
+  and twice in `docs/guide/extensions.md`, whose door table lists `output`'s arguments, whose "It is 1" and rise
+  rule restate §5.5, and whose refusal example reads `interface 2; this nanopnp provides 1`. The class's docstring
+  states the rise; `.claude/rules/python.md`'s restructuring line raises it with a break. `test_extensions.py`
+  declares `API_VERSION + 1`, which at 0 is 1, the refusal RUL-7.07-3 names.
 - `cylindrical_pore_case` selects `[current, transport_numbers, eof_rate]`; `test_names.py`'s VER-93 (c) test is
   parametrised on `(table, clash)`; `test_qoi_stage.py`'s MOD-09 test registers `probe` in `OUTPUTS.scoped()`.
 
@@ -290,9 +294,10 @@ or holding a key of `ALWAYS_KEYS`; the four extractors state their keys, `_picki
 `set(extracted) - output(word).keys` with `ComputedValueError` naming the output and the keys.
 `post/definitions.py:field_names(keys, names, *, numbers: Iterable[str] = ())` first adds
 `owners[symbol(key)] = f"the record's number {key!r}"`; `for_fields` passes its numbers' keys and `check_names`
-`record_keys(document.outputs)`. `Registrar.output` takes `keys`; `API_VERSION = 2`, and the four `written_for(1)`,
-the guide's "It is 1" and its door row follow. `changelog.d/wp7.07.md` gains two **Changed** lines (RUL-7.07-2) and
-drops "case file" from its first sentence. REV-7.18-2 takes `status: fixed` and a `ruling:` as REV-p660-1's.
+`record_keys(document.outputs)`. `Registrar.output` takes `keys`; `API_VERSION = 0`, docstring as §5.5;
+`written_for(0)` in four places and the guide's text and refusal (`interface 1; this nanopnp provides 0`)
+follow. `changelog.d/wp7.07.md` drops "case file" and the registry line's last sentence, and gains **Changed**
+lines for RUL-7.07-2 and RUL-7.07-3. REV-7.18-2 takes `status: fixed` and a `ruling:` as REV-p660-1's.
 
 ### Work items
 
@@ -345,7 +350,7 @@ Tier 1 but the last row; each runs with `uv run pytest <file>`.
 | Test file | Identifiers | Oracle | Tolerance |
 |---|---|---|---|
 | `tests/tier1/test_registry.py`, new | QR-14 | On a registry built in the test over a stub `ExtensionState`: a taken name is refused and its entry stays; `admit`'s refusal leaves the registry unchanged; an unknown name is refused with the registry's case paths; `names()` holds `found()`'s, and `find` of one is None; `options()` puts `first` first, a member or not; `order()` is the order registered; with a door each of `names`, `get`, `find`, `options` and `used` loads the extensions, without one none does; `scoped()` restores an added and a removed entry | exact |
-| `tests/tier1/test_extensions.py` | FR-25; QR-14 | Every registry built with a door is in `REGISTRIES`; each door is a kind `Registrar` records; each case path is a field of the schema (`io.case_paths.field_at`). For each of the seven doors, a registration through an isolated registrar, selected by a case at the registry's path, is in `pipeline.case._extensions`' result | exact |
+| `tests/tier1/test_extensions.py` | FR-25; QR-14 | Every registry built with a door is in `REGISTRIES`; each door is a kind `Registrar` records; each case path is a field of the schema (`io.case_paths.field_at`). For each of the seven doors, a registration through an isolated registrar, selected by a case at the registry's path, is in `pipeline.case._extensions`' result. `Registrar.API_VERSION` is 0, and an extension declaring 1 is refused naming 1 and 0 (RUL-7.07-3) | exact |
 | `tests/tier1/test_stage_conformance.py` | VER-64 | `key` raises `UnknownNameError` naming the artefact for the solve without `mesh` and without `materials`, the charge stage without `mesh`, the QoI stage without `solve` and without `case`, the report without `solve` and without `case`. On a case that supplies its mesh and on one that generates it, the solve's key from `Session.inputs(case, "solve")` has the hash of `Session.run(case, upto="solve")`'s artefact, and no run directory is written | exact |
 | `tests/tier1/test_model_interface.py` | VER-56 | Unchanged, the names read from `MODELS` | as written |
 | `tests/tier1/test_layering.py`, `test_backend_guard.py` | VER-61; VER-65 | The measured relation equals `modularity-layering.yaml`, the module graph acyclic with `api/project/` in it; a row that moves is edited in its commit | exact |
@@ -364,7 +369,11 @@ project's tests follow D1's names and keep every assertion.
 - The window's state in the project file and the comparisons' move to the results file: Phase 8.
 - The deferred import between `api/session.py` and `api/sweep.py`: no step of the phase entry.
 - `ProtonationView`, `ChargeView` and REV-274's five details: Phase 8's layers and polish pass.
+- A version tag besides the registrar's that is not 0.x: the author's answer to the hand-off's question, not
+  renumbered here (RUL-7.07-3).
 
 ### Open questions
 
-None. The author ruled D1 (RUL-7.07-1) and D9 (RUL-7.07-2).
+None blocks item 10. The author ruled D1 (RUL-7.07-1) and D9 (RUL-7.07-2, RUL-7.07-3). Put to the author outside
+this package: whether `nanopnp/stage/<name>/v1`, `nanopnp/hash/v1` and the charge stage's three algorithm tags are
+renumbered to 0.x (RUL-7.07-3).

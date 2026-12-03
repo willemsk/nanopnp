@@ -80,10 +80,12 @@ wrong answer. The registrar carries the version of the extension interface, an i
 records a door takes and the arguments the library passes to a function handed through one. An extension's
 function declares the version it was written for before it registers, and an extension that declares another
 version, or none, SHALL be refused the same way, the refusal naming both versions: without it, a door that
-keeps its name and changes its meaning gives no error. The version rises by one with a change that an extension
-written for it would not survive, any of these removed, renamed or changed in meaning; an addition raises
-nothing, and a package that needs a later door states the `nanopnp` it needs in its own dependencies
-(RUL-6.17-3). Each registration is recorded with its package and version, and a run's manifest names every
+keeps its name and changes its meaning gives no error. Before v1.0 the version is 0 and stays 0 through every
+change, each break listed in `CHANGELOG.md` with its migration, so between pre-releases the `nanopnp` a package
+states in its own dependencies, not its declaration, tells a changed door (§2.7's Versioning NOTE; RUL-7.07-3).
+From v1.0 the version rises by one with a change that an extension written for it would not survive, any of
+these removed, renamed or changed in meaning; an addition raises nothing, and a package that needs a later door
+states the `nanopnp` it needs in its own dependencies (RUL-6.17-3). Each registration is recorded with its package and version, and a run's manifest names every
 extension whose registration the run used (FR-25). Every term, the library's own included, states the analytic
 case that verifies it: a `VER-` identifier or, for a package's term, its own test against a closed form or a
 manufactured solution. A run's manifest lists each term in force with its case, and one that states none is

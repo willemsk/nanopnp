@@ -135,6 +135,13 @@ decoded in `CHANGELOG.md`'s head; `v0.9.0-alpha.1` to `v0.9.0-alpha.9` were Phas
 now, told apart by the manifest's `created_at` (§8.2.49 AY2). A milestone tag's
 release workflow enforces that `CITATION.cff` names its version only for the highest milestone
 tag, the release that *Cite this repository* shows; an older milestone's citation metadata is
-fixed in its commit and a re-release cannot change it.
+fixed in its commit and a re-release cannot change it. Before v1.0 each version nanopnp declares of its own,
+a schema's identifier (§5.3.1's NOTE on the case schema; §8.2.7 G6) and the extension interface's (§5.5) among
+them, is 0 or 0.x, and a change moves as few numbers as it can, even one that breaks compatibility: a pre-release
+promises none (RUL-7.07-3). An identifier of another project's format, such as a pinned dependency's, keeps its
+own number. A revision counter that moves a stage's key, such as `SOLVE_ALGORITHM_REVISION` (§5.3.2), is no
+version: it SHALL still move with its change. Whether the tags written before the rule at `v1`, a stage of one's
+own's schema, the content hash's prefix and the charge stage's three algorithm tags, are renumbered is put to the
+author at WP7.07.
 
 ---
