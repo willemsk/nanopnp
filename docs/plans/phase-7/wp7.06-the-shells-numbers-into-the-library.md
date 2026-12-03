@@ -294,7 +294,7 @@ Every row is Tier 1, runs with `uv run pytest <file>`, and imports no `gui` modu
 
 | Test file | Identifiers | Oracle | Tolerance |
 |---|---|---|---|
-| `tests/tier1/test_deployed.py`, new | VER-60 | On `charged_run`'s walk, read by `open_run`: `2π ∫ ρ r dA` of `deployed_coefficient` equals the record's `q_mesh_e` (the test moved from `test_gui_render.py`); `element_means`' values times `_volumes_m3` sum to `q_mesh_e`; `ElementMeans.read(write(...))` returns equal arrays, names and units | 10⁻¹² relative, VER-60's; exact |
+| `tests/tier1/test_deployed.py`, new | VER-60 | On `charged_run`'s walk, read by `open_run`: `2π ∫ ρ r dA` of `deployed_coefficient` equals the record's `q_mesh_e` (the test moved from `test_gui_render.py`); `element_means`' values times `_volumes_m3` sum to `q_mesh_e`; `ElementMeans.read(write(...))` returns equal arrays, names and units; after the review (REV-7.06-1), the derived `χ`'s mean over `protein` equals the record's `material_means` (moved from `test_gui_render.py`) | 10⁻¹² relative, VER-60's; exact |
 | `tests/tier1/test_charge_fields.py` | VER-60 | On the 9 × 11 random lattice at `k` = 1 and 4, with partial last blocks: `integral_C` equals `w_z @ values @ w_r`; `areas` sum to `Σw_z Σw_r`; each mean times its area equals the block's sum taken by slices; a volume density's axis column at `k` = 1 holds its plain values | 10⁻¹² relative |
 | `tests/tier1/test_figures.py` | none | `map_scale` on hand-built arrays: signed only where values and nodal range both cross zero; `top` the 99th percentile of all finite sizes, zeros included, against `colour_scale`'s without them on the same array; an all-zero and an all-NaN array; a typed range. `reach` and `full` at each fallback. `axial_cuts` on two `_fields` of different z extents and a window: 400 samples over the shared span, each run's values the linear field's, NaN outside | exact; 10⁻¹² for the read |
 | `tests/tier1/test_scenes.py`, new | VER-44, VER-60 | On `_run()` and `_run(log_variables=True)` of `test_field_read`: each scalar field's `field_scene(...).sampled` equals the extremes of its nodal array in `run.fields`, on the logarithmic run those of c, not ln c; the velocity's are the least and greatest of its components and 0; `elements` is the cell count of the field's set; `drawable_fields` is the five attribute names in the model's order. `coefficient_scene` of a hand-built `DeployedCoefficient` of `_polynomial(2, 0)`: `sampled` equals its extremes at `run.fields.whole`'s nodes, in nm | 10⁻¹² of the largest size, measured 5 × 10⁻¹⁵; exact counts |
@@ -302,7 +302,8 @@ Every row is Tier 1, runs with `uv run pytest <file>`, and imports no `gui` modu
 | `tests/tier1/test_structure_axis.py` | none | `angles_of_axis(axis_of_angles(t, a))` returns `(t, a)` over a grid; the reversed axis gives the same pair; `(0, 0, −1)` gives `(0, 0)`; the tilt equals `degrees(arccos(|z|))`. `off_membrane_nm` at the tolerance and beyond | 10⁻⁹ degrees; exact |
 
 `tests/tier1/test_gui_render.py`, `tests/tier1/test_gui_charge.py` and `tests/tier1/test_meso_charge.py` keep
-every assertion and now reach the numbers through the library (VER-60). `tests/tier1/test_deployed.py` walks its
+every assertion and now reach the numbers through the library (VER-60); after the review `test_gui_render.py` went
+with `render_charge` (REV-7.06-1), its `χ` check moving to `test_deployed.py`. `tests/tier1/test_deployed.py` walks its
 own module fixture, written as `test_gui_render.py:charged_run`, and takes `_volumes_m3`, which
 `test_meso_charge.py` then imports from it. VER-61 and VER-65 hold in
 `tests/tier1/test_layering.py` and `tests/tier1/test_backend_guard.py`, the first with one row fewer.

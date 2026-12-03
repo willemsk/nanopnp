@@ -80,3 +80,41 @@ coefficient and scenes`). This report is its own commit. The other new tests are
 - The workbench in a browser: the Mesh tool's bars, the charge and field maps and the 3D viewers were checked by
   reading only. They should be seen drawn at the land.
 - Tier 2 and the rest of Tier 1, which the land runs.
+
+## The pulled-in fix of REV-7.06-1
+
+2026-12-03 · PR #705, head `614908d` on base `7de5e19` · scope: `git diff 7de5e19...614908d` (12 files), against
+[REV-7.06-1](../project/review/REV-7.06-1.md), the author's ruling "Delete", VER-60's amended sentence and
+§8.2.13 N1 · reviewer: `np-reviewer`, Opus 5.5 at medium effort, the pulled-in diff alone (§8.2.56 BF8); no hunt ·
+status: completed.
+
+Tests run: `tests/tier1/test_deployed.py`, `test_meso_charge.py` and `test_scenes.py`, 8 passed. No `gate.sh run`,
+`--nightly`, benchmark or sweep.
+
+| # | Severity | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 7 | Nit | `.gitattributes:2` | Standards. The comment names `tests/tier1/test_gui_render.py` as the check of the vendored files, a file the diff deletes (and which had held no such check since an earlier package). Confirmed | Fixed: it names each vendored folder's `NOTICE.md`, which records the tarball |
+| 8 | Nit | `src/nanopnp/gui/assets/webgui/NOTICE.md:35` | Standards; outside the diff, on its path. The refresh steps say `test_ver44_vendored_renderer_matches_npm_integrity` fails until they are done; no such test exists. Confirmed | Fixed: the sentence goes |
+| 9 | Nit | `docs/plans/phase-7/wp7.06-the-shells-numbers-into-the-library.md:297, 304` | Records. The test table's `test_deployed.py` row lacked the moved `χ` check, and the paragraph below still had `test_gui_render.py` keep every assertion. Confirmed | Fixed: the row names the `χ` check and its move; the paragraph says the file went (REV-7.06-1) |
+| 10 | Nit | `docs/project/review/REV-7.06-1.md:7` | Records. The ruling named the fixing commit by title alone and no review; REV-7.05-2's names the hash and its review | Fixed: it names `614908d` and this section |
+
+Checked and found true:
+
+- **The code.** `gui/render.py` drops `render_charge`, `RenderedCharge`, `CHI_RANGE`, `_write_scene` and the
+  `colour_scale` and `coefficient_scene` imports; `_fix_range`, `host_document` and `RENDERER_SOURCE` stay, used by
+  the field scenes. `_worker` sends every `ChargeRequest` to `render_charge_elements`, the path the meso suite
+  already took, so no screen changes. `post.scenes.coefficient_scene` and its test in `test_scenes.py` stay.
+- **The callers.** `git grep` finds `ChargeRequest` in `gui/web/meso_tools.py`, `tests/tier1/test_meso_charge.py`
+  and `.claude/scripts/gui/render_shell.py`, each now without `elements`; no caller passes `renderer`, and nothing
+  else names a removed name outside plans and dated records.
+- **The moved test.** `test_ver60_the_deployed_chi_s_mean_over_protein_is_the_record_s` walks the same fixture
+  (`DELTA_AND_SHELL`, so `χ` is derived with `δ` = 0.2 nm), integrates the same coefficient over `protein` with the
+  same measure, and keeps `rel=1e-12` and `0 < mean < 1`; the latter keeps it from passing on a constant `χ`.
+  Only the scene's assertions (`CHI_RANGE`, the file paths) go with the code they tested. No tolerance moves.
+- **VER-60.** Its sentence now says the render child writes each element's mean to `viewer/charge.elements.npz`,
+  never an artefact, which `render_charge_elements` does; `∫ ρ 2πr dA` against `q_mesh_e` and the `χ` mean against
+  `material_means` are tested on `deployed_coefficient`, which `render_charge_elements` reads through `_deployed`.
+  RUL-7.06-1's "the render child keeps the fixed colour range, the scene files and their sweep" still holds for the
+  field scenes.
+- **The records.** REV-7.06-1 is `fixed`; the plan's summary, D9 and outcome, `current.md`'s call and position, the
+  phase plan's row and `changelog.d/wp7.06.md` say the same thing, and the WP7.07 deferral is gone from each.

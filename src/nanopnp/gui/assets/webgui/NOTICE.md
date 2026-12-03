@@ -32,8 +32,7 @@ viewer loads whatever file is at this path.
 
 ## Refreshing it
 
-When an NGSolve upgrade moves the version `netgen/webgui.py` pins, follow these steps. The Tier-1
-test `test_ver44_vendored_renderer_matches_npm_integrity` fails until all of them are done.
+When an NGSolve upgrade moves the version `netgen/webgui.py` pins, follow these steps.
 
 1. Download the new tarball from the npm registry.
 2. Check its SHA-512 against the `dist.integrity` the registry publishes for that version.
