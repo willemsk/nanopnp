@@ -231,7 +231,7 @@ over the first 0.22 nm, and the clamp that Pederson et al. added left the dead z
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/io/switches.py`, `io/case.py`, `io/artefact.py`, `pipeline/case.py`, `physics/flow.py`,
+- [x] 1. `src/nanopnp/io/switches.py`, `io/case.py`, `io/artefact.py`, `pipeline/case.py`, `physics/flow.py`,
   `physics/terms.py`, `physics/coupled.py`, `physics/coupled_model.py`, `physics/registry.py`,
   `solve/state.py`, `validation/case_leaves.py`, `gui/web/tools.py`, `docs/guide/case-files.md`: the switch
   and the term (D1); done when `tests/tier1/test_switches.py`, `test_kernel.py`, `test_flow.py`,
