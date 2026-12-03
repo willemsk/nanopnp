@@ -26,6 +26,7 @@ from nanopnp.io.case import Membrane, Reservoir
 from nanopnp.mesh.adapter import detect_format, read
 from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY, FLUID_MATERIALS, apply_groups, deployed_mesh
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
+from nanopnp.mesh.quality import in_band
 from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk
@@ -695,8 +696,7 @@ def _mesh_layer(
     if band is not None and colour != "material":
         quality = elements.sicn if colour == "sicn" else elements.gamma
         low, high = band
-        inside = (quality >= low) & ((quality < high) | (high >= 1.0) & (quality <= high))
-        outlined = np.flatnonzero(inside).tolist()
+        outlined = np.flatnonzero(in_band(quality, low, high)).tolist()
     if colour == "material":
         values = elements.material.tolist()
         palette = [MATERIAL_COLOURS.get(name, "#cccccc") for name in elements.materials]

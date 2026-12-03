@@ -11,13 +11,16 @@ from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.adapter import MeshData, from_ngsolve
 from nanopnp.mesh.primitives import CylinderGeometry, SlabGeometry, mesh_cylinder_pore
 from nanopnp.mesh.quality import (
+    QUALITY_BINS,
     QUALITY_FLOOR,
     MeshQualityError,
     check_quality,
     check_radii,
     check_tetrahedra,
     element_quality,
+    in_band,
     inverted_elements,
+    quality_histogram,
     tetrahedron_quality,
 )
 
@@ -338,3 +341,22 @@ def test_ver10_generate_routes_every_built_mesh_through_the_gate(monkeypatch) ->
 
     geometry.generate(maxh_nm=1.0, check_quality=False)
     assert calls == ["a 2 nm cylinder"], "check_quality=False must not reach the gate"
+
+
+def test_quality_bar_counts_exactly_the_elements_its_click_fills() -> None:
+    edges = np.arange(QUALITY_BINS + 1) / QUALITY_BINS
+    middles = (np.arange(QUALITY_BINS) + 0.5) / QUALITY_BINS
+    # Each edge typed as its decimal, which np.histogram's 0.3, 0.6 and 0.7 miss by an ulp.
+    typed = np.array([0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+    values = np.concatenate([edges, middles, typed, [-0.1, 1.1]])
+    histogram = quality_histogram(values)
+
+    np.testing.assert_array_equal(histogram.edges, typed)
+    # A bar holds its lower edge twice and its middle; the last bar holds 1.0 twice as well.
+    np.testing.assert_array_equal(histogram.counts, [3] * (QUALITY_BINS - 1) + [5])
+    for i, count in enumerate(histogram.counts):
+        assert count == in_band(values, histogram.edges[i], histogram.edges[i + 1]).sum()
+    assert histogram.counts.sum() == np.count_nonzero((values >= 0.0) & (values <= 1.0))
+    # The floor counts 0.0 to 0.3 twice, the middles under it and the value below zero.
+    assert histogram.at_or_under_floor == 2 * 4 + 3 + 1
+    assert typed[3] == QUALITY_FLOOR
