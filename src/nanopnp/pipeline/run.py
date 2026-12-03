@@ -11,7 +11,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, NamedTuple
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 from nanopnp.core.errors import (
     EXIT_CASE,
@@ -22,6 +22,7 @@ from nanopnp.core.errors import (
     UnknownNameError,
 )
 from nanopnp.core.hashing import Canonicalisable, JSONValue, canonical, content_hash, decode_floats
+from nanopnp.core.registry import Registry
 from nanopnp.core.stages import (
     ArtefactHook,
     CancelToken,
@@ -72,7 +73,8 @@ from nanopnp.io.store import Store
 from nanopnp.mesh.sizing import case_debye_record, run_debye_record
 from nanopnp.physics.registry import case_model, terms_in_force
 from nanopnp.pipeline.case import loads_case, resolve
-from nanopnp.pipeline.extension import FunctionStage
+from nanopnp.pipeline.extension import INSTALLED_STAGES, FunctionStage
+from nanopnp.pipeline.extension import walked as with_installed
 from nanopnp.post.export import SolutionFields, solution_fields
 from nanopnp.post.fields import FIELDS_FILENAME, write_solution_fields
 
@@ -88,6 +90,7 @@ __all__ = [
     "FORECAST_SCHEMA",
     "RUN_RECORD_FILENAME",
     "RUN_SCHEMA",
+    "WALK_RECORDED",
     "Identity",
     "MissingUpstreamError",
     "RecordedRun",
@@ -106,6 +109,9 @@ __all__ = [
     "stored_upstream",
     "write_fields",
 ]
+
+WALK_RECORDED: tuple[Registry[Any], ...] = (INSTALLED_STAGES,)
+"""Every registry a walk takes an entry of without a case path, each named in the manifest."""
 
 logger = logging.getLogger(__name__)
 
@@ -643,7 +649,7 @@ def _keying_walk(
         arguments={},
         workspace=None,
         only=True,
-        own=dict(stages or {}),
+        own=with_installed(stages),
     )
 
 
@@ -685,9 +691,9 @@ def selected_stages(  # noqa: C901
     upto
         The stage to walk to, or None for every stage.
     stages
-        Stages of one's own, which follow every stage of the pipeline.
+        Stages of one's own, which follow every stage of the pipeline and the installed ones.
     """
-    own = stages or {}
+    own = with_installed(stages)
 
     def described(name: str) -> StageDescription:
         return own[name].describe() if name in own else describe(name)
@@ -1054,7 +1060,14 @@ def _manifest(walk: _Walk, *, case_text: str, case_path: Path | None) -> Manifes
         warm_start=warm_start,
         wall_distance=wall_distance,
         contributed_deviations=tuple(walk.contributed),
-        extensions=[each.summary() for each in walk.resolved.extensions],
+        extensions=[
+            *(each.summary() for each in walk.resolved.extensions),
+            *(
+                used.summary()
+                for name in walk.artefacts
+                if (used := INSTALLED_STAGES.used(name)) is not None
+            ),
+        ],
         terms=[
             (term.name, term.clause, term.verified_by)
             for term in terms_in_force(case_model(walk.resolved))
@@ -1183,7 +1196,7 @@ def run_document(  # noqa: PLR0913
         workspace=Path(workspace) if workspace is not None else None,
         only=only,
         overwrite_workspace=overwrite_workspace,
-        own=dict(stages or {}),
+        own=with_installed(stages),
     )
     try:
         with target.using():
@@ -1288,7 +1301,7 @@ def stage_inputs(
         arguments={},
         workspace=None,
         only=False,
-        own=dict(stages or {}),
+        own=with_installed(stages),
     )
     try:
         with target.using():

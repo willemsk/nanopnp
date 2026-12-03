@@ -4,21 +4,26 @@ from __future__ import annotations
 
 import hashlib
 import inspect
-from collections.abc import Callable, Mapping
+import re
+from collections.abc import Callable, Collection, Mapping
 from types import CodeType
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import Canonicalisable, CanonicalisationError, canonical
+from nanopnp.core.registry import Registry
 from nanopnp.core.stages import (
     CancelToken,
     Progress,
     StageDescription,
     check_cancelled,
     report,
+    walk_order,
 )
 from nanopnp.io.artefact import Artefact, StageInputs
 
-__all__ = ["FunctionStage", "code_digest"]
+__all__ = ["INSTALLED_STAGES", "FunctionStage", "code_digest", "function_stage", "walked"]
+
+_STAGE_NAME = re.compile(r"[a-z][a-z0-9_-]*")
 
 
 def _stable_repr(value: object) -> str:
@@ -146,3 +151,60 @@ class FunctionStage:
         return Artefact(
             schema=key.schema, parameters=key.parameters, inputs=key.inputs, summary=dict(found)
         )
+
+
+INSTALLED_STAGES: Registry[FunctionStage] = Registry("installed stage", door="stage")
+"""The stages installed packages add, walked after the pipeline's in every run."""
+
+
+def function_stage(
+    function: Callable[..., Mapping[str, Canonicalisable]],
+    name: str | None,
+    *,
+    known: Collection[str],
+    number: int,
+) -> FunctionStage:
+    """Return the stage of a function, its parameters each naming a stage in ``known``.
+
+    Raises
+    ------
+    InvalidValueError
+        If the name is a stage of the pipeline or not of the form ``[a-z][a-z0-9_-]*``, or a
+        parameter is variadic or names no stage in ``known``.
+    """
+    label = name if name is not None else function.__name__
+    if label in walk_order():
+        raise InvalidValueError(
+            f"{label!r} is a stage of the pipeline; name the stage of your own differently"
+        )
+    if _STAGE_NAME.fullmatch(label) is None:
+        raise InvalidValueError(
+            f"{label!r} is not a stage name; it names the stage's artefact schema and its "
+            "place in the store, so it is of the form [a-z][a-z0-9_-]*"
+        )
+    variadic = [
+        parameter.name
+        for parameter in inspect.signature(function).parameters.values()
+        if parameter.kind
+        in (parameter.VAR_POSITIONAL, parameter.VAR_KEYWORD, parameter.KEYWORD_ONLY)
+    ]
+    if variadic:
+        raise InvalidValueError(
+            f"stage {label!r} takes {', '.join(map(repr, variadic))} as a keyword-only or "
+            "variadic parameter; each parameter names one stage it reads and is passed that "
+            "stage's artefact, so it is an ordinary parameter"
+        )
+    stage = FunctionStage(function, name=label, number=number)
+    unknown = [parameter for parameter in stage.parameters if parameter not in known]
+    if unknown:
+        raise InvalidValueError(
+            f"stage {label!r} reads {', '.join(map(repr, unknown))}, which is no stage "
+            f"registered before it; its parameters are named for the stages it reads: "
+            f"{', '.join(sorted(known))}"
+        )
+    return stage
+
+
+def walked(stages: Mapping[str, FunctionStage] | None = None) -> dict[str, FunctionStage]:
+    """Return the installed stages, then ``stages``, in the order a walk takes them."""
+    return {**dict(INSTALLED_STAGES.items()), **(stages or {})}
