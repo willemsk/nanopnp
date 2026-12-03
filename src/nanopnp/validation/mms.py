@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Any, TypeAlias
@@ -30,6 +30,7 @@ from nanopnp.physics.interface import TransportModel
 
 __all__ = [
     "AXIAL",
+    "DENSITY",
     "RADIAL",
     "ConstantCoefficients",
     "ManufacturedSolution",
@@ -47,6 +48,38 @@ RADIAL = sp.Symbol("r", real=True)
 AXIAL = sp.Symbol("z", real=True)
 
 _PROBE_CONCENTRATIONS = (0.5, 2.0)
+
+DENSITY = "rho~"
+"""The one coefficient a manufactured solution may let vary: the mass density's."""
+
+
+class _SympyOps:
+    """Symbolic evaluation of a correction form, whose driver the caller keeps in its range."""
+
+    def sqrt(self, x: Symbolic) -> Symbolic:
+        return sp.sqrt(x)
+
+    def exp(self, x: Symbolic) -> Symbolic:
+        return sp.exp(x)
+
+    def sinh(self, x: Symbolic) -> Symbolic:
+        return sp.sinh(x)
+
+    def cosh(self, x: Symbolic) -> Symbolic:
+        return sp.cosh(x)
+
+    def where_positive(
+        self, condition: Symbolic, if_true: Symbolic, if_false: Symbolic
+    ) -> Symbolic:
+        return sp.Piecewise((if_true, condition > 0), (if_false, True))
+
+    def clip(self, x: Symbolic, lower: float, upper: float | None) -> Symbolic:
+        # The clip is the identity inside the fit's range, where the caller holds the driver.
+        del lower, upper
+        return x
+
+
+_SYMPY_OPS = _SympyOps()
 
 
 @dataclass(frozen=True)
@@ -66,8 +99,16 @@ class ConstantCoefficients:
     reynolds: float
 
 
-def constant_coefficients(model: TransportModel) -> ConstantCoefficients:
+def constant_coefficients(
+    model: TransportModel, *, varying: Collection[str] = frozenset()
+) -> ConstantCoefficients:
     """Return the model's material constants, having checked that they are constant.
+
+    Parameters
+    ----------
+    varying
+        The coefficients whose check is skipped, by the names the message uses (``rho~``); the
+        value returned for one is at the first probe concentration.
 
     Raises
     ------
@@ -80,7 +121,8 @@ def constant_coefficients(model: TransportModel) -> ConstantCoefficients:
         _require_equal(reference.diffusivity(name), other.diffusivity(name), f"D~ of {name}", model)
         _require_equal(reference.mobility(name), other.mobility(name), f"mu~ of {name}", model)
     _require_equal(reference.viscosity(), other.viscosity(), "eta~", model)
-    _require_equal(reference.mass_density(), other.mass_density(), "rho~", model)
+    if DENSITY not in varying:
+        _require_equal(reference.mass_density(), other.mass_density(), DENSITY, model)
     _require_equal(
         reference.relative_permittivity(), other.relative_permittivity(), "eps~_r", model
     )
@@ -130,6 +172,9 @@ class ManufacturedSolution:
         ``(u~_r, u~_z)``, or ``None`` for a model with no flow.
     pressure
         ``p~(r, z)``, or ``None`` for a model with no flow.
+    varying
+        The coefficients that vary with the fields: empty, or ``rho~`` alone, whose fit is
+        evaluated on the manufactured concentrations.
     """
 
     model: TransportModel
@@ -137,8 +182,14 @@ class ManufacturedSolution:
     concentrations: Mapping[str, sp.Expr]
     velocity: tuple[sp.Expr, sp.Expr] | None = None
     pressure: sp.Expr | None = None
+    varying: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
+        unknown = sorted(self.varying - {DENSITY})
+        if unknown:
+            raise InvalidValueError(
+                f"the manufactured sources let {DENSITY!r} alone vary, not {', '.join(unknown)}"
+            )
         missing = [name for name in self.model.species if name not in self.concentrations]
         if missing:
             raise InvalidValueError(f"no manufactured concentration for {', '.join(missing)}")
@@ -150,7 +201,9 @@ class ManufacturedSolution:
             )
 
     @classmethod
-    def polynomial(cls, model: TransportModel) -> ManufacturedSolution:
+    def polynomial(
+        cls, model: TransportModel, *, varying: frozenset[str] = frozenset()
+    ) -> ManufacturedSolution:
         """Return a default manufactured set: even powers of ``r``, trigonometric in ``z``."""
         r, z = RADIAL, AXIAL
         potential = 0.30 * (1 + 0.50 * r**2 - 0.08 * r**4) * sp.cos(0.7 * z)
@@ -161,7 +214,9 @@ class ManufacturedSolution:
             axial = sp.sin(0.5 * z) if index % 2 == 0 else sp.cos(0.4 * z)
             concentrations[name] = 1 + amplitude * radial * axial
         if not model.flow:
-            return cls(model=model, potential=potential, concentrations=concentrations)
+            return cls(
+                model=model, potential=potential, concentrations=concentrations, varying=varying
+            )
         velocity = (
             0.10 * r * (1 - 0.15 * r**2) * sp.sin(0.6 * z),
             0.20 * (1 + 0.12 * r**2 - 0.020 * r**4) * sp.cos(0.3 * z),
@@ -173,12 +228,32 @@ class ManufacturedSolution:
             concentrations=concentrations,
             velocity=velocity,
             pressure=pressure,
+            varying=varying,
         )
 
     @cached_property
     def constants(self) -> ConstantCoefficients:
         """Return the model's dimensionless material constants, cached."""
-        return constant_coefficients(self.model)
+        return constant_coefficients(self.model, varying=self.varying)
+
+    @cached_property
+    def coefficients(self) -> NondimensionalCoefficients:
+        """Return the corrected coefficients on the manufactured concentrations, in SymPy."""
+        return NondimensionalCoefficients(
+            electrolyte=self.model.electrolyte,
+            scales=self.model.scales,
+            concentrations=dict(self.concentrations),
+            wall_distance_nm=SATURATED_WALL_DISTANCE_NM,
+            ops=_SYMPY_OPS,
+        )
+
+    def density(self) -> sp.Expr:
+        """Return ``rho~``: 1 without the variable density, else the constant or the fit."""
+        if not self.model.variable_density:
+            return sp.Integer(1)
+        if DENSITY in self.varying:
+            return sp.sympify(self.coefficients.mass_density())
+        return sp.Float(self.constants.mass_density)
 
     def expressions(self) -> Mapping[str, Symbolic]:
         """Return the exact fields by model field name, as sympy expressions."""
@@ -306,7 +381,7 @@ class ManufacturedSolution:
             divergence_r = divergence_r - s_tt / RADIAL
         divergence_z = _divergence((s_rz, s_zz), axisymmetric)
 
-        density = constants.mass_density if self.model.variable_density else 1.0
+        density = self.density()
         charge = self.ionic_charge_density()
         components = []
         for divergence, component, coordinate in (
@@ -328,8 +403,12 @@ class ManufacturedSolution:
         divergence = sp.diff(radial, RADIAL) + sp.diff(axial, AXIAL)
         if axisymmetric:
             divergence = divergence + radial / RADIAL
-        density = self.constants.mass_density if self.model.variable_density else 1.0
-        return _reduce(-density * divergence)
+        density = self.density()
+        source = density * divergence
+        # PHY-07's density continuity, where the model assembles it.
+        if getattr(self.model, "density_continuity", False):
+            source = source + radial * sp.diff(density, RADIAL) + axial * sp.diff(density, AXIAL)
+        return _reduce(-source)
 
 
 def _divergence(vector: Sequence[sp.Expr], axisymmetric: bool) -> sp.Expr:
