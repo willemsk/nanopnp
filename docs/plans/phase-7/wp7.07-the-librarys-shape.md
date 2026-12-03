@@ -264,7 +264,7 @@ private name or constant of the same module that nothing then reads; `uv run ruf
   `validation/modularity.py` and their tests (D4); done when `tests/tier1/test_stages.py`,
   `test_stage_conformance.py`, `test_run.py`, `test_stage_workspace.py`, `test_library_behaviour.py`,
   `test_corrections.py` and `test_field_frame.py` pass. **Executor:** main
-- [ ] 5. Compaction checkpoint. **Executor:** main
+- [x] 5. Compaction checkpoint. **Executor:** main
 - [ ] 6. `src/nanopnp/api/project/`, `core/public.py`, `nanopnp/__init__.py`, `cli/reference.py`: the package
   and its parts (D1, D2); done when `tests/tier1/test_project.py`, `test_models.py`, `test_study.py`,
   `test_store.py`, `test_public_api.py` and `test_layering.py` pass. **Executor:** main
