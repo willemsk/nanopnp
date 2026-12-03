@@ -10,7 +10,9 @@ Implement, in item 7: items 1 to 6 are done and ticked; item 7's walks are a `RU
 - `3b0d883` `feat: the blend's solid permittivity continuous outside the solids (WP7.09 item 6)`; `a0517c2` its tick.
 - `28945e9` `test: log REV-257's force on 2wcd-shell's walk (WP7.09 item 7)`, with the plan's correction of the
   REV-257 measurement (the walk solves `pnp`, which refuses the dielectric switch).
-- This commit: this note.
+- `c20cbf9`: this note.
+- The land's fix: `test: VER-59's stage-ten key at algorithm revision 2 (WP7.09 item 6)`, re-recording
+  `KEYS_V05["solve"]` in `tests/tier2/test_exclusion_keys.py`, its revision-1 digest the old one (asserted).
 
 ## Measured
 
