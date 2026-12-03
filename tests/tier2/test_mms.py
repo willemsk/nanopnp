@@ -2,7 +2,9 @@
 
 from dataclasses import replace
 
+import numpy as np
 import pytest
+import sympy as sp
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.io.vocabulary import (
@@ -10,11 +12,14 @@ from nanopnp.io.vocabulary import (
     PRESSURE,
     VELOCITY,
 )
-from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
+from nanopnp.materials.electrolyte import CorrectionChoice, CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import CoupledBoundaries, CylinderGeometry
 from nanopnp.numerics.measures import Measures
 from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.validation.mms import (
+    AXIAL,
+    DENSITY,
+    RADIAL,
     ManufacturedSolution,
     constant_coefficients,
     convergence_rates,
@@ -47,10 +52,30 @@ def _model() -> CoupledModel:
     )
 
 
-@pytest.fixture(scope="module")
-def refinement() -> tuple[dict[str, list[float]], tuple[float, ...]]:
-    model = _model()
-    manufactured = ManufacturedSolution.polynomial(model)
+VARYING_CONCENTRATION_M = 2.0
+
+
+def _varying_model() -> CoupledModel:
+    # The density's correction alone, at a concentration where its gradient is large, with
+    # PHY-07's density continuity assembled.
+    electrolyte = Electrolyte.from_parameter_file(
+        switches=replace(
+            CorrectionSwitches.classical(), density=CorrectionChoice(model="willems2020_nacl")
+        )
+    )
+    return CoupledModel(
+        electrolyte=electrolyte,
+        concentration_M=VARYING_CONCENTRATION_M,
+        name="mms-density",
+        fluid="electrolyte",
+        pressure_constraint=True,
+        density_continuity=True,
+    )
+
+
+def _refine(manufactured: ManufacturedSolution) -> dict[str, list[float]]:
+    model = manufactured.model
+    assert isinstance(model, CoupledModel)
     exact = manufactured.coefficient_functions()
     sources = manufactured.source_functions(AXISYMMETRIC)
 
@@ -72,7 +97,30 @@ def refinement() -> tuple[dict[str, list[float]], tuple[float, ...]]:
                     solution.component(name), reference, mesh, AXISYMMETRIC, what=name
                 )
             )
-    return errors, MESH_SIZES_NM
+    return errors
+
+
+@pytest.fixture(scope="module")
+def refinement() -> tuple[dict[str, list[float]], tuple[float, ...]]:
+    return _refine(ManufacturedSolution.polynomial(_model())), MESH_SIZES_NM
+
+
+@pytest.fixture(scope="module")
+def varying() -> ManufacturedSolution:
+    return ManufacturedSolution.polynomial(_varying_model(), varying=frozenset({DENSITY}))
+
+
+@pytest.fixture(scope="module")
+def varying_refinement(
+    varying: ManufacturedSolution,
+) -> tuple[dict[str, list[float]], tuple[float, ...]]:
+    return _refine(varying), MESH_SIZES_NM
+
+
+def _on_the_domain(expression: sp.Expr) -> np.ndarray:
+    radii, heights = np.meshgrid(np.linspace(0.0, RADIUS_NM, 41), np.linspace(0.0, LENGTH_NM, 81))
+    evaluate = sp.lambdify((RADIAL, AXIAL), expression, "numpy")
+    return np.broadcast_to(np.asarray(evaluate(radii, heights), dtype=float), radii.shape)
 
 
 def test_ver18_second_order_fields_converge_at_third_order(
@@ -108,3 +156,34 @@ def test_ver18_manufactured_coefficients_are_constant_by_construction() -> None:
     )
     with pytest.raises(InvalidValueError, match="varies with concentration"):
         constant_coefficients(extended)
+
+
+def test_ver18_the_density_continuity_converges_under_a_varying_density(
+    varying: ManufacturedSolution,
+    varying_refinement: tuple[dict[str, list[float]], tuple[float, ...]],
+) -> None:
+    # The source is built with the fit's clip taken as the identity: the driver must stay in
+    # the fit's range on the whole domain for the two to be the same density.
+    model = varying.model
+    lower, upper = model.electrolyte.validity_M
+    driver = _on_the_domain(sp.sympify(varying.coefficients.driver_M))
+    assert lower < driver.min() and driver.max() < upper, (driver.min(), driver.max())
+
+    # The term's part of the continuity row must be large enough that leaving it out, or
+    # flipping its sign, leaves an error floor above the finest level's error.
+    assert varying.velocity is not None
+    radial, axial = varying.velocity
+    density = varying.density()
+    term = _on_the_domain(radial * sp.diff(density, RADIAL) + axial * sp.diff(density, AXIAL))
+    rate = sp.diff(radial, RADIAL) + sp.cancel(radial / RADIAL) + sp.diff(axial, AXIAL)
+    row = _on_the_domain(density * rate)
+    assert np.max(np.abs(term)) > 1.0e-3 * np.max(np.abs(row))
+
+    errors, sizes = varying_refinement
+    quadratic = [POTENTIAL, VELOCITY] + [f"c_{species}" for species in model.species]
+    for name in quadratic:
+        rates = convergence_rates(errors[name], sizes)
+        assert min(rates) > 2.8, f"{name}: observed rates {rates} fall short of P2"
+        assert errors[name][-1] < 1e-4, f"{name}: finest-level error {errors[name][-1]:.3g}"
+    rates = convergence_rates(errors[PRESSURE], sizes)
+    assert min(rates) > 1.8, f"pressure: observed rates {rates} fall short of P1"
