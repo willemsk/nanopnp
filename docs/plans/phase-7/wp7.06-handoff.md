@@ -2,38 +2,34 @@
 
 ## Step
 
-Implement, first helper (Opus 5.5 at high): items 1 to 4 built and the compaction checkpoint, item 5,
-ticked. Items 6, 7 and 8 remain.
+Implement, done: items 1 to 8 ticked, the package's PR opened, #705. The ship is next.
 
 ## Done
 
-- `ce01871` refactor: the deployed coefficient and its element means into post (WP7.06 item 1)
-- `7a45d55` refactor: the charge map's block means onto StoredLattice (WP7.06 item 2)
-- `e61a8f0` refactor: the maps' colour scales and the axial cuts into plot.data (WP7.06 item 3)
-- `ad1ad8d` refactor: the 3D scenes' data into post.scenes (WP7.06 item 4)
-- the ticks of items 1 to 5, each a `docs: tick WP7.06 item <k>` commit; this note.
+- `0f502ca` refactor: the mesh-quality bars' counts into mesh.quality (WP7.06 item 6)
+- `45fe313` refactor: the axis's angles and the membrane offset into structure.orient (WP7.06 item 7)
+- `de790fb` docs: WP7.06's records, changelog note and Outcome (WP7.06 item 8)
+- the ticks of items 6 to 8, each a `docs: tick WP7.06 item <k>` commit; this note.
+- PR #705, `feat: WP7.06 — the shell's numbers into the library`, opened at `33fa60f`; the land brings it to these
+  commits.
 
 ## Measured
 
-- 49 passed: `test_scenes.py`, `test_gui_render.py`, `test_backend_guard.py`, `test_gui_viewmodels.py`,
-  `test_layering.py`, `test_source_conventions.py`, after item 4.
-- 33 passed: `test_figures.py`, `test_analysis.py`, `test_meso_charge.py`, `test_gui_charge.py`,
-  `test_gui_render.py`, after item 3.
+- 27 passed: `tests/tier1/test_mesh_quality.py`, after item 6.
+- 87 passed: `tests/tier1/test_structure_axis.py`, after item 7.
+- `decisions.py --check` exit 0, after item 8.
 
 ## Decided
 
-- `ElementMeans.read` is a classmethod; `MapScale` has an `ends` property, `(low, high)`, which the shell
-  reads.
-- `axial_cuts` takes z in nm as `* 1e9`, as the shell's `_z_samples` did, so the cut's samples are the
-  shell's to the bit.
-- `render_charge` takes `limit` and the range from `colour_scale(np.asarray(scene.sampled))`, `.largest`
-  and `.full()`; `gui/render.py` imports `plot.data` and `post.scenes` at module scope, and still loads no
-  `ngsolve` (checked in a fresh process, and by `test_gui_viewmodels.py`).
-- `StoredLattice.block_means`' refusal of a block under one node has no test: it is not a numerical gate
-  (§8.2.13 N1). The block test runs both quantities at origin r = 0 and 0.5, so the zero-weight axis
-  column of a volume density is covered.
-- `test_meso_charge.py` imports `_volumes_m3` from `test_deployed.py`, as `test_cli.py` imports from
-  another test file; ruff sorts `test_deployed` among the third-party imports.
+- `quality_histogram`'s `at_or_under_floor` counts `values <= QUALITY_FLOOR`, as the shell's line did.
+- `angles_of_axis` is exact; the shell's `_angles_of` keeps the rounding to three decimals and azimuth 0 where the
+  rounded tilt is 0. `off_membrane_nm` returns the signed offset, centroid less centre; the warning's words use its
+  size.
+- No `/np-gui render` ran for items 1 to 8: no drawing code changed, and the one screen change is the count of an
+  element exactly on a bar's edge. The PR's *Deliberately not done* says so; the review may ask for it.
+- The PR's Verification leaves the push gate and the docs build unticked: the land runs them, and the ship ticks.
+- The PR's **Measured** holds the prompt's four lines; this helper's own line (implement, items 6 to 8) is the
+  carry's to add, as a helper runs no `usage.py`.
 
 ## Open
 
@@ -41,7 +37,5 @@ None.
 
 ## Next
 
-Start item 6 of `docs/plans/phase-7/wp7.06-the-shells-numbers-into-the-library.md`, the quality bars:
-read `src/nanopnp/mesh/quality.py`, `src/nanopnp/gui/web/continuum_tools.py` (`show_histogram`) and
-`src/nanopnp/gui/web/plane.py` (`_mesh_layer`), as `.claude/skills/np-implement/wp.md` says; then items 7
-and 8, and the finishing of `.claude/skills/np-implement/finish.md` with the PR.
+Run `/np-ship wp 7.06` on PR #705: read `.claude/skills/np-ship/SKILL.md` and its `wp.md`, then hand back
+`REVIEW` for the full review, the hunt's findings to be added by the main session.
