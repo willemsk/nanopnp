@@ -5,12 +5,13 @@ from __future__ import annotations
 import functools
 import hashlib
 import inspect
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import ClassVar
 
 from nanopnp.core import extensions
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import CanonicalisationError, canonical
+from nanopnp.geometry.shapes import PORE_SHAPES, Outline, PoreShape
 from nanopnp.materials import models as corrections
 from nanopnp.mesh.meshers import MESHERS, MesherBuilder
 from nanopnp.numerics.linear import SOLVERS, SolverBuilder
@@ -93,6 +94,17 @@ def _term_code(term: KernelTerm) -> tuple[object, ...]:
 def _model_digest(builder: ModelBuilder, declaration: ModelDeclaration) -> str:
     terms = (_term_code(term) for term in declaration.kernel_terms)
     return handed_digest(builder, *(code for each in terms for code in each))
+
+
+def _shape_parameters(name: str, parameters: Iterable[str]) -> tuple[str, ...]:
+    declared = tuple(parameters)
+    for each in declared:
+        if not each.isidentifier() or each == "shape" or declared.count(each) > 1:
+            raise InvalidValueError(
+                f"pore shape {name!r} declares the key {each!r}: a shape's key is an identifier "
+                "other than shape, declared once"
+            )
+    return declared
 
 
 class Registrar:
@@ -207,6 +219,23 @@ class Registrar:
         digest = handed_digest(builder)
         MESHERS.register(name, builder)
         self._record("mesher", name, digest)
+
+    def pore_shape(self, name: str, outline: Outline, *, parameters: Iterable[str]) -> None:
+        """Register a pore shape by its wall, selected by ``geometry.pore.shape``.
+
+        Parameters
+        ----------
+        outline
+            Called as ``outline(parameters=..., thickness_nm=...)`` with the case's numbers of
+            the shape; returns the lumen wall as ``(r, z)`` points in nm from the trans mouth to
+            the cis mouth, around which the library draws and names the region.
+        parameters
+            The keys of ``geometry.pore`` the shape reads, each a number.
+        """
+        self._open("pore_shape")
+        digest = handed_digest(outline)
+        PORE_SHAPES.register(name, PoreShape(_shape_parameters(name, parameters), outline=outline))
+        self._record("pore_shape", name, digest)
 
     def output(
         self,

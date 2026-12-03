@@ -13,6 +13,7 @@ from nanopnp.charge.edits import TitratableGroups, variant_parent
 from nanopnp.charge.fields import FIELD_FORMAT
 from nanopnp.core.paths import available_corrections
 from nanopnp.core.registry import Registry
+from nanopnp.geometry.shapes import PORE_SHAPES, numbers_of
 from nanopnp.io.case import (
     PQR_FORMAT,
     PROFILE_FORMAT,
@@ -84,6 +85,7 @@ REGISTRIES: tuple[Registry[Any], ...] = (
     STERIC_MODELS,
     CORRECTION_MODELS,
     OUTPUTS,
+    PORE_SHAPES,
 )
 """Every registry a case names an entry of, each with its case paths and its door."""
 
@@ -102,9 +104,19 @@ def selected_values(document: CaseDocument, registry: Registry[Any]) -> list[tup
     """Return each path of ``registry`` with the value the case gives there, a list's one by one."""
     found: list[tuple[str, str]] = []
     for path in registry.case_paths:
+        if not _block_present(document, path):
+            continue
         value = value_at(document, path)
         found += [(path, str(each)) for each in (value if isinstance(value, list) else [value])]
     return found
+
+
+def _block_present(document: CaseDocument, path: str) -> bool:
+    # An optional block the case omits names no entry, so a path under it selects nothing.
+    parts = path.split(".")
+    return all(
+        value_at(document, ".".join(parts[:depth])) is not None for depth in range(1, len(parts))
+    )
 
 
 def registered_terms() -> dict[str, tuple[tuple[str, str, str], ...]]:
@@ -426,7 +438,8 @@ def _check_pore(document: CaseDocument) -> None:
                 case_paths=("geometry.pore", name.rstrip(":")),
             )
     assert geometry is not None
-    if pore.radius_nm >= geometry.reservoir.radius_nm:
+    numbers_of(pore)
+    if pore.radius_nm is not None and pore.radius_nm >= geometry.reservoir.radius_nm:
         raise CaseValidationError(
             f"geometry.pore.radius_nm is {pore.radius_nm} nm. It is not below "
             f"geometry.reservoir.radius_nm {geometry.reservoir.radius_nm} nm. The lumen opens "

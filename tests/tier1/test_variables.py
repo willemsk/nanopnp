@@ -152,8 +152,23 @@ def test_fr39_every_numeric_field_has_a_unit_or_is_dimensionless() -> None:
         field_unit(path)
     assert field_unit("boundary_conditions.wall_charge_C_m2") == "coulomb / meter ** 2"
     with pytest.raises(UnknownNameError, match="width_um"):
-        field_unit("geometry.pore.width_um")
+        field_unit("geometry.membrane.width_um")
     assert variables.field_unit("numerics.nonlinear.rtol") == "dimensionless"
+
+
+def test_ver36_a_shapes_own_key_reads_its_unit_from_its_suffix() -> None:
+    # A key a registered shape declares is no field of the schema, so it could take any number.
+    length = {"a": {"value": 20, "unit": "angstrom"}}
+    voltage = {"V": {"value": 50, "unit": "mV"}}
+    resolved, _ = resolve(_case(length, geometry__pore__cis_radius_nm="a"), SOURCE)
+    assert resolved["geometry"]["pore"]["cis_radius_nm"] == 2.0
+    with pytest.raises(CaseValidationError, match=r"geometry\.pore\.cis_radius_nm.*meter"):
+        resolve(_case(voltage, geometry__pore__cis_radius_nm="V"), SOURCE)
+    count = {"n": {"value": 3, "unit": "dimensionless"}}
+    resolved, _ = resolve(_case(count, geometry__pore__turns="2*n"), SOURCE)
+    assert resolved["geometry"]["pore"]["turns"] == 6.0
+    with pytest.raises(CaseValidationError, match=r"geometry\.pore\.turns.*dimensionless"):
+        resolve(_case(length, geometry__pore__turns="a"), SOURCE)
 
 
 def test_fr39_a_literal_at_a_numeric_field_stays_a_literal() -> None:

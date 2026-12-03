@@ -492,6 +492,9 @@ def _register_through(registrar: Registrar, door: str, name: str) -> None:
         "solver": lambda: registrar.solver(name, linear.UmfpackSolver),
         "mesher": lambda: registrar.mesher(name, meshers.NetgenMesher),
         "output": lambda: registrar.output(name, needs={"transport"}),
+        "pore_shape": lambda: registrar.pore_shape(
+            name, lambda parameters, thickness_nm: [], parameters=("radius_nm",)
+        ),
     }
     doors[door]()
 

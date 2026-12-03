@@ -248,7 +248,7 @@ def region_edges(record: Stage5Region) -> dict[str, np.ndarray]:
     from nanopnp.geometry.region import RegionRecord, build_region
 
     if isinstance(record, IdealisedRegionRecord):
-        shape = record.geometry().shape(name_mouths=True)
+        shape = record.shape(name_mouths=True)
     elif isinstance(record, RegionRecord):
         shape = build_region(record)
     else:

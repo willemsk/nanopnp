@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import math
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     CancelToken,
@@ -24,6 +24,7 @@ from nanopnp.core.stages import (
     describe,
     report,
 )
+from nanopnp.geometry.gate import RegionGateError, at_point
 from nanopnp.geometry.outlines import RegionOutlines
 from nanopnp.geometry.pore import MOUTH, IdealisedRegionRecord
 from nanopnp.geometry.profile import (
@@ -35,6 +36,7 @@ from nanopnp.geometry.profile import (
     profile_digest,
     signed_area,
 )
+from nanopnp.geometry.shapes import PORE_SHAPES, numbers_of, wall_of
 from nanopnp.geometry.tolerance import TOL_NM
 from nanopnp.io.artefact import REGION_SCHEMA, RegionArtefact
 from nanopnp.io.case import (
@@ -95,43 +97,6 @@ EXCLUSION_CONSTANTS: Mapping[str, Canonicalisable] = {
 }
 
 _ARC_RTOL = 1e-9
-
-
-class RegionGateError(NanopnpError):
-    """Stage 5's region failed a junction criterion.
-
-    Parameters
-    ----------
-    criterion
-        The criterion that failed, e.g. ``"chord clearance"``.
-    """
-
-    exit_code = EXIT_GATE
-
-    def __init__(
-        self,
-        criterion: str,
-        measured: str,
-        threshold: str,
-        where: str,
-        *,
-        case_paths: Sequence[str] = (),
-        file: str | None = None,
-    ) -> None:
-        self.criterion = criterion
-        self.measured = measured
-        self.threshold = threshold
-        self.where = where
-        super().__init__(
-            f"stage 5 junction gate, {criterion}: {measured}, against {threshold}, {where} "
-            "(section 5.2.1 NOTE on the membrane junction on any profile, FR-09)",
-            case_paths=case_paths,
-            file=file,
-        )
-
-
-def _at(r_nm: float, z_nm: float) -> str:
-    return f"at (r, z) = ({r_nm:.4f}, {z_nm:.4f}) nm"
 
 
 class _Strict(BaseModel):
@@ -286,6 +251,8 @@ class RegionRecord(_Strict):
 def write_region(record: RegionRecord | IdealisedRegionRecord, path: Path) -> Path:
     """Write ``record`` as ``nanopnp/region/v0.5`` YAML that :func:`read_region` reads back."""
     document = record.model_dump(by_alias=True, mode="json")
+    if isinstance(record, IdealisedRegionRecord) and record.wall_nm is None:
+        del document["wall_nm"]
     if isinstance(record, RegionRecord):
         document["profile"] = [[float(r), float(z)] for r, z in record.profile]
         if record.exclusion is None:
@@ -453,7 +420,7 @@ def _check_inside_reservoir(points: np.ndarray, radius_nm: float) -> None:
             "profile inside the reservoir",
             f"a vertex at distance {float(distances[worst]):.4f} nm from the origin",
             f"strictly below the reservoir radius {radius_nm:g} nm",
-            _at(float(points[worst, 0]), float(points[worst, 1])) + " in the model frame",
+            at_point(float(points[worst, 0]), float(points[worst, 1])) + " in the model frame",
         )
 
 
@@ -578,7 +545,7 @@ def exclusion_shell(
             "exclusion shell thickness",
             f"an outer-surface edge {float(clearance[nearest]):.5f} nm from the body",
             f"at least a - max(h_c^2/a, a/100) = {bound:.5f} nm",
-            _at(float(r_mid), float(z_mid)),
+            at_point(float(r_mid), float(z_mid)),
         )
     distance = distance_to_loop(ring, points)
     return ExclusionRecord(
@@ -733,7 +700,7 @@ def name_region(shape: Shape, *, reservoir_radius_nm: float) -> None:
                     "edge naming",
                     "a pore-boundary edge facing the electrolyte beside an exclusion shell",
                     "every pore edge covered by the shell or the membrane",
-                    _at(r_mid, z_mid),
+                    at_point(r_mid, z_mid),
                 )
             elif edge in electrolyte:
                 edge.name = "wall"
@@ -742,7 +709,7 @@ def name_region(shape: Shape, *, reservoir_radius_nm: float) -> None:
                     "edge naming",
                     "a pore-boundary edge bounding neither membrane nor electrolyte",
                     "every pore edge faces one of them",
-                    _at(r_mid, z_mid),
+                    at_point(r_mid, z_mid),
                 )
         elif shell is not None and edge in shell:
             if edge in electrolyte:
@@ -754,7 +721,7 @@ def name_region(shape: Shape, *, reservoir_radius_nm: float) -> None:
                     "edge naming",
                     "a shell edge bounding neither the electrolyte, the membrane nor the protein",
                     "every shell edge faces one of them",
-                    _at(r_mid, z_mid),
+                    at_point(r_mid, z_mid),
                 )
         elif on_arc:
             if edge in membrane:
@@ -768,7 +735,7 @@ def name_region(shape: Shape, *, reservoir_radius_nm: float) -> None:
                 "edge naming",
                 "an edge the section 5.3.1 vocabulary does not name",
                 "every edge on the axis, the arc, the pore boundary or the bilayer surfaces",
-                _at(r_mid, z_mid),
+                at_point(r_mid, z_mid),
             )
 
 
@@ -876,7 +843,7 @@ def _classify_edge(
         f"an edge named {str(edge.name)!r} that is neither straight nor the shorter arc of the "
         f"reservoir circle, its midpoint {off_chord:.3e} nm off its chord",
         f"a segment, or an arc of r^2 + z^2 = {radius_nm:g}^2 spanning less than pi",
-        _at(r_mid, z_mid),
+        at_point(r_mid, z_mid),
     )
 
 
@@ -1023,7 +990,7 @@ def check_junction(record: RegionRecord, shape: Shape) -> None:
                 f"the membrane's innermost radius {radius:.9f} nm on the {label} plane, "
                 f"{radius - expected:+.3e} nm from r2 = {expected:.9f} nm",
                 f"|offset| <= {TOL_NM:g} nm",
-                _at(radius, plane),
+                at_point(radius, plane),
             )
 
 
@@ -1072,7 +1039,7 @@ def derive_region(
             "chord clearance",
             f"the widest-margin inner edge is {clearance:.4f} nm from the profile",
             f"at least {JUNCTION_CLEARANCE_NM:g} nm",
-            f"on the chord from {_at(r_trans, -half)} to ({r_cis:.4f}, {half:.4f}) nm; the "
+            f"on the chord from {at_point(r_trans, -half)} to ({r_cis:.4f}, {half:.4f}) nm; the "
             "membrane is not representable as a quadrilateral with a slanted inner edge",
         )
     record = RegionRecord(
@@ -1100,6 +1067,13 @@ def derive_region(
     return record.model_copy(update={"face_areas_nm2": areas, "edge_counts": counts})
 
 
+def _wall(pore: Pore, membrane: Membrane, reservoir: Reservoir) -> list[tuple[float, float]] | None:
+    # An outline's wall, which the record keeps so that it is drawn again with no extension.
+    if PORE_SHAPES.get(pore.shape).outline is None:
+        return None
+    return wall_of(pore, membrane.thickness_nm, reservoir.radius_nm)
+
+
 def derive_idealised_region(
     pore: Pore, membrane: Membrane, reservoir: Reservoir
 ) -> IdealisedRegionRecord:
@@ -1110,9 +1084,10 @@ def derive_idealised_region(
     InvalidValueError
         If the pore's radius is not below the reservoir's.
     """
-    if not pore.radius_nm < reservoir.radius_nm:
+    radius_nm = numbers_of(pore).get("radius_nm")
+    if radius_nm is not None and not radius_nm < reservoir.radius_nm:
         raise InvalidValueError(
-            f"geometry.pore.radius_nm {pore.radius_nm} nm is not below "
+            f"geometry.pore.radius_nm {radius_nm} nm is not below "
             f"geometry.reservoir.radius_nm {reservoir.radius_nm} nm",
             case_paths=("geometry.pore.radius_nm", "geometry.reservoir.radius_nm"),
         )
@@ -1120,8 +1095,9 @@ def derive_idealised_region(
         pore=pore,
         membrane_thickness_nm=membrane.thickness_nm,
         reservoir_radius_nm=reservoir.radius_nm,
+        wall_nm=_wall(pore, membrane, reservoir),
     )
-    areas, counts = measure(record.geometry().shape())
+    areas, counts = measure(record.shape())
     return record.model_copy(update={"face_areas_nm2": areas, "edge_counts": counts})
 
 
@@ -1194,15 +1170,16 @@ class RegionStage:
     def _idealised_key(self, resolved: ResolvedCase) -> RegionArtefact:
         assert resolved.pore is not None
         assert resolved.membrane is not None and resolved.reservoir is not None
-        return RegionArtefact(
-            parameters={
-                "pore": resolved.pore.model_dump(mode="json"),
-                "membrane": resolved.membrane.model_dump(mode="json"),
-                "reservoir": resolved.reservoir.model_dump(mode="json"),
-                "constants": {"junction_tolerance_nm": TOL_NM, "mouth": MOUTH},
-            },
-            inputs={},
-        )
+        parameters: dict[str, Canonicalisable] = {
+            "pore": resolved.pore.model_dump(mode="json"),
+            "membrane": resolved.membrane.model_dump(mode="json"),
+            "reservoir": resolved.reservoir.model_dump(mode="json"),
+            "constants": {"junction_tolerance_nm": TOL_NM, "mouth": MOUTH},
+        }
+        wall = _wall(resolved.pore, resolved.membrane, resolved.reservoir)
+        if wall is not None:
+            parameters["wall_nm"] = [list(point) for point in wall]
+        return RegionArtefact(parameters=parameters, inputs={})
 
     def _key(self, resolved: ResolvedCase, identity: str) -> RegionArtefact:
         assert resolved.membrane is not None and resolved.reservoir is not None
