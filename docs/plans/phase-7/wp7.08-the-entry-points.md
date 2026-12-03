@@ -459,7 +459,7 @@ quadrature leg 3.3 × 10⁻⁵ against 10⁻⁴.
 - [x] 8. Compaction checkpoint. **Executor:** main
 - [x] 9. `tests/conftest.py`, `tests/tier2/test_installed_package.py`: VER-94 (D7); done when
   `tests/tier2/test_installed_package.py` passes. **Executor:** main
-- [ ] 10. `docs/guide/extensions.md` (the four doors, what a drawing names, the record and the reproduction),
+- [x] 10. `docs/guide/extensions.md` (the four doors, what a drawing names, the record and the reproduction),
   `docs/guide/case-files.md` (a shape's keys, `inputs.charge.form`), `changelog.d/wp7.08.md`, REV-6.17-1 and
   REV-6.17-3 to `status: fixed`, this plan's Outcome and `docs/plans/phase-7/current.md` (D8); done when
   `uv run just docs` builds and the land's push gate passes. **Executor:** main
