@@ -55,7 +55,7 @@ stage 7).
 | `materials/` | Electrolyte models and the pluggable correction registry |
 | `physics/` | Weak forms: Poisson, Nernst–Planck, Navier–Stokes; the wall-distance field |
 | `solve/` | Continuation ladder, warm start, the solve stage |
-| `post/` | QoI extraction: current, transport number, EOF, rectification, forces; the solved fields, their read between nodes and the definitions evaluated on them (§3.1's NOTEs; WP7.04, WP7.05) |
+| `post/` | QoI extraction: current, transport number, EOF, rectification, forces; the solved fields, their read between nodes and the definitions evaluated on them (§3.1's NOTEs; WP7.04, WP7.05); the coefficient a solve deploys, its element means and the data of a 3D scene of it or of a solved field (WP7.06; RUL-7.06-1) |
 | `plot/` | Figures of every stage's artefact and of a sweep, drawn from the stored results alone with Matplotlib (the `plot` extra); imports no backend (§8.2.14 P3) |
 | `sweep/` | Sweep documents, planning and result collection; the members run through the `Session` (`api/`) |
 | `io/` | Case-file schema, artefact and resolved-case types, the solution-field vocabulary, result store, provenance manifests: the base every stage imports, importing only `core` at run time (`MOD-04`; WP38) |
