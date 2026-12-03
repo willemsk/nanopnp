@@ -523,6 +523,7 @@ def _register_builtins() -> None:
                 needs_section=None,
                 optional_inputs=("structure",),
             ),
+            # No extra: inputs.pqr runs without PDB2PQR, imported only when the stage protonates.
             "nanopnp.charge.protonation:ProtonationStage",
             figure="nanopnp.plot.figures:protonation_figure",
         ),

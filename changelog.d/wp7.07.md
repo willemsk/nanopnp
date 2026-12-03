@@ -22,7 +22,7 @@ or screen changes.
     under `window`; `open_items`, which nothing read, goes.
 - **Added** (FR-27; VER-64): `Session.inputs(case, stage)` and `nanopnp.pipeline.run.stage_inputs` hand one stage
   what a run hands it, writing no run directory. A stage reads only what it is handed and builds no upstream stage:
-  the solve, charge, field, QoI and report stages handed less refuse with `UnknownNameError` naming the artefact.
+  the solve, charge, QoI and report stages handed less refuse with `UnknownNameError` naming the artefact.
   `MeshStage` moves from `nanopnp.mesh.ingest` to `nanopnp.mesh.stage`.
 - **Changed** (QR-14; MOD-08): one registry shape, `nanopnp.core.registry.Registry`, with `register`, `names`,
   `get`, `find`, `options` and `scoped`; it names its extension door and the case paths it serves, and refuses a
