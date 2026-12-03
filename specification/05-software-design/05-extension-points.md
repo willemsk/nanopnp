@@ -36,7 +36,7 @@ the function's own unless given. Each parameter of the function names a stage th
 before it, `case` included, and receives that stage's artefact; the function returns a summary, a mapping the
 canonical encoding of §5.3.2 accepts. The call builds and registers the stage: the Session walks it after
 every built-in stage and every stage registered on it before, takes no workspace and no store, is checked for cancellation
-before the function runs, and emits an artefact of schema `nanopnp/stage/<name>/v1` whose summary
+before the function runs, and emits an artefact of schema `nanopnp/stage/<name>/v0.8` (RUL-7.07-4) whose summary
 is what the function returned. Its key is the hashes of the artefacts it reads and a digest of the
 function's code object (its bytecode, constants and names, nested code included), so an edited
 function misses the cache rather than serving its old result, and registering a function again

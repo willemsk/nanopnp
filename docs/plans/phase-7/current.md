@@ -35,9 +35,10 @@ the review reads the moves again. A renamed call fails at once and by name.
   [WP7.18](wp7.18-a-fields-name-in-the-physics-model.md)); REV-7.04-1 and REV-7.05-1 stay open for WP7.11,
   REV-7.18-1 for Phase 8, REV-7.18-2 is WP7.07's item 10, and REV-7.18-3 is open.
 - **WP7.07, the library's shape, is built** on its pull request ([its plan](wp7.07-the-librarys-shape.md);
-  [the rulings](../../../specification/history/wp7.07-the-librarys-shape.md), RUL-7.07-1 and RUL-7.07-2): `Project`'s six parts, no
+  [the rulings](../../../specification/history/wp7.07-the-librarys-shape.md), RUL-7.07-1 to RUL-7.07-4): `Project`'s six parts, no
   stage building its upstream, one registry shape, the dead code gone; MOD-08 is fixed. Item 10, pulled in, reserves
-  the record's numbers from `physics.names` (REV-7.18-2).
+  the record's numbers from `physics.names` (REV-7.18-2) and renumbers the extension interface 0 and a stage of one's
+  own's schema v0.8.
 - **Next:** item 10 of WP7.07's plan, by `np-builder`, then `/np-ship wp 7.07`, under the carry, then the author merges it. **By scope after it:**
   `/np-plan wp 7.08`, the entry points.
 - **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning

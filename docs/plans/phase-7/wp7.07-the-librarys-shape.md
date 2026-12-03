@@ -14,7 +14,7 @@ inputs. A script calls a part of the project.
 
 Planned on 3 December 2026 on the code at `b75f975`, under `/np-carry`: the draft by Fable 5.2 at high effort, the
 rest by Opus 5.5 at high effort; item 10 added the same day by Opus 5.5 at high effort, on `494d7d52`, and its version revised by Opus 5.5 at high
-effort on `622424d6` (RUL-7.07-3). It inherits
+effort on `622424d6` (RUL-7.07-3) and the old tags on `bf7d409b` (RUL-7.07-4). It inherits
 WP7.02's error classes, with which the registries and stages refuse.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
@@ -36,10 +36,11 @@ written against the old project calls needs the renames, which the release notes
 **What could go wrong.** A restructure could move a number: the stored runs are compared as after every package.
 A renamed call fails at once and by name. An installed extension could go unrecorded if one list were missed: a
 test checks each list. An extension written for the interface's old number, 1, is refused by name: the number
-becomes 0, as every version stays below 1 until the first stable release.
+becomes 0, as every version stays below 1 until the first stable release. A stage of one's own's saved results are
+made again once, as its format label becomes 0.8.
 
-**Your call.** Nothing is open here. You ruled the project's split, the fix of a renamed field and every version
-below 1. Whether three other version tags are renumbered is asked apart. *Recommendation:* merge the package.
+**Your call.** Nothing is open here. You ruled the project's split, the fix of a renamed field, every version
+below 1, a stage of one's own's label renumbered here and the cache's internal labels kept. *Recommendation:* merge the package.
 
 ## Execution brief
 
@@ -54,7 +55,8 @@ case and changes the output door (D9).
 [survey](../../project/architecture-survey.md)'s *The library core*; MOD-08 (§8.2.8 H5; §8.2.50 AZ4; §8.2.53
 BC7); §8.2.62 BL1, BL8; §8.2.51 BA7; §8.2.6 F4; §8.2.47 AW11 with REV-274; §8.2.13 N1; RUL-7.07-1, D1's
 ruling; REV-7.18-2 with RUL-7.07-2, D9's, which amended §5.3.1's NOTE on `physics.names`, §5.5 and VER-93 with
-item 10, and RUL-7.07-3, which amended §2.7's Versioning NOTE and §5.5's version. The plan bears no identifier; the build moves the specification's pointers to a
+item 10, RUL-7.07-3, which amended §2.7's Versioning NOTE and §5.5's version, and RUL-7.07-4, which amended them for a stage of
+one's own's schema. The plan bears no identifier; the build moves the specification's pointers to a
 renamed name (D7).
 
 ### Decisions
@@ -69,7 +71,7 @@ renamed name (D7).
 | D6. The dead code | A name no module, test, script or page reads goes, with what it alone reads, by the list in *Implementation details*; `post.qoi.summarise`, read by one test, with it. Held: `gui.charge`'s `ProtonationView` and `ChargeView` with their loaders, and `QualityReport`'s two worst-element indices (AW11; REV-274); `post.forces.surface_force` (WP7.09); `gui.web.builds.ToolModel` (the survey's seam) | The phase entry (R10). Decided by the plan |
 | D7. What breaks | D1's calls, listed old to new in `changelog.d/wp7.07.md`; the specification's 35 pointers to a renamed name move in the commit that renames it. `Session.inputs` is added. VER-62's walks hold 10⁻⁸ | F4; IF-01's NOTE. Decided by the plan |
 | D8. The tests | New: the registry's mechanism, D5's guard, each stage's refusal of a missing input, `Session.inputs` against the walk's key. A test that reached a stage's own build takes `pipeline.run.stage_inputs` and keeps every assertion; two tests of the removed builds go | §8.2.13 N1. Decided by the plan |
-| D9. A name a number of the record holds | `Output.keys`: the record keys an output's extractor writes, required where it extracts; stage 11 refuses a key outside them. `check_names` reserves the symbols of the keys stage 11 always writes and of each selected output's, refusing with `physics.names`. `Registrar.output` takes `keys`, a break listed in the changelog; `API_VERSION` becomes 0, not 2, and stays 0 through every break until v1.0, so an extension declaring 1 is refused | REV-7.18-2; §5.3.1's NOTE; §5.5; §2.7's Versioning NOTE. Ruled by the author, RUL-7.07-2 and RUL-7.07-3 |
+| D9. A name a number of the record holds | `Output.keys`: the record keys an output's extractor writes, required where it extracts; stage 11 refuses a key outside them. `check_names` reserves the symbols of the keys stage 11 always writes and of each selected output's, refusing with `physics.names`. `Registrar.output` takes `keys`, a break listed in the changelog; `API_VERSION` becomes 0, not 2, and stays 0 through every break until v1.0, so an extension declaring 1 is refused. A stage of one's own writes `nanopnp/stage/<name>/v0.8`; the hash's prefix and the charge stage's three tags keep `v1` | REV-7.18-2; §5.3.1's NOTE; §5.5; §2.7's Versioning NOTE. Ruled by the author, RUL-7.07-2 to RUL-7.07-4 |
 
 ### Grounding
 
@@ -178,6 +180,10 @@ Each fact is read on `b75f975`.
   rule restate §5.5, and whose refusal example reads `interface 2; this nanopnp provides 1`. The class's docstring
   states the rise; `.claude/rules/python.md`'s restructuring line raises it with a break. `test_extensions.py`
   declares `API_VERSION + 1`, which at 0 is 1, the refusal RUL-7.07-3 names.
+- `pipeline/extension.py:FunctionStage.schema` is `nanopnp/stage/{name}/v1`, which `core/hashing.py:content_hash`
+  hashes into the stage's key. `io/store.py:_SCHEMA_PATTERN` matches a one-word family alone, so no `nanopnp/stage/`
+  entry is stale at any version. `tests/tier1/test_store.py` writes `nanopnp/stage/x/v1` four times; no other test,
+  guide page or example names the schema.
 - `cylindrical_pore_case` selects `[current, transport_numbers, eof_rate]`; `test_names.py`'s VER-93 (c) test is
   parametrised on `(table, clash)`; `test_qoi_stage.py`'s MOD-09 test registers `probe` in `OUTPUTS.scoped()`.
 
@@ -296,8 +302,9 @@ or holding a key of `ALWAYS_KEYS`; the four extractors state their keys, `_picki
 `owners[symbol(key)] = f"the record's number {key!r}"`; `for_fields` passes its numbers' keys and `check_names`
 `record_keys(document.outputs)`. `Registrar.output` takes `keys`; `API_VERSION = 0`, docstring as §5.5;
 `written_for(0)` in four places and the guide's text and refusal (`interface 1; this nanopnp provides 0`)
-follow. `changelog.d/wp7.07.md` drops "case file" and the registry line's last sentence, and gains **Changed**
-lines for RUL-7.07-2 and RUL-7.07-3. REV-7.18-2 takes `status: fixed` and a `ruling:` as REV-p660-1's.
+follow, as do `FunctionStage.schema`, `nanopnp/stage/{self.name}/v0.8`, and `test_store.py`'s four entries.
+`changelog.d/wp7.07.md` drops "case file" and the registry line's last sentence, and gains **Changed** lines for
+RUL-7.07-2 to RUL-7.07-4. REV-7.18-2 takes `status: fixed` and a `ruling:` as REV-p660-1's.
 
 ### Work items
 
@@ -340,7 +347,7 @@ lines for RUL-7.07-2 and RUL-7.07-3. REV-7.18-2 takes `status: fixed` and a `rul
 
 - [ ] 10. The files of item 10's details, `tests/tier1/test_names.py`, `test_qoi_stage.py` and this plan's Outcome:
   a name a number of the record holds (D9); done when `tests/tier1/test_names.py`, `test_qoi_stage.py`,
-  `test_extensions.py` and `test_model_interface.py` pass and the land's push gate, with
+  `test_extensions.py`, `test_model_interface.py` and `test_store.py` pass and the land's push gate, with
   `tests/tier2/test_installed_package.py`, passes. **Executor:** main
 
 ### Verification
@@ -357,6 +364,7 @@ Tier 1 but the last row; each runs with `uv run pytest <file>`.
 | `tests/tier1/test_stability_golden.py` | VER-62 | The push gate's two walks, on every land | 10⁻⁸ |
 | `tests/tier1/test_names.py` | VER-93 (c) | Resolution refuses, naming the key and `physics.names` alone: `{phi: bias}` (`'bias_V'`, always written), `{c_Na: current}` and `{phi: eof}` (selected outputs), and `{phi: probe}` with an output `probe` stating `probe_A`, selected, in `OUTPUTS.scoped()` | exact |
 | `tests/tier1/test_qoi_stage.py` | VER-93 (c); MOD-09 | The MOD-09 test's `probe` states `probe_A`; an output stating `probe_A` that also writes `stray_A` is refused by `QoIStage.run`, naming it and `stray_A` | exact |
+| `tests/tier1/test_store.py` | FR-27 | Every assertion kept, its stage entries written at `nanopnp/stage/x/v0.8`: such an entry is not stale (RUL-7.07-4) | exact |
 | `tests/tier2/test_artefact_cache.py` | VER-26; VER-27 | Every assertion kept on inputs from `stage_inputs`; `…whether_or_not_stage_8_was_supplied` goes with the build it tested | as written |
 
 The five Tier 1 files of D3's third fact keep every assertion on inputs from `stage_inputs`;
@@ -369,11 +377,7 @@ project's tests follow D1's names and keep every assertion.
 - The window's state in the project file and the comparisons' move to the results file: Phase 8.
 - The deferred import between `api/session.py` and `api/sweep.py`: no step of the phase entry.
 - `ProtonationView`, `ChargeView` and REV-274's five details: Phase 8's layers and polish pass.
-- A version tag besides the registrar's that is not 0.x: the author's answer to the hand-off's question, not
-  renumbered here (RUL-7.07-3).
 
 ### Open questions
 
-None blocks item 10. The author ruled D1 (RUL-7.07-1) and D9 (RUL-7.07-2, RUL-7.07-3). Put to the author outside
-this package: whether `nanopnp/stage/<name>/v1`, `nanopnp/hash/v1` and the charge stage's three algorithm tags are
-renumbered to 0.x (RUL-7.07-3).
+None. The author ruled D1 (RUL-7.07-1) and D9 (RUL-7.07-2 to RUL-7.07-4).
