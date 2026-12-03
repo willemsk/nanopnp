@@ -4,7 +4,7 @@ The amended text of [the Phase 7 plan](phase-7-library-foundations.md), quoted a
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 3 December 2026 (RUL-7.06-1, RUL-7.06-2); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 3 December 2026 (RUL-7.07-1); it states nothing that holds now.**
 
 ---
 
@@ -133,3 +133,19 @@ Criterion 5 read:
 
 > 5. **The workbench computes no physical number** of the survey's list (WP7.06; QR-13), by review, and **VER-61
 >    holds**; a cycle goes to the author (H6).
+
+## Amended 3 December 2026 (RUL-7.07-1)
+
+At WP7.07's plan the author ruled that the project interface splits into named parts and that the old calls go at
+once ([the record](../../../specification/history/wp7.07-the-librarys-shape.md)). The WP7.07 entry read:
+
+> ### WP7.07 — The library's shape (R6 to R8, R10; MOD-08)
+>
+> `Project` split; no stage builds its upstream stages; one registry shape, each entry naming its case path; the
+> dead code swept. Its plan names the public names after the split.
+
+Open decision 13's status read:
+
+> Their packages' plans, before any run. A `raise` of a built-in class: **settled by the author, 1 December 2026**,
+> classified now by one rule (RUL-7.02-1). A run above order 2: **settled by the author, 2 December 2026**, kept at
+> ten points per cell and read exactly (RUL-7.04-1)
