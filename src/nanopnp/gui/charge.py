@@ -14,8 +14,8 @@ from nanopnp.charge.stage import StoredLattice, stored_lattice
 from nanopnp.core.constants import ELEMENTARY_CHARGE
 from nanopnp.core.errors import ComputedValueError, InvalidValueError, UnknownNameError
 from nanopnp.gui.geometry import MODEL_FRAME, ImageModel, stored_artefact
-from nanopnp.gui.render import ChargeQuantity
 from nanopnp.plot.data import colour_scale
+from nanopnp.post.deployed import ChargeQuantity
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Mapping

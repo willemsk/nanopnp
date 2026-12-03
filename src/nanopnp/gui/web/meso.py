@@ -30,6 +30,7 @@ from nanopnp.plot.data import (
     charge_volumes,
     colour_scale,
 )
+from nanopnp.post.deployed import ElementMeans
 from nanopnp.validation.apbs import dx_text
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -155,13 +156,9 @@ class MesoModel(ContinuumModel):
             return None
 
         def read() -> tuple[float, float, str]:
-            import numpy as np
-
-            with np.load(path) as held:
-                values = np.asarray(held["values"], dtype=np.float64)
-                units = str(held["units"])
-            scale = colour_scale(values)
-            return scale.largest, scale.clip, units
+            means = ElementMeans.read(path)
+            scale = colour_scale(means.values)
+            return scale.largest, scale.clip, means.units
 
         return kept(("scale", str(path), str(path.stat().st_mtime_ns)), read)
 

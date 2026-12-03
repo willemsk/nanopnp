@@ -12,19 +12,24 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from string import Template
-from typing import TYPE_CHECKING, Literal, TypeAlias
+from typing import TYPE_CHECKING, TypeAlias
 
 from nanopnp.core.errors import MissingFileError, UnknownNameError
+from nanopnp.post.deployed import (
+    ChargeQuantity,
+    DeployedCoefficient,
+    deployed_coefficient,
+    element_means,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess
     from multiprocessing.queues import Queue
 
-    from nanopnp.core.typing import Expression, Mesh
+    from nanopnp.core.typing import Mesh
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.case import SuppliedArtefact
     from nanopnp.io.resolved import ResolvedCase
-    from nanopnp.numerics.measures import Measures
 
 logger = logging.getLogger(__name__)
 
@@ -39,9 +44,7 @@ __all__ = [
     "RENDERER_URL",
     "RENDERER_VERSION",
     "VIEWER_DIRNAME",
-    "ChargeQuantity",
     "ChargeRequest",
-    "DeployedCoefficient",
     "FieldsRequest",
     "RenderFailed",
     "RenderProcess",
@@ -50,7 +53,6 @@ __all__ = [
     "RenderedCharge",
     "RenderedElements",
     "RenderedFields",
-    "deployed_coefficient",
     "host_document",
     "host_page",
     "render",
@@ -83,8 +85,6 @@ RENDERER_URL = f"{RENDERER_ROUTE}/webgui.js"
 
 # Never an artefact and never hashed: a picture of a converged state is a view of a result (§5.3.2).
 VIEWER_DIRNAME = "viewer"
-
-ChargeQuantity: TypeAlias = Literal["charge", "chi"]
 
 # Fixed: a solid fraction lies in [0, 1], and a scale following the data would make a constant 1
 # look varying.
@@ -618,39 +618,8 @@ def render(request: RenderRequest) -> Rendered:
     )
 
 
-@dataclass(frozen=True)
-class DeployedCoefficient:
-    """A run's deployed charge or ``chi``, as the solve assembles it."""
-
-    mesh: Mesh
-    coefficient: Expression
-    measures: Measures
-    name: str
-    units: str
-    rule_order: int | None = None
-    """The quadrature order the solve assembles the coefficient with; None for its measures'."""
-
-    @property
-    def order(self) -> int:
-        """The quadrature order the coefficient is integrated at, as the solve does."""
-        if self.rule_order is not None:
-            return self.rule_order
-        return self.measures.integration_order()
-
-
-def deployed_coefficient(run: Path, quantity: ChargeQuantity) -> DeployedCoefficient:
-    """Return the coefficient a run's solve reads for ``quantity``, on its deployed mesh.
-
-    Raises MissingFileError if a needed stage artefact has left the store, and UnknownNameError if
-    the run carries no such coefficient.
-    """
-    from nanopnp.charge.dielectric import SOLID_FRACTION
-    from nanopnp.charge.fields import CANONICAL_UNITS
-    from nanopnp.charge.stage import case_fields, read_fields
-    from nanopnp.mesh.ingest import deployed_mesh
-    from nanopnp.numerics.measures import AXISYMMETRIC
-    from nanopnp.post.export import FIXED_CHARGE_ATTRIBUTE
-
+def _deployed(run: Path, quantity: ChargeQuantity) -> DeployedCoefficient:
+    # The run's artefacts, found and refused here; the coefficient is the library's.
     resolved = _resolved_run(run)
     mesh_artefact = _recorded_artefact(run, "mesh", needed=_mesh_need(resolved.mesh))
     if mesh_artefact is None and _mesh_need(resolved.mesh) is not None:
@@ -665,47 +634,13 @@ def deployed_coefficient(run: Path, quantity: ChargeQuantity) -> DeployedCoeffic
             f"{run} records no stage-7 artefact, and case {resolved.name!r} reads {stage7} from "
             "one; run the build through 'charge' first"
         )
-    mesh = deployed_mesh(resolved, mesh_artefact).mesh
-    order = int(resolved.model_options.get("order", AXISYMMETRIC.element_order))
-    measures = AXISYMMETRIC.at_order(order)
-    read = None
-    if resolved.charge is not None or resolved.eps_r is not None:
-        read = read_fields(resolved)
-    fields = case_fields(resolved, read, charge_artefact, mesh, measures=measures)
-    if quantity == "charge":
-        if fields.charge is None:
-            raise UnknownNameError(
-                f"case {resolved.name!r} carries no fixed charge: it neither deposits one in "
-                "stage 7 nor supplies one through inputs.charge, so there is nothing to draw",
-                case_paths=("inputs.charge",),
-            )
-        assembled = fields.charge.fixed_charge_C_m3()
-        return DeployedCoefficient(
-            mesh=mesh,
-            coefficient=assembled.density,
-            measures=measures,
-            name=FIXED_CHARGE_ATTRIBUTE,
-            units=CANONICAL_UNITS["volume_charge_density"],
-            rule_order=assembled.rule_order,
-        )
-    if fields.eps_r is None:
-        raise UnknownNameError(
-            f"case {resolved.name!r} has no solid fraction: its permittivity is sharp, one value "
-            "per material, so there is no chi to draw"
-        )
-    return DeployedCoefficient(
-        mesh=mesh,
-        coefficient=fields.eps_r.chi(),
-        measures=measures,
-        name=SOLID_FRACTION,
-        units=CANONICAL_UNITS[SOLID_FRACTION],
-    )
+    return deployed_coefficient(resolved, mesh_artefact, charge_artefact, quantity)
 
 
 def render_charge(request: ChargeRequest) -> RenderedCharge:
     """Draw a run's deployed charge or ``chi`` into its ``viewer/``."""
     run = Path(request.run)
-    deployed = deployed_coefficient(run, request.quantity)
+    deployed = _deployed(run, request.quantity)
 
     from ngsolve.webgui import Draw
 
@@ -743,50 +678,20 @@ def render_charge(request: ChargeRequest) -> RenderedCharge:
 def render_charge_elements(request: ChargeRequest) -> RenderedElements:
     """Write each element's mean of a run's deployed charge or ``chi`` into its ``viewer/``.
 
-    The mean is weighted by r, the integral of the coefficient times r over the element divided
-    by that of r, at the solve's quadrature order: each mean times its element's volume of
-    revolution then sums to the charge the solve assembles, Q_mesh.
+    The means are :func:`nanopnp.post.deployed.element_means`'.
     """
-    import ngsolve as ngs
-    import numpy as np
-
     run = Path(request.run)
-    deployed = deployed_coefficient(run, request.quantity)
-    mesh = deployed.mesh
-    order = deployed.order
-    # ``ngs.x`` is r: the measure's own weight, element by element.
-    weighted = ngs.Integrate(deployed.coefficient * ngs.x, mesh, order=order, element_wise=True)
-    measure = ngs.Integrate(ngs.x, mesh, order=order, element_wise=True)
-    means = np.asarray(weighted.NumPy(), dtype=np.float64) / np.asarray(
-        measure.NumPy(), dtype=np.float64
-    )
-    vertices = np.array([vertex.point for vertex in mesh.vertices], dtype=np.float64)
-    elements = list(mesh.Elements(ngs.VOL))
-    triangles = np.array([[v.nr for v in element.vertices] for element in elements], np.int64)
-    materials = tuple(str(name) for name in mesh.GetMaterials())
-    material = np.array([element.index for element in elements], dtype=np.int64)
+    means = element_means(_deployed(run, request.quantity))
     directory = run / VIEWER_DIRNAME
     directory.mkdir(parents=True, exist_ok=True)
-    path = directory / CHARGE_ELEMENTS_FILENAME
-    partial = path.with_suffix(".partial.npz")
-    np.savez(
-        partial,
-        vertices_nm=vertices,
-        triangles=triangles,
-        values=means,
-        material=material,
-        materials=np.array(materials),
-        name=np.array(deployed.name),
-        units=np.array(deployed.units),
-    )
-    partial.replace(path)
+    path = means.write(directory / CHARGE_ELEMENTS_FILENAME)
     return RenderedElements(
         path=str(path),
         quantity=request.quantity,
-        name=deployed.name,
-        units=deployed.units,
-        limit=float(np.abs(means).max()) if means.size else 0.0,
-        elements=len(elements),
+        name=means.name,
+        units=means.units,
+        limit=means.largest,
+        elements=len(means.values),
     )
 
 

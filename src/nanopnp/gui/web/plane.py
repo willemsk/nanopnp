@@ -43,6 +43,7 @@ from nanopnp.plot.data import (
     region_drawing,
     region_edges,
 )
+from nanopnp.post.deployed import ElementMeans
 from nanopnp.post.export import FIXED_CHARGE_ATTRIBUTE
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -727,18 +728,13 @@ def deployed_layer(
 ) -> dict[str, Any]:
     """Return a run's deployed charge, one mean per element, as a mesh layer with its colour bar.
 
-    ``path`` is the file :func:`nanopnp.gui.render.render_charge_elements` wrote. The charge's
+    ``path`` is the file :meth:`nanopnp.post.deployed.ElementMeans.write` wrote. The charge's
     scale is symmetric about zero, a positive charge in the named colour, and runs to ``span``,
     or else opens on :func:`~nanopnp.plot.data.colour_scale`'s share of its size.
     """
-    import numpy as np
-
-    with np.load(path) as held:
-        vertices = np.asarray(held["vertices_nm"], dtype=np.float64)
-        triangles = np.asarray(held["triangles"], dtype=np.int64)
-        values = np.asarray(held["values"], dtype=np.float64)
-        material = np.asarray(held["material"], dtype=np.int64)
-        name, units = str(held["name"]), str(held["units"])
+    means = ElementMeans.read(path)
+    vertices, triangles, values = means.vertices_nm, means.triangles, means.values
+    material, name, units = means.material, means.name, means.units
     charge = name == FIXED_CHARGE_ATTRIBUTE
     scale_of = colour_scale(values)
     limit = scale_of.largest

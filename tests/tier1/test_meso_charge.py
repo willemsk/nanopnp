@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from test_deployed import _volumes_m3
 
 from nanopnp import Case
 from nanopnp.api.project import Project
@@ -47,15 +48,6 @@ def charged(charged_tube, tmp_path_factory: pytest.TempPathFactory) -> tuple[Mes
 @pytest.fixture(scope="module")
 def walked(charged: tuple[MesoModel, RunResult]) -> RunResult:
     return charged[1]
-
-
-def _volumes_m3(vertices_nm: np.ndarray, triangles: np.ndarray) -> np.ndarray:
-    # Each straight triangle's volume of revolution, 2 pi times its area times its mean r: a route
-    # of its own, not the quadrature the means were taken with.
-    corners = vertices_nm[triangles]
-    edge_a, edge_b = corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]
-    area = 0.5 * np.abs(edge_a[:, 0] * edge_b[:, 1] - edge_a[:, 1] * edge_b[:, 0])
-    return np.asarray(2.0 * math.pi * area * corners[:, :, 0].mean(axis=1) * 1e-27)
 
 
 def test_ver60_the_charge_map_shows_the_walks_record(walked, charged_tube) -> None:
