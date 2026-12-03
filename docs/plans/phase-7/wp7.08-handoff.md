@@ -2,59 +2,37 @@
 
 ## Step
 
-Plan, second helper: the three answers are in the draft, which now plans the pore shape alone; the package's
-division is with the author. No ruling record, specification edit or pull request yet exists.
+Plan, finished: the plan, its ruling record, the specification's amendments and the Phase 7 plan's amendment are
+committed; the self-check passed. The plan's pull request waits for the author's merge.
 
 ## Done
 
-- `docs: WP7.08 hand-off, plan`: `wp7.08-the-entry-points.md` rewritten for both doors and the pore's own keys
-  (D1 to D5, grounded, with items and verification), and this note.
+- `docs: WP7.08 implementation plan`: the plan for the four doors and the reproduction; RUL-7.08-1 to RUL-7.08-4
+  in `specification/history/wp7.08-the-entry-points.md`; §5.3.1's NOTEs on the schema, `geometry.pore`, `inputs:`
+  and `inputs.charge`; §5.5; IF-02's NOTE on generators; VER-94's row and NOTE in §7.3; Appendix A's FR-09,
+  FR-25, FR-27, QR-08 and QR-14 rows; the Phase 7 plan's WP7.08 entry, open decision 12, supplies, verification
+  row, criterion 6 and In brief, the old text in `phase-7-record.md`; `current.md`; this note.
 
 ## Measured
 
-- The draft, the shape alone: 3,504 words of 3,850; 806 in Grounding, 1,057 of 1,100 in Implementation details,
-  1,641 of 1,650 outside; 273 in the In brief.
-- One plan for all three doors and the reproduction: about 5,100 words, an estimate from `496f62b`'s sections.
-- A cone of 2 to 3 nm handed over as a whole drawing: 1,023 elements, `G` 0.286 % from the conical form.
-- An arc-walled lumen drawn with `occ.SplineApproximation`: 1,056 elements, area within 1.2 × 10⁻¹¹.
+- The plan: 5,330 words; 1,330 in Grounding, 1,620 in Implementation details, 2,380 outside both; 273 in the In
+  brief. The caps are waived by RUL-7.08-4.
 
 ## Decided
 
-- The author's answers, to be recorded as RUL-7.08-1 to RUL-7.08-3: "Both doors now"; "Keys of the pore
-  itself"; "A form written in the case".
-- For RUL-7.08-3, decided here and held by no plan: the form is a block `inputs.charge.form` (`name`,
-  `quantity`, `parameters`, `origin_nm`, `spacing_nm`, `shape`, `q_net_e`, `axis_cutoff_nm`), one of `path`,
-  `artefact` and `form`, on a subclass of `SuppliedArtefact` for `inputs.charge` alone. `CHARGE_FORMS` takes
-  the door `charge_form` and the case path `inputs.charge.form.name` and joins `REGISTRIES`, so the solve key
-  and the manifest hold it as any door's. A field document that names an outside package's form is refused,
-  pointing at the case key. Facts: the case schema has no tuple field today;
-  `ChargeField.source` is a `Path` that `ResolvedFields.summary` hashes; `read_fields` reaches a field through
-  `_field_path`; `validation/case_leaves.py` needs a row per new leaf.
-- Close calls for the report: `radius_nm` stays a declared key, since as a free key a bare `radius_nm` would
-  mean the reservoir's in `field_path`; a cone's dump holds `radius_nm: null`, as `Analyte.b_nm` does; a
-  drawing's sizes are not checked against the membrane's thickness.
+- The form's block is `io/case.py:ChargeForm` under `SuppliedCharge(SuppliedArtefact)`; `axis_cutoff_nm` unset
+  takes the document's default, since `io` may not import `charge`'s constant.
+- `CaseArtefact` deletes `inputs.charge.form` where None, so examples 02 and 03 keep their case hashes.
+- `io/variables.py:_kind` reads no tuple as a number; `inputs.charge.form.parameters` joins `DIMENSIONLESS`, and a
+  member of a mapping or an extra block takes its own suffix's unit first. `test_variables.py`'s refusal of
+  `geometry.pore.width_um` moves to `geometry.membrane.width_um`.
+- The record's question texts are verbatim from the notes at `496f62b` and `7ef481e`.
 
 ## Open
 
-1. "How should the entry-points package be divided? You chose the wider option on all three questions: two
-   ways to hand over a pore shape, a shape's numbers as keys of the pore, and a charge form written in the
-   case. Planned together they need about 5,100 words against a plan's limit of 3,850, and the workflow splits
-   a plan it cannot hold. The phase plan has one package for them (WP7.08) and does not say how to divide it."
-   Options: "Two packages (Recommended)"; "Three packages"; "One package, over its limits".
+None.
 
 ## Next
 
-Read the draft, `.claude/skills/np-plan/rulings.md` and `amend.md`.
-
-- "Two packages": finish the draft as it stands. Write `specification/history/wp7.08-the-entry-points.md` with
-  its `.holds.yaml` (RUL-7.08-1 to RUL-7.08-3, and the division as the Phase 7 plan's amendment, as
-  `phase-7.2-…` records WP7.18). Amend `phase-7-library-foundations.md`: WP7.08's entry, a WP7.19 entry after
-  it (the form by *Decided*, the stage and the reproduction by `git show 496f62b:docs/plans/phase-7/wp7.08-the-entry-points.md`),
-  the status, the counts and cost, open decision 12, the verification row, criterion 6; the old text into
-  `phase-7-record.md`. Amend §5.3.1's NOTEs on `geometry.pore` and on the schema, §5.5's NOTE, IF-02's NOTE on
-  generators; write VER-94's row, NOTE and traceability rows; REV-6.17-1's ruling line;
-  `docs/plans/phase-7/current.md`. Then `np-plan/wp.md`'s *Finishing*: `docs: WP7.08 implementation plan`, and
-  the pull request `docs: plan WP7.08: The entry points`.
-- "Three packages": the same, with the form as WP7.19 and the stage with the reproduction as WP7.20.
-- "One package, over its limits": restore the stage and the reproduction from `496f62b`, add the form by
-  *Decided* with its grounding, and record the waiver of the caps as RUL-7.08-4.
+After the author merges the plan's pull request, `docs: plan WP7.08: The entry points`: `/np-implement wp 7.08`
+from `main`, reading `docs/plans/phase-7/wp7.08-the-entry-points.md`, item 1 first.

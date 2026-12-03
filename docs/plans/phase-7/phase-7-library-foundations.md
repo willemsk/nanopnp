@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -19,8 +19,8 @@ machine hours to compare with the paper. A project saved by version 0.7 opens wi
 package. The equations package and the continuation trial may move them on purpose; each is reviewed alone. A
 dependency update moves them a thousandth at most. A missed pass mark stops its package and comes to you.
 
-**Your call.** At three packages' plans: the boundary conditions of unequal reservoirs, what counts as a moved
-number, and what an outside pore shape must provide.
+**Your call.** At two packages' plans: the boundary conditions of unequal reservoirs, and what counts as a moved
+number.
 *Recommendation:* rule each when its plan asks. By the close: the paper's figure data. *Recommendation:* send it;
 without it the table holds only the values in the paper's text.
 
@@ -136,12 +136,13 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.07](wp7.07-the-librarys-shape.md), the library's shape (R6 to R8, R10; QR-14; FR-25; FR-27; VER-64; VER-93; MOD-08; RUL-7.07-1 to RUL-7.07-4; REV-7.18-2), 3 December 2026 | `Project` reaches six parts, `models`, `studies`, `runs`, `inputs`, `storage` and `window`, in `api/project/`, no part importing the package; a script calls a part. A stage reads only what it is handed and builds no upstream stage; `Session.inputs` hands it what the walk does. A registry is a `core.registry.Registry` naming its door and case paths; one a case names joins `pipeline.checks.REGISTRIES`, which the case check and the manifest's extensions read. WP7.08's three doors take this shape. An output states the record keys it writes, and resolution reserves their symbols from `physics.names`. `Registrar.API_VERSION` is 0 until v1.0, each break listed in the release notes; a stage of one's own writes `nanopnp/stage/<name>/v0.8` |
 
-### WP7.08 — The entry points (RUL-P7.1-2; REV-6.17-1; REV-6.17-3)
+### WP7.08 — The entry points (RUL-P7.1-2; REV-6.17-1; REV-6.17-3; RUL-7.08-1 to RUL-7.08-4)
 
-A registry of pore shapes behind `geometry.pore.shape`, a charge form a case names, a stage from an installed
-package, each through the registrar and named in the manifest; `reproduce` reports an extension whose version or
-digest differs. Proposed: a Tier 2 test per door on VER-85's fixture package. The shape's interface goes to the
-author at its plan.
+A registry of pore shapes behind `geometry.pore.shape`, a shape handed over as the wall's outline or as the whole
+drawing, its numbers keys of `geometry.pore`; a charge form a case writes at `inputs.charge.form`; a stage from an
+installed package; each through the registrar and named in the manifest. `reproduce` reports an extension whose
+version or digest differs. VER-94, a Tier 2 test per door on a second fixture package. One package, its plan over
+the plan's limits ([its plan](wp7.08-the-entry-points.md)).
 
 ### WP7.09 — The model's open terms (AY6; REV-223, REV-224, REV-257, REV-255, REV-230)
 
@@ -199,7 +200,7 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 | 1 to 9 | The results file, the entry points, the sequence, N1, the close's draft, the reading limit, the comparison, a miss, WP7.01's scope | **Settled by the author, 30 November 2026** (RUL-P7.1-1 to RUL-P7.1-9) |
 | 10 | The boundary conditions of unequal reservoirs | The author, at WP7.10's plan (BC21) |
 | 11 | What AM2's "moves one of them" means, and the drift that stops the re-pin | The author, at WP7.09's plan, before any measurement |
-| 12 | A pore shape's interface | The author, at WP7.08's plan |
+| 12 | A pore shape's interface | **Settled by the author, 3 December 2026**: an outline or the whole drawing (RUL-7.08-1), its numbers keys of the pore (RUL-7.08-2); a charge form written in the case (RUL-7.08-3); one package (RUL-7.08-4) |
 | 13 | The names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run. The names after `Project` splits: **settled by the author, 3 December 2026**, six named parts and the old calls gone (RUL-7.07-1). A `raise` of a built-in class: **settled by the author, 1 December 2026**, classified now by one rule (RUL-7.02-1). A run above order 2: **settled by the author, 2 December 2026**, kept at ten points per cell and read exactly (RUL-7.04-1) |
 | 14 | A dependency update that moves a stored number | **Settled by the author, 1 December 2026**: recorded again within 10⁻³ of its pin, held beyond it (RUL-7.01-1, RUL-7.01-4) |
 | 15 | A solved field's name | **Settled by the author, 2 December 2026**: set in the physics model, by WP7.18 (RUL-7.05-4; RUL-P7.2-1), in the physics block of any case (RUL-7.18-1); a formula over two runs whose names differ is written in the first run's names (RUL-7.18-2) |
@@ -209,7 +210,7 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 | Item | Needed by | If it does not arrive |
 |---|---|---|
 | Merges | Each package | The stream waits |
-| The rulings of rows 10 to 12 | WP7.10, WP7.09, WP7.08 | That package waits and the next is planned |
+| The rulings of rows 10 and 11 | WP7.10, WP7.09 | That package waits and the next is planned |
 | A ruling on a dependency update that misses VER-62's bound | WP7.01, if one does | The update stays at its old version, with its review item |
 | ParaView's reading of three exported files, if no headless ParaView installs | WP7.11 | REV-285 stays open, carried to Phase 8 |
 | The paper's figure data (D6) | WP7.17 | The table holds the values the paper states in its text, and no curve |
@@ -230,7 +231,7 @@ uv run just docs
 | WP7.18 | 1 | VER-93: a renamed study keys as its twin, each renamed field reads its twin's array, a clash is refused at resolution and a `v0.6` file reads as its upgrade |
 | WP7.06 | 1 | The moved numbers' tests, a 3D scene's against the solved field at its nodes among them; VER-61 |
 | WP7.07 | 1 | VER-61; VER-56 |
-| WP7.08 | 1, 2 | A test per door, proposed, beside VER-85 |
+| WP7.08 | 1, 2 | VER-94: a cone through each door of a shape against its closed form, a charge form written in the case conserving its charge, an installed stage walked and recorded, a reproduction reporting another version; beside VER-85 |
 | WP7.09 | 2 | VER-18, extended; VER-62 re-pinned; VER-80 |
 | WP7.10 | 2 | The reversal potential's benchmark, proposed |
 | WP7.11 | 1 | FR-28's export read back |
@@ -256,8 +257,8 @@ package merges, RUL-P7.1-8):
 4. **Every library error descends from the one base** and carries its case path and file (WP7.02).
 5. **The workbench computes no physical number** of the survey's list, nor a 3D scene's data (WP7.06; QR-13;
    RUL-7.06-1), by review, and **VER-61 holds**; a cycle goes to the author (H6).
-6. **A pore shape, a charge form and a stage from an installed package are found and named in the manifest**, each
-   with its test (WP7.08).
+6. **A pore shape through either door, a charge form written in the case and a stage from an installed package are
+   found and named in the manifest**, each with its test, and a reproduction reports one that differs (WP7.08; VER-94).
 7. **FR-28, FR-45, FR-46 and FR-48 each have their test**, FR-48's an analytic benchmark of Tier 2 within a
    tolerance its plan argues; FR-46's order within a band its plan argues, its bar holding the exact value where
    the benchmark has one.
