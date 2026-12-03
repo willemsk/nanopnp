@@ -271,7 +271,7 @@ private name or constant of the same module that nothing then reads; `uv run ruf
 - [x] 7. The callers and the pointers (D1, D7); done when the files of item 6, `tests/tier1/test_gui_screens.py`,
   `test_gui_settings.py`, `test_meso_charge.py`, `test_analysis.py` and `test_physics_model.py` pass, and
   `uv run just docs` builds. **Executor:** `general-purpose` on Sonnet, high effort
-- [ ] 8. The sweep (D6); done when the code and review say so. **Executor:** `general-purpose` on Sonnet, high
+- [x] 8. The sweep (D6); done when the code and review say so. **Executor:** `general-purpose` on Sonnet, high
   effort
 - [ ] 9. `changelog.d/wp7.07.md`, MOD-08's row of `docs/project/modularity-findings.md` and its Outcome in
   `docs/project/modularity.md`, `docs/guide/python.md` (`Session.inputs`), this plan's Outcome and
