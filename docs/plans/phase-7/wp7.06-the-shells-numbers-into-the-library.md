@@ -256,7 +256,7 @@ residues or within the tolerance. `tools.py` keeps the rounding and the warning'
 - [x] 6. `src/nanopnp/mesh/quality.py`, `gui/web/continuum_tools.py`, `gui/web/plane.py`,
   `tests/tier1/test_mesh_quality.py`: the quality bars (D5); done when `tests/tier1/test_mesh_quality.py`
   passes. **Executor:** main
-- [ ] 7. `src/nanopnp/structure/orient.py`, `gui/web/tools.py`, `tests/tier1/test_structure_axis.py`: the angles
+- [x] 7. `src/nanopnp/structure/orient.py`, `gui/web/tools.py`, `tests/tier1/test_structure_axis.py`: the angles
   and the membrane warning (D1, D6); done when `tests/tier1/test_structure_axis.py` passes. **Executor:** main
 - [ ] 8. `changelog.d/wp7.06.md`, this plan's Outcome and `docs/plans/phase-7/current.md` (D5, D8); done when the
   land's push gate passes. **Executor:** main
