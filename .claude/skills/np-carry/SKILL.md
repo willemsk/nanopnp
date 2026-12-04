@@ -116,8 +116,11 @@ first; a second failure at the same step is `BLOCKED`.
   unchanged, free text included.
 - `WORKER`: start the agent it names in the foreground, with its prompt unchanged: a project agent on
   its file's model and effort, another on the model named at `effort: "high"`. Pass the worker's reply.
-- `LANES`: start one `np-builder` per lane, both in one message, in the foreground, each with
-  `isolation: "worktree"` and its prompt unchanged (`.claude/workflow/lanes.md`, *The fan-out*). Then
+- `LANES`: start one `np-builder` per lane, both in one message, in the foreground
+  (`run_in_background: false`), each with `isolation: "worktree"` and its prompt unchanged
+  (`.claude/workflow/lanes.md`, *The fan-out*); where the land moved the head, put its sha in place
+  of the base in both prompts and in the joiner's answer. A worker's `NO WORKTREE` reply goes to the
+  joiner too, which builds that lane's items serially. Then
   start a fresh `np-builder` with §3's prompt after a hand-back, the answer being the base and both
   workers' replies unchanged; it joins the lanes and hands back `DONE` with `land: yes`.
 - `REVIEW`: where the block asks no `effort: medium` and the prompt ends `The hunt's findings: <to be

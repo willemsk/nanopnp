@@ -48,8 +48,9 @@ Items marked `main` stay in this session.
 
 **Lane items** (RUL-p722-1). An item whose executor names a lane is built in its lane's worktree, at
 once with the other lane's, and joined: where the first unticked item is a lane item and the join
-item is unticked, read `.claude/workflow/lanes.md` and follow its *The fan-out* and *The join*. A
-helper of `/np-carry` hands back `LANES` at the fan-out. A lane item left unticked after the join is
+item is unticked, read `.claude/workflow/lanes.md` and follow its *The fan-out*, or, where the lanes'
+replies are in your prompt or your hand-off note, its *The join*. A helper of `/np-carry` hands back
+`LANES` at the fan-out. A lane item left unticked after the join is
 built here, serially.
 
 ## How the work lands
