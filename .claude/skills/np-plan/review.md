@@ -59,6 +59,8 @@ for step 3.
    its test files or "the land's push gate", never "Tier 2" or "the carried tests" alone, or for an
    item outside the test scope "the code and review say so"; an implementer
    can write it without opening a file the plan does not name or choosing between two behaviours.
+   Where the plan has lanes, no file is written by both, no lane item reads the other lane, and the
+   `Lanes` row's estimates meet `.claude/workflow/lanes.md`'s *Does it pay*.
 5. Each verification row says how its test gets the object it checks; a decision that says *never*,
    *always* or *every* has one assertion per point of failure; each claimed in-scope `VER-`/`VAL-` has
    its row.

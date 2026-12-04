@@ -55,7 +55,7 @@ The commit gate's development selection, Tier 1 with `-n auto` on the host's 4 c
 alone and **383 s and 409 s** when two worktrees ran it at the same time: 1.6 to 1.8 times as long.
 The tests share the cores, so lanes save little of the gates' time; what they save is the agents' own
 working time between gates. A third lane would slow each gate further, so a build runs at most two
-(the lanes chore's ruling).
+(RUL-p722-3).
 
 [^probe]: Two agents of 4 December 2026 on the claude.ai cloud host (Linux, 4 cores, 15 GB), Claude
     Code 2.1.336, on Haiku 5.5, started in one message with `isolation: "worktree"` at commit

@@ -128,6 +128,13 @@ R11): `main`, or a sub-agent type and model, for example `general-purpose` on So
 - An item that needs judgement on normative text, physics or numerics stays `main`.
 - *Implementation details* covers a Haiku item in full, so that the item chooses nothing.
 
+**Lanes** (RUL-p722-1 to RUL-p722-3). Where the author answered "Lanes where they pay", read
+`.claude/workflow/lanes.md`, and once the items are drafted, judge whether they split into two lanes
+and whether the split pays, as its *Can it be split* and *Does it pay* say. Either way, write the
+`Lanes` row of `### Decisions` and, for a split, the lane executors, the join item and the lanes'
+table, as its *What the plan writes* says. Where the author answered "Serial", the row says so and
+nothing else changes.
+
 The plan commits no tests. The implementer writes each test with its item, from the *Verification*
 rows. If a decision says *never*, *always* or *every*, its verification row lists each point of failure,
 with one assertion each. An oracle looser than its decision is a defect.

@@ -52,6 +52,10 @@ and one that goes on before the draft after a `WORKER`, a `RUN` or a resumption.
 `model: "opus"` and `effort: "xhigh"` on those calls, and name the choice in the first helper's
 prompt, for its note's **Decided**.
 
+**The lanes** (RUL-p722-1). In the same `AskUserQuestion` call, ask the second question of
+`.claude/workflow/lanes.md`, *The question*: whether the build runs in parallel lanes where they pay.
+Name the answer in the first helper's prompt beside the model.
+
 **A follow-up's model** (RUL-p683-1). Every `np-planner` after the draft's commit, after an `ASK`, a
 `WORKER`, a `RUN` or a failed land, on resuming from the plan's hand-off note, or for a change the
 author asks on the plan's PR, starts on the model the author picks for it: ask with `AskUserQuestion`
@@ -111,6 +115,10 @@ first; a second failure at the same step is `BLOCKED`.
   unchanged, free text included.
 - `WORKER`: start the agent it names in the foreground, with its prompt unchanged: a project agent on
   its file's model and effort, another on the model named at `effort: "high"`. Pass the worker's reply.
+- `LANES`: start one `np-builder` per lane, both in one message, in the foreground, each with
+  `isolation: "worktree"` and its prompt unchanged (`.claude/workflow/lanes.md`, *The fan-out*). Then
+  start a fresh `np-builder` with §3's prompt after a hand-back, the answer being the base and both
+  workers' replies unchanged; it joins the lanes and hands back `DONE` with `land: yes`.
 - `REVIEW`: where the block asks no `effort: medium` and the prompt ends `The hunt's findings: <to be
   added>`, first run the hunt on the landed head as `np-ship/wp.md` §4 says, directly, never inside
   an `Agent`, and put its findings on that line (§8.2.61 BK1, BK2); a review at medium effort runs no
@@ -142,7 +150,7 @@ first; a second failure at the same step is `BLOCKED`.
     the branch from `origin/main` (`git fetch origin main`, `git checkout -B <branch> origin/main`),
     unsubscribe from the plan's PR and start implement; the first `np-builder`'s prompt ends
     `The branch restarted from origin/main; its first hand-back lands with lease <the noted sha>.`
-  - **implement**: a `DONE` at a checkpoint starts a fresh `np-builder` with §3's prompt after a
+  - **implement**: a `DONE` at a checkpoint or a join starts a fresh `np-builder` with §3's prompt after a
     hand-back, its note and `Start at item <k>.` for the next item; the last `DONE` starts the ship.
   - **ship**: print its report, cancel the check-in and stay subscribed. On the merge, or on the
     author's word, start a fresh `np-shipper`, whose `np-ship/wp.md` §0 goes to *7. After the merge*.
@@ -158,7 +166,7 @@ implement helper that read over 10,000 words of project text before its first ed
 
 ## 6. The rules
 
-- One helper at a time.
+- One helper at a time, but a `LANES` hand-back's two workers, which run together.
 - A helper may run on after `Agent` returns: end the turn and wait for its hand-back. If a stop hook
   then asks for a commit or a push, make neither: the tree is the helper's until it hands back.
 - Read nothing of a helper's but its hand-backs, its note and the plan's ticks.

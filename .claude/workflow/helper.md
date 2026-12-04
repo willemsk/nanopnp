@@ -6,6 +6,7 @@
 |---|---|
 | ask the author | hands back `ASK` |
 | give an item or a read to an agent | hands back `WORKER` |
+| start a plan's two lanes (`lanes.md`, *The fan-out*) | hands back `LANES` |
 | run `/code-review`, start `np-reviewer` | hands back `REVIEW`, the main session running the hunt |
 | wait for CI, schedule a check-in | hands back `WAIT` |
 | gate and push, run `just land` | commits, and hands back with `land: yes` |
@@ -75,6 +76,8 @@ pushed at that sha, its `HEAD`.
   `AskUserQuestion`'s shape, as `.claude/workflow/author.md` writes them.
 - `WORKER`: `agent: <type>`, `model: <name>` (none for a project agent, whose file sets it), then the
   worker's whole prompt.
+- `LANES`: `base: <sha>`, then for each lane, in the join's order, `lane: <L>` and the worker's whole
+  prompt, as `lanes.md`'s *The fan-out* writes it. The next helper joins (`lanes.md`, *The join*).
 - `REVIEW`: `agent: np-reviewer`, `effort: medium` for the review of a finding the author pulled in
   (§8.2.56 BF8) or of a small finding fixed after the review (§8.2.58 BH1), then the reviewer's whole
   prompt. A full review's prompt ends `The hunt's findings: <to be added>`: the main session runs the

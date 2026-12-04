@@ -26,7 +26,11 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
    pull requests' titles (`list_pull_requests`, or `gh api "repos/{owner}/{repo}/pulls?state=open"`; a
    cloud session's `gh` reaches no GraphQL, which `gh pr` uses): where one already makes this change,
    stop and name it.
-4. Make the change. A change to specified behaviour edits its clause in the same commit
+4. **Lanes** (RUL-p722-1). Where the change will touch `src/` or `tests/`, first ask the author
+   whether it is built in parallel lanes where they pay, as `.claude/workflow/lanes.md`'s *The
+   question* says. On "Lanes where they pay", split the change into its pieces and judge the split
+   by that file's *Can it be split* and *Does it pay*; where it holds, build the lanes by its *The
+   fan-out* and *The join*, this session joining. Make the change. A change to specified behaviour edits its clause in the same commit
    (`CLAUDE.md`); `src/` changes keep the test scope (§8.2.13 N1) and, for a public-surface break,
    its changelog note, `changelog.d/<name>.md`. A choice for the author follows
    `.claude/workflow/author.md`. A ruling goes to the chore's own record,
