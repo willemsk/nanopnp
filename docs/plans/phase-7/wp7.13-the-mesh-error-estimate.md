@@ -268,7 +268,7 @@ command, its table and cost. `changelog.d/wp7.13.md`; `knowledge/log.d/2026-12-0
 - [x] 5. `api/sweep.py`, `api/session.py`, `cli/sweeping.py`, `cli/reading.py`, `tests/tier1/test_sweep_cli.py`:
   the method, the command and the table (D1); done when `tests/tier1/test_sweep_cli.py` passes.
   **Executor:** main
-- [ ] 6. Compaction checkpoint. **Executor:** main
+- [x] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. `tests/tier2/test_mesh_error.py`, `tests/data/ledger.json`: mark (d) and the command's smoke test (D1,
   D6), then `uv run just ledger`; done when `tests/tier2/test_mesh_error.py` passes. **Executor:** main
 - [ ] 8. REV-286's trial, the knowledge concept, the two guides and the notes (D7); done when the land's push
