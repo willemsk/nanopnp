@@ -578,6 +578,14 @@ corrections are evaluated with, and the gradient of `∂ε_r/∂c_i` in the Nern
 takes its `d` part in the same way. NUM-28's `f_KH` takes the same gradient, so the split sums to the
 Maxwell stress with a wall fit as without one. `willems2020_nacl` has no such fit.
 
+NOTE (PHY-23, the decrement's order; RUL-7.12-2): the Nernst–Planck term's drift, `D_i ∇μ̃_ex,i` with
+`μ̃_ex,i = −|∇φ̃|² (∂ε̃_r/∂c̃_i)/(2S)`, takes the potential's second derivatives, which a discrete potential
+holds less accurately than its values or its gradient. Under P2 elements the concentrations whose flux carries
+the drift therefore converge in L² at second order, where VER-18 gives them the third, while the potential and
+the flow keep the third: measured at WP7.12's plan, 2.09 and 1.93 for the two ions between 0.2 and 0.1 nm, and
+2.04 and 2.00 between 0.1 and 0.05 nm. VER-98 holds the concentrations to that order. The order is the term's
+construction, not a fault.
+
 **PHY-24.** Poisson–Boltzmann SHALL be implemented as a distinct model, not as the PNP solver
 evaluated at zero bias (see PHY-14 and ADR-005).
 

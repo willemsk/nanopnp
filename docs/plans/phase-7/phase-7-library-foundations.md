@@ -158,11 +158,12 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.11](wp7.11-the-tolerances-argued-and-the-exports.md), the tolerances argued and the exports (FR-28; IF-07; NUM-08; NUM-16; VER-03; VER-49; VER-96; VER-97; RUL-7.11-1 to RUL-7.11-4; REV-41; REV-45; REV-182; REV-225; REV-232; REV-7.04-1; REV-7.05-1), 4 December 2026 | An export's schema is `nanopnp/export/v0.8`, and a third-order run's is a `.vtu` with a `.json` sidecar. `wall_current_A` is measured, gates nothing and moves no reported number. REV-285 is `fixed` on a headless ParaView 5.13.3's reading of the exports (RUL-7.11-4). No stored key moved |
 
-### WP7.12 — The verification ledger (FR-45; BC9; REV-6.17-2)
+### WP7.12 — The verification ledger (FR-45; BC9; REV-6.17-2; RUL-7.12-1 to RUL-7.12-3)
 
-A page generated from the tests: each term and correction, its analytic case, its measured error. A manufactured
-solution with a varying density and one with PHY-23's switch, so that no shipped term reads unverified. Proposed:
-both in Tier 2, at VER-18's order.
+A page generated from the tests: each term and correction, its analytic case, its measured error, the numbers
+stored beside the tests and checked on each push (RUL-7.12-1). VER-18's varying density is NUM-04's case; VER-98
+proves PHY-23's two terms, the concentrations at second order as measured (RUL-7.12-2); VER-99 proves the
+corrections by a solve (RUL-7.12-3). No shipped term reads unverified. [The plan](wp7.12-the-verification-ledger.md).
 
 ### WP7.13 — The mesh-error estimate (FR-46; BC9; REV-286)
 
@@ -232,7 +233,7 @@ uv run just docs
 | WP7.09 | 1, 2 | VER-18, a second solution with a varying density and the term on; VER-22, a charge in the fluid; VER-62 re-pinned within 10⁻³ (RUL-7.09-3); VER-80's seventh walk; VER-81; VER-82 |
 | WP7.10 | 1, 2 | VER-95: the reversal potential, searched and read from a sweep, against Planck's junction and the electrodes' term; the slope conductance against a sweep's members; the ladder's top against a cold solve |
 | WP7.11 | 1, 2 | VER-96, a completed run's export read back against its fields file and case file, a third-order field held exactly, and each ion's current into the wall against its closed form; VER-97, that current falling with the wall's mesh; NUM-16's floor in `tests/tier2/test_ladder.py` |
-| WP7.12 | 2 | Two manufactured solutions, proposed; VER-03 |
+| WP7.12 | 1, 2 | VER-98 and VER-99, two manufactured solutions (RUL-7.12-2, RUL-7.12-3); the ledger's comparison and its guard over the cases (FR-45; RUL-7.12-1) |
 | WP7.13 | 2 | The observed order and the bar on VER-14, VER-16 and VER-18, and the order on VER-17's idealised pore, proposed (Appendix A's FR-46 row) |
 | WP7.14, WP7.16 | none new | Reviewed; VER-62 |
 | WP7.15 | 2 | VER-62's walks at the trial's marks |
