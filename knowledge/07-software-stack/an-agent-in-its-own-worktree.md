@@ -1,0 +1,66 @@
+---
+type: Library Behaviour
+title: An agent in its own worktree
+description: What an agent that the Agent tool starts with worktree isolation gets on the cloud host, what it lacks until it syncs the environment, and what two commit gates cost when they run at once, which sets how many lanes a build may run.
+tags:
+- software
+- library-behaviour
+- workflow
+sources:
+- id: lanes-chore
+  resource: .claude/workflow/lanes.md
+  title: The lanes of a build
+generated:
+  by: claude-code/0.8.0-alpha.10
+  at: '2026-12-04T00:00:00Z'
+tested_with:
+  claude-code: 2.1.336
+---
+
+## An agent in its own worktree
+
+A build may run two groups of work items at once, each in an agent of its own copy of the repository
+(`.claude/workflow/lanes.md`; `SPECIFICATION.md` §8.4.4). The `Agent` tool's `isolation: "worktree"`
+gives that copy. Probed with two `general-purpose` agents started together in the background, and the
+commit gate run on their trees. [verified][^probe]
+
+### What the agent gets
+
+- **A worktree of the session's commit.** Each agent ran in
+  `<checkout>/.claude/worktrees/agent-<id>`, on a new branch `worktree-agent-<id>` at the main
+  session's `HEAD`, with the main checkout's `.git` as its common directory. `.gitignore` ignores
+  `.claude/worktrees/`, so the main checkout's ruff, mypy and pytest do not read it.
+- **The commit gate, on its own tree.** A `git commit` in the worktree ran `.claude/hooks/gate.sh`,
+  which gated the worktree's tree, not the main checkout's, and wrote its line to the worktree's own
+  `<git dir>/nanopnp-gate.log` (the payload's `cwd`, as WP32 made it).
+- **Its own `src/`.** `uv run python -c "import nanopnp"` imported the worktree's
+  `src/nanopnp/__init__.py`, from a `.venv` in the worktree.
+- **A guard on its git commands.** A compound shell command that holds `git` and a command
+  substitution was refused as "too complex to verify"; plain git commands ran.
+
+### What it lacks
+
+- **The extras.** A fresh worktree has no `.venv`. Its first `uv run` built one without the extras,
+  and the gate failed at collection on `ModuleNotFoundError: No module named 'shapely'`. After
+  `uv sync --all-extras --frozen`, which took 0.7 s from the warm cache, the gate passed. So a worker
+  syncs first.
+- **A clean-up.** A worktree whose agent changed a file is kept, locked, with its branch: the main
+  session removes it with `git worktree remove --force` and `git branch -D` once its commits are taken.
+  Two worktrees with their environments took about 2 GB of the session's disk; most of each `.venv`
+  is linked from uv's cache.
+
+### Two commit gates at once
+
+The commit gate's development selection, Tier 1 with `-n auto` on the host's 4 cores, took **233 s**
+alone and **383 s and 409 s** when two worktrees ran it at the same time: 1.6 to 1.8 times as long.
+The tests share the cores, so lanes save little of the gates' time; what they save is the agents' own
+working time between gates. A third lane would slow each gate further, so a build runs at most two
+(the lanes chore's ruling).
+
+[^probe]: Two agents of 4 December 2026 on the claude.ai cloud host (Linux, 4 cores, 15 GB), Claude
+    Code 2.1.336, on Haiku 5.5, started in one message with `isolation: "worktree"` at commit
+    `18360d6`. Each listed its worktree, tried a Markdown commit (refused at the gate's `pytest
+    (records)` for want of `shapely`) and imported `nanopnp`. The gate's times are the worktrees'
+    `nanopnp-gate.log` `hook development` lines, from `gate.sh` fed a commit payload whose `cwd` was
+    each worktree, after `uv sync --all-extras --frozen` and a one-line change to
+    `src/nanopnp/__init__.py`: one run alone, then the two together.
