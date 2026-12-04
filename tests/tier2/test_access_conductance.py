@@ -2,6 +2,7 @@
 
 import logging
 import math
+from collections.abc import Callable
 
 import pytest
 
@@ -102,10 +103,14 @@ def analytic_S() -> float:
 # QR-01
 @pytest.mark.parametrize("radius_nm", RESERVOIR_RADII_NM)
 def test_ver17_access_conductance_matches_maxwell_hall(
-    conductances: dict[float, float], analytic_S: float, radius_nm: float
+    conductances: dict[float, float],
+    analytic_S: float,
+    radius_nm: float,
+    ledger: Callable[[str, str, str, float, float], None],
 ) -> None:
     measured = conductances[radius_nm]
     error = abs(measured - analytic_S) / analytic_S
+    ledger("VER-17", "conductance", "error", error, TOLERANCE)
     logger.info(
         "R = %.0f nm: G = %.6e S against %.6e S, %.2f %%",
         radius_nm,

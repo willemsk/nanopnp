@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +32,23 @@ REL_TOL = 5e-4  # the published check values are quoted to four significant figu
 FAR_FROM_WALL_NM = 50.0  # f^w is 1 to machine precision well away from the wall
 
 
+def _distance(
+    ledger: Callable[[str, str, str, float, float], None],
+    case: str,
+    quantity: str,
+    value: float,
+    reference: float,
+    *,
+    rel: float | None = None,
+    absolute: float | None = None,
+) -> None:
+    if rel is not None:
+        ledger(case, quantity, "error", abs(value - reference) / abs(reference), rel)
+    else:
+        assert absolute is not None
+        ledger(case, quantity, "error", abs(value - reference), absolute)
+
+
 @pytest.fixture(scope="module")
 def epnpns() -> Electrolyte:
     return Electrolyte.from_parameter_file("willems2020_nacl")
@@ -43,8 +61,14 @@ def classical() -> Electrolyte:
     )
 
 
-def test_ver03_ion_wall_function_check_values() -> None:
+def test_ver03_ion_wall_function_check_values(
+    ledger: Callable[[str, str, str, float, float], None],
+) -> None:
     wall = models.create("willems2020_nacl", "diffusivity", "Na+", concentration=False)
+    _distance(ledger, "VER-03", "fw.P1", wall.parameters["fw.P1"], 6.2, rel=1e-6)
+    _distance(ledger, "VER-03", "fw.P2", wall.parameters["fw.P2"], 0.01, rel=1e-6)
+    _distance(ledger, "VER-03", "f_w at d=0", wall.evaluate(0.0, 0.0), 0.0601, rel=REL_TOL)
+    _distance(ledger, "VER-03", "f_w at d=0.75 nm", wall.evaluate(0.0, 0.75), 0.9910, absolute=5e-5)
     assert wall.parameters["fw.P1"] == pytest.approx(6.2)  # 1/nm; not 62, not 0.62
     assert wall.parameters["fw.P2"] == pytest.approx(0.01)  # nm, and the offset is PLUS
     # Each published value is held to half a unit of its last digit; 0.0601's REL_TOL is tighter.
@@ -52,16 +76,47 @@ def test_ver03_ion_wall_function_check_values() -> None:
     assert wall.evaluate(0.0, 0.75) == pytest.approx(0.9910, abs=5e-5)
 
 
-def test_ver03_viscosity_wall_function_check_values(epnpns: Electrolyte) -> None:
+def test_ver03_viscosity_wall_function_check_values(
+    epnpns: Electrolyte, ledger: Callable[[str, str, str, float, float], None]
+) -> None:
     eta_wall = models.create("willems2020_nacl", "viscosity", concentration=False)
+    _distance(
+        ledger, "VER-03", "1/eta_w at d=0", 1.0 / eta_wall.evaluate(0.0, 0.0), 0.3790, absolute=5e-5
+    )
+    _distance(
+        ledger,
+        "VER-03",
+        "1/eta_w at d=1.45 nm",
+        1.0 / eta_wall.evaluate(0.0, 1.45),
+        0.9876,
+        absolute=5e-5,
+    )
     assert 1.0 / eta_wall.evaluate(0.0, 0.0) == pytest.approx(0.3790, abs=5e-5)
     assert 1.0 / eta_wall.evaluate(0.0, 1.45) == pytest.approx(0.9876, abs=5e-5)
     assert eta_wall.evaluate(0.0, 0.0) > 1.0
 
 
 # PHY-12, PHY-13
-def test_ver03_bulk_properties_at_the_validity_limit(epnpns: Electrolyte) -> None:
+def test_ver03_bulk_properties_at_the_validity_limit(
+    epnpns: Electrolyte, ledger: Callable[[str, str, str, float, float], None]
+) -> None:
     c, d = 5.3, FAR_FROM_WALL_NM
+    _distance(ledger, "VER-03", "eta at 5.3 M", epnpns.viscosity(c, d), 1.752e-3, absolute=5e-7)
+    _distance(ledger, "VER-03", "rho at 5.3 M", epnpns.mass_density(c), 1194.0, absolute=0.5)
+    _distance(
+        ledger, "VER-03", "eps at 5.3 M", epnpns.relative_permittivity(c), 42.67, absolute=5e-3
+    )
+    _distance(
+        ledger,
+        "VER-03",
+        "D_Na at 5.3 M",
+        epnpns.diffusivity("Na+", c, d),
+        8.113e-10,
+        absolute=5e-14,
+    )
+    _distance(
+        ledger, "VER-03", "D_Cl at 5.3 M", epnpns.diffusivity("Cl-", c, d), 1.071e-9, absolute=5e-13
+    )
     assert epnpns.viscosity(c, d) == pytest.approx(1.752e-3, abs=5e-7)
     assert epnpns.mass_density(c) == pytest.approx(1194.0, abs=0.5)
     assert epnpns.relative_permittivity(c) == pytest.approx(42.67, abs=5e-3)
@@ -78,16 +133,30 @@ def test_ver03_properties_are_capped_above_the_validity_range(epnpns: Electrolyt
         )
 
 
-def test_ver04_nernst_einstein_holds_at_infinite_dilution(epnpns: Electrolyte) -> None:
+def test_ver04_nernst_einstein_holds_at_infinite_dilution(
+    epnpns: Electrolyte, ledger: Callable[[str, str, str, float, float], None]
+) -> None:
+    _distance(ledger, "VER-04", "V_T", thermal_voltage(), 25.693e-3, rel=1e-4)
     assert thermal_voltage() == pytest.approx(25.693e-3, rel=1e-4)
     for name, expected in (("Na+", 5.1922e-8), ("Cl-", 7.9089e-8)):
         ion = epnpns.ion(name)
+        _distance(ledger, "VER-04", f"mu_0 {name}", ion.mobility_0, expected, rel=REL_TOL)
+        _distance(
+            ledger,
+            "VER-04",
+            f"mu {name} at 0 M",
+            epnpns.mobility(name, 0.0, FAR_FROM_WALL_NM),
+            expected,
+            rel=REL_TOL,
+        )
         assert ion.mobility_0 == pytest.approx(expected, rel=REL_TOL)
         assert epnpns.mobility(name, 0.0, FAR_FROM_WALL_NM) == pytest.approx(expected, rel=REL_TOL)
 
 
 # PHY-14
-def test_ver05_einstein_ratio_drifts_with_concentration(epnpns: Electrolyte) -> None:
+def test_ver05_einstein_ratio_drifts_with_concentration(
+    epnpns: Electrolyte, ledger: Callable[[str, str, str, float, float], None]
+) -> None:
     v_t = thermal_voltage()
     tables = {
         "Na+": (1.208, 1.468, 1.665, 1.818),
@@ -103,7 +172,8 @@ def test_ver05_einstein_ratio_drifts_with_concentration(epnpns: Electrolyte) -> 
         assert ratios == sorted(ratios), (
             f"{name}: D/mu should rise monotonically with concentration"
         )
-        for ratio, table_val in zip(ratios, expected, strict=True):
+        for c, ratio, table_val in zip((0.15, 1.0, 3.0, 5.3), ratios, expected, strict=True):
+            _distance(ledger, "VER-05", f"D/mu {name} at {c} M", ratio, table_val, absolute=1e-3)
             assert abs(ratio - table_val) <= 1e-3, f"{name}: {ratio} != {table_val}"
 
 
