@@ -172,8 +172,9 @@ implement helper that read over 10,000 words of project text before its first ed
 ## 6. The rules
 
 - One helper at a time, but a `LANES` hand-back's two workers, which run together.
-- A helper may run on after `Agent` returns: end the turn and wait for its hand-back. If a stop hook
-  then asks for a commit or a push, make neither: the tree is the helper's until it hands back.
+- A helper, a worker or the reviewer may run on after `Agent` returns: end the turn and wait for its
+  hand-back or reply, and pass no launch notice as one. If a stop hook then asks for a commit or a
+  push, make neither: the tree is the agent's until it hands back.
 - Read nothing of a helper's but its hand-backs, its note and the plan's ticks.
 - The helpers commit and this session lands (§8.2.56 BF11): it runs `just land` and waits, and
   starts no helper or agent while a land or a `RUN` runs.

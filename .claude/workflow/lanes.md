@@ -92,15 +92,18 @@ lanes' replies are in hand. A session that holds them, in its prompt or its hand
    An agent may still start in the background: on this host a project agent asked for
    `run_in_background: false` did (the knowledge note above). Then wait for both workers' completion
    notices, ending the turn between them, and touch neither the tree nor the branch until both
-   replies are in; the join never starts on one.
+   replies are in; the join never starts on one. A stop hook that asks meanwhile to go on with an
+   item, a commit or a push is answered by ending the turn again. A worker that ends with neither a
+   `LANE` nor a `NO WORKTREE` reply was cut short: once both have ended, run this fan-out again from
+   step 1.
 
    A chore has no plan: its prompt names, in place of the plan's items, the lane's pieces in order,
    the files each writes and the test files that check it, and its PR body records the split.
 3. Under `/np-carry`, the `np-builder` that reaches the fan-out hands back `LANES` with the two
    prompts (`helper.md`), its note's **Next** being the join; the main session starts them as step 2
    says, and passes both replies unchanged to a fresh `np-builder`, which joins. A helper that
-   resumes from that note without the replies, the session having been cut short, runs this
-   fan-out again from step 1.
+   resumes from that note without the replies, the session having been cut short, or with a reply
+   that is neither `LANE` nor `NO WORKTREE`, runs this fan-out again from step 1.
 
 A host whose `Agent` cannot start a worktree, or a worker that replies `NO WORKTREE`, has the lane
 items built serially, lane A then B, and the join item only ticks.
