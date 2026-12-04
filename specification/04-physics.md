@@ -38,6 +38,8 @@ DPhPC bilayer of thickness 2.8 nm.
 | `φ` | electric potential | V |
 | `V_bias` | applied bias on `Γ_w,t` | V |
 | `c_i`, `c_bulk` | concentration of ion *i*; reservoir value | mol m⁻³ |
+| `c_i,cis`, `c_i,trans` | each reservoir's value of `c_i`, both `c_bulk` unless they differ (PHY-09's NOTE) | mol m⁻³ |
+| `E_rev` | reversal potential, the `V_bias` at which the current vanishes (NUM-27) | V |
 | `u`, `p`, `σ` | fluid velocity; pressure; stress tensor | m s⁻¹; Pa; Pa |
 | `J_i`, `β_i` | molar flux of ion *i*; its steric flux vector | mol m⁻² s⁻¹; m⁻¹ |
 | `Φ` | packing fraction `Σ_j N_A a_j³ c_j` | 1 |
@@ -161,8 +163,8 @@ including one without the other is thermodynamically inconsistent.
 
 | Boundary | φ | c_i | u, p |
 |---|---|---|---|
-| `Γ_w,c` (cis) | `φ = 0` | `c_i = c_bulk` | `σ·n = 0` (no normal stress) |
-| `Γ_w,t` (trans) | `φ = V_bias` | `c_i = c_bulk` | `σ·n = 0` |
+| `Γ_w,c` (cis) | `φ = 0` | `c_i = c_i,cis` | `σ·n = 0` (no normal stress) |
+| `Γ_w,t` (trans) | `φ = V_bias + V_T ln(c_Cl,trans / c_Cl,cis)` | `c_i = c_i,trans` | `σ·n = 0` |
 | `Γ_p+m` (fluid to protein, fluid to membrane) | continuity of `n·D`, `D = ε_0 ε_r ∇φ`; on the wall of an idealised pore where `σ_s` is set, `n·(D_s − D_f) = σ_s`, `n` from solid to electrolyte (NOTE below) | `n·J_i = 0` | `u = 0` (no-slip) |
 | `Γ_m` (exterior membrane boundary) | `n·D = 0` (zero charge) | not solved | not solved |
 | Analyte surface (when present) | dielectric interface, optional `σ_s` | `n·J_i = 0` | `u = 0` |
@@ -181,6 +183,24 @@ the volume terms (`2π r ds` against `2π r dr dz`; where the `2π` is dropped i
 added once to the one expression of the forms. It is an input, not a correction (PHY-22): it is recorded with the case's
 inputs and is no deviation, and `0`, its default, adds no term, so a case without it solves exactly
 as before. The concentrations and the flow see it only through `φ`. VER-77 checks it.
+
+NOTE (unequal reservoirs, PHY-09, FR-48, NUM-24; RUL-7.10-1): each reservoir's boundary holds the bulk of its own
+salt, `c_i,cis` from `electrolyte.concentration_M` and `c_i,trans` from `electrolyte.trans_concentration_M`
+(§5.3.1); without the latter both are `c_bulk`, the logarithm vanishes and the table is the validated model's. The
+bias is applied between two Ag/AgCl electrodes, each in its reservoir's bulk and reversible to chloride:
+`AgCl + e⁻ ⇌ Ag + Cl⁻` holds the metal at `φ_M − φ_S = E° − V_T ln c_Cl` against its solution. With the metals at
+`0` and `V_bias`, the cis-referenced bias, the solutions differ by `φ_S,trans − φ_S,cis = V_bias + V_T
+ln(c_Cl,trans/c_Cl,cis)`, the table's trans row; `E°` cancels and the gauge is free, so under
+`boundary_conditions.ground: trans` (NUM-24's NOTE) the term enters on cis, with the opposite sign, and the
+difference is the same. The current vanishes where that difference equals the junction's zero-current potential
+`E_j`, so `E_rev = E_j − V_T ln(c_Cl,trans/c_Cl,cis)`. For an uncharged pore and a 1:1 salt whose double layer is
+thin, Planck's junction gives `E_j = −t V_T ln(c_trans/c_cis)`, `t = (D₊⁰ − D₋⁰)/(D₊⁰ + D₋⁰)`, and `E_rev = −(1 +
+t) V_T ln(c_trans/c_cis)` (VER-95); for NaCl at 1 and 3 M, −22.37 mV, of which the junction's is +5.85 mV.
+Concentrations stand for activities: at molar salt the electrodes' term is then off
+by a few millivolts, and a measured reversal potential from which the electrodes' term was subtracted differs
+from `E_rev` by that whole term. An electrolyte with no species `Cl-` has no such electrode, and SHALL be refused
+beside `trans_concentration_M`. The flow's rows are unchanged: no osmotic or pressure difference between the
+reservoirs is modelled.
 
 ### 4.3 Empirical corrections
 
