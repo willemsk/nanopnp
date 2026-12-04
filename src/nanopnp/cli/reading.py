@@ -243,9 +243,17 @@ def _mesh_error_lines(
     columns: Mapping[str, str],
 ) -> list[str]:
     by_index = {int(row["index"]): row for row in rows}
-    held = [key for key in paths if key != "numerics.mesh.size_scale"]
+    entries = list(summary.get("mesh_error", []))
+    # Whatever moves along a ladder, the size scale however its axis is written, is no held value.
+    varying = {
+        key
+        for entry in entries
+        for key in paths
+        if len({_cell(dict(by_index[int(i)]["assignments"]).get(key)) for i in entry["line"]}) > 1
+    }
+    held = [key for key in paths if key not in varying and key != "numerics.mesh.size_scale"]
     body: list[list[str]] = []
-    for entry in summary.get("mesh_error", []):
+    for entry in entries:
         first = dict(by_index[int(entry["line"][0])]["assignments"])
         value, bar = entry["value"], entry["bar"]
         relative = abs(bar / value) if value else None

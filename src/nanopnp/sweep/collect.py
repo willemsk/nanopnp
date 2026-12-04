@@ -13,7 +13,6 @@ from nanopnp.core.errors import EXIT_GATE, InvalidValueError, MissingFileError, 
 from nanopnp.core.hashing import Canonicalisable, canonical, decode_floats
 from nanopnp.io.artefact import SWEEP_SCHEMA, SweepArtefact
 from nanopnp.io.store import atomic_write_bytes
-from nanopnp.pipeline.checks import element_order
 from nanopnp.post.mesh_error import FLOOR_TIMES_RTOL, MIN_GROWTH, estimate
 from nanopnp.post.outputs import ALWAYS_KEYS
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, read_plan
@@ -172,8 +171,9 @@ def _mesh_errors(
 ) -> tuple[list[dict[str, Canonicalisable]], list[str]]:
     produced: list[dict[str, Canonicalisable]] = []
     notes: list[str] = []
-    base = plan.base_case() if plan.ladders else None
-    for ladder in plan.ladders:
+    for ladder, rtol, order in zip(
+        plan.ladders, plan.ladder_rtols, plan.ladder_element_orders, strict=True
+    ):
         where = f"no mesh error on the ladder {list(ladder)}"
         members = [rows.get(index) for index in ladder]
         missing = [
@@ -201,15 +201,14 @@ def _mesh_errors(
                 "times, too little a step to read an order from"
             )
             continue
-        case = plan.case(ladder[0], base=base)
-        floor = FLOOR_TIMES_RTOL * case.numerics.nonlinear.rtol
-        orders = case.numerics.elements
-        order = max(
-            element_order(orders.phi, "phi"),
-            element_order(orders.c, "c"),
-            element_order(orders.u, "u"),
-        )
-        for name, values in _ladder_quantities(counted):
+        floor = FLOOR_TIMES_RTOL * rtol
+        quantities = _ladder_quantities(counted)
+        if not quantities:
+            notes.append(
+                f"{where}: its members record no number to estimate; the case's outputs ask "
+                "for none"
+            )
+        for name, values in quantities:
             try:
                 found = estimate(values, elements, floor=floor, element_order=order)
             except InvalidValueError as error:
@@ -255,6 +254,8 @@ def _number(value: Canonicalisable) -> float | None:
 def _why_uncounted(member: MemberResult | None) -> str:
     if member is None or member.status != "ok":
         return _why(member)
+    if member.quantities is None:
+        return "recorded no quantities"
     return "recorded no element count"
 
 
