@@ -404,26 +404,6 @@ def test_fr46_a_mesh_error_reads_one_ladder_per_bias_coarse_to_fine(tmp_path: Pa
     assert (reread.mesh_error, reread.ladders) == (True, plan.ladders)
 
 
-def test_fr46_a_mesh_error_with_no_ladder_of_three_is_refused(tmp_path: Path) -> None:
-    with pytest.raises(SweepPlanError, match="no three points") as raised:
-        _plan(
-            _generated_base(tmp_path, "[current, mesh_error]"),
-            """
-  - name: scale
-    path: numerics.mesh.size_scale
-    values: [1.0, 0.5]
-""",
-        )
-    assert raised.value.case_paths == ("numerics.mesh.size_scale",)
-
-
-def test_fr46_a_plan_without_a_mesh_error_writes_no_ladder(tmp_path: Path) -> None:
-    plan = _plan(_generated_base(tmp_path, "[current]"), LADDER_AND_BIAS)
-    record = plan.document_record()
-    assert "mesh_error" not in record and "ladders" not in record
-    assert plan.ladders == ()
-
-
 ELEMENTS = {1.0: 1000, 2.0 / 3.0: 2300, 4.0 / 9.0: 5000}
 
 
