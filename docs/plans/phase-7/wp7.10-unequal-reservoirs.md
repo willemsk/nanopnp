@@ -239,7 +239,7 @@ members' currents and `I′` the slope between the two that bracket the crossing
   > 1.2815 × 10⁻¹⁰ A is the same climb without D1's term, `V_T ln 0.2` = −41.3 mV: with it dropped the build
   > gives 1.28152805 × 10⁻¹⁰ A. `pipeline/reservoirs.py` holds the reservoirs' checks, which keeps
   > `pipeline/checks.py` within MOD-13's bound.
-- [ ] 3. `post/qoi.py`, `post/stage.py`: the quantities (D5); done when `tests/tier1/test_qoi.py` and
+- [x] 3. `post/qoi.py`, `post/stage.py`: the quantities (D5); done when `tests/tier1/test_qoi.py` and
   `test_qoi_stage.py` pass. **Executor:** main
 - [ ] 4. `post/reversal.py`, `post/outputs.py`, `post/stage.py`, `pipeline/checks.py`: the search and the slope (D4, D5); done when
   `tests/tier1/test_reversal_search.py` passes. **Executor:** main
