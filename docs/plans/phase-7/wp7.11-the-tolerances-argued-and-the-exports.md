@@ -336,9 +336,15 @@ largest of `distance_to_loop` taken both ways. It logs both distances and assert
   > species' current density. The guides now say `RunData.wall_current_shares` reads the fields file or, with
   > `export=`, an export's folder, and how the `.json` sidecar encodes its floats. The lanes' test files and
   > example 04's passed together: 93 tests in 26 s.
-- [ ] 9. `tests/tier2/test_density_2wcd.py`: the polar hydrogens (D9), a `RUN` of
+- [x] 9. `tests/tier2/test_density_2wcd.py`: the polar hydrogens (D9), a `RUN` of
   `uv run pytest --slow tests/tier2/test_density_2wcd.py -k polar`; done when it passes, its numbers in the
   knowledge note on the protonated density. **Executor:** main
+
+  > **Outcome — D9's mark holds: an excess of 0.0110 nm against 0.02 nm.** Between 0.05 and 0.025 nm the 2WCD
+  > profile moves at most 0.0408 nm protonated and 0.0297 nm as loaded. The test passed in 952 s; at 0.025 nm the
+  > protonated density took 231 s and its reduction 222 s, on 630 × 545 × 545 nodes. The numbers are in
+  > [the knowledge note](../../../knowledge/04-clya-geometry-and-charge/14-pdb2pqrs-residue-and-hydrogen-names-and-the-protonated-density.md).
+  > Closes REV-182.
 - [ ] 10. REV-41, REV-45, REV-182, REV-225, REV-232, REV-7.04-1 and REV-7.05-1 set `fixed`, REV-285 left
   `accepted` (D8); Appendix A, `changelog.d/wp7.11.md`, the log notes; done when the land's push gate passes. **Executor:** main
 
