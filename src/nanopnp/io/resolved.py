@@ -101,6 +101,7 @@ class ResolvedCase:
     dielectric_transition_nm: float = 0.0
     pore: Pore | None = None
     wall_charge_C_m2: float = 0.0
+    trans_concentration_M: float | None = None
     correction_files: Mapping[str, Path] = dataclass_field(default_factory=dict)
     outline_spacing_nm: float | None = None
     outline_h_c_nm: float | None = None
@@ -121,6 +122,13 @@ class ResolvedCase:
         if self.outline_h_c_nm is not None:
             return self.outline_h_c_nm
         return self.contour_spacing_nm
+
+    @property
+    def reservoir_ratio(self) -> float | None:
+        """``c_trans / c_cis``, trans's bulk in the scale's units; None for equal reservoirs."""
+        if self.trans_concentration_M is None:
+            return None
+        return self.trans_concentration_M / self.concentration_M
 
     @property
     def derives_eps_r(self) -> bool:
@@ -206,6 +214,9 @@ class ResolvedCase:
         if self.wall_charge_C_m2 != 0.0:
             # Only a charged wall is named, so no solve key of a case without one moves.
             recorded["wall_charge_C_m2"] = self.wall_charge_C_m2
+        if self.trans_concentration_M is not None:
+            # Likewise a second reservoir's salt, so no solve key of equal reservoirs moves.
+            recorded["trans_concentration_M"] = self.trans_concentration_M
         if self.extensions:
             # Likewise an extension: its digest keys a result its edited code would not give.
             recorded["extensions"] = [each.summary() for each in self.extensions]

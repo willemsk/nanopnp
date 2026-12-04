@@ -49,6 +49,7 @@ from nanopnp.physics.interface import LADDER_STRATEGY, PhysicsModel
 from nanopnp.physics.registry import MODELS, declaration
 from nanopnp.physics.stabilisation import STABILISATIONS, inf_sup_problem
 from nanopnp.physics.steric import STERIC_MODELS
+from nanopnp.pipeline.reservoirs import check_reservoirs
 from nanopnp.post.definitions import DefinitionError, field_names
 from nanopnp.post.export import field_keys
 from nanopnp.post.outputs import OUTPUTS, provided, record_keys
@@ -1235,7 +1236,7 @@ def check_names(document: CaseDocument, model: PhysicsModel) -> None:
 
 
 def check_operating_point(document: CaseDocument) -> None:
-    """Refuse a concentration, bias or distance cap no solve could use; NaN is refused."""
+    """Refuse a concentration, reservoir pair, bias or distance cap no solve could use."""
     concentration = document.electrolyte.concentration_M
     if not (math.isfinite(concentration) and concentration > 0.0):
         raise CaseValidationError(
@@ -1255,3 +1256,4 @@ def check_operating_point(document: CaseDocument) -> None:
             "distance, where the wall functions cap d. It must be finite and positive.",
             case_paths=("numerics.wall_distance.max_distance_nm",),
         )
+    check_reservoirs(document)

@@ -158,6 +158,9 @@ FIELDS: dict[str, Field] = {
     "electrolyte.parameters": Field("Parameter set", "choice"),
     "electrolyte.species": Field("Ions", "list"),
     "electrolyte.concentration_M": Field("Concentration", "number", unit="M"),
+    "electrolyte.trans_concentration_M": Field(
+        "Trans concentration", "number", unit="M", hint="the cis value"
+    ),
     "electrolyte.temperature_K": Field("Temperature", "number", unit="K"),
     "electrolyte.driver": Field("Driver", "choice"),
     **{

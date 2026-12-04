@@ -163,13 +163,21 @@ def debye_wall_nm(length_nm: float) -> float:
     return min(WALL_CEILING_NM, length_nm / DEBYE_FRACTION)
 
 
+def reservoir_concentration_M(document: CaseDocument) -> float:
+    """Return the larger reservoir's bulk concentration, the thinner double layer's, in mol/L."""
+    electrolyte = document.electrolyte
+    if electrolyte.trans_concentration_M is None:
+        return electrolyte.concentration_M
+    return max(electrolyte.concentration_M, electrolyte.trans_concentration_M)
+
+
 def ionic_strength_M(document: CaseDocument, *, concentration_M: float | None = None) -> float:
     """Return the bulk ionic strength ``I = 1/2 sum z_i^2 c``, in mol/L.
 
-    ``concentration_M`` replaces the case's own concentration.
+    ``concentration_M`` replaces the larger reservoir's concentration.
     """
     concentration = (
-        document.electrolyte.concentration_M if concentration_M is None else concentration_M
+        reservoir_concentration_M(document) if concentration_M is None else concentration_M
     )
     return ionic_strength_of_M(
         (species.z for species in document.electrolyte.species), concentration
@@ -181,7 +189,7 @@ def case_debye_length_nm(
 ) -> float:
     """Return the case's Debye length ``lambda_D`` at ``eps_r,f0``, in nm.
 
-    ``concentration_M`` replaces the case's own concentration.
+    ``concentration_M`` replaces the larger reservoir's concentration.
     """
     return debye_length_nm(
         ionic_strength_M(document, concentration_M=concentration_M),
@@ -222,7 +230,7 @@ def resolve_wall_size(document: CaseDocument, *, permittivity_0: float) -> WallS
 
 def corrected_debye_ratio(resolved: ResolvedCase, wall: WallSize) -> float:
     """Return the wall size over ``lambda_D / 5`` at the corrected ``eps_r,f(c)``."""
-    concentration = resolved.concentration_M
+    concentration = reservoir_concentration_M(resolved.document)
     permittivity = float(resolved.electrolyte.relative_permittivity(concentration))
     corrected = debye_length_nm(
         ionic_strength_M(resolved.document),
@@ -248,7 +256,7 @@ def run_debye_record(resolved: ResolvedCase) -> dict[str, Canonicalisable]:
     corrected = debye_length_nm(
         ionic_strength_M(resolved.document),
         relative_permittivity=float(
-            resolved.electrolyte.relative_permittivity(resolved.concentration_M)
+            resolved.electrolyte.relative_permittivity(reservoir_concentration_M(resolved.document))
         ),
         temperature_K=resolved.temperature_K,
     )

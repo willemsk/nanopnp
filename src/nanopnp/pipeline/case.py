@@ -427,6 +427,7 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
         dielectric_transition_nm=(document.charge or Charge()).dielectric_transition_nm,
         pore=geometry.pore if mesh is None else None,
         wall_charge_C_m2=document.boundary_conditions.wall_charge_C_m2,
+        trans_concentration_M=document.electrolyte.trans_concentration_M,
         correction_files=files,
         outline_spacing_nm=spacing,
         outline_h_c_nm=_outline_h_c(spacing),

@@ -164,6 +164,25 @@ def test_ver24_a_moved_wall_distance_cap_is_recorded_as_a_deviation() -> None:
     assert recorded.validated == 3.0
 
 
+# FR-48, FR-25
+def test_ver24_a_second_reservoirs_salt_is_a_deviation_and_unset_keys_nothing_new() -> None:
+    # Unset, the leaf must reach neither the case's hash nor the solve's key, or every stored
+    # run of equal reservoirs would move.
+    unset = VALIDATED_DEFAULT_CASE.model_copy(update={"charge": None, "geometry": None})
+    assert "trans_concentration_M" not in CaseArtefact(unset).parameters["electrolyte"]
+    assert "trans_concentration_M" not in resolve(unset).solve_provenance
+    assert resolve(unset).reservoir_ratio is None
+    document = _assigned(unset, {"electrolyte.trans_concentration_M": 0.15})
+    found = {deviation.path: deviation for deviation in deviations(document)}
+    recorded = found["electrolyte.trans_concentration_M"]
+    assert (recorded.value, recorded.validated) == (0.15, None)
+    assert set(found) == {"electrolyte.trans_concentration_M"}
+    assert CaseArtefact(document).parameters["electrolyte"]["trans_concentration_M"] == 0.15
+    resolved = resolve(document)
+    assert resolved.solve_provenance["trans_concentration_M"] == 0.15
+    assert resolved.reservoir_ratio == pytest.approx(0.15 / unset.electrolyte.concentration_M)
+
+
 def test_ver24_the_model_and_the_case_agree_on_the_switches_they_share() -> None:
     # The validated default carries charge: and geometry: blocks so that every switch path reads
     # off it; resolve() refuses them beside its supplied mesh, and their absence reads as the same
