@@ -43,7 +43,7 @@ by listing every correction as a deviation. To solve ePNP-NS, name the correctio
 | `boundary_conditions` | The bias, which electrode is grounded, and the wall conditions |
 | `physics` | The model (`epnp-ns`, `pnp-ns`, `pnp`, `pb`, `pb-linear`, `poisson`), the flow switches (`density_continuity` adds PHY-07's density continuity, off by default and refused by the ladder), the solid permittivities, which are set here and nowhere else, and `names`, the model's names of its solved fields (below) |
 | `numerics` | Element orders, the nonlinear and linear solvers, the continuation ladder, stabilisation, the wall-distance field, and the sizes of a generated mesh (`numerics.mesh`) |
-| `outputs` | Which quantities to report: `current`, `transport_numbers`, `eof_rate`, `rectification`, `analyte_force`, `fields` |
+| `outputs` | Which quantities to report: `current`, `transport_numbers`, `eof_rate`, `rectification`, `reversal_potential`, `reversal_crossing`, `slope_conductance`, `analyte_force`, `fields` |
 | `structure`, `geometry` | The geometry pipeline: the structure file and its symmetry, the density map, the contour, the membrane and the reservoir, or `geometry.pore`, an idealised pore of a registered shape that stage 6 meshes (below). A `structure:` case walks every stage. See [Structures and trajectories](structures.md) and [From a structure to a mesh](geometry.md) |
 | `charge` | Stage 7 on a structure: the pH, force field and titration of the protonation, a residue's pinned state (`edits`), the smearing of the deposit, and the two FR-15 switches, the ion-exclusion shell and the derived dielectric. See [From a structure to a charge](charge.md) |
 | `models` | The molecular, continuum and physics model files a study is merged over. See the [case-file reference](../_generated/reference/case-file.md#models) |
@@ -79,6 +79,27 @@ library's names.
 declares ([Extensions](extensions.md#a-pore-shape-a-charge-form-and-a-stage)). A key the shape does not read, and
 one it reads that is missing, are refused when the case is resolved, naming `geometry.pore.<key>`. Each is a number,
 which a variable or an expression may give and a sweep may vary.
+
+### Unequal reservoirs
+
+`electrolyte.trans_concentration_M` gives the trans reservoir a bulk concentration of its own. `concentration_M`
+stays cis's, and is both reservoirs' where the key is absent, which is the default:
+
+```yaml
+electrolyte:
+  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
+  concentration_M: 1.0
+  trans_concentration_M: 3.0
+```
+
+The bias is then applied between two Ag/AgCl electrodes, as in the laboratory: the two solutions differ by the
+cis-referenced bias plus `V_T ln(c_trans/c_cis)`, concentrations standing for activities (PHY-09). The same
+physics results under `boundary_conditions.ground: trans`. The key is a step outside the validated model, so the
+manifest lists it as a deviation and it enters the case's hash. It is refused where it is not positive and
+finite, where it equals `concentration_M`, beside the `pb`, `pb-linear` and `poisson` models, which read no
+transport, and beside an electrolyte with no species `Cl-`, which has no such electrode. The continuation ladder
+carries both reservoirs, so the key needs no other setting. What a run with two reservoirs reports differently is
+in [Outputs and quantities](outputs.md#unequal-reservoirs).
 
 ### A charge written in the case
 
