@@ -198,10 +198,13 @@ write leaves no file.
 | `density` | `.npz` | the stored map, nanopnp's own format, in nm |
 | `symmetry` | `.npz` | the stored (r, z) average and its two variances, in nm |
 | `contour` | `.yaml` | the stored profile document, byte for byte |
+| `region` | `.yaml` | the stored region record, byte for byte: the profile in the model frame, the membrane, the reservoir, the junction and any exclusion shell, in nm; `nanopnp plot` draws it |
 | `mesh` | `.msh` | the stored Gmsh MSH 4.1 mesh, byte for byte |
 
 The 3D files are in ångströms because that is the unit molecular viewers read, and the CCP4/MRC
 format defines its cell in ångströms. A map exported this way sits on the structure exported beside
 it. Inside nanopnp, and in its own `.npz` files, lengths stay in nm (the IF-05 NOTE on length
-units, §3.1). The profile and the mesh are copied byte for byte, so the file you hold has the hash
-the store records.
+units, §3.1). The profile, the region and the mesh are copied byte for byte, so the file you hold has
+the hash the store records. A case that supplies its mesh walks no region, and its region export is
+refused. Stage 7's solid fraction `χ` is exported from the `charge` stage ([From a structure to a
+charge](charge.md#exporting-the-solid-fraction)).

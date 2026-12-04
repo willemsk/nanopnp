@@ -8,6 +8,7 @@
 | `nanopnp stage <name> case.yaml` | Runs one stage and the stages it reads, and prints its artefact; `--only` refuses to compute anything upstream |
 | `nanopnp stage --list` | Lists the stages, without importing any of them |
 | `nanopnp inspect <path>` | Reads a run directory, a stored artefact or a record back |
+| `nanopnp export <run>` | Writes a finished run's fields and its case file, into `<run>/export` or `--out` ([Outputs and quantities](outputs.md#exported-fields)) |
 | `nanopnp reproduce <run>` | Re-solves an archived run in a fresh store and compares every scalar (QR-08) |
 | `nanopnp plot <case, run or sweep> [stage] --out <file>` | Draws a stage's figure to a PNG, SVG or PDF file; needs the `plot` extra ([Outputs and quantities](outputs.md#figures)) |
 | `nanopnp geometry cylinder` | Writes an idealised pore as a geometry file ([Meshes](meshes.md)) |

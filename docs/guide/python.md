@@ -311,3 +311,28 @@ sodium's wall-normal density at the wall is 42% of the fluid's largest at the sh
 `wall_h_nm`, cures it. Away from the walls it holds: summed over a cross-section of the pore, it is the
 recorded current within 3 × 10⁻³ on example 02 and within 2 × 10⁻⁴ on a 2 nm test pore
 ([the sampled current density at a wall](../_generated/model/knowledge/06-numerics-fem/the-sampled-current-density-at-a-wall.md)).
+
+Each run measures it. `run.wall_current_shares()` returns, for each species whose recorded current is not
+zero, the current its density carries into the boundary `wall`, which the model holds at zero, over that
+recorded current:
+
+```python
+print(run.wall_current_shares())
+```
+
+On example 02 it is 9.5% for sodium and 5.1% for chloride at the shipped wall size. It gates nothing and
+moves no reported number ([Outputs and quantities](outputs.md#the-current-into-the-wall)).
+
+## Export a run's fields
+
+`run.export()` writes a finished run's fields, as `nanopnp export` writes them, and the run's case file,
+byte for byte, into `<run>/export`, or into the folder it is given, and returns the files it wrote:
+
+```python
+for path in run.export():
+    print(path)
+```
+
+It restores the solve from the store, `store=` where the run's is not the default one, and refuses a
+run whose store holds no solve, naming the stages the run's record reached. What the files hold, and
+how a viewer reads them, is in [Outputs and quantities](outputs.md#exported-fields).

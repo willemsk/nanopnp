@@ -24,9 +24,12 @@ the command line cannot:
 4. **Reads the exported fields back (IF-07).** With `fields` among the case's `outputs`, the report
    stage writes XDMF files with HDF5 heavy data: `fields_omega` over the whole domain and
    `fields_omega_w` over the fluid alone. They hold SI values at the P2 nodes, with each unit in the
-   attribute's name (`phi_V`, `c_Na+_mol_m3`, `u_m_s`, `p_Pa`). The tour reads them with meshio,
-   writes the potential to `fields.csv`, and plots it when matplotlib is installed. ParaView opens
-   the same files.
+   attribute's name (`phi_V`, `c_Na+_mol_m3`, `u_m_s`, `p_Pa`, and each species' current density,
+   `j_Na+_A_m2`). The tour reads them with meshio, writes the potential to `fields.csv`, and plots it
+   when matplotlib is installed. ParaView opens the same files. A finished run without `fields` in its
+   case is exported afterwards, from the store, by `nanopnp export <run>` or
+   `RunData.open(<run>).export()`, which write the same files and the run's `case.yaml` into
+   `<run>/export`, as the guide's *Outputs and quantities* describes.
 
 Run every command from this directory; in a development checkout, put `uv run` in front of each.
 
