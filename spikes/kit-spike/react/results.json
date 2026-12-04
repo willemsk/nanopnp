@@ -1,0 +1,318 @@
+{
+  "candidate": "react",
+  "url": "http://127.0.0.1:8801/",
+  "when": "2026-12-04T18:33:45.387Z",
+  "light": {
+    "theme": "light",
+    "actions": [
+      {
+        "action": "open-map",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "div",
+          "role": "row"
+        }
+      },
+      {
+        "action": "open-cut",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "div",
+          "role": "row"
+        }
+      },
+      {
+        "action": "split-right",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "div",
+          "role": "row"
+        }
+      },
+      {
+        "action": "set-cut",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "move-tab",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "split-down",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "resize",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "open-table",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "close-view",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "toggle-theme",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      }
+    ],
+    "audits": [
+      {
+        "state": "empty",
+        "violations": []
+      },
+      {
+        "state": "two groups",
+        "violations": []
+      },
+      {
+        "state": "with table",
+        "violations": []
+      }
+    ],
+    "themeReported": "light",
+    "regions": {
+      "forward": {
+        "reached": [
+          "properties",
+          "header",
+          "tree",
+          "workspace"
+        ],
+        "presses": 7
+      },
+      "backward": {
+        "reached": [
+          "tree",
+          "header",
+          "properties",
+          "workspace"
+        ],
+        "presses": 8
+      }
+    }
+  },
+  "dark": {
+    "theme": "dark",
+    "actions": [
+      {
+        "action": "open-map",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "div",
+          "role": "row"
+        }
+      },
+      {
+        "action": "open-cut",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "div",
+          "role": "row"
+        }
+      },
+      {
+        "action": "split-right",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "div",
+          "role": "row"
+        }
+      },
+      {
+        "action": "set-cut",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "move-tab",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "split-down",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "resize",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "open-table",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "close-view",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "onScreen": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      }
+    ],
+    "audits": [
+      {
+        "state": "empty",
+        "violations": []
+      },
+      {
+        "state": "two groups",
+        "violations": []
+      },
+      {
+        "state": "with table",
+        "violations": []
+      }
+    ],
+    "themeReported": "dark"
+  },
+  "response": {
+    "counted": 20,
+    "lost": 0,
+    "medianMs": 82.8,
+    "p95Ms": 105.9
+  },
+  "tabs": {
+    "openedA": true,
+    "openedB": true,
+    "keptA": true,
+    "keptB": true
+  },
+  "restore": {
+    "groups": true,
+    "sizes": true,
+    "cut": true,
+    "activeView": true,
+    "remounted": true
+  },
+  "push": {
+    "idleRequestsIn10s": 0,
+    "idleRequests": [],
+    "runningAtStart": true,
+    "solvedWithin2s": true
+  }
+}

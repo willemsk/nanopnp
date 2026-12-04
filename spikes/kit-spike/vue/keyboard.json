@@ -1,0 +1,13 @@
+{ "actions": {
+  "open-map": [{"press": "Alt+Digit1"}, {"press": "ArrowRight"}, {"press": "ArrowDown"}, {"press": "ArrowRight"}, {"press": "ArrowDown"}, {"press": "Enter"}],
+  "open-cut": [{"press": "Alt+KeyC"}],
+  "split-right": [{"press": "Alt+Shift+ArrowRight"}],
+  "set-cut": [{"press": "Alt+Digit3"}, {"type": "$Z"}, {"press": "Enter"}],
+  "move-tab": [{"press": "Alt+Shift+KeyM"}],
+  "split-down": [{"press": "Alt+Shift+ArrowDown"}],
+  "resize": [{"press": "Alt+Equal"}],
+  "open-table": [{"press": "Alt+KeyT"}],
+  "close-view": [{"press": "Alt+KeyW"}],
+  "toggle-theme": [{"press": "Alt+Shift+KeyD"}],
+  "open-map-b": [{"press": "Alt+Digit1"}, {"press": "ArrowRight"}, {"press": "ArrowDown"}, {"press": "ArrowDown"}, {"press": "ArrowRight"}, {"press": "ArrowDown"}, {"press": "ArrowDown"}, {"press": "Enter"}]
+} }

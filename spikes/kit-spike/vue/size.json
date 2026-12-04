@@ -1,0 +1,52 @@
+{
+  "handLines": {
+    "vue": 285,
+    "css": 176,
+    "ts": 51,
+    "index.html": 5,
+    "keyboard.json": 13
+  },
+  "handTotal": 517,
+  "distBytes": 5639454,
+  "distGzip": 1645252,
+  "distFiles": 5,
+  "largest": [
+    {
+      "file": "dist/assets/plotly-B36myYuk.js",
+      "bytes": 4636891,
+      "gzip": 1412690
+    },
+    {
+      "file": "dist/assets/index-DXXMPVjv.js",
+      "bytes": 640781,
+      "gzip": 182621
+    },
+    {
+      "file": "dist/assets/index-D31dP_0e.css",
+      "bytes": 360660,
+      "gzip": 49262
+    },
+    {
+      "file": "dist/assets/rolldown-runtime-Dl_DZoUm.js",
+      "bytes": 590,
+      "gzip": 356
+    }
+  ],
+  "note": "distGzip counts every file; Plotly is in all three, so compare ownGzip only if a candidate split it out",
+  "ownGzip": 232562,
+  "dependencies": [
+    "@quasar/extras",
+    "dockview-vue",
+    "plotly.js-dist-min",
+    "quasar",
+    "vue"
+  ],
+  "devDependencies": [
+    "@quasar/vite-plugin",
+    "@vitejs/plugin-vue",
+    "typescript",
+    "vite",
+    "vue-tsc"
+  ],
+  "packagesInstalled": 84
+}

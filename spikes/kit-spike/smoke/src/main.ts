@@ -1,0 +1,12 @@
+import "./shared/tokens.css";
+import { api, DEMO } from "./shared/api";
+import { plotCut, plotMap } from "./shared/plots";
+const tree = await api.tree();
+const t0 = performance.now();
+const map = await api.map("p1-r1", "potential");
+const t1 = performance.now();
+await plotMap(document.getElementById("map")!, map, { scale: "Viridis", contours: true, cutZ: 2.5, label: "Electric potential" });
+const t2 = performance.now();
+await plotCut(document.getElementById("cut")!, await api.cut("p1-r1", "potential", 2.5), "Electric potential");
+api.onRunFinished((run) => ((window as any).__finished = run));
+(window as any).__smoke = { demo: DEMO, projects: tree.projects.length, fetchMs: t1 - t0, plotMs: t2 - t1, probe: (await api.probe("p1-r1", "potential", 2.5, 0)).value };

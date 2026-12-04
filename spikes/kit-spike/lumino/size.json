@@ -1,0 +1,42 @@
+{
+  "handLines": {
+    "ts": 546,
+    "css": 109,
+    "index.html": 5,
+    "keyboard.json": 15
+  },
+  "handTotal": 660,
+  "distBytes": 4868116,
+  "distGzip": 1472770,
+  "distFiles": 3,
+  "largest": [
+    {
+      "file": "dist/assets/index-CUa7U98O.js",
+      "bytes": 4853167,
+      "gzip": 1468802
+    },
+    {
+      "file": "dist/assets/index-DR5H1cNI.css",
+      "bytes": 14597,
+      "gzip": 3706
+    },
+    {
+      "file": "dist/index.html",
+      "bytes": 352,
+      "gzip": 262
+    }
+  ],
+  "note": "distGzip counts every file; Plotly is in all three, so compare ownGzip only if a candidate split it out",
+  "ownGzip": 1472770,
+  "dependencies": [
+    "@lumino/commands",
+    "@lumino/messaging",
+    "@lumino/widgets",
+    "plotly.js-dist-min"
+  ],
+  "devDependencies": [
+    "typescript",
+    "vite"
+  ],
+  "packagesInstalled": 77
+}

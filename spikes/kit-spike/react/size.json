@@ -1,0 +1,47 @@
+{
+  "handLines": {
+    "tsx": 419,
+    "css": 147,
+    "ts": 48,
+    "index.html": 12,
+    "keyboard.json": 15
+  },
+  "handTotal": 626,
+  "distBytes": 5774317,
+  "distGzip": 1696472,
+  "distFiles": 3,
+  "largest": [
+    {
+      "file": "dist/assets/index-Cd8RnksR.js",
+      "bytes": 5624278,
+      "gzip": 1682540
+    },
+    {
+      "file": "dist/assets/index-DseqztU8.css",
+      "bytes": 149638,
+      "gzip": 13665
+    },
+    {
+      "file": "dist/index.html",
+      "bytes": 401,
+      "gzip": 267
+    }
+  ],
+  "note": "distGzip counts every file; Plotly is in all three, so compare ownGzip only if a candidate split it out",
+  "ownGzip": 1696472,
+  "dependencies": [
+    "dockview-react",
+    "plotly.js-dist-min",
+    "react",
+    "react-aria-components",
+    "react-dom"
+  ],
+  "devDependencies": [
+    "@types/react",
+    "@types/react-dom",
+    "@vitejs/plugin-react",
+    "typescript",
+    "vite"
+  ],
+  "packagesInstalled": 87
+}
