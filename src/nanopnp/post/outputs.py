@@ -282,6 +282,17 @@ OUTPUTS.register(
     ),
 )
 OUTPUTS.register(
+    "reversal_crossing",
+    Output(
+        name="reversal_crossing",
+        needs=frozenset({"transport"}),
+        refusal="outputs asks for reversal_crossing, the bias at which the current changes sign "
+        "between two members of a sweep that differ only in their bias; this run has one "
+        "operating point. Ask a sweep over the bias for it (FR-24), or ask this run for "
+        "reversal_potential, which searches for it",
+    ),
+)
+OUTPUTS.register(
     "slope_conductance",
     Output(
         name="slope_conductance",

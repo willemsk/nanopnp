@@ -1,8 +1,9 @@
-"""Collection of the members' records into one dataset, and the rectification (FR-24, FR-23)."""
+"""Collection of the members' records into one dataset, the rectification and the crossing."""
 
 from __future__ import annotations
 
 import csv
+import itertools
 import json
 import logging
 from collections.abc import Mapping, Sequence
@@ -114,6 +115,50 @@ def _rectification(
     return produced, notes
 
 
+def _crossings(
+    plan: SweepPlan, rows: Mapping[int, MemberResult]
+) -> tuple[list[dict[str, Canonicalisable]], list[str]]:
+    produced: list[dict[str, Canonicalisable]] = []
+    notes: list[str] = []
+    for line in plan.lines:
+        read: list[tuple[int, float, float]] = []
+        missing: list[str] = []
+        for index in line:
+            member = rows.get(index)
+            current = _current(member)
+            bias = None if member is None else _bias(member)
+            if member is None or member.status != "ok" or current is None or bias is None:
+                missing.append(f"point {index} {_why(member)}")
+            else:
+                read.append((index, bias, current))
+        if missing:
+            notes.append(f"no crossing on the line {list(line)}: " + ", ".join(missing))
+            continue
+        found = False
+        for (a, bias_a, current_a), (b, bias_b, current_b) in itertools.pairwise(read):
+            if not current_a * current_b <= 0.0:
+                continue
+            if current_a == current_b:
+                # Both zero: the line is flat there, and no one bias is its crossing.
+                notes.append(
+                    f"no crossing between points {a} and {b} on the line {list(line)}: both "
+                    "currents are exactly zero"
+                )
+                continue
+            found = True
+            bias = (
+                bias_a
+                if current_a == 0.0
+                else bias_a - current_a * (bias_b - bias_a) / (current_b - current_a)
+            )
+            produced.append({"line": list(line), "between": [a, b], "bias_V": bias})
+        if not found:
+            notes.append(
+                f"no crossing on the line {list(line)}: the current keeps its sign over its biases"
+            )
+    return produced, notes
+
+
 def _current(member: MemberResult | None) -> float | None:
     if member is None or member.quantities is None:
         return None
@@ -182,6 +227,9 @@ def collect(
         "rectification_notes": notes,
         "rows": rows,
     }
+    if plan.crossing:
+        # Only where asked, so a dataset of a sweep that asks none keeps its keys.
+        summary["reversal"], summary["reversal_notes"] = _crossings(plan, by_index)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / DATASET_FILENAME
     atomic_write_bytes(path, canonical({"schema": SWEEP_SCHEMA, **summary}) + b"\n")

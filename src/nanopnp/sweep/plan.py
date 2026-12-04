@@ -63,6 +63,11 @@ ID_LENGTH = 12
 
 RECTIFICATION = "rectification"
 
+REVERSAL_CROSSING = "reversal_crossing"
+
+SWEEP_ONLY_OUTPUTS = (RECTIFICATION, REVERSAL_CROSSING)
+"""The outputs a sweep takes over its members, which no member is asked for."""
+
 WARM_START_BARRIERS: tuple[str, ...] = (
     # A model file may move anything a barrier below names, so a point on a model axis is its
     # own warm-start component.
@@ -149,6 +154,8 @@ class SweepPlan:
     ----------
     base_hash
         Content hash of the validated base case document.
+    lines
+        The members that differ only in ``bias_V``, each line in increasing bias.
     workers
         The default worker count for a local dispatch; outside the plan hash.
     """
@@ -160,6 +167,8 @@ class SweepPlan:
     points: tuple[Point, ...]
     rectification: bool = False
     pairs: tuple[tuple[int, int], ...] = ()
+    crossing: bool = False
+    lines: tuple[tuple[int, ...], ...] = ()
     warnings: tuple[str, ...] = ()
     wall_distance: Mapping[str, Canonicalisable] = field(default_factory=dict)
     files: Mapping[str, str] = field(default_factory=dict)
@@ -292,7 +301,7 @@ class SweepPlan:
 
     def document_record(self) -> dict[str, Canonicalisable]:
         """Return the plan as it is written to disk."""
-        return {
+        record: dict[str, Canonicalisable] = {
             "schema": SWEEP_SCHEMA,
             "name": self.name,
             "hash": self.hash,
@@ -308,6 +317,11 @@ class SweepPlan:
             "waves": [list(span) for span in self.waves()],
             "points": [point.summary() for point in self.points],
         }
+        if self.crossing:
+            # Only where asked, so a plan written before the crossing reads as it was written.
+            record["crossing"] = True
+            record["lines"] = [list(line) for line in self.lines]
+        return record
 
 
 @lru_cache(maxsize=256)
@@ -342,7 +356,7 @@ def _variables_as_written(base: CaseDocument) -> dict[str, Canonicalisable]:
 def _member(base: CaseDocument, point: Point) -> CaseDocument:
     assignments = dict(point.assignments)
     assignments["name"] = point.name
-    outputs = [word for word in base.outputs if word != RECTIFICATION]
+    outputs = [word for word in base.outputs if word not in SWEEP_ONLY_OUTPUTS]
     if outputs != list(base.outputs):
         assignments["outputs"] = outputs
     return substitute(base, assignments)
@@ -563,9 +577,9 @@ def _warnings(
     return tuple(found)
 
 
-def _pairs(
+def _lines_by_rest(
     points: Sequence[Point], resolved: Sequence[ResolvedCase]
-) -> tuple[tuple[int, int], ...]:
+) -> tuple[dict[float, int], ...]:
     # Keyed by the case each point resolves to, so a bias set through a variable pairs as one
     # set directly does; a variable that also moves another field keys its points apart.
     by_rest: dict[str, dict[float, int]] = {}
@@ -574,12 +588,54 @@ def _pairs(
         rest.get("boundary_conditions", {}).pop("bias_V", None)
         key = canonical(rest).decode("utf-8")
         by_rest.setdefault(key, {})[float(case.bias_V)] = point.index
+    return tuple(by_rest.values())
+
+
+def _pairs(
+    points: Sequence[Point], resolved: Sequence[ResolvedCase]
+) -> tuple[tuple[int, int], ...]:
     found: list[tuple[int, int]] = []
-    for biases in by_rest.values():
+    for biases in _lines_by_rest(points, resolved):
         for value, index in sorted(biases.items()):
             if value > 0.0 and -value in biases:
                 found.append((index, biases[-value]))
     return tuple(sorted(found))
+
+
+def _lines(
+    points: Sequence[Point], resolved: Sequence[ResolvedCase]
+) -> tuple[tuple[int, ...], ...]:
+    found = [
+        tuple(index for _, index in sorted(biases.items()))
+        for biases in _lines_by_rest(points, resolved)
+        if len(biases) >= 2
+    ]
+    return tuple(sorted(found))
+
+
+def _check_lines(
+    document: SweepDocument,
+    resolved: Sequence[ResolvedCase],
+    lines: tuple[tuple[int, ...], ...],
+) -> tuple[tuple[int, ...], ...]:
+    equal = [case.name for case in resolved if case.reservoir_ratio is None]
+    if equal:
+        raise SweepPlanError(
+            f"the base case asks for {REVERSAL_CROSSING!r}, the bias at which the current "
+            f"vanishes, but {len(equal)} member(s), {equal[0]!r} first, hold equal reservoirs, "
+            "where it is zero by symmetry. Set electrolyte.trans_concentration_M",
+            case_paths=("electrolyte.trans_concentration_M",),
+        )
+    if not lines:
+        named = ", ".join(repr(axis.name) for axis in document.axes)
+        raise SweepPlanError(
+            f"the base case asks for {REVERSAL_CROSSING!r}, which interpolates the current "
+            "between members that differ only in 'boundary_conditions.bias_V', but no two "
+            f"points of the axes {named} do. Give the sweep a bias axis of two or more values, "
+            "or drop the output",
+            case_paths=("boundary_conditions.bias_V",),
+        )
+    return lines
 
 
 def build_plan(
@@ -669,6 +725,7 @@ def build_plan(
         document=document.summary(),
         points=tuple(points),
         rectification=RECTIFICATION in base.outputs,
+        crossing=REVERSAL_CROSSING in base.outputs,
         warnings=_warnings(document, barriers, base),
         workers=document.workers,
         variables=_variables_as_written(base),
@@ -687,6 +744,8 @@ def build_plan(
             "symmetric set of values, or drop the output",
             case_paths=("boundary_conditions.bias_V",),
         )
+    if plan.crossing:
+        plan = replace(plan, lines=_check_lines(document, resolved, _lines(plan.points, resolved)))
     plan = replace(
         plan,
         files=_planned_files(resolved),
@@ -822,6 +881,8 @@ def read_plan(path: Path) -> SweepPlan:
         points=points,
         rectification=bool(raw["rectification"]),
         pairs=tuple((int(a), int(b)) for a, b in raw["pairs"]),
+        crossing=bool(raw.get("crossing", False)),
+        lines=tuple(tuple(int(index) for index in line) for line in raw.get("lines", [])),
         warnings=tuple(str(line) for line in raw["warnings"]),
         wall_distance=dict(raw["wall_distance"]),
         files={str(name): str(digest) for name, digest in recorded.items()},

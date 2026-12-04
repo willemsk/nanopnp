@@ -537,7 +537,12 @@ def test_ver56_a_registered_steric_model_moves_the_solve_key(
 def test_ver56_each_model_provides_the_outputs_its_declaration_needs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    transported = ["reversal_potential", "slope_conductance", "transport_numbers"]
+    transported = [
+        "reversal_crossing",
+        "reversal_potential",
+        "slope_conductance",
+        "transport_numbers",
+    ]
     six = ["analyte_force", "current", "eof_rate", "fields", "rectification", *transported]
     offered = {name: list(outputs.provided(registry.declaration(name))) for name in SOLVE_HASHES}
     assert offered == {

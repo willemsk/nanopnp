@@ -330,6 +330,43 @@ def test_ver36_the_member_case_carries_the_identity_and_drops_rectification(
     assert "rectification" in loads_case(base.read_text(encoding="utf-8")).outputs
 
 
+# FR-48
+def test_fr24_a_crossing_reads_lines_of_bias_beside_another_axis(tmp_path: Path) -> None:
+    # A line that mixed salts would interpolate across two reversal potentials.
+    base = tmp_path / "base.yaml"
+    text = BASE.format(mesh=tmp_path / "pore.vol", outputs="[current, reversal_crossing]")
+    base.write_text(
+        text.replace(
+            "  concentration_M: 0.1\n", "  concentration_M: 0.1\n  trans_concentration_M: 0.5\n"
+        ),
+        encoding="utf-8",
+    )
+    plan = _plan(
+        base,
+        """
+  - name: bias
+    path: boundary_conditions.bias_V
+    values: [0.02, -0.03, -0.01]
+  - name: salt
+    path: electrolyte.concentration_M
+    values: [0.1, 0.3]
+""",
+    )
+    assert plan.crossing and not plan.rectification
+    assert len(plan.lines) == 2
+    for line in plan.lines:
+        cases = [plan.case(index) for index in line]
+        assert [case.boundary_conditions.bias_V for case in cases] == [-0.03, -0.01, 0.02]
+        assert len({case.electrolyte.concentration_M for case in cases}) == 1
+        for case in cases:
+            assert "reversal_crossing" not in case.outputs
+            assert "rectification" not in case.outputs
+    assert read_plan(write_plan(plan, tmp_path / "written")).lines == plan.lines
+
+    with pytest.raises(SweepPlanError, match="reversal_crossing"):
+        _plan(base, "  - {name: salt, path: electrolyte.concentration_M, values: [0.1, 0.3]}\n")
+
+
 # VAL-04
 def test_ver36_an_axis_over_the_mesh_warns_and_does_not_refuse(base: Path) -> None:
     plan = _plan(
