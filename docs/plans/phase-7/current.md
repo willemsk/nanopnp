@@ -33,8 +33,7 @@ catches a wrong sign or a swapped reservoir.
   [WP7.06](wp7.06-the-shells-numbers-into-the-library.md), [WP7.07](wp7.07-the-librarys-shape.md),
   [WP7.08](wp7.08-the-entry-points.md), [WP7.09](wp7.09-the-models-open-terms.md),
   [WP7.18](wp7.18-a-fields-name-in-the-physics-model.md)); REV-7.04-1 and REV-7.05-1 stay open for WP7.11,
-  REV-7.08-1, REV-7.18-1 and REV-7.10-1 for Phase 8, REV-7.09-1 for Phase 12, and REV-7.10-2, REV-7.10-3 and
-  REV-7.18-3 are open.
+  REV-7.08-1 and REV-7.18-1 for Phase 8, REV-7.09-1 for Phase 12, and REV-7.18-3 is open.
 - **WP7.10, unequal reservoirs, is merged** ([its plan](wp7.10-unequal-reservoirs.md);
   [the rulings](../../../specification/history/wp7.10-unequal-reservoirs.md), RUL-7.10-1 to RUL-7.10-3):
   `electrolyte.trans_concentration_M`, a deviation, off; Ag/AgCl electrodes (PHY-09's NOTE); the ladder's trans ramp

@@ -291,9 +291,10 @@ members' currents and `I′` the slope between the two that bracket the crossing
   > the crossing no longer reports an exact zero twice; a sweep asking for `reversal_crossing` without `current` is
   > refused at plan time; the guide and changelog say the search reaches about 0.4 V from `E_rev`; stale docstrings,
   > identifiers in prose and a number in a concept's title are corrected; two tests' imports are hoisted and one test
-  > assertion outside the test scope is dropped. Left: REV-7.10-1, the field figures against cis's bulk (Phase 8);
-  > REV-7.10-2, `rectification` without `current` accepted at plan time (a chore); REV-7.10-3, the transport number
-  > near `E_rev` (a doubt, as specified). Cost of the package, plan, implement and ship, `usage.py --label carry`:
+  > assertion outside the test scope is dropped. The author pulled in the three items the review left: REV-7.10-1,
+  > the field figures draw trans against its own bulk (V16 amended); REV-7.10-2, `rectification` without `current`
+  > is refused at plan time (§5.3.1's NOTE); REV-7.10-3, `t₊` is `null` where the total is at most 10⁻³ of the summed
+  > species currents (NUM-27's NOTE and RUL-7.10-3 amended). Cost of the package, plan, implement and ship, `usage.py --label carry`:
   > 1 session, 10 sub-agents, 2.5 agent hours, 6 touches; claude-opus-5-5 0.47 M out, 85 M cached, claude-sonnet-5-5
   > 0.01 M out, 1 M cached; the In brief estimated three to five agent hours.
 
