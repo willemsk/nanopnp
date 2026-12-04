@@ -68,7 +68,8 @@ NOTE (IF-02, reading): a command's text output is a reading for a person, and `-
 prints the whole record a caller parses, unchanged by that reading. `nanopnp inspect` reads a record
 by its schema: a run directory or its manifest as its model, its stages, each rung with its Newton
 iterations and time, its quantities and its deviations; a sweep dataset as a table of its points,
-with each rectification ratio beside the values that make its pair; a stored artefact as its schema,
+with each rectification ratio beside the values that make its pair, and each mesh-error estimate with its
+order, its bar and its verdict (FR-46); a stored artefact as its schema,
 key and summary. A record of another schema is listed key by key, and so is a run directory whose run record
 is of another schema, which a comparison of two runs and every other command refuse with exit `3` (§5.3.3's NOTE
 on the run record). Two run directories given together
@@ -78,7 +79,9 @@ side by side with their relative difference. A comparison exits `0`, being a rea
 NOTE (IF-02, configuration): no command-line flag SHALL change what is solved. Flags select where
 output is written, which stages run and how much is logged; every quantity that changes a number
 lives in the case file (IF-03). A flag duplicating a case-file setting would make the FR-25 manifest
-describe one of two disagreeing sources of truth.
+describe one of two disagreeing sources of truth. `nanopnp mesh-error` (FR-46; §5.3.1's NOTE on `outputs`)
+therefore takes no flag for its ladder: another ladder is a sweep file's axis over
+`numerics.mesh.size_scale`, or the arguments of `Session.mesh_error` (RUL-7.13-1).
 
 NOTE (IF-02, generators): an idealised pore is geometry a case declares
 (`geometry.pore`, §5.3.1), meshed by stage 6 under `numerics.mesh` as any region is (FR-10). Its shape is the

@@ -4,7 +4,7 @@ The amended text of [the Phase 7 plan](phase-7-library-foundations.md), quoted a
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 4 December 2026 (RUL-7.12-1 to RUL-7.12-3); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 4 December 2026 (RUL-7.13-1, RUL-7.13-2); it states nothing that holds now.**
 
 ---
 
@@ -240,3 +240,19 @@ get a solved proof of their own in this package, a third manufactured solution t
 > both in Tier 2, at VER-18's order.
 
 Its verification row read: `| WP7.12 | 2 | Two manufactured solutions, proposed; VER-03 |`.
+
+## Amended 4 December 2026 (RUL-7.13-1, RUL-7.13-2)
+
+At WP7.13's plan the author ruled that a user asks for the mesh error with one command, which solves four meshes,
+a sweep over the mesh's size reporting the same; and that the order of a current is proved on a problem whose
+current is known exactly, found in this package, in place of VER-16, whose current shows no convergence
+([the record](../../../specification/history/wp7.13-the-mesh-error-estimate.md)). The WP7.13 entry read:
+
+> ### WP7.13 — The mesh-error estimate (FR-46; BC9; REV-286)
+>
+> On request, a ladder of finer meshes, the observed order and an error bar; the reported value stays the case
+> mesh's. Four meshes or a safety factor, the ratio from the element counts, differences above Newton's floor.
+> Proposed: a Tier 2 test of the order and the bar on the benchmarks Appendix A's row names.
+
+Its verification row read: `| WP7.13 | 2 | The observed order and the bar on VER-14, VER-16 and VER-18, and the
+order on VER-17's idealised pore, proposed (Appendix A's FR-46 row) |`.

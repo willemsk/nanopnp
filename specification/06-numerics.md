@@ -759,6 +759,26 @@ FR-46: a ladder of finer meshes, the observed order and an error bar. The ladder
 safety factor, takes its ratio from the element counts, since Netgen's meshes are not nested, and
 reads only differences above Newton's stopping floor. The bar is the mesh error on the given contour.
 
+NOTE (NUM-32, the estimate; FR-46; RUL-7.13-1): the estimate is taken on a *ladder*, three or more meshes of
+one case that differ only in `numerics.mesh.size_scale`, and is of the coarsest, whose value is reported
+untouched. With `h_k = N_k^(−1/2)`, `N_k` the element count, each three neighbouring meshes, coarse to fine, give
+an observed order `p` from `(f₂ − f₁)/(f₃ − f₂) = r₃₂^p (r₂₁^p − 1)/(r₃₂^p − 1)`, `r₂₁ = h₁/h₂` and
+`r₃₂ = h₂/h₃`, where the two differences share a sign. A difference under `10 × numerics.nonlinear.rtol` of the
+finest value SHALL NOT be read: NUM-16 bounds a field's last update by `rtol`, and the two current routes differ
+by up to 9.0 × 10⁻⁶ on the shipped examples (NUM-26). The finest three meshes whose two differences are read give
+the reported order and Richardson's limit `F = f₃ + (f₃ − f₂)/(r₃₂^p − 1)`, with `p` capped at twice the element
+order, the rate of a functional. The estimate `δ` is the larger of `|f₁ − F|` and the largest `|f₁ − f_k|`, and
+the latter alone where those three give no order or one under 0.5. The bar is `1.25 δ` where the ladder is
+asymptotic: two triples or more, each with an order in [0.5, twice the element order + 0.5], their spread at most
+0.5. Otherwise it is `3 δ`, on a ladder of three meshes among them; these are the two factors of Roache's grid
+convergence index. No bar is under the floor. The record holds the orders, the limit, the estimate, the factor,
+the floor, the bar and a verdict: `asymptotic`, `not-asymptotic`, `no-order`, or `floor` where no difference is
+read. A ladder with a member that failed, or whose element count grows by under 1.21 between neighbours, a tenth
+in `h`, SHALL get no estimate and a note. `size_scale` does not scale the mesher's grading: on VER-17's pore a
+grading of 0.1 for 0.2 moves the current by 4.2 × 10⁻⁴ at a wall of 0.5 nm, a sixth of that mesh's error, and by
+5.0 × 10⁻⁶ at 0.0148 nm, so the bar is the error of the sizes at the grading the mesh was built with. Four meshes
+at a ratio of 1.5 cost 7.5 to 12 times the case's run, three 4 to 5. VER-100 proves the estimate.
+
 **NUM-33.** Where the loop of NUM-32 is provided, the error estimator SHOULD be built from the
 linear Poisson–Boltzmann surrogate rather than the full coupled adjoint.
 

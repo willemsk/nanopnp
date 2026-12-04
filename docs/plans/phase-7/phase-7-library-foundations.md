@@ -164,11 +164,14 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.12](wp7.12-the-verification-ledger.md), the verification ledger (FR-45; PHY-10; PHY-23; NUM-04; VER-18; VER-98; VER-99; RUL-7.12-1 to RUL-7.12-3; REV-6.17-2), 4 December 2026 | `tests/data/ledger.json` holds each measuring test's value, compared on Linux within a tenth; a new measurement records with `uv run just ledger`, never under CI, and no `slow` test measures. PHY-23's decrement holds the concentrations at second order (its NOTE). No shipped term reads unverified. No stored key moved |
 
-### WP7.13 — The mesh-error estimate (FR-46; BC9; REV-286)
+### WP7.13 — The mesh-error estimate (FR-46; BC9; REV-286; RUL-7.13-1, RUL-7.13-2)
 
 On request, a ladder of finer meshes, the observed order and an error bar; the reported value stays the case
-mesh's. Four meshes or a safety factor, the ratio from the element counts, differences above Newton's floor.
-Proposed: a Tier 2 test of the order and the bar on the benchmarks Appendix A's row names.
+mesh's. One command plans four meshes at a ratio of 1.5, and a sweep over the mesh's size reports the same
+(`mesh_error`); the ratio from the element counts, differences above Newton's floor, a tripled bar where the ladder
+is not asymptotic. VER-100, in Tier 2: the order and the bar on VER-14, VER-18 and a current known exactly, a
+Gouy–Chapman layer between coaxial electrodes built here, and the order on VER-17's pore
+([its plan](wp7.13-the-mesh-error-estimate.md)).
 
 ### WP7.14 — The refusals reworded (AZ3; REV-254)
 
@@ -233,7 +236,7 @@ uv run just docs
 | WP7.10 | 1, 2 | VER-95: the reversal potential, searched and read from a sweep, against Planck's junction and the electrodes' term; the slope conductance against a sweep's members; the ladder's top against a cold solve |
 | WP7.11 | 1, 2 | VER-96, a completed run's export read back against its fields file and case file, a third-order field held exactly, and each ion's current into the wall against its closed form; VER-97, that current falling with the wall's mesh; NUM-16's floor in `tests/tier2/test_ladder.py` |
 | WP7.12 | 1, 2 | VER-98 and VER-99, two manufactured solutions (RUL-7.12-2, RUL-7.12-3); the ledger's comparison and its guard over the cases (FR-45; RUL-7.12-1) |
-| WP7.13 | 2 | The observed order and the bar on VER-14, VER-16 and VER-18, and the order on VER-17's idealised pore, proposed (Appendix A's FR-46 row) |
+| WP7.13 | 1, 2 | VER-100: the observed order and the bar on VER-14, VER-18 and an exact current built for it, and the order on VER-17's idealised pore through the case path (RUL-7.13-2); the estimate's arithmetic and the sweep's ladders in Tier 1 |
 | WP7.14, WP7.16 | none new | Reviewed; VER-62 |
 | WP7.15 | 2 | VER-62's walks at the trial's marks |
 
