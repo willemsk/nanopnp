@@ -132,7 +132,7 @@ the case: 8 s here, against 0.8 s for one run of this pore.
 | `asymptotic` | two orders or more, each in the band the elements allow and all within half an order of each other | 1.25 times the estimate |
 | `not-asymptotic` | one order only, or orders that disagree | 3 times the estimate |
 | `no-order` | the values do not converge steadily, or converge more slowly than half an order | 3 times the largest change from the case's value |
-| `floor` | every change between meshes is under ten times `numerics.nonlinear.rtol` of the value, the solver's own noise | that noise, ten times `rtol` of the value |
+| `floor` | every change between meshes is under ten times `numerics.nonlinear.rtol` of the value, the solver's own noise | 3 times the largest change from the case's value, and never under that noise |
 
 A member that failed, or a step between meshes too small to read an order from (its element count grows by under
 1.21), gives a note in `mesh_error_notes` and no entry. The bar is the error of the mesh sizes. The mesher's

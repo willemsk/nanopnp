@@ -767,7 +767,7 @@ an observed order `p` from `(f₂ − f₁)/(f₃ − f₂) = r₃₂^p (r₂₁
 finest value SHALL NOT be read: NUM-16 bounds a field's last update by `rtol`, and the two current routes differ
 by up to 9.0 × 10⁻⁶ on the shipped examples (NUM-26). The finest three meshes whose two differences are read give
 the reported order and Richardson's limit `F = f₃ + (f₃ − f₂)/(r₃₂^p − 1)`, with `p` capped at twice the element
-order, the rate of a functional. The estimate `δ` is the larger of `|f₁ − F|` and the largest `|f₁ − f_k|`, and
+order, the highest of the fields the model solves, the rate of a functional. The estimate `δ` is the larger of `|f₁ − F|` and the largest `|f₁ − f_k|`, and
 the latter alone where those three give no order or one under 0.5. The bar is `1.25 δ` where the ladder is
 asymptotic: two triples or more, each with an order in [0.5, twice the element order + 0.5], their spread at most
 0.5. Otherwise it is `3 δ`, on a ladder of three meshes among them; these are the two factors of Roache's grid

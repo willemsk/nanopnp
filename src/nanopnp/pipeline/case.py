@@ -64,6 +64,16 @@ from nanopnp.pipeline.checks import (
 _POINT_GROUP = re.compile(r"C([1-9][0-9]*)")
 
 
+def solved_element_order(document: CaseDocument) -> int:
+    """Return the highest element order among the fields the case's model solves."""
+    order, velocity_order, _ = element_orders(document)
+    # The velocity's order counts only where a flow is solved, as element_orders reads it.
+    unread = declaration(document.physics.model).unread
+    if "numerics.elements.u" not in unread and document.physics.flow:
+        return max(order, velocity_order)
+    return order
+
+
 def load_case(path: str | Path) -> CaseDocument:
     """Read and validate a case file against the schema and the installed registries."""
     source = str(Path(path))

@@ -36,7 +36,7 @@ from nanopnp.io.resolved import ResolvedCase
 from nanopnp.io.store import atomic_write_bytes
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.mesh.sizing import resolve_wall_size
-from nanopnp.pipeline.case import load_case, resolve
+from nanopnp.pipeline.case import load_case, resolve, solved_element_order
 from nanopnp.pipeline.run import input_files
 from nanopnp.sweep.document import Axis, SweepDocument, load_sweep, merged
 
@@ -167,6 +167,9 @@ class SweepPlan:
     ladders
         The members that differ only in ``numerics.mesh.size_scale``, three or more to a
         ladder, each from its coarsest mesh to its finest.
+    ladder_rtols, ladder_element_orders
+        Each ladder's ``numerics.nonlinear.rtol`` and the highest element order its model
+        solves, read when planned so that collection needs no base case.
     workers
         The default worker count for a local dispatch; outside the plan hash.
     """
@@ -182,6 +185,8 @@ class SweepPlan:
     lines: tuple[tuple[int, ...], ...] = ()
     mesh_error: bool = False
     ladders: tuple[tuple[int, ...], ...] = ()
+    ladder_rtols: tuple[float, ...] = ()
+    ladder_element_orders: tuple[int, ...] = ()
     warnings: tuple[str, ...] = ()
     wall_distance: Mapping[str, Canonicalisable] = field(default_factory=dict)
     files: Mapping[str, str] = field(default_factory=dict)
@@ -338,6 +343,8 @@ class SweepPlan:
             # Only where asked, as the crossing's.
             record["mesh_error"] = True
             record["ladders"] = [list(ladder) for ladder in self.ladders]
+            record["ladder_rtols"] = list(self.ladder_rtols)
+            record["ladder_element_orders"] = list(self.ladder_element_orders)
         return record
 
 
@@ -822,7 +829,14 @@ def build_plan(
     if plan.crossing:
         plan = replace(plan, lines=_check_lines(document, resolved, _lines(plan.points, resolved)))
     if plan.mesh_error:
-        plan = replace(plan, ladders=_check_ladders(document, _ladders(plan.points, resolved)))
+        ladders = _check_ladders(document, _ladders(plan.points, resolved))
+        coarsest = [resolved[ladder[0]].document for ladder in ladders]
+        plan = replace(
+            plan,
+            ladders=ladders,
+            ladder_rtols=tuple(case.numerics.nonlinear.rtol for case in coarsest),
+            ladder_element_orders=tuple(solved_element_order(case) for case in coarsest),
+        )
     plan = replace(
         plan,
         files=_planned_files(resolved),
@@ -962,6 +976,8 @@ def read_plan(path: Path) -> SweepPlan:
         lines=tuple(tuple(int(index) for index in line) for line in raw.get("lines", [])),
         mesh_error=bool(raw.get("mesh_error", False)),
         ladders=tuple(tuple(int(index) for index in ladder) for ladder in raw.get("ladders", [])),
+        ladder_rtols=tuple(float(rtol) for rtol in raw.get("ladder_rtols", [])),
+        ladder_element_orders=tuple(int(order) for order in raw.get("ladder_element_orders", [])),
         warnings=tuple(str(line) for line in raw["warnings"]),
         wall_distance=dict(raw["wall_distance"]),
         files={str(name): str(digest) for name, digest in recorded.items()},
