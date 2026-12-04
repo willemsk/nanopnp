@@ -8,6 +8,9 @@ import pytest
 
 from nanopnp.core.errors import ComputedValueError
 from nanopnp.post.reversal import MAX_SOLVES, STEP_CAP_V, central_slope, find_zero
+from nanopnp.sweep.collect import _crossings
+from nanopnp.sweep.plan import Point, SweepPlan
+from nanopnp.sweep.run import MemberResult
 
 G_S = 2.0e-9
 CUBIC_S_V2 = 4.0e-6
@@ -58,11 +61,8 @@ def test_num27_the_slope_is_the_central_difference_of_a_cubic() -> None:
 
 def test_num27_a_sweeps_crossing_interpolates_a_line_exactly() -> None:
     # On a straight line I = G (V - V*) the interpolated crossing is V* to round-off,
+    # a member exactly on the zero gives it once, not once per pair it ends or starts,
     # and a member that failed leaves its line a note, not a number.
-    from nanopnp.sweep.collect import _crossings
-    from nanopnp.sweep.plan import Point, SweepPlan
-    from nanopnp.sweep.run import MemberResult
-
     biases = (-0.03, -0.02, -0.01, 0.01)
     points = tuple(
         Point(index, f"p{index}", (index,), {}, None, 0, f"p{index}")
@@ -78,7 +78,7 @@ def test_num27_a_sweeps_crossing_interpolates_a_line_exactly() -> None:
         lines=((0, 1, 2, 3),),
     )
 
-    def member(index: int, status: str = "ok") -> MemberResult:
+    def member(index: int, status: str = "ok", current_A: float | None = None) -> MemberResult:
         bias = biases[index]
         return MemberResult(
             index=index,
@@ -86,7 +86,10 @@ def test_num27_a_sweeps_crossing_interpolates_a_line_exactly() -> None:
             assignments={},
             wave=0,
             status=status,
-            quantities={"bias_V": bias, "current_A": G_S * (bias - ZERO_V)},
+            quantities={
+                "bias_V": bias,
+                "current_A": G_S * (bias - ZERO_V) if current_A is None else current_A,
+            },
         )
 
     rows = {index: member(index) for index in range(len(biases))}
@@ -95,6 +98,11 @@ def test_num27_a_sweeps_crossing_interpolates_a_line_exactly() -> None:
     [crossing] = produced
     assert crossing["between"] == [0, 1]
     assert crossing["bias_V"] == pytest.approx(ZERO_V, rel=1e-13)
+
+    rows[1] = member(1, current_A=0.0)
+    produced, notes = _crossings(plan, rows)
+    assert notes == []
+    assert [crossing["bias_V"] for crossing in produced] == [biases[1]]
 
     rows[3] = member(3, status="failed")
     produced, notes = _crossings(plan, rows)

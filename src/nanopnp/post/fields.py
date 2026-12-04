@@ -108,7 +108,8 @@ class SolutionFields:
         The lumen's largest ``r`` and the boundary ``wall``'s largest ``|z|``, in nm, where the mesh
         names one.
     bulk_mol_m3
-        Each species' value on the Dirichlet boundaries, in mol/m^3, by attribute name.
+        Each species' value on the cis boundary, and on trans where the reservoirs are equal,
+        in mol/m^3, by attribute name.
     whole, fluid
         ``(points_m, cells, fields)``. A six-node cell holds its corners in columns 0 to 2 and the
         midsides of edges (0, 1), (1, 2), (2, 0) in columns 3 to 5; a ten-node cell its corners,

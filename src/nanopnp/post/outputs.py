@@ -62,7 +62,7 @@ class Extraction:
     Parameters
     ----------
     indicator
-        The NUM-24 indicator over ``band_nm``.
+        The current's indicator over ``band_nm``.
     solve_at
         The run's last rung, to solve again at another bias; given only where ``outputs`` names
         a word that needs it.

@@ -626,6 +626,13 @@ def _check_lines(
             "where it is zero by symmetry. Set electrolyte.trans_concentration_M",
             case_paths=("electrolyte.trans_concentration_M",),
         )
+    if any("current" not in case.document.outputs for case in resolved):
+        raise SweepPlanError(
+            f"the base case asks for {REVERSAL_CROSSING!r}, which interpolates each member's "
+            "current_A, but not for 'current', so no member would record one. Add 'current' to "
+            "outputs",
+            case_paths=("outputs",),
+        )
     if not lines:
         named = ", ".join(repr(axis.name) for axis in document.axes)
         raise SweepPlanError(

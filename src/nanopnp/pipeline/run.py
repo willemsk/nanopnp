@@ -326,7 +326,7 @@ class RunResult:
 
     @property
     def conductance_nS(self) -> float | None:
-        """The stage-11 conductance in nS; None at zero bias or where the case asked for none.
+        """The stage-11 conductance in nS; None at zero bias, with unequal reservoirs, or unasked.
 
         Raises
         ------

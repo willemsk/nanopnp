@@ -135,7 +135,9 @@ def _crossings(
             notes.append(f"no crossing on the line {list(line)}: " + ", ".join(missing))
             continue
         found = False
-        for (a, bias_a, current_a), (b, bias_b, current_b) in itertools.pairwise(read):
+        for position, ((a, bias_a, current_a), (b, bias_b, current_b)) in enumerate(
+            itertools.pairwise(read)
+        ):
             if not current_a * current_b <= 0.0:
                 continue
             if current_a == current_b:
@@ -144,6 +146,9 @@ def _crossings(
                     f"no crossing between points {a} and {b} on the line {list(line)}: both "
                     "currents are exactly zero"
                 )
+                continue
+            if current_a == 0.0 and position > 0:
+                # The pair before ended on this zero and already gave its bias.
                 continue
             found = True
             bias = (

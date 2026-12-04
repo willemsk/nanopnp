@@ -588,9 +588,9 @@ case asking only for `eof_rate` at zero bias SHALL run.
 
 NOTE (NUM-27, unequal reservoirs; FR-48, PHY-09; RUL-7.10-3): where the reservoirs differ, the current at
 `V_bias = 0` is the junction's and the electrodes', not round-off, so the zero-bias NOTE above does not apply
-there: the transport number is reported and the routes are checked under NUM-26's NOTE on unequal reservoirs. The
-chord conductance `I/V_bias`, which diverges at zero bias and changes sign at `E_rev`, SHALL be reported as
-undefined (`null`). The slope conductance `G_d` is reported on request at any operating point, with equal
+there: the transport number is reported, `null` only where the total is exactly zero, and the routes are checked
+under NUM-26's NOTE on unequal reservoirs. The chord conductance `I/V_bias`, which diverges at zero bias and
+changes sign at `E_rev`, SHALL be reported as undefined (`null`). The slope conductance `G_d` is reported on request at any operating point, with equal
 reservoirs too: two further solves of the run's last rung, each warm from its converged state, at the
 cis-referenced bias `V_bias ± δ` (NUM-24's NOTE), so `G_d` is the same under either ground. `δ` = 1 mV: the central
 difference's truncation is `δ² I‴/6`, about `(δ/V_T)²/6` = 2.5 × 10⁻⁴ of `G_d` where the current bends on the

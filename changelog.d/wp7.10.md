@@ -8,7 +8,7 @@ WP7.10: unequal reservoirs (FR-48; PHY-09; NUM-18; NUM-26; NUM-27; VER-95; RUL-7
   and finite, equals `concentration_M`, sits beside `pb`, `pb-linear` or `poisson`, or sits beside an electrolyte
   with no species `Cl-`. The continuation ladder carries both reservoirs.
 - **Added** (outputs): `reversal_potential` searches the bias at which no current flows from a run's converged
-  state, in three to ten further solves, and records `reversal_potential_V`, `electrode_offset_V` and
+  state, in three to ten further solves near it and at most 20, steps capped at 25 mV, and records `reversal_potential_V`, `electrode_offset_V` and
   `reversal_search`. `reversal_crossing` reads it from a sweep's members into the dataset's `reversal`. Each needs
   differing reservoirs. `slope_conductance` records the slope of current against bias, `slope_conductance_S` and
   `slope_step_V`, on any run that solves transport. VER-95 checks the first against Planck's closed form for an
