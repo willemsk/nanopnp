@@ -244,6 +244,7 @@ class QoIStage:
             indicator,
             # With trans grounded the bias sits on cis, and the +z current responds to its negative.
             bias_V=bias_V,
+            equal_reservoirs=prepared.resolved.reservoir_ratio is None,
         )
 
         extraction = Extraction(
