@@ -241,8 +241,13 @@ members' currents and `I′` the slope between the two that bracket the crossing
   > `pipeline/checks.py` within MOD-13's bound.
 - [x] 3. `post/qoi.py`, `post/stage.py`: the quantities (D5); done when `tests/tier1/test_qoi.py` and
   `test_qoi_stage.py` pass. **Executor:** main
-- [ ] 4. `post/reversal.py`, `post/outputs.py`, `post/stage.py`, `pipeline/checks.py`: the search and the slope (D4, D5); done when
+- [x] 4. `post/reversal.py`, `post/outputs.py`, `post/stage.py`, `pipeline/checks.py`: the search and the slope (D4, D5); done when
   `tests/tier1/test_reversal_search.py` passes. **Executor:** main
+
+  > **Outcome — the search converges in four solves on VER-95's case.** At 1 and 3 M from 0 V: −0.0223749 V in 4
+  > solves, 1.4 s with the run; under `ground: trans` the same; `G_d` at −20 mV, 1.7892828 × 10⁻⁸ S, the same under
+  > `ground: trans` at +20 mV to 2 × 10⁻¹⁵. On the closed-form cubic of `test_reversal_search.py` the search takes 7
+  > solves from 0 V and 18 from 200 mV, within D4's 20: nine capped steps to cross 220 mV.
 - [ ] 5. `post/outputs.py`, `sweep/plan.py`, `sweep/collect.py`: the crossing (D4); done when
   `tests/tier1/test_sweep_plan.py` and `test_reversal_search.py` pass. **Executor:** main
 - [ ] 6. Compaction checkpoint. **Executor:** main
