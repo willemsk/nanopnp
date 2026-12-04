@@ -96,5 +96,6 @@ array element can start in any directory.
 Rectification is a two-point quantity: the current at `+V` against the current at `−V` (NUM-27).
 A member cannot compute it, so the collector does. It pairs every two points that differ only in an
 exactly opposite bias, and reports each ratio in `dataset.json` with the two members it came from.
-A sweep asking for `rectification` whose axes produce no such pair is refused at plan time. `nanopnp
+A sweep asking for `rectification` whose axes produce no such pair, or whose case asks for no `current`, is
+refused at plan time. `nanopnp
 inspect <sweep directory>/dataset.json` prints the ratios.
