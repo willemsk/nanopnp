@@ -1,7 +1,6 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.12 and WP7.18 merged, WP7.13 built and awaiting its
-ship.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.13 and WP7.18 merged.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -45,9 +44,9 @@ shows it.
   [the rulings](../../../specification/history/wp7.12-the-verification-ledger.md), RUL-7.12-1 to RUL-7.12-3):
   `tests/data/ledger.json` compared on each push and the ledger's page (FR-45); VER-18 for NUM-04, VER-98 for
   PHY-23's terms, the concentrations at second order, VER-99 for the corrections; REV-6.17-2 is `fixed`; REV-7.12-1 is open.
-- **WP7.13, the mesh-error estimate, is built** ([its plan](wp7.13-the-mesh-error-estimate.md);
+- **WP7.13, the mesh-error estimate, is merged and tagged (the next alpha of `v0.8.0`)** ([its plan](wp7.13-the-mesh-error-estimate.md);
   [the rulings](../../../specification/history/wp7.13-the-mesh-error-estimate.md), RUL-7.13-1, RUL-7.13-2):
   `nanopnp mesh-error` and the sweep's `mesh_error` (FR-46; NUM-32's NOTE); VER-100 on VER-14, VER-18, an exact
   current and VER-17's pore; REV-286 is `fixed`.
-- **Next:** `/np-ship wp 7.13`; then `/np-plan wp 7.14`, the refusals reworded.
+- **Next:** `/np-plan wp 7.14`, the refusals reworded.
 - **Waiting on the author, later:** the paper's figure data (the close).

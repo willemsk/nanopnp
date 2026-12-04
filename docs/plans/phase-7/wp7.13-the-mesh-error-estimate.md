@@ -284,6 +284,16 @@ command, its table and cost. `changelog.d/wp7.13.md`; `knowledge/log.d/2026-12-0
 - [x] 8. REV-286's trial, the knowledge concept, the two guides and the notes (D7); done when the land's push
   gate passes. **Executor:** main
 
+  > **Outcome — the review fixed seven findings, refuted one and left none.** It fixed an element order that counted
+  > the velocity field of a model that solves no flow (a P1 case got a cap of 4 and could read `asymptotic`), a
+  > collection that failed on an edited or moved base case (each ladder's `rtol` and element order are now in the
+  > plan, outside its hash), an empty table with no note, the guide's floor bar, the held columns of the table and
+  > the reason given for an `ok` member with no quantities; it dropped five tests outside the test scope and
+  > refuted a ratio floor of 1.1 on a supplied mesh, which a case's validation refuses
+  > ([report](../../code_reviews/wp7.13.md)). Item 4 above names `max(phi, c, u)` and `plan.case(ladder[0])` as
+  > planned; NUM-32's NOTE and §5.3.4 govern. Measured cost: 2.7 agent hours for the carry (plan, implement,
+  > review) so far, against the estimate of three to four; 7 sub-agents and 5 touches.
+
 ### Verification
 
 Each row runs as `uv run pytest <file>`; the marks are Grounding D3's and D6's.
