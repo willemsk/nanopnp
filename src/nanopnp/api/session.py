@@ -361,6 +361,33 @@ class Session:
             check_meshes=check_meshes,
         )
 
+    def mesh_error(
+        self, case: Case, *, meshes: int = 4, ratio: float = 1.5, workers: int = 1
+    ) -> SweepResult:
+        """Solve ``case`` on its own mesh and finer ones and estimate each quantity's mesh error.
+
+        The dataset's ``mesh_error`` holds each quantity's order, error bar and verdict; the value
+        it reports is the case mesh's.
+
+        Parameters
+        ----------
+        meshes
+            The meshes of the ladder, the case's own first; three or more.
+        ratio
+            The factor by which ``numerics.mesh.size_scale`` falls from one mesh to the next.
+        workers
+            Processes the points of a wave are spread over; 1 runs them in this one.
+        """
+        from nanopnp.api.sweep import mesh_error
+
+        if workers > 1 and self._own:
+            raise InvalidValueError(
+                f"workers={workers} runs the members in other processes, which do not hold this "
+                f"session's stages of its own ({', '.join(self._own)}); run the estimate with "
+                "workers=1"
+            )
+        return mesh_error(case, session=self, meshes=meshes, ratio=ratio, workers=workers)
+
     def _member(self) -> Session:
         # A sweep member writes its run directory and takes no workspace of this session's, but
         # walks the stages of one's own.

@@ -188,7 +188,7 @@ def _cell(value: object) -> str:
 
 
 def dataset_lines(path: Path, dataset: SweepArtefact) -> list[str]:
-    """Return the reading of a sweep dataset: its points as a table, then its rectification."""
+    """Return the reading of a sweep dataset: its points, its rectification and its mesh errors."""
     summary = dataset.summary
     rows: list[Mapping[str, Canonicalisable]] = list(summary.get("rows", []))
     counts = ", ".join(f"{count} {status}" for status, count in dict(summary["counts"]).items())
@@ -231,6 +231,49 @@ def dataset_lines(path: Path, dataset: SweepArtefact) -> list[str]:
             ],
         )
     lines += [f"note  {note}" for note in summary.get("rectification_notes", [])]
+    if "mesh_error" in summary:
+        lines += _mesh_error_lines(summary, rows, paths, columns)
+    return lines
+
+
+def _mesh_error_lines(
+    summary: Mapping[str, Canonicalisable],
+    rows: Sequence[Mapping[str, Canonicalisable]],
+    paths: Sequence[str],
+    columns: Mapping[str, str],
+) -> list[str]:
+    by_index = {int(row["index"]): row for row in rows}
+    held = [key for key in paths if key != "numerics.mesh.size_scale"]
+    body: list[list[str]] = []
+    for entry in summary.get("mesh_error", []):
+        first = dict(by_index[int(entry["line"][0])]["assignments"])
+        value, bar = entry["value"], entry["bar"]
+        relative = abs(bar / value) if value else None
+        body.append(
+            [
+                *[_cell(first.get(key)) for key in held],
+                str(entry["quantity"]),
+                f"{value:.6g}",
+                _cell(entry["order"]),
+                _cell(bar),
+                "-" if relative is None else f"{relative:.2g}",
+                str(entry["verdict"]),
+            ]
+        )
+    lines = ["mesh error"]
+    lines += _table(
+        [
+            *[columns[key] for key in held],
+            "quantity",
+            "value",
+            "order",
+            "bar",
+            "bar/|value|",
+            "verdict",
+        ],
+        body,
+    )
+    lines += [f"note  {note}" for note in summary.get("mesh_error_notes", [])]
     return lines
 
 

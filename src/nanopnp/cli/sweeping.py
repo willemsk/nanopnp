@@ -1,4 +1,4 @@
-"""The sweep command: plan, run and collect."""
+"""The sweep command, plan, run and collect, and the mesh-error command over a sweep."""
 
 from __future__ import annotations
 
@@ -76,6 +76,19 @@ def _sweep(args: argparse.Namespace) -> int:
     if args.action == "collect":
         return _sweep_collect(args, plan, directory)
     return _sweep_run(args, plan, directory, store=store)
+
+
+def _mesh_error(args: argparse.Namespace) -> int:
+    from nanopnp.api.case import Case
+    from nanopnp.api.session import Session
+    from nanopnp.cli.reading import dataset_lines
+    from nanopnp.io.store import Store
+    from nanopnp.sweep.collect import DATASET_FILENAME
+
+    result = Session(Store(args.store)).mesh_error(Case.load(args.case), workers=args.workers or 1)
+    lines = dataset_lines(result.directory / DATASET_FILENAME, result.dataset)
+    _emit(dict(result.dataset.summary), lines, as_json=args.json)
+    return EXIT_OK
 
 
 def _refuse_another_plan(directory: Path, digest: str) -> None:
@@ -218,3 +231,24 @@ def register(subparsers: Subparsers) -> None:
     collector.add_argument("--store", type=Path, default=None, help="artefact store root")
     collector.add_argument("--csv", action="store_true", help="also write the flat CSV export")
     collector.set_defaults(handler=_sweep)
+
+    estimator = _common(
+        subparsers.add_parser(
+            "mesh-error",
+            help="estimate each quantity's mesh error on the case's mesh and three finer (FR-46)",
+            description="Solve the case on its own mesh and on three finer ones, at "
+            "numerics.mesh.size_scale divided by 1.5, 2.25 and 3.375, and report each quantity "
+            "with its observed order, its error bar and a verdict. The value reported is the case "
+            "mesh's. Another ladder is a sweep file's axis over numerics.mesh.size_scale with "
+            "mesh_error in the case's outputs. It costs about eight to twelve runs of the case.",
+        )
+    )
+    estimator.add_argument("case", type=Path, help="the case file")
+    estimator.add_argument("--store", type=Path, default=None, help="artefact store root")
+    estimator.add_argument(
+        "--workers",
+        type=_positive_int,
+        default=None,
+        help="independent worker processes, each pinned to one thread; 1 by default",
+    )
+    estimator.set_defaults(handler=_mesh_error)
