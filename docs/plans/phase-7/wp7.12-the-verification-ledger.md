@@ -285,6 +285,12 @@ file is recorded before the commit that holds it; `generate.py` passes `read_led
 - [x] 9. The knowledge concept, REV-6.17-2, the notes (D5, D6); done when the land's push gate passes.
   **Executor:** main
 
+  > **Outcome — the review fixed seven findings, left one and refuted one.** It fixed a record run on part of the
+  > suite overwriting the file, a drift message that hid a failed limit, the wall distance's unit, a private
+  > docstring, an import, three comments and VER-18's branch check; it left the sources' own range check as
+  > REV-7.12-1 and refuted a title rule ([report](../../code_reviews/wp7.12.md)). Measured cost: 2.7 agent hours for
+  > the carry (plan, implement, review) so far, against the estimate of three to four.
+
 ### Verification
 
 Each row runs as `uv run pytest <file>`; `uv run just ledger` records.

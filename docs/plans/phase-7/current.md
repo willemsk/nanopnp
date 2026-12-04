@@ -1,23 +1,21 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.11 and WP7.18 merged, WP7.12 built and awaiting its
-review.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.12 and WP7.18 merged; WP7.13 is next.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The verification ledger is built: the reference page lists each part of the model beside the
-test that proves it, with the error that test measured and the limit it must stay within, from numbers stored
-beside the tests and compared on every check of a change. The three parts that read unverified have their proofs,
-the salt and wall corrections a solved one; every proof met the mark set at the plan. No result moves.
+**What changes.** The next step plans WP7.13, the mesh-error estimate: each benchmark's error would come with a bar
+from its own mesh ladder, so that a result states how far its mesh may be from the converged answer. WP7.12's
+verification ledger is merged: every part of the shipped model has its proof and its stored measurement.
 
-**Cost.** The review and the merge, in the same carried session.
+**Cost.** One planning session, then the package's own build, review and merge.
 
-**What could go wrong.** The review could find a fault in the stored numbers' comparison; it is fixed before the
-merge.
+**What could go wrong.** The estimate could need a choice of method that only you can make; the plan puts it to you
+before it commits.
 
-**Your call.** The package's merge, after its review.
+**Your call.** The answers the plan asks for, then its merge.
 
 ## Position
 
@@ -41,9 +39,9 @@ merge.
   RUL-7.11-4): `nanopnp export` and `RunData.export` (FR-28); a third-order export as VTU (IF-07); `wall_current_A`
   (§3.1's NOTE); NUM-16's and NUM-08's tolerances argued; VER-96, VER-97; REV-285 is `fixed` on a headless
   ParaView 5.13.3's reading of the exports (RUL-7.11-4).
-- **WP7.12, the verification ledger, is built** ([its plan](wp7.12-the-verification-ledger.md);
+- **WP7.12, the verification ledger, is merged and tagged (the next alpha of `v0.8.0`)** ([its plan](wp7.12-the-verification-ledger.md);
   [the rulings](../../../specification/history/wp7.12-the-verification-ledger.md), RUL-7.12-1 to RUL-7.12-3):
   `tests/data/ledger.json` compared on each push and the ledger's page (FR-45); VER-18 for NUM-04, VER-98 for
-  PHY-23's terms, the concentrations at second order, VER-99 for the corrections; REV-6.17-2 is `fixed`.
-- **Next:** `/np-ship wp 7.12` reviews it and drives CI to green; then the author merges it.
+  PHY-23's terms, the concentrations at second order, VER-99 for the corrections; REV-6.17-2 is `fixed`; REV-7.12-1 is open.
+- **Next:** `/np-plan wp 13` plans WP7.13, the mesh-error estimate.
 - **Waiting on the author, later:** the paper's figure data (the close).
