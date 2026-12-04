@@ -248,7 +248,7 @@ members' currents and `I′` the slope between the two that bracket the crossing
   > solves, 1.4 s with the run; under `ground: trans` the same; `G_d` at −20 mV, 1.7892828 × 10⁻⁸ S, the same under
   > `ground: trans` at +20 mV to 2 × 10⁻¹⁵. On the closed-form cubic of `test_reversal_search.py` the search takes 7
   > solves from 0 V and 18 from 200 mV, within D4's 20: nine capped steps to cross 220 mV.
-- [ ] 5. `post/outputs.py`, `sweep/plan.py`, `sweep/collect.py`: the crossing (D4); done when
+- [x] 5. `post/outputs.py`, `sweep/plan.py`, `sweep/collect.py`: the crossing (D4); done when
   `tests/tier1/test_sweep_plan.py` and `test_reversal_search.py` pass. **Executor:** main
 - [ ] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. `tests/tier2/test_reversal_potential.py`: VER-95 (D6); done when it passes and its numbers are in this
