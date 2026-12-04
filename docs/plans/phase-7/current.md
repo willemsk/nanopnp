@@ -15,12 +15,12 @@ numerical limits and three doubted statements have their written reasons, and th
 measured: on a finer grid the hydrogens it was doubted for move the pore's outline by about half the tolerance
 it is drawn to. No stored number moves.
 
-**Cost.** The review and the merge, and ten minutes of yours opening three exported files in ParaView.
+**Cost.** The merge. ParaView 5.13.3 was run headless on the exports, and the author closed REV-285 on that reading.
 
 **What could go wrong.** The review could find a fault in the export or the wall's measure: the ship fixes it, and
 a test reads every exported field back, value for value.
 
-**Your call.** Open the three files in ParaView, then the pull request's merge, after its review.
+**Your call.** The pull request's merge, after its review.
 
 ## Position
 
@@ -41,8 +41,8 @@ a test reads every exported field back, value for value.
   (NUM-18's NOTE); `reversal_potential`, `reversal_crossing` and `slope_conductance` (NUM-27's NOTEs); VER-95.
 - **WP7.11, the tolerances argued and the exports, is built** ([its plan](wp7.11-the-tolerances-argued-and-the-exports.md);
   [the rulings](../../../specification/history/wp7.11-the-tolerances-argued-and-the-exports.md), RUL-7.11-1 to
-  RUL-7.11-3): `nanopnp export` and `RunData.export` (FR-28); a third-order export as VTU (IF-07); `wall_current_A`
-  (§3.1's NOTE); NUM-16's and NUM-08's tolerances argued; VER-96, VER-97; REV-285 stays `accepted` until the author
-  opens three files in ParaView (RUL-7.11-3).
-- **Next:** the author opens the three files and merges WP7.11's pull request (tagged `v0.8.0-alpha.12`); then WP7.12's plan.
+  RUL-7.11-4): `nanopnp export` and `RunData.export` (FR-28); a third-order export as VTU (IF-07); `wall_current_A`
+  (§3.1's NOTE); NUM-16's and NUM-08's tolerances argued; VER-96, VER-97; REV-285 is `fixed` on a headless
+  ParaView 5.13.3's reading of the exports (RUL-7.11-4).
+- **Next:** the author merges WP7.11's pull request (tagged `v0.8.0-alpha.12`); then WP7.12's plan.
 - **Waiting on the author, later:** the paper's figure data (the close).
