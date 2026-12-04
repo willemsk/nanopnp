@@ -1,0 +1,261 @@
+"""VER-100: the mesh-error estimate's order and bar on quantities whose value is exact."""
+
+from __future__ import annotations
+
+import logging
+import math
+from collections.abc import Callable
+
+import ngsolve as ngs
+import pytest
+import sympy as sp
+import test_electroosmosis as electroosmosis
+import test_mms as mms
+from scipy.special import i0, i1
+
+from nanopnp.core.scaling import REFERENCE_DIFFUSIVITY_M2_S
+from nanopnp.io.case import Nonlinear
+from nanopnp.io.vocabulary import POTENTIAL, VELOCITY
+from nanopnp.materials.electrolyte import Electrolyte
+from nanopnp.mesh.primitives import AnnulusGeometry, CoupledBoundaries, CylinderGeometry
+from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.numerics.newton import NewtonSettings
+from nanopnp.physics.coupled_model import CoupledModel
+from nanopnp.physics.registry import create
+from nanopnp.post import qoi
+from nanopnp.post.mesh_error import FLOOR_TIMES_RTOL, MeshErrorEstimate, estimate
+from nanopnp.validation.mms import AXIAL, RADIAL, ManufacturedSolution
+
+logger = logging.getLogger(__name__)
+
+Ledger = Callable[[str, str, str, float, float], None]
+
+ELEMENT_ORDER = 2
+ORDER_BAND = (2.8, 4.5)
+ESTIMATE_BAND = (0.8, 1.25)
+# The default floor: ten times numerics.nonlinear.rtol's default.
+DEFAULT_FLOOR = FLOOR_TIMES_RTOL * Nonlinear().rtol
+TIGHT = NewtonSettings(relative_tolerance=1e-10)
+LADDER_NM = tuple(0.2 * 1.5**-k for k in range(4))
+
+# VER-14's thin regime
+FLOW_DEBYE_NM = 0.2
+
+# The Gouy-Chapman layer between coaxial electrodes: VER-100 (c).
+INNER_NM, OUTER_NM, HEIGHT_NM = 2.0, 5.0, 3.0
+LAYER_CONCENTRATION_M = 1.0
+WALL_POTENTIAL = -2.0
+ELECTRODE_POTENTIAL = 1.0
+LAYER_BOUNDARIES = CoupledBoundaries(potential="wall|bulk|cis|trans", concentration="cis|trans")
+
+
+def _sizes(elements: tuple[int, ...]) -> tuple[float, ...]:
+    return tuple(count**-0.5 for count in elements)
+
+
+def _error_order(values: tuple[float, ...], elements: tuple[int, ...], exact: float) -> float:
+    sizes = _sizes(elements)
+    first, last = abs(values[0] - exact), abs(values[-1] - exact)
+    return math.log(first / last) / math.log(sizes[0] / sizes[-1])
+
+
+def _log(mark: str, found: MeshErrorEstimate, exact: float) -> None:
+    logger.info(
+        "%s: elements %s, orders %s, verdict %s, estimate/true %.4f, true/bar %.3f",
+        mark,
+        found.elements,
+        found.orders,
+        found.verdict,
+        found.estimate / abs(found.value - exact),
+        abs(found.value - exact) / found.bar,
+    )
+
+
+def _assert_orders(found: MeshErrorEstimate, mark: str, ledger: Ledger) -> None:
+    orders = [order for order in found.orders if order is not None]
+    assert orders, f"{mark}: no order read: {found}"
+    ledger("VER-100", f"{mark} order", "order", min(orders), ORDER_BAND[0])
+    assert all(ORDER_BAND[0] <= order <= ORDER_BAND[1] for order in orders), found.orders
+
+
+def _assert_bar_holds(found: MeshErrorEstimate, exact: float, mark: str, ledger: Ledger) -> None:
+    ratio = abs(found.value - exact) / found.bar
+    ledger("VER-100", f"{mark} error over bar", "error", ratio, 1.0)
+    assert ratio <= 1.0, f"{mark}: the true error is {ratio:.3f} of the bar"
+
+
+def _assert_estimate_in_band(found: MeshErrorEstimate, exact: float) -> None:
+    share = found.estimate / abs(found.value - exact)
+    assert ESTIMATE_BAND[0] <= share <= ESTIMATE_BAND[1], share
+
+
+# VER-14
+@pytest.fixture(scope="module")
+def flow_ladder() -> tuple[tuple[float, ...], tuple[int, ...]]:
+    values: list[float] = []
+    elements: list[int] = []
+    for maxh_nm in LADDER_NM:
+        mesh = CylinderGeometry(
+            radius_nm=electroosmosis.RADIUS_NM, length_nm=electroosmosis.LENGTH_NM
+        ).generate(maxh_nm=maxh_nm, wall_h_nm=maxh_nm / 4.0)
+        space = ngs.VectorH1(mesh, order=2, dirichlet="wall", dirichletx="axis|end")
+        velocity, _ = electroosmosis.stokes_flow(mesh, AXISYMMETRIC, FLOW_DEBYE_NM, space)
+        values.append(ngs.Integrate(velocity[1] * ngs.x, mesh, order=8))
+        elements.append(mesh.ne)
+    return tuple(values), tuple(elements)
+
+
+def _exact_flow_rate() -> float:
+    radius, debye = electroosmosis.RADIUS_NM, FLOW_DEBYE_NM
+    ratio = radius / debye
+    return (
+        electroosmosis.FIELD
+        * electroosmosis.ZETA
+        * electroosmosis.LENGTH_NM
+        * (radius * debye * i1(ratio) / i0(ratio) - radius**2 / 2.0)
+    )
+
+
+def test_ver100_a_flow_rate_is_asymptotic_and_its_bar_holds(
+    flow_ladder: tuple[tuple[float, ...], tuple[int, ...]], ledger: Ledger
+) -> None:
+    values, elements = flow_ladder
+    exact = _exact_flow_rate()
+    found = estimate(values, elements, floor=1e-10, element_order=ELEMENT_ORDER)
+    _log("(a)", found, exact)
+    _assert_orders(found, "(a)", ledger)
+    assert found.verdict == "asymptotic"
+    _assert_estimate_in_band(found, exact)
+    _assert_bar_holds(found, exact, "(a)", ledger)
+
+
+# VER-18
+@pytest.fixture(scope="module")
+def manufactured_ladder() -> tuple[tuple[float, ...], tuple[int, ...], float]:
+    manufactured = ManufacturedSolution.polynomial(mms._model())
+    model = manufactured.model
+    assert isinstance(model, CoupledModel)
+    exact = manufactured.coefficient_functions()
+    sources = manufactured.source_functions(mms.AXISYMMETRIC)
+    values: list[float] = []
+    elements: list[int] = []
+    for maxh_nm in mms.MESH_SIZES_NM:
+        mesh = CylinderGeometry(radius_nm=mms.RADIUS_NM, length_nm=mms.LENGTH_NM).generate(
+            maxh_nm=maxh_nm
+        )
+        solution = model.solve(
+            mesh,
+            mms.AXISYMMETRIC,
+            boundaries=mms.BOUNDARIES,
+            potential_values=exact[POTENTIAL],
+            concentration_values={species: exact[f"c_{species}"] for species in model.species},
+            velocity_values=exact[VELOCITY],
+            sources=sources,
+            settings=TIGHT,
+        )
+        values.append(ngs.Integrate(solution.component(VELOCITY)[1] * ngs.x, mesh, order=8))
+        elements.append(mesh.ne)
+    assert manufactured.velocity is not None
+    integral = sp.integrate(
+        manufactured.velocity[1] * RADIAL,
+        (RADIAL, 0, mms.RADIUS_NM),
+        (AXIAL, 0, mms.LENGTH_NM),
+    )
+    return tuple(values), tuple(elements), float(integral)
+
+
+def test_ver100_b_three_meshes_take_the_factor_three_and_the_floor_reads_none(
+    manufactured_ladder: tuple[tuple[float, ...], tuple[int, ...], float], ledger: Ledger
+) -> None:
+    values, elements, exact = manufactured_ladder
+    found = estimate(values, elements, floor=FLOOR_TIMES_RTOL * 1e-10, element_order=2)
+    _log("(b)", found, exact)
+    _assert_orders(found, "(b)", ledger)
+    assert found.safety_factor == 3.0
+    _assert_bar_holds(found, exact, "(b)", ledger)
+
+    floored = estimate(values, elements, floor=DEFAULT_FLOOR, element_order=ELEMENT_ORDER)
+    _log("(b) floored", floored, exact)
+    assert floored.verdict == "floor"
+    assert abs(floored.value - exact) <= floored.bar
+
+
+# The layer between coaxial electrodes
+def _layer_potential_at(height_nm: float, debye_nm: float) -> float:
+    t = math.tanh(WALL_POTENTIAL / 4.0) * math.exp(-height_nm / debye_nm)
+    return 2.0 * math.log((1.0 + t) / (1.0 - t))
+
+
+def _layer_potential(debye_nm: float) -> ngs.CoefficientFunction:
+    t = math.tanh(WALL_POTENTIAL / 4.0) * ngs.exp(-ngs.y / debye_nm)
+    return 2.0 * ngs.log((1.0 + t) / (1.0 - t))
+
+
+def _exact_layer_current(model: CoupledModel) -> float:
+    debye = model.scales.debye_length_nm
+    top = _layer_potential_at(HEIGHT_NM, debye)
+    total = 0.0
+    for ion in model.electrolyte.species:
+        z = ion.valence
+        integral = HEIGHT_NM + 2.0 * debye * (
+            math.exp(-z * WALL_POTENTIAL / 2.0) - math.exp(-z * top / 2.0)
+        )
+        total += z**2 * (ion.diffusivity_0 / REFERENCE_DIFFUSIVITY_M2_S) * integral
+    dimensionless = 2.0 * math.pi * ELECTRODE_POTENTIAL / math.log(INNER_NM / OUTER_NM) * total
+    return dimensionless * model.scales.current_A
+
+
+@pytest.fixture(scope="module")
+def layer_ladder() -> tuple[tuple[float, ...], tuple[int, ...], float]:
+    model = create(
+        "pnp",
+        electrolyte=Electrolyte.from_parameter_file(),
+        classical=True,
+        concentration_M=LAYER_CONCENTRATION_M,
+        fluid="electrolyte",
+    )
+    assert isinstance(model, CoupledModel)
+    debye = model.scales.debye_length_nm
+    psi = _layer_potential(debye)
+    potential = psi + ELECTRODE_POTENTIAL * ngs.log(ngs.x / OUTER_NM) / math.log(
+        INNER_NM / OUTER_NM
+    )
+    concentrations = {ion.name: ngs.exp(-ion.valence * psi) for ion in model.electrolyte.species}
+    values: list[float] = []
+    elements: list[int] = []
+    for maxh_nm in LADDER_NM:
+        mesh = AnnulusGeometry(
+            inner_radius_nm=INNER_NM, outer_radius_nm=OUTER_NM, height_nm=HEIGHT_NM
+        ).generate(maxh_nm=maxh_nm)
+        solution = model.solve(
+            mesh,
+            AXISYMMETRIC,
+            boundaries=LAYER_BOUNDARIES,
+            potential_values=potential,
+            concentration_values=concentrations,
+            settings=TIGHT,
+        )
+        currents = qoi.reaction_flux_currents(solution, "cis", measures=AXISYMMETRIC)
+        values.append(qoi.total_current(currents))
+        elements.append(mesh.ne)
+    return tuple(values), tuple(elements), _exact_layer_current(model)
+
+
+def test_ver100_c_a_current_converges_at_fourth_order_and_its_bar_holds(
+    layer_ladder: tuple[tuple[float, ...], tuple[int, ...], float], ledger: Ledger
+) -> None:
+    values, elements, exact = layer_ladder
+    found = estimate(values, elements, floor=FLOOR_TIMES_RTOL * 1e-10, element_order=2)
+    _log("(c)", found, exact)
+    _assert_orders(found, "(c)", ledger)
+    true_order = _error_order(values, elements, exact)
+    logger.info("(c): the true error's order %.3f, the current %.6e A", true_order, exact)
+    assert 3.5 <= true_order <= 4.5, true_order
+    _assert_estimate_in_band(found, exact)
+    _assert_bar_holds(found, exact, "(c)", ledger)
+
+    floored = estimate(values, elements, floor=DEFAULT_FLOOR, element_order=ELEMENT_ORDER)
+    _log("(c) floored", floored, exact)
+    assert sum(order is not None for order in floored.orders) == 1, floored.orders
+    assert floored.safety_factor == 3.0
+    assert abs(floored.value - exact) <= floored.bar

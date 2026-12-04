@@ -34,6 +34,9 @@ CORRECTION_CASES: Final[Mapping[str, Mapping[str, tuple[str, ...]]]] = {
 STERIC_CASES: Final[Mapping[str, tuple[str, ...]]] = {"borukhov": ("VER-18",)}
 """The analytic cases of each shipped steric form."""
 
+ESTIMATE_CASES: Final[tuple[str, ...]] = ("VER-100",)
+"""The analytic cases of the mesh-error estimate."""
+
 
 class Measurement(BaseModel):
     """One number a test measured at an analytic case, with the limit the test asserts."""

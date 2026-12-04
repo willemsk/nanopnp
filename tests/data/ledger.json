@@ -1,7 +1,7 @@
 {
   "schema": "nanopnp/ledger/v0.8",
   "environment": "linux-x86_64/AVX512_SPR",
-  "commit": "ace4901d8a82fef9b32fc60626d8520fe2314a18",
+  "commit": "a400e3570329b38e2a8d906ced19e362f140db63",
   "measurements": [
     {
       "case": "VER-03",
@@ -194,6 +194,54 @@
       "kind": "error",
       "value": 0.00035550659248118066,
       "limit": 0.001
+    },
+    {
+      "case": "VER-100",
+      "test": "tests/tier2/test_mesh_error.py::test_ver100_a_flow_rate_is_asymptotic_and_its_bar_holds",
+      "quantity": "(a) error over bar",
+      "kind": "error",
+      "value": 0.8157999251876306,
+      "limit": 1.0
+    },
+    {
+      "case": "VER-100",
+      "test": "tests/tier2/test_mesh_error.py::test_ver100_a_flow_rate_is_asymptotic_and_its_bar_holds",
+      "quantity": "(a) order",
+      "kind": "order",
+      "value": 3.4612096502554732,
+      "limit": 2.8
+    },
+    {
+      "case": "VER-100",
+      "test": "tests/tier2/test_mesh_error.py::test_ver100_b_three_meshes_take_the_factor_three_and_the_floor_reads_none",
+      "quantity": "(b) error over bar",
+      "kind": "error",
+      "value": 0.3332785043745926,
+      "limit": 1.0
+    },
+    {
+      "case": "VER-100",
+      "test": "tests/tier2/test_mesh_error.py::test_ver100_b_three_meshes_take_the_factor_three_and_the_floor_reads_none",
+      "quantity": "(b) order",
+      "kind": "order",
+      "value": 4.152033049835677,
+      "limit": 2.8
+    },
+    {
+      "case": "VER-100",
+      "test": "tests/tier2/test_mesh_error.py::test_ver100_c_a_current_converges_at_fourth_order_and_its_bar_holds",
+      "quantity": "(c) error over bar",
+      "kind": "error",
+      "value": 0.7941090620587953,
+      "limit": 1.0
+    },
+    {
+      "case": "VER-100",
+      "test": "tests/tier2/test_mesh_error.py::test_ver100_c_a_current_converges_at_fourth_order_and_its_bar_holds",
+      "quantity": "(c) order",
+      "kind": "order",
+      "value": 3.367035890478171,
+      "limit": 2.8
     },
     {
       "case": "VER-12",

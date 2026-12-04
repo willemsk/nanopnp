@@ -49,7 +49,7 @@ from nanopnp.pipeline.registrar import Registrar, handed_digest
 from nanopnp.pipeline.run import WALK_RECORDED
 from nanopnp.post import outputs
 from nanopnp.sweep import forecast as forecast_module
-from nanopnp.validation.ledger import CORRECTION_CASES, STERIC_CASES, read_ledger
+from nanopnp.validation.ledger import CORRECTION_CASES, ESTIMATE_CASES, STERIC_CASES, read_ledger
 
 PACKAGE = "nanopnp-test-ext"
 VERSION = "4.5.6"
@@ -291,6 +291,7 @@ def test_fr45_the_ledger_measures_every_stated_case_and_no_other() -> None:
         for case in cases
     }
     stated |= {case for cases in STERIC_CASES.values() for case in cases}
+    stated |= set(ESTIMATE_CASES)
     measured = {each.case for each in read_ledger(LEDGER).measurements}
     assert not stated - measured, f"stated but not measured: {sorted(stated - measured)}"
     assert not measured - stated, f"measured but stated by nothing: {sorted(measured - stated)}"
