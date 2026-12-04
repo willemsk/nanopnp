@@ -365,13 +365,19 @@ class RouteAgreement:
 
     indicator_A: float
     reaction_A: float
+    scale_A: float | None = None
+    """The current the difference is relative to; None takes the larger of the two."""
 
     @property
     def relative_difference(self) -> float:
-        """Return ``|I_psi - I_reaction|`` over the larger magnitude, or 0 if both vanish."""
+        """Return ``|I_psi - I_reaction|`` over the scale, or 0 if it vanishes."""
         if not (math.isfinite(self.indicator_A) and math.isfinite(self.reaction_A)):
             return math.inf
-        scale = max(abs(self.indicator_A), abs(self.reaction_A))
+        scale = (
+            max(abs(self.indicator_A), abs(self.reaction_A))
+            if self.scale_A is None
+            else self.scale_A
+        )
         if scale == 0.0:
             return 0.0
         return abs(self.indicator_A - self.reaction_A) / scale
@@ -400,17 +406,24 @@ class RouteAgreement:
 
     def summary(self) -> dict[str, float]:
         """Return the pair and their difference, for the manifest."""
-        return {
+        record = {
             "indicator_A": self.indicator_A,
             "reaction_A": self.reaction_A,
             "relative_difference": self.relative_difference,
         }
+        if self.scale_A is not None:
+            record["scale_A"] = self.scale_A
+        return record
 
 
 def _check_species_routes(
-    indicator: Mapping[str, float], reaction: Mapping[str, float], *, tolerance: float
+    indicator: Mapping[str, float],
+    reaction: Mapping[str, float],
+    *,
+    tolerance: float,
+    scale_A: float | None = None,
 ) -> None:
-    scale = abs(math.fsum(indicator.values()))
+    scale = abs(math.fsum(indicator.values())) if scale_A is None else scale_A
     if scale == 0.0:
         return
     for species, value in indicator.items():
@@ -421,7 +434,8 @@ def _check_species_routes(
             raise RouteDisagreementError(
                 f"the two current routes disagree on {species!r}: the NUM-24 indicator gives "
                 f"{value:.6e} A and the NUM-25 reaction flux {other:.6e} A, a difference of "
-                f"{difference:.3e} of the total current against a declared tolerance of "
+                f"{difference:.3e} of {'the total' if scale_A is None else 'the scale'} "
+                f"current against a declared tolerance of "
                 f"{tolerance:.3e}. The totals may still agree — two per-species errors that "
                 "cancel leave the current right and the NUM-27 transport number wrong"
             )
@@ -477,6 +491,7 @@ def extract(  # noqa: PLR0913
     load_form: AssembledForm | None = None,
     tolerance: float = ROUTE_AGREEMENT_TOLERANCE,
     check_routes: bool = True,
+    equal_reservoirs: bool = True,
 ) -> QuantitiesOfInterest:
     """Return every quantity of one converged solution, in SI units.
 
@@ -486,6 +501,9 @@ def extract(  # noqa: PLR0913
         Bias phi_trans - phi_cis, in volts; at zero bias the conductance and t+ are None.
     check_routes
         Whether to check the second route; False skips it, a recorded deviation.
+    equal_reservoirs
+        False where the reservoirs differ: the current at zero bias is then no round-off, the
+        routes are checked relative to the largest species current too, and ``G`` is None.
 
     Raises
     ------
@@ -507,7 +525,13 @@ def extract(  # noqa: PLR0913
     current = total_current(currents)
 
     # At zero bias both routes are round-off, so their relative difference is of order one.
-    equilibrium = bias_V == 0.0
+    equilibrium = bias_V == 0.0 and equal_reservoirs
+    # Unequal reservoirs: the total vanishes at E_rev while each species carries a current.
+    scale_A = (
+        None
+        if equal_reservoirs
+        else max(abs(current), *(abs(value) for value in currents.values()))
+    )
     agreement: RouteAgreement | None = None
     if check_routes and equilibrium:
         logger.info(
@@ -519,10 +543,12 @@ def extract(  # noqa: PLR0913
         reaction = reaction_flux_currents(
             solution, boundary, measures=measures, load_form=load_form
         )
-        agreement = RouteAgreement(indicator_A=current, reaction_A=total_current(reaction))
+        agreement = RouteAgreement(
+            indicator_A=current, reaction_A=total_current(reaction), scale_A=scale_A
+        )
         agreement.check(tolerance)
         # Two errors that cancel in the sum would pass the total and invert the transport number.
-        _check_species_routes(currents, reaction, tolerance=tolerance)
+        _check_species_routes(currents, reaction, tolerance=tolerance, scale_A=scale_A)
 
     clamped = report_clamp_activations(solution, measures)
 
@@ -532,7 +558,9 @@ def extract(  # noqa: PLR0913
         currents_A=currents,
         current_A=current,
         transport_number=None if equilibrium else transport_number(currents, cations),
-        conductance_S=None if equilibrium else conductance(current, bias_V),
+        conductance_S=(
+            None if equilibrium or not equal_reservoirs else conductance(current, bias_V)
+        ),
         eof_m3_s=indicator_eof(solution, measures, indicator) if model.flow else None,
         agreement=agreement,
         stabilisation_currents_A=stabilisation,

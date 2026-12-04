@@ -166,6 +166,38 @@ def test_num26_round_off_currents_at_zero_bias_fail_the_relative_check() -> None
         agreement.check()
 
 
+# NUM-26, FR-48
+def test_num26_unequal_reservoirs_check_the_routes_against_the_species_current() -> None:
+    # Near E_rev the total vanishes while each species carries a current: relative to the total,
+    # right routes fail; relative to the species current, a wrong one must still fail.
+    species = 2.416e-10
+    scale = max(5e-26, species)
+    near = {"Na+": species, "Cl-": -species + 5e-26}
+    close = {"Na+": species * (1.0 + 1e-6), "Cl-": -species * (1.0 - 1e-6)}
+    apart = {"Na+": species * (1.0 + 1e-2), "Cl-": -species}
+    for reaction, passes in ((close, True), (apart, False)):
+        total = RouteAgreement(
+            indicator_A=total_current(near), reaction_A=total_current(reaction), scale_A=scale
+        )
+        assert (total.relative_difference <= ROUTE_AGREEMENT_TOLERANCE) is passes
+        assert total.summary()["scale_A"] == scale
+        if passes:
+            total.check()
+            _check_species_routes(
+                near, reaction, tolerance=ROUTE_AGREEMENT_TOLERANCE, scale_A=scale
+            )
+            unscaled = RouteAgreement(total_current(near), total_current(reaction))
+            assert unscaled.relative_difference > ROUTE_AGREEMENT_TOLERANCE
+        else:
+            with pytest.raises(RouteDisagreementError):
+                total.check()
+            with pytest.raises(RouteDisagreementError, match="'Na\\+'"):
+                _check_species_routes(
+                    near, reaction, tolerance=ROUTE_AGREEMENT_TOLERANCE, scale_A=scale
+                )
+    assert "scale_A" not in RouteAgreement(1.0e-9, 1.0e-9).summary()
+
+
 def test_fr25_the_summary_states_the_two_pi_convention() -> None:
     point = _point(0.05, 4.0e-9)
     summary = point.summary()
