@@ -252,7 +252,7 @@ file is recorded before the commit that holds it; `generate.py` passes `read_led
 
 - [x] 1. `validation/ledger.py`, `tests/conftest.py`, `pyproject.toml`, `justfile`, `tests/tier1/test_ledger.py`:
   the ledger's file, fixture, marker and recipe (D1); done when `tests/tier1/test_ledger.py` passes. **Executor:** main
-- [ ] 2. The existing cases' measurements, item 2's table, and `tests/data/ledger.json` (D1); done when
+- [x] 2. The existing cases' measurements, item 2's table, and `tests/data/ledger.json` (D1); done when
   `tests/tier2/test_mms.py`, `tests/tier2/test_electrostatic_benchmarks.py`, `tests/tier2/test_pnp_benchmarks.py`,
   `tests/tier2/test_access_conductance.py`, `tests/tier2/test_stabilised_mode.py`,
   `tests/tier2/test_poisson_layers.py` and `tests/tier1/test_corrections.py` pass. **Executor:** general-purpose
