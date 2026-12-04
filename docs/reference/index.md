@@ -10,7 +10,7 @@ code it describes, so it cannot drift from it (VER-45):
 | [Command line](../_generated/reference/cli.md) | the argument parser: every command and option |
 | [Exit codes](../_generated/reference/exit-codes.md) | the exit-code enumeration: every class, and which exception maps to which |
 | [Python API](../_generated/reference/api.md) | the docstrings of the public surface, `nanopnp.__all__` |
-| [Terms and their cases](../_generated/reference/terms.md) | the registered models: each term, its clause and the analytic case that verifies it |
+| [Terms, their cases and the verification ledger](../_generated/reference/terms.md) | the registered models and shipped corrections: each term, its clause and the analytic case that verifies it, with the error or order measured there |
 | [Shipped parameter files](../_generated/reference/correction-files.md) | `data/corrections/*.yaml`, verbatim |
 
 The pages are rendered from the live objects each time the site is built, and they are read against
