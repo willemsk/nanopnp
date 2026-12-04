@@ -415,6 +415,7 @@ def _run_point(
         warm_start=_mapping(solved.get("warm_start")),
         wall_distance=_mapping(solved.get("wall_distance")),
         route_agreement=_route_agreement(qoi),
+        elements=_elements(result.artefacts.get("mesh")) if plan.mesh_error else None,
     )
     member.write(directory / MEMBERS_DIRNAME)
     return member
@@ -422,6 +423,10 @@ def _run_point(
 
 def _mapping(value: Canonicalisable) -> dict[str, Canonicalisable] | None:
     return dict(value) if isinstance(value, Mapping) else None
+
+
+def _elements(mesh: Artefact | None) -> int | None:
+    return None if mesh is None else _count(mesh.summary.get("elements"))
 
 
 def _count(value: Canonicalisable) -> int | None:
