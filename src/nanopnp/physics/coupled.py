@@ -232,6 +232,7 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         _display("Dielectric decrement"),
         drift=nernst_planck.decrement_drift,
         drift_text="D_i grad(mu~_ex,i)",
+        verified_by="VER-98",
     ),
     KernelTerm(
         "Momentum",
@@ -254,7 +255,7 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         (Contribution("continuity", flow.continuity),),
         verified_by="VER-18",
     ),
-    KernelTerm(VARIABLE_DENSITY, "NUM-04", _display(VARIABLE_DENSITY)),
+    KernelTerm(VARIABLE_DENSITY, "NUM-04", _display(VARIABLE_DENSITY), verified_by="VER-18"),
     KernelTerm(
         DENSITY_CONTINUITY,
         "PHY-07",
@@ -270,8 +271,9 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         "PHY-23",
         _display(DIELECTRIC_FORCE),
         force=flow.dielectric_force,
+        verified_by="VER-98",
     ),
-    KernelTerm("Corrections", "PHY-10", _display("Corrections"), verified_by="VER-03"),
+    KernelTerm("Corrections", "PHY-10", _display("Corrections"), verified_by="VER-99"),
     KernelTerm(
         PRESSURE_CONSTRAINT,
         "NUM-04",
