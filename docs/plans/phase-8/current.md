@@ -1,6 +1,6 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026, not started; the plan's pull request awaits its review and its merge.**
+**Status: planned on 4 December 2026, not started; the plan is reviewed, and its pull request awaits the author's merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -21,7 +21,7 @@ choose. A graphics-card run that fails on login or drivers: the software number 
 says so.
 
 **Your call.** The plan's pull request: merge it after its review? *Recommendation:* yes, once
-the review's summary reads right to you. A Google login for the Colab tool, stored with the sessions' environment?
+the review's summary reads right to you. A Google login for the Colab tool, given once when the trial's plan says how?
 *Recommendation:* yes, before the trial measures.
 
 ## Position
@@ -33,8 +33,9 @@ the review's summary reads right to you. A Google login for the Colab tool, stor
   command names its package, `/np-carry wp 8.01`.
 - **The marks are registered**: K1 to K8, C1 to C3, P1 and P2, in the plan's *The pass marks*; WP8.01's plan
   fixes each protocol and changes no number (RUL-P8.1-8).
-- **Next:** `/np-plan phase 8 review`, on Fable 5.2 at high effort; then the author merges the plan's pull
-  request; then `/np-plan wp 8.01`, which reads [the round's survey](phase-8-survey.md) first.
+- **Next:** the author merges the plan's pull request, reviewed in
+  [its report](../../code_reviews/pr725.md); then `/np-plan wp 8.01`, on Fable 5.2 at high effort, which reads
+  [the round's survey](phase-8-survey.md) first.
 - **Waiting on the author, later:** the Google login for the Colab tool and Colab's hosts allowed (WP8.01's
   measures); the verdict on the trial's renders (WP8.01's pull request); then `/np-plan amend 8`, after Phase 7's
   close.

@@ -101,7 +101,7 @@ fixed: from v1.0 the case file and the run record are converted (BC20).
 | A ruling if the 3D iterative solve misses its marks (BN1); the ruling on the flow in 3D (BL4) | WP6.16; after WP6.16's trial | WP6.16 waits and WP6.17 is built meanwhile; the flow in 3D is not built |
 | The paper's figure data (D6) | Phase 7's close, for the recorded comparison | The table holds the values the paper states in its text, and no curve |
 | The boundary conditions of unequal reservoirs | The plan of Phase 7's reservoirs package | The package waits; §4 is not amended on a guess |
-| A Google login for the Colab tool, stored as a secret of the sessions' environment (RUL-P8.1-5) | WP8.01, the kit's trial | The software mark gates alone and the card's measure is carried |
+| A Google login for the Colab tool, by the route WP8.01's plan settles (RUL-P8.1-5) | WP8.01, the kit's trial | The software mark gates alone and the card's measure is carried |
 | A session on a machine with a GPU, unless WP8.01's Colab route works | Phase 8's performance package | The headless numbers stand and the measure is carried |
 | Verdicts at each design round (AJ8), and on the kit's trial | Phase 8 and each tool phase | The package waits |
 | The customised PDB2PQR (REV-183) | `/np-plan phase 9` | That round moves FR-43's package to after version 1 (BA9) |
