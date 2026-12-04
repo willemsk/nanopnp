@@ -1,31 +1,20 @@
 # WP7.12 hand-off
 
-**Step.** Implement, finished: items 1 to 9 ticked, the records written, PR #727 opened. Next is `/np-ship wp 7.12`.
+**Step.** Ship, preflight done, PR #727 reused. The hunt and the review are next.
 
-**Done.**
+**Done.** Preflight: the branch is level with `origin/main`'s base (`d450fd1`, zero commits behind), the changelog note
+`changelog.d/wp7.12.md` and the log note `knowledge/log.d/2026-12-04-wp7.12.md` exist, and `CHANGELOG.md` and
+`knowledge/log.md` are untouched. The PR's Measured lines are replaced with the main session's; its Verification
+records base `d450fd1dea0e14af6c4cd1d2b52fdda4ab0c194b` and head `14de32a879dbd1cf45ed5b0380d598e121fa226a`. This note's
+commit is the only commit after that head.
 
-- `681329f` docs: the dielectric decrement's order, REV-6.17-2 fixed and the notes (WP7.12 item 9)
-- `36e3dea` docs: tick WP7.12 item 9
-- `90e4899` docs: WP7.12 delivered, its plan's summary, the phase plan and the stream's page
-- this note's commit.
+**Measured.** None this step.
 
-Items 1 to 8: `git log --oneline 636f873..HEAD`.
-
-**Measured.**
-
-- Reading (fourth implement helper, item 9 and the finish): about 7,000 words of project text before the first edit.
-- VER-98 and VER-99's numbers are in the plan's Outcomes (items 4 and 5), the PR's Measured and
-  `knowledge/06-numerics-fem/the-dielectric-decrements-order.md`.
-
-**Decided.**
-
-- The package's PR is #727, `feat: WP7.12 — the verification ledger`, opened at `12c48df`; the land brings it to
-  this note's commit. Its body ticks the gate and the docs build as not yet run; the ship ticks them once CI is green.
-- The phase plan's Status line now also names WP7.12's amendment of its entry at its plan (RUL-7.12-1 to RUL-7.12-3).
-- The rulings' records keep `Open: WP7.12`, as WP7.10's and WP7.11's do.
-- `uv run just docs` was not run here; CI's `docs` job checks the new concept and the page.
+**Decided.** Nothing new. The PR's gate and docs boxes stay unticked until CI is green.
 
 **Open.** None.
 
-**Next.** Run `/np-ship wp 7.12` on PR #727 (`.claude/skills/np-ship/SKILL.md`), Sonnet 5.5 at medium effort; the
-ship's review deletes this note in its commit after the review.
+**Next.** The reviewer runs on the hunt's findings (`np-reviewer`, prompt in the hand-back). Then the next ship
+helper checks the reply, fixes small findings by `WORKER` for `np-builder`, writes the `REV` rows, deletes this note,
+brings the records to their merged state, commits `docs: WP7.12 review recorded` and hands back `WAIT`
+(`.claude/skills/np-ship/wp.md` §4 steps 1 to 4).
