@@ -14,6 +14,7 @@ from nanopnp.physics.registry import create
 from nanopnp.post.indicator import axial_indicator, lumen_band
 from nanopnp.post.qoi import (
     ROUTE_AGREEMENT_TOLERANCE,
+    TRANSPORT_NUMBER_FLOOR,
     QuantitiesOfInterest,
     RouteAgreement,
     RouteDisagreementError,
@@ -24,6 +25,7 @@ from nanopnp.post.qoi import (
     reaction_flux_currents,
     rectification,
     rectification_ratio,
+    resolved_transport_number,
     total_current,
     transport_number,
 )
@@ -49,6 +51,23 @@ def test_num27_transport_number_names_a_species_it_has_no_current_for() -> None:
 def test_num27_transport_number_is_undefined_at_zero_current() -> None:
     with pytest.raises(ComputedValueError, match="undefined at zero total current"):
         transport_number({"Na": 1.0e-9, "Cl": -1.0e-9}, ["Na"])
+
+
+def test_num27_transport_number_near_the_reversal_potential_is_null_not_huge() -> None:
+    # Unequal reservoirs at E_rev: species currents of 2.4e-10 A cancel to a 5e-26 A total,
+    # VER-95's pore, and t+ would read about 5e15, a ratio over round-off, as a selectivity.
+    species = 2.416e-10
+    assert resolved_transport_number({"Na": species, "Cl": -species + 5.0e-26}, ["Na"]) is None
+    assert resolved_transport_number({"Na": species, "Cl": -species}, ["Na"]) is None
+    assert TRANSPORT_NUMBER_FLOOR == ROUTE_AGREEMENT_TOLERANCE
+    # Just above the floor the ratio is reported, as at zero bias, where the total is the
+    # species currents' order and t+ lies outside [0, 1].
+    total = 2.0 * TRANSPORT_NUMBER_FLOOR * species * 1.01
+    near = {"Na": species, "Cl": -species + total}
+    assert resolved_transport_number(near, ["Na"]) == pytest.approx(species / total, rel=1e-12)
+    zero_bias = {"Na": 3.0e-10, "Cl": -1.0e-10}
+    assert resolved_transport_number(zero_bias, ["Na"]) == pytest.approx(1.5, rel=1e-15)
+    assert resolved_transport_number(CURRENTS, ["Na"]) == transport_number(CURRENTS, ["Na"])
 
 
 def test_num27_rectification_ratio_is_the_ratio_of_magnitudes() -> None:

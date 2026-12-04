@@ -588,8 +588,13 @@ case asking only for `eof_rate` at zero bias SHALL run.
 
 NOTE (NUM-27, unequal reservoirs; FR-48, PHY-09; RUL-7.10-3): where the reservoirs differ, the current at
 `V_bias = 0` is the junction's and the electrodes', not round-off, so the zero-bias NOTE above does not apply
-there: the transport number is reported, `null` only where the total is exactly zero, and the routes are checked
-under NUM-26's NOTE on unequal reservoirs. The chord conductance `I/V_bias`, which diverges at zero bias and
+there: the transport number is reported, and the routes are checked under NUM-26's NOTE on unequal reservoirs. Near
+`E_rev` the total vanishes while each species still carries a current, so `t₊ = I₊ / (I₊ + I₋)` is a ratio over the
+solve's error in the total, about 5 × 10¹⁵ at the searched zero on VER-95's pore: `t₊` SHALL be reported as `null`
+where `|I| ≤ 10⁻³ Σ_i |I_i|`, the summed species currents. The floor is NUM-26's tolerance, because the route check
+holds the total no closer than that fraction of the species currents, so below it the total, and the sign and size
+of `t₊`, are not resolved; above it `|t₊|` is below 10³. The currents and `E_rev` are still
+reported. The chord conductance `I/V_bias`, which diverges at zero bias and
 changes sign at `E_rev`, SHALL be reported as undefined (`null`). The slope conductance `G_d` is reported on request at any operating point, with equal
 reservoirs too: two further solves of the run's last rung, each warm from its converged state, at the
 cis-referenced bias `V_bias ± δ` (NUM-24's NOTE), so `G_d` is the same under either ground. `δ` = 1 mV: the central

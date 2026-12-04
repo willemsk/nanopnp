@@ -49,7 +49,8 @@ change in four ways.
   `G_d = (I(V + δ) − I(V − δ)) / (2δ)` at the run's cis-referenced bias with `δ` = 1 mV, from two warm solves. It
   is the same under either ground, and a run with equal reservoirs may ask for it too.
 - **The transport number is reported at zero bias**, where the current is the junction's and the electrodes', not
-  round-off.
+  round-off. It is `null` where the total is at most 10⁻³ of the summed species currents, as near the reversal
+  potential, where it would be a ratio over the solve's error in a vanishing total.
 - **The route check is relative to the larger of `|I|` and the largest species current.** At the reversal
   potential the total vanishes while each species still carries a current, so a check against the total would
   fail a right solution. The route agreement names the scale it used.
