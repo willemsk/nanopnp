@@ -126,7 +126,16 @@ NaN, while orders 3 and 4 return the correct value. Any term left at order 2 (a 
 coarse continuation mesh, an unset `bonus_intorder`) silently yields NaN in the hoop-strain term.
 
 **NUM-08.** A unit test SHALL integrate a known `1/r`-weighted quantity on an axis-touching mesh
-and SHALL fail on NaN or on deviation from the analytic value.
+and SHALL fail on NaN or on a deviation from the analytic value of more than 10⁻¹² relative.
+
+NOTE (NUM-08, its tolerance; REV-225; WP7.11): the test integrates the square of the P2 interpolant of `r` over
+`r²`, with the `r` weight, on a cylinder of unit radius and length meshed into 34 elements that touch the axis;
+the analytic value is `∫ r dr dz = 0.5`. The interpolant of `r` is exact, so the integrand is `r` at every
+quadrature point off the axis and any rule of order 3 or above integrates it exactly; the test's runs at order 8.
+What remains is the round-off of the quadrature's sums in double precision, of the order of the machine epsilon,
+2.2 × 10⁻¹⁶, times the number of terms: measured, 1.4 × 10⁻¹⁴. 10⁻¹² is about seventy times that, so the test
+fails on a wrong weight, a wrong measure or a dropped element, each an error of a percent or more, and not on the
+order in which the terms are added; a rule that samples the axis returns NaN (NUM-07).
 
 NOTE (NUM-08): the reference assembled its flow momentum, continuity, stabilisation and density-continuity
 terms at integration order 2. NUM-07 governs here irrespective of that setting.
@@ -321,6 +330,25 @@ residual, the iteration and the damping. Either way the solve restores the itera
 direction that is itself non-finite raises a divergence naming the linear solve, before any trial, with the state
 unchanged.
 
+NOTE (NUM-16, the absolute residual floor; REV-225; WP7.11): the floor is the Euclidean norm of the residual over
+the free degrees of freedom, in NUM-09's scaled variables, where a converged state's entries are of order one. It
+accepts a state whose residual is at its round-off, and spares the one step a warm start onto a converged state
+would take to show the update test that nothing moves. Measured on the push gate's two VER-62 walks, examples 01
+and 02: converged residuals of 0 to 3.4 × 10⁻¹³ and 0 to 2.5 × 10⁻¹³, and `3-equilibrium-pnp` accepted at entry at
+1.0 × 10⁻¹³. With the floor at zero the same walks take 71 iterations against 64 and 111 against 110, with no
+forced step, and `current_A` moves by one unit in the last place. The floor therefore decides when a solve stops
+and not where: `tests/tier2/test_ladder.py` runs a ladder twice, the second with the floor at zero, and holds that
+the second converges with no forced step and that every field is within the relative tolerance's update measure of
+the first's (measured, 10⁻¹⁵ relative). A floor much above the round-off would accept a state the update test
+rejects; one below it is never reached, and the update test alone stops the solve.
+
+NOTE (NUM-16, NUM-17, the increment cap; REV-225; WP7.11): in NUM-09's scaling `φ̃ = φ/V_T`, so the cap
+`‖δφ‖_∞ ≤ V_T` is `‖δφ̃‖_∞ ≤ 1`, the increment over which a monovalent ion's Boltzmann factor `exp(∓φ̃)`, which the
+concentrations follow in the double layer, changes e-fold. Newton's linearisation of that factor is trusted over
+no larger step; a step beyond it is cut as a rejected trial, not taken. Measured on the same two walks: example 01,
+64 checks, the largest increment 0.148, none cut; example 02, 118 checks, 8 cut, the largest cut 1.49 and the
+largest passed 0.929. The cap is a damping rule and sets no mark: no converged number depends on it.
+
 **NUM-17.** The following SHALL be asserted at every Newton step, and a violation SHALL abort the
 solve with a diagnostic naming the field and the spatial location:
 
@@ -331,10 +359,6 @@ solve with a diagnostic naming the field and the spatial location:
 
 Rationale: a silently negative concentration produces a plausible but wrong current. The potential
 increment cap is NUM-16's damping cut.
-
-NOTE (NUM-08, NUM-16, NUM-17; §8.2.37 AM2): three tolerances have no written derivation: the absolute
-residual floor 10⁻¹², the increment cap `V_T`, and NUM-08's deviation from the analytic value, which
-names no tolerance. REV-225, Phase 7.
 
 **NUM-18.** The solve SHALL proceed along the continuation ladder below, each rung warm-started
 from the converged state of the previous one.
