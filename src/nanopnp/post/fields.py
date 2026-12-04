@@ -110,6 +110,9 @@ class SolutionFields:
     bulk_mol_m3
         Each species' value on the cis boundary, and on trans where the reservoirs are equal,
         in mol/m^3, by attribute name.
+    trans_bulk_mol_m3
+        Each species' value on the trans boundary where the reservoirs differ, in mol/m^3, by
+        attribute name; empty where they are equal.
     whole, fluid
         ``(points_m, cells, fields)``. A six-node cell holds its corners in columns 0 to 2 and the
         midsides of edges (0, 1), (1, 2), (2, 0) in columns 3 to 5; a ten-node cell its corners,
@@ -122,8 +125,9 @@ class SolutionFields:
     ------
     InvalidValueError
         A field without info, info without a field, a field in both sets, cells of neither six
-        nor ten nodes or naming a node the set lacks, a field without one value per node, or a
-        field of order 3 on six-node cells.
+        nor ten nodes or naming a node the set lacks, a field without one value per node, a
+        field of order 3 on six-node cells, or a trans bulk for species other than the cis
+        bulk's.
     """
 
     model: str
@@ -132,9 +136,33 @@ class SolutionFields:
     wall_extent_nm: tuple[float, float] | None = None
     bulk_mol_m3: dict[str, float] = dataclasses.field(default_factory=dict)
     info: dict[str, FieldInfo] = dataclasses.field(default_factory=dict)
+    trans_bulk_mol_m3: dict[str, float] = dataclasses.field(default_factory=dict)
+
+    def bulk_at(self, key: str, z_m: np.ndarray | float) -> np.ndarray:
+        """Return ``key``'s bulk at each height: trans's below the membrane's mid-plane.
+
+        The reservoirs meet at ``z = 0``, cis above and trans below; a point on the plane takes
+        cis's. Where the reservoirs are equal, every point takes the one bulk.
+
+        Raises
+        ------
+        KeyError
+            The fields record no bulk for ``key``.
+        """
+        import numpy as np
+
+        cis = self.bulk_mol_m3[key]
+        trans = self.trans_bulk_mol_m3.get(key, cis)
+        return np.where(np.asarray(z_m, dtype=np.float64) < 0.0, trans, cis)
 
     def __post_init__(self) -> None:
         import numpy as np
+
+        if self.trans_bulk_mol_m3 and set(self.trans_bulk_mol_m3) != set(self.bulk_mol_m3):
+            raise InvalidValueError(
+                f"the trans bulk names {', '.join(sorted(self.trans_bulk_mol_m3))}; the cis "
+                f"bulk names {', '.join(sorted(self.bulk_mol_m3)) or 'none'}"
+            )
 
         held: set[str] = set()
         for name, (points, cells, values) in (("whole", self.whole), ("fluid", self.fluid)):
@@ -704,8 +732,8 @@ class FieldsHeader(_Frozen):
         The hash of the solve artefact the fields were sampled from.
     wall_extent_nm
         As `SolutionFields`'s, or None where the mesh names no wall.
-    bulk_mol_m3, fields
-        By attribute name.
+    bulk_mol_m3, trans_bulk_mol_m3, fields
+        By attribute name; the trans bulk is empty where the reservoirs are equal.
     """
 
     schema_: str = Field(default=FIELDS_FILE_SCHEMA, alias="schema")
@@ -713,6 +741,7 @@ class FieldsHeader(_Frozen):
     model: str
     wall_extent_nm: tuple[float, float] | None
     bulk_mol_m3: dict[str, float]
+    trans_bulk_mol_m3: dict[str, float] = Field(default_factory=dict)
     fields: dict[str, FieldEntry]
 
 
@@ -741,6 +770,7 @@ def write_solution_fields(fields: SolutionFields, path: Path, *, solve: str) -> 
         model=fields.model,
         wall_extent_nm=fields.wall_extent_nm,
         bulk_mol_m3=fields.bulk_mol_m3,
+        trans_bulk_mol_m3=fields.trans_bulk_mol_m3,
         fields=entries,
     )
     arrays[_HEADER] = np.array(canonical(header.model_dump(by_alias=True)).decode("ascii"))
@@ -822,6 +852,7 @@ def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
             fluid=sets["fluid"],
             wall_extent_nm=header.wall_extent_nm,
             bulk_mol_m3=dict(header.bulk_mol_m3),
+            trans_bulk_mol_m3=dict(header.trans_bulk_mol_m3),
             info={
                 attribute: FieldInfo(entry.order, entry.logarithmic)
                 for attribute, entry in header.fields.items()

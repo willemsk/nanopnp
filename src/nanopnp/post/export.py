@@ -501,7 +501,7 @@ def solution_fields(inputs: StageInputs, artefact: Artefact) -> SolutionFields:
     if kept is not None:
         return kept
     state, _ = restored(inputs, artefact)
-    fields = fields_of(state)
+    fields = fields_of(state, reservoir_ratio=inputs.resolved.reservoir_ratio)
     with _RESTORE_LOCK:
         while len(_RESTORED_FIELDS) >= _KEPT_RESTORES:
             del _RESTORED_FIELDS[next(iter(_RESTORED_FIELDS))]
@@ -509,8 +509,15 @@ def solution_fields(inputs: StageInputs, artefact: Artefact) -> SolutionFields:
     return fields
 
 
-def fields_of(state: ModelSolution) -> SolutionFields:
-    """Sample every field of a solved state at its own set's nodes, in SI."""
+def fields_of(state: ModelSolution, *, reservoir_ratio: float | None = None) -> SolutionFields:
+    """Sample every field of a solved state at its own set's nodes, in SI.
+
+    Parameters
+    ----------
+    reservoir_ratio
+        ``c_trans / c_cis`` where the reservoirs differ, the case's; None where they are equal.
+        A model that solves no transport holds one bulk and ignores it.
+    """
     sampled = sampled_fields(state, state.model.scales, own_nodes=True)
     mesh = state.space.mesh
     declared = {field.name: field for field in state.model.fields}
@@ -529,18 +536,25 @@ def fields_of(state: ModelSolution) -> SolutionFields:
             carriers=sampled.carriers,
         )
         sampled.info[name] = FieldInfo(order, False)
+    bulk = {
+        attribute_name(concentration_field_name(species)): field_scale(
+            concentration_field_name(species), state.model.scales
+        )
+        * DIRICHLET_BULK
+        for species in state.model.species
+    }
     return SolutionFields(
         model=state.model.name,
         whole=(sampled.omega.points_nm * 1e-9, sampled.omega.cells, sampled.whole),
         fluid=(sampled.omega_w.points_nm * 1e-9, sampled.omega_w.cells, sampled.restricted),
         wall_extent_nm=wall_extent_nm(mesh),
-        bulk_mol_m3={
-            attribute_name(concentration_field_name(species)): field_scale(
-                concentration_field_name(species), state.model.scales
-            )
-            * DIRICHLET_BULK
-            for species in state.model.species
-        },
+        bulk_mol_m3=bulk,
+        # The ratio reaches only a model that solves transport, as the solve's rungs give it.
+        trans_bulk_mol_m3=(
+            {}
+            if reservoir_ratio is None or not solves_transport(state.model)
+            else {key: value * reservoir_ratio for key, value in bulk.items()}
+        ),
         info=sampled.info,
     )
 

@@ -227,6 +227,34 @@ def test_concentration_panel_is_log_relative_to_each_species_bulk() -> None:
         plot_field(_fields({"c_K_mol_m3": np.full(9, 1.0)}), "c_K_mol_m3", relative=True)
 
 
+def test_fr48_concentration_panel_draws_trans_against_its_own_bulk() -> None:
+    # Unequal reservoirs: a trans node at its own bulk, three times cis's, must read 0, not a
+    # false log10 3 enrichment against cis's bulk, on the map and on the axial cutline alike.
+    pytest.importorskip("matplotlib")
+    from nanopnp.plot.panels import plot_axial_cutline, plot_field
+
+    points_m, cells = _p2_square()
+    points_m = points_m - np.array([0.0, 0.5e-9])
+    below = points_m[:, 1] < 0.0
+    assert below.any() and (~below).any()
+    concentration = np.where(below, 300.0, 100.0)
+    fields = SolutionFields(
+        model="test",
+        whole=(points_m, cells, {}),
+        fluid=(points_m, cells, {"c_Na_mol_m3": concentration}),
+        bulk_mol_m3={"c_Na_mol_m3": 100.0},
+        trans_bulk_mol_m3={"c_Na_mol_m3": 300.0},
+        info={"c_Na_mol_m3": FieldInfo(2)},
+    )
+    image = plot_field(fields, "c_Na_mol_m3", relative=True).collections[0]
+    np.testing.assert_allclose(np.asarray(image.get_array()), 0.0, atol=1e-12)
+    line = plot_axial_cutline(fields, "c_Na_mol_m3", r_nm=0.25, relative=True).lines[0]
+    z, ratio = np.asarray(line.get_xdata()), np.asarray(line.get_ydata())
+    # The P2 field is quadratic between nodes, so only the nodes' heights are exact.
+    trans_end, cis_end = ratio[np.argmin(z)], ratio[np.argmax(z)]
+    np.testing.assert_allclose([trans_end, cis_end], 0.0, atol=1e-12)
+
+
 def test_sweep_panels_share_the_cis_referenced_bias_and_keep_failed_points() -> None:
     # Under ground: trans the recorded bias is the assigned one's negative; a failed point
     # records none, and must still be marked at its cis-referenced bias, on every panel alike.
