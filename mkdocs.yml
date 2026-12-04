@@ -140,7 +140,7 @@ nav:
       - Command line: _generated/reference/cli.md
       - Exit codes: _generated/reference/exit-codes.md
       - Python API: _generated/reference/api.md
-      - Terms and their cases: _generated/reference/terms.md
+      - Terms, their cases and the verification ledger: _generated/reference/terms.md
       - Correction data files: reference/corrections.md
       - Shipped parameter files: _generated/reference/correction-files.md
   - Model:

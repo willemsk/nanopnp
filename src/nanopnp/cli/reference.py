@@ -34,6 +34,12 @@ from nanopnp.io.case_paths import (
 from nanopnp.io.defaults import SWITCH_PATHS, VALIDATED_DEFAULT_CASE, value_at
 from nanopnp.pipeline.checks import options_at, registered_terms
 from nanopnp.validation.errors import error_classes
+from nanopnp.validation.ledger import (
+    CORRECTION_CASES,
+    STERIC_CASES,
+    LedgerFile,
+    Measurement,
+)
 
 __all__ = [
     "API_SECTIONS",
@@ -426,23 +432,68 @@ def render_api_reference() -> str:
     return "\n".join(lines)
 
 
-def render_terms_reference() -> str:
-    """Return the reference of terms: each registered model's terms and the case verifying each."""
+def render_terms_reference(ledger: LedgerFile | None) -> str:
+    """Return the verification ledger's page: terms, corrections, cases and the record's origin."""
     lines = [
-        "# Terms and their cases",
+        "# Terms, their cases and the verification ledger",
         "",
-        "Each term a model assembles names the test against a known answer that proves it: a",
-        "closed form, a manufactured solution or a published value, in a test that fails if the",
-        "term is left out. A term with none is *unverified*: a run's manifest marks it so under",
+        "Each term a model assembles, and each property a shipped correction file fits, names",
+        "the test against a known answer that proves it: a closed form, a manufactured solution",
+        "or a published value, in a test that fails if the term is left out. The cases section",
+        "gives the error or order each case's test measured and the limit it asserts. A term or",
+        "correction with no case is *unverified*: a run's manifest marks a term so under",
         "`solver.terms`, and the workbench marks it beside the equations. The mark refuses",
-        "nothing. Generated from the registered models.",
+        "nothing. Generated from the registered models and the recorded ledger.",
+        "",
+        "## Terms of each model",
         "",
     ]
     for model, terms in registered_terms().items():
-        lines += [f"## `{model}`", "", "| Term | Clause | Verified by |", "|---|---|---|"]
+        lines += [f"### `{model}`", "", "| Term | Clause | Verified by |", "|---|---|---|"]
         lines += [
             f"| {_cell(name)} | {clause} | {case or '*unverified*'} |"
             for name, clause, case in terms
         ]
         lines.append("")
+    lines += ["## Corrections", ""]
+    for model, properties in CORRECTION_CASES.items():
+        lines += [f"### `{model}`", "", "| Property | Verified by |", "|---|---|"]
+        lines += [
+            f"| {_cell(prop)} | {', '.join(cases) or '*unverified*'} |"
+            for prop, cases in properties.items()
+        ]
+        lines.append("")
+    lines += ["### Steric forms", "", "| Form | Verified by |", "|---|---|"]
+    lines += [
+        f"| `{form}` | {', '.join(cases) or '*unverified*'} |"
+        for form, cases in STERIC_CASES.items()
+    ]
+    lines += ["", "## Cases", ""]
+    if ledger is None:
+        lines += ["No ledger was recorded, so no measured values are shown.", ""]
+        return "\n".join(lines)
+    by_case: dict[str, list[Measurement]] = {}
+    for measurement in ledger.measurements:
+        by_case.setdefault(measurement.case, []).append(measurement)
+    for case in sorted(by_case):
+        lines += [
+            f"### {case}",
+            "",
+            "| Test | Quantity | Kind | Value | Must stay | Limit |",
+            "|---|---|---|---|---|---|",
+        ]
+        for m in sorted(by_case[case], key=lambda m: (m.test, m.quantity)):
+            name = m.test.rpartition("::")[2]
+            side = "above" if m.kind == "order" else "below"
+            lines.append(
+                f"| `{name}` | {_cell(m.quantity)} | {m.kind} | {m.value:.3g} | {side} | "
+                f"{m.limit:.3g} |"
+            )
+        lines.append("")
+    lines += [
+        "## The record",
+        "",
+        f"Recorded on {ledger.environment}, on a tree based on commit `{ledger.commit}`.",
+        "",
+    ]
     return "\n".join(lines)

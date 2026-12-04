@@ -65,6 +65,7 @@ from nanopnp.cli.reference import (
 from nanopnp.io.case_paths import case_json_schema
 from nanopnp.physics.steric import STERIC_MODELS
 from nanopnp.post.outputs import OUTPUTS
+from nanopnp.validation.ledger import read_ledger
 from nanopnp.validation.modularity import render_measurements
 from nanopnp.validation.okf import complete_index, listed_folders, site_navigation
 
@@ -245,7 +246,9 @@ def main() -> int:
         "reference/cli.md": render_cli_reference(),
         "reference/exit-codes.md": render_exit_codes(),
         "reference/api.md": render_api_reference(),
-        "reference/terms.md": render_terms_reference(),
+        "reference/terms.md": render_terms_reference(
+            read_ledger(ROOT / "tests" / "data" / "ledger.json")
+        ),
         "project/modularity-measurements.md": render_measurements(),
         "project/architecture.md": render_architecture(),
     }
