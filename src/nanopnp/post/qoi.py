@@ -503,7 +503,8 @@ def extract(  # noqa: PLR0913
         Whether to check the second route; False skips it, a recorded deviation.
     equal_reservoirs
         False where the reservoirs differ: the current at zero bias is then no round-off, the
-        routes are checked relative to the largest species current too, and ``G`` is None.
+        routes are checked relative to the largest species current too, ``G`` is None, and t+
+        is None where the total is exactly zero.
 
     Raises
     ------
@@ -553,11 +554,13 @@ def extract(  # noqa: PLR0913
     clamped = report_clamp_activations(solution, measures)
 
     cations = [ion.name for ion in model.electrolyte.species if ion.valence > 0]
+    # Unequal reservoirs: a search can land on a total of exactly zero, where t+ has no value.
+    undefined = equilibrium or (not equal_reservoirs and current == 0.0)
     return QuantitiesOfInterest(
         bias_V=bias_V,
         currents_A=currents,
         current_A=current,
-        transport_number=None if equilibrium else transport_number(currents, cations),
+        transport_number=None if undefined else transport_number(currents, cations),
         conductance_S=(
             None if equilibrium or not equal_reservoirs else conductance(current, bias_V)
         ),

@@ -856,5 +856,5 @@ when the plan is built, naming the axis, rather than collecting a column of abse
 refused without `electrolyte.trans_concentration_M`. `reversal_crossing` is collected as `rectification` is: a
 case asking for it at a single operating point is refused, a sweep strips it from each member's `outputs:` and
 writes `reversal` into the dataset from each line of members equal but in the bias, and a sweep with no line of
-two biases is refused naming its axes. `slope_conductance` (NUM-27's NOTE on unequal reservoirs; RUL-7.10-3) runs
+two biases is refused naming its axes, as is one whose base case asks for no `current`, which the members record. `slope_conductance` (NUM-27's NOTE on unequal reservoirs; RUL-7.10-3) runs
 on any case whose model solves transport.

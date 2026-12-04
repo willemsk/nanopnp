@@ -63,12 +63,14 @@ change in four ways.
   reversal potential](../_generated/model/knowledge/02-electrokinetics-background/plancks-limit-and-the-reversal-potential.md).
 
 `reversal_potential` solves from the run's converged state by a secant search over the bias, which takes three to
-ten further solves, at most 20, and stops within `rtol · V_T`; `reversal_search` holds the iterates, the number of
+ten further solves from a bias within a few tens of millivolts of the reversal potential, at most 20, and stops within
+`rtol · V_T`. Its steps are capped at 25 mV, so a run whose bias is more than about 0.4 V from the reversal
+potential is refused when the 20 solves run out: start it nearer; `reversal_search` holds the iterates, the number of
 solves and the tolerance. A search whose current does not rise with the bias is refused, naming its iterates.
 `reversal_crossing` solves nothing more: on each line of sweep members that differ only in `bias_V`, it
 interpolates linearly each sign change of `current_A` between adjacent biases, and writes `reversal` and
 `reversal_notes` into the sweep's `dataset.json`, a note where a line has no crossing. It is refused on one run, as
-`rectification` is, and on a sweep with no line of two biases. Each is refused beside equal reservoirs.
+`rectification` is, on a sweep with no line of two biases, and on a sweep whose case asks for no `current`. Each is refused beside equal reservoirs.
 
 ## Exported fields
 

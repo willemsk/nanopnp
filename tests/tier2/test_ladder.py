@@ -15,6 +15,7 @@ from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.distance import wall_distance
 from nanopnp.physics.interface import ModelSolution
+from nanopnp.post.qoi import reaction_flux_currents, total_current
 from nanopnp.solve.continuation import (
     LadderResult,
     Rung,
@@ -292,8 +293,6 @@ def test_fr25_the_ladder_record_can_reconstruct_the_run(ladder: LadderResult) ->
 def test_num18_a_ladder_to_unequal_reservoirs_ends_where_a_cold_solve_of_its_top_does() -> None:
     # A rung that dropped trans's salt or the electrodes' term would end elsewhere than the
     # top rung's own operator, solved cold; and the reservoirs must move the current.
-    from nanopnp.post.qoi import reaction_flux_currents, total_current
-
     mesh = mesh_cylinder_pore(PORE, maxh_nm=3.0, wall_h_nm=0.5)
     distance = wall_distance(mesh, "wall", order=AXISYMMETRIC.element_order)
 

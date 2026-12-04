@@ -202,7 +202,7 @@ def resolve_wall_size(document: CaseDocument, *, permittivity_0: float) -> WallS
     """Return the wall target in nm: ``auto`` or the explicit value, times ``size_scale``.
 
     ``auto`` is sized at ``numerics.mesh.wall_for_concentration_M`` when it is set; the
-    returned ``debye_length_nm`` stays the case's own.
+    returned ``debye_length_nm`` stays the case's own, at the larger reservoir's concentration.
     """
     mesh = document.numerics.mesh
     debye = case_debye_length_nm(document, permittivity_0=permittivity_0)

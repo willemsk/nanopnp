@@ -278,7 +278,7 @@ def electrode_potential(
     ratio: float | None,
     thermal_V: float,
 ) -> Expression:
-    """Return the potential's essential data on the reservoirs, in units of ``V_T`` (PHY-09).
+    """Return the potential's essential data on the reservoirs, in units of ``V_T``.
 
     ``bias_V`` is the case's, of the driven electrode against the grounded one. Between
     Ag/AgCl electrodes, the solutions differ by the electrodes' term ``V_T ln r`` too, ``r``

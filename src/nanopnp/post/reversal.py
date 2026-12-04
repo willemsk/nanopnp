@@ -1,4 +1,4 @@
-"""The reversal potential by a search over the bias, and the slope conductance (NUM-27)."""
+"""The reversal potential by a search over the bias, and the slope conductance."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-# The search's steps and budget, and the slope's step: NUM-27 and its NOTE on unequal reservoirs.
+# The search's steps and budget, and the slope's step: SPECIFICATION.md §6.7.
 FIRST_STEP_V = 0.01
 
 STEP_CAP_V = 0.025

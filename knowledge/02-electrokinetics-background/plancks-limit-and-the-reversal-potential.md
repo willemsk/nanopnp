@@ -1,6 +1,6 @@
 ---
 type: Background
-title: Planck's limit and the reversal potential between Ag/AgCl electrodes (WP7.10)
+title: Planck's limit and the reversal potential between Ag/AgCl electrodes
 description: "The reversal potential of an uncharged pore between unequal reservoirs: Planck's junction plus the electrodes' term, the double layer's residual measured against it, and how the search, a sweep's crossing and the slope agree."
 tags:
 - electrokinetics
@@ -26,7 +26,7 @@ verified:
   at: '2026-12-04T00:00:00Z'
 ---
 
-## Planck's limit and the reversal potential between Ag/AgCl electrodes (WP7.10)
+## Planck's limit and the reversal potential between Ag/AgCl electrodes
 
 With `electrolyte.trans_concentration_M` set, each reservoir holds its own salt and the bias is applied between two
 Ag/AgCl electrodes. The boundary data, the electrodes' term `V_T ln(c_Cl,trans/c_Cl,cis)` and the closed form
