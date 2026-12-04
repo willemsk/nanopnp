@@ -286,6 +286,17 @@ members' currents and `I′` the slope between the two that bracket the crossing
   electrodes' term and the measured residual, `[tested: test_ver95_…]` (D8); done when the code and review say so.
   **Executor:** main
 
+  > **Outcome — the review, [wp7.10](../../code_reviews/wp7.10.md): 12 findings, 9 fixed, 3 left.** Fixed: a total
+  > current of exactly zero gives a `null` transport number instead of raising, which the search's last iterate needs;
+  > the crossing no longer reports an exact zero twice; a sweep asking for `reversal_crossing` without `current` is
+  > refused at plan time; the guide and changelog say the search reaches about 0.4 V from `E_rev`; stale docstrings,
+  > identifiers in prose and a number in a concept's title are corrected; two tests' imports are hoisted and one test
+  > assertion outside the test scope is dropped. Left: REV-7.10-1, the field figures against cis's bulk (Phase 8);
+  > REV-7.10-2, `rectification` without `current` accepted at plan time (a chore); REV-7.10-3, the transport number
+  > near `E_rev` (a doubt, as specified). Cost of the package, plan, implement and ship, `usage.py --label carry`:
+  > 1 session, 10 sub-agents, 2.5 agent hours, 6 touches; claude-opus-5-5 0.47 M out, 85 M cached, claude-sonnet-5-5
+  > 0.01 M out, 1 M cached; the In brief estimated three to five agent hours.
+
 ### Verification
 
 | Test | Tier | Identifiers | Oracle | Tolerance |
