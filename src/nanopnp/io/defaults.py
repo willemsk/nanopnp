@@ -22,6 +22,8 @@ SWITCH_PATHS: tuple[str, ...] = (
     "physics.model",
     "electrolyte.parameters",
     "electrolyte.driver",
+    # A float, classified by hand: a second reservoir's salt is a step outside the validated model.
+    "electrolyte.trans_concentration_M",
     "electrolyte.corrections.diffusivity.model",
     "electrolyte.corrections.diffusivity.concentration",
     "electrolyte.corrections.diffusivity.wall",

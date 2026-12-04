@@ -360,7 +360,7 @@ ELECTROSTATIC = (
     CORRECTION_LEAVES
     | VELOCITY_PRESSURE
     | WALL_DISTANCE_LEAVES
-    | frozenset({"numerics.stabilisation"})
+    | frozenset({"numerics.stabilisation", "electrolyte.trans_concentration_M"})
 )
 LINEAR = frozenset({"numerics.nonlinear.max_iter", "numerics.nonlinear.rtol"})
 

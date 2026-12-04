@@ -98,6 +98,9 @@ LEAVES: dict[str, Leaf] = {
     "electrolyte.concentration_M": Leaf(
         "solve", "solve", "reservoir bulk electrolyte concentration"
     ),
+    "electrolyte.trans_concentration_M": Leaf(
+        "solve", "solve", "trans reservoir bulk electrolyte concentration, when it differs"
+    ),
     "electrolyte.driver": Leaf(
         "solve", "solve", "governing concentration metric driving electrolyte property fits"
     ),

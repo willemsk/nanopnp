@@ -597,6 +597,15 @@ class Electrolyte(_Strict):
 
     species: list[Species]
     concentration_M: float
+    trans_concentration_M: float | None = Field(
+        default=None,
+        gt=0.0,
+        allow_inf_nan=False,
+        description=(
+            "The trans reservoir's bulk concentration, in mol/L; none holds both reservoirs at "
+            "concentration_M, which stays cis's (FR-48)."
+        ),
+    )
     temperature_K: float = 298.15
     parameters: str = "willems2020_nacl"
     driver: Literal["average", "ionic_strength"] = "average"

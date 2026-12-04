@@ -399,6 +399,7 @@ def _barriers(document: SweepDocument, base: CaseDocument) -> tuple[bool, ...]:
 
 WALL_SIZE_PATHS: tuple[str, ...] = (
     "electrolyte.concentration_M",
+    "electrolyte.trans_concentration_M",
     "electrolyte.temperature_K",
     "electrolyte.parameters",
     "electrolyte.species",

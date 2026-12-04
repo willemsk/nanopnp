@@ -183,6 +183,8 @@ class CaseArtefact(Artefact):
             del parameters["numerics"]["log_variables"]
         if not parameters["physics"]["density_continuity"]:
             del parameters["physics"]["density_continuity"]
+        if parameters["electrolyte"]["trans_concentration_M"] is None:
+            del parameters["electrolyte"]["trans_concentration_M"]
         # A field's name keys nothing, so a renamed case keys as its twin.
         del parameters["physics"]["names"]
         # A charge supplied by path keys as it did before a form could be written in its place.

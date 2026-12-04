@@ -25,8 +25,10 @@ from nanopnp.mesh.sizing import (
     WALL_CEILING_NM,
     WallSize,
     case_debye_length_nm,
+    corrected_debye_ratio,
     ionic_strength_M,
     resolve_wall_size,
+    run_debye_record,
 )
 from nanopnp.pipeline.case import (
     load_case,
@@ -193,6 +195,25 @@ def test_wall_sized_at_the_design_concentration_reports_the_runs_own_ratio() -> 
     assert wall.debye_length_nm == pytest.approx(own, rel=1e-12)
     assert wall.debye_target_nm == pytest.approx(own / 5.0, rel=1e-12)
     assert wall.coarser_than_num30 is True
+
+
+# FR-48
+def test_ver53_unequal_reservoirs_size_the_wall_at_the_larger_salt() -> None:
+    # The thinner double layer sets the wall: sized at cis's alone, a saltier trans is coarse.
+    for cis, trans in ((0.5, 3.0), (3.0, 0.5)):
+        document = loads_case(
+            case(cis).replace(
+                f"concentration_M: {cis}\n",
+                f"concentration_M: {cis}\n  trans_concentration_M: {trans}\n",
+            )
+        )
+        assert ionic_strength_M(document) == 3.0
+        assert wall_size(document) == wall_size(loads_case(case(3.0)))
+        resolved = resolve(document)
+        same = resolve(loads_case(case(3.0)))
+        assert run_debye_record(resolved) == run_debye_record(same)
+        wall = wall_size(document)
+        assert corrected_debye_ratio(resolved, wall) == corrected_debye_ratio(same, wall)
 
 
 def test_ver53_the_ionic_strength_weights_valence_squared() -> None:

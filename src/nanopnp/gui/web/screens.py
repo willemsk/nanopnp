@@ -255,6 +255,7 @@ SUITES: tuple[Suite, ...] = (
                     "electrolyte.parameters",
                     "electrolyte.species",
                     "electrolyte.concentration_M",
+                    "electrolyte.trans_concentration_M",
                     "electrolyte.temperature_K",
                     "electrolyte.driver",
                 ),
