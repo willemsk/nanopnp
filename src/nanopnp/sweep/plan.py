@@ -43,8 +43,10 @@ from nanopnp.sweep.document import Axis, SweepDocument, load_sweep, merged
 logger = logging.getLogger(__name__)
 
 __all__ = [
+    "MESH_ERROR",
     "PLAN_FILENAME",
     "POINT_SCHEMA",
+    "SIZE_SCALE",
     "WARM_START_BARRIERS",
     "Point",
     "SweepPlan",

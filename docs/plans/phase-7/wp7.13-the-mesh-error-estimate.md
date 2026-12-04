@@ -265,7 +265,7 @@ command, its table and cost. `changelog.d/wp7.13.md`; `knowledge/log.d/2026-12-0
   D2); done when `tests/tier1/test_sweep_plan.py` passes. **Executor:** main
 - [x] 4. `sweep/run.py`, `api/sweep.py`, `sweep/collect.py`, `tests/tier1/test_sweep_plan.py`: the element counts
   and the collection (D2, D5); done when `tests/tier1/test_sweep_plan.py` passes. **Executor:** main
-- [ ] 5. `api/sweep.py`, `api/session.py`, `cli/sweeping.py`, `cli/reading.py`, `tests/tier1/test_sweep_cli.py`:
+- [x] 5. `api/sweep.py`, `api/session.py`, `cli/sweeping.py`, `cli/reading.py`, `tests/tier1/test_sweep_cli.py`:
   the method, the command and the table (D1); done when `tests/tier1/test_sweep_cli.py` passes.
   **Executor:** main
 - [ ] 6. Compaction checkpoint. **Executor:** main
