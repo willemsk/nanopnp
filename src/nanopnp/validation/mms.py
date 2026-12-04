@@ -80,13 +80,10 @@ def coefficient_names(species: Collection[str]) -> frozenset[str]:
     return frozenset({DENSITY, VISCOSITY, PERMITTIVITY} | per_species)
 
 
+# Symbolic evaluation of a correction form on its positive branches, inside its range: the
+# caller keeps the driver in the fit's range and each recorded branch condition positive on the
+# domain.
 class _SympyOps:
-    """Symbolic evaluation of a correction form on its positive branches, inside its range.
-
-    The caller keeps the driver in the fit's range, and holds each recorded branch condition
-    positive on the domain.
-    """
-
     def __init__(self) -> None:
         self.conditions: list[Symbolic] = []
 
@@ -211,9 +208,9 @@ class ManufacturedSolution:
         ``p~(r, z)``, or ``None`` for a model with no flow.
     varying
         The coefficients that vary with the fields, by ``coefficient_names``: each one's fit is
-        evaluated on the manufactured concentrations and ``wall_distance``.
-    wall_distance
-        ``d`` in nm, an expression in ``RADIAL`` and ``AXIAL`` or the saturated distance.
+        evaluated on the manufactured concentrations and ``wall_distance_nm``.
+    wall_distance_nm
+        ``d``, an expression in ``RADIAL`` and ``AXIAL`` or the saturated distance.
     """
 
     model: TransportModel
@@ -222,7 +219,7 @@ class ManufacturedSolution:
     velocity: tuple[sp.Expr, sp.Expr] | None = None
     pressure: sp.Expr | None = None
     varying: frozenset[str] = frozenset()
-    wall_distance: sp.Expr | float = SATURATED_WALL_DISTANCE_NM
+    wall_distance_nm: sp.Expr | float = SATURATED_WALL_DISTANCE_NM
 
     def __post_init__(self) -> None:
         admitted = coefficient_names(self.model.species)
@@ -249,7 +246,7 @@ class ManufacturedSolution:
         *,
         varying: frozenset[str] = frozenset(),
         potential_amplitude: float = 0.30,
-        wall_distance: sp.Expr | float = SATURATED_WALL_DISTANCE_NM,
+        wall_distance_nm: sp.Expr | float = SATURATED_WALL_DISTANCE_NM,
     ) -> ManufacturedSolution:
         """Return a default manufactured set: even powers of ``r``, trigonometric in ``z``."""
         r, z = RADIAL, AXIAL
@@ -266,7 +263,7 @@ class ManufacturedSolution:
                 potential=potential,
                 concentrations=concentrations,
                 varying=varying,
-                wall_distance=wall_distance,
+                wall_distance_nm=wall_distance_nm,
             )
         velocity = (
             0.10 * r * (1 - 0.15 * r**2) * sp.sin(0.6 * z),
@@ -280,7 +277,7 @@ class ManufacturedSolution:
             velocity=velocity,
             pressure=pressure,
             varying=varying,
-            wall_distance=wall_distance,
+            wall_distance_nm=wall_distance_nm,
         )
 
     @cached_property
@@ -300,7 +297,7 @@ class ManufacturedSolution:
             electrolyte=self.model.electrolyte,
             scales=self.model.scales,
             concentrations=concentrations,
-            wall_distance_nm=self.wall_distance,
+            wall_distance_nm=self.wall_distance_nm,
             ops=ops,
         )
 

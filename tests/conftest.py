@@ -40,6 +40,7 @@ from nanopnp.validation.ledger import (
     read_ledger,
     write_ledger,
 )
+from nanopnp.validation.stability import environment
 
 # Make ``tests.conftest`` name this module, so both import paths share its fixtures.
 sys.modules["tests.conftest"] = sys.modules[__name__]
@@ -1026,6 +1027,13 @@ def _read_stored_ledger() -> LedgerFile:
 Ledger = Callable[[str, str, str, float, float], None]
 
 
+def _past_its_limit(measurement: Measurement) -> bool:
+    # Written so that NaN is past its limit too.
+    if measurement.kind == "order":
+        return not measurement.value > measurement.limit
+    return not measurement.value <= measurement.limit
+
+
 @pytest.fixture
 def ledger(
     request: pytest.FixtureRequest, record_property: Callable[[str, object], None]
@@ -1049,6 +1057,9 @@ def ledger(
                 pytest.fail(f"{LEDGER_RECORD} is refused under CI: a gate never records itself")
             if not sys.platform.startswith("linux"):
                 pytest.fail(f"{LEDGER_RECORD} records on Linux alone, the ledger's platform")
+            return
+        if _past_its_limit(measurement):
+            # The test's own assertion reports the breach; a drift message would ask to record it.
             return
         message = compare(_read_stored_ledger(), measurement)
         if message is not None:
@@ -1081,8 +1092,17 @@ def _write_recorded_ledger(terminalreporter: pytest.TerminalReporter, path: Path
     if not measurements:
         terminalreporter.write_line(f"{path} not written: no test measured a case")
         return
-    from nanopnp.validation.stability import environment
-
+    if path.is_file():
+        unmeasured = {m.test for m in read_ledger(path).measurements} - {
+            m.test for m in measurements
+        }
+        if unmeasured:
+            terminalreporter.write_line(
+                f"{path} not written: this run measured none of {len(unmeasured)} stored tests, "
+                f"such as {min(unmeasured)}; record the whole ledger with `{RECORD_COMMAND}`, "
+                "and delete the file first where a measuring test was removed"
+            )
+            return
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
     ).stdout.strip()
