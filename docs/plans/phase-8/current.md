@@ -1,6 +1,6 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026, not started; the plan is reviewed, and its pull request waits for the author's ruling on the kit.**
+**Status: planned on 4 December 2026, not started; the plan is reviewed, and its pull request waits for the round that records the author's ruling on the kit and amends the plan.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -20,8 +20,8 @@ for each run on a graphics card.
 choose. A graphics-card run that fails on login or drivers: the software number decides alone, and the report
 says so.
 
-**Your call.** Which kit the workbench commits to, once the research and a second small build are in?
-*Recommendation:* wait for both; the plan's pull request stays unmerged until then.
+**Your call.** You chose the kit on 4 December: the project's own thin platform, in place of the kit the plan
+names. Start the round that records it and amends the plan? *Recommendation:* yes, after a compaction.
 
 ## Position
 
@@ -32,10 +32,11 @@ says so.
   command names its package, `/np-carry wp 8.01`.
 - **The marks are registered**: K1 to K8, C1 to C3, P1 and P2, in the plan's *The pass marks*; WP8.01's plan
   fixes each protocol and changes no number (RUL-P8.1-8).
-- **Next:** the kit's ruling, on [the author's answers of 4 December](phase-8-kit-question.md): desk research, a
-  second spike on two finalists, the session's recommendation, then a round that records the rulings and amends
-  the plan, reviewed in [its report](../../code_reviews/pr725.md). Only then the merge and `/np-plan wp 8.01`, on
-  Fable 5.2 at high effort, which reads [the round's survey](phase-8-survey.md) first.
+- **The kit is chosen** (4 December 2026): the project's own thin platform, on
+  [the author's answers and ruling](phase-8-kit-question.md), not yet recorded as rulings.
+- **Next:** `/np-plan amend 8`, on Fable 5.2 at high effort, which records the rulings (`RUL-P8.2-<k>`) and amends
+  the plan, its marks and the clauses that name NiceGUI, on this branch. Only then the merge and `/np-plan wp 8.01`,
+  which reads [the round's survey](phase-8-survey.md) first.
 - **Waiting on the author, later:** the Google login for the Colab tool and Colab's hosts allowed (WP8.01's
   measures); the verdict on the trial's renders (WP8.01's pull request); then `/np-plan amend 8`, after Phase 7's
   close.
