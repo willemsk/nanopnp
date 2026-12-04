@@ -196,7 +196,7 @@ def test_ver18_the_density_continuity_converges_under_a_varying_density(
         assert errors[name][-1] < 1e-4, f"{name}: finest-level error {errors[name][-1]:.3g}"
     rates = convergence_rates(errors[PRESSURE], sizes)
     ledger("VER-18", "varying pressure order", "order", min(rates), 1.8)
-    assert min, f"pressure: observed rates {rates} fall short of P1"
+    assert min(rates) > 1.8, f"pressure: observed rates {rates} fall short of P1"
 
 
 def test_ver18_the_density_continuity_differentiates_in_the_log_branchs_unknowns() -> None:
