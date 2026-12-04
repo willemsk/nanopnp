@@ -54,7 +54,8 @@ prompt, for its note's **Decided**.
 
 **The lanes** (RUL-p722-1). In the same `AskUserQuestion` call, ask the second question of
 `.claude/workflow/lanes.md`, *The question*: whether the build runs in parallel lanes where they pay.
-Name the answer in the first helper's prompt beside the model.
+Name the answer in the first helper's prompt, as `Lanes: <the answer>.`, whichever model plans, for
+its note's **Decided**.
 
 **A follow-up's model** (RUL-p683-1). Every `np-planner` after the draft's commit, after an `ASK`, a
 `WORKER`, a `RUN` or a failed land, on resuming from the plan's hand-off note, or for a change the

@@ -27,8 +27,10 @@ commit gate run on their trees. [verified][^probe]
 ### What the agent gets
 
 - **A worktree of the session's commit.** Each agent ran in
-  `<checkout>/.claude/worktrees/agent-<id>`, on a new branch `worktree-agent-<id>` at the main
-  session's `HEAD`, with the main checkout's `.git` as its common directory. `.gitignore` ignores
+  `<checkout>/.claude/worktrees/agent-<id>`, on a new branch `worktree-agent-<id>` at `18360d6`,
+  with the main checkout's `.git` as its common directory. That commit was both the main session's
+  `HEAD` and `origin/main`, so the probe does not tell which of the two a worktree starts from: a
+  lane worker resets to the base its prompt names. `.gitignore` ignores
   `.claude/worktrees/`, so the main checkout's ruff, mypy and pytest do not read it.
 - **The commit gate, on its own tree.** A `git commit` in the worktree ran `.claude/hooks/gate.sh`,
   which gated the worktree's tree, not the main checkout's, and wrote its line to the worktree's own
@@ -45,7 +47,8 @@ commit gate run on their trees. [verified][^probe]
   `uv sync --all-extras --frozen`, which took 0.7 s from the warm cache, the gate passed. So a worker
   syncs first.
 - **A clean-up.** A worktree whose agent changed a file is kept, locked, with its branch: the main
-  session removes it with `git worktree remove --force` and `git branch -D` once its commits are taken.
+  session removes it with `git worktree remove --force --force`, as git 2.43 refuses a locked
+  worktree one `--force`, and `git branch -D` once its commits are taken.
   Two worktrees with their environments took about 2 GB of the session's disk; most of each `.venv`
   is linked from uv's cache.
 

@@ -327,7 +327,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   tokens. An item a sub-agent fails goes to a new worker once, then to the next model. (§8.2.11 L6;
   §8.2.38 AN8; §8.2.49 AY7; §8.2.52 BB3; §8.2.56 BF1, BF9)
 * A helper of `/np-carry` is a project agent: `np-planner` for the plan, `np-builder` for each
-  stretch and a red CI's fix, `np-shipper` for the ship, each with its model, effort and tool list in
+  stretch, each lane and its join (§8.4.4; RUL-p722-1) and a red CI's fix, `np-shipper` for the ship, each with its model, effort and tool list in
   its front matter, so the main session passes neither model nor effort, but Opus at `xhigh` for a
   plan's draft the author put on it and the model the author picks for a plan's later helper. The review is `np-reviewer`, on Opus 5.5 at high effort: one pass over
   standards, the specification and the physics and numerics, which fixes and commits what it
