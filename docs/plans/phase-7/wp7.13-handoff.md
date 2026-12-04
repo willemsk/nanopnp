@@ -1,40 +1,40 @@
 # WP7.13 hand-off
 
-**Step.** Plan, second helper: the plan is finished on the author's two answers, self-checked and committed; its
-pull request is open and waits for the author's merge.
+**Step.** Implement, at the compaction checkpoint: items 1 to 6 are done and ticked; items 7 and 8 remain.
 
-**Done.** `eca933a` docs: WP7.13 plan draft; `6b70506` docs: WP7.13 hand-off, plan draft; `aea165f` docs: WP7.13
-implementation plan; this note's commit, docs: WP7.13 hand-off, plan. Pull request #729, `docs: plan WP7.13: The
-mesh-error estimate`, opened on the branch at `6b70506`: the land brings it to these commits.
+**Done.** `a400e35` feat: the mesh-error estimate (item 1); `33951d3` test: the mesh-error estimate on three exact
+quantities (item 2); `185ef05` feat: mesh_error, a sweep's own output over its ladders (item 3); `a64eb4c` feat: the
+members' element counts and the ladders' estimates (item 4); `3539c0d` feat: nanopnp mesh-error and
+Session.mesh_error (item 5); this note's commit, docs: WP7.13 hand-off, implement checkpoint (item 6's tick).
 
-**Measured.**
+**Measured.** On `linux-x86_64`, one thread, `tests/tier2/test_mesh_error.py`:
 
-- The plan: 3,850 words against 3,850 at most; 1,648 outside its Grounding and Implementation details against
-  1,650; the In brief 248 against 275.
-- The strict documentation build on `aea165f`: green, 24 s.
-- The new benchmark's numbers are in the plan's Grounding (D3, D6) and VER-100's NOTE, and nowhere else.
+- (a) VER-14's flow rate on 1,936, 3,756, 7,596 and 14,114 elements: orders 3.678 and 3.461, `asymptotic`, the
+  estimate 0.981 of the true error, the true error 0.816 of the bar.
+- (b) VER-18 on 118, 468 and 1,864 elements: order 4.152, the factor 3, the estimate 1.000 of the true error, the
+  true error 0.333 of the bar; under the default floor `floor`, 0.334 of the bar.
+- (c) The layer on 536, 1,138, 2,664 and 5,988 elements: orders 3.737 and 3.367, the estimate 1.007, 0.794 of the
+  bar, the true error's order 3.984, the closed form −7.085779 × 10⁻⁹ A; under the default floor one order, the
+  factor 3, 0.335 of the bar.
+- The three tests take about 25 s; `uv run just ledger` 49 s on four workers, 79 measurements.
 
 **Decided.**
 
-- The author's answers: question 1, "One command, four meshes (Recommended)", is RUL-7.13-1; question 2, "3, but do
-  it on this WP.", is RUL-7.13-2. Both are in `specification/history/wp7.13-the-mesh-error-estimate.md`.
-- The exact current the second answer asks for was found by prototype in this step: a Gouy–Chapman layer on the
-  wall of an annulus between coaxial electrodes. It is VER-100's mark (c), and VER-16 leaves VER-100.
-- Found while grounding, and now in the plan: mark (a)'s ladder scales the wall's size with the mesh's, since with
-  the wall held no order shows; the ledger's guard refuses a case that nothing states, so the marks record under
-  `VER-100` through a new `ESTIMATE_CASES`; `nanopnp mesh-error` takes no flag for its ladder (IF-02's NOTE on
-  configuration); the far side of mark (c)'s domain leaves the concentrations natural, so that the two current
-  routes are one integral.
-- Lanes: serial, 215 minutes against 179, 17%.
-- A prototype of `estimate`, written again from the draft's D3 and D4, gave the draft's numbers on VER-14's ladder
-  (orders 3.68 and 3.46, 0.98, 0.82): the plan's Implementation details, item 1, state that algorithm. The
-  prototypes are in this helper's scratch and are not kept.
-- This helper's first change was a shell command, not an edit tool's (§8.2.50 AZ17): the count of what it read
-  before its first edit reads too high.
-- The GitHub connector refused to create the pull request (403); `gh api repos/willemsk/nanopnp/pulls` opened it.
+- The Tier 1 file is `tests/tier1/test_mesh_error_estimate.py`: two test files of one basename fail collection.
+  VER-100's NOTE, Appendix A and the plan say so (Outcome under item 1).
+- `MeshErrorEstimate.order` is the observed order uncapped; only Richardson's limit takes the cap. A difference of
+  exactly zero is never read.
+- `mesh_error` needs nothing of a model, so every model offers it; `test_ver56_each_model_provides_the_outputs_its_declaration_needs`
+  lists it. `docs/guide/case-files.md` lists the word.
+- `pipeline/checks.py:element_order` is new and public, for the collection's element order.
+- `_mesh_errors` checks the counts' growth once per ladder, one note each, before any quantity; the quantities go
+  in name order. A member of a sweep that asks `mesh_error` records `elements` from the `mesh` artefact's summary.
+- `nanopnp mesh-error` takes `case`, `--store` and `--workers`, with `_common`'s; a Tier 1 test holds its flags
+  off the case's fields. The table's columns are the held assignments, `quantity`, `value`, `order`, `bar`,
+  `bar/|value|` and `verdict`.
 
 **Open.** None.
 
-**Next.** The author merges pull request #729. Then `/np-implement wp 7.13`, as a helper of `/np-carry`: read
-`docs/plans/phase-7/wp7.13-the-mesh-error-estimate.md` and start at work item 1, `post/mesh_error.py` with
-`tests/tier1/test_mesh_error.py`, checked by `uv run pytest tests/tier1/test_mesh_error.py`.
+**Next.** Item 7 in `docs/plans/phase-7/wp7.13-the-mesh-error-estimate.md`: add mark (d) and the command's smoke
+test to `tests/tier2/test_mesh_error.py`, building the pore as `tests/tier2/test_reversal_potential.py:_case`
+does, then `uv run just ledger` (about a minute) and `uv run pytest tests/tier2/test_mesh_error.py`.
