@@ -151,10 +151,11 @@ NOTE (VER-94; RUL-7.08-1 to RUL-7.08-3): the tolerance is VER-17's, on VER-17's 
 
 NOTE (VER-95; RUL-7.10-1 to RUL-7.10-3): the closed form holds where the double layer is thin against the pore; the
 residual is the double layer's, `O(λ_D²)`. The electrodes' term is exact boundary data, so the tolerance sits on
-the junction's share alone. Measured at the plan on this mesh, `E_rev` against the closed form relative to the
-junction's share: −3.011 × 10⁻⁴ at 1 and 3 M, −9.819 × 10⁻⁴ at 0.3 and 0.9 M and −2.744 × 10⁻³ at 0.1 and 0.3 M,
-ratios 3.26 and 2.79 where `λ_D²` predicts 3.33 and 3, so (a) holds with a factor of three and (b) checks that the
-residual is the double layer's; 0.25 nm on the wall with `R` 100 nm moves (a)'s by 6 × 10⁻⁶. `ground: trans`
+the junction's share alone. Measured on this mesh through the case path, the membrane at the parameter file's
+`ε` 3.2, `E_rev` against the closed form relative to the junction's share: −3.331 × 10⁻⁴ at 1 and 3 M,
+−1.081 × 10⁻³ at 0.3 and 0.9 M and −3.006 × 10⁻³ at 0.1 and 0.3 M, ratios 3.24 and 2.78 where `λ_D²` predicts 3.33
+and 3, so (a) holds with a factor of three and (b) checks that the residual is the double layer's; VER-17's
+membrane at `ε` 2 gives −3.011 × 10⁻⁴ at 1 and 3 M, and 0.25 nm on the wall with `R` 100 nm moves (a)'s by 6 × 10⁻⁶. `ground: trans`
 repeats it to 10⁻¹²; the mirror, 3 and 1 M, differs by 1.2 × 10⁻⁵, the mesh's asymmetry. The silent failures it is
 for: a swapped reservoir or a sign of the electrodes' term moves `E_rev` by 45 mV or more; a ladder
 or warm solve dropping trans's concentration gives a zero junction. (e) compares two warm solves of one discrete

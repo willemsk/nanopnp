@@ -136,7 +136,8 @@ Each fact is read on `d76c20f`; the prototypes ran there.
   `tests/tier1/test_session.py::test_fr24_session_sweep_warm_starts_each_member_from_its_neighbour` builds a
   classical `pnp` cylinder through `Case.cylinder(...).with_(...)` and `Session(..., write=False)`;
   `pipeline/run.py:RunResult.quantities` reads the record.
-- Measured, `E_rev` against Planck, relative: 1 and 3 M, −3.011 × 10⁻⁴; 0.3 and 0.9 M, −9.819 × 10⁻⁴; 0.1 and 0.3
+- Measured, `E_rev` against Planck, relative, the membrane at VER-17's `ε` 2 (item 7's case path takes the parameter
+  file's 3.2; its Outcome): 1 and 3 M, −3.011 × 10⁻⁴; 0.3 and 0.9 M, −9.819 × 10⁻⁴; 0.1 and 0.3
   M, −2.744 × 10⁻³ (ratios 3.26 and 2.79; λ_D² predicts 3.33 and 3); 0.1 and 1 M, −8.6 × 10⁻³. 0.25 nm on the wall
   with `R` 100 nm moves the first by 6 × 10⁻⁶; a membrane at `ε` 10⁻³ gives −2.47 × 10⁻⁴. `ground: trans` repeats
   it to 10⁻¹²; the mirror, 3 and 1 M, differs by 1.2 × 10⁻⁵, the mesh's asymmetry.
@@ -253,6 +254,18 @@ members' currents and `I′` the slope between the two that bracket the crossing
 - [x] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. `tests/tier2/test_reversal_potential.py`: VER-95 (D6); done when it passes and its numbers are in this
   plan's Outcome. **Executor:** main
+
+  > **Outcome — VER-95 passes with each margin the plan set; the case path's membrane moves (a) to −3.331 × 10⁻⁴.**
+  > Through `Session.run`, D6's mesh, classical `pnp`, `continuation: none`, no stabilisation: (a) `E_rev` at 1 and
+  > 3 M −0.0223749314 V in 4 solves, Planck's −0.0223729818 V, the junction's share +0.0058532014 V
+  > (`V_T` = 0.0256926 V, `t` from `diffusivity_0`), the deviation −3.331 × 10⁻⁴ of the junction's against 10⁻³;
+  > the search's tolerance 2.569 × 10⁻⁸ V. (b) At 0.3 and 0.9 M −0.0223793089 V, −1.081 × 10⁻³; the ratio 3.245
+  > in [2.5, 4.0]; at 0.1 and 0.3 M −3.006 × 10⁻³, the ratio 2.78. (c) `ground: trans`: the same to the last bit.
+  > (d) The crossing of −30, −20 and −10 mV, −0.0223748760 V, 5.5 × 10⁻⁸ V from the search, against interpolation's
+  > bound 9.6 × 10⁻⁸ V. (e) `G_d` at −20 mV 1.789282764981 × 10⁻⁸ S under either ground, the sweep's
+  > 1.789282764982 × 10⁻⁸ S: 6 × 10⁻¹³ apart against 10⁻⁶. Six tests in 6.7 s. The Grounding's −3.011 × 10⁻⁴ was
+  > VER-17's membrane at `ε` 2, reproduced here as −3.0107 × 10⁻⁴; `Case.cylinder` takes the parameter file's 3.2, which gives
+  > −3.331 × 10⁻⁴. VER-95's NOTE now states the case path's figures.
 - [ ] 8. `docs/guide/case-files.md`, `docs/guide/outputs.md`, `changelog.d/wp7.10.md`: the guides (D8); done
   when the code and review say so and `uv run just docs` passes. **Executor:** general-purpose on Sonnet, high
   effort
