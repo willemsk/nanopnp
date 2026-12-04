@@ -51,7 +51,7 @@ class _Shown:
     centred: bool
 
 
-def _shown(key: str, values: np.ndarray, bulk_mol_m3: float | None) -> _Shown:
+def _shown(key: str, values: np.ndarray, bulk_mol_m3: np.ndarray | None) -> _Shown:
     import numpy as np
 
     if key in ("potential", "phi_V"):
@@ -97,11 +97,13 @@ def _norm(shown: _Shown, halfrange: float | None = None) -> Normalize | None:
     return CenteredNorm(vcenter=0.0, halfrange=reach if reach > 0.0 else 1.0)
 
 
-def _bulk(fields: SolutionFields, key: str, relative: bool) -> float | None:
+def _bulk(
+    fields: SolutionFields, key: str, relative: bool, z_m: np.ndarray | float
+) -> np.ndarray | None:
     if not relative or not key.endswith(_CONCENTRATION):
         return None
     try:
-        return fields.bulk_mol_m3[key]
+        return fields.bulk_at(key, z_m)
     except KeyError:
         known = ", ".join(sorted(fields.bulk_mol_m3)) or "none"
         raise InvalidValueError(
@@ -191,7 +193,8 @@ def plot_field(
         The ``(r, |z|)`` window drawn, in nm; by default up to :data:`VIEW_NM`.
     relative
         Draw a concentration as ``log₁₀(c / c_bulk)``, with the bulk the solve imposed on that
-        species (``fields.bulk_mol_m3``).
+        species in each reservoir (``fields.bulk_at``): trans's below the membrane's mid-plane,
+        cis's on and above it.
     halfrange
         The colour scale's reach either side of zero, in the panel's unit (mV for the
         potential); values beyond it saturate. By default the field's largest magnitude.
@@ -207,7 +210,9 @@ def plot_field(
     points, cells, values = data.field_values(fields, quantity)
     key = data.FIELD_ALIASES.get(quantity, (quantity, None))[0]
     shown = _shown(
-        quantity if quantity in ("u_r", "u_z") else key, values, _bulk(fields, key, relative)
+        quantity if quantity in ("u_r", "u_z") else key,
+        values,
+        _bulk(fields, key, relative, points[:, 1]),
     )
     ax = _axes(ax, (4.6, 5.6))
     from matplotlib.tri import Triangulation
@@ -303,7 +308,7 @@ def _line(
     position: np.ndarray,
     values: np.ndarray,
     key: str,
-    bulk_mol_m3: float | None,
+    bulk_mol_m3: np.ndarray | None,
     *,
     along: str,
 ) -> Axes:
@@ -333,7 +338,7 @@ def plot_axial_cutline(
         z,
         values,
         quantity if quantity in ("u_r", "u_z") else key,
-        _bulk(fields, key, relative),
+        _bulk(fields, key, relative, z / _NM),
         along="z",
     )
     ax.set_title(f"along r = {r_nm:g} nm")
@@ -356,7 +361,7 @@ def plot_radial_cutline(
         r,
         values,
         quantity if quantity in ("u_r", "u_z") else key,
-        _bulk(fields, key, relative),
+        _bulk(fields, key, relative, z_nm / _NM),
         along="r",
     )
     ax.set_title(f"across z = {z_nm:g} nm")

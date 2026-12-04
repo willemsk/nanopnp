@@ -315,8 +315,7 @@ Each runs by `uv run pytest <file>`; VER-62's walks run unchanged at the land.
 
 Measured reversal potentials beside the computed: after version 1 (GU-19), the paper's comparison Phase 12's.
 A salt or a pressure differing between the reservoirs: not FR-48's. The rebuilt workbench's field: Phase 8. A
-permeability ratio from `E_rev` by GHK: a formula of the user's. A map scaled by the bulk takes cis's: Phase 8's
-plots.
+permeability ratio from `E_rev` by GHK: a formula of the user's.
 
 ### Open questions
 
