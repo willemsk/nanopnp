@@ -1,24 +1,25 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.10 and WP7.18 merged.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.10 and WP7.18 merged, WP7.11 planned, its plan awaiting
+its merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The last package is merged: each reservoir can hold its own salt, as a setting that is off
-unless chosen, with the voltage applied between silver-chloride electrodes as in the laboratory. The program
-reports the reversal potential, searched on one run in about four solves or read from a voltage sweep, and the
-pore's conductance as the slope of current against voltage. On an uncharged pore at 1 and 3 molar it sits three
-parts in ten thousand of the junction's share from the textbook value, a gap that shrinks with salt. No stored
-number moves.
+**What changes.** The next package is planned: a finished run can be exported, its solved fields in a format
+other programs open and the case file it was run from, each ion's current density among the fields and a
+third-order run in a file that holds it exactly. Each run states how much of each ion's current its map shows
+entering the pore's wall, a tenth on the charged example. Three numerical limits and three doubted statements get
+their written reasons. No stored number moves.
 
-**Cost.** The next package's plan.
+**Cost.** The plan's merge; then the build and the ship, one carried session of three to four agent hours, and ten
+minutes of yours opening three files in ParaView.
 
-**What could go wrong.** The review fixed nine findings, and the three it left the author pulled in and the package fixed; the check against the textbook value
-catches a wrong sign or a swapped reservoir.
+**What could go wrong.** An exported file could differ from what the program reads: a test reads every field back.
+A measurement could miss the mark the plan sets: that stops the package and comes to you.
 
-**Your call.** The next package's plan.
+**Your call.** The plan's merge.
 
 ## Position
 
@@ -38,5 +39,9 @@ catches a wrong sign or a swapped reservoir.
   [the rulings](../../../specification/history/wp7.10-unequal-reservoirs.md), RUL-7.10-1 to RUL-7.10-3):
   `electrolyte.trans_concentration_M`, a deviation, off; Ag/AgCl electrodes (PHY-09's NOTE); the ladder's trans ramp
   (NUM-18's NOTE); `reversal_potential`, `reversal_crossing` and `slope_conductance` (NUM-27's NOTEs); VER-95.
-- **Next:** WP7.11's plan (`/np-plan wp 7.11`).
+- **WP7.11, the tolerances argued and the exports, is planned** ([its plan](wp7.11-the-tolerances-argued-and-the-exports.md);
+  [the rulings](../../../specification/history/wp7.11-the-tolerances-argued-and-the-exports.md), RUL-7.11-1 to
+  RUL-7.11-3): `nanopnp export` and `RunData.export` (FR-28); a third-order export as VTU (IF-07); `wall_current_A`
+  (§3.1's NOTE); VER-96, VER-97; the author opens three files in ParaView after the build (REV-285).
+- **Next:** the author merges the plan's pull request; then WP7.11's build.
 - **Waiting on the author, later:** the paper's figure data (the close).

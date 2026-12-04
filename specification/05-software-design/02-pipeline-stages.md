@@ -20,7 +20,7 @@ description: "Each stage's inputs, outputs, tools and gate; contour conditioning
 | 9 | Case assembly (`case`; FR-26) | The case file | Resolved, validated case document, read by every other stage | `io/` schema validator, `physics/` model registry | Schema 'nanopnp/case/v0.8' validates, unknown keys rejected with a diagnostic naming the key (IF-03); round trip semantically identical (FR-26) |
 | 10 | Solve (`solve`; FR-17) | Resolved case, mesh, charge and dielectric fields, materials; continuation ladder, optional warm start | Converged fields, iteration history | NGSolve 6.2.2608+ (LGPL-2.1), damped Newton; UMFPACK (GPL-2+) or scipy SuperLU (BSD) (CON-08) | No negative concentration at any nonlinear iterate; ladder completed to the target rung (FR-17); §6.5, §6.6 govern |
 | 11 | QoI extraction (`qoi`; FR-22, FR-23) | Converged fields | I, t₊, RR, EOF rate, F^em(z), F^hd(z), ΔU(z) | Domain/indicator form and variational reaction flux, both implemented | The two routes agree within the stated tolerance, checked in CI (FR-23, QR-04); §6.7 governs |
-| 12 | Reporting and export (`report`; FR-25, FR-28) | Results, artefact hashes, environment | XDMF/HDF5 field export (when `outputs:` asks for `fields`), run record, case file, manifest | `post/`, `io/` | Manifest complete and sufficient to reconstruct the run (FR-25, QR-08) |
+| 12 | Reporting and export (`report`; FR-25, FR-28) | Results, artefact hashes, environment | Field export, XDMF/HDF5 or at order 3 VTU (IF-07; when `outputs:` asks for `fields`), run record, case file, manifest | `post/`, `io/` | Manifest complete and sufficient to reconstruct the run (FR-25, QR-08) |
 
 Figures are drawn by `plot/` from stored artefacts; they are not a stage output.
 
