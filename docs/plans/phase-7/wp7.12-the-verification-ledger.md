@@ -1,38 +1,60 @@
 # WP7.12 — The verification ledger
 
-**Status: planned, not started; a draft, its three marked decisions with the author.**
-Drafted on 4 December 2026, on `636f873`, under `/np-carry`, by Fable 5.2 at high effort. It inherits WP6.17's
-`verified_by` on every term and WP7.09's second manufactured solution.
+**Status: planned, not started.**
+Planned on 4 December 2026, on `636f873`, under `/np-carry`: drafted by Fable 5.2 at high effort, finished on the
+author's rulings by Opus 5.5 at high effort. It inherits WP6.17's `verified_by` on every term and WP7.09's second
+manufactured solution.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
 
-*Draft: the In brief, the work items, the verification rows and the amendments are written on the author's
-rulings.*
+## In brief
+
+**What changes.** The reference page that lists each part of the model beside the test that proves it now also
+shows the error each test measured and the limit it must stay within, with the machine and the version measured
+on. The numbers are kept beside the tests, and every check of a change compares them, so the page cannot go
+stale quietly. The three parts of the model that read "unverified" today get their proofs: the varying water
+density by an existing test, the two optional dielectric terms by a new one, and the salt and wall corrections,
+proved until now by their published values alone, by a new solved test too. No part of the shipped model reads
+unverified afterwards.
+
+**Cost.** One carried session, about three to four agent hours; your touches are these three answers and two
+merges. Each check of a change runs about half a minute longer. No result moves.
+
+**What could go wrong.** A stored number could drift on another machine: it is compared on Linux alone, within a
+tenth, and the failure says how to record it again. One dielectric proof converges more slowly than the rest of
+the model, which its rule now states, so a fault that slows it further still fails. A measurement could miss the
+mark set here: that stops the package and comes to you.
+
+**Your call.** You chose each recommendation: the numbers stored and checked on each check of a change; the
+dielectric proof at the order it measures; and a solved proof of the corrections now. Now: the plan's merge.
 
 ## Execution brief
 
 **Scope.** FR-45's ledger: a generated page that maps each registered term and correction to its analytic case
-and to the error measured there. A case for each of the three shipped terms that state none (REV-6.17-2), so
-that no shipped term reads unverified (the phase's criterion 8). No stored key or number moves.
+and to the error measured there, from a stored file the tests check (RUL-7.12-1). VER-18's varying density as
+NUM-04's case; VER-98 for PHY-23's two terms (RUL-7.12-2); VER-99 for the corrections (RUL-7.12-3). No shipped
+term reads unverified (the phase's criterion 8). No stored key or number moves.
 
 **Dependencies.** WP7.11, merged at `636f873`. No other stream is open.
 
 **Pointers.** FR-45; §5.5's NOTE on an installed package; PHY-10; PHY-23 and its NOTEs; NUM-04; VER-03; VER-18;
-§7.1; §8.2.13 N1; §8.2.53 BC9; RUL-6.17-2; RUL-7.09-1; RUL-P7.1-8; REV-6.17-2.
+VER-98; VER-99; §7.1; §8.2.13 N1; §8.2.53 BC9; RUL-6.17-2; RUL-7.09-1; RUL-P7.1-8; RUL-7.12-1 to RUL-7.12-3;
+REV-6.17-2. The plan's commit claims VER-98 and VER-99 with their NOTE, amends VER-18's row, FR-45's Appendix A
+row and PHY-23 with a NOTE on the decrement's order, and rewrites the phase entry.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. Where the page's numbers come from | Each measuring test hands its measured error or order, with its limit, to a `ledger` fixture. `tests/data/ledger.json` holds them (`schema: nanopnp/ledger/v0.8`, `environment`, `commit`, `measurements` of `case`, `test`, `quantity`, `kind`, `value`, `limit`), written whole by `uv run just ledger`. On Linux each measuring test compares its value with the stored one, within a tenth, and a measurement the file lacks fails; a value under 10⁻³ of its limit is round-off and is not compared | FR-45 says "generated from the tests" and not where the numbers are kept. **The author's** (question 1; the recommendation is this row) |
-| D2. The page | `_generated/reference/terms.md` becomes the ledger: each model's terms with clause and case; the corrections, one row for each property a shipped file fits and each steric form, with their cases; the cases, each with its test, what it measures, the measured value and its limit; the record's commit and platform. A term or correction with no case reads *unverified* | FR-45; the page exists and lists the cases (Grounding). Decided by the plan |
-| D3. A correction's case | `validation/ledger.py:CORRECTION_CASES`, by correction model and property: VER-03 for the diffusivity, viscosity, permittivity and density, VER-04 and VER-05 for the mobility, VER-18 for `borukhov`, and D6's case for each fit. Tier 1's guard holds its keys to the shipped files' fits and the steric registry | A correction model carries no `verified_by`, and a key in the shipped file would move its hash. Decided by the plan |
-| D4. `Variable density` | States VER-18: the second solution is its case as built | The term left out of that solve leaves the velocity's error at 1.3 × 10⁻², 4,500 times the finest mesh's (Grounding). Phase entry; WP7.09's D6. Decided by the plan |
-| D5. PHY-23's two terms | VER-98, a manufactured solution with the permittivity's fit alone at 2 M, the switch on and the potential's amplitude doubled. Marks: `φ̃` and `ũ` above 2.8 as VER-18; `c̃_i` above 1.8, second order; `p̃` above 1.8; each finest error under 10⁻⁴; each term's part of its row at least 10⁻³. PHY-23 gains a NOTE that the decrement's drift takes the potential's second derivatives and holds the concentrations to second order | The phase proposed VER-18's order; measured, the concentrations converge at 2.0 (Grounding). **The author's** (question 2; the recommendation is this row) |
-| D6. `Corrections` | VER-99, a manufactured solution with all five fits on, concentration and wall parts, at 1 M with `d = R − r`. Marks as VER-18. `Corrections` states it in `epnp-ns` and `pnp`; `pnp-ns` keeps VER-17 | REV-6.17-2 left it to this plan; a third solution widens the phase entry. Prototyped at third order (Grounding). **The author's** (question 3; the recommendation is this row) |
-| D7. The manufactured sources | `ManufacturedSolution.varying` admits each coefficient's name and a wall distance; a varying coefficient is the fit evaluated in SymPy on the manufactured fields. Sources with one beyond the density are not reduced, and their axis check compares `r = 10⁻⁷` with `r = 10⁻⁴`. The SymPy operations take a fit's positive branch, and each test asserts its driver stays on it | `sp.cancel` does not finish on the Langevin form (Grounding). Decided by the plan |
-| D8. Lanes | Judged when the items are drafted | Ruled by the author, "Lanes where they pay" (RUL-p722-1) |
+| D1. Where the page's numbers come from | Each measuring test hands its measured error or order, with its limit, to a `ledger` fixture. `tests/data/ledger.json` holds them, written whole by `uv run just ledger`, refused under `CI`. On Linux each measuring test compares its value with the stored one within a tenth; a measurement the file lacks fails everywhere; a stored value under 10⁻³ of its limit is round-off and is not compared. No measurement comes from a `slow` test | FR-45 does not say where the numbers are kept. Ruled by the author (RUL-7.12-1) |
+| D2. The page | `_generated/reference/terms.md` becomes the ledger: each model's terms with clause and case; the corrections, a row for each property a shipped file fits and each steric form, with their cases; the cases, each with its test, what it measures, the measured value and its limit; the record's commit and platform. A term or correction with no case reads *unverified*. The renderer is reviewed, not tested (N1) | FR-45; the page exists and lists the cases (Grounding). Decided by the plan |
+| D3. A correction's case | `validation/ledger.py:CORRECTION_CASES`, by correction model and property: VER-03 and VER-99 for the diffusivity, viscosity, permittivity and density, VER-04, VER-05 and VER-99 for the mobility; `STERIC_CASES`, VER-18 for `borukhov`. Tier 1 holds their keys to the shipped files and the steric registry | A correction model carries no `verified_by`, and a key in the shipped file would move its hash. Decided by the plan |
+| D4. `Variable density` | States VER-18: the second solution is its case as built | The term left out leaves the velocity's error at 1.3 × 10⁻², 4,500 times the finest mesh's (Grounding). Phase entry; WP7.09's D6. Decided by the plan |
+| D5. PHY-23's two terms | VER-98, as its row says: the permittivity's fit alone at 2 M, the switch on, the potential's amplitude 0.6. `φ̃` and `ũ` above 2.8; `c̃_i` and `p̃` above 1.8; finest errors under 10⁻⁴; the force's and the decrement's parts at least 10⁻³ of the ionic force's and the migration's. Both terms state VER-98 | The concentrations converge at 2.0 (Grounding; PHY-23's NOTE). Ruled by the author (RUL-7.12-2) |
+| D6. `Corrections` | VER-99, as its row says: the five fits on at 1 M, `d = R − r`, steric and PHY-23 off. VER-18's marks, and each fit's range on the domain, wall part saturated, at least 10⁻³ of its largest value. `Corrections` states VER-99 in `epnp-ns` and `pnp`; `pnp-ns` keeps VER-17 | Prototyped at third order; each fit left out leaves a floor (Grounding). Ruled by the author (RUL-7.12-3) |
+| D7. The manufactured sources | `ManufacturedSolution.varying` admits each coefficient's name and takes a wall distance; a varying coefficient is the fit evaluated in SymPy on the manufactured fields. Sources with one beyond the density are not reduced, and their axis check compares `r = 10⁻⁷` with `r = 10⁻⁴`. The SymPy operations take a fit's positive branch and record its condition; each test asserts the condition and the driver's range on the domain | `sp.cancel` does not finish on the Langevin form (Grounding). Decided by the plan |
+| D8. Lanes | Serial | Serial 185 minutes, lanes 159 (items 3 to 5 against 2 and 7, after item 1): 26 minutes saved, 14%, under *Does it pay*. Ruled by the author (RUL-p722-1) and decided by the plan |
 
 ### Grounding
 
@@ -132,3 +154,142 @@ Each fact is read on `636f873`; the prototypes ran there, in scratch, on `linux-
 - `_assert_regular_on_axis` evaluates at `r = 0`, where an unreduced source is `0/0`. The radial momentum
   source is odd in `r`: 4.2 × 10⁻⁸ at `r = 10⁻⁷` against 4.2 × 10⁻⁵ at `10⁻⁴`.
 - `tests/tier2/test_axis_weight_order.py` and `test_stabilised_mode.py` build `ManufacturedSolution` too.
+
+**Survey for the items.**
+
+- `physics/coupled.py:COUPLED_TERMS` gives `Variable density`, `Dielectric decrement` and
+  `Dielectric-gradient force` no `verified_by` and `Corrections` VER-03; `PNP_NS` sets `Corrections` to VER-17 by
+  `variant(cases=...)`, and `PNP` takes `COUPLED_TERMS`' cases.
+- `physics/coefficients.py:NondimensionalCoefficients.permittivity_sensitivity` is `relative_permittivity()`
+  differentiated in the trial concentration, by NGSolve's `Diff`; `wall_distance_nm` takes an expression.
+  `physics/flow.py:ionic_force` is `−S Σz_i c̃_i ∇φ̃`, which VER-18's momentum source adds negated.
+- `core/paths.py:available_corrections`; `physics/steric.py:STERIC_MODELS`, whose first name is `none`.
+- `docs/project/modularity-layering.yaml` holds `cli → validation`, `validation → materials` and
+  `validation → physics`: no row moves.
+- Tried in scratch with pytest 9 and xdist on two workers: a `pytest_itemcollected` hook that adds `ledger` to an
+  item using the fixture is selected by `-m ledger`, which overrides `addopts`' `-m`, and the controller's
+  `pytest_terminal_summary` reads each `record_property` value three times, once per phase's report.
+- At 1 M with `polynomial()`'s concentrations and the wall part saturated, each fit's range on the domain over its
+  largest value: `D_Na` 4.9 × 10⁻³, `D_Cl` 7.4 × 10⁻³, `μ_Na` 1.4 × 10⁻², `μ_Cl` 1.0 × 10⁻², `η` 7.9 × 10⁻³,
+  `ϱ` 3.0 × 10⁻³, `ε_r` 1.2 × 10⁻²; the driver runs from 1.04 to 1.12 M.
+
+### Implementation details
+
+**Item 1.** `src/nanopnp/validation/ledger.py`:
+
+- `LEDGER_SCHEMA = "nanopnp/ledger/v0.8"`. Pydantic `Measurement(case, test, quantity, kind: Literal["error",
+  "order"], value: float, limit: float)` and `LedgerFile(schema, environment, commit, measurements)`;
+  `read_ledger(path) -> LedgerFile`; `write_ledger(path, environment, commit, measurements)`, sorted by `(case,
+  test, quantity)`, `json.dumps(indent=2)` and a newline.
+- `compare(stored: LedgerFile, measured: Measurement, *, platform: str = sys.platform) -> str | None`, a message
+  or None: missing `(test, quantity)`, or a case, kind or limit unlike the stored one, fails anywhere; then None
+  off `linux`, or where `|stored| < 10⁻³ |limit|`; else a message where `|value − stored| > 0.1 |stored|`. Each
+  message names `uv run just ledger`.
+
+`tests/conftest.py`, beside `NumberStability`: `LEDGER_FILE = tests/data/ledger.json`, `LEDGER_RECORD =
+"NANOPNP_RECORD_LEDGER"`. Fixture `ledger(request, record_property)` returns a callable `(case, quantity, kind,
+value, limit)`: it records `("ledger", Measurement(...).model_dump())` with `test=request.node.nodeid`; under
+`LEDGER_RECORD`, `pytest.fail` under `CI` or off `linux`, else nothing more; otherwise `compare` against `read_ledger(LEDGER_FILE)`
+and `pytest.fail(message, pytrace=False)`. `pytest_itemcollected` marks an item whose `fixturenames` hold
+`ledger`. `pytest_terminal_summary`, under `LEDGER_RECORD`, reads the `when == "call"` reports alone and writes
+the file at its path with `environment()` and `git rev-parse HEAD`, only where no report failed or erred and one
+measurement exists; else it says why it wrote nothing. `pyproject.toml`: the `ledger` marker. `justfile`, after
+`gate`:
+
+```
+# Record the verification ledger into tests/data/ledger.json (FR-45); on Linux, never under CI
+ledger:
+    NANOPNP_RECORD_LEDGER=tests/data/ledger.json OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run pytest -m ledger -n auto --dist loadfile
+```
+
+**Item 2.** Before each bound it asserts, a test calls `ledger(...)` with what it bounds:
+
+| File | Test | Case | Quantities: kind, limit |
+|---|---|---|---|
+| `tests/tier2/test_mms.py` | `..._second_order_fields_converge_at_third_order`; `..._taylor_hood_pressure_...`; `..._density_continuity_converges_under_a_varying_density` | VER-18 | per field, `<field> order` (min rate; 2.8, pressure 1.8) and `<field> error` (finest; 10⁻⁴); `varying ` prefixed in the third |
+| `tests/tier2/test_electrostatic_benchmarks.py` | `test_ver12_gouy_chapman_profile`; `test_ver12_grahame_surface_charge`; `test_ver13_debye_huckel_in_a_cylinder` | VER-12; VER-13 | `phi order` (2.5), `phi error` (10⁻⁵; 5 × 10⁻⁵); `surface charge` relative error (10⁻⁴) |
+| `tests/tier2/test_pnp_benchmarks.py` | `test_ver16_current_saturates_at_the_limiting_value` | VER-16 | `plateau`, the last current's relative departure from the limiting one (0.03) |
+| `tests/tier2/test_access_conductance.py` | `test_ver17_access_conductance_matches_maxwell_hall` | VER-17 | `conductance`, its error (`TOLERANCE`) |
+| `tests/tier2/test_stabilised_mode.py` | `..._stabilised_mode_loses_an_order_and_no_more`; `..._unstabilised_mode_..._still_gives_ver18s_rate` | VER-42 | per field, `<mode> <field> order` (`STABILISED_RATE_FLOOR`; 2.8) |
+| `tests/tier2/test_poisson_layers.py` | `..._reproduces_the_three_layer_capacitor_to_round_off` | VER-56 | `phi`, error over scale (10⁻¹⁰) |
+| `tests/tier1/test_corrections.py` | the VER-03, VER-04 and VER-05 tests but the cap's | VER-03 to VER-05 | each checked value's distance from its reference, named by the value, against its tolerance |
+
+Then `uv run just ledger`, and commit `tests/data/ledger.json` with the item.
+
+**Item 3.** `validation/mms.py`:
+
+- `VARYING` admits `rho~`, `eta~`, `eps~_r` and `D~ of <species>`, `mu~ of <species>`; `constant_coefficients`
+  skips each named. `ManufacturedSolution` gains `wall_distance: sp.Expr | float = SATURATED_WALL_DISTANCE_NM`;
+  `polynomial(..., potential_amplitude=0.30, wall_distance=...)`.
+- `_SympyOps` becomes per solution, its `where_positive` returning `if_true` and appending `condition` to
+  `conditions`; `ManufacturedSolution.branch_conditions()` evaluates every coefficient and returns them.
+- One accessor per coefficient returns the SymPy fit where varying, else the constant; the five sources read them.
+- Under `dielectric_gradient_forces`: `s_i` is the permittivity built on symbols `c_i`, differentiated in `c_i`
+  and substituted; the species bracket adds `D̃_i c̃_i ∇μ̃_ex,i`, `μ̃_ex,i = −|∇φ̃|² s_i/(2S)`; the momentum
+  source adds `+½|∇φ̃|²∇ε̃_r`.
+- Where `varying − {rho~}` is not empty, no `_reduce`, and the axis check refuses a non-finite value or
+  `|f(10⁻⁷, z)| > 10 max(|f(10⁻⁴, z)|, 10⁻¹²)`.
+
+**Items 4, 5.** `_refine` takes `wall_distance_nm` for the solve, `to_coefficient_function` of the solution's.
+Each test asserts the driver inside `validity_M` and each branch condition positive on `_on_the_domain`, then its
+part's mark: D5's on a grid from `r = 0.05` nm, the planar divergences; D6's each fit on `NUMPY_OPS` with the wall
+part saturated. It hands each rate and finest error to `ledger` as item 2 does, cases VER-98 and VER-99. Then
+`uv run just ledger`.
+
+**Item 6.** `coupled.py`: `Variable density` VER-18, PHY-23's two VER-98, `Corrections` VER-99. In
+`test_extensions.py`: `VERIFIED_BY` to match; the shipped models state no empty case; the cases the terms,
+`CORRECTION_CASES` and `STERIC_CASES` state equal the ledger's, each way; `CORRECTION_CASES`' keys equal
+`available_corrections()`, each one's `CORRECTION_PROPERTIES`; `STERIC_CASES`' keys equal `STERIC_MODELS`' names
+but `none`. The manifest's test asserts no term in force reads `unverified`.
+
+**Item 7.** `render_terms_reference(ledger: LedgerFile | None)`, D2's sections, values to three significant figures, and "recorded on <environment>, on a tree based on <commit>": the
+file is recorded before the commit that holds it; `generate.py` passes `read_ledger(ROOT / "tests" / "data" / "ledger.json")`.
+
+**Item 9.** `knowledge/06-numerics-fem/the-dielectric-decrements-order.md`, from VER-98's numbers; REV-6.17-2
+`fixed`; `changelog.d/wp7.12.md`; `knowledge/log.d/2026-12-04-wp7.12.md`.
+
+### Work items
+
+- [ ] 1. `validation/ledger.py`, `tests/conftest.py`, `pyproject.toml`, `justfile`, `tests/tier1/test_ledger.py`:
+  the ledger's file, fixture, marker and recipe (D1); done when `tests/tier1/test_ledger.py` passes. **Executor:** main
+- [ ] 2. The existing cases' measurements, item 2's table, and `tests/data/ledger.json` (D1); done when
+  `tests/tier2/test_mms.py`, `tests/tier2/test_electrostatic_benchmarks.py`, `tests/tier2/test_pnp_benchmarks.py`,
+  `tests/tier2/test_access_conductance.py`, `tests/tier2/test_stabilised_mode.py`,
+  `tests/tier2/test_poisson_layers.py` and `tests/tier1/test_corrections.py` pass. **Executor:** general-purpose
+  on Sonnet, high effort
+- [ ] 3. `validation/mms.py`: varying coefficients, the wall distance, the branch, PHY-23's sources (D5, D7); done
+  when `tests/tier2/test_mms.py` passes. **Executor:** main
+- [ ] 4. `tests/tier2/test_mms.py`: VER-98 (D5), and the ledger again; done when `tests/tier2/test_mms.py`
+  passes. **Executor:** main
+- [ ] 5. `tests/tier2/test_mms.py`: VER-99 (D6), and the ledger again; done when `tests/tier2/test_mms.py` passes.
+  **Executor:** main
+- [ ] 6. `physics/coupled.py`, `validation/ledger.py`, `tests/tier1/test_extensions.py`: each term's case, the
+  corrections' cases and the guard (D3 to D6); done when `tests/tier1/test_extensions.py` passes. **Executor:** main
+- [ ] 7. `cli/reference.py`, `docs/scripts/generate.py`: the page (D2); done when the code and review say so.
+  **Executor:** general-purpose on Sonnet, high effort
+- [ ] 8. Compaction checkpoint. **Executor:** main
+- [ ] 9. The knowledge concept, REV-6.17-2, the notes (D5, D6); done when the land's push gate passes.
+  **Executor:** main
+
+### Verification
+
+Each row runs as `uv run pytest <file>`; `uv run just ledger` records.
+
+| Test file | Tier | Identifiers | Oracle | Tolerance and its source |
+|---|---|---|---|---|
+| `tests/tier1/test_ledger.py` | 1 | FR-45 | `compare` on a built `LedgerFile`: within a tenth passes; beyond it fails; a missing measurement fails off Linux too; a moved limit fails; round-off is not compared | D1 |
+| `tests/tier1/test_extensions.py` | 1 | FR-45; VER-85 | Item 6's assertions, the ledger read from `tests/data/ledger.json`, one per point of failure | Equal sets |
+| `tests/tier2/test_mms.py` | 2 | VER-18; VER-98; VER-99 | The manufactured fields; D5's and D6's parts and branches on the domain | VER-98's and VER-99's rows, set before any run (RUL-P7.1-8) |
+| Item 2's other six files | 1, 2 | VER-03 to VER-05, VER-12, VER-13, VER-16, VER-17, VER-42, VER-56 | Their own, unchanged, and the stored value | Their own; D1's tenth |
+
+A miss of a mark goes to the author before the merge (RUL-P7.1-8).
+
+### Out of scope
+
+- A measurement for an installed package's term: its own tests; the page lists its stated case.
+- VER-22's force, in no model's list of terms: no row.
+- A mesh ladder's error bar: WP7.13 (FR-46).
+
+### Open questions
+
+None: D1, D5 and D6 are ruled (RUL-7.12-1 to RUL-7.12-3).
