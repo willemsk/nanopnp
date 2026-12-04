@@ -266,7 +266,7 @@ members' currents and `I′` the slope between the two that bracket the crossing
   > 1.789282764982 × 10⁻⁸ S: 6 × 10⁻¹³ apart against 10⁻⁶. Six tests in 6.7 s. The Grounding's −3.011 × 10⁻⁴ was
   > VER-17's membrane at `ε` 2, reproduced here as −3.0107 × 10⁻⁴; `Case.cylinder` takes the parameter file's 3.2, which gives
   > −3.331 × 10⁻⁴. VER-95's NOTE now states the case path's figures.
-- [ ] 8. `docs/guide/case-files.md`, `docs/guide/outputs.md`, `changelog.d/wp7.10.md`: the guides (D8); done
+- [x] 8. `docs/guide/case-files.md`, `docs/guide/outputs.md`, `changelog.d/wp7.10.md`: the guides (D8); done
   when the code and review say so and `uv run just docs` passes. **Executor:** general-purpose on Sonnet, high
   effort
 - [x] 9. A concept in `knowledge/02-electrokinetics-background/` and `knowledge/log.d/`: Planck's limit, the
