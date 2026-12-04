@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from nanopnp.cli.common import _common, _emit, _positive_int, _progress, _progress_flag
-from nanopnp.cli.export import EXPORTS, export_artefact, refusal
+from nanopnp.cli.export import EXPORTS, FIELDS, export_artefact, refusal
 from nanopnp.core.errors import EXIT_OK, EXIT_USAGE, MissingFileError, UnknownNameError
 from nanopnp.io.artefact import CASE_SCHEMA
 
@@ -83,9 +83,11 @@ def _stage(args: argparse.Namespace) -> int:
         args.parser.error("give a stage name and a case file, or --list")
     if args.export is not None:
         # Refused before the walk, which may take a minute.
-        why = refusal(args.name, args.export)
+        why = refusal(args.name, args.export, args.field)
         if why is not None:
             args.parser.error(why)
+    elif args.field != "charge":
+        args.parser.error(f"--field {args.field} selects what --export writes; give --export")
 
     from nanopnp.api.case import Case
     from nanopnp.io.store import Store
@@ -120,7 +122,7 @@ def _stage(args: argparse.Namespace) -> int:
     ]
     if args.export is not None:
         # After the walk, from the store: the export path reaches no artefact key.
-        written = export_artefact(args.name, artefact, args.export)
+        written = export_artefact(args.name, artefact, args.export, args.field)
         found["export"] = [str(path) for path in written]
         lines += [f"export   {path}" for path in written]
     _emit(found, lines, as_json=args.json)
@@ -443,6 +445,12 @@ def _register_stage(subparsers: Subparsers) -> None:
         help="also write the stage's artefact here, in the format its suffix names: "
         + "; ".join(f"{name} {', '.join(suffixes)}" for name, suffixes in EXPORTS.items())
         + ". Lengths in the .pdb, .dcd, .dx, .ccp4, .mrc and .map files are in angstroms",
+    )
+    stage.add_argument(
+        "--field",
+        choices=FIELDS,
+        default="charge",
+        help="what --export writes of stage 'charge': its charge, or its solid fraction",
     )
     _progress_flag(stage)
     stage.set_defaults(handler=_stage, parser=stage)

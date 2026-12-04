@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -705,14 +706,7 @@ def export_charge(artefact: Artefact, path: Path) -> tuple[Path, ...]:
         )
     source = Path(artefact.payload[CHARGE_PAYLOAD])
     if path.suffix.lower() != ".yaml":
-        grid = read_grid(source, format="npz")
-        partial = path.with_name(f".{path.stem}.partial{path.suffix}")
-        try:
-            write_grid(grid, partial)
-            partial.replace(path)
-        finally:
-            partial.unlink(missing_ok=True)
-        return (path,)
+        return (_export_lattice(source, path),)
     if CHARGE_DOCUMENT_PAYLOAD not in artefact.payload:
         raise UnknownNameError(
             "stage 7's artefact carries no field document: its charge was supplied through "
@@ -731,6 +725,80 @@ def export_charge(artefact: Artefact, path: Path) -> tuple[Path, ...]:
     atomic_write_bytes(data, source.read_bytes())
     atomic_write_bytes(path, _document_text(document).encode("utf-8"))
     return (data, path)
+
+
+def _export_lattice(source: Path, path: Path) -> Path:
+    grid = read_grid(source, format="npz")
+    partial = path.with_name(f".{path.stem}.partial{path.suffix}")
+    try:
+        write_grid(grid, partial)
+        partial.replace(path)
+    finally:
+        partial.unlink(missing_ok=True)
+    return path
+
+
+SOLID_FRACTION_PROVENANCE = "nanopnp stage 7: the solid fraction the solve read"
+"""``provenance.source`` of an exported solid fraction's field document."""
+
+
+def export_solid_fraction(artefact: Artefact, path: Path) -> tuple[Path, ...]:
+    """Write stage 7's solid fraction to path in the format its suffix names; return the files.
+
+    A ``.yaml`` path writes a ``solid_fraction`` field document and its ``.npz`` beside it; a
+    derived fraction's document names its transition and the solids it holds at 1.
+
+    Raises
+    ------
+    UnknownNameError
+        The artefact carries no solid fraction.
+    """
+    if EPS_R_PAYLOAD not in artefact.payload:
+        raise UnknownNameError(
+            "stage 7's artefact carries no solid fraction: the case neither supplies "
+            "inputs.eps_r nor derives it from charge.dielectric_transition_nm",
+            case_paths=("inputs.eps_r", "charge.dielectric_transition_nm"),
+        )
+    source = Path(artefact.payload[EPS_R_PAYLOAD])
+    if path.suffix.lower() != ".yaml":
+        return (_export_lattice(source, path),)
+    data = path.with_suffix(".npz")
+    atomic_write_bytes(data, source.read_bytes())
+    document = _solid_fraction_document(artefact, read_grid(source, format="npz"), data)
+    atomic_write_bytes(path, _document_text(document).encode("utf-8"))
+    return (data, path)
+
+
+def _solid_fraction_document(artefact: Artefact, grid: RadialGrid, data: Path) -> FieldDocument:
+    fields = artefact.parameters.get("fields")
+    entry = fields.get("eps_r") if isinstance(fields, Mapping) else None
+    recorded = artefact.summary.get("eps_r")
+    if isinstance(entry, Mapping) and entry.get("source") == DERIVED_SOURCE:
+        held = entry.get("held_at_one")
+        solids = ", ".join(str(name) for name in held) if isinstance(held, list) else ""
+        notes = (
+            f"derived from the region, transition_nm {entry.get('transition_nm')}, "
+            f"held_at_one: {solids or 'none'}; outside its lattice every solid but those reads 0"
+        )
+    elif isinstance(recorded, Mapping) and recorded.get("document") is not None:
+        notes = f"supplied through inputs.eps_r, {recorded['document']}"
+    else:
+        notes = "supplied through inputs.eps_r"
+    return FieldDocument.model_validate(
+        {
+            "schema": FIELD_SCHEMA,
+            "name": "solid fraction",
+            "quantity": "solid_fraction",
+            "units": "1",
+            "provenance": {"source": SOLID_FRACTION_PROVENANCE, "notes": notes},
+            "data": {"path": data.name, "format": "npz", "sha256": file_hash(data)},
+            "grid": {
+                "origin_nm": list(grid.origin_nm),
+                "spacing_nm": list(grid.spacing_nm),
+                "shape": list(grid.shape),
+            },
+        }
+    )
 
 
 @dataclass(frozen=True)
