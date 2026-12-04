@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -152,12 +152,11 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.10](wp7.10-unequal-reservoirs.md), unequal reservoirs (FR-48; PHY-09; NUM-18; NUM-26; NUM-27; NUM-30; VER-95; RUL-7.10-1 to RUL-7.10-3), 4 December 2026 | `electrolyte.trans_concentration_M` is a deviation, off; the bias sits between Ag/AgCl electrodes, concentrations for activities. Where the reservoirs differ, `conductance_S` is none and `slope_conductance` gives the conductance; the ladder holds the reservoirs' ratio from stage 5's trans ramp on. No stored key moved |
 
-### WP7.11 — The tolerances argued and the exports (FR-28; REV-182, REV-225, REV-232, REV-41, REV-45, REV-285, REV-7.04-1, REV-7.05-1)
+### WP7.11 — delivered
 
-Three tolerances given their derivation; fields and the originating case exported from a completed run, with each
-ion's current density, a third-order run's as VTK's cubic triangles (RUL-7.11-1), and the region and χ exports;
-each run states the measured share of each ion's current entering the pore's wall (RUL-7.11-2); three exported
-files opened in ParaView by the author after the build (RUL-7.11-3).
+| Package | Live |
+|---|---|
+| [WP7.11](wp7.11-the-tolerances-argued-and-the-exports.md), the tolerances argued and the exports (FR-28; IF-07; NUM-08; NUM-16; VER-03; VER-49; VER-96; VER-97; RUL-7.11-1 to RUL-7.11-3; REV-41; REV-45; REV-182; REV-225; REV-232; REV-7.04-1; REV-7.05-1), 4 December 2026 | An export's schema is `nanopnp/export/v0.8`, and a third-order run's is a `.vtu` with a `.json` sidecar. `wall_current_A` is measured, gates nothing and moves no reported number. REV-285 stays `accepted` until the author opens three exported files in ParaView. No stored key moved |
 
 ### WP7.12 — The verification ledger (FR-45; BC9; REV-6.17-2)
 
