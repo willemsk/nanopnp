@@ -1581,6 +1581,8 @@ def export_run(
         The run did not reach stage 10, ``solve``.
     StoreError
         The store no longer holds the run's solve.
+    InvalidValueError
+        ``out`` is a file.
     """
     opened = open_run(directory, store=store)
     solve = opened.artefacts.get("solve")
@@ -1600,9 +1602,17 @@ def export_run(
     if opened.resolved is None:
         raise UnknownNameError("The fields are restored with the resolved case. This run has none.")
     target = opened.directory / EXPORT_DIRNAME if out is None else Path(out)
+    if target.exists() and not target.is_dir():
+        raise InvalidValueError(
+            "is a file, not a folder to export a run's fields into", file=str(target)
+        )
     inputs = StageInputs(
         resolved=opened.resolved, upstream=offered("solve", opened.artefacts, own=False)
     )
     written = export_solution(inputs, solve, target)
-    case = Path(shutil.copyfile(opened.directory / CASE_FILENAME, target / CASE_FILENAME))
+    source = opened.directory / CASE_FILENAME
+    case = target / CASE_FILENAME
+    # An export into the run's own folder holds its case file already.
+    if not (case.exists() and case.samefile(source)):
+        shutil.copyfile(source, case)
     return (*written.paths(), case)

@@ -360,10 +360,11 @@ def test_ver32_project_and_store_commands_import_export_and_prune(
     assert json.loads(capsys.readouterr().out)["count"] == 0
 
 
-# REV-41, REV-45: a stage's export is the stored artefact, and the solid fraction the solve read.
-def test_stage_export_writes_the_region_and_the_derived_solid_fraction(
+def test_stage_export_writes_the_stored_region_and_the_solid_fraction_the_solve_read(
     parallelogram_profile: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # An export that rebuilds the region or chi in place of copying the stored artefact, or a
+    # derived chi's document that drops the solids it holds at 1, hands a tool another field.
     from test_derived_dielectric import DELTA_NM, case_text
 
     from nanopnp.charge.dielectric import load_solid_fraction

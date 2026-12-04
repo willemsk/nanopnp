@@ -45,7 +45,7 @@ def refusal(stage: str, path: Path, field: str = "charge") -> str | None:
     """Return why --export path cannot be written for stage, or None if it can."""
     if field != "charge" and stage != "charge":
         return (
-            f"--field {field} names a field of stage 'charge''s artefact; stage {stage!r} "
+            f"--field {field} names a field of the 'charge' stage's artefact; stage {stage!r} "
             "has none to select"
         )
     accepted = EXPORTS.get(stage)

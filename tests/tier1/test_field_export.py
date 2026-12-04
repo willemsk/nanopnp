@@ -425,4 +425,4 @@ def test_ver96_each_ions_current_into_the_wall_is_its_closed_form(
     exported = export_fields(drifting, tmp_path, scales=scales)
     assert exported.omega_w is not None
     for heavy in (exported.omega[1], exported.omega_w[1]):
-        assert read_export_metadata(heavy)["wall_current_A"] == found
+        assert read_export_metadata(heavy).wall_current_A == found

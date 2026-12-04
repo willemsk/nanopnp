@@ -53,14 +53,7 @@ def _exported_wall_currents(folder: Path) -> dict[str, float] | None:
     for suffix in (".h5", ".json"):
         path = folder / f"{OMEGA_STEM}{suffix}"
         if path.is_file():
-            held = read_export_metadata(path).get("wall_current_A")
-            if not isinstance(held, Mapping):
-                return None
-            return {
-                str(species): float(value)
-                for species, value in held.items()
-                if isinstance(value, int | float) and not isinstance(value, bool)
-            }
+            return read_export_metadata(path).wall_current_A
     raise MissingFileError(f"{folder} holds no export of a run's fields", file=str(folder))
 
 
@@ -169,6 +162,8 @@ class RunData:
         ------
         MissingFileError
             The run's fields file is not written, or the export folder holds no export.
+        InvalidValueError
+            The export folder's metadata are not an export of this version's schema.
         """
         if export is None:
             fields = self.fields()
