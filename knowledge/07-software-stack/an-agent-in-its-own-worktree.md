@@ -54,7 +54,7 @@ commit gate run on their trees. [verified][^probe]
 
 ### Foreground is not assured
 
-The same session started the project agent `np-reviewer` twice: once with no `run_in_background`,
+The session that reviewed the lanes' chore started the project agent `np-reviewer` twice: once with no `run_in_background`,
 and once with `run_in_background: false` and `effort: "medium"`. Both came back at once as
 "Async agent launched successfully", and their replies arrived later as messages. So a session that
 starts two lane workers waits for both completion notices before it joins. [verified][^bg]
