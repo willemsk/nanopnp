@@ -1,39 +1,57 @@
 # WP7.13 — The mesh-error estimate
 
-**Status: planned, not started; a draft, its two marked decisions with the author.**
-Drafted on 4 December 2026, on `f1ed6b6`, under `/np-carry`, by Fable 5.2 at high effort. It inherits WP7.10's
-sweep outputs (`reversal_crossing`) and WP7.12's `ledger` fixture.
+**Status: planned, not started.**
+Planned on 4 December 2026, on `f1ed6b6`, under `/np-carry`: drafted, then finished on the author's rulings, by
+two helpers on Fable 5.2 at high effort. It inherits WP7.10's sweep outputs (`reversal_crossing`) and
+WP7.12's `ledger` fixture.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
 
-*Draft: the In brief, the implementation details, the work items, the verification rows and the amendments are
-written on the author's rulings.*
+## In brief
+
+**What changes.** A user will be able to ask, with one command, how far a result may be from the answer on an ever
+finer mesh. The program solves the case again on three finer meshes and prints each result with the order at
+which it converged and an error bar. The reported value stays the one of the user's own mesh. A hand-written sweep
+over the mesh size gets the same table. The bar is proved on four problems whose answer is known. One is new,
+built because you asked for a current that visibly converges: a charged wall between two ring electrodes, whose
+current is known exactly. No stored number of any run moves.
+
+**Cost.** One carried session, three to four agent hours; your touches are the two answers you gave and two
+merges. For a user, the command takes eight to twelve times one run of the case.
+
+**What could go wrong.** The bar could be too small on a mesh too coarse for the estimate's theory: the estimate
+then says so and triples its bar, and the tests check the bar against the exact answer on each problem. An order
+could leave its band on another operating system's meshes: the checks' first run there would show it.
+
+**Your call.** Both are taken: one command with four meshes, and a new exact current in this package in place of
+the thin-film benchmark, which shows no convergence. What remains is approving the plan, by merging it.
 
 ## Execution brief
 
-**Scope.** FR-46's estimate: a quantity solved on a ladder of finer meshes and reported with its observed order
-and an error bar, the reported value staying the case mesh's. Proved on VER-14, VER-16, VER-18 and VER-17's
-idealised pore (the phase's criterion 7). REV-286's trial. No stored key or number moves, and no run's result.
+**Scope.** FR-46's estimate, the reported value staying the case mesh's. Proved by VER-100 on VER-14, VER-18, an
+exact current built here and VER-17's idealised pore (criterion 7; RUL-7.13-2). REV-286's trial. No stored key or
+number moves, and no run's result.
 
 **Dependencies.** WP7.12, merged at `f1ed6b6`. No other stream is open.
 
-**Pointers.** FR-46; FR-29; NUM-32 and its NOTE; NUM-16; NUM-26; NUM-30; §5.3.1's NOTE on `outputs`; §5.3.4;
-VER-14; VER-16; VER-17; VER-18; §7.1; §8.2.13 N1; §8.2.53 BC9; RUL-P7.1-8; REV-286; RSK-09.
+**Pointers.** FR-46; FR-29; FR-45; NUM-16; NUM-24 to NUM-26; NUM-30; IF-02's NOTE on configuration; VER-12; VER-14;
+VER-17; VER-18; §8.2.53 BC9; RUL-P7.1-8; RUL-7.13-1, RUL-7.13-2; REV-286; RSK-09. Amended in this
+plan's commit: NUM-32's NOTE; IF-02's NOTE on reading; §5.3.1's NOTE on `outputs`; §5.3.4; VER-100 and its NOTE,
+new; Appendix A's FR-46 row; the phase entry.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. How a user asks | Both. `mesh_error`, a sweep's own output as `reversal_crossing` is: on each line of members that differ only in `numerics.mesh.size_scale`, the estimate of each quantity, into the dataset's `mesh_error`; refused on one run, and on a sweep with no line of three. And one command, `nanopnp mesh-error <case>` with `Session.mesh_error(case, meshes=4, ratio=1.5)`, which plans that sweep from the case's own mesh, `size_scale × ratio⁻ᵏ`, runs it and prints the table | FR-46 says "on request" and not how. **The author's** (question 1; the recommendation is this row) |
-| D2. The ladder | Finer only: the estimate is of a line's coarsest member, whose value is reported untouched. Four meshes at a ratio of 1.5 where the command plans it; a line of three is taken, under D3's larger factor; a line of two is refused when the plan is built. A line where a member failed, or where the element count grows by under 1.21 between neighbours, gets no estimate and a note | NUM-32's NOTE: "four meshes or a safety factor". Four at 1.5 cost 7.5 to 12 times the run, three 4 to 5 (Grounding). The default is **the author's** with D1; the rest decided by the plan |
-| D3. The estimate | `post/mesh_error.py:estimate`, on values and element counts alone, with `h_k = N_k^(−1/2)`. Each three neighbouring meshes give an order `p`, solved for their unequal ratios. The finest readable three give the reported order and Richardson's limit `F`, `p` capped at twice the element order; the estimate `δ` is the larger of `|f₁ − F|` and the largest `|f₁ − f_k|`, and the latter alone where no order is found, the differences change sign or `p` is under 0.5. The bar is `1.25 δ` where the ladder is *asymptotic*: two triples or more, each order in [0.5, twice the element order + 0.5], their spread at most 0.5. Otherwise it is `3 δ`. Verdicts `asymptotic`, `not-asymptotic`, `no-order`, `floor` | Roache's grid convergence index and its two factors, with Celik's unequal ratios; NUM-32's NOTE. The bar holds the true value on every ladder measured (Grounding). Decided by the plan |
-| D4. The floor | A difference under `10 × numerics.nonlinear.rtol` of the finest value is not read: a triple holding one gives no order, and no bar is under the floor. Where none is readable the verdict is `floor` | NUM-32's NOTE. NUM-16's test bounds a field's last update by `rtol`; the routes differ by up to 9.0 × 10⁻⁶; tightening `rtol` moved no current by 10⁻¹³ (Grounding). Decided by the plan |
-| D5. The quantities | Each number an asked output writes into the members' `quantities`: a scalar, and each species of `currents_A`. Never one of `ALWAYS_KEYS`, nor a nested record such as `analyte_force` | FR-46: "a quantity". Decided by the plan |
-| D6. VER-100 | Tier 1: `estimate` on built ladders, one assertion per verdict and refusal. Tier 2, marks set here. (a) VER-14's thin regime, `∫u_z r dr dz` on four meshes, floor 10⁻¹⁰: orders in [2.8, 4.5], `asymptotic`, the bar holds the closed form, `δ` within [0.8, 1.25] of the true error. (b) VER-18's first solution, `∫ũ_z r dr dz` on its three meshes under `rtol` 10⁻¹⁰: order in [2.8, 4.5], factor 3, the bar holds the exact integral; under the default floor, `floor`, and the bar holds it. (c) VER-16 at its bias of 8 on four meshes: `floor`, no order, the bar 10⁻⁵ of the current, holding each finer member. (d) VER-17's pore through the case path on four meshes: orders in [1.2, 2.8], the reported value a lone run's, the bar holding the current at a wall of 0.0148 nm. Each order and each true error over its bar goes to `ledger` | Smooth cases: between the fields' third order and a functional's fourth. The pore: its mouths' corners hold it near 2, above the corner's own 4/3. VER-16 shows no order, where the phase proposed one (Grounding): (c) is **the author's** (question 2; the recommendation is this row). The rest decided by the plan |
-| D7. REV-286 | `fixed`: Netgen meshes the wall at `λ_D/5` and at 0.3 of it by grading alone, every gate passing, recorded in a knowledge concept with the ladder's measurements. The mesher's grading, which `size_scale` does not scale, is named in NUM-32's NOTE with its measured share | Measured (Grounding). Decided by the plan |
-| D8. The records | NUM-32's NOTE states D2 to D4; §5.3.1's NOTE on `outputs` and §5.3.4 state `mesh_error`; VER-100 with its NOTE; FR-46's Appendix A row; the phase entry's verification row; the sweeps and outputs guides; `changelog.d/wp7.13.md`; the ledger recorded again | Outside the test scope (§8.2.13 N1). Decided by the plan |
-| D9. Lanes | Judged when the items are drafted | Ruled by the author, "Lanes where they pay" (RUL-p722-1) |
+| D1. How a user asks | `mesh_error`, a sweep's own output as `reversal_crossing` is: on each ladder, a line of three or more members that differ only in `numerics.mesh.size_scale`, each quantity's estimate, into the dataset's `mesh_error`; refused on one run and on a sweep with no ladder. And one command, `nanopnp mesh-error <case>`, with `Session.mesh_error(case, meshes=4, ratio=1.5)`: it plans that sweep from the case's own mesh, `size_scale × ratio⁻ᵏ`, runs it and prints the table. The command has no flag for the ladder (IF-02's NOTE): another one is the method's arguments or a written sweep | FR-46 says "on request", not how. Ruled by the author (RUL-7.13-1) |
+| D2. The ladder | Finer only: the estimate is of a ladder's coarsest member, whose value is reported untouched. A ladder of three takes D3's larger factor. One where a member failed, or where the element count grows by under 1.21 between neighbours, gets a note and no estimate | Four at 1.5 cost 7.5 to 12 times the run, three 4 to 5. Decided by the plan |
+| D3. The estimate | `post/mesh_error.py:estimate`, on values and element counts alone, with `h_k = N_k^(−1/2)`. Each three neighbouring meshes give an order `p`, solved for their unequal ratios. The finest readable three give the reported order and Richardson's limit `F`, `p` capped at twice the element order; `δ` is the larger of `\|f₁ − F\|` and the largest `\|f₁ − f_k\|`, and the latter alone where that triple gives no order or one under 0.5. The bar is `1.25 δ` where the ladder is *asymptotic*: two triples or more, each order in [0.5, twice the element order + 0.5], their spread at most 0.5. Otherwise it is `3 δ`. The verdicts: `asymptotic`, `not-asymptotic`, `no-order`, `floor` | Roache's grid convergence index and its two factors, with Celik's unequal ratios. The bar holds the true value on every ladder measured. Decided by the plan |
+| D4. The floor | A difference under `10 × numerics.nonlinear.rtol` of the finest value is not read: a triple holding one gives no order, and no bar is under the floor. With none readable the verdict is `floor` | NUM-16's test bounds a field's last update by `rtol`; the routes differ by up to 9.0 × 10⁻⁶. Decided by the plan |
+| D5. The quantities | Each number an asked output writes into the members' `quantities`: a scalar, and each species of `currents_A`. Never one of `ALWAYS_KEYS`, nor another nested record, as `analyte_force` | FR-46: "a quantity". Decided by the plan |
+| D6. VER-100 | Marks set here (Verification), on VER-14's thin regime, VER-18's first solution, an exact current and VER-17's pore through the case path. The exact current is a Gouy–Chapman layer on the wall `z = 0` of an annulus between electrodes at `r = a` and `r = b`: it solves PNP exactly, its current is closed (VER-100's row), and it converges at fourth order where VER-16's shows none. | An exact current in this package: ruled by the author (RUL-7.13-2). The problem and the marks: decided by the plan (Grounding) |
+| D7. REV-286 | `fixed`: Netgen meshes the wall at `λ_D/5` and at 0.3 of it by grading alone, every gate passing, recorded in a knowledge concept. NUM-32's NOTE names the mesher's grading, which `size_scale` does not scale, with its measured share | Measured (Grounding). Decided by the plan |
+| D8. Lanes | Serial | Serial 215 minutes, lanes 179 (item 2 and item 8's trial against items 3 to 5, after item 1): 17%, under *Does it pay*'s quarter. Ruled by the author (RUL-p722-1) and decided by the plan |
 
 ### Grounding
 
@@ -60,11 +78,13 @@ and one thread, and are not kept.
   `iterations` by `row.get`, the precedent for a key an older row lacks.
 - `io/case.py:Nonlinear.rtol` and `Elements` (`phi`, `c`, `u` at `P2`) are on each member's document, which
   `SweepPlan.case(index)` returns.
-- `cli/sweeping.py:register` adds `sweep plan`, `run` and `collect`; `cli/parser.py` registers five modules.
-  `api/session.py:Session.sweep` wraps `api/sweep.py:sweep`. `gui/web/tools.py` shows `outputs` as a field of
+- `cli/sweeping.py:register` adds `sweep plan`, `run` and `collect`. `api/session.py:Session.sweep` wraps `api/sweep.py:sweep`. `gui/web/tools.py` shows `outputs` as a field of
   several words, its options from `pipeline/checks.py:options_at`, which reads the registry: the workbench
   offers a registered word with no change.
 - Beside `inputs.mesh`, `numerics.mesh.size_scale` away from 1 is refused (§5.3.1's NOTE on `numerics.mesh`).
+- IF-02's NOTE on configuration lets no flag change what is solved, and
+  `tests/tier1/test_sweep_cli.py:test_ver38_no_sweep_flag_changes_a_case_file_field` guards `sweep`'s.
+- `api/case.py:Case.__getitem__` reads a field by its dotted path, `outputs` among them; `Case.with_` sets one.
 
 **D2.**
 
@@ -82,8 +102,7 @@ and one thread, and are not kept.
 
 **D3.**
 
-- Each ladder below, with `p` from the element counts, the estimate over the true error and the true error
-  over the bar. The true value is the closed form, or for the pore the current at a wall of 0.0148 nm and
+- Each ladder, with `p` from the element counts. The true value is the closed form, or for the pore the current at a wall of 0.0148 nm and
   `maxh_nm` 1.233, 2.450368 × 10⁻¹⁰ A, which a grading of 0.1 moves by 5.0 × 10⁻⁶ and then a `maxh_nm` of 0.6
   by 9 × 10⁻⁹.
 
@@ -95,6 +114,7 @@ and one thread, and are not kept.
   | The same with 0.05 nm | 4.15, 4.06 | asymptotic | 4.18 × 10⁻⁶ | 1.00 | 0.80 |
   | VER-17's pore, current, four | 2.14, 1.75 | asymptotic | 2.40 × 10⁻³ | 0.97 | 0.82 |
   | The same, three | 2.14 | not-asymptotic | 2.23 × 10⁻³ | 0.90 | 0.37 |
+  | D6's exact current, four from `maxh_nm` 0.2, `rtol` 10⁻¹⁰ | 3.74, 3.37 | asymptotic | 1.30 × 10⁻⁴ | 1.007 | 0.79 |
   | Example 02's pore, current, four | 8.97, 4.72 | not-asymptotic | 6.3 × 10⁻³ | none | none |
   | The same, `eof_m3_s` | 5.92, 5.26 | not-asymptotic | 9.9 × 10⁻³ | none | none |
 
@@ -127,18 +147,28 @@ and one thread, and are not kept.
 
 **D6.**
 
-- VER-16's current on its own mesh (`maxh_nm` `L`/40, wall `λ_D`/5) and three finer: the largest difference
-  between neighbours is 2.6 × 10⁻⁸ at a bias of 0.5, 9.4 × 10⁻⁹ at 4, 2.3 × 10⁻⁷ at 8, 1.9 × 10⁻⁶ at 12 and
-  9.4 × 10⁻⁶ at 20, of mixed sign. Its distance from the closed form is 3.3 × 10⁻³ at 8 and 1.65 × 10⁻² at 20
-  (the ledger's `plateau`): the limiting current is the limit of a thin double layer, not the mesh's.
-  Coarsened to `L`/10 and a wall of `λ_D`, the differences stay under 8.0 × 10⁻⁶ and give no order.
-- The strip is refined along one direction, so `N^(−1/2)` is not its `h`: 213, 279, 401 and 584 elements.
+- VER-16's current moves by at most 9.4 × 10⁻⁶ between its mesh and three finer, of mixed sign, and stands
+  1.65 × 10⁻² from the closed form, the thin layer's limit and not the mesh's: it shows no order (RUL-7.13-2).
+- The exact current is VER-100's row's, derived in its NOTE: at 1 M (`λ_D` 0.3035 nm), `a` 2, `b` 5, `H` 3 nm,
+  `ζ̃` −2, `V` 1, it is −7.085779 × 10⁻⁹ A.
+- `CoupledModel.solve` takes the exact fields as `potential_values` and `concentration_values`, as VER-18's test
+  passes them, under `CoupledBoundaries(potential="wall|bulk|cis|trans", concentration="cis|trans")`. With the
+  concentrations held on `bulk` too, the indicator is no test function there and the routes differ by 10⁻³.
+- `post/qoi.py:reaction_flux_currents(solution, "cis", measures=AXISYMMETRIC)` gives each species' current in
+  amperes; `indicator_currents` agrees within 1.9 × 10⁻⁸ where its `ψ` is set with `dual=True`.
+- Measured there, `maxh_nm` 0.2 × 1.5⁻ᵏ, `rtol` 10⁻¹⁰: 536, 1,138, 2,664 and 5,988 elements; relative errors
+  1.29 × 10⁻⁴, 3.19 × 10⁻⁵, 6.89 × 10⁻⁶ and 1.05 × 10⁻⁶, as under the default `rtol`; the error's order from first
+  to last 3.99; 7 s. The last difference, 5.8 × 10⁻⁶, is under the default floor.
+- Twelve more ladders of it, from 0.15 to 0.4 nm at ratios of 1.5 and 2, two nested: single orders 2.0 to 5.7,
+  the error's order across four meshes 3.3 to 4.3, `δ` 0.996 to 1.022 of the true error.
+- `mesh/primitives.py` holds no annulus; `CylinderGeometry` names its two ends alike.
+- `tests/tier1/test_extensions.py:test_fr45_the_ledger_measures_every_stated_case_and_no_other` fails on a ledger
+  case that no term, `CORRECTION_CASES` nor `STERIC_CASES` states; none states VER-14.
 - `tests/tier2/test_reversal_potential.py:_case` builds VER-17's pore through `Case.cylinder(...).with_(
   **CLASSICAL_PNP)`; its reference at a wall of 0.0148 nm and `maxh_nm` 1.233 has about 26,800 elements and
   takes 12 to 14 s.
-- `tests/conftest.py:ledger` takes `(case, quantity, kind, value, limit)`, `kind` `order` or `error`;
-  `uv run just ledger` records.
-- VER-99 is the highest identifier.
+- `tests/conftest.py:ledger` takes `(case, quantity, kind, value, limit)`: `kind` is `order`, above its limit, or
+  `error`, at most it. `uv run just ledger` records.
 
 **D7.**
 
@@ -149,12 +179,117 @@ and one thread, and are not kept.
   and 0.3.
 - At a wall of 0.5 nm a grading of 0.1 moves the current by 4.2 × 10⁻⁴, a sixth of that mesh's error; at
   0.0148 nm by 5.0 × 10⁻⁶.
-- `knowledge/06-numerics-fem/08-mesh-resolution-and-adaptivity.md` holds the reference region's wall table at
-  0.05, 0.035 and 0.027 nm.
+- `knowledge/06-numerics-fem/08-mesh-resolution-and-adaptivity.md` holds the reference region's wall table.
 
 **Survey for the items.**
 
 - `docs/project/modularity-layering.yaml` holds `sweep → post`, `api → sweep` and `cli → sweep`: no row moves.
-- `specification/05-software-design/03-1-case-file.md`'s NOTE on `outputs` states `reversal_crossing`'s
-  collection; `docs/guide/outputs.md` and `docs/guide/sweeps.md` the user's side.
+- `docs/guide/outputs.md` and `docs/guide/sweeps.md` state `reversal_crossing` for a user.
 - `tests/tier1/test_sweep_cli.py` and `test_sweep_plan.py` hold the sweep's Tier 1 tests.
+
+### Implementation details
+
+**Item 1.** `post/mesh_error.py`:
+
+- `MeshErrorEstimate`, frozen, with `record()`, its mapping: `value` (`f₁`), `elements`, `values`, `orders` (one
+  per triple, or `None`), `order`, `extrapolated`, `estimate` (`δ`), `safety_factor`, `floor` (absolute), `bar`,
+  `verdict`.
+- `estimate(values, elements, *, floor, element_order) -> MeshErrorEstimate`, coarse to fine, `floor` relative.
+  `InvalidValueError` under three values, on unlike lengths, and where a count is under 1.21 times the one before.
+  1. `h_k = N_k^(−1/2)`, `d_k = f_(k+1) − f_k`; `d_k` is read where `|d_k| ≥ floor × |f_last|`, the absolute floor.
+  2. A triple whose two differences are read and share a sign gets `p` by Grounding D3's `brentq`, or `None`
+     where that finds no sign change; any other triple gets `None`.
+  3. No difference read: `floor`; `δ` is the largest `|f₁ − f_k|`, the factor 3.
+  4. Else the finest triple whose two differences are read: with no `p`, or `p < 0.5`, `no-order`, as 3.
+  5. Else `F` from that triple with `min(p, 2 × element_order)`, D3's `δ`, and D3's `asymptotic` at 1.25 or
+     `not-asymptotic` at 3; every triple needs an order for `asymptotic`.
+  6. `bar = max(factor × δ, the absolute floor)`.
+
+**Item 2.** `mesh/primitives.py:AnnulusGeometry(inner_radius_nm, outer_radius_nm, height_nm)`, with `generate(*,
+maxh_nm, check_quality=True)` as `CylinderGeometry`'s on `occ.MoveTo(inner, 0).Rectangle(outer − inner, height)`:
+edges `cis` at the inner radius, `trans` at the outer, `wall` at `z = 0`, `bulk` above. In the test,
+`ψ = 2 log((1 + t e^(−y/λ_D))/(1 − t e^(−y/λ_D)))`, `t = tanh(ζ̃/4)`, on `ngs.x`, `ngs.y`; the model is
+`create("pnp", electrolyte=Electrolyte.from_parameter_file(), classical=True, concentration_M=1.0,
+fluid="electrolyte")`; the current in amperes is the row's `Ĩ` times `model.scales.current_A`, with `D̃_i = diffusivity_0 /
+REFERENCE_DIFFUSIVITY_M2_S`. (a) integrates `stokes_flow`'s velocity, imported as
+`tests/tier2/test_three_d_flow.py` imports it, on `CylinderGeometry`'s meshes at `maxh_nm` 0.2 × 1.5⁻ᵏ with
+`wall_h_nm` a quarter of it: with the wall held at `λ_D/4` no order shows; (b) solves as
+`tests/tier2/test_mms.py:_refine` does, with `settings=NewtonSettings(relative_tolerance=1e-10)`, against SymPy's
+integral of `ManufacturedSolution.velocity[1]`. `validation/ledger.py:ESTIMATE_CASES = ("VER-100",)` joins `stated`
+in the guard. Each mark calls `ledger("VER-100", "<mark> order", "order", <its smallest order>, <the band's lower
+end>)` and `ledger("VER-100", "<mark> error over bar", "error", <the ratio>, 1.0)`. Then `uv run just ledger`.
+
+**Item 3.** `sweep/plan.py`: `MESH_ERROR = "mesh_error"` joins `SWEEP_ONLY_OUTPUTS`. `_lines_by_rest(points,
+resolved, path, key)` drops the dotted `path` from each dump and keys by `key(case)`: `_pairs` and `_lines` pass
+`boundary_conditions.bias_V` and `case.bias_V`, as now; `_ladders` passes `numerics.mesh.size_scale` and the
+document's value, and keeps each line of three or more, by falling scale. `SweepPlan` gains `mesh_error: bool =
+False` and `ladders`, as `crossing` and `lines` are: written by `document_record` only where asked, read by
+`raw.get`, outside `hash`. Where it is asked and no ladder is found, `build_plan` raises `SweepPlanError` with
+`case_paths=("numerics.mesh.size_scale",)`. `post/outputs.py` registers `mesh_error` with `needs=frozenset()` and a
+`refusal` that names the command.
+
+**Item 4.** `sweep/run.py:MemberResult.elements: int | None = None`, in `row()` only where set, read by `row.get`.
+`api/sweep.py:_run_point` sets it where `plan.mesh_error`: `_count` of
+`result.artefacts["mesh"].summary["elements"]`. `sweep/collect.py:_mesh_errors(plan, rows)`, as `_crossings`: per
+ladder, a note and no entry where a member is not `ok` or lacks `elements`, or `estimate` refuses. The quantities
+are each key of the coarsest member's `quantities` outside `ALWAYS_KEYS` whose value is a number, not a `bool`, in
+every member, and `currents_A.<species>` for each species. The floor is `10 × numerics.nonlinear.rtol` and the
+element order the largest of `numerics.elements`' `phi`, `c` and `u` (`P2` is 2), both of `plan.case(ladder[0])`.
+An entry is `{"line": [...], "quantity": ..., **record()}`. `collect` writes `mesh_error` and `mesh_error_notes`
+only where `plan.mesh_error`.
+
+**Item 5.** `api/sweep.py:mesh_error(case, *, session, meshes=4, ratio=1.5, workers=1) -> SweepResult`:
+`InvalidValueError` where `meshes < 3` or `ratio < 1.1`; then `sweep` of the case, `mesh_error` added to its
+`outputs` where absent, with `axis="numerics.mesh.size_scale"`, `values=[scale / ratio**k for k in range(meshes)]`,
+`scale` the case's own, and `origin=0`. `Session.mesh_error` wraps it as `Session.sweep` does `sweep`.
+`cli/sweeping.py` registers `mesh-error` with `case`, `--store` and `--workers`: `Case.load`,
+`Session(Store(args.store)).mesh_error`, then `_emit` of the dataset's summary and `dataset_lines`.
+`cli/reading.py:dataset_lines` appends, where the summary holds `mesh_error`, the heading `mesh error` and a
+`_table`: the held assignments as the rectification's, then `quantity`, `value`, `order`, `bar`, the bar over
+`|value|` and `verdict`; then each note.
+
+**Item 8.** Grounding D7's trial, run again, with D3's table and the exact current, into
+`knowledge/06-numerics-fem/the-mesh-error-estimate.md`. `docs/guide/outputs.md`, `docs/guide/sweeps.md`: the
+command, its table and cost. `changelog.d/wp7.13.md`; `knowledge/log.d/2026-12-04-wp7.13.md`; REV-286 `fixed`.
+
+### Work items
+
+- [ ] 1. `post/mesh_error.py`, `tests/tier1/test_mesh_error.py`: the estimate (D3, D4); done when
+  `tests/tier1/test_mesh_error.py` passes. **Executor:** main
+- [ ] 2. `mesh/primitives.py`, `validation/ledger.py`, `tests/tier1/test_extensions.py`,
+  `tests/tier2/test_mesh_error.py`, `tests/data/ledger.json`: the annulus and marks (a) to (c) (D6); done when
+  `tests/tier2/test_mesh_error.py` and `tests/tier1/test_extensions.py` pass. **Executor:** main
+- [ ] 3. `sweep/plan.py`, `post/outputs.py`, `tests/tier1/test_sweep_plan.py`: the output and the ladders (D1,
+  D2); done when `tests/tier1/test_sweep_plan.py` passes. **Executor:** main
+- [ ] 4. `sweep/run.py`, `api/sweep.py`, `sweep/collect.py`, `tests/tier1/test_sweep_plan.py`: the element counts
+  and the collection (D2, D5); done when `tests/tier1/test_sweep_plan.py` passes. **Executor:** main
+- [ ] 5. `api/sweep.py`, `api/session.py`, `cli/sweeping.py`, `cli/reading.py`, `tests/tier1/test_sweep_cli.py`:
+  the method, the command and the table (D1); done when `tests/tier1/test_sweep_cli.py` passes.
+  **Executor:** main
+- [ ] 6. Compaction checkpoint. **Executor:** main
+- [ ] 7. `tests/tier2/test_mesh_error.py`, `tests/data/ledger.json`: mark (d) and the command's smoke test (D1,
+  D6), then `uv run just ledger`; done when `tests/tier2/test_mesh_error.py` passes. **Executor:** main
+- [ ] 8. REV-286's trial, the knowledge concept, the two guides and the notes (D7); done when the land's push
+  gate passes. **Executor:** main
+
+### Verification
+
+Each row runs as `uv run pytest <file>`; the marks are Grounding D3's and D6's.
+
+| Test file | Tier | Identifiers | Oracle | Tolerance and its source |
+|---|---|---|---|---|
+| `tests/tier1/test_mesh_error.py` | 1 | VER-100 | `estimate` on built ladders `F + C hᵖ` at unequal ratios. One assertion each: each verdict; `not-asymptotic` by three meshes and by spread; `no-order` by a sign change and by `p < 0.5`; the cap; no order from a triple with an unread difference; no bar under the floor; each refusal | `p` and `F` within 10⁻⁸, `brentq`'s tolerance (D3, D4) |
+| `tests/tier1/test_sweep_plan.py`, `tests/tier1/test_sweep_cli.py` | 1 | FR-46 | A plan over `size_scale` and a bias: one ladder per bias, coarse to fine; refused with no line of three; `mesh_error` in no member's `outputs`; a plan without it writes as before. `collect` on built member records: the entry's keys; each species of `currents_A`; no key of `ALWAYS_KEYS`; no nested record; a note for a failed member and for counts under 1.21. In `tests/tier1/test_sweep_cli.py`, `dataset_lines` prints a built dataset's table | D1, D2, D5 |
+| `tests/tier2/test_mesh_error.py` | 2 | VER-100 (a) to (c) | (a) VER-14's thin regime, `∫u_z r dr dz` on four meshes from `maxh_nm` 0.2, floor 10⁻¹⁰. (b) VER-18's first solution, `∫ũ_z r dr dz` on its three meshes, `rtol` 10⁻¹⁰. (c) D6's current at Grounding's sizes on `maxh_nm` 0.2 × 1.5⁻ᵏ, `k` 0 to 3, `rtol` 10⁻¹⁰. Each against its closed form | Each: orders in [2.8, 4.5], the bar holding the true error. (a) `asymptotic`; `δ` within [0.8, 1.25] of the true error. (b) The factor 3; under the default floor `floor`, the bar holding. (c) `δ` as (a)'s; the true error's order from first to last in [3.5, 4.5]; under the default floor one order, the factor 3, the bar holding |
+| The same | 2 | VER-100 (d) | Grounding D2's pore, built as `tests/tier2/test_reversal_potential.py:_case` builds its own, through `Session.mesh_error`; the reference one run at `wall_h_nm` 0.0148 and `maxh_nm` 1.233. `nanopnp mesh-error` on the case's file, into the same store, prints the table | Orders in [1.2, 2.8]; the entry's `value` within 10⁻¹² of a lone run's `current_A` in a fresh store; the bar holds the reference |
+
+### Out of scope
+
+- Adaptive refinement, and an estimate on a supplied mesh, which has no `size_scale`: the round that plans FR-29,
+  after version 1.
+- The estimate in the workbench beyond the `outputs` word: Phase 8's rebuild.
+- The paper's comparison with a known mesh error: Phase 12.
+
+### Open questions
+
+None.

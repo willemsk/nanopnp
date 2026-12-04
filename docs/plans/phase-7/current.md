@@ -1,21 +1,22 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.12 and WP7.18 merged; WP7.13 is next.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.12 and WP7.18 merged, WP7.13's plan awaiting its
+merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The next step plans WP7.13, the mesh-error estimate: each benchmark's error would come with a bar
-from its own mesh ladder, so that a result states how far its mesh may be from the converged answer. WP7.12's
-verification ledger is merged: every part of the shipped model has its proof and its stored measurement.
+**What changes.** The next package is planned: one command will solve a case again on three finer meshes and print
+each result with the order at which it converged and an error bar, the reported value staying the one of the
+user's own mesh. The bar is proved on four problems whose answer is known, one of them new: a charged wall between
+two ring electrodes, whose current is exact. No result moves.
 
-**Cost.** One planning session, then the package's own build, review and merge.
+**Cost.** The plan's merge, then one carried build of about three to four agent hours.
 
-**What could go wrong.** The estimate could need a choice of method that only you can make; the plan puts it to you
-before it commits.
+**What could go wrong.** A proof could miss the mark the plan sets: that stops the build and comes to you.
 
-**Your call.** The answers the plan asks for, then its merge.
+**Your call.** The plan's merge.
 
 ## Position
 
@@ -43,5 +44,9 @@ before it commits.
   [the rulings](../../../specification/history/wp7.12-the-verification-ledger.md), RUL-7.12-1 to RUL-7.12-3):
   `tests/data/ledger.json` compared on each push and the ledger's page (FR-45); VER-18 for NUM-04, VER-98 for
   PHY-23's terms, the concentrations at second order, VER-99 for the corrections; REV-6.17-2 is `fixed`; REV-7.12-1 is open.
-- **Next:** `/np-plan wp 13` plans WP7.13, the mesh-error estimate.
+- **WP7.13, the mesh-error estimate, is planned** ([its plan](wp7.13-the-mesh-error-estimate.md);
+  [the rulings](../../../specification/history/wp7.13-the-mesh-error-estimate.md), RUL-7.13-1, RUL-7.13-2):
+  `nanopnp mesh-error` and the sweep's `mesh_error` (FR-46; NUM-32's NOTE); VER-100, on an exact current among its
+  four problems.
+- **Next:** the author merges WP7.13's plan; then `/np-carry wp 7.13` builds it.
 - **Waiting on the author, later:** the paper's figure data (the close).

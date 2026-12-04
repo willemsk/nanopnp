@@ -859,3 +859,12 @@ case asking for it at a single operating point is refused, a sweep strips it fro
 writes `reversal` into the dataset from each line of members equal but in the bias, and a sweep with no line of
 two biases is refused naming its axes, as is one whose base case asks for no `current`, which the members record. `slope_conductance` (NUM-27's NOTE on unequal reservoirs; RUL-7.10-3) runs
 on any case whose model solves transport.
+`mesh_error` (FR-46; NUM-32's NOTE on the estimate; RUL-7.13-1) is collected as `rectification` is too: a case
+asking for it at a single operating point is refused, naming `nanopnp mesh-error`; a sweep strips it from each
+member's `outputs:` and writes `mesh_error` into the dataset, one entry for each quantity on each *ladder*, a line
+of three or more members equal but in `numerics.mesh.size_scale`, each line from its coarsest mesh to its finest;
+and a sweep with no ladder is refused when the plan is built, naming that path. The quantities are each number that
+the asked outputs write into the members' records, each species of `currents_A` among them; never a key that every
+run writes, nor another nested record. `nanopnp mesh-error <case>`, and `Session.mesh_error` with its `meshes` and
+`ratio`, plan that sweep of the case over `size_scale × 1.5⁻ᵏ`, `k` from 0 to 3, run it and report the table: the
+first member is the case's own mesh, whose value is the one reported.

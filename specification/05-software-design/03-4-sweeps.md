@@ -65,4 +65,8 @@ explicit absence, the run directory, the manifest and solution hashes, the elaps
 was served from cache, and the warm-start record. The quantities of a member that did not succeed
 SHALL be absent rather than defaulted, so that a failed member is distinguishable from a refused one
 and from one that was never dispatched (FR-24; §3.1's exit codes). A flat tabular export MAY be written beside it
-and is derived rather than normative.
+and is derived rather than normative. Where the base case asks for `mesh_error` (§5.3.1's NOTE on `outputs`;
+FR-46), each member's record also carries its mesh's element count, the plan its ladders, and the dataset
+`mesh_error`, each entry a ladder's members, the quantity and NUM-32's record of the estimate, with
+`mesh_error_notes` for each ladder that got none; a sweep that does not ask for it keeps its plan's and its
+dataset's keys, and its plan's hash.
