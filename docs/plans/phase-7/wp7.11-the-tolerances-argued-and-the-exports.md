@@ -1,6 +1,17 @@
 # WP7.11 — The tolerances argued and the exports
 
-**Status: in progress, items 1 to 8 done.** 4 December 2026, on `453fa23`, under `/np-carry`: drafted by Fable 5.2 at high
+**Status: delivered, 4 December 2026.**
+`nanopnp export RUN` and `RunData.export` write a finished run's fields, restored from the store, under
+`nanopnp/export/v0.8`, with each ion's current density and each field's order, and its `case.yaml` byte for byte;
+a third-order run writes VTK's cubic triangles (FR-28; IF-07; RUL-7.11-1; VER-96: `tests/tier1/test_run_export.py`,
+`tests/tier1/test_field_read.py`, `tests/tier1/test_field_export.py`). Each run records `wall_current_A`: 9.5% of
+Na⁺'s current on example 02, falling 4.25 times at `wall_h_nm` 0.1 (RUL-7.11-2; VER-97:
+`tests/tier2/test_wall_current.py`). `stage region` and `stage charge --field solid_fraction` export. NUM-16's floor
+and cap and NUM-08's 10⁻¹² are argued (`tests/tier2/test_ladder.py`); VER-03 holds published digits. The polar
+hydrogens add 0.0110 nm to 2WCD's profile against 0.02 nm (VER-49: `tests/tier2/test_density_2wcd.py`, `slow`). No
+stored key moves. Live: REV-285 stays `accepted` until the author opens three files in ParaView (RUL-7.11-3).
+
+Planned on 4 December 2026, on `453fa23`, under `/np-carry`: drafted by Fable 5.2 at high
 effort, finished on the author's rulings by Opus 5.5 at high effort. It inherits WP7.04's fields file and WP7.05's
 current density.
 
