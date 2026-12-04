@@ -1,25 +1,29 @@
 # WP7.12 hand-off
 
-**Step.** Plan, finished: the plan is committed with its rulings and amendments; its pull request is #726. The
-author approves it by merging; the build then starts from `main`.
+**Step.** Implement, after item 1; item 2 is handed to a Sonnet worker (its Executor), whose reply comes back
+with the next helper's prompt.
 
-**Done.** `f2d77e1` docs: WP7.12 plan draft; `1588a7b` docs: WP7.12 hand-off, plan draft; this step's commit,
-docs: WP7.12 implementation plan, with this note.
+**Done.** `b70999f` feat: the verification ledger's file, fixture, marker and recipe (WP7.12 item 1);
+`8269534` docs: tick WP7.12 item 1; this note's commit. The branch restarted from `origin/main` at `d450fd1`.
 
-**Measured.** Each fit of `willems2020_nacl` at 1 M on `polynomial()`'s concentrations, wall part saturated, ranges
-over at least 3.0 × 10⁻³ of its largest value (`ϱ`), in the plan's Grounding. Plan cost: about 0.8 agent hours over
-the two helpers.
+**Measured.** `tests/tier1/test_ledger.py`: 6 tests, 0.06 s. A scratch test taking `ledger`, under
+`NANOPNP_RECORD_LEDGER` with `-m ledger -n 2`, was selected alone of its file's two and wrote the file; compared
+without the variable it passed at the stored value and failed at 1.5 times it, naming `uv run just ledger`.
+This platform reads `linux-x86_64/AVX512_SPR`.
 
 **Decided.**
 
-- The author's answers: "Stored, checked each push (Recommended)", "Second order, as measured (Recommended)",
-  "Yes, in this package (Recommended)": RUL-7.12-1 to RUL-7.12-3, in
-  `specification/history/wp7.12-the-verification-ledger.md`.
-- Lanes judged serial: 185 minutes against 159, 14% saved (D8).
-- The ledger file's `commit` is the `HEAD` it was recorded on, before the commit that holds it; the page says so.
+- `LedgerFile.find(test, quantity)` and the constants `DRIFT_TOLERANCE`, `ROUND_OFF`, `RECORD_COMMAND` in
+  `validation/ledger.py`; `compare` names `uv run just ledger` in each message.
+- The fixture fails naming the file and `uv run just ledger` where `tests/data/ledger.json` is missing; it reads
+  the file once a process. The summary writes the ledger on the controller alone (no `workerinput`).
 
 **Open.** None.
 
-**Next.** After the plan's merge, `/np-carry wp 7.12` implements from `main`: read
-`docs/plans/phase-7/wp7.12-the-verification-ledger.md`, then item 1. First command:
-`uv run .claude/scripts/clause.py FR-45`.
+**Next.** On the worker's reply: run item 2's check yourself, `uv run pytest tests/tier2/test_mms.py
+tests/tier2/test_electrostatic_benchmarks.py tests/tier2/test_pnp_benchmarks.py
+tests/tier2/test_access_conductance.py tests/tier2/test_stabilised_mode.py tests/tier2/test_poisson_layers.py
+tests/tier1/test_corrections.py -n 4 --dist loadfile`; where it passes and `tests/data/ledger.json` is committed,
+tick item 2 in `docs/plans/phase-7/wp7.12-the-verification-ledger.md` in its own commit and start item 3,
+`src/nanopnp/validation/mms.py`, reading the plan's D5, D7 and *Implementation details*, item 3. Where it fails,
+`git revert` the worker's commit and hand item 2 to a new worker once.
