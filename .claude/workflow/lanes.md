@@ -89,6 +89,11 @@ lanes' replies are in hand. A session that holds them, in its prompt or its hand
    them. The base is <sha>.
    ```
 
+   An agent may still start in the background: on this host a project agent asked for
+   `run_in_background: false` did (the knowledge note above). Then wait for both workers' completion
+   notices, ending the turn between them, and touch neither the tree nor the branch until both
+   replies are in; the join never starts on one.
+
    A chore has no plan: its prompt names, in place of the plan's items, the lane's pieces in order,
    the files each writes and the test files that check it, and its PR body records the split.
 3. Under `/np-carry`, the `np-builder` that reaches the fan-out hands back `LANES` with the two
