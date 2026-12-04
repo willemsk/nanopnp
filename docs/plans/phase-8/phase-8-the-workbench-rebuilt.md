@@ -22,7 +22,7 @@ same screen as a TypeScript application, measured the same way, and you choose. 
 slow on a large map; then the map is drawn another way and you choose. The graphics-card run could fail on
 login or drivers; the report says so and the software number decides.
 
-**Your call.** Will you store a Google login for the Colab tool with the sessions' environment?
+**Your call.** Will you log the Colab tool in to your Google account, once, when the trial's plan says how?
 *Recommendation:* yes; it replaces a run on your own machine. At the trial's
 pull request: does the kit limit the design? *Recommendation:* judge on its pictures.
 
@@ -52,7 +52,7 @@ True of the codebase today:
   charts, NGSolve's `webgui` the meshes. plotly.js has no 2D trace for a filled triangle mesh.
 - **No audit exists.** `.claude/scripts/gui/shoot.cjs` measures contrast and target size; three tests of
   `tests/tier1/test_gui_screens.py` press keys; `plane.js`'s canvas takes keys that no test presses.
-- **The pin has moved.** `uv.lock` holds NiceGUI 4.1.0, whose bundle reads plotly.js 3.8.2; the design document
+- **The pin has moved.** `uv.lock` holds NiceGUI 4.1.0, whose bundle holds plotly.js 4.2.0; the design document
   names NiceGUI 3.18 and plotly.js 3.1.1.
 
 Risks: the trial is RSK-15's mitigation at work, a measure before a screen is built; none is retired.
@@ -160,7 +160,7 @@ report, folds the notes and sets the release; its pull request is a draft until 
 
 | Item | Needed by | If it does not arrive |
 |---|---|---|
-| A Google login for the Colab tool, stored as a secret of the sessions' environment, and Colab's hosts allowed | WP8.01's measures | The software mark gates alone; the card's measure is carried (REV-258) |
+| A Google login for the Colab tool, by the route WP8.01's plan settles, and Colab's hosts allowed | WP8.01's measures | The software mark gates alone; the card's measure is carried (REV-258) |
 | The verdict on the trial's renders: does the kit limit the design? | WP8.01's pull request | The package waits (BC13) |
 | The ruling on a miss | After WP8.02 | The rebuild is not planned |
 | Merges | Each package | The stream waits |
@@ -218,7 +218,7 @@ argued again once it is known; a mark is changed only by a ruling before a run.
 
 ## End-of-phase report
 
-The close fills it, each number run again on its own tree:
+The close fills it from the trial's report, each number run again on its own tree by the kept scripts:
 
 - the thirteen marks, each with its number, machine and renderer string, and WP8.02's if it ran;
 - the criteria's table: passes, fails and not applicable, and the faults fixed through the kit's options;

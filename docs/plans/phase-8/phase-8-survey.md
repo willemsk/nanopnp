@@ -2,7 +2,7 @@
 
 **Status: a hand-over, written on 4 December 2026 at `/np-plan phase 8`; it decides nothing.** `/np-plan wp 8.01`
 reads it first, checks each line again in the code, takes what holds into its Grounding and deletes this file in
-the plan's commit. The code was read at `29aa8eae`; the web pages on 4 December 2026; nothing here was run.
+the plan's commit. The code was read at the tree of the plan's commit; the web pages on 4 December 2026; nothing here was run.
 
 ## The map's data
 
@@ -27,6 +27,9 @@ the plan's commit. The code was read at `29aa8eae`; the web pages on 4 December 
 - NiceGUI's `app.storage.tab` is per browser tab and survives a reload; `app.storage.client` is per connection
   and does not ([its guide for agents](https://github.com/zauberzeug/nicegui/blob/main/nicegui/llms.md)). K5 turns
   on the first.
+- NiceGUI 4.1.0 bundles plotly.js 4.2.0 (`nicegui/elements/plotly/package-lock.json`; the `3.8.2` in its
+  `dist/index.js` is d3's). The plan's line that plotly.js has no 2D trace for a filled triangle mesh was read
+  from version 3's documentation: check it at 4.2.0.
 - The spike's traps still bind: `ui.run_javascript` times out after 1 s unless told otherwise, and a folder named
   `nicegui/` shadows the package ([the report](../../design/spike/report.md), *What the build taught*).
 
