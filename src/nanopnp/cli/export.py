@@ -12,17 +12,21 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.artefact import Artefact
 
-__all__ = ["EXPORTS", "export_artefact", "refusal"]
+__all__ = ["EXPORTS", "FIELDS", "export_artefact", "refusal"]
 
 EXPORTS: Mapping[str, tuple[str, ...]] = {
     "structure": (".pdb",),
     "density": (".npz", ".dx", ".ccp4", ".mrc", ".map"),
     "symmetry": (".npz",),
     "contour": (".yaml",),
+    "region": (".yaml",),
     "mesh": (".msh",),
     "protonation": (".pqr",),
     "charge": (".yaml", ".dx", ".mrc", ".ccp4"),
 }
+
+FIELDS: tuple[str, ...] = ("charge", "solid_fraction")
+"""What ``--field`` selects of stage 7's artefact: its charge, or its solid fraction."""
 
 # Held as data so that the refusal and --help import no stage module.
 _PAYLOAD: Mapping[str, str] = {
@@ -30,14 +34,20 @@ _PAYLOAD: Mapping[str, str] = {
     "density": "density",
     "symmetry": "reduced",
     "contour": "profile",
+    "region": "region",
     "mesh": "mesh",
     "protonation": "protonation",
     "charge": "charge",
 }
 
 
-def refusal(stage: str, path: Path) -> str | None:
+def refusal(stage: str, path: Path, field: str = "charge") -> str | None:
     """Return why --export path cannot be written for stage, or None if it can."""
+    if field != "charge" and stage != "charge":
+        return (
+            f"--field {field} names a field of stage 'charge''s artefact; stage {stage!r} "
+            "has none to select"
+        )
     accepted = EXPORTS.get(stage)
     if accepted is None:
         return (
@@ -55,8 +65,17 @@ def refusal(stage: str, path: Path) -> str | None:
     return None
 
 
-def export_artefact(stage: str, artefact: Artefact, path: Path) -> tuple[Path, ...]:
-    """Write artefact's payload to path in the format its suffix names."""
+def export_artefact(
+    stage: str, artefact: Artefact, path: Path, field: str = "charge"
+) -> tuple[Path, ...]:
+    """Write artefact's payload to path in the format its suffix names.
+
+    ``field`` selects stage 7's charge or its solid fraction.
+    """
+    if stage == "charge" and field == "solid_fraction":
+        from nanopnp.charge.stage import export_solid_fraction
+
+        return export_solid_fraction(artefact, path)
     if stage == "charge":
         from nanopnp.charge.stage import export_charge
 

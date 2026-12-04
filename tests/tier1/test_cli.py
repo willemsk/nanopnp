@@ -358,3 +358,41 @@ def test_ver32_project_and_store_commands_import_export_and_prune(
     assert (copy / "studies" / "idealised.yaml").is_file()
     assert main(["store", "prune", "--store", str(project / "store"), "--json"]) == EXIT_OK
     assert json.loads(capsys.readouterr().out)["count"] == 0
+
+
+# REV-41, REV-45: a stage's export is the stored artefact, and the solid fraction the solve read.
+def test_stage_export_writes_the_region_and_the_derived_solid_fraction(
+    parallelogram_profile: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from test_derived_dielectric import DELTA_NM, case_text
+
+    from nanopnp.charge.dielectric import load_solid_fraction
+    from nanopnp.density.grid import read_grid
+    from nanopnp.io.store import Store
+
+    case = tmp_path / "chi.case.yaml"
+    case.write_text(
+        case_text(parallelogram_profile, f"dielectric_transition_nm: {DELTA_NM}"),
+        encoding="utf-8",
+    )
+    store = tmp_path / "store"
+    region = tmp_path / "region.yaml"
+    arguments = ["--store", str(store)]
+    assert main(["stage", "region", str(case), "--export", str(region), *arguments]) == EXIT_OK
+    chi = tmp_path / "chi.yaml"
+    solid = ["--export", str(chi), "--field", "solid_fraction"]
+    assert main(["stage", "charge", str(case), *solid, *arguments]) == EXIT_OK
+    capsys.readouterr()
+
+    walked = Session(Store(store), write=False).run(Case.load(case), upto="charge")
+    stored = walked.artefacts["region"].payload["region"]
+    assert region.read_bytes() == Path(stored).read_bytes()
+    field = load_solid_fraction(chi)
+    held = read_grid(walked.artefacts["charge"].payload["eps_r"], format="npz")
+    assert field.grid.digest() == held.digest()
+    notes = field.document.provenance.notes
+    assert notes is not None and "held_at_one: membrane" in notes and str(DELTA_NM) in notes
+
+    with pytest.raises(SystemExit) as refused:
+        main(["stage", "region", str(case), "--export", str(region), "--field", "solid_fraction"])
+    assert refused.value.code == EXIT_USAGE
