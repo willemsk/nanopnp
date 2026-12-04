@@ -87,7 +87,7 @@ DIELECTRIC_AMPLITUDE = 0.6
 
 
 def _dielectric_model() -> CoupledModel:
-    # The permittivity's fit alone, with PHY-23's two terms in force.
+    # The permittivity's fit alone, with the dielectric decrement and force in force.
     electrolyte = Electrolyte.from_parameter_file(
         switches=replace(
             CorrectionSwitches.classical(),
@@ -109,7 +109,7 @@ CORRECTED_CONCENTRATION_M = 1.0
 
 
 def _corrected_model() -> CoupledModel:
-    # The five fits of the shipped file, steric off and PHY-23 off.
+    # The five fits of the shipped file, with steric and the dielectric terms off.
     electrolyte = Electrolyte.from_parameter_file(
         switches=replace(CorrectionSwitches.for_model("willems2020_nacl"), steric="none")
     )
@@ -127,7 +127,7 @@ def _refine(manufactured: ManufacturedSolution) -> dict[str, list[float]]:
     assert isinstance(model, CoupledModel)
     exact = manufactured.coefficient_functions()
     sources = manufactured.source_functions(AXISYMMETRIC)
-    wall = manufactured.wall_distance
+    wall = manufactured.wall_distance_nm
     wall_distance_nm = wall if isinstance(wall, float) else to_coefficient_function(wall)
 
     errors: dict[str, list[float]] = {name: [] for name in exact}
@@ -189,7 +189,7 @@ def dielectric_refinement(
 def corrected() -> ManufacturedSolution:
     model = _corrected_model()
     return ManufacturedSolution.polynomial(
-        model, varying=coefficient_names(model.species), wall_distance=RADIUS_NM - RADIAL
+        model, varying=coefficient_names(model.species), wall_distance_nm=RADIUS_NM - RADIAL
     )
 
 
@@ -272,12 +272,8 @@ def test_ver18_the_density_continuity_converges_under_a_varying_density(
     varying_refinement: tuple[dict[str, list[float]], tuple[float, ...]],
     ledger: Callable[[str, str, str, float, float], None],
 ) -> None:
-    # The source is built with the fit's clip taken as the identity: the driver must stay in
-    # the fit's range on the whole domain for the two to be the same density.
+    _assert_in_the_fits_range(varying)
     model = varying.model
-    lower, upper = model.electrolyte.validity_M
-    driver = _on_the_domain(sp.sympify(varying.coefficients.driver_M))
-    assert lower < driver.min() and driver.max() < upper, (driver.min(), driver.max())
 
     # The term's part of the continuity row must be large enough that leaving it out, or
     # flipping its sign, leaves an error floor above the finest level's error.
@@ -356,8 +352,8 @@ def test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittiv
         assert largest > 1.0e-3 * np.max(np.abs(_on_the_domain(migration, from_radius_nm=radius)))
 
     errors, sizes = dielectric_refinement
-    # PHY-23's NOTE: the decrement's drift takes the potential's second derivatives, so the
-    # concentrations converge at second order.
+    # The decrement's drift takes the potential's second derivatives, which P2 holds to first
+    # order, so the concentrations converge at second order.
     floors = {POTENTIAL: 2.8, VELOCITY: 2.8} | {
         f"c_{species}": 1.8 for species in dielectric.model.species
     }
