@@ -224,12 +224,21 @@ members' currents and `I′` the slope between the two that bracket the crossing
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/io/case.py`, `io/artefact.py`, `io/resolved.py`, `io/defaults.py`, `pipeline/case.py`,
+- [x] 1. `src/nanopnp/io/case.py`, `io/artefact.py`, `io/resolved.py`, `io/defaults.py`, `pipeline/case.py`,
   `pipeline/checks.py`, `physics/registry.py`, `mesh/sizing.py`, `sweep/plan.py`, `validation/case_leaves.py`,
   `gui/web/tools.py`, `gui/web/screens.py`: the key (D2, D7); done when `tests/tier1/test_manifest.py`,
   `test_case_leaves.py` and `test_mesh_sizing.py` pass. **Executor:** main
-- [ ] 2. `solve/continuation.py`, `solve/state.py`, `physics/coupled_model.py`, `physics/terms.py`: the boundary data (D1, D3); done
+- [x] 2. `solve/continuation.py`, `solve/state.py`, `physics/coupled_model.py`, `physics/terms.py`: the boundary data (D1, D3); done
   when `tests/tier2/test_ladder.py` passes. **Executor:** main
+
+  > **Outcome — the climb and a cold solve agree; the Grounding's prototype had ideal electrodes.** On D3's
+  > prototype case, 0.5 and 0.1 M, 30 mV, ending at `pnp-ns` with two-step ramps: 13 rungs in 0.94 s and
+  > `I` = −5.2908175465 × 10⁻¹¹ A by the reaction flux, a cold solve of the top rung the same to 10⁻¹⁰; equal
+  > reservoirs give 2.6473743921 × 10⁻¹⁰ A
+  > (`test_num18_a_ladder_to_unequal_reservoirs_ends_where_a_cold_solve_of_its_top_does`). The Grounding's
+  > 1.2815 × 10⁻¹⁰ A is the same climb without D1's term, `V_T ln 0.2` = −41.3 mV: with it dropped the build
+  > gives 1.28152805 × 10⁻¹⁰ A. `pipeline/reservoirs.py` holds the reservoirs' checks, which keeps
+  > `pipeline/checks.py` within MOD-13's bound.
 - [ ] 3. `post/qoi.py`, `post/stage.py`: the quantities (D5); done when `tests/tier1/test_qoi.py` and
   `test_qoi_stage.py` pass. **Executor:** main
 - [ ] 4. `post/reversal.py`, `post/outputs.py`, `post/stage.py`, `pipeline/checks.py`: the search and the slope (D4, D5); done when
