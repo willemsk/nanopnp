@@ -68,7 +68,7 @@ needed.
 | FR-45 | In part, from WP6.17: the mark alone, each term in force listed in the manifest with the case it states and `unverified` where it states none (VER-85 (b); `tests/tier1/test_extensions.py`; RUL-6.17-2). The ledger none yet; Phase 7's ledger package (§8.2.53 BC9) |
 | FR-46 | None yet; Phase 7's mesh-error package, argued on VER-14, VER-16, VER-17 and VER-18 (§8.2.53 BC9) |
 | FR-47 | None yet; Phase 9, argued on VER-12 and VER-77 (§8.2.53 BC17) |
-| FR-48 | None yet; Phase 7, its library package writing its physics first, with an analytic benchmark of Tier 2 (§8.2.18 T6; §8.2.53 BC21) |
+| FR-48 | VER-95 (the reversal potential searched on one run and read from a sweep against Planck's junction and the electrodes' term; the slope conductance against a sweep's members), with `tests/tier2/test_ladder.py` (the ladder's top with unequal reservoirs against a cold solve) and `tests/tier1/test_reversal_search.py` (the search, the slope and the crossing), from WP7.10 (§8.2.18 T6; §8.2.53 BC21; RUL-7.10-1 to RUL-7.10-3) |
 | FR-49 | None yet; Phase 12 (§8.2.53 BC19) |
 | QR-01 | VER-12 to VER-22, in particular VER-17 and VER-18 |
 | QR-02 | VAL-16, VAL-17 (gating v0.13); VAL-01, VAL-02 (kept, not required) |

@@ -47,7 +47,8 @@ charge:
 
 electrolyte:
   species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
-  concentration_M: 1.0
+  concentration_M: 1.0              # cis's, and both reservoirs' unless the next is set
+  # trans_concentration_M: 3.0      # FR-48: trans's own bulk; a deviation, Ag/AgCl electrodes (PHY-09)
   temperature_K: 298.15
   parameters: willems2020_nacl      # reference D_i^0, eta^0, rho^0, eps_r,f^0, a_i, a_0
   driver: average                   # PHY-01; `ionic_strength` is a deviation
@@ -751,6 +752,16 @@ both values when it differs: every reference property, every scale and `V_T` are
 file, whose fits are temperature-specific, so a case at another temperature would be solved at the
 file's while its manifest recorded the case's (code review CR-1).
 
+NOTE (`electrolyte.trans_concentration_M`, FR-48, FR-25, PHY-09; RUL-7.10-1): the trans reservoir's bulk
+concentration, none by default, where both reservoirs hold `concentration_M`; `concentration_M` stays cis's and
+NUM-09's concentration scale. Set, it is a deviation in the FR-25 manifest and enters the case's hash and the
+solve key; unset, it is left out of both, so no stored key moves. It SHALL be refused naming its value where it is
+not positive and finite; naming both where it equals `concentration_M`, a switch with nothing to switch (PHY-22's
+NOTE); naming the species and the electrodes where `electrolyte.species` has no `Cl-` (PHY-09's NOTE); and beside
+a model that solves no transport, `pb`, `pb-linear` or `poisson`, which leaves it unread. The NUM-18 ladder carries
+it (NUM-18's NOTE). `wall_h_nm: auto` and NUM-30's ratio read λ_D at the larger of the two concentrations, whose
+layer is the finer.
+
 NOTE (a correction file outside the package, FR-16, FR-25; §8.2.22 X6, REV-122): `electrolyte.parameters`
 and each `electrolyte.corrections.*.model` MAY name a file by a path, relative to the case file or
 absolute, as well as by the name of an installed file. A file read by path is not pinned by the
@@ -841,3 +852,9 @@ field pairs nothing (REV-197). Exactly, not approximately:
 a tolerance on the pairing would report the ratio of two unrelated operating points as a
 rectification. A sweep asking for `rectification` whose axes produce no such pair SHALL be refused
 when the plan is built, naming the axis, rather than collecting a column of absent values (QR-12).
+`reversal_potential` and `reversal_crossing` (NUM-27's NOTE on the reversal potential; RUL-7.10-2) SHALL each be
+refused without `electrolyte.trans_concentration_M`. `reversal_crossing` is collected as `rectification` is: a
+case asking for it at a single operating point is refused, a sweep strips it from each member's `outputs:` and
+writes `reversal` into the dataset from each line of members equal but in the bias, and a sweep with no line of
+two biases is refused naming its axes. `slope_conductance` (NUM-27's NOTE on unequal reservoirs; RUL-7.10-3) runs
+on any case whose model solves transport.

@@ -343,7 +343,8 @@ from the converged state of the previous one.
 2. Nonlinear Poisson–Boltzmann.
 3. Equilibrium PNP at `V_bias` = 0, `u` = 0.
 4. Ramp `σ_s` and `ρ_pore` from 0 to target.
-5. Ramp `V_bias` from 0 to ±200 mV, in steps of ≈ 10 mV near onset.
+5. Ramp `V_bias` from 0 to ±200 mV, in steps of ≈ 10 mV near onset; where the reservoirs differ, then ramp trans's
+   concentration from cis's to its own (NOTE below).
 6. Enable the Stokes / Navier–Stokes coupling.
 7. Enable the `⟨c⟩`- and `d`-dependent `D`, `μ`, `ε`, `ϱ` corrections.
 8. Enable the steric flux `β_i`.
@@ -370,6 +371,14 @@ quantity of VER-62's walks moves beyond Newton's stopping tolerance. On a full p
 clause and re-pins VER-62; on any miss the ladder above stands. It is the largest jump of the coefficients,
 and a classical state at high salt may pass the packing limit near a charged wall, where the steric rung is
 refused (PHY-05, PHY-06).
+
+NOTE (NUM-18, unequal reservoirs; FR-48, PHY-09; RUL-7.10-1): where `electrolyte.trans_concentration_M` is set,
+stage 5 ends with rungs of the classical model at the ladder's build salt that hold trans at `r^f` times cis's,
+`r = c_trans/c_cis` and `f` the fractions of a linear ramp in as many steps as stage 9's sweep, up to 1, PHY-09's
+electrodes' term at the same `r^f`. Every later rung holds `r`, so stage 9's sweep scales both reservoirs together
+and ends at the case's two. The reservoirs are boundary data, not a switch record: the ladder carries them rather
+than refusing them. A single rung (`numerics.continuation: none`), a member warm-started from a neighbour and the
+rung a stored state is restored on each hold the case's two.
 
 NOTE (NUM-18, FR-24, a member warm-started from a neighbour): a sweep member that starts from the converged
 state of a neighbouring operating point SHALL solve the target rung alone rather than re-climbing the
@@ -532,6 +541,14 @@ about 8 × 10⁻³ of `ψ` onto an electrode where it must vanish. `ψ` SHALL th
 fluid domain alone. Over the whole mesh the route agreement degrades by a factor of about 170, which
 would pass this tolerance while being a real error (`knowledge/06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md` §7).
 
+NOTE (NUM-26, unequal reservoirs; FR-48; RUL-7.10-3): where the reservoirs differ, the total current vanishes at
+`E_rev` while each species still carries a current of the bias's order, so the two routes' relative difference to
+the total is of order one on a right solution: measured at `E_rev` on VER-95's pore at 1 and 3 M, the species
+currents ±2.416 × 10⁻¹⁰ A, the totals 5 × 10⁻²⁶ A and 6 × 10⁻²¹ A, 2 × 10⁻¹¹ of the species current apart. There the
+check of the total and of each species SHALL be relative to the larger of `|I|` and the largest species current
+`max_i |I_i|`, the summary naming that scale, and SHALL be applied at zero bias too. With equal reservoirs it is
+unchanged.
+
 NOTE (NUM-26): the reference computed `F*(z_cpos*tds.ntflux_cpos + z_cneg*tds.ntflux_cneg)` at integration
 order 4, `ntflux` being the variational reaction flux from the assembled weak residual, so the
 published currents are unaffected by NUM-23.
@@ -542,7 +559,9 @@ published currents are unaffected by NUM-23.
 |---|---|
 | Transport number | `t₊ = I₊ / (I₊ + I₋)` |
 | Rectification ratio | `RR = |I(+V)| / |I(−V)|` |
-| Conductance | `G = I / V_bias` |
+| Conductance | `G = I / V_bias`, with equal reservoirs |
+| Slope conductance | `G_d = (I(V_bias + δ) − I(V_bias − δ)) / (2δ)`, `δ` = 1 mV |
+| Reversal potential | `E_rev`, the `V_bias` at which `I = 0`, with unequal reservoirs |
 | Electro-osmotic flow rate | `Q_EOF` as defined in NUM-24 |
 
 NOTE (NUM-27): any pore-averaged quantity reported as a regression target SHALL state whether the `2πr`
@@ -566,6 +585,30 @@ reported as undefined (`null`) rather than computed, and the NUM-26 check SHALL 
 because a relative difference between two round-offs is of order one whatever the extraction does.
 The summary records `routes_checked: false`. The currents and `Q_EOF` are still reported, and a
 case asking only for `eof_rate` at zero bias SHALL run.
+
+NOTE (NUM-27, unequal reservoirs; FR-48, PHY-09; RUL-7.10-3): where the reservoirs differ, the current at
+`V_bias = 0` is the junction's and the electrodes', not round-off, so the zero-bias NOTE above does not apply
+there: the transport number is reported and the routes are checked under NUM-26's NOTE on unequal reservoirs. The
+chord conductance `I/V_bias`, which diverges at zero bias and changes sign at `E_rev`, SHALL be reported as
+undefined (`null`). The slope conductance `G_d` is reported on request at any operating point, with equal
+reservoirs too: two further solves of the run's last rung, each warm from its converged state, at the
+cis-referenced bias `V_bias ± δ` (NUM-24's NOTE), so `G_d` is the same under either ground. `δ` = 1 mV: the central
+difference's truncation is `δ² I‴/6`, about `(δ/V_T)²/6` = 2.5 × 10⁻⁴ of `G_d` where the current bends on the
+thermal voltage's scale, and smaller where it is ohmic; each current's Newton remainder, measured at
+2 × 10⁻¹¹ of the species current (NUM-26's NOTE), is divided by `2δ`, below 10⁻⁹ of `G_d` on VER-95's pore, whose
+`G_d δ` VER-17's closed form at 2 M puts at about a tenth of the species current. The record holds `G_d` and `δ`.
+
+NOTE (NUM-27, the reversal potential; FR-48; RUL-7.10-2): `E_rev` is found two ways, each refused beside equal
+reservoirs. On one run, `outputs: [reversal_potential]`: from the converged state, a secant search over the
+cis-referenced bias, its steps capped at 25 mV and by regula falsi once a sign change brackets the zero, each
+iterate a warm solve of the run's last rung at the case's Newton settings, stops when a step is within
+`rtol · V_T`, NUM-16's resolution of the potential; a search that needs more than 20 solves, or whose current does
+not rise with the bias, SHALL be refused naming its iterates. The record holds `E_rev`, PHY-09's electrodes' term
+`V_T ln(c_Cl,trans/c_Cl,cis)` and the iterates. On a sweep, `outputs: [reversal_crossing]`: on each line of members
+equal but in the bias, each sign change of the current between adjacent recorded biases is interpolated linearly,
+with no further solve; on evenly spaced biases its error is at most `|I₁ − 2I₂ + I₃| / (8|I′|)`, the curvature of
+three neighbours over eight times the slope. As `rectification`, it is refused on one run and on a sweep with no
+line of two biases.
 
 **NUM-28.** The force on an embedded analyte SHALL be evaluated in domain form,
 

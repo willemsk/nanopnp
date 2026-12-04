@@ -1,8 +1,8 @@
 # WP7.10 — Unequal reservoirs
 
-**Status: draft; D5's conductance is with the author.** Drafted on 4 December 2026 on the code at `d76c20f`, under
-`/np-carry`, by Opus 5.5 at xhigh effort; D1 and D4 moved to the author's answers the same day by Opus 5.5 at high
-effort. It inherits WP7.08's cylinder case and WP7.09's `restore_rung`.
+**Status: planned, not started.** Drafted on 4 December 2026 on the code at `d76c20f`, under `/np-carry`, by Opus
+5.5 at xhigh effort; D1 and D4 moved to the author's answers, and D5 and the plan finished, the same day by Opus 5.5
+at high effort. It inherits WP7.08's cylinder case and WP7.09's `restore_rung`.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
@@ -13,11 +13,12 @@ are pointers, and where this plan and the specification disagree, the plan is wr
 and 0.15 M on the other does. It is a setting, off unless chosen, recorded as a step outside the validated
 model. The voltage is applied between silver-chloride electrodes, as in the laboratory. The program can then
 report the reversal potential, the voltage at which no current flows: searched on one run, or read from a
-voltage sweep's table. Its physics is written into the specification first. A check against the textbook
-value for an uncharged pore catches a wrong sign or a swapped reservoir.
+voltage sweep's table, and the pore's conductance as the slope of current against voltage. Its physics is
+written into the specification first. A check against the textbook value for an uncharged pore catches a wrong
+sign or a swapped reservoir.
 
 **Cost.** One carried session, three to five agent hours; your touches are four answers and two merges. No
-stored number moves. A run asking for the reversal potential solves its case three to ten more times.
+stored number moves. The reversal potential costs three to ten more solves of a run, the slope two.
 
 **What could go wrong.** The textbook value holds only where the charged layer at the walls is thin: at 1 M
 the program sits three parts in ten thousand of the junction's share from it, a gap the check shows
@@ -25,33 +26,34 @@ shrinking with salt. A step of the solver's climb could drop the second concentr
 climb with a direct solve. The electrodes' potentials use concentrations, not activities, a few millivolts
 at molar salt; a paper that subtracts them differs by their whole share.
 
-**Your call.** The conductance when the reservoirs differ: *Recommendation:* the slope of current against
-voltage at the run's voltage, on request, since it is defined at every voltage and needs no search.
+**Your call.** The plan's merge. You ruled silver-chloride electrodes, both ways to the reversal potential, and
+the slope at the run's voltage.
 
 ## Execution brief
 
 **Scope.** FR-48 (§8.2.53 BC21): a bulk concentration for each reservoir, a switch away from the validated
-default, off; the boundary conditions ruled here and written into §4 first (§8.2.18 T6); the reversal
-potential as a quantity; VER-95, a Tier 2 benchmark against Planck's closed form. No stored key moves.
+default, off; its boundary conditions written into §4 first (§8.2.18 T6); the reversal
+potential and the slope conductance as quantities; VER-95, a Tier 2 benchmark against Planck's closed form. No
+stored key moves.
 
 **Dependencies.** WP7.09, merged at `d76c20f`. No other stream is open.
 
 **Pointers.** FR-23; FR-25; FR-48; PHY-09; PHY-22's NOTE; NUM-09; NUM-18; NUM-24; NUM-26; NUM-27; NUM-30;
-§5.3.1; §5.3.3; VER-17; VER-24; VER-62; VER-71. The plan's commit amends §4.1.2, PHY-09, NUM-18, NUM-26's and
-NUM-27's NOTEs, §5.3.1, FR-48's Appendix A row and the Tier 2 table (VER-95).
+§5.3.1; §5.3.3; VER-17; VER-24; VER-62; VER-71. The plan's commit amends §4.1.2, PHY-09, NUM-18, NUM-26's NOTE,
+NUM-27, §5.3.1, FR-48's Appendix A row and the Tier 2 table (VER-95).
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. The reservoirs' conditions | `c_i = c_i,cis` on `Γ_w,c` and `c_i = c_i,trans` on `Γ_w,t`, each the bulk of its own salt; `σ·n = 0` on both. The bias is set between Ag/AgCl electrodes: `φ_trans − φ_cis` on the boundaries is the cis-referenced bias plus `V_T ln(c_Cl,trans/c_Cl,cis)`, concentrations for activities, the term added on the driven side, `+` on trans and `−` on cis, so equal reservoirs add nothing. Refused beside the key: an electrolyte with no species `Cl-` | BC21. Ruled by the author, RUL-7.10-1: "Each its own salt, silver-chloride electrodes" |
-| D2. The key | `electrolyte.trans_concentration_M`, none by default: both reservoirs at `concentration_M`, which stays cis's and NUM-09's scale. Set, it is a deviation (FR-25) and enters the case hash and the solve key; unset, neither. Refused: not positive and finite; equal to `concentration_M` (PHY-22's NOTE); beside `pb`, `pb-linear` and `poisson`, which leave it unread | BC21 rules a switch, off; the wall charge's and the log branch's patterns keep every key. Decided by the plan |
+| D1. The reservoirs' conditions | `c_i = c_i,cis` on `Γ_w,c` and `c_i = c_i,trans` on `Γ_w,t`, `σ·n = 0`. The bias is set between Ag/AgCl electrodes: `φ_trans − φ_cis` on the boundaries is the cis-referenced bias plus `V_T ln(c_Cl,trans/c_Cl,cis)`, concentrations for activities, added on the driven side, `+` on trans, `−` on cis. Refused beside the key: an electrolyte with no species `Cl-` | BC21. Ruled by the author, RUL-7.10-1: "Each its own salt, silver-chloride electrodes" |
+| D2. The key | `electrolyte.trans_concentration_M`, none by default: both reservoirs at `concentration_M`, which stays cis's and NUM-09's scale. Set, it is a deviation (FR-25) and enters the case hash and the solve key; unset, neither. Refused: not positive and finite; equal to `concentration_M` (PHY-22's NOTE); beside `pb`, `pb-linear` and `poisson`, which leave it unread | BC21 rules a switch, off. Decided by the plan |
 | D3. The ladder | Stage 5 ends, where the reservoirs differ, with `concentration_steps` rungs `5-ramp-trans-<f>` of the classical `pnp` at the build salt, trans held at `r^f`, `r = c_trans/c_cis`; every later rung holds `r`, so stage 9 scales both reservoirs. `continuation: none`, a warm-started member and `restore_rung` hold it through `single_rung` and the ladder's top. NUM-18 amended | A ladder refusing it leaves a charged pore a cold solve alone. Decided by the plan |
-| D4. The reversal potential | Both. `reversal_potential`, on one run: from the solved state, a secant search over the cis-referenced bias, steps capped at 25 mV, regula falsi once bracketed, each iterate one warm rung at the case's Newton settings, to `|ΔV| ≤ rtol · V_T`, NUM-16's resolution of the potential (10⁻⁶ V_T by default), at most 20 solves; `reversal_potential_V`, `electrode_offset_V` (D1's term) and `reversal_search` recorded. `reversal_crossing`, a sweep's: on each line of members that differ only in `bias_V`, each sign change of `current_A` between adjacent recorded biases interpolated linearly, into the dataset's `reversal`; refused on one run as `rectification` is, and on a sweep with no line of two biases. Each refused beside equal reservoirs | Ruled by the author, RUL-7.10-2: "Both"; its two words are the plan's |
-| D5. The quantities | Where the reservoirs differ: NUM-26's check runs at zero bias too, against the larger of `|I|` and the largest species current, and `t₊` is reported there; equal reservoirs keep today's code path. **The conductance is the author's**, put again with its alternatives: the slope `dI/dV` at the run's bias, on request (recommended); the slope at `E_rev`; `I/(V_bias − E_rev)`; left out. `I/V_bias` is not offered: with Ag/AgCl electrodes the current at zero bias is not zero | Relative to a vanishing total, two right routes disagree by order one (Grounding). Partly open |
-| D6. VER-95 | `E_rev = −(1 + t) V_T ln(c_trans/c_cis)`: Planck's junction `−t V_T ln r`, `t = (D₊⁰ − D₋⁰)/(D₊⁰ + D₋⁰)`, and the electrodes' `−V_T ln r` (D1), through the case path: VER-17's pore, classical `pnp`, `continuation: none`. Cis 1 M, trans 3 M within 10⁻³ of the junction's `|t V_T ln r|`; the deviation at 0.3 and 0.9 M over that at 1 and 3 M within [2.5, 4.0]; `ground: trans` within twice the search's tolerance; the crossing of biases −30, −20 and −10 mV within twice linear interpolation's bound, `|I₁ − 2I₂ + I₃| / (8|I′|)`, plus the search's tolerance | The residual is the double layer's, `O(λ_D²)`, measured below; the electrodes' term is exact boundary data, so the tolerance sits on the junction's. Decided by the plan |
+| D4. The reversal potential | Both. `reversal_potential`, on one run: from the solved state, a secant search over the cis-referenced bias, steps capped at 25 mV, regula falsi once bracketed, to `|ΔV| ≤ rtol · V_T` (NUM-16), at most 20 solves; `reversal_potential_V`, `electrode_offset_V` (D1's term) and `reversal_search` recorded. `reversal_crossing`, a sweep's: on each line of members that differ only in `bias_V`, each sign change of `current_A` between adjacent recorded biases interpolated linearly, into the dataset's `reversal`; refused on one run as `rectification` is, and on a sweep with no line of two biases. Each refused beside equal reservoirs | Ruled by the author, RUL-7.10-2: "Both"; its two words are the plan's |
+| D5. The quantities | Where the reservoirs differ: NUM-26's check runs at zero bias too, against the larger of `|I|` and the largest species current; `t₊` is reported there; `conductance_S` is none, the current at zero bias not being zero. `slope_conductance`, on request on any run: `G_d = (I(V + δ) − I(V − δ))/(2δ)`, `δ` = 1 mV, of the cis-referenced bias and the recorded current, two warm solves; `slope_conductance_S` and `slope_step_V` recorded. NUM-27's table and NOTE amended. Equal reservoirs keep today's code path | Relative to a vanishing total, two right routes disagree by order one (Grounding). Ruled by the author, RUL-7.10-3: "The slope at the run's voltage"; `δ` decided by the plan (NUM-27's NOTE) |
+| D6. VER-95 | `E_rev = −(1 + t) V_T ln(c_trans/c_cis)`: Planck's junction `−t V_T ln r`, `t = (D₊⁰ − D₋⁰)/(D₊⁰ + D₋⁰)`, and the electrodes' `−V_T ln r` (D1), through the case path: VER-17's pore, classical `pnp`, `continuation: none`. Cis 1 M, trans 3 M within 10⁻³ of the junction's `|t V_T ln r|`; the deviation at 0.3 and 0.9 M over that at 1 and 3 M within [2.5, 4.0]; `ground: trans` within twice the search's tolerance; the crossing of biases −30, −20 and −10 mV within twice linear interpolation's bound, `|I₁ − 2I₂ + I₃| / (8|I′|)`, plus the search's tolerance | The residual is the double layer's, `O(λ_D²)`, measured; the electrodes' term is exact boundary data, so the tolerance sits on the junction's. Decided by the plan |
 | D7. The mesh | `auto`'s wall and NUM-30's ratio read the larger reservoir's λ_D; `WALL_SIZE_PATHS` gains the key | The finer layer sets the wall (§5.3.1's NOTE). Decided by the plan |
-| D8. The records | §4 and the clauses the Pointers name; the case-file and outputs guides; a knowledge concept on Planck's limit and the measured residual; `changelog.d/wp7.10.md` | T6; outside the test scope (§8.2.13 N1). Decided by the plan |
+| D8. The records | The clauses the Pointers name; the case-file and outputs guides; a knowledge concept on Planck's limit and the measured residual; `changelog.d/wp7.10.md` | T6; outside the test scope (§8.2.13 N1). Decided by the plan |
 
 ### Grounding
 
@@ -122,7 +124,8 @@ Each fact is read on `d76c20f`; the prototypes ran there.
 
 **D5.**
 
-- `post/qoi.py:extract` sets `equilibrium = bias_V == 0.0`: no route check, `t₊` and `G` none.
+- `post/qoi.py:extract` sets `equilibrium = bias_V == 0.0`: no route check, `t₊` and `G` none. `G` is
+  `conductance`, `I/V_bias`, under `current`'s `_CURRENT_KEYS`; `core/quantities.py:UNITS` reads `_S` as siemens.
   `RouteAgreement.relative_difference` divides by the larger total; `_check_species_routes` by `|Σ I_i|`.
 - Measured at `E_rev`, 1 and 3 M: the species currents ±2.416 × 10⁻¹⁰ A; the total 5 × 10⁻²⁶ A by the
   indicator and 6 × 10⁻²¹ A by the reaction flux, 2 × 10⁻¹¹ of the species current apart.
@@ -153,8 +156,6 @@ Each fact is read on `d76c20f`; the prototypes ran there.
 
 ### Implementation details
 
-Items 1, 2, 4 and 5 follow D1's and D4's rulings; item 3's conductance waits on D5.
-
 **Item 1, the key.** `Electrolyte.trans_concentration_M: float | None = Field(default=None, gt=0.0,
 allow_inf_nan=False)`. `CaseArtefact` deletes it while none. `ResolvedCase.trans_concentration_M`, copied by
 `resolve`, named in `provenance` when set, and `reservoir_ratio`, `trans / concentration_M` or none.
@@ -175,26 +176,31 @@ bias_V, ratio, thermal_V) -> Expression`, beside it, is `BoundaryCF({ground: 0, 
 ratio})`, `s` `+1` where trans is driven and `−1` where cis is; `_potential`, `single_rung` and item 4's `solve_at`
 each call it. `ladder` passes `resolved.reservoir_ratio`; `single_rung` adds the values where the declaration
 solves transport, since `pb` refuses an unknown keyword. `boundary_conditions` writes `c_i =
-c_i,cis` and `c_i = c_i,trans`.
+c_i,cis` and `c_i = c_i,trans`, and `physics/terms.py`'s table gains both with their LaTeX; the potential's texts
+stay, since `role_conditions` swaps them under `ground: trans` and the term's sign would not follow.
 
 **Item 3, the quantities.** `extract(..., equal_reservoirs: bool = True)`: `equilibrium = bias_V == 0.0 and
-equal_reservoirs`; with `equal_reservoirs` false, `G` is none (D5's recommendation) and `RouteAgreement` and
+equal_reservoirs`; with `equal_reservoirs` false, `G` is none and `RouteAgreement` and
 `_check_species_routes` take `scale_A = max(|I|, max_i |I_i|)`, `RouteAgreement.summary` naming it only when set.
 `QoIStage.run` passes `resolved.reservoir_ratio is None`.
 
-**Item 4, the search.** `post/reversal.py:find_zero(current, start_V, start_A, *, first_step_V=0.01, cap_V=0.025,
-tolerance_V, max_solves=20) -> Search(biases_V, currents_A)`: step `−sign(I)` by the first step; then the secant,
+**Item 4, the search and the slope.** `post/reversal.py:find_zero(current, start_V, start_A, *,
+first_step_V=0.01, cap_V=0.025, tolerance_V, max_solves=20) -> Search(biases_V, currents_A)`: step `−sign(I)` by the first step; then the secant,
 capped; once a sign change brackets the zero, regula falsi with the Illinois halving; stop when a step is within
 `tolerance_V`; refuse, naming the iterates, a current that does not rise with the bias or a search that ends
 unconverged. `Extraction` gains `solve_at: Callable[[float, ModelSolution], ModelSolution] | None = None`, which
 `QoIStage.run` builds from `restore_rung`'s rung: `run_ladder` of that rung, its potential at the case-referenced
-bias (`V` under `ground: cis`, `−V` under `trans`) through `electrode_potential` at the case's ratio, with the case's `settings` and `solver` and a cancel check in
-`on_rung`. The extractor: `tolerance_V = rtol × thermal_voltage(T)`, `rtol` the case's `numerics.nonlinear.rtol`,
+bias (`V` under `ground: cis`, `−V` under `trans`) through `electrode_potential` at the case's ratio, with the
+case's `settings` and `solver` and a cancel check in `on_rung`. The extractor: `tolerance_V = rtol × thermal_voltage(T)`, `rtol` the case's `numerics.nonlinear.rtol`,
 which `solve_at` carries; each iterate's current is `total_current(indicator_currents(...))` with the
 stabilisation currents, on the band's indicator; the last iterate's routes are checked under D5's scale.
 Registered as `reversal_potential`, `needs={"transport"}`, `keys={"reversal_potential_V", "electrode_offset_V",
-"reversal_search"}`, `electrode_offset_V` `V_T ln r`. `outputs:` naming it or `reversal_crossing` beside no
-`trans_concentration_M` is refused in `pipeline/checks.py`.
+"reversal_search"}`, `electrode_offset_V` `V_T ln r`. The slope: `post/reversal.py:SLOPE_STEP_V = 1e-3` and
+`central_slope(current, bias_V, step_V) -> float`, `(current(bias_V + step_V) − current(bias_V − step_V)) / (2
+step_V)`, `current` the search's; registered as `slope_conductance`, `needs={"transport"}`,
+`keys={"slope_conductance_S", "slope_step_V"}`, the extractor checking each solve's routes as the search's last
+iterate. `QoIStage.run` builds `solve_at` where `outputs` names either word, none otherwise. `outputs:` naming
+`reversal_potential` or `reversal_crossing` beside no `trans_concentration_M` is refused in `pipeline/checks.py`.
 
 **Item 5, the crossing.** `post/outputs.py` registers `reversal_crossing` with `refusal=` as `rectification`'s.
 `sweep/plan.py`: `REVERSAL_CROSSING`; `_lines(points, resolved) -> tuple[tuple[int, ...], ...]`, `_pairs`'s grouping
@@ -212,7 +218,9 @@ outputs=("current", "reversal_potential"))` with `test_session.py`'s classical `
 The crossing: `Session(tmp_path, write=False).sweep(case, axis="bias_V", values=[-0.03, -0.02, -0.01],
 check_meshes=False)` at 1 and 3 M with `outputs=("current", "reversal_crossing")`, read from
 `result.dataset.summary["reversal"]`, against the search at the same salts: the bound's `I₁`, `I₂`, `I₃` the three
-members' currents and `I′` the slope between the two that bracket the crossing.
+members' currents and `I′` the slope between the two that bracket the crossing. The slope: the run at
+`bias_V=-0.02` with `slope_conductance` added, and at `0.02` under `ground: trans`, each against
+`sweep(..., values=[-0.021, -0.02, -0.019])`'s `(I₃ − I₁)/0.002`, at 1 and 3 M.
 
 ### Work items
 
@@ -220,11 +228,11 @@ members' currents and `I′` the slope between the two that bracket the crossing
   `pipeline/checks.py`, `physics/registry.py`, `mesh/sizing.py`, `sweep/plan.py`, `validation/case_leaves.py`,
   `gui/web/tools.py`, `gui/web/screens.py`: the key (D2, D7); done when `tests/tier1/test_manifest.py`,
   `test_case_leaves.py` and `test_mesh_sizing.py` pass. **Executor:** main
-- [ ] 2. `solve/continuation.py`, `solve/state.py`, `physics/coupled_model.py`: the boundary data (D1, D3); done
+- [ ] 2. `solve/continuation.py`, `solve/state.py`, `physics/coupled_model.py`, `physics/terms.py`: the boundary data (D1, D3); done
   when `tests/tier2/test_ladder.py` passes. **Executor:** main
 - [ ] 3. `post/qoi.py`, `post/stage.py`: the quantities (D5); done when `tests/tier1/test_qoi.py` and
   `test_qoi_stage.py` pass. **Executor:** main
-- [ ] 4. `post/reversal.py`, `post/outputs.py`, `post/stage.py`, `pipeline/checks.py`: the search (D4); done when
+- [ ] 4. `post/reversal.py`, `post/outputs.py`, `post/stage.py`, `pipeline/checks.py`: the search and the slope (D4, D5); done when
   `tests/tier1/test_reversal_search.py` passes. **Executor:** main
 - [ ] 5. `post/outputs.py`, `sweep/plan.py`, `sweep/collect.py`: the crossing (D4); done when
   `tests/tier1/test_sweep_plan.py` and `test_reversal_search.py` pass. **Executor:** main
@@ -242,9 +250,9 @@ members' currents and `I′` the slope between the two that bracket the crossing
 
 | Test | Tier | Identifiers | Oracle | Tolerance |
 |---|---|---|---|---|
-| `tests/tier2/test_reversal_potential.py` | 2 | VER-95; FR-48; NUM-27 | Planck's junction and the electrodes' term, `−(1 + t) V_T ln r` | 10⁻³ of `|t V_T ln r|` at 1 and 3 M; the ratio in [2.5, 4.0]; `ground: trans` within twice the search's tolerance; the crossing within twice interpolation's bound plus that tolerance (D6) |
+| `tests/tier2/test_reversal_potential.py` | 2 | VER-95; FR-48; NUM-27 | Planck's junction and the electrodes' term, `−(1 + t) V_T ln r`; the slope, a sweep's members at `V ± δ` | 10⁻³ of `|t V_T ln r|` at 1 and 3 M; the ratio in [2.5, 4.0]; `ground: trans` within twice the search's tolerance; the crossing within twice interpolation's bound plus that tolerance (D6); the slope within 10⁻⁶ under either ground (NUM-27's NOTE) |
 | `tests/tier2/test_ladder.py` | 2 | NUM-18; FR-48 | the top rung solved cold | 10⁻⁸ on `I`; equal reservoirs at least 10 % away |
-| `tests/tier1/test_reversal_search.py` | 1 | NUM-27 | the zero of a monotone cubic `I(V)`; member records on a line `I = G(V − V*)` | `|V − V*|` within the tolerance; a falling current refused; the crossing exact to round-off |
+| `tests/tier1/test_reversal_search.py` | 1 | NUM-27 | the zero of a monotone cubic `I(V)`, and its slope `I′ + δ²I‴/6`; member records on a line `I = G(V − V*)` | `|V − V*|` within the tolerance; a falling current refused; the slope and the crossing exact to round-off |
 | `tests/tier1/test_sweep_plan.py` | 1 | FR-24 | a bias axis beside another | `lines` group by the other axis; no line refused; the members ask neither word |
 | `tests/tier1/test_qoi.py` | 1 | NUM-26 | opposite species currents, total near zero | routes 10⁻⁶ of the species current apart pass; 10⁻² apart fail |
 | `tests/tier1/test_manifest.py` | 1 | VER-24; FR-25 | `deviations` | set: one deviation; unset: no hash moves |
@@ -261,4 +269,4 @@ plots.
 
 ### Open questions
 
-D5's conductance, put to the author again with its alternatives before the plan's commit.
+None: the author ruled D1, D4 and D5 (RUL-7.10-1 to RUL-7.10-3).

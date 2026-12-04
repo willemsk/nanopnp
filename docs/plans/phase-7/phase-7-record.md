@@ -193,3 +193,21 @@ re-pinned; VER-80", and the paragraph after the table "VER-80's six" and "run al
 "**VER-62's walks and VER-80's guards hold 10⁻⁸** in every package but WP7.09, WP7.15 on a full pass, and a
 dependency update of WP7.01". The In brief's call read "At two packages' plans: the boundary conditions of unequal
 reservoirs, and what counts as a moved number. *Recommendation:* rule each when its plan asks."
+
+## Amended 4 December 2026 (RUL-7.10-1 to RUL-7.10-3)
+
+At WP7.10's plan the author ruled that each reservoir holds its own salt, the bias applied between silver-chloride
+electrodes; that the reversal potential is both searched on one run and read from a voltage sweep; and that where
+the reservoirs differ the conductance is the slope at the run's voltage
+([the record](../../../specification/history/wp7.10-unequal-reservoirs.md)). The WP7.10 entry read:
+
+> ### WP7.10 — Unequal reservoirs (FR-48; BC21)
+>
+> A bulk concentration for each reservoir and the reversal potential as a quantity, a switch, default off; §4 written
+> first, on the boundary conditions the author rules at its plan. Proposed: a Tier 2 benchmark against a closed
+> form.
+
+Open decision 10's status read "The author, at WP7.10's plan (BC21)". The author's supplies listed "The ruling of
+row 10" for WP7.10. The verification row read "2 | The reversal potential's benchmark, proposed". The In brief's
+call began "At one package's plan: the boundary conditions of unequal reservoirs. *Recommendation:* rule them when
+its plan asks."
