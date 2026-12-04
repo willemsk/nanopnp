@@ -40,6 +40,11 @@ new agent of that type and model (Agent tool). Give it:
 
 Items marked `main` stay in this session.
 
+**Lane items** (RUL-p722-1). An item whose executor names a lane is built in its lane's worktree, at
+once with the other lane's, and joined: read `.claude/workflow/lanes.md` when the first lane item is
+the first unticked, and follow its *The fan-out* and *The join*. A helper of `/np-carry` hands back
+`LANES` at the fan-out.
+
 - The worker edits, runs the item's checks and commits. It replies with the commit and the checks it
   ran, and nothing more. This session ticks the item.
 - Before the next item, run the item's check again yourself. If it fails, revert the commit and give

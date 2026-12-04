@@ -121,6 +121,8 @@ phase each, each with its position page `docs/plans/phase-<n>/current.md` (§8.4
 - `/np-carry wp <n>` runs all three in one session through fresh helpers, which commit; the main
   session lands each hand-back's commits with `just land`, and with `just land <log> --onto-main`
   where the branch is behind `main`.
+- A package's build, or a code chore's, may run two lanes at once, each in a worktree, where the author
+  chose it before planning and the split saves 30 minutes and a quarter of it (`.claude/workflow/lanes.md`).
 - `/np-chore <what>` makes one change no package owns, in a session of its own: a branch from `main`,
   a draft PR at its first commit, a review unless it is Markdown alone, `just land`, a `chore:` PR the
   author merges.

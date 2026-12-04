@@ -244,6 +244,18 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   review report names is the pull request's own, which `refs/pull/<n>/head` keeps reachable, and a
   merge's rewrite of it is not corrected. (§8.2.11 L7; §8.2.16 R11; §8.2.56 BF1, BF9; the
   concurrent-development plan, D9; RUL-P6.19-4)
+* A build may run in two lanes. Before a work package is planned, `/np-plan wp` and `/np-carry` ask
+  the author, beside the planning model, whether its build runs in parallel lanes where they pay;
+  `/np-chore` asks before its change where it will touch `src/` or `tests/`. On that answer the
+  planner, or the chore's session, splits the items into at most two lanes only where no file is
+  written by both, neither reads what the other adds, each lane's checks run inside it and none asks
+  the author, and only where its estimate from measured comparable packages saves at least 30
+  minutes and a quarter of the serial build; the plan's `Lanes` row gives both estimates, or says why
+  it stays serial. Each lane is built by an `np-builder` in its own worktree, both at once, which
+  commits one commit per item and ticks nothing; the join cherry-picks the lanes in the plan's order
+  onto the branch, ticks them and lands, and the push gate checks the joined tree. Under
+  `/np-carry` a builder hands back `LANES` and the main session starts the two workers.
+  (RUL-p722-1 to RUL-p722-3; `.claude/workflow/lanes.md`)
 * Each level of `/np-plan` first asks the author which model plans: Fable 5.2 at high effort, or Opus
   5.5 at `xhigh` when Fable's quota is spent. It pushes its plan, opens its pull request, reports and
   pauses for a compaction. `/np-plan <level> [n] review` then reviews the plan, fixes or records each

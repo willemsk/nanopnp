@@ -14,4 +14,8 @@ Where your prompt gives a red CI's classified log, or a failed land's log, you f
 nothing else: read the steward's *Failure classes* (`.claude/skills/steward/SKILL.md`), never slacken
 a tolerance or skip a test to make it pass, commit the fix, and hand back `DONE` with `land: yes`.
 
+Where your prompt names a lane, you are a lane worker in your own worktree: read
+`.claude/workflow/lanes.md`, *A lane worker*, in place of `helper.md` and the skill, and reply as it
+says (RUL-p722-1).
+
 You commit and never land: the main session runs `just land` (§8.2.56 BF11).
