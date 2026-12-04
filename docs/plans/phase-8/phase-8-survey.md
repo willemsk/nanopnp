@@ -30,6 +30,11 @@ the plan's commit. The code was read at the tree of the plan's commit; the web p
 - NiceGUI 4.1.0 bundles plotly.js 4.2.0 (`nicegui/elements/plotly/package-lock.json`; the `3.8.2` in its
   `dist/index.js` is d3's). The plan's line that plotly.js has no 2D trace for a filled triangle mesh was read
   from version 3's documentation: check it at 4.2.0.
+- Seen on 4 December 2026 in an informal build outside the repository, on plotly.js 4.3.1 from npm, not
+  checked at the bundled 4.2.0: `Plotly.react` on a heatmap with a contour trace throws "reading 'z'" when only
+  a shape of the layout changed and the same arrays are passed again; a fresh outer array avoids it. And
+  Dockview 8.11.1's `keyboardNavigation` needs modules of `dockview-enterprise`, which is commercially
+  licensed: on a miss, WP8.02's plan counts hand-written keys for a Dockview workspace.
 - The spike's traps still bind: `ui.run_javascript` times out after 1 s unless told otherwise, and a folder named
   `nicegui/` shadows the package ([the report](../../design/spike/report.md), *What the build taught*).
 
