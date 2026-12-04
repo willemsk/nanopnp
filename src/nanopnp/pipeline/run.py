@@ -69,13 +69,13 @@ from nanopnp.io.runs import (
     read_record,
     write_record,
 )
-from nanopnp.io.store import Store
+from nanopnp.io.store import Store, StoreError
 from nanopnp.mesh.sizing import case_debye_record, run_debye_record
 from nanopnp.physics.registry import case_model, terms_in_force
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.extension import INSTALLED_STAGES, FunctionStage
 from nanopnp.pipeline.extension import walked as with_installed
-from nanopnp.post.export import SolutionFields, solution_fields
+from nanopnp.post.export import SolutionFields, export_solution, solution_fields
 from nanopnp.post.fields import FIELDS_FILENAME, write_solution_fields
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -97,6 +97,7 @@ __all__ = [
     "RunResult",
     "StageRecord",
     "UnknownStageError",
+    "export_run",
     "input_files",
     "keyed_walk",
     "offered",
@@ -120,6 +121,9 @@ _RUN_KEY_SCHEMA = "nanopnp/run-key/v0.5"
 FORECAST_SCHEMA = "nanopnp/forecast/v0.6"
 
 WORKSPACE_DIRNAME = "tmp"
+
+EXPORT_DIRNAME = "export"
+"""The folder of a run's directory its export goes to by default."""
 
 
 def _scratch(store: Store) -> Path:
@@ -1554,3 +1558,51 @@ def _run_key(manifest: Manifest, names: Mapping[str, str] | None = None) -> str:
         # otherwise write over its twin's folder; only where there is one, as above.
         keyed["names"] = dict(names)
     return content_hash(_RUN_KEY_SCHEMA, keyed)
+
+
+def export_run(
+    directory: str | Path, out: str | Path | None = None, *, store: Store | None = None
+) -> tuple[Path, ...]:
+    """Export a finished run's solved fields and its case file; return the files written.
+
+    The fields are restored from the store and written as stage 12 writes them; the case file is
+    the run folder's, byte for byte.
+
+    Parameters
+    ----------
+    out
+        The folder written into; the run's ``export`` folder where None.
+    store
+        Artefact store overriding the one the run record names.
+
+    Raises
+    ------
+    UnknownNameError
+        The run did not reach stage 10, ``solve``.
+    StoreError
+        The store no longer holds the run's solve.
+    """
+    opened = open_run(directory, store=store)
+    solve = opened.artefacts.get("solve")
+    if solve is None:
+        reached = ", ".join(record.name for record in opened.stages) or "none"
+        where = opened.store.root if opened.store is not None else None
+        if "solve" not in {record.name for record in opened.stages}:
+            raise UnknownNameError(
+                f"The run in {opened.directory} did not reach stage 10, 'solve', so it has no "
+                f"fields to export. Its record reached {reached}."
+            )
+        raise StoreError(
+            f"The store at {where} no longer holds the 'solve' artefact of the run in "
+            f"{opened.directory}; its record reached {reached}. Point --store at the store the "
+            "run used, or run it again."
+        )
+    if opened.resolved is None:
+        raise UnknownNameError("The fields are restored with the resolved case. This run has none.")
+    target = opened.directory / EXPORT_DIRNAME if out is None else Path(out)
+    inputs = StageInputs(
+        resolved=opened.resolved, upstream=offered("solve", opened.artefacts, own=False)
+    )
+    written = export_solution(inputs, solve, target)
+    case = Path(shutil.copyfile(opened.directory / CASE_FILENAME, target / CASE_FILENAME))
+    return (*written.paths(), case)

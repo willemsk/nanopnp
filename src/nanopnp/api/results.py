@@ -112,6 +112,22 @@ class RunData:
 
         return write_fields(self.directory, store=store)
 
+    def export(
+        self, directory: str | Path | None = None, *, store: Store | None = None
+    ) -> tuple[Path, ...]:
+        """Export the run's solved fields and its case file; return the files written.
+
+        Parameters
+        ----------
+        directory
+            The folder written into; the run's ``export`` folder where None.
+        store
+            Artefact store overriding the one the run record names.
+        """
+        from nanopnp.pipeline.run import export_run
+
+        return export_run(self.directory, directory, store=store)
+
     def valences(self) -> dict[str, int]:
         """Return each species' charge number by its name, from the run's case.
 
