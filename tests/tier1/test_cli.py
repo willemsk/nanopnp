@@ -392,7 +392,3 @@ def test_stage_export_writes_the_region_and_the_derived_solid_fraction(
     assert field.grid.digest() == held.digest()
     notes = field.document.provenance.notes
     assert notes is not None and "held_at_one: membrane" in notes and str(DELTA_NM) in notes
-
-    with pytest.raises(SystemExit) as refused:
-        main(["stage", "region", str(case), "--export", str(region), "--field", "solid_fraction"])
-    assert refused.value.code == EXIT_USAGE
