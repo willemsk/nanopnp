@@ -12,11 +12,14 @@ from nanopnp.core.registry import Registry
 from nanopnp.geometry.analyte import ANALYTE_BOUNDARY, ANALYTE_DOMAIN
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.post import forces as force_post
+from nanopnp.post import reversal as reversal_post
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.core.typing import GridFunction
     from nanopnp.numerics.measures import Measures
     from nanopnp.physics.interface import ModelDeclaration, ModelSolution
     from nanopnp.post.qoi import QuantitiesOfInterest
+    from nanopnp.post.reversal import BiasSolver
 
 __all__ = [
     "ALWAYS_KEYS",
@@ -54,7 +57,16 @@ class SelectionError(NanopnpError):
 
 @dataclass(frozen=True)
 class Extraction:
-    """What stage 11 hands each output: the solution and the one shared extraction result."""
+    """What stage 11 hands each output: the solution and the one shared extraction result.
+
+    Parameters
+    ----------
+    indicator
+        The NUM-24 indicator over ``band_nm``.
+    solve_at
+        The run's last rung, to solve again at another bias; given only where ``outputs`` names
+        a word that needs it.
+    """
 
     solution: ModelSolution
     measures: Measures
@@ -63,6 +75,8 @@ class Extraction:
     band_nm: tuple[float, float]
     quantities: QuantitiesOfInterest
     parameters: Mapping[str, Canonicalisable]
+    indicator: GridFunction | None = None
+    solve_at: BiasSolver | None = None
 
 
 ALWAYS_KEYS = frozenset(
@@ -256,6 +270,24 @@ OUTPUTS.register(
         extract=_force,
         parameters=_force_parameters,
         keys=frozenset({"analyte_force", "extension_shell_nm"}),
+    ),
+)
+OUTPUTS.register(
+    "reversal_potential",
+    Output(
+        name="reversal_potential",
+        needs=frozenset({"transport"}),
+        extract=reversal_post.reversal_potential,
+        keys=frozenset({"reversal_potential_V", "electrode_offset_V", "reversal_search"}),
+    ),
+)
+OUTPUTS.register(
+    "slope_conductance",
+    Output(
+        name="slope_conductance",
+        needs=frozenset({"transport"}),
+        extract=reversal_post.slope_conductance,
+        keys=frozenset({"slope_conductance_S", "slope_step_V"}),
     ),
 )
 OUTPUTS.register("fields", Output(name="fields", needs=frozenset(), export=True))

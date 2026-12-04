@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -34,7 +34,9 @@ from nanopnp.post.outputs import (
     extension_shell,
     output,
 )
-from nanopnp.solve.state import STATE_FILENAME, STATE_KEY, restore
+from nanopnp.post.reversal import SOLVING_OUTPUTS, BiasSolver
+from nanopnp.solve.continuation import Rung, electrode_potential, run_ladder
+from nanopnp.solve.state import STATE_FILENAME, STATE_KEY, restore_rung
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Mapping
@@ -42,6 +44,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.hashing import Canonicalisable
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.mesh.adapter import MeshData
+    from nanopnp.physics.interface import ModelSolution
 
 __all__ = [
     "BAND_FRACTION",
@@ -221,7 +224,7 @@ class QoIStage:
                 "Stage 11 restores the state to reassemble the NUM-25 residual and cannot extract "
                 "from a summary alone"
             )
-        solution = restore(
+        solution, rung = restore_rung(
             Path(state_path),
             resolved=inputs.resolved,
             mesh_artefact=inputs.upstream.get("mesh"),
@@ -255,6 +258,12 @@ class QoIStage:
             band_nm=band,
             quantities=quantities,
             parameters=prepared.parameters,
+            indicator=indicator,
+            solve_at=(
+                _bias_solver(prepared.resolved, rung, cancel)
+                if SOLVING_OUTPUTS & set(prepared.outputs)
+                else None
+            ),
         )
         record = quantities.summary()
         summary: dict[str, Canonicalisable] = {
@@ -286,6 +295,42 @@ class QoIStage:
             output_parameters=prepared.parameters,
             summary=summary,
         )
+
+
+def _bias_solver(resolved: ResolvedCase, rung: Rung, cancel: CancelToken | None) -> BiasSolver:
+    thermal_V = rung.model.scales.potential_V
+
+    def solve(bias_V: float, initial: ModelSolution) -> ModelSolution:
+        at = replace(
+            rung,
+            name=f"{rung.name}-at-{bias_V * 1e3:+.4f}mV",
+            solve_kwargs={
+                **rung.solve_kwargs,
+                "potential_values": electrode_potential(
+                    rung.mesh,
+                    ground=resolved.ground,
+                    # The search runs on the cis-referenced bias; the case's is its negative under
+                    # trans.
+                    bias_V=qoi_post.cis_referenced_bias(bias_V, resolved.ground),
+                    ratio=resolved.reservoir_ratio,
+                    thermal_V=thermal_V,
+                ),
+                "settings": resolved.newton,
+                "solver": resolved.linear_solver,
+            },
+        )
+
+        def on_rung(index: int, each: Rung) -> None:
+            check_cancelled(cancel, f"the solve at {bias_V:+.6e} V")
+
+        return run_ladder((at,), initial=initial, on_rung=on_rung).solution
+
+    return BiasSolver(
+        solve=solve,
+        tolerance_V=resolved.newton.relative_tolerance * thermal_V,
+        thermal_V=thermal_V,
+        reservoir_ratio=resolved.reservoir_ratio,
+    )
 
 
 class ReportStage:
