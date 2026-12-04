@@ -1,0 +1,43 @@
+{
+  "name": "@kitspike/jlab-host",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit -p . && rspack build -c rspack.config.js",
+    "demo": "tsc --noEmit -p . && DEMO=1 rspack build -c rspack.config.js && node scripts/demo.cjs",
+    "plugins": "bash scripts/plugins.sh"
+  },
+  "jupyterlab": {
+    "singletonPackages": [
+      "@kitspike/workbench",
+      "@jupyterlab/application",
+      "@lumino/application",
+      "@lumino/coreutils",
+      "@lumino/commands",
+      "@lumino/messaging",
+      "@lumino/signaling",
+      "@lumino/widgets"
+    ]
+  },
+  "dependencies": {
+    "@jupyterlab/application": "4.6.7",
+    "@kitspike/workbench": "file:packages/workbench",
+    "@lumino/application": "2.4.12",
+    "@lumino/commands": "2.3.4",
+    "@lumino/coreutils": "2.2.3",
+    "@lumino/messaging": "2.0.5",
+    "@lumino/signaling": "2.1.6",
+    "@lumino/virtualdom": "2.0.5",
+    "@lumino/widgets": "2.11.0",
+    "react": "18.3.1",
+    "react-aria-components": "1.23.0",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@rspack/cli": "2.3.6",
+    "@rspack/core": "2.3.6",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
+    "typescript": "7.0.2"
+  }
+}

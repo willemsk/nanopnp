@@ -1,0 +1,75 @@
+{
+  "host": {
+    "handLines": {
+      "ts": 479,
+      "tsx": 243,
+      "css": 124,
+      "html": 9,
+      "total": 855
+    },
+    "built": {
+      "files": 19,
+      "bytes": 1250041,
+      "gzip": 354345
+    }
+  },
+  "plugins": {
+    "fields": {
+      "handLines": {
+        "py": 14,
+        "ts": 13,
+        "tsx": 99,
+        "total": 126
+      },
+      "built": {
+        "files": 8,
+        "bytes": 4870436,
+        "gzip": 1491743
+      }
+    },
+    "table": {
+      "handLines": {
+        "py": 14,
+        "ts": 73,
+        "total": 87
+      },
+      "built": {
+        "files": 5,
+        "bytes": 14757,
+        "gzip": 6402
+      }
+    },
+    "volume": {
+      "handLines": {
+        "py": 14,
+        "ts": 155,
+        "total": 169
+      },
+      "built": {
+        "files": 6,
+        "bytes": 890964,
+        "gzip": 238762
+      }
+    }
+  },
+  "npm": {
+    "package-lock.json": 168,
+    "plugins/fields/package-lock.json": 171,
+    "plugins/table/package-lock.json": 164,
+    "plugins/volume/package-lock.json": 215
+  },
+  "hostDependencies": [
+    "@jupyterlab/application",
+    "@kitspike/workbench",
+    "@lumino/application",
+    "@lumino/commands",
+    "@lumino/coreutils",
+    "@lumino/messaging",
+    "@lumino/signaling",
+    "@lumino/virtualdom",
+    "@lumino/widgets",
+    "react",
+    "react-aria-components",
+    "react-dom"
+  ]
+}

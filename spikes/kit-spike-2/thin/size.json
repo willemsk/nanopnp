@@ -1,0 +1,70 @@
+{
+  "host": {
+    "handLines": {
+      "tsx": 418,
+      "css": 131,
+      "ts": 577,
+      "html": 12,
+      "total": 1138
+    },
+    "built": {
+      "files": 3,
+      "bytes": 711292,
+      "gzip": 206333
+    }
+  },
+  "plugins": {
+    "fields": {
+      "handLines": {
+        "py": 11,
+        "css": 17,
+        "tsx": 144,
+        "total": 172
+      },
+      "built": {
+        "files": 2,
+        "bytes": 4866780,
+        "gzip": 1484026
+      }
+    },
+    "table": {
+      "handLines": {
+        "py": 11,
+        "ts": 69,
+        "total": 80
+      },
+      "built": {
+        "files": 1,
+        "bytes": 2292,
+        "gzip": 1115
+      }
+    },
+    "volume": {
+      "handLines": {
+        "py": 11,
+        "ts": 184,
+        "total": 195
+      },
+      "built": {
+        "files": 1,
+        "bytes": 873959,
+        "gzip": 232406
+      }
+    }
+  },
+  "npm": {
+    "package-lock.json": 95,
+    "plugins/fields/package-lock.json": 70,
+    "plugins/table/package-lock.json": 63,
+    "plugins/volume/package-lock.json": 123
+  },
+  "hostDependencies": [
+    "@lumino/commands",
+    "@lumino/messaging",
+    "@lumino/virtualdom",
+    "@lumino/widgets",
+    "react",
+    "react-aria-components",
+    "react-dom"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "candidate": "thin",
+  "url": "http://127.0.0.1:8822/",
+  "phase": "base",
+  "when": "2026-12-04T21:18:28.725Z",
+  "base": {
+    "plugins": [
+      "fields"
+    ],
+    "noTable": true,
+    "noVolume": true,
+    "mapOpens": true
+  }
+}

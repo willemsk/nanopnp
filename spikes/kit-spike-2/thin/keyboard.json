@@ -1,0 +1,16 @@
+{
+  "actions": {
+    "open-map": [{ "press": "F6" }, { "press": "F6" }, { "press": "F6" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "Enter" }],
+    "open-cut": [{ "press": "Control+k" }, { "type": "open cut" }, { "press": "Enter" }],
+    "split-right": [{ "press": "Control+k" }, { "type": "split right" }, { "press": "Enter" }],
+    "set-cut": [{ "press": "Alt+z" }, { "type": "$Z" }, { "press": "Enter" }],
+    "move-tab": [{ "press": "Control+k" }, { "type": "move view" }, { "press": "Enter" }],
+    "split-down": [{ "press": "Control+k" }, { "type": "split down" }, { "press": "Enter" }],
+    "resize": [{ "press": "Shift+Tab" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }],
+    "open-table": [{ "press": "Control+k" }, { "type": "open table" }, { "press": "Enter" }],
+    "close-view": [{ "press": "Control+k" }, { "type": "close view" }, { "press": "Enter" }],
+    "open-volume": [{ "press": "Control+k" }, { "type": "open 3d" }, { "press": "Enter" }],
+    "toggle-theme": [{ "press": "Alt+Shift+T" }],
+    "open-map-b": [{ "press": "F6" }, { "press": "F6" }, { "press": "F6" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowRight" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "Enter" }]
+  }
+}

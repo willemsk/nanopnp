@@ -1,0 +1,10 @@
+node_modules/
+dist/
+demo/
+.venv/
+.build-venv/
+wheels/
+static/
+lib/
+*.log
+*.pid

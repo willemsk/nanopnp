@@ -1,0 +1,403 @@
+{
+  "candidate": "thin",
+  "url": "http://127.0.0.1:8822/",
+  "phase": "full",
+  "when": "2026-12-04T21:18:31.656Z",
+  "plugins": [
+    {
+      "name": "fields",
+      "version": "0.1.0"
+    },
+    {
+      "name": "table",
+      "version": "0.1.0"
+    },
+    {
+      "name": "volume",
+      "version": "0.1.0"
+    }
+  ],
+  "commands": [
+    "workspace:split-right",
+    "workspace:split-down",
+    "workspace:move-next",
+    "workspace:close",
+    "workspace:activate",
+    "app:toggle-theme",
+    "app:palette",
+    "app:edit-cut",
+    "app:next-region",
+    "app:previous-region",
+    "fields:open-map",
+    "fields:open-cut",
+    "table:open",
+    "volume:open",
+    "volume:play",
+    "volume:stop"
+  ],
+  "light": {
+    "theme": "light",
+    "actions": [
+      {
+        "action": "open-map",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "open-cut",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "split-right",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "set-cut",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "move-tab",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "split-down",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "resize",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "div",
+          "role": "separator"
+        }
+      },
+      {
+        "action": "open-table",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "close-view",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "open-volume",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "toggle-theme",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      }
+    ],
+    "audits": [
+      {
+        "state": "empty",
+        "violations": []
+      },
+      {
+        "state": "two groups",
+        "violations": []
+      },
+      {
+        "state": "with table",
+        "violations": []
+      },
+      {
+        "state": "with volume",
+        "violations": []
+      }
+    ],
+    "dock": {
+      "tabs": 2,
+      "tabsWired": 2,
+      "separators": 1,
+      "separatorsGood": 1,
+      "closes": 2,
+      "closesGood": 2,
+      "tabsWithNestedControl": 0
+    },
+    "separator": {
+      "found": true,
+      "orientation": "vertical",
+      "moved": true,
+      "valueNowAfter": "57"
+    },
+    "regions": {
+      "forward": {
+        "reached": [
+          "workspace",
+          "bottom",
+          "title",
+          "activity",
+          "tree",
+          "properties"
+        ],
+        "presses": 9
+      },
+      "backward": {
+        "reached": [
+          "tree",
+          "activity",
+          "title",
+          "bottom",
+          "workspace",
+          "properties"
+        ],
+        "presses": 14
+      }
+    }
+  },
+  "dark": {
+    "theme": "dark",
+    "actions": [
+      {
+        "action": "open-map",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "open-cut",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "split-right",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "set-cut",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "input",
+          "role": null
+        }
+      },
+      {
+        "action": "move-tab",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "split-down",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "resize",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "div",
+          "role": "separator"
+        }
+      },
+      {
+        "action": "open-table",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "close-view",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      },
+      {
+        "action": "open-volume",
+        "ok": true,
+        "error": null,
+        "focus": {
+          "kept": true,
+          "ring": true,
+          "tag": "li",
+          "role": "tab"
+        }
+      }
+    ],
+    "audits": [
+      {
+        "state": "empty",
+        "violations": []
+      },
+      {
+        "state": "two groups",
+        "violations": []
+      },
+      {
+        "state": "with table",
+        "violations": []
+      },
+      {
+        "state": "with volume",
+        "violations": []
+      }
+    ],
+    "dock": {
+      "tabs": 2,
+      "tabsWired": 2,
+      "separators": 1,
+      "separatorsGood": 1,
+      "closes": 2,
+      "closesGood": 2,
+      "tabsWithNestedControl": 0
+    }
+  },
+  "volume": {
+    "drew": true,
+    "movedThroughGroups": true,
+    "mounts": 1,
+    "sameCanvas": true,
+    "contextLost": false,
+    "framesWhilePlaying": 100,
+    "framesPerSecond": 24.7,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "outside": {
+    "themeFlipped": true,
+    "viewOpened": true,
+    "commands": 16
+  },
+  "response": {
+    "counted": 20,
+    "lost": 0,
+    "medianMs": 121.5,
+    "p95Ms": 131.8
+  },
+  "tabs": {
+    "openedA": true,
+    "openedB": true,
+    "keptA": true,
+    "keptB": true
+  },
+  "restore": {
+    "groups": true,
+    "sizes": true,
+    "cut": true,
+    "activeView": true,
+    "remounted": true
+  },
+  "push": {
+    "idleRequestsIn10s": 0,
+    "idleRequests": [],
+    "runningAtStart": true,
+    "solvedWithin2s": true
+  }
+}

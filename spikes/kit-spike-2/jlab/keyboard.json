@@ -1,0 +1,16 @@
+{
+  "actions": {
+    "open-map": [{ "press": "Alt+1" }, { "press": "ArrowDown" }, { "press": "ArrowRight" }, { "press": "ArrowDown" }, { "press": "Enter" }],
+    "open-cut": [{ "press": "Alt+Shift+C" }],
+    "split-right": [{ "press": "Alt+Shift+ArrowRight" }],
+    "set-cut": [{ "press": "Alt+3" }, { "type": "$Z" }, { "press": "Enter" }],
+    "move-tab": [{ "press": "Alt+Shift+M" }],
+    "split-down": [{ "press": "Alt+Shift+ArrowDown" }],
+    "resize": [{ "press": "Alt+Shift+Equal" }],
+    "open-table": [{ "press": "Alt+Shift+T" }],
+    "close-view": [{ "press": "Alt+Shift+W" }],
+    "open-volume": [{ "press": "Alt+Shift+V" }],
+    "toggle-theme": [{ "press": "Alt+Shift+L" }],
+    "open-map-b": [{ "press": "Alt+1" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowRight" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "Enter" }]
+  }
+}

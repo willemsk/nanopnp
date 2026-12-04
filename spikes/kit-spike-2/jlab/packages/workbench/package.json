@@ -1,0 +1,10 @@
+{
+  "name": "@kitspike/workbench",
+  "version": "0.1.0",
+  "description": "The workbench service's token, shared by the host and every plugin.",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "sideEffects": false,
+  "dependencies": { "@lumino/coreutils": "2.2.3" }
+}
