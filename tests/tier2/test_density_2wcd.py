@@ -1,4 +1,4 @@
-"""VER-49 and VER-50 on the vendored 2WCD through stages 1 to 3."""
+"""VER-49 and VER-50 on the vendored 2WCD through stages 1 to 3; its polar hydrogens to stage 4."""
 
 from __future__ import annotations
 
@@ -16,6 +16,9 @@ import pytest
 from nanopnp import Case, Session
 from nanopnp.density.map import PAYLOAD_NAME as DENSITY_PAYLOAD
 from nanopnp.density.map import DensityMap
+from nanopnp.geometry.contour import PAYLOAD_NAME as CONTOUR_PAYLOAD
+from nanopnp.geometry.profile import load_profile
+from nanopnp.geometry.region import distance_to_loop
 from nanopnp.io.store import Store
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
@@ -115,6 +118,87 @@ print(json.dumps({
     "shape": result.artefacts["density"].summary["grid"]["shape_zyx"],
 }))
 """
+
+
+_CONTOUR_CASE = """\
+schema: nanopnp/case/v0.8
+name: 2wcd-polar-{atoms}-{tag}
+structure:
+  source: {{path: {pdb}}}
+  symmetry: {{point_group: C12}}
+geometry: {{density: {{grid_spacing_nm: {spacing}, atoms: {atoms}}}}}
+{charge}electrolyte:
+  species: [{{name: Na+, z: +1}}, {{name: Cl-, z: -1}}]
+  concentration_M: 0.15
+  parameters: willems2020_nacl
+boundary_conditions: {{bias_V: 0.05, ground: cis}}
+physics: {{model: epnp-ns, solid_permittivities: {{protein: 20.0, membrane: 3.2}}}}
+"""
+
+# Example 07's charge block, its defaults spelled out.
+_CHARGE = "charge: {ph: 7.5, forcefield: CHARMM, titration: propka}\n"
+
+POLAR_SPACINGS_NM = (0.05, 0.025)
+
+# D9's mark: the default simplification tolerance, the contour's own resolution.
+POLAR_MARK_NM = 0.02
+
+
+def _profile_distance_nm(first: np.ndarray, second: np.ndarray) -> float:
+    return max(
+        float(distance_to_loop(first, second).max()),
+        float(distance_to_loop(second, first).max()),
+    )
+
+
+@pytest.mark.slow
+def test_ver49_aliased_polar_hydrogens_move_the_2wcd_profile_within_the_simplify_tolerance(
+    prepared_2wcd: Prepared2WCD,
+    seeded_protonated_2wcd: Callable[[Path], Path],
+    tmp_path: Path,
+) -> None:
+    store = Store(seeded_protonated_2wcd(tmp_path / "store"))
+    profiles: dict[tuple[str, float], np.ndarray] = {}
+    for atoms in ("protonated", "as_loaded"):
+        for spacing in POLAR_SPACINGS_NM:
+            tag = f"{spacing:.3f}".replace(".", "p")
+            case = tmp_path / f"{atoms}-{tag}.case.yaml"
+            case.write_text(
+                _CONTOUR_CASE.format(
+                    pdb=prepared_2wcd.path,
+                    spacing=spacing,
+                    atoms=atoms,
+                    tag=tag,
+                    charge=_CHARGE if atoms == "protonated" else "",
+                ),
+                encoding="utf-8",
+            )
+            result = Session(store, write=False).run(Case.load(case), upto="contour")
+            contour = result.artefacts["contour"]
+            profiles[atoms, spacing] = load_profile(contour.payload[CONTOUR_PAYLOAD]).as_array()
+            logger.info(
+                "2WCD %s at %.3f nm: %d vertices, hydrogens %s; stage times %s s",
+                atoms,
+                spacing,
+                contour.summary["vertex_count"],
+                result.artefacts["density"].summary["hydrogens"],
+                {record.name: round(record.seconds, 1) for record in result.stages},
+            )
+
+    coarse, fine = POLAR_SPACINGS_NM
+    protonated = _profile_distance_nm(profiles["protonated", coarse], profiles["protonated", fine])
+    as_loaded = _profile_distance_nm(profiles["as_loaded", coarse], profiles["as_loaded", fine])
+    logger.info(
+        "2WCD profile moved from %.3f to %.3f nm: protonated %.4f nm, as loaded %.4f nm, "
+        "excess %.4f nm against %.3f nm",
+        coarse,
+        fine,
+        protonated,
+        as_loaded,
+        protonated - as_loaded,
+        POLAR_MARK_NM,
+    )
+    assert protonated - as_loaded <= POLAR_MARK_NM
 
 
 @pytest.mark.slow
