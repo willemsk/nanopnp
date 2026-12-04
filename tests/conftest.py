@@ -7,6 +7,7 @@ import math
 import os
 import pickle
 import shutil
+import subprocess
 import sys
 import warnings
 from collections.abc import Callable, Iterator, Mapping
@@ -29,6 +30,15 @@ from nanopnp.validation.charged_tube import (
     CHARGED_TUBE_SECOND_FRAME_E,
     write_charged_tube,
     write_parallelogram_profile,
+)
+from nanopnp.validation.ledger import (
+    LEDGER_SCHEMA,
+    RECORD_COMMAND,
+    LedgerFile,
+    Measurement,
+    compare,
+    read_ledger,
+    write_ledger,
 )
 
 # Make ``tests.conftest`` name this module, so both import paths share its fixtures.
@@ -993,6 +1003,93 @@ def number_stability(record_property: Callable[[str, object], None]) -> NumberSt
     return NumberStability(record_property)
 
 
+LEDGER_FILE = Path(__file__).parent / "data" / "ledger.json"
+
+LEDGER_RECORD = "NANOPNP_RECORD_LEDGER"
+
+LEDGER_PROPERTY = "ledger"
+
+_stored_ledger: list[LedgerFile] = []
+
+
+def _read_stored_ledger() -> LedgerFile:
+    if not _stored_ledger:
+        if not LEDGER_FILE.is_file():
+            pytest.fail(
+                f"{LEDGER_FILE} is missing ({LEDGER_SCHEMA}); record it with `{RECORD_COMMAND}`",
+                pytrace=False,
+            )
+        _stored_ledger.append(read_ledger(LEDGER_FILE))
+    return _stored_ledger[0]
+
+
+Ledger = Callable[[str, str, str, float, float], None]
+
+
+@pytest.fixture
+def ledger(
+    request: pytest.FixtureRequest, record_property: Callable[[str, object], None]
+) -> Ledger:
+    test = request.node.nodeid
+
+    def measure(case: str, quantity: str, kind: str, value: float, limit: float) -> None:
+        measurement = Measurement.model_validate(
+            {
+                "case": case,
+                "test": test,
+                "quantity": quantity,
+                "kind": kind,
+                "value": float(value),
+                "limit": float(limit),
+            }
+        )
+        record_property(LEDGER_PROPERTY, measurement.model_dump())
+        if os.environ.get(LEDGER_RECORD):
+            if os.environ.get("CI"):
+                pytest.fail(f"{LEDGER_RECORD} is refused under CI: a gate never records itself")
+            if not sys.platform.startswith("linux"):
+                pytest.fail(f"{LEDGER_RECORD} records on Linux alone, the ledger's platform")
+            return
+        message = compare(_read_stored_ledger(), measurement)
+        if message is not None:
+            pytest.fail(message, pytrace=False)
+
+    return measure
+
+
+def pytest_itemcollected(item: pytest.Item) -> None:
+    if LEDGER_PROPERTY in getattr(item, "fixturenames", ()):
+        item.add_marker(pytest.mark.ledger)
+
+
+def _write_recorded_ledger(terminalreporter: pytest.TerminalReporter, path: Path) -> None:
+    measurements: list[Measurement] = []
+    for reports in terminalreporter.stats.values():
+        for report in reports:
+            if getattr(report, "when", None) != "call":
+                continue
+            for name, value in getattr(report, "user_properties", ()):
+                if name == LEDGER_PROPERTY:
+                    measurements.append(Measurement.model_validate(value))
+    terminalreporter.section("verification ledger")
+    failed = len(terminalreporter.stats.get("failed", ())) + len(
+        terminalreporter.stats.get("error", ())
+    )
+    if failed:
+        terminalreporter.write_line(f"{path} not written: {failed} tests failed or erred")
+        return
+    if not measurements:
+        terminalreporter.write_line(f"{path} not written: no test measured a case")
+        return
+    from nanopnp.validation.stability import environment
+
+    commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    write_ledger(path, environment(), commit, measurements)
+    terminalreporter.write_line(f"{path}: {len(measurements)} measurements, on {commit[:12]}")
+
+
 def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
     largest: dict[str, tuple[float, str, str]] = {}
     for reports in terminalreporter.stats.values():
@@ -1011,3 +1108,6 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
             terminalreporter.write_line(
                 f"{walk}: {mode}, largest relative drift {drift:.3e} ({quantity})"
             )
+    recorded = os.environ.get(LEDGER_RECORD)
+    if recorded and not hasattr(terminalreporter.config, "workerinput"):
+        _write_recorded_ledger(terminalreporter, Path(recorded))

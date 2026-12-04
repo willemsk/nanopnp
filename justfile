@@ -68,6 +68,10 @@ clause id:
 gate log=(env("TMPDIR", "/tmp") / "nanopnp-gate.log"):
     status=0; .claude/hooks/gate.sh run > "$1" 2>&1 || status=$?; echo "exit $status" >> "$1"; exit $status
 
+# Record the verification ledger into tests/data/ledger.json (FR-45); on Linux, never under CI
+ledger:
+    NANOPNP_RECORD_LEDGER=tests/data/ledger.json OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run pytest -m ledger -n auto --dist loadfile
+
 # The core's Gate and push, steps 1 to 6, into a log whose last lines are "land: …" and "exit <status>";
 # an agent starts it in the background. `just land <log> --lease <sha>` pushes a branch rewritten on main;
 # `just land <log> --onto-main` brings a branch behind main up to date, repairing what it can: the log
