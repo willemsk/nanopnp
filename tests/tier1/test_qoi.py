@@ -54,8 +54,8 @@ def test_num27_transport_number_is_undefined_at_zero_current() -> None:
 
 
 def test_num27_transport_number_near_the_reversal_potential_is_null_not_huge() -> None:
-    # Unequal reservoirs at E_rev: species currents of 2.4e-10 A cancel to a 5e-26 A total,
-    # VER-95's pore, and t+ would read about 5e15, a ratio over round-off, as a selectivity.
+    # Unequal reservoirs at E_rev: species currents of 2.4e-10 A cancel to a 5e-26 A total on
+    # the reversal search's pore, and t+ would read about 5e15, a ratio over round-off.
     species = 2.416e-10
     assert resolved_transport_number({"Na": species, "Cl": -species + 5.0e-26}, ["Na"]) is None
     assert resolved_transport_number({"Na": species, "Cl": -species}, ["Na"]) is None
@@ -65,6 +65,9 @@ def test_num27_transport_number_near_the_reversal_potential_is_null_not_huge() -
     total = 2.0 * TRANSPORT_NUMBER_FLOOR * species * 1.01
     near = {"Na": species, "Cl": -species + total}
     assert resolved_transport_number(near, ["Na"]) == pytest.approx(species / total, rel=1e-12)
+    # Just below it the floor is of the summed species currents, not of the largest one.
+    below = 2.0 * TRANSPORT_NUMBER_FLOOR * species * 0.99
+    assert resolved_transport_number({"Na": species, "Cl": -species + below}, ["Na"]) is None
     zero_bias = {"Na": 3.0e-10, "Cl": -1.0e-10}
     assert resolved_transport_number(zero_bias, ["Na"]) == pytest.approx(1.5, rel=1e-15)
     assert resolved_transport_number(CURRENTS, ["Na"]) == transport_number(CURRENTS, ["Na"])
