@@ -52,6 +52,13 @@ commit gate run on their trees. [verified][^probe]
   Two worktrees with their environments took about 2 GB of the session's disk; most of each `.venv`
   is linked from uv's cache.
 
+### Foreground is not assured
+
+The same session started the project agent `np-reviewer` twice: once with no `run_in_background`,
+and once with `run_in_background: false` and `effort: "medium"`. Both came back at once as
+"Async agent launched successfully", and their replies arrived later as messages. So a session that
+starts two lane workers waits for both completion notices before it joins. [verified][^bg]
+
 ### Two commit gates at once
 
 The commit gate's development selection, Tier 1 with `-n auto` on the host's 4 cores, took **233 s**
@@ -60,6 +67,9 @@ The tests share the cores, so lanes save little of the gates' time; what they sa
 working time between gates. A third lane would slow each gate further, so a build runs at most two
 (RUL-p722-3).
 
+[^bg]: The `Agent` calls of 4 December 2026 that reviewed pull request 722, Claude Code 2.1.336 on
+    the cloud host, in auto mode: the tool's result for each was an async launch with an output
+    file, and each reply came back as the agent's hand-back message.
 [^probe]: Two agents of 4 December 2026 on the claude.ai cloud host (Linux, 4 cores, 15 GB), Claude
     Code 2.1.336, on Haiku 5.5, started in one message with `isolation: "worktree"` at commit
     `18360d6`. Each listed its worktree, tried a Markdown commit (refused at the gate's `pytest
