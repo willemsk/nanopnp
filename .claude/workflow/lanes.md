@@ -56,25 +56,30 @@ A chore estimates the same way, from its own pieces, and says in its PR body why
 
 ## What the plan writes
 
-- A row of `### Decisions`: `Lanes | serial, or lanes A (items k to l) and B (items m to n), joined A
-  then B | the two estimates in minutes, and which point of "Can it be split" fails where serial;
-  ruled by the author (RUL-p722-1) and decided by the plan`.
-- Each lane item's executor: `**Executor:** np-builder, lane A`. After the last lane item, a join
-  item: `- [ ] <j>. Join lanes A and B (D<k>); done when both lanes' commits are on the branch and it
-  lands. **Executor:** main`.
+- A row of `### Decisions`: `D<k>. Lanes | serial, or lanes A (items k to l) and B (items m to n),
+  joined A then B | the two estimates in minutes, and which point of "Can it be split" fails where
+  serial; ruled by the author (RUL-p722-1) and decided by the plan`.
+- Each lane item's executor: `**Executor:** np-builder, lane A`. A lane worker is the build's own
+  agent and model, so an item that `np-plan/wp.md` keeps `main` may go in a lane. After the last
+  lane item, a join item: `- [ ] <j>. Join lanes A and B (D<k>); done when both lanes' commits are on
+  the branch and it lands. **Executor:** main`.
 - In `### Implementation details`, a table: lane, items, the files it writes, its test files.
 
 ## The fan-out
 
-When the first unticked item is a lane item, and the tree is clean:
+When the first unticked item is a lane item, the join item is unticked, and the tree is clean:
 
-1. Note the base, `git rev-parse HEAD`: each worktree starts from it.
+1. Note the base, `git rev-parse HEAD`, after the last commit before the fan-out (under `/np-carry`,
+   the hand-off note's): each worker builds on it. A worktree that `git worktree list` still shows
+   under `.claude/worktrees/` is a fan-out cut short: remove it and its branch as *The join*'s step 4
+   does, and build its lane again.
 2. Start one `np-builder` per lane, both in one message, in the foreground, each with
    `isolation: "worktree"` and the prompt:
 
    ```text
-   Build lane <L> of WP<n> (or: of the chore of PR <pr>) as a lane worker. Read .claude/workflow/lanes.md, *A lane worker*, then
-   the plan <path>, items <k> to <l>, and build them. The base is <sha>.
+   Build lane <L> of WP<n> (or: of the chore on branch <branch>) as a lane worker. Read
+   .claude/workflow/lanes.md, *A lane worker*, then the plan <path>, items <k> to <l>, and build
+   them. The base is <sha>.
    ```
 
    A chore has no plan: its prompt names, in place of the plan's items, the lane's pieces in order,
@@ -83,38 +88,49 @@ When the first unticked item is a lane item, and the tree is clean:
    prompts (`helper.md`); the main session starts them as step 2 says, and passes both replies
    unchanged to a fresh `np-builder`, which joins.
 
+A host whose `Agent` cannot start a worktree builds the lane items serially, lane A then B, and the
+join item only ticks.
+
 ## A lane worker
 
 You build one lane in your own worktree, and read neither `helper.md` nor a skill's `SKILL.md`.
 Follow `np-implement/wp.md`'s *How the work lands*, but:
 
-- Run `uv sync --all-extras --frozen` first: a fresh worktree's `.venv` lacks the extras, and the
+- First, where `git rev-parse HEAD` is not the base your prompt names, run `git reset --hard <base>`:
+  the worktree holds nothing of yours yet, and the join takes `<base>..<your branch>`.
+- Run `uv sync --all-extras --frozen` next: a fresh worktree's `.venv` lacks the extras, and the
   commit gate fails without them.
-- Write only your lane's files. Tick nothing, and edit neither the plan, the stream's page nor any
-  file the split gives the join.
+- Read the plan's *Implementation details* for your items and its lanes' table, and each clause an
+  item cites when the item starts (`uv run .claude/scripts/clause.py <ID>`).
+- Write only your lane's files. Tick nothing, update no task, and edit neither the plan, the stream's
+  page nor any file the split gives the join: a record an item makes there, a log or changelog note
+  or an Outcome, goes in your reply for the join to write.
 - One commit per item under the commit hook, its subject ending `(WP<n> item <k>)`; for a chore, a
   conventional subject. Never push, land, rebase or merge. Use plain git commands: the worktree's
   guard refuses a compound one.
 - An item that needs a file outside your lane or a choice the plan does not make: commit what
   passes, and stop.
 - Reply with `LANE <L>`, your branch (`git branch --show-current`), your worktree's path, each commit
-  by short sha and subject, the checks you ran, and any item you stopped on and why. Nothing else.
+  by short sha and subject, the checks you ran, the records the join is to write, and any item you
+  stopped on and why. Nothing else.
 
 ## The join
 
 In the package's checkout, by the session that runs `/np-implement` or `/np-chore`, or under
 `/np-carry` a fresh `np-builder`:
 
-1. For each lane, in the plan's order: `git cherry-pick <base>..<its branch>`. A conflict means the
-   split missed a shared file: resolve it by hand and name the files in the join's commit body, or a
-   chore's PR body; the ship's review, or the chore's, reads it.
+1. For each lane with a commit, in the plan's order: `git cherry-pick <base>..<its branch>`. A
+   conflict means the split missed a shared file: resolve it by hand and name the files in the join's
+   commit body, or a chore's PR body; the ship's review, or the chore's, reads it.
 2. Run the lanes' test files together once, where they take under about 4 minutes; the land's push
    gate runs the rest on the joined tree.
 3. Tick each joined lane item and the join item in one commit, `docs: join lanes A and B (WP<n> item
-   <j>)`. An item a worker stopped on stays unticked and is built serially after the join. A chore
-   ticks nothing, and makes a piece a worker stopped on itself after the join.
-4. Remove each worktree and its branch: `git worktree remove --force <path>`, `git branch -D
-   <branch>`. An agent's changed worktree is not removed for you.
+   <j>)`, with the records the workers' replies hand to the join. An item a worker stopped on stays
+   unticked and is built serially after the join, as `main`. A chore ticks nothing, and makes a piece
+   a worker stopped on itself after the join.
+4. Remove each worktree and its branch: `git worktree remove --force --force <path>`, `git branch -D
+   <branch>`. An agent's changed worktree is not removed for you, and is locked: one `--force` is
+   refused.
 5. Land (the core's *Gate and push*); a helper of `/np-carry` hands back `DONE` with `land: yes`.
 
 The PR's **Measured** names the lanes and their two estimates beside the measured build, so that

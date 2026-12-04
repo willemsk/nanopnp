@@ -30,9 +30,10 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
    whether it is built in parallel lanes where they pay, as `.claude/workflow/lanes.md`'s *The
    question* says. On "Lanes where they pay", split the change into its pieces and judge the split
    by that file's *Can it be split* and *Does it pay*; where it holds, build the lanes by its *The
-   fan-out* and *The join*, this session joining. Make the change. A change to specified behaviour edits its clause in the same commit
-   (`CLAUDE.md`); `src/` changes keep the test scope (§8.2.13 N1) and, for a public-surface break,
-   its changelog note, `changelog.d/<name>.md`. A choice for the author follows
+   fan-out* and *The join*, this session joining. Then make the change, through the lanes where they
+   hold. A change to specified behaviour edits its clause in the same commit (`CLAUDE.md`); `src/`
+   changes keep the test scope (§8.2.13 N1) and, for a public-surface break, its changelog note,
+   `changelog.d/<name>.md`. A choice for the author follows
    `.claude/workflow/author.md`. A ruling goes to the chore's own record,
    `specification/history/pr<pr>-<slug>.md`, its rulings `RUL-p<pr>-<k>` (`np-plan/rulings.md`); a
    review item is `REV-p<pr>-<k>` and a review report `docs/code_reviews/pr<pr>.md`, `<pr>` the
