@@ -6,6 +6,7 @@ import functools
 import itertools
 import logging
 import math
+from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -174,9 +175,17 @@ def unstabilised_rates(unstabilised_errors: dict[str, list[float]]) -> dict[str,
 # NUM-14
 def test_ver42_the_stabilised_mode_loses_an_order_and_no_more(
     streamline_rates: dict[str, list[float]],
+    ledger: Callable[[str, str, str, float, float], None],
 ) -> None:
     for name in _transport_fields(_mms_model(MMS_GATED_MODE)):
         rates = streamline_rates[name]
+        ledger(
+            "VER-42",
+            f"{MMS_GATED_MODE} {name} order",
+            "order",
+            min(rates),
+            STABILISED_RATE_FLOOR,
+        )
         assert min(rates) > STABILISED_RATE_FLOOR, (
             f"{name}: observed rates {rates} fall below the {STABILISED_RATE_FLOOR} floor, "
             "which is one order short of VER-18's own rate; a rate this low usually means "
@@ -187,9 +196,11 @@ def test_ver42_the_stabilised_mode_loses_an_order_and_no_more(
 # PHY-22
 def test_ver42_the_unstabilised_mode_on_the_same_meshes_still_gives_ver18s_rate(
     unstabilised_rates: dict[str, list[float]],
+    ledger: Callable[[str, str, str, float, float], None],
 ) -> None:
     for name in _transport_fields(_mms_model("none")):
         rates = unstabilised_rates[name]
+        ledger("VER-42", f"none {name} order", "order", min(rates), 2.8)
         assert min(rates) > 2.8, f"{name}: observed rates {rates} fall short of P2"
 
 

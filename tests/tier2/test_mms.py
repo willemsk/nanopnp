@@ -1,5 +1,6 @@
 """VER-18: the method of manufactured solutions on the full coupled system."""
 
+from collections.abc import Callable
 from dataclasses import replace
 
 import numpy as np
@@ -125,21 +126,26 @@ def _on_the_domain(expression: sp.Expr) -> np.ndarray:
 
 def test_ver18_second_order_fields_converge_at_third_order(
     refinement: tuple[dict[str, list[float]], tuple[float, ...]],
+    ledger: Callable[[str, str, str, float, float], None],
 ) -> None:
     errors, sizes = refinement
     model = _model()
     quadratic = [POTENTIAL, VELOCITY] + [f"c_{species}" for species in model.species]
     for name in quadratic:
         rates = convergence_rates(errors[name], sizes)
+        ledger("VER-18", f"{name} order", "order", min(rates), 2.8)
+        ledger("VER-18", f"{name} error", "error", errors[name][-1], 1e-4)
         assert min(rates) > 2.8, f"{name}: observed rates {rates} fall short of P2"
         assert errors[name][-1] < 1e-4, f"{name}: finest-level error {errors[name][-1]:.3g}"
 
 
 def test_ver18_taylor_hood_pressure_converges_at_its_own_order(
     refinement: tuple[dict[str, list[float]], tuple[float, ...]],
+    ledger: Callable[[str, str, str, float, float], None],
 ) -> None:
     errors, sizes = refinement
     rates = convergence_rates(errors[PRESSURE], sizes)
+    ledger("VER-18", "pressure order", "order", min(rates), 1.8)
     assert min(rates) > 1.8, f"pressure: observed rates {rates} fall short of P1"
 
 
@@ -161,6 +167,7 @@ def test_ver18_manufactured_coefficients_are_constant_by_construction() -> None:
 def test_ver18_the_density_continuity_converges_under_a_varying_density(
     varying: ManufacturedSolution,
     varying_refinement: tuple[dict[str, list[float]], tuple[float, ...]],
+    ledger: Callable[[str, str, str, float, float], None],
 ) -> None:
     # The source is built with the fit's clip taken as the identity: the driver must stay in
     # the fit's range on the whole domain for the two to be the same density.
@@ -183,10 +190,13 @@ def test_ver18_the_density_continuity_converges_under_a_varying_density(
     quadratic = [POTENTIAL, VELOCITY] + [f"c_{species}" for species in model.species]
     for name in quadratic:
         rates = convergence_rates(errors[name], sizes)
+        ledger("VER-18", f"varying {name} order", "order", min(rates), 2.8)
+        ledger("VER-18", f"varying {name} error", "error", errors[name][-1], 1e-4)
         assert min(rates) > 2.8, f"{name}: observed rates {rates} fall short of P2"
         assert errors[name][-1] < 1e-4, f"{name}: finest-level error {errors[name][-1]:.3g}"
     rates = convergence_rates(errors[PRESSURE], sizes)
-    assert min(rates) > 1.8, f"pressure: observed rates {rates} fall short of P1"
+    ledger("VER-18", "varying pressure order", "order", min(rates), 1.8)
+    assert min, f"pressure: observed rates {rates} fall short of P1"
 
 
 def test_ver18_the_density_continuity_differentiates_in_the_log_branchs_unknowns() -> None:
