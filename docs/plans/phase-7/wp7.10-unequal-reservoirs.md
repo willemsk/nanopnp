@@ -269,7 +269,7 @@ members' currents and `I′` the slope between the two that bracket the crossing
 - [ ] 8. `docs/guide/case-files.md`, `docs/guide/outputs.md`, `changelog.d/wp7.10.md`: the guides (D8); done
   when the code and review say so and `uv run just docs` passes. **Executor:** general-purpose on Sonnet, high
   effort
-- [ ] 9. A concept in `knowledge/02-electrokinetics-background/` and `knowledge/log.d/`: Planck's limit, the
+- [x] 9. A concept in `knowledge/02-electrokinetics-background/` and `knowledge/log.d/`: Planck's limit, the
   electrodes' term and the measured residual, `[tested: test_ver95_…]` (D8); done when the code and review say so.
   **Executor:** main
 
