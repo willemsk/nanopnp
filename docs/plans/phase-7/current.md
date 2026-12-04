@@ -1,25 +1,24 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.09 and WP7.18 merged, WP7.10 built, its review
-next.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.10 and WP7.18 merged.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The next package is built: each reservoir can hold its own salt, as a setting that is off
+**What changes.** The last package is merged: each reservoir can hold its own salt, as a setting that is off
 unless chosen, with the voltage applied between silver-chloride electrodes as in the laboratory. The program
 reports the reversal potential, searched on one run in about four solves or read from a voltage sweep, and the
 pore's conductance as the slope of current against voltage. On an uncharged pore at 1 and 3 molar it sits three
 parts in ten thousand of the junction's share from the textbook value, a gap that shrinks with salt. No stored
 number moves.
 
-**Cost.** The review and the merge.
+**Cost.** The next package's plan.
 
-**What could go wrong.** The review could find a fault in the search or the electrodes' term: the ship fixes it,
-and the check against the textbook value catches a wrong sign or a swapped reservoir.
+**What could go wrong.** The review fixed nine findings and left three as items; the check against the textbook value
+catches a wrong sign or a swapped reservoir.
 
-**Your call.** The pull request's merge, after its review.
+**Your call.** The next package's plan, and WP7.10's three open items.
 
 ## Position
 
@@ -34,10 +33,11 @@ and the check against the textbook value catches a wrong sign or a swapped reser
   [WP7.06](wp7.06-the-shells-numbers-into-the-library.md), [WP7.07](wp7.07-the-librarys-shape.md),
   [WP7.08](wp7.08-the-entry-points.md), [WP7.09](wp7.09-the-models-open-terms.md),
   [WP7.18](wp7.18-a-fields-name-in-the-physics-model.md)); REV-7.04-1 and REV-7.05-1 stay open for WP7.11,
-  REV-7.08-1 and REV-7.18-1 for Phase 8, REV-7.09-1 for Phase 12, and REV-7.18-3 is open.
-- **WP7.10, unequal reservoirs, is built** ([its plan](wp7.10-unequal-reservoirs.md);
+  REV-7.08-1, REV-7.18-1 and REV-7.10-1 for Phase 8, REV-7.09-1 for Phase 12, and REV-7.10-2, REV-7.10-3 and
+  REV-7.18-3 are open.
+- **WP7.10, unequal reservoirs, is merged** ([its plan](wp7.10-unequal-reservoirs.md);
   [the rulings](../../../specification/history/wp7.10-unequal-reservoirs.md), RUL-7.10-1 to RUL-7.10-3):
   `electrolyte.trans_concentration_M`, a deviation, off; Ag/AgCl electrodes (PHY-09's NOTE); the ladder's trans ramp
   (NUM-18's NOTE); `reversal_potential`, `reversal_crossing` and `slope_conductance` (NUM-27's NOTEs); VER-95.
-- **Next:** `/np-ship wp 7.10`; the author merges its pull request; then WP7.11's plan.
+- **Next:** WP7.11's plan (`/np-plan wp 7.11`).
 - **Waiting on the author, later:** the paper's figure data (the close).
