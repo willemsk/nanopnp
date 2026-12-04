@@ -9,7 +9,7 @@ Na⁺'s current on example 02, falling 4.25 times at `wall_h_nm` 0.1 (RUL-7.11-2
 `tests/tier2/test_wall_current.py`). `stage region` and `stage charge --field solid_fraction` export. NUM-16's floor
 and cap and NUM-08's 10⁻¹² are argued (`tests/tier2/test_ladder.py`); VER-03 holds published digits. The polar
 hydrogens add 0.0110 nm to 2WCD's profile against 0.02 nm (VER-49: `tests/tier2/test_density_2wcd.py`, `slow`). No
-stored key moves. Live: REV-285 stays `accepted` until the author opens three files in ParaView (RUL-7.11-3).
+stored key moves. REV-285 is `fixed` on a headless ParaView 5.13.3's reading of the exports (RUL-7.11-4; D8).
 
 Planned on 4 December 2026, on `453fa23`, under `/np-carry`: drafted by Fable 5.2 at high
 effort, finished on the author's rulings by Opus 5.5 at high effort. It inherits WP7.04's fields file and WP7.05's
@@ -27,8 +27,7 @@ solid can be exported too. Each run also states how much of each ion's current i
 pore's wall, where the model has none: a measure of how far to trust that map. Three numerical limits and three
 doubted statements get their written reasons, and one question about the density grid is measured.
 
-**Cost.** One carried session, three to four agent hours; your touches are three answers, two merges and ten
-minutes opening three files in ParaView. No stored number moves.
+**Cost.** One carried session, three to four agent hours; your touches were three answers and two merges. No stored number moves.
 
 **What could go wrong.** An exported file could differ from what the program reads: a test reads every exported
 field back, value for value. ParaView could not be run while planning; the library it reads files with could,
@@ -50,7 +49,7 @@ REV-45), a third-order field's export (REV-7.04-1), each ion's current density a
 
 **Pointers.** FR-28; IF-07's NOTE; §3.1's NOTE on a definition over a solved run; §5.3.3's NOTE on the
 solved-fields file; NUM-08; NUM-16; NUM-23; NUM-30; §6.4.1; VER-03; VER-33; VER-49; RUL-7.04-1; RUL-7.05-5;
-RUL-P7.1-8; RUL-7.11-1 to RUL-7.11-3. The plan's commit claims VER-96 and VER-97 and amends IF-07, the three NOTEs
+RUL-P7.1-8; RUL-7.11-1 to RUL-7.11-4. The plan's commit claims VER-96 and VER-97 and amends IF-07, the three NOTEs
 and two Appendix A rows; the build writes §6's derivations.
 
 ### Decisions
@@ -64,7 +63,7 @@ and two Appendix A rows; the build writes §6's derivations.
 | D5. The density's error at a wall | Sampling a run's fields also integrates each ion's current into the boundary `wall`, `2π∫|j_i·n| r ds`, zero in the model. The fields file and the export hold it as `wall_current_A`; `RunData` and `nanopnp export` give it over the ion's recorded current. It gates nothing | §3.1's NOTE; §5.3.3's NOTE; REV-7.05-1; RUL-7.05-5 turned down a caution, not a measurement. Ruled by the author (RUL-7.11-2) |
 | D6. Three tolerances | NUM-16's floor accepts a state at its residual's round-off, sparing the step a warm start onto a converged state takes. Mark: a ladder with the floor at zero converges with no forced step, each field within NUM-16's update measure of the shipped ladder's. Its cap: an increment of `V_T` changes a Boltzmann factor e-fold; measured, no mark. NUM-08 names its test's 10⁻¹², round-off on an exactly integrated polynomial | REV-225; AM2. RUL-P7.1-8: the marks are set here. Decided by the plan |
 | D7. Three doubted statements | §6.4.1 reads `h̃ = λ̃_D/5` as the coarser of NUM-30's two targets. VER-03's row gives each value to its published digits, and its tests hold half a unit of the last, or today's tolerance where tighter. The knowledge note's two measurements are made again and sourced, or go | REV-232. Every value holds the tighter test (Grounding). Decided by the plan |
-| D8. ParaView | The build records VTK 9.7.2's reading; the author opens item 7's three files in ParaView after it, as the pull request asks. REV-285 stays `accepted` until then | No session was permitted to run a headless ParaView. Ruled by the author (RUL-7.11-3) |
+| D8. ParaView | The build records VTK 9.7.2's reading; the author was to open item 7's three files in ParaView after it (RUL-7.11-3). At the ship the main session ran ParaView 5.13.3 headless on the exports, and the author closed REV-285 on that reading, so no file is opened by hand. REV-285 is `fixed` | The plan could not run a headless ParaView. Ruled by the author (RUL-7.11-3, replaced by RUL-7.11-4) |
 | D9. The polar hydrogens | 2WCD through stage 4 at `grid_spacing_nm` 0.05 and 0.025, `protonated` and `as_loaded`. Mark: the protonated pair's largest profile distance exceeds the hydrogen-free pair's by at most 0.02 nm, `simplify_tol_nm`'s default. One `slow` test, run once | REV-182; AV5. 0.025 nm is the finest grid the default tolerance admits. Decided by the plan |
 | D10. Lanes | Lanes A (items 1 to 4) and B (items 5 to 7), joined A then B | Serial 255 minutes, lanes 190. Ruled by the author (RUL-p722-1) and decided by the plan |
 
@@ -257,7 +256,7 @@ item 10's.
 **Item 7.** `docs/guide/outputs.md` (the export, the density and its limits, the wall share),
 `docs/guide/python.md`, `docs/guide/geometry.md` and `docs/guide/charge.md` (the two stage exports), example
 04's README, and a concept `knowledge/07-software-stack/exported-fields-in-vtk-and-paraview.md` with D3's and
-D8's readings and the three files the author opens: example 01's `fields_omega.xdmf` and
+D8's readings and the three files read: example 01's `fields_omega.xdmf` and
 `fields_omega_w.xdmf`, and a third-order run's `fields_omega_w.vtu`.
 
 **Item 9.** In `tests/tier2/test_density_2wcd.py`, `slow` and `nightly`: four walks to `contour`, as
@@ -338,7 +337,7 @@ largest of `distance_to_loop` taken both ways. It logs both distances and assert
   > (`phi_V`) and 1.4 × 10⁻⁹ (`c_Na+`), where the quadratic and the corners' mean differ by 3 × 10⁻³ at the
   > centroids. A cubic `.vtu` reads as type 69 with ten points a cell, its probe within 9.3 × 10⁻⁸. The surface
   > filter draws a quadratic cell as 1 and 4 triangles at subdivision levels 0 and 1, a cubic as 1, 9 and 36 at
-  > 0, 1 and 2. Example 01 at `elements: {phi: P3, c: P3}` runs in 7 s. REV-285 stays `accepted` (D8).
+  > 0, 1 and 2. Example 01 at `elements: {phi: P3, c: P3}` runs in 7 s. REV-285 closed on ParaView's own reading at the ship (RUL-7.11-4; D8).
 - [x] 8. Join lanes A and B (D10); done when both lanes' commits are on the branch and it lands.
   **Executor:** main
 
@@ -356,10 +355,10 @@ largest of `distance_to_loop` taken both ways. It logs both distances and assert
   > protonated density took 231 s and its reduction 222 s, on 630 × 545 × 545 nodes. The numbers are in
   > [the knowledge note](../../../knowledge/04-clya-geometry-and-charge/14-pdb2pqrs-residue-and-hydrogen-names-and-the-protonated-density.md).
   > Closes REV-182.
-- [x] 10. REV-41, REV-45, REV-182, REV-225, REV-232, REV-7.04-1 and REV-7.05-1 set `fixed`, REV-285 left
-  `accepted` (D8); Appendix A, `changelog.d/wp7.11.md`, the log notes; done when the land's push gate passes. **Executor:** main
+- [x] 10. REV-41, REV-45, REV-182, REV-225, REV-232, REV-7.04-1 and REV-7.05-1 set `fixed`, REV-285 closed
+  on ParaView's reading (D8; RUL-7.11-4); Appendix A, `changelog.d/wp7.11.md`, the log notes; done when the land's push gate passes. **Executor:** main
 
-  > **Outcome — seven items `fixed`, REV-285 `accepted`.** The join closed six, item 9 REV-182. Appendix A's rows,
+  > **Outcome — eight items `fixed`; REV-285 closed on ParaView's own reading (RUL-7.11-4).** ParaView 5.13.3, headless, read the exports as cells of type 22 and 69, with the four readers within 1.1e-7 of each field's largest value over 54,628 points; the desktop window, a logarithmic-branch field and another mesh were not tried. At the item's join seven items were `fixed`.  The join closed six, item 9 REV-182. Appendix A's rows,
   > amended by the plan's commit, needed no edit.
 
   > **Outcome — the review fixed six of eight findings and refuted two.** The reviewer closed the stale-export and
@@ -391,4 +390,4 @@ merge (RUL-P7.1-8).
 
 ### Open questions
 
-None: D3, D5 and D8 are ruled (RUL-7.11-1 to RUL-7.11-3).
+None: D3, D5 and D8 are ruled (RUL-7.11-1 to RUL-7.11-4).

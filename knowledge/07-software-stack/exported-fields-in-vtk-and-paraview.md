@@ -1,7 +1,7 @@
 ---
 type: Library Behaviour
 title: Exported fields in VTK and ParaView (WP7.11)
-description: How VTK 9.7.2 reads nanopnp's exported fields, the six-node XDMF and the ten-node VTU, what it interpolates inside a cell and draws at each subdivision level, what meshio writes and refuses, and the three files the author opens in ParaView.
+description: How VTK 9.7.2 reads nanopnp's exported fields, the six-node XDMF and the ten-node VTU, what it interpolates inside a cell and draws at each subdivision level, what meshio writes and refuses, and what ParaView 5.13.3 reads of three exported files.
 tags:
 - software
 - library-behaviour
@@ -60,13 +60,30 @@ level*. On the quadratic cells, level 0 draws one triangle a cell, the corners a
 cubic cells, level 0 one, level 1 nine and level 2 thirty-six. At level 0 a map shows a linear field on the
 corners, and misses what the midpoints and the third-points hold.
 
+### What ParaView 5.13.3 reads [verified][^paraview]
+
+ParaView 5.13.3, the headless OSMesa build from paraview.org, driven by pvpython and pvbatch, on 4 December 2026,
+on exports made by `nanopnp export` at the reviewed head `d1216365`: example 01's case at P2; the same with
+`elements: {phi: P3, c: P3}` under `numerics`; and example 02's `epnpns.case.yaml` at P2, whose wall shares read
+Na⁺ 0.0954 and Cl⁻ 0.0508, as VER-97 has them.
+
+- **Readers.** An `.xdmf` opens by default with Xdmf3ReaderS; Xdmf3ReaderT and the legacy XDMFReader read the same
+  values. A `.vtu` opens with XMLUnstructuredGridReader.
+- **Cells.** 392 (whole) and 256 (fluid), all VTK type 22 (six-node) for P2 and type 69 (ten-node Lagrange) for
+  P3. The default Nonlinear Subdivision Level is 1.
+- **Values.** Plot Over Line on 12 lines (axial at r = 0.05, 0.5, 1.0, 1.5 and 1.95 nm; radial at z = -8, -3.5, -2,
+  0, 2, 3.5 and 8 nm), 161 points each, against nanopnp's `Located.read` at the same points, for `phi_V`, `c_Na+`,
+  `c_Cl-`, `p` and `u_z`: the largest gap is 1.1 × 10⁻⁷ of the field's largest value over 54,628 points, with all
+  four readers and in three runs, and no point where ParaView and nanopnp disagree on whether it lies inside the
+  field's set. An independent evaluation of the same file nodes with the exact Lagrange basis agrees with nanopnp
+  to 3.5 × 10⁻¹³, so the files hold the solve exactly and ParaView's gap is its probe's own.
+
 ### What is not tried
 
-ParaView itself. Its headless build, 593 MB from paraview.org, was not run: no session was permitted to run it
-(RUL-7.11-3). Which of ParaView's XDMF readers a user picks, and what its window shows at its default subdivision
-level, are the author's trial; REV-285 stays `accepted` until it is made.
+The desktop window and its reader-picker dialog: the reading was headless. A field on the logarithmic branch:
+every exported field read `logarithmic: false`. A mesh other than the examples' one.
 
-### The three files to open
+### The files read
 
 Each is made with `nanopnp export`, from a run of example 01's case:
 
@@ -84,13 +101,12 @@ $ nanopnp run quickstart-p3.case.yaml --store store --run-dir p3
 $ nanopnp export p3 --store store
 ```
 
-In each, a field should vary smoothly inside a cell once the subdivision level is 1 or more, and the fluid file
-should hold no value over the membrane.
-
 ---
 
 [^plan]: The WP7.11 plan's Grounding, D3 and D8, 4 December 2026: VTK 9.7.2 and meshio 5.3.5 from PyPI in a
     throwaway environment, on example 01's `fields_omega.xdmf` and a ten-node test file.
+[^paraview]: RUL-7.11-4, 4 December 2026: the main session's headless ParaView 5.13.3 reading at the author's request,
+    published to the author as a page, on `nanopnp export`s of the reviewed head `d1216365`.
 [^build]: The WP7.11 build, item 7, 4 December 2026: the readings made again, with the same wheels, on example
     01's `fields_omega.xdmf` and `fields_omega_w.xdmf` as the report stage wrote them on the branch's base, and
     on two cubic Lagrange triangles of `x³ − 2x²y + y³/2 + xy − 1` written by meshio:

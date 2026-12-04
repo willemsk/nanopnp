@@ -156,7 +156,7 @@ last number. No other stream is open, so no package waits on one.
 
 | Package | Live |
 |---|---|
-| [WP7.11](wp7.11-the-tolerances-argued-and-the-exports.md), the tolerances argued and the exports (FR-28; IF-07; NUM-08; NUM-16; VER-03; VER-49; VER-96; VER-97; RUL-7.11-1 to RUL-7.11-3; REV-41; REV-45; REV-182; REV-225; REV-232; REV-7.04-1; REV-7.05-1), 4 December 2026 | An export's schema is `nanopnp/export/v0.8`, and a third-order run's is a `.vtu` with a `.json` sidecar. `wall_current_A` is measured, gates nothing and moves no reported number. REV-285 stays `accepted` until the author opens three exported files in ParaView. No stored key moved |
+| [WP7.11](wp7.11-the-tolerances-argued-and-the-exports.md), the tolerances argued and the exports (FR-28; IF-07; NUM-08; NUM-16; VER-03; VER-49; VER-96; VER-97; RUL-7.11-1 to RUL-7.11-4; REV-41; REV-45; REV-182; REV-225; REV-232; REV-7.04-1; REV-7.05-1), 4 December 2026 | An export's schema is `nanopnp/export/v0.8`, and a third-order run's is a `.vtu` with a `.json` sidecar. `wall_current_A` is measured, gates nothing and moves no reported number. REV-285 is `fixed` on a headless ParaView 5.13.3's reading of the exports (RUL-7.11-4). No stored key moved |
 
 ### WP7.12 — The verification ledger (FR-45; BC9; REV-6.17-2)
 
@@ -209,7 +209,7 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 |---|---|---|
 | Merges | Each package | The stream waits |
 | A ruling on a dependency update that misses VER-62's bound | WP7.01, if one does | The update stays at its old version, with its review item |
-| ParaView's reading of three exported files (RUL-7.11-3) | WP7.11, after its build | REV-285 stays `accepted`, carried to Phase 8 |
+| ParaView's reading of three exported files (RUL-7.11-3, met by RUL-7.11-4) | WP7.11, after its build | Met: REV-285 `fixed` on a headless ParaView's reading |
 | The paper's figure data (D6) | WP7.17 | The table holds the values the paper states in its text, and no curve |
 
 ## Verification

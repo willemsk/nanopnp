@@ -132,7 +132,7 @@ A viewer draws a curved cell as flat triangles: VTK's *nonlinear subdivision lev
 quadratic cell into four at level 1 and a cubic into nine, while level 0 draws the corners alone, so a
 map at level 0 misses what the midpoints hold. A field marked `logarithmic` was solved as `ln c`:
 between its nodes a viewer interpolates `c`, not the solver's `ln c`; at the nodes the two agree.
-What VTK reads, and the three files to open in ParaView, are in [Exported fields in VTK and
+What VTK and ParaView read of an exported field is in [Exported fields in VTK and
 ParaView](../_generated/model/knowledge/07-software-stack/exported-fields-in-vtk-and-paraview.md).
 
 ### The current into the wall
