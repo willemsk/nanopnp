@@ -1,6 +1,6 @@
 # WP7.11 — The tolerances argued and the exports
 
-**Status: planned, not started.** 4 December 2026, on `453fa23`, under `/np-carry`: drafted by Fable 5.2 at high
+**Status: in progress, items 1 to 8 done.** 4 December 2026, on `453fa23`, under `/np-carry`: drafted by Fable 5.2 at high
 effort, finished on the author's rulings by Opus 5.5 at high effort. It inherits WP7.04's fields file and WP7.05's
 current density.
 
@@ -255,24 +255,87 @@ largest of `distance_to_loop` taken both ways. It logs both distances and assert
 
 ### Work items
 
-- [ ] 1. `post/export.py`, `post/stage.py`, `io/artefact.py`: one writer, the densities, the `fields`
+- [x] 1. `post/export.py`, `post/stage.py`, `io/artefact.py`: one writer, the densities, the `fields`
   attribute, the schema and the ten-node file (D1 to D3); done when
   `tests/tier1/test_field_export.py` and `tests/tier1/test_field_read.py` pass. **Executor:** np-builder, lane A
-- [ ] 2. `pipeline/run.py`, `api/results.py`, `cli/running.py`: a finished run's export (D1); done when
+
+  > **Outcome — the export holds the fields file's keys under `nanopnp/export/v0.8`, and a cubic is VTK's.** A
+  > ten-node set is `<stem>.vtu` (`VTK_LAGRANGE_TRIANGLE`, zlib) with `<stem>.json`, so `FieldExport`'s pairs can
+  > be `(vtu, json)`. The `.json` is canonical JSON, its floats `{"__f__": <hex>}`, read by
+  > `post.export.read_export_metadata`. In the `.h5`, `scales`, `materials`, `domain_materials`, `fields` and
+  > `wall_current_A` are JSON text. `ReportArtefact.export_schema` keys a report that exports, so a stored one is
+  > written again. VER-96 (d) passes. Closes REV-7.04-1.
+- [x] 2. `pipeline/run.py`, `api/results.py`, `cli/running.py`: a finished run's export (D1); done when
   `tests/tier1/test_run_export.py` passes. **Executor:** np-builder, lane A
-- [ ] 3. `post/export.py`, `post/fields.py`, `api/results.py`: each ion's current into the wall (D5); done when
+
+  > **Outcome — `nanopnp export RUN [--out DIR] [--store S]` and `RunData.export`.** It prints `export   <path>`
+  > a file and `wall     <species> <share>` a species, to 3 significant figures; under `--json` the keys are
+  > `export` and `wall_current_share`. A store without the solve is refused with `StoreError`, naming the store
+  > and the stages the record reached; a record that never reached the solve, with `UnknownNameError`. VER-96 (a)
+  > to (c) pass.
+- [x] 3. `post/export.py`, `post/fields.py`, `api/results.py`: each ion's current into the wall (D5); done when
   `tests/tier1/test_field_export.py` and `tests/tier2/test_wall_current.py` pass. **Executor:** np-builder,
   lane A
-- [ ] 4. `cli/export.py`, `cli/running.py`, `charge/stage.py`: the region's and χ's exports (D4); done when
+
+  > **Outcome — VER-97's shares fall 4.25 and 2.93 times, against the mark of 2.** On example 02, Na⁺ 0.0954 and
+  > Cl⁻ 0.0508 at `wall_h_nm` 0.35, and 0.0224 and 0.0173 at 0.1 (20 s); VER-96 (e)'s closed form holds within
+  > 10⁻¹⁴ relative. Two departures from the details above. `wall_currents` integrates `|j·n| r` over the fluid
+  > cells' element boundaries, with an order-0 `FacetFESpace` marker set on `wall`, in place of
+  > `BoundaryFromVolumeCF`: each wall edge is read from its fluid side, where across an interface either
+  > neighbour can be the boundary's and the solid's reads no current. Both gave the same values on the test mesh.
+  > Its order is `WALL_CURRENT_ORDER` = 6, reached as a bonus over NGSolve's element-boundary default of 5. And
+  > `RunData.wall_current_shares(*, export=None)` reads the fields file, or an export's folder: a `cli -> post`
+  > import is not in `modularity-layering.yaml` (VER-61). `wall_current_A` is `{}` where the mesh names no
+  > `wall`, and absent from the export where the model solves no transport. Closes REV-7.05-1.
+- [x] 4. `cli/export.py`, `cli/running.py`, `charge/stage.py`: the region's and χ's exports (D4); done when
   `tests/tier1/test_cli.py` passes. **Executor:** np-builder, lane A
-- [ ] 5. `specification/06-numerics.md`, `tests/tier2/test_ladder.py`: the three tolerances (D6); done when
+
+  > **Outcome — as planned.** `--field` defaults to `charge`, and is refused on any stage but `charge` and
+  > without `--export`. Closes REV-41 and REV-45.
+- [x] 5. `specification/06-numerics.md`, `tests/tier2/test_ladder.py`: the three tolerances (D6); done when
   `tests/tier2/test_ladder.py` passes. **Executor:** np-builder, lane B
-- [ ] 6. §6.4.1, VER-03's row, `tests/tier1/test_corrections.py`, the knowledge note (D7); done when
+
+  > **Outcome — D6's mark holds.** On `test_ladder.py`'s pore at the default stabilisation `none`: 40 iterations
+  > with the floor at 10⁻¹² and 41 at 0, no forced step; `3-equilibrium-pnp` accepted on entry at 1.06 × 10⁻¹³
+  > with the floor, one iteration without; converged residuals at most 1.97 × 10⁻¹³; each field moved at most
+  > 1.0 × 10⁻¹⁵ relative between the runs (`velocity`), the others 1.7 × 10⁻¹⁶ to 2.9 × 10⁻¹⁶. NUM-08's test
+  > gives 1.4 × 10⁻¹⁴ on 34 elements at quadrature order 8. Closes REV-225.
+- [x] 6. §6.4.1, VER-03's row, `tests/tier1/test_corrections.py`, the knowledge note (D7); done when
   `tests/tier1/test_corrections.py` passes. **Executor:** np-builder, lane B
-- [ ] 7. The guides and the knowledge concept (D1 to D5, D8); done when the code and review say so.
+
+  > **Outcome — both doubted numbers hold, now sourced.** The capacitor of `knowledge/06-numerics-fem/02`,
+  > measured again with bare forms on NGSolve 6.2.2608, maximum error in `V_T`:
+  >
+  > | Forms | Permittivity | Source | Order | Max error |
+  > |---|---|---|---|---|
+  > | `r`-weighted | layered | yes | default | 0.38 (3.0%) |
+  > | `r`-weighted | layered | yes | `bonus_intorder=1` | 1.2 × 10⁻¹³ |
+  > | planar | layered | yes | default | 1.5 × 10⁻¹³ |
+  > | `r`-weighted | uniform | none | default | 2.4 × 10⁻¹⁵ |
+  > | `r`-weighted | layered | none | default | 1.6 × 10⁻¹⁵ |
+  > | `r`-weighted | uniform | yes | default | 3.4 × 10⁻² |
+  > | `r`-weighted | uniform | yes | `bonus_intorder=1` | 2.7 × 10⁻¹⁴ |
+  >
+  > VER-03's row adds `ε_r(5.3 M) = 42.67` and holds each value to half a unit of its last digit, or 5 × 10⁻⁴
+  > relative where tighter (0.0601). Closes REV-232.
+- [x] 7. The guides and the knowledge concept (D1 to D5, D8); done when the code and review say so.
   **Executor:** np-builder, lane B
-- [ ] 8. Join lanes A and B (D10); done when both lanes' commits are on the branch and it lands.
+
+  > **Outcome — VTK reads each file as solved.** VTK 9.7.2 and meshio 5.3.5 from PyPI, in a throwaway
+  > environment, on the base's example 01 exports: `fields_omega.xdmf`, 392 cells of type 22 on 821 points;
+  > `fields_omega_w.xdmf`, 256 on 577; a probe at 40 interior points within 2.2 × 10⁻⁸ of the largest magnitude
+  > (`phi_V`) and 1.4 × 10⁻⁹ (`c_Na+`), where the quadratic and the corners' mean differ by 3 × 10⁻³ at the
+  > centroids. A cubic `.vtu` reads as type 69 with ten points a cell, its probe within 9.3 × 10⁻⁸. The surface
+  > filter draws a quadratic cell as 1 and 4 triangles at subdivision levels 0 and 1, a cubic as 1, 9 and 36 at
+  > 0, 1 and 2. Example 01 at `elements: {phi: P3, c: P3}` runs in 7 s. REV-285 stays `accepted` (D8).
+- [x] 8. Join lanes A and B (D10); done when both lanes' commits are on the branch and it lands.
   **Executor:** main
+
+  > **Outcome — no conflict; one test neither lane owned moved.** `tests/tier2/test_examples_04_python_api.py`
+  > (`nightly`) asserts the exact set of exported point-data names, so it and example 04's README gain each
+  > species' current density. The guides now say `RunData.wall_current_shares` reads the fields file or, with
+  > `export=`, an export's folder, and how the `.json` sidecar encodes its floats. The lanes' test files and
+  > example 04's passed together: 93 tests in 26 s.
 - [ ] 9. `tests/tier2/test_density_2wcd.py`: the polar hydrogens (D9), a `RUN` of
   `uv run pytest --slow tests/tier2/test_density_2wcd.py -k polar`; done when it passes, its numbers in the
   knowledge note on the protonated density. **Executor:** main

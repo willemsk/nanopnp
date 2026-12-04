@@ -3,8 +3,8 @@ id: REV-7.04-1
 title: An exported third-order field is exact at its nodes alone, and an export states neither order nor branch
 area: numerics
 severity: low
-status: deferred
-ruling: 'deferred by WP7.04''s plan (D6) to Phase 7''s exports package, WP7.11 (FR-28), which exports from the solved-fields file; RUL-7.04-1 rules the read inside the program, not the export'
+status: fixed
+ruling: 'deferred by WP7.04''s plan (D6) to Phase 7''s exports package, WP7.11 (FR-28), which exports from the solved-fields file; RUL-7.04-1 rules the read inside the program, not the export; fixed by WP7.11''s item 1'
 ---
 
 # REV-7.04-1: An exported third-order field is exact at its nodes alone, and an export states neither order nor branch
@@ -24,3 +24,5 @@ map, a cut, a probe and a difference do so. The XDMF export (IF-07) does not fol
 each field's order and branch are held. Its plan decides what an export of a third-order field holds: the
 six-node cells with the order stated, each ten-node cell split into nine linear triangles on its own nodes, or a
 format with a ten-node triangle.
+
+**Fixed** at WP7.11's item 1, `feat: one writer of a run's export, its densities and a cubic's VTK file` (RUL-7.11-1): a node set on ten-node cells is exported as `<stem>.vtu`, cubic Lagrange triangles in VTK's node order, with its attributes in `<stem>.json`, and every export states each field's order and branch in its attribute `fields`, under `nanopnp/export/v0.8` (VER-96 (b), (d)).

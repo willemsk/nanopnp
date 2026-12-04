@@ -123,7 +123,9 @@ is built, reads each cell as a quadratic triangle and interpolates the quadratic
 
 A run with third-order elements, `numerics.elements: {phi: P3, c: P3}`, writes `<stem>.vtu` instead,
 VTK's own format, of cubic triangles with ten nodes a cell, and the attributes in `<stem>.json`, since
-XDMF names no ten-node triangle. It too holds each field as solved.
+XDMF names no ten-node triangle. It too holds each field as solved. The `.json` is canonical JSON, each
+float written exactly as `{"__f__": <hex>}`; `nanopnp.post.export.read_export_metadata` reads it, as it
+reads an `.h5` file's attributes.
 
 A viewer draws a curved cell as flat triangles: VTK's *nonlinear subdivision level* splits a
 quadratic cell into four at level 1 and a cubic into nine, while level 0 draws the corners alone, so a
@@ -142,7 +144,7 @@ measures that remainder. Sampling a run's fields integrates each species' curren
 boundary `wall`, `2π ∫ |j_i · n| r ds`, a current that is zero in the model, and records it as
 `wall_current_A`, in amperes, in the fields file and the export; a mesh that names no `wall` records
 none. `nanopnp export` and `RunData.wall_current_shares()` give it over the species' recorded
-current.
+current; the method reads the fields file, or with `export=` an export's folder.
 
 The share gates nothing and moves no reported number. It says how far to trust the map near the
 wall: on example 02's charged pore under ePNP-NS it is 9.5% for sodium and 5.1% for chloride at the

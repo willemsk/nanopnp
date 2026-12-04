@@ -62,7 +62,18 @@ each. The cross-section's total at `z = 0` is within 2.7 × 10⁻³, 7.9 × 10�
 
 The density is delivered as solved (RUL-7.05-5): its entry's description, its components' and the guide state the
 error, and the library computes no caution for a run. Arrows into a wall are the sign; a finer wall mesh cures it.
-An estimate of the error for a run is WP7.11's (REV-7.05-1).
+
+### The current into the wall, measured for each run (WP7.11)
+
+From WP7.11 each run measures the error (RUL-7.11-2). Sampling its fields integrates each species' density into
+the boundary `wall`, `2π ∫ |j_i · n| r ds`, a current that is zero in the model, and records it as
+`wall_current_A` (`post/export.py:wall_currents`). Each wall edge is read from its fluid cell, with a quadrature
+order of at least 6. On example 02 the current over the species' recorded current is 0.0954 for Na⁺ and 0.0508
+for Cl⁻ at the shipped wall size of 0.35 nm, and 0.0224 and 0.0173 at 0.1 nm, falls of 4.25 and 2.93
+[tested: `tests/tier2/test_wall_current.py::test_ver97_each_ions_current_into_the_wall_falls_with_the_walls_mesh`].
+On a uniform concentration with `φ̃ = αr` it is the closed form `2πRL · zᵢ² F Dᵢ⁰ c₀ α / L₀` within 10⁻¹⁰ relative
+[tested: `tests/tier1/test_field_export.py::test_ver96_each_ions_current_into_the_wall_is_its_closed_form`]. The
+share gates nothing and moves no reported number.
 
 Sampling the two densities takes 0.21 s on 2,839 cells, where the fields took 0.18 s before, and the fields file
 grows from 540 kB to 647 kB [verified][^wp705-plan].

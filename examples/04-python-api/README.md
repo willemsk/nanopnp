@@ -51,7 +51,8 @@ directory, and checks:
 - supplying the generated mesh as a file, then a byte-identical copy of it under another name,
   moves neither the mesh nor the materials artefact's key;
 - the exported fields carry exactly the attribute names the IF-07 vocabulary defines for this
-  model's fields: the potential, each species' concentration, the velocity and the pressure.
+  model's fields: the potential, each species' concentration and current density, the velocity
+  and the pressure.
 
 ## Next
 
