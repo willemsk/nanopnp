@@ -1,7 +1,7 @@
 {
   "schema": "nanopnp/ledger/v0.8",
   "environment": "linux-x86_64/AVX512_SPR",
-  "commit": "b25f1de269c3c0c572bfdc5b9c600cf41f45aa42",
+  "commit": "ace4901d8a82fef9b32fc60626d8520fe2314a18",
   "measurements": [
     {
       "case": "VER-03",
@@ -513,6 +513,78 @@
       "quantity": "velocity order",
       "kind": "order",
       "value": 3.0359758891458726,
+      "limit": 2.8
+    },
+    {
+      "case": "VER-99",
+      "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
+      "quantity": "c_Cl- error",
+      "kind": "error",
+      "value": 1.3515429021046739e-06,
+      "limit": 0.0001
+    },
+    {
+      "case": "VER-99",
+      "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
+      "quantity": "c_Cl- order",
+      "kind": "order",
+      "value": 3.1463681424653895,
+      "limit": 2.8
+    },
+    {
+      "case": "VER-99",
+      "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
+      "quantity": "c_Na+ error",
+      "kind": "error",
+      "value": 1.154005529362484e-06,
+      "limit": 0.0001
+    },
+    {
+      "case": "VER-99",
+      "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
+      "quantity": "c_Na+ order",
+      "kind": "order",
+      "value": 3.185259230482265,
+      "limit": 2.8
+    },
+    {
+      "case": "VER-99",
+      "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
+      "quantity": "potential error",
+      "kind": "error",
+      "value": 7.70427063750083e-06,
+      "limit": 0.0001
+    },
+    {
+      "case": "VER-99",
+      "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
+      "quantity": "potential order",
+      "kind": "order",
+      "value": 2.988212368549674,
+      "limit": 2.8
+    },
+    {
+      "case": "VER-99",
+      "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
+      "quantity": "pressure order",
+      "kind": "order",
+      "value": 2.5189556595458478,
+      "limit": 1.8
+    },
+    {
+      "case": "VER-99",
+      "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
+      "quantity": "velocity error",
+      "kind": "error",
+      "value": 2.8930263845796302e-06,
+      "limit": 0.0001
+    },
+    {
+      "case": "VER-99",
+      "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
+      "quantity": "velocity order",
+      "kind": "order",
+      "value": 3.0119791996702645,
       "limit": 2.8
     }
   ]

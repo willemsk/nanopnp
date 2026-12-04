@@ -14,17 +14,23 @@ from nanopnp.io.vocabulary import (
     VELOCITY,
 )
 from nanopnp.materials.electrolyte import CorrectionChoice, CorrectionSwitches, Electrolyte
+from nanopnp.materials.forms import NUMPY_OPS
 from nanopnp.mesh.primitives import CoupledBoundaries, CylinderGeometry
 from nanopnp.numerics.measures import Measures
+from nanopnp.physics.coefficients import SATURATED_WALL_DISTANCE_NM, NondimensionalCoefficients
 from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.validation.mms import (
     AXIAL,
     DENSITY,
     PERMITTIVITY,
     RADIAL,
+    VISCOSITY,
     ManufacturedSolution,
+    coefficient_names,
     constant_coefficients,
     convergence_rates,
+    diffusivity_name,
+    mobility_name,
     to_coefficient_function,
     weighted_l2_error,
 )
@@ -99,6 +105,23 @@ def _dielectric_model() -> CoupledModel:
     )
 
 
+CORRECTED_CONCENTRATION_M = 1.0
+
+
+def _corrected_model() -> CoupledModel:
+    # The five fits of the shipped file, steric off and PHY-23 off.
+    electrolyte = Electrolyte.from_parameter_file(
+        switches=replace(CorrectionSwitches.for_model("willems2020_nacl"), steric="none")
+    )
+    return CoupledModel(
+        electrolyte=electrolyte,
+        concentration_M=CORRECTED_CONCENTRATION_M,
+        name="mms-corrections",
+        fluid="electrolyte",
+        pressure_constraint=True,
+    )
+
+
 def _refine(manufactured: ManufacturedSolution) -> dict[str, list[float]]:
     model = manufactured.model
     assert isinstance(model, CoupledModel)
@@ -160,6 +183,21 @@ def dielectric_refinement(
     dielectric: ManufacturedSolution,
 ) -> tuple[dict[str, list[float]], tuple[float, ...]]:
     return _refine(dielectric), MESH_SIZES_NM
+
+
+@pytest.fixture(scope="module")
+def corrected() -> ManufacturedSolution:
+    model = _corrected_model()
+    return ManufacturedSolution.polynomial(
+        model, varying=coefficient_names(model.species), wall_distance=RADIUS_NM - RADIAL
+    )
+
+
+@pytest.fixture(scope="module")
+def corrected_refinement(
+    corrected: ManufacturedSolution,
+) -> tuple[dict[str, list[float]], tuple[float, ...]]:
+    return _refine(corrected), MESH_SIZES_NM
 
 
 def _on_the_domain(expression: sp.Expr, *, from_radius_nm: float = 0.0) -> np.ndarray:
@@ -331,4 +369,48 @@ def test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittiv
         assert errors[name][-1] < 1e-4, f"{name}: finest-level error {errors[name][-1]:.3g}"
     rates = convergence_rates(errors[PRESSURE], sizes)
     ledger("VER-98", "pressure order", "order", min(rates), 1.8)
+    assert min(rates) > 1.8, f"pressure: observed rates {rates} fall short of P1"
+
+
+def test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance(
+    corrected: ManufacturedSolution,
+    corrected_refinement: tuple[dict[str, list[float]], tuple[float, ...]],
+    ledger: Callable[[str, str, str, float, float], None],
+) -> None:
+    _assert_in_the_fits_range(corrected)
+
+    # Each fit's concentration part must vary enough on the domain that leaving it out leaves
+    # an error floor above the finest level's error; the wall part is held saturated.
+    model = corrected.model
+    numeric = NondimensionalCoefficients(
+        electrolyte=model.electrolyte,
+        scales=model.scales,
+        concentrations={
+            name: _on_the_domain(value) for name, value in corrected.concentrations.items()
+        },
+        wall_distance_nm=SATURATED_WALL_DISTANCE_NM,
+        ops=NUMPY_OPS,
+    )
+    fits = {
+        VISCOSITY: numeric.viscosity(),
+        DENSITY: numeric.mass_density(),
+        PERMITTIVITY: numeric.relative_permittivity(),
+    }
+    for species in model.species:
+        fits[diffusivity_name(species)] = numeric.diffusivity(species)
+        fits[mobility_name(species)] = numeric.mobility(species)
+    for name, fit in fits.items():
+        values = np.abs(np.asarray(fit, dtype=float))
+        assert np.ptp(values) > 1.0e-3 * values.max(), name
+
+    errors, sizes = corrected_refinement
+    floors = {POTENTIAL: 2.8, VELOCITY: 2.8} | {f"c_{species}": 2.8 for species in model.species}
+    for name, floor in floors.items():
+        rates = convergence_rates(errors[name], sizes)
+        ledger("VER-99", f"{name} order", "order", min(rates), floor)
+        ledger("VER-99", f"{name} error", "error", errors[name][-1], 1e-4)
+        assert min(rates) > floor, f"{name}: observed rates {rates} fall short of {floor}"
+        assert errors[name][-1] < 1e-4, f"{name}: finest-level error {errors[name][-1]:.3g}"
+    rates = convergence_rates(errors[PRESSURE], sizes)
+    ledger("VER-99", "pressure order", "order", min(rates), 1.8)
     assert min(rates) > 1.8, f"pressure: observed rates {rates} fall short of P1"
