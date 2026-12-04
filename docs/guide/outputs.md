@@ -11,6 +11,7 @@ quantities reported together always come from the same solution by the same rout
 | `rectification` | the ratio of the current magnitudes at opposite biases. Needs `current` | a sweep's `dataset.json` (below) |
 | `reversal_potential` | `reversal_potential_V`, the bias at which no current flows, searched from the run's converged state; `electrode_offset_V`; `reversal_search`. Needs differing reservoirs | `run.json`, and printed |
 | `reversal_crossing` | the same bias, read from a sweep's members by linear interpolation. Needs differing reservoirs | a sweep's `dataset.json` as `reversal`, with `reversal_notes` (below) |
+| `mesh_error` | each number the run reports, with the order at which it converges on finer meshes, an error bar and a verdict. `nanopnp mesh-error` asks for it | a sweep's `dataset.json` as `mesh_error`, with `mesh_error_notes` ([Sweeps](sweeps.md#the-mesh-error)) |
 | `slope_conductance` | `slope_conductance_S`, the slope of current against bias, and `slope_step_V`; any run that solves transport | `run.json`, and printed |
 | `analyte_force` | the axial force on an embedded analyte, by more than one route (§6.7) | as above |
 | `fields` | the solution fields, as `nanopnp export` writes them (IF-07; [below](#exported-fields)) | the report artefact, listed under `file` |

@@ -1,6 +1,16 @@
 # WP7.13 — The mesh-error estimate
 
-**Status: planned, not started.**
+**Status: delivered, 4 December 2026.**
+`nanopnp mesh-error <case>` and `Session.mesh_error` solve a case on its own mesh and on three finer ones,
+`size_scale` over 1.5ᵏ, and print each quantity's order, bar and verdict, the value the case mesh's; a sweep over
+`numerics.mesh.size_scale` asking for `mesh_error` writes the same into its dataset, one entry per quantity on each
+ladder (FR-46; NUM-32's NOTE; RUL-7.13-1; `post/mesh_error.py`, `sweep/collect.py`). VER-100 in
+`tests/tier2/test_mesh_error.py`: VER-14's flow rate, orders 3.68 and 3.46, the true error 0.82 of the bar; VER-18,
+4.15, 0.33 of the bar under the factor 3; an exact Gouy–Chapman current between coaxial electrodes, 3.74 and 3.37,
+0.79 (RUL-7.13-2); VER-17's pore, 2.13 and 1.75, 0.82. The arithmetic in
+`tests/tier1/test_mesh_error_estimate.py`. REV-286 is `fixed`: Netgen meshes the wall at `λ_D/5` at 1 M and 5 M
+([the concept](../../../knowledge/06-numerics-fem/the-mesh-error-estimate.md)). No stored key or result moves.
+Live: the bar leaves out the mesher's grading; a supplied mesh gets no estimate.
 Planned on 4 December 2026, on `f1ed6b6`, under `/np-carry`: drafted, then finished on the author's rulings, by
 two helpers on Fable 5.2 at high effort. It inherits WP7.10's sweep outputs (`reversal_crossing`) and
 WP7.12's `ledger` fixture.
@@ -271,7 +281,7 @@ command, its table and cost. `changelog.d/wp7.13.md`; `knowledge/log.d/2026-12-0
 - [x] 6. Compaction checkpoint. **Executor:** main
 - [x] 7. `tests/tier2/test_mesh_error.py`, `tests/data/ledger.json`: mark (d) and the command's smoke test (D1,
   D6), then `uv run just ledger`; done when `tests/tier2/test_mesh_error.py` passes. **Executor:** main
-- [ ] 8. REV-286's trial, the knowledge concept, the two guides and the notes (D7); done when the land's push
+- [x] 8. REV-286's trial, the knowledge concept, the two guides and the notes (D7); done when the land's push
   gate passes. **Executor:** main
 
 ### Verification
