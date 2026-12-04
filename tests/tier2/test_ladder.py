@@ -1,6 +1,7 @@
 """NUM-18 (with NUM-02, NUM-12, NUM-13, NUM-16, FR-25, PHY-22): the ladder and warm starts."""
 
 import logging
+from dataclasses import replace
 
 import ngsolve as ngs
 import pytest
@@ -13,6 +14,7 @@ from nanopnp.io.vocabulary import (
 )
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.numerics.newton import DEFAULT_SETTINGS, NewtonSettings
 from nanopnp.physics.distance import wall_distance
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.post.qoi import reaction_flux_currents, total_current
@@ -107,6 +109,72 @@ def test_num12_the_reference_ladder_measures_the_cell_peclet_it_ran_at(
     assert measured.maximum >= 0.0
     assert set(measured.per_species) == set(stabilised.solution.model.species)
     assert stabilised.max_cell_peclet == pytest.approx(measured.maximum)
+
+
+# NUM-16
+def test_num16_a_ladder_without_the_residual_floor_converges_unforced_to_the_same_state() -> None:
+    # The floor accepts a state at its residual's round-off. Were it holding up a state the update
+    # test does not reach, a ladder with the floor at zero would need a forced step or end
+    # elsewhere than the shipped ladder.
+    mesh = mesh_cylinder_pore(PORE, maxh_nm=3.0, wall_h_nm=0.5)
+    rungs = default_ladder(
+        mesh,
+        concentration_M=CONCENTRATION_M,
+        bias_V=BIAS_V,
+        surface_charge_C_m2=SURFACE_CHARGE_C_M2,
+        solid_permittivities=MEMBRANE_PERMITTIVITY,
+        wall_distance_nm=wall_distance(mesh, "wall", order=AXISYMMETRIC.element_order),
+        start_concentration_M=None,
+        charge_steps=1,
+    )
+    shipped = run_ladder(rungs)
+    unfloored = run_ladder(
+        tuple(
+            replace(
+                rung,
+                solve_kwargs={
+                    **dict(rung.solve_kwargs),
+                    "settings": NewtonSettings(absolute_tolerance=0.0),
+                },
+            )
+            for rung in rungs
+        )
+    )
+    logger.info(
+        "residual floor %.0e: %d iterations; floor 0: %d iterations",
+        DEFAULT_SETTINGS.absolute_tolerance,
+        shipped.iterations,
+        unfloored.iterations,
+    )
+    for floored, record in zip(shipped.rungs, unfloored.rungs, strict=True):
+        if record.newton is None:
+            continue
+        assert floored.newton is not None
+        logger.info(
+            "  %-24s %2d it, residual %.3e; floor 0: %2d it, residual %.3e",
+            record.name,
+            floored.iterations,
+            floored.newton["residual"],
+            record.iterations,
+            record.newton["residual"],
+        )
+        assert record.newton["converged"] is True, record.summary()
+        assert record.newton["forced_steps"] == 0, record.summary()
+
+    reference = shipped.solution
+    names = [declared.name for declared in reference.model.fields]
+    assert [declared.name for declared in unfloored.solution.model.fields] == names
+    rtol = DEFAULT_SETTINGS.relative_tolerance
+    floor = DEFAULT_SETTINGS.field_floor_ratio * max(float(reference.state.vec.Norm()), 1.0)
+    for name, field, other in zip(
+        names, reference.state.components, unfloored.solution.state.components, strict=True
+    ):
+        difference = field.vec.CreateVector()
+        difference.data = other.vec - field.vec
+        size = max(float(field.vec.Norm()), floor)
+        moved = float(difference.Norm())
+        logger.info("  %-8s moved %.3e of %.3e, %.3e relative", name, moved, size, moved / size)
+        assert moved <= rtol * size, f"{name} moved {moved:.3e}, over {rtol} of {size:.3e}"
 
 
 @pytest.fixture(scope="module")
