@@ -1,22 +1,23 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.12 and WP7.18 merged, WP7.13's plan awaiting its
-merge.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.12 and WP7.18 merged, WP7.13 built and awaiting its
+ship.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The next package is planned: one command will solve a case again on three finer meshes and print
-each result with the order at which it converged and an error bar, the reported value staying the one of the
-user's own mesh. The bar is proved on four problems whose answer is known, one of them new: a charged wall between
-two ring electrodes, whose current is exact. No result moves.
+**What changes.** The mesh-error estimate is built: `nanopnp mesh-error` solves a case again on three finer meshes
+and prints each result with the order at which it converged and an error bar, the reported value staying the one
+of the user's own mesh. On four problems whose answer is known the bar held the true error, at about 0.8 of it.
+Netgen meshes the wall at a fifth of the Debye length. No result moves.
 
-**Cost.** The plan's merge, then one carried build of about three to four agent hours.
+**Cost.** The ship: a review and CI, under an agent hour.
 
-**What could go wrong.** A proof could miss the mark the plan sets: that stops the build and comes to you.
+**What could go wrong.** An order could leave its band on another operating system's meshes: CI's first run there
+shows it.
 
-**Your call.** The plan's merge.
+**Your call.** The PR's merge, after the ship.
 
 ## Position
 
@@ -44,9 +45,9 @@ two ring electrodes, whose current is exact. No result moves.
   [the rulings](../../../specification/history/wp7.12-the-verification-ledger.md), RUL-7.12-1 to RUL-7.12-3):
   `tests/data/ledger.json` compared on each push and the ledger's page (FR-45); VER-18 for NUM-04, VER-98 for
   PHY-23's terms, the concentrations at second order, VER-99 for the corrections; REV-6.17-2 is `fixed`; REV-7.12-1 is open.
-- **WP7.13, the mesh-error estimate, is planned** ([its plan](wp7.13-the-mesh-error-estimate.md);
+- **WP7.13, the mesh-error estimate, is built** ([its plan](wp7.13-the-mesh-error-estimate.md);
   [the rulings](../../../specification/history/wp7.13-the-mesh-error-estimate.md), RUL-7.13-1, RUL-7.13-2):
-  `nanopnp mesh-error` and the sweep's `mesh_error` (FR-46; NUM-32's NOTE); VER-100, on an exact current among its
-  four problems.
-- **Next:** the author merges WP7.13's plan; then `/np-carry wp 7.13` builds it.
+  `nanopnp mesh-error` and the sweep's `mesh_error` (FR-46; NUM-32's NOTE); VER-100 on VER-14, VER-18, an exact
+  current and VER-17's pore; REV-286 is `fixed`.
+- **Next:** `/np-ship wp 7.13`; then `/np-plan wp 7.14`, the refusals reworded.
 - **Waiting on the author, later:** the paper's figure data (the close).

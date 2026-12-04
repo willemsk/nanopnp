@@ -99,3 +99,50 @@ exactly opposite bias, and reports each ratio in `dataset.json` with the two mem
 A sweep asking for `rectification` whose axes produce no such pair, or whose case asks for no `current`, is
 refused at plan time. `nanopnp
 inspect <sweep directory>/dataset.json` prints the ratios.
+
+## The mesh error
+
+How far may a quantity be from its value on an ever finer mesh? `nanopnp mesh-error` answers that for a case
+(FR-46):
+
+```console
+$ nanopnp mesh-error pore.case.yaml --store store
+dataset   store/sweeps/cylinder-d7ee9491cf37/dataset.json   4 points: 4 ok
+id            status  size_scale  current_A  conductance_S
+3c2bfd8d537e  ok      1           2.456e-10  9.826e-09
+bf237b779424  ok      0.6667      2.454e-10  9.815e-09
+df71272e0e2e  ok      0.4444      2.452e-10  9.809e-09
+381e2b02606a  ok      0.2963      2.451e-10  9.806e-09
+mesh error
+quantity        value        order  bar        bar/|value|  verdict
+conductance_S   9.8256e-09   1.749  2.945e-11  0.003        asymptotic
+current_A       2.4564e-10   1.749  7.363e-13  0.003        asymptotic
+currents_A.Cl-  1.48289e-10  1.748  4.446e-13  0.003        asymptotic
+currents_A.Na+  9.73511e-11  1.75   2.917e-13  0.003        asymptotic
+```
+
+It solves the case on its own mesh and on three finer ones, with `numerics.mesh.size_scale` divided by 1.5, 2.25
+and 3.375: a sweep of four members in `store/sweeps/`. From each quantity's four values it reads the order at
+which the quantity converges and an error bar. The value it reports is the one on the case's own mesh, unchanged.
+The bar says how far the value on an ever finer mesh may be from it. The four solves cost eight to twelve runs of
+the case: 8 s here, against 0.8 s for one run of this pore.
+
+| Verdict | What it means | The bar |
+|---|---|---|
+| `asymptotic` | two orders or more, each in the band the elements allow and all within half an order of each other | 1.25 times the estimate |
+| `not-asymptotic` | one order only, or orders that disagree | 3 times the estimate |
+| `no-order` | the values do not converge steadily, or converge more slowly than half an order | 3 times the largest change from the case's value |
+| `floor` | every change between meshes is under ten times `numerics.nonlinear.rtol` of the value, the solver's own noise | that noise, ten times `rtol` of the value |
+
+A member that failed, or a step between meshes too small to read an order from (its element count grows by under
+1.21), gives a note in `mesh_error_notes` and no entry. The bar is the error of the mesh sizes. The mesher's
+grading, which `size_scale` does not change, is not in it: on VER-17's pore a finer grading moves the current by a
+sixth of the mesh's error at a wall of 0.5 nm, and by 5 × 10⁻⁶ of the current at 0.015 nm. A supplied mesh has no `size_scale` to scale and gets no
+estimate.
+
+`Session.mesh_error(case, meshes=4, ratio=1.5)` does the same from Python, with another count of meshes or another
+ratio; three meshes cost four to five runs and take the larger factor of 3. A sweep you write yourself gets the same
+table where its case asks for `mesh_error` in `outputs:` and an axis varies `numerics.mesh.size_scale` over three
+values or more: one entry per quantity on each *ladder*, a line of members equal but in `size_scale`, so a sweep
+over the bias and the size gives one ladder per bias. A sweep asking for `mesh_error` with no ladder is refused when
+the plan is built.

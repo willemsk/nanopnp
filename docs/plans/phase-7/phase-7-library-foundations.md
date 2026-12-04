@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.13, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -164,14 +164,11 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.12](wp7.12-the-verification-ledger.md), the verification ledger (FR-45; PHY-10; PHY-23; NUM-04; VER-18; VER-98; VER-99; RUL-7.12-1 to RUL-7.12-3; REV-6.17-2), 4 December 2026 | `tests/data/ledger.json` holds each measuring test's value, compared on Linux within a tenth; a new measurement records with `uv run just ledger`, never under CI, and no `slow` test measures. PHY-23's decrement holds the concentrations at second order (its NOTE). No shipped term reads unverified. No stored key moved |
 
-### WP7.13 — The mesh-error estimate (FR-46; BC9; REV-286; RUL-7.13-1, RUL-7.13-2)
+### WP7.13 — delivered
 
-On request, a ladder of finer meshes, the observed order and an error bar; the reported value stays the case
-mesh's. One command plans four meshes at a ratio of 1.5, and a sweep over the mesh's size reports the same
-(`mesh_error`); the ratio from the element counts, differences above Newton's floor, a tripled bar where the ladder
-is not asymptotic. VER-100, in Tier 2: the order and the bar on VER-14, VER-18 and a current known exactly, a
-Gouy–Chapman layer between coaxial electrodes built here, and the order on VER-17's pore
-([its plan](wp7.13-the-mesh-error-estimate.md)).
+| Package | Live |
+|---|---|
+| [WP7.13](wp7.13-the-mesh-error-estimate.md), the mesh-error estimate (FR-46; NUM-32; VER-100; RUL-7.13-1, RUL-7.13-2; REV-286), 4 December 2026 | `nanopnp mesh-error` and the sweep's `mesh_error` report each quantity's order, bar and verdict, the value the case mesh's. The bar leaves out the mesher's grading, which `size_scale` does not scale (NUM-32's NOTE); a supplied mesh gets no estimate. REV-286 is `fixed`. No stored key moved |
 
 ### WP7.14 — The refusals reworded (AZ3; REV-254)
 
