@@ -155,6 +155,21 @@ tools. The export is for those tools, and for a mesh fine enough to resolve it. 
 through `inputs.charge` on the mesh it came from, it is refused by the quadrature-agreement check,
 for the aliasing reason above. Within nanopnp, deposit from the PQR instead.
 
+### Exporting the solid fraction
+
+```console
+$ nanopnp stage charge case.yaml --store store --export chi.field.yaml --field solid_fraction
+```
+
+`--field solid_fraction` writes stage 7's solid fraction `χ` in place of the charge, `--field charge`
+being the default: a `solid_fraction` field document, in units of `1`, with its data in
+`chi.field.npz` beside it, or `.dx`, `.mrc` and `.ccp4` for other tools. It is the `χ` the run
+assembled, supplied through `inputs.eps_r` or derived by `charge.dielectric_transition_nm`
+([below](#the-two-fr-15-switches)); a case with neither has none, and the export is refused, naming
+both. A derived `χ` holds the solids at 1 outside its lattice, where a supplied one reads 0, so the
+document of a derived `χ` names, in its provenance notes, its transition width and the solids it
+holds at 1. `--field solid_fraction` on any other stage is refused.
+
 ## The two FR-15 switches
 
 The published model has a sharp material interface: the protein has its permittivity, the
