@@ -22,6 +22,7 @@ from nanopnp.sweep.plan import (
     read_plan,
     write_plan,
 )
+from nanopnp.sweep.run import MemberResult
 
 REFERENCE_SWEEP = Path("docs/sweeps/phase1-reference.sweep.yaml")
 
@@ -421,6 +422,88 @@ def test_fr46_a_plan_without_a_mesh_error_writes_no_ladder(tmp_path: Path) -> No
     record = plan.document_record()
     assert "mesh_error" not in record and "ladders" not in record
     assert plan.ladders == ()
+
+
+ELEMENTS = {1.0: 1000, 2.0 / 3.0: 2300, 4.0 / 9.0: 5000}
+
+
+def _rung(plan: SweepPlan, index: int, *, elements: int | None = None) -> MemberResult:
+    point = plan.point(index)
+    scale = float(plan.case(index).numerics.mesh.size_scale)
+    count = ELEMENTS[min(ELEMENTS, key=lambda value: abs(value - scale))]
+    h = count**-0.5
+    return MemberResult(
+        index=index,
+        point_id=point.point_id,
+        assignments=dict(point.assignments),
+        wave=point.wave,
+        status="ok",
+        quantities={
+            "current_A": 1.0e-9 + 1.0e-6 * h**3,
+            "currents_A": {"Na+": 6.0e-10 + 4.0e-7 * h**3, "Cl-": 4.0e-10 + 6.0e-7 * h**3},
+            "transport_numbers": {"Na+": 0.6, "Cl-": 0.4},
+            "analyte_force": {"total_N": 1.0e-12},
+            "converged": True,
+            "bias_V": 0.05,
+            "route_agreement": 1.0e-6 * h,
+            "eof_m3_s": None,
+        },
+        elements=count if elements is None else elements,
+    )
+
+
+def test_fr46_collect_estimates_each_number_and_each_species_current(tmp_path: Path) -> None:
+    from nanopnp.sweep.collect import collect
+
+    plan = _plan(_generated_base(tmp_path, "[current, mesh_error]"), LADDER_AND_BIAS)
+    members = [_rung(plan, point.index) for point in plan.points]
+    summary = collect(plan, tmp_path / "run", members=members).summary
+    assert summary["mesh_error_notes"] == []
+    entries = summary["mesh_error"]
+    assert sorted((tuple(entry["line"]), entry["quantity"]) for entry in entries) == sorted(
+        (ladder, name)
+        for ladder in plan.ladders
+        for name in ("current_A", "currents_A.Cl-", "currents_A.Na+")
+    )
+    entry = entries[0]
+    assert set(entry) == {
+        "line",
+        "quantity",
+        "value",
+        "elements",
+        "values",
+        "orders",
+        "order",
+        "extrapolated",
+        "estimate",
+        "safety_factor",
+        "floor",
+        "bar",
+        "verdict",
+    }
+    assert entry["elements"] == [1000, 2300, 5000]
+    assert entry["order"] == pytest.approx(3.0, abs=1e-6)
+    assert entry["safety_factor"] == 3.0
+
+
+def test_fr46_a_failed_member_or_too_small_a_step_gets_a_note_and_no_estimate(
+    tmp_path: Path,
+) -> None:
+    from nanopnp.sweep.collect import collect
+
+    plan = _plan(_generated_base(tmp_path, "[current, mesh_error]"), LADDER_AND_BIAS)
+    first, second = plan.ladders
+    members = [_rung(plan, point.index) for point in plan.points if point.index != first[1]]
+    members = [
+        _rung(plan, member.index, elements=1100) if member.index == second[1] else member
+        for member in members
+    ]
+    summary = collect(plan, tmp_path / "run", members=members).summary
+    assert summary["mesh_error"] == []
+    notes = summary["mesh_error_notes"]
+    assert len(notes) == 2
+    assert f"point {first[1]} was never dispatched" in notes[0]
+    assert "under 1.21 times" in notes[1]
 
 
 # VAL-04

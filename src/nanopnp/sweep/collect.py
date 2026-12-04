@@ -13,6 +13,9 @@ from nanopnp.core.errors import EXIT_GATE, InvalidValueError, MissingFileError, 
 from nanopnp.core.hashing import Canonicalisable, canonical, decode_floats
 from nanopnp.io.artefact import SWEEP_SCHEMA, SweepArtefact
 from nanopnp.io.store import atomic_write_bytes
+from nanopnp.pipeline.checks import element_order
+from nanopnp.post.mesh_error import FLOOR_TIMES_RTOL, MIN_GROWTH, estimate
+from nanopnp.post.outputs import ALWAYS_KEYS
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, read_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult, member_from_row
 
@@ -164,6 +167,97 @@ def _crossings(
     return produced, notes
 
 
+def _mesh_errors(
+    plan: SweepPlan, rows: Mapping[int, MemberResult]
+) -> tuple[list[dict[str, Canonicalisable]], list[str]]:
+    produced: list[dict[str, Canonicalisable]] = []
+    notes: list[str] = []
+    base = plan.base_case() if plan.ladders else None
+    for ladder in plan.ladders:
+        where = f"no mesh error on the ladder {list(ladder)}"
+        members = [rows.get(index) for index in ladder]
+        missing = [
+            f"point {index} {_why_uncounted(member)}"
+            for index, member in zip(ladder, members, strict=True)
+            if member is None
+            or member.status != "ok"
+            or member.elements is None
+            or member.quantities is None
+        ]
+        if missing:
+            notes.append(f"{where}: " + ", ".join(missing))
+            continue
+        counted = [member for member in members if member is not None]
+        elements = [int(member.elements or 0) for member in counted]
+        short = [
+            (coarse, fine)
+            for coarse, fine in itertools.pairwise(elements)
+            if fine < MIN_GROWTH * coarse
+        ]
+        if short:
+            coarse, fine = short[0]
+            notes.append(
+                f"{where}: its element count grows from {coarse} to {fine}, under {MIN_GROWTH} "
+                "times, too little a step to read an order from"
+            )
+            continue
+        case = plan.case(ladder[0], base=base)
+        floor = FLOOR_TIMES_RTOL * case.numerics.nonlinear.rtol
+        orders = case.numerics.elements
+        order = max(
+            element_order(orders.phi, "phi"),
+            element_order(orders.c, "c"),
+            element_order(orders.u, "u"),
+        )
+        for name, values in _ladder_quantities(counted):
+            try:
+                found = estimate(values, elements, floor=floor, element_order=order)
+            except InvalidValueError as error:
+                notes.append(f"{where} for {name}: {error}")
+                continue
+            produced.append({"line": list(ladder), "quantity": name, **found.record()})
+    return produced, notes
+
+
+def _ladder_quantities(members: Sequence[MemberResult]) -> list[tuple[str, list[float]]]:
+    # Each number in every member, and each species of the current; never a key every run
+    # writes, nor another nested record.
+    records = [dict(member.quantities or {}) for member in members]
+    found: list[tuple[str, list[float]]] = []
+    for name in sorted(records[0]):
+        if name in ALWAYS_KEYS:
+            continue
+        numbers = _numbers([record.get(name) for record in records])
+        if numbers is not None:
+            found.append((name, numbers))
+            continue
+        nested = [record.get(name) for record in records]
+        mappings = [dict(value) for value in nested if isinstance(value, Mapping)]
+        if name != "currents_A" or len(mappings) != len(nested):
+            continue
+        for species in sorted(mappings[0]):
+            currents = _numbers([mapping.get(species) for mapping in mappings])
+            if currents is not None:
+                found.append((f"{name}.{species}", currents))
+    return found
+
+
+def _numbers(values: Sequence[Canonicalisable]) -> list[float] | None:
+    found = [_number(value) for value in values]
+    numbers = [value for value in found if value is not None]
+    return numbers if len(numbers) == len(found) else None
+
+
+def _number(value: Canonicalisable) -> float | None:
+    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+
+def _why_uncounted(member: MemberResult | None) -> str:
+    if member is None or member.status != "ok":
+        return _why(member)
+    return "recorded no element count"
+
+
 def _current(member: MemberResult | None) -> float | None:
     if member is None or member.quantities is None:
         return None
@@ -235,6 +329,8 @@ def collect(
     if plan.crossing:
         # Only where asked, so a dataset of a sweep that asks none keeps its keys.
         summary["reversal"], summary["reversal_notes"] = _crossings(plan, by_index)
+    if plan.mesh_error:
+        summary["mesh_error"], summary["mesh_error_notes"] = _mesh_errors(plan, by_index)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / DATASET_FILENAME
     atomic_write_bytes(path, canonical({"schema": SWEEP_SCHEMA, **summary}) + b"\n")

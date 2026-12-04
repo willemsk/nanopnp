@@ -240,6 +240,11 @@ SMEARING_KEYS: tuple[str, ...] = ("sharpness", "grid_spacing_nm")
 PROTONATION_KEYS: tuple[str, ...] = ("ph", "forcefield", "titration")
 
 
+def element_order(label: str, field: str) -> int:
+    """Return the polynomial order of an element label of ``numerics.elements.<field>``."""
+    return _order(label, field)
+
+
 def _order(label: str, field: str) -> int:
     try:
         return _ORDERS[label]
