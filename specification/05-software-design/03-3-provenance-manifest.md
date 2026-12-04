@@ -42,9 +42,11 @@ record. `nanopnp inspect` alone lists a record of another schema, key by key (IF
 NOTE (the solved-fields file; §8.2.50 AZ5; RUL-7.04-1; WP7.04): the library writes a run's solved fields,
 when asked, to `fields.npz` in the run directory, under `nanopnp/solved-fields/v0.8`: a header in the
 canonical encoding of §5.3.2, which holds the schema, the solve's hash, the model, each field's domain,
-element order and NUM-02 branch, each species' bulk value and the pore wall's extent, beside the node
+element order and NUM-02 branch, each species' bulk value, the pore wall's extent and, for a model that solves
+transport, each species' current into the wall, `wall_current_A` (§3.1's NOTE on a definition over a solved run;
+RUL-7.11-2), beside the node
 coordinates, the cells of six or ten nodes and the nodal values in SI (§3.1's NOTE on a field read
 between its nodes). The reader refuses a file with no header or of another schema, naming the file and
 the schema it reads; it converts nothing, and a file of another schema, or of another solve than the
-run's, is written again. The walk writes none, as it writes no field export nobody asked for (§5.3.1's
+run's, or a transport model's file without `wall_current_A`, is written again. The walk writes none, as it writes no field export nobody asked for (§5.3.1's
 NOTE on `outputs:`). The file is no stage's input and keys nothing, and the run record does not list it.

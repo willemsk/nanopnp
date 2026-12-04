@@ -211,3 +211,19 @@ Open decision 10's status read "The author, at WP7.10's plan (BC21)". The author
 row 10" for WP7.10. The verification row read "2 | The reversal potential's benchmark, proposed". The In brief's
 call began "At one package's plan: the boundary conditions of unequal reservoirs. *Recommendation:* rule them when
 its plan asks."
+
+## Amended 4 December 2026 (RUL-7.11-1 to RUL-7.11-3)
+
+At WP7.11's plan the author ruled that a run solved with third-order elements exports a file that holds it exactly;
+that each run states the measured share of each ion's current that its map shows entering the pore's wall; and
+that the author opens three exported files in ParaView after the build
+([the record](../../../specification/history/wp7.11-the-tolerances-argued-and-the-exports.md)). The WP7.11 entry
+read:
+
+> ### WP7.11 — The tolerances argued and the exports (FR-28; REV-182, REV-225, REV-232, REV-41, REV-45, REV-285)
+>
+> Three tolerances given their derivation; fields and the originating case exported from a completed run, with the
+> region and χ exports; one field of each kind opened in ParaView.
+
+The author's supplies read "ParaView's reading of three exported files, if no headless ParaView installs | WP7.11 |
+REV-285 stays open, carried to Phase 8". The verification row read "1 | FR-28's export read back".

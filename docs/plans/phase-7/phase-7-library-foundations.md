@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -152,10 +152,12 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.10](wp7.10-unequal-reservoirs.md), unequal reservoirs (FR-48; PHY-09; NUM-18; NUM-26; NUM-27; NUM-30; VER-95; RUL-7.10-1 to RUL-7.10-3), 4 December 2026 | `electrolyte.trans_concentration_M` is a deviation, off; the bias sits between Ag/AgCl electrodes, concentrations for activities. Where the reservoirs differ, `conductance_S` is none and `slope_conductance` gives the conductance; the ladder holds the reservoirs' ratio from stage 5's trans ramp on. No stored key moved |
 
-### WP7.11 — The tolerances argued and the exports (FR-28; REV-182, REV-225, REV-232, REV-41, REV-45, REV-285)
+### WP7.11 — The tolerances argued and the exports (FR-28; REV-182, REV-225, REV-232, REV-41, REV-45, REV-285, REV-7.04-1, REV-7.05-1)
 
-Three tolerances given their derivation; fields and the originating case exported from a completed run, with the
-region and χ exports; one field of each kind opened in ParaView.
+Three tolerances given their derivation; fields and the originating case exported from a completed run, with each
+ion's current density, a third-order run's as VTK's cubic triangles (RUL-7.11-1), and the region and χ exports;
+each run states the measured share of each ion's current entering the pore's wall (RUL-7.11-2); three exported
+files opened in ParaView by the author after the build (RUL-7.11-3).
 
 ### WP7.12 — The verification ledger (FR-45; BC9; REV-6.17-2)
 
@@ -208,7 +210,7 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 |---|---|---|
 | Merges | Each package | The stream waits |
 | A ruling on a dependency update that misses VER-62's bound | WP7.01, if one does | The update stays at its old version, with its review item |
-| ParaView's reading of three exported files, if no headless ParaView installs | WP7.11 | REV-285 stays open, carried to Phase 8 |
+| ParaView's reading of three exported files (RUL-7.11-3) | WP7.11, after its build | REV-285 stays `accepted`, carried to Phase 8 |
 | The paper's figure data (D6) | WP7.17 | The table holds the values the paper states in its text, and no curve |
 
 ## Verification
@@ -230,7 +232,7 @@ uv run just docs
 | WP7.08 | 1, 2 | VER-94: a cone through each door of a shape against its closed form, a charge form written in the case conserving its charge, an installed stage walked and recorded, a reproduction reporting another version; beside VER-85 |
 | WP7.09 | 1, 2 | VER-18, a second solution with a varying density and the term on; VER-22, a charge in the fluid; VER-62 re-pinned within 10⁻³ (RUL-7.09-3); VER-80's seventh walk; VER-81; VER-82 |
 | WP7.10 | 1, 2 | VER-95: the reversal potential, searched and read from a sweep, against Planck's junction and the electrodes' term; the slope conductance against a sweep's members; the ladder's top against a cold solve |
-| WP7.11 | 1 | FR-28's export read back |
+| WP7.11 | 1, 2 | VER-96, a completed run's export read back against its fields file and case file, a third-order field held exactly, and each ion's current into the wall against its closed form; VER-97, that current falling with the wall's mesh; NUM-16's floor in `tests/tier2/test_ladder.py` |
 | WP7.12 | 2 | Two manufactured solutions, proposed; VER-03 |
 | WP7.13 | 2 | The observed order and the bar on VER-14, VER-16 and VER-18, and the order on VER-17's idealised pore, proposed (Appendix A's FR-46 row) |
 | WP7.14, WP7.16 | none new | Reviewed; VER-62 |

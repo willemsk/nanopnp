@@ -1,7 +1,8 @@
 # WP7.11 — The tolerances argued and the exports
 
-**Status: draft; three decisions are with the author (D3, D5, D8).** Drafted on 4 December 2026 on `453fa23`,
-under `/np-carry`, by Fable 5.2 at high effort. It inherits WP7.04's fields file and WP7.05's current density.
+**Status: planned, not started.** 4 December 2026, on `453fa23`, under `/np-carry`: drafted by Fable 5.2 at high
+effort, finished on the author's rulings by Opus 5.5 at high effort. It inherits WP7.04's fields file and WP7.05's
+current density.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
@@ -15,18 +16,17 @@ solid can be exported too. Each run also states how much of each ion's current i
 pore's wall, where the model has none: a measure of how far to trust that map. Three numerical limits and three
 doubted statements get their written reasons, and one question about the density grid is measured.
 
-**Cost.** One carried session, three to four agent hours; your touches are three answers, two merges and, if
-you choose it, ten minutes opening three files in ParaView. No stored number moves.
+**Cost.** One carried session, three to four agent hours; your touches are three answers, two merges and ten
+minutes opening three files in ParaView. No stored number moves.
 
 **What could go wrong.** An exported file could differ from what the program reads: a test reads every exported
 field back, value for value. ParaView could not be run while planning; the library it reads files with could,
 and reads each field as solved. A measurement could miss the mark set here: that stops the package and comes to
 you.
 
-**Your call.** What a third-order run exports: *Recommendation:* a second file format that holds it exactly,
-which the usual one cannot. Whether a run states its current map's error at the walls: *Recommendation:* yes,
-as a measured share; on the charged example it is a tenth. Who checks ParaView itself: *Recommendation:* you
-open three files after the build, which settles it for the program a user opens.
+**Your call.** You chose each recommendation: a third-order run exports a second file format that holds it
+exactly; each run states, as a measured share, how much current its map shows entering the wall, a tenth on the
+charged example; and you open three files in ParaView after the build. Now: the plan's merge.
 
 ## Execution brief
 
@@ -39,8 +39,8 @@ REV-45), a third-order field's export (REV-7.04-1), each ion's current density a
 
 **Pointers.** FR-28; IF-07's NOTE; §3.1's NOTE on a definition over a solved run; §5.3.3's NOTE on the
 solved-fields file; NUM-08; NUM-16; NUM-23; NUM-30; §6.4.1; VER-03; VER-33; VER-49; RUL-7.04-1; RUL-7.05-5;
-RUL-P7.1-8. The plan's commit claims VER-96 and VER-97 and amends the three NOTEs and FR-28's Appendix A row;
-the build writes §6's derivations.
+RUL-P7.1-8; RUL-7.11-1 to RUL-7.11-3. The plan's commit claims VER-96 and VER-97 and amends IF-07, the three NOTEs
+and two Appendix A rows; the build writes §6's derivations.
 
 ### Decisions
 
@@ -48,12 +48,12 @@ the build writes §6's derivations.
 |---|---|---|
 | D1. A finished run's export | `nanopnp export RUN [--out DIR]` and `RunData.export` write the fields as stage 12 writes them and the run folder's `case.yaml`, byte for byte, by default into `RUN/export`. One writer restores the solve from the store for both; `outputs: [fields]` stays | FR-28; RUL-P7.1-1. Four exported fields are in no fields file (Grounding). Decided by the plan |
 | D2. What an export holds | Every key of the run's fields file, each ion's `j_<species>_A_m2` among them, by the functions that write that file, and today's four other fields. An attribute `fields` states each field's order and branch. The schema is `nanopnp/export/v0.8`, and a report that exports keys on it | REV-7.04-1; REV-7.05-1. A stored report would serve the old files. Decided by the plan |
-| D3. A third-order field | **The author's.** Recommended: a node set on ten-node cells is written as `<stem>.vtu`, cubic Lagrange triangles, its attributes in `<stem>.json`; a six-node set stays XDMF. Offered too: nine linear triangles a cell, in XDMF; the six nodes as today, the order stated | REV-7.04-1 leaves it to this plan; RUL-7.04-1 rules the read inside the program. Open |
+| D3. A third-order field | A node set on ten-node cells is written as `<stem>.vtu`, cubic Lagrange triangles in VTK's node order, its attributes in `<stem>.json`; a six-node set stays XDMF | IF-07 and its NOTE; REV-7.04-1. Ruled by the author (RUL-7.11-1) |
 | D4. The region and χ | `stage region --export x.yaml` copies the stored region record. `stage charge --export x --field solid_fraction` writes stage 7's χ: a `solid_fraction` field document with its `.npz`, or `.dx`, `.mrc`, `.ccp4`; a derived χ's document names the solids held at 1 | REV-41; REV-45; §8.2.18 T3. Decided by the plan |
-| D5. The density's error at a wall | **The author's.** Recommended: sampling a run's fields also integrates each ion's current into the boundary `wall`, `2π∫|j_i·n| r ds`, zero in the model. The fields file and the export hold it in amperes; `RunData` and `nanopnp export` give it over the ion's recorded current. Offered too: no number; carried to WP7.13 | REV-7.05-1 leaves it to this plan; RUL-7.05-5 turned down a rule of thumb, not a measurement. Open |
+| D5. The density's error at a wall | Sampling a run's fields also integrates each ion's current into the boundary `wall`, `2π∫|j_i·n| r ds`, zero in the model. The fields file and the export hold it as `wall_current_A`; `RunData` and `nanopnp export` give it over the ion's recorded current. It gates nothing | §3.1's NOTE; §5.3.3's NOTE; REV-7.05-1; RUL-7.05-5 turned down a caution, not a measurement. Ruled by the author (RUL-7.11-2) |
 | D6. Three tolerances | NUM-16's floor accepts a state at its residual's round-off, sparing the step a warm start onto a converged state takes. Mark: a ladder with the floor at zero converges with no forced step, each field within NUM-16's update measure of the shipped ladder's. Its cap: an increment of `V_T` changes a Boltzmann factor e-fold; measured, no mark. NUM-08 names its test's 10⁻¹², round-off on an exactly integrated polynomial | REV-225; AM2. RUL-P7.1-8: the marks are set here. Decided by the plan |
 | D7. Three doubted statements | §6.4.1 reads `h̃ = λ̃_D/5` as the coarser of NUM-30's two targets. VER-03's row gives each value to its published digits, and its tests hold half a unit of the last, or today's tolerance where tighter. The knowledge note's two measurements are made again and sourced, or go | REV-232. Every value holds the tighter test (Grounding). Decided by the plan |
-| D8. ParaView | **The author's.** Recommended: the build records VTK 9.7.2's reading; the author opens three exported files in ParaView after it, and REV-285 closes on that. Offered too: closed on VTK's reading; carried to Phase 8 | The phase plan's *What the author supplies*: no session was permitted to run a headless ParaView. Open |
+| D8. ParaView | The build records VTK 9.7.2's reading; the author opens item 7's three files in ParaView after it, as the pull request asks. REV-285 stays `accepted` until then | No session was permitted to run a headless ParaView. Ruled by the author (RUL-7.11-3) |
 | D9. The polar hydrogens | 2WCD through stage 4 at `grid_spacing_nm` 0.05 and 0.025, `protonated` and `as_loaded`. Mark: the protonated pair's largest profile distance exceeds the hydrogen-free pair's by at most 0.02 nm, `simplify_tol_nm`'s default. One `slow` test, run once | REV-182; AV5. 0.025 nm is the finest grid the default tolerance admits. Decided by the plan |
 | D10. Lanes | Lanes A (items 1 to 4) and B (items 5 to 7), joined A then B | Serial 255 minutes, lanes 190. Ruled by the author (RUL-p722-1) and decided by the plan |
 
@@ -67,7 +67,7 @@ Each fact is read on `453fa23`; the spikes ran there, in scratch, and are not ke
   `model.relative_permittivity(state)` and `charge.stage.fixed_charge_density(...)`, into the stage's scratch
   directory; the files are the report artefact's payload, in the store. A run folder holds `case.yaml`,
   `manifest.json`, `run.json` and, on demand, `fields.npz`: no command exports from it.
-- `pipeline/run.py:open_run(directory, store=None)` returns a `RunResult`; `RunResult.fields` builds the
+- `pipeline/run.py:open_run(directory, *, store=None)` returns a `RunResult`; `RunResult.fields` builds the
   `StageInputs` that `restored` takes, `offered("solve", artefacts, own=False)`. `write_fields` is the pattern.
   `pipeline/run.py` imports `post.export` already: no `modularity-layering.yaml` row moves.
 - `api/results.py:RunData.write_fields` imports `pipeline.run` inside the method; `io.manifest.CASE_FILENAME`
@@ -276,8 +276,8 @@ largest of `distance_to_loop` taken both ways. It logs both distances and assert
 - [ ] 9. `tests/tier2/test_density_2wcd.py`: the polar hydrogens (D9), a `RUN` of
   `uv run pytest --slow tests/tier2/test_density_2wcd.py -k polar`; done when it passes, its numbers in the
   knowledge note on the protonated density. **Executor:** main
-- [ ] 10. The eight review items' status, Appendix A, `changelog.d/wp7.11.md`, the log notes; done when the
-  land's push gate passes. **Executor:** main
+- [ ] 10. REV-41, REV-45, REV-182, REV-225, REV-232, REV-7.04-1 and REV-7.05-1 set `fixed`, REV-285 left
+  `accepted` (D8); Appendix A, `changelog.d/wp7.11.md`, the log notes; done when the land's push gate passes. **Executor:** main
 
 ### Verification
 
@@ -285,10 +285,10 @@ Each row runs as `uv run pytest <file>`; item 9's as its `RUN`.
 
 | Test file | Tier | Identifiers | Oracle | Tolerance and its source |
 |---|---|---|---|---|
-| `tests/tier1/test_run_export.py` | 1 | VER-96 (a) to (c); FR-28 | Each exported nodal array against the run's fields file; `fields` against its `info`; `case.yaml` against the run folder's | Equal: one sampling path, a byte copy (D1, D2) |
-| `tests/tier1/test_field_read.py` | 1 | VER-96 (d) | The `cubic` state's ten nodal values a cell, read back from the `.vtu` | Equal (D3) |
-| `tests/tier1/test_field_export.py` | 1 | VER-33; VER-96 (e) | Classical `pnp`, uniform `c`, `φ̃ = αr`: `2πRL · z_i² F D_i⁰ c₀ α/L₀` into the wall | 10⁻¹⁰ relative: P2 holds the state |
-| `tests/tier2/test_wall_current.py` | 2 | VER-97 | Example 02 at `wall_h_nm` 0.35 and 0.1: each ion's share at least halves | Measured 4.3 and 2.9 times (Grounding) |
+| `tests/tier1/test_run_export.py` | 1 | VER-96 (a) to (c); FR-28 | On a run as `tests/tier1/test_results.py:walked` makes it: each exported nodal array against its fields file's; `fields` against its `info`; `case.yaml` against the run folder's; the refusal with an empty `store` | Equal: one sampling path, a byte copy (D1, D2) |
+| `tests/tier1/test_field_read.py` | 1 | VER-96 (d) | The `cubic` fixture's state exported; its ten nodal values a cell read back by `meshio.read` | Equal (D3) |
+| `tests/tier1/test_field_export.py` | 1 | VER-33; VER-96 (e) | `_populated`'s pattern on `create("pnp", classical=True)`, uniform `c`, `φ̃ = αr`: `2πRL · z_i² F D_i⁰ c₀ α/L₀` into the wall | 10⁻¹⁰ relative: P2 holds the state |
+| `tests/tier2/test_wall_current.py` | 2 | VER-97 | Example 02's `epnpns.case.yaml`, loaded as `tests/tier2/test_guard_numbers.py` loads it, at `wall_h_nm` 0.35 and 0.1: each ion's share positive and at least halved | Measured 4.3 and 2.9 times (Grounding) |
 | `tests/tier2/test_ladder.py` | 2 | NUM-16 | D6's mark | NUM-16's update measure, 10⁻⁶ |
 | `tests/tier1/test_corrections.py` | 1 | VER-03 | The published values | Item 6's |
 | `tests/tier2/test_density_2wcd.py` | 2, `slow` | VER-49 | D9's mark | 0.02 nm, `simplify_tol_nm` |
@@ -304,4 +304,4 @@ merge (RUL-P7.1-8).
 
 ### Open questions
 
-D3, D5 and D8, with the author.
+None: D3, D5 and D8 are ruled (RUL-7.11-1 to RUL-7.11-3).

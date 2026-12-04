@@ -18,7 +18,7 @@ The subject of each requirement is the product unless stated otherwise.
 | **IF-04** | SHALL read structures in PDB and mmCIF, and trajectories in DCD, XTC, TRR and NetCDF. |
 | **IF-05** | SHALL read and write volumetric density and charge grids in OpenDX and CCP4. |
 | **IF-06** | SHALL write meshes in Gmsh MSH 4.1 as the archival format, and SHOULD read any format meshio supports. |
-| **IF-07** | SHALL write solution fields in XDMF with HDF5 heavy data. |
+| **IF-07** | SHALL write solution fields in XDMF with HDF5 heavy data, and a field set on ten-node cells in VTK's XML format (IF-07's NOTE; RUL-7.11-1). |
 | **IF-08** | SHALL accompany every result artefact with a machine-readable provenance manifest (FR-25). |
 | **IF-09** | SHALL provide a graphical workbench, served by a local server and opened in the browser by `nanopnp gui`, as a thin shell over the IF-01 interface that speaks to its server through a network API, covering the tasks of FR-31 and the project folder of FR-32; its suites, its run queue and its layout are the workbench design's (§8.2.53 BC16). |
 
@@ -169,10 +169,12 @@ NOTE (IF-07, field export): solution fields are written as XDMF with HDF5 heavy 
 set — the mesh vertices together with the edge midpoints, `ndof = nv + nedge` — with topology
 `Triangle_6`. A P2 function on a straight-sided triangle is determined by its six nodal values, and a
 P1 function's midpoint value is the mean of its endpoints, so one node set records both orders of
-NUM-01 exactly and no interpolation error is introduced by the export. A field of order 3, which
-§5.3.1's `numerics.elements` admits, is written at the same node set, XDMF naming no ten-node
-triangle: it is exact at its nodes and a quadratic between them, and the solved-fields file holds it
-exactly (the NOTE below; REV-7.04-1). Midside nodes SHALL be
+NUM-01 exactly and no interpolation error is introduced by the export. A field set on ten-node cells,
+which order 3 in §5.3.1's `numerics.elements` gives (the NOTE below), is written instead as VTK's XML
+unstructured grid, `<stem>.vtu`, of cubic Lagrange triangles, XDMF naming no ten-node triangle: the
+corners, the two points at the thirds of each edge, the nearer the edge's first corner first, and the
+centroid, in VTK's order, its attributes in `<stem>.json` as canonical JSON, so that it too is held as
+solved (RUL-7.11-1; REV-7.04-1). Midside nodes SHALL be
 identified by the unordered pair of vertices they lie between rather than by any backend's local edge
 numbering. Ω and Ω_w are written as separate files: the fields of NUM-01 that live on the fluid alone
 SHALL NOT be padded over the solid, because a zero concentration inside a wall is indistinguishable
@@ -180,7 +182,13 @@ in a viewer from a converged depletion. Coordinates are in nm, matching the MSH 
 (IF-06); values are in SI with the unit in the attribute name, and the §6.3 scale set is recorded in
 the file so that the nondimensional state remains recoverable. The `2π` of the axisymmetric measure
 SHALL NOT be applied: exported fields are pointwise, and §6.7 restores that factor exactly once, in
-the quantity-of-interest extraction. Heavy data is compressed.
+the quantity-of-interest extraction. Heavy data is compressed. An export holds every field of the
+run's solved-fields file, sampled as that file samples them, each species' current density
+`j_<species>_A_m2` among them, and the fixed charge density, the wall distance, the material and the
+relative permittivity; its attribute `fields` states each sampled field's element order and NUM-02
+branch, its schema is `nanopnp/export/v0.8`, and it holds each species' current into the wall
+(§3.1's NOTE on a definition over a solved run). `nanopnp export` and `RunData.export` write it from a
+completed run, restored from the store, with the run's case file byte for byte (FR-28; WP7.11).
 
 NOTE (a field read between its nodes; FR-30, FR-32; §8.2.50 AZ2; RUL-7.04-1; REV-270; WP7.04): a map, a
 cutline, a probe and the difference of two runs read a solved field at a point by the basis of the cell
@@ -228,13 +236,19 @@ concentration's order, where it is continuous across cells. It holds no stabilis
 under a stabilised mode the reported current carries (NUM-24's NOTE on a stabilised mode); the
 production solve runs without one (NUM-11). It is a field for a map, an arrow and a cut: no current,
 conductance or transport number SHALL read it (NUM-23). It is delivered as solved, and no caution is
-computed for a run (RUL-7.05-5): near a wall it is only as accurate as the wall's mesh. At a charged
+computed for a run (RUL-7.05-5): near a wall it is only as accurate as the wall's mesh, and each run
+measures how accurate (below). At a charged
 wall the diffusive part and the migration are each large and cancel, and the sampled field keeps a
 remainder: on example 02's pore under ePNP-NS, the sodium current into the wall, zero in the model, is
 42% of the fluid's largest current density at the shipped wall size of 0.35 nm, 3% at 0.1 nm and 0.5%
 at 0.05 nm, while its sum over the cross-section at the pore's middle stays within 2.7 × 10⁻³,
 7.9 × 10⁻⁴ and 2.0 × 10⁻⁴ of the recorded current. Through the middle of an uncharged pore that sum is
-each species' recorded current within 2 × 10⁻⁴ (VER-92).
+each species' recorded current within 2 × 10⁻⁴ (VER-92). Sampling a run's fields also integrates each
+species' current density into the boundary `wall`, `2π ∫ |j_i · n| r ds`, a current that is zero in
+the model, and records it as `wall_current_A`, in amperes, none where the mesh names no `wall`; the run
+states it as a share of the species' recorded current, which gates nothing and no current reads
+(RUL-7.11-2). On example 02's pore under ePNP-NS, at WP7.11's plan, the share is 9.5%, 2.2% and 0.86%
+for sodium at the wall sizes above, and 5.1%, 1.7% and 0.72% for chloride (VER-97).
 
 ### 3.2 Functional requirements
 
