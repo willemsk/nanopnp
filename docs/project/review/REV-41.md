@@ -3,8 +3,8 @@ id: REV-41
 title: No prepare command, upto on reproduce, or region export
 area: interface
 severity: low
-status: deferred
-ruling: '§8.2.18 T3; §8.2.46 AV5; §8.2.49 AY6; §8.2.50 AZ4; §8.2.53 BC7: Phase 7''s tolerances and exports package'
+status: fixed
+ruling: '§8.2.18 T3; §8.2.46 AV5; §8.2.49 AY6; §8.2.50 AZ4; §8.2.53 BC7: Phase 7''s tolerances and exports package; fixed by WP7.11''s item 4'
 ---
 
 # REV-41 — No prepare command, upto on reproduce, or region export
@@ -40,3 +40,5 @@ export stays with FR-28, v0.7.
 **Placed** (§8.2.50 AZ4, 22 November 2026): its region export is that of Phase 6's tolerances and exports package.
 
 **Placed** (§8.2.53 BC7, 24 November 2026): Phase 7's tolerances and exports package.
+
+**Fixed** at WP7.11's item 4, `feat: export a stage's region and stage 7's solid fraction`: `nanopnp stage region CASE --export x.yaml` copies the stored region record byte for byte (`cli/export.py`), checked by `tests/tier1/test_cli.py::test_stage_export_writes_the_region_and_the_derived_solid_fraction`.

@@ -314,9 +314,11 @@ recorded current within 3 × 10⁻³ on example 02 and within 2 × 10⁻⁴ on a
 
 Each run measures it. `run.wall_current_shares()` returns, for each species whose recorded current is not
 zero, the current its density carries into the boundary `wall`, which the model holds at zero, over that
-recorded current:
+recorded current. It reads the run's fields file, which `run.write_fields()` writes, or with
+`export=<folder>` the files `run.export()` wrote there, and refuses a run that holds neither:
 
 ```python
+run.write_fields()
 print(run.wall_current_shares())
 ```
 
