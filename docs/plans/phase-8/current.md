@@ -34,7 +34,7 @@ the review's summary reads right to you. A Google login for the Colab tool, stor
 - **The marks are registered**: K1 to K8, C1 to C3, P1 and P2, in the plan's *The pass marks*; WP8.01's plan
   fixes each protocol and changes no number (RUL-P8.1-8).
 - **Next:** `/np-plan phase 8 review`, on Fable 5.2 at high effort; then the author merges the plan's pull
-  request; then `/np-plan wp 8.01`.
+  request; then `/np-plan wp 8.01`, which reads [the round's survey](phase-8-survey.md) first.
 - **Waiting on the author, later:** the Google login for the Colab tool and Colab's hosts allowed (WP8.01's
   measures); the verdict on the trial's renders (WP8.01's pull request); then `/np-plan amend 8`, after Phase 7's
   close.

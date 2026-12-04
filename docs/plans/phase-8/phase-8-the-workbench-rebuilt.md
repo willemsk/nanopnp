@@ -94,7 +94,8 @@ WP7.06) and a model's field names (WP7.18) are on `main`.
 
 ### WP8.01 — The kit's trial (QR-16; BC13; REV-284, REV-287; RUL-P8.1-3 to RUL-P8.1-8)
 
-1. **Its plan, before any build**, fixes each mark's protocol and changes no number: the script, the states, the
+1. **Its plan, before any build**, starts from [the round's survey](phase-8-survey.md), fixes each mark's
+   protocol and changes no number: the script, the states, the
    counts, the list of keyboard actions (K3). It vets axe-core and Google's Colab command-line tool as
    development tools, with the tool's price in compute units, and names the fixture: a run the library solved on
    a mesh of at least 100,000 triangles, from example 07's 2WCD, whose default mesh has about 52,000; which
