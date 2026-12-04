@@ -254,9 +254,11 @@ command, its table and cost. `changelog.d/wp7.13.md`; `knowledge/log.d/2026-12-0
 
 ### Work items
 
-- [ ] 1. `post/mesh_error.py`, `tests/tier1/test_mesh_error.py`: the estimate (D3, D4); done when
-  `tests/tier1/test_mesh_error.py` passes. **Executor:** main
-- [ ] 2. `mesh/primitives.py`, `validation/ledger.py`, `tests/tier1/test_extensions.py`,
+- [x] 1. `post/mesh_error.py`, `tests/tier1/test_mesh_error_estimate.py`: the estimate (D3, D4); done when
+  `tests/tier1/test_mesh_error_estimate.py` passes. **Executor:** main
+  > **Outcome — the Tier 1 file is `test_mesh_error_estimate.py`.** Two test files of one basename fail
+  collection, the test directories being no packages; VER-100's NOTE and Appendix A follow.
+- [x] 2. `mesh/primitives.py`, `validation/ledger.py`, `tests/tier1/test_extensions.py`,
   `tests/tier2/test_mesh_error.py`, `tests/data/ledger.json`: the annulus and marks (a) to (c) (D6); done when
   `tests/tier2/test_mesh_error.py` and `tests/tier1/test_extensions.py` pass. **Executor:** main
 - [ ] 3. `sweep/plan.py`, `post/outputs.py`, `tests/tier1/test_sweep_plan.py`: the output and the ladders (D1,
@@ -278,7 +280,7 @@ Each row runs as `uv run pytest <file>`; the marks are Grounding D3's and D6's.
 
 | Test file | Tier | Identifiers | Oracle | Tolerance and its source |
 |---|---|---|---|---|
-| `tests/tier1/test_mesh_error.py` | 1 | VER-100 | `estimate` on built ladders `F + C hᵖ` at unequal ratios. One assertion each: each verdict; `not-asymptotic` by three meshes and by spread; `no-order` by a sign change and by `p < 0.5`; the cap; no order from a triple with an unread difference; no bar under the floor; each refusal | `p` and `F` within 10⁻⁸, `brentq`'s tolerance (D3, D4) |
+| `tests/tier1/test_mesh_error_estimate.py` | 1 | VER-100 | `estimate` on built ladders `F + C hᵖ` at unequal ratios. One assertion each: each verdict; `not-asymptotic` by three meshes and by spread; `no-order` by a sign change and by `p < 0.5`; the cap; no order from a triple with an unread difference; no bar under the floor; each refusal | `p` and `F` within 10⁻⁸, `brentq`'s tolerance (D3, D4) |
 | `tests/tier1/test_sweep_plan.py`, `tests/tier1/test_sweep_cli.py` | 1 | FR-46 | A plan over `size_scale` and a bias: one ladder per bias, coarse to fine; refused with no line of three; `mesh_error` in no member's `outputs`; a plan without it writes as before. `collect` on built member records: the entry's keys; each species of `currents_A`; no key of `ALWAYS_KEYS`; no nested record; a note for a failed member and for counts under 1.21. In `tests/tier1/test_sweep_cli.py`, `dataset_lines` prints a built dataset's table | D1, D2, D5 |
 | `tests/tier2/test_mesh_error.py` | 2 | VER-100 (a) to (c) | (a) VER-14's thin regime, `∫u_z r dr dz` on four meshes from `maxh_nm` 0.2, floor 10⁻¹⁰. (b) VER-18's first solution, `∫ũ_z r dr dz` on its three meshes, `rtol` 10⁻¹⁰. (c) D6's current at Grounding's sizes on `maxh_nm` 0.2 × 1.5⁻ᵏ, `k` 0 to 3, `rtol` 10⁻¹⁰. Each against its closed form | Each: orders in [2.8, 4.5], the bar holding the true error. (a) `asymptotic`; `δ` within [0.8, 1.25] of the true error. (b) The factor 3; under the default floor `floor`, the bar holding. (c) `δ` as (a)'s; the true error's order from first to last in [3.5, 4.5]; under the default floor one order, the factor 3, the bar holding |
 | The same | 2 | VER-100 (d) | Grounding D2's pore, built as `tests/tier2/test_reversal_potential.py:_case` builds its own, through `Session.mesh_error`; the reference one run at `wall_h_nm` 0.0148 and `maxh_nm` 1.233. `nanopnp mesh-error` on the case's file, into the same store, prints the table | Orders in [1.2, 2.8]; the entry's `value` within 10⁻¹² of a lone run's `current_A` in a fresh store; the bar holds the reference |

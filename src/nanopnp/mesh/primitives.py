@@ -208,6 +208,48 @@ class AxialSlabGeometry:
         return _gated(mesh, check=check_quality, where=f"a {self.length_nm:g} nm axial slab")
 
 
+@dataclass(frozen=True)
+class AnnulusGeometry:
+    """An annulus between coaxial electrodes, ``inner_radius_nm <= r <= outer_radius_nm``.
+
+    Its edges are ``cis`` at the inner radius, ``trans`` at the outer, ``wall`` at ``z = 0`` and
+    ``bulk`` at ``z = height_nm``.
+    """
+
+    inner_radius_nm: float
+    outer_radius_nm: float
+    height_nm: float
+
+    def generate(self, *, maxh_nm: float, check_quality: bool = True) -> Mesh:
+        """Return the meshed annulus cross-section in ``(r, z)``."""
+        import netgen.occ as occ
+        import ngsolve as ngs
+
+        if not 0.0 < self.inner_radius_nm < self.outer_radius_nm:
+            raise InvalidValueError(
+                f"an annulus needs 0 < inner < outer radius; got {self.inner_radius_nm:g} and "
+                f"{self.outer_radius_nm:g} nm"
+            )
+        face = (
+            occ.MoveTo(self.inner_radius_nm, 0.0)
+            .Rectangle(self.outer_radius_nm - self.inner_radius_nm, self.height_nm)
+            .Face()
+        )
+        face.name = "electrolyte"
+        for edge in face.edges:
+            r_c, z_c = edge.center[0], edge.center[1]
+            if abs(r_c - self.inner_radius_nm) < TOL_NM:
+                edge.name = "cis"
+            elif abs(r_c - self.outer_radius_nm) < TOL_NM:
+                edge.name = "trans"
+            elif abs(z_c) < TOL_NM:
+                edge.name = "wall"
+            else:
+                edge.name = "bulk"
+        mesh = ngs.Mesh(occ.OCCGeometry(face, dim=2).GenerateMesh(maxh=maxh_nm, grading=0.2))
+        return _gated(mesh, check=check_quality, where=f"a {self.outer_radius_nm:g} nm annulus")
+
+
 _DEFAULT_PORE = CylinderPore()
 
 
