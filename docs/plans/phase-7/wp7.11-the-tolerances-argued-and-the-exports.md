@@ -345,8 +345,11 @@ largest of `distance_to_loop` taken both ways. It logs both distances and assert
   > protonated density took 231 s and its reduction 222 s, on 630 × 545 × 545 nodes. The numbers are in
   > [the knowledge note](../../../knowledge/04-clya-geometry-and-charge/14-pdb2pqrs-residue-and-hydrogen-names-and-the-protonated-density.md).
   > Closes REV-182.
-- [ ] 10. REV-41, REV-45, REV-182, REV-225, REV-232, REV-7.04-1 and REV-7.05-1 set `fixed`, REV-285 left
+- [x] 10. REV-41, REV-45, REV-182, REV-225, REV-232, REV-7.04-1 and REV-7.05-1 set `fixed`, REV-285 left
   `accepted` (D8); Appendix A, `changelog.d/wp7.11.md`, the log notes; done when the land's push gate passes. **Executor:** main
+
+  > **Outcome — seven items `fixed`, REV-285 `accepted`.** The join closed six, item 9 REV-182. Appendix A's rows,
+  > amended by the plan's commit, needed no edit.
 
 ### Verification
 
