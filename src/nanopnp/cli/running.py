@@ -132,9 +132,15 @@ def _export(args: argparse.Namespace) -> int:
     from nanopnp.io.store import Store
 
     store = Store(args.store) if args.store is not None else None
-    written = RunData.open(args.run).export(args.out, store=store)
-    payload: dict[str, Canonicalisable] = {"export": [str(path) for path in written]}
+    data = RunData.open(args.run)
+    written = data.export(args.out, store=store)
+    shares = data.wall_current_shares(export=written[0].parent)
+    payload: dict[str, Canonicalisable] = {
+        "export": [str(path) for path in written],
+        "wall_current_share": dict(shares),
+    }
     lines = [f"export   {path}" for path in written]
+    lines += [f"wall     {species} {share:.3g}" for species, share in shares.items()]
     _emit(payload, lines, as_json=args.json)
     return EXIT_OK
 

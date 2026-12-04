@@ -75,10 +75,14 @@ def test_ver96_the_export_states_each_fields_order_and_branch_under_its_schema(
     # (b): an export that drops a field's order or branch is read as a quadratic of c by a
     # viewer, whatever the run solved.
     fields = _fields(walked)
+    assert fields.wall_current_A is not None
+    assert set(fields.wall_current_A) == {"Na+", "Cl-"}
+    assert all(value > 0.0 for value in fields.wall_current_A.values())
     for stem, (_, _, values) in ((OMEGA_STEM, fields.whole), (OMEGA_W_STEM, fields.fluid)):
         heavy = next(path for path in exported if path.name == f"{stem}.h5")
         metadata = read_export_metadata(heavy)
         assert metadata["schema"] == EXPORT_SCHEMA
+        assert metadata["wall_current_A"] == fields.wall_current_A
         assert metadata["fields"] == {
             key: {"order": fields.info[key].order, "logarithmic": fields.info[key].logarithmic}
             for key in values
@@ -100,7 +104,11 @@ def test_ver96_nanopnp_export_writes_the_same_files_and_refuses_a_store_without_
     # (a): the command's export is the library's, and a store that lost the solve is named.
     out = tmp_path / "out"
     assert main(["export", str(walked.directory), "--out", str(out), "--json"]) == 0
-    written = [Path(path) for path in json.loads(capsys.readouterr().out)["export"]]
+    printed = json.loads(capsys.readouterr().out)
+    written = [Path(path) for path in printed["export"]]
+    shares = walked.wall_current_shares()
+    assert shares.keys() == {"Na+", "Cl-"}
+    assert printed["wall_current_share"] == shares
     assert {path.name for path in written} == {
         f"{OMEGA_STEM}.xdmf",
         f"{OMEGA_STEM}.h5",

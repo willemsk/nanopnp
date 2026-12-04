@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from nanopnp import Case, Session
+from nanopnp.core.constants import FARADAY
 from nanopnp.core.scaling import Scales
 from nanopnp.core.typing import Expression, Mesh, Numeric, Option
 from nanopnp.geometry.pore import CylinderPore
@@ -21,8 +22,12 @@ from nanopnp.post.export import (
     OMEGA_W_STEM,
     FieldExport,
     export_fields,
+    fields_of,
     p2_nodes,
+    read_export_metadata,
+    wall_currents,
 )
+from nanopnp.post.qoi import current_densities
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import meshio
@@ -364,3 +369,60 @@ def test_if07_the_report_exports_the_fixed_charge_it_read_for_the_restore(
     assert reads == {"post": 1, "restore": 1}
     omega = next(path for path in result.files if path.name == f"{OMEGA_STEM}.xdmf")
     assert "rho_fixed_C_m3" in omega.read_text(encoding="utf-8")
+
+
+# The closed form's slope of the imposed potential, nondimensional per length scale.
+SLOPE = 0.3
+
+
+@pytest.fixture(scope="module")
+def drifting(mesh: Mesh) -> ModelSolution:
+    import ngsolve as ngs
+
+    # Classical PNP, a uniform concentration and phi = SLOPE * r: each flux is the migration
+    # alone, radial and uniform, so its current through the lumen's wall is closed-form.
+    model = create("pnp", classical=True)
+    state = model.cold_state(mesh)
+    fluid = mesh.Materials(ELECTROLYTE_DOMAINS)
+    for field, component in zip(model.fields, state.components, strict=True):
+        if field.domain is None:
+            component.Set(SLOPE * ngs.x)
+        else:
+            component.Set(ngs.CF(1.0), definedon=fluid)
+    distance = ngs.GridFunction(ngs.H1(mesh, order=2))
+    distance.Set(ngs.CF(1.0))
+    return ModelSolution(
+        model=model, space=model.space(mesh), state=state, wall_distance_nm=distance
+    )
+
+
+def test_ver96_each_ions_current_into_the_wall_is_its_closed_form(
+    drifting: ModelSolution, tmp_path: Path
+) -> None:
+    # (e): a normal of another boundary, a density read from the solid's side of the wall, or
+    # a measure without its r or its 2 pi, misses the migration through the lumen's wall.
+    import math
+
+    model = drifting.model
+    scales = model.scales
+    area_m2 = 2.0 * math.pi * PORE.pore_radius_nm * PORE.membrane_thickness_nm * 1e-18
+    expected = {
+        species: area_m2
+        * model.electrolyte.ion(species).valence ** 2
+        * FARADAY
+        * model.electrolyte.ion(species).diffusivity_0
+        * scales.concentration_mol_m3
+        * SLOPE
+        / scales.length_m
+        for species in model.species
+    }
+    found = wall_currents(drifting, current_densities(drifting))
+    assert found.keys() == expected.keys()
+    for species, value in expected.items():
+        assert found[species] == pytest.approx(value, rel=1e-10), species
+
+    assert fields_of(drifting).wall_current_A == found
+    exported = export_fields(drifting, tmp_path, scales=scales)
+    assert exported.omega_w is not None
+    for heavy in (exported.omega[1], exported.omega_w[1]):
+        assert read_export_metadata(heavy)["wall_current_A"] == found

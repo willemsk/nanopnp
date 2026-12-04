@@ -120,6 +120,10 @@ class SolutionFields:
         then its centroid. A vector field is ``(n, 2)`` in ``(r, z)``.
     info
         Each field's order and branch, by attribute name.
+    wall_current_A
+        Each species' current into the boundary ``wall``, ``2π ∫ |j_i · n| r ds``, zero in the
+        model; empty where the mesh names no wall, None for a model that solves no transport or
+        fields sampled before it was measured.
 
     Raises
     ------
@@ -137,6 +141,7 @@ class SolutionFields:
     bulk_mol_m3: dict[str, float] = dataclasses.field(default_factory=dict)
     info: dict[str, FieldInfo] = dataclasses.field(default_factory=dict)
     trans_bulk_mol_m3: dict[str, float] = dataclasses.field(default_factory=dict)
+    wall_current_A: dict[str, float] | None = None
 
     def bulk_at(self, key: str, z_m: np.ndarray | float) -> np.ndarray:
         """Return ``key``'s bulk at each height: trans's below the membrane's mid-plane.
@@ -734,6 +739,8 @@ class FieldsHeader(_Frozen):
         As `SolutionFields`'s, or None where the mesh names no wall.
     bulk_mol_m3, trans_bulk_mol_m3, fields
         By attribute name; the trans bulk is empty where the reservoirs are equal.
+    wall_current_A
+        As `SolutionFields`'s, by species; None in a file written before it was measured.
     """
 
     schema_: str = Field(default=FIELDS_FILE_SCHEMA, alias="schema")
@@ -743,6 +750,7 @@ class FieldsHeader(_Frozen):
     bulk_mol_m3: dict[str, float]
     trans_bulk_mol_m3: dict[str, float] = Field(default_factory=dict)
     fields: dict[str, FieldEntry]
+    wall_current_A: dict[str, float] | None = None
 
 
 def write_solution_fields(fields: SolutionFields, path: Path, *, solve: str) -> Path:
@@ -772,6 +780,7 @@ def write_solution_fields(fields: SolutionFields, path: Path, *, solve: str) -> 
         bulk_mol_m3=fields.bulk_mol_m3,
         trans_bulk_mol_m3=fields.trans_bulk_mol_m3,
         fields=entries,
+        wall_current_A=fields.wall_current_A,
     )
     arrays[_HEADER] = np.array(canonical(header.model_dump(by_alias=True)).decode("ascii"))
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -853,6 +862,7 @@ def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
             wall_extent_nm=header.wall_extent_nm,
             bulk_mol_m3=dict(header.bulk_mol_m3),
             trans_bulk_mol_m3=dict(header.trans_bulk_mol_m3),
+            wall_current_A=(None if header.wall_current_A is None else dict(header.wall_current_A)),
             info={
                 attribute: FieldInfo(entry.order, entry.logarithmic)
                 for attribute, entry in header.fields.items()
