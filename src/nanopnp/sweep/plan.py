@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property, lru_cache
 from itertools import product
@@ -65,7 +65,13 @@ RECTIFICATION = "rectification"
 
 REVERSAL_CROSSING = "reversal_crossing"
 
-SWEEP_ONLY_OUTPUTS = (RECTIFICATION, REVERSAL_CROSSING)
+MESH_ERROR = "mesh_error"
+
+SIZE_SCALE = "numerics.mesh.size_scale"
+
+BIAS = "boundary_conditions.bias_V"
+
+SWEEP_ONLY_OUTPUTS = (RECTIFICATION, REVERSAL_CROSSING, MESH_ERROR)
 """The outputs a sweep takes over its members, which no member is asked for."""
 
 WARM_START_BARRIERS: tuple[str, ...] = (
@@ -156,6 +162,9 @@ class SweepPlan:
         Content hash of the validated base case document.
     lines
         The members that differ only in ``bias_V``, each line in increasing bias.
+    ladders
+        The members that differ only in ``numerics.mesh.size_scale``, three or more to a
+        ladder, each from its coarsest mesh to its finest.
     workers
         The default worker count for a local dispatch; outside the plan hash.
     """
@@ -169,6 +178,8 @@ class SweepPlan:
     pairs: tuple[tuple[int, int], ...] = ()
     crossing: bool = False
     lines: tuple[tuple[int, ...], ...] = ()
+    mesh_error: bool = False
+    ladders: tuple[tuple[int, ...], ...] = ()
     warnings: tuple[str, ...] = ()
     wall_distance: Mapping[str, Canonicalisable] = field(default_factory=dict)
     files: Mapping[str, str] = field(default_factory=dict)
@@ -321,6 +332,10 @@ class SweepPlan:
             # Only where asked, so a plan written before the crossing reads as it was written.
             record["crossing"] = True
             record["lines"] = [list(line) for line in self.lines]
+        if self.mesh_error:
+            # Only where asked, as the crossing's.
+            record["mesh_error"] = True
+            record["ladders"] = [list(ladder) for ladder in self.ladders]
         return record
 
 
@@ -577,25 +592,44 @@ def _warnings(
     return tuple(found)
 
 
+def _without(dump: dict[str, Canonicalisable], path: str) -> None:
+    *parents, leaf = path.split(".")
+    found: Canonicalisable = dump
+    for name in parents:
+        found = found.get(name) if isinstance(found, dict) else None
+    if isinstance(found, dict):
+        found.pop(leaf, None)
+
+
 def _lines_by_rest(
-    points: Sequence[Point], resolved: Sequence[ResolvedCase]
+    points: Sequence[Point],
+    resolved: Sequence[ResolvedCase],
+    path: str,
+    key: Callable[[ResolvedCase], float],
 ) -> tuple[dict[float, int], ...]:
-    # Keyed by the case each point resolves to, so a bias set through a variable pairs as one
-    # set directly does; a variable that also moves another field keys its points apart.
+    # Keyed by the case each point resolves to, so a value set through a variable lines up as
+    # one set directly does; a variable that also moves another field keys its points apart.
     by_rest: dict[str, dict[float, int]] = {}
     for point, case in zip(points, resolved, strict=True):
         rest = case.document.model_dump(by_alias=True, mode="json", exclude={"name", "variables"})
-        rest.get("boundary_conditions", {}).pop("bias_V", None)
-        key = canonical(rest).decode("utf-8")
-        by_rest.setdefault(key, {})[float(case.bias_V)] = point.index
+        _without(rest, path)
+        by_rest.setdefault(canonical(rest).decode("utf-8"), {})[float(key(case))] = point.index
     return tuple(by_rest.values())
+
+
+def _bias(case: ResolvedCase) -> float:
+    return float(case.bias_V)
+
+
+def _size_scale(case: ResolvedCase) -> float:
+    return float(case.document.numerics.mesh.size_scale)
 
 
 def _pairs(
     points: Sequence[Point], resolved: Sequence[ResolvedCase]
 ) -> tuple[tuple[int, int], ...]:
     found: list[tuple[int, int]] = []
-    for biases in _lines_by_rest(points, resolved):
+    for biases in _lines_by_rest(points, resolved, BIAS, _bias):
         for value, index in sorted(biases.items()):
             if value > 0.0 and -value in biases:
                 found.append((index, biases[-value]))
@@ -607,8 +641,19 @@ def _lines(
 ) -> tuple[tuple[int, ...], ...]:
     found = [
         tuple(index for _, index in sorted(biases.items()))
-        for biases in _lines_by_rest(points, resolved)
+        for biases in _lines_by_rest(points, resolved, BIAS, _bias)
         if len(biases) >= 2
+    ]
+    return tuple(sorted(found))
+
+
+def _ladders(
+    points: Sequence[Point], resolved: Sequence[ResolvedCase]
+) -> tuple[tuple[int, ...], ...]:
+    found = [
+        tuple(index for _, index in sorted(scales.items(), reverse=True))
+        for scales in _lines_by_rest(points, resolved, SIZE_SCALE, _size_scale)
+        if len(scales) >= 3
     ]
     return tuple(sorted(found))
 
@@ -646,6 +691,21 @@ def _check_lines(
             case_paths=("boundary_conditions.bias_V",),
         )
     return lines
+
+
+def _check_ladders(
+    document: SweepDocument, ladders: tuple[tuple[int, ...], ...]
+) -> tuple[tuple[int, ...], ...]:
+    if not ladders:
+        named = ", ".join(repr(axis.name) for axis in document.axes)
+        raise SweepPlanError(
+            f"the base case asks for {MESH_ERROR!r}, which reads an order from three or more "
+            f"members that differ only in {SIZE_SCALE!r}, but no three points of the axes "
+            f"{named} do. Run nanopnp mesh-error on the case, give the sweep a {SIZE_SCALE!r} "
+            "axis of three or more values, or drop the output",
+            case_paths=(SIZE_SCALE,),
+        )
+    return ladders
 
 
 def build_plan(
@@ -736,6 +796,7 @@ def build_plan(
         points=tuple(points),
         rectification=RECTIFICATION in base.outputs,
         crossing=REVERSAL_CROSSING in base.outputs,
+        mesh_error=MESH_ERROR in base.outputs,
         warnings=_warnings(document, barriers, base),
         workers=document.workers,
         variables=_variables_as_written(base),
@@ -758,6 +819,8 @@ def build_plan(
         _check_current(RECTIFICATION, "divides", resolved)
     if plan.crossing:
         plan = replace(plan, lines=_check_lines(document, resolved, _lines(plan.points, resolved)))
+    if plan.mesh_error:
+        plan = replace(plan, ladders=_check_ladders(document, _ladders(plan.points, resolved)))
     plan = replace(
         plan,
         files=_planned_files(resolved),
@@ -895,6 +958,8 @@ def read_plan(path: Path) -> SweepPlan:
         pairs=tuple((int(a), int(b)) for a, b in raw["pairs"]),
         crossing=bool(raw.get("crossing", False)),
         lines=tuple(tuple(int(index) for index in line) for line in raw.get("lines", [])),
+        mesh_error=bool(raw.get("mesh_error", False)),
+        ladders=tuple(tuple(int(index) for index in ladder) for ladder in raw.get("ladders", [])),
         warnings=tuple(str(line) for line in raw["warnings"]),
         wall_distance=dict(raw["wall_distance"]),
         files={str(name): str(digest) for name, digest in recorded.items()},

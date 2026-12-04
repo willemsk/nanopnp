@@ -543,16 +543,24 @@ def test_ver56_each_model_provides_the_outputs_its_declaration_needs(
         "slope_conductance",
         "transport_numbers",
     ]
-    six = ["analyte_force", "current", "eof_rate", "fields", "rectification", *transported]
+    six = [
+        "analyte_force",
+        "current",
+        "eof_rate",
+        "fields",
+        "mesh_error",
+        "rectification",
+        *transported,
+    ]
     offered = {name: list(outputs.provided(registry.declaration(name))) for name in SOLVE_HASHES}
     assert offered == {
         "epnp-ns": six,
         "pnp-ns": six,
-        "pnp": ["current", "fields", "rectification", *transported],
-        "pb": ["fields"],
-        "pb-linear": ["fields"],
+        "pnp": ["current", "fields", "mesh_error", "rectification", *transported],
+        "pb": ["fields", "mesh_error"],
+        "pb-linear": ["fields", "mesh_error"],
     }
-    assert list(outputs.provided(registry.declaration("poisson"))) == ["fields"]
+    assert list(outputs.provided(registry.declaration("poisson"))) == ["fields", "mesh_error"]
     with outputs.OUTPUTS.scoped():
         outputs.OUTPUTS.register(
             "probe", outputs.Output(name="probe", needs=frozenset({"transport"}))

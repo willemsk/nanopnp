@@ -293,6 +293,16 @@ OUTPUTS.register(
     ),
 )
 OUTPUTS.register(
+    "mesh_error",
+    Output(
+        name="mesh_error",
+        needs=frozenset(),
+        refusal="outputs asks for mesh_error, the estimate of each quantity's mesh error from a "
+        "ladder of finer meshes; this run has one mesh. Run nanopnp mesh-error on the case, or "
+        "ask a sweep over numerics.mesh.size_scale for it (FR-46)",
+    ),
+)
+OUTPUTS.register(
     "slope_conductance",
     Output(
         name="slope_conductance",

@@ -261,7 +261,7 @@ command, its table and cost. `changelog.d/wp7.13.md`; `knowledge/log.d/2026-12-0
 - [x] 2. `mesh/primitives.py`, `validation/ledger.py`, `tests/tier1/test_extensions.py`,
   `tests/tier2/test_mesh_error.py`, `tests/data/ledger.json`: the annulus and marks (a) to (c) (D6); done when
   `tests/tier2/test_mesh_error.py` and `tests/tier1/test_extensions.py` pass. **Executor:** main
-- [ ] 3. `sweep/plan.py`, `post/outputs.py`, `tests/tier1/test_sweep_plan.py`: the output and the ladders (D1,
+- [x] 3. `sweep/plan.py`, `post/outputs.py`, `tests/tier1/test_sweep_plan.py`: the output and the ladders (D1,
   D2); done when `tests/tier1/test_sweep_plan.py` passes. **Executor:** main
 - [ ] 4. `sweep/run.py`, `api/sweep.py`, `sweep/collect.py`, `tests/tier1/test_sweep_plan.py`: the element counts
   and the collection (D2, D5); done when `tests/tier1/test_sweep_plan.py` passes. **Executor:** main

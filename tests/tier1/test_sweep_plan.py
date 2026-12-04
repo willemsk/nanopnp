@@ -364,6 +364,65 @@ def test_fr24_a_crossing_reads_lines_of_bias_beside_another_axis(tmp_path: Path)
     assert read_plan(write_plan(plan, tmp_path / "written")).lines == plan.lines
 
 
+QUICKSTART = Path("examples/01-quickstart/quickstart.case.yaml")
+
+LADDER_AND_BIAS = """
+  - name: scale
+    path: numerics.mesh.size_scale
+    values: [0.4444444444444444, 1.0, 0.6666666666666666]
+  - name: bias
+    path: boundary_conditions.bias_V
+    values: [-0.05, 0.05]
+"""
+
+
+def _generated_base(tmp_path: Path, outputs: str) -> Path:
+    path = tmp_path / "base.yaml"
+    text = QUICKSTART.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace("outputs: [current, transport_numbers, eof_rate]", f"outputs: {outputs}"),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_fr46_a_mesh_error_reads_one_ladder_per_bias_coarse_to_fine(tmp_path: Path) -> None:
+    # A ladder that mixed biases would read an order from two operating points.
+    plan = _plan(_generated_base(tmp_path, "[current, mesh_error]"), LADDER_AND_BIAS)
+    assert plan.mesh_error and not plan.crossing
+    assert len(plan.ladders) == 2
+    for ladder in plan.ladders:
+        cases = [plan.case(index) for index in ladder]
+        assert [case.numerics.mesh.size_scale for case in cases] == pytest.approx(
+            [1.0, 2.0 / 3.0, 4.0 / 9.0]
+        )
+        assert len({case.boundary_conditions.bias_V for case in cases}) == 1
+        for case in cases:
+            assert "mesh_error" not in case.outputs
+    reread = read_plan(write_plan(plan, tmp_path / "written"))
+    assert (reread.mesh_error, reread.ladders) == (True, plan.ladders)
+
+
+def test_fr46_a_mesh_error_with_no_ladder_of_three_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(SweepPlanError, match="no three points") as raised:
+        _plan(
+            _generated_base(tmp_path, "[current, mesh_error]"),
+            """
+  - name: scale
+    path: numerics.mesh.size_scale
+    values: [1.0, 0.5]
+""",
+        )
+    assert raised.value.case_paths == ("numerics.mesh.size_scale",)
+
+
+def test_fr46_a_plan_without_a_mesh_error_writes_no_ladder(tmp_path: Path) -> None:
+    plan = _plan(_generated_base(tmp_path, "[current]"), LADDER_AND_BIAS)
+    record = plan.document_record()
+    assert "mesh_error" not in record and "ladders" not in record
+    assert plan.ladders == ()
+
+
 # VAL-04
 def test_ver36_an_axis_over_the_mesh_warns_and_does_not_refuse(base: Path) -> None:
     plan = _plan(
