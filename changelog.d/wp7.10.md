@@ -19,3 +19,5 @@ WP7.10: unequal reservoirs (FR-48; PHY-09; NUM-18; NUM-26; NUM-27; VER-95; RUL-7
 - **Changed** (figures): where the reservoirs differ, a concentration drawn relative to its bulk reads each reservoir
   against its own, trans's below the membrane's mid-plane; the fields record `trans_bulk_mol_m3` beside
   `bulk_mol_m3`.
+- **Changed** (sweeps): a sweep asking for `rectification` whose case asks for no `current` is refused at plan time,
+  naming `outputs`, as one asking for `reversal_crossing` is; before, every member ran and each pair got a note.

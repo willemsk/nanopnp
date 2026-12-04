@@ -8,7 +8,7 @@ quantities reported together always come from the same solution by the same rout
 | `current` | `current_A`, per-species `currents_A`, `conductance_S` | `run.json`, and printed |
 | `transport_numbers` | `transport_number`, the cation fraction of the current, and `currents_A` | as above |
 | `eof_rate` | `eof_m3_s`, the electro-osmotic volume flow rate | as above |
-| `rectification` | the ratio of the current magnitudes at opposite biases | a sweep's `dataset.json` (below) |
+| `rectification` | the ratio of the current magnitudes at opposite biases. Needs `current` | a sweep's `dataset.json` (below) |
 | `reversal_potential` | `reversal_potential_V`, the bias at which no current flows, searched from the run's converged state; `electrode_offset_V`; `reversal_search`. Needs differing reservoirs | `run.json`, and printed |
 | `reversal_crossing` | the same bias, read from a sweep's members by linear interpolation. Needs differing reservoirs | a sweep's `dataset.json` as `reversal`, with `reversal_notes` (below) |
 | `slope_conductance` | `slope_conductance_S`, the slope of current against bias, and `slope_step_V`; any run that solves transport | `run.json`, and printed |

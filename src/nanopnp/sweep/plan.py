@@ -613,6 +613,15 @@ def _lines(
     return tuple(sorted(found))
 
 
+def _check_current(output: str, reads: str, resolved: Sequence[ResolvedCase]) -> None:
+    if any("current" not in case.document.outputs for case in resolved):
+        raise SweepPlanError(
+            f"the base case asks for {output!r}, which {reads} each member's current_A, but not "
+            "for 'current', so no member would record one. Add 'current' to outputs",
+            case_paths=("outputs",),
+        )
+
+
 def _check_lines(
     document: SweepDocument,
     resolved: Sequence[ResolvedCase],
@@ -626,13 +635,7 @@ def _check_lines(
             "where it is zero by symmetry. Set electrolyte.trans_concentration_M",
             case_paths=("electrolyte.trans_concentration_M",),
         )
-    if any("current" not in case.document.outputs for case in resolved):
-        raise SweepPlanError(
-            f"the base case asks for {REVERSAL_CROSSING!r}, which interpolates each member's "
-            "current_A, but not for 'current', so no member would record one. Add 'current' to "
-            "outputs",
-            case_paths=("outputs",),
-        )
+    _check_current(REVERSAL_CROSSING, "interpolates", resolved)
     if not lines:
         named = ", ".join(repr(axis.name) for axis in document.axes)
         raise SweepPlanError(
@@ -751,6 +754,8 @@ def build_plan(
             "symmetric set of values, or drop the output",
             case_paths=("boundary_conditions.bias_V",),
         )
+    if plan.rectification:
+        _check_current(RECTIFICATION, "divides", resolved)
     if plan.crossing:
         plan = replace(plan, lines=_check_lines(document, resolved, _lines(plan.points, resolved)))
     plan = replace(

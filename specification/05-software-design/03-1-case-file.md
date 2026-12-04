@@ -850,8 +850,9 @@ collection, from pairs of members whose resolved cases are equal except in their
 a bias set through a variable pairs as one set directly does, and a variable that also moves another
 field pairs nothing (REV-197). Exactly, not approximately:
 a tolerance on the pairing would report the ratio of two unrelated operating points as a
-rectification. A sweep asking for `rectification` whose axes produce no such pair SHALL be refused
-when the plan is built, naming the axis, rather than collecting a column of absent values (QR-12).
+rectification. A sweep asking for `rectification` whose axes produce no such pair, or whose base case asks for no
+`current`, which the members record, SHALL be refused when the plan is built, naming the axis or `outputs`, rather
+than collecting a column of absent values (QR-12).
 `reversal_potential` and `reversal_crossing` (NUM-27's NOTE on the reversal potential; RUL-7.10-2) SHALL each be
 refused without `electrolyte.trans_concentration_M`. `reversal_crossing` is collected as `rectification` is: a
 case asking for it at a single operating point is refused, a sweep strips it from each member's `outputs:` and
