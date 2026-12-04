@@ -1,4 +1,4 @@
-"""IF-07 field export: XDMF with HDF5 heavy data at the P2 node set."""
+"""IF-07 field export: XDMF with HDF5 heavy data at the P2 nodes, VTK XML at the P3 nodes."""
 
 from __future__ import annotations
 
@@ -9,8 +9,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.charge.stage import ResolvedFields, read_fields
+from nanopnp.charge.stage import ResolvedFields, fixed_charge_density, read_fields
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.hashing import canonical
 from nanopnp.core.scaling import Scales
 from nanopnp.core.typing import Expression, FESpace, Mesh
 from nanopnp.io.vocabulary import (
@@ -35,6 +36,7 @@ from nanopnp.solve.state import STATE_FILENAME, STATE_KEY, restore
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
+    from nanopnp.core.hashing import Canonicalisable
     from nanopnp.io.artefact import Artefact, StageInputs
 
 __all__ = [
@@ -51,6 +53,7 @@ __all__ = [
     "attribute_name",
     "current_density_name",
     "export_fields",
+    "export_solution",
     "field_keys",
     "field_scale",
     "fields_of",
@@ -68,7 +71,7 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-EXPORT_SCHEMA = "nanopnp/export/v0.5"
+EXPORT_SCHEMA = "nanopnp/export/v0.8"
 
 OMEGA_STEM = "fields_omega"
 
@@ -104,7 +107,10 @@ class CellNodes:
 
 @dataclass(frozen=True)
 class FieldExport:
-    """What one ``export_fields`` call wrote: the whole-domain and fluid-only pairs."""
+    """What one ``export_fields`` call wrote: the whole-domain and fluid-only pairs.
+
+    A pair is ``(.xdmf, .h5)`` for six-node cells and ``(.vtu, .json)`` for ten-node cells.
+    """
 
     omega: tuple[Path, Path]
     omega_w: tuple[Path, Path] | None
@@ -308,10 +314,28 @@ def _write_pair(
     *,
     point_data: dict[str, np.ndarray],
     cell_data: dict[str, np.ndarray],
-    metadata: dict[str, object],
+    metadata: dict[str, Canonicalisable],
 ) -> tuple[Path, Path]:
-    import h5py
     import meshio
+    import numpy as np
+
+    if nodes.cells.shape[1] == 10:
+        # XDMF names no ten-node triangle; VTK's cubic Lagrange triangle takes the cells' columns
+        # in its own node order. Its XML writer keeps no field data, so the metadata go beside it.
+        points = np.column_stack([nodes.points_nm, np.zeros(nodes.points_nm.shape[0])])
+        grid = meshio.Mesh(
+            points,
+            [("VTK_LAGRANGE_TRIANGLE", nodes.cells)],
+            point_data=point_data,
+            cell_data={name: [values] for name, values in cell_data.items()},
+        )
+        heavy = path.with_suffix(".vtu")
+        meshio.vtu.write(heavy, grid, binary=True, compression="zlib")
+        sidecar = path.with_suffix(".json")
+        sidecar.write_bytes(canonical(metadata))
+        return (heavy, sidecar)
+
+    import h5py
 
     grid = meshio.Mesh(
         nodes.points_nm,
@@ -319,14 +343,17 @@ def _write_pair(
         point_data=point_data,
         cell_data={name: [values] for name, values in cell_data.items()},
     )
+    xdmf = path.with_suffix(".xdmf")
     # Compression is explicit so a change of meshio's default cannot multiply a sweep's storage.
-    meshio.xdmf.write(path, grid, data_format="HDF", compression="gzip")
-    heavy = path.with_suffix(".h5")
+    meshio.xdmf.write(xdmf, grid, data_format="HDF", compression="gzip")
+    heavy = xdmf.with_suffix(".h5")
     # HDF5 root attributes: meshio cannot read a float set from an XDMF Information element.
     with h5py.File(heavy, "a") as handle:
         for key, value in metadata.items():
-            handle.attrs[key] = value
-    return (path, heavy)
+            handle.attrs[key] = (
+                json.dumps(value, sort_keys=True) if isinstance(value, dict | list) else value
+            )
+    return (xdmf, heavy)
 
 
 def restored(
@@ -518,7 +545,33 @@ def fields_of(state: ModelSolution, *, reservoir_ratio: float | None = None) -> 
         ``c_trans / c_cis`` where the reservoirs differ, the case's; None where they are equal.
         A model that solves no transport holds one bulk and ignores it.
     """
-    sampled = sampled_fields(state, state.model.scales, own_nodes=True)
+    sampled = _sampled_with_densities(state, state.model.scales, fluid=ELECTROLYTE_DOMAINS)
+    bulk = {
+        attribute_name(concentration_field_name(species)): field_scale(
+            concentration_field_name(species), state.model.scales
+        )
+        * DIRICHLET_BULK
+        for species in state.model.species
+    }
+    return SolutionFields(
+        model=state.model.name,
+        whole=(sampled.omega.points_nm * 1e-9, sampled.omega.cells, sampled.whole),
+        fluid=(sampled.omega_w.points_nm * 1e-9, sampled.omega_w.cells, sampled.restricted),
+        wall_extent_nm=wall_extent_nm(state.space.mesh),
+        bulk_mol_m3=bulk,
+        # The ratio reaches only a model that solves transport, as the solve's rungs give it.
+        trans_bulk_mol_m3=(
+            {}
+            if reservoir_ratio is None or not solves_transport(state.model)
+            else {key: value * reservoir_ratio for key, value in bulk.items()}
+        ),
+        info=sampled.info,
+    )
+
+
+def _sampled_with_densities(state: ModelSolution, scales: Scales, *, fluid: str) -> SampledFields:
+    # The one sampling of a run's fields: the fields file and the export hold these arrays.
+    sampled = sampled_fields(state, scales, fluid=fluid, own_nodes=True)
     mesh = state.space.mesh
     declared = {field.name: field for field in state.model.fields}
     for species, density in current_densities(state).items():
@@ -536,26 +589,25 @@ def fields_of(state: ModelSolution, *, reservoir_ratio: float | None = None) -> 
             carriers=sampled.carriers,
         )
         sampled.info[name] = FieldInfo(order, False)
-    bulk = {
-        attribute_name(concentration_field_name(species)): field_scale(
-            concentration_field_name(species), state.model.scales
-        )
-        * DIRICHLET_BULK
-        for species in state.model.species
-    }
-    return SolutionFields(
-        model=state.model.name,
-        whole=(sampled.omega.points_nm * 1e-9, sampled.omega.cells, sampled.whole),
-        fluid=(sampled.omega_w.points_nm * 1e-9, sampled.omega_w.cells, sampled.restricted),
-        wall_extent_nm=wall_extent_nm(mesh),
-        bulk_mol_m3=bulk,
-        # The ratio reaches only a model that solves transport, as the solve's rungs give it.
-        trans_bulk_mol_m3=(
-            {}
-            if reservoir_ratio is None or not solves_transport(state.model)
-            else {key: value * reservoir_ratio for key, value in bulk.items()}
+    return sampled
+
+
+def export_solution(inputs: StageInputs, solution: Artefact, directory: Path) -> FieldExport:
+    """Restore the converged state of a solve artefact and export its fields into ``directory``.
+
+    The fixed charge is the one the run carried, through stage 7's loader, and the permittivity
+    the one its forms used.
+    """
+    state, supplied = restored(inputs, solution)
+    model = state.model
+    return export_fields(
+        state,
+        directory,
+        scales=model.scales,
+        relative_permittivity=model.relative_permittivity(state),
+        fixed_charge_C_m3=fixed_charge_density(
+            inputs.resolved, supplied, inputs.upstream.get("charge"), state.space.mesh
         ),
-        info=sampled.info,
     )
 
 
@@ -568,7 +620,10 @@ def export_fields(
     fixed_charge_C_m3: Expression | None = None,
     relative_permittivity: Expression | None = None,
 ) -> FieldExport:
-    """Write the solved fields as XDMF with HDF5 data in SI; return what was written.
+    """Write the solved fields in SI as the fields file samples them; return what was written.
+
+    A set on six-node cells is written as XDMF with HDF5 data, one on ten-node cells as VTK's
+    XML unstructured grid of cubic Lagrange triangles with its metadata in JSON beside it.
 
     Parameters
     ----------
@@ -581,7 +636,7 @@ def export_fields(
     mesh = solution.space.mesh
     model = solution.model
 
-    sampled = sampled_fields(solution, scales, fluid=fluid)
+    sampled = _sampled_with_densities(solution, scales, fluid=fluid)
     omega, omega_w = sampled.omega, sampled.omega_w
     carriers = sampled.carriers
     whole = {
@@ -613,23 +668,32 @@ def export_fields(
     if relative_permittivity is not None:
         cells["eps_r"] = _sample_cells(mesh, relative_permittivity, omega)
 
-    common: dict[str, object] = {
+    common: dict[str, Canonicalisable] = {
         "schema": EXPORT_SCHEMA,
         "coordinate_units": "nm",
         "two_pi_applied": 0,
-        "scales": json.dumps(scales.summary(), sort_keys=True),
-        "materials": json.dumps(list(mesh.GetMaterials())),
+        "scales": scales.summary(),
+        "materials": list(mesh.GetMaterials()),
         "model": model.name,
     }
+
+    def described(held: dict[str, np.ndarray]) -> dict[str, Canonicalisable]:
+        return {
+            name: {"order": info.order, "logarithmic": info.logarithmic}
+            for name, info in sorted(sampled.info.items())
+            if name in held
+        }
+
     written_omega = _write_pair(
-        directory / f"{OMEGA_STEM}.xdmf",
+        directory / OMEGA_STEM,
         omega,
         point_data=whole,
         cell_data=cells,
         metadata={
             **common,
             "domain": "omega",
-            "domain_materials": json.dumps(list(omega.materials)),
+            "domain_materials": list(omega.materials),
+            "fields": described(sampled.whole),
         },
     )
     attributes = {OMEGA_STEM: tuple(sorted(whole)) + tuple(sorted(cells))}
@@ -637,14 +701,15 @@ def export_fields(
     written_omega_w: tuple[Path, Path] | None = None
     if len(restricted) > 1:
         written_omega_w = _write_pair(
-            directory / f"{OMEGA_W_STEM}.xdmf",
+            directory / OMEGA_W_STEM,
             omega_w,
             point_data=restricted,
             cell_data={},
             metadata={
                 **common,
                 "domain": "omega_w",
-                "domain_materials": json.dumps(list(omega_w.materials)),
+                "domain_materials": list(omega_w.materials),
+                "fields": described(sampled.restricted),
             },
         )
         attributes[OMEGA_W_STEM] = tuple(sorted(restricted))

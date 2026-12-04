@@ -7,7 +7,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.charge.stage import fixed_charge_density
 from nanopnp.core.errors import ComputedValueError
 from nanopnp.core.stages import (
     CancelToken,
@@ -23,7 +22,7 @@ from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.registry import declaration
 from nanopnp.post import qoi as qoi_post
-from nanopnp.post.export import export_fields, restored
+from nanopnp.post.export import EXPORT_SCHEMA, export_solution
 from nanopnp.post.indicator import axial_indicator
 from nanopnp.post.outputs import (
     ALWAYS_KEYS,
@@ -354,6 +353,7 @@ class ReportStage:
             qoi_hash=qoi.hash,
             solution_hash=solution.hash,
             exports=self._exports(inputs),
+            export_schema=EXPORT_SCHEMA,
         )
 
     def _exports(self, inputs: StageInputs) -> tuple[str, ...]:
@@ -394,6 +394,7 @@ class ReportStage:
             qoi_hash=qoi.hash,
             solution_hash=solution.hash,
             exports=exports,
+            export_schema=EXPORT_SCHEMA,
             payload=payload,
             summary=summary,
         )
@@ -401,21 +402,7 @@ class ReportStage:
     def _export(
         self, inputs: StageInputs, solution: Artefact
     ) -> tuple[dict[str, Path], dict[str, Canonicalisable]]:
-        resolved = inputs.resolved
-        restored_state, supplied = restored(inputs, solution)
-        # Any model reports its scale set and the permittivity its solve used, or none.
-        model = restored_state.model
-        directory = self._directory()
-        export = export_fields(
-            restored_state,
-            directory,
-            scales=model.scales,
-            relative_permittivity=model.relative_permittivity(restored_state),
-            # Through stage 7's one loader: deposit, else supplied interpolant.
-            fixed_charge_C_m3=fixed_charge_density(
-                resolved, supplied, inputs.upstream.get("charge"), restored_state.space.mesh
-            ),
-        )
+        export = export_solution(inputs, solution, self._directory())
         payload = {path.name: path for path in export.paths()}
         record: dict[str, Canonicalisable] = {
             "paths": sorted(payload),

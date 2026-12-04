@@ -11,12 +11,19 @@ import numpy as np
 import pytest
 
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.hashing import decode_floats
 from nanopnp.core.typing import Expression, Mesh, Numeric
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore
 from nanopnp.physics.interface import ModelSolution, PhysicsModel
 from nanopnp.physics.registry import create
-from nanopnp.post.export import field_scale, fields_of, sampled_fields
+from nanopnp.post.export import (
+    EXPORT_SCHEMA,
+    export_fields,
+    field_scale,
+    fields_of,
+    sampled_fields,
+)
 from nanopnp.post.fields import (
     FIELDS_FILE_SCHEMA,
     FieldInfo,
@@ -279,6 +286,59 @@ def test_ver91_a_cubic_reads_back_from_ten_node_cells(cubic: Run, tmp_path: Path
         found = field_difference(cubic.fields, cubic.fields, quantity, cells=2_000)
         kept = np.isfinite(found.difference)
         assert kept.sum() > 500 and (found.difference[kept] == 0.0).all(), quantity
+
+
+def test_ver96_a_cubic_is_exported_as_vtk_cubic_triangles_in_vtks_node_order(
+    cubic: Run, tmp_path: Path
+) -> None:
+    # (d): an XDMF export keeps a cubic at six nodes a cell, and a node order other than VTK's
+    # puts each third-point's value at another point of the cell.
+    import meshio
+
+    exported = export_fields(cubic.solution, tmp_path, scales=cubic.solution.model.scales)
+    assert exported.omega_w is not None
+    for (heavy, sidecar), (points_m, cells, values) in (
+        (exported.omega, cubic.fields.whole),
+        (exported.omega_w, cubic.fields.fluid),
+    ):
+        assert (heavy.suffix, sidecar.suffix) == (".vtu", ".json")
+        grid = meshio.read(heavy)
+        assert [block.type for block in grid.cells] == ["VTK_LAGRANGE_TRIANGLE"]
+        written = grid.cells[0].data
+        np.testing.assert_array_equal(written, cells)
+        nodes = grid.points[:, :2]
+        np.testing.assert_allclose(nodes * 1e-9, points_m, rtol=1e-15, atol=0.0)
+        assert not grid.points[:, 2].any()
+
+        corner = [nodes[written[:, k]] for k in range(3)]
+        for column, (near, far) in enumerate(((0, 1), (1, 0), (1, 2), (2, 1), (2, 0), (0, 2)), 3):
+            third = (2.0 * corner[near] + corner[far]) / 3.0
+            np.testing.assert_allclose(nodes[written[:, column]], third, rtol=0.0, atol=1e-12)
+        centroid = (corner[0] + corner[1] + corner[2]) / 3.0
+        np.testing.assert_allclose(nodes[written[:, 9]], centroid, rtol=0.0, atol=1e-12)
+
+        for key, held in values.items():
+            found = grid.point_data[key]
+            np.testing.assert_array_equal(found if held.ndim == 1 else found[:, :2], held)
+        for quantity, _, _ in QUANTITIES:
+            if _key(quantity) not in values:
+                continue
+            column = {"u_r": 0, "u_z": 1}.get(quantity)
+            found = grid.point_data[_key(quantity)]
+            found = found if column is None else found[:, column]
+            expected = cubic.expected(quantity, nodes[:, 0], nodes[:, 1])
+            np.testing.assert_allclose(
+                found, expected, rtol=0.0, atol=EXACT * np.abs(expected).max(), err_msg=quantity
+            )
+
+        metadata = decode_floats(json.loads(sidecar.read_text(encoding="utf-8")))
+        assert metadata["schema"] == EXPORT_SCHEMA
+        assert metadata["scales"] == cubic.solution.model.scales.summary()
+        assert metadata["fields"] == {
+            key: {"order": info.order, "logarithmic": info.logarithmic}
+            for key, info in cubic.fields.info.items()
+            if key in values
+        }
 
 
 def test_ver91_a_cubic_kept_at_the_p2_nodes_misses_between_them(cubic: Run) -> None:
