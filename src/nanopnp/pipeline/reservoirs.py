@@ -4,12 +4,23 @@ from __future__ import annotations
 
 from nanopnp.io.case import CaseDocument, CaseValidationError
 
+REVERSAL_OUTPUTS = ("reversal_potential", "reversal_crossing")
+"""The outputs that read a reversal potential, which equal reservoirs do not have."""
+
 
 def check_reservoirs(document: CaseDocument) -> None:
-    """Refuse a trans reservoir equal to cis's, or beside an electrolyte with no ``Cl-``."""
+    """Refuse a trans reservoir equal to cis's or beside no ``Cl-``, or a reversal beside none."""
     electrolyte = document.electrolyte
     trans = electrolyte.trans_concentration_M
     if trans is None:
+        asked = [word for word in REVERSAL_OUTPUTS if word in document.outputs]
+        if asked:
+            raise CaseValidationError(
+                f"outputs asks for {', '.join(asked)}, the bias at which the current vanishes. "
+                "With equal reservoirs it is zero by symmetry, and no search finds it; set "
+                "electrolyte.trans_concentration_M (FR-48).",
+                case_paths=("outputs", "electrolyte.trans_concentration_M"),
+            )
         return
     if trans == electrolyte.concentration_M:
         raise CaseValidationError(
