@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Final, Literal
 
@@ -17,6 +17,22 @@ DRIFT_TOLERANCE = 0.1
 ROUND_OFF = 1e-3
 
 RECORD_COMMAND = "uv run just ledger"
+
+_FITTED = ("VER-03", "VER-99")
+
+CORRECTION_CASES: Final[Mapping[str, Mapping[str, tuple[str, ...]]]] = {
+    "willems2020_nacl": {
+        "diffusivity": _FITTED,
+        "mobility": ("VER-04", "VER-05", "VER-99"),
+        "viscosity": _FITTED,
+        "permittivity": _FITTED,
+        "density": _FITTED,
+    },
+}
+"""The analytic cases of each shipped correction model, by property."""
+
+STERIC_CASES: Final[Mapping[str, tuple[str, ...]]] = {"borukhov": ("VER-18",)}
+"""The analytic cases of each shipped steric form."""
 
 
 class Measurement(BaseModel):

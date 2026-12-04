@@ -28,11 +28,13 @@ from nanopnp.charge import fields
 from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, classify
 from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
+from nanopnp.core.paths import available_corrections
 from nanopnp.io.artefact import Artefact
-from nanopnp.io.case import ChargeForm, SuppliedCharge
+from nanopnp.io.case import CORRECTION_PROPERTIES, ChargeForm, SuppliedCharge
 from nanopnp.io.case_paths import field_at
 from nanopnp.io.store import Store
 from nanopnp.materials import models as corrections
+from nanopnp.materials.electrolyte import NO_STERIC_MODEL
 from nanopnp.mesh import meshers
 from nanopnp.numerics import linear
 from nanopnp.physics import nernst_planck, registry, stabilisation, steric
@@ -47,12 +49,14 @@ from nanopnp.pipeline.registrar import Registrar, handed_digest
 from nanopnp.pipeline.run import WALK_RECORDED
 from nanopnp.post import outputs
 from nanopnp.sweep import forecast as forecast_module
+from nanopnp.validation.ledger import CORRECTION_CASES, STERIC_CASES, read_ledger
 
 PACKAGE = "nanopnp-test-ext"
 VERSION = "4.5.6"
 QUICKSTART = (
     Path(__file__).resolve().parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
 )
+LEDGER = Path(__file__).resolve().parents[1] / "data" / "ledger.json"
 
 
 @dataclass
@@ -207,15 +211,15 @@ VERIFIED_BY: dict[str, dict[str, str]] = {
         "Nernst\N{EN DASH}Planck": "VER-16",
         "Steric flux": "VER-18",
         "Advection": "VER-18",
-        "Dielectric decrement": "",
+        "Dielectric decrement": "VER-98",
         "Momentum": "VER-18",
         "Inertia": "VER-18",
         "Velocity continuity": "VER-18",
-        "Variable density": "",
+        "Variable density": "VER-18",
         "Density continuity": "VER-18",
         "Body force": "VER-18",
-        "Dielectric-gradient force": "",
-        "Corrections": "VER-03",
+        "Dielectric-gradient force": "VER-98",
+        "Corrections": "VER-99",
         "Pressure constraint": "VER-18",
         "Stabilisation": "VER-42",
         "Sources": "VER-18",
@@ -237,7 +241,7 @@ VERIFIED_BY: dict[str, dict[str, str]] = {
         "Poisson": "VER-18",
         "Nernst\N{EN DASH}Planck": "VER-16",
         "Steric flux": "VER-18",
-        "Corrections": "VER-03",
+        "Corrections": "VER-99",
         "Stabilisation": "VER-42",
         "Sources": "VER-18",
     },
@@ -253,6 +257,43 @@ def test_fr45_every_shipped_term_states_its_analytic_case() -> None:
         for name in registry.MODELS.names()
     }
     assert found == VERIFIED_BY
+
+
+def test_fr45_no_shipped_term_reads_unverified() -> None:
+    unverified = [
+        (name, term.name)
+        for name in registry.MODELS.names()
+        for term in registry.declaration(name).kernel_terms
+        if not term.verified_by
+    ]
+    assert not unverified
+
+
+def test_fr45_each_shipped_correction_and_steric_form_states_its_cases() -> None:
+    assert set(CORRECTION_CASES) == set(available_corrections())
+    for name, by_property in CORRECTION_CASES.items():
+        assert set(by_property) == set(CORRECTION_PROPERTIES), name
+        assert all(by_property.values()), name
+    assert set(STERIC_CASES) == set(steric.STERIC_MODELS.names()) - {NO_STERIC_MODEL}
+    assert all(STERIC_CASES.values())
+
+
+def test_fr45_the_ledger_measures_every_stated_case_and_no_other() -> None:
+    stated = {
+        term.verified_by
+        for name in registry.MODELS.names()
+        for term in registry.declaration(name).kernel_terms
+    }
+    stated |= {
+        case
+        for by_property in CORRECTION_CASES.values()
+        for cases in by_property.values()
+        for case in cases
+    }
+    stated |= {case for cases in STERIC_CASES.values() for case in cases}
+    measured = {each.case for each in read_ledger(LEDGER).measurements}
+    assert not stated - measured, f"stated but not measured: {sorted(stated - measured)}"
+    assert not measured - stated, f"measured but stated by nothing: {sorted(measured - stated)}"
 
 
 def _added(name: str, case: str = "a test of my own") -> KernelTerm:
@@ -434,7 +475,7 @@ def test_fr45_the_manifest_lists_each_term_in_force_with_its_case(tmp_path: Path
         }
     }
     assert terms == in_force
-    assert terms["Variable density"] == "unverified"
+    assert "unverified" not in terms.values()
 
 
 def _built_with_a_door() -> list[tuple[str, str]]:
