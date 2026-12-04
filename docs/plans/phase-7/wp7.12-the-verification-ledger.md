@@ -257,7 +257,7 @@ file is recorded before the commit that holds it; `generate.py` passes `read_led
   `tests/tier2/test_access_conductance.py`, `tests/tier2/test_stabilised_mode.py`,
   `tests/tier2/test_poisson_layers.py` and `tests/tier1/test_corrections.py` pass. **Executor:** general-purpose
   on Sonnet, high effort
-- [ ] 3. `validation/mms.py`: varying coefficients, the wall distance, the branch, PHY-23's sources (D5, D7); done
+- [x] 3. `validation/mms.py`: varying coefficients, the wall distance, the branch, PHY-23's sources (D5, D7); done
   when `tests/tier2/test_mms.py` passes. **Executor:** main
 - [ ] 4. `tests/tier2/test_mms.py`: VER-98 (D5), and the ledger again; done when `tests/tier2/test_mms.py`
   passes. **Executor:** main
