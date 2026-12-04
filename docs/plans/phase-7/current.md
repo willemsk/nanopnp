@@ -1,7 +1,7 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.10 and WP7.18 merged, WP7.11 built, its review
-next.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.10 and WP7.18 merged, WP7.11 reviewed and
+awaiting its merge (tagged `v0.8.0-alpha.12`).**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -44,5 +44,5 @@ a test reads every exported field back, value for value.
   RUL-7.11-3): `nanopnp export` and `RunData.export` (FR-28); a third-order export as VTU (IF-07); `wall_current_A`
   (§3.1's NOTE); NUM-16's and NUM-08's tolerances argued; VER-96, VER-97; REV-285 stays `accepted` until the author
   opens three files in ParaView (RUL-7.11-3).
-- **Next:** `/np-ship wp 7.11`; the author opens the three files and merges its pull request; then WP7.12's plan.
+- **Next:** the author opens the three files and merges WP7.11's pull request (tagged `v0.8.0-alpha.12`); then WP7.12's plan.
 - **Waiting on the author, later:** the paper's figure data (the close).

@@ -362,6 +362,10 @@ largest of `distance_to_loop` taken both ways. It logs both distances and assert
   > **Outcome — seven items `fixed`, REV-285 `accepted`.** The join closed six, item 9 REV-182. Appendix A's rows,
   > amended by the plan's commit, needed no edit.
 
+  > **Outcome — the review fixed six of eight findings and refuted two.** The reviewer closed the stale-export and
+  > `--out RUN` faults, the sidecar's model and three small ones ([report](../../code_reviews/wp7.11.md)). Measured cost: plan
+  > 0.6 agent hours, implement 0.8, review and ship 2.4 for the carry, against the estimate of three to four.
+
 ### Verification
 
 Each row runs as `uv run pytest <file>`; item 9's as its `RUN`.
