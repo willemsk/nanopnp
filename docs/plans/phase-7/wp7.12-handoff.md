@@ -1,7 +1,6 @@
 # WP7.12 hand-off
 
-**Step.** Implement, after item 6; item 7 is handed to a Sonnet worker (its Executor), whose reply comes back
-with the next helper's prompt.
+**Step.** Implement, at item 8's checkpoint; items 1 to 8 are ticked, item 9 is next.
 
 **Done.**
 
@@ -15,6 +14,9 @@ with the next helper's prompt.
 - `a304bac` docs: tick WP7.12 item 5
 - `12aab22` feat: each shipped term's and correction's analytic case, held to the ledger (WP7.12 item 6)
 - `2be0c8d` docs: tick WP7.12 item 6
+- `1f26cf4` docs: the verification ledger's page (WP7.12 item 7), by the Sonnet worker
+- `62479b2` docs: tick WP7.12 item 7
+- `9d7fea1` docs: tick WP7.12 item 8
 - this note's commit.
 
 **Measured.**
@@ -27,6 +29,8 @@ with the next helper's prompt.
   Cl⁻ 3.15, `p̃` 2.52. Finest errors: `φ̃` 7.7 × 10⁻⁶, `ũ` 2.9 × 10⁻⁶, Na⁺ 1.2 × 10⁻⁶, Cl⁻ 1.4 × 10⁻⁶. The test runs in 10 s.
 - `uv run just ledger`: 19 tests passed in 57 s, recording 73 measurements on `ace4901`. `tests/tier2/test_mms.py`
   passes 7 tests in 53 s on four workers.
+- Item 7: `docs/scripts/generate.py` wrote 300 pages; `terms.md` holds six models, `willems2020_nacl`'s five
+  properties, `borukhov`, twelve case tables (VER-03 to VER-99) and the record line.
 
 **Decided.**
 
@@ -41,12 +45,15 @@ with the next helper's prompt.
   `PERMITTIVITY`, the accessors `diffusivity`, `mobility`, `viscosity`, `permittivity`,
   `permittivity_sensitivity`, `excess_potential` and `branch_conditions`.
 - VER-70's scan rejects a gate written as `>`, so the off-axis check reads `not (... <= bound)`.
+- Item 7's page, reviewed against D2: the cases tables carry a "Must stay" column (above for an order, below for
+  an error); with no ledger the cases section says so and shows no numbers. The old title "Terms and their cases"
+  stays in `CHANGELOG.md`, a released entry. `docs/_generated` is untracked.
 
 **Open.** None.
 
-**Next.** On the worker's reply, first run item 7's check yourself:
-`uv run ruff check src/nanopnp/cli/reference.py docs/scripts/generate.py`, then `uv run mypy src/`, then
-`uv run python docs/scripts/generate.py`. Then read `docs/_generated/reference/terms.md` against D2. Where it holds,
-tick item 7 in `docs/plans/phase-7/wp7.12-the-verification-ledger.md` in its own commit. Then do item 8, reading
-`.claude/skills/np-implement/finish.md` for the checkpoint, and item 9. Where the check fails, `git revert` the
-worker's commit and hand item 7 to a new worker once.
+**Next.** Do item 9 of `docs/plans/phase-7/wp7.12-the-verification-ledger.md` (its *Implementation details*,
+**Item 9**): write `knowledge/06-numerics-fem/the-dielectric-decrements-order.md` from VER-98's numbers above, set
+`status: fixed` in `docs/project/review/REV-6.17-2.md`, write `changelog.d/wp7.12.md` and
+`knowledge/log.d/2026-12-04-wp7.12.md`. Commit, tick item 9 in its own commit, then follow
+`.claude/skills/np-implement/finish.md`, *Keeping the record straight* and *Finishing*, and hand back `DONE` with
+`land: yes`.
