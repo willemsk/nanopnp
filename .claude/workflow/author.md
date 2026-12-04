@@ -47,7 +47,9 @@ question dialog may be all the author sees, so the context lives in it, not in t
   - **It touches:** the later packages, other users and the clauses it moves, in words;
   - for the recommended option, **Why:** the one reason, and **It would change if:** what would make
     another option better.
-  A layout or a screen gets a small text sketch in the preview.
+  A layout or a screen gets a small text sketch in the preview. A measure that needs a machine or a
+  person the sessions lack says whether a session can run it elsewhere without the author, on what, at
+  what price, and what is unproven about that route (RUL-P8.1-5).
 - **At most three questions in a call**, the ones that change others first, two to four options
   each, the recommended option first with *(Recommended)*. Before the first call,
   the chat gets a short brief of the round: what is decided, what is settled already, and what each

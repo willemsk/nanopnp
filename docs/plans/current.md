@@ -1,14 +1,14 @@
 # Current work
 
-Updated 3 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
+Updated 4 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
 
 ## Streams
 
-Up to three streams are open, one phase each, built one package at a time (§8.4.4). Each keeps its In brief and its
-Position on its own page; only its packages edit it.
+Up to three streams are open, one phase each, built one package at a time (§8.4.4). Each keeps its own page.
 
 - Phases 1 to 6 **closed**, `v0.2.0` to `v0.7.0` ([Phase 6's report](phase-6/phase-6-library-foundations.md#end-of-phase-report)).
 - **Phase 7, the library's foundations**, the `v0.8` series: [its page](phase-7/current.md).
+- **Phase 8, the workbench rebuilt**, the `v0.9` series: [its page](phase-8/current.md).
 
 ## Not to be re-decided
 
@@ -30,11 +30,11 @@ Position on its own page; only its packages edit it.
   RUL-P6.19-3); **the pore coarse per push** (BP1).
 - **The schema and `nanopnp.PUBLIC` may change until v1.0** (F4); **from v1.0 the case file and the run record are
   converted** (BC20).
-- **The front end is NiceGUI, tried on its hardest view before the rebuild** (AF4; BC13); **the workbench's layout
+- **The front end is NiceGUI, tried on the results workspace on thirteen marks before the rebuild, which follows
+  Phase 7's close** (AF4; BC13; RUL-P8.1-2, RUL-P8.1-8); **the workbench's layout
   is its design document's** (BC16).
 - **The phases are kernel, library, workbench with the composer's tool, mutator, sketcher, analyte forces,
-  validation** (BC1, BC6, BC7; BA1, BA5). **One comparison with the paper at Phase 7's close gates nothing** (BC8). **The results file is Phase 8's; an
-  installed package adds a shape, a charge form and a stage in Phase 7** (RUL-P7.1-1, RUL-P7.1-2). **N1 says what
+  validation** (BC1, BC6, BC7; BA1, BA5). **One comparison with the paper at Phase 7's close gates nothing** (BC8). **The results file is Phase 8's** (RUL-P7.1-1). **N1 says what
   the project ships and validates** (RUL-P7.1-4).
 - **The channel axis's two limits stay** (BE1). **Six guard numbers are held on Linux alone** (BI1, BI2).
 - **An orchestrator carries a package; the three commands stay** (BC10; BD2). **The continuation trial adopts its
@@ -42,8 +42,8 @@ Position on its own page; only its packages edit it.
 
 ## Somebody else's
 
-- **The boundary conditions of unequal reservoirs** (BC21); **the paper's figure data**, by Phase 7's close (D6; BC8);
-  **verdicts at each design round and on the kit's trial** (AJ8; BC13); **whether shapes replace the sketcher**, at
+- **The paper's figure data**, by Phase 7's close (D6; BC8); **verdicts at each design round and on the kit's
+  trial, and a Google login for Colab** (AJ8; BC13; RUL-P8.1-5); **whether shapes replace the sketcher**, at
   Phase 10's round (BC14).
 - E1's ensemble legs; Read the Docs; `$NANOPNP_REFERENCE_DATA` on the nightly runner; the redraw's GPU run
   (REV-258); rulings on a cycle (H6) or drift (I4).

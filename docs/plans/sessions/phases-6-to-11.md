@@ -51,7 +51,10 @@ the round's input as it stood: the content §8.2.51 BA4 kept, less what the kern
 
 ## Phase 8 — the workbench rebuilt, with the composer's tool (`v0.9`)
 
-Confirmed in full (BA2), a phase later (BC7), with the composer's tool (BC6).
+**Planned on 4 December 2026 as far as the kit's trial** ([the plan](../phase-8/phase-8-the-workbench-rebuilt.md);
+RUL-P8.1-1 to RUL-P8.1-9): WP8.01 in full, beside Phase 7 in flight, and every other package provisional for
+`/np-plan amend 8`, after the author's verdict on the trial and Phase 7's close. The table below is the round's
+input as it stood: confirmed in full (BA2), a phase later (BC7), with the composer's tool (BC6).
 
 | Package | Its items |
 |---|---|
@@ -98,7 +101,8 @@ fixed: from v1.0 the case file and the run record are converted (BC20).
 | A ruling if the 3D iterative solve misses its marks (BN1); the ruling on the flow in 3D (BL4) | WP6.16; after WP6.16's trial | WP6.16 waits and WP6.17 is built meanwhile; the flow in 3D is not built |
 | The paper's figure data (D6) | Phase 7's close, for the recorded comparison | The table holds the values the paper states in its text, and no curve |
 | The boundary conditions of unequal reservoirs | The plan of Phase 7's reservoirs package | The package waits; §4 is not amended on a guess |
-| A session on a machine with a GPU | Phase 8's performance package | The headless numbers stand and the measure is carried |
+| A Google login for the Colab tool, stored as a secret of the sessions' environment (RUL-P8.1-5) | WP8.01, the kit's trial | The software mark gates alone and the card's measure is carried |
+| A session on a machine with a GPU, unless WP8.01's Colab route works | Phase 8's performance package | The headless numbers stand and the measure is carried |
 | Verdicts at each design round (AJ8), and on the kit's trial | Phase 8 and each tool phase | The package waits |
 | The customised PDB2PQR (REV-183) | `/np-plan phase 9` | That round moves FR-43's package to after version 1 (BA9) |
 | The PlyAB model files (OPN-03) | `/np-plan phase 11` | The forces rest on Tiers 1 and 2; VAL-12 to VAL-14 stay unmet |
@@ -121,7 +125,9 @@ fixed: from v1.0 the case file and the run record are converted (BC20).
 | What AM2's "moves one of them" means, and the drift that stops the re-pin | The author, at the plan of Phase 7's equations package, before any measurement |
 | A run above order 2; the speed-up's thresholds; the names after `Project` splits | Their packages' plans, in Phase 7 |
 | The pass marks of the continuation trial | The plan of WP7.15, the continuation trial, before any run (BC24; RUL-P7.1-3) |
-| The pass marks of the kit's trial, and the kit on a miss | `/np-plan phase 8`, then the author (BC13) |
+| The pass marks of the kit's trial | Settled by the author, 4 December 2026 (RUL-P8.1-3, RUL-P8.1-5 to RUL-P8.1-8) |
+| The kit on a kit mark's miss, the chart library on a chart mark's | The author, after WP8.02 measures the alternative (BC13; RUL-P8.1-7) |
+| Phase 8's packages after the trial, their numbers, grouping and estimate | `/np-plan amend 8` (RUL-P8.1-1) |
 | Whether parametric shapes come before the sketcher or in its place | The author, at `/np-plan phase 10` (BC14) |
 | Whether VAL-12 to VAL-14 are Phase 11's, if the PlyAB files arrive (§7.5) | `/np-plan phase 11` (review 079, finding 6) |
 | Each tool phase's and the analyte phase's gate, estimate and dependencies | Its round |
