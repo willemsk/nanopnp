@@ -268,7 +268,7 @@ file is recorded before the commit that holds it; `generate.py` passes `read_led
 - [x] 7. `cli/reference.py`, `docs/scripts/generate.py`: the page (D2); done when the code and review say so.
   **Executor:** general-purpose on Sonnet, high effort
 - [x] 8. Compaction checkpoint. **Executor:** main
-- [ ] 9. The knowledge concept, REV-6.17-2, the notes (D5, D6); done when the land's push gate passes.
+- [x] 9. The knowledge concept, REV-6.17-2, the notes (D5, D6); done when the land's push gate passes.
   **Executor:** main
 
 ### Verification
