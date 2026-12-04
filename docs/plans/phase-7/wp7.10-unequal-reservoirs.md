@@ -250,7 +250,7 @@ members' currents and `I′` the slope between the two that bracket the crossing
   > solves from 0 V and 18 from 200 mV, within D4's 20: nine capped steps to cross 220 mV.
 - [x] 5. `post/outputs.py`, `sweep/plan.py`, `sweep/collect.py`: the crossing (D4); done when
   `tests/tier1/test_sweep_plan.py` and `test_reversal_search.py` pass. **Executor:** main
-- [ ] 6. Compaction checkpoint. **Executor:** main
+- [x] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. `tests/tier2/test_reversal_potential.py`: VER-95 (D6); done when it passes and its numbers are in this
   plan's Outcome. **Executor:** main
 - [ ] 8. `docs/guide/case-files.md`, `docs/guide/outputs.md`, `changelog.d/wp7.10.md`: the guides (D8); done
