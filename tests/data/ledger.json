@@ -1,7 +1,7 @@
 {
   "schema": "nanopnp/ledger/v0.8",
   "environment": "linux-x86_64/AVX512_SPR",
-  "commit": "a400e3570329b38e2a8d906ced19e362f140db63",
+  "commit": "382866f990fad3c1c949cb5312e14650fc5d7337",
   "measurements": [
     {
       "case": "VER-03",
@@ -242,6 +242,22 @@
       "kind": "order",
       "value": 3.367035890478171,
       "limit": 2.8
+    },
+    {
+      "case": "VER-100",
+      "test": "tests/tier2/test_mesh_error.py::test_ver100_d_a_pores_current_reports_its_own_mesh_and_its_bar_holds",
+      "quantity": "(d) error over bar",
+      "kind": "error",
+      "value": 0.820761914221207,
+      "limit": 1.0
+    },
+    {
+      "case": "VER-100",
+      "test": "tests/tier2/test_mesh_error.py::test_ver100_d_a_pores_current_reports_its_own_mesh_and_its_bar_holds",
+      "quantity": "(d) order",
+      "kind": "order",
+      "value": 1.7485440366275795,
+      "limit": 1.2
     },
     {
       "case": "VER-12",

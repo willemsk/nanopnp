@@ -1,18 +1,24 @@
-"""VER-100: the mesh-error estimate's order and bar on quantities whose value is exact."""
+"""VER-100: the mesh-error estimate's order and bar on known quantities; FR-46's command."""
 
 from __future__ import annotations
 
 import logging
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Any
 
 import ngsolve as ngs
 import pytest
 import sympy as sp
 import test_electroosmosis as electroosmosis
 import test_mms as mms
+import test_reversal_potential as reversal
 from scipy.special import i0, i1
 
+from nanopnp.api.case import Case
+from nanopnp.api.session import Session
+from nanopnp.cli import main
 from nanopnp.core.scaling import REFERENCE_DIFFUSIVITY_M2_S
 from nanopnp.io.case import Nonlinear
 from nanopnp.io.vocabulary import POTENTIAL, VELOCITY
@@ -47,6 +53,15 @@ LAYER_CONCENTRATION_M = 1.0
 WALL_POTENTIAL = -2.0
 ELECTRODE_POTENTIAL = 1.0
 LAYER_BOUNDARIES = CoupledBoundaries(potential="wall|bulk|cis|trans", concentration="cis|trans")
+
+# VER-17's pore through the case path: VER-100 (d).
+PORE_CONCENTRATION_M = 1.0
+PORE_BIAS_V = 0.025
+PORE_ORDER_BAND = (1.2, 2.8)
+# The reference mesh: a wall of 0.0148 nm, which a grading of 0.1 moves by 5.0e-6 of the current.
+REFERENCE_MAXH_NM = 1.233
+REFERENCE_WALL_H_NM = 0.0148
+SAME_RUN = 1e-12
 
 
 def _sizes(elements: tuple[int, ...]) -> tuple[float, ...]:
@@ -259,3 +274,81 @@ def test_ver100_c_a_current_converges_at_fourth_order_and_its_bar_holds(
     assert sum(order is not None for order in floored.orders) == 1, floored.orders
     assert floored.safety_factor == 3.0
     assert abs(floored.value - exact) <= floored.bar
+
+
+# VER-17's pore through Session.mesh_error and the command
+def _pore(*, maxh_nm: float = reversal.MAXH_NM, wall_h_nm: float = reversal.WALL_H_NM) -> Case:
+    return Case.cylinder(
+        concentration_M=PORE_CONCENTRATION_M,
+        bias_V=PORE_BIAS_V,
+        pore_radius_nm=reversal.PORE_RADIUS_NM,
+        membrane_thickness_nm=reversal.MEMBRANE_THICKNESS_NM,
+        reservoir_radius_nm=reversal.RESERVOIR_RADIUS_NM,
+        maxh_nm=maxh_nm,
+        wall_h_nm=wall_h_nm,
+        outputs=("current",),
+    ).with_(**reversal.CLASSICAL_PNP)
+
+
+def _current(session: Session, case: Case) -> float:
+    return float(session.run(case).quantities["current_A"])
+
+
+@pytest.fixture(scope="module")
+def pore_store(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return tmp_path_factory.mktemp("pore-store")
+
+
+@pytest.fixture(scope="module")
+def pore_estimate(pore_store: Path) -> Mapping[str, Any]:
+    result = Session(pore_store).mesh_error(_pore())
+    entries = result.dataset.summary["mesh_error"]
+    assert isinstance(entries, list), result.dataset.summary.get("mesh_error_notes")
+    current = [entry for entry in entries if entry["quantity"] == "current_A"]
+    assert len(current) == 1, entries
+    return dict(current[0])
+
+
+def test_ver100_d_a_pores_current_reports_its_own_mesh_and_its_bar_holds(
+    pore_estimate: Mapping[str, Any], tmp_path: Path, ledger: Ledger
+) -> None:
+    found = pore_estimate
+    reference = _current(
+        Session(tmp_path / "reference", write=False),
+        _pore(maxh_nm=REFERENCE_MAXH_NM, wall_h_nm=REFERENCE_WALL_H_NM),
+    )
+    lone = _current(Session(tmp_path / "lone", write=False), _pore())
+    true_error = abs(found["value"] - reference)
+    logger.info(
+        "(d): elements %s, orders %s, verdict %s, estimate/true %.4f, true/bar %.3f, "
+        "the reference %.6e A",
+        found["elements"],
+        found["orders"],
+        found["verdict"],
+        found["estimate"] / true_error,
+        true_error / found["bar"],
+        reference,
+    )
+    assert found["value"] == pytest.approx(lone, rel=SAME_RUN, abs=0.0)
+    orders = [order for order in found["orders"] if order is not None]
+    assert orders, found
+    ledger("VER-100", "(d) order", "order", min(orders), PORE_ORDER_BAND[0])
+    assert all(PORE_ORDER_BAND[0] <= order <= PORE_ORDER_BAND[1] for order in orders), orders
+    ledger("VER-100", "(d) error over bar", "error", true_error / found["bar"], 1.0)
+    assert true_error <= found["bar"], (true_error, found["bar"])
+
+
+def test_fr46_the_mesh_error_command_prints_the_table(
+    pore_estimate: Mapping[str, Any],
+    pore_store: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = _pore().dump(tmp_path / "pore.case.yaml")
+    assert main(["mesh-error", str(path), "--store", str(pore_store)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    heading = lines.index("mesh error")
+    assert any(
+        "current_A" in line.split() and pore_estimate["verdict"] in line.split()
+        for line in lines[heading:]
+    ), lines[heading:]
