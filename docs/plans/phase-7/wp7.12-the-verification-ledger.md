@@ -261,7 +261,7 @@ file is recorded before the commit that holds it; `generate.py` passes `read_led
   when `tests/tier2/test_mms.py` passes. **Executor:** main
 - [x] 4. `tests/tier2/test_mms.py`: VER-98 (D5), and the ledger again; done when `tests/tier2/test_mms.py`
   passes. **Executor:** main
-- [ ] 5. `tests/tier2/test_mms.py`: VER-99 (D6), and the ledger again; done when `tests/tier2/test_mms.py` passes.
+- [x] 5. `tests/tier2/test_mms.py`: VER-99 (D6), and the ledger again; done when `tests/tier2/test_mms.py` passes.
   **Executor:** main
 - [ ] 6. `physics/coupled.py`, `validation/ledger.py`, `tests/tier1/test_extensions.py`: each term's case, the
   corrections' cases and the guard (D3 to D6); done when `tests/tier1/test_extensions.py` passes. **Executor:** main
