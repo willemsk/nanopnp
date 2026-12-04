@@ -1,6 +1,19 @@
 # WP7.10 — Unequal reservoirs
 
-**Status: planned, not started.** Drafted on 4 December 2026 on the code at `d76c20f`, under `/np-carry`, by Opus
+**Status: delivered, 4 December 2026.**
+FR-48's `electrolyte.trans_concentration_M`, a deviation, off, gives trans its own salt; the bias sits between
+Ag/AgCl electrodes, `V_T ln(c_Cl,trans/c_Cl,cis)` added on the driven side (PHY-09; RUL-7.10-1). The ladder ends
+stage 5 with a trans ramp, and its top matches a cold solve to 10⁻¹⁰ (NUM-18: `tests/tier2/test_ladder.py`).
+`reversal_potential` searches the zero-current bias in four solves on VER-95's case, `reversal_crossing` reads it
+from a sweep's lines, `slope_conductance` takes the central difference at the run's bias (NUM-27:
+`tests/tier1/test_reversal_search.py`; RUL-7.10-2, RUL-7.10-3). Where the reservoirs differ, `conductance_S` is
+none and NUM-26's check runs at zero bias against the species current (`tests/tier1/test_qoi.py`); the wall is
+sized at the larger salt (NUM-30: `tests/tier1/test_mesh_sizing.py`). VER-95 (`tests/tier2/test_reversal_potential.py`):
+`E_rev` at 1 and 3 M sits 3.331 × 10⁻⁴ of the junction's share from Planck's value against 10⁻³, the residual
+shrinking with salt. No stored key moves. Live: a run with unequal reservoirs reports no `conductance_S`; the electrodes take
+concentrations for activities.
+
+Drafted on 4 December 2026 on the code at `d76c20f`, under `/np-carry`, by Opus
 5.5 at xhigh effort; D1 and D4 moved to the author's answers, and D5 and the plan finished, the same day by Opus 5.5
 at high effort. It inherits WP7.08's cylinder case and WP7.09's `restore_rung`.
 

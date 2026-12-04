@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -146,12 +146,11 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.09](wp7.09-the-models-open-terms.md), the model's open terms (PHY-07; PHY-20; PHY-23; NUM-04; NUM-28; VER-18; VER-22; VER-62; VER-80; RUL-7.09-1 to RUL-7.09-3; REV-223; REV-224; REV-230; REV-255; REV-257), 3 December 2026 | `physics.density_continuity` stays off until Phase 12 rules the continuity row; its measured move is NUM-04's NOTE. `F^em` subtracts the pore charge's work. `ε_p` is continuous in the electrolyte; the solve's algorithm revision is 2. WP7.12 inherits VER-18's varying-density solution (D6) |
 
-### WP7.10 — Unequal reservoirs (FR-48; BC21; RUL-7.10-1 to RUL-7.10-3)
+### WP7.10 — delivered
 
-A bulk concentration for each reservoir, `electrolyte.trans_concentration_M`, a switch, default off, the bias
-applied between silver-chloride electrodes; §4 written first. The reversal potential searched on one run and read
-from a sweep's lines; where the reservoirs differ, the conductance is the slope at the run's bias. VER-95 against
-Planck's junction and the electrodes' term.
+| Package | Live |
+|---|---|
+| [WP7.10](wp7.10-unequal-reservoirs.md), unequal reservoirs (FR-48; PHY-09; NUM-18; NUM-26; NUM-27; NUM-30; VER-95; RUL-7.10-1 to RUL-7.10-3), 4 December 2026 | `electrolyte.trans_concentration_M` is a deviation, off; the bias sits between Ag/AgCl electrodes, concentrations for activities. Where the reservoirs differ, `conductance_S` is none and `slope_conductance` gives the conductance; the ladder holds the reservoirs' ratio from stage 5's trans ramp on. No stored key moved |
 
 ### WP7.11 — The tolerances argued and the exports (FR-28; REV-182, REV-225, REV-232, REV-41, REV-45, REV-285)
 
