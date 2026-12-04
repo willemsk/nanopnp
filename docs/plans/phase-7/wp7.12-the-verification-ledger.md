@@ -1,6 +1,6 @@
 # WP7.12 — The verification ledger
 
-**Status: planned, not started.**
+**Status: in progress, from 4 December 2026.**
 Planned on 4 December 2026, on `636f873`, under `/np-carry`: drafted by Fable 5.2 at high effort, finished on the
 author's rulings by Opus 5.5 at high effort. It inherits WP6.17's `verified_by` on every term and WP7.09's second
 manufactured solution.
@@ -250,7 +250,7 @@ file is recorded before the commit that holds it; `generate.py` passes `read_led
 
 ### Work items
 
-- [ ] 1. `validation/ledger.py`, `tests/conftest.py`, `pyproject.toml`, `justfile`, `tests/tier1/test_ledger.py`:
+- [x] 1. `validation/ledger.py`, `tests/conftest.py`, `pyproject.toml`, `justfile`, `tests/tier1/test_ledger.py`:
   the ledger's file, fixture, marker and recipe (D1); done when `tests/tier1/test_ledger.py` passes. **Executor:** main
 - [ ] 2. The existing cases' measurements, item 2's table, and `tests/data/ledger.json` (D1); done when
   `tests/tier2/test_mms.py`, `tests/tier2/test_electrostatic_benchmarks.py`, `tests/tier2/test_pnp_benchmarks.py`,
