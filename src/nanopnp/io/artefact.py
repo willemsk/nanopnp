@@ -499,12 +499,18 @@ class ReportArtefact(Artefact):
         qoi_hash: str,
         solution_hash: str,
         exports: tuple[str, ...],
+        export_schema: str | None = None,
         payload: Mapping[str, Path] | None = None,
         summary: Mapping[str, Canonicalisable] | None = None,
     ) -> None:
+        parameters: dict[str, Canonicalisable] = {"exports": list(exports)}
+        # The exported files' schema keys a report that writes them, so a new layout is written
+        # again rather than served from the store.
+        if exports and export_schema is not None:
+            parameters["export_schema"] = export_schema
         super().__init__(
             schema=REPORT_SCHEMA,
-            parameters={"exports": list(exports)},
+            parameters=parameters,
             inputs={"case": case_hash, "qoi": qoi_hash, "solution": solution_hash},
             payload=dict(payload or {}),
             summary=summary or {},
