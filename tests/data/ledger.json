@@ -1,7 +1,7 @@
 {
   "schema": "nanopnp/ledger/v0.8",
   "environment": "linux-x86_64/AVX512_SPR",
-  "commit": "a251778040ec1893b7312f5d276e6a722011c0c3",
+  "commit": "b25f1de269c3c0c572bfdc5b9c600cf41f45aa42",
   "measurements": [
     {
       "case": "VER-03",
@@ -442,6 +442,78 @@
       "kind": "error",
       "value": 7.85130502727225e-15,
       "limit": 1e-10
+    },
+    {
+      "case": "VER-98",
+      "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
+      "quantity": "c_Cl- error",
+      "kind": "error",
+      "value": 6.012550611291305e-07,
+      "limit": 0.0001
+    },
+    {
+      "case": "VER-98",
+      "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
+      "quantity": "c_Cl- order",
+      "kind": "order",
+      "value": 2.123135746177897,
+      "limit": 1.8
+    },
+    {
+      "case": "VER-98",
+      "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
+      "quantity": "c_Na+ error",
+      "kind": "error",
+      "value": 7.373388426276819e-07,
+      "limit": 0.0001
+    },
+    {
+      "case": "VER-98",
+      "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
+      "quantity": "c_Na+ order",
+      "kind": "order",
+      "value": 2.610420072425082,
+      "limit": 1.8
+    },
+    {
+      "case": "VER-98",
+      "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
+      "quantity": "potential error",
+      "kind": "error",
+      "value": 7.086728969448271e-06,
+      "limit": 0.0001
+    },
+    {
+      "case": "VER-98",
+      "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
+      "quantity": "potential order",
+      "kind": "order",
+      "value": 2.9390898584152763,
+      "limit": 2.8
+    },
+    {
+      "case": "VER-98",
+      "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
+      "quantity": "pressure order",
+      "kind": "order",
+      "value": 2.683985668485704,
+      "limit": 1.8
+    },
+    {
+      "case": "VER-98",
+      "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
+      "quantity": "velocity error",
+      "kind": "error",
+      "value": 2.940029615952766e-06,
+      "limit": 0.0001
+    },
+    {
+      "case": "VER-98",
+      "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
+      "quantity": "velocity order",
+      "kind": "order",
+      "value": 3.0359758891458726,
+      "limit": 2.8
     }
   ]
 }
