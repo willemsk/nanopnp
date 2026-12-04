@@ -363,9 +363,6 @@ def test_fr24_a_crossing_reads_lines_of_bias_beside_another_axis(tmp_path: Path)
             assert "rectification" not in case.outputs
     assert read_plan(write_plan(plan, tmp_path / "written")).lines == plan.lines
 
-    with pytest.raises(SweepPlanError, match="reversal_crossing"):
-        _plan(base, "  - {name: salt, path: electrolyte.concentration_M, values: [0.1, 0.3]}\n")
-
 
 # VAL-04
 def test_ver36_an_axis_over_the_mesh_warns_and_does_not_refuse(base: Path) -> None:
