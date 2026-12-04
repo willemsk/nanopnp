@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import threading
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -45,6 +47,7 @@ __all__ = [
     "FIXED_CHARGE_ATTRIBUTE",
     "OMEGA_STEM",
     "OMEGA_W_STEM",
+    "WALL_CURRENT_ORDER",
     "CellNodes",
     "FieldExport",
     "FieldInfo",
@@ -67,6 +70,8 @@ __all__ = [
     "sample_at",
     "sampled_fields",
     "solution_fields",
+    "wall_current_shares",
+    "wall_currents",
     "write_solution_fields",
 ]
 
@@ -85,6 +90,12 @@ MATERIAL_ID = "material_id"
 WALL_DISTANCE = "wall_distance_nm"
 
 _EDGES: tuple[tuple[int, int], ...] = ((0, 1), (1, 2), (2, 0))
+
+WALL_CURRENT_ORDER = 6
+"""The least quadrature order of each species' current into the wall."""
+
+_ELEMENT_BOUNDARY_ORDER = 5
+"""The order NGSolve integrates a coefficient on the cells' edges at, at least, before a bonus."""
 
 
 @dataclass(frozen=True)
@@ -357,7 +368,9 @@ def _write_pair(
     return (xdmf, heavy)
 
 
-_JSON_ATTRIBUTES = frozenset({"scales", "materials", "domain_materials", "fields"})
+_JSON_ATTRIBUTES = frozenset(
+    {"scales", "materials", "domain_materials", "fields", "wall_current_A"}
+)
 """The HDF5 root attributes held as JSON text."""
 
 
@@ -571,7 +584,7 @@ def fields_of(state: ModelSolution, *, reservoir_ratio: float | None = None) -> 
         ``c_trans / c_cis`` where the reservoirs differ, the case's; None where they are equal.
         A model that solves no transport holds one bulk and ignores it.
     """
-    sampled = _sampled_with_densities(state, state.model.scales, fluid=ELECTROLYTE_DOMAINS)
+    sampled, wall = _sampled_with_densities(state, state.model.scales, fluid=ELECTROLYTE_DOMAINS)
     bulk = {
         attribute_name(concentration_field_name(species)): field_scale(
             concentration_field_name(species), state.model.scales
@@ -592,15 +605,19 @@ def fields_of(state: ModelSolution, *, reservoir_ratio: float | None = None) -> 
             else {key: value * reservoir_ratio for key, value in bulk.items()}
         ),
         info=sampled.info,
+        wall_current_A=wall,
     )
 
 
-def _sampled_with_densities(state: ModelSolution, scales: Scales, *, fluid: str) -> SampledFields:
+def _sampled_with_densities(
+    state: ModelSolution, scales: Scales, *, fluid: str
+) -> tuple[SampledFields, dict[str, float] | None]:
     # The one sampling of a run's fields: the fields file and the export hold these arrays.
     sampled = sampled_fields(state, scales, fluid=fluid, own_nodes=True)
     mesh = state.space.mesh
     declared = {field.name: field for field in state.model.fields}
-    for species, density in current_densities(state).items():
+    densities = current_densities(state)
+    for species, density in densities.items():
         # A flux jumps between cells: its carrier of the concentration's order projects it.
         concentration = declared[concentration_field_name(species)]
         order = concentration.order
@@ -615,7 +632,60 @@ def _sampled_with_densities(state: ModelSolution, scales: Scales, *, fluid: str)
             carriers=sampled.carriers,
         )
         sampled.info[name] = FieldInfo(order, False)
-    return sampled
+    wall = wall_currents(state, densities) if solves_transport(state.model) else None
+    return sampled, wall
+
+
+def wall_currents(state: ModelSolution, densities: dict[str, Expression]) -> dict[str, float]:
+    """Return each species' current into the boundary ``wall``, ``2π ∫ |j_i · n| r ds``, in A.
+
+    The model holds it at zero; the sampled density's remainder there is the discretisation's.
+    Empty where the mesh names no ``wall``.
+
+    Parameters
+    ----------
+    densities
+        Each species' current density in A/m^2, as ``post.qoi.current_densities`` gives it.
+    """
+    import ngsolve as ngs
+
+    mesh = state.space.mesh
+    if "wall" not in mesh.GetBoundaries() or not densities:
+        return {}
+    # Each wall edge is read from the fluid's cell beside it: across an interface either cell
+    # may be taken for the boundary's, and the solid's holds no concentration.
+    marker = ngs.GridFunction(ngs.FacetFESpace(mesh, order=0))
+    marker.Set(ngs.CF(1.0), definedon=mesh.Boundaries("wall"))
+    concentrations = {field.name: field for field in state.model.fields}
+    normal = ngs.specialcf.normal(2)
+    found: dict[str, float] = {}
+    for species, density in densities.items():
+        domain = concentrations[concentration_field_name(species)].domain
+        edges = ngs.dx(
+            definedon=mesh.Materials(domain if domain is not None else ".*"),
+            element_boundary=True,
+            bonus_intorder=WALL_CURRENT_ORDER - _ELEMENT_BOUNDARY_ORDER,
+        )
+        # Coordinates in nm: the measure r ds is in nm^2.
+        integral = ngs.Integrate(marker * ngs.Norm(density * normal) * ngs.x * edges, mesh)
+        found[species] = 2.0 * math.pi * 1e-18 * float(integral)
+    return found
+
+
+def wall_current_shares(
+    wall_current_A: Mapping[str, float], currents_A: Mapping[str, object]
+) -> dict[str, float]:
+    """Return each species' current into the wall over the size of its recorded current.
+
+    A species whose recorded current is zero, or not a number, has none.
+    """
+    shares: dict[str, float] = {}
+    for species, wall in sorted(wall_current_A.items()):
+        recorded = currents_A.get(species)
+        if isinstance(recorded, bool) or not isinstance(recorded, int | float) or recorded == 0:
+            continue
+        shares[species] = wall / abs(float(recorded))
+    return shares
 
 
 def export_solution(inputs: StageInputs, solution: Artefact, directory: Path) -> FieldExport:
@@ -662,7 +732,7 @@ def export_fields(
     mesh = solution.space.mesh
     model = solution.model
 
-    sampled = _sampled_with_densities(solution, scales, fluid=fluid)
+    sampled, wall = _sampled_with_densities(solution, scales, fluid=fluid)
     omega, omega_w = sampled.omega, sampled.omega_w
     carriers = sampled.carriers
     whole = {
@@ -702,6 +772,8 @@ def export_fields(
         "materials": list(mesh.GetMaterials()),
         "model": model.name,
     }
+    if wall is not None:
+        common["wall_current_A"] = dict(wall)
 
     def described(held: dict[str, np.ndarray]) -> dict[str, Canonicalisable]:
         return {

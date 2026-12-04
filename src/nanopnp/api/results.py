@@ -15,7 +15,12 @@ from nanopnp.io.variables import Variable
 from nanopnp.physics.registry import declaration
 from nanopnp.pipeline.case import loads_case
 from nanopnp.post.definitions import Definitions, for_fields
-from nanopnp.post.export import current_density_name
+from nanopnp.post.export import (
+    OMEGA_STEM,
+    current_density_name,
+    read_export_metadata,
+    wall_current_shares,
+)
 from nanopnp.post.fields import FIELDS_FILENAME, SolutionFields, read_solution_fields
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -26,17 +31,37 @@ __all__ = ["RunData"]
 
 
 def _densities_held(fields: SolutionFields) -> bool:
-    # The rule `fields_of` writes by: a density for each of the model's species, where the model
-    # declares transport. A model no longer installed is read as written: nothing could rewrite it.
+    # The rule `fields_of` writes by: a density for each of the model's species and their currents
+    # into the wall, where the model declares transport. A model no longer installed is read as
+    # written: nothing could rewrite it.
     try:
         transport = declaration(fields.model).transport
     except UnknownNameError:
         return True
     held = fields.fluid[2]
-    return not transport or all(
-        current_density_name(concentration_key.removeprefix("c_").removesuffix("_mol_m3")) in held
-        for concentration_key in fields.bulk_mol_m3
+    return not transport or (
+        fields.wall_current_A is not None
+        and all(
+            current_density_name(concentration_key.removeprefix("c_").removesuffix("_mol_m3"))
+            in held
+            for concentration_key in fields.bulk_mol_m3
+        )
     )
+
+
+def _exported_wall_currents(folder: Path) -> dict[str, float] | None:
+    for suffix in (".h5", ".json"):
+        path = folder / f"{OMEGA_STEM}{suffix}"
+        if path.is_file():
+            held = read_export_metadata(path).get("wall_current_A")
+            if not isinstance(held, Mapping):
+                return None
+            return {
+                str(species): float(value)
+                for species, value in held.items()
+                if isinstance(value, int | float) and not isinstance(value, bool)
+            }
+    raise MissingFileError(f"{folder} holds no export of a run's fields", file=str(folder))
 
 
 @dataclass(frozen=True)
@@ -77,7 +102,8 @@ class RunData:
         """Return the run's fields from its fields file; None while no current file is written.
 
         A file of another solve than the record names, one its reader refuses, and one that holds
-        a species' concentration and not its current density read as not written.
+        a species' concentration and not its current density, or no currents into the wall, read
+        as not written.
 
         Parameters
         ----------
@@ -127,6 +153,37 @@ class RunData:
         from nanopnp.pipeline.run import export_run
 
         return export_run(self.directory, directory, store=store)
+
+    def wall_current_shares(self, *, export: str | Path | None = None) -> dict[str, float]:
+        """Return each species' current into the pore's wall over the size of its recorded current.
+
+        The model holds that current at zero, so the share measures the run's current density at
+        the wall. Empty where the mesh names no wall, or the run recorded no current.
+
+        Parameters
+        ----------
+        export
+            A folder this run's export was written to, read in place of the fields file.
+
+        Raises
+        ------
+        MissingFileError
+            The run's fields file is not written, or the export folder holds no export.
+        """
+        if export is None:
+            fields = self.fields()
+            if fields is None:
+                raise MissingFileError(
+                    f"{self.directory} holds no fields file of its solve; write it first with "
+                    "RunData.write_fields()"
+                )
+            wall = fields.wall_current_A
+        else:
+            wall = _exported_wall_currents(Path(export))
+        currents = self.record.quantities.get("currents_A")
+        if wall is None or not isinstance(currents, Mapping):
+            return {}
+        return wall_current_shares(wall, currents)
 
     def valences(self) -> dict[str, int]:
         """Return each species' charge number by its name, from the run's case.
