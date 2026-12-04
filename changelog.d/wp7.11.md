@@ -20,5 +20,8 @@ RUL-7.11-3). The [plan](../docs/plans/phase-7/wp7.11-the-tolerances-argued-and-t
 - **Changed** (specification): NUM-08 names its tolerance, 10⁻¹² relative, and NUM-16's residual floor and
   increment cap are argued with measured numbers. VER-03's tests hold each published value to half a unit of its
   last digit, and its row gains `ε_r(5.3 M) = 42.67`.
+- **Changed** (measurement; REV-182): the polar hydrogens, whose kernels are narrower than the density grid's
+  spacing, move the protonated 2WCD profile by 0.011 nm more than the hydrogen-free one between grids of 0.05 and
+  0.025 nm, within the contour's 0.02 nm simplification tolerance; the protonated default stands.
 - **Changed** (documentation): the guides cover the run's export, the current into the wall and how VTK and
   ParaView read an exported field between its nodes.
