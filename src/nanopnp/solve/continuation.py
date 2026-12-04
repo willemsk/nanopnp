@@ -29,10 +29,12 @@ __all__ = [
     "TransferError",
     "bias_schedule",
     "default_ladder",
+    "electrode_potential",
     "mesh_report",
     "model_reads_wall",
     "ramp_schedule",
     "reads_wall",
+    "reservoir_values",
     "run_ladder",
     "transfer",
 ]
@@ -266,6 +268,34 @@ def ramp_schedule(steps: int) -> tuple[float, ...]:
     if steps < 1:
         raise InvalidValueError(f"a ramp needs at least one step, got {steps}")
     return tuple((index + 1) / steps for index in range(steps))
+
+
+def electrode_potential(
+    mesh: Mesh,
+    *,
+    ground: str,
+    bias_V: float,
+    ratio: float | None,
+    thermal_V: float,
+) -> Expression:
+    """Return the potential's essential data on the reservoirs, in units of ``V_T`` (PHY-09).
+
+    ``bias_V`` is the case's, of the driven electrode against the grounded one. Between
+    Ag/AgCl electrodes, the solutions differ by the electrodes' term ``V_T ln r`` too, ``r``
+    the trans reservoir's concentration over cis's: added on trans where it is driven, taken
+    from cis where it is. ``ratio`` None is equal reservoirs, which add nothing.
+    """
+    if ground not in ELECTRODES:
+        raise InvalidValueError(f"ground={ground!r} must be one of {', '.join(sorted(ELECTRODES))}")
+    driven = next(iter(ELECTRODES - {ground}))
+    offset = 0.0 if ratio is None else math.log(ratio)
+    sign = 1.0 if driven == "trans" else -1.0
+    return mesh.BoundaryCF({ground: 0.0, driven: bias_V / thermal_V + sign * offset})
+
+
+def reservoir_values(species: Sequence[str], mesh: Mesh, ratio: float) -> dict[str, Expression]:
+    """Return each species' essential data, its bulk on cis and ``ratio`` times it on trans."""
+    return {name: mesh.BoundaryCF({"cis": 1.0, "trans": ratio}) for name in species}
 
 
 def _fields_of(model: PhysicsModel) -> dict[str, tuple[str, int]]:
@@ -504,6 +534,7 @@ def default_ladder(  # noqa: C901, PLR0913
     electrolyte: Electrolyte | None = None,
     corrections: str = "willems2020_nacl",
     surface_charge_C_m2: float = 0.0,
+    reservoir_ratio: float | None = None,
     fixed_charge_C_m3: float = 0.0,
     fixed_charge_domain: str | None = None,
     fixed_charge_field: FixedCharge | None = None,
@@ -533,6 +564,8 @@ def default_ladder(  # noqa: C901, PLR0913
         Target applied bias, of either sign.
     ground
         Which electrode is held at zero, ``"cis"`` or ``"trans"``.
+    reservoir_ratio
+        The trans reservoir's concentration over cis's; None holds both at ``concentration_M``.
     fixed_charge_domain
         Material the fixed charge is confined to; None spreads it over the whole domain.
     solid_fraction
@@ -552,7 +585,6 @@ def default_ladder(  # noqa: C901, PLR0913
         corrections_active = target == targets[0]
     if ground not in ELECTRODES:
         raise InvalidValueError(f"ground={ground!r} must be one of {', '.join(sorted(ELECTRODES))}")
-    driven = next(iter(ELECTRODES - {ground}))
 
     # ``MaterialCF`` leaves unmatched keys at the default, so a misspelt domain would silently
     # charge nothing (QR-12).
@@ -579,6 +611,7 @@ def default_ladder(  # noqa: C901, PLR0913
     solids = dict(solid_permittivities or {})
     build_M = concentration_M if start_concentration_M is None else start_concentration_M
     base = electrolyte if electrolyte is not None else Electrolyte.from_parameter_file(corrections)
+    names = tuple(ion.name for ion in base.species)
 
     def _coupled(
         name: str, switches: CorrectionSwitches, *, flow: bool, salt: float
@@ -607,8 +640,15 @@ def default_ladder(  # noqa: C901, PLR0913
     reference = _coupled("pnp", classical, flow=False, salt=build_M)
     thermal_V = reference.scales.potential_V
 
-    def _potential(bias: float) -> Expression:
-        return mesh.BoundaryCF({ground: 0.0, driven: bias / thermal_V})
+    def _potential(bias: float, ratio: float | None = None) -> Expression:
+        return electrode_potential(
+            mesh, ground=ground, bias_V=bias, ratio=ratio, thermal_V=thermal_V
+        )
+
+    def _reservoirs() -> dict[str, Option]:
+        if reservoir_ratio is None:
+            return {}
+        return {"concentration_values": reservoir_values(names, mesh, reservoir_ratio)}
 
     zero_bias = _potential(0.0)
     rungs: list[Rung] = []
@@ -730,6 +770,28 @@ def default_ladder(  # noqa: C901, PLR0913
             )
         )
 
+    # The trans reservoir's salt, ramped geometrically on the classical model at the build salt,
+    # the electrodes' term following it: a cold step to it would break the double layer.
+    if reservoir_ratio is not None:
+        for fraction in ramp_schedule(concentration_steps):
+            held = reservoir_ratio**fraction
+            rungs.append(
+                Rung(
+                    name=f"5-ramp-trans-{fraction:.2f}",
+                    stage=5,
+                    model=reference,
+                    mesh=mesh,
+                    boundaries=boundaries,
+                    measures=measures,
+                    solve_kwargs={
+                        "potential_values": _potential(bias_V, held),
+                        "concentration_values": reservoir_values(names, mesh, held),
+                        **_charges(),
+                        **_dielectric(),
+                    },
+                )
+            )
+
     # -- stages 6 to 8: turn the physics on, one block at a time -----------
     physics_stages: tuple[tuple[int, str, str, CorrectionSwitches], ...] = (
         (6, "flow", "pnp-ns", classical),
@@ -756,7 +818,8 @@ def default_ladder(  # noqa: C901, PLR0913
                 boundaries=boundaries,
                 measures=measures,
                 solve_kwargs={
-                    "potential_values": _potential(bias_V),
+                    "potential_values": _potential(bias_V, reservoir_ratio),
+                    **_reservoirs(),
                     **_charges(),
                     **_dielectric(),
                     **_wall(model),
@@ -781,7 +844,8 @@ def default_ladder(  # noqa: C901, PLR0913
                     boundaries=boundaries,
                     measures=measures,
                     solve_kwargs={
-                        "potential_values": _potential(bias_V),
+                        "potential_values": _potential(bias_V, reservoir_ratio),
+                        **_reservoirs(),
                         **_charges(),
                         **_dielectric(),
                         **_wall(target_model),

@@ -14,7 +14,14 @@ from nanopnp.io.vocabulary import (
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.distance import wall_distance
-from nanopnp.solve.continuation import LadderResult, default_ladder, run_ladder, transfer
+from nanopnp.physics.interface import ModelSolution
+from nanopnp.solve.continuation import (
+    LadderResult,
+    Rung,
+    default_ladder,
+    run_ladder,
+    transfer,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -279,3 +286,58 @@ def test_fr25_the_ladder_record_can_reconstruct_the_run(ladder: LadderResult) ->
     for record in summary["rungs"]:
         assert record["model"]
         assert record["seconds"] >= 0.0
+
+
+# NUM-18, FR-48, PHY-09
+def test_num18_a_ladder_to_unequal_reservoirs_ends_where_a_cold_solve_of_its_top_does() -> None:
+    # A rung that dropped trans's salt or the electrodes' term would end elsewhere than the
+    # top rung's own operator, solved cold; and the reservoirs must move the current.
+    from nanopnp.post.qoi import reaction_flux_currents, total_current
+
+    mesh = mesh_cylinder_pore(PORE, maxh_nm=3.0, wall_h_nm=0.5)
+    distance = wall_distance(mesh, "wall", order=AXISYMMETRIC.element_order)
+
+    def climbed(ratio: float | None) -> tuple[tuple[Rung, ...], LadderResult]:
+        rungs = default_ladder(
+            mesh,
+            concentration_M=CONCENTRATION_M,
+            bias_V=BIAS_V,
+            surface_charge_C_m2=SURFACE_CHARGE_C_M2,
+            solid_permittivities=MEMBRANE_PERMITTIVITY,
+            wall_distance_nm=distance,
+            target="pnp-ns",
+            charge_steps=2,
+            concentration_steps=2,
+            reservoir_ratio=ratio,
+        )
+        return rungs, run_ladder(rungs)
+
+    def current(solution: ModelSolution) -> float:
+        return total_current(reaction_flux_currents(solution, measures=AXISYMMETRIC))
+
+    ratio = 0.1 / CONCENTRATION_M
+    rungs, result = climbed(ratio)
+    names = [rung.name for rung in rungs]
+    ramp = [name for name in names if name.startswith("5-ramp-trans-")]
+    assert ramp == ["5-ramp-trans-0.50", "5-ramp-trans-1.00"]
+    assert names.index(ramp[0]) > max(
+        index for index, name in enumerate(names) if name.startswith("5-ramp-bias-")
+    )
+    top = rungs[-1]
+    assert top.stage == 9
+    trans = top.solve_kwargs["concentration_values"]
+    assert set(trans) == {"Na+", "Cl-"}
+    cold = top.model.solve(mesh, top.measures, boundaries=top.boundaries, **top.solve_kwargs)
+    climbed_A, cold_A = current(result.solution), current(cold)
+    logger.info(
+        "unequal reservoirs: %d rungs, %.2f s, I %.10e A, cold %.10e A",
+        len(result.rungs),
+        result.seconds,
+        climbed_A,
+        cold_A,
+    )
+    assert climbed_A == pytest.approx(cold_A, rel=1e-8)
+    _, equal = climbed(None)
+    equal_A = current(equal.solution)
+    logger.info("equal reservoirs: I %.10e A", equal_A)
+    assert abs(climbed_A - equal_A) > 0.1 * abs(equal_A)
