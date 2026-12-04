@@ -1,4 +1,4 @@
-"""The run, stage, inspect, plot and reproduce commands."""
+"""The run, stage, inspect, plot, export and reproduce commands."""
 
 from __future__ import annotations
 
@@ -124,6 +124,18 @@ def _stage(args: argparse.Namespace) -> int:
         found["export"] = [str(path) for path in written]
         lines += [f"export   {path}" for path in written]
     _emit(found, lines, as_json=args.json)
+    return EXIT_OK
+
+
+def _export(args: argparse.Namespace) -> int:
+    from nanopnp.api.results import RunData
+    from nanopnp.io.store import Store
+
+    store = Store(args.store) if args.store is not None else None
+    written = RunData.open(args.run).export(args.out, store=store)
+    payload: dict[str, Canonicalisable] = {"export": [str(path) for path in written]}
+    lines = [f"export   {path}" for path in written]
+    _emit(payload, lines, as_json=args.json)
     return EXIT_OK
 
 
@@ -488,6 +500,33 @@ def _register_plot(subparsers: Subparsers) -> None:
     plot.set_defaults(handler=_plot, parser=plot)
 
 
+def _register_export(subparsers: Subparsers) -> None:
+    export = _common(
+        subparsers.add_parser(
+            "export",
+            help="export a finished run's fields and its case file",
+            description="Write a finished run's solved fields, restored from the store, as XDMF "
+            "with HDF5 data, or as VTK's .vtu with a .json beside it for a third-order field, "
+            "and copy its case file beside them.",
+        )
+    )
+    export.add_argument("run", type=Path, help="the run directory")
+    export.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        metavar="DIR",
+        help="the folder to write into; the run directory's 'export' folder by default",
+    )
+    export.add_argument(
+        "--store",
+        type=Path,
+        default=None,
+        help="artefact store root; overrides the one the run record names",
+    )
+    export.set_defaults(handler=_export)
+
+
 def _register_reproduce(subparsers: Subparsers) -> None:
     check = _common(
         subparsers.add_parser(
@@ -520,9 +559,10 @@ def _register_reproduce(subparsers: Subparsers) -> None:
 
 
 def register(subparsers: Subparsers) -> None:
-    """Add the run, stage, inspect, plot and reproduce subcommands."""
+    """Add the run, stage, inspect, plot, export and reproduce subcommands."""
     _register_run(subparsers)
     _register_stage(subparsers)
     _register_inspect(subparsers)
     _register_plot(subparsers)
+    _register_export(subparsers)
     _register_reproduce(subparsers)

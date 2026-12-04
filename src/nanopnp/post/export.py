@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from nanopnp.charge.stage import ResolvedFields, fixed_charge_density, read_fields
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
-from nanopnp.core.hashing import canonical
+from nanopnp.core.hashing import canonical, decode_floats
 from nanopnp.core.scaling import Scales
 from nanopnp.core.typing import Expression, FESpace, Mesh
 from nanopnp.io.vocabulary import (
@@ -61,6 +61,7 @@ __all__ = [
     "lumen_extent_nm",
     "p2_nodes",
     "p3_nodes",
+    "read_export_metadata",
     "read_solution_fields",
     "restored",
     "sample_at",
@@ -354,6 +355,31 @@ def _write_pair(
                 json.dumps(value, sort_keys=True) if isinstance(value, dict | list) else value
             )
     return (xdmf, heavy)
+
+
+_JSON_ATTRIBUTES = frozenset({"scales", "materials", "domain_materials", "fields"})
+"""The HDF5 root attributes held as JSON text."""
+
+
+def read_export_metadata(path: Path) -> dict[str, Canonicalisable]:
+    """Return the metadata of an exported pair, from its ``.h5`` or its ``.json`` file."""
+    if path.suffix == ".json":
+        found = decode_floats(json.loads(path.read_text(encoding="utf-8")))
+        if not isinstance(found, dict):
+            raise InvalidValueError("holds no JSON object of an export's metadata", file=str(path))
+        return found
+
+    import h5py
+
+    held: dict[str, Canonicalisable] = {}
+    with h5py.File(path, "r") as handle:
+        for key, value in handle.attrs.items():
+            text = value.decode("utf-8") if isinstance(value, bytes) else value
+            if key in _JSON_ATTRIBUTES:
+                held[key] = json.loads(str(text))
+            else:
+                held[key] = text.item() if hasattr(text, "item") else text
+    return held
 
 
 def restored(
