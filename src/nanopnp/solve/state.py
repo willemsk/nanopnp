@@ -22,11 +22,12 @@ from nanopnp.physics.distance import wall_distance
 from nanopnp.physics.interface import ModelSolution, PhysicsModel
 from nanopnp.physics.registry import case_model, declaration
 from nanopnp.solve.continuation import (
-    ELECTRODES,
     Rung,
     default_ladder,
+    electrode_potential,
     model_reads_wall,
     reads_wall,
+    reservoir_values,
 )
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -247,7 +248,6 @@ def single_rung(
     """Return the one cold rung a case with ``continuation: none`` solves, at its target."""
     model = case_model(resolved)
     declared = declaration(resolved.model)
-    driven = next(iter(ELECTRODES - {resolved.ground}))
     supplied: dict[str, Expression] = {}
     # ``wall_distance_nm`` goes to every model that reads ``d``: handed none, it would saturate
     # the wall factors (PHY-02).
@@ -265,6 +265,11 @@ def single_rung(
         supplied["surface_charge_boundary"] = "wall"
     if declared.wall_distance:
         supplied["wall_distance_nm"] = distance
+    ratio = resolved.reservoir_ratio
+    if ratio is not None and declared.transport:
+        # Only to a model that solves transport: ``pb`` refuses an unknown keyword.
+        names = [ion.name for ion in resolved.electrolyte.species]
+        supplied["concentration_values"] = reservoir_values(names, mesh, ratio)
     # From the temperature, so every model nondimensionalises by the same V_T (NUM-09).
     thermal_V = thermal_voltage(resolved.temperature_K)
     return Rung(
@@ -274,8 +279,12 @@ def single_rung(
         mesh=mesh,
         measures=measures,
         solve_kwargs={
-            "potential_values": mesh.BoundaryCF(
-                {resolved.ground: 0.0, driven: resolved.bias_V / thermal_V}
+            "potential_values": electrode_potential(
+                mesh,
+                ground=resolved.ground,
+                bias_V=resolved.bias_V,
+                ratio=ratio if declared.transport else None,
+                thermal_V=thermal_V,
             ),
             **supplied,
         },
@@ -312,6 +321,7 @@ def ladder(
         solid_fraction=None if fields.eps_r is None else fields.eps_r.chi(),
         solid_fraction_gradient=None if fields.eps_r is None else fields.eps_r.chi_gradient(),
         surface_charge_C_m2=resolved.wall_charge_C_m2,
+        reservoir_ratio=resolved.reservoir_ratio,
         # From ``model_options`` so the ladder and ``single_rung`` cannot differ in order
         # or mode (NUM-03, NUM-13).
         stabilisation=resolved.stabilisation,

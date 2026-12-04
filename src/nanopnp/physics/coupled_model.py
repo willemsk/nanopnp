@@ -218,8 +218,8 @@ class CoupledModel:
         }
         for name in self.species:
             vocabulary[concentration_field_name(name)] = {
-                "cis": "c_i = c_bulk",
-                "trans": "c_i = c_bulk",
+                "cis": "c_i = c_i,cis",
+                "trans": "c_i = c_i,trans",
                 "wall": "n.J_i = 0, natural",
                 "membrane": "n.J_i = 0, natural",
                 "axis": "natural",

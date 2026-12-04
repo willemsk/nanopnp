@@ -27,7 +27,12 @@ WALL_DISTANCE = frozenset(
     {"numerics.wall_distance.sources", "numerics.wall_distance.max_distance_nm"}
 )
 VELOCITY_PRESSURE = frozenset({"numerics.elements.u", "numerics.elements.p"})
-ELECTROSTATIC = CORRECTION_LEAVES | VELOCITY_PRESSURE | WALL_DISTANCE | {"numerics.stabilisation"}
+ELECTROSTATIC = (
+    CORRECTION_LEAVES
+    | VELOCITY_PRESSURE
+    | WALL_DISTANCE
+    | {"numerics.stabilisation", "electrolyte.trans_concentration_M"}
+)
 LINEAR = frozenset({"numerics.nonlinear.max_iter", "numerics.nonlinear.rtol"})
 
 UNREAD: dict[str, frozenset[str]] = {
@@ -48,6 +53,7 @@ WALL_CHARGE = "boundary_conditions.wall_charge_C_m2"
 
 SOLVE_PROBES: tuple[tuple[str, tuple[Any, ...]], ...] = (
     ("electrolyte.concentration_M", (0.2,)),
+    ("electrolyte.trans_concentration_M", (0.5,)),
     ("electrolyte.driver", ("ionic_strength",)),
     *((f"electrolyte.corrections.{p}.model", ("none", WILLEMS)) for p in CORRECTIONS),
     *(
@@ -215,10 +221,18 @@ def fingerprint(document: dict[str, Any]) -> tuple[object, ...]:
     essential.Set(
         top.solve_kwargs["potential_values"], ngs.BND, definedon=mesh.Boundaries("cis|trans")
     )
+    # Each species' too: a reservoir's salt is essential data alone, and reads as inert without.
+    reservoirs = []
+    for name in resolved.electrolyte.species:
+        bulk = ngs.GridFunction(ngs.H1(mesh, order=order))
+        value = top.solve_kwargs.get("concentration_values", {}).get(name.name, 1.0)
+        bulk.Set(ngs.CF(value), ngs.BND, definedon=mesh.Boundaries("cis|trans"))
+        reservoirs.append(np.array(bulk.vec.FV()))
     return (
         tuple((rung.name, rung.stage, rung.model.name) for rung in rungs),
         np.array(applied.FV()),
         np.array(essential.vec.FV()),
+        *reservoirs,
     )
 
 

@@ -601,7 +601,11 @@ CONDITIONS: dict[str, tuple[str, str]] = {
         r"\mathbf{n} \cdot \nabla \phi = 0",
         "natural, unless a continuation rung sets $\\zeta$ or $\\sigma_s$",
     ),
-    "c_i = c_bulk": (r"c_i = c_{\mathrm{bulk}}", "the bulk concentration"),
+    "c_i = c_i,cis": (r"c_i = c_{i,\mathrm{cis}}", "the cis reservoir's bulk concentration"),
+    "c_i = c_i,trans": (
+        r"c_i = c_{i,\mathrm{trans}}",
+        "the trans reservoir's bulk concentration, cis's unless it is set",
+    ),
     "n.J_i = 0, natural": (r"\mathbf{n} \cdot \mathbf{J}_i = 0", "no flux, natural"),
     "u = 0": (r"\mathbf{u} = \mathbf{0}", "no slip"),
     "sigma.n = 0, natural": (
