@@ -187,8 +187,10 @@ orders of magnitude.
 
 Electromigration is the advective operator in the Nernst–Planck equation, with velocity
 `b_i = z_i D_i ∇φ̃ / L₀` and cell Péclet number `Pe_h = ½ |z_i| |∇φ̃| h̃`. Inside the double layer
-`|∇φ̃| ≈ |ζ̃|/λ̃_D`, so resolving it with five elements (`h̃ = λ̃_D/5`, NUM-30) gives
-`Pe_h = |z_i| |ζ̃| / 10`, below 1 for a monovalent electrolyte whenever |ζ| ≲ 257 mV.
+`|∇φ̃| ≈ |ζ̃|/λ̃_D`, so resolving it with five elements (`h̃ = λ̃_D/5`) gives
+`Pe_h = |z_i| |ζ̃| / 10`, below 1 for a monovalent electrolyte whenever |ζ| ≲ 257 mV. `λ̃_D/5` is the
+coarser of NUM-30's two first-layer targets, `min(0.05 nm, λ_D/5)`: a mesh that meets NUM-30 is at least
+this fine at the wall, and its `Pe_h` at most this.
 
 `Pe_h < 1` is a heuristic sufficient condition derived for one-dimensional linear
 constant-coefficient advection–diffusion on a uniform mesh. It is stated here as a mesh design rule,

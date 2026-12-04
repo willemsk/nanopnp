@@ -45,17 +45,30 @@ Integrate(gf*gf/(x*x)*x, mesh, order=3)  ->  correct
 
 NUM-07 and NUM-08 state the requirement this measurement gives.
 
-**The default order does not count the `r` weight [verified][^wp26].** NGSolve estimates an integrand's
-order from its trial and test functions, not from coefficient functions such as `x`, so a
-non-singular `r`-weighted term is integrated one order below its degree. At P2 the stiffness
+**The default order does not count the `r` weight [verified][^wp26][^wp711].** NGSolve
+estimates an integrand's order from its trial and test functions, not from coefficient functions such
+as `x`, so a non-singular `r`-weighted term is integrated one order below its degree. At P2 the stiffness
 `eps grad(u).grad(v) r` (degree 3) and the source `rho v r` (degree 3) are integrated at order 2.
-Measured on NGSolve 6.2.2606 with a bare `BilinearForm`/`LinearForm` pair on the WP26 three-layer
-capacitor (`tests/tier2/test_poisson_layers.py`: `r` in [0, 3], `z` in [0, 10] nm, membrane on
-[4, 6] at eps 3.2/78.15, `rho_0 = -1e7 C m^-3`, 130 triangles at `maxh = 0.7`), whose exact
-piecewise-quadratic solution P2 contains: max error 0.38 `V_T` (3 % of `max |phi~|`), largest on
-the axis inside the membrane; with `bonus_intorder=1` on both terms, 1.1e-13. The planar forms and
-a uniform-permittivity problem with no source are exact at the default. With uniform permittivity
-and the source the error is 3.4e-2 `V_T`: the source is short too. `poisson` assembles with
+Measured with a bare `BilinearForm`/`LinearForm` pair on the WP26 three-layer capacitor
+(`tests/tier2/test_poisson_layers.py`: `r` in [0, 3], `z` in [0, 10] nm, membrane on [4, 6] at eps
+3.2/78.15, `rho_0 = -1e7 C m^-3`, 50 mV across, 130 triangles at `maxh = 0.7`), whose exact
+piecewise-quadratic solution P2 contains, as the largest error over that test's 1,005 sample points
+against the closed form. On NGSolve 6.2.2608, measured again at WP7.11 with the values of WP26 on
+6.2.2606:
+
+| Forms | Permittivity | Source | Order | Max error |
+|---|---|---|---|---|
+| `r`-weighted | layered | `rho_0` | default | 0.38 `V_T`, 3.0 % of the largest magnitude of `phi~`, 12.67; largest on the axis inside the membrane |
+| `r`-weighted | layered | `rho_0` | `bonus_intorder=1` on both terms | 1.2 × 10⁻¹³ `V_T` |
+| planar | layered | `rho_0` | default | 1.5 × 10⁻¹³ `V_T` |
+| `r`-weighted | uniform, 78.15 | none | default | 2.4 × 10⁻¹⁵ `V_T` |
+| `r`-weighted | layered | none | default | 1.6 × 10⁻¹⁵ `V_T` |
+| `r`-weighted | uniform, 78.15 | `rho_0` | default | 3.4 × 10⁻² `V_T`, 0.56 % of the largest magnitude of `phi~`, 6.09 |
+| `r`-weighted | uniform, 78.15 | `rho_0` | `bonus_intorder=1` | 2.7 × 10⁻¹⁴ `V_T` |
+
+The planar forms, and a problem with no source, whose solution is linear in `z` in each layer, are
+exact at the default to round-off. With uniform permittivity and the source the error is 3.4 × 10⁻²
+`V_T`: the source is short too, and the layered permittivity adds the rest. `poisson` assembles with
 `RADIAL_WEIGHT_ORDER = 1`, and with it reproduces the capacitor to round-off **[tested: tests/tier2/test_poisson_layers.py::test_ver56_poisson_reproduces_the_three_layer_capacitor_to_round_off]**; the coupled
 models keep the default (`SPECIFICATION.md` NUM-07 NOTE on the `r` weight). The default-order errors
 above are a recorded measurement, which no test asserts.
@@ -95,3 +108,7 @@ why `tests/tier1/test_stabilisation.py` measures it rather than assuming it (VER
 ---
 
 [^wp26]: The WP26 implementation session, 30 September 2026: `docs/plans/phase-3/wp26-physics-model-interface.md`.
+[^wp711]: The WP7.11 build, 4 December 2026, NGSolve 6.2.2608: the seven solves of the table, each a bare
+    `BilinearForm` and `LinearForm` on `tests/tier2/test_poisson_layers.py`'s `_capacitor()` mesh, Dirichlet at
+    `cis` and `trans`, a direct solve, sampled where that file's VER-56 test samples:
+    `docs/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md`, *Outcome*.
