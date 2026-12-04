@@ -252,7 +252,7 @@ members' currents and `I′` the slope between the two that bracket the crossing
 - [x] 5. `post/outputs.py`, `sweep/plan.py`, `sweep/collect.py`: the crossing (D4); done when
   `tests/tier1/test_sweep_plan.py` and `test_reversal_search.py` pass. **Executor:** main
 - [x] 6. Compaction checkpoint. **Executor:** main
-- [ ] 7. `tests/tier2/test_reversal_potential.py`: VER-95 (D6); done when it passes and its numbers are in this
+- [x] 7. `tests/tier2/test_reversal_potential.py`: VER-95 (D6); done when it passes and its numbers are in this
   plan's Outcome. **Executor:** main
 
   > **Outcome — VER-95 passes with each margin the plan set; the case path's membrane moves (a) to −3.331 × 10⁻⁴.**
