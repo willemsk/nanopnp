@@ -1,0 +1,234 @@
+# WP7.10 — Unequal reservoirs
+
+**Status: draft; three decisions are with the author (D1, D4, D5).** Drafted on 4 December 2026 on the code at
+`d76c20f`, under `/np-carry`, by Opus 5.5 at xhigh effort. It inherits WP7.08's cylinder case and WP7.09's
+`restore_rung`.
+
+A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
+are pointers, and where this plan and the specification disagree, the plan is wrong.
+
+## In brief
+
+**What changes.** Each reservoir can hold its own salt concentration, as an experiment with 1 M on one side
+and 0.15 M on the other does. It is a setting, off unless chosen, recorded as a step outside the validated
+model. The program can then report the reversal potential: the voltage at which no current flows, which
+experiments use to judge how selective a pore is. Its physics is written into the specification first, on
+the edge conditions you rule. A check against the textbook value for an uncharged pore catches a wrong sign
+or a swapped reservoir.
+
+**Cost.** One carried session, three to five agent hours; your touches are three answers and two merges. No
+stored number moves. A run asking for the reversal potential solves its case three to ten more times.
+
+**What could go wrong.** The textbook value holds only where the charged layer at the walls is thin: at 1 M
+the program sits three parts in ten thousand from it, a gap the check shows shrinking with salt. A step of
+the solver's climb could drop the second concentration and solve equal reservoirs: a test compares the climb
+with a direct solve. The reported voltage assumes ideal electrodes, so a raw reading with silver chloride
+electrodes differs by their own potentials.
+
+**Your call.** The conditions at the reservoirs' edges: *Recommendation:* each holds its own salt, with ideal
+electrodes; standard, and right for any salt. How the reversal potential is found: *Recommendation:* searched
+on one run, exact to its tolerance. What the conductance shows when the reservoirs differ:
+*Recommendation:* nothing, since current over voltage is no conductance there.
+
+## Execution brief
+
+**Scope.** FR-48 (§8.2.53 BC21): a bulk concentration for each reservoir, a switch away from the validated
+default, off; the boundary conditions ruled here and written into §4 first (§8.2.18 T6); the reversal
+potential as a quantity; VER-95, a Tier 2 benchmark against Planck's closed form. No stored key moves.
+
+**Dependencies.** WP7.09, merged at `d76c20f`. No other stream is open.
+
+**Pointers.** FR-23; FR-25; FR-48; PHY-09; PHY-22's NOTE; NUM-09; NUM-18; NUM-24; NUM-26; NUM-27; NUM-30;
+§5.3.1; §5.3.3; VER-17; VER-24; VER-62; VER-71. The plan's commit amends §4.1.2, PHY-09, NUM-18, NUM-26's and
+NUM-27's NOTEs, §5.3.1, FR-48's Appendix A row and the Tier 2 table (VER-95).
+
+### Decisions
+
+| Decision | Choice | Why/source |
+|---|---|---|
+| D1. The reservoirs' conditions | **The author's.** Recommended: `c_i = c_i,cis` on `Γ_w,c` and `c_i = c_i,trans` on `Γ_w,t`, each the bulk of its own salt; `φ` stays `0` and `V_bias`, the electrostatic potential of ideal electrodes; `σ·n = 0` on both. Offered too: the bias set between Ag/AgCl electrodes, `φ` shifted by `V_T ln(c_Cl,trans/c_Cl,cis)` | BC21: the author rules them at this plan. Open |
+| D2. The key | `electrolyte.trans_concentration_M`, none by default: both reservoirs at `concentration_M`, which stays cis's and NUM-09's scale. Set, it is a deviation (FR-25) and enters the case hash and the solve key; unset, neither. Refused: not positive and finite; equal to `concentration_M` (PHY-22's NOTE); beside `pb`, `pb-linear` and `poisson`, which leave it unread | BC21 rules a switch, off; the wall charge's and the log branch's patterns keep every key. Decided by the plan |
+| D3. The ladder | Stage 5 ends, where the reservoirs differ, with `concentration_steps` rungs `5-ramp-trans-<f>` of the classical `pnp` at the build salt, trans held at `r^f`, `r = c_trans/c_cis`; every later rung holds `r`, so stage 9 scales both reservoirs. `continuation: none`, a warm-started member and `restore_rung` hold it through `single_rung` and the ladder's top. NUM-18 amended | A ladder refusing it leaves a charged pore a cold solve alone. Decided by the plan |
+| D4. The reversal potential | **The author's.** Recommended: an output, `reversal_potential`, on one run: from the solved state, a secant search over the cis-referenced bias, steps capped at 25 mV, regula falsi once bracketed, each iterate one warm rung at the case's Newton settings, to `|ΔV| ≤ rtol · V_T`, NUM-16's resolution of the potential (10⁻⁶ V_T by default), at most 20 solves; `reversal_potential_V` and `reversal_search` recorded; refused beside equal reservoirs. Offered too: interpolated from a bias sweep; both | FR-48 names it a quantity and not its method. Open |
+| D5. The quantities | Where the reservoirs differ: NUM-26's check runs at zero bias too, against the larger of `|I|` and the largest species current, and `t₊` is reported there; equal reservoirs keep today's code path. **The conductance is the author's**: recommended left out; offered too, `I/V_bias` kept, or `I/(V_bias − E_rev)` | Relative to a vanishing total, two right routes disagree by order one (Grounding). Partly open |
+| D6. VER-95 | Planck's `E_rev = −t V_T ln(c_trans/c_cis)`, `t = (D₊⁰ − D₋⁰)/(D₊⁰ + D₋⁰)`, through the case path: VER-17's pore, classical `pnp`, `continuation: none`. Cis 1 M, trans 3 M within 10⁻³ relative; the deviation at 0.3 and 0.9 M over that at 1 and 3 M within [2.5, 4.0]; `ground: trans` within twice the search's tolerance | The residual is the double layer's, `O(λ_D²)`; measured below. Decided by the plan |
+| D7. The mesh | `auto`'s wall and NUM-30's ratio read the larger reservoir's λ_D; `WALL_SIZE_PATHS` gains the key | The finer layer sets the wall (§5.3.1's NOTE). Decided by the plan |
+| D8. The records | §4 and the clauses the Pointers name; the case-file and outputs guides; a knowledge concept on Planck's limit and the measured residual; `changelog.d/wp7.10.md` | T6; outside the test scope (§8.2.13 N1). Decided by the plan |
+
+### Grounding
+
+Each fact is read on `d76c20f`; the prototypes ran there.
+
+**D1.**
+
+- `physics/coupled_model.py:CoupledModel.solve` takes `concentration_values`, each species' essential data in the
+  scale's units, `DIRICHLET_BULK` (1) by default; `_apply_essential` sets it on
+  `boundaries.concentration_boundary(name)`, `cis|trans`, as `ln` on the log branch. A
+  `mesh.BoundaryCF({"cis": 1, "trans": r})` per species gives two reservoirs: the kernel needs no change.
+- `CoupledModel.boundary_conditions` writes `c_i = c_bulk` on both; `physics/registry.py:role_conditions` reads
+  it for the workbench.
+- `materials/electrolyte.py:IonSpecies.mobility_0` is `diffusivity_0 / V_T`.
+
+**D2.**
+
+- `io/case.py:Electrolyte.concentration_M` is a float; `pipeline/checks.py:check_operating_point` refuses a
+  non-finite or non-positive one; `pipeline/case.py:resolve` copies it to `ResolvedCase.concentration_M`, every
+  model's scale (`physics/coefficients.py:mesh_unit_scales`).
+- `io/resolved.py:ResolvedCase.provenance` names `wall_charge_C_m2` only when non-zero; `solve_provenance` keys
+  the solve. `io/artefact.py:CaseArtefact` deletes `log_variables` and `density_continuity` while off.
+- `io/defaults.py:SWITCH_PATHS` lists floats by hand; `deviations` compares each with `VALIDATED_DEFAULT_CASE`.
+  `tests/tier1/test_manifest.py::test_ver24_a_moved_wall_distance_cap_is_recorded_as_a_deviation` is the test to
+  copy.
+- `physics/registry.py`'s `pb`, `pb-linear` and `poisson` declarations take `unread=`;
+  `pipeline/checks.py:_check_unread` refuses an unread leaf off its default, naming it. VER-71's `SOLVE_PROBES`
+  and `UNREAD` (`tests/tier1/test_case_leaves.py`) list each solve leaf; its `fingerprint` reads the rungs, the
+  residual on a fixed state and the potential's essential data, so a concentration set on a single rung reads
+  as inert until it reads the concentrations' too: each base sets `continuation: none`.
+- `io/models.py:OWNERS` gives `electrolyte` to the physics model. `validation/case_leaves.py`,
+  `gui/web/tools.py:FIELDS` (an optional number takes `hint=`, as `numerics.mesh.maxh_nm`) and
+  `gui/web/screens.py`'s `electrolyte` tool each list the leaf.
+
+**D3.**
+
+- `solve/continuation.py:default_ladder`: `_potential(bias)` builds the electrodes' `BoundaryCF`; stage 5's
+  `bias_schedule(bias_V)` is empty at zero bias; stages 6 to 9 solve at `_potential(bias_V)`; stage 9 rebuilds
+  each model at `salt`, the scale, so a nondimensional trans value `r` holds the ratio.
+- `solve/state.py:ladder` passes the resolved case to `default_ladder`; `single_rung` builds `potential_values`
+  alone; `restore_rung` takes `ladder(...)[-1]`; `solve/stage.py:SolveStage.run` keeps `rungs[-1:]` on a warm
+  start. `SOLVE_ONLY_KEYWORDS` holds `concentration_values`, so the stored descriptor does not move.
+- Prototyped on `tests/tier2/test_ladder.py`'s `PORE` at −0.02 C/m², 0.5 M cis and 0.1 M trans, 30 mV, ending
+  at `pnp-ns`: 15 rungs in 1.1 s; `I` = 1.2815276315 × 10⁻¹⁰ A, a cold solve of the top rung the same to
+  round-off; equal reservoirs give 2.647 × 10⁻¹⁰ A.
+
+**D4.**
+
+- `post/outputs.py:Extraction` holds the solution, measures, mesh data, the cis-referenced `bias_V`, the band
+  and the quantities: nothing to solve with. An `Output` with an extractor states its `keys`; `rectification`'s
+  `refusal` is the pattern for a word one run cannot give.
+- `post/stage.py:QoIStage.run` calls `solve/state.py:restore`, which drops `restore_rung`'s rung.
+  `SolveStage._instrumented` adds `settings=resolved.newton` and `solver=resolved.linear_solver` to each rung.
+  `post → solve` is an edge of `modularity-layering.yaml`.
+- `core/quantities.py:unit_of` reads `_V`; `io/runs.py:RunRecord.quantities` is open, so no schema moves;
+  `gui/web/study_tools.py:RECORD_KINDS` lists a potential in Runs.
+- Prototyped: from 0 V and 10 mV the secant reaches 10⁻⁹ V in 5 solves, 0.9 s on VER-17's mesh.
+
+**D5.**
+
+- `post/qoi.py:extract` sets `equilibrium = bias_V == 0.0`: no route check, `t₊` and `G` none.
+  `RouteAgreement.relative_difference` divides by the larger total; `_check_species_routes` by `|Σ I_i|`.
+- Measured at `E_rev`, 1 and 3 M: the species currents ±2.416 × 10⁻¹⁰ A; the total 5 × 10⁻²⁶ A by the
+  indicator and 6 × 10⁻²¹ A by the reaction flux, 2 × 10⁻¹¹ of the species current apart.
+
+**D6.**
+
+- `tests/tier2/test_access_conductance.py` holds VER-17's pore, `maxh_nm` `R/12` and 0.5 nm on the wall.
+  `tests/tier1/test_session.py::test_fr24_session_sweep_warm_starts_each_member_from_its_neighbour` builds a
+  classical `pnp` cylinder through `Case.cylinder(...).with_(...)` and `Session(..., write=False)`;
+  `pipeline/run.py:RunResult.quantities` reads the record.
+- Measured, `E_rev` against Planck, relative: 1 and 3 M, −3.011 × 10⁻⁴; 0.3 and 0.9 M, −9.819 × 10⁻⁴; 0.1 and 0.3
+  M, −2.744 × 10⁻³ (ratios 3.26 and 2.79; λ_D² predicts 3.33 and 3); 0.1 and 1 M, −8.6 × 10⁻³. 0.25 nm on the wall
+  with `R` 100 nm moves the first by 6 × 10⁻⁶; a membrane at `ε` 10⁻³ gives −2.47 × 10⁻⁴. `ground: trans` repeats
+  it to 10⁻¹²; the mirror, 3 and 1 M, differs by 1.2 × 10⁻⁵, the mesh's asymmetry.
+- 1 M beside 10 M is refused by the packing gate (`Φ` = 1.51).
+
+**D7.**
+
+- `mesh/sizing.py:resolve_wall_size` sizes `auto` at `case_debye_length_nm`, from `ionic_strength_M(document)`,
+  or at `wall_for_concentration_M`; `corrected_debye_ratio` and `run_debye_record` read the case's
+  concentration. `sweep/plan.py:WALL_SIZE_PATHS` names the paths that move the wall.
+
+**D8.**
+
+- FR-48's Appendix A row names no test; VER-94 is the last identifier.
+  `knowledge/02-electrokinetics-background/06-selectivity-transport-number-reversal.md` says the reversal
+  potential is not the simulated quantity. `post/export.py`'s `bulk_mol_m3` is cis's.
+
+### Implementation details
+
+Drafted on the recommendations; a ruling may move them.
+
+**Item 1, the key.** `Electrolyte.trans_concentration_M: float | None = Field(default=None, gt=0.0,
+allow_inf_nan=False)`. `CaseArtefact` deletes it while none. `ResolvedCase.trans_concentration_M`, copied by
+`resolve`, named in `provenance` when set, and `reservoir_ratio`, `trans / concentration_M` or none.
+`SWITCH_PATHS` gains the path by hand. `check_operating_point` refuses it equal to `concentration_M`, naming both.
+The three declarations' `unread` gain it. `mesh/sizing.py`: `reservoir_concentration_M(document)`, the larger of
+the two, read by `ionic_strength_M`'s default and by `corrected_debye_ratio` and `run_debye_record`;
+`WALL_SIZE_PATHS` gains the path. Rows: `case_leaves.py` as `concentration_M`'s; `FIELDS` `Field("Trans
+concentration", "number", unit="M", hint="the cis value")`; the `electrolyte` tool after `concentration_M`. VER-71
+gains the probe `0.5`, the three models' `UNREAD` entry, and each species' essential data in `fingerprint`.
+
+**Item 2, the boundary data.** `solve/continuation.py:reservoir_values(species, mesh, ratio) -> dict[str,
+Expression]`, one `BoundaryCF({"cis": 1.0, "trans": ratio})` per species. `default_ladder(..., reservoir_ratio:
+float | None = None)`: after stage 5, for each `f` of `ramp_schedule(concentration_steps)`, a `reference` rung
+`5-ramp-trans-{f:.2f}` at `_potential(bias_V)` with `reservoir_values(..., ratio**f)`; every rung after them adds
+`concentration_values` at `ratio`. `ladder` passes `resolved.reservoir_ratio`; `single_rung` adds the values where
+the declaration solves transport, since `pb` refuses an unknown keyword. `boundary_conditions` writes `c_i =
+c_i,cis` and `c_i = c_i,trans`.
+
+**Item 3, the quantities.** `extract(..., equal_reservoirs: bool = True)`: `equilibrium = bias_V == 0.0 and
+equal_reservoirs`; with `equal_reservoirs` false, `G` is none (D5's recommendation) and `RouteAgreement` and
+`_check_species_routes` take `scale_A = max(|I|, max_i |I_i|)`, `RouteAgreement.summary` naming it only when set.
+`QoIStage.run` passes `resolved.reservoir_ratio is None`.
+
+**Item 4, the search.** `post/reversal.py:find_zero(current, start_V, start_A, *, first_step_V=0.01, cap_V=0.025,
+tolerance_V, max_solves=20) -> Search(biases_V, currents_A)`: step `−sign(I)` by the first step; then the secant,
+capped; once a sign change brackets the zero, regula falsi with the Illinois halving; stop when a step is within
+`tolerance_V`; refuse, naming the iterates, a current that does not rise with the bias or a search that ends
+unconverged. `Extraction` gains `solve_at: Callable[[float, ModelSolution], ModelSolution] | None = None`, which
+`QoIStage.run` builds from `restore_rung`'s rung: `run_ladder` of that rung, its potential at the case-referenced
+bias (`V` under `ground: cis`, `−V` under `trans`), with the case's `settings` and `solver` and a cancel check in
+`on_rung`. The extractor: `tolerance_V = rtol × thermal_voltage(T)`, `rtol` the case's `numerics.nonlinear.rtol`,
+which `solve_at` carries; each iterate's current is `total_current(indicator_currents(...))` with the
+stabilisation currents, on the band's indicator; the last iterate's routes are checked under D5's scale.
+Registered as `reversal_potential`, `needs={"transport"}`, `keys={"reversal_potential_V", "reversal_search"}`.
+`outputs:` naming it beside no `trans_concentration_M` is refused in `pipeline/checks.py`.
+
+**Item 5, the benchmark.** `tests/tier2/test_reversal_potential.py`: `Case.cylinder(concentration_M=c, bias_V=0.0,
+pore_radius_nm=2.0, membrane_thickness_nm=13.0, reservoir_radius_nm=50.0, maxh_nm=50/12, wall_h_nm=0.5,
+outputs=("current", "reversal_potential"))` with `test_session.py`'s classical `pnp` edits and
+`electrolyte.trans_concentration_M`; Planck's `t` from `Electrolyte.from_parameter_file()`'s `diffusivity_0`.
+
+### Work items
+
+- [ ] 1. `src/nanopnp/io/case.py`, `io/artefact.py`, `io/resolved.py`, `io/defaults.py`, `pipeline/case.py`,
+  `pipeline/checks.py`, `physics/registry.py`, `mesh/sizing.py`, `sweep/plan.py`, `validation/case_leaves.py`,
+  `gui/web/tools.py`, `gui/web/screens.py`: the key (D2, D7); done when `tests/tier1/test_manifest.py`,
+  `test_case_leaves.py` and `test_mesh_sizing.py` pass. **Executor:** main
+- [ ] 2. `solve/continuation.py`, `solve/state.py`, `physics/coupled_model.py`: the boundary data (D1, D3); done
+  when `tests/tier2/test_ladder.py` passes. **Executor:** main
+- [ ] 3. `post/qoi.py`, `post/stage.py`: the quantities (D5); done when `tests/tier1/test_qoi.py` and
+  `test_qoi_stage.py` pass. **Executor:** main
+- [ ] 4. `post/reversal.py`, `post/outputs.py`, `post/stage.py`, `pipeline/checks.py`: the search (D4); done when
+  `tests/tier1/test_reversal_search.py` passes. **Executor:** main
+- [ ] 5. Compaction checkpoint. **Executor:** main
+- [ ] 6. `tests/tier2/test_reversal_potential.py`: VER-95 (D6); done when it passes and its numbers are in this
+  plan's Outcome. **Executor:** main
+- [ ] 7. `docs/guide/case-files.md`, `docs/guide/outputs.md`, `changelog.d/wp7.10.md`: the guides (D8); done
+  when the code and review say so and `uv run just docs` passes. **Executor:** general-purpose on Sonnet, high
+  effort
+- [ ] 8. A concept in `knowledge/02-electrokinetics-background/` and `knowledge/log.d/`: Planck's limit and the
+  measured residual, `[tested: test_ver95_…]` (D8); done when the code and review say so. **Executor:** main
+
+### Verification
+
+| Test | Tier | Identifiers | Oracle | Tolerance |
+|---|---|---|---|---|
+| `tests/tier2/test_reversal_potential.py` | 2 | VER-95; FR-48; NUM-27 | Planck's `E_rev` | 10⁻³ at 1 and 3 M; the ratio in [2.5, 4.0]; `ground: trans` within twice the search's tolerance (D6) |
+| `tests/tier2/test_ladder.py` | 2 | NUM-18; FR-48 | the top rung solved cold | 10⁻⁸ on `I`; equal reservoirs at least 10 % away |
+| `tests/tier1/test_reversal_search.py` | 1 | NUM-27 | the zero of a monotone cubic `I(V)` | `|V − V*|` within the tolerance; a falling current refused |
+| `tests/tier1/test_qoi.py` | 1 | NUM-26 | opposite species currents, total near zero | routes 10⁻⁶ of the species current apart pass; 10⁻² apart fail |
+| `tests/tier1/test_manifest.py` | 1 | VER-24; FR-25 | `deviations` | set: one deviation; unset: no hash moves |
+| `tests/tier1/test_mesh_sizing.py` | 1 | NUM-30 | λ_D at the larger | exact |
+
+Each runs by `uv run pytest <file>`; VER-62's walks run unchanged at the land.
+
+### Out of scope
+
+Measured reversal potentials beside the computed: after version 1 (GU-19), the paper's comparison Phase 12's.
+A salt or a pressure differing between the reservoirs: not FR-48's. The rebuilt workbench's field: Phase 8. A
+permeability ratio from `E_rev` by GHK: a formula of the user's. A map scaled by the bulk takes cis's: Phase 8's
+plots.
+
+### Open questions
+
+D1, D4 and D5's conductance, put to the author before the plan's commit.
