@@ -295,8 +295,8 @@ members' currents and `I′` the slope between the two that bracket the crossing
   > the field figures draw trans against its own bulk (V16 amended); REV-7.10-2, `rectification` without `current`
   > is refused at plan time (§5.3.1's NOTE); REV-7.10-3, `t₊` is `null` where the total is at most 10⁻³ of the summed
   > species currents (NUM-27's NOTE and RUL-7.10-3 amended). Cost of the package, plan, implement and ship, `usage.py --label carry`:
-  > 1 session, 10 sub-agents, 2.5 agent hours, 6 touches; claude-opus-5-5 0.47 M out, 85 M cached, claude-sonnet-5-5
-  > 0.01 M out, 1 M cached; the In brief estimated three to five agent hours.
+  > 1 session, 18 sub-agents, 3.7 agent hours, 8 touches; claude-opus-5-5 0.53 M out, 102 M cached, claude-sonnet-5-5
+  > 0.03 M out, 2 M cached; the In brief estimated three to five agent hours.
 
 ### Verification
 

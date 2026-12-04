@@ -15,10 +15,10 @@ number moves.
 
 **Cost.** The next package's plan.
 
-**What could go wrong.** The review fixed nine findings and left three as items; the check against the textbook value
+**What could go wrong.** The review fixed nine findings, and the three it left the author pulled in and the package fixed; the check against the textbook value
 catches a wrong sign or a swapped reservoir.
 
-**Your call.** The next package's plan, and WP7.10's three open items.
+**Your call.** The next package's plan.
 
 ## Position
 
