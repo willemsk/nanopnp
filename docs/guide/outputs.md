@@ -125,7 +125,8 @@ A run with third-order elements, `numerics.elements: {phi: P3, c: P3}`, writes `
 VTK's own format, of cubic triangles with ten nodes a cell, and the attributes in `<stem>.json`, since
 XDMF names no ten-node triangle. It too holds each field as solved. The `.json` is canonical JSON, each
 float written exactly as `{"__f__": <hex>}`; `nanopnp.post.export.read_export_metadata` reads it, as it
-reads an `.h5` file's attributes.
+reads an `.h5` file's attributes, into an `ExportMetadata`. An export into a folder that holds the other
+format's pair under the same name removes that pair, so the folder holds one export.
 
 A viewer draws a curved cell as flat triangles: VTK's *nonlinear subdivision level* splits a
 quadratic cell into four at level 1 and a cubic into nine, while level 0 draws the corners alone, so a

@@ -9,7 +9,9 @@ import threading
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from nanopnp.charge.stage import ResolvedFields, fixed_charge_density, read_fields
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
@@ -49,6 +51,8 @@ __all__ = [
     "OMEGA_W_STEM",
     "WALL_CURRENT_ORDER",
     "CellNodes",
+    "ExportMetadata",
+    "ExportedField",
     "FieldExport",
     "FieldInfo",
     "SampledFields",
@@ -94,8 +98,47 @@ _EDGES: tuple[tuple[int, int], ...] = ((0, 1), (1, 2), (2, 0))
 WALL_CURRENT_ORDER = 6
 """The least quadrature order of each species' current into the wall."""
 
+# The order NGSolve integrates a coefficient on the cells' edges at, at least, before a bonus.
 _ELEMENT_BOUNDARY_ORDER = 5
-"""The order NGSolve integrates a coefficient on the cells' edges at, at least, before a bonus."""
+
+
+class ExportedField(BaseModel):
+    """One sampled field of an export: its element order and NUM-02 branch."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    order: int = Field(ge=1, le=3)
+    logarithmic: bool
+
+
+class ExportMetadata(BaseModel):
+    """The attributes of one exported pair, held in its ``.h5`` root or its ``.json`` file.
+
+    Parameters
+    ----------
+    scales
+        The §6.3 scale set, as :meth:`~nanopnp.core.scaling.Scales.summary` gives it.
+    domain_materials
+        The materials of the pair's own domain, ``omega`` or ``omega_w``.
+    fields
+        Each sampled field's order and branch, by attribute name.
+    wall_current_A
+        Each species' current into the boundary ``wall``; None where the model solves no
+        transport.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+
+    schema_: str = Field(default=EXPORT_SCHEMA, alias="schema")
+    coordinate_units: Literal["nm"] = "nm"
+    two_pi_applied: Literal[0] = 0
+    scales: dict[str, float]
+    materials: list[str]
+    model: str
+    domain: Literal["omega", "omega_w"]
+    domain_materials: list[str]
+    fields: dict[str, ExportedField]
+    wall_current_A: dict[str, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -326,12 +369,18 @@ def _write_pair(
     *,
     point_data: dict[str, np.ndarray],
     cell_data: dict[str, np.ndarray],
-    metadata: dict[str, Canonicalisable],
+    metadata: ExportMetadata,
 ) -> tuple[Path, Path]:
     import meshio
     import numpy as np
 
-    if nodes.cells.shape[1] == 10:
+    ten_node = nodes.cells.shape[1] == 10
+    # A folder exported into before keeps no pair of the other format under this stem, which a
+    # reader of the folder would take for this export's.
+    for suffix in (".xdmf", ".h5") if ten_node else (".vtu", ".json"):
+        path.with_suffix(suffix).unlink(missing_ok=True)
+    document = metadata.model_dump(by_alias=True, exclude_none=True)
+    if ten_node:
         # XDMF names no ten-node triangle; VTK's cubic Lagrange triangle takes the cells' columns
         # in its own node order. Its XML writer keeps no field data, so the metadata go beside it.
         points = np.column_stack([nodes.points_nm, np.zeros(nodes.points_nm.shape[0])])
@@ -344,7 +393,7 @@ def _write_pair(
         heavy = path.with_suffix(".vtu")
         meshio.vtu.write(heavy, grid, binary=True, compression="zlib")
         sidecar = path.with_suffix(".json")
-        sidecar.write_bytes(canonical(metadata))
+        sidecar.write_bytes(canonical(document))
         return (heavy, sidecar)
 
     import h5py
@@ -361,38 +410,54 @@ def _write_pair(
     heavy = xdmf.with_suffix(".h5")
     # HDF5 root attributes: meshio cannot read a float set from an XDMF Information element.
     with h5py.File(heavy, "a") as handle:
-        for key, value in metadata.items():
+        for key, value in document.items():
             handle.attrs[key] = (
                 json.dumps(value, sort_keys=True) if isinstance(value, dict | list) else value
             )
     return (xdmf, heavy)
 
 
+# The HDF5 root attributes held as JSON text.
 _JSON_ATTRIBUTES = frozenset(
     {"scales", "materials", "domain_materials", "fields", "wall_current_A"}
 )
-"""The HDF5 root attributes held as JSON text."""
 
 
-def read_export_metadata(path: Path) -> dict[str, Canonicalisable]:
-    """Return the metadata of an exported pair, from its ``.h5`` or its ``.json`` file."""
+def read_export_metadata(path: Path) -> ExportMetadata:
+    """Return the metadata of an exported pair, from its ``.h5`` or its ``.json`` file.
+
+    Raises
+    ------
+    InvalidValueError
+        The file holds no metadata of an export under this version's schema.
+    """
     if path.suffix == ".json":
-        found = decode_floats(json.loads(path.read_text(encoding="utf-8")))
-        if not isinstance(found, dict):
-            raise InvalidValueError("holds no JSON object of an export's metadata", file=str(path))
-        return found
+        found: Canonicalisable = decode_floats(json.loads(path.read_text(encoding="utf-8")))
+    else:
+        import h5py
 
-    import h5py
-
-    held: dict[str, Canonicalisable] = {}
-    with h5py.File(path, "r") as handle:
-        for key, value in handle.attrs.items():
-            text = value.decode("utf-8") if isinstance(value, bytes) else value
-            if key in _JSON_ATTRIBUTES:
-                held[key] = json.loads(str(text))
-            else:
-                held[key] = text.item() if hasattr(text, "item") else text
-    return held
+        held: dict[str, Canonicalisable] = {}
+        with h5py.File(path, "r") as handle:
+            for key, value in handle.attrs.items():
+                text = value.decode("utf-8") if isinstance(value, bytes) else value
+                if key in _JSON_ATTRIBUTES:
+                    held[key] = json.loads(str(text))
+                else:
+                    held[key] = text.item() if hasattr(text, "item") else text
+        found = held
+    schema = found.get("schema") if isinstance(found, dict) else None
+    if schema != EXPORT_SCHEMA:
+        raise InvalidValueError(
+            f"is not an export of {EXPORT_SCHEMA}, the schema this version reads; it names "
+            f"{schema or 'no schema'}",
+            file=str(path),
+        )
+    try:
+        return ExportMetadata.model_validate(found)
+    except ValidationError as error:
+        raise InvalidValueError(
+            f"holds export metadata it refuses: {error}", file=str(path)
+        ) from error
 
 
 def restored(
@@ -764,35 +829,29 @@ def export_fields(
     if relative_permittivity is not None:
         cells["eps_r"] = _sample_cells(mesh, relative_permittivity, omega)
 
-    common: dict[str, Canonicalisable] = {
-        "schema": EXPORT_SCHEMA,
-        "coordinate_units": "nm",
-        "two_pi_applied": 0,
-        "scales": scales.summary(),
-        "materials": list(mesh.GetMaterials()),
-        "model": model.name,
-    }
-    if wall is not None:
-        common["wall_current_A"] = dict(wall)
-
-    def described(held: dict[str, np.ndarray]) -> dict[str, Canonicalisable]:
-        return {
-            name: {"order": info.order, "logarithmic": info.logarithmic}
-            for name, info in sorted(sampled.info.items())
-            if name in held
-        }
+    def metadata(
+        domain: Literal["omega", "omega_w"], nodes: CellNodes, held: dict[str, np.ndarray]
+    ) -> ExportMetadata:
+        return ExportMetadata(
+            scales=scales.summary(),
+            materials=list(mesh.GetMaterials()),
+            model=model.name,
+            domain=domain,
+            domain_materials=list(nodes.materials),
+            fields={
+                name: ExportedField(order=info.order, logarithmic=info.logarithmic)
+                for name, info in sorted(sampled.info.items())
+                if name in held
+            },
+            wall_current_A=None if wall is None else dict(wall),
+        )
 
     written_omega = _write_pair(
         directory / OMEGA_STEM,
         omega,
         point_data=whole,
         cell_data=cells,
-        metadata={
-            **common,
-            "domain": "omega",
-            "domain_materials": list(omega.materials),
-            "fields": described(sampled.whole),
-        },
+        metadata=metadata("omega", omega, sampled.whole),
     )
     attributes = {OMEGA_STEM: tuple(sorted(whole)) + tuple(sorted(cells))}
 
@@ -803,12 +862,7 @@ def export_fields(
             omega_w,
             point_data=restricted,
             cell_data={},
-            metadata={
-                **common,
-                "domain": "omega_w",
-                "domain_materials": list(omega_w.materials),
-                "fields": described(sampled.restricted),
-            },
+            metadata=metadata("omega_w", omega_w, sampled.restricted),
         )
         attributes[OMEGA_W_STEM] = tuple(sorted(restricted))
     logger.info(

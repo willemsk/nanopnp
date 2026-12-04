@@ -81,9 +81,9 @@ def test_ver96_the_export_states_each_fields_order_and_branch_under_its_schema(
     for stem, (_, _, values) in ((OMEGA_STEM, fields.whole), (OMEGA_W_STEM, fields.fluid)):
         heavy = next(path for path in exported if path.name == f"{stem}.h5")
         metadata = read_export_metadata(heavy)
-        assert metadata["schema"] == EXPORT_SCHEMA
-        assert metadata["wall_current_A"] == fields.wall_current_A
-        assert metadata["fields"] == {
+        assert metadata.schema_ == EXPORT_SCHEMA
+        assert metadata.wall_current_A == fields.wall_current_A
+        assert {key: entry.model_dump() for key, entry in metadata.fields.items()} == {
             key: {"order": fields.info[key].order, "logarithmic": fields.info[key].logarithmic}
             for key in values
         }
