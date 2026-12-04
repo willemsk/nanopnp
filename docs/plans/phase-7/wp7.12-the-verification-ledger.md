@@ -1,6 +1,15 @@
 # WP7.12 — The verification ledger
 
-**Status: in progress, from 4 December 2026.**
+**Status: delivered, 4 December 2026.**
+The reference page *Terms, their cases and the verification ledger* maps each registered term, each shipped fit and
+each steric form to its analytic case, with the error or order measured there and its limit, from
+`tests/data/ledger.json`: 73 measurements, compared on Linux within a tenth on every push, recorded by
+`uv run just ledger` (FR-45; RUL-7.12-1; `tests/tier1/test_ledger.py`, `tests/tier1/test_extensions.py`).
+`Variable density` states VER-18 (NUM-04). VER-98 proves PHY-23's two terms: smallest rates 2.94 (`φ̃`), 3.04
+(`ũ`), 2.61 and 2.12 (the ions, at second order, PHY-23's NOTE), 2.68 (`p̃`) (RUL-7.12-2). VER-99 proves the five
+fits of `willems2020_nacl` and the wall distance by a solve, rates 2.99 and above, 2.52 for `p̃` (PHY-10;
+RUL-7.12-3); both in `tests/tier2/test_mms.py`. No shipped term reads unverified; REV-6.17-2 is `fixed`. No
+stored key or result moves. Live: a new measuring test records with `uv run just ledger`, never under CI.
 Planned on 4 December 2026, on `636f873`, under `/np-carry`: drafted by Fable 5.2 at high effort, finished on the
 author's rulings by Opus 5.5 at high effort. It inherits WP6.17's `verified_by` on every term and WP7.09's second
 manufactured solution.
@@ -261,8 +270,13 @@ file is recorded before the commit that holds it; `generate.py` passes `read_led
   when `tests/tier2/test_mms.py` passes. **Executor:** main
 - [x] 4. `tests/tier2/test_mms.py`: VER-98 (D5), and the ledger again; done when `tests/tier2/test_mms.py`
   passes. **Executor:** main
+  > **Outcome — VER-98 within its marks.** On 0.4, 0.2 and 0.1 nm, steric `borukhov` on: smallest rates `φ̃` 2.94,
+  > `ũ` 3.04, Na⁺ 2.61, Cl⁻ 2.12, `p̃` 2.68; finest errors 7.1 × 10⁻⁶ and under; 15 s
+  > ([the concept](../../../knowledge/06-numerics-fem/the-dielectric-decrements-order.md)).
 - [x] 5. `tests/tier2/test_mms.py`: VER-99 (D6), and the ledger again; done when `tests/tier2/test_mms.py` passes.
   **Executor:** main
+  > **Outcome — VER-99 within its marks.** Smallest rates `φ̃` 2.99, `ũ` 3.01, Na⁺ 3.19, Cl⁻ 3.15, `p̃` 2.52; finest
+  > errors 7.7 × 10⁻⁶ and under; 10 s. `uv run just ledger` recorded 73 measurements on `ace4901`.
 - [x] 6. `physics/coupled.py`, `validation/ledger.py`, `tests/tier1/test_extensions.py`: each term's case, the
   corrections' cases and the guard (D3 to D6); done when `tests/tier1/test_extensions.py` passes. **Executor:** main
 - [x] 7. `cli/reference.py`, `docs/scripts/generate.py`: the page (D2); done when the code and review say so.

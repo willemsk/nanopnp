@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -158,12 +158,11 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.11](wp7.11-the-tolerances-argued-and-the-exports.md), the tolerances argued and the exports (FR-28; IF-07; NUM-08; NUM-16; VER-03; VER-49; VER-96; VER-97; RUL-7.11-1 to RUL-7.11-4; REV-41; REV-45; REV-182; REV-225; REV-232; REV-7.04-1; REV-7.05-1), 4 December 2026 | An export's schema is `nanopnp/export/v0.8`, and a third-order run's is a `.vtu` with a `.json` sidecar. `wall_current_A` is measured, gates nothing and moves no reported number. REV-285 is `fixed` on a headless ParaView 5.13.3's reading of the exports (RUL-7.11-4). No stored key moved |
 
-### WP7.12 — The verification ledger (FR-45; BC9; REV-6.17-2; RUL-7.12-1 to RUL-7.12-3)
+### WP7.12 — delivered
 
-A page generated from the tests: each term and correction, its analytic case, its measured error, the numbers
-stored beside the tests and checked on each push (RUL-7.12-1). VER-18's varying density is NUM-04's case; VER-98
-proves PHY-23's two terms, the concentrations at second order as measured (RUL-7.12-2); VER-99 proves the
-corrections by a solve (RUL-7.12-3). No shipped term reads unverified. [The plan](wp7.12-the-verification-ledger.md).
+| Package | Live |
+|---|---|
+| [WP7.12](wp7.12-the-verification-ledger.md), the verification ledger (FR-45; PHY-10; PHY-23; NUM-04; VER-18; VER-98; VER-99; RUL-7.12-1 to RUL-7.12-3; REV-6.17-2), 4 December 2026 | `tests/data/ledger.json` holds each measuring test's value, compared on Linux within a tenth; a new measurement records with `uv run just ledger`, never under CI, and no `slow` test measures. PHY-23's decrement holds the concentrations at second order (its NOTE). No shipped term reads unverified. No stored key moved |
 
 ### WP7.13 — The mesh-error estimate (FR-46; BC9; REV-286)
 
