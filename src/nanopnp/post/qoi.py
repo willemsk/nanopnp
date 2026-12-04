@@ -23,6 +23,7 @@ from nanopnp.post.reaction_flux import boundary_reaction_flux
 
 __all__ = [
     "ROUTE_AGREEMENT_TOLERANCE",
+    "TRANSPORT_NUMBER_FLOOR",
     "TWO_PI",
     "QuantitiesOfInterest",
     "RouteAgreement",
@@ -37,6 +38,7 @@ __all__ = [
     "rectification",
     "rectification_ratio",
     "report_clamp_activations",
+    "resolved_transport_number",
     "total_current",
     "transport_number",
 ]
@@ -45,6 +47,10 @@ logger = logging.getLogger(__name__)
 
 # NUM-26's declared tolerance, relative: below the |RR - 1| of order 0.1 it protects.
 ROUTE_AGREEMENT_TOLERANCE = 1.0e-3
+
+# NUM-27's NOTE on unequal reservoirs: the route check holds the total to this fraction of the
+# species currents, so a total below it is not resolved and t+ = I+/I has no value there.
+TRANSPORT_NUMBER_FLOOR = ROUTE_AGREEMENT_TOLERANCE
 
 
 class RouteDisagreementError(NanopnpError):
@@ -321,16 +327,45 @@ def transport_number(currents: Mapping[str, float], cations: Iterable[str]) -> f
     ComputedValueError
         If the total current vanishes.
     """
-    unknown = sorted(set(cations) - set(currents))
+    cation_A = _cation_current(currents, cations)
+    total = total_current(currents)
+    if total == 0.0:
+        raise ComputedValueError("the transport number is undefined at zero total current")
+    return cation_A / total
+
+
+def _cation_current(currents: Mapping[str, float], cations: Iterable[str]) -> float:
+    named = list(cations)
+    unknown = sorted(set(named) - set(currents))
     if unknown:
         raise InvalidValueError(
             f"no current for {', '.join(unknown)}; the currents are for "
             f"{', '.join(sorted(currents))}"
         )
+    return math.fsum(currents[name] for name in named)
+
+
+def resolved_transport_number(
+    currents: Mapping[str, float],
+    cations: Iterable[str],
+    *,
+    floor: float = TRANSPORT_NUMBER_FLOOR,
+) -> float | None:
+    """Return ``t+``, or None where the total is below ``floor`` of the summed species currents.
+
+    For differing reservoirs, where the total vanishes at the reversal potential while each
+    species still carries a current: there ``t+`` is a ratio over the solve's error in the total.
+
+    Raises
+    ------
+    InvalidValueError
+        If ``cations`` names an unknown species.
+    """
+    cation_A = _cation_current(currents, cations)
     total = total_current(currents)
-    if total == 0.0:
-        raise ComputedValueError("the transport number is undefined at zero total current")
-    return math.fsum(currents[name] for name in cations) / total
+    if abs(total) <= floor * math.fsum(abs(value) for value in currents.values()):
+        return None
+    return cation_A / total
 
 
 def rectification_ratio(current_plus_A: float, current_minus_A: float) -> float:
@@ -504,7 +539,8 @@ def extract(  # noqa: PLR0913
     equal_reservoirs
         False where the reservoirs differ: the current at zero bias is then no round-off, the
         routes are checked relative to the largest species current too, ``G`` is None, and t+
-        is None where the total is exactly zero.
+        is None where the total is at most :data:`TRANSPORT_NUMBER_FLOOR` of the summed
+        species currents.
 
     Raises
     ------
@@ -554,13 +590,17 @@ def extract(  # noqa: PLR0913
     clamped = report_clamp_activations(solution, measures)
 
     cations = [ion.name for ion in model.electrolyte.species if ion.valence > 0]
-    # Unequal reservoirs: a search can land on a total of exactly zero, where t+ has no value.
-    undefined = equilibrium or (not equal_reservoirs and current == 0.0)
+    if equilibrium:
+        transport: float | None = None
+    elif equal_reservoirs:
+        transport = transport_number(currents, cations)
+    else:
+        transport = resolved_transport_number(currents, cations)
     return QuantitiesOfInterest(
         bias_V=bias_V,
         currents_A=currents,
         current_A=current,
-        transport_number=None if undefined else transport_number(currents, cations),
+        transport_number=transport,
         conductance_S=(
             None if equilibrium or not equal_reservoirs else conductance(current, bias_V)
         ),

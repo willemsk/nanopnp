@@ -14,7 +14,8 @@ WP7.10: unequal reservoirs (FR-48; PHY-09; NUM-18; NUM-26; NUM-27; VER-95; RUL-7
   `slope_step_V`, on any run that solves transport. VER-95 checks the first against Planck's closed form for an
   uncharged pore.
 - **Changed** (outputs): where the reservoirs differ, `conductance_S` is `null`, the transport number is reported at
-  zero bias, and NUM-26's route check is relative to the larger of the total and the largest species current.
+  zero bias and is `null` where the total is at most 10⁻³ of the summed species currents, as near the reversal
+  potential, and NUM-26's route check is relative to the larger of the total and the largest species current.
   Equal reservoirs keep today's quantities.
 - **Changed** (figures): where the reservoirs differ, a concentration drawn relative to its bulk reads each reservoir
   against its own, trans's below the membrane's mid-plane; the fields record `trans_bulk_mol_m3` beside
