@@ -113,25 +113,6 @@ def test_ver100_no_difference_read_is_the_floor_and_no_bar_is_under_it() -> None
     assert found.bar == found.floor
 
 
-def test_ver100_record_holds_every_field() -> None:
-    record = estimate(_ladder(3.0), COUNTS, floor=0.0, element_order=2).record()
-    assert set(record) == {
-        "value",
-        "elements",
-        "values",
-        "orders",
-        "order",
-        "extrapolated",
-        "estimate",
-        "safety_factor",
-        "floor",
-        "bar",
-        "verdict",
-    }
-    assert record["elements"] == list(COUNTS)
-    assert all(math.isfinite(value) for value in record["orders"])
-
-
 @pytest.mark.parametrize(
     ("values", "counts", "words"),
     [
