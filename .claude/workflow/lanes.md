@@ -67,14 +67,18 @@ A chore estimates the same way, from its own pieces, and says in its PR body why
 
 ## The fan-out
 
-When the first unticked item is a lane item, the join item is unticked, and the tree is clean:
+When the first unticked item is a lane item, the join item is unticked, the tree is clean, and no
+lanes' replies are in hand. A session that holds them, in its prompt or its hand-off note, goes to
+*The join* instead.
 
 1. Note the base, `git rev-parse HEAD`, after the last commit before the fan-out (under `/np-carry`,
-   the hand-off note's): each worker builds on it. A worktree that `git worktree list` still shows
-   under `.claude/worktrees/` is a fan-out cut short: remove it and its branch as *The join*'s step 4
-   does, and build its lane again.
-2. Start one `np-builder` per lane, both in one message, in the foreground, each with
-   `isolation: "worktree"` and the prompt:
+   the hand-off note's): each worker builds on it. A fan-out cut short leaves a worktree that
+   `git worktree list` shows under `.claude/worktrees/`, on a `worktree-agent-*` branch whose commits
+   past the base end `(WP<n> item <k>)` for this package's lane items, or that has none. Join the
+   commits such a branch holds, remove it as *The join*'s step 4 does, and build only the lane items
+   it lacks. Leave any other worktree there, and tell the author of it.
+2. Start one `np-builder` per lane, both in one message, in the foreground (`run_in_background:
+   false`), each with `isolation: "worktree"` and the prompt:
 
    ```text
    Build lane <L> of WP<n> (or: of the chore on branch <branch>) as a lane worker. Read
@@ -85,18 +89,21 @@ When the first unticked item is a lane item, the join item is unticked, and the 
    A chore has no plan: its prompt names, in place of the plan's items, the lane's pieces in order,
    the files each writes and the test files that check it, and its PR body records the split.
 3. Under `/np-carry`, the `np-builder` that reaches the fan-out hands back `LANES` with the two
-   prompts (`helper.md`); the main session starts them as step 2 says, and passes both replies
-   unchanged to a fresh `np-builder`, which joins.
+   prompts (`helper.md`), its note's **Next** being the join; the main session starts them as step 2
+   says, and passes both replies unchanged to a fresh `np-builder`, which joins.
 
-A host whose `Agent` cannot start a worktree builds the lane items serially, lane A then B, and the
-join item only ticks.
+A host whose `Agent` cannot start a worktree, or a worker that replies `NO WORKTREE`, has the lane
+items built serially, lane A then B, and the join item only ticks.
 
 ## A lane worker
 
 You build one lane in your own worktree, and read neither `helper.md` nor a skill's `SKILL.md`.
 Follow `np-implement/wp.md`'s *How the work lands*, but:
 
-- First, where `git rev-parse HEAD` is not the base your prompt names, run `git reset --hard <base>`:
+- First check that you are in a worktree of your own: `git rev-parse --show-toplevel` is under
+  `.claude/worktrees/` and `git branch --show-current` starts `worktree-`. Where it is not, change
+  nothing and reply `NO WORKTREE` alone: the checkout is the package's, shared with the other lane.
+- Then, where `git rev-parse HEAD` is not the base your prompt names, run `git reset --hard <base>`:
   the worktree holds nothing of yours yet, and the join takes `<base>..<your branch>`.
 - Run `uv sync --all-extras --frozen` next: a fresh worktree's `.venv` lacks the extras, and the
   commit gate fails without them.
