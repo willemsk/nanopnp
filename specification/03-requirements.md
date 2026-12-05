@@ -359,9 +359,8 @@ each case path and value as the case writes it. The rule is stated in words; a c
 section number follows it only in brackets at the end of the sentence it supports, and no sentence uses one
 as a word (RUL-7.14-2). The same rules hold the library's and its tools' warnings, the command line's own
 refusals, its help text and the exit codes' meanings, each in whole sentences (RUL-7.14-1); VER-88 (e) counts
-what can be counted (RUL-7.14-3). REV-254 lists the texts that do not yet follow it; they
-follow it with Phase 7's rewording of the refusals, on that phase's error base, and, for the suites' own
-words, Phase 8's polish pass (§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8.2.53 BC7).
+what can be counted (RUL-7.14-3). The workbench's own words follow it with Phase 8's polish pass
+(§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8.2.53 BC7).
 
 NOTE (QR-16, the keyboard; §8.2.47 AW1, AW8): v0.6 ships with these gaps. An outline's vertex is picked only by a
 click (REV-266), Continuum's handles have no keyboard path (REV-245), and a chord cannot be unbound (REV-236). They
