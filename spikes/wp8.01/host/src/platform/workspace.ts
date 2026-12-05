@@ -4,7 +4,7 @@
 import { MessageLoop } from "@lumino/messaging";
 import type { DockLayout, TabBar } from "@lumino/widgets";
 import { Widget } from "@lumino/widgets";
-import type { ViewContext, ViewHandle, ViewKind } from "../shared/workbench-api";
+import type { ViewContext, ViewHandle, ViewKind, ViewProperty } from "../shared/workbench-api";
 import { AccessibleDock, tabId } from "./dock-a11y";
 import { store } from "./state";
 
@@ -43,6 +43,7 @@ class ViewWidget extends Widget {
         if (this.isDisposed) return handle.dispose();
         this.handle = handle;
         this.resize();
+        if (store.get().active === this.context.id) store.set({}, "properties");
       })
       .catch((error) => {
         this.content.textContent = `This view failed to open: ${error?.message ?? error}`;
@@ -248,6 +249,16 @@ export const workspace = {
       }
     }
     return out;
+  },
+
+  /** The active view's numbers for the properties pane; none where it gives none or throws. */
+  properties(): ViewProperty[] {
+    try {
+      return activeWidget()?.handle?.properties?.() ?? [];
+    } catch (error) {
+      console.error(`${store.get().active}: properties failed`, error);
+      return [];
+    }
   },
 
   /** The element a keyboard user lands on in the workspace: the active view's tab. */

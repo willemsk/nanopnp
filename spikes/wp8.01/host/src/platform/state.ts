@@ -7,7 +7,7 @@ import type { Outcome } from "./loader";
 
 export type Theme = "light" | "dark";
 export type Density = "comfortable" | "compact";
-export type Topic = "cut" | "theme" | "density" | "selection" | "runs" | "active" | "views" | "status";
+export type Topic = "cut" | "theme" | "density" | "selection" | "runs" | "active" | "views" | "status" | "properties";
 
 export interface Snapshot {
   theme: Theme;

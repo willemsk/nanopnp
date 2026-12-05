@@ -1,0 +1,183 @@
+// The molecule plugin: Mol* 5.13.1, the files the workbench ships today, loaded once as a script beside
+// this module and started as the charge screen's bridge starts it (assets/bridge.js:init). It shows the
+// prepared structure the run read. Its view is built once: a move between groups, a split or a hidden tab
+// keeps the viewer, its canvas and its WebGL context (P1).
+
+import type { Tree } from "./shared/api";
+import type { Plugin, ViewContext, WorkbenchApi } from "./shared/workbench-api";
+
+let wb: WorkbenchApi;
+let tree: Tree | null = null;
+// A variable, not `new URL(..., import.meta.url)`, which vite would take for an asset of the build.
+const here = import.meta.url;
+
+const STYLE = `
+.mol-view { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.mol-head { display: flex; align-items: center; gap: 10px; padding: 4px 8px; min-height: 34px; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
+.mol-title { font-weight: 600; }
+.mol-muted { color: var(--muted); }
+.mol-target { position: relative; flex: 1; min-height: 0; }
+.mol-error { color: var(--err); margin: 8px; }
+`;
+
+let script: Promise<any> | null = null;
+
+/** Mol*'s global, from molstar.js beside this module: one script element, however many views open. */
+function molstar(): Promise<any> {
+  return (script ??= new Promise((resolve, reject) => {
+    const global = (window as any).molstar;
+    if (global) return resolve(global);
+    const element = Object.assign(document.createElement("script"), { src: new URL("molstar.js", here).href });
+    element.dataset.plugin = "molecule";
+    element.onload = () => ((window as any).molstar ? resolve((window as any).molstar) : reject(new Error("molstar.js defined no molstar")));
+    element.onerror = () => reject(new Error("molstar.js did not load"));
+    document.head.append(element);
+  }));
+}
+
+function once<T>(stream: { subscribe(f: (v: T) => void): { unsubscribe(): void } }, test: (v: T) => boolean): Promise<void> {
+  return new Promise((done) => {
+    let fired = false;
+    const sub = stream.subscribe((v) => {
+      if (fired || !test(v)) return;
+      fired = true;
+      done();
+      setTimeout(() => sub.unsubscribe(), 0);
+    });
+  });
+}
+
+const runOf = (id: string) => tree?.projects.flatMap((p) => p.runs).find((r) => r.id === id);
+
+class MoleculeView {
+  builds = 0;
+  draws = 0;
+  contextLost = false;
+  canvasCreated = 0;
+  viewer: any = null;
+  private stops: (() => void)[] = [];
+
+  constructor(readonly target: HTMLElement, readonly ctx: ViewContext) {}
+
+  async build(): Promise<void> {
+    const lib = await molstar();
+    this.builds += 1;
+    this.viewer = await lib.Viewer.create(this.target, {
+      layoutIsExpanded: false, layoutShowControls: false, layoutShowRemoteState: false,
+      layoutShowSequence: false, layoutShowLog: false, layoutShowLeftPanel: false,
+      viewportShowExpand: false, viewportShowSelectionMode: false, viewportShowAnimation: false,
+    });
+    const plugin = this.viewer.plugin;
+    const canvas = this.target.querySelector("canvas");
+    if (canvas) {
+      this.canvasCreated = Date.now();
+      const lost = () => (this.contextLost = true), restored = () => (this.contextLost = false);
+      canvas.addEventListener("webglcontextlost", lost);
+      canvas.addEventListener("webglcontextrestored", restored);
+    }
+    const sub = plugin.canvas3d.didDraw.subscribe(() => (this.draws += 1));
+    this.stops.push(() => sub.unsubscribe());
+    await once(plugin.behaviors.state.isBusy, (busy: boolean) => !busy);
+    const pdb = await wb.data.structure(this.ctx.run);
+    await this.viewer.loadStructureFromData(pdb, "pdb", { dataLabel: `${runOf(this.ctx.run)?.label ?? this.ctx.run}, prepared` });
+    await once(plugin.behaviors.state.isBusy, (busy: boolean) => !busy);
+    this.tune();
+    this.stops.push(wb.state.on("theme", () => this.tune()));
+    await this.reveal();
+    wb.drawn(this.ctx.id);
+  }
+
+  /** Software GL fills a cartoon slowly: the bridge's settings, and the --canvas-3d token's background. */
+  tune(): void {
+    const canvas = this.viewer?.plugin.canvas3d;
+    if (!canvas) return;
+    const off = { name: "off", params: {} };
+    canvas.setProps({ postprocessing: { occlusion: off, outline: off, shadow: off } });
+    const token = getComputedStyle(document.documentElement).getPropertyValue("--canvas-3d").trim();
+    if (/^#[0-9a-f]{6}$/i.test(token)) canvas.setProps({ renderer: { backgroundColor: parseInt(token.slice(1), 16) } });
+    canvas.requestDraw(true);
+  }
+
+  /** Fit the canvas to its box and wait for one draw. */
+  async reveal(): Promise<void> {
+    const canvas = this.viewer?.plugin.canvas3d;
+    if (!canvas || this.target.offsetWidth === 0) return;
+    this.viewer.handleResize();
+    canvas.handleResize();
+    const drawn = once(canvas.didDraw, () => true);
+    canvas.requestDraw(true);
+    await drawn;
+  }
+
+  probe(): Record<string, unknown> {
+    const canvas = this.target.querySelector("canvas");
+    const gl = canvas?.getContext("webgl2") ?? canvas?.getContext("webgl");
+    return {
+      builds: this.builds,
+      canvasCreated: this.canvasCreated,
+      canvases: this.target.querySelectorAll("canvas").length,
+      contextLost: this.contextLost || Boolean(gl?.isContextLost()),
+      draws: this.draws,
+    };
+  }
+
+  dispose(): void {
+    this.stops.forEach((stop) => stop());
+    this.viewer?.dispose();
+    this.viewer = null;
+  }
+}
+
+function mount(element: HTMLElement, ctx: ViewContext) {
+  const run = runOf(ctx.run);
+  const box = Object.assign(document.createElement("div"), { className: "mol-view" });
+  box.setAttribute("role", "region");
+  box.setAttribute("aria-label", `Molecule viewer, ${run?.label ?? ctx.run}`);
+  const head = Object.assign(document.createElement("div"), { className: "mol-head" });
+  head.append(
+    Object.assign(document.createElement("span"), { className: "mol-title", textContent: "Prepared structure" }),
+    Object.assign(document.createElement("span"), { className: "mol-muted", textContent: run?.label ?? ctx.run }),
+  );
+  const target = Object.assign(document.createElement("div"), { className: "mol-target" });
+  box.append(head, target);
+  element.append(box);
+  const view = new MoleculeView(target, ctx);
+  view.build().catch((error) => {
+    console.error(`${ctx.id}: the viewer failed`, error);
+    box.append(Object.assign(document.createElement("p"), { className: "mol-error", textContent: `The viewer failed: ${error?.message ?? error}` }));
+  });
+  return {
+    resize: () => void view.reveal(),
+    probe: () => view.probe(),
+    dispose: () => (view.dispose(), element.replaceChildren()),
+  };
+}
+
+/** The run to show: the command's argument, the active view's or the tree's selected one. */
+function targetRun(args?: Record<string, unknown>): string {
+  if (typeof args?.run === "string") return args.run;
+  const active = wb.views.active();
+  if (active) return active.run;
+  const run = (wb.state.selection() ?? "").split(":")[0];
+  if (run) return run;
+  throw new Error("choose a run in the results tree first");
+}
+
+const plugin: Plugin = {
+  name: "molecule",
+  api: 1,
+  async activate(workbench) {
+    wb = workbench;
+    tree = await wb.data.tree();
+    document.head.append(Object.assign(document.createElement("style"), { textContent: STYLE }));
+    wb.views.register({ kind: "molecule", title: (ctx) => `Molecule · ${runOf(ctx.run)?.label ?? ctx.run}`, mount });
+    wb.commands.register({
+      id: "molecule:open",
+      label: "Open the molecule",
+      group: "view",
+      run: (args) => wb.views.open("molecule", targetRun(args), "structure"),
+    });
+  },
+};
+
+export default plugin;
