@@ -239,9 +239,20 @@ after.
   > `host/scripts/shared.mjs` before a build. The host bundle is 694 kB (204 kB gzip); the wheels: `fields`
   > 1.48 MB, `volume` 233 kB, `table` 2.9 kB. `npx npm@12.2.3 audit signatures` verifies host 51, fields 26,
   > table 19 and volume 79 packages, where the spike's notes counted 51, 24, 17 and 77.
-- [ ] 3. The seam: `env.sh`, `server/server.py` over the fixture, `shared/web/api.ts`, `workbench-api.ts`,
+- [x] 3. The seam: `env.sh`, `server/server.py` over the fixture, `shared/web/api.ts`, `workbench-api.ts`,
   `window.__trial` and the static build (D3, D5); done when the server answers each route and the host loads
   the plugins from the trial's `.venv`. **Executor:** main
+
+  > **Outcome — every route answers; the page loads three plugins from the `.venv` and draws `trial`.**
+  > `env.sh` builds the `.venv` in 2 s from uv's cache. A binary route packs a JSON head and its arrays, so
+  > that `--freeze` keeps one file a response; `/api/field3d` turns the solved field about the axis in
+  > place of the spike's analytic one; `/api/tree` gains the views' window, r 0 to 10 and z −10 to 15 nm.
+  > `/api/mesh` of `trial`: 55,358 vertices, 109,694 triangles, 1.98 MB, 33 ms. `/api/probe` at (1.3, 2.1) nm
+  > returns −0.0022840377307879267 V, `field_at`'s own float64. `field_grid` of `trial`'s potential at
+  > 250,000 cells over the window took 32 to 53 s cold (`coarse` 0.3 s) and the volume's 64³ grid 17.5 s,
+  > `field_at` locating each point in the pore's small cells: the server holds both and computes each run's
+  > potential in a thread at start, 58 s. A fresh page is ready and the map drawn in 1.8 s, served or
+  > static; the static build, three frozen answers and three plugins, is 7.2 MB.
 - [ ] 4. `plugins/fields`: the three routes, their layers, the pan, zoom and probe commands, the cut's line;
   `plugins/table` on the real cut (D4, D5); done when each route draws `trial` and a probe shows the server's
   value. **Executor:** main
