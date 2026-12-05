@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.hashing import Canonicalisable, content_hash, file_hash, short
+from nanopnp.io.keying import key_parameters
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only; io must not import at runtime
     from matplotlib.figure import Figure
@@ -173,24 +174,9 @@ class CaseArtefact(Artefact):
         *,
         summary: Mapping[str, Canonicalisable] | None = None,
     ) -> None:
-        parameters = document.model_dump(by_alias=True, mode="json")
-        mesh = parameters["numerics"]["mesh"]
-        # A part size typed nowhere is left out, so a case that types none keeps its key.
-        if all(size is None for size in mesh["sizes"].values()):
-            del mesh["sizes"]
-        # Likewise the log branch's key while it is off.
-        if not parameters["numerics"]["log_variables"]:
-            del parameters["numerics"]["log_variables"]
-        if not parameters["physics"]["density_continuity"]:
-            del parameters["physics"]["density_continuity"]
-        if parameters["electrolyte"]["trans_concentration_M"] is None:
-            del parameters["electrolyte"]["trans_concentration_M"]
+        parameters = key_parameters(document)
         # A field's name keys nothing, so a renamed case keys as its twin.
         del parameters["physics"]["names"]
-        # A charge supplied by path keys as it did before a form could be written in its place.
-        charge = parameters["inputs"]["charge"]
-        if charge is not None and charge["form"] is None:
-            del charge["form"]
         super().__init__(schema=CASE_SCHEMA, parameters=parameters, summary=summary or {})
 
 
