@@ -1,34 +1,37 @@
 # WP7.16 hand-off
 
-**Step.** Implement: item 1 done and ticked; item 2, the `RUN` before any fix, handed back to the main session.
+**Step.** Implement: item 1 done and ticked; item 2's first `RUN` wrote the tube's `before` and failed in `walks`;
+the fix committed and the `walks` part handed back as a `RUN` alone. The plan amended for RUL-7.16-4.
 
 **Done.**
 
-- `ab3f464` feat: the speed-up's timed harness and its registered limits (WP7.16 item 1).
-- `ccd468a` docs: tick WP7.16 item 1.
+- `e2e9c40` fix: mesh the reference sweep for the speed-up's timed plan.
+- `5758ec0` docs: amend WP7.16 to time PARDISO and resolve REV-281 (RUL-7.16-4).
 - This note's commit.
 
-**Measured.** A smoke run of the harness's `_solve` child, not the registered tube and not for the record: the tube
-case at 0.3 nm (5,600 cells), variant `before`, threads unset: wall 70.4 s, solve stage 69.0 s (timed total within
-0.01 %), `linear` 39.3 s, `jacobian` 22.0 s, `residual` 3.6 s, building share 0.37, step ratio 1.77 (`9-salt-0.08409M`
-against `6-flow`), 61 linear calls, peak 548 MB. At 1.0 nm the case is refused by NUM-34's wall-distance gate.
+**Measured.**
+
+- Item 2's first run (`$G/before.log`): the tube, variant `before`, 16:04:03 to 16:08:08, about 245 s of wall; the
+  quick-start walk about 4 s; the 2WCD walk about 214 s. Only the tube's entry reached `$G/speed-up.json`.
+- Untimed trial of the fix: the reference mesh written in 7.6 s; `plan_from_document` on the scratch copy, meshes
+  checked, 87.5 s, 3,675 points.
+- PARDISO probe, `uv run --frozen --with mkl` on `f69596a`: `mkl` 2026.2.2; 11,829 unknowns, PARDISO against
+  UMFPACK 2.6 × 10⁻¹⁵ relative; a PARDISO inverse's `Update()` against a fresh one 1.5 × 10⁻¹⁵.
 
 **Decided.**
 
-- The walks' children inherit the caller's environment; only the `tube` and `whole` children have the three thread
-  variables removed, and their `environment` record says `unset`.
-- `speedup.py` imports `nanopnp.sweep.plan` inside `_plan_child`: a new static edge `validation → sweep` in
-  `docs/project/modularity-layering.yaml`; its `SystemExit` has an entry in `validation/errors.py`.
-- A quantity is compared by `|a − b| / max(|a|, |b|)`, 0 where both are 0; two runs that report different quantity
-  names are refused.
-- `variant_entry` keeps the child's whole output beside `building_share` and `step_ratio`, so that `judge` can read
-  a variant merged from an earlier run of the record.
+- The `_plan` child keeps the plan as registered, meshes checked: the parent copies `SWEEP` and `SWEEP_CASE` into
+  its scratch and writes `clya-reference.msh` there untimed (`speedup.py:_reference_sweep`); a static edge
+  `validation → mesh` in `modularity-layering.yaml`.
+- The author's message, in their words: "Pull in REV-281 as well, I allow the `mkl` argument." Recorded as
+  RUL-7.16-4 in `specification/history/wp7.16-the-speed-up.md` (with its holds line); the plan's D6, Grounding,
+  implementation details, the `RUN`s, items 8 and 9 and *Out of scope* amended; the phase plan's entry, its old
+  text in `phase-7-record.md`; `current.md`'s line; a *Placed* paragraph in `REV-281.md`.
 
 **Open.** None.
 
-**Next.** The main session runs item 2's `RUN` (in the hand-back). The next helper reads
-`$(git rev-parse --absolute-git-dir)/speedup/before.log` and `.../speedup/speed-up.json`, writes item 2's Outcome in
-`docs/plans/phase-7/wp7.16-the-speed-up.md` (a table of each cost against its D2 limit: the tube's building share and
-step ratio, the seven REV-171 costs on `quickstart`, `2wcd` and `plan`), ticks item 2, then starts item 3
-(`src/nanopnp/numerics/linear.py`, the plan's *Item 3*). First command:
-`tail -5 "$(git rev-parse --absolute-git-dir)/speedup/before.log"`.
+**Next.** The main session runs the `walks` `RUN` (in the hand-back), appending to `$G/before.log`. The next helper
+reads `tail -20 "$(git rev-parse --absolute-git-dir)/speedup/before.log"` and `$G/speed-up.json` (both `tube` and
+`walks` must be there), writes item 2's Outcome in `docs/plans/phase-7/wp7.16-the-speed-up.md` (a table of each cost
+against its D2 limit: the tube's building share and step ratio, the seven REV-171 costs on `quickstart`, `2wcd` and
+`plan`), ticks item 2, then starts item 3 (`src/nanopnp/numerics/linear.py`, the plan's *Item 3*).
