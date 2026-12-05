@@ -5,7 +5,8 @@ from __future__ import annotations
 import logging
 import math
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -123,6 +124,18 @@ def _threads() -> int | None:
     # libraries chose their own. It is a record, not a parameter: no key reads it.
     found = os.environ.get("OPENBLAS_NUM_THREADS", "")
     return int(found) if found.isdigit() else None
+
+
+@contextmanager
+def _task_manager() -> Iterator[int]:
+    # The assembly runs on the count the run was pinned to, and on every core where none was;
+    # a threaded assembly writes the serial one's values.
+    import ngsolve as ngs
+
+    count = _threads() or os.cpu_count() or 1
+    ngs.SetNumThreads(count)
+    with ngs.TaskManager():
+        yield count
 
 
 def _field_summary(fields: ResolvedFields) -> dict[str, object]:
@@ -259,12 +272,13 @@ class SolveStage:
         prepared, on_rung, on_solved = self._instrumented(
             resolved, rungs, history, progress=progress, cancel=cancel
         )
-        result = run_ladder(
-            prepared,
-            initial=None if warm is None else warm.solution,
-            on_rung=on_rung,
-            on_solved=on_solved,
-        )
+        with _task_manager():
+            result = run_ladder(
+                prepared,
+                initial=None if warm is None else warm.solution,
+                on_rung=on_rung,
+                on_solved=on_solved,
+            )
         report(progress, 1.0, f"converged in {result.iterations} Newton iterations")
 
         payload = self._write(
