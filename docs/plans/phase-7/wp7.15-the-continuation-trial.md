@@ -248,7 +248,7 @@ where the shipped ladder converged in item 3's records, the trial file deleted; 
 
 - [x] 1. `src/nanopnp/solve/continuation.py`, `tests/tier1/test_continuation.py`: the trial's path (D1); done when
   `tests/tier1/test_continuation.py` passes. **Executor:** main
-- [ ] 2. `src/nanopnp/validation/stability.py`, `tests/tier2/data/merge_number_stability.py`,
+- [x] 2. `src/nanopnp/validation/stability.py`, `tests/tier2/data/merge_number_stability.py`,
   `tests/tier1/test_stability_golden.py`: the fold's bound (D4); done when `tests/tier1/test_stability_golden.py`
   passes. **Executor:** main
 - [ ] 3. `tests/tier2/test_continuation_trial.py`: the corners (D2, D3, D5); done when its `RUN` has written every

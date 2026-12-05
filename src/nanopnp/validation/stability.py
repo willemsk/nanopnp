@@ -289,6 +289,7 @@ def fold(
     *,
     replace: bool = False,
     update: bool = False,
+    bound: float | None = None,
 ) -> StabilityGolden:
     """Return ``golden`` with one recorded walk folded in, its tolerance re-derived.
 
@@ -300,13 +301,16 @@ def fold(
         Re-pin the walk on a dependency update: the record, from the reference environment and
         within the ceiling of the pin, becomes the reference mesh, and each other mesh that would
         argue a tolerance above the ceiling leaves.
+    bound
+        With ``update``, the largest relative drift from the pin the update may carry; the walk
+        then keeps the record's mesh alone, a re-pin of a changed algorithm on its one mesh.
 
     Raises
     ------
     FoldError
         If a known mesh's values differ without ``replace`` or ``update``, an update's record is
-        not the reference environment's or drifts beyond the ceiling, or the tolerance exceeds the
-        ceiling.
+        not the reference environment's or drifts beyond the ceiling or the bound, a bound is
+        given without ``update`` or above the ceiling, or the tolerance exceeds the ceiling.
     """
     if record.get("schema") != SCHEMA:
         raise FoldError(f"The record's schema is {record.get('schema')!r}. It must be {SCHEMA!r}.")
@@ -315,6 +319,11 @@ def fold(
     where = str(record["environment"])
     values = dict(record["values"])  # type: ignore[call-overload]
     _record_floats(record)
+    if bound is not None and (not update or not 0.0 < bound <= golden.ceiling):
+        raise FoldError(
+            f"{walk}: a bound of {bound:g} is taken by an update alone, within the ceiling "
+            f"{golden.ceiling:g}."
+        )
     if update:
         if where != golden.reference_environment:
             raise FoldError(
@@ -326,6 +335,10 @@ def fold(
             raise FoldError(
                 f"{walk}: {quantity} drifts {drift:.3e} from its pin, above the ceiling "
                 f"{golden.ceiling:g}. The update is held."
+            )
+        if bound is not None and drift > bound:
+            raise FoldError(
+                f"{walk}: {quantity} drifts {drift:.3e} from its pin, above the bound {bound:g}."
             )
     existing = golden.walks.get(walk)
     meshes = dict(existing.meshes) if existing else {}
@@ -367,6 +380,7 @@ def fold(
             mesh: entry
             for mesh, entry in meshes.items()
             if golden.safety_factor * _largest_drift(entry.floats(), pinned) <= golden.ceiling
+            and (bound is None or mesh == reference)
         }
     draft = WalkGolden(reference_mesh=reference, moved_tolerance=None, meshes=meshes)
     tolerance = moved_tolerance(draft, golden)
