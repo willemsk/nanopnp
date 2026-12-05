@@ -264,9 +264,22 @@ after.
   > an arrow would take the keys of the cut's field; in the focused map the arrows pan, + and − zoom, P shows
   > the crosshair and Enter places a probe, and the labels name those keys. The 2D routes keep one nm as long
   > on both axes by shrinking the plot area, so the range is the one asked for.
-- [ ] 5. `plugins/molecule`, with today's Mol* files, and `plugins/outline`, the editor in Plotly; done when
+- [x] 5. `plugins/molecule`, with today's Mol* files, and `plugins/outline`, the editor in Plotly; done when
   both open, move between groups and answer `probe()`. **Executor:** main
-- [ ] 6. Compaction checkpoint. **Executor:** main
+
+  > **Outcome — both open, move between groups and answer `probe()`; the interface gains a properties seam.**
+  > `molecule` copies `molstar.js` and `molstar.css` beside its 15 kB module after its build, each checked
+  > against `NOTICE.md`'s sha256, and loads the script once; its wheel is 1.53 MB, `outline`'s 1.41 MB, and
+  > `npx npm@12.2.3 audit signatures` verifies both trees. In the container's SwiftShader the molecule draws
+  > the prepared 2WCD in 3.5 to 5.3 s from `molecule:open`. With the map, split right, the outline and the
+  > molecule each moved to the next group: `mounts` 1 each, `builds` 1, one canvas, context kept, `draws` 15
+  > to 38, no page error. The outline holds 161 vertices; a vertex dragged by the pointer is drawn at the
+  > pointer's pixel, and its r typed in the pane moves it. The pane's *r (nm)* and *z (nm)* need what version
+  > 1 lacked: `workbench-api.ts` gains `ViewHandle.properties()`, numbers the host's own field shows and
+  > sets, and `views.changed(viewId)`, both optional, so the version stays 1. The keys in the focused editor:
+  > `]` and `[` select, the arrows move, Shift ten times. Vite takes `new URL(…, import.meta.url)` for an
+  > asset of the build and inlines it: a plugin names its base by `import.meta.url` held in a variable.
+- [x] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. The measures (D6, D7): `.claude/scripts/gui/package.json`, `kit.cjs`, `kit.sh`, `frames.cjs` and
   `exact.py`, `shoot.cjs` and `redraw.cjs` exporting what they share, and `spikes/wp8.01/keyboard.json`; done
   when `kit.sh` runs to its end and writes the results file. **Executor:** main
