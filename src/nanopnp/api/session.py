@@ -293,8 +293,8 @@ class Session:
         installed = INSTALLED_STAGES.items()
         if label in dict(installed):
             raise InvalidValueError(
-                f"{label!r} is a stage an installed package adds; name the stage of your own "
-                "differently"
+                f"{label!r} is a stage that an installed package adds. Name the stage of your "
+                "own differently."
             )
         earlier = list(self._own)
         if label in self._own:
@@ -348,8 +348,8 @@ class Session:
         if workers > 1 and self._own:
             raise InvalidValueError(
                 f"workers={workers} runs the members in other processes, which do not hold this "
-                f"session's stages of its own ({', '.join(self._own)}); run the sweep with "
-                "workers=1"
+                f"session's stages of its own ({', '.join(self._own)}). Run the sweep with "
+                "workers=1."
             )
         return sweep(
             case,
@@ -383,8 +383,8 @@ class Session:
         if workers > 1 and self._own:
             raise InvalidValueError(
                 f"workers={workers} runs the members in other processes, which do not hold this "
-                f"session's stages of its own ({', '.join(self._own)}); run the estimate with "
-                "workers=1"
+                f"session's stages of its own ({', '.join(self._own)}). Run the estimate with "
+                "workers=1."
             )
         return mesh_error(case, session=self, meshes=meshes, ratio=ratio, workers=workers)
 

@@ -279,8 +279,8 @@ def _validate_report(args: argparse.Namespace) -> int:
         raise LadderError(
             f"{directory} holds no completed member for rung(s) {', '.join(missing)} of the "
             "golden's case. The ladder attributes a discrepancy by differences between adjacent "
-            "rungs, so a missing one does not make the remaining deltas mean less -- it makes "
-            "them mean something else. Run the sweep to completion first"
+            "rungs. A missing rung does not make the remaining deltas mean less. It makes them "
+            "mean something else. Run the sweep to completion first."
         )
     assert rung_grid is not None  # four rungs were found, and each built its grid
     report = attribute(
@@ -339,9 +339,9 @@ def _self_quantities(recorded: Mapping[str, Canonicalisable]) -> dict[str, Canon
     absent = [key for key in ("bias_V", "current_A") if key not in block]
     if absent:
         raise RunError(
-            f"the run records no {' or '.join(absent)}, which a golden manifest must declare. The "
+            f"The run records no {' or '.join(absent)}, which a golden manifest must declare. The "
             "stage-11 summary carries both, so this run stopped before the quantities of interest "
-            "were extracted; re-run it with 'current' among its outputs"
+            "were extracted. Run it again with 'current' among its outputs."
         )
     return block
 
@@ -383,76 +383,96 @@ def _sampled_run(
 def register(subparsers: Subparsers) -> None:
     """Add the validate subcommand with its actions."""
     validate = subparsers.add_parser(
-        "validate", help="check a case file; the Tier-3 COMSOL comparison harness (section 7.4)"
+        "validate",
+        help="Check a case file, or run the Tier-3 COMSOL comparison harness (section 7.4).",
     )
     steps = validate.add_subparsers(dest="action", required=True)
 
     checked = _common(
-        steps.add_parser("case", help="check a case file as a run would, without solving it")
+        steps.add_parser("case", help="Check a case file as a run does, without solving it.")
     )
-    checked.add_argument("case", type=Path, help="the case file")
+    checked.add_argument("case", type=Path, help="The case file.")
     checked.add_argument(
         "--schema-only",
         action="store_true",
-        help="validate case document schema and resolution semantics only without "
-        "checking disk files",
+        help="Validate the case document's schema and resolution only, and check no file on disk.",
     )
     checked.set_defaults(handler=_validate)
 
     # %% throughout the help strings: argparse percent-formats help text, and a bare %G raises.
-    grid = _common(steps.add_parser("export-grid", help="print the %%Grid axes COMSOL is given"))
-    grid.add_argument("probe", type=Path, help="the nanopnp/probe/v0.5 document")
-    grid.add_argument("--output", type=Path, default=None, help="write the axes to this file")
+    grid = _common(
+        steps.add_parser("export-grid", help="Print the %%Grid axes that COMSOL is given.")
+    )
+    grid.add_argument("probe", type=Path, help="The nanopnp/probe/v0.5 document.")
+    grid.add_argument("--output", type=Path, default=None, help="Write the axes to this file.")
     grid.set_defaults(handler=_validate)
 
     identity = _common(
-        steps.add_parser("case-hash", help="print the case_hash a golden must declare")
+        steps.add_parser("case-hash", help="Print the case_hash that a golden must declare.")
     )
-    identity.add_argument("case", type=Path, help="a frozen case file")
+    identity.add_argument("case", type=Path, help="A frozen case file.")
     identity.set_defaults(handler=_validate)
 
     ingest = _common(
-        steps.add_parser("ingest-golden", help="archive a directory of exported tables")
+        steps.add_parser("ingest-golden", help="Archive a directory of exported tables.")
     )
-    ingest.add_argument("directory", type=Path, help="holds manifest.yaml and the %%Grid tables")
-    ingest.add_argument("--probe", type=Path, required=True, help="the probe document")
-    ingest.add_argument("--destination", type=Path, default=None, help="where to write the archive")
+    ingest.add_argument(
+        "directory", type=Path, help="The directory that holds manifest.yaml and the %%Grid tables."
+    )
+    ingest.add_argument("--probe", type=Path, required=True, help="The probe document.")
+    ingest.add_argument(
+        "--destination", type=Path, default=None, help="Where to write the archive."
+    )
     ingest.set_defaults(handler=_validate)
 
     self_golden = _common(
-        steps.add_parser("export-golden", help="write one of our own runs as a self-golden")
+        steps.add_parser("export-golden", help="Write one of our own runs as a self-golden.")
     )
-    self_golden.add_argument("run", type=Path, help="a finished run directory")
-    self_golden.add_argument("--probe", type=Path, required=True, help="the probe document")
-    self_golden.add_argument("--destination", type=Path, required=True, help="output directory")
-    self_golden.add_argument("--store", type=Path, default=None, help="artefact store root")
+    self_golden.add_argument("run", type=Path, help="A finished run directory.")
+    self_golden.add_argument("--probe", type=Path, required=True, help="The probe document.")
     self_golden.add_argument(
-        "--refinement", default="published", choices=("published", "refined_1"), help="VAL-04 level"
+        "--destination", type=Path, required=True, help="The output directory."
+    )
+    self_golden.add_argument(
+        "--store", type=Path, default=None, help="The root of the artefact store."
+    )
+    self_golden.add_argument(
+        "--refinement",
+        default="published",
+        choices=("published", "refined_1"),
+        help="The refinement level of the golden (VAL-04).",
     )
     # Required, not defaulted: a blank export_date is refused by the manifest and would exit
     # 1; argparse's exit 2 is right.
     self_golden.add_argument(
-        "--export-date", required=True, help="date recorded in the manifest, e.g. 2026-09-18"
+        "--export-date",
+        required=True,
+        help="The date recorded in the manifest, such as 2026-09-18.",
     )
     self_golden.add_argument(
-        "--tables", action="store_true", help="also write the %%Grid transport tables"
+        "--tables", action="store_true", help="Also write the %%Grid transport tables."
     )
     self_golden.set_defaults(handler=_validate)
 
-    against = _common(steps.add_parser("compare", help="compare one run against one golden"))
-    against.add_argument("run", type=Path, help="a finished run directory")
-    against.add_argument("--probe", type=Path, required=True, help="the probe document")
-    against.add_argument("--golden", type=Path, required=True, help="an archived golden")
-    against.add_argument("--store", type=Path, default=None, help="artefact store root")
+    against = _common(steps.add_parser("compare", help="Compare one run against one golden."))
+    against.add_argument("run", type=Path, help="A finished run directory.")
+    against.add_argument("--probe", type=Path, required=True, help="The probe document.")
+    against.add_argument("--golden", type=Path, required=True, help="An archived golden.")
+    against.add_argument("--store", type=Path, default=None, help="The root of the artefact store.")
     against.set_defaults(handler=_validate)
 
-    ladder = _common(steps.add_parser("report", help="the four-rung attribution ladder"))
-    ladder.add_argument("plan", type=Path, help="the ladder sweep's plan file")
-    ladder.add_argument("--probe", type=Path, required=True, help="the probe document")
-    ladder.add_argument("--golden", type=Path, required=True, help="the published-mesh golden")
+    ladder = _common(steps.add_parser("report", help="Report the four-rung attribution ladder."))
+    ladder.add_argument("plan", type=Path, help="The ladder sweep's plan file.")
+    ladder.add_argument("--probe", type=Path, required=True, help="The probe document.")
     ladder.add_argument(
-        "--refined", type=Path, default=None, help="the refined golden, for VAL-04's Delta_ref"
+        "--golden", type=Path, required=True, help="The golden of the published mesh."
     )
-    ladder.add_argument("--store", type=Path, default=None, help="artefact store root")
-    ladder.add_argument("--output", type=Path, default=None, help="where to write the report")
+    ladder.add_argument(
+        "--refined",
+        type=Path,
+        default=None,
+        help="The refined golden, for the refinement's Delta_ref (VAL-04).",
+    )
+    ladder.add_argument("--store", type=Path, default=None, help="The root of the artefact store.")
+    ladder.add_argument("--output", type=Path, default=None, help="Where to write the report.")
     ladder.set_defaults(handler=_validate)

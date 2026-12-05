@@ -62,7 +62,7 @@ def _stage(args: argparse.Namespace) -> int:
 
     if args.list:
         if args.export is not None:
-            args.parser.error("--list writes no artefact; --export needs a stage and a case file")
+            args.parser.error("--list writes no artefact. --export needs a stage and a case file.")
         # Answered from the registries alone: no stage module, NGSolve or netgen is imported.
         from nanopnp.pipeline.extension import walked
 
@@ -80,14 +80,14 @@ def _stage(args: argparse.Namespace) -> int:
 
     if args.name is None or args.case is None:
         # A usage error (exit 2): nothing was run.
-        args.parser.error("give a stage name and a case file, or --list")
+        args.parser.error("Give a stage name and a case file, or --list.")
     if args.export is not None:
         # Refused before the walk, which may take a minute.
         why = refusal(args.name, args.export, args.field)
         if why is not None:
             args.parser.error(why)
     elif args.field != "charge":
-        args.parser.error(f"--field {args.field} selects what --export writes; give --export")
+        args.parser.error(f"--field {args.field} selects what --export writes. Give --export.")
 
     from nanopnp.api.case import Case
     from nanopnp.io.store import Store
@@ -161,11 +161,11 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
         for given in (args.target, args.other):
             if not (Path(given) / RUN_RECORD_FILENAME).is_file():
                 args.parser.error(
-                    f"two targets are compared as runs, and {given} is not a run directory "
-                    f"(it holds no {RUN_RECORD_FILENAME})"
+                    f"Two targets are compared as runs, and {given} is not a run directory. "
+                    f"It holds no {RUN_RECORD_FILENAME}."
                 )
         if args.section is not None:
-            args.parser.error("--section reads one run; give one target")
+            args.parser.error("--section reads one run. Give one target.")
         payload, lines = reading.comparison(Session.read(args.target), Session.read(args.other))
         _emit(payload, lines, as_json=args.json)
         return EXIT_OK
@@ -179,8 +179,8 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
         else:
             raise MissingFileError(
                 f"{args.target} holds no {MANIFEST_FILENAME}, meta.json, {RUN_RECORD_FILENAME} or "
-                f"{DATASET_FILENAME}; give a run directory, a stored artefact directory, a sweep "
-                "directory, or one of those files"
+                f"{DATASET_FILENAME}. Give a run directory, a stored artefact directory, a sweep "
+                "directory, or one of those files."
             )
         # A run of another version is listed from its record, which says which version wrote it.
         if (
@@ -191,8 +191,8 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
             target = target.with_name(RUN_RECORD_FILENAME)
     if args.section is not None and args.section not in reading.SECTIONS:
         args.parser.error(
-            f"--section {args.section!r} names no manifest group; give one of "
-            f"{', '.join(reading.SECTIONS)}"
+            f"--section {args.section!r} names no manifest group. Give one of "
+            f"{', '.join(reading.SECTIONS)}."
         )
     # Undo canonical's {"__f__": hex} float wrapper so the printed and --json values are
     # plain numbers.
@@ -217,7 +217,7 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
     )
     if args.section is not None and not is_run:
         args.parser.error(
-            f"--section reads a run directory's manifest of this build; {target} is not one"
+            f"--section reads a run directory's manifest of this build. {target} is not one."
         )
     if args.json and args.section is None:
         # The record as written, whatever its reading would make of it (IF-02).
@@ -285,14 +285,14 @@ def _plot(args: argparse.Namespace) -> int:  # noqa: C901
     out = Path(args.out)
     if out.suffix.lower() not in _FIGURE_SUFFIXES:
         args.parser.error(
-            f"--out {out} has suffix {out.suffix or 'none'!r}; a figure is written as "
-            f"{', '.join(_FIGURE_SUFFIXES)}"
+            f"--out {out} has the suffix {out.suffix or 'none'!r}. A figure is written as "
+            f"{', '.join(_FIGURE_SUFFIXES)}."
         )
     if importlib.util.find_spec("matplotlib") is None:
         # Refused here, not by draw(): a case is drawn after its walk, which may be a long solve.
         raise MissingExtraError(
             "nanopnp plot needs the 'plot' extra: 'matplotlib' is not installed. Install the "
-            "extras with `uv sync --all-extras`",
+            "extras with `uv sync --all-extras`.",
             name="matplotlib",
         )
     target = Path(args.target)
@@ -301,19 +301,21 @@ def _plot(args: argparse.Namespace) -> int:  # noqa: C901
     if (target / DATASET_FILENAME).is_file():
         kind = "sweep"
         if args.stage is not None:
-            args.parser.error(f"{target} is a sweep, drawn as one figure; give no STAGE")
+            args.parser.error(f"{target} is a sweep, drawn as one figure. Give no STAGE.")
     elif (target / RUN_RECORD_FILENAME).is_file():
         kind = "run"
     elif target.is_file() and _is_region_file(target):
         kind = "region"
         if args.stage is not None:
-            args.parser.error(f"{target} is a region file, drawn as one figure; give no STAGE")
+            args.parser.error(f"{target} is a region file, drawn as one figure. Give no STAGE.")
     elif target.is_file():
         kind = "case"
         if args.stage is None:
-            args.parser.error(f"{target} is a case file; name the STAGE whose figure to draw")
+            args.parser.error(f"{target} is a case file. Name the STAGE whose figure to draw.")
     else:
-        args.parser.error(f"{target} is neither a case file, a run directory nor a sweep directory")
+        args.parser.error(
+            f"{target} is neither a case file, a run directory nor a sweep directory."
+        )
     stage = args.stage if args.stage is not None else "solve"
     if kind not in ("sweep", "region"):
         why = _plot_refusal(stage)
@@ -340,13 +342,13 @@ def _plot(args: argparse.Namespace) -> int:  # noqa: C901
         if stage not in result.artefacts:
             if stage not in {record.name for record in result.stages}:
                 args.parser.error(
-                    f"the run in {target} did not walk stage {stage!r}; it walked "
-                    f"{', '.join(record.name for record in result.stages)}"
+                    f"The run in {target} did not walk the stage {stage!r}. It walked "
+                    f"{', '.join(record.name for record in result.stages)}."
                 )
             where = result.store.root if result.store is not None else None
             raise StoreError(
-                f"the store at {where} no longer holds the {stage!r} artefact of the run in "
-                f"{target}; point --store at the store the run used, or run it again"
+                f"The store at {where} no longer holds the {stage!r} artefact of the run in "
+                f"{target}. Point --store at the store the run used, or run it again."
             )
         figure = result.figure(stage)
     else:
@@ -357,7 +359,7 @@ def _plot(args: argparse.Namespace) -> int:  # noqa: C901
             Session(Store(args.store), write=False).run(Case.load(target), upto=stage).figure(stage)
         )
     if figure is None:
-        args.parser.error(f"stage {stage!r} declares no figure")
+        args.parser.error(f"The stage {stage!r} declares no figure.")
         return EXIT_USAGE
 
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -411,70 +413,74 @@ def _reproduce(args: argparse.Namespace) -> int:
 
 
 def _register_run(subparsers: Subparsers) -> None:
-    run = _common(subparsers.add_parser("run", help="run a case file through the pipeline"))
-    run.add_argument("case", type=Path, help=f"the case file (schema: {CASE_SCHEMA})")
-    run.add_argument("--store", type=Path, default=None, help="artefact store root")
-    run.add_argument("--run-dir", type=Path, default=None, help="where the run directory goes")
-    run.add_argument("--upto", default=None, help="stop after this stage")
+    run = _common(subparsers.add_parser("run", help="Run a case file through the pipeline."))
+    run.add_argument("case", type=Path, help=f"The case file (schema: {CASE_SCHEMA}).")
+    run.add_argument("--store", type=Path, default=None, help="The root of the artefact store.")
+    run.add_argument(
+        "--run-dir", type=Path, default=None, help="The directory the run directory goes in."
+    )
+    run.add_argument("--upto", default=None, help="Stop after this stage.")
     run.add_argument(
         "--threads",
         type=_positive_int,
         default=None,
-        help="worker thread count for OpenMP and linear algebra",
+        help="The count of worker threads for OpenMP and linear algebra.",
     )
     _progress_flag(run)
     run.set_defaults(handler=_run)
 
 
 def _register_stage(subparsers: Subparsers) -> None:
-    stage = _common(subparsers.add_parser("stage", help="list the registry, or run one stage"))
-    stage.add_argument("name", nargs="?", default=None, help="the stage to run")
-    stage.add_argument("case", nargs="?", type=Path, default=None, help="the case file")
-    stage.add_argument("--list", action="store_true", help="list the registered stages and exit")
-    stage.add_argument("--store", type=Path, default=None, help="artefact store root")
+    stage = _common(subparsers.add_parser("stage", help="List the registry, or run one stage."))
+    stage.add_argument("name", nargs="?", default=None, help="The stage to run.")
+    stage.add_argument("case", nargs="?", type=Path, default=None, help="The case file.")
+    stage.add_argument("--list", action="store_true", help="List the registered stages and exit.")
+    stage.add_argument("--store", type=Path, default=None, help="The root of the artefact store.")
     stage.add_argument(
         "--only",
         action="store_true",
-        help="refuse to compute anything upstream; abort naming what the store lacks",
+        help="Compute nothing upstream. Abort and name what the store lacks.",
     )
     stage.add_argument(
         "--export",
         type=Path,
         default=None,
         metavar="PATH",
-        help="also write the stage's artefact here, in the format its suffix names: "
-        + "; ".join(f"{name} {', '.join(suffixes)}" for name, suffixes in EXPORTS.items())
-        + ". Lengths in the .pdb, .dcd, .dx, .ccp4, .mrc and .map files are in angstroms",
+        help="Also write the stage's artefact here, in the format its suffix names. "
+        + " ".join(
+            f"The stage {name} writes {', '.join(suffixes)}." for name, suffixes in EXPORTS.items()
+        )
+        + " Lengths in the .pdb, .dcd, .dx, .ccp4, .mrc and .map files are in angstroms.",
     )
     stage.add_argument(
         "--field",
         choices=FIELDS,
         default="charge",
-        help="what --export writes of stage 'charge': its charge, or its solid fraction",
+        help="What --export writes of the stage 'charge': its charge, or its solid fraction.",
     )
     _progress_flag(stage)
     stage.set_defaults(handler=_stage, parser=stage)
 
 
 def _register_inspect(subparsers: Subparsers) -> None:
-    inspect = _common(subparsers.add_parser("inspect", help="read an artefact or run back"))
+    inspect = _common(subparsers.add_parser("inspect", help="Read an artefact or a run back."))
     inspect.add_argument(
         "target",
         type=Path,
-        help="a run directory, a sweep directory, a stored artefact directory, or a record",
+        help="A run directory, a sweep directory, a stored artefact directory, or a record.",
     )
     inspect.add_argument(
         "other",
         type=Path,
         nargs="?",
         default=None,
-        help="a second run directory, compared with the first",
+        help="A second run directory, compared with the first.",
     )
     inspect.add_argument(
         "--section",
         default=None,
         metavar="GROUP",
-        help="print one group of a run's manifest (inputs, solver, deviations, ...) or its case",
+        help="Print one group of a run's manifest (inputs, solver, deviations, ...) or its case.",
     )
     inspect.set_defaults(handler=_inspect, parser=inspect)
 
@@ -483,33 +489,34 @@ def _register_plot(subparsers: Subparsers) -> None:
     plot = _common(
         subparsers.add_parser(
             "plot",
-            help="draw a stage's figure to a file",
-            description="Draw the figure of a stage of a case file, of a completed run, or of a "
-            "sweep's collected dataset, to a PNG, SVG or PDF file. Needs the 'plot' extra.",
+            help="Draw a stage's figure to a file.",
+            description="Draw the figure of a stage to a PNG, SVG or PDF file. The stage is of "
+            "a case file, of a completed run, or of a sweep's collected dataset. This needs the "
+            "'plot' extra.",
         )
     )
     plot.add_argument(
-        "target", type=Path, help="a case file, a run directory, or a sweep directory"
+        "target", type=Path, help="A case file, a run directory, or a sweep directory."
     )
     plot.add_argument(
         "stage",
         nargs="?",
         default=None,
-        help="the stage whose figure to draw: required for a case file, 'solve' for a run by "
-        "default, none for a sweep",
+        help="The stage whose figure to draw. A case file needs one. A run takes 'solve' by "
+        "default, and a sweep takes none.",
     )
     plot.add_argument(
         "--out",
         type=Path,
         required=True,
         metavar="PATH",
-        help=f"the figure file; its suffix names the format: {', '.join(_FIGURE_SUFFIXES)}",
+        help=f"The figure file. Its suffix names the format: {', '.join(_FIGURE_SUFFIXES)}.",
     )
     plot.add_argument(
         "--store",
         type=Path,
         default=None,
-        help="artefact store root; for a run, overrides the one its record names",
+        help="The root of the artefact store. For a run, it overrides the one its record names.",
     )
     plot.set_defaults(handler=_plot, parser=plot)
 
@@ -518,25 +525,25 @@ def _register_export(subparsers: Subparsers) -> None:
     export = _common(
         subparsers.add_parser(
             "export",
-            help="export a finished run's fields and its case file",
+            help="Export a finished run's fields and its case file.",
             description="Write a finished run's solved fields, restored from the store, as XDMF "
-            "with HDF5 data, or as VTK's .vtu with a .json beside it for a third-order field, "
-            "and copy its case file beside them.",
+            "with HDF5 data. Or write them as VTK's .vtu, with a .json beside it for a "
+            "third-order field. Copy its case file beside them.",
         )
     )
-    export.add_argument("run", type=Path, help="the run directory")
+    export.add_argument("run", type=Path, help="The run directory.")
     export.add_argument(
         "--out",
         type=Path,
         default=None,
         metavar="DIR",
-        help="the folder to write into; the run directory's 'export' folder by default",
+        help="The folder to write into. The default is the run directory's 'export' folder.",
     )
     export.add_argument(
         "--store",
         type=Path,
         default=None,
-        help="artefact store root; overrides the one the run record names",
+        help="The root of the artefact store. It overrides the one the run record names.",
     )
     export.set_defaults(handler=_export)
 
@@ -545,29 +552,33 @@ def _register_reproduce(subparsers: Subparsers) -> None:
     check = _common(
         subparsers.add_parser(
             "reproduce",
-            help="re-run an archived run (QR-08)",
-            description="Re-run an archived run in a fresh store and compare its quantities with "
-            "the recorded ones. A run fails to reproduce when an input file changed, when the "
-            "libraries or the platform moved the numbers past the tolerance, or when the store "
-            "served a stale artefact; it solves in a fresh store (a scratch one unless --store "
-            "names a store that does not hold the run), so no recorded artefact is reused.",
+            help="Run an archived run again (QR-08).",
+            description="Run an archived run again in a fresh store and compare its quantities "
+            "with the recorded ones. A run fails to reproduce when an input file changed. It "
+            "also fails when the libraries or the platform moved the numbers past the "
+            "tolerance, or when the store served a stale artefact. It solves in a fresh store, "
+            "so no recorded artefact is reused. The store is a scratch one unless --store "
+            "names a store that does not hold the run.",
         )
     )
-    check.add_argument("directory", type=Path, help="the run directory to reproduce")
-    check.add_argument("--store", type=Path, default=None, help="store to reproduce into")
+    check.add_argument("directory", type=Path, help="The run directory to reproduce.")
+    check.add_argument("--store", type=Path, default=None, help="The store to reproduce into.")
     check.add_argument(
-        "--tolerance", type=float, default=None, help="relative agreement every scalar must reach"
+        "--tolerance",
+        type=float,
+        default=None,
+        help="The relative agreement that every scalar must reach.",
     )
     check.add_argument(
         "--strict-environment",
         action="store_true",
-        help="treat a library, interpreter or platform difference as a failure",
+        help="Treat a library, interpreter or platform difference as a failure.",
     )
     check.add_argument(
         "--upto",
         default=None,
         metavar="STAGE",
-        help="reproduce only up to this stage, which the record must have reached",
+        help="Reproduce only up to this stage, which the record must have reached.",
     )
     check.set_defaults(handler=_reproduce)
 

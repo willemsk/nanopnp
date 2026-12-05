@@ -178,12 +178,13 @@ def mesh_error(
     """
     if meshes < 3:
         raise InvalidValueError(
-            f"a mesh-error estimate reads an order from three meshes or more; got meshes={meshes}"
+            f"The estimate has meshes={meshes}. A mesh-error estimate reads an order from three "
+            "meshes or more."
         )
     if not ratio >= 1.1:  # NaN fails too
         raise InvalidValueError(
-            f"a mesh-error ladder needs a ratio of 1.1 or more between its meshes, a tenth in h; "
-            f"got ratio={ratio}"
+            f"The ladder has ratio={ratio}. A mesh-error ladder needs a ratio of 1.1 or more "
+            "between its meshes, a tenth in h."
         )
     outputs = list(case["outputs"] or [])
     asked = case if MESH_ERROR in outputs else case.with_(outputs=[*outputs, MESH_ERROR])
@@ -231,9 +232,9 @@ def plan_sweep(
     relative = _relative_inputs(case)
     if relative:
         raise SweepPlanError(
-            f"case {case.name!r} names {', '.join(relative)} by a relative path; its "
-            "copy in the store would read it against another directory. Load the case from a "
-            "file, or name the input by an absolute path"
+            f"The case {case.name!r} names {', '.join(relative)} by a relative path. Its "
+            "copy in the store reads it against another directory. Load the case from a "
+            "file, or name the input by an absolute path."
         )
     dotted = field_path(axis)
     if dotted.startswith("models.") and case.models_record is not None:
@@ -250,9 +251,9 @@ def plan_sweep(
     ]
     if relative:
         raise SweepPlanError(
-            f"axis {dotted!r} sets {', '.join(relative)} by a relative path; each member's copy "
-            "in the store would read it against another directory. Name the input by an "
-            "absolute path"
+            f"The axis {dotted!r} sets {', '.join(relative)} by a relative path. Each member's "
+            "copy in the store reads it against another directory. Name the input by an "
+            "absolute path."
         )
     name = case.name
     document = {
@@ -494,7 +495,9 @@ def _failed(
     *,
     cancelled: bool = False,
 ) -> MemberResult:
-    logger.warning("point %d (%s) %s: %s", point.index, point.point_id, type(error).__name__, error)
+    logger.warning(
+        "Point %d (%s) raised %s: %s", point.index, point.point_id, type(error).__name__, error
+    )
     member = MemberResult(
         index=point.index,
         point_id=point.point_id,
@@ -552,7 +555,7 @@ def run_plan(
             if fail_fast and any(member.status != "ok" for member in found):
                 failed = next(member for member in found if member.status != "ok")
                 logger.error(
-                    "stopping: point %d (%s) exited %d",
+                    "The sweep stops: point %d (%s) exited %d.",
                     failed.index,
                     failed.point_id,
                     failed.exit_class,
@@ -566,12 +569,12 @@ def _announce(plan: SweepPlan, session: Session) -> None:
     try:
         found = forecast(plan, store=session.store, stages=session.own_stages)
     except Exception as error:
-        logger.warning("no forecast of the stages this sweep rebuilds: %s", error)
+        logger.warning("There is no forecast of the stages this sweep rebuilds: %s", error)
         return
     builds = ", ".join(f"{count} {name}" for name, count in found.builds.items() if count)
     logger.info("forecast: %s builds of %d point(s)", builds or "no", len(plan.points))
     for line in found.warnings():
-        logger.warning("forecast: %s", line)
+        logger.warning("Forecast: %s", line)
 
 
 @contextmanager
@@ -589,8 +592,8 @@ def _pool(
     plan_path = directory / PLAN_FILENAME
     if not plan_path.is_file():
         raise MissingFileError(
-            f"a parallel sweep runs its workers from {plan_path}, which is not there; "
-            "write the plan into the sweep directory before dispatching it"
+            f"A parallel sweep runs its workers from {plan_path}, which is not there. "
+            "Write the plan into the sweep directory before dispatching it."
         )
     context = multiprocessing.get_context("spawn")
     with context.Pool(processes=workers, initializer=pin_threads) as pool:

@@ -8,7 +8,9 @@ from pathlib import Path
 from nanopnp.cli import building, running, sweeping, validating, workbench
 from nanopnp.core.public import __version__
 
-_DESCRIPTION = "Command-line entry points (IF-02)."
+_DESCRIPTION = (
+    "The nanopnp command runs, sweeps and validates cases, and opens the workbench (IF-02)."
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -19,10 +21,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--env",
         action="store_true",
         dest="env_flag",
-        help="alias for 'nanopnp env': report the resolved environment and data locations",
+        help="Report the resolved environment and data locations, as 'nanopnp env' does.",
     )
     parser.add_argument(
-        "--json", action="store_true", default=False, help="write the result to stdout as JSON"
+        "--json", action="store_true", default=False, help="Write the result to stdout as JSON."
     )
     parser.add_argument(
         "-v",
@@ -30,17 +32,17 @@ def build_parser() -> argparse.ArgumentParser:
         action="count",
         default=0,
         dest="verbose",
-        help="log at INFO; twice for DEBUG. Log records go to stderr",
+        help="Log at INFO, or at DEBUG when given twice. Log records go to stderr.",
     )
     parser.add_argument(
-        "--log-file", type=Path, default=None, help="also write log records to this file"
+        "--log-file", type=Path, default=None, help="Also write log records to this file."
     )
     parser.add_argument(
         "--traceback",
         action="store_true",
         default=False,
-        help="print the traceback of a failure; suppressed by default, because a gate abort's "
-        "diagnostic is the message (QR-12)",
+        help="Print the traceback of a failure. It is suppressed by default, because a gate "
+        "abort's diagnostic is the message (QR-12).",
     )
     subparsers = parser.add_subparsers(dest="command")
 

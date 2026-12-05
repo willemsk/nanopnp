@@ -26,7 +26,7 @@ def _common(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
         "--json",
         action="store_true",
         default=argparse.SUPPRESS,
-        help="write the result to stdout as JSON",
+        help="Write the result to stdout as JSON.",
     )
     parser.add_argument(
         "-v",
@@ -34,20 +34,20 @@ def _common(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
         action="count",
         default=argparse.SUPPRESS,
         dest="subcommand_verbose",
-        help="log at INFO; twice for DEBUG. Log records go to stderr",
+        help="Log at INFO, or at DEBUG when given twice. Log records go to stderr.",
     )
     parser.add_argument(
         "--log-file",
         type=Path,
         default=argparse.SUPPRESS,
-        help="also write log records to this file",
+        help="Also write log records to this file.",
     )
     parser.add_argument(
         "--traceback",
         action="store_true",
         default=argparse.SUPPRESS,
-        help="print the traceback of a failure; suppressed by default, because a gate abort's "
-        "diagnostic is the message (QR-12)",
+        help="Print the traceback of a failure. It is suppressed by default, because a gate "
+        "abort's diagnostic is the message (QR-12).",
     )
     return parser
 
@@ -128,9 +128,9 @@ def _destination(args: argparse.Namespace, suffix: str) -> Path:
     # instead of 2.
     out = Path(args.out)
     if not out.name or out.is_dir():
-        args.parser.error(f"--out {out} is a directory; name the {suffix} file to write")
+        args.parser.error(f"--out {out} is a directory. Name the {suffix} file to write.")
     if not out.parent.is_dir():
-        args.parser.error(f"--out {out}: the directory {out.parent} does not exist")
+        args.parser.error(f"--out {out}: the directory {out.parent} does not exist.")
     return out
 
 
@@ -138,9 +138,9 @@ def _positive_int(text: str) -> int:
     try:
         value = int(text)
     except ValueError:
-        raise argparse.ArgumentTypeError(f"{text!r} is not a valid integer") from None
+        raise argparse.ArgumentTypeError(f"{text!r} is not a valid integer.") from None
     if value < 1:
-        raise argparse.ArgumentTypeError(f"must be at least 1, found {value}")
+        raise argparse.ArgumentTypeError(f"The value is {value}. It must be at least 1.")
     return value
 
 
@@ -148,9 +148,9 @@ def _positive_nm(text: str) -> float:
     try:
         value = float(text)
     except ValueError:
-        raise argparse.ArgumentTypeError(f"{text!r} is not a valid number") from None
+        raise argparse.ArgumentTypeError(f"{text!r} is not a valid number.") from None
     if not 0.0 < value < float("inf"):
-        raise argparse.ArgumentTypeError(f"{text!r} is not a positive length in nm")
+        raise argparse.ArgumentTypeError(f"{text!r} is not a positive length in nm.")
     return value
 
 
@@ -165,6 +165,6 @@ def _progress_flag(parser: argparse.ArgumentParser) -> None:
         "--progress",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help="print each stage and solver rung to stderr as it starts; "
-        "by default when stderr is a terminal",
+        help="Print each stage and solver rung to stderr as it starts. The default is on when "
+        "stderr is a terminal.",
     )
