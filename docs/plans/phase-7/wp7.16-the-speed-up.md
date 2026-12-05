@@ -278,6 +278,34 @@ it alone.
   runs. **Executor:** main
 - [ ] 2. The `RUN` before any fix: `tube --variant before` and `walks` (D1, D2); done when the record holds both
   legs and this item's Outcome tables each cost against its limit. **Executor:** main
+
+  > **Outcome — one cost over its limit, `density/union.py:deposit` on 2WCD; the two D2 predictions of an over
+  > missed.** The record is `$G/speed-up.json`: the tube on `f69596a`, the walks on `8144195`, which differ in the
+  > harness alone, four cores, no thread variable set; it goes to `docs/project/speed-up.json` at item 9. The tube, 16,562 cells:
+  > 244.2 s of wall, 240.4 s in the solve stage, 60 Newton steps over 15 rungs, a peak of 1,294 MB. Its stage
+  > splits into the Jacobian 67.8 s (28.2 %), the residual 11.6 s (4.8 %) and the linear solve 148.4 s (61.7 %),
+  > 62 calls: 2 at 33,487 unknowns, 26 at 89,627 with a median of 1.11 s, 34 at 154,230 with a median of 3.51 s.
+  > WP56 took 761 s; the kernel (WP6.10 to WP6.12) has taken the Jacobian from 473 s to 68 s, so the building
+  > share predicted at 72.5 % is 33 %, and the linear solve, D4's target, is now the larger part. The reference
+  > sweep's mesh took 8.4 s, untimed and outside the plan's 87.2 s.
+  >
+  > | Cost | Where | Seconds | Measure | Limit | Over |
+  > |---|---|---|---|---|---|
+  > | Jacobian and residual | tube | 79.4 | 33.0 % of the solve stage | 50 % | no |
+  > | A step of stages 7 to 9 against `6-flow`'s | tube | 6.74 (`9-salt-0.07071M`) against 4.49 | 1.50 times | 2 times | no |
+  > | The held factorisation's saving | tube | not measurable before item 3 | judged at item 7 | 5 % | — |
+  > | `enforce_spacing` | quick-start; 2WCD | 0.0; 0.00004 | 0.0 %; 0.0 % | 5 %, 1 s | no; no |
+  > | `locate` | quick-start; 2WCD | 0.0; 1.49 | 0.0 %; 0.8 % of 179.6 s | 5 %, 1 s | no; no |
+  > | `union_deposit` | quick-start; 2WCD | 0.0; **15.65** | 0.0 %; **8.7 %** of 179.6 s | 5 %, 1 s | no; **yes** |
+  > | `reduce_map` | quick-start; 2WCD | 0.0; 7.78 | 0.0 %; 4.3 % of 179.6 s | 5 %, 1 s | no; no |
+  > | `pb_form` | quick-start; 2WCD | 0.001; 0.001 | 0.03 %; 0.0 % | 5 %, 1 s | no; no |
+  > | `coefficients` | quick-start; 2WCD | 0.006; 0.009 | 0.2 %; 0.005 % | 5 %, 1 s | no; no |
+  > | `corrections` | the reference sweep's plan, 3,675 points | 3.82 | 4.4 % of 87.2 s | 5 %, 1 s | no |
+  >
+  > The quick-start walk took 3.6 s, 3.2 s in the solve; 2WCD's 179.6 s, 93.8 s in the solve. The steps of stages
+  > 7 to 9 cost 1.17 to 1.50 times a step of `6-flow`, against the 3.1 to 4.2 WP56 measured, so no rung is carried
+  > for D2's second limit. Items 3 and 4 go on, each judged at item 7 by its own rule (D4, D5), and item 5 takes
+  > `union_deposit`.
 - [ ] 3. `src/nanopnp/numerics/linear.py`, `tests/tier1/test_linear_solver.py`: the held factorisation (D4); done
   when `tests/tier1/test_linear_solver.py` and `tests/tier1/test_newton.py` pass. **Executor:** main
 - [ ] 4. `src/nanopnp/solve/stage.py`, `tests/tier1/test_threaded_assembly.py`: the threaded assembly (D5;
