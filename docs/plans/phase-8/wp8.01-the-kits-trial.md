@@ -439,6 +439,13 @@ after.
 - [ ] 11. `docs/design/trial/report.md` and `plugin-interface.md`, `design/trial/` in `mkdocs.yml`'s
   `exclude_docs`, the renders of K1's states, and D9's page; done when the report holds seventeen lines, each
   with its number, machine and renderer, and `uv run just docs` passes. **Executor:** main
+
+  > **Outcome — [the report](../../design/trial/report.md): fifteen marks pass, C2 misses, K4 passes on the routes
+  > used, K8 waits for the verdict.** Its K1 to K3 are `f50b49d`'s, the rest `container.json`'s and `t4.json`'s.
+  > `kit.cjs --shots <dir>` writes a PNG and an `index.json` row per state of K1 in each theme, the molecule's
+  > after its structure loads; [the renders](../../design/trial/renders/), 14 shots of the build of `f50b49d`,
+  > took 29 s with the server warm, K1 0 of 14 runs failing. The digest's eight picks cover them. The plugin
+  > interface notes item 10b's view commands. `uv run just docs` passes.
 - [ ] 12. At the ship, after the verdict (D11): `spikes/wp8.01/` removed, its last commit named in the report;
   K8's line; REV-284 and REV-287 `fixed`, or ruled on a miss; the versions measured in the design document's
   renderer table and `knowledge/07-software-stack/05-gui-and-packaging.md`; Appendix A's QR-16 row naming the

@@ -76,8 +76,12 @@ Each gap the build found, and what the trial did:
   the 64³ grid 17.5 s, `field_at` locating each point in the pore's small cells. The server computes both for
   each run in a thread at start, 58 s (item 3).
 - **A plugin with no folder stopped the server.** It is now listed, refused and served nothing (item 7).
-- **The interface states no accessibility duty for a view.** The walk's fails in the plugins, a canvas whose
-  camera has no key path and a focusable 3D box of role `img`, are the plugins' own; nothing in the interface
-  asks a view for a key path, a role or a name ([the walk](criteria.md): 2.1.1, 2.5.7, 4.1.2).
+- **The interface states no accessibility duty for a view.** The walk's first fails in the plugins, a canvas
+  whose camera has no key path and a focusable 3D box of role `img`, were the plugins' own; nothing in the
+  interface asks a view for a key path, a role or a name ([the walk](criteria.md): 2.1.1, 2.5.7, 4.1.2). Item
+  10b closed them in the plugins: each 3D view is a named `application` whose keys its description gives, and
+  each camera move is a command of the group `view`, which the properties pane shows as a button, so that a
+  single pointer moves it too. The interface still asks none of it; a refused read, such as a 3D field the
+  server lacks, has no channel of its own, and the volume writes the reason in an alert in its own panel.
 - **The static build answers only what was asked.** It holds the frozen answers of one session: no probe at a
   new point, no new cut, no structure and no 3D field.
