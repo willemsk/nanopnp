@@ -36,6 +36,7 @@ __all__ = [
     "FieldsHeader",
     "Located",
     "SolutionFields",
+    "VectorFieldError",
     "field_at",
     "field_difference",
     "field_grid",
@@ -94,7 +95,8 @@ class FieldInfo:
     def __post_init__(self) -> None:
         if self.order not in ORDERS:
             raise InvalidValueError(
-                f"a field's order is one of {', '.join(map(str, ORDERS))}; got {self.order!r}"
+                f"The field's order is {self.order!r}. A field's order is one of "
+                f"{', '.join(map(str, ORDERS))}."
             )
 
 
@@ -165,8 +167,9 @@ class SolutionFields:
 
         if self.trans_bulk_mol_m3 and set(self.trans_bulk_mol_m3) != set(self.bulk_mol_m3):
             raise InvalidValueError(
-                f"the trans bulk names {', '.join(sorted(self.trans_bulk_mol_m3))}; the cis "
-                f"bulk names {', '.join(sorted(self.bulk_mol_m3)) or 'none'}"
+                f"The trans bulk names {', '.join(sorted(self.trans_bulk_mol_m3))}, and the cis "
+                f"bulk names {', '.join(sorted(self.bulk_mol_m3)) or 'none'}. They must name the "
+                "same species."
             )
 
         held: set[str] = set()
@@ -175,33 +178,35 @@ class SolutionFields:
             columns = shape[1] if len(shape) == 2 else None
             if columns not in CELL_NODES:
                 raise InvalidValueError(
-                    f"the {name} set's cells have shape {shape}; a cell holds 6 nodes or 10"
+                    f"The {name} set's cells have the shape {shape}. A cell holds 6 nodes or 10."
                 )
             nodes = len(points)
             if np.size(cells) and not (np.min(cells) >= 0 and np.max(cells) < nodes):
                 raise InvalidValueError(
-                    f"the {name} set's cells name nodes outside its {nodes} points"
+                    f"The {name} set's cells name nodes outside its {nodes} points."
                 )
             for key in values:
                 if key in held:
-                    raise InvalidValueError(f"the field {key!r} is held by both sets")
+                    raise InvalidValueError(f"The field {key!r} is held by both sets.")
                 if len(values[key]) != nodes:
                     raise InvalidValueError(
-                        f"the {name} set's field {key!r} holds {len(values[key])} values for "
-                        f"{nodes} points"
+                        f"The {name} set's field {key!r} holds {len(values[key])} values for "
+                        f"{nodes} points."
                     )
                 info = self.info.get(key)
                 if info is None:
-                    raise InvalidValueError(f"the {name} set's field {key!r} has no info")
+                    raise InvalidValueError(f"The {name} set's field {key!r} has no info.")
                 if info.order == 3 and columns == 6:
                     raise InvalidValueError(
-                        f"the {name} set's field {key!r} is of order 3 on six-node cells; it "
-                        "needs ten"
+                        f"The {name} set's field {key!r} is of order 3 on six-node cells. It "
+                        "needs ten."
                     )
             held.update(values)
         unheld = sorted(set(self.info) - held)
         if unheld:
-            raise InvalidValueError(f"info names fields neither set holds: {', '.join(unheld)}")
+            raise InvalidValueError(
+                f"The info names fields that neither set holds: {', '.join(unheld)}."
+            )
 
     def locate(self, r_nm: np.ndarray, z_nm: np.ndarray) -> Located:
         """Locate the points ``(r_nm, z_nm)`` once, to read any quantity there."""
@@ -259,6 +264,10 @@ def field_values(
     return points, cells, values
 
 
+class VectorFieldError(UnknownNameError):
+    """A vector field is named where a scalar is read, without its component."""
+
+
 def _held(
     fields: SolutionFields, quantity: str, component: int | None = None
 ) -> tuple[Domain, str, np.ndarray]:
@@ -269,7 +278,9 @@ def _held(
     elif component in (0, 1):
         key = quantity
     else:
-        raise InvalidValueError(f"a vector's component is 0, r, or 1, z; got {component!r}")
+        raise InvalidValueError(
+            f"The component is {component!r}. A vector's component is 0, r, or 1, z."
+        )
     for domain in DOMAINS:
         values = getattr(fields, domain)[2]
         if key not in values:
@@ -277,12 +288,14 @@ def _held(
         found = np.asarray(values[key], dtype=np.float64)
         if component is not None:
             if found.ndim != 2:
-                raise UnknownNameError(f"{quantity!r} is no vector; it has no component")
+                raise UnknownNameError(f"{quantity!r} is no vector, so it has no component.")
             return domain, key, found[:, component]
         if found.ndim != 1:
-            raise UnknownNameError(f"{quantity!r} is a vector; name a component, 'u_r' or 'u_z'")
+            raise VectorFieldError(f"{quantity!r} is a vector. Name a component, 'u_r' or 'u_z'.")
         return domain, key, found
-    raise UnknownNameError(f"no field {quantity!r}; the run holds {', '.join(_quantities(fields))}")
+    raise UnknownNameError(
+        f"The run holds no field {quantity!r}. It holds {', '.join(_quantities(fields))}."
+    )
 
 
 def _quantities(fields: SolutionFields) -> list[str]:
@@ -481,7 +494,7 @@ class Located:
     def inside(self, domain: Domain) -> np.ndarray:
         """Return whether each point lies in the node set ``"whole"`` or ``"fluid"``."""
         if domain not in DOMAINS:
-            raise InvalidValueError(f"a domain is 'whole' or 'fluid'; got {domain!r}")
+            raise InvalidValueError(f"The domain is {domain!r}. A domain is 'whole' or 'fluid'.")
         return (self._located(domain)[0] >= 0).reshape(self.shape)
 
     def read(self, quantity: str, component: int | None = None) -> np.ndarray:
@@ -549,11 +562,11 @@ def _grid(box: Window, cells: int) -> tuple[np.ndarray, np.ndarray]:
     width, height = r_high - r_low, z_high - z_low
     if not (width > 0.0 and height > 0.0):
         raise InvalidValueError(
-            f"the window r {r_low:g} to {r_high:g} nm, z {z_low:g} to {z_high:g} nm holds no "
-            "part of the fields' domain"
+            f"The window r {r_low:g} to {r_high:g} nm, z {z_low:g} to {z_high:g} nm holds no "
+            "part of the fields' domain."
         )
     if cells < 1:
-        raise InvalidValueError(f"a grid needs at least one cell; got {cells}")
+        raise InvalidValueError(f"A grid needs at least one cell. It has {cells}.")
     spacing = math.sqrt(width * height / cells)
     n_r = max(1, math.ceil(width / spacing))
     n_z = max(1, math.ceil(height / spacing))
@@ -608,19 +621,20 @@ def _carried(first: SolutionFields, second: SolutionFields, quantity: str) -> No
     for which, fields in (("first", first), ("second", second)):
         try:
             field_values(fields, quantity)
-        except UnknownNameError as error:
-            if "is a vector" in str(error):
-                raise
+        except VectorFieldError:
+            raise
+        except UnknownNameError:
             missing.append(which)
     if missing:
         lacking = (
-            "the first and the second run hold"
+            "The first and the second run hold"
             if len(missing) == 2
-            else f"the {missing[0]} run holds"
+            else f"The {missing[0]} run holds"
         )
         raise UnknownNameError(
-            f"{lacking} no field {quantity!r}; the first holds "
-            f"{', '.join(_quantities(first))}; the second holds {', '.join(_quantities(second))}"
+            f"{lacking} no field {quantity!r}. The first holds "
+            f"{', '.join(_quantities(first))}. The second holds "
+            f"{', '.join(_quantities(second))}."
         )
 
 
@@ -700,7 +714,7 @@ def joint_size_range(
         )
         if held is None:
             raise UnknownNameError(
-                f"the {which} run holds no {key!r}, the vector {quantity!r} is part of"
+                f"The {which} run holds no {key!r}, the vector that {quantity!r} is part of."
             )
         sizes.append(np.linalg.norm(np.asarray(held, dtype=np.float64), axis=1))
     found = np.concatenate(sizes)
@@ -798,24 +812,24 @@ def write_solution_fields(fields: SolutionFields, path: Path, *, solve: str) -> 
 def _header(held: dict[str, np.ndarray], path: Path) -> FieldsHeader:
     def refused(found: str) -> InvalidValueError:
         return InvalidValueError(
-            f"is not a fields file of {FIELDS_FILE_SCHEMA}, the schema this version reads; "
-            f"{found}. Ask for the run's fields again to write it anew",
+            f"The file is not a fields file of {FIELDS_FILE_SCHEMA}, the schema this version "
+            f"reads. {found} Ask for the run's fields again to write it anew.",
             file=str(path),
         )
 
     if _HEADER not in held:
-        raise refused("it holds no header")
+        raise refused("It holds no header.")
     try:
         document = decode_floats(json.loads(str(held.pop(_HEADER))))
     except (ValueError, OverflowError) as error:
-        raise refused(f"its header is not JSON in the canonical encoding ({error})") from error
+        raise refused(f"Its header is not JSON in the canonical encoding ({error}).") from error
     schema = document.get("schema") if isinstance(document, dict) else None
     if schema != FIELDS_FILE_SCHEMA:
-        raise refused(f"it names {schema or 'no schema'}")
+        raise refused(f"It names {schema or 'no schema'}.")
     try:
         return FieldsHeader.model_validate(document)
     except ValidationError as error:
-        raise refused(f"its header is refused: {error}") from error
+        raise refused(f"Its header is refused: {error}.") from error
 
 
 def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
@@ -838,8 +852,8 @@ def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
         missing = ", ".join(sorted(expected - set(held))) or "none"
         unnamed = ", ".join(sorted(set(held) - expected)) or "none"
         raise InvalidValueError(
-            f"holds arrays its header does not name ({unnamed}), or lacks arrays it names "
-            f"({missing})",
+            f"The file holds arrays its header does not name ({unnamed}), or lacks arrays it "
+            f"names ({missing}).",
             file=str(path),
         )
     sets = {
@@ -870,6 +884,6 @@ def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
         )
     except InvalidValueError as error:
         raise InvalidValueError(
-            f"holds arrays that are no run's fields: {error}", file=str(path)
+            f"The file holds arrays that are no run's fields: {error}", file=str(path)
         ) from error
     return fields, header.solve

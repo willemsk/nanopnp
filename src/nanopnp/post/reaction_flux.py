@@ -66,15 +66,15 @@ def boundary_reaction_flux(
     on_boundary = field_space.GetDofs(mesh.Boundaries(boundary))
     if on_boundary.NumSet() == 0:
         raise InvalidValueError(
-            f"boundary {boundary!r} carries no degrees of freedom of this field, so it has no "
-            "reaction flux"
+            f"The boundary {boundary!r} carries no degrees of freedom of this field, so it has "
+            "no reaction flux."
         )
     still_free = on_boundary & field_space.FreeDofs()
     if still_free.NumSet() != 0:
         raise InvalidValueError(
             f"{still_free.NumSet()} of the {on_boundary.NumSet()} degrees of freedom on "
-            f"{boundary!r} are free, so the residual there is not the boundary flux; the "
-            "reaction flux of NUM-25 needs a boundary the solve constrained"
+            f"{boundary!r} are free, so the residual there is not the boundary flux. The "
+            "reaction flux needs a boundary that the solve constrained (NUM-25)."
         )
 
     residual = solution.vec.CreateVector()

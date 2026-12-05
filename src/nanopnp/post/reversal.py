@@ -97,8 +97,8 @@ def find_zero(
     """
     if not (tolerance_V > 0.0 and first_step_V > 0.0 and cap_V > 0.0):
         raise InvalidValueError(
-            f"the search's tolerance ({tolerance_V} V), first step ({first_step_V} V) and cap "
-            f"({cap_V} V) must be positive"
+            f"The search's tolerance ({tolerance_V} V), first step ({first_step_V} V) and cap "
+            f"({cap_V} V) must be positive."
         )
     biases = [start_V]
     currents = [start_A]
@@ -108,8 +108,8 @@ def find_zero(
     def solve(bias: float) -> float:
         if not len(biases) <= max_solves:
             raise ComputedValueError(
-                f"the reversal potential's search did not converge to {tolerance_V:.3e} V in "
-                f"{max_solves} solves; its iterates: {_iterates(biases, currents)}"
+                f"The reversal potential's search did not converge to {tolerance_V:.3e} V in "
+                f"{max_solves} solves. Its iterates: {_iterates(biases, currents)}"
             )
         value = current(bias)
         biases.append(bias)
@@ -124,8 +124,8 @@ def find_zero(
         slope = (value - previous_A) / (bias - previous_V)
         if not slope > 0.0:
             raise ComputedValueError(
-                "the current does not rise with the bias, so the reversal potential's search "
-                f"has no zero to follow; its iterates: {_iterates(biases, currents)}"
+                "The current does not rise with the bias, so the reversal potential's search "
+                f"has no zero to follow. Its iterates: {_iterates(biases, currents)}"
             )
         if value * previous_A < 0.0:
             retained = (previous_V, previous_A)
@@ -148,7 +148,7 @@ def find_zero(
 def central_slope(current: Callable[[float], float], bias_V: float, step_V: float) -> float:
     """Return ``(I(V + step) - I(V - step)) / (2 step)``, in siemens."""
     if not step_V > 0.0:
-        raise InvalidValueError(f"the slope's step must be positive, got {step_V} V")
+        raise InvalidValueError(f"The slope's step is {step_V} V. It must be positive.")
     return (current(bias_V + step_V) - current(bias_V - step_V)) / (2.0 * step_V)
 
 
@@ -179,8 +179,8 @@ class _Currents:
         solver = extraction.solve_at
         if solver is None or extraction.indicator is None:
             raise ComputedValueError(
-                "stage 11 was handed no solver for another bias, so the reversal potential and "
-                "the slope conductance cannot be taken"
+                "Stage 11 has no solver for another bias, so the reversal potential and the "
+                "slope conductance cannot be taken."
             )
         self.extraction = extraction
         self.solver = solver
@@ -214,8 +214,8 @@ def reversal_potential(extraction: Extraction) -> Mapping[str, Canonicalisable]:
     solver = currents.solver
     if solver.reservoir_ratio is None:
         raise ComputedValueError(
-            "the reversal potential is taken where the reservoirs differ; this run sets no "
-            "electrolyte.trans_concentration_M",
+            "The reversal potential is taken where the reservoirs differ. This run sets no "
+            "electrolyte.trans_concentration_M.",
             case_paths=("electrolyte.trans_concentration_M",),
         )
     search = find_zero(

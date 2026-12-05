@@ -73,8 +73,8 @@ def deployed_coefficient(
     if quantity == "charge":
         if fields.charge is None:
             raise UnknownNameError(
-                f"case {resolved.name!r} carries no fixed charge: it neither deposits one in "
-                "stage 7 nor supplies one through inputs.charge, so there is nothing to draw",
+                f"The case {resolved.name!r} carries no fixed charge. It neither deposits one in "
+                "stage 7 nor supplies one through inputs.charge, so there is nothing to draw.",
                 case_paths=("inputs.charge",),
             )
         assembled = fields.charge.fixed_charge_C_m3()
@@ -88,8 +88,8 @@ def deployed_coefficient(
         )
     if fields.eps_r is None:
         raise UnknownNameError(
-            f"case {resolved.name!r} has no solid fraction: its permittivity is sharp, one value "
-            "per material, so there is no chi to draw"
+            f"The case {resolved.name!r} has no solid fraction. Its permittivity is sharp, one "
+            "value per material, so there is no chi to draw."
         )
     return DeployedCoefficient(
         mesh=mesh,

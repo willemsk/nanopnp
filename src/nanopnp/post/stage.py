@@ -80,14 +80,14 @@ def membrane_band(
     import numpy as np
 
     if not 0.0 < fraction <= 1.0:
-        raise SelectionError(f"fraction must lie in (0, 1], got {fraction}")
+        raise SelectionError(f"The fraction is {fraction}. It must lie in (0, 1].")
     if material not in data.materials:
         known = ", ".join(data.materials) or "none"
         raise SelectionError(
-            f"the NUM-24 indicator band is taken from the {material!r} material's axial extent "
-            f"and this mesh carries no such material; it has {known}. Spanning the whole domain "
-            "instead would put grad(psi) on the reservoir caps, where NUM-24's identity with the "
-            "cap flux no longer holds"
+            f"The indicator band is taken from the {material!r} material's axial extent "
+            f"(NUM-24). This mesh carries no such material. It has {known}. A band across the "
+            "whole domain puts grad(psi) on the reservoir caps. There, the indicator's identity "
+            "with the cap flux no longer holds."
         )
     index = data.materials.index(material)
     selected = data.triangles[data.triangle_material == index]
@@ -105,8 +105,8 @@ def _band(data: MeshData, options: Mapping[str, Canonicalisable]) -> tuple[float
     lower, upper = supplied
     if not lower < upper:
         raise SelectionError(
-            f"indicator_band_nm must be increasing in z, got ({lower}, {upper}); an inverted "
-            "band flips the sign of every current"
+            f"indicator_band_nm is ({lower}, {upper}). It must be increasing in z. An inverted "
+            "band flips the sign of every current."
         )
     return (float(lower), float(upper))
 
@@ -218,10 +218,10 @@ class QoIStage:
         if state_path is None:
             carried = ", ".join(sorted(prepared.solution.payload)) or "nothing"
             raise ComputedValueError(
-                f"the solve artefact carries no {STATE_KEY!r} payload (the {STATE_FILENAME} "
-                f"record); it carries {carried}. "
-                "Stage 11 restores the state to reassemble the NUM-25 residual and cannot extract "
-                "from a summary alone"
+                f"The solve artefact carries no {STATE_KEY!r} payload (the {STATE_FILENAME} "
+                f"record). It carries {carried}. "
+                "Stage 11 restores the state to reassemble the residual and cannot extract "
+                "from a summary alone (NUM-25)."
             )
         solution, rung = restore_rung(
             Path(state_path),
@@ -280,8 +280,8 @@ class QoIStage:
                 beyond = sorted(set(extracted) - selected.keys)
                 if beyond:
                     raise ComputedValueError(
-                        f"the output {word!r} wrote {', '.join(beyond)}, beyond the keys it "
-                        f"states ({', '.join(sorted(selected.keys))})"
+                        f"The output {word!r} wrote {', '.join(beyond)}, beyond the keys it "
+                        f"states ({', '.join(sorted(selected.keys))})."
                     )
                 summary.update(extracted)
 

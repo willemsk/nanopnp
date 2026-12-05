@@ -125,26 +125,29 @@ def estimate(
     counts = tuple(int(count) for count in elements)
     if len(found) != len(counts):
         raise InvalidValueError(
-            f"a mesh-error ladder needs one element count per value; got {len(found)} values "
-            f"and {len(counts)} counts"
+            f"The ladder has {len(found)} values and {len(counts)} counts. A mesh-error ladder "
+            "needs one element count per value."
         )
     if len(found) < 3:
         raise InvalidValueError(
-            f"a mesh-error ladder needs three meshes or more to read an order; got {len(found)}"
+            f"The ladder has {len(found)} meshes. A mesh-error ladder needs three meshes or "
+            "more to read an order."
         )
     if not all(math.isfinite(value) for value in found):
-        raise InvalidValueError(f"a mesh-error ladder's values must be finite; got {list(found)}")
+        raise InvalidValueError(
+            f"The ladder's values are {list(found)}. A mesh-error ladder's values must be finite."
+        )
     if not (math.isfinite(floor) and floor >= 0.0):
-        raise InvalidValueError(f"the floor must be finite and not negative; got {floor}")
+        raise InvalidValueError(f"The floor is {floor}. It must be finite and not negative.")
     if element_order < 1:
-        raise InvalidValueError(f"the element order must be 1 or more; got {element_order}")
+        raise InvalidValueError(f"The element order is {element_order}. It must be 1 or more.")
     if counts[0] < 1:
-        raise InvalidValueError(f"an element count must be positive; got {counts[0]}")
+        raise InvalidValueError(f"An element count is {counts[0]}. It must be positive.")
     for coarse, fine in itertools.pairwise(counts):
         if fine < MIN_GROWTH * coarse:
             raise InvalidValueError(
-                f"the element count grows from {coarse} to {fine}, under {MIN_GROWTH} times: "
-                "a tenth in h is the least step whose difference reads an order"
+                f"The element count grows from {coarse} to {fine}, under {MIN_GROWTH} times. "
+                "A tenth in h is the least step whose difference reads an order."
             )
 
     sizes = tuple(count**-0.5 for count in counts)
