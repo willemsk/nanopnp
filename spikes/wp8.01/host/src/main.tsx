@@ -15,7 +15,8 @@ import { savedLayout, store } from "./platform/state";
 import { workbenchFor } from "./platform/workbench";
 import { mounts, revs, workspace } from "./platform/workspace";
 
-const spike = {
+// The measures' contract (D7): they read the page through this object alone.
+const trial = {
   ready: false,
   execute: (id: string, args?: Record<string, unknown>) => commands.execute(id, args),
   state() {
@@ -23,6 +24,9 @@ const spike = {
     const runs = s.tree?.projects.flatMap((p) => p.runs.map((r) => r.id)) ?? [];
     return {
       theme: s.theme,
+      density: s.density,
+      // The route the first open map draws by, from its view's probe; null with no map open.
+      route: (Object.values(workspace.probes()).find((p) => typeof p.route === "string")?.route as string | undefined) ?? null,
       selection: s.selection,
       activeView: s.active,
       groups: workspace.groups(),
@@ -36,12 +40,13 @@ const spike = {
     };
   },
 };
-(window as any).__spike = spike;
+(window as any).__trial = trial;
 
 const say = (status: string) => store.set({ status }, "status");
 
 async function start(): Promise<void> {
   document.documentElement.dataset.theme = store.get().theme;
+  if (store.get().density === "compact") document.documentElement.dataset.density = "compact";
   registerHostCommands();
   commands.listen();
   const host = await new Promise<HTMLElement>((resolve) => createRoot(document.getElementById("root")!).render(<App onWorkspace={resolve} />));
@@ -67,7 +72,7 @@ async function start(): Promise<void> {
   api.onCommand((id, args) => {
     commands.execute(id, args).catch((error) => say(`${id}: ${error.message}`));
   });
-  spike.ready = true;
+  trial.ready = true;
 }
 
 start().catch((error) => {

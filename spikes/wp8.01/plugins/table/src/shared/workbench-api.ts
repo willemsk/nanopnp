@@ -1,10 +1,10 @@
-// The interface a workbench hands to a plugin: the same in both candidates, and all a plugin's source
-// may depend on besides its own libraries. A plugin is a module whose default export is a `Plugin`;
+// The interface a workbench hands to a plugin, version 1: all a plugin's source may depend on besides
+// its own libraries. A plugin is a module whose default export is a `Plugin`;
 // it builds inside the element it is given with whatever tools its author likes.
 //
 // Types only: a plugin imports this file with `import type`, so nothing of the host is bundled into it.
 
-import type { CutData, Field3D, MapData, Tree } from "./api";
+import type { Contour, CutData, Field3D, MapData, MeshData, Outline, Probe, RasterData, Tree } from "./api";
 
 /** One open view: `id` is `<kind>:<run>:<quantity>`. */
 export interface ViewContext { id: string; kind: string; run: string; quantity: string }
@@ -47,6 +47,14 @@ export interface WorkbenchApi {
     map(run: string, quantity: string): Promise<MapData>;
     cut(run: string, quantity: string, z: number): Promise<CutData>;
     field3d(run: string, quantity: string, frame?: number, n?: number): Promise<Field3D>;
+    mesh(run: string, quantity: string): Promise<MeshData>;
+    raster(run: string, quantity: string, cells?: number): Promise<RasterData>;
+    outline(run: string): Promise<Outline>;
+    /** The server's float64 at one point: the value a view shows. */
+    probe(run: string, quantity: string, r: number, z: number): Promise<Probe>;
+    contour(run: string): Promise<Contour>;
+    /** The prepared structure, as PDB text. */
+    structure(run: string): Promise<string>;
   };
   views: {
     register(kind: ViewKind): void;

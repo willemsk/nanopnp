@@ -7,7 +7,8 @@ import { commands } from "./commands";
 import { store } from "./state";
 import { revs, workspace } from "./workspace";
 
-export const Z_RANGE = [-10, 10] as const;
+/** The cut's range: the server's window in z, nm. */
+export const Z_RANGE = [-10, 15] as const;
 
 export function setCut(run: string, z: number): void {
   if (!Number.isFinite(z)) return;
@@ -18,7 +19,10 @@ export function setCut(run: string, z: number): void {
 export function workbenchFor(owner: string): WorkbenchApi {
   return {
     version: 1,
-    data: { tree: api.tree, map: api.map, cut: api.cut, field3d: api.field3d },
+    data: {
+      tree: api.tree, map: api.map, cut: api.cut, field3d: api.field3d, mesh: api.mesh, raster: api.raster,
+      outline: api.outline, probe: api.probe, contour: api.contour, structure: api.structure,
+    },
     views: {
       register: (kind) => workspace.registerKind(kind),
       open: (kind, run, quantity) => workspace.open(kind, run, quantity),
