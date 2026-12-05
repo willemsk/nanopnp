@@ -6,6 +6,7 @@ import logging
 import math
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -186,10 +187,47 @@ def test_ver49_slabs_deposited_on_threads_give_the_serial_map(
     widths = [0.93 * rng.choice([0.17, 0.185, 0.2, 0.2275, 0.132], 150) for _ in range(3)]
     grid = canonical_grid(positions, widths, H)
     monkeypatch.setattr(union, "SLAB_CELLS", 2 * grid.n * grid.n)
+    pools = _pool_sizes(monkeypatch)
     serial = deposit(positions, widths, grid, float64=True)
     threaded = deposit(positions, widths, grid, float64=True, workers=4)
+    assert pools == [4]
     assert serial.max() > 0.5
     assert np.array_equal(threaded, serial)
+
+
+def test_ver49_the_deposit_holds_no_more_slab_memory_than_its_map(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import nanopnp.density.union as union
+
+    rng = np.random.default_rng(10)
+    positions = rng.uniform(-0.9, 0.9, (1, 150, 3))
+    widths = 0.93 * rng.choice([0.17, 0.185, 0.2, 0.2275, 0.132], 150)
+    grid = canonical_grid(positions, widths, H)
+    slab_cells = 2 * grid.n * grid.n
+    monkeypatch.setattr(union, "SLAB_CELLS", slab_cells)
+    pools = _pool_sizes(monkeypatch)
+    serial = deposit(positions, widths, grid)
+    capped = deposit(positions, widths, grid, workers=64)
+    slabs = math.ceil(grid.nz / 2)
+    budget = serial.nbytes // (slab_cells * union.SLAB_BYTES_PER_CELL)
+    assert 1 < budget < min(64, slabs)
+    assert pools == [budget]
+    assert np.array_equal(capped, serial)
+
+
+def _pool_sizes(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    import nanopnp.density.union as union
+
+    sizes: list[int] = []
+    pool = union.ThreadPoolExecutor
+
+    def counted(max_workers: int) -> ThreadPoolExecutor:
+        sizes.append(max_workers)
+        return pool(max_workers=max_workers)
+
+    monkeypatch.setattr(union, "ThreadPoolExecutor", counted)
+    return sizes
 
 
 def test_ver49_frames_average_not_union() -> None:

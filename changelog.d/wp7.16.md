@@ -11,7 +11,9 @@ WP7.16: the speed-up (QR-07; NUM-21; RUL-7.16-1 to RUL-7.16-5; REV-60, REV-156, 
   NUM-21's NOTE and ADR-001 give PARDISO's measure on the same solve: 0.54 times UMFPACK's time at 1.26 times its
   peak, the quantities equal to 3 × 10⁻¹³. It stays an option a user registers.
 - **Changed** (dependencies): threadpoolctl 3.8.0 (BSD-3, pure Python) is a runtime dependency.
-- **Changed** (density): the union density deposits its slabs on every core and gathers fewer factors per term, the
-  map bit-identical; on 2WCD it takes 5.7 s where it took 15.7 s.
+- **Changed** (density): the union density deposits its slabs on every core, on no more threads than the map's own
+  size pays for at about 120 MiB a slab, and gathers fewer factors per term, the map bit-identical. 2WCD's map, 92 MiB,
+  is deposited on one thread: 8.2 to 9.3 s at a peak of 212 MiB, where four threads took 4.3 to 4.8 s and 538 MiB
+  (15.7 s before this package, 5.7 s on four threads in `docs/project/speed-up.json`).
 - **Added** (validation): `python -m nanopnp.validation.speedup`, the timed harness with its registered limits, and its
-  record `docs/project/speed-up.json`. Reducing 2WCD's map to (r, z) is over its limit and carried as REV-7.16-1; stage 2's deposit memory grows with the cores, REV-7.16-2.
+  record `docs/project/speed-up.json`. Reducing 2WCD's map to (r, z) is over its limit and carried as REV-7.16-1.
