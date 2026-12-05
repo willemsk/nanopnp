@@ -1,28 +1,25 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026 and amended on 5 December for the author's ruling on the kit; not started. The amended plan is reviewed and waits for the author's merge.**
+**Status: planned on 4 December 2026 and amended on 5 December; WP8.01's plan waits for the author's merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** You chose a new foundation for the rebuilt workbench: a thin platform of our own, in which every
-view is a plugin that an installed workbench loads without being rebuilt. Phase 8 is planned as far as its first
-step, a trial of that foundation. One package builds the hardest screen the design asks for and measures it
-against seventeen pass marks fixed before any run: accessibility, the keyboard alone, a state for each browser
-tab, plugins added and refused safely, speed, exact values and the look. The screen is thrown away afterwards;
-the report, the measuring scripts and the written plugin interface stay. The rest of the phase is planned only
-after you have seen the result and Phase 7 has closed. Today's workbench keeps shipping until it is rebuilt.
+**What changes.** The trial of the workbench's new foundation is planned. One package builds the hardest screen
+the design asks for, from a real solve of the ClyA pore on a mesh of about 110,000 triangles, and measures it
+against the seventeen pass marks, each by a fixed protocol. You get a report with pictures, a private page where
+you try the screen yourself, the measuring scripts and the written plugin interface. The screen is thrown away
+after your verdict. Nothing a user runs changes.
 
-**Cost.** For the trial: one session, 5 to 10 agent hours and 6 to 9 times you act, and a few Colab compute units
-a run.
+**Cost.** The plan's merge, then one carried session of 7 to 11 agent hours and 7 to 9 times you act; about 40
+minutes of machine time for the solve, and under one Colab compute unit a graphics-card run.
 
-**What could go wrong.** A missed mark: the part that missed, the dock, the plugin loader or the chart library, is
-swapped for its alternative and measured the same way, and you choose. A graphics-card run that fails: the
-software number decides alone. No person with a screen reader tries the screen; the report says so.
+**What could go wrong.** A missed mark: a second package measures that part's alternative before you choose. A
+graphics-card run that fails at the login, the drivers or the network: the software number decides alone.
 
-**Your call.** Approve the amended plan by merging its pull request? *Recommendation:* yes; it
-changes nothing a user runs today.
+**Your call.** Merge the trial's plan? *Recommendation:* yes; it changes nothing a user runs. Then store the
+Google login file you chose before the graphics-card run.
 
 ## Position
 
@@ -33,9 +30,10 @@ changes nothing a user runs today.
 - **The kit is ruled** (RUL-P8.2-10; ADR-004): a React shell, React Aria's controls, Lumino's dock and a plugin
   loader of our own, on [the kit's report](../../design/spike/kit-report.md). Today's shell stays NiceGUI until rebuilt.
 - **It runs beside Phase 7** (RUL-P8.1-2): no shipped code and no rebuild package before Phase 7's close.
-- **Seventeen marks are registered** (RUL-P8.2-13): K1 to K11, C1 to C3 and P1 to P3, in the plan.
-- **Next:** the author's merge of the plan's pull request; then `/np-plan wp 8.01`, on Fable 5.2 at high effort,
-  which reads [the round's survey](phase-8-survey.md) first.
-- **Waiting on the author, later:** the Google login for the Colab tool and Colab's hosts allowed (WP8.01's
-  measures); the verdict on the trial's renders (WP8.01's pull request); then the next `/np-plan amend 8`, after
-  Phase 7's close.
+- **WP8.01, the kit's trial, is planned** ([its plan](wp8.01-the-kits-trial.md);
+  [the rulings](../../../specification/history/wp8.01-the-kits-trial.md), RUL-8.01-1, RUL-8.01-2): the seventeen
+  marks' protocols, example 07's 2WCD at size scale 0.6, the Colab T4 signed in by a login file stored as
+  `NANOPNP_COLAB_ADC`, and a private page to try beside the renders.
+- **Next:** the author merges WP8.01's plan; then `/np-carry wp 8.01` builds it.
+- **Waiting on the author, later:** the secret `NANOPNP_COLAB_ADC` (WP8.01's Colab run); the verdict on the
+  trial's renders and page (WP8.01's pull request); then the next `/np-plan amend 8`, after Phase 7's close.
