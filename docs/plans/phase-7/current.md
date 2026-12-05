@@ -1,23 +1,23 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.15 and WP7.18 merged, WP7.16 built and awaiting its
-review.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.15 and WP7.18 merged, WP7.16 reviewed and awaiting its
+merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The speed-up is built. A solve builds its equations on every core and keeps its solver's analysis
+**What changes.** The speed-up is built and reviewed. A solve builds its equations on every core and keeps its solver's analysis
 between steps: a tube of sixteen thousand cells solves in two and a half minutes where it took four. The requirement
 on a large solve now reads 2,000 s and 9.6 GiB on the development machine, from a timed run of a million unknowns;
 Intel's solver did the same solve in about half the time, with a quarter more memory, and stays an option.
 
-**Cost.** One carried session; the review and the merge remain.
+**Cost.** One carried session and its review; the merge remains.
 
 **What could go wrong.** No stored number moved. One small cost on the 2WCD example, reducing its density map, stays
-over its limit and is the close's to place (REV-7.16-1).
+over its limit and is the close's to place (REV-7.16-1), as is the deposit's memory growing with the cores (REV-7.16-2).
 
-**Your call.** The package's merge, after its review.
+**Your call.** The package's merge; REV-7.16-2, a cap on stage 2's threads, needs a memory budget only you can choose.
 
 ## Position
 
@@ -46,6 +46,6 @@ over its limit and is the close's to place (REV-7.16-1).
 - **WP7.16, the speed-up, is built** ([its plan](wp7.16-the-speed-up.md);
   [the rulings](../../../specification/history/wp7.16-the-speed-up.md), RUL-7.16-1 to RUL-7.16-5): the assembly on
   every core with the BLAS held to one thread, the held factorisation, QR-07's 2,000 s and 9.6 GiB, PARDISO measured
-  (REV-281 fixed); REV-7.16-1 open.
-- **Next:** `/np-carry wp 7.16` ships it, Sonnet 5.5 at medium effort; then WP7.17, the close.
+  (REV-281 fixed); REV-7.16-1 and REV-7.16-2 open.
+- **Next:** the author merges WP7.16 (an alpha of `v0.8.0` follows from its changelog note); then WP7.17, the close, places REV-7.16-1 and REV-7.16-2.
 - **Waiting on the author, later:** the paper's figure data (the close).
