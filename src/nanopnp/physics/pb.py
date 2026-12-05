@@ -123,15 +123,16 @@ def solve_pb_recorded(  # noqa: PLR0913
 
     if measures.element_order != order:
         raise InvalidValueError(
-            f"measures.element_order is {measures.element_order} but the space is order {order}; "
-            "the quadrature bonus of NUM-07 is computed from the element order, so a mismatch "
-            "under-integrates the forms it is meant to protect"
+            f"measures.element_order is {measures.element_order}, but the space is order {order}. "
+            "The quadrature bonus is computed from the element order (NUM-07). A mismatch "
+            "under-integrates the forms that the bonus protects."
         )
 
     if not nonlinear and terms is not None and tuple(terms) != PB_LINEAR:
         raise InvalidValueError(
-            "nonlinear=False solves by one undamped step, which is the solution only of the "
-            "linearised list PB_LINEAR; another list is solved by damped Newton, nonlinear=True"
+            "Under nonlinear=False the solver takes one undamped step, which is the solution "
+            "only of the linearised list PB_LINEAR. Solve another list by damped Newton, "
+            "nonlinear=True."
         )
 
     space = ngs.H1(mesh, order=order, dirichlet=dirichlet)
@@ -146,9 +147,9 @@ def solve_pb_recorded(  # noqa: PLR0913
     region = None if ions is None else mesh.Materials(ions)
     if region is not None and region.Mask().NumSet() == 0:
         raise InvalidValueError(
-            f"ions={ions!r} matches no material of the mesh; it carries "
+            f"ions={ions!r} matches no material of the mesh. The mesh carries "
             f"{', '.join(sorted(set(mesh.GetMaterials())))}. A screening term restricted to "
-            "nothing would solve Laplace's equation and converge"
+            "nothing solves Laplace's equation and converges."
         )
     charge = None if surface_charge == 0.0 else ngs.CF(surface_charge)
     residual = ngs.BilinearForm(space)

@@ -147,7 +147,9 @@ def transport_state(context: Context, side: Side, species: str) -> TransportStat
     """Return one species' transport state on ``side``, its wind summed over ``context.terms``."""
     drift = wind(context, side, species)
     if drift is None:
-        raise InvalidValueError(f"no term in force states a drift of {species!r}; there is no wind")
+        raise InvalidValueError(
+            f"No term in force states a drift of {species!r}, so there is no wind."
+        )
     return TransportState(
         species=species,
         diffusivity=side.coefficients.diffusivity(species),
@@ -601,10 +603,10 @@ def inf_sup_problem(*, velocity_order: int, pressure_order: int, stabilisation: 
         return None
     permitting = ", ".join(equal_order_stabilisations()) or "no registered mode"
     return (
-        f"velocity order {velocity_order} with pressure order {pressure_order} is not inf-sup "
-        "stable; NUM-03 allows equal order only together with the flow stabilisation of "
-        f"section 6.4.2, which the {permitting} stabilisation supplies and {stabilisation!r} "
-        "does not"
+        f"Velocity order {velocity_order} with pressure order {pressure_order} is not inf-sup "
+        "stable. Equal order is allowed only together with the flow stabilisation "
+        f"(NUM-03, section 6.4.2). The {permitting} stabilisation supplies it, and "
+        f"{stabilisation!r} does not."
     )
 
 

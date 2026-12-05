@@ -306,7 +306,7 @@ def _region(slot: Slot, context: Context) -> Expression | None:
         return context.fluid
     if context.inputs.surface_region is None:
         raise InvalidValueError(
-            f"the slot {slot.name!r} is on the charged boundary, and none is given"
+            f"The slot {slot.name!r} is on the charged boundary, and none is given."
         )
     return context.inputs.surface_region
 
@@ -346,7 +346,7 @@ def compose(terms: Sequence[KernelTerm], slots: Sequence[Slot], context: Context
     """Return the residual: the sum, in the slots' order, of one integral per slot."""
     named = integrals(terms, slots, context)
     if not named:
-        raise InvalidValueError("no term in force adds to any slot")
+        raise InvalidValueError("No term in force adds to any slot.")
     residual = named[0][1]
     for _, integral in named[1:]:
         residual = residual + integral

@@ -62,19 +62,20 @@ def _admit(name: str, entry: Model) -> None:
     names = [term.name for term in entry.declaration.kernel_terms]
     if not names:
         raise InvalidValueError(
-            f"physics model {name!r} declares no term; a model is the list of terms it assembles"
+            f"The physics model {name!r} declares no term. A model is the list of terms it "
+            "assembles."
         )
     repeated = sorted({each for each in names if names.count(each) > 1})
     if repeated:
         raise InvalidValueError(
-            f"physics model {name!r} declares the term {', '.join(map(repr, repeated))} more than "
-            "once; each term adds its contributions once"
+            f"The physics model {name!r} declares the term {', '.join(map(repr, repeated))} more "
+            "than once. Each term adds its contributions once."
         )
     if LADDER_STRATEGY in entry.declaration.strategies and name not in LADDER_TARGETS:
         raise InvalidValueError(
-            f"physics model {name!r} declares numerics.continuation {LADDER_STRATEGY!r}, but "
-            f"the NUM-18 ladder is a path through named models and ends at "
-            f"{' or '.join(LADDER_TARGETS)} only (section 6.5); declare strategies=('none',)",
+            f"The physics model {name!r} declares numerics.continuation {LADDER_STRATEGY!r}. "
+            "The continuation ladder is a path through named models (NUM-18). It ends at "
+            f"{' or '.join(LADDER_TARGETS)} only (section 6.5). Declare strategies=('none',).",
             case_paths=("numerics.continuation",),
         )
 
@@ -96,17 +97,17 @@ def create(name: str, **kwargs: Option) -> PhysicsModel:
     model = registration.builder(**kwargs)
     if model.name != name:
         raise InvalidValueError(
-            f"the builder registered as {name!r} built a model named {model.name!r}; the "
+            f"The builder registered as {name!r} built a model named {model.name!r}. The "
             "declaration is found by the built model's own name, so the two must agree "
-            "(section 5.4.3)"
+            "(section 5.4.3)."
         )
     declared = registration.declaration.kernel_terms
     if tuple(model.terms) != declared:
         raise InvalidValueError(
-            f"the builder registered as {name!r} built a model whose terms are "
-            f"{', '.join(term.name for term in model.terms)}; its declaration lists "
-            f"{', '.join(term.name for term in declared)}, and the declared terms are the ones "
-            "assembled (section 5.4.4)"
+            f"The builder registered as {name!r} built a model whose terms are "
+            f"{', '.join(term.name for term in model.terms)}. Its declaration lists "
+            f"{', '.join(term.name for term in declared)}. The declared terms are the ones "
+            "assembled (section 5.4.4)."
         )
     return model
 
@@ -157,8 +158,8 @@ def transport_model(subject: PhysicsModel | ModelSolution) -> TransportModel:
     if not solves_transport(model):
         raise InvalidValueError(
             f"{model.name!r} solves no ionic transport, so it has no species, no flux and no "
-            "current; the quantities of NUM-27 and NUM-28 are defined for a model that declares "
-            "transport"
+            "current. The quantities are defined for a model that declares transport "
+            "(NUM-27, NUM-28)."
         )
     return cast(TransportModel, model)
 
@@ -238,14 +239,14 @@ def coupled_variant(
     arguments = _COUPLED_ARGUMENTS.get(of)
     if arguments is None:
         raise InvalidValueError(
-            f"{name!r} is a variant of {of!r}, which is not a coupled model; a term is added to "
-            f"one of {', '.join(sorted(_COUPLED_ARGUMENTS))}"
+            f"{name!r} is a variant of {of!r}, which is not a coupled model. A term is added to "
+            f"one of {', '.join(sorted(_COUPLED_ARGUMENTS))}."
         )
     shown = [term.name for term in add if term.display is None]
     if shown:
         raise InvalidValueError(
-            f"the added term {', '.join(map(repr, shown))} has no display record; a term added "
-            "to a model states the equation it writes"
+            f"The added term {', '.join(map(repr, shown))} has no display record. A term added "
+            "to a model states the equation it writes."
         )
     terms = (*declaration(of).kernel_terms, *add)
     declared = replace(declaration(of), kernel_terms=terms, strategies=("none",))
@@ -273,7 +274,7 @@ def _symmetric_monovalent(name: str, electrolyte: Electrolyte) -> Electrolyte:
         carried = ", ".join(f"{ion.name} (z = {ion.valence:+d})" for ion in electrolyte.species)
         raise InvalidValueError(
             f"{name!r} is posed for a symmetric monovalent salt, for which its Debye length and "
-            f"its screening term are exact; this electrolyte carries {carried}"
+            f"its screening term are exact. This electrolyte carries {carried}."
         )
     return electrolyte
 
@@ -296,8 +297,8 @@ def _screened_builder(name: str, screening: Literal["linear", "sinh"]) -> ModelB
             resolved = _symmetric_monovalent(name, resolved)
         elif not (math.isfinite(debye_length_nm) and debye_length_nm > 0.0):
             raise InvalidValueError(
-                f"{name!r} was given debye_length_nm={debye_length_nm!r}; a screening length is "
-                "finite and positive"
+                f"{name!r} was given debye_length_nm={debye_length_nm!r}. A screening length is "
+                "finite and positive."
             )
         return ElectrostaticModel(
             name=name,

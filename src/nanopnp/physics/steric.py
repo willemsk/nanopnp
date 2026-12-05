@@ -13,7 +13,7 @@ __all__ = ["STERIC_MODELS", "steric_form"]
 def _admit(name: str, form: StericForm) -> None:
     if name == NO_STERIC_MODEL:
         raise InvalidValueError(
-            f"{NO_STERIC_MODEL!r} is the off value of the steric correction, not a model"
+            f"{NO_STERIC_MODEL!r} is the off value of the steric correction, not a model."
         )
 
 

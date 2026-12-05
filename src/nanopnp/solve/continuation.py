@@ -83,15 +83,15 @@ def _read_stabilisation_entry(model: object, key: str, *, expect_mapping: bool =
     provenance = getattr(model, "provenance", {})
     if key not in provenance:
         raise InvalidValueError(
-            f"model {name!r} records no {key} in its provenance; every model names its "
-            "stabilisation mode, that mode's parameters and their provenance, 'none' where it "
-            "assembles no transport term (NUM-13, section 5.3.3)"
+            f"The model {name!r} records no {key} in its provenance. Every model names its "
+            "stabilisation mode, that mode's parameters and their provenance. The mode is "
+            "'none' where it assembles no transport term (NUM-13, section 5.3.3)."
         )
     value = provenance[key]
     if expect_mapping and not isinstance(value, Mapping):
         raise InvalidValueError(
-            f"model {name!r} records {key} as {type(value).__name__}, not a mapping "
-            "(NUM-13, section 5.3.3)"
+            f"The model {name!r} records {key} as {type(value).__name__}, not a mapping "
+            "(NUM-13, section 5.3.3)."
         )
     return value
 
@@ -247,7 +247,7 @@ def bias_schedule(
     """
     if fine_step_V <= 0.0 or coarse_step_V <= 0.0:
         raise InvalidValueError(
-            f"the bias steps must be positive, got {fine_step_V} V and {coarse_step_V} V"
+            f"The bias steps are {fine_step_V} V and {coarse_step_V} V. They must be positive."
         )
     magnitude = abs(target_V)
     if magnitude == 0.0:
@@ -266,7 +266,7 @@ def bias_schedule(
 def ramp_schedule(steps: int) -> tuple[float, ...]:
     """Return ``(1/n, 2/n, ..., 1)``, the fractions of a linear ramp."""
     if steps < 1:
-        raise InvalidValueError(f"a ramp needs at least one step, got {steps}")
+        raise InvalidValueError(f"A ramp needs at least one step. It has {steps}.")
     return tuple((index + 1) / steps for index in range(steps))
 
 
@@ -342,10 +342,10 @@ def transfer(
 
     if previous.space.mesh is not mesh:
         raise TransferError(
-            "a transfer between rungs must stay on one mesh; NUM-19 allows the mesh to be "
-            "adapted between rungs, but interpolating a solution onto a different mesh is a "
-            "point evaluation that returns a plausible number outside the source domain "
-            "rather than raising, so that path is not taken implicitly"
+            "A transfer between rungs must stay on one mesh. The mesh can be adapted between "
+            "rungs (NUM-19). But a solution interpolated onto a different mesh is a point "
+            "evaluation. It returns a plausible number outside the source domain rather than "
+            "raising, so that path is not taken implicitly."
         )
 
     source = _fields_of(previous.model)
@@ -356,8 +356,8 @@ def transfer(
     if not shared:
         raise TransferError(
             f"{previous.model.name!r} and {model.name!r} share no field at the same "
-            f"discretisation ({sorted(source)} against {sorted(target)}), so there is nothing to "
-            "warm-start from; solve the next rung cold instead of pretending otherwise"
+            f"discretisation ({sorted(source)} against {sorted(target)}). There is nothing to "
+            "warm-start from. Solve the next rung cold instead."
         )
 
     space = model.space(mesh, boundaries)
@@ -417,7 +417,7 @@ def run_ladder(
         If the ladder is empty.
     """
     if not rungs:
-        raise InvalidValueError("a continuation ladder needs at least one rung")
+        raise InvalidValueError("A continuation ladder needs at least one rung.")
 
     previous: ModelSolution | None = initial
     records: list[RungResult] = []
@@ -462,7 +462,7 @@ def run_ladder(
         except Exception:
             # Re-raised unchanged: the gate's diagnostic names field and location.
             logger.error(
-                "continuation failed on rung %r (stage %d, model %r)",
+                "The continuation failed on rung %r (stage %d, model %r).",
                 rung.name,
                 rung.stage,
                 rung.model.name,
@@ -495,7 +495,7 @@ def run_ladder(
         previous = solution
 
     if previous is None:  # pragma: no cover - the empty ladder was refused above
-        raise InvalidValueError("a continuation ladder needs at least one rung")
+        raise InvalidValueError("A continuation ladder needs at least one rung.")
     return LadderResult(
         solution=previous,
         rungs=tuple(records),
@@ -580,7 +580,8 @@ def default_ladder(  # noqa: C901, PLR0913
     if target is not None:
         if target not in targets:
             raise InvalidValueError(
-                f"the NUM-18 ladder ends at {' or '.join(targets)}, not at {target!r}"
+                f"The continuation ladder ends at {' or '.join(targets)}, not at {target!r} "
+                "(NUM-18)."
             )
         corrections_active = target == targets[0]
     if ground not in ELECTRODES:
@@ -590,22 +591,23 @@ def default_ladder(  # noqa: C901, PLR0913
     # charge nothing (QR-12).
     if fixed_charge_domain is not None and mesh.Materials(fixed_charge_domain).Mask().NumSet() == 0:
         raise InvalidValueError(
-            f"fixed_charge_domain={fixed_charge_domain!r} matches no material of the mesh; "
-            f"it carries {', '.join(sorted(set(mesh.GetMaterials())))}"
+            f"fixed_charge_domain={fixed_charge_domain!r} matches no material of the mesh. "
+            f"The mesh carries {', '.join(sorted(set(mesh.GetMaterials())))}."
         )
     if fixed_charge_field is not None and fixed_charge_C_m3 != 0.0:
         raise InvalidValueError(
             "default_ladder takes either fixed_charge_C_m3 (a uniform density) or "
-            "fixed_charge_field (a gridded one), not both: the ladder would ramp their sum and "
-            "the FR-25 manifest would record two charges, neither of which the solve carried"
+            "fixed_charge_field (a gridded one), not both. With both, the ladder ramps their "
+            "sum. The manifest then records two charges, neither of which the solve carried "
+            "(FR-25)."
         )
     if wall_potential_V != 0.0 and surface_charge_C_m2 != 0.0:
         raise InvalidValueError(
             f"default_ladder takes either wall_potential_V ({wall_potential_V}) or "
             f"surface_charge_C_m2 ({surface_charge_C_m2}) on {surface_charge_boundary!r}, not "
-            "both: the Poisson-Boltzmann rungs would hold that boundary at a Dirichlet zeta "
-            "while stage 4 ramped a surface charge onto it, which is two wall models for one "
-            "wall and converges on neither (NUM-18, QR-12)"
+            "both. With both, the Poisson-Boltzmann rungs hold that boundary at a Dirichlet "
+            "zeta while stage 4 ramps a surface charge onto it. That is two wall models for one "
+            "wall, and it converges on neither (NUM-18, QR-12)."
         )
 
     solids = dict(solid_permittivities or {})

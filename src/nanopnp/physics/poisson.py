@@ -45,8 +45,8 @@ def permittivity_flux(context: Context) -> Expression:
     permittivity = context.inputs.permittivity
     if permittivity is None:
         raise InvalidValueError(
-            "Poisson's stiffness needs the permittivity among the inputs; a context built "
-            "without the potential's test function holds none"
+            "Poisson's stiffness needs the permittivity among the inputs. A context built "
+            "without the potential's test function holds none."
         )
     return permittivity * context.ops.grad(context.trial.functions[POTENTIAL])
 
@@ -75,7 +75,7 @@ def _screening(context: Context) -> float:
     screening = context.inputs.screening
     if screening is None:
         raise InvalidValueError(
-            "a Boltzmann screening needs lambda_D^-2 among the inputs, as inputs.screening"
+            "A Boltzmann screening needs lambda_D^-2 among the inputs, as inputs.screening."
         )
     return screening
 
@@ -158,8 +158,8 @@ def surface_charge_region(mesh: Mesh, boundary: str) -> Expression:
     if region.Mask().NumSet() == 0:
         carried = ", ".join(sorted(set(mesh.GetBoundaries())))
         raise InvalidValueError(
-            f"surface_charge_boundary={boundary!r} matches no boundary of the mesh; it carries "
-            f"{carried}. A charge applied to nothing leaves the wall uncharged and the solve "
-            "converges (NUM-06, QR-12)"
+            f"surface_charge_boundary={boundary!r} matches no boundary of the mesh. The mesh "
+            f"carries {carried}. A charge applied to nothing leaves the wall uncharged, and the "
+            "solve converges (NUM-06, QR-12)."
         )
     return region
