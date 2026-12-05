@@ -107,8 +107,10 @@ molecule and the outline with a vertex selected; the volume; the palette open; a
 molecule's shot waits for its structure, which K1's state does not. The page to try, the static build, 19 MB,
 replays the answers one session froze (the tree, `trial`'s mesh, raster and outline, and the protein's outline)
 and is published privately beside the renders' digest (D9); its address is in the pull request's
-*Verification*. It answers only what one session asked: no probe at a new point, no new cut, no structure and
-no 3D field.
+*Verification*. The page published is a copy of the build with its frozen files renamed and the fetch mapped to
+match, as the host refuses `%` in a path and serves only listed extensions
+([REV-8.01-1](../../project/review/REV-8.01-1.md)). It answers only what one session asked: no probe at a new
+point, no new cut, no structure and no 3D field.
 
 ## The Colab route
 
