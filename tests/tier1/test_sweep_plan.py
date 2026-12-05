@@ -528,13 +528,13 @@ def test_ver36_a_plan_whose_recorded_identities_no_longer_match_is_refused(
 
     document["points"][1]["assignments"]["bias"] = {"__f__": (0.3).hex()}
     path.write_text(json.dumps(document), encoding="utf-8")
-    with pytest.raises(SweepPlanError, match=r"point 1 .* the plan was edited"):
+    with pytest.raises(SweepPlanError, match=r"point 1 .* The plan was edited"):
         read_plan(path)
 
     document = json.loads(text)
     document["hash"] = "0" * 64
     path.write_text(json.dumps(document), encoding="utf-8")
-    with pytest.raises(SweepPlanError, match="the plan was edited"):
+    with pytest.raises(SweepPlanError, match="The plan was edited"):
         read_plan(path)
 
 
@@ -578,7 +578,7 @@ def test_ver36_the_recorded_file_digests_round_trip_and_an_older_plan_is_refused
     document = json.loads(path.read_text(encoding="utf-8"))
     del document["files"]
     path.write_text(json.dumps(document), encoding="utf-8")
-    with pytest.raises(SweepPlanError, match=r"records no input file digests.*re-plan"):
+    with pytest.raises(SweepPlanError, match=r"records no input file digests.*Re-plan"):
         read_plan(path)
 
 

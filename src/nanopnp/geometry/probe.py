@@ -34,14 +34,17 @@ def probe_radius_profile(
     radii = np.asarray(radii_nm, dtype=np.float64)
     planes = np.asarray(z_nm, dtype=np.float64).reshape(-1)
     if positions.ndim != 3 or positions.shape[2] != 3:
-        raise InvalidValueError(f"positions have shape {positions.shape}, not (frames, atoms, 3)")
+        raise InvalidValueError(
+            f"The positions have the shape {positions.shape}, not (frames, atoms, 3)."
+        )
     frames, atoms, _ = positions.shape
     if frames == 0 or atoms == 0:
         raise InvalidValueError(
-            f"the probe needs at least one frame and one atom, got {positions.shape}"
+            f"The probe needs at least one frame and one atom. The positions have the shape "
+            f"{positions.shape}."
         )
     if radii.shape != (atoms,):
-        raise InvalidValueError(f"{radii.size} radii for {atoms} atoms")
+        raise InvalidValueError(f"There are {radii.size} radii for {atoms} atoms.")
     step = max(1, CHUNK_ELEMENTS // atoms)
     total = np.zeros(planes.size)
     for frame in range(frames):

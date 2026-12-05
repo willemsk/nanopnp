@@ -249,7 +249,9 @@ def region_edges(record: Stage5Region) -> dict[str, np.ndarray]:
     elif isinstance(record, RegionRecord):
         shape = build_region(record)
     else:
-        raise InvalidValueError(f"a region record of type {type(record).__name__} has no shape")
+        raise InvalidValueError(
+            f"A region record of the type {type(record).__name__} has no shape."
+        )
     found: dict[str, list[np.ndarray]] = {}
     for edge in shape.edges:
         if edge.name is None:
@@ -739,12 +741,13 @@ class DensityAtoms:
         spec = resolved.density
         if spec is None:
             raise InvalidValueError(
-                f"case {resolved.name!r} carries no density block", case_paths=("geometry.density",)
+                f"The case {resolved.name!r} carries no density block. Add geometry.density.",
+                case_paths=("geometry.density",),
             )
         if spec.atoms == "protonated":
             if protonation is None:
                 raise InvalidValueError(
-                    "the density smears the protonated atoms, and none are built",
+                    "The density smears the protonated atoms, and none are built.",
                     case_paths=("geometry.density.atoms",),
                 )
             table = ProtonationTable.read(Path(protonation.payload[PROTONATION_PAYLOAD]))
