@@ -1,7 +1,6 @@
 # WP7.16 hand-off
 
-**Step.** Implement: items 1 to 6 done and ticked, item 6 the compaction checkpoint; item 7, the `RUN` after the
-fixes, is next.
+**Step.** Implement: items 1 to 6 done and ticked; item 7's `RUN` handed back, its judgement next.
 
 **Done.**
 
@@ -10,7 +9,8 @@ fixes, is next.
 - `033b8b5` feat: assemble the solve on every core unless a count is pinned (WP7.16 item 4); `a74a98e` its tick.
 - `6f3a653` feat: deposit the union density's slabs on every core (WP7.16 item 5); `c6ccfae` its Outcome;
   `a1e2a08` its tick.
-- `1e5d445` docs: tick WP7.16 item 6. This note's commit.
+- `1e5d445` docs: tick WP7.16 item 6.
+- This note's commit: item 7's `RUN` handed back.
 
 **Measured.**
 
@@ -28,14 +28,14 @@ fixes, is next.
   concept; the changelog) name the deposit beside the assembly.
 - Item 2 showed the tube's two D2 limits met before any fix; items 3 and 4 were built anyway, each judged at item 7
   by D4 and D5 alone.
+- Item 7's `RUN` appends `walks`, as item 5 changed a callable (the plan's *The `RUN`s*).
 
 **Open.** None.
 
-**Next.** Hand back item 7's `RUN`, the plan's *The `RUN`s*, with `walks` appended because item 5 changed a
-callable:
-`G="$(git rev-parse --absolute-git-dir)/speedup"; M="uv run python -m nanopnp.validation.speedup"; $M tube --variant
-plain --variant fresh --variant untasked --out "$G/speed-up.json" > "$G/after.log" 2>&1; echo "exit $?" >>
-"$G/after.log"; $M walks --out "$G/speed-up.json" >> "$G/after.log" 2>&1; echo "exit $?" >> "$G/after.log"`.
-The helper after it reads `$G/after.log` and the record's `judgement`, `tube` and `walks`, judges D4 and D5
-(`git revert` of `c0f99c8` or `033b8b5` on a miss), writes item 7's Outcome, a `REV-7.16-<k>` for any cost still
-over, and commits with `land: yes`.
+**Next.** The main session gives the log `$G/after.log`. Read it (each part ends `exit <code>`) and the record
+`$G/speed-up.json`'s `judgement`, `tube` (variants `plain`, `fresh`, `untasked`) and `walks`. Judge D4 (`plain`
+against `fresh`, the held factorisation's saving against its 5 % limit) and D5 (`plain` against `untasked`), with
+`git revert` of `c0f99c8` (D4) or `033b8b5` (D5) on a miss; check `union_deposit` on 2WCD against 5 % and 1 s.
+Write item 7's Outcome under its line in `docs/plans/phase-7/wp7.16-the-speed-up.md`, a
+`docs/project/review/REV-7.16-<k>.md` for any cost still over, tick item 7, commit, and go on to item 8 (its
+`speedup.py` variant `pardiso`, then its `RUN`).
