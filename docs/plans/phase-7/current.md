@@ -1,22 +1,24 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.14 and WP7.18 merged, WP7.15 reviewed and awaiting its
-merge.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.15 and WP7.18 merged, WP7.16 planned and awaiting the
+plan's merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The trial of a second order of the solver's steps is reviewed and missed its first mark: the
-corrections switched on last, at the salt asked for, fail where a strongly charged tube meets the strongest salt,
-because the ions crowd past their room first. Today's order stays, and no result or stored number moves.
+**What changes.** The speed-up is planned. Each part of a solve now has a written limit, half, twice or a twentieth
+of its reference, set before anything is timed. The package times each part, keeps the solver's analysis of its
+matrix between steps, builds the equations on every core unless a count is set, and gives the requirement on a
+large solve seconds and gigabytes measured on the development machine, with a margin.
 
-**Cost.** Its review and the wait for the automatic checks, in the same carried session.
+**Cost.** One carried session, three to four agent hours and about three machine hours of timed runs; your touches
+are the plan's merge and the package's.
 
-**What could go wrong.** Nothing a user sees: the program's path is unchanged. Today's order fails three of the worked
-protein pore's extreme points, as the new one does; each is a review item.
+**What could go wrong.** A faster path could move a stored number: the fourteen check runs are run again and a change
+that moves one is undone. A part still over its limit becomes a review item. Intel's solver is not timed.
 
-**Your call.** The merge, after the review.
+**Your call.** The plan's merge.
 
 ## Position
 
@@ -37,18 +39,14 @@ protein pore's extreme points, as the new one does; each is a review item.
 - **WP7.11, the tolerances argued and the exports, is merged** ([its plan](wp7.11-the-tolerances-argued-and-the-exports.md);
   [the rulings](../../../specification/history/wp7.11-the-tolerances-argued-and-the-exports.md), RUL-7.11-1 to
   RUL-7.11-4): `nanopnp export` (FR-28); `wall_current_A`; NUM-16's and NUM-08's tolerances argued; VER-96, VER-97.
-- **WP7.12, the verification ledger, is merged and tagged (the next alpha of `v0.8.0`)** ([its plan](wp7.12-the-verification-ledger.md);
-  [the rulings](../../../specification/history/wp7.12-the-verification-ledger.md), RUL-7.12-1 to RUL-7.12-3):
-  the ledger (FR-45); VER-98, VER-99; REV-7.12-1 is open.
-- **WP7.13, the mesh-error estimate, is merged and tagged (the next alpha of `v0.8.0`)** ([its plan](wp7.13-the-mesh-error-estimate.md);
-  [the rulings](../../../specification/history/wp7.13-the-mesh-error-estimate.md), RUL-7.13-1, RUL-7.13-2):
-  `nanopnp mesh-error` (FR-46); VER-100.
-- **WP7.14, the refusals reworded, is merged and tagged (the next alpha of `v0.8.0`)** ([its plan](wp7.14-the-refusals-reworded.md);
-  [the rulings](../../../specification/history/wp7.14-the-refusals-reworded.md), RUL-7.14-1 to RUL-7.14-3):
-  FR-35's plain style; VER-88 (e).
-- **WP7.15, the continuation trial, is delivered and gets the next alpha of `v0.8.0` at its merge** ([its plan](wp7.15-the-continuation-trial.md);
-  [the rulings](../../../specification/history/wp7.15-the-continuation-trial.md), RUL-7.15-1, RUL-7.15-2): the
-  first mark missed at a tube's 5 M corners at −0.05 C/m², so NUM-18's ladder stands (its NOTE on the trial);
-  REV-283 is `fixed`, REV-7.15-1 to REV-7.15-3 are open.
-- **Next:** the author merges WP7.15; then WP7.16, the speed-up, is carried (`/np-carry wp 7.16`).
+- **WP7.12 to WP7.15 are merged and tagged (alphas of `v0.8.0`)**: [the ledger](wp7.12-the-verification-ledger.md)
+  (FR-45; REV-7.12-1 open), [the mesh-error estimate](wp7.13-the-mesh-error-estimate.md) (FR-46),
+  [the refusals reworded](wp7.14-the-refusals-reworded.md) (FR-35) and
+  [the continuation trial](wp7.15-the-continuation-trial.md), whose miss leaves NUM-18's ladder standing
+  (REV-7.15-1 to REV-7.15-3 open).
+- **WP7.16, the speed-up, is planned** ([its plan](wp7.16-the-speed-up.md);
+  [the rulings](../../../specification/history/wp7.16-the-speed-up.md), RUL-7.16-1 to RUL-7.16-3): the limits, QR-07's
+  whole solve on the development container, the assembly on every core unless a count is set.
+- **Next:** `/np-plan wp 7.16 review`, the self-check run already; then the author merges the plan's pull request, and
+  `/np-carry wp 7.16` builds it on Opus 5.5 at high effort. WP7.17, the close, follows.
 - **Waiting on the author, later:** the paper's figure data (the close).

@@ -1,9 +1,8 @@
 # WP7.16 — The speed-up
 
-**Status: draft, not yet a plan.** Drafted on 5 December 2026, on `e715582`, under `/np-carry`, by Fable 5.2 at high
-effort: the grounding and the drafted decisions, three of them the author's and not yet ruled (Q1 to Q3 below). The
-helper that follows records the rulings and writes the rest. It inherits WP49's cost study and its harness, WP56's
-measure of the tube (REV-156) and WP6.14's and WP6.15's measures of the direct solve.
+**Status: planned, not started.** Drafted on 5 December 2026, on `e715582`, under `/np-carry`, by Fable 5.2 at high
+effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. It inherits WP49's cost
+study and its harness, WP56's measure of the tube (REV-156) and WP6.14's and WP6.15's measures of the direct solve.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
@@ -11,55 +10,53 @@ are pointers, and where this plan and the specification disagree, the plan is wr
 ## In brief
 
 **What changes.** A solve is slow: a plain tube of sixteen thousand cells took thirteen minutes when it was last
-timed, most of it spent building the equations on one processor core, not solving them. This package writes down,
-before it times anything, how large each part of a solve may be; then it times each part, and makes two changes
-where a part is over its limit: the linear solver keeps the analysis of its matrix between steps where today it
-repeats it, and the equations are built on several cores. It times seven smaller costs an earlier review named, and
-one solve of a million unknowns, with the solver the program ships and with Intel's, which a user may add. The
-requirement that such a solve takes "acceptable" time gets seconds and gigabytes in place of that word. No factor
-is promised.
+timed, most of it spent building the equations on one processor core. This package has written down, before timing
+anything, how large each part of a solve may be; it then times each part and makes two changes where a part is over
+its limit: the solver keeps the analysis of its matrix between steps where today it repeats it, and the equations
+are built on every core unless a count is set. It times seven smaller costs an earlier review named, and one whole
+solve of a million unknowns. The requirement that such a solve takes "acceptable" time gets seconds and gigabytes
+on the development machine in place of that word. No speed factor is promised. Intel's solver is not timed: its
+install was not allowed.
 
-**Cost.** One carried session, three to four agent hours and about four machine hours of timed runs; your touches
-are three answers and two merges.
+**Cost.** One carried session, three to four agent hours and about three machine hours of timed runs; your touches
+are the three answers given and two merges.
 
-**What could go wrong.** A faster path could move a result. Trials on small problems gave the same numbers to the
-last digit; the thirteen stored check runs are all run again, and a change that moves one is undone. Keeping the
-analysis could need more memory at a million unknowns: it is measured, and the change is dropped if the peak
-grows by more than a tenth. A part still over its limit afterwards becomes a review item.
+**What could go wrong.** A faster path could move a result. Small trials gave the same numbers to the last digit;
+the fourteen stored check runs are run again, and a change that moves one is undone. Keeping the
+analysis could need more memory: it is measured on the tube before the large solve, and the change is dropped if
+the peak grows by more than a tenth. A part still over its limit afterwards becomes a review item.
 
-**Your call.** Three answers, asked before this plan is finished: the limits, what the requirement promises, and
-whether a plain run takes every core.
+**Your call.** None: you answered the three questions. Merging the plan approves it.
 
 ## Execution brief
 
-Scope: the phase plan's entry for WP7.16, each cost measured against a threshold this plan registers before any
-timed run (§8.2.50 AZ6; §8.2.12 M2; §8.1's Phase 7 gate; RUL-P7.1-8), each one over it fixed or carried, and QR-07's
-seconds and gigabytes (§8.2.53 BC12). It owns REV-60, REV-156, REV-171, REV-281 and REV-282. No new requirement
-identifier (the phase plan's verification row). Depends on WP7.15 merged; no other stream.
+**Scope.** The phase plan's entry for WP7.16: each cost measured against a limit registered here before any timed
+run, each one over it fixed or carried (§8.2.50 AZ6; §8.2.12 M2; RUL-P7.1-8), and QR-07's seconds and gigabytes
+(§8.2.53 BC12). It owns REV-60, REV-156, REV-171, REV-281 and REV-282. No new identifier. The plan's commit amends
+QR-07's row and NOTE (RUL-7.16-2).
 
-Constraints: no backend swap (§8.2.24 Z6); no compiler, source build or JIT on the end-user path (CON-07); no
-closed-source component on the default path (CON-08); VER-62 at 10⁻⁸ and a miss reverted (G10); the weak forms
-written once (QR-13).
+**Dependencies.** WP7.15, merged at `e715582`. No other stream.
+
+**Constraints.** No backend swap (§8.2.24 Z6); no compiler or JIT on the end-user path (CON-07); no closed component
+on the default path (CON-08); VER-62 at 10⁻⁸, a miss reverted (G10); the weak forms written once (QR-13).
 
 ### Decisions
 
-Drafted. A row marked **the author's** waits for its ruling; its *Choice* is the recommendation.
-
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. The costs, their cases and the harness | A new `src/nanopnp/validation/speedup.py`, run as `uv run python -m nanopnp.validation.speedup <leg>`, each timed run in a fresh child process, writing `docs/project/speed-up.json` with `environment_record`'s block per leg. Legs: `tube`, session 03's case at `numerics.mesh: {maxh_nm: 0.175, wall_h_nm: 0.175}` (16,562 cells), its solve split into the Jacobian's assembly, the residual, the linear solve and the rest, with each rung's seconds per Newton step; `walks`, REV-171's seven callables on the quick-start and 2WCD walks and the reference sweep's plan; `step`, one Newton step of the same case at `0.068` (108,512 cells, about 10⁶ unknowns) per solver; `whole`, that case's whole solve. No timer enters production code | WP49's harness and record are the precedent (`validation/costs.py`); the tube is REV-156's; QR-07 names the size. Decided by the plan |
-| D2. The thresholds, registered here before any timed run | **The author's (Q1).** On the tube, as a plain run gives it: building the equations (the Jacobian's assembly and the residual) at most **50 %** of the solve stage's seconds; a Newton step of a rung of NUM-18's stages 7 to 9 at most **2 times** a step of its stage-6 rung; each smaller cost, the symbolic analysis that a held factorisation saves and each of REV-171's seven, at most **5 %** of its solve stage, walk or plan, and counted over only above 1 s | Recorded before any of this package's runs (WP56): 72.5 % (473 s and 74 s of 754 s), 3.1 to 4.2 times (17.6 to 24.1 s against 5.7 s), the saving unmeasured. 5 % is WP49's mark for a build cost. AZ6; RUL-P7.1-8 |
-| D3. What a fix may be | Four, and no other: the held factorisation (D4), the threaded assembly (D5), `ops.compile` on an integrand a profile shows uncompiled, and a change inside one of REV-171's seven callables. A cost still over its threshold after them is carried as `REV-7.16-<k>` with its timings | M2: a fix too large for the package is carried. Decided by the plan |
-| D4. The held factorisation (REV-60) | `numerics/linear.py:UmfpackSolver` keeps the inverse it built and calls its `Update()` when it is handed the same matrix object and free set again; any other call builds a new one. Adopted where its saving on the tube is over D2's 5 % and its marks hold: each direction within 10⁻¹² of a fresh factorisation's, and the tube's peak resident memory at most 1.10 times the peak before | The reference reused its sparsity pattern (NUM-21's NOTE). Measured: bitwise equal on a probe (Grounding). Decided by the plan |
-| D5. The threaded assembly (REV-282) | `solve/stage.py:SolveStage.run` runs its ladder inside NGSolve's task manager, its count set by `SetNumThreads` to the count the run was pinned to. Adopted where the Jacobian's assembly and the residual together take at most two thirds as long on four threads as on one, on the tube. **The author's (Q3):** with no count pinned, the task manager takes every core, as the linear algebra does today; a sweep's member and a workbench run keep their pinned count. `Compile(realcompile=True)` is not tried | Measured: a threaded Jacobian and residual equal the serial ones bitwise, and NGSolve ignores `OMP_NUM_THREADS` (Grounding). CON-07 rules out the compiler. `threads_per_solve` and `--threads` exist |
-| D6. The solve at 10⁶ unknowns and QR-07 | **The author's (Q2).** `step` times one cold Newton step with UMFPACK, and with PARDISO where `uv run --with mkl` loads it, one child each; `whole` times the whole solve after the fixes, four threads, with a budget of 6,000 s. QR-07 then reads: the whole solve of that case completes within 1.25 times the measured seconds and 1.10 times the measured peak, each rounded up to two figures, on the machine named by its processor, cores and memory; measured again at each phase's close, recorded and not gated. PARDISO adds no dependency and no lock entry; `docs/guide/` says how a user registers it where it loads | BC12: the package sets the numbers on a named machine. The margins are argued before the number: two runs of one step differ by 9 % (47.3 and 51.5 s), a file's time by up to 20 %, a peak by under 1 % (6,171 and 6,139 MiB). CON-08; REV-281 |
-| D7. A moved number | None is expected. The land's push gate walks two of VER-62's seven; this package also runs the other five and VER-80's seven once after its last fix, since a fix is on every solve's path. A fix that moves a pin beyond 10⁻⁸ is reverted | AZ6; G10. Decided by the plan |
-| D8. Lanes | Serial | The held factorisation and the threaded assembly write disjoint files, about 25 minutes each: 50 minutes serial against 40 in lanes, under the 30 minutes asked. The timed runs hand back a `RUN`, which no lane may (point 5). Ruled by the author (RUL-p722-1) and decided by the plan |
+| D1. The harness | `validation/speedup.py`, each timed run a fresh child process, its record `docs/project/speed-up.json`. Legs: `tube`, REV-156's case at 0.175 nm, 16,562 cells, `before` the fixes, then `plain`, `fresh` (an inverse built anew each call) and `untasked` (no task manager); `walks`, REV-171's seven on the quick-start and 2WCD walks and the reference sweep's plan; `whole`, the case at 0.068 nm, 108,512 cells. No timer in production code | WP49's harness; REV-156's case; QR-07's size. Decided by the plan |
+| D2. The limits, registered before any timed run | On the tube as a plain run gives it: the Jacobian's assembly and the residual at most **50 %** of the solve stage; a Newton step of each rung of NUM-18's stages 7 to 9 at most **2 times** a step of `6-flow`; the held factorisation's saving, against the solve stage, and each of REV-171's seven, against its walk or the plan, at most **5 %**, a cost under 1 s never over. Predicted: the first over before the fixes (72.5 %) and near 50 % after; the second over (3.1 to 4.2), which no fix targets, so carried; the rest under | WP56's numbers (Grounding). Ruled by the author, "Half, twice, a twentieth" (RUL-7.16-1) |
+| D3. What a fix may be | The held factorisation (D4), the threaded assembly (D5), `ops.compile` on an integrand a profile shows uncompiled, and a change inside one of REV-171's seven. A cost still over its limit is carried as `REV-7.16-<k>` with its timings | M2. Decided by the plan |
+| D4. The held factorisation (REV-60) | `UmfpackSolver` keeps its inverse and calls `Update()` when handed the same matrix and free set again; any other call builds anew. Adopted where `fresh`'s linear seconds less `plain`'s exceed 5 % of `fresh`'s solve stage, `plain`'s peak is at most 1.10 times `fresh`'s, and the tube's quantities agree within 10⁻⁸ relative; otherwise reverted | NUM-21's NOTE: the reference reused its pattern. Decided by the plan |
+| D5. The threaded assembly (REV-282) | `SolveStage.run` runs its ladder inside NGSolve's task manager, on the count the run was pinned to, and **on every core where none was**. Adopted where `plain`'s Jacobian and residual seconds are at most two thirds of `untasked`'s, its solve stage is shorter, and the quantities agree within 10⁻⁸; otherwise reverted. `Compile(realcompile=True)` is not tried | CON-07. Ruled by the author, "Every core unless a count is set" (RUL-7.16-3); the rest decided by the plan |
+| D6. The whole solve and QR-07 | `whole` times the case at 108,512 cells after the fixes, a plain run, within 10,800 s. QR-07 reads its run's seconds times 1.25 and peak times 1.10, each rounded up to two figures, on the development container named by processor, cores and memory; measured again at each phase's close, recorded and not gated. PARDISO is not timed: the command that adds `mkl` was refused and the author has not allowed it; REV-281 stays open on that part | Two runs of one step differ by 9 %, a peak by under 1 % (Grounding). Ruled by the author, "The timed solve on the development machine, with a margin" (RUL-7.16-2); PARDISO's part decided by the plan |
+| D7. A moved number | None is expected. After the last fix the fourteen walks of VER-62 and VER-80 run once; a fix that moves a pin beyond 10⁻⁸ is reverted | AZ6; G10. Decided by the plan |
+| D8. Lanes | Serial | Two fixes of about 25 minutes each save under the 30 minutes asked; the timed runs are `RUN` hand-backs, which no lane makes. Ruled by the author (RUL-p722-1); decided by the plan |
 
 ### Grounding
 
-Verified at `e715582`, NGSolve 6.2.2608, on the development container: 4 cores, Intel Xeon at 2.30 GHz, 15 GiB.
-No cost was timed.
+Verified at `e715582`, NGSolve 6.2.2608, on the development container: 4 cores, Intel Xeon at 2.30 GHz, 15 GiB;
+the second helper's facts read at `e2f8a59`, the same code. No cost was timed.
 
 **D1**
 
@@ -82,6 +79,18 @@ No cost was timed.
 - `tests/tier1/test_cost_study.py` is gone (outside the test scope); `costs.py` has no test.
 - `docs/project/modularity-layering.yaml` holds `validation → api`, `→ io`, `→ core` as static rows; `speedup.py`
   imports `validation.costs`, `io` and, inside functions, `api`.
+- `costs.py:_run_child(arguments)` runs only `-m nanopnp.validation.costs`; `_quickstart_case`, `_charged_case`
+  (example 06's preparation of 2WCD) and `_peak_rss_mb` (`RUSAGE_SELF`'s `ru_maxrss`) are private.
+- `instrument` replaces another module's import only of a function (`not isinstance(raw, type)`), so a class is
+  timed through a method. `NondimensionalCoefficients` is `physics/coefficients.py`'s frozen dataclass, built for a
+  state by `physics/coupled_model.py:CoupledModel.coefficients`; `physics/pb.py:solve_pb_recorded` adds
+  `screened_residual(...)` to its `ngs.BilinearForm(space)`, and `physics/single_field.py` calls it too.
+- `Session.run` returns `pipeline/run.py:RunResult`: `.quantities` is stage 11's summary,
+  `.artefacts["solve"].summary` the ladder's (`rungs`; `mesh` with `elements`), `.stages` each
+  `StageRecord.seconds`. No summary holds a count of unknowns.
+- `sweep/plan.py:plan_from_document(path)` builds a sweep's plan, its meshes checked.
+- `docs/guide/running.md`, *Threads and cost*, says NGSolve and the linear algebra use every core unless told
+  otherwise, and links `cost-study.json`.
 
 **D2**
 
@@ -115,6 +124,9 @@ No cost was timed.
 - `LinearSolver` is the protocol an installed package's solver meets through `SOLVERS` (door `solver`); its
   `solve` signature does not change.
 - `tests/tier1/test_linear_solver.py` holds the solvers' tests on its `slab` fixture.
+- `damped_newton` hands one `freedofs` object to every call; `SOLVERS.register("umfpack", UmfpackSolver)` makes
+  `create_solver` build an instance per Newton solve, so a held inverse lives one Newton solve.
+- Its `slab` is `SlabGeometry(width_nm=8λ_D).generate(maxh_nm=λ_D/3)` at 0.1 M, boundaries `wall` and `bulk`.
 
 **D5**
 
@@ -130,6 +142,13 @@ No cost was timed.
   `threads_per_solve`, 1 by default). The gate and CI pin the three variables to 1, so their solves stay serial.
 - `SolveStage.run` is what `nanopnp run`, `Session.run`, a sweep's member and the workbench reach; a caller of
   `model.solve` or `run_ladder` alone gets no task manager.
+- `solve/stage.py` imports `ngsolve` inside its functions already; `run` calls `run_ladder(prepared, ...)` once,
+  after `ladder(...)` and `_warm(...)`.
+- `tests/tier1/test_kernel.py:_coupled_state(mesh)` returns `epnp-ns`'s model, its five-field space and a smooth
+  state, on the fixture `CylinderGeometry(radius_nm=2.0, length_nm=4.0).generate(maxh_nm=0.4)`;
+  `model.residual_form(space, AXISYMMETRIC)` is added to a `BilinearForm` (`test_physics_models.py`). A sibling
+  imports it as `tests/tier2/test_term_effects.py` imports `test_axis_weight_order`.
+- FR-25's record, `summary["threads"]` and `io/runs.py:RunRecord.threads`, stays `None` for an unpinned run.
 
 **D6**
 
@@ -141,18 +160,139 @@ No cost was timed.
   ADR-001's row carry "read and not run".
 - `knowledge/06-numerics-fem/06-linear-solvers.md` §6.1: a stand-in five-field matrix of 1.04 × 10⁶ unknowns
   factorises in 41.1 s at 6,171 MB on another machine; no solve of the model at that size is recorded.
+- Appendix A's coverage paragraph counts QR-07 among the 20 requirements of "none yet".
+- The margins' noise: `06-linear-solvers.md` §6.2 and §6.3 give one 3D step under UMFPACK, the same machine, at
+  51.5 s and 47.3 s, 9 % apart, peaking at 6.00 GiB and 6,139 MiB, under 1 % apart.
+- `.claude/skills/np-ship/phase.md`, step 1, runs the end-of-phase report's numbers again on the close's tree.
 
 **D7**
 
 - VER-62's walks are `test_ver62_*` in `tests/tier2/test_examples_0*.py`, five of the seven and VER-80's guards
   `nightly`; `tests/tier1/test_stability_golden.py` tests the comparison itself.
 
+### Implementation details
+
+**Item 1, the harness.** In `costs.py`, `_run_child` becomes `run_child(arguments, *, module="nanopnp.validation.costs",
+environment=None, timeout_s=None)`, a `subprocess.TimeoutExpired` raised as `CostStudyError` naming the budget;
+`_quickstart_case`, `_charged_case` and `_peak_rss_mb` lose their underscore; all four join `__all__`.
+
+`speedup.py`, run as `python -m nanopnp.validation.speedup {tube,walks,whole} [--variant V ...] [--repository P]
+[--out F]`, children `_solve <case> <store> <variant>`, `_walk <case> <store>` and `_plan <sweep>`. Constants, the
+registered limits first: `BUILDING_SHARE = 0.50`, `STEP_RATIO = 2.0`, `SMALL_SHARE = 0.05`, `SMALL_FLOOR_S = 1.0`,
+`ASSEMBLY_RATIO = 2 / 3`, `HELD_PEAK_RATIO = 1.10`, `QUANTITY_RTOL = 1e-8`, `WHOLE_BUDGET_S = 10_800`,
+`QR07_TIME_MARGIN = 1.25`, `QR07_PEAK_MARGIN = 1.10`; `TUBE_CASE` (the session's case), `TUBE_MESH_NM = 0.175`,
+`WHOLE_MESH_NM = 0.068`, `SWEEP = Path("docs/sweeps/phase1-reference.sweep.yaml")`,
+`RECORD_PATH = Path("docs/project/speed-up.json")`;
+
+- `TUBE_CATEGORIES`: `jacobian` `ngsolve.BilinearForm.AssembleLinearization`, `residual`
+  `ngsolve.BilinearForm.Apply`, `linear` `nanopnp.numerics.linear.UmfpackSolver.solve`;
+- `REV171`: `enforce_spacing` `nanopnp.geometry.contour.enforce_spacing`, `locate`
+  `nanopnp.charge.deposit.locate`, `union_deposit` `nanopnp.density.union.deposit`, `reduce_map`
+  `nanopnp.symmetry.reduce.reduce_map`, `pb_form` `nanopnp.physics.pb.screened_residual`, `coefficients`
+  `nanopnp.physics.coupled_model.CoupledModel.coefficients`, `corrections`
+  `nanopnp.materials.corrections.load_corrections`.
+
+A tube or whole case is `substitute(read_case(TUBE_CASE, model=CaseDocument), {"name": f"speedup-{nm}",
+"numerics.mesh": {"maxh_nm": nm, "wall_h_nm": nm}})` through `dump_case`. Every `tube` and `whole` child runs with
+`costs.THREAD_VARIABLES` removed from its environment, a plain run; each gets its own temporary store,
+`Session(store, write=False).run(Case.load(case))`.
+
+`_solve`: `before` and `plain` replace nothing; under `fresh`, `UmfpackSolver.solve` is first replaced by today's body, `correction.data =
+matrix.Inverse(freedofs, inverse="umfpack") * rhs`; under `untasked`, `nanopnp.solve.stage._task_manager` by
+`contextlib.nullcontext`, refused as `CostStudyError` where the name is absent. Then a wrapper on
+`UmfpackSolver.solve` appends `{"unknowns": matrix.height, "seconds": ...}` per call, and `instrument` times
+`SOLVE_RUN` (group `stage-total`) and `TUBE_CATEGORIES` within it. It emits `wall_s`, `solve_s`, `peak_mb`,
+`totals`, `linear_calls`, `cells` (the summary's `mesh.elements`), `rungs` (each `rung`, `stage`, `seconds`,
+`newton.iterations`) and the float `quantities`.
+
+A variant's entry, `check_stage_total` passing first: `building_share = (jacobian + residual) / solve_s`;
+`step_ratio`, the largest per-step seconds of a rung of stage 7, 8 or 9 over `6-flow`'s; each with `over`.
+`judgement`, once `plain`, `fresh` and `untasked` are held: `held_saving = (fresh.linear − plain.linear) /
+fresh.solve_s`, `held_peak = plain.peak_mb / fresh.peak_mb`, `assembly_ratio = (plain.jacobian + plain.residual) /
+(untasked.jacobian + untasked.residual)`, the largest relative difference of `plain`'s quantities from each
+other's, and `adopt_held` and `adopt_threads` by D4 and D5.
+
+`walks`: `_walk` on `costs.quickstart_case` and `costs.charged_case`, timing `SOLVE_RUN` and each `REV171` but
+`corrections`, emitting `wall_s` and `totals`; `_plan` times `corrections` within
+`plan_from_document(repository / SWEEP)`, emitting its `wall_s`. Each cost's entry: `seconds`, `share` of its
+walk's or the plan's `wall_s`, `over = seconds > SMALL_FLOOR_S and share > SMALL_SHARE`.
+
+`whole`: `_solve` at `WHOLE_MESH_NM`, variant `plain`, `timeout_s=WHOLE_BUDGET_S`; its entry adds `factorisation`,
+the largest `unknowns` with its first call's seconds and the median of the later ones, `machine` (`/proc/cpuinfo`'s
+first `model name`, else `platform.processor()`; `os.cpu_count()`; `os.sysconf("SC_PAGE_SIZE") *
+os.sysconf("SC_PHYS_PAGES")` in GiB) and `qr07`: `wall_s × 1.25` and `peak_mb / 1024 × 1.10` GB, each rounded up
+to two significant figures.
+
+The record is `{"environment": {leg: costs.environment_record()}, "limits": {...}, "tube": {variant: entry},
+"judgement": {...}, "walks": {"quickstart", "2wcd", "plan"}, "whole": {...}}`, merged into an existing `--out` as
+`costs.main` does.
+
+**The `RUN`s.** `G="$(git rev-parse --absolute-git-dir)/speedup"; mkdir -p "$G"`; then `M="uv run python -m
+nanopnp.validation.speedup"`:
+
+- item 2: `$M tube --variant before --out "$G/speed-up.json" > "$G/before.log" 2>&1 && $M walks --out
+  "$G/speed-up.json" >> "$G/before.log" 2>&1`;
+- item 7: `$M tube --variant plain --variant fresh --variant untasked --out "$G/speed-up.json" > "$G/after.log"
+  2>&1`, with `$M walks` appended where item 5 changed a callable;
+- item 8: `CONTRIBUTING.md`'s *Updating a dependency*, step 2's eight files in the checkout, in a subshell with its
+  exports, to `$G/walks.log`; then `$M whole --out "$G/speed-up.json" > "$G/whole.log" 2>&1`.
+
+**Item 3.** `UmfpackSolver.__init__` sets `_matrix`, `_freedofs` and `_inverse` to `None`. `solve`: where
+`_inverse is not None and matrix is self._matrix and freedofs is self._freedofs`, `self._inverse.Update()`;
+otherwise `self._inverse = matrix.Inverse(freedofs, inverse=self.name)` and the two held; then `correction.data =
+self._inverse * rhs`. Test on `slab`: `ngs.H1(slab, order=2, dirichlet="wall|bulk")`, the form `(grad(u) * grad(v)
++ sinh(u) * v) * dx`, a state `Set(sin(x))`, then `Set(2 * sin(x))`; the residual by `Apply`, the matrix by
+`AssembleLinearization`.
+
+**Item 4.** `solve/stage.py:_task_manager()`, a context manager: `count = _threads() or os.cpu_count() or 1`,
+`ngs.SetNumThreads(count)`, then `with ngs.TaskManager(): yield count`. `run` wraps its `run_ladder(...)` call in
+it alone.
+
 ### Work items
 
-To be written by the helper that follows, from the rulings. In outline: the harness and its registered constants;
-a `RUN` of `tube` and `walks` before any fix; the fixes D3 allows, each with its test; a `RUN` of `tube`, `step`,
-`whole` and the nightly walks after them; QR-07, NUM-21's NOTEs, the review items, the knowledge and the changelog.
+- [ ] 1. `src/nanopnp/validation/costs.py`, `src/nanopnp/validation/speedup.py`: the harness with its registered
+  limits (D1, D2); done when the code and review say so and `uv run python -m nanopnp.validation.speedup --help`
+  runs. **Executor:** main
+- [ ] 2. The `RUN` before any fix: `tube --variant before` and `walks` (D1, D2); done when the record holds both
+  legs and this item's Outcome tables each cost against its limit. **Executor:** main
+- [ ] 3. `src/nanopnp/numerics/linear.py`, `tests/tier1/test_linear_solver.py`: the held factorisation (D4); done
+  when `tests/tier1/test_linear_solver.py` and `tests/tier1/test_newton.py` pass. **Executor:** main
+- [ ] 4. `src/nanopnp/solve/stage.py`, `tests/tier1/test_threaded_assembly.py`: the threaded assembly (D5;
+  RUL-7.16-3); done when `tests/tier1/test_threaded_assembly.py` passes. **Executor:** main
+- [ ] 5. A fix inside one of REV-171's seven that item 2 shows over, with its test where the test scope holds it,
+  or none (D3); done when the code and review say so. **Executor:** main
+- [ ] 6. Compaction checkpoint. **Executor:** main
+- [ ] 7. The `RUN` after the fixes: `tube` in `plain`, `fresh` and `untasked`; D4 and D5 judged, a fix that misses
+  reverted with `git revert`, a cost still over its limit a `docs/project/review/REV-7.16-<k>.md` with its timings
+  (D2 to D5); done when the code and review say so and the land's push gate passes. **Executor:** main
+- [ ] 8. The `RUN` on the final code: the eight walk files of `CONTRIBUTING.md`'s step 2, then `whole` (D6, D7);
+  done when each walk holds its pin and `whole` is recorded. A run over its budget or killed is a review item put to
+  the author before the merge (RUL-P7.1-8). **Executor:** main
+- [ ] 9. The records: `docs/project/speed-up.json` from `$G`; QR-07's numbers and machine, its matrix row and the
+  coverage paragraph (RUL-7.16-2); where D5 is adopted, QR-07's NOTE on threads (RUL-7.16-3);
+  `docs/guide/running.md`, *Threads and cost*; `.claude/skills/np-ship/phase.md`'s step 1 running `whole` again;
+  a concept `knowledge/06-numerics-fem/the-speed-up.md` and §6.1 of `06-linear-solvers.md`; a note in
+  `knowledge/log.d/`; `changelog.d/wp7.16.md`; REV-60, REV-156, REV-171 and REV-282 `fixed` with their
+  measures, REV-281 open on PARDISO alone; the phase plan's live line and `current.md`; done when the code and
+  review say so and `uv run just docs` passes. **Executor:** main
+
+### Verification
+
+| Test | Tier | Identifiers | Oracle | Tolerance |
+|---|---|---|---|---|
+| `tests/tier1/test_linear_solver.py::test_num21_a_held_factorisation_solves_with_the_new_values` | 1 | NUM-21 | One held `UmfpackSolver` against a fresh one for each call: (a) the same matrix after its values change; (b) another matrix; (c) another free set | 10⁻¹² relative, max norm (D4) |
+| `tests/tier1/test_threaded_assembly.py::test_the_threaded_assembly_writes_the_serial_jacobian_and_residual` | 1 | none | `_coupled_state`'s five-field form: `mat.AsVector()` and the residual inside `_task_manager()` at 4 threads (`OPENBLAS_NUM_THREADS` set by `monkeypatch`) against outside it | 10⁻¹² relative; measured 0.0 |
+| `tests/tier1/test_threaded_assembly.py::test_the_assembly_takes_the_pinned_count_or_every_core` | 1 | none | `ngs.GetNumThreads()` inside `_task_manager()`: 2 when pinned to 2; `os.cpu_count()` unpinned; 1 after it | exact |
+| The eight walk files, item 8 | 2 | VER-62; VER-80 | Each of the fourteen walks against its pin, the reference environment | 10⁻⁸ (G10) |
+
+The harness is outside the test scope (N1).
+
+### Out of scope
+
+PARDISO's timing: the command that adds `mkl` was refused, and REV-281 stays open on it for the close, WP7.17,
+which runs it where the author allows the command or carries it. A cost still over its limit: its `REV-7.16-<k>`, which the close,
+WP7.17, places. A compiled C++ form: CON-07.
 
 ### Open questions
 
-Q1 to Q3, put to the author with this draft (the hand-off note holds them verbatim).
+None: the author ruled D2, D5 and D6 (RUL-7.16-1 to RUL-7.16-3).
