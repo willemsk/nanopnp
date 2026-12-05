@@ -1,6 +1,6 @@
 # WP7.16 — The speed-up
 
-**Status: in progress; items 1 and 2 done; amended at the build on 5 December 2026 to time PARDISO and resolve REV-281
+**Status: in progress; items 1 to 3 done; amended at the build on 5 December 2026 to time PARDISO and resolve REV-281
 (RUL-7.16-4).** Drafted on 5 December 2026, on `e715582`, under `/np-carry`, by Fable 5.2 at high
 effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. It inherits WP49's cost
 study and its harness, WP56's measure of the tube (REV-156) and WP6.14's and WP6.15's measures of the direct solve.
@@ -306,7 +306,7 @@ it alone.
   > 7 to 9 cost 1.17 to 1.50 times a step of `6-flow`, against the 3.1 to 4.2 WP56 measured, so no rung is carried
   > for D2's second limit. Items 3 and 4 go on, each judged at item 7 by its own rule (D4, D5), and item 5 takes
   > `union_deposit`.
-- [ ] 3. `src/nanopnp/numerics/linear.py`, `tests/tier1/test_linear_solver.py`: the held factorisation (D4); done
+- [x] 3. `src/nanopnp/numerics/linear.py`, `tests/tier1/test_linear_solver.py`: the held factorisation (D4); done
   when `tests/tier1/test_linear_solver.py` and `tests/tier1/test_newton.py` pass. **Executor:** main
 - [ ] 4. `src/nanopnp/solve/stage.py`, `tests/tier1/test_threaded_assembly.py`: the threaded assembly (D5;
   RUL-7.16-3); done when `tests/tier1/test_threaded_assembly.py` passes. **Executor:** main
