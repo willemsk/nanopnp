@@ -639,7 +639,15 @@ def case_path_findings(
 STYLE_LEFT_OUT: tuple[str, ...] = ("gui/",)
 """The paths whose texts the style check leaves out: the workbench's, until its polish pass."""
 
-STYLE_EXEMPT: dict[str, str] = {}
+_REFUSE_FRAGMENT = (
+    "each raise passes refuse() the middle of a sentence, which refuse() opens with the "
+    "expression and closes with its full stop, so the fragment has neither"
+)
+
+STYLE_EXEMPT: dict[str, str] = {
+    "io/expressions.py:_admit: capital": _REFUSE_FRAGMENT,
+    "io/expressions.py:_admit: stop": _REFUSE_FRAGMENT,
+}
 """The texts that must break a counted rule of the style, keyed ``path:function: rule``, each with
 its reason."""
 
