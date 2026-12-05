@@ -91,7 +91,7 @@ the three in the shell or the submission script does the same. Where they differ
 and where none is set, "every core" is the cores the process may run on, which `taskset` or a batch
 scheduler's CPU binding narrows. Stage 2 deposits the density map on the same count, each thread
 holding a slab of the map of about four million cells, about 120 MiB, but on no more threads than
-the map's own size pays for, so beyond one slab its slabs never hold more memory than the map
+the map's own size pays for, so beyond one slab the slabs held at once take no more memory than the map
 they write. 2WCD's map at 0.05 nm, 92 MiB, is smaller than one slab, so it is deposited on one thread; a map of a few
 gigabytes takes as many threads as its size allows. A sweep run with more than one worker pins each worker to one thread, so
 `--workers` sets how many cores a sweep uses.
