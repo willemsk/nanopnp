@@ -1,33 +1,55 @@
 # WP7.17 — The close of Phase 7: the comparison with the paper, the end-of-phase report and v0.8.0
 
-**Status: draft, not planned yet.** Drafted 5 December 2026 by Fable 5.2 at high effort, a helper of `/np-carry`,
-grounded in the code at `ddc70e48` (WP7.16's merge, pull request 746, `v0.8.0-alpha.17`). Three decisions wait on
-the author (D1, D4, D9); the work items, the verification and the In brief follow his answers. Inherits §8.2.53
-BC8, RUL-P7.1-5, RUL-P7.1-7, RUL-P7.1-8 and §8.2.4 D6.
+**Status: draft, waiting on the first solves' timing (D7).** Drafted 5 December 2026 by Fable 5.2 at high effort
+under `/np-carry`, on `ddc70e48` (WP7.16's merge, `v0.8.0-alpha.17`); the rulings recorded and the items written
+the same day by a second helper on Fable 5.2 at high effort. Each **[first solves]** is a slot the next helper
+fills from the timing run. Inherits §8.2.53 BC8, RUL-P7.1-5, RUL-P7.1-7, RUL-P7.1-8 and §8.2.4 D6.
 
 The [Phase 7 plan](phase-7-library-foundations.md)'s WP7.17 entry sets this scope; `SPECIFICATION.md` governs, and
 where it and this plan disagree this plan is wrong. Identifiers are pointers into it.
 
+## In brief
+
+**What changes.** Phase 7 closes and version 0.8.0 is released. For the first time the program solves the paper's
+own pore, ClyA-AS with its fixed charge, at 27 points: nine voltages at each of three salt concentrations. The
+close's report sets the current, the conductance, the ion selectivity, the rectification and the water flow beside
+the paper's published values, and the current beside the measured one, in bands and not as a pass or a fail. Five
+points are solved once more on the pore shape the program builds itself from the simulation's snapshots. Two small
+review items are fixed, and five are placed for later phases.
+
+**Cost.** One session, two to four agent hours and about five touches, as Phase 6's carried packages measured.
+**[first solves]** machine hours, within the six that were ruled. No cost to a user.
+
+**What could go wrong.** A point may not converge; the report then says so in its row, and the others stand. The
+program's own pore shape has never been solved with its charge; a refusal there is reported and the 27 rows stand.
+A large gap from the paper would show in the bands, and the pull request would name it before you merge. The measured column
+may be read as a verdict; it has no agreed tolerance until Phase 12.
+
+**Your call.** You ruled three decisions on 5 December: the pore and its charge, the measured currents beside
+the published values, and the seven open items. The plan's merge approves it.
+
 ## Execution brief
 
-Scope: the phase plan's WP7.17 entry, its twelve criteria and its *End-of-phase report*;
-`.claude/skills/np-ship/phase.md`'s confirmations. Depends on WP7.16, merged. The comparison is on **ClyA-AS**,
-the paper's pore, as the author directed at this plan; the wild-type structure 2WCD is no part of it.
+Scope: the phase plan's WP7.17 entry, its twelve criteria and its *End-of-phase report*. Depends on WP7.16,
+merged. Pointers: BC8, RSK-15, NUM-24's sign, FR-46, VER-93, VER-99, §8.4.6. The rulings:
+[the record](../../../specification/history/wp7.17-the-close.md), RUL-7.17-1 to RUL-7.17-4.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| **D1. The pore the comparison solves** | *Drafted, the author's.* The shipped ClyA-AS reference outline (`inputs.profile`) with the paper's own 50 charge frames deposited by stage 7 (`inputs.pqr`), in the five frozen cases' electrolyte, physics and numerics blocks, read from their files. The five frozen files stay as written | RUL-P7.1-7 names the five frozen cases, which carry no fixed charge (WP7.09's D2), and the published values are of the charged pore; the author's note at this plan: ClyA-AS. **To be ruled** |
-| **D2. The grid** | 27 solves: 0.05, 0.5 and 3 M at −200, −150, −100, −50, +10, +50, +100, +150 and +200 mV, one sweep rooted at 0.05 M and +10 mV. The five frozen points are members of it. Four opposite pairs at each salt give the rectification | RUL-P7.1-7; every point is a row of the paper's table; zero bias is no member (NUM-26 divides by the current). Decided by the plan |
-| **D3. The published values** | The paper's COMSOL table of the ePNP-NS model, read from `$NANOPNP_REFERENCE_DATA`: current, each ion's current, conductance and water flow, with the transport number and the rectification derived from them. Each is declared with its unit, sign and boundary before it is read. Nothing of the table is committed but the 27 rows the report sets beside ours, and the curve's figure | §8.2.4 D6; VAL-16's NOTE; the thesis's table is the same numbers. Decided by the plan |
-| **D4. What is set beside ours** | *Drafted, the author's.* The published ePNP-NS values alone | BC8 names the published values; the measured currents and the paper's classical model are in the author's data too. **To be ruled** |
-| **D5. The bands and the bar** | Registered here, before any run. Current, conductance, rectification and water flow by `\|ours − published\| / \|published\|`: within 1 %, 2 %, 5 %, 10 %, 20 %, or over 20 %. The transport number by `\|ours − published\|`: within 0.005, 0.01, 0.02, 0.05, or over. WP7.13's bar from `Session.mesh_error` on the centre point, 0.5 M and +50 mV; its ladder is set once the first solve's time and memory are measured (D7). No band passes or fails | BC8; RUL-P7.1-7; RUL-P7.1-8, no number argued after it is known. Decided by the plan |
-| **D6. The stabilisation mode** | `none` on P2 potential, concentrations and velocity with P1 pressure, the frozen cases' rung 0, named in the table. The reference's own discretisation is Phase 12's ladder | BC8; `docs/validation/comsol-ladder.sweep.yaml`. Settled |
-| **D7. The machine time** | The plan times the centre point's solve, a helper's `RUN`, with its peak memory. If the 27 project over six machine hours the sweep runs 0.5 M alone and the report says so. The workers are the count whose peaks fit 15 GiB | RUL-P7.1-7. Settled |
-| **D8. The reference folder** | `$NANOPNP_REFERENCE_DATA` where the author set it; else `<git dir>/wp7.17/`, built by the session from the author's two repositories, which it only reads: the 50 frames unpacked and the paper's table. About 0.5 GB, outside the tree | §8.2.4 D6; `core/paths.py:reference_file`. Decided by the plan |
-| **D9. The seven open items** | *Drafted, the author's.* Each placed as its reviewer recommends: REV-7.09-1 and REV-7.15-1 to REV-7.15-3 `accepted` for Phase 12's validation; REV-7.12-1, REV-7.16-1 and REV-7.18-3 `deferred` to the next package that touches their code or clause | §8.4.6; criterion 12, "each row the phase owns is `fixed` or ruled". **To be ruled** |
-| **D10. The report and the release** | Each number of the *End-of-phase report* from a command run on this tree, named beside it; the notes folded into `[0.8.0]`; `CITATION.cff`; the rulings a delivered package landed marked in `holds-now.yaml`; the pull request a draft until three platforms pass | `np-ship/phase.md`; RUL-P7.1-5. Settled; the second helper grounds it |
+| **D1. The pore the comparison solves** | ClyA-AS, never 2WCD. The shipped reference outline (`inputs.profile`) with the paper's 50 charge frames (`inputs.pqr`), in the frozen cases' electrolyte, physics and numerics; the frozen files stay as written. The five frozen points once more on the outline stages 1 to 5 build from the trajectory, with the same frames beside `structure:`, so that the two columns differ in the outline alone; VAL-05's measured configuration | Ruled by the author (RUL-7.17-1, RUL-7.17-2); the generated case's keys decided by the plan |
+| **D2. The grid** | 27 solves: 0.05, 0.5 and 3 M at ±200, ±150, ±100, ±50 and +10 mV, one sweep rooted at +10 mV. The five frozen points are members; four opposite pairs a salt give the rectification | RUL-P7.1-7; NUM-26 divides by the current, so no zero bias. Decided by the plan |
+| **D3. The published values** | The paper's COMSOL table of the ePNP-NS model: current, conductance and water flow, the transport number and the rectification derived from its currents. Each column is declared with its unit and sign before it is read. Only the 27 rows and the figure are committed | §8.2.4 D6; VAL-16's NOTE. Decided by the plan |
+| **D4. What is set beside ours** | At the 21 rows from −150 to +150 mV, the measured current with its standard deviation, on the figure too. Ours and the published value each get their relative difference from it, in D5's bands; no verdict | Ruled by the author (RUL-7.17-3) |
+| **D5. The bands and the bar** | Registered here, before any run. Current, conductance, rectification and water flow by `\|ours − published\| / \|published\|`: within 1, 2, 5, 10 or 20 %, or over; an edge takes the tighter band. The transport number by `\|ours − published\|`: within 0.005, 0.01, 0.02 or 0.05, or over. FR-46's bar from `Session.mesh_error` at 0.5 M and +50 mV, on **[first solves: the ladder]**. No band passes or fails | BC8; RUL-P7.1-7; RUL-P7.1-8. Decided by the plan |
+| **D6. The stabilisation mode** | `none` on P2 potential, concentrations and velocity with P1 pressure, the frozen cases' rung 0, named in the table | BC8. Settled |
+| **D7. The machine time** | One worker on every core: a second worker pins each to one thread. **[first solves: the projection]**; over six machine hours the sweep runs 0.5 M alone and the report says so | RUL-P7.1-7. Settled; the worker count decided by the plan |
+| **D8. The reference folder** | `$NANOPNP_REFERENCE_DATA` where set; else `<git dir>/wp7.17/reference/`, built from the author's two repositories, which the session only reads. About 0.5 GB, outside the tree | §8.2.4 D6. Decided by the plan |
+| **D9. The seven open items** | REV-7.12-1 fixed: a manufactured solution's sources refuse a fit outside its range or off its branch. REV-7.18-3 fixed: VER-93 (c) loses its two schema cases and their words; VER-47's test stays, a guard of the case file's provenance. REV-7.09-1 and REV-7.15-1 to REV-7.15-3 `accepted` for Phase 12; REV-7.16-1 `deferred` to stage 3's next package | Ruled by the author (RUL-7.17-4); each fix's shape decided by the plan |
+| **D10. The report and the release** | The build fills each number of the *End-of-phase report* that runs on its tree, with its command; another names its record. The ship adds the platform legs, QR-07's whole solve, the fold and `CITATION.cff`; the pull request is a draft until then | `np-ship/phase.md`, step 3; RUL-P7.1-5. Settled |
+| **D11. The comparison's code** | A kept module, `validation/paper.py`, run with `python -m`: it writes the cases and sweeps, and from the collected sweeps `docs/project/paper-comparison.json` and `.svg`. Matplotlib is imported inside the figure's function | Phase 12's VAL-16 starts from it. Decided by the plan |
+| **D12. Lanes** | Serial | Serial 160 minutes; lanes of the module (45) and the two fixes (40), 135. The saving, 25, is under 30. Ruled by the author (RUL-p722-1) and decided by the plan |
 
 ### Grounding
 
@@ -106,6 +128,187 @@ Facts at `ddc70e48`.
 - `specification/history/holds-now.yaml`: 39 lines hold `open:`, fourteen of them naming Phase 7 or one of its
   packages.
 
+**D1, at the second helper.**
+
+- §5.3.1's NOTE on `inputs.pqr`: it stands beside `structure:`, and there holds exactly the ensemble's frames, in
+  order. `frames: {count: 50}` selects DCD frames 48 to 97, which are PQR frames 50 to 99
+  (`knowledge/04-clya-geometry-and-charge/01-geometry-pipeline-as-executed.md`, §1.1).
+- `tests/tier3/test_val05_ensemble.py:GEOMETRY` is `{density: {atoms: as_loaded}, membrane: {centre_z_nm: 0.0}}`.
+  The author ran it on 30 September 2026: the generated outline's uncharged frozen-case conductance is 4.40 % under
+  the reference outline's, on 45,272 triangles; stages 1 to 5 took 12 min 54 s (the same note, §1.5).
+- `nanopnp validate case` passes both cases of `<git dir>/wp7.17/`, the generated one walking `case structure
+  protonation density symmetry contour region mesh charge materials solve qoi report`. Their resolved
+  `numerics` equals the frozen cases' block: P2, P2, P2, P1; `none`; `default_ladder`; rtol 10⁻⁶; UMFPACK.
+- `nanopnp sweep plan` of `<git dir>/wp7.17/clya-as-close.sweep.yaml` takes 10 s: 27 points in five waves, one
+  mesh of 44,316 elements at every salt and one charge build. Points 0 to 2 are 0.05, 0.5 and 3 M at +10 mV, cold:
+  a warm start cannot cross the salt axis. Point 3 is 0.05 M at −50 mV, warm from point 0.
+- `nanopnp sweep run --help`: above one worker, each is pinned to one thread. With one, the solve assembles on
+  every core (QR-07's NOTE on threads).
+- **[first solves: each step's seconds, peak and status; the current's and the water flow's sign at +50 mV; the keys
+  of a `dataset.json` row; the generated outline's mesh and solid share.]**
+
+**D4.**
+
+- `fluxes_exp_25C.csv`: 305 rows after five `%` lines; columns `c_salt (mM)`, `V_bias (mV)`, `Current (pA)`,
+  `Current SD (pA)`, `Conductance (nS)`, `Conductance SD (nS)`. At 50, 500 and 3,000 mM it holds −150, −100, −50,
+  +10, +50, +100 and +150 mV: 21 rows of the grid. The conductance's deviation is negative at a negative bias.
+  At 500 mM and +50 mV: 249.97 ± 3.62 pA. `fluxes_exp_25C_0corrected.csv` beside it is not read.
+
+**D9, at the second helper.**
+
+- `validation/mms.py:_SympyOps.where_positive` records each branch's condition and `clip` is the identity;
+  `ManufacturedSolution.branch_conditions` returns the conditions and `coefficients.driver_M` the fit's driver.
+  `sources` checks neither. `tests/tier2/test_mms.py:_assert_in_the_fits_range` checks both on a grid of 41 radii
+  by 81 heights, called for the three solutions with `varying`; `ManufacturedSolution.polynomial` is called with
+  `varying` four times, all in that file.
+- `tests/tier1/test_names.py:test_ver93_c_a_name_no_name_or_held_twice_is_refused_by_the_schema` is VER-93 (c)'s
+  two schema cases. `tests/tier1/test_case_schema.py:test_ver47_v08_validates_v06_reads_as_its_upgrade_and_another_identifier_is_refused`
+  is the other test the item names.
+
+**D10, at the second helper.**
+
+- `np-ship/phase.md`, step 3, runs the fold, sets `CITATION.cff`, dispatches the platforms and times QR-07's whole
+  solve: none is a build item. The build writes its own notes for the fold.
+- `tests/conftest.py` prints each walk's largest relative drift in pytest's summary. Nine files of `tests/` read
+  the stability golden; `tests/data/ledger.json` holds VER-98, VER-99, VER-100, VER-18 and eight more cases, written
+  by `uv run just ledger`. `tests/tier2/test_reversal_potential.py` logs its numbers at INFO;
+  `tests/tier1/test_field_read.py` logs none. WP7.15's trial file is deleted: its numbers are its Outcome's.
+- `open:` stands in 14 lines of `holds-now.yaml` that name Phase 7 and in the `.holds.yaml` files of `wp7.01` to
+  `wp7.16` and `phase-7.1`. RUL-P7.1-1 (Phase 8's amendment), BC14 (Phase 10), AM2's Phase 12 part and RUL-7.01-6
+  (the nightly run) name a later owner.
+
+**D11.**
+
+- `validation/speedup.py`: `main` with legs, `RECORD_PATH = Path("docs/project/speed-up.json")`,
+  `--repository`, and `# pragma: no cover` on each function that runs a solve. `docs/project/modularity-layering.yaml`
+  holds `validation` to `api`, `core`, `io`, `post` and `sweep`, static; none to `plot`. `pipeline/run.py` and
+  `api/sweep.py` import Matplotlib inside a function.
+- A sweep's folder, `<store>/sweeps/<name>-<hash12>/`, holds `plan.json`, and after `sweep collect --csv`
+  `dataset.json` (`rows`, `rectification`, `mesh_error` where asked) and `dataset.csv`.
+- The record keys: `current_A`, `currents_A`, `conductance_S`, `transport_number`, `eof_m3_s`
+  (`post/outputs.py`). `post/qoi.py:rectification_ratio` is `|I(+V)| / |I(−V)|`.
+- `core/paths.py:reference_file(name)` reads `$NANOPNP_REFERENCE_DATA/<name>`, flat.
+  `tests/tier3/test_charge_archive.py:_bundle` writes frames 50 to 99 as `MODEL` records of one file.
+
+### Implementation details
+
+**The reference folder (item 1).** `R` is `$NANOPNP_REFERENCE_DATA`, or `$G/reference` with
+`G=$(git rev-parse --absolute-git-dir)/wp7.17`. It holds, flat: `prod5_clya_as.pdb` and `prod5_clya_as.dcd`
+(links into `will2018-data/md_data/`); `prod5_protein_aligned_100ps_50.pdb.pqr` to `_99.pdb.pqr` (from the `7z`
+archive of D1's grounding); `fluxes_v8_NaCl_ePNP-NS_5mM_to_5M_-500mV_to+500mV.csv` and `fluxes_exp_25C.csv`
+(links into `will2018-data/figure_data/conductance/`). Every command below runs with `NANOPNP_REFERENCE_DATA=$R`.
+
+**`validation/paper.py` (item 1).** Constants: `RELATIVE_BANDS = (0.01, 0.02, 0.05, 0.10, 0.20)`,
+`TRANSPORT_BANDS = (0.005, 0.01, 0.02, 0.05)`, `SALTS_M`, `BIASES_V`, `FROZEN_POINTS`, the two file names,
+`RECORD_PATH`, `FIGURE_PATH`, and `PUBLISHED`, a table from our record key to the column's name, its factor to
+SI and its sign: pA to A, nS to S, nm³/ns to m³/s (10⁻¹⁸); **[first solves: each sign]**. Functions:
+
+- `band(difference, edges)` returns the first edge the difference does not pass, or `None` beyond the last.
+- `read_published(path)` and `read_measured(path)` skip `%` lines, check the header against the declared names
+  and return rows keyed by `(concentration_M, bias_V)` in SI and
+  in our sign. The published transport number is `current_cation / current`; the rectification is
+  `rectification_ratio` of the published currents at each opposite pair.
+- `write_cases(directory)` writes four files. `clya-as.case.yaml`: the frozen centre case's `electrolyte`,
+  `boundary_conditions`, `physics`, `numerics` and `outputs` read from
+  `docs/validation/cases/clya-0.5M-plus50mV.case.yaml`, schema `nanopnp/case/v0.8`, `inputs.profile` from
+  `core.paths.profile_file("clya_reference_profile")` and `inputs.pqr` the 50 frames bundled into
+  `directory/clya-as-frames-50-99.pqr`. `clya-as-generated.case.yaml`: the same, with `structure:` and
+  `geometry:` as `<git dir>/wp7.17/clya-as-generated-0.5M-plus50mV.case.yaml` has them and no `inputs.profile`.
+  `clya-as-close.sweep.yaml`: as `<git dir>/wp7.17/clya-as-close.sweep.yaml`. `clya-as-generated.sweep.yaml`: one
+  axis `case`, origin 2, with `comsol-ladder.sweep.yaml`'s five assignments.
+- `compare(dataset, generated, published, measured, bar)` returns the record: `schema`
+  (`nanopnp/paper-comparison/v0.8`), `commit`, `machine`, `stabilisation`, `elements`, each reference file's name
+  and SHA-256, the bands, `rows`, `rectification`, `mesh_error` and `machine_seconds`. A row holds
+  `concentration_M`, `bias_V`, `status`, and per quantity `ours`, `published`, `difference` and `band`; where
+  measured, `measured_A`, `sd_A` and the two bands of D4; at a frozen point, `generated` with its own `ours` and
+  `band`. A member whose status is not `ok` gives a row with its status and no numbers.
+- `figure(record, path)`: three panels, one a salt: the current against the bias, ours a line with markers, the
+  published a dashed line, the measured points with error bars, the generated outline's points.
+- `main`: legs `cases --out DIR`, `bar --case FILE --store DIR --out FILE` (D5's ladder through
+  `Session.mesh_error`) and `table --sweep DIR --generated DIR --bar FILE`, which writes the record and the figure.
+
+**The runs (item 2), one `RUN`.** Each output goes to a log under `$G`; `W=$G/cases`, `S=$G/store`:
+
+```bash
+uv run python -m nanopnp.validation.paper cases --out "$W"
+uv run nanopnp sweep plan "$W/clya-as-close.sweep.yaml" --store "$S"
+uv run nanopnp sweep run "$S/sweeps/<its folder>/plan.json" --store "$S" -v
+uv run nanopnp sweep collect "$S/sweeps/<its folder>/plan.json" --store "$S" --csv
+```
+
+Then the same three for `clya-as-generated.sweep.yaml`, then `paper bar`. `$G/store` holds the timing run's
+stages and solves. `paper table` follows in the item's own helper.
+
+**The two fixes (items 4 and 5).** `ManufacturedSolution` gains `radius_nm` and `length_nm`, refused as missing
+where `varying` is not empty, and `polynomial` passes them through. A public
+`assert_in_the_fits_range(driver, conditions, validity_M, radius_nm, length_nm)` evaluates on 41 radii by 81
+heights and raises `ComputedValueError`, naming the driver's range or the condition; `sources` calls it where
+`varying` is not empty. The test file's own `_assert_in_the_fits_range` and its three calls go. VER-99's NOTE ends
+"which the sources check on the domain". Item 5 deletes the first test of D9's grounding and, wherever
+`specification/` holds them, VER-93 (c)'s words "and a value that is no name and two keys of one value by the
+schema, each naming `physics.names`,".
+
+**The report's numbers (item 7).** Written into the phase plan's `## End-of-phase report`, each beside its command:
+
+| Line | Source |
+|---|---|
+| The walks' and guards' drift | `uv run pytest --nightly -n 4 -rP` over the nine files of D10's grounding: the summary's table. A `RUN` |
+| The quadratic's read error | `uv run pytest tests/tier1/test_field_read.py -k ver91`; it logs no number, so the report gives the bound it holds |
+| The ledger's rows; the orders and bars | `uv run just ledger`, then `tests/data/ledger.json`; a moved file is committed |
+| The reversal potential | `uv run pytest tests/tier2/test_reversal_potential.py -rP --log-level=INFO` |
+| The trial | WP7.15's Outcome, named as a record |
+| The speed-up's costs, the tube's time | `uv run python -m nanopnp.validation.speedup tube`, then `walks`, each with `--out "$G/speed-up.json"`. A `RUN`. QR-07's whole solve is the ship's |
+| The comparison | `docs/project/paper-comparison.json`, its 27 rows as a table, its figure and its machine seconds |
+| The dependencies | WP7.01's Outcome, named as a record |
+| The phase's cost | Each package's pull request, its **Measured** lines, against §8.3's estimate |
+
+The two `RUN`s of this item are one hand-back, in sequence, so that no timing shares the machine.
+
+### Work items
+
+- [ ] 1. `src/nanopnp/validation/paper.py` and `tests/tier1/test_paper_comparison.py`: the readers, the bands, the
+  cases, the record and the figure; the reference folder built (D1 to D5, D8, D11); done when
+  `tests/tier1/test_paper_comparison.py` passes. **Executor:** main
+- [ ] 2. The comparison's runs: the 27 points, the five on the generated outline and the centre's bar, then
+  `docs/project/paper-comparison.json` and `docs/project/paper-comparison.svg` (D1, D2, D5 to D7); done when the
+  record holds 27 rows, each solved or with its status, and the code and review say so. A row over 20 % is named in the
+  pull request's In brief.
+  **Executor:** main, the runs a `RUN`
+- [ ] 3. Compaction checkpoint. **Executor:** main
+- [ ] 4. REV-7.12-1: `src/nanopnp/validation/mms.py`, `tests/tier2/test_mms.py` and VER-99's NOTE, as
+  *Implementation details* says; the item's file `fixed` (D9); done when `tests/tier2/test_mms.py` passes.
+  **Executor:** main
+- [ ] 5. REV-7.18-3: `tests/tier1/test_names.py` and VER-93 (c), as *Implementation details* says; the item's
+  file `fixed`, saying why VER-47's test stays (D9); done when `tests/tier1/test_names.py` passes.
+  **Executor:** main
+- [ ] 6. The records: REV-7.09-1 and REV-7.15-1 to REV-7.15-3 `accepted`, REV-7.16-1 `deferred`, each `ruling`
+  gaining RUL-7.17-4 and its owner; each `open:` of D10's grounding whose package is merged dropped, a later
+  owner kept; this record's four lines (D9, D10); done when `uv run .claude/scripts/decisions.py --check` passes.
+  **Executor:** `general-purpose` on Sonnet, high effort
+- [ ] 7. The *End-of-phase report* of `docs/plans/phase-7/phase-7-library-foundations.md`, by *Implementation
+  details*' table, its criteria 2 to 12 each answered, and the plan's WP7.17 entry as delivered (D10); done when
+  the code and review say so. **Executor:** main, two runs a `RUN`
+- [ ] 8. `changelog.d/wp7.17.md`, `knowledge/log.d/<date>-wp7.17.md`, the note
+  `knowledge/08-validation-benchmarks/the-first-comparison-with-the-paper.md`, each number `[verified]` against
+  the record, and `docs/plans/phase-7/current.md`;
+  done when `uv run just docs` passes. **Executor:** main
+
+### Verification
+
+| Test file | Tier | Identifiers | Oracle and how it gets its object | Command |
+|---|---|---|---|---|
+| `tests/tier1/test_paper_comparison.py` | 1 | BC8; NUM-24's sign | Two-row tables written to `tmp_path` in the paper's and the measurement's layouts: each quantity reads in SI and in our sign, exactly. `band` at each edge and beyond the last. `compare` on a synthetic dataset of three rows, one not `ok`: its row holds the status and no number; a measured row holds both bands. The paper's row at 0.5 M and +50 mV, typed in the test, reads 243.09 pA, 4.862 nS and 0.6565 | `uv run pytest tests/tier1/test_paper_comparison.py` |
+| `tests/tier2/test_mms.py` | 2 | VER-99, VER-98, VER-18 | The file's own fixtures, now passing the domain. Two new assertions: `sources` of the corrected solution at a bulk concentration above the fit's range raises `ComputedValueError`; `assert_in_the_fits_range` on the condition `RADIAL − 1` raises it, naming the condition. The marks of VER-18, VER-98 and VER-99 are unmoved | `uv run pytest tests/tier2/test_mms.py` |
+| `tests/tier1/test_names.py` | 1 | VER-93 | The file's fixtures; the other cases of (c) stay | `uv run pytest tests/tier1/test_names.py` |
+
+The comparison is recorded and gates nothing (BC8).
+
+### Out of scope
+
+- VAL-16's and VAL-17's tolerances, the reference model's own discretisation and the classical model: Phase 12.
+- The fold, `CITATION.cff`, the platforms' run and QR-07's whole solve: `/np-ship phase 7`.
+- REV-7.09-1 and REV-7.15-1 to REV-7.15-3: Phase 12. REV-7.16-1: the next package that touches stage 3.
+
 ### Open questions
 
-D1, D4 and D9, put to the author with this draft.
+**[first solves]**: a refusal in the timing run goes to the author before this plan is final.
