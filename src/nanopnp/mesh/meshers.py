@@ -98,10 +98,10 @@ class NetgenMesher:
 def _missing_gmsh(error: Exception, *, initialising: bool = False) -> MissingExtraError:
     step = "initialising" if initialising else "importing"
     remedy = (
-        "The gmsh wheel is installed but failed to initialise; install the system library the "
+        "The gmsh wheel is installed but failed to initialise. Install the system library the "
         "error names"
         if initialising
-        else "The gmsh wheel is installed but could not load a native library; install the "
+        else "The gmsh wheel is installed but cannot load a native library. Install the "
         "system library the error names"
         if isinstance(error, OSError)
         else "Install the extras with `uv sync --all-extras`"
@@ -109,7 +109,7 @@ def _missing_gmsh(error: Exception, *, initialising: bool = False) -> MissingExt
     return MissingExtraError(
         f"numerics.mesh.backend is 'gmsh', which needs the {GMSH_EXTRA!r} extra: {step} gmsh "
         f"failed with {type(error).__name__}: {error}. {remedy}, or mesh with the default "
-        "backend, netgen (CON-10, ADR-002)",
+        "backend, netgen (CON-10, ADR-002).",
         name="gmsh",
     )
 

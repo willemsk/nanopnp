@@ -250,5 +250,5 @@ def test_num27_a_3d_flow_rate_and_current_carry_no_two_pi() -> None:
     through_the_lumen = model.scales.volumetric_flow_m3_s * math.pi * pore.pore_radius_nm**2
     assert flow == pytest.approx(through_the_lumen, rel=5e-3)
 
-    with pytest.raises(InvalidValueError, match=r"this mesh is 3D"):
+    with pytest.raises(InvalidValueError, match=r"This mesh is 3D"):
         reaction_flux_currents(solution, measures=AXISYMMETRIC)

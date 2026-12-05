@@ -324,7 +324,7 @@ def test_ver54_a_gmsh_failure_is_named_with_its_log_and_leaves_no_session(
     with pytest.raises(backend.GmshMeshingError) as caught:
         generate(read_region(region.payload["region"]), resolved, workspace / "refused")
     message = str(caught.value)
-    assert f"gmsh {backend.version()} failed to mesh the region" in message
+    assert f"Gmsh {backend.version()} failed to mesh the region" in message
     assert "meshing in dimension 2 refused by the test" in message
     assert "Its log ends:" in message
     assert classify(caught.value) == EXIT_GATE

@@ -43,7 +43,7 @@ class CoupledBoundaries:
         except KeyError:
             known = ", ".join(sorted(self.concentration))
             raise UnknownNameError(
-                f"no concentration boundary for {species!r}; the mapping names {known}"
+                f"There is no concentration boundary for {species!r}. The mapping names {known}."
             ) from None
 
 
@@ -100,9 +100,9 @@ class SlabGeometry:
     def __post_init__(self) -> None:
         if not 0.0 <= self.exclusion_nm < self.width_nm:
             raise InvalidValueError(
-                f"exclusion_nm={self.exclusion_nm} must lie in [0, width_nm) and the slab is "
-                f"{self.width_nm} nm wide; an exclusion layer spanning the slab leaves no "
-                "electrolyte for the diffuse layer"
+                f"exclusion_nm={self.exclusion_nm} must lie in [0, width_nm), and the slab is "
+                f"{self.width_nm} nm wide. An exclusion layer that spans the slab leaves no "
+                "electrolyte for the diffuse layer."
             )
 
     def _name_edges(self, shape: Shape, *, wall_h_nm: float | None) -> None:
@@ -227,8 +227,8 @@ class AnnulusGeometry:
 
         if not 0.0 < self.inner_radius_nm < self.outer_radius_nm:
             raise InvalidValueError(
-                f"an annulus needs 0 < inner < outer radius; got {self.inner_radius_nm:g} and "
-                f"{self.outer_radius_nm:g} nm"
+                f"An annulus needs 0 < inner < outer radius. The radii are "
+                f"{self.inner_radius_nm:g} and {self.outer_radius_nm:g} nm."
             )
         face = (
             occ.MoveTo(self.inner_radius_nm, 0.0)

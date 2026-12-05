@@ -205,16 +205,16 @@ def wall_distance_remedy(resolved: ResolvedCase) -> str:
     """Return what refines the wall of this run's mesh: a case setting, or the supplied file."""
     supplied = resolved.mesh
     if supplied is None:
-        return "refine the mesh at the wall (numerics.mesh.wall_h_nm)"
+        return "Refine the mesh at the wall (numerics.mesh.wall_h_nm)."
     if supplied.path is None:
         return (
-            f"regenerate the stored mesh {supplied.artefact} finer at the wall, from the case "
-            "that generated it (numerics.mesh.wall_h_nm) or the file it was ingested from "
-            "(nanopnp mesh <geometry file> --wall-h-nm)"
+            f"Regenerate the stored mesh {supplied.artefact} finer at the wall. Use the case "
+            "that generated it (numerics.mesh.wall_h_nm), or the file it was ingested from "
+            "(nanopnp mesh <geometry file> --wall-h-nm)."
         )
     return (
-        f"regenerate the supplied mesh {str(supplied.path)!r} finer at the wall "
-        "(nanopnp mesh <geometry file> --wall-h-nm)"
+        f"Regenerate the supplied mesh {str(supplied.path)!r} finer at the wall "
+        "(nanopnp mesh <geometry file> --wall-h-nm)."
     )
 
 

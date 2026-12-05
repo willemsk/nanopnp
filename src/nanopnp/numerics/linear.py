@@ -17,11 +17,11 @@ DEFAULT_SOLVER = "umfpack"
 
 _REJECTED = {
     "sparsecholesky": (
-        "sparsecholesky is SPD-only and cannot factorise the unsymmetric coupled system (NUM-21)"
+        "sparsecholesky is SPD-only and cannot factorise the unsymmetric coupled system (NUM-21)."
     ),
-    "pardiso": "PARDISO is absent from the NGSolve wheel; the reference model's solver is "
-    "unavailable on the default path (NUM-21)",
-    "mumps": "MUMPS is absent from the NGSolve wheel and needs a source build with MPI (NUM-21)",
+    "pardiso": "PARDISO is absent from the NGSolve wheel, so the reference model's solver is "
+    "unavailable on the default path (NUM-21).",
+    "mumps": "MUMPS is absent from the NGSolve wheel and needs a source build with MPI (NUM-21).",
 }
 
 
@@ -81,7 +81,8 @@ SpaceSolverBuilder: TypeAlias = Callable[[FESpace], LinearSolver]
 def _admit(name: str, builder: SolverBuilder) -> None:
     if name == "sparsecholesky":
         raise InvalidValueError(
-            f"linear solver 'sparsecholesky' cannot be registered: {_REJECTED['sparsecholesky']}"
+            "The linear solver 'sparsecholesky' cannot be registered: "
+            f"{_REJECTED['sparsecholesky']}"
         )
 
 
@@ -112,12 +113,12 @@ def check_solver(name: str) -> str:
     reason = rejection(name)
     if reason is not None:
         raise InvalidValueError(
-            f"linear solver {name!r} is not usable: {reason}",
+            f"The linear solver {name!r} is not usable: {reason}",
             case_paths=("numerics.linear.solver",),
         )
     known = list(SOLVERS.names())
     raise InvalidValueError(
-        f"unknown linear solver {name!r}; this build offers {known}",
+        f"The linear solver {name!r} is unknown. This build offers {known}.",
         case_paths=("numerics.linear.solver",),
     )
 
