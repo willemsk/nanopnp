@@ -9,8 +9,9 @@ solve of 1,570 s and 8,872 MB; PARDISO takes 0.54 times UMFPACK's time at 1.26 t
 NOTE; RUL-7.16-2, RUL-7.16-4). REV-60, REV-156, REV-171, REV-281 and REV-282 are `fixed`. The record is
 [`speed-up.json`](../../project/speed-up.json); the knowledge, [the speed-up](../../../knowledge/06-numerics-fem/the-speed-up.md).
 Measured cost, against In brief's estimate of three to four agent hours (plan, implement and ship to the review, summed):
-1 session, 13 sub-agents, 4.4 agent hours, 5 touches; claude-fable-5-2 0.06 M out, 7 M cached, claude-opus-5-5 0.41 M
-out, 59 M cached, claude-sonnet-5-5 under 0.01 M out. The review fixed eight findings and left one, REV-7.16-2.
+1 session, 22 sub-agents, 5.5 agent hours, 8 touches; claude-fable-5-2 0.06 M out, 7 M cached, claude-opus-5-5 0.49 M
+out, 74 M cached, claude-sonnet-5-5 0.02 M out, 1 M cached (the ship's review included). The review fixed eight findings;
+REV-7.16-2, the ninth, the author pulled in and it is fixed: stage 2's threads are capped so that its slabs hold no more than the map.
 Live: `python -m nanopnp.validation.speedup whole` is run again at each phase's close (`np-ship/phase.md`, step 3);
 a change to the solve's threads reads QR-07's NOTE on threads first.
 Drafted on 5 December 2026, on `e715582`, under `/np-carry`, by Fable 5.2 at high
