@@ -1,36 +1,33 @@
 # WP7.16 hand-off
 
-**Step.** Implement: items 1 to 7 done and ticked; item 8's code committed, its `RUN` part 1 (the walks with `whole`)
-read and in budget, part 2 (`whole --variant pardiso`) handed back.
+**Step.** Implement: done. Items 1 to 9 ticked; PR #746 opened against `main` (head `ccr-e8158450-vd5u3u`), its body
+at the tree's state; the land of this step's commits brings the PR to them. Next is the ship.
 
 **Done.**
 
-- `6fdde2f` fix: hold the solve's BLAS to one thread inside the task manager (WP7.16 item 7).
-- `551fdf4` feat: time PARDISO's whole solve in the speed-up harness (WP7.16 item 8).
-- `0ae66f0` docs: WP7.16 hand-off, implement item 8's RUN.
+- `9330fde` docs: WP7.16 item 8's outcome, whole in both variants (WP7.16 item 8), the Outcome and the tick together.
+- `00f74ec` docs: the speed-up's records, QR-07's numbers and PARDISO's measure (WP7.16 item 9).
+- `617a9d7` docs: tick WP7.16 item 9.
 - This note's commit.
 
-**Measured.** Part 1, on `0ae66f0`, clean tree, four cores (Xeon 2.30 GHz, 15.7 GiB), thread variables unset:
+**Measured.**
 
-- The eight walk files (`$G/walks.log`): 45 passed in 198.54 s, `exit 0`, so each walk holds its pin. The log's
-  `--- Logging error ---` blocks are xdist workers writing MDAnalysis's netCDF4 import notice to a closed capture stream
-  at teardown; no test fails on them.
-- `whole` (`$G/whole.log`, `exit 0`; `$G/speed-up.json`'s `whole`): 108,512 cells; solve 1,534.9 s, wall 1,570.2 s,
-  budget 10,800 s; peak 8,872 MB. QR-07's limits in the record: 2,000 s and 9.6 GB, both held.
-- Totals: linear 1,373.7 s, Jacobian 103.6 s, residual 17.0 s; building share 0.079 (120.6 s, limit 0.5).
-- Factorisation: 33 calls at 1,000,560 unknowns, first 37.19 s, later median 34.60 s.
-- Step ratio at `8-steric`: 1.11 (flow step 35.94 s, limit 2.0), not over.
-- Quantities at +50 mV: current 6.667948 × 10⁻¹¹ A, conductance 1.333590 × 10⁻⁹ S, transport number 0.384943,
-  EOF −5.43 × 10⁻²⁴ m³/s.
+- PARDISO's `whole` (`$G/pardiso.log`, `exit 0`, on `21a51ee`): solve stage 834.5 s, wall 866.3 s, peak 11,212 MB;
+  against UMFPACK solve 0.544, peak 1.264, first factorisation 0.779, later median 0.428; quantities within
+  2.9 × 10⁻¹³.
+- PARDISO's 33 factorisations at 1,000,560 unknowns: 7 rung-first at 26.2 to 29.0 s, 26 held at a median of 14.7 s;
+  UMFPACK's 33 all 31.9 to 40.5 s, so its `Update()` saves nothing at that size.
+- `uv run just docs`: `exit 0` on the item 9 tree.
 
-**Decided.** None new.
+**Decided.**
+
+- Appendix A counts QR-07 as demonstrated by the harness's measure, as QR-06 by VER-39: 68 of 87, 19 "none yet".
+- The plan's Grounding named `np-ship/phase.md`'s step 1; the rerun of `whole` is written into step 3's bullet on the
+  end-of-phase numbers, and the plan corrected.
+- The ruling records' "Open: WP7.16" cells are left as written, as WP7.10's and WP7.15's are.
+- The WP plan's measured cost counts the plan and items 1 to 6 only; the ship completes it.
 
 **Open.** None.
 
-**Next.** The main session gives the `RUN`'s log, `$G/pardiso.log`, with
-`G="$(git rev-parse --absolute-git-dir)/speedup"`.
-
-1. Read `$G/pardiso.log` (its `exit` line) and `$G/speed-up.json`'s `pardiso` with `against_umfpack`; a run killed or
-   over budget is put to the author as `ASK` (RUL-P7.1-8).
-2. Write item 8's Outcome in `docs/plans/phase-7/wp7.16-the-speed-up.md` from this note's *Measured* and PARDISO's numbers beside
-   them, tick item 8, then do item 9, the records.
+**Next.** `/np-ship wp 7.16` on PR #746, Sonnet 5.5 at medium effort (`.claude/skills/np-ship/wp.md` §0): the review
+of the package, then CI to green.
