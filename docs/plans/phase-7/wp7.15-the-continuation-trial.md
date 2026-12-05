@@ -337,7 +337,7 @@ where the shipped ladder converged in item 3's records, the trial file deleted; 
   `RUN` (D4, D6); done when `before.log` passes and each walk has its record. **Executor:** main
 
   > **Outcome — not run: mark 1 missed (D6).**
-- [ ] 7. The outcome's commit (D6). On a pass: the fold with `--bound 1e-6`, which is mark 2; NUM-18's list,
+- [x] 7. The outcome's commit (D6). On a pass: the fold with `--bound 1e-6`, which is mark 2; NUM-18's list,
   Rationale and NOTEs, the trial NOTE stating the outcome; RSK-01's mitigation;
   `knowledge/06-numerics-fem/05-nonlinear-solution.md`; `docs/guide/running.md`. On a miss: the keyword, its path
   and its tests deleted; the trial NOTE stating the miss and its number. Either way the trial file
@@ -345,6 +345,12 @@ where the shipped ladder converged in item 3's records, the trial file deleted; 
   `tests/tier1/test_model_interface.py`, `tests/tier1/test_stability_golden.py`,
   `tests/tier1/test_number_stability_file.py` and `tests/tier2/test_ladder.py` pass, the kept test's `RUN` passes
   and the land's push gate passes. **Executor:** main
+
+  > **Outcome — the miss: NUM-18's ladder stands.** The keyword, its path and item 1's tests are gone; the fold's
+  > bound stays. NUM-18's trial NOTE states the miss. The kept test,
+  > `test_envelope.py::test_fr17_the_four_corners_converge_at_the_hard_wall_charge`, climbs the shipped ladder at the
+  > tube's four corners at −0.05 C/m², each converged in item 3's records: its `RUN`, `--slow -n 4`, 4 passed in
+  > 127.5 s, one thread per worker.
 - [ ] 8. The records: a concept in `knowledge/06-numerics-fem/` with the corner table, `[tested: …]` the kept test;
   its note in `knowledge/log.d/`; `changelog.d/wp7.15.md`; `docs/project/review/REV-283.md` `fixed`; the phase
   plan's live line and `current.md` (D6); done when the code and review say so and `uv run just docs` passes.
