@@ -277,7 +277,7 @@ def read_region(path: Path) -> RegionRecord | IdealisedRegionRecord:
     schema = raw.get("schema") if isinstance(raw, dict) else None
     if schema != REGION_SCHEMA:
         raise InvalidValueError(
-            f"expected schema {REGION_SCHEMA!r}, found {schema!r}", file=str(path)
+            f"The schema is {schema!r}. It must be {REGION_SCHEMA!r}.", file=str(path)
         )
     if "pore" in raw:
         return IdealisedRegionRecord.model_validate(raw)
@@ -296,7 +296,9 @@ def read_idealised_region(path: Path) -> IdealisedRegionRecord:
         case IdealisedRegionRecord() as record:
             return record
         case _:
-            raise InvalidValueError(f"{path} is the region of a structure, not an idealised pore's")
+            raise InvalidValueError(
+                f"{path} is the region of a structure, not an idealised pore's."
+            )
 
 
 def on_grid(values_nm: np.ndarray) -> np.ndarray:
@@ -321,10 +323,10 @@ def lumen_interval(points: np.ndarray, z_nm: float, *, centre_z_nm: float) -> tu
     if len(crossings) < 2:
         lower, upper = float(points[:, 1].min()), float(points[:, 1].max())
         raise RegionGateError(
-            "bilayer plane crossings",
-            f"{len(crossings)} crossings of z = {z_nm:+.4f} nm",
-            "at least 2",
-            f"with the profile spanning z = [{lower:.4f}, {upper:.4f}] nm in the model frame "
+            criterion="bilayer plane crossings",
+            measured=f"{len(crossings)} crossings of z = {z_nm:+.4f} nm",
+            threshold="at least 2",
+            where=f"with the profile spanning z = [{lower:.4f}, {upper:.4f}] nm in the model frame "
             f"after geometry.membrane.centre_z_nm = {centre_z_nm:g} nm",
             case_paths=("geometry.membrane.centre_z_nm",),
         )
@@ -417,10 +419,11 @@ def _check_inside_reservoir(points: np.ndarray, radius_nm: float) -> None:
     worst = int(np.argmax(distances))
     if not distances[worst] < radius_nm:
         raise RegionGateError(
-            "profile inside the reservoir",
-            f"a vertex at distance {float(distances[worst]):.4f} nm from the origin",
-            f"strictly below the reservoir radius {radius_nm:g} nm",
-            at_point(float(points[worst, 0]), float(points[worst, 1])) + " in the model frame",
+            criterion="profile inside the reservoir",
+            measured=f"a vertex at distance {float(distances[worst]):.4f} nm from the origin",
+            threshold=f"strictly below the reservoir radius {radius_nm:g} nm",
+            where=at_point(float(points[worst, 0]), float(points[worst, 1]))
+            + " in the model frame",
         )
 
 
@@ -475,10 +478,12 @@ def exclusion_shell(
     if not np.isfinite(points).all():
         bad = np.argwhere(~np.isfinite(points))[0]
         raise RegionGateError(
-            "exclusion shell input",
-            f"a non-finite coordinate, {float(points[bad[0], bad[1]])}, at vertex {int(bad[0])}",
-            "finite (r, z) for every vertex",
-            f"at vertex {int(bad[0])} of the model-frame profile",
+            criterion="exclusion shell input",
+            measured=(
+                f"a non-finite coordinate, {float(points[bad[0], bad[1]])}, at vertex {int(bad[0])}"
+            ),
+            threshold="finite (r, z) for every vertex",
+            where=f"at vertex {int(bad[0])} of the model-frame profile",
         )
     body = Polygon(points)
     radius = EXCLUSION_CLOSING * h_c_nm
@@ -489,10 +494,12 @@ def exclusion_shell(
     if isinstance(closed, MultiPolygon) or not isinstance(closed, Polygon):
         parts = list(getattr(closed, "geoms", [closed]))
         raise RegionGateError(
-            "exclusion offset topology",
-            f"{len(parts)} components after the offset by {offset_nm:g} nm and its closing",
-            "one face",
-            "with centroids "
+            criterion="exclusion offset topology",
+            measured=(
+                f"{len(parts)} components after the offset by {offset_nm:g} nm and its closing"
+            ),
+            threshold="one face",
+            where="with centroids "
             + "; ".join(f"({part.centroid.x:.4f}, {part.centroid.y:.4f}) nm" for part in parts),
         )
     holes = [Polygon(ring) for ring in closed.interiors]
@@ -506,13 +513,13 @@ def exclusion_shell(
         band = body.intersection(box(-1.0, z_low, 2.0 * reservoir_radius_nm, z_high))
         least = float(band.bounds[0]) if not band.is_empty else float(body.bounds[0])
         raise RegionGateError(
-            "exclusion offset clears the axis",
-            f"the offset by a = {offset_nm:g} nm reaches r = {lowest:.4f} nm, closing the "
+            criterion="exclusion offset clears the axis",
+            measured=f"the offset by a = {offset_nm:g} nm reaches r = {lowest:.4f} nm, closing the "
             f"constriction over z = [{z_low:.4f}, {z_high:.4f}] nm, where the body's least radius "
             f"is {least:.4f} nm",
-            f"r >= h_c = {h_c_nm:g} nm, so a body radius of at least a + h_c = "
+            threshold=f"r >= h_c = {h_c_nm:g} nm, so a body radius of at least a + h_c = "
             f"{offset_nm + h_c_nm:.4f} nm",
-            f"over z = [{z_low:.4f}, {z_high:.4f}] nm in the model frame",
+            where=f"over z = [{z_low:.4f}, {z_high:.4f}] nm in the model frame",
         )
 
     ring = np.asarray(outer.exterior.coords, dtype=np.float64)[:-1]
@@ -522,15 +529,18 @@ def exclusion_shell(
     linear = LinearRing(ring)
     if not (linear.is_valid and linear.is_simple):
         raise RegionGateError(
-            "exclusion ring validity",
-            "an invalid or self-intersecting ring after step 6",
-            "LinearRing.is_valid and is_simple",
-            "over the whole offset loop",
+            criterion="exclusion ring validity",
+            measured="an invalid or self-intersecting ring after step 6",
+            threshold="LinearRing.is_valid and is_simple",
+            where="over the whole offset loop",
         )
     spacing = min_vertex_spacing(ring)
     if not spacing >= h_c_nm:  # pragma: no cover - enforce_spacing stops only at 3 vertices
         raise RegionGateError(
-            "exclusion ring spacing", f"{spacing:.4g} nm", f">= h_c = {h_c_nm:g} nm", "on the ring"
+            criterion="exclusion ring spacing",
+            measured=f"{spacing:.4g} nm",
+            threshold=f">= h_c = {h_c_nm:g} nm",
+            where="on the ring",
         )
     _check_inside_reservoir(ring, reservoir_radius_nm)
     following = np.roll(ring, -1, axis=0)
@@ -542,10 +552,10 @@ def exclusion_shell(
     if not clearance[nearest] >= bound:
         r_mid, z_mid = 0.5 * (ring[nearest] + following[nearest])
         raise RegionGateError(
-            "exclusion shell thickness",
-            f"an outer-surface edge {float(clearance[nearest]):.5f} nm from the body",
-            f"at least a - max(h_c^2/a, a/100) = {bound:.5f} nm",
-            at_point(float(r_mid), float(z_mid)),
+            criterion="exclusion shell thickness",
+            measured=f"an outer-surface edge {float(clearance[nearest]):.5f} nm from the body",
+            threshold=f"at least a - max(h_c^2/a, a/100) = {bound:.5f} nm",
+            where=at_point(float(r_mid), float(z_mid)),
         )
     distance = distance_to_loop(ring, points)
     return ExclusionRecord(
@@ -649,10 +659,10 @@ def assemble_faces(record: RegionRecord) -> tuple[Shape, ...]:
                 for face in faces
             )
             raise RegionGateError(
-                f"{name} domain topology",
-                f"{len(faces)} faces",
-                "exactly one",
-                f"the faces being {listed or 'none'}",
+                criterion=f"{name} domain topology",
+                measured=f"{len(faces)} faces",
+                threshold="exactly one",
+                where=f"the faces being {listed or 'none'}",
             )
     return tuple(face for face, _ in named)
 
@@ -697,19 +707,21 @@ def name_region(shape: Shape, *, reservoir_radius_nm: float) -> None:
                 edge.name = "interface"
             elif edge in electrolyte and shell is not None:
                 raise RegionGateError(
-                    "edge naming",
-                    "a pore-boundary edge facing the electrolyte beside an exclusion shell",
-                    "every pore edge covered by the shell or the membrane",
-                    at_point(r_mid, z_mid),
+                    criterion="edge naming",
+                    measured=(
+                        "a pore-boundary edge facing the electrolyte beside an exclusion shell"
+                    ),
+                    threshold="every pore edge covered by the shell or the membrane",
+                    where=at_point(r_mid, z_mid),
                 )
             elif edge in electrolyte:
                 edge.name = "wall"
             else:
                 raise RegionGateError(
-                    "edge naming",
-                    "a pore-boundary edge bounding neither membrane nor electrolyte",
-                    "every pore edge faces one of them",
-                    at_point(r_mid, z_mid),
+                    criterion="edge naming",
+                    measured="a pore-boundary edge bounding neither membrane nor electrolyte",
+                    threshold="every pore edge faces one of them",
+                    where=at_point(r_mid, z_mid),
                 )
         elif shell is not None and edge in shell:
             if edge in electrolyte:
@@ -718,10 +730,13 @@ def name_region(shape: Shape, *, reservoir_radius_nm: float) -> None:
                 edge.name = "interface"
             else:
                 raise RegionGateError(
-                    "edge naming",
-                    "a shell edge bounding neither the electrolyte, the membrane nor the protein",
-                    "every shell edge faces one of them",
-                    at_point(r_mid, z_mid),
+                    criterion="edge naming",
+                    measured=(
+                        "a shell edge bounding neither the electrolyte, the membrane nor the "
+                        "protein"
+                    ),
+                    threshold="every shell edge faces one of them",
+                    where=at_point(r_mid, z_mid),
                 )
         elif on_arc:
             if edge in membrane:
@@ -732,10 +747,12 @@ def name_region(shape: Shape, *, reservoir_radius_nm: float) -> None:
             edge.name = "membrane"
         else:
             raise RegionGateError(
-                "edge naming",
-                "an edge the section 5.3.1 vocabulary does not name",
-                "every edge on the axis, the arc, the pore boundary or the bilayer surfaces",
-                at_point(r_mid, z_mid),
+                criterion="edge naming",
+                measured="an edge the section 5.3.1 vocabulary does not name",
+                threshold=(
+                    "every edge on the axis, the arc, the pore boundary or the bilayer surfaces"
+                ),
+                where=at_point(r_mid, z_mid),
             )
 
 
@@ -839,11 +856,13 @@ def _classify_edge(
     if on_circle and shorter:
         return "arc"
     raise RegionGateError(
-        "edge geometry",
-        f"an edge named {str(edge.name)!r} that is neither straight nor the shorter arc of the "
-        f"reservoir circle, its midpoint {off_chord:.3e} nm off its chord",
-        f"a segment, or an arc of r^2 + z^2 = {radius_nm:g}^2 spanning less than pi",
-        at_point(r_mid, z_mid),
+        criterion="edge geometry",
+        measured=(
+            f"an edge named {str(edge.name)!r} that is neither straight nor the shorter arc of "
+            f"the reservoir circle, its midpoint {off_chord:.3e} nm off its chord"
+        ),
+        threshold=f"a segment, or an arc of r^2 + z^2 = {radius_nm:g}^2 spanning less than pi",
+        where=at_point(r_mid, z_mid),
     )
 
 
@@ -857,10 +876,10 @@ def _chain(graph_edges: list[GraphEdge], ids: list[int], name: str) -> list[int]
         )
         if following is None:
             raise RegionGateError(
-                f"{name} boundary",
-                f"{len(remaining)} of its edges not reachable along one loop",
-                "one closed loop",
-                f"from the vertex the chain stopped at, index {current}",
+                criterion=f"{name} boundary",
+                measured=f"{len(remaining)} of its edges not reachable along one loop",
+                threshold="one closed loop",
+                where=f"from the vertex the chain stopped at, index {current}",
             )
         remaining.remove(following)
         edge = graph_edges[following]
@@ -872,7 +891,10 @@ def _chain(graph_edges: list[GraphEdge], ids: list[int], name: str) -> list[int]
             current = edge.start
     if current != first:
         raise RegionGateError(
-            f"{name} boundary", "an open loop", "one closed loop", f"ending at vertex {current}"
+            criterion=f"{name} boundary",
+            measured="an open loop",
+            threshold="one closed loop",
+            where=f"ending at vertex {current}",
         )
     return loop
 
@@ -925,19 +947,19 @@ def region_graph(shape: Shape, record: RegionRecord) -> RegionGraph:
 
     if graph.edge_counts() != dict(sorted(record.edge_counts.items())):
         raise RegionGateError(
-            "graph edge counts",
-            f"{graph.edge_counts()}",
-            f"the record's {dict(sorted(record.edge_counts.items()))}",
-            "over the whole region",
+            criterion="graph edge counts",
+            measured=f"{graph.edge_counts()}",
+            threshold=f"the record's {dict(sorted(record.edge_counts.items()))}",
+            where="over the whole region",
         )
     for name, expected in sorted(record.face_areas_nm2.items()):
         found = graph.area(name) if name in faces else 0.0
         if not abs(found - expected) <= GRAPH_AREA_RTOL * abs(expected):
             raise RegionGateError(
-                "graph face area",
-                f"{name} {found:.12g} nm^2, {found / expected - 1.0:+.3e} relative",
-                f"the record's {expected:.12g} nm^2 to {GRAPH_AREA_RTOL:g}",
-                f"on the {name} face",
+                criterion="graph face area",
+                measured=f"{name} {found:.12g} nm^2, {found / expected - 1.0:+.3e} relative",
+                threshold=f"the record's {expected:.12g} nm^2 to {GRAPH_AREA_RTOL:g}",
+                where=f"on the {name} face",
             )
     return graph
 
@@ -969,10 +991,10 @@ def membrane_radii(shape: Shape, half_thickness_nm: float) -> tuple[float, float
         ]
         if not radii:
             raise RegionGateError(
-                "membrane junction",
-                f"no membrane boundary on the {label} plane",
-                "one",
-                f"on z = {plane:+.4f} nm",
+                criterion="membrane junction",
+                measured=f"no membrane boundary on the {label} plane",
+                threshold="one",
+                where=f"on z = {plane:+.4f} nm",
             )
         found.append(min(radii))
     return found[0], found[1]
@@ -986,11 +1008,11 @@ def check_junction(record: RegionRecord, shape: Shape) -> None:
         expected = record.junction_nm[label]
         if not abs(radius - expected) <= TOL_NM:
             raise RegionGateError(
-                "membrane junction",
-                f"the membrane's innermost radius {radius:.9f} nm on the {label} plane, "
+                criterion="membrane junction",
+                measured=f"the membrane's innermost radius {radius:.9f} nm on the {label} plane, "
                 f"{radius - expected:+.3e} nm from r2 = {expected:.9f} nm",
-                f"|offset| <= {TOL_NM:g} nm",
-                at_point(radius, plane),
+                threshold=f"|offset| <= {TOL_NM:g} nm",
+                where=at_point(radius, plane),
             )
 
 
@@ -1024,10 +1046,10 @@ def derive_region(
         check_loop(points)
     except ValueError as error:
         raise RegionGateError(
-            "profile on the grid",
-            str(error),
-            "a simple loop with no repeated vertex",
-            f"after rounding every vertex to {GRID_NM:g} nm",
+            criterion="profile on the grid",
+            measured=str(error),
+            threshold="a simple loop with no repeated vertex",
+            where=f"after rounding every vertex to {GRID_NM:g} nm",
         ) from error
     _check_inside_reservoir(points, radius)
     trans = lumen_interval(points, -half, centre_z_nm=membrane.centre_z_nm)
@@ -1036,11 +1058,13 @@ def derive_region(
     r_trans, r_cis = (float(r) for r in on_grid(np.asarray(ends)))
     if not clearance >= JUNCTION_CLEARANCE_NM:
         raise RegionGateError(
-            "chord clearance",
-            f"the widest-margin inner edge is {clearance:.4f} nm from the profile",
-            f"at least {JUNCTION_CLEARANCE_NM:g} nm",
-            f"on the chord from {at_point(r_trans, -half)} to ({r_cis:.4f}, {half:.4f}) nm; the "
-            "membrane is not representable as a quadrilateral with a slanted inner edge",
+            criterion="chord clearance",
+            measured=f"the widest-margin inner edge is {clearance:.4f} nm from the profile",
+            threshold=f"at least {JUNCTION_CLEARANCE_NM:g} nm",
+            where=(
+                f"on the chord from {at_point(r_trans, -half)} to ({r_cis:.4f}, {half:.4f}) nm. "
+                "The membrane is not representable as a quadrilateral with a slanted inner edge"
+            ),
         )
     record = RegionRecord(
         profile=[(float(r), float(z)) for r, z in points],
@@ -1057,7 +1081,7 @@ def derive_region(
     )
     if exclusion_offset_nm > 0.0:
         if h_c_nm is None:
-            raise InvalidValueError("an exclusion shell needs h_c_nm, the contour's size target")
+            raise InvalidValueError("An exclusion shell needs h_c_nm, the contour's size target.")
         shell = exclusion_shell(points, exclusion_offset_nm, h_c_nm, reservoir_radius_nm=radius)
         loop = [(float(r), float(z)) for r, z in on_grid(shell.points())]
         record = record.model_copy(update={"exclusion": shell.model_copy(update={"loop": loop})})
@@ -1088,7 +1112,8 @@ def derive_idealised_region(
     if radius_nm is not None and not radius_nm < reservoir.radius_nm:
         raise InvalidValueError(
             f"geometry.pore.radius_nm {radius_nm} nm is not below "
-            f"geometry.reservoir.radius_nm {reservoir.radius_nm} nm",
+            f"geometry.reservoir.radius_nm {reservoir.radius_nm} nm. Set it below the "
+            "reservoir radius.",
             case_paths=("geometry.pore.radius_nm", "geometry.reservoir.radius_nm"),
         )
     record = IdealisedRegionRecord(
@@ -1109,8 +1134,8 @@ def _profile_identity(inputs: StageInputs, resolved: ResolvedCase) -> str:
         return profile_digest(load_profile(path))
     if resolved.structure is None:
         raise UnsupportedCaseSection(
-            f"case {inputs.resolved.name!r} supplies inputs.mesh, so there is no region for "
-            "stage 5 to assemble",
+            f"The case {inputs.resolved.name!r} supplies inputs.mesh, so there is no region for "
+            "stage 5 to assemble.",
             case_paths=("inputs.mesh",),
         )
     return inputs.require("contour").hash

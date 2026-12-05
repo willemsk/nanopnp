@@ -84,12 +84,12 @@ def _norm(shown: _Shown, halfrange: float | None = None) -> Normalize | None:
     if not shown.centred:
         if halfrange is not None:
             raise InvalidValueError(
-                f"{shown.label} is not drawn about zero, so it takes no halfrange"
+                f"{shown.label} is not drawn about zero, so it takes no halfrange."
             )
         return None
     if halfrange is not None:
         if not halfrange > 0.0:
-            raise InvalidValueError(f"the colour halfrange must be positive, got {halfrange}")
+            raise InvalidValueError(f"The colour halfrange is {halfrange}. It must be positive.")
         return CenteredNorm(vcenter=0.0, halfrange=halfrange)
     finite = np.abs(shown.values[np.isfinite(shown.values)])
     reach = float(finite.max()) if finite.size else 0.0
@@ -107,7 +107,7 @@ def _bulk(
     except KeyError:
         known = ", ".join(sorted(fields.bulk_mol_m3)) or "none"
         raise InvalidValueError(
-            f"the fields record no bulk for {key!r}; they record {known}"
+            f"The fields record no bulk for {key!r}. They record {known}"
         ) from None
 
 
@@ -122,7 +122,7 @@ def _axes(ax: Axes | None, size: tuple[float, float]) -> Axes:
 def _figure(ax: Axes) -> Figure | SubFigure:
     figure = ax.get_figure()
     if figure is None:
-        raise InvalidValueError("the Axes belongs to no figure")
+        raise InvalidValueError("The Axes belongs to no figure.")
     return figure
 
 
@@ -411,11 +411,11 @@ def plot_iv(artefact: Artefact, *, ax: Axes | None = None, annotate: bool = True
     curves = None if rows is None else data.sweep_curves(rows)
     if curves is None or "current_A" not in curves.quantities:
         raise InvalidValueError(
-            f"{artefact.schema}: no row reports a current to draw against the bias"
+            f"In {artefact.schema}, no row reports a current to draw against the bias."
         )
     if curves.axis.rsplit(".", 1)[-1] != "bias_V":
         # Any other axis would be read as a bias in mV: a concentration of 0.2 M as 200 mV.
-        raise InvalidValueError(f"{artefact.schema}: swept over {curves.axis}, not the bias")
+        raise InvalidValueError(f"{artefact.schema} is swept over {curves.axis}, not the bias.")
     ax = _axes(ax, (5.6, 4.0))
     bias = data.cis_referenced_bias_V(curves) * DISPLAY["potential"].per_SI
     current = curves.quantities["current_A"] * DISPLAY["current"].per_SI

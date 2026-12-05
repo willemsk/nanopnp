@@ -35,8 +35,8 @@ class RegionGateError(NanopnpError):
         self.threshold = threshold
         self.where = where
         super().__init__(
-            f"stage 5 junction gate, {criterion}: {measured}, against {threshold}, {where} "
-            "(section 5.2.1 NOTE on the membrane junction on any profile, FR-09)",
+            f"Stage 5 junction gate, {criterion}: {measured}, against {threshold}, {where} "
+            "(section 5.2.1 NOTE on the membrane junction on any profile, FR-09).",
             case_paths=case_paths,
             file=file,
         )

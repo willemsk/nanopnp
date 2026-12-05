@@ -124,50 +124,51 @@ def wall_of(
     entry = PORE_SHAPES.get(pore.shape)
     if entry.outline is None:
         raise InvalidValueError(
-            f"pore shape {pore.shape!r} hands over no outline", case_paths=("geometry.pore.shape",)
+            f"The pore shape {pore.shape!r} hands over no outline.",
+            case_paths=("geometry.pore.shape",),
         )
     half = 0.5 * thickness_nm
     given = entry.outline(parameters=numbers_of(pore), thickness_nm=thickness_nm)
 
     def refused(reason: str) -> InvalidValueError:
         return InvalidValueError(
-            f"pore shape {pore.shape!r} outlines no wall: {reason}",
+            f"The pore shape {pore.shape!r} outlines no wall. {reason}",
             case_paths=("geometry.pore.shape",),
         )
 
     try:
         points = [(float(r), float(z)) for r, z in given]
     except (TypeError, ValueError):
-        raise refused("its points are not (r, z) pairs of numbers") from None
+        raise refused("Its points are not (r, z) pairs of numbers.") from None
     if len(points) < 2:
-        raise refused(f"it has {len(points)} points, and a wall runs between two mouths")
+        raise refused(f"It has {len(points)} points, and a wall runs between two mouths.")
     for r, z in points:
         if not (math.isfinite(r) and math.isfinite(z)):
-            raise refused(f"the point ({r}, {z}) is not finite")
+            raise refused(f"The point ({r}, {z}) is not finite.")
     ends = ((points[0], -half, "first", "trans"), (points[-1], half, "last", "cis"))
     for (_, z), mouth, which, side in ends:
         if abs(z - mouth) > TOL_NM:
             raise refused(
-                f"its {which} point is at z = {z:g} nm, off the {side} mouth at {mouth:g}"
+                f"Its {which} point is at z = {z:g} nm, off the {side} mouth at {mouth:g}."
             )
     points[0] = (points[0][0], -half)
     points[-1] = (points[-1][0], half)
     for r, z in points:
         if r <= 0.0:
-            raise refused(f"the point {at_point(r, z)} is not off the axis")
+            raise refused(f"The point {at_point(r, z)} is not off the axis.")
         if r >= reservoir_radius_nm:
             raise refused(
-                f"the point {at_point(r, z)} is not inside the reservoir radius "
-                f"{reservoir_radius_nm:g} nm"
+                f"The point {at_point(r, z)} is not inside the reservoir radius "
+                f"{reservoir_radius_nm:g} nm."
             )
         if abs(z) > half:
-            raise refused(f"the point {at_point(r, z)} is outside the membrane's span")
+            raise refused(f"The point {at_point(r, z)} is outside the membrane's span.")
     lumen = [(0.0, -half), *points, (0.0, half)]
     membrane = [*points, (reservoir_radius_nm, half), (reservoir_radius_nm, -half)]
     for loop in (lumen, membrane):
         meeting = _not_simple(loop)
         if meeting is not None:
-            raise refused(f"it crosses, touches or runs back along itself {at_point(*meeting)}")
+            raise refused(f"It crosses, touches or runs back along itself {at_point(*meeting)}.")
     return points
 
 
@@ -295,10 +296,10 @@ def faces_of_edges(shape: Shape) -> list[tuple[Shape, frozenset[str], tuple[floa
     names = sorted(str(face.name) for face in shape.faces)
     if names != sorted(REGION_FACES):
         raise RegionGateError(
-            "pore shape faces",
-            f"the faces {', '.join(names) or 'none'}",
-            f"one each of {', '.join(REGION_FACES)}",
-            "in the whole region",
+            criterion="pore shape faces",
+            measured=f"the faces {', '.join(names) or 'none'}",
+            threshold=f"one each of {', '.join(REGION_FACES)}",
+            where="in the whole region",
         )
     bounding: dict[Shape, set[str]] = {}
     for face in shape.faces:
@@ -329,10 +330,12 @@ def name_outline_region(shape: Shape, *, name_mouths: bool = True) -> None:
         admitted = admitted_names(faces, midpoint)
         if not admitted:
             raise RegionGateError(
-                "pore shape edge naming",
-                f"an edge of the faces {', '.join(sorted(faces)) or 'none'}",
-                "an edge the section 5.3.1 vocabulary names, a wall that does not cross itself",
-                at_point(*midpoint),
+                criterion="pore shape edge naming",
+                measured=f"an edge of the faces {', '.join(sorted(faces)) or 'none'}",
+                threshold=(
+                    "an edge the section 5.3.1 vocabulary names, a wall that does not cross itself"
+                ),
+                where=at_point(*midpoint),
             )
         if admitted == {"wall", "membrane"}:
             edge.name = "wall" if "electrolyte" in faces else "membrane"
@@ -452,17 +455,17 @@ def face_loop(shape: Shape, name: str) -> list[tuple[float, float]]:
             break
         else:
             raise RegionGateError(
-                "pore shape outline",
-                f"the {name} face's edges, which do not chain",
-                "one closed loop",
-                at_point(*loop[-1]),
+                criterion="pore shape outline",
+                measured=f"the {name} face's edges, which do not chain",
+                threshold="one closed loop",
+                where=at_point(*loop[-1]),
             )
     if not _close(loop[0], loop[-1]):
         raise RegionGateError(
-            "pore shape outline",
-            f"the {name} face's loop, open",
-            "a closed loop",
-            at_point(*loop[0]),
+            criterion="pore shape outline",
+            measured=f"the {name} face's loop, open",
+            threshold="a closed loop",
+            where=at_point(*loop[0]),
         )
     loop.pop()
     twice_area = sum(
@@ -487,7 +490,8 @@ def drawn_region(pore: Pore, thickness_nm: float, reservoir_radius_nm: float) ->
     entry = PORE_SHAPES.get(pore.shape)
     if entry.draw is None:
         raise InvalidValueError(
-            f"pore shape {pore.shape!r} hands over no drawing", case_paths=("geometry.pore.shape",)
+            f"The pore shape {pore.shape!r} hands over no drawing.",
+            case_paths=("geometry.pore.shape",),
         )
     shape = entry.draw(
         parameters=numbers_of(pore),
@@ -501,19 +505,19 @@ def drawn_region(pore: Pore, thickness_nm: float, reservoir_radius_nm: float) ->
         if name not in admitted:
             given = "unnamed" if name is None else f"named {name!r}"
             raise RegionGateError(
-                f"pore shape {pore.shape!r} edge naming",
-                f"an edge of the faces {', '.join(sorted(faces)) or 'none'} {given}",
-                f"one of {', '.join(sorted(admitted)) or 'no name'}",
-                at_point(*midpoint),
+                criterion=f"pore shape {pore.shape!r} edge naming",
+                measured=f"an edge of the faces {', '.join(sorted(faces)) or 'none'} {given}",
+                threshold=f"one of {', '.join(sorted(admitted)) or 'no name'}",
+                where=at_point(*midpoint),
                 case_paths=("geometry.pore.shape",),
             )
         walls += name == "wall"
     if walls == 0:
         raise RegionGateError(
-            f"pore shape {pore.shape!r} edge naming",
-            "no edge named 'wall'",
-            "the lumen's wall named wall",
-            "in the whole region",
+            criterion=f"pore shape {pore.shape!r} edge naming",
+            measured="no edge named 'wall'",
+            threshold="the lumen's wall named wall",
+            where="in the whole region",
             case_paths=("geometry.pore.shape",),
         )
     return shape

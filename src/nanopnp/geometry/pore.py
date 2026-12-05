@@ -230,10 +230,12 @@ class IdealisedRegionRecord(BaseModel):
         )
         if moved or dict(counts) != self.edge_counts:
             raise RegionGateError(
-                f"pore shape {self.pore.shape!r} drawing",
-                f"the areas of {', '.join(moved)}" if moved else f"the edge counts {dict(counts)}",
-                f"the record's, to {DRAWN_AREA_RTOL:g} relative and in each count",
-                "in the whole region: the drawing has changed since the record was written",
+                criterion=f"pore shape {self.pore.shape!r} drawing",
+                measured=f"the areas of {', '.join(moved)}"
+                if moved
+                else f"the edge counts {dict(counts)}",
+                threshold=f"the record's, to {DRAWN_AREA_RTOL:g} relative and in each count",
+                where="in the whole region: the drawing has changed since the record was written",
                 case_paths=("geometry.pore.shape",),
             )
         return shape

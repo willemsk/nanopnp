@@ -54,12 +54,15 @@ def read_members(directory: Path) -> tuple[MemberResult, ...]:
         try:
             raw = decode_floats(json.loads(path.read_text(encoding="utf-8")))
             if not isinstance(raw, dict):
-                raise InvalidValueError(f"holds a {type(raw).__name__}, not a member record")
+                raise InvalidValueError(
+                    f"The file holds a {type(raw).__name__}, not a member record."
+                )
             found.append(member_from_row(raw))
         except (InvalidValueError, OSError, ValueError, KeyError, TypeError) as error:
             raise SweepCollectionError(
-                f"{path} is not a readable member record: {error}. A member whose result cannot "
-                "be read is not a member that failed; re-run it rather than collecting around it"
+                f"{path} is not a readable member record: {str(error).rstrip('.')}. A member "
+                "whose result cannot be read has not failed. Run it again rather than collecting "
+                "around it."
             ) from None
     return tuple(sorted(found, key=lambda member: member.index))
 
@@ -94,9 +97,9 @@ def _rectification(
             plus_V, minus_V = minus_V, plus_V
         if plus_V is None or minus_V is None or plus_V <= 0.0 or plus_V + minus_V != 0.0:
             raise SweepCollectionError(
-                f"points {forward_index} and {reverse_index} were paired as opposite biases but "
-                f"the members recorded {plus_V} V and {minus_V} V; the ratio would compare "
-                "two unrelated operating points"
+                f"The points {forward_index} and {reverse_index} were paired as opposite "
+                f"biases, but the members recorded {plus_V} V and {minus_V} V. Their ratio "
+                "compares two unrelated operating points."
             )
         if minus == 0.0:
             notes.append(
@@ -299,8 +302,9 @@ def collect(
     unknown = sorted(set(by_index) - {point.index for point in plan.points})
     if unknown:
         raise SweepCollectionError(
-            f"{directory} holds records for points {unknown}, which this plan does not "
-            f"enumerate ({len(plan.points)} points); the directory belongs to another sweep"
+            f"{directory} holds records for the points {unknown}, which this plan of "
+            f"{len(plan.points)} points does not enumerate. The directory belongs to another "
+            "sweep."
         )
 
     rows = [
@@ -374,13 +378,14 @@ def read_dataset(directory: Path) -> SweepArtefact:
     if not isinstance(parsed, dict) or parsed.get("schema") != SWEEP_SCHEMA:
         found = parsed.get("schema") if isinstance(parsed, dict) else type(parsed).__name__
         raise SweepCollectionError(
-            f"{path} declares schema {found!r}; this build reads {SWEEP_SCHEMA!r}"
+            f"{path} declares the schema {found!r}. This build reads {SWEEP_SCHEMA!r}"
         )
     summary = {key: value for key, value in parsed.items() if key != "schema"}
     if summary.get("plan") != plan.hash:
         raise SweepCollectionError(
-            f"{path} was collected from plan {str(summary.get('plan'))[:12]}, but the plan "
-            f"beside it is {plan.hash[:12]}: the dataset belongs to another sweep; collect it again"
+            f"{path} was collected from the plan {str(summary.get('plan'))[:12]}, but the plan "
+            f"beside it is {plan.hash[:12]}. The dataset belongs to another sweep. Collect it "
+            "again."
         )
     return SweepArtefact(
         plan_hash=plan.hash,

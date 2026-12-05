@@ -57,15 +57,15 @@ class Axis(_Strict):
             )
         if sugar and (self.path is None or self.values is None):
             raise ValueError(
-                f"axis {self.name!r} gives {'path' if self.path else 'values'} without the "
-                "other; the single-path form needs both"
+                f"The axis {self.name!r} gives {'path' if self.path else 'values'} without the "
+                "other. The single-path form needs both."
             )
         if not self.points():
-            raise ValueError(f"axis {self.name!r} declares no values, so it varies nothing")
+            raise ValueError(f"The axis {self.name!r} declares no values, so it varies nothing.")
         if not 0 <= self.origin < len(self.points()):
             raise ValueError(
-                f"axis {self.name!r} declares origin {self.origin}, which is not an index into "
-                f"its {len(self.points())} values (0 to {len(self.points()) - 1})"
+                f"The axis {self.name!r} declares the origin {self.origin}, which is not an "
+                f"index into its {len(self.points())} values (0 to {len(self.points()) - 1})."
             )
         return self
 
@@ -103,8 +103,8 @@ class SweepDocument(_Strict):
         duplicates = sorted({name for name in names if names.count(name) > 1})
         if duplicates:
             raise ValueError(
-                f"axis names must be distinct; {', '.join(repr(n) for n in duplicates)} "
-                "appears more than once"
+                f"The axis names {', '.join(repr(n) for n in duplicates)} appear more than "
+                "once. Give each axis a name of its own."
             )
         return self
 
@@ -155,7 +155,7 @@ def loads_sweep(text: str, *, source: str = "<string>") -> SweepDocument:
     if not isinstance(parsed, dict):
         found = type(parsed).__name__
         raise CaseValidationError(
-            f"{source} holds a {found} at the top level, not a sweep document"
+            f"{source} holds a {found} at the top level, not a sweep document."
         )
     _check_schema(parsed, source)
     try:
@@ -168,7 +168,7 @@ def _check_schema(parsed: Mapping[str, object], source: str) -> None:
     declared = parsed.get("schema")
     if declared != SCHEMA:
         raise CaseValidationError(
-            f"{source} declares schema {declared!r}; this build reads {SCHEMA!r}"
+            f"{source} declares the schema {declared!r}. This build reads {SCHEMA!r}"
         )
 
 
@@ -186,9 +186,9 @@ def merged(assignments: Sequence[Assignment], axes: Sequence[Axis]) -> dict[str,
         for path, value in assignment.items():
             if path in owner:
                 raise InvalidValueError(
-                    f"axes {owner[path]!r} and {axis.name!r} both write {path!r}; one would "
-                    "silently overwrite the other and the dataset would report an axis the "
-                    "members never varied",
+                    f"The axes {owner[path]!r} and {axis.name!r} both write {path!r}. One "
+                    "overwrites the other in silence, and the dataset reports an axis the "
+                    "members never varied. Give each path to one axis.",
                     case_paths=(path,),
                 )
             owner[path] = axis.name
