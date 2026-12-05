@@ -24,6 +24,7 @@ Ship, after the review: the pulled-in REV-7.16-2 is fixed and committed; its med
 
 - The cap leaves 2WCD on one thread: a float32 map (4 B a cell) takes a second thread only from 16 slabs, about
   63 million cells. A 600 x 600 x 800 grid takes 9.
+- The author, shown that cap, answered "Keep the map-size budget (Recommended)": the cap stands.
 - No specification clause states the deposit's thread rule, so none changed. The knowledge base never stated the old
   behaviour, so it is unchanged.
 - Left as recorded: `docs/code_reviews/wp7.16.md`, finding 2 ("the cap is left to the author"), the plan's In brief,
