@@ -10,6 +10,7 @@ import logging
 import math
 import os
 import platform
+import shutil
 import statistics
 import sys
 import tempfile
@@ -81,6 +82,8 @@ TUBE_CASE = Path("docs/user-testing/sessions/03-numerics/wall-0175.case.yaml")
 TUBE_MESH_NM = 0.175
 WHOLE_MESH_NM = 0.068
 SWEEP = Path("docs/sweeps/phase1-reference.sweep.yaml")
+SWEEP_CASE = Path("docs/sweeps/phase1-reference.case.yaml")
+SWEEP_MESH = "clya-reference.msh"
 RECORD_PATH = Path("docs/project/speed-up.json")
 
 VARIANTS: tuple[str, ...] = ("before", "plain", "fresh", "untasked")
@@ -250,6 +253,22 @@ def _walk_child(  # pragma: no cover - runs a full walk; the script, not CI, run
         Session(store, write=False).run(Case.load(case))
         wall = time.perf_counter() - started
     return {"wall_s": wall, "totals": dict(timer.totals)}
+
+
+def _reference_sweep(repository: Path, directory: Path) -> Path:  # pragma: no cover - the script
+    # The sweep's mesh is not checked in, and its plan gates the mesh, as `nanopnp sweep plan`
+    # does: the document and its base case are copied beside a mesh generated untimed.
+    from nanopnp.mesh.idealised import write_gated_msh
+    from nanopnp.mesh.reference import ReferenceGeometry
+
+    directory.mkdir()
+    for name in (SWEEP.name, SWEEP_CASE.name):
+        shutil.copyfile(repository / SWEEP.parent / name, directory / name)
+    write_gated_msh(
+        ReferenceGeometry.from_fixture().generate(check_quality=False),
+        directory / SWEEP_MESH,
+    )
+    return directory / SWEEP.name
 
 
 def _plan_child(sweep: Path) -> dict[str, object]:  # pragma: no cover - the script, not CI
@@ -450,8 +469,10 @@ def measure_walks(  # pragma: no cover - runs two walks and a plan; the script, 
                 "solve_s": totals.get("solve-stage"),
                 "costs": {cost: _small(totals.get(cost, 0.0), wall) for cost in _WALKED},
             }
-    logger.info("timing the reference sweep's plan")
-    child = run_child(["_plan", str(repository / SWEEP)], module=_MODULE)
+        logger.info("meshing the reference sweep's geometry")
+        sweep = _reference_sweep(repository, root / "sweep")
+        logger.info("timing the reference sweep's plan")
+        child = run_child(["_plan", str(sweep)], module=_MODULE)
     wall = cast(float, child["wall_s"])
     totals = cast(Mapping[str, float], child["totals"])
     record["plan"] = {

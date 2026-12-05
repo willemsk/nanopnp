@@ -180,6 +180,7 @@ edges:
   - {from: validation, to: geometry, relation: static, finding: null}
   - {from: validation, to: io, relation: static, finding: null}
   - {from: validation, to: materials, relation: static, finding: null}
+  - {from: validation, to: mesh, relation: static, finding: null}
   - {from: validation, to: numerics, relation: static, finding: null}
   - {from: validation, to: physics, relation: static, finding: null}
   - {from: validation, to: pipeline, relation: static, finding: null}
