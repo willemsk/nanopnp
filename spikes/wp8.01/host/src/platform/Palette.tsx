@@ -2,7 +2,7 @@
 // Enter. And the list of key bindings the title bar opens.
 
 import { useEffect, useState } from "react";
-import { Autocomplete, Dialog, Input, Keyboard, Menu, MenuItem, Modal, ModalOverlay, SearchField, Text, useFilter } from "react-aria-components";
+import { Autocomplete, Dialog, Input, Keyboard, Menu, MenuItem, Modal, ModalOverlay, SearchField, useFilter } from "react-aria-components";
 import { commands } from "./commands";
 import { store } from "./state";
 
@@ -25,27 +25,36 @@ export function Palette() {
             <SearchField aria-label="Search commands" className="palette-search" autoFocus>
               <Input className="input" placeholder="Type a command" />
             </SearchField>
-            <Menu
-              className="palette-list"
-              items={entries}
-              disabledKeys={entries.filter((e) => !e.enabled).map((e) => e.id)}
-              renderEmptyState={() => <p className="empty">No command matches.</p>}
-              onAction={(id) => {
-                setOpen(false);
-                // After the dialog has gone, so the command may move focus.
-                setTimeout(() => run(String(id)));
-              }}
-            >
-              {(e) => (
-                <MenuItem id={e.id} textValue={`${e.label} ${e.id}`} className="palette-item">
-                  <Text slot="label">{e.label}</Text>
-                  <Text slot="description" className="muted">
-                    {e.id}
-                  </Text>
-                  {e.keys[0] && <Keyboard>{commands.format(e.keys[0])}</Keyboard>}
-                </MenuItem>
-              )}
-            </Menu>
+            {/* The list scrolls in a region that takes focus, so that the keys scroll it too (2.1.1). */}
+            <div className="palette-scroll" tabIndex={0} role="region" aria-label="Commands">
+              <Menu
+                className="palette-list"
+                items={entries}
+                disabledKeys={entries.filter((e) => !e.enabled).map((e) => e.id)}
+                renderEmptyState={() => <p className="empty">No command matches.</p>}
+                onAction={(id) => {
+                  setOpen(false);
+                  // After the dialog has gone, so the command may move focus.
+                  setTimeout(() => run(String(id)));
+                }}
+              >
+                {(e) => (
+                  // The item's name holds all the text it shows, label, id and keys, in that order,
+                  // as 2.5.3 asks: a label slot would name it by the label alone.
+                  <MenuItem
+                    id={e.id}
+                    textValue={`${e.label} ${e.id}`}
+                    className="palette-item"
+                    aria-label={[e.label, e.id, e.keys[0] && commands.format(e.keys[0])].filter(Boolean).join(" ")}
+                  >
+                    {/* The spaces between the parts make the text read as the name does; a grid lays none out. */}
+                    <span className="palette-label">{e.label}</span>{" "}
+                    <span className="palette-id muted">{e.id}</span>{" "}
+                    {e.keys[0] && <Keyboard>{commands.format(e.keys[0])}</Keyboard>}
+                  </MenuItem>
+                )}
+              </Menu>
+            </div>
           </Autocomplete>
         </Dialog>
       </Modal>

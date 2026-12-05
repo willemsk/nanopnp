@@ -267,8 +267,11 @@ function checkPage() {
   const controls = "a, button, input:not([type=hidden]), select, textarea, [role=button]";
   for (const element of document.body.querySelectorAll(controls)) {
     if (!visible(element)) continue;
-    // A visually hidden element (a skip link before it takes focus) is no pointer target.
-    if (getComputedStyle(element).clipPath === "inset(50%)") continue;
+    // A visually hidden element (a skip link before it takes focus), or one inside a visually hidden
+    // box (React Aria's Dismiss button of a dialog), is no pointer target.
+    let hidden = false;
+    for (let at = element; at && !hidden; at = at.parentElement) hidden = getComputedStyle(at).clipPath === "inset(50%)";
+    if (hidden) continue;
     let rect = element.getBoundingClientRect();
     // A checkbox or radio is hit through its label too, so the larger of the two is its target.
     if (element.type === "checkbox" || element.type === "radio") {

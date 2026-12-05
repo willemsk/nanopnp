@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import type { CutData, Probe, Tree } from "./shared/api";
 import { plotCut, purgePlot, resizePlot, SCALES, type Scale } from "./shared/plots";
 import type { Plugin, ViewContext, WorkbenchApi } from "./shared/workbench-api";
-import { drawMap, LAYERS, markMap, moveMap, prepare, ROUTES, shownRange, type Layer, type Marks, type Point, type Prepared, type Range, type Route } from "./routes";
+import { cutMap, drawMap, LAYERS, markMap, LineOverlay, moveMap, prepare, ROUTES, shownRange, type Layer, type Marks, type Point, type Prepared, type Range, type Route } from "./routes";
 import "./fields.css";
 
 let wb: WorkbenchApi;
@@ -35,7 +35,8 @@ class MapView {
   private queue = Promise.resolve();
   private scheduled = false;
   private full = true;
-  private parts = new Set<"move" | "mark">();
+  private parts = new Set<"move" | "mark" | "cut">();
+  readonly lines: LineOverlay;
   private listeners = new Set<() => void>();
   private version = 0;
 
@@ -44,6 +45,7 @@ class MapView {
     openWith.delete(ctx.id);
     this.range = { r: [...tree.window.r], z: [...tree.window.z] };
     this.marks = { cutZ: wb.state.cut(ctx.run), probes: [], crosshair: null };
+    this.lines = new LineOverlay(element);
   }
 
   /** For React: a number that changes whenever something the head shows changes. */
@@ -54,7 +56,7 @@ class MapView {
     this.listeners.forEach((listener) => listener());
   }
 
-  request(kind: "full" | "move" | "mark"): void {
+  request(kind: "full" | "move" | "mark" | "cut"): void {
     if (kind === "full") this.full = true;
     else this.parts.add(kind);
     this.flush();
@@ -71,9 +73,19 @@ class MapView {
         const full = this.full, parts = new Set(this.parts);
         this.full = false;
         this.parts.clear();
-        if (full) await drawMap(this.element, this.prepared!, this.look(), this.range, this.marks);
-        else {
-          if (parts.has("move")) await moveMap(this.element, this.route, this.range);
+        if (full) {
+          await drawMap(this.element, this.prepared!, this.look(), this.range, this.marks);
+          const flat = this.route !== "mesh3d", on = (layer: Layer) => flat && this.layers.includes(layer);
+          this.lines.set(on("mesh") ? this.prepared!.edges : null, on("contours") ? this.prepared!.isolines : null, flat ? this.marks.cutZ : null);
+        } else {
+          if (parts.has("move")) {
+            await moveMap(this.element, this.route, this.range);
+            this.lines.render();
+          }
+          if (parts.has("cut")) {
+            if (this.route === "mesh3d") await cutMap(this.element, this.marks.cutZ);
+            else this.lines.setCut(this.marks.cutZ);
+          }
           if (parts.has("mark")) await markMap(this.element, this.route, this.marks);
         }
         if (this.route !== "mesh3d") this.range = shownRange(this.element, this.route);
@@ -139,7 +151,7 @@ class MapView {
 
   cut(z: number): void {
     this.marks = { ...this.marks, cutZ: z };
-    this.request("mark");
+    this.request("cut");
   }
 
   probe(): Record<string, unknown> {
@@ -244,6 +256,7 @@ function MapPane({ ctx, link }: { ctx: ViewContext; link: { resize: () => void; 
     element.addEventListener("plotly_relayout", relayout);
     return () => {
       stopCut();
+      view.lines.dispose();
       maps.delete(ctx.id);
       purgePlot(element);
     };

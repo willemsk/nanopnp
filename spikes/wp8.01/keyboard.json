@@ -17,7 +17,7 @@
     "open-outline": [{ "press": "Control+k" }, { "type": "outline" }, { "press": "Enter" }],
     "select-vertex": [{ "press": "Tab" }, { "press": "]" }],
     "move-vertex": [{ "press": "ArrowRight" }],
-    "set-r": [{ "press": "F6" }, { "press": "Tab" }, { "press": "Control+a" }, { "type": "$R" }, { "press": "Enter" }],
+    "set-r": [{ "press": "Shift+F6" }, { "press": "Tab" }, { "press": "Control+a" }, { "type": "$R" }, { "press": "Enter" }],
     "open-molecule": [{ "press": "Control+k" }, { "type": "open the molecule" }, { "press": "Enter" }],
     "toggle-theme": [{ "press": "Alt+Shift+T" }],
     "open-map-b": [{ "press": "F6" }, { "press": "F6" }, { "press": "F6" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "ArrowRight" }, { "press": "ArrowDown" }, { "press": "ArrowDown" }, { "press": "Enter" }]

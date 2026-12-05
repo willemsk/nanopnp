@@ -297,6 +297,36 @@ after.
   > 323 ms median on `mesh3d`.
 - [ ] 8. The measured run in the container: a fault of the trial's own code fixed and measured again, a
   library's gap closed as RUL-P8.2-9 says, a miss left as measured; done when `docs/design/trial/results/container.json` holds the marks' numbers. **Executor:** main
+
+  > **Outcome — the first run, at `6942f53`, and its faults fixed.** `kit.sh` ran whole in 15 minutes, exit
+  > 0, SwiftShader at 1440 × 900. K5, K6, K9, K10, K11, C1, C3, P1, P2 and P3 passed: C1 1.9 to 2.4 s on
+  > `heatmap`, 1.9 to 2.2 s on `contour`, 2.7 to 4.2 s on `mesh3d`; C3's largest difference 0; P2 45 ms
+  > median, 61 ms p95; P3 30 frames a second, four WebGL contexts. Missed: K1 in 6 of 14 runs, K2 in 28 of
+  > 28, K3 14 of 17 in each theme, K7 1,920 ms median and 2,210 ms p95, C2 on no route (`heatmap` 636 and
+  > 1,068 ms, `contour` 600 and 1,179 ms, `mesh3d` 327 and 761 ms). Each fault was the trial's own but
+  > Mol*'s two, one of the measure's and Plotly's threshold below; each fix was checked by its mark alone:
+  > - K3, 17 of 17 in each theme: Tab on a focused tab enters its panel, the dock's fourth repair in
+  >   `dock-a11y.ts`, where Lumino's document order led to another group's separator; `keyboard.json`
+  >   reaches the properties by Shift+F6, the pane before the workspace.
+  > - K1, 0 of 12 failing: a layer's label is 24 px tall with its box 4 px clear; a palette item is named
+  >   by all the text it shows, its parts spaced; the list scrolls in a region that takes focus.
+  > - K2, 0 of 24 failing: the tree's chevrons 24 px; the current tab marked by an `--accent` top edge.
+  >   The measure took React Aria's Dismiss button, inside a visually hidden box, for a 16 × 6 px
+  >   target: `shoot.cjs` now skips a control in such a box, as its rule for a hidden one says.
+  > - Mol* 5.13.1's two gaps (RUL-P8.2-9), closed by a rule of the plugin's own sheet, no file of Mol*
+  >   changed, counted for the report: its empty viewport's link to molstar.org has no name and
+  >   `Viewer.create` no option to drop it, so the view shows no logo; its task bar's cancel button,
+  >   told apart by a fill 1.05:1, gets an edge 3.3:1.
+  > - K7, 95 ms median and 127 ms p95: the map's cut line was a layout shape, whose relayout took about
+  >   130 ms before the cut's request went out.
+  > - C2 on `heatmap`, 28 ms median and 46 ms p95 (drag 27 and 31, wheel 45 and 46): the mesh's 165,000
+  >   edges in `scattergl` were drawn again at each step, about 540 ms, and the `contour` trace of the
+  >   contours traced 250,000 cells again at each relayout. Both, and the cut's line, are now drawn by
+  >   the plugin on a canvas over the plot area, a bitmap moved at each step and drawn crisp once the
+  >   gesture rests; the outline is an SVG line. C1 on `heatmap` fell to 0.66 s. One step of 100 still
+  >   leaves the range unchanged: the drag's first 4 px move, under plotly.js 4.3.1's 8 px threshold
+  >   between a click and a pan (`MINDRAG`), which no option sets. By the protocol that is a miss, left
+  >   as measured for the author.
 - [ ] 9. The Colab run (D8): `colab_t4.py` and `colab.sh`; done when `results/t4.json` holds the renderer
   string and C2's frames, or the report says at which step the route failed. **Executor:** main
 - [ ] 10. The criteria's walk (D10), `docs/design/trial/criteria.md`; done when it holds 55 lines.
