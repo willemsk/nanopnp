@@ -1,0 +1,268 @@
+# WP8.01 — The kit's trial
+
+**Status: draft; D8 and D9 wait for the author's rulings.** 5 December 2026, drafted by Fable 5.2 at high effort.
+It inherits the Phase 8 plan's entry and marks, [the kit's report](../../design/spike/kit-report.md) and the
+second spike's thin build, `spikes/kit-spike-2/thin/` at `c672c997` of `claude/kit-spike-1796411154`.
+
+This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
+identifiers here are pointers. The marks' numbers are that plan's: this one fixes how each is measured.
+
+## In brief
+
+**What changes.** Nothing a user runs. This package builds the hardest screen of the rebuilt workbench once, on
+the foundation you chose, and measures it against the seventeen pass marks: a tree of results, a properties
+pane and views that split and hold tabs, with a field map of about 110,000 triangles from a real solve of the
+ClyA pore, a line along a cut, the molecule viewer, an outline whose points are dragged, a table and a 3D view,
+each loaded as a plugin. You get a report of seventeen lines with pictures, the measuring scripts and the
+written plugin interface. The screen is deleted after your verdict.
+
+**Cost.** One carried session, 7 to 11 agent hours, where the phase plan said 5 to 10, and 7 to 9 times you act.
+About one hour of machine time for the solve, once, and under one Colab compute unit a run.
+
+**What could go wrong.** A mark misses: a second package measures that part's alternative before you choose.
+The graphics-card run fails at the login, the drivers or the network: the software number decides alone, and
+the report says why. No person with a screen reader tries the screen.
+
+**Your call.** How does the graphics-card run sign in to Google? *Recommendation:* a login file you make once and
+store as a secret; the measure then never waits for you. Do you want a page to try by hand beside the pictures?
+*Recommendation:* yes; splitting and dragging are felt, not seen. At the pull request: does the kit limit the
+design? *Recommendation:* judge on the pictures and the page.
+
+## Execution brief
+
+**Scope.** The Phase 8 plan's WP8.01 entry, items 2 to 6, in `spikes/wp8.01/`, `.claude/scripts/gui/` and
+`docs/design/trial/`. It changes nothing under `src/`, `tests/`, `data/` or `examples/` (RUL-P8.1-2), and adds
+no test and no requirement identifier (§8.2.13 N1).
+
+**Dependencies.** Nothing unmerged: Phase 7's reads (WP7.03 to WP7.06, WP7.18) are on `main`.
+
+**Pointers.** QR-16, QR-13, CON-07, CON-09, VER-78, ADR-004's NOTE on the front end rebuilt, RSK-20; REV-284,
+REV-287, REV-258; RUL-P8.1-3 to RUL-P8.1-6, RUL-P8.2-9 to RUL-P8.2-14.
+
+### Decisions
+
+| Decision | Choice | Why/source |
+|---|---|---|
+| **D1 The fixture** | Example 07's 2WCD case, twice: `trial`, at `size_scale` 0.6 with its validated model unchanged, and `coarse`, the example's own. Both are solved once into `<git common dir>/wp8.01/fixture/`, never committed; if a gate stops `trial`'s solve, `physics.model: pnp` replaces its model, and the report says so | 109,694 triangles, measured; K5 needs two runs; every helper shares the git folder. Decided by the plan |
+| **D2 The pins** | The second spike's releases, each npm's current on 5 December 2026 (*Grounding*); Mol* 5.13.1, the bytes today's shell ships; axe-core 4.14.1; `google-colab-cli` 0.8.1, by its wheel's sha256; the container's Playwright 1.63.0 and Chromium 158. Each npm tree passes `npm audit signatures` under npm 12.2.3 | §2.6's NOTE; the survey. Decided by the plan |
+| **D3 The trial's environment** | A `.venv` of its own under `spikes/wp8.01/`, from `uv export --frozen`, the repository editable; the plugin wheels are installed there | `uv run` syncs the project's `.venv` and removes a wheel the lock lacks; K9 measures an install. Decided by the plan |
+| **D4 The map's routes** | The map shows `potential`, one triangle a cell. Three routes draw it, each with surface, contours, outline and mesh: `mesh3d` seen from above, a `heatmap` raster of 250,000 cells, a filled `contour`. Each is measured on C1 and C2, which are read on the route that passes both with the lowest frame interval; K3, K7 and C3 run on it. None passing is a miss | plotly.js 4.3.1 has no 2D trace of triangles; the phase plan's prediction for C2. Decided by the plan |
+| **D5 A value shown** | Every physical value the page shows is the server's, a float64 from `field_at`; the arrays a route draws may be float32 | QR-13; C3; K8. Decided by the plan |
+| **D6 The protocols** | *Implementation details*' table. K7, C2 and P2 bind the median and the nearest-rank 95th percentile, as `redraw.cjs` does for WB-23; C1 binds each of five fresh pages; C3's 10⁻¹² is relative to the quantity's largest magnitude | RUL-P8.1-8: a protocol changes no number. Decided by the plan |
+| **D7 The measures kept** | `kit.cjs`, `kit.sh`, `frames.cjs`, `exact.py`, `colab_t4.py` and `colab.sh` in `.claude/scripts/gui/`, with a `package.json` and its lock for axe-core alone. They read a page's `window.__trial` alone | RUL-P8.1-4: they measure WP8.02 and the rebuilt views. Decided by the plan |
+| **D8 The Colab login** | **The author's, drafted.** The author makes a login file once with `gcloud` and stores its text as the sessions' secret `NANOPNP_COLAB_ADC`; `colab.sh` writes it to the file `GOOGLE_APPLICATION_CREDENTIALS` names, runs `colab --auth adc run --gpu T4`, and deletes it. Without the secret the software mark gates alone (REV-258) | RUL-P8.1-5. To be ruled by the author |
+| **D9 A page to try** | **The author's, drafted.** The static build is published as a private page beside the renders' digest, which records the verdict | The entry asks for renders alone. To be ruled by the author |
+| **D10 The criteria's walk** | `np-reviewer`, a worker of the build, walks WCAG 2.2's 55 A and AA criteria over the view and the results: one line each, pass, fail or not applicable, with its evidence | RUL-P8.1-6: "walked by the review agent". Decided by the plan |
+| **D11 After the verdict** | The entry's item 6 is the last work item, run at the ship after `/np-gui collect` records the verdict | The verdict is given on this pull request; WP7.01's item 10. Decided by the plan |
+| **D12 Lanes** | Serial | Serial 435 min; lanes A (the map, `frames.cjs`) and B (the probes, their checks) 381 min: 54 min saved, an eighth, under RUL-p722-2's quarter. Ruled by the author (RUL-p722-1) and decided by the plan |
+
+### Grounding
+
+Verified on `ab7fc30`, in the sessions' container: 4 cores, 15 GB, Node 22.23.5, npm 10.9.9.
+
+**D1**
+
+- `examples/07-pdb-to-charged-run/2wcd.case.yaml`: `numerics.mesh.size_scale: 4.0` meshes to 6,059 triangles.
+  At 0.6 the mesh has 109,694 triangles and 55,358 vertices, minimum SICN 0.694 and gamma 0.604; at 0.5,
+  157,721; at 0.4, 233,789; at 1, 51,599 (`knowledge/04-clya-geometry-and-charge/02-model-geometry-and-conventions.md`).
+  Stages 1 to 6 took 158 s cold; the mesh alone 22 s.
+- `examples/06-pdb-to-mesh/prepare.py tests/data/structures/2wcd.pdb.gz <out>` writes the prepared structure
+  the case reads beside itself as `2wcd-prepared.pdb`.
+- `nanopnp run <case> --store <dir> --run-dir <dir> --threads 2` walks the case; a second walk of the same
+  case reads every stage from the store.
+- The draft's own solve of `trial` is in `<git common dir>/wp8.01/fixture/` (`trial.case.yaml`, `store/`,
+  `run/`, `solve.log`); its time is the hand-off note's.
+- `api/results.py:RunData.open(<run>).fields(write=True)` returns `post.fields.SolutionFields` and writes
+  `fields.npz` from the store the record names. `whole` holds `phi_V`; `fluid` holds the species and the flow
+  (`knowledge/06-numerics-fem/06-linear-solvers.md`, §6.1).
+- `io/runs.py:RunRecord.artefacts` names `contour`, `mesh` and `structure` by schema and hash;
+  `io/store.py:Store.get(schema, hash)` returns the artefact, and `plot/data.py:contour_polygon_m` its
+  outline in m: 161 vertices, r 1.61 to 5.73 nm, z −1.79 to 12.37 nm.
+
+**D2**
+
+- npm's current releases equal the spike's: react and react-dom 19.3.1 (MIT), react-aria-components 1.23.0
+  (Apache-2.0), `@lumino/widgets` 2.11.0, `@lumino/commands` 2.3.4, `@lumino/messaging` and
+  `@lumino/virtualdom` 2.0.5 (BSD-3), plotly.js-dist-min 4.3.1 (MIT), `@kitware/vtk.js` 38.2.2 (BSD-3), vite
+  8.4.1 (MIT), typescript 7.0.2 (Apache-2.0), `@types/react` 19.3.3, `@types/react-dom` 19.3.0, axe-core 4.14.1
+  (MPL-2.0, unmodified, never shipped).
+- `src/nanopnp/gui/web/assets/molstar/NOTICE.md`: `molstar.js` and `molstar.css` are molstar 5.13.1's
+  `build/viewer/` files, byte for byte, npm's current release; `assets/bridge.js:init` starts the viewer with
+  `molstar.Viewer.create`.
+- `@lumino/widgets` 2.11.0's types hold `TabBar.Renderer.createTabARIA`, `renderCloseIcon` and `createTabKey`,
+  `DockPanel.Renderer.createHandle` and `DockLayout.moveHandle`: the repairs of the spike's
+  `thin/src/platform/dock-a11y.ts` stand.
+- plotly.js-dist-min 4.3.1 registers `mesh3d` as its only trace of triangles, and `heatmap`, `contour` and
+  `scattergl`. Its contour redraw throws when `Plotly.react` gets the same arrays; the spike's `plots.ts`
+  passes a fresh outer array.
+- `npm audit signatures` stops under npm 10.9.9 and passed under 12.2.3:
+  `npx --yes npm@12.2.3 audit signatures`.
+- `google-colab-cli` 0.8.1 (Apache-2.0; PyPI, released 5 December 2026; wheel sha256 `ea7cb8a6…d0b29e`):
+  `colab_cli/auth.py:_get_adc_credentials` calls `google.auth.default`, which reads the file
+  `GOOGLE_APPLICATION_CREDENTIALS` names. Its scopes include `cloud-platform`. `client.py` names
+  `colab.research.google.com`, `colab.pa.googleapis.com` and `colaboratory.googleapis.com`; these,
+  `oauth2.googleapis.com` and `dl.google.com` answer through the session's proxy today. It states no price:
+  `colab usage` prints the account's rate.
+- Google's guide, read again on 5 December: `apt-get install -y vulkan-tools libnvidia-gl-525`,
+  `google-chrome-stable`, Node by `npm install -g n`, and the flags `--no-sandbox --headless=new
+  --use-angle=vulkan --enable-features=Vulkan --disable-vulkan-surface`.
+- Playwright 1.63.0 is global, found through `NODE_PATH`, and launches Chromium 158.0.8127.88; with
+  `tests/tier1/test_gui_screens.py:BROWSER_ARGS` WebGL's unmasked renderer reads `ANGLE (Google, Vulkan 1.3.0
+  (SwiftShader Device (Subzero) …), SwiftShader driver)`.
+
+**D3**
+
+- `uv export --frozen --extra gui --no-dev --no-hashes --no-emit-project` writes 220 pins, fastapi 0.165.0,
+  opentelemetry-api 1.45.2 and uvicorn 0.55.0 among them; `uv venv`, `uv pip install -r` and
+  `uv pip install --no-deps -e .` give an environment that imports `nanopnp.api.results`, in 3 s from uv's
+  cache.
+- The spike's `shared/server.py:plugins` finds a plugin by the entry-point group `kitspike.plugins`; its
+  function returns `{name, version, path, manifest}`, and `path` is served at `/plugins/<name>/`.
+- `.gitignore` ignores `dist/`, `wheels/`, `lib/`, `build/` and `*.log` at any depth, and not
+  `node_modules/`: the spike's own `.gitignore` comes with it, and no source folder is named `lib`.
+- `pyproject.toml`'s ruff covers `spikes/**/*.py`; mypy reads `src/` alone. A commit that touches `spikes/`
+  is not prose (`.github/scripts/prose-only.sh`): the hook runs Tier 1, about 4 minutes.
+- `mkdocs.yml:exclude_docs` lists `design/spike/`; `design/trial/` joins it, or the strict build warns of
+  pages outside the navigation.
+
+**D4 and D5**
+
+- `post/fields.py:field_values(fields, quantity)` returns `(points_m, cells, values)` of the quantity's own
+  domain. A cell has six nodes, its corners in columns 0 to 2. `potential` is the whole domain's.
+- `field_grid(fields, quantity, cells=250_000)` returns `(r_nm, z_nm, values[iz, ir])`, NaN outside the
+  domain; its default is 1,000,000 cells.
+- `field_at(fields, quantity, r_nm, z_nm)` reads each point by its cell's basis. `field_split` keeps the last
+  four splits by the arrays' identity: the server holds each run's `SolutionFields` for its life.
+- `plot/data.py:fluid_outline_nm(fields)` returns the map's outline as rows `(r0, z0, r1, z1)` in nm.
+- The spike's `shared/web/workbench-api.ts`, version 1: `data.{tree, map, cut, field3d}`,
+  `views.{register, open, active}`, `commands.{register, execute, list}`, `state.{cut, setCut, theme,
+  selection, on}` and `drawn(viewId)`; a view's handle is `{resize?, probe?, dispose}`.
+
+**D6 and D7**
+
+- The spike's `measure/run2.cjs` reads `window.__spike = {ready, state, execute}` (`SPIKE2.md`, *The
+  contract*) and plays `keyboard.json`'s actions; it holds `audit` (axe-core by the tags `wcag2a`, `wcag2aa`,
+  `wcag21a`, `wcag21aa`, `wcag22aa`), `dockAria`, `separatorKeys`, `regions`, `volume` and the two-tab check.
+  `measure/spike2.sh` hashes `dist/` before and after two more wheels; `thin/failcheck/` holds the three bad
+  plugins and `check.cjs`.
+- `.claude/scripts/gui/redraw.cjs` holds `percentile` (nearest rank), `summary`, `gpuOf` and
+  `NANOPNP_CHROMIUM`; `shoot.cjs:checkPage` runs in a page and returns `{contrast, nontext, targets,
+  unmeasured}`. Neither exports a function.
+- `docs/design/tokens.css` equals the spike's copy; `data-theme` and `data-density="compact"` on the root
+  switch the theme and the density.
+- The spike's thin build took its builder 31 minutes and 114 tool calls, with no commit hook
+  (`RESULTS2.md`).
+
+### Implementation details
+
+**Layout.** `spikes/wp8.01/`: `host/` (the spike's `thin/src`, `index.html`, its build), `plugins/<name>/`
+for `fields`, `table`, `volume`, `molecule` and `outline`, `failcheck/`, `server/server.py`, `shared/web/`,
+`fixture/` (`trial.case.yaml`, `fixture.sh`), `env.sh`, `keyboard.json`, `.gitignore`. The entry-point group is
+`nanopnp_trial.plugins`.
+
+**Item 1.** `trial.case.yaml` is example 07's `2wcd.case.yaml` with `name: 2wcd-trial` and `size_scale: 0.6`.
+`fixture.sh` prepares the structure, walks `trial` into `run/` and example 07's case into `coarse/`, both on
+`store/` under `$(git rev-parse --path-format=absolute --git-common-dir)/wp8.01/fixture`, then calls
+`RunData.open(...).fields(write=True)` on each and prints `trial`'s triangle count.
+
+**Item 3.** `env.sh` builds `spikes/wp8.01/.venv` as *Grounding* D3 says. The server takes `--fixture`,
+`--dist`, `--port` and `--freeze <dir>`, which writes every response the page asks for as files, for the
+static build. Its routes: `/api/tree` (both runs, each quantity with `quantity_name` and `field_unit`);
+`/api/mesh` (binary: vertices in nm, corner triangles, values); `/api/raster` (`field_grid`); `/api/outline`
+(`fluid_outline_nm`); `/api/cut` (`field_at` at 400 values of r, at z); `/api/probe` (`field_at` at one point);
+`/api/contour` (`contour_polygon_m`, nm); `/api/structure` (the prepared PDB); the spike's `/api/field3d`,
+`/api/plugins`, `/api/events` and `/api/dev/*`, with `coarse` shown as running until `/api/dev/finish`.
+`workbench-api.ts` stays version 1 and gains `data.{mesh, raster, outline, probe, contour, structure}`.
+`window.__trial = {ready, state, execute}` is the spike's contract renamed; `state()` gains `route` and
+`density`, and the host the command `app:toggle-density`.
+
+**Items 4 and 5.** Each view's handle gives `probe()`: the map `{route, layers, triangles, range, probes}`;
+the molecule `{builds, canvasCreated, contextLost, draws}`; the outline `{vertices, selected, pixels}`; the
+volume the spike's. Commands, each with a key: `fields:pan-{left,right,up,down}`, `fields:zoom-{in,out}`,
+`fields:probe` (a crosshair moved by the arrows, placed by Enter), `fields:route` (`{route}`),
+`outline:select-{next,previous}`, `outline:move-{left,right,up,down}` (0.05 nm; ten times with Shift), and the
+properties pane's fields *r (nm)* and *z (nm)* for the selected vertex.
+
+**The protocols** (D6). Viewport 1440 × 900; `BROWSER_ARGS`. K7, C2 and P2 drop their first three samples as
+warm-up.
+
+| Mark | Script | Protocol | Passes when |
+|---|---|---|---|
+| K1 | `kit.cjs` | axe-core, the spike's five tags, in seven states: empty; map and cut in two groups; a probe and the table; molecule and outline with a vertex selected; volume; the palette open; a refused plugin listed. Both themes | No violation in any of 14 runs |
+| K2 | `kit.cjs` | `shoot.cjs:checkPage` in the same states, both themes, both densities | Its three lists are empty in each of 28 |
+| K3 | `kit.cjs` | `keyboard.json`, no pointer, one page: open the map; pan; zoom; place a probe; type the cut; open the cut; split right; move a tab; resize by a separator; open the outline, select and move a vertex; type its r; open the molecule; open and close the table; toggle the theme. After each: its check on `state()`, the focused element has a ring and is the topmost element at its centre. Then Tab and Shift+Tab, 200 presses | Every action in both themes; the six regions reached both ways |
+| K4 | D10 | The walk | No line reads fail |
+| K5 | `kit.cjs` | Two pages of one context: one selects and shows `trial`'s potential, the other `coarse`'s cation; both reload. Then requests counted for 10 s; then `/api/dev/finish` | Each keeps its own; no request; both trees turn solved |
+| K6 | `kit.cjs` | Split right and down, a tab moved to the other group, a separator moved 64 px, a reload | Group boxes within 2 px of before |
+| K7 | `frames.cjs` | 23 typed cuts on `trial`, from the committing key to the cut view's `drawn` and the next frame | Median and p95 ≤ 200 ms |
+| K8 | review; item 11 | Built at `tokens.css`; patches counted; the diff read for a number computed in the page; the author's verdict | The mark's text |
+| K9 | `kit.sh` | `dist/` hashed; `fields` alone, then the other four wheels installed into the trial's `.venv`; the server started with a `PATH` that holds no Node; each request's host logged | Hash equal; views and commands added; one origin; `table`'s bundle holds no framework, `fields`' its own React |
+| K10 | `kit.sh` | The three `failcheck` plugins installed beside the five | Each refused and named; a map still opens; no page error |
+| K11 | `kit.cjs` | `dockAria` and `separatorKeys`, two groups | The mark's text, each count whole |
+| C1 | `frames.cjs` | Five fresh pages a route: from `fields:open-map` to the first `drawn` with four layers and the next frame | Each ≤ 5 s on the route chosen |
+| C2 | `frames.cjs` | A drag of 240 px in 60 moves and 40 zoom steps, one a frame; each must change the range; the interval between frames | Median and p95 ≤ 100 ms; ≤ 33 ms on the T4 where the renderer string holds `NVIDIA` and no `SwiftShader` |
+| C3 | `kit.cjs`, `exact.py` | 20 probes placed by command at points of `numpy.random.default_rng(801)` in r 0 to 10, z −10 to 15 nm; `exact.py` reads the same points by `field_at` in its own process | Each difference at most 10⁻¹² of the largest nodal magnitude of `potential` |
+| P1 | `kit.cjs` | The molecule drawn, split right, moved to the next group, hidden, shown | `mounts` 1, `builds` 1, one canvas, context kept, `draws` risen |
+| P2 | `frames.cjs` | A vertex pressed and moved 30 steps of 4 px, one a frame: the time until `pixels` is within 1 px of the pointer. K3 holds its keys and typed values | Median and p95 ≤ 100 ms |
+| P3 | `kit.cjs` | The spike's `volume`, with the map and the molecule open; the page's WebGL contexts counted | Built once, one canvas, context kept; the count reported |
+
+Each script prints one JSON object with `--json`: the numbers, Chromium's version, the renderer string and the
+viewport. `kit.sh <trial dir> <port>` runs all of them and writes `docs/design/trial/results/<machine>.json`.
+
+**Item 9.** `colab_t4.py` runs on the T4: the guide's packages, `npm install playwright@1.63.0 axe-core@4.14.1`,
+the uploaded static build served by `python3 -m http.server`, then `frames.cjs --json` for C1, C2 and P2 with
+`NANOPNP_CHROMIUM=google-chrome-stable` and the guide's flags. Its caller, `colab.sh`, installs the tool by
+`uv tool install google-colab-cli==0.8.1`, checks the wheel's sha256, and prints `colab usage` before and
+after.
+
+### Work items
+
+- [ ] 1. The fixture: `spikes/wp8.01/fixture/trial.case.yaml` and `fixture.sh` (D1); done when `fixture.sh`
+  prints at least 100,000 triangles and both runs hold `fields.npz`. A solve the store lacks is a `RUN` of
+  `fixture.sh`. **Executor:** main
+- [ ] 2. The spike's thin build, three plugins, `failcheck/`, server and shared files, copied from `c672c997`
+  into the layout and renamed (D2); done when the host and the wheels build and each tree's signatures verify.
+  **Executor:** main
+- [ ] 3. The seam: `env.sh`, `server/server.py` over the fixture, `shared/web/api.ts`, `workbench-api.ts`,
+  `window.__trial` and the static build (D3, D5); done when the server answers each route and the host loads
+  the plugins from the trial's `.venv`. **Executor:** main
+- [ ] 4. `plugins/fields`: the three routes, their layers, the pan, zoom and probe commands, the cut's line;
+  `plugins/table` on the real cut (D4, D5); done when each route draws `trial` and a probe shows the server's
+  value. **Executor:** main
+- [ ] 5. `plugins/molecule`, with today's Mol* files, and `plugins/outline`, the editor in Plotly; done when
+  both open, move between groups and answer `probe()`. **Executor:** main
+- [ ] 6. Compaction checkpoint. **Executor:** main
+- [ ] 7. The measures (D6, D7): `.claude/scripts/gui/package.json`, `kit.cjs`, `kit.sh`, `frames.cjs` and
+  `exact.py`, `shoot.cjs` and `redraw.cjs` exporting what they share, and `spikes/wp8.01/keyboard.json`; done
+  when `kit.sh` runs to its end and writes the results file. **Executor:** main
+- [ ] 8. The measured run in the container: a fault of the trial's own code fixed and measured again, a
+  library's gap closed as RUL-P8.2-9 says, a miss left as measured; done when `docs/design/trial/results/container.json` holds the marks' numbers. **Executor:** main
+- [ ] 9. The Colab run (D8): `colab_t4.py` and `colab.sh`; done when `results/t4.json` holds the renderer
+  string and C2's frames, or the report says at which step the route failed. **Executor:** main
+- [ ] 10. The criteria's walk (D10), `docs/design/trial/criteria.md`; done when it holds 55 lines.
+  **Executor:** `np-reviewer`, a worker
+- [ ] 11. `docs/design/trial/report.md` and `plugin-interface.md`, `design/trial/` in `mkdocs.yml`'s
+  `exclude_docs`, the renders of K1's states, and D9's page; done when the report holds seventeen lines, each
+  with its number, machine and renderer, and `uv run just docs` passes. **Executor:** main
+- [ ] 12. At the ship, after the verdict (D11): `spikes/wp8.01/` removed, its last commit named in the report;
+  K8's line; REV-284 and REV-287 `fixed`, or ruled on a miss; the versions measured in the design document's
+  renderer table and `knowledge/07-software-stack/05-gui-and-packaging.md`; Appendix A's QR-16 row naming the
+  audit; done when the code and review say so. **Executor:** main
+
+### Verification
+
+No test is in scope (§8.2.13 N1): each item is done when the code and review say so. The kept scripts measure
+the seventeen marks by the *protocols* table, `.claude/scripts/gui/kit.sh spikes/wp8.01 8822`, and the land's
+push gate passes unchanged.
+
+### Out of scope
+
+- The alternative on a miss: WP8.02. Every rebuild package and the interface's status at v0.9: the later
+  `/np-plan amend 8`.
+- The 200 ms line on a graphics card for today's screens: the performance package, by D8's route (REV-258).
+- A person's pass with a screen reader (RUL-P8.2-14); REV-273's four points.
+
+### Open questions
+
+- D8 and D9, put to the author with this draft.
+- K8's second half, whether the kit limits the design: the author's, at the ship, with the digest.
