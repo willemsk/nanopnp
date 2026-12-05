@@ -40,7 +40,8 @@ BATCH_TERMS = 1_000_000
 # A slab holds float64 `mean`, `total` and then a `bincount` or `expm1(total)`, 24 B a cell.
 SLAB_BYTES_PER_CELL = 24
 
-# A batch of BATCH_TERMS terms holds about 32 B a term, whatever the slab's size.
+# A batch holds about 32 B a term, whatever the slab's size: BATCH_TERMS terms, or one atom's
+# stencil where that is larger.
 BATCH_BYTES_PER_TERM = 32
 
 
@@ -356,8 +357,15 @@ def deposit(
         result=np.empty(grid.shape, dtype=np.float64 if float64 else np.float32),
     )
     firsts = range(0, grid.nz, planes)
+    stencil_terms = max(
+        (stencil.ox.size for stencils in frame_stencils for stencil in stencils), default=0
+    )
     threads = deposit_threads(
-        workers, slabs=len(firsts), map_bytes=work.result.nbytes, slab_cells=planes * n * n
+        workers,
+        slabs=len(firsts),
+        map_bytes=work.result.nbytes,
+        slab_cells=planes * n * n,
+        batch_terms=max(BATCH_TERMS, stencil_terms),
     )
     if threads == 1:
         for first in firsts:
@@ -383,9 +391,11 @@ def deposit(
     return work.result
 
 
-def deposit_threads(workers: int, *, slabs: int, map_bytes: int, slab_cells: int) -> int:
+def deposit_threads(
+    workers: int, *, slabs: int, map_bytes: int, slab_cells: int, batch_terms: int
+) -> int:
     """Return the threads that deposit at once: beyond one, their slabs fit in ``map_bytes``."""
-    slab_bytes = slab_cells * SLAB_BYTES_PER_CELL + BATCH_TERMS * BATCH_BYTES_PER_TERM
+    slab_bytes = slab_cells * SLAB_BYTES_PER_CELL + batch_terms * BATCH_BYTES_PER_TERM
     budget = max(1, map_bytes // slab_bytes)
     return max(1, min(workers, slabs, budget))
 
