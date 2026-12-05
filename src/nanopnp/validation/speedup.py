@@ -19,7 +19,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import cast
 
-from nanopnp.io.case import CaseDocument, dump_case
+from nanopnp.io.case import CaseDocument, FieldValue, dump_case
 from nanopnp.io.case_paths import substitute
 from nanopnp.io.models import read_case
 from nanopnp.validation.costs import (
@@ -51,6 +51,8 @@ __all__ = [
     "TUBE_CATEGORIES",
     "VARIANTS",
     "WHOLE_BUDGET_S",
+    "WHOLE_VARIANTS",
+    "against_umfpack",
     "judge",
     "main",
     "measure_tube",
@@ -86,7 +88,8 @@ SWEEP_CASE = Path("docs/sweeps/phase1-reference.case.yaml")
 SWEEP_MESH = "clya-reference.msh"
 RECORD_PATH = Path("docs/project/speed-up.json")
 
-VARIANTS: tuple[str, ...] = ("before", "plain", "fresh", "untasked")
+VARIANTS: tuple[str, ...] = ("before", "plain", "fresh", "untasked", "pardiso")
+WHOLE_VARIANTS: tuple[str, ...] = ("plain", "pardiso")
 
 TUBE_CATEGORIES: dict[str, list[str]] = {
     "jacobian": ["ngsolve.BilinearForm.AssembleLinearization"],
@@ -132,15 +135,31 @@ def _emit(result: Mapping[str, object]) -> None:
     sys.stdout.write(json.dumps(result) + "\n")
 
 
-def _mesh_case(repository: Path, mesh_nm: float, directory: Path) -> Path:
+def _mesh_case(
+    repository: Path, mesh_nm: float, directory: Path, solver: str | None = None
+) -> Path:
+    assignments: dict[str, FieldValue] = {
+        "name": f"speedup-{mesh_nm}",
+        "numerics.mesh": {"maxh_nm": mesh_nm, "wall_h_nm": mesh_nm},
+    }
+    if solver is not None:
+        assignments["numerics.linear"] = {"solver": solver}
     document = substitute(
         read_case(repository / TUBE_CASE, model=CaseDocument),
-        {
-            "name": f"speedup-{mesh_nm}",
-            "numerics.mesh": {"maxh_nm": mesh_nm, "wall_h_nm": mesh_nm},
-        },
+        assignments,
     )
     return dump_case(document, directory / f"speedup-{mesh_nm}.case.yaml")
+
+
+def _register_pardiso() -> None:  # pragma: no cover - needs pip's mkl; the script, not CI
+    # In the child alone: a subclass of the held-factorisation solver that names PARDISO, so the
+    # timers on UmfpackSolver.solve time it too. `mkl` comes from `uv run --with mkl` (RUL-7.16-4).
+    from nanopnp.numerics.linear import SOLVERS, UmfpackSolver
+
+    class PardisoSolver(UmfpackSolver):
+        name = "pardiso"
+
+    SOLVERS.register("pardiso", PardisoSolver)
 
 
 def _fresh_solve(
@@ -193,6 +212,8 @@ def _solve_child(  # pragma: no cover - runs a whole solve; the script, not CI, 
     with contextlib.ExitStack() as stack:
         if variant == "fresh":
             stack.enter_context(_replaced(_LINEAR, _fresh_solve))
+        elif variant == "pardiso":
+            _register_pardiso()
         elif variant == "untasked":
             try:
                 resolve(_TASK_MANAGER)
@@ -483,32 +504,66 @@ def measure_walks(  # pragma: no cover - runs two walks and a plan; the script, 
 
 
 def measure_whole(  # pragma: no cover - runs the large solve; the script, not CI, runs it
-    repository: Path,
+    repository: Path, variant: str = "plain"
 ) -> dict[str, object]:
-    """Solve the case at QR-07's size within its budget and derive QR-07's numbers."""
+    """Solve the case at QR-07's size within its budget; under ``plain``, derive QR-07's numbers.
+
+    Under ``pardiso`` the child registers PARDISO and the case names it; QR-07 stays UMFPACK's.
+    """
+    if variant not in WHOLE_VARIANTS:
+        raise CostStudyError(f"The whole solve has no variant {variant!r}: {list(WHOLE_VARIANTS)}.")
+    pardiso = variant == "pardiso"
     with tempfile.TemporaryDirectory(prefix="speedup-whole-") as scratch:
         root = Path(scratch)
-        case = _mesh_case(repository, WHOLE_MESH_NM, root)
+        case = _mesh_case(repository, WHOLE_MESH_NM, root, "pardiso" if pardiso else None)
         child = run_child(
-            ["_solve", str(case), str(root / "store"), "plain"],
+            ["_solve", str(case), str(root / "store"), variant],
             module=_MODULE,
             environment=_plain_environment(),
             timeout_s=WHOLE_BUDGET_S,
         )
-    entry = variant_entry(child)
+    entry = {
+        **variant_entry(child),
+        "factorisation": _factorisation(cast(Sequence[Mapping[str, float]], child["linear_calls"])),
+        "machine": _machine(),
+        "budget_s": WHOLE_BUDGET_S,
+    }
+    if pardiso:
+        return entry
     wall = cast(float, child["wall_s"])
     peak_gb = cast(float, child["peak_mb"]) / 1024.0
     return {
         **entry,
-        "factorisation": _factorisation(cast(Sequence[Mapping[str, float]], child["linear_calls"])),
-        "machine": _machine(),
-        "budget_s": WHOLE_BUDGET_S,
         "qr07": {
             "seconds": round_up(wall * QR07_TIME_MARGIN),
             "peak_gb": round_up(peak_gb * QR07_PEAK_MARGIN),
             "time_margin": QR07_TIME_MARGIN,
             "peak_margin": QR07_PEAK_MARGIN,
         },
+    }
+
+
+def _ratio(numerator: object, denominator: object) -> float | None:
+    if not isinstance(numerator, float | int) or not isinstance(denominator, float | int):
+        return None
+    return None if denominator == 0 else float(numerator) / float(denominator)
+
+
+def against_umfpack(
+    pardiso: Mapping[str, object], umfpack: Mapping[str, object]
+) -> dict[str, object]:
+    """Return PARDISO's whole solve over UMFPACK's, recorded and not judged (RUL-7.16-4)."""
+    factorised = cast(Mapping[str, object], pardiso["factorisation"])
+    reference = cast(Mapping[str, object], umfpack["factorisation"])
+    return {
+        "solve_s": _ratio(pardiso["solve_s"], umfpack["solve_s"]),
+        "peak_mb": _ratio(pardiso["peak_mb"], umfpack["peak_mb"]),
+        "first_factorisation_s": _ratio(factorised["first_s"], reference["first_s"]),
+        "later_factorisation_s": _ratio(factorised["later_median_s"], reference["later_median_s"]),
+        "quantities": _largest_difference(
+            cast(Mapping[str, float], pardiso["quantities"]),
+            cast(Mapping[str, float], umfpack["quantities"]),
+        ),
     }
 
 
@@ -556,6 +611,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     environments: dict[str, object] = dict(stored) if isinstance(stored, dict) else {}
     record["limits"] = _limits()
     if args.leg == "tube":
+        if "pardiso" in (args.variant or []):
+            raise CostStudyError("The tube leg has no variant 'pardiso': it times the whole solve.")
         held = record.get("tube")
         tube: dict[str, dict[str, object]] = dict(held) if isinstance(held, dict) else {}
         tube.update(measure_tube(repository, args.variant or ["plain"]))
@@ -566,9 +623,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     elif args.leg == "walks":
         record["walks"] = measure_walks(repository)
         environments["walks"] = environment_record(repository)
-    else:
+    elif args.variant in (None, ["plain"]):
         record["whole"] = measure_whole(repository)
         environments["whole"] = _solve_environment(repository)
+    elif args.variant == ["pardiso"]:
+        pardiso = measure_whole(repository, "pardiso")
+        umfpack = record.get("whole")
+        if isinstance(umfpack, dict):
+            pardiso["against_umfpack"] = against_umfpack(pardiso, umfpack)
+        record["pardiso"] = pardiso
+        environments["pardiso"] = _solve_environment(repository)
+    else:
+        raise CostStudyError(f"The whole leg takes one variant of {list(WHOLE_VARIANTS)}.")
     record["environment"] = environments
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
