@@ -1,6 +1,6 @@
 # WP7.16 — The speed-up
 
-**Status: in progress; items 1 to 4 done; amended at the build on 5 December 2026 to time PARDISO and resolve REV-281
+**Status: in progress; items 1 to 5 done; amended at the build on 5 December 2026 to time PARDISO and resolve REV-281
 (RUL-7.16-4).** Drafted on 5 December 2026, on `e715582`, under `/np-carry`, by Fable 5.2 at high
 effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. It inherits WP49's cost
 study and its harness, WP56's measure of the tube (REV-156) and WP6.14's and WP6.15's measures of the direct solve.
@@ -310,7 +310,7 @@ it alone.
   when `tests/tier1/test_linear_solver.py` and `tests/tier1/test_newton.py` pass. **Executor:** main
 - [x] 4. `src/nanopnp/solve/stage.py`, `tests/tier1/test_threaded_assembly.py`: the threaded assembly (D5;
   RUL-7.16-3); done when `tests/tier1/test_threaded_assembly.py` passes. **Executor:** main
-- [ ] 5. A fix inside one of REV-171's seven that item 2 shows over, with its test where the test scope holds it,
+- [x] 5. A fix inside one of REV-171's seven that item 2 shows over, with its test where the test scope holds it,
   or none (D3); done when the code and review say so. **Executor:** main
 
   > **Outcome — `union_deposit` fixed inside `density/union.py:deposit`, the map bit-identical.** A profile on
