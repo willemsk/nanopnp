@@ -195,7 +195,7 @@ def exposed_values(
         entries = [_exposed_entry(entry, source) for entry in declared]
     else:
         raise CaseValidationError(
-            f"exposes: {declared!r} is not a list of {{name, path, range}}. "
+            f"The exposes: value {declared!r} is not a list of {{name, path, range}}. "
             "Write a list of entries.",
             file=source,
         )
@@ -260,20 +260,21 @@ def _exposable_paths() -> frozenset[str]:
 def _exposed_entry(entry: object, source: str) -> tuple[object, str, object]:
     if not isinstance(entry, Mapping):
         raise CaseValidationError(
-            f"exposes: {entry!r} is not an entry of {{name, path, range}}.", file=source
+            f"The exposes: entry {entry!r} is not an entry of {{name, path, range}}.", file=source
         )
     # YAML reads `yes:` or `1:` as a key that is not a string.
     unknown = sorted(str(key) for key in set(entry) - {"name", "path", "range"})
     if unknown:
         raise CaseValidationError(
-            f"exposes: {entry.get('name')}: {unknown[0]}: unknown key. An entry "
+            f"The exposes: entry {entry.get('name')} has the unknown key {unknown[0]}. An entry "
             "holds name, path and an optional range.",
             file=source,
         )
     name, path = entry.get("name"), entry.get("path")
     if not isinstance(path, str):
         raise CaseValidationError(
-            f"exposes: {name}: {path!r} is not a case path. Use a path of the schema.",
+            f"The exposes: entry {name} names {path!r}, which is not a case path. Use a path "
+            "of the schema.",
             file=source,
         )
     return name, path, entry.get("range")
@@ -560,7 +561,8 @@ def _expanded(assignments: Mapping[str, FieldValue]) -> dict[str, FieldValue]:
             found.update((f"variables.{name}", item) for name, item in value.items())
         else:
             raise CaseValidationError(
-                f"variables: {value!r}: set each variable by name, as variables.<name>.",
+                f"The value {value!r} of variables: names no variable. Set each variable by name, "
+                "as variables.<name>.",
                 case_paths=("variables",),
             )
     return found
@@ -678,7 +680,7 @@ def read_mapping[D: CaseDocument](
 def _named_files(raw: object, directory: Path, source: str) -> dict[str, Path]:
     if not isinstance(raw, Mapping):
         raise CaseValidationError(
-            "models: must be a mapping of molecular:, continuum: and physics: model file paths.",
+            "The models: block must map molecular:, continuum: and physics: to model file paths.",
             case_paths=("models",),
             file=source,
         )
@@ -703,7 +705,8 @@ def _named_files(raw: object, directory: Path, source: str) -> dict[str, Path]:
         named[kind] = (directory / value).resolve()
     if not named:
         raise CaseValidationError(
-            "models: must name at least one of a molecular:, a continuum: and a physics: file.",
+            "The models: block names no model file. Name at least one of a molecular:, a "
+            "continuum: and a physics: file.",
             case_paths=("models",),
             file=source,
         )
@@ -784,15 +787,15 @@ def _model_mapping(kind: ModelKind, location: Path, source: str | None) -> Mappi
         raw = yaml.safe_load(location.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
         raise CaseValidationError(
-            f"a {kind} model is not valid YAML: {error}", file=str(location)
+            f"The {kind} model is not valid YAML: {error}", file=str(location)
         ) from None
     if not isinstance(raw, Mapping):
-        raise CaseValidationError(f"a {kind} model must be a YAML mapping.", file=str(location))
+        raise CaseValidationError(f"The {kind} model must be a YAML mapping.", file=str(location))
     if raw.get("schema") != SCHEMAS[kind] and raw.get("schema") not in EARLIER_MODEL_SCHEMAS.get(
         kind, ()
     ):
         raise CaseValidationError(
-            f"the schema must be {SCHEMAS[kind]!r}. It is {raw.get('schema')!r}.",
+            f"The schema must be {SCHEMAS[kind]!r}. It is {raw.get('schema')!r}.",
             file=str(location),
         )
     return raw
@@ -805,10 +808,10 @@ def _read_model_file(
     raw = _model_mapping(kind, location, source)
     name = raw.get("name")
     if not isinstance(name, str) or not name:
-        raise CaseValidationError(f"a {kind} model must have a name.", file=str(location))
+        raise CaseValidationError(f"The {kind} model must have a name.", file=str(location))
     if "models" in raw:
         raise CaseValidationError(
-            "a model file cannot hold a models: key, because a model names no model.",
+            "A model file cannot hold a models: key, because a model names no model.",
             case_paths=("models",),
             file=str(location),
         )

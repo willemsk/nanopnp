@@ -348,8 +348,8 @@ class MeshArtefact(Artefact):
     ) -> None:
         if (content_hash is None) == (region is None):
             raise InvalidValueError(
-                "a mesh artefact is keyed on exactly one of its content (a supplied mesh) and "
-                "its region (a generated one)"
+                "A mesh artefact is keyed on exactly one of its content (a supplied mesh) and "
+                "its region (a generated one)."
             )
         parameters: dict[str, Canonicalisable] = {
             "materials": list(materials),
@@ -477,7 +477,8 @@ class QoIArtefact(Artefact):
         clash = sorted(set(output_parameters or {}) & set(parameters))
         if clash:
             raise InvalidValueError(
-                f"an output's key parameters {', '.join(clash)} would replace the stage's own"
+                f"The output's key parameters {', '.join(clash)} clash with the stage's own. "
+                "Give them other names."
             )
         parameters.update(output_parameters or {})
         super().__init__(
@@ -562,5 +563,5 @@ class StageInputs:
         except KeyError:
             present = ", ".join(sorted(self.upstream)) or "nothing"
             raise UnknownNameError(
-                f"this stage needs the {name!r} artefact; the inputs carry {present}"
+                f"This stage needs the {name!r} artefact. The inputs carry {present}."
             ) from None

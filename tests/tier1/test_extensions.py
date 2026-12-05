@@ -119,7 +119,7 @@ REFUSALS: dict[str, tuple[Callable[[Registrar], object] | None, str]] = {
     "no code": (_no_code, "has no code to key a result by"),
     "version": (
         _later_version,
-        "written for extension interface 1; this nanopnp provides 0",
+        "written for extension interface 1, and this nanopnp provides 0",
     ),
     "door first": (
         _door_first,

@@ -588,7 +588,7 @@ def _model_assignments(named: Mapping[str, FieldValue]) -> dict[str, FieldValue]
         )
         if not isinstance(block, Mapping):
             raise CaseValidationError(
-                f"models: {value!r}: a study cannot drop the models that it names. Set "
+                f"A study cannot drop the models that it names, and models: is {value!r}. Set "
                 "models.molecular, models.continuum or models.physics to swap one.",
                 case_paths=("models",),
             )

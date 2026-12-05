@@ -38,7 +38,7 @@ def debye_length_nm(
 ) -> float:
     """Return the Debye length in nm of a symmetric z:z electrolyte; refuse c <= 0."""
     if not concentration_M > 0.0:  # NaN fails too
-        raise InvalidValueError(f"concentration must be positive, got {concentration_M} M")
+        raise InvalidValueError(f"The concentration is {concentration_M} M. It must be positive.")
     permittivity = VACUUM_PERMITTIVITY * relative_permittivity
     concentration_mol_m3 = concentration_M * MOL_PER_M3_PER_MOL_PER_L
     squared = (
@@ -72,7 +72,7 @@ class Scales:
         ):
             value = getattr(self, name)
             if not value > 0.0:  # NaN fails too
-                raise InvalidValueError(f"scale {name} must be positive, got {value}")
+                raise InvalidValueError(f"The scale {name} is {value}. It must be positive.")
 
     @property
     def length_m(self) -> float:
@@ -186,7 +186,8 @@ class Scales:
         }
         if quantity not in scales:
             raise UnknownNameError(
-                f"{quantity!r} is not a scaled quantity; expected one of {sorted(scales)}"
+                f"{quantity!r} is not a scaled quantity. The scaled quantities are "
+                f"{sorted(scales)}."
             )
         return scales[quantity]
 

@@ -162,9 +162,9 @@ class SuppliedCharge(SuppliedArtefact):
         given = [key for key in ("path", "artefact", "form") if getattr(self, key) is not None]
         if len(given) != 1:
             raise ValueError(
-                "inputs.charge names exactly one of path: (a field document on disk), "
-                "artefact: (a content hash that is in the store) and form: (an analytic form "
-                f"written in the case); it names {', '.join(given) or 'none'}."
+                f"inputs.charge names {', '.join(given) or 'none'} of its sources. Name "
+                "exactly one of path: (a field document on disk), artefact: (a content hash in "
+                "the store) and form: (an analytic form in the case)."
             )
         if self.form is not None and (self.format is not None or self.groups):
             raise ValueError(
@@ -186,8 +186,8 @@ def stored_artefact_refused(key: str) -> UnsupportedCaseSection:
     A mesh is the exception: ``inputs.mesh.artefact`` names a stage-6 artefact in the store.
     """
     return UnsupportedCaseSection(
-        f"inputs.{key}: artefact: names {SUPPLIED_FIELDS[key]} by its store hash. The "
-        "substitution of FR-27 reads a supplied field by path only. No release of "
+        f"inputs.{key}: artefact: names {SUPPLIED_FIELDS[key]} by its store hash. A "
+        "supplied field is substituted by its path alone (FR-27). No release of "
         f"SPECIFICATION.md schedules the store form. Set inputs.{key}: path: instead.",
         case_paths=(f"inputs.{key}.artefact", f"inputs.{key}.path"),
     )
@@ -486,13 +486,13 @@ class ChargeEdit(_Strict):
         ]
         if len(given) != 1:
             raise ValueError(
-                f"charge edit of {self.residue!r} sets {', '.join(given) or 'none'} of state, "
+                f"The charge edit of {self.residue!r} sets {', '.join(given) or 'none'} of state, "
                 "charge_change_e and radius_scale. It must set exactly one."
             )
         if self.charge_change_e == 0:
             raise ValueError(
-                f"charge edit of {self.residue!r} sets charge_change_e 0, which changes nothing. "
-                "Set a value other than 0."
+                f"The charge edit of {self.residue!r} sets charge_change_e 0, which changes "
+                "nothing. Set a value other than 0."
             )
         return self
 
@@ -853,7 +853,8 @@ class Models(_Strict):
     def _names_one(self) -> Models:
         if self.molecular is None and self.continuum is None and self.physics is None:
             raise ValueError(
-                "models: must name at least one of a molecular:, a continuum: and a physics: file."
+                "The models: block names no model file. Name at least one of a molecular:, a "
+                "continuum: and a physics: file."
             )
         return self
 
@@ -1052,19 +1053,19 @@ def validate_mapping(
     """Validate a parsed case mapping against the schema, the `models:` key included."""
     if not isinstance(raw, Mapping):
         raise CaseValidationError(
-            f"a case file must be a YAML mapping. It is a {type(raw).__name__}.", file=source
+            f"A case file must be a YAML mapping. It is a {type(raw).__name__}.", file=source
         )
     declared = current(raw.get("schema"))
     if declared in RETIRED_SCHEMAS:
         raise CaseValidationError(
-            f"schema {declared!r} is retired. Declare {SCHEMA!r}. A case with "
+            f"The schema {declared!r} is retired. Declare {SCHEMA!r}. A case with "
             "structure: that keeps its geometry must add geometry.density.atoms: as_loaded.",
             case_paths=("schema", "geometry.density.atoms"),
             file=source,
         )
     if declared != SCHEMA:
         raise CaseValidationError(
-            f"the schema must be {SCHEMA!r}. It is {declared!r}.",
+            f"The schema must be {SCHEMA!r}. It is {declared!r}.",
             case_paths=("schema",),
             file=source,
         )

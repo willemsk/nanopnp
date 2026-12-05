@@ -179,8 +179,8 @@ def field_unit(path: str) -> str:
     if path in DIMENSIONLESS:
         return _DIMENSIONLESS
     raise UnknownNameError(
-        f"{path!r} takes a number but its name has no unit suffix "
-        f"({', '.join(sorted(SUFFIX_UNITS))}) and it is not listed as dimensionless",
+        f"{path!r} takes a number, but its name has no unit suffix "
+        f"({', '.join(sorted(SUFFIX_UNITS))}) and it is not listed as dimensionless.",
         case_paths=(path,),
     )
 
@@ -285,7 +285,7 @@ def _definitions(raw: FieldValue, source: str) -> dict[str, Variable]:
         return {}
     if not isinstance(raw, Mapping):
         raise CaseValidationError(
-            "variables: must be a mapping of a name to {value: <number>, unit: "
+            "The variables: block must map a name to {value: <number>, unit: "
             "<text>} or {expression: <text>, unit: <text>}.",
             case_paths=("variables",),
             file=source,
@@ -295,13 +295,13 @@ def _definitions(raw: FieldValue, source: str) -> dict[str, Variable]:
         where = _Where(source, f"variables.{name}")
         if not isinstance(name, str) or not _NAME.match(name):
             raise where.problem(
-                "a variable name must be a letter, then letters, digits or underscores."
+                "A variable name must be a letter, then letters, digits or underscores."
             )
         if name in FUNCTIONS or name == "auto":
             raise where.problem(f"{name!r} is reserved. It cannot name a variable.")
         if not isinstance(body, Mapping):
             raise where.problem(
-                "the variable must be a mapping with value: or expression:, and unit:."
+                "The variable must be a mapping with value: or expression:, and unit:."
             )
         try:
             found[name] = Variable.model_validate(dict(body))

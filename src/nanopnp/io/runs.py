@@ -95,7 +95,7 @@ class RunRecord(_Frozen):
     @model_validator(mode="after")
     def _this_schema(self) -> RunRecord:
         if self.schema_ != RUN_SCHEMA:
-            raise ValueError(f"the schema must be {RUN_SCHEMA!r}. It is {self.schema_!r}.")
+            raise ValueError(f"The schema must be {RUN_SCHEMA!r}. It is {self.schema_!r}.")
         return self
 
     def document(self) -> dict[str, JsonValue]:
@@ -137,17 +137,17 @@ def read_record(
         try:
             parsed = decode_floats(json.loads(path.read_text(encoding="utf-8")))
         except OSError as error:
-            raise RunRecordError(f"the file does not read. {error}", file=str(path)) from None
+            raise RunRecordError(f"The file does not read. {error}", file=str(path)) from None
         except (ValueError, OverflowError) as error:
             # A float that is not hexadecimal, or too large, is not the canonical encoding.
             raise RunRecordError(
-                "the file is not JSON in the canonical encoding, so it is not a run record. "
+                "The file is not JSON in the canonical encoding, so it is not a run record. "
                 f"{error}",
                 file=str(path),
             ) from None
         if not isinstance(parsed, dict):
             raise RunRecordError(
-                f"the file holds a {type(parsed).__name__}. It must hold a run record.",
+                f"The file holds a {type(parsed).__name__}. It must hold a run record.",
                 file=str(path),
             )
         document = parsed

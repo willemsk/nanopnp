@@ -144,7 +144,7 @@ def switch(name: str) -> Switch:
         if record.name == name:
             return record
     known = ", ".join(record.name for record in SWITCHES)
-    raise UnknownNameError(f"no switch is called {name!r}; the switches are {known}")
+    raise UnknownNameError(f"No switch is called {name!r}. The switches are {known}.")
 
 
 def switch_at(path: str) -> Switch | None:

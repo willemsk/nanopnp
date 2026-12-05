@@ -190,7 +190,7 @@ class CancelFlag:
 def check_cancelled(cancel: CancelToken | None, where: str) -> None:
     """Raise Cancelled if ``cancel`` has been set; ``where`` names the step about to run."""
     if cancel is not None and cancel.cancelled():
-        raise Cancelled(f"cancelled before {where}")
+        raise Cancelled(f"The run was cancelled before {where}.")
 
 
 def report(progress: Progress | None, fraction: float, message: str) -> None:
@@ -328,15 +328,17 @@ FIGURE_FREE: frozenset[str] = frozenset({"case", "report"})
 
 def _checked_target(target: str, what: str) -> None:
     if target.count(":") != 1:
-        raise InvalidValueError(f"{what} target {target!r} must be of the form 'module:attribute'")
+        raise InvalidValueError(
+            f"The {what} target is {target!r}. It must have the form 'module:attribute'."
+        )
 
 
 def _admit(name: str, entry: StageEntry) -> None:
     description = entry.description
     if description.name != name:
         raise InvalidValueError(
-            f"stage {description.name!r} is registered under the name {name!r}; a stage is "
-            "registered under its own name"
+            f"The stage {description.name!r} is registered under the name {name!r}. "
+            "Register a stage under its own name."
         )
     _checked_target(entry.target, "stage")
     if entry.figure is not None:
@@ -344,20 +346,20 @@ def _admit(name: str, entry: StageEntry) -> None:
     for needed in description.inputs:
         if needed != "case_path" and STAGES.find(needed) is None:
             raise InvalidValueError(
-                f"stage {name!r} takes input {needed!r}, which is neither 'case_path' "
-                "nor a stage registered before it; the walk runs stages in registration order, "
-                "so register its inputs first"
+                f"The stage {name!r} takes the input {needed!r}, which is neither "
+                "'case_path' nor a stage registered before it. The walk runs the stages in the "
+                "order they are registered. Register its inputs first."
             )
     stray = [each for each in description.optional_inputs if each not in description.inputs]
     if stray:
         raise InvalidValueError(
-            f"stage {name!r} declares optional input {stray[0]!r}, which is not one "
-            f"of its inputs {description.inputs}"
+            f"The stage {name!r} declares the optional input {stray[0]!r}, which is "
+            f"not one of its inputs {description.inputs}."
         )
     if not (math.isfinite(description.weight) and description.weight > 0):
         raise InvalidValueError(
-            f"stage {name!r} has progress weight {description.weight!r}; a weight "
-            "must be finite and positive"
+            f"The stage {name!r} has the progress weight {description.weight!r}. A "
+            "weight must be finite and positive."
         )
 
 
@@ -401,8 +403,8 @@ def draw(
         if missing != "matplotlib" and not missing.startswith("matplotlib."):
             raise
         raise MissingExtraError(
-            f"a figure of {artefact.schema!r} needs the 'plot' extra: {missing!r} is not "
-            "installed. Install the extras with `uv sync --all-extras`",
+            f"A figure of {artefact.schema!r} needs the 'plot' extra, and {missing!r} is "
+            "not installed. Install the extras with `uv sync --all-extras`.",
             name=missing,
         ) from error
     if scale != 1.0:
@@ -443,9 +445,9 @@ def create(name: StageIdentifier | str, **kwargs: StageOption) -> Stage:
         if entry.extra is None or missing == "nanopnp" or missing.startswith("nanopnp."):
             raise
         raise MissingExtraError(
-            f"stage {name!r} needs the {entry.extra!r} extra: importing {module_name} failed "
-            f"because {missing!r} is not installed. Install the extras with "
-            "`uv sync --all-extras`",
+            f"The stage {name!r} needs the {entry.extra!r} extra. Importing {module_name} "
+            f"failed because {missing!r} is not installed. Install the extras with "
+            "`uv sync --all-extras`.",
             name=missing,
         ) from error
     factory = getattr(module, attribute)

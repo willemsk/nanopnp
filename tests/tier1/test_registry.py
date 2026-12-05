@@ -57,7 +57,7 @@ def test_qr14_an_entry_admit_refuses_leaves_the_registry_unchanged() -> None:
 
 
 def test_qr14_an_unknown_name_is_refused_with_the_registry_case_paths() -> None:
-    with pytest.raises(UnknownNameError, match="unknown probe 'gamma'") as raised:
+    with pytest.raises(UnknownNameError, match="probe 'gamma' is unknown") as raised:
         _registry().get("gamma")
     assert raised.value.case_paths == ("numerics.probe",)
 

@@ -121,7 +121,7 @@ def parse(text: str, site: Refusals) -> Expression:
     """Return the expression ``text`` writes, vetted against the whitelist."""
     if len(text) > MAX_EXPRESSION_LENGTH:
         raise site.problem(
-            f"an expression can have at most {MAX_EXPRESSION_LENGTH} characters. "
+            f"An expression can have at most {MAX_EXPRESSION_LENGTH} characters. "
             f"This one has {len(text)}. Shorten it."
         )
     try:

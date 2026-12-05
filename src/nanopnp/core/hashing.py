@@ -53,14 +53,14 @@ def _encode(obj: Canonicalisable, path: str) -> JSONValue:
         return obj
     if isinstance(obj, Path):
         raise CanonicalisationError(
-            f"{path}: a filesystem path cannot enter a content hash, because the same case would "
-            "then hash differently on another machine and a moved file would read as a changed "
-            "input; hash the file's contents with file_hash() and record the path in the manifest"
+            f"{path}: a filesystem path cannot enter a content hash. The same case then hashes "
+            "differently on another machine, and a moved file reads as a changed input. Hash the "
+            "file's contents with file_hash() and record the path in the manifest."
         )
     if isinstance(obj, (set, frozenset)):
         raise CanonicalisationError(
-            f"{path}: a set has no canonical order, so its hash would depend on insertion order; "
-            "pass a sorted list instead"
+            f"{path}: a set has no canonical order, so its hash depends on the insertion "
+            "order. Pass a sorted list instead."
         )
     if _is_array(obj):
         return _encode_array(obj, path)
@@ -77,8 +77,8 @@ def _encode(obj: Canonicalisable, path: str) -> JSONValue:
     if isinstance(obj, (list, tuple)):
         return [_encode(item, f"{path}[{index}]") for index, item in enumerate(obj)]
     raise CanonicalisationError(
-        f"{path}: no canonical serialisation for {type(obj).__name__}; convert it to a mapping, "
-        "a sequence or a scalar before hashing it"
+        f"{path}: {type(obj).__name__} has no canonical serialisation. Convert it to a "
+        "mapping, a sequence or a scalar before you hash it."
     )
 
 

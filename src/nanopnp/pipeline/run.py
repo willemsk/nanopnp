@@ -266,7 +266,7 @@ class RunResult:
             return panels.plot_radial_cutline(
                 self.fields, quantity, z_nm=at_nm, ax=ax, relative=relative
             )
-        raise InvalidValueError(f"along is 'z' or 'r', not {along!r}")
+        raise InvalidValueError(f"The argument along is {along!r}. It must be 'z' or 'r'.")
 
     def field_choices(self, *, radial: bool = True) -> dict[str, str]:
         """Return the solved fields by label, each the ``quantity`` that :meth:`plot_field` takes.
@@ -664,8 +664,8 @@ def _given(
         return resolve(document, base=base)
     if resolved.document is not document:
         raise InvalidValueError(
-            f"the resolved case {resolved.name!r} was not resolved from the document "
-            f"{document.name!r} passed with it"
+            f"The resolved case {resolved.name!r} was not resolved from the document "
+            f"{document.name!r} passed with it."
         )
     return resolved
 
@@ -725,8 +725,8 @@ def selected_stages(  # noqa: C901
             # schema. Named here rather than left to ``getattr``, because every
             # walk reads every registered stage's section, whatever its target.
             raise InvalidValueError(
-                f"stage {name!r} declares needs_section {section!r}, which is not a top-level "
-                f"case section; the sections are {', '.join(sorted(sections))}"
+                f"The stage {name!r} declares needs_section {section!r}, which is not a top-level "
+                f"case section. The sections are {', '.join(sorted(sections))}."
             )
         if getattr(resolved.document, section) is None:
             absent[name] = section
@@ -1596,7 +1596,7 @@ def export_run(
             )
         raise StoreError(
             f"The store at {where} no longer holds the 'solve' artefact of the run in "
-            f"{opened.directory}; its record reached {reached}. Point --store at the store the "
+            f"{opened.directory}. Its record reached {reached}. Point --store at the store the "
             "run used, or run it again."
         )
     if opened.resolved is None:
@@ -1604,7 +1604,9 @@ def export_run(
     target = opened.directory / EXPORT_DIRNAME if out is None else Path(out)
     if target.exists() and not target.is_dir():
         raise InvalidValueError(
-            "is a file, not a folder to export a run's fields into", file=str(target)
+            "The export's target is a file, not a folder to export a run's fields into. "
+            "Give a folder.",
+            file=str(target),
         )
     inputs = StageInputs(
         resolved=opened.resolved, upstream=offered("solve", opened.artefacts, own=False)

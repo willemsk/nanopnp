@@ -80,7 +80,7 @@ def handed_digest(*objects: object) -> str:
             continue
         if not inspect.isfunction(handed):
             raise InvalidValueError(
-                f"{handed!r} has no code to key a result by; hand a Python function or a class"
+                f"{handed!r} has no code to key a result by. Hand a Python function or a class."
             )
         digest.update(code_digest(handed).encode())
     return digest.hexdigest()
@@ -106,8 +106,9 @@ def _shape_parameters(name: str, parameters: Iterable[str]) -> tuple[str, ...]:
         taken = each == "shape" or hasattr(Pore, each)
         if not each.isidentifier() or taken or declared.count(each) > 1:
             raise InvalidValueError(
-                f"pore shape {name!r} declares the key {each!r}: a shape's key is an identifier "
-                "that names nothing the pore block holds itself, shape among them, declared once"
+                f"The pore shape {name!r} declares the key {each!r}. A shape's key is an "
+                "identifier, declared once, that names nothing the pore block holds itself, "
+                "shape among them."
             )
     return declared
 
@@ -151,8 +152,8 @@ class Registrar:
         """Declare the interface version the extension was written for; another is refused."""
         if version != self.API_VERSION:
             raise InvalidValueError(
-                f"written for extension interface {version}; this nanopnp provides "
-                f"{self.API_VERSION}"
+                f"The extension is written for extension interface {version}, and this nanopnp "
+                f"provides {self.API_VERSION}."
             )
         self.declared = True
 
@@ -193,7 +194,7 @@ class Registrar:
         digest = handed_digest(builder)
         if name in corrections.CORRECTION_MODELS.names():
             # A shipped parameter file holds the name, though no builder is registered under it.
-            raise InvalidValueError(f"correction model {name!r} is already registered")
+            raise InvalidValueError(f"The correction model {name!r} is already registered.")
         corrections.CORRECTION_MODELS.register(name, builder)
         self._record("correction_model", name, digest)
 

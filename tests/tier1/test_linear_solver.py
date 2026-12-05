@@ -79,7 +79,7 @@ def test_num21_register_solver_rejects_duplicate() -> None:
 
 
 def test_num21_create_solver_unknown_raises_key_error() -> None:
-    with pytest.raises(UnknownNameError, match="the registered ones are superlu, umfpack"):
+    with pytest.raises(UnknownNameError, match="The registered ones are superlu, umfpack"):
         create_solver("nonexistent")
 
 
