@@ -10,14 +10,13 @@ Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only 
 **What changes.** The package that rewords the program's messages is built and reviewed: every message outside the
 workbench, its help text among them, is now short, plain sentences that say what is wrong, the rule and what to do.
 A check on every push holds the countable parts of that style from now on. No result, exit status or stored file
-moves. The review fixed seven findings and left two to you.
+moves. The review fixed seven findings; you pulled in the two it left, and they are fixed.
 
 **Cost.** The wait for the automatic checks, in the same carried session.
 
 **What could go wrong.** A script that reads a message's words breaks: the change notes say so.
 
-**Your call.** The merge. Two open items may be pulled in first: REV-7.14-1 (the check does not read the gate
-classes' keyword texts) and REV-7.14-2 (the geometry gates' messages run to 30 to 50 words, over the 25-word limit).
+**Your call.** The merge.
 
 ## Position
 
@@ -52,6 +51,6 @@ classes' keyword texts) and REV-7.14-2 (the geometry gates' messages run to 30 t
 - **WP7.14, the refusals reworded, is reviewed and waits for its merge (the next alpha of `v0.8.0`)** ([its plan](wp7.14-the-refusals-reworded.md);
   [the rulings](../../../specification/history/wp7.14-the-refusals-reworded.md), RUL-7.14-1 to RUL-7.14-3):
   every message outside the workbench and the help text in FR-35's plain style, a clause's code in brackets;
-  VER-88 (e) on every push; REV-254 is `fixed`; REV-7.14-1 and REV-7.14-2 are open. Built in two lanes.
+  VER-88 (e) on every push; REV-254, REV-7.14-1 and REV-7.14-2 are `fixed`. Built in two lanes.
 - **Next:** the author merges WP7.14; then WP7.15.
 - **Waiting on the author, later:** the paper's figure data (the close).
