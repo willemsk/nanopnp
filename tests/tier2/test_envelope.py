@@ -50,6 +50,12 @@ WALL_H_NM = 0.09
 # NUM-18
 BIAS_WALK_STEP_V = 0.05
 
+# FR-17
+CORNERS = ((0.005, -0.2), (0.005, 0.2), (5.0, -0.2), (5.0, 0.2))
+
+# NUM-30: the wall layer the 3 M hard corner converged on, or a fifth of the Debye length.
+CORNER_WALL_CAP_NM = 0.035
+
 
 def _electrolyte() -> Electrolyte:
     return Electrolyte.from_parameter_file(
@@ -342,6 +348,38 @@ def test_82_criterion_two_the_hard_corner_from_cold_costs_what_it_costs() -> Non
     assert quantities.conductance_S > 0.0
     assert quantities.agreement is not None
     assert quantities.agreement.relative_difference < qoi.ROUTE_AGREEMENT_TOLERANCE
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("corner", CORNERS, ids=lambda corner: f"{corner}")
+def test_fr17_the_four_corners_converge_at_the_hard_wall_charge(
+    corner: tuple[float, float],
+) -> None:
+    concentration_M, bias_V = corner
+    wall_h_nm = min(CORNER_WALL_CAP_NM, debye_length_nm(concentration_M) / 5.0)
+    mesh = mesh_cylinder_pore(PORE, maxh_nm=MAXH_NM, wall_h_nm=wall_h_nm)
+    result = run_ladder(
+        default_ladder(
+            mesh,
+            concentration_M=concentration_M,
+            bias_V=bias_V,
+            surface_charge_C_m2=HARD_CORNER_SURFACE_CHARGE_C_M2,
+            solid_permittivities=MEMBRANE_PERMITTIVITY,
+            wall_distance_nm=_distance(mesh),
+        )
+    )
+    logger.info(
+        "corner %g M, %+g V: %d rungs, %d iterations, %.0f s, damping >= %.3f",
+        concentration_M,
+        bias_V,
+        len(result.rungs),
+        result.iterations,
+        result.seconds,
+        result.minimum_damping_used,
+    )
+    assert result.rungs[-1].newton is not None
+    assert result.rungs[-1].newton["converged"] is True
+    assert result.solution.model.steric is True
 
 
 # PHY-21

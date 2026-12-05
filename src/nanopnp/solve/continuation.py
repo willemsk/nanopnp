@@ -7,7 +7,6 @@ import math
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Literal
 
 from nanopnp.core.errors import EXIT_CONVERGENCE, InvalidValueError, NanopnpError
 from nanopnp.core.scaling import debye_length_nm
@@ -558,7 +557,6 @@ def default_ladder(  # noqa: C901, PLR0913
     stabilisation: str = "none",
     velocity_order: int | None = None,
     pressure_order: int = 1,
-    corrections_at: Literal["build", "target"] = "build",
 ) -> tuple[Rung, ...]:
     """Build the stages of the ladder for one target operating point.
 
@@ -576,10 +574,6 @@ def default_ladder(  # noqa: C901, PLR0913
         Passed to every rung that solves Poisson; not ramped.
     solid_fraction_gradient
         Passed beside ``solid_fraction``.
-    corrections_at
-        ``"build"`` switches the corrections on at the build salt, before the salt sweep;
-        ``"target"`` sweeps the salt on the classical flow model and switches them on at the
-        sweep's last salt.
     """
     import ngsolve as ngs
 
@@ -592,10 +586,6 @@ def default_ladder(  # noqa: C901, PLR0913
                 "(NUM-18)."
             )
         corrections_active = target == targets[0]
-    if corrections_at not in ("build", "target"):
-        raise InvalidValueError(
-            f"corrections_at={corrections_at!r} must be 'build' or 'target' (NUM-18)."
-        )
     if ground not in ELECTRODES:
         raise InvalidValueError(
             f"ground={ground!r} must be one of {', '.join(sorted(ELECTRODES))}."
@@ -808,73 +798,65 @@ def default_ladder(  # noqa: C901, PLR0913
                 )
             )
 
-    # -- stages 6 to 9: the flow, the corrections and the salt sweep ---------
-    late = corrections_at == "target"
-    correction_stages: tuple[tuple[int, str, str, CorrectionSwitches], ...] = (
-        ((8 if late else 7), "corrections", "epnp-ns", without_steric),
-        ((9 if late else 8), "steric", "epnp-ns", corrected),
-    )
+    # -- stages 6 to 8: turn the physics on, one block at a time -----------
     physics_stages: tuple[tuple[int, str, str, CorrectionSwitches], ...] = (
         (6, "flow", "pnp-ns", classical),
     )
-    if corrections_active and not late:
-        physics_stages += correction_stages
+    if corrections_active:
+        physics_stages += (
+            (7, "corrections", "epnp-ns", without_steric),
+            (8, "steric", "epnp-ns", corrected),
+        )
     target_switches = corrected if corrections_active else classical
     target_name = targets[0] if corrections_active else targets[1]
-    sweep_name, sweep_switches = (targets[1], classical) if late else (target_name, target_switches)
-    sweep_stage = 7 if late else 9
 
     def _wall(model: PhysicsModel) -> dict[str, Option]:
         return {"wall_distance_nm": wall_distance_nm} if model_reads_wall(model) else {}
 
-    def _held(model: PhysicsModel) -> dict[str, Option]:
-        return {
-            "potential_values": _potential(bias_V, reservoir_ratio),
-            **_reservoirs(),
-            **_charges(),
-            **_dielectric(),
-            **_wall(model),
-        }
-
-    def _physics(stages: Sequence[tuple[int, str, str, CorrectionSwitches]], salt: float) -> None:
-        for stage, label, name, switches in stages:
-            model = _coupled(name, switches, flow=True, salt=salt)
-            rungs.append(
-                Rung(
-                    name=f"{stage}-{label}",
-                    stage=stage,
-                    model=model,
-                    mesh=mesh,
-                    boundaries=boundaries,
-                    measures=measures,
-                    solve_kwargs=_held(model),
-                )
+    for stage, label, name, switches in physics_stages:
+        model = _coupled(name, switches, flow=True, salt=build_M)
+        rungs.append(
+            Rung(
+                name=f"{stage}-{label}",
+                stage=stage,
+                model=model,
+                mesh=mesh,
+                boundaries=boundaries,
+                measures=measures,
+                solve_kwargs={
+                    "potential_values": _potential(bias_V, reservoir_ratio),
+                    **_reservoirs(),
+                    **_charges(),
+                    **_dielectric(),
+                    **_wall(model),
+                },
             )
+        )
 
-    _physics(physics_stages, build_M)
-
-    # -- the salt sweep -----------------------------------------------------
-    top_salt = build_M
+    # -- stage 9: sweep the salt ------------------------------------------
     if start_concentration_M is not None and not math.isclose(build_M, concentration_M):
         # Geometric: the Debye length goes as c^(-1/2), so the ratio measures how far the
         # double layer moved.
         ratio = concentration_M / build_M
         for fraction in ramp_schedule(concentration_steps):
-            top_salt = build_M * ratio**fraction
-            sweep_model = _coupled(sweep_name, sweep_switches, flow=True, salt=top_salt)
+            salt = build_M * ratio**fraction
+            target_model = _coupled(target_name, target_switches, flow=True, salt=salt)
             rungs.append(
                 Rung(
-                    name=f"{sweep_stage}-salt-{top_salt:.4g}M",
-                    stage=sweep_stage,
-                    model=sweep_model,
+                    name=f"9-salt-{salt:.4g}M",
+                    stage=9,
+                    model=target_model,
                     mesh=mesh,
                     boundaries=boundaries,
                     measures=measures,
-                    solve_kwargs=_held(sweep_model),
+                    solve_kwargs={
+                        "potential_values": _potential(bias_V, reservoir_ratio),
+                        **_reservoirs(),
+                        **_charges(),
+                        **_dielectric(),
+                        **_wall(target_model),
+                    },
                 )
             )
-
-    if corrections_active and late:
-        _physics(correction_stages, top_salt)
 
     return tuple(rungs)
