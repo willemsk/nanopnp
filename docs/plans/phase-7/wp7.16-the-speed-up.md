@@ -1,6 +1,6 @@
 # WP7.16 — The speed-up
 
-**Status: in progress; items 1 to 5 done; amended at the build on 5 December 2026 to time PARDISO and resolve REV-281
+**Status: in progress; items 1 to 6 done; amended at the build on 5 December 2026 to time PARDISO and resolve REV-281
 (RUL-7.16-4).** Drafted on 5 December 2026, on `e715582`, under `/np-carry`, by Fable 5.2 at high
 effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. It inherits WP49's cost
 study and its harness, WP56's measure of the tube (REV-156) and WP6.14's and WP6.15's measures of the direct solve.
@@ -324,7 +324,7 @@ it alone.
   > `tests/tier1/test_density.py::test_ver49_slabs_deposited_on_threads_give_the_serial_map` holds the threaded
   > map to the serial one exactly. The coordinates are still scaled per slab, which keeps memory flat in the frame
   > count. Item 7 appends `walks`, as item 5 changed a callable.
-- [ ] 6. Compaction checkpoint. **Executor:** main
+- [x] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. The `RUN` after the fixes: `tube` in `plain`, `fresh` and `untasked`; D4 and D5 judged, a fix that misses
   reverted with `git revert`, a cost still over its limit a `docs/project/review/REV-7.16-<k>.md` with its timings
   (D2 to D5); done when the code and review say so and the land's push gate passes. **Executor:** main
