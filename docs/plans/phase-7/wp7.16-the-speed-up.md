@@ -328,6 +328,39 @@ it alone.
 - [ ] 7. The `RUN` after the fixes: `tube` in `plain`, `fresh` and `untasked`; D4 and D5 judged, a fix that misses
   reverted with `git revert`, a cost still over its limit a `docs/project/review/REV-7.16-<k>.md` with its timings
   (D2 to D5); done when the code and review say so and the land's push gate passes. **Executor:** main
+
+  > **Outcome — D4 and D5 adopted by their rules; `reduce_map` on 2WCD carried as REV-7.16-1; the threaded
+  > assembly makes the quick-start's solve 2.8 times slower, put to the author.** The record `$G/speed-up.json`, on
+  > `7af3df0`, four cores, no thread variable set. The tube, 16,562 cells:
+  >
+  > | Variant | Solve stage | Jacobian | Residual | Linear | Peak | Building share | Step ratio |
+  > |---|---|---|---|---|---|---|---|
+  > | `before` (item 2) | 240.4 s | 67.8 s | 11.6 s | 148.4 s | 1,294 MB | 33.0 % | 1.50 |
+  > | `plain` | 150.9 s | 17.1 s | 2.8 s | 125.4 s | 1,309 MB | 13.2 % | 1.22 (`9-salt-0.1M`) |
+  > | `fresh` | 165.6 s | 17.0 s | 2.7 s | 140.7 s | 1,295 MB | 11.9 % | 1.19 |
+  > | `untasked` | 217.4 s | 64.9 s | 10.9 s | 129.0 s | 1,299 MB | 34.9 % | 1.48 |
+  >
+  > D4: the held factorisation saves 15.3 s, 9.2 % of `fresh`'s solve stage, over 5 %; the peak is 1.011 times
+  > `fresh`'s, under 1.10; the quantities differ by 0.0: adopted. D5: the Jacobian and residual take 0.262 times
+  > `untasked`'s, under two thirds; the solve stage is 150.9 s against 217.4 s; the quantities differ by 8.7 × 10⁻¹⁴:
+  > adopted. Both D2 limits hold. The tube's solve stage went from 240.4 s to 150.9 s.
+  >
+  > The walks: the quick-start 9.2 s of wall, 8.8 s in the solve (3.6 s and 3.2 s at item 2); 2WCD 174.3 s, 70.2 s
+  > in the solve (179.6 s, 93.8 s); the plan 101.2 s (87.2 s). `union_deposit` on 2WCD is 5.69 s, 3.3 %, under;
+  > `locate` 1.65 s, 0.9 %; `corrections` 3.96 s, 3.9 % of the plan; the rest under 0.02 s. `reduce_map` on 2WCD is
+  > 10.49 s, 6.0 %, over, from 7.78 s and 4.3 % on code no commit changed: [REV-7.16-1](../../project/review/REV-7.16-1.md).
+  >
+  > The quick-start's slower solve is item 4's: NGSolve's task manager on every core and OpenBLAS's threads under
+  > UMFPACK oversubscribe the four cores on its small systems. Its solve stage, scratch runs on the same tree, unpinned
+  > unless named: 8.7 to 9.2 s as committed; 3.0 to 3.1 s with no task manager; 2.4 to 3.5 s with everything pinned to
+  > one thread; 1.6 to 2.3 s with the task manager on four and the BLAS on one (by `OPENBLAS_NUM_THREADS` or
+  > `OMP_NUM_THREADS` alone); 9.4 s with the task manager on two; 6.9 to 7.6 s with it around the assemblies alone;
+  > 1.8 to 2.3 s with the BLAS held to one thread at run time inside the task manager
+  > (`threadpoolctl.threadpool_limits(1, user_api="blas")`). The tube with the task manager on four and the BLAS on
+  > one: 149.1 s in the solve stage, 124.3 s linear, 1,307 MB, quantities as `plain`'s, so its BLAS threads buy
+  > nothing, as the suite's did (`knowledge/07-software-stack/12-the-suites-blas-threads-buy-nothing.md`). The
+  > remedy needs a new runtime dependency, `threadpoolctl` (BSD-3, pure Python, today in the lock through MDAnalysis
+  > alone), or a revert of item 4: put to the author.
 - [ ] 8. `src/nanopnp/validation/speedup.py`: `whole`'s variant `pardiso` (D6; RUL-7.16-4); then the `RUN` on the
   final code: the eight walk files of `CONTRIBUTING.md`'s step 2, then `whole`, then `whole --variant pardiso` (D6,
   D7); done when each walk holds its pin and `whole` is recorded in both variants. A run over its budget or killed is a review item put to
