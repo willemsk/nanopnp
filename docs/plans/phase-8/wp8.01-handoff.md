@@ -2,47 +2,42 @@
 
 ## Step
 
-Implement, item 11: the report, the renders and the plugin interface are committed; D9's page and the renders'
-digest wait for the main session to publish them (`BLOCKED`: this helper has no Artifact tool). Item 12 is the
-ship's.
+Implement, finished: items 1 to 11 ticked, the records written, PR 747 opened. Item 12 runs at the ship, after the
+author's verdict (D11). Next is `/np-ship wp 8.01`.
 
 ## Done
 
-- `becf907 docs: tick WP8.01 item 10b`: the walk a third time, 37 pass, 1 fail (1.4.5), 17 not applicable; K4 met.
-- `4233e50 docs: the trial's report and the renders of K1's states (WP8.01 item 11)`: `docs/design/trial/report.md`,
-  `renders/` (14 PNGs and `index.json`), `kit.cjs --shots`, the interface's note on item 10b, 11's Outcome.
-- `docs: WP8.01 hand-off, implement item 11 blocked`: this note.
+- `4e1ca16 docs: tick WP8.01 item 11`: the published URL in item 11's Outcome, the report's note that the page is a
+  transformed copy, REV-8.01-1, and the WP plan's **Status** line (delivered; item 12 at the ship).
+- `e38368c docs: WP8.01 delivered, its records`: the phase plan's Status and WP8.01 line, `phase-8/current.md`,
+  `changelog.d/wp8.01.md`.
+- `docs: WP8.01 hand-off, implement finished`: this note.
+- PR 747, <https://github.com/willemsk/nanopnp/pull/747>, opened by `gh api` (the MCP tool got a 403) at `b834026`;
+  the land brings it to these commits.
 
 ## Measured
 
-- `kit.cjs --phase full --only k1 --shots` on the served build of `f50b49d`: 29 s, K1 0 of 12, no page error;
-  `--phase failcheck` with the three failcheck wheels: K1 0 of 2. The wheels were removed after; the trial's
-  `.venv` holds the five plugins.
-- `uv run just docs`: exit 0, 23 s.
-- The static build `spikes/wp8.01/host/static/`: 19 MB, six frozen answers.
+- `uv run just docs`: exit 0, 11 s.
+- The package's cost: none taken; the ship takes `usage.py --label carry`.
 
 ## Decided
 
-- **The author's answer** to "Accessibility fails" stands: "Fix all the rule allows (Recommended)"; 1.4.5 on
-  `mesh3d` alone stays as measured.
-- **The report's count:** fifteen marks pass, C2 misses (RUL-P8.2-12: WP8.02 and WB-57), K4 passes on the routes
-  used, K8 is the author's verdict. The report states K8's gaps as closed by the trial's own code, for the author
-  to judge against "a library's own options".
-- **The digest:** eight picks, built at `/tmp/claude-0/s/189822102685/scratchpad/gallery/wp8.01-trial/`
-  (`index.html`, `digest.json`, `shots/`) from `.../scratchpad/digest/wp8.01-trial/picks.json` and
-  `docs/design/trial/renders/index.json`. The map's pick has `live: static/index.html`, the static build published
-  beside it. Rebuild where the scratchpad is gone: `uv run python .claude/scripts/gui/digest.py build <picks.json>
-  docs/design/trial/renders/index.json <out>`; the picks are one per light shot and one dark for `trial-*-dark`.
-- **The server** peaks near 13 GB while it warms; start a browser only after both "potential held" lines.
+- **The page and the digest:** one private artifact, <https://claude.ai/artifact/Skdt2KF71C2oUAMCaAFiAG> (slug
+  `d08c2d31-4573-436f-b18b-6575996217fd`, version `1796499829-ab2d`), the `db` capability for `verdicts`; the
+  digest at its root, the page under `static/`. URL also in `<s>/gallery/wp8.01-trial/url`.
+- **A transformed copy:** the repository's static build is unchanged; the copy built in
+  `<s>/publish-wp8.01/` renames each frozen file and maps the fetch (item 11's Outcome). Whether `api.ts`'s and
+  `server.py`'s frozen naming should change is REV-8.01-1, open, for the first package that freezes a page of the
+  rebuilt workbench; the trial is not rebuilt for it.
+- **The tag:** the merge takes `v0.8.0-alpha.17` if it merges before any other package's note (last tag
+  `v0.8.0-alpha.16`).
 
 ## Open
 
-The `BLOCKED` handed back: the main session publishes D9's page and the digest by `/np-gui publish`, step 6, and
-records the URL in `<s>/gallery/wp8.01-trial/url`.
+None handed back.
 
 ## Next
 
-Read the URL in the prompt. Add it to item 11's Outcome in `docs/plans/phase-8/wp8.01-the-kits-trial.md` ("the
-page and the digest published: <url>"), tick item 11 `[x]`, commit `docs: tick WP8.01 item 11`. Item 12 runs at
-the ship after the verdict (D11): read `.claude/skills/np-implement/finish.md`, *Finishing*, open or update the
-package's PR with the URL under **Verification**, and hand back as it says.
+The main session runs `/np-ship wp 8.01` on Sonnet 5.5 at medium effort (`.claude/skills/np-ship/wp.md` §0, from
+PR 747). The review then the author's verdict on the digest (`/np-gui collect`), then item 12 of
+`docs/plans/phase-8/wp8.01-the-kits-trial.md`.
