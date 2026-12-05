@@ -127,8 +127,8 @@ class ContourGateError(NanopnpError):
         self.where = where
         self.location_nm = location_nm
         super().__init__(
-            f"Stage 4 contour gate, {criterion}: {measured}, against {threshold}, {where} "
-            "(section 5.2.1, FR-08).",
+            f"Stage 4 contour gate, {criterion}: {measured}, {where}. "
+            f"The gate asks for {threshold} (section 5.2.1, FR-08).",
             case_paths=case_paths,
             file=file,
         )
@@ -183,9 +183,9 @@ def extract_loops(
                 )
                 raise ContourGateError(
                     criterion="loop topology",
-                    measured=f"the contour at isolevel {isolevel} is open at the axis",
+                    measured=f"the isolevel {isolevel} contour is open at the axis",
                     threshold="a closed loop clear of the axis",
-                    where=f"because the lumen is closed on the axis over {spans or 'no node'}",
+                    where=f"the lumen closed over {spans or 'no node'}",
                     case_paths=("geometry.contour.isolevel",),
                 )
             edges = {
@@ -197,7 +197,7 @@ def extract_loops(
             first = ends[0]
             raise ContourGateError(
                 criterion="loop topology",
-                measured=f"the contour at isolevel {isolevel} is open at {named}",
+                measured=f"the isolevel {isolevel} contour is open at {named}",
                 threshold="a closed loop inside the grid",
                 where=_at(r0 + first[1] * dr, z0 + first[0] * dz),
                 case_paths=("geometry.contour.isolevel",),
@@ -252,7 +252,7 @@ def close_and_open(
             case_paths=("geometry.contour.isolevel",),
         )
     if len(parts) > 1:
-        others = "; ".join(
+        others = " and ".join(
             f"centroid (r, z) = ({part.centroid.x:.4f}, {part.centroid.y:.4f}) nm, "
             f"area {part.area:.4g} nm^2"
             for part in parts[1:]
@@ -557,7 +557,7 @@ def measure(
             ContourGateError(
                 criterion="minimum vertex spacing",
                 measured=f"an edge is {float(lengths[edge]):.4g} nm long",
-                threshold=f">= h_c = {h_c} nm",
+                threshold=f"an edge of at least h_c = {h_c} nm",
                 where=_at(float(middle[0]), float(middle[1])),
                 location_nm=(float(middle[0]), float(middle[1])),
                 case_paths=("geometry.contour.isolevel",),
@@ -577,7 +577,9 @@ def measure(
             ContourGateError(
                 criterion="minimum local feature size",
                 measured=f"{float(sizes[pinch]):.4g} nm",
-                threshold=f"> {FEATURE_FACTOR:g} h_c = {FEATURE_FACTOR * h_c:.4g} nm",
+                threshold=(
+                    f"a feature size above {FEATURE_FACTOR:g} h_c = {FEATURE_FACTOR * h_c:.4g} nm"
+                ),
                 where=_at(float(points[pinch, 0]), float(points[pinch, 1])),
                 location_nm=(float(points[pinch, 0]), float(points[pinch, 1])),
                 case_paths=("geometry.contour.isolevel",),
@@ -625,8 +627,7 @@ def measure(
             ContourGateError(
                 criterion="radius profile",
                 measured=(
-                    f"the lumen radius {float(lumen[low]):.4f} nm lies "
-                    f"{float(-margin[low]):.4g} nm inside the probe radius "
+                    f"the lumen lies {float(-margin[low]):.4g} nm inside the probe radius "
                     f"{float(probe[low]):.4f} nm"
                 ),
                 threshold=f"r_c - R_p >= -h_c = {-h_c} nm",
@@ -640,8 +641,7 @@ def measure(
             ContourGateError(
                 criterion="radius profile",
                 measured=(
-                    f"the lumen radius {float(lumen[high]):.4f} nm lies "
-                    f"{float(margin[high]):.4g} nm outside the probe radius "
+                    f"the lumen lies {float(margin[high]):.4g} nm outside the probe radius "
                     f"{float(probe[high]):.4f} nm"
                 ),
                 threshold=f"r_c - R_p <= {BAND_HIGH_NM} nm",

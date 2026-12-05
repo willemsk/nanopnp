@@ -66,8 +66,8 @@ class WallSizeGateError(NanopnpError):
         self.threshold = threshold
         self.where = where
         super().__init__(
-            f"The wall-size gate of stage 6 fails on the {criterion}: {measured}, against "
-            f"{threshold}, {where}. The wall segments must keep within their size bounds "
+            f"Stage 6 wall-size gate, {criterion}: {measured}, {where}. The gate asks for "
+            f"{threshold}. The wall segments must keep within their size bounds "
             "(section 5.3.1 NOTE on numerics.mesh, FR-10).",
             case_paths=case_paths,
             file=file,
@@ -131,7 +131,7 @@ def check_wall_size(statistics: WallStatistics) -> None:
     target = statistics.target_nm
     r_mid, z_mid = statistics.longest_midpoint_nm
     where = (
-        f"the longest being wall segment {statistics.longest} of {statistics.count}, midpoint "
+        f"longest segment {statistics.longest} of {statistics.count} at "
         f"(r, z) = ({r_mid:.4f}, {z_mid:.4f}) nm"
     )
     if not statistics.mean_ratio <= WALL_MEAN_BOUND:
@@ -140,7 +140,7 @@ def check_wall_size(statistics: WallStatistics) -> None:
             measured=(
                 f"{statistics.mean_ratio * target:.5f} nm, {statistics.mean_ratio:.3f} x the target"
             ),
-            threshold=f"{WALL_MEAN_BOUND} x the {target:.5f} nm target",
+            threshold=f"at most {WALL_MEAN_BOUND} x the {target:.5f} nm target",
             where=where,
         )
     if not statistics.max_ratio <= WALL_MAX_BOUND:
@@ -149,7 +149,7 @@ def check_wall_size(statistics: WallStatistics) -> None:
             measured=(
                 f"{statistics.max_ratio * target:.5f} nm, {statistics.max_ratio:.3f} x the target"
             ),
-            threshold=f"{WALL_MAX_BOUND} x the {target:.5f} nm target",
+            threshold=f"at most {WALL_MAX_BOUND} x the {target:.5f} nm target",
             where=where,
         )
 

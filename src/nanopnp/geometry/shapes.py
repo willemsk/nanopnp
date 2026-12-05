@@ -332,10 +332,7 @@ def name_outline_region(shape: Shape, *, name_mouths: bool = True) -> None:
             raise RegionGateError(
                 criterion="pore shape edge naming",
                 measured=f"an edge of the faces {', '.join(sorted(faces)) or 'none'}",
-                threshold=(
-                    "an edge that a boundary name of the case fits, a wall that does not cross "
-                    "itself"
-                ),
+                threshold="a fitting boundary name, which a simple wall gives",
                 where=at_point(*midpoint),
             )
         if admitted == {"wall", "membrane"}:
