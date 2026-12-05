@@ -176,6 +176,22 @@ def test_ver49_slab_thickness_does_not_change_the_map(monkeypatch: pytest.Monkey
     assert np.max(np.abs(thin - whole)) <= 1e-14
 
 
+def test_ver49_slabs_deposited_on_threads_give_the_serial_map(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import nanopnp.density.union as union
+
+    rng = np.random.default_rng(9)
+    positions = rng.uniform(-0.9, 0.9, (3, 150, 3))
+    widths = [0.93 * rng.choice([0.17, 0.185, 0.2, 0.2275, 0.132], 150) for _ in range(3)]
+    grid = canonical_grid(positions, widths, H)
+    monkeypatch.setattr(union, "SLAB_CELLS", 2 * grid.n * grid.n)
+    serial = deposit(positions, widths, grid, float64=True)
+    threaded = deposit(positions, widths, grid, float64=True, workers=4)
+    assert serial.max() > 0.5
+    assert np.array_equal(threaded, serial)
+
+
 def test_ver49_frames_average_not_union() -> None:
     positions = np.array([[[0.0, 0.0, 0.40]], [[0.0, 0.0, 0.10]]])
     widths = np.array([CA_WIDTH_NM])

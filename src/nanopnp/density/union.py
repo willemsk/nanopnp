@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypeAlias
 
@@ -193,9 +194,8 @@ def _accumulate(  # noqa: PLR0913
     m = stencil.m
     plane = node[atoms, 2]
     start = np.searchsorted(stencil.oz, first - plane, side="left")
-    lengths = np.searchsorted(stencil.oz, last - plane, side="left") - start
-    reached = int(lengths.sum())
-    if reached == 0:
+    stop = np.searchsorted(stencil.oz, last - plane, side="left")
+    if not np.any(stop > start):
         return
     span = np.arange(-m, m + 1, dtype=np.float64)
     scale = h / widths_nm[atoms][:, None]
@@ -205,33 +205,95 @@ def _accumulate(  # noqa: PLR0913
     ]
     n = grid.n
     base = ((plane - first) * n + node[atoms, 1]) * n + node[atoms, 0]
-    offset = (stencil.oz * n + stencil.oy) * n + stencil.ox
-    if reached == atoms.size * stencil.oz.size:
-        # The common case at the default spacing: the one-array gather is cheaper.
-        g = (
-            factors[0][:, stencil.ox + m]
-            * factors[1][:, stencil.oy + m]
-            * factors[2][:, stencil.oz + m]
-        ).reshape(-1)
-        keep = g >= EPSILON
-        index = (base[:, None] + offset[None, :]).reshape(-1)[keep]
-    else:
-        row = np.repeat(np.arange(atoms.size), lengths)
-        column = np.arange(reached) - np.repeat(np.cumsum(lengths) - lengths - start, lengths)
-        g = (
-            factors[0][row, stencil.ox[column] + m]
-            * factors[1][row, stencil.oy[column] + m]
-            * factors[2][row, stencil.oz[column] + m]
-        )
-        keep = g >= EPSILON
-        index = (base[row] + offset[column])[keep]
+    # The stencil's terms are ordered by z, so the slab's are one run of columns per atom; the
+    # batch takes the union of the runs and masks each atom's own.
+    low, high = int(start.min()), int(stop.max())
+    ox, oy, oz = (axis[low:high] for axis in (stencil.ox, stencil.oy, stencil.oz))
+    width = 2 * m + 1
+    plane_factors = (factors[0][:, None, :] * factors[1][:, :, None]).reshape(atoms.size, -1)
+    g = plane_factors[:, (oy + m) * width + ox + m] * factors[2][:, oz + m]
+    keep = g >= EPSILON
+    if np.any(start > low) or np.any(stop < high):
+        column = np.arange(low, high)
+        keep &= (column[None, :] >= start[:, None]) & (column[None, :] < stop[:, None])
+    index = (base[:, None] + ((oz * n + oy) * n + ox)[None, :])[keep]
     if index.size == 0:
         return
     # log1p(-g) at g = 1 - 2**-53 is ln 2**-53: clipping g is the floor.
     terms = np.log1p(-np.minimum(g[keep], 1.0 - 2.0**-53))
-    low = int(index.min())
-    counts = np.bincount(index - low, weights=terms)
-    total[low : low + counts.size] += counts
+    lowest = int(index.min())
+    counts = np.bincount(index - lowest, weights=terms)
+    total[lowest : lowest + counts.size] += counts
+
+
+@dataclass(frozen=True)
+class _Deposit:
+    positions_nm: Frames
+    frame_widths: list[np.ndarray]
+    frame_stencils: list[list[_Stencil]]
+    grid: DensityGrid
+    planes: int
+    result: np.ndarray
+
+    def slab(
+        self,
+        first: int,
+        *,
+        progress: Progress | None = None,
+        cancel: CancelToken | None = None,
+    ) -> int:
+        import numpy as np
+
+        grid = self.grid
+        n = grid.n
+        last = min(first + self.planes, grid.nz)
+        frames = len(self.positions_nm)
+        shift = np.array([grid.half_width, grid.half_width, -grid.z_first], dtype=np.int64)
+        mean = np.zeros((last - first) * n * n, dtype=np.float64)
+        for frame in range(frames):
+            check_cancelled(
+                cancel,
+                f"depositing frame {frame + 1} of {frames} in z planes {first}-{last - 1} "
+                f"of {grid.nz}",
+            )
+            report(
+                progress,
+                (first + (last - first) * frame / frames) / grid.nz,
+                f"depositing z planes {first}-{last - 1} of {grid.nz}, frame {frame + 1} "
+                f"of {frames}",
+            )
+            # Recomputed per slab so memory does not grow with the frame count.
+            scaled = np.asarray(self.positions_nm[frame], dtype=np.float64) / grid.spacing_nm
+            nearest = np.rint(scaled)
+            node = nearest.astype(np.int64) + shift
+            fraction = scaled - nearest
+            total = np.zeros_like(mean)
+            for stencil in self.frame_stencils[frame]:
+                plane = node[stencil.atoms, 2]
+                reached = (plane + stencil.m >= first) & (plane - stencil.m < last)
+                chosen = stencil.atoms[reached]
+                if chosen.size == 0:
+                    continue
+                chosen = chosen[np.argsort(node[chosen, 2], kind="stable")]
+                size = max(1, BATCH_TERMS // stencil.ox.size)
+                for start in range(0, chosen.size, size):
+                    _accumulate(
+                        total,
+                        stencil=stencil,
+                        atoms=chosen[start : start + size],
+                        node=node,
+                        fraction=fraction,
+                        widths_nm=self.frame_widths[frame],
+                        grid=grid,
+                        first=first,
+                        last=last,
+                    )
+            mean -= np.expm1(total)
+        mean /= frames
+        slab = mean.reshape(last - first, n, n)
+        gate_density(slab, grid, first=first)
+        self.result[first:last] = slab
+        return last
 
 
 def deposit(
@@ -240,10 +302,16 @@ def deposit(
     grid: DensityGrid,
     *,
     float64: bool = False,
+    workers: int = 1,
     progress: Progress | None = None,
     cancel: CancelToken | None = None,
 ) -> np.ndarray:
     """Return the ensemble-mean union density on ``grid``, float32, indexed ``[z, y, x]``.
+
+    Parameters
+    ----------
+    workers
+        Threads that deposit slabs of z planes at once; the map does not depend on it.
 
     Raises
     ------
@@ -272,58 +340,37 @@ def deposit(
             )
     n = grid.n
     planes = max(1, SLAB_CELLS // (n * n))
-    result = np.empty(grid.shape, dtype=np.float64 if float64 else np.float32)
+    work = _Deposit(
+        positions_nm=positions_nm,
+        frame_widths=frame_widths,
+        frame_stencils=frame_stencils,
+        grid=grid,
+        planes=planes,
+        result=np.empty(grid.shape, dtype=np.float64 if float64 else np.float32),
+    )
+    firsts = range(0, grid.nz, planes)
+    if workers <= 1 or len(firsts) == 1:
+        for first in firsts:
+            last = work.slab(first, progress=progress, cancel=cancel)
+            report(progress, last / grid.nz, f"deposited z planes to {last} of {grid.nz}")
+        return work.result
 
-    shift = np.array([grid.half_width, grid.half_width, -grid.z_first], dtype=np.int64)
-
-    for first in range(0, grid.nz, planes):
-        last = min(first + planes, grid.nz)
-        mean = np.zeros((last - first) * n * n, dtype=np.float64)
-        for frame in range(frames):
-            check_cancelled(
-                cancel,
-                f"depositing frame {frame + 1} of {frames} in z planes {first}-{last - 1} "
-                f"of {grid.nz}",
-            )
-            report(
-                progress,
-                (first + (last - first) * frame / frames) / grid.nz,
-                f"depositing z planes {first}-{last - 1} of {grid.nz}, frame {frame + 1} "
-                f"of {frames}",
-            )
-            # Recomputed per slab so memory does not grow with the frame count.
-            scaled = np.asarray(positions_nm[frame], dtype=np.float64) / grid.spacing_nm
-            nearest = np.rint(scaled)
-            node = nearest.astype(np.int64) + shift
-            fraction = scaled - nearest
-            total = np.zeros_like(mean)
-            for stencil in frame_stencils[frame]:
-                plane = node[stencil.atoms, 2]
-                reached = (plane + stencil.m >= first) & (plane - stencil.m < last)
-                chosen = stencil.atoms[reached]
-                if chosen.size == 0:
-                    continue
-                chosen = chosen[np.argsort(node[chosen, 2], kind="stable")]
-                size = max(1, BATCH_TERMS // stencil.ox.size)
-                for start in range(0, chosen.size, size):
-                    _accumulate(
-                        total,
-                        stencil=stencil,
-                        atoms=chosen[start : start + size],
-                        node=node,
-                        fraction=fraction,
-                        widths_nm=frame_widths[frame],
-                        grid=grid,
-                        first=first,
-                        last=last,
-                    )
-            mean -= np.expm1(total)
-        mean /= frames
-        slab = mean.reshape(last - first, n, n)
-        gate_density(slab, grid, first=first)
-        result[first:last] = slab
-        report(progress, last / grid.nz, f"deposited z planes to {last} of {grid.nz}")
-    return result
+    # Each slab writes its own planes; only this thread reports.
+    with ThreadPoolExecutor(max_workers=min(workers, len(firsts))) as pool:
+        pending = [pool.submit(work.slab, first, cancel=cancel) for first in firsts]
+        try:
+            for done, future in enumerate(as_completed(pending), start=1):
+                future.result()
+                report(
+                    progress,
+                    done / len(pending),
+                    f"deposited {done} of {len(pending)} slabs of {grid.nz} z planes",
+                )
+        except BaseException:
+            for future in pending:
+                future.cancel()
+            raise
+    return work.result
 
 
 def gate_density(values: np.ndarray, grid: DensityGrid, *, first: int = 0) -> None:

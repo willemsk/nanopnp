@@ -15,6 +15,7 @@ from nanopnp.core.stages import (
     describe,
     report,
 )
+from nanopnp.core.threads import thread_count
 from nanopnp.density.map import PAYLOAD_NAME, DensityMap
 from nanopnp.density.radii import (
     KERNEL_RADII,
@@ -196,7 +197,9 @@ class DensityStage:
         def scaled(fraction: float, message: str) -> None:
             report(progress, 0.05 + 0.9 * fraction, message)
 
-        values = deposit(positions, widths, grid, progress=scaled, cancel=cancel)
+        values = deposit(
+            positions, widths, grid, workers=thread_count(), progress=scaled, cancel=cancel
+        )
 
         # A PDB2PQR atom name carries its element first, as stage 1's element column does.
         symbols = (

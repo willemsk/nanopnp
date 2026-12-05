@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import math
-import os
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import replace
@@ -29,6 +28,7 @@ from nanopnp.core.stages import (
     describe,
     report,
 )
+from nanopnp.core.threads import pinned_threads, thread_count
 from nanopnp.io.artefact import FIELD_NORMS, Artefact, SolutionArtefact, StageInputs
 from nanopnp.io.workspace import require_workspace, scratch_directory
 from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
@@ -119,20 +119,13 @@ def _input_hashes(mesh: Artefact, materials: Artefact, fields: Artefact | None) 
     return hashes
 
 
-def _threads() -> int | None:
-    # The count the solve's linear algebra was pinned to; None where nothing pinned it and the
-    # libraries chose their own. It is a record, not a parameter: no key reads it.
-    found = os.environ.get("OPENBLAS_NUM_THREADS", "")
-    return int(found) if found.isdigit() else None
-
-
 @contextmanager
 def _task_manager() -> Iterator[int]:
     # The assembly runs on the count the run was pinned to, and on every core where none was;
     # a threaded assembly writes the serial one's values.
     import ngsolve as ngs
 
-    count = _threads() or os.cpu_count() or 1
+    count = thread_count()
     ngs.SetNumThreads(count)
     with ngs.TaskManager():
         yield count
@@ -298,7 +291,8 @@ class SolveStage:
                 **_wall_distance_summary(wall_distance),
                 FIELD_NORMS: _field_norms(result.solution, measures),
                 "warm_start": cold_start(cold_reason) if warm is None else warm.summary(),
-                "threads": _threads(),
+                # A record, not a parameter: no key reads it.
+                "threads": pinned_threads(),
             },
         )
 
