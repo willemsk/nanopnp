@@ -180,7 +180,7 @@ last number. No other stream is open, so no package waits on one.
 
 | Package | Live |
 |---|---|
-| [WP7.15](wp7.15-the-continuation-trial.md), the continuation trial (NUM-18; FR-17; VER-62; RUL-7.15-1, RUL-7.15-2; REV-283), 5 December 2026 | NUM-18's ladder stands: the path with the corrections at the target salt is refused at a tube's 5 M corners at −0.05 C/m², past the packing limit (NUM-18's NOTE on the trial). `fold`'s `bound` refuses a re-pin beyond it. The ladder fails three of example 07's corners, REV-7.15-1 to REV-7.15-3. No stored key or pin moved |
+| [WP7.15](wp7.15-the-continuation-trial.md), the continuation trial (NUM-18; FR-17; VER-62; RUL-7.15-1, RUL-7.15-2; REV-283), 5 December 2026 | NUM-18's ladder stands: the path with the corrections at the target salt is refused at a tube's 5 M corners at −0.05 C/m², past the packing limit (NUM-18's NOTE on the trial). `fold`'s `bound` refuses a re-pin beyond it. Example 07 fails at three of its corners on the ladder, REV-7.15-1 to REV-7.15-3. No stored key or pin moved |
 
 ### WP7.16 — The speed-up (AY3; AZ6; REV-60, REV-156, REV-171, REV-281, REV-282)
 
@@ -242,7 +242,8 @@ uv run just docs
 | WP7.15 | 2 | The trial's corners (RUL-7.15-1); VER-62's five ladder walks and VER-80's two stabilisation guards within 10⁻⁶ on a full pass (RUL-7.15-2) |
 
 The push gate walks two of VER-62's seven; the other five and VER-80's seven carry `nightly` (BA14). WP7.01, WP7.09
-and WP7.15 run all of them with `--nightly` before they merge; the nightly run reads them after any other package.
+and WP7.15, on its first mark's pass, run all of them with `--nightly` before they merge; the nightly run reads them
+after any other package.
 
 **The phase is complete when** (§8.1's gate; a miss of a new criterion is fixed or put to the author before its
 package merges, RUL-P7.1-8):

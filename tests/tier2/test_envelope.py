@@ -351,7 +351,9 @@ def test_82_criterion_two_the_hard_corner_from_cold_costs_what_it_costs() -> Non
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("corner", CORNERS, ids=lambda corner: f"{corner}")
+@pytest.mark.parametrize(
+    "corner", CORNERS, ids=lambda corner: f"{corner[0]:g}M{corner[1] * 1e3:+.0f}mV"
+)
 def test_fr17_the_four_corners_converge_at_the_hard_wall_charge(
     corner: tuple[float, float],
 ) -> None:

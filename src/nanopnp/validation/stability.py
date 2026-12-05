@@ -232,7 +232,7 @@ def compare(
 
 
 class FoldError(NanopnpError):
-    """A record :func:`fold` refuses: it would overwrite, or push a tolerance past the ceiling.
+    """A record or a bound that :func:`fold` or :func:`pin_drift` refuses, as each lists.
 
     Exit 1: raised only when the VER-62 golden's merge script folds a recorded walk in; no
     command of the CLI reads or writes the number-stability golden.
@@ -319,10 +319,12 @@ def fold(
     where = str(record["environment"])
     values = dict(record["values"])  # type: ignore[call-overload]
     _record_floats(record)
-    if bound is not None and (not update or not 0.0 < bound <= golden.ceiling):
+    if bound is not None and not update:
+        raise FoldError(f"{walk}: a bound of {bound:g} is taken by an update alone.")
+    if bound is not None and not 0.0 < bound <= golden.ceiling:
         raise FoldError(
-            f"{walk}: a bound of {bound:g} is taken by an update alone, within the ceiling "
-            f"{golden.ceiling:g}."
+            f"{walk}: a bound of {bound:g} is refused. A bound lies above zero and within the "
+            f"ceiling {golden.ceiling:g}."
         )
     if update:
         if where != golden.reference_environment:

@@ -4,9 +4,9 @@
 The trial missed its first mark, so NUM-18's ladder stands and the second mark was not run (D6; NUM-18's NOTE on the
 trial of another path). The path that sweeps the salt in the classical model and switches the corrections on at the
 target is refused at the tube's two 5 M corners at −0.05 C/m², past the packing limit (PHY-05, PHY-06); where both
-paths return they end within 2.0 × 10⁻¹² relative (item 4's Outcome). The keyword and its path are withdrawn;
-`validation/stability.py:fold` keeps its `bound` (VER-62). REV-283 is `fixed`; NUM-18's ladder fails three of example
-07's corners, REV-7.15-1 to REV-7.15-3. The knowledge is in
+paths return quantities they lie within 2.0 × 10⁻¹² relative (item 4's Outcome). The keyword and its path are
+withdrawn; `validation/stability.py:fold` keeps its `bound` (VER-62). REV-283 is `fixed`; example 07 fails at three of
+its corners on NUM-18's ladder, REV-7.15-1 to REV-7.15-3. The knowledge is in
 [the continuation trial](../../../knowledge/06-numerics-fem/the-continuation-trial.md). No result, stored key or pin
 moved.
 Live: `test_envelope.py::test_fr17_the_four_corners_converge_at_the_hard_wall_charge`, `slow`, holds the ladder at the
@@ -272,15 +272,15 @@ where the shipped ladder converged in item 3's records, the trial file deleted; 
 - [x] 4. Mark 1 judged from the records: the corner table as this plan's Outcome; a review item for each corner
   NUM-18's ladder fails (D3, D6); done when the code and review say so. **Executor:** main
 
-  > **Outcome — mark 1 missed.** The trial's path is refused at the tube's two 5 M corners at −0.05 C/m², where
-  > NUM-18's ladder converges. Its last salt rung, `7-salt-5M`, on the classical model, passes the packing limit at
-  > the pore's mouths, Φ = 1.0006 at r = 2 nm, z = ±5.725 nm (PHY-05, PHY-06), and the log leg is refused on the
-  > same rung. At every other tube corner, and on the protein pore at 0.005 M, −200 mV, the `target` leg ends on the
+  > **Outcome — mark 1 missed.** The trial's path is refused at the tube's two 5 M corners at −0.05 C/m², where NUM-18's
+  > ladder converges. Its last salt rung, `7-salt-5M`, on the classical model, passes the packing limit on the pore wall
+  > near its mouths, Φ = 1.0006 at r = 2 nm, z = −5.725 and +5.726 nm (PHY-05, PHY-06), and the log leg is refused on
+  > the same rung. At every other tube corner, and on the protein pore at 0.005 M, −200 mV, the `target` leg ends on the
   > `build` leg's state: their quantities differ by at most 2.0 × 10⁻¹² relative. The log branch differs from the
-  > primitive climb by up to 2.5 × 10⁻⁴ at 0.005 M and 9.0 × 10⁻⁷ at 5 M. At −0.05 C/m² and 0.005 M it climbs the
-  > charge ramp at damping 0.2, where the primitive climb needs 0.08, in 132 iterations against 142.
+  > primitive climb by up to 2.5 × 10⁻⁴ at 0.005 M and 9.0 × 10⁻⁷ at 5 M. At −0.05 C/m² and 0.005 M it climbs the charge
+  > ramp at damping 0.2, where the primitive climb needs 0.08, in 132 iterations against 142.
   >
-  > NUM-18's ladder fails three protein-pore corners, REV-7.15-1 to REV-7.15-3. At 5 M, ±200 mV, its last rung,
+  > Example 07 fails at three corners on NUM-18's ladder, REV-7.15-1 to REV-7.15-3. At 5 M, ±200 mV, its last rung,
   > `9-salt-5M`, is refused by the packing gate with the corrections on (Φ = 1.20 and 1.28 at r = 2.366 nm,
   > z = −1.734 nm). There the trial's path is refused earlier, on `7-salt-0.5M` at +200 mV and on `7-salt-0.1581M`
   > at −200 mV (Φ = 1.22 and 1.87 at r = 2.107 nm, z = 0.388 nm). At 0.005 M, +200 mV, both legs return and the

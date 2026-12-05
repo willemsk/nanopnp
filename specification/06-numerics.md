@@ -397,9 +397,9 @@ envelope, 0.005 and 5 M at −200 and +200 mV, every correction on, is that the 
 corners of an idealised tube of 2 nm radius through a 13 nm membrane at wall charges of −0.02 and −0.05 C/m², and on
 worked example 07's protein pore at each corner where the ladder above converges. The path is refused at the tube's
 two 5 M corners at −0.05 C/m², where the ladder above converges: its last classical salt rung passes the packing
-limit at the pore's mouths, Φ = 1.0006 at r = 2 nm, z = ±5.725 nm (PHY-05, PHY-06). At every other corner where both
-return, the path ends on the ladder's state within 2.0 × 10⁻¹² relative. The second mark, VER-62's seven walks within
-10⁻⁶ of their pins (NUM-16), is therefore not run, and no pin moves.
+limit on the pore wall near its mouths, Φ = 1.0006 at r = 2 nm, z = −5.725 and +5.726 nm (PHY-05, PHY-06). At every
+other corner where both return quantities, the path's lie within 2.0 × 10⁻¹² relative of the ladder's. The
+second mark, VER-62's seven walks within 10⁻⁶ of their pins (NUM-16), is therefore not run, and no pin moves.
 
 NOTE (NUM-18, unequal reservoirs; FR-48, PHY-09; RUL-7.10-1): where `electrolyte.trans_concentration_M` is set,
 stage 5 ends with rungs of the classical model at the ladder's build salt that hold trans at `r^f` times cis's,
