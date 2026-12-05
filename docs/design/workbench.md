@@ -312,13 +312,15 @@ third party's.
 
 | Picture | Renderer | Where it is | Licence |
 |---|---|---|---|
-| The molecule in 3D | Mol*, as its standalone bundle (`molstar.js`, `molstar.css`) | `src/nanopnp/gui/web/assets/molstar/` | MIT (CON-09) |
-| Plots and (r, z) views, from Phase 8's tree of results (WP5.22 before §8.2.47 AW1) | Plotly (plotly.js), from its own release, pinned by the package that first ships it, inside the plugin that draws with it, its own toolbar hidden: every chart, map, mesh and (r, z) drawing, the solve's mesh as a layer and the field turned about the axis (WB-57; RUL-P8.2-10). Before 5 December 2026 this row named plotly.js 3.1.1 as NiceGUI 3.18 ships it | Prebuilt in the wheel, served from the server's origin | MIT (CON-09) |
+| The molecule in 3D | Mol*, as its standalone bundle (`molstar.js`, `molstar.css`), 5.13.1, the bytes WP8.01's trial measured inside its plugin | `src/nanopnp/gui/web/assets/molstar/` | MIT (CON-09) |
+| Plots and (r, z) views, from Phase 8's tree of results (WP5.22 before §8.2.47 AW1) | Plotly (plotly.js), from its own release, pinned by the package that first ships it, inside the plugin that draws with it, its own toolbar hidden: every chart, map, mesh and (r, z) drawing, the solve's mesh as a layer and the field turned about the axis (WB-57; RUL-P8.2-10). Before 5 December 2026 this row named plotly.js 3.1.1 as NiceGUI 3.18 ships it. WP8.01's trial measured `plotly.js-dist-min` 4.3.1: its zoom missed C2 (RUL-P8.2-12: WP8.02 and WB-57), and its `mesh3d` route K4 | Prebuilt in the wheel, served from the server's origin | MIT (CON-09) |
 | Fields on the mesh, until that package | npm `webgui` 0.2.39, served at `/vendor/webgui`; a host page fetches its scene from `/api/analysis/scene` (WP5.21) | `src/nanopnp/gui/assets/webgui/` | LGPL-2.1-or-later, with three.js (MIT) and dat.gui (Apache-2.0) (CON-09) |
 | Maps and the mesh in (r, z), until that package | A canvas the page draws from the data of `plot/data.py`, the Continuum suite's mesh among them (WP5.17); a map's colours from the workbench's five maps or any of Matplotlib's (`gui/geometry.py:lookup_table`, AU2) | `src/nanopnp/gui/web/` | BSD-3-Clause |
 | Plots, until that package | uPlot 1.6.32 (`uPlot.iife.min.js`, `uPlot.min.css`), served at `/vendor/uplot`; `gui/web/chart.py`'s chart drawn by `assets/chart.js`: Electrolyte's two plots, Runs' convergence, the I–V and the cuts (AU1; the library is chosen again with REV-268's tree) | `src/nanopnp/gui/web/assets/uplot/` | MIT (CON-09) |
 | The study as a graph | Mermaid, as NiceGUI ships it for `ui.mermaid` (WP5.19) | NiceGUI's `nicegui/elements/mermaid/dist`, served from the server's origin | MIT |
 | Equations and conditions | KaTeX 0.19.1 (`katex.min.js`, `katex.min.css`, its fonts), from the LaTeX of `physics/terms.py` (WP5.18) | `src/nanopnp/gui/web/assets/katex/` | MIT (CON-09) |
+
+WP8.01's trial measured the rebuilt front end on 5 December 2026 ([the report](trial/report.md), *Versions measured*): React 19.3.1, React Aria Components 1.23.0 (Apache-2.0), `@lumino/widgets` 2.11.0 and `@lumino/commands` 2.3.4 (BSD-3-Clause), `plotly.js-dist-min` 4.3.1, Mol* 5.13.1 and, for P3's 3D view, `@kitware/vtk.js` 38.2.2 (BSD-3-Clause), in Chromium 158. The package that first ships each pins it again.
 
 Until that package (WB-57), the results explorer asks four controls of its field view: zoom, a colour scale for each quantity, the mesh
 on or off, and a framed opening view (the author's verdicts on the Qt shell). Read from the shipped

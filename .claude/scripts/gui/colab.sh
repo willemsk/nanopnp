@@ -4,7 +4,7 @@
 #
 #   .claude/scripts/gui/colab.sh <static build dir>
 #
-# <static build dir> is a build the page serves without a server, such as spikes/wp8.01/host/static
+# <static build dir> is a build the page serves without a server, such as the host/static of WP8.01's trial
 # (`npm run static -- <dir the server's --freeze wrote>`): it holds every answer frames.cjs's C1, C2
 # and P2 ask for. NANOPNP_COLAB_ADC holds the text of an application-default login file
 # (`gcloud auth application-default login` with the colaboratory scope); its first JSON object alone

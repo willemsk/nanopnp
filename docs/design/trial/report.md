@@ -10,7 +10,7 @@ solve of the ClyA pore, and its cut line), `table`, `molecule` (Mol*), `outline`
 points dragged) and `volume` (vtk.js). The source was `spikes/wp8.01/`; [the interface it handed a
 plugin](plugin-interface.md) stays.
 
-**Fourteen marks pass, C2 misses, K4 misses on `mesh3d` alone (your ruling, [REV-8.01-2](../../project/review/REV-8.01-2.md)) and K8 waits for your verdict.** The map's pan
+**Fifteen marks pass; C2 misses, and K4 misses on `mesh3d` alone, as you ruled ([REV-8.01-2](../../project/review/REV-8.01-2.md)).** K8 passes on your verdict on the renders and the page ([the record](../reviews/2026-12-05-trial.md)). The map's pan
 holds a frame within 30 ms on the raster on both machines; its zoom does not, through plotly.js's own redraw
 after each wheel step.
 
@@ -34,11 +34,11 @@ again there, and the table gives `804dba0`'s. The phase's close runs every mark 
 | K1 The audit tool | 0 of 12 runs with an axe-core 4.14.1 violation of a WCAG 2.0 to 2.2 A or AA rule, six states in each theme, at `f50b49d`; the seventh state, a refused plugin listed, 0 of 2 at `804dba0` and again with the renders | Container | Pass |
 | K2 The project's measures | 0 of 24 runs with a text under 4.5:1, a control, ring or colour bar under 3:1 or a target under 24 px, six states in each theme and density, at `f50b49d`; the seventh 0 of 4 at `804dba0` | Container | Pass |
 | K3 Keyboard alone | 17 of 17 actions in each theme, keys alone, each with a visible ring on the topmost element; Tab and Shift+Tab, 200 presses each, reach the six regions, at `f50b49d` | Container | Pass |
-| K4 The criteria | WCAG 2.2's 55 A and AA criteria: 37 pass, 1 fails, 17 not applicable ([the walk](criteria.md), its third at `f50b49d`). The fail is 1.4.5, Plotly's gl3d tick numbers drawn in the canvas on the `mesh3d` route alone, kept as you chose | Container | Misses by its text on `mesh3d`, which every map offers; whether a route no mark chose is outside K4 is the author's ruling (REV-8.01-2) |
+| K4 The criteria | WCAG 2.2's 55 A and AA criteria: 37 pass, 1 fails, 17 not applicable ([the walk](criteria.md), its third at `f50b49d`). The fail is 1.4.5, Plotly's gl3d tick numbers drawn in the canvas on the `mesh3d` route alone, kept as you chose | Container | **Miss**, on `mesh3d` alone, which every map offers: ruled by the author at the verdict (REV-8.01-2); the fix is that route's, with WP8.02 |
 | K5 A state per tab | Two pages keep `trial`'s potential and `coarse`'s Na⁺ over a reload; 0 requests in 10 s idle; both trees turn solved within 2 s of the finish | Container | Pass |
 | K6 The workspace | Three groups, a tab moved, a separator moved 64 px; after a reload each group's box within 0 px of before | Container | Pass |
 | K7 Response | A typed cut to its redrawn line on `heatmap`: 100 ms median, 126.6 ms p95, 0 lost, over 20 timed cuts | Container | Pass |
-| K8 The look | Built at `tokens.css`, both themes and densities; 0 patches; one number computed in the page, fixed; the gaps below closed by the trial's own code. Your verdict decides | Container | Your verdict |
+| K8 The look | Built at `tokens.css`, both themes and densities; 0 patches; one number computed in the page, fixed; the gaps below closed by the trial's own code through each library's own renderers, sheets and trace options. The author's verdict, round 1 of the digest: 7 of 8 picks kept, 1 changed for where a view's settings and the tree's icons stand, which the kit leaves to the design ([the record](../reviews/2026-12-05-trial.md); REV-273) | Container | Pass, on the verdict |
 | K9 Plugins at run time | The host's `dist/` hash equal before and after four more wheels (`225318c6…`); 21 commands with `fields` alone, 33 with all five; `table` bundles no framework, `fields` its own React; no Node on the server's `PATH`; one origin, `127.0.0.1:8822` | Container | Pass |
 | K10 A failed plugin | `broken` (throws as it is evaluated), `future` (interface 2) and `missing` (no module) each refused and named; the five load and a map opens; no page error | Container | Pass |
 | K11 The dock's structure | 2 of 2 tabs wired to their panels, 1 of 1 separator named, focusable and valued, 2 of 2 close controls; no control inside a tab; the separator moved by its keys from 50 to 57 | Container | Pass |
@@ -97,7 +97,7 @@ named here so that you can judge whether that meets the mark's "a library's own 
 - **A number computed in the page:** the volume's isosurface level, the mid range of the field's float32
   extremes; the server now sends it (`3a63e97`).
 
-The second half, whether the kit limits the design, is your verdict on the pictures and the page.
+The second half, whether the kit limits the design, was your verdict on the pictures and the page: seven picks kept and one changed, whose note asks where a view's settings belong and for icons in the tree, both the design's to place ([the record](../reviews/2026-12-05-trial.md)). No verdict names a limit of the kit.
 
 ## The renders and the page
 
@@ -110,7 +110,8 @@ and is published privately beside the renders' digest (D9); its address is in th
 *Verification*. The page published is a copy of the build with its frozen files renamed and the fetch mapped to
 match, as the host refuses `%` in a path and serves only listed extensions
 ([REV-8.01-1](../../project/review/REV-8.01-1.md)). It answers only what one session asked: no probe at a new
-point, no new cut, no structure and no 3D field.
+point, no new cut, no structure and no 3D field. Your verdicts on the digest's eight picks, collected on
+5 December 2026, are [the record](../reviews/2026-12-05-trial.md).
 
 ## The Colab route
 
@@ -147,5 +148,5 @@ Lines of each part's files at `f50b49d`, blank lines and comments included, the 
   17 px in a group about 350 px wide as its hover line changes length.
 - The container draws in software: its frame times say what a machine with no graphics card gets. The T4 is
   one card on one VM.
-- 1.4.5 fails on `mesh3d`, a route no mark chose.
+- 1.4.5 fails on `mesh3d`, a route no mark chose; K4 misses on it all the same, as you ruled.
 - The screen was built once, by one builder.
