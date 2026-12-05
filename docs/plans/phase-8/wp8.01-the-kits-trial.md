@@ -17,7 +17,7 @@ each loaded as a plugin. You get a report of seventeen lines with pictures, a pr
 screen, the measuring scripts and the written plugin interface. The screen is deleted after your verdict.
 
 **Cost.** One carried session, 7 to 11 agent hours, where the phase plan said 5 to 10, and 7 to 9 times you act.
-About 40 minutes of machine time for the solve, once, and under one Colab compute unit a run.
+About 65 minutes of machine time for the solve, once, measured, and under one Colab compute unit a run.
 
 **What could go wrong.** A mark misses: a second package measures that part's alternative before you choose.
 The graphics-card run fails at the login, the drivers or the network: the software number decides alone, and
@@ -218,9 +218,17 @@ after.
 
 ### Work items
 
-- [ ] 1. The fixture: `spikes/wp8.01/fixture/trial.case.yaml` and `fixture.sh` (D1); done when `fixture.sh`
+- [x] 1. The fixture: `spikes/wp8.01/fixture/trial.case.yaml` and `fixture.sh` (D1); done when `fixture.sh`
   prints at least 100,000 triangles and both runs hold `fields.npz`. A solve the store lacks is a `RUN` of
   `fixture.sh`. **Executor:** main
+
+  > **Outcome — both runs solved, no gate stopped `trial`.** `fixture.sh` at 4 threads, one run, exit 0:
+  > `trial` meshes to 109,694 triangles and 220,409 nodes and solves its 19 rungs in 3,856 s (64 min), the
+  > charge ramp's four rungs 132 to 153 s each, the bias rungs 80 to 86 s, flow 268 s, the last five 378 to
+  > 486 s; its validated model stands. `coarse`, 6,059 triangles and 12,304 nodes, solves in 103 s with the
+  > cell Péclet diagnostic's warning (Pe_K 1.86 for Cl⁻, 49 of 59,458 fluid samples; NUM-12). The two
+  > currents at +50 mV, 4.79853 × 10⁻¹¹ A and 4.79915 × 10⁻¹¹ A, differ by 1.3 × 10⁻⁴ relative. Both
+  > `fields.npz` are under `<git common dir>/wp8.01/fixture/`; the walk took 66 min.
 - [ ] 2. The spike's thin build, three plugins, `failcheck/`, server and shared files, copied from `c672c997`
   into the layout and renamed (D2); done when the host and the wheels build and each tree's signatures verify.
   **Executor:** main
