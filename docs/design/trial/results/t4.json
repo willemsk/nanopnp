@@ -1,0 +1,705 @@
+{
+ "machine": "t4",
+ "when": "2026-12-05T15:36:30.454197+00:00",
+ "failed_at": null,
+ "card": {
+  "name": "Tesla T4",
+  "driver": "580.82.07",
+  "memory": "15360 MiB"
+ },
+ "software": {
+  "gl_package": "libnvidia-gl-580 580.196.11-1ubuntu1",
+  "chrome": "Google Chrome 158.0.8127.107",
+  "node": "v22.23.4"
+ },
+ "chromium": "158.0.8127.107",
+ "gpu": {
+  "renderer": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA Tesla T4 (0x00001EB8)), NVIDIA)",
+  "vendor": "Google Inc. (NVIDIA)"
+ },
+ "renderer": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA Tesla T4 (0x00001EB8)), NVIDIA)",
+ "on_card": true,
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "marks": {
+  "C1": {
+   "routes": {
+    "heatmap": {
+     "route": "heatmap",
+     "pages_ms": [
+      837.9,
+      1073.4,
+      671.9,
+      670.2,
+      1148
+     ],
+     "met": true
+    },
+    "contour": {
+     "route": "contour",
+     "pages_ms": [
+      880.4,
+      930.6,
+      1464.7,
+      1193.1,
+      850.7
+     ],
+     "met": true
+    },
+    "mesh3d": {
+     "route": "mesh3d",
+     "pages_ms": [
+      3144.3,
+      3027.4,
+      2627.9,
+      2560.7,
+      4713.4
+     ],
+     "met": true
+    }
+   },
+   "met": true
+  },
+  "C2": {
+   "routes": {
+    "heatmap": {
+     "route": "heatmap",
+     "drew": true,
+     "line_ms": 33,
+     "unchanged": 1,
+     "count": 93,
+     "median_ms": 28.9,
+     "p95_ms": 266,
+     "met": false,
+     "drag": {
+      "count": 56,
+      "median_ms": 28.2,
+      "p95_ms": 29.5,
+      "met": true
+     },
+     "zoom": {
+      "count": 37,
+      "median_ms": 46.9,
+      "p95_ms": 293.4,
+      "met": false
+     }
+    },
+    "contour": {
+     "route": "contour",
+     "drew": true,
+     "line_ms": 33,
+     "unchanged": 1,
+     "count": 93,
+     "median_ms": 66.6,
+     "p95_ms": 441.3,
+     "met": false,
+     "drag": {
+      "count": 56,
+      "median_ms": 57,
+      "p95_ms": 77.4,
+      "met": true
+     },
+     "zoom": {
+      "count": 37,
+      "median_ms": 299.3,
+      "p95_ms": 455.9,
+      "met": false
+     }
+    },
+    "mesh3d": {
+     "route": "mesh3d",
+     "drew": true,
+     "line_ms": 33,
+     "unchanged": 0,
+     "count": 94,
+     "median_ms": 31.8,
+     "p95_ms": 115.6,
+     "met": false,
+     "drag": {
+      "count": 57,
+      "median_ms": 24.1,
+      "p95_ms": 121.1,
+      "met": false
+     },
+     "zoom": {
+      "count": 37,
+      "median_ms": 65,
+      "p95_ms": 80.7,
+      "met": true
+     }
+    }
+   },
+   "chosen": null,
+   "met": false
+  },
+  "P2": {
+   "route": "heatmap",
+   "median_ms": 75,
+   "p95_ms": 89.1,
+   "missed": 0,
+   "met": true
+  }
+ },
+ "page_errors": [],
+ "raw": {
+  "frames": {
+   "script": "frames.cjs",
+   "url": "http://127.0.0.1:8830/",
+   "when": "2026-12-05T15:37:47.152Z",
+   "lines_ms": {
+    "c1_ms": 5000,
+    "c2_ms": 100,
+    "c2_gpu_ms": 33,
+    "k7_ms": 200,
+    "p2_ms": 100
+   },
+   "chromium": "158.0.8127.107",
+   "gpu": {
+    "renderer": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA Tesla T4 (0x00001EB8)), NVIDIA)",
+    "vendor": "Google Inc. (NVIDIA)"
+   },
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "routes": [
+    {
+     "route": "heatmap",
+     "c1": {
+      "route": "heatmap",
+      "pages_ms": [
+       837.9,
+       1073.4,
+       671.9,
+       670.2,
+       1148
+      ],
+      "met": true
+     },
+     "c2": {
+      "route": "heatmap",
+      "drew": true,
+      "line_ms": 33,
+      "unchanged": 1,
+      "count": 93,
+      "median_ms": 28.9,
+      "p95_ms": 266,
+      "met": false,
+      "drag": {
+       "count": 56,
+       "median_ms": 28.2,
+       "p95_ms": 29.5,
+       "met": true
+      },
+      "zoom": {
+       "count": 37,
+       "median_ms": 46.9,
+       "p95_ms": 293.4,
+       "met": false
+      },
+      "drag_ms": [
+       30.1,
+       24.4,
+       27.9,
+       27.6,
+       28.3,
+       28.3,
+       28.6,
+       28.3,
+       28.1,
+       28.7,
+       28.1,
+       27.9,
+       28.7,
+       26,
+       25.6,
+       28,
+       28.4,
+       28.6,
+       27.6,
+       27.2,
+       28.2,
+       28.7,
+       27.9,
+       28.3,
+       26.1,
+       27.8,
+       28.4,
+       27.8,
+       28.2,
+       28.1,
+       28.1,
+       28.3,
+       28.6,
+       27.6,
+       28,
+       27.1,
+       27.9,
+       27.2,
+       27.5,
+       28.6,
+       27.3,
+       25.8,
+       26.6,
+       26,
+       41.3,
+       28.7,
+       28.9,
+       28,
+       27.4,
+       29.5,
+       29,
+       29.3,
+       29.3,
+       29,
+       29.4,
+       29.5,
+       29.2,
+       28.6,
+       28.3
+      ],
+      "zoom_ms": [
+       49.6,
+       186.2,
+       48.7,
+       46.8,
+       45.8,
+       46.5,
+       47.6,
+       45.3,
+       47,
+       46.9,
+       46.4,
+       46.9,
+       47.1,
+       46.7,
+       46.9,
+       46.5,
+       46.8,
+       46.6,
+       45.9,
+       46.9,
+       44.8,
+       46.2,
+       45.8,
+       46.5,
+       46.4,
+       46.9,
+       54.5,
+       293.4,
+       286.3,
+       266,
+       256.5,
+       280.9,
+       308.3,
+       250.2,
+       258.1,
+       257.4,
+       265.6,
+       230.5,
+       223.9,
+       237.2
+      ]
+     }
+    },
+    {
+     "route": "contour",
+     "c1": {
+      "route": "contour",
+      "pages_ms": [
+       880.4,
+       930.6,
+       1464.7,
+       1193.1,
+       850.7
+      ],
+      "met": true
+     },
+     "c2": {
+      "route": "contour",
+      "drew": true,
+      "line_ms": 33,
+      "unchanged": 1,
+      "count": 93,
+      "median_ms": 66.6,
+      "p95_ms": 441.3,
+      "met": false,
+      "drag": {
+       "count": 56,
+       "median_ms": 57,
+       "p95_ms": 77.4,
+       "met": true
+      },
+      "zoom": {
+       "count": 37,
+       "median_ms": 299.3,
+       "p95_ms": 455.9,
+       "met": false
+      },
+      "drag_ms": [
+       75.3,
+       72.2,
+       54.1,
+       76.7,
+       77.4,
+       84.8,
+       81.9,
+       65.1,
+       65.6,
+       61.3,
+       71,
+       59.7,
+       68.5,
+       63.3,
+       57.8,
+       57.2,
+       57,
+       61.9,
+       73.3,
+       63.8,
+       63.4,
+       58.9,
+       48.5,
+       64,
+       62.9,
+       66.6,
+       62.1,
+       76.9,
+       52.1,
+       64.7,
+       76.3,
+       55,
+       39.1,
+       58,
+       40.7,
+       61.4,
+       61.7,
+       45.4,
+       48,
+       26,
+       44.4,
+       39.7,
+       30.2,
+       40.2,
+       46.3,
+       32.4,
+       28.7,
+       29.5,
+       28.4,
+       29.1,
+       31.1,
+       32.7,
+       18,
+       27.9,
+       31,
+       15.5,
+       28.4,
+       27.8,
+       27.4
+      ],
+      "zoom_ms": [
+       50,
+       334.1,
+       304.2,
+       370,
+       329.2,
+       290.4,
+       285.6,
+       309.4,
+       301.2,
+       288.3,
+       386.7,
+       283.2,
+       276.5,
+       294.5,
+       278.3,
+       274.4,
+       265.9,
+       332.3,
+       284.6,
+       287.6,
+       307.2,
+       260.4,
+       274.5,
+       267.6,
+       299.3,
+       273.7,
+       272.1,
+       277.1,
+       285.7,
+       353.9,
+       441.3,
+       569.7,
+       455.9,
+       445.8,
+       429.6,
+       444.5,
+       427.9,
+       425.3,
+       439.4,
+       432
+      ]
+     }
+    },
+    {
+     "route": "mesh3d",
+     "c1": {
+      "route": "mesh3d",
+      "pages_ms": [
+       3144.3,
+       3027.4,
+       2627.9,
+       2560.7,
+       4713.4
+      ],
+      "met": true
+     },
+     "c2": {
+      "route": "mesh3d",
+      "drew": true,
+      "line_ms": 33,
+      "unchanged": 0,
+      "count": 94,
+      "median_ms": 31.8,
+      "p95_ms": 115.6,
+      "met": false,
+      "drag": {
+       "count": 57,
+       "median_ms": 24.1,
+       "p95_ms": 121.1,
+       "met": false
+      },
+      "zoom": {
+       "count": 37,
+       "median_ms": 65,
+       "p95_ms": 80.7,
+       "met": true
+      },
+      "drag_ms": [
+       237.1,
+       130.2,
+       83,
+       21.5,
+       12.4,
+       115.1,
+       28.5,
+       19.1,
+       26.9,
+       28.1,
+       11.1,
+       30.6,
+       23.9,
+       15,
+       31.8,
+       16.7,
+       16.5,
+       30.6,
+       18.1,
+       16,
+       28.7,
+       15.9,
+       31.8,
+       14.2,
+       31.5,
+       15.8,
+       18.9,
+       14.7,
+       116.2,
+       24.1,
+       29.1,
+       15.9,
+       29.8,
+       16.3,
+       18.6,
+       14.7,
+       31.7,
+       16.6,
+       28.7,
+       15.7,
+       13.9,
+       32.8,
+       17.3,
+       115.6,
+       82.2,
+       28,
+       14,
+       33.7,
+       121.8,
+       26.2,
+       8.5,
+       92.2,
+       27.3,
+       121.1,
+       25.9,
+       17.7,
+       21.3,
+       121.4,
+       10.4,
+       28.7
+      ],
+      "zoom_ms": [
+       76,
+       71,
+       56.4,
+       71.3,
+       80.4,
+       68.6,
+       63.6,
+       60.8,
+       66.4,
+       62.7,
+       57.8,
+       73.9,
+       65.1,
+       73.1,
+       72.3,
+       54.2,
+       74.2,
+       68.8,
+       85.3,
+       80.7,
+       64,
+       58.5,
+       41.6,
+       49.5,
+       58,
+       57.8,
+       56.4,
+       64.1,
+       62.1,
+       62.9,
+       70.8,
+       65,
+       60.5,
+       69.8,
+       73.4,
+       77.4,
+       66,
+       56,
+       72.9,
+       65
+      ]
+     }
+    }
+   ],
+   "chosen": null,
+   "p2": {
+    "route": "heatmap",
+    "vertex": 3,
+    "steps": 30,
+    "missed": 0,
+    "at_after": [
+     4.338931079653535,
+     -1.4587393239748896
+    ],
+    "count": 27,
+    "median_ms": 75,
+    "p95_ms": 89.1,
+    "met": true,
+    "times_ms": [
+     59.2,
+     70,
+     88.8,
+     58.2,
+     72.4,
+     67.9,
+     59.2,
+     77.5,
+     67.1,
+     62.9,
+     83,
+     73.6,
+     76,
+     79.1,
+     79,
+     89.1,
+     68.8,
+     76.8,
+     72.4,
+     58.6,
+     61.1,
+     60.9,
+     76.1,
+     80,
+     82.7,
+     75,
+     76,
+     79.5,
+     70.5,
+     90
+    ]
+   },
+   "page_errors": []
+  }
+ },
+ "steps": [
+  {
+   "step": "unpack",
+   "ok": true,
+   "seconds": 0.1,
+   "tail": "3 parts in /"
+  },
+  {
+   "step": "nvidia-smi",
+   "ok": true,
+   "seconds": 0.0,
+   "tail": "Tesla T4, 580.82.07, 15360 MiB\n"
+  },
+  {
+   "step": "apt-update",
+   "ok": true,
+   "seconds": 4.3,
+   "tail": "ges [2,159 kB]\nGet:12 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1,903 kB]\nGet:13 https://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu noble InRelease [17.8 kB]\nGet:14 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2,200 kB]\nGet:15 https://r2u.stat.illinois.edu/ubuntu noble/main amd64 Packages [3,178 kB]\nHit:16 https://ppa.launchpadcontent.net/graphics-drivers/ppa/ubuntu noble InRelease\nGet:17 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2,550 kB]\nGet:18 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [74.6 kB]\nGet:19 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]\nGet:20 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]\nGet:21 https://r2u.stat.illinois.edu/ubuntu noble/main all Packages [10.7 MB]\nGet:22 https://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu noble/main amd64 Packages [60.9 kB]\nGet:23 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1,594 kB]\nGet:24 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2,369 kB]\nGet:25 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1,556 kB]\nFetched 28.9 MB in 2s (11.7 MB/s)\nReading package lists...\nW: Skipping acquire of configured file 'main/source/Sources' as repository 'https://r2u.stat.illinois.edu/ubuntu noble InRelease' does not seem to provide it (sources.list entry misspelt?)\n"
+  },
+  {
+   "step": "apt-vulkan",
+   "ok": true,
+   "seconds": 44.7,
+   "tail": "dia-persistenced' ...\ninfo: Not creating home directory `/var/run/nvidia-persistenced/'.\nSetting up libnvidia-compute-580:amd64 (580.196.11-1ubuntu1) ...\nSetting up libnvidia-gl-580:amd64 (580.196.11-1ubuntu1) ...\nSetting up libnvidia-decode-580:amd64 (580.196.11-1ubuntu1) ...\nProcessing triggers for libc-bin (2.39-0ubuntu8.9) ...\n/sbin/ldconfig.real: /usr/local/lib/libtbbbind.so.3 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtbbmalloc.so.2 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtcm.so.1 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libhwloc.so.15 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtbbmalloc_proxy.so.2 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtbbbind_2_0.so.3 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtbbbind_2_5.so.3 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libur_adapter_level_zero_v2.so.0 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libur_adapter_opencl.so.0 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtbb.so.12 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtcm_debug.so.1 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libumf.so.1 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libur_adapter_level_zero.so.0 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libur_loader.so.0 is not a symbolic link\n\nProcessing triggers for man-db (2.12.0-4build2) ...\n"
+  },
+  {
+   "step": "gl-version",
+   "ok": true,
+   "seconds": 0.0,
+   "tail": "libnvidia-gl-580:amd64\t580.196.11-1ubuntu1\n"
+  },
+  {
+   "step": "vulkaninfo",
+   "ok": true,
+   "seconds": 1.4,
+   "tail": "nsion revision 23\nVK_KHR_external_fence_capabilities     : extension revision 1\nVK_KHR_external_memory_capabilities    : extension revision 1\nVK_KHR_external_semaphore_capabilities : extension revision 1\nVK_KHR_get_display_properties2         : extension revision 1\nVK_KHR_get_physical_device_properties2 : extension revision 2\nVK_KHR_get_surface_capabilities2       : extension revision 1\nVK_KHR_portability_enumeration         : extension revision 1\nVK_KHR_surface                         : extension revision 25\nVK_KHR_surface_protected_capabilities  : extension revision 1\nVK_KHR_wayland_surface                 : extension revision 6\nVK_KHR_xcb_surface                     : extension revision 6\nVK_KHR_xlib_surface                    : extension revision 6\nVK_LUNARG_direct_driver_loading        : extension revision 1\n\nInstance Layers: count = 2\n--------------------------\nVK_LAYER_NV_optimus NVIDIA Optimus layer 1.4.312  version 1\nVK_LAYER_NV_present NVIDIA GR2608 layer  1.4.312  version 1\n\nDevices:\n========\nGPU0:\n\tapiVersion         = 1.4.312\n\tdriverVersion      = 580.82.7.0\n\tvendorID           = 0x10de\n\tdeviceID           = 0x1eb8\n\tdeviceType         = PHYSICAL_DEVICE_TYPE_DISCRETE_GPU\n\tdeviceName         = Tesla T4\n\tdriverID           = DRIVER_ID_NVIDIA_PROPRIETARY\n\tdriverName         = NVIDIA\n\tdriverInfo         = 580.82.07\n\tconformanceVersion = 1.4.1.3\n\tdeviceUUID         = f2b74041-b480-7644-e040-0d880be03b3b\n\tdriverUUID         = 9f0ca2e6-e286-58ca-9104-ba18a63d5a2a\nexit 0\n"
+  },
+  {
+   "step": "chrome",
+   "ok": true,
+   "seconds": 21.0,
+   "tail": "-browser (gnome-www-browser) in auto mode\nupdate-alternatives: using /usr/bin/google-chrome-stable to provide /usr/bin/google-chrome (google-chrome) in auto mode\nProcessing triggers for libc-bin (2.39-0ubuntu8.9) ...\n/sbin/ldconfig.real: /usr/local/lib/libtbbbind.so.3 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtbbmalloc.so.2 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtcm.so.1 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libhwloc.so.15 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtbbmalloc_proxy.so.2 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtbbbind_2_0.so.3 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtbbbind_2_5.so.3 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libur_adapter_level_zero_v2.so.0 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libur_adapter_opencl.so.0 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtbb.so.12 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libtcm_debug.so.1 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libumf.so.1 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libur_adapter_level_zero.so.0 is not a symbolic link\n\n/sbin/ldconfig.real: /usr/local/lib/libur_loader.so.0 is not a symbolic link\n\nProcessing triggers for man-db (2.12.0-4build2) ...\nProcessing triggers for libglib2.0-0t64:amd64 (2.80.0-6ubuntu3.10) ...\nSetting up at-spi2-core (2.52.0-1build1) ...\n"
+  },
+  {
+   "step": "chrome-version",
+   "ok": true,
+   "seconds": 0.1,
+   "tail": "Google Chrome 158.0.8127.107 \n"
+  },
+  {
+   "step": "node-version",
+   "ok": true,
+   "seconds": 0.0,
+   "tail": "v22.23.4\n"
+  },
+  {
+   "step": "npm",
+   "ok": true,
+   "seconds": 3.3,
+   "tail": ""
+  },
+  {
+   "step": "frames",
+   "ok": true,
+   "seconds": 177.4,
+   "tail": ""
+  }
+ ]
+}
