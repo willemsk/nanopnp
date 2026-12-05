@@ -420,7 +420,6 @@ it alone.
 |---|---|---|---|---|
 | `tests/tier1/test_linear_solver.py::test_num21_a_held_factorisation_solves_with_the_new_values` | 1 | NUM-21 | One held `UmfpackSolver` against a fresh one for each call: (a) the same matrix after its values change; (b) another matrix; (c) another free set | 10⁻¹² relative, max norm (D4) |
 | `tests/tier1/test_threaded_assembly.py::test_the_threaded_assembly_writes_the_serial_jacobian_and_residual` | 1 | none | `_coupled_state`'s five-field form: `mat.AsVector()` and the residual inside `_task_manager()` at 4 threads (`OPENBLAS_NUM_THREADS` set by `monkeypatch`) against outside it | 10⁻¹² relative; measured 0.0 |
-| `tests/tier1/test_threaded_assembly.py::test_the_assembly_takes_the_pinned_count_or_every_core` | 1 | none | `ngs.GetNumThreads()` inside `_task_manager()`: 2 when pinned to 2; `os.cpu_count()` unpinned; 1 after it | exact |
 | The eight walk files, item 8 | 2 | VER-62; VER-80 | Each of the fourteen walks against its pin, the reference environment | 10⁻⁸ (G10) |
 
 The harness is outside the test scope (N1).
