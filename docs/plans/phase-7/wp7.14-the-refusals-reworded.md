@@ -1,6 +1,6 @@
 # WP7.14 — The refusals reworded
 
-**Status: planned, not started.**
+**Status: in progress.**
 Planned on 5 December 2026, on `747058a`, under `/np-carry`: drafted by Fable 5.2 at high effort, finished on the
 author's rulings by Opus 5.5 at high effort. It inherits WP7.02's error base, its fields and VER-88's reader, and
 WP5.18's reworded texts of `pipeline/`, `io/` and the project.
@@ -234,7 +234,7 @@ class.
 
 ### Work items
 
-- [ ] 1. `validation/errors.py`, `tests/tier1/test_error_base.py`: `text_findings`, `STYLE_EXEMPT`,
+- [x] 1. `validation/errors.py`, `tests/tier1/test_error_base.py`: `text_findings`, `STYLE_EXEMPT`,
   `STYLE_LEFT_OUT` and the synthetic cases (D2, D4); done when `tests/tier1/test_error_base.py` passes.
   **Executor:** main
 - [ ] 2. `src/nanopnp/core/`, `io/`, `pipeline/`, `docs/guide/extensions.md` and their tests (D1 to D3, D5);
