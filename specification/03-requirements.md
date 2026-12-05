@@ -373,6 +373,12 @@ two significant figures, on the development container named by its processor, co
 its fixes and writes the numbers here. It is measured again at each phase's close, recorded and not gated. Until
 WP7.16's build, no number holds.
 
+NOTE (QR-07, threads; RUL-7.16-3; RUL-7.16-5): a solve builds its equations in NGSolve's task manager on the count
+`--threads`, a sweep's worker or the workbench's threads per solve pinned, and on every core where none was pinned; the
+threaded assembly writes the serial one's Jacobian and residual. Inside it the BLAS under the direct solver is held
+to one thread at run time (threadpoolctl, §2.6): its threads oversubscribe the cores the task manager holds, which
+made the quick-start example's solve 2.8 times slower on four cores, and on the tube they buy nothing.
+
 NOTE (QR-10): QR-10 is observed on v1.0's release candidate (§8.2.47 AW2).
 
 NOTE (QR-15): the user documentation and worked examples are delivered from v0.2 by the

@@ -77,6 +77,7 @@ ClyA's C₁₂ symmetry.
 | meshio 5.3.5+ (MIT), GridDataFormats 1.2+ (LGPL) | as noted | Mesh interchange; OpenDX/CCP4 grid IO |
 | SuiteSparse UMFPACK | GPL-2+ | Direct linear solver, default (built into the NGSolve wheel; CON-11) |
 | SciPy 1.18.1+ SuperLU | BSD | Direct linear solver, selectable fallback |
+| threadpoolctl 3.8.0+ | BSD-3 | The solve's BLAS held to one thread inside NGSolve's task manager (RUL-7.16-5) |
 | NiceGUI 4.1+, FastAPI 0.165+ | MIT, BSD-3 | The workbench's front end and server, the `gui` extra (ADR-004) |
 
 NOTE (§2.6, the workbench, v0.6). The `gui` extra takes Matplotlib (its own permissive licence), whose

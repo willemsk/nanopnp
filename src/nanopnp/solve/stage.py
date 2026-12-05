@@ -11,6 +11,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from zipfile import BadZipFile
 
+from threadpoolctl import threadpool_limits
+
 from nanopnp.charge.stage import (
     ResolvedFields,
     case_fields,
@@ -122,12 +124,14 @@ def _input_hashes(mesh: Artefact, materials: Artefact, fields: Artefact | None) 
 @contextmanager
 def _task_manager() -> Iterator[int]:
     # The assembly runs on the count the run was pinned to, and on every core where none was;
-    # a threaded assembly writes the serial one's values.
+    # a threaded assembly writes the serial one's values. The BLAS under the direct solver is
+    # held to one thread inside it: its threads oversubscribe the cores the task manager holds,
+    # which slows a small solve threefold, and buy nothing on a large one.
     import ngsolve as ngs
 
     count = thread_count()
     ngs.SetNumThreads(count)
-    with ngs.TaskManager():
+    with threadpool_limits(1, user_api="blas"), ngs.TaskManager():
         yield count
 
 

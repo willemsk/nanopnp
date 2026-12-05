@@ -325,7 +325,7 @@ it alone.
   > map to the serial one exactly. The coordinates are still scaled per slab, which keeps memory flat in the frame
   > count. Item 7 appends `walks`, as item 5 changed a callable.
 - [x] 6. Compaction checkpoint. **Executor:** main
-- [ ] 7. The `RUN` after the fixes: `tube` in `plain`, `fresh` and `untasked`; D4 and D5 judged, a fix that misses
+- [x] 7. The `RUN` after the fixes: `tube` in `plain`, `fresh` and `untasked`; D4 and D5 judged, a fix that misses
   reverted with `git revert`, a cost still over its limit a `docs/project/review/REV-7.16-<k>.md` with its timings
   (D2 to D5); done when the code and review say so and the land's push gate passes. **Executor:** main
 
@@ -361,6 +361,12 @@ it alone.
   > nothing, as the suite's did (`knowledge/07-software-stack/12-the-suites-blas-threads-buy-nothing.md`). The
   > remedy needs a new runtime dependency, `threadpoolctl` (BSD-3, pure Python, today in the lock through MDAnalysis
   > alone), or a revert of item 4: put to the author.
+  >
+  > The author chose "Hold the linear algebra to one thread (Recommended)" (RUL-7.16-5): `_task_manager` enters
+  > `threadpoolctl.threadpool_limits(1, user_api="blas")` with the task manager, threadpoolctl 3.8.0 becomes a runtime
+  > dependency, and §2.6's row and QR-07's NOTE on threads (RUL-7.16-3, RUL-7.16-5) are written in the same commit,
+  > so item 9 has that NOTE done. The quick-start walk on the capped code, four cores, no thread variable set, three
+  > runs: 1.89 to 2.30 s of wall, 1.53 to 1.94 s in the solve stage, against 8.8 s committed and 3.2 s at item 2.
 - [ ] 8. `src/nanopnp/validation/speedup.py`: `whole`'s variant `pardiso` (D6; RUL-7.16-4); then the `RUN` on the
   final code: the eight walk files of `CONTRIBUTING.md`'s step 2, then `whole`, then `whole --variant pardiso` (D6,
   D7); done when each walk holds its pin and `whole` is recorded in both variants. A run over its budget or killed is a review item put to
