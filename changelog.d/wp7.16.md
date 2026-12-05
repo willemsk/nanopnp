@@ -6,8 +6,8 @@ WP7.16: the speed-up (QR-07; NUM-21; RUL-7.16-1 to RUL-7.16-5; REV-60, REV-156, 
   solver keeps its factorisation between the Newton steps of a rung and refreshes its values. Session 03's tube of
   16,562 cells solves in 150.9 s where it took 240.4 s; the quick-start example's solve in about 1.7 s where it took
   3.2 s. No stored key or pinned number moved.
-- **Changed** (specification): QR-07 promises the whole solve of a million unknowns within 2,000 s and 9.6 GB on the
-  development container, four cores, measured at 1,570 s and 8.7 GB and measured again at each phase's close.
+- **Changed** (specification): QR-07 promises the whole solve of a million unknowns within 2,000 s and 9.6 GiB on the
+  development container, four cores, measured at 1,570 s and 8.7 GiB and measured again at each phase's close.
   NUM-21's NOTE and ADR-001 give PARDISO's measure on the same solve: 0.54 times UMFPACK's time at 1.26 times its
   peak, the quantities equal to 3 × 10⁻¹³. It stays an option a user registers.
 - **Changed** (dependencies): threadpoolctl 3.8.0 (BSD-3, pure Python) is a runtime dependency.

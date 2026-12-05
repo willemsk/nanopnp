@@ -87,12 +87,16 @@ A solve builds its equations on every core of the host unless told otherwise, an
 algebra under the direct solver to one thread meanwhile, since its own threads only compete with the
 assembly's. `nanopnp run --threads <N>` sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and
 `MKL_NUM_THREADS` to `N` before those libraries start, and the assembly then uses `N` threads; setting
-the three in the shell or the submission script does the same. A sweep run with more than one worker
-pins each worker to one thread, so `--workers` sets how many cores a sweep uses.
+the three in the shell or the submission script does the same. Where they differ, the smallest counts,
+and where none is set, "every core" is the cores the process may run on, which `taskset` or a batch
+scheduler's CPU binding narrows. Stage 2 deposits the density map on the same count, each thread
+holding a slab of the map of up to four million cells, so its peak memory grows with the count until
+every slab has a thread. A sweep run with more than one worker pins each worker to one thread, so
+`--workers` sets how many cores a sweep uses.
 
 A solve takes seconds on the coarse meshes of the examples. On a fine mesh it takes minutes, and most
 of that time goes to factorising the system. On the development container, four cores, a tube of
 16,562 cells with every correction on takes about two and a half minutes, and one of 108,512 cells,
-about a million unknowns, 26 minutes and 8.7 GB; QR-07 promises 2,000 s and 9.6 GB there. Measured
+about a million unknowns, 26 minutes and 8.7 GiB; QR-07 promises 2,000 s and 9.6 GiB there. Measured
 timings are in [`speed-up.json`](../project/speed-up.json) and
 [`cost-study.json`](../project/cost-study.json).
