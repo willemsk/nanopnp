@@ -82,6 +82,11 @@ plugins:
             heading_level: 3
             filters: ["!^_"]
 
+extra_css:
+  - stylesheets/import-graph.css
+extra_javascript:
+  - javascripts/import-graph.js
+
 markdown_extensions:
   - admonition
   - attr_list

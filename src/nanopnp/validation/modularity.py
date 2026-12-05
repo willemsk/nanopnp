@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ast
+import html
+import json
 import re
 from collections import Counter, defaultdict
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
@@ -1204,6 +1206,39 @@ def _matrix(relation: Mapping[tuple[str, str], Collection[ImportEdge]], nodes: l
     return "\n".join(rows)
 
 
+def relation_data(edges: Iterable[ImportEdge], root: Path | None = None) -> dict[str, object]:
+    """Return the subpackage relation of each kind in layer order, as the page's figure reads it.
+
+    Each pair counts the import statements of a kind and names the first; each node carries its
+    modules and lines.
+    """
+    collected = tuple(edges)
+    size = {node: [0, 0] for node in LAYER_ORDER}
+    for module in parse_package(root):
+        counts = size[node_of(module.name)]
+        counts[0] += 1
+        counts[1] += module.lines
+    pairs: dict[tuple[str, str], dict[str, dict[str, object]]] = defaultdict(dict)
+    for kind in KINDS:
+        for pair, found in subpackage_relation(collected, {kind}).items():
+            places = sorted({_place(edge) for edge in found})
+            path, line = places[0]
+            pairs[pair][kind] = {"n": len(places), "at": f"{path}:{line}"}
+    return {
+        "order": list(LAYER_ORDER),
+        "size": size,
+        "pairs": [{"s": s, "t": t, "k": kinds} for (s, t), kinds in sorted(pairs.items())],
+    }
+
+
+def _figure(data: Mapping[str, object]) -> str:
+    payload = html.escape(json.dumps(data, separators=(",", ":")), quote=True)
+    return (
+        f'<div class="np-import-graph" data-graph="{payload}"><p>The figure needs JavaScript; '
+        "the tables below hold the same relation.</p></div>"
+    )
+
+
 def render_measurements(root: Path | None = None) -> str:
     """Return the live measurements as a Markdown page."""
     edges = import_edges(root)
@@ -1221,6 +1256,13 @@ def render_measurements(root: Path | None = None) -> str:
         f"{len(edges)} import edges between `nanopnp` modules, by kind: "
         + ", ".join(f"{kind} {sum(1 for e in edges if e.kind == kind)}" for kind in KINDS)
         + ". Measured by `import_edges` and `subpackage_relation`.",
+        "",
+        "The figure draws the relation in `LAYER_ORDER`, `core` at the bottom. Each import is an",
+        "arc from the importing subpackage to the imported one, red where it points up the order.",
+        "Choose the kinds to draw, and select a layer to list what it imports and what imports it,",
+        "each with the first statement that makes the edge.",
+        "",
+        _figure(relation_data(edges, root)),
         "",
         "### Static relation (`top`, `deferred` and `typing`)",
         "",

@@ -1,0 +1,110 @@
+/* The import graph of the Modularity measurements page (docs/javascripts/import-graph.js), in the
+   theme's own colours; red marks an edge that points up the layer order. */
+.np-import-graph {
+  --np-ink: var(--md-default-fg-color);
+  --np-muted: var(--md-default-fg-color--light);
+  --np-faint: var(--md-default-fg-color--lighter);
+  --np-line: var(--md-default-fg-color--lightest);
+  --np-bg: var(--md-default-bg-color);
+  --np-out: var(--md-typeset-a-color);
+  --np-in: #0b7285;
+  --np-up: #c62828;
+  --np-sel: var(--md-accent-fg-color--transparent);
+  container-type: inline-size;
+  margin: 1em 0 1.5em;
+}
+[data-md-color-scheme="slate"] .np-import-graph {
+  --np-in: #66d9e8;
+  --np-up: #ff8a80;
+}
+.np-import-graph * { box-sizing: border-box; min-width: 0; }
+.np-import-graph svg text {
+  font-family: var(--md-text-font-family, sans-serif);
+  font-size: 13px;
+  fill: var(--np-ink);
+  paint-order: stroke;
+  stroke: var(--np-bg);
+  stroke-width: 4px;
+}
+.np-import-graph svg text.np-ig-name { font-family: var(--md-code-font-family, monospace); }
+.np-ig-summary { font-weight: 700; }
+.np-ig-muted { color: var(--np-muted); }
+.np-ig-up { color: var(--np-up); }
+.np-ig-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.2em; margin: 0 0 .6em; }
+.np-ig-ctl label { display: inline-flex; align-items: center; gap: .4em; min-height: 44px; cursor: pointer; }
+.np-ig-ctl input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--np-out); }
+.np-ig-ctl select {
+  font: inherit;
+  min-height: 44px;
+  padding: 0 .6em;
+  color: var(--np-ink);
+  background: var(--np-bg);
+  border: 1px solid var(--np-faint);
+  border-radius: 4px;
+}
+.np-import-graph :focus-visible { outline: 2px solid var(--np-out); outline-offset: 2px; }
+.np-ig-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1em; }
+.np-ig-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0 1.5em; }
+@container (min-width: 40rem) {
+  .np-ig-main { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .np-ig-panel { max-height: 680px; overflow: auto; border-left: 1px solid var(--np-line); padding-left: 1em; }
+  .np-ig-lists { grid-template-columns: minmax(0, 1fr); }
+}
+.np-ig-arcbox { position: relative; height: 600px; }
+.np-ig-arcbox > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.np-ig-legend { display: flex; flex-wrap: wrap; gap: .2em 1.2em; margin: .6em 0 0; color: var(--np-muted); }
+.np-ig-key { display: inline-block; width: 24px; vertical-align: middle; border-top: 2px solid var(--np-muted); }
+.np-ig-key.deferred { border-top-style: dashed; }
+.np-ig-key.typing { border-top-style: dotted; }
+.np-ig-key.string { border-top: 2px dashed var(--np-muted); }
+.np-ig-head { margin: 0; font-size: 1.15em; }
+.np-ig-sub { margin: 1em 0 .2em; font-weight: 700; color: var(--np-muted); }
+.md-typeset .np-ig-panel ul { list-style: none; margin: 0; padding: 0; }
+.md-typeset .np-ig-panel ul li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 .6em;
+  margin: 0;
+  padding: .3em 0;
+  border-top: 1px solid var(--np-line);
+}
+.np-ig-panel li button {
+  all: unset;
+  cursor: pointer;
+  font-family: var(--md-code-font-family, monospace);
+  font-weight: 700;
+}
+.np-ig-panel li button:hover { color: var(--np-out); }
+.np-ig-panel li span { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.np-ig-panel li small { grid-column: 1 / -1; color: var(--np-muted); overflow-wrap: anywhere; }
+.np-ig-matfig { margin-top: 1.2em; }
+.np-ig-scroll { overflow-x: auto; }
+.np-ig-matbox { position: relative; }
+.np-ig-readout { margin: .4em 0 0; }
+.np-ig-selrow { fill: var(--np-sel); }
+.np-ig-hit { fill: transparent; }
+.np-ig-node { cursor: pointer; }
+.np-ig-node.sel text { fill: var(--np-out); font-weight: 700; }
+.np-ig-bar { fill: var(--np-faint); }
+.np-ig-dot { fill: var(--np-ink); }
+.np-ig-node.sel .np-ig-dot { fill: var(--np-out); }
+.np-ig-a { fill: none; stroke-linecap: round; }
+.np-ig-a.out { stroke: var(--np-out); }
+.np-ig-a.in { stroke: var(--np-in); }
+.np-ig-a.dim { stroke: var(--np-faint); stroke-opacity: .55; }
+.np-ig-a.up { stroke: var(--np-up); }
+.np-ig-a.up.dim { stroke-opacity: .4; }
+.np-ig-m.out { fill: var(--np-out); }
+.np-ig-m.in { fill: var(--np-in); }
+.np-ig-m.dim { fill: var(--np-faint); }
+.np-ig-m.up { fill: var(--np-up); }
+.np-ig-diag { fill: var(--np-line); }
+.np-ig-cell { fill: var(--np-out); cursor: pointer; }
+.np-ig-cell.up { fill: var(--np-up); }
+.np-ig-cell.picked { stroke: var(--np-ink); stroke-width: 2; }
+@media (prefers-reduced-motion: no-preference) {
+  .np-ig-a { transition: stroke .15s, stroke-opacity .15s; }
+}
+@media (max-width: 600px) {
+  .np-ig-arcbox { height: 560px; }
+}
