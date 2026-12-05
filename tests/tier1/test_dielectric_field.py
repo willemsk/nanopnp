@@ -325,7 +325,7 @@ def test_ver30_the_solid_branch_off_the_solids_is_the_nearest_solids_eps_p(mesh)
     assert float(field(mesh(0.2, -2.8))) == 5.0
     assert float(field(mesh(5.0, 3.5))) == 2.0
     assert nearest_solid_permittivity(mesh, {"trans": 5.0, "membrane": 2.0}) is field
-    with pytest.raises(InvalidValueError, match="no material of this mesh"):
+    with pytest.raises(InvalidValueError, match="No material of this mesh"):
         nearest_solid_permittivity(mesh, {"protein": 20.0})
 
 

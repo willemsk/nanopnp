@@ -250,7 +250,7 @@ def _angstrom(values_nm: np.ndarray, decimals: int, *, lattice: bool) -> np.ndar
         return found
     if lattice:
         raise ComputedValueError(
-            f"{int(wrong.sum())} coordinates are not on the 0.001 Å lattice a PQR file prints"
+            f"{int(wrong.sum())} coordinates are not on the 0.001 Å lattice a PQR file prints."
         )
     target = values[wrong]
     start = target * 10.0
@@ -260,7 +260,9 @@ def _angstrom(values_nm: np.ndarray, decimals: int, *, lattice: bool) -> np.ndar
         hit = np.isnan(result) & (candidate * 0.1 == target)
         result[hit] = candidate[hit]
     if np.isnan(result).any():  # pragma: no cover - the original value is always a neighbour
-        raise ComputedValueError("a value has no ångström reading that converts back to it exactly")
+        raise ComputedValueError(
+            "A value has no ångström reading that converts back to it exactly."
+        )
     found[wrong] = result
     return found
 
@@ -314,13 +316,13 @@ def frame_pdb(
         x, y, z = (float(value) for value in positions[index])
         if len(resname) > 3 or not -999 <= resid <= 9999:
             raise ProtonationError(
-                f"frame {frame}: residue {resname} {resid} of chain {str(ensemble.chain[index])!r} "
-                "does not fit the PDB columns PDB2PQR reads"
+                f"In frame {frame}, the residue {resname} {resid} of chain "
+                f"{str(ensemble.chain[index])!r} does not fit the PDB columns PDB2PQR reads."
             )
         if not all(-999.999 <= value <= 9999.999 for value in (x, y, z)):
             raise ProtonationError(
-                f"frame {frame}: atom {name} of {resname} {resid} lies at ({x:.3f}, {y:.3f}, "
-                f"{z:.3f}) Å, outside the PDB coordinate columns"
+                f"In frame {frame}, the atom {name} of {resname} {resid} lies at ({x:.3f}, "
+                f"{y:.3f}, {z:.3f}) Å, outside the PDB coordinate columns."
             )
         field = name if len(name) >= 4 else f" {name:<3}"
         lines.append(
@@ -369,9 +371,9 @@ def _require_pdb2pqr() -> None:
     except ImportError as error:
         missing = getattr(error, "name", None) or "pdb2pqr"
         raise MissingExtraError(
-            f"stage 'protonation' runs PDB2PQR and PROPKA on a structure: section, and needs the "
-            f"{_EXTRA!r} extra: importing {missing!r} failed. Install the extras with "
-            "`uv sync --all-extras`, or supply the charges through inputs.pqr, which needs none",
+            "The stage 'protonation' runs PDB2PQR and PROPKA on a structure: section and "
+            f"needs the {_EXTRA!r} extra. Importing {missing!r} failed. Install the extras with "
+            "`uv sync --all-extras`, or supply the charges through inputs.pqr, which needs none.",
             name=missing,
             case_paths=("inputs.pqr",),
         ) from error
@@ -457,7 +459,7 @@ def run_pdb2pqr(
     restore_propka_annotations()
     source = pdb.resolve()
     if not source.is_file():
-        raise MissingFileError(f"the frame PDB {source} is not a file")
+        raise MissingFileError(f"The frame PDB {source} is not a file.")
     with _quiet_libraries() as warnings, _pinned(pins) if pins else contextlib.nullcontext():
         missing, pka_rows, _ = pdb2pqr_main(
             [*pdb2pqr_arguments(settings), str(source), str(pqr.resolve())]
@@ -758,18 +760,18 @@ def _gate(frame: PQRFrame, index: int) -> float:
             str(frame.chain[atom]),
         )
         raise ProtonationError(
-            f"frame {index}: {bad.size} charged atoms have a radius that is not positive; the "
-            f"first is {frame.name[atom]} of {residue}"
-            f", charge {float(frame.charge_e[atom])} e and radius {float(frame.radius_A[atom])} Å, "
-            "and PHY-16 step 4's kernel width w = 0.5 R would not be positive (section 5.3.1 NOTE "
-            "on the protonation keys)"
+            f"In frame {index}, {bad.size} charged atoms have a radius that is not positive. "
+            f"The first is {frame.name[atom]} of {residue}"
+            f", charge {float(frame.charge_e[atom])} e and radius {float(frame.radius_A[atom])} Å. "
+            "Its kernel width w = 0.5 R is then not positive (PHY-16 step 4, section 5.3.1 NOTE "
+            "on the protonation keys)."
         )
     q_net = math.fsum(frame.charge_e.tolist())
     if not abs(q_net - round(q_net)) <= Q_NET_TOLERANCE_E:
         raise ProtonationError(
-            f"frame {index}: Q_net = {q_net!r} e is {abs(q_net - round(q_net)):.3g} e from an "
-            f"integer, more than {Q_NET_TOLERANCE_E} e (PHY-16 step 3); an atom carries a charge "
-            "its force field does not give it"
+            f"In frame {index}, Q_net = {q_net!r} e is {abs(q_net - round(q_net)):.3g} e from "
+            f"an integer, more than {Q_NET_TOLERANCE_E} e (PHY-16 step 3). An atom carries a "
+            "charge its force field does not give it."
         )
     return q_net
 
@@ -1225,7 +1227,7 @@ class ProtonationStage:
         if variant_record is not None:
             summary["variant_of"] = variant_record
         for message, count in sorted(_mapping(record.get("warnings")).items()):
-            logger.warning("protonation: PDB2PQR or PROPKA warned %d times: %s", count, message)
+            logger.warning("Protonation: PDB2PQR or PROPKA warned %d times: %s", count, message)
         q_net = [round(value) for value in table.q_net_e().tolist()]
         report(progress, 1.0, f"{table.frames} frames protonated, Q_net {q_net[0]} e in frame 0")
         return ProtonationArtefact(
@@ -1287,7 +1289,7 @@ class ProtonationStage:
                     # and its cause.
                     cause = error.__cause__ or error
                     raise ProtonationError(
-                        f"frame {index}: PDB2PQR gave up on the frame it was given: "
+                        f"In frame {index}, PDB2PQR gave up on the frame it was given: "
                         f"{type(cause).__name__}: {cause}"
                     ) from error
             else:
@@ -1298,14 +1300,14 @@ class ProtonationStage:
             missing = list(reported.get("missing", []))
             if missing:
                 raise ProtonationError(
-                    f"frame {index}: PDB2PQR could not parameterise {len(missing)} atoms and "
-                    f"left them out of the PQR; the first is {missing[0]} (PHY-16 step 3)"
+                    f"In frame {index}, PDB2PQR failed to parameterise {len(missing)} atoms and "
+                    f"left them out of the PQR. The first is {missing[0]} (PHY-16 step 3)."
                 )
             try:
                 (frame,) = parse_pqr(text, source=f"PDB2PQR's PQR of frame {index}")
             except (PQRError, ValueError) as error:
                 raise ProtonationError(
-                    f"frame {index}: the PQR PDB2PQR wrote does not read as one frame with a "
+                    f"In frame {index}, the PQR PDB2PQR wrote does not read as one frame with a "
                     f"charge and a radius on every atom: {error}"
                 ) from error
             frame = _rechain(frame, keys)
@@ -1315,8 +1317,8 @@ class ProtonationStage:
             failure = mismatch or registration.failure
             if failure is not None:
                 raise ProtonationError(
-                    f"frame {index}: the PQR PDB2PQR wrote does not hold the frame it was given: "
-                    f"{failure}"
+                    f"In frame {index}, the PQR PDB2PQR wrote does not hold the frame it was "
+                    f"given: {failure}"
                 )
             registrations.append(registration)
             frames.append(frame)
@@ -1382,9 +1384,9 @@ def _check_pins(frames: Sequence[PQRFrame], pins: Sequence[ResolvedEdit]) -> Non
                 wanted = pin.value == ("charged" if pin.parent == "HIS" else "neutral")
                 if found != wanted:
                     raise ProtonationError(
-                        f"frame {number}: {_residue_label(resname, resid, icode, chain)} was "
-                        f"pinned {pin.value} and PDB2PQR's PQR does not hold that state; the "
-                        "pin takes no effect in this PDB2PQR (FR-38)"
+                        f"In frame {number}, {_residue_label(resname, resid, icode, chain)} was "
+                        f"pinned {pin.value}, and PDB2PQR's PQR does not hold that state. The "
+                        "pin takes no effect in this PDB2PQR (FR-38)."
                     )
 
 
@@ -1412,9 +1414,9 @@ def _supplied(
         }
     if len(read) != ensemble.frames:
         raise PQRError(
-            f"{path} holds {len(read)} frames and the ensemble {ensemble.frames}; beside "
+            f"{path} holds {len(read)} frames, and the ensemble {ensemble.frames}. Beside "
             "structure: the PQR holds exactly the ensemble's frames, in order (section 5.3.1 "
-            "NOTE on inputs:)"
+            "NOTE on inputs:)."
         )
     reference = _reference(ensemble)
     keys = {letter: chain for chain, letter in chain_characters(ensemble.chain.tolist()).items()}
@@ -1429,14 +1431,14 @@ def _supplied(
         if mismatch is not None:
             raise PQRError(
                 f"{path} frame {index} does not hold the residues of stage 1's frame {index}: "
-                f"{mismatch} (section 5.3.1 NOTE on inputs:)"
+                f"{mismatch} (section 5.3.1 NOTE on inputs:)."
             )
         target = np.asarray(ensemble.positions_nm[index], dtype=np.float64) * 10.0
         registration = _register(frame, target, reference, may_move=True)
         if registration.failure is not None:
             raise PQRError(
                 f"{path} frame {index} does not register to stage 1's frame {index}: "
-                f"{registration.failure} (section 5.3.1 NOTE on inputs:)"
+                f"{registration.failure} (section 5.3.1 NOTE on inputs:)."
             )
         if registration.moved:
             moved.append(index)

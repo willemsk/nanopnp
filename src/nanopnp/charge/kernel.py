@@ -170,8 +170,8 @@ def check_charged(atoms: SourceAtoms) -> None:
     """Refuse a protonation artefact with no charged atom."""
     if atoms.count == 0:
         raise ChargeFieldError(
-            "the protonation artefact carries no charged atom (PHY-16 step 4)",
-            "every atom has q_i = 0, so there is no fixed charge to deposit",
+            gate="the protonation artefact carries no charged atom (PHY-16 step 4)",
+            quantity="Every atom has q_i = 0, so there is no fixed charge to deposit.",
         )
 
 
@@ -181,8 +181,8 @@ def check_spacing(atoms: SourceAtoms, spacing_nm: float) -> None:
 
     if not 0.0 < spacing_nm < math.inf:
         raise ChargeFieldError(
-            "the export lattice spacing is not positive (charge.smearing.grid_spacing_nm)",
-            f"{spacing_nm} nm",
+            gate="the export lattice spacing is not positive (charge.smearing.grid_spacing_nm)",
+            quantity=f"The spacing is {spacing_nm} nm. Set a positive spacing.",
             case_paths=("charge.smearing.grid_spacing_nm",),
         )
     if atoms.count == 0:
@@ -191,15 +191,15 @@ def check_spacing(atoms: SourceAtoms, spacing_nm: float) -> None:
     width = float(atoms.width_nm[narrowest])
     if not width > 0.0:
         raise ChargeFieldError(
-            "a charged atom has no kernel width (PHY-16 step 4)",
-            f"{atoms.label(narrowest)} has w = {width} nm; its radius must be positive",
+            gate="a charged atom has no kernel width (PHY-16 step 4)",
+            quantity=f"{atoms.label(narrowest)} has w = {width} nm. Its radius must be positive.",
         )
     if not spacing_nm <= 0.5 * width:
         raise ChargeFieldError(
-            "the export lattice does not resolve the narrowest kernel "
+            gate="the export lattice does not resolve the narrowest kernel "
             "(charge.smearing.grid_spacing_nm, PHY-16 NOTE on the deposition)",
-            f"the spacing is {spacing_nm:g} nm and {atoms.label(narrowest)} has "
-            f"w = {width:.6g} nm; the spacing must be at most w/2 = {0.5 * width:.6g} nm",
+            quantity=f"The spacing is {spacing_nm:g} nm, and {atoms.label(narrowest)} has "
+            f"w = {width:.6g} nm. Set the spacing to at most w/2 = {0.5 * width:.6g} nm.",
             case_paths=("charge.smearing.grid_spacing_nm",),
         )
 

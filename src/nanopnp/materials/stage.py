@@ -61,9 +61,9 @@ class MaterialsStage:
             identity = correction_identity(name)
             if identity in others:
                 raise InvalidValueError(
-                    f"this case names two correction files called {identity!r} by different "
-                    "paths, which the materials key cannot tell apart; give them distinct file "
-                    "names, or install them and name them without a path (FR-16, QR-12)"
+                    f"This case names two correction files called {identity!r} by different "
+                    "paths. The materials key cannot tell them apart (FR-16, QR-12). Give them "
+                    "distinct file names, or install them and name them without a path."
                 )
             others[identity] = file_hash(correction_source(name))
         return MaterialsArtefact(

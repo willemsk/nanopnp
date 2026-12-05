@@ -84,11 +84,11 @@ def test_fr27_a_field_declaring_another_frame_than_a_generated_mesh_is_refused(
     with pytest.raises(FieldDocumentError) as raised:
         read_fields(_resolved(key, path, centre_z_nm=2.0, generates_mesh=True))  # type: ignore[arg-type]
     assert str(raised.value) == (
-        f"inputs.{key} declares model_frame_centre_z_nm 0 nm and geometry.membrane.centre_z_nm "
-        "is 2 nm: the field was written in another model frame than the mesh stage 5 "
-        "generates, so every feature would sit +2 nm along z from where it was written "
-        "(section 5.3.1 NOTE on inputs.charge, inputs.eps_r); export the field from this "
-        "case, or correct the declaration"
+        f"inputs.{key} declares model_frame_centre_z_nm 0 nm, and geometry.membrane.centre_z_nm "
+        "is 2 nm. The field was written in another model frame than the mesh stage 5 "
+        "generates. Every feature then sits +2 nm along z from where it was written "
+        "(section 5.3.1 NOTE on inputs.charge, inputs.eps_r). Export the field from this "
+        "case, or correct the declaration."
     )
 
 

@@ -62,7 +62,7 @@ class CorrectionSwitches:
         if not isinstance(self.steric, str):
             # A legacy steric=False would read as a model named differently from "none", i.e. on.
             raise InvalidValueError(
-                f"steric names a steric model or {NO_STERIC_MODEL!r}, not {self.steric!r}"
+                f"The steric switch is {self.steric!r}. Name a steric model or {NO_STERIC_MODEL!r}."
             )
 
     @classmethod
@@ -89,8 +89,8 @@ class CorrectionSwitches:
         unknown = sorted(set(properties) - known)
         if unknown:
             raise InvalidValueError(
-                f"no correction property {', '.join(unknown)}; the switchable properties are "
-                f"{', '.join(sorted(known))}"
+                f"There is no correction property {', '.join(unknown)}. The switchable "
+                f"properties are {', '.join(sorted(known))}."
             )
         disabled = set(properties)
         off = CorrectionChoice()
@@ -157,9 +157,9 @@ class Electrolyte:
         mismatched = [ion.name for ion in self.species if ion.temperature_K != self.temperature_K]
         if mismatched:
             raise InvalidValueError(
-                f"species {', '.join(mismatched)} carry a temperature different from the "
-                f"electrolyte's {self.temperature_K} K; mu_i^0 = D_i^0 / V_T(T) would then be "
-                "evaluated at the wrong temperature"
+                f"The species {', '.join(mismatched)} carry a temperature different from the "
+                f"electrolyte's {self.temperature_K} K. mu_i^0 = D_i^0 / V_T(T) is then "
+                "evaluated at the wrong temperature."
             )
         self._reject_switches_that_disagree_with_the_corrections()
 
@@ -218,7 +218,7 @@ class Electrolyte:
         """Build an electrolyte from a registered correction parameter file."""
         if driver not in {"average", "ionic_strength"}:
             raise InvalidValueError(
-                f"unknown correction driver {driver!r}; use average or ionic_strength"
+                f"The correction driver {driver!r} is unknown. Use average or ionic_strength."
             )
         document = load_corrections(model)
         active = CorrectionSwitches.for_model(model) if switches is None else switches
@@ -265,7 +265,7 @@ class Electrolyte:
             if candidate.name == name:
                 return candidate
         known = ", ".join(s.name for s in self.species)
-        raise UnknownNameError(f"no species {name!r} in this electrolyte; it has {known}")
+        raise UnknownNameError(f"This electrolyte has no species {name!r}. It has {known}.")
 
     def average_concentration(
         self, concentrations: Sequence[Numeric], ops: MathOps = NUMPY_OPS
@@ -273,7 +273,8 @@ class Electrolyte:
         """Return the correction driver ``<c>`` in mol/L: the mean clamped ion concentration."""
         if len(concentrations) != len(self.species):
             raise InvalidValueError(
-                f"expected {len(self.species)} concentrations, got {len(concentrations)}"
+                f"The electrolyte takes {len(self.species)} concentrations, one per species, and "
+                f"was given {len(concentrations)}."
             )
         lower, upper = CONCENTRATION_FLOOR_M, self.validity_M[1]
         clamped = [ops.clip(c * MOLAR_PER_SI, lower, upper) for c in concentrations]
@@ -347,7 +348,8 @@ class Electrolyte:
         """
         if len(concentrations) != len(self.species):
             raise InvalidValueError(
-                f"expected {len(self.species)} concentrations, got {len(concentrations)}"
+                f"The electrolyte takes {len(self.species)} concentrations, one per species, and "
+                f"was given {len(concentrations)}."
             )
         import numpy as np
 
@@ -429,10 +431,10 @@ def log_clamp_activations(
     if exceeded.size == 0:
         return 0
     worst = int(exceeded[np.argmax(array[exceeded])])
-    where = "" if coordinates is None else f" worst at {coordinates[worst]}"
+    where = "" if coordinates is None else f" The worst is at {coordinates[worst]}."
     logger.warning(
-        "%s: concentration correction clamped at %.3g M for %d sample(s); "
-        "peak concentration %.4g M is outside the fit range.%s",
+        "%s: concentration correction clamped at %.3g M for %d sample(s). "
+        "The peak concentration %.4g M is outside the fit range.%s",
         label,
         limit,
         exceeded.size,

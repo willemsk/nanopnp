@@ -37,7 +37,7 @@ def test_phy13_a_high_salt_solve_logs_the_clamp(caplog: pytest.LogCaptureFixture
         count = qoi.report_clamp_activations(solution, AXISYMMETRIC)
     assert count > 0, "a uniform 5.4 M solve is past the 5.3 M fit limit at every node"
     assert "concentration correction clamped" in caplog.text
-    assert "worst at" in caplog.text, "PHY-13 requires the activation's location"
+    assert "The worst is at" in caplog.text, "PHY-13 requires the activation's location"
     assert "concentration" in caplog.text
 
 

@@ -174,7 +174,9 @@ class ChargeFieldError(NanopnpError):
         file: str | None = None,
     ) -> None:
         where = f" at {location}" if location is not None else ""
-        super().__init__(f"{gate}: {quantity}{where}", case_paths=case_paths, file=file)
+        super().__init__(
+            f"Charge gate: {gate}{where}. {quantity}", case_paths=case_paths, file=file
+        )
         self.gate = gate
         self.quantity = quantity
         self.location = location
@@ -314,12 +316,12 @@ class FieldDocument(_Strict):
             problems.append(f"schema is {self.schema_id!r} and must be {FIELD_SCHEMA!r}")
         refusal = REFUSED_QUANTITIES.get(self.quantity)
         if refusal is not None:
-            raise ValueError(f"quantity {self.quantity!r} is refused: {refusal}")
+            raise ValueError(f"The quantity {self.quantity!r} is refused: {refusal}")
         accepted = QUANTITIES.get(self.quantity)
         if accepted is None:
             raise ValueError(
-                f"quantity {self.quantity!r} is not one this release reads; the quantities are "
-                f"{', '.join(sorted(QUANTITIES))}"
+                f"The quantity {self.quantity!r} is not one this release reads. The quantities "
+                f"are {', '.join(sorted(QUANTITIES))}."
             )
         if self.units not in accepted:
             problems.append(
@@ -398,7 +400,7 @@ def load_document(path: str | Path) -> FieldDocument:
     """Read and validate a field header document; refuse invalid YAML or fields."""
     source = Path(path)
     if not source.is_file():
-        raise MissingFileError(f"no field document at {str(source)!r}")
+        raise MissingFileError(f"There is no field document at {str(source)!r}.")
     try:
         payload = yaml.safe_load(source.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
@@ -414,9 +416,9 @@ def load_document(path: str | Path) -> FieldDocument:
     installed = None if document.form is None else CHARGE_FORMS.used(document.form.name)
     if installed is not None:
         raise FieldDocumentError(
-            f"{source.name}: form {installed.name!r} is {installed.package} {installed.version}'s, "
-            "and a field document records no package: write it in the case at "
-            "inputs.charge.form",
+            f"{source.name}: the form {installed.name!r} is {installed.package} "
+            f"{installed.version}'s, and a field document records no package. Write it in the "
+            "case at inputs.charge.form.",
             case_paths=("inputs.charge.form",),
         )
     return document
@@ -455,8 +457,8 @@ def load_grid(document: FieldDocument, *, base: Path) -> RadialGrid:
             digest = file_hash(resolved)
             if digest != document.data.sha256:
                 raise FieldDocumentError(
-                    f"{resolved.name!r} hashes to {digest} and the document declares "
-                    f"{document.data.sha256}; the header describes different bytes"
+                    f"{resolved.name!r} hashes to {digest}, and the document declares "
+                    f"{document.data.sha256}. The header describes different bytes."
                 )
         grid = read_grid(resolved, format=document.data.format)
     factor = document.unit_factor
@@ -476,10 +478,10 @@ def load_grid(document: FieldDocument, *, base: Path) -> RadialGrid:
         )
         if found[2] != expected[2] or not np.allclose(found[:2], expected[:2], rtol=0.0, atol=1e-9):
             raise FieldDocumentError(
-                f"the document declares grid origin {list(declared.origin_nm)} nm, spacing "
-                f"{list(declared.spacing_nm)} nm and shape {list(declared.shape)}, and the data "
-                f"has origin {list(grid.origin_nm)} nm, spacing {list(grid.spacing_nm)} nm and "
-                f"shape {list(grid.shape)}"
+                f"The document declares the grid origin {list(declared.origin_nm)} nm, spacing "
+                f"{list(declared.spacing_nm)} nm and shape {list(declared.shape)}. The data has "
+                f"the origin {list(grid.origin_nm)} nm, spacing {list(grid.spacing_nm)} nm and "
+                f"shape {list(grid.shape)}."
             )
     return grid
 
@@ -513,8 +515,8 @@ def create_form(spec: FormSpec) -> RadialGrid:
     registered = CHARGE_FORMS.find(spec.name)
     if registered is None:
         raise FieldDocumentError(
-            f"field form {spec.name!r} is not registered; the forms are "
-            f"{', '.join(CHARGE_FORMS.names()) or 'none'}"
+            f"The field form {spec.name!r} is not registered. The forms are "
+            f"{', '.join(CHARGE_FORMS.names()) or 'none'}."
         )
     n_r, n_z = spec.shape
     r_nm = spec.origin_nm[0] + spec.spacing_nm[0] * np.arange(n_r, dtype=np.float64)
@@ -523,8 +525,8 @@ def create_form(spec: FormSpec) -> RadialGrid:
         values = registered.builder(r_nm, z_nm, spec.parameters)
     except KeyError as error:
         raise FieldDocumentError(
-            f"field form {spec.name!r} needs a parameter {error.args[0]!r} the document does not "
-            "set"
+            f"The field form {spec.name!r} needs the parameter {error.args[0]!r}, which the "
+            "document does not set."
         ) from error
     return RadialGrid.from_axes(r_nm, z_nm, values)
 
@@ -574,9 +576,9 @@ class ChargeField:
     def __post_init__(self) -> None:
         if self.document.quantity not in CHARGE_QUANTITIES:
             raise FieldDocumentError(
-                f"inputs.charge names quantity {self.document.quantity!r}; a fixed-charge field is "
-                f"one of {', '.join(sorted(CHARGE_QUANTITIES))}. A solid fraction is the "
-                "dielectric field of §4.4 and belongs under inputs.eps_r",
+                f"inputs.charge names the quantity {self.document.quantity!r}. A fixed-charge "
+                f"field is one of {', '.join(sorted(CHARGE_QUANTITIES))}. A solid fraction is "
+                "the dielectric field (§4.4). Put it under inputs.eps_r.",
                 case_paths=("inputs.charge",),
             )
 
@@ -1009,51 +1011,54 @@ def check_deposit_conservation(report: DepositConservation) -> DepositConservati
     """Gate a deposit's conservation report, aborting on the first failure."""
     if not report.reference_C > NEUTRAL_Q_NET_E * ELEMENTARY_CHARGE:
         raise ChargeFieldError(
-            "the protonation artefact carries no net charge",
-            f"|Q_net| is {report.reference_C / ELEMENTARY_CHARGE:.3g} e, a net-neutral structure "
-            f"to within {NEUTRAL_Q_NET_E:g} e, and every leg of this check is relative to it, "
-            "so no tolerance means anything (QR-03)",
+            gate="the protonation artefact carries no net charge",
+            quantity=f"|Q_net| is {report.reference_C / ELEMENTARY_CHARGE:.3g} e, a "
+            f"net-neutral structure to within {NEUTRAL_Q_NET_E:g} e. Every leg of this check is "
+            "relative to it, so no tolerance means anything (QR-03).",
         )
     if not report.ring_ratio <= RING_TOL:
         raise ChargeFieldError(
-            "the export lattice is truncated",
-            f"its boundary ring reaches {report.ring_ratio:.3g} of its interior maximum against "
-            f"{RING_TOL:g}; the lattice must extend 6 w beyond every atom (PHY-16 step 6)",
-            f"(r, z) = ({report.ring.r_nm:.4g}, {report.ring.z_nm:.4g}) nm",
+            gate="the export lattice is truncated",
+            quantity=f"Its boundary ring reaches {report.ring_ratio:.3g} of its interior maximum, "
+            f"against {RING_TOL:g}. The lattice must extend 6 w beyond every atom (PHY-16 step "
+            "6).",
+            location=f"(r, z) = ({report.ring.r_nm:.4g}, {report.ring.z_nm:.4g}) nm",
         )
     if not report.quadrature_error <= QUADRATURE_TOL:
         raise ChargeFieldError(
-            "the deposited field's integral depends on the quadrature order",
-            f"it moves by {report.quadrature_error:.3g} of Q_net between the solve's order and "
-            f"three orders above it, against {QUADRATURE_TOL:g}",
+            gate="the deposited field's integral depends on the quadrature order",
+            quantity=f"It moves by {report.quadrature_error:.3g} of Q_net between the solve's "
+            f"order and three orders above it, against {QUADRATURE_TOL:g}.",
         )
     if not abs(report.producer_error) <= CONSERVATION_TOL:
         raise ChargeFieldError(
-            "the export lattice does not carry Q_net (producer leg, QR-03)",
-            f"it integrates to {report.q_grid_C / ELEMENTARY_CHARGE:.9g} e against Q_net "
+            gate="the export lattice does not carry Q_net (producer leg, QR-03)",
+            quantity=f"It integrates to {report.q_grid_C / ELEMENTARY_CHARGE:.9g} e against Q_net "
             f"{report.q_net_C / ELEMENTARY_CHARGE:.9g} e, a relative error of "
             f"{report.producer_error:.3g} against {CONSERVATION_TOL:g}. This leg is the "
-            "kernel's: its per-atom renormalisation and its patches",
+            "kernel's: its per-atom renormalisation and its patches.",
         )
     if not abs(report.consumer_error) <= CONSERVATION_TOL:
         raise ChargeFieldError(
-            "the deposited charge is not conserved on the deployed mesh (consumer leg, QR-03)",
-            f"the mesh carries {report.q_mesh_C / ELEMENTARY_CHARGE:.9g} e against the lattice's "
-            f"{report.q_grid_C / ELEMENTARY_CHARGE:.9g} e, a relative error of "
+            gate="the deposited charge is not conserved on the deployed mesh (consumer leg, QR-03)",
+            quantity=f"The mesh carries {report.q_mesh_C / ELEMENTARY_CHARGE:.9g} e against the "
+            f"lattice's {report.q_grid_C / ELEMENTARY_CHARGE:.9g} e, a relative error of "
             f"{report.consumer_error:.3g} against {CONSERVATION_TOL:g}. This leg is the "
-            "projection's: its r weight and the mesh's coverage of the lattice",
+            "projection's: its r weight and the mesh's coverage of the lattice.",
         )
     for side, what in (("grid", "the export lattice"), ("mesh", "the deployed field")):
         plane, error = report.worst_plane(side)
         if not error <= CONSERVATION_TOL:
             raise ChargeFieldError(
-                f"the cumulative charge of {what} disagrees with the source atoms at a z plane "
-                "(PHY-19)",
-                f"{what} carries {error:.3g} of |Q_net| more or less than the atoms below this "
-                f"plane, under 1/2 erfc((z - p)/{report.smoothing_nm:g} nm), against "
-                f"{CONSERVATION_TOL:g}. A globally conserved charge can hide a compensating "
-                "Jacobian error, which is what this check is for",
-                f"z = {plane:.4g} nm",
+                gate=(
+                    f"the cumulative charge of {what} disagrees with the source atoms at a z "
+                    "plane (PHY-19)"
+                ),
+                quantity=f"{what[:1].upper()}{what[1:]} carries {error:.3g} of |Q_net| more or "
+                "less than the atoms below this plane, under 1/2 erfc((z - p)/"
+                f"{report.smoothing_nm:g} nm), against {CONSERVATION_TOL:g}. A globally conserved "
+                "charge can hide a compensating Jacobian error, and this check finds it.",
+                location=f"z = {plane:.4g} nm",
             )
     return report
 
@@ -1062,65 +1067,65 @@ def check_conservation(report: ConservationReport) -> ConservationReport:
     """Gate a conservation report, aborting on the first failure; return the report."""
     if report.reference_C == 0.0:
         raise ChargeFieldError(
-            "the supplied field carries no reference charge",
-            "every leg of this check is a relative error and its reference "
+            gate="the supplied field carries no reference charge",
+            quantity="Every leg of this check is a relative error, and its reference "
             f"({'the declared q_net_e' if report.q_net_C is not None else 'the grid integral'}) "
             "is zero, so no tolerance means anything. A field with no net charge cannot be "
-            "gated against QR-03's relative budget: omit q_net_e if the producer declared it "
-            "wrongly, or supply a field that carries charge",
+            "gated against the relative budget (QR-03). Omit q_net_e if the producer declared "
+            "it wrongly, or supply a field that carries charge.",
         )
     if not report.ring_ratio <= RING_TOL:
         raise ChargeFieldError(
-            "the supplied grid is truncated",
-            f"its boundary ring reaches {report.ring.value:.6g} against an interior maximum of "
-            f"{report.interior_maximum:.6g}, a ratio of {report.ring_ratio:.3g} against the "
-            f"{RING_TOL:g} this gate allows. The interpolant is zero outside the grid box, so "
-            "this charge would be discarded silently; PHY-16 step 4 asks for >= 4 sigma beyond "
-            "the structure",
-            f"(r, z) = ({report.ring.r_nm:.4g}, {report.ring.z_nm:.4g}) nm",
+            gate="the supplied grid is truncated",
+            quantity=f"Its boundary ring reaches {report.ring.value:.6g} against an interior "
+            f"maximum of {report.interior_maximum:.6g}, a ratio of {report.ring_ratio:.3g} "
+            f"against the {RING_TOL:g} this gate allows. The interpolant is zero outside the "
+            "grid box, so this charge is discarded in silence. Extend the grid at least 4 "
+            "sigma beyond the structure (PHY-16 step 4).",
+            location=f"(r, z) = ({report.ring.r_nm:.4g}, {report.ring.z_nm:.4g}) nm",
         )
     if not report.quadrature_error <= QUADRATURE_TOL:
         raise ChargeFieldError(
-            "the deployed mesh under-resolves the supplied field",
-            f"the charge integral moves by {report.quadrature_error:.3g} of the reference charge "
-            f"between the assembly order and three orders above it, against the "
-            f"{QUADRATURE_TOL:g} this gate allows. The conservation check below it is a "
-            "quadrature-resolution check on this mesh, so its number cannot be defended",
+            gate="the deployed mesh under-resolves the supplied field",
+            quantity=f"The charge integral moves by {report.quadrature_error:.3g} of the "
+            "reference charge between the assembly order and three orders above it, against "
+            f"the {QUADRATURE_TOL:g} this gate allows. The conservation check below it then "
+            "measures the quadrature on this mesh, and its number cannot be defended.",
         )
     producer = report.producer_error
     declared_C = report.q_net_C
     if producer is not None and declared_C is not None and not abs(producer) <= CONSERVATION_TOL:
         raise ChargeFieldError(
-            "the supplied field does not carry the charge it declares (producer leg, QR-03)",
-            f"its grid integrates to {report.q_grid_C / ELEMENTARY_CHARGE:.6g} e against a "
-            f"declared q_net_e of {declared_C / ELEMENTARY_CHARGE:.6g}"
+            gate="the supplied field does not carry the charge it declares (producer leg, QR-03)",
+            quantity=f"Its grid integrates to {report.q_grid_C / ELEMENTARY_CHARGE:.6g} e against "
+            f"a declared q_net_e of {declared_C / ELEMENTARY_CHARGE:.6g}"
             f", a relative error of {producer:.3g} against {CONSERVATION_TOL:g}. This leg is the "
-            "producer's: smearing, projection and the annular volumes"
+            "producer's: smearing, projection and the annular volumes."
             + (
                 ""
                 if report.charge_key is None
-                else f". The form states its charge as {report.charge_key}; q_net_e is the "
+                else f" The form states its charge as {report.charge_key}. q_net_e is the "
                 "field's integral over r >= 0, planar for an areal density and 2 pi r-weighted "
-                "for a volume density, so an areal ring on the axis carries half its charge: set "
-                "q_net_e to that integral, or omit it"
+                "for a volume density. An areal ring on the axis carries half its charge. Set "
+                "q_net_e to that integral, or omit it."
             ),
         )
     if not abs(report.consumer_error) <= CONSERVATION_TOL:
         raise ChargeFieldError(
-            "the assembled charge is not conserved on the deployed mesh (consumer leg, QR-03)",
-            f"the mesh carries {report.q_mesh_C / ELEMENTARY_CHARGE:.6g} e against the grid's "
-            f"{report.q_grid_C / ELEMENTARY_CHARGE:.6g} e, a relative error of "
+            gate="the assembled charge is not conserved on the deployed mesh (consumer leg, QR-03)",
+            quantity=f"The mesh carries {report.q_mesh_C / ELEMENTARY_CHARGE:.6g} e against the "
+            f"grid's {report.q_grid_C / ELEMENTARY_CHARGE:.6g} e, a relative error of "
             f"{report.consumer_error:.3g} against {CONSERVATION_TOL:g}. This leg is the "
             "consumer's: interpolation, quadrature, the mesh's coverage of the grid and the axis "
-            f"guard, which deletes {report.guard_deficit_C / ELEMENTARY_CHARGE:.3g} e",
+            f"guard, which deletes {report.guard_deficit_C / ELEMENTARY_CHARGE:.3g} e.",
         )
     plane, plane_error = report.worst_plane
     if not plane_error <= CONSERVATION_TOL:
         raise ChargeFieldError(
-            "the cumulative charge disagrees with the source grid at a z plane (PHY-19)",
-            f"the mesh carries {plane_error:.3g} of the reference charge more or less than the "
-            f"grid below this plane, against {CONSERVATION_TOL:g}. A globally satisfied check can "
-            "hide compensating local errors, which is what this one is for",
-            f"z = {plane:.4g} nm",
+            gate="the cumulative charge disagrees with the source grid at a z plane (PHY-19)",
+            quantity=f"The mesh carries {plane_error:.3g} of the reference charge more or less "
+            f"than the grid below this plane, against {CONSERVATION_TOL:g}. A globally satisfied "
+            "check can hide compensating local errors, and this one finds them.",
+            location=f"z = {plane:.4g} nm",
         )
     return report

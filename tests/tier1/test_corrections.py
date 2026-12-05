@@ -354,7 +354,7 @@ def test_corrections_reject_a_missing_coefficient() -> None:
 
 
 def test_corrections_reject_an_unknown_form() -> None:
-    with pytest.raises(ValidationError, match="unknown correction form 'not_a_form'"):
+    with pytest.raises(ValidationError, match="correction form 'not_a_form' is unknown"):
         FitBlock.model_validate({"form": "not_a_form", "P1": 1.0})
 
 

@@ -203,7 +203,7 @@ def create(
     if (species is not None) != (property_kind in SPECIES_PROPERTIES):
         expected = "an ion name" if property_kind in SPECIES_PROPERTIES else "no species"
         raise InvalidValueError(
-            f"property {property_kind!r} takes {expected}, got species={species!r}"
+            f"The property {property_kind!r} takes {expected}, and it got species={species!r}."
         )
     return _resolve(name, property_kind)(property_kind, species, concentration, wall)
 
@@ -271,7 +271,7 @@ def _property_node(
     table = document.species
     if species not in table:
         known = ", ".join(sorted(table))
-        raise UnknownNameError(f"no species {species!r} in the parameter file; it has {known}")
+        raise UnknownNameError(f"The parameter file has no species {species!r}. It has {known}.")
     ion = table[species]
     return ion.diffusivity if kind == "diffusivity" else ion.mobility
 
