@@ -43,9 +43,14 @@ class LinearSolver(Protocol):
 
 
 class UmfpackSolver:
-    """UMFPACK sparse direct solver."""
+    """UMFPACK sparse direct solver that keeps its factorisation's analysis between calls."""
 
     name: str = "umfpack"
+
+    def __init__(self) -> None:
+        self._matrix: Expression | None = None
+        self._freedofs: Option | None = None
+        self._inverse: Expression | None = None
 
     def solve(
         self,
@@ -54,8 +59,19 @@ class UmfpackSolver:
         correction: Expression,
         freedofs: Option,
     ) -> None:
-        """Solve a linear system in place with NGSolve's UMFPACK wrapper."""
-        correction.data = matrix.Inverse(freedofs, inverse=self.name) * rhs
+        """Solve a linear system in place with NGSolve's UMFPACK wrapper.
+
+        Handed the same matrix and free set as the last call, it factorises the matrix's new values
+        on the analysis it holds; otherwise it factorises anew.
+        """
+        inverse, self._inverse = self._inverse, None
+        if inverse is not None and matrix is self._matrix and freedofs is self._freedofs:
+            inverse.Update()
+        else:
+            inverse = matrix.Inverse(freedofs, inverse=self.name)
+            self._matrix, self._freedofs = matrix, freedofs
+        self._inverse = inverse
+        correction.data = inverse * rhs
 
 
 class SuperluSolver:

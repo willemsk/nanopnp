@@ -10,6 +10,7 @@ from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.mesh.primitives import SlabGeometry
 from nanopnp.numerics.linear import (
     SOLVERS,
+    UmfpackSolver,
     check_solver,
     create_solver,
     solve_superlu,
@@ -129,6 +130,36 @@ def test_con11_superlu_agrees_with_umfpack_through_newton_too(slab: ngs.Mesh) ->
         np.asarray(umfpack.vec.FV().NumPy()) - np.asarray(superlu.vec.FV().NumPy())
     ).max()
     assert difference < 1e-10
+
+
+def test_num21_a_held_factorisation_solves_with_the_new_values(slab: ngs.Mesh) -> None:
+    space = ngs.H1(slab, order=2, dirichlet="wall|bulk")
+    trial, test = space.TnT()
+    form = ngs.BilinearForm(space)
+    form += (ngs.grad(trial) * ngs.grad(test) + ngs.sinh(trial) * test) * ngs.dx
+    other = ngs.BilinearForm(space)
+    other += (ngs.grad(trial) * ngs.grad(test) + 2.0 * ngs.sinh(trial) * test) * ngs.dx
+    state = ngs.GridFunction(space)
+    free = space.FreeDofs()
+    narrower = ngs.BitArray(free)
+    narrower[next(index for index, flag in enumerate(free) if flag)] = False
+
+    def solved(solver: UmfpackSolver, matrix: ngs.BaseMatrix, freedofs: ngs.BitArray) -> np.ndarray:
+        rhs = state.vec.CreateVector()
+        form.Apply(state.vec, rhs)
+        correction = state.vec.CreateVector()
+        correction[:] = 0.0
+        solver.solve(matrix, rhs, correction, freedofs)
+        return np.array(correction.FV().NumPy())
+
+    held = UmfpackSolver()
+    calls = [(1.0, form, free), (2.0, form, free), (2.0, other, free), (2.0, other, narrower)]
+    for amplitude, assembled, freedofs in calls:
+        state.Set(amplitude * ngs.sin(ngs.x))
+        assembled.AssembleLinearization(state.vec)
+        expected = solved(UmfpackSolver(), assembled.mat, freedofs)
+        got = solved(held, assembled.mat, freedofs)
+        assert np.abs(got - expected).max() <= 1e-12 * np.abs(expected).max()
 
 
 def test_superlu_returns_zero_on_the_constrained_degrees_of_freedom(slab: ngs.Mesh) -> None:
