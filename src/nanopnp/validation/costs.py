@@ -176,9 +176,9 @@ def resolve(name: str) -> tuple[object, str, Callable[..., object]]:
         except AttributeError:
             break
         if not callable(found):
-            raise CostStudyError(f"{name} is not callable")
+            raise CostStudyError(f"{name} is not callable.")
         return owner, parts[-1], found
-    raise CostStudyError(f"{name} names nothing that can be imported")
+    raise CostStudyError(f"{name} names nothing that can be imported.")
 
 
 @contextlib.contextmanager
@@ -290,8 +290,9 @@ def check_stage_total(measured_s: float, recorded_s: float) -> None:
     """Refuse a run whose timed stage total is more than 2 % off the recorded stage seconds."""
     if abs(measured_s - recorded_s) > STAGE_TOTAL_TOLERANCE * recorded_s:
         raise CostStudyError(
-            f"the timed stage total {measured_s:.3f} s is more than "
-            f"{STAGE_TOTAL_TOLERANCE:.0%} off the recorded {recorded_s:.3f} s; the run is refused"
+            f"The timed stage total {measured_s:.3f} s is more than "
+            f"{STAGE_TOTAL_TOLERANCE:.0%} off the recorded {recorded_s:.3f} s. The run is "
+            "refused."
         )
 
 
@@ -304,7 +305,7 @@ def walk_entry(
     """
     measured = totals.get("solve-stage")
     if measured is None:
-        raise CostStudyError("stage 10 ran untimed: a stored solve answered the walk")
+        raise CostStudyError("Stage 10 ran untimed, because a stored solve answered the walk.")
     check_stage_total(measured, solve_s)
     entry: dict[str, object] = {}
     if "a8" in legs:
@@ -372,7 +373,7 @@ def _git(repository: Path, *arguments: str) -> str | None:
 def _peak_rss_mb() -> float:
     if resource is None:  # pragma: no cover - Windows
         raise CostStudyError(
-            "peak resident memory is read from the resource module, which is absent"
+            "The peak resident memory is read from the resource module, which is absent."
         )
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return peak / 1024.0 if sys.platform != "darwin" else peak / 1024.0**2

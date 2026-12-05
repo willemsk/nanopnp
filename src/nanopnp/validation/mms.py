@@ -189,8 +189,8 @@ def _require_equal(first: float, second: float, what: str, model: TransportModel
         raise InvalidValueError(
             f"{what} varies with concentration ({first:.6g} against {second:.6g}), so a "
             f"correction is active on {model.name!r}. The manufactured sources take it as "
-            f"constant; set the correction to 'none', or name {what!r} among the varying "
-            "coefficients"
+            f"constant. Set the correction to 'none', or name {what!r} among the varying "
+            "coefficients."
         )
 
 
@@ -226,12 +226,14 @@ class ManufacturedSolution:
         unknown = sorted(self.varying - admitted)
         if unknown:
             raise InvalidValueError(
-                f"the manufactured sources let {', '.join(sorted(admitted))} vary, not "
-                f"{', '.join(unknown)}"
+                f"The manufactured sources let {', '.join(sorted(admitted))} vary, not "
+                f"{', '.join(unknown)}."
             )
         missing = [name for name in self.model.species if name not in self.concentrations]
         if missing:
-            raise InvalidValueError(f"no manufactured concentration for {', '.join(missing)}")
+            raise InvalidValueError(
+                f"There is no manufactured concentration for {', '.join(missing)}."
+            )
         has_flow = self.velocity is not None and self.pressure is not None
         if has_flow != self.model.flow:
             raise InvalidValueError(
@@ -462,9 +464,9 @@ class ManufacturedSolution:
             named = self.model.electrolyte.switches.steric
             if named != VALIDATED_STERIC_MODEL:
                 raise InvalidValueError(
-                    f"the manufactured source builds the {VALIDATED_STERIC_MODEL!r} steric flux "
-                    f"only; the model names {named!r}, so a convergence rate would test a "
-                    "different flux from the one solved"
+                    "The manufactured source builds the "
+                    f"{VALIDATED_STERIC_MODEL!r} steric flux only, and the model names {named!r}. "
+                    "A convergence rate then tests another flux than the one solved."
                 )
             steric = self._steric_flux(name, axisymmetric)
             bracket = [
@@ -572,9 +574,9 @@ def _assert_regular_on_axis(expression: Symbolic, name: str) -> None:
                 value = math.nan
             if not math.isfinite(value):
                 raise ComputedValueError(
-                    f"the manufactured source for {name!r} is singular on the axis at z = "
-                    f"{height}; a 1/r factor survived cancellation, which usually means a "
-                    "manufactured field has the wrong parity in r (see ManufacturedSolution)"
+                    f"The manufactured source for {name!r} is singular on the axis at z = "
+                    f"{height}. A 1/r factor survived cancellation. A manufactured field then "
+                    "usually has the wrong parity in r (see ManufacturedSolution)."
                 )
 
 
@@ -588,10 +590,10 @@ def _assert_bounded_near_axis(expression: Symbolic, name: str) -> None:
             bound = _AXIS_GROWTH_LIMIT * max(abs(far), _AXIS_FLOOR)
             if not (math.isfinite(far) and abs(near) <= bound):  # NaN fails too
                 raise ComputedValueError(
-                    f"the manufactured source for {name!r} grows towards the axis at z = "
+                    f"The manufactured source for {name!r} grows towards the axis at z = "
                     f"{height}: {near:.3g} at r = {_AXIS_PROBE_RADII[0]:g} against {far:.3g} at "
-                    f"r = {_AXIS_PROBE_RADII[1]:g}; a 1/r factor survives, which usually means a "
-                    "manufactured field has the wrong parity in r (see ManufacturedSolution)"
+                    f"r = {_AXIS_PROBE_RADII[1]:g}. A 1/r factor survives. A manufactured field "
+                    "then usually has the wrong parity in r (see ManufacturedSolution)."
                 )
 
 
@@ -649,7 +651,7 @@ def weighted_l2_error(
     )
     if not scale > 0.0:  # NaN fails too
         raise ComputedValueError(
-            f"the exact {what} has zero norm, so a relative error is undefined"
+            f"The exact {what} has zero norm, so a relative error is undefined."
         )
     return math.sqrt(error / scale)
 
@@ -666,11 +668,12 @@ def convergence_rates(errors: Sequence[float], sizes: Sequence[float]) -> list[f
     """
     if len(errors) != len(sizes) or len(errors) < 2:
         raise InvalidValueError(
-            f"need at least two matched levels, got {len(errors)} errors and {len(sizes)} sizes"
+            "A rate needs at least two matched levels. There are "
+            f"{len(errors)} errors and {len(sizes)} sizes."
         )
     if any(not error > 0.0 for error in errors):  # NaN fails too
         raise ComputedValueError(
-            f"a refinement level reported a non-positive error: {list(errors)}"
+            f"A refinement level reported a non-positive error: {list(errors)}"
         )
     return [
         math.log(errors[index] / errors[index + 1]) / math.log(sizes[index] / sizes[index + 1])
