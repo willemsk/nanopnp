@@ -405,7 +405,7 @@ it alone.
   > −5.43 × 10⁻²⁴ m³/s). QR-07 from UMFPACK's run: 1,570.2 s × 1.25 = 1,963 s, rounded up to 2,000 s; 8,872 MB / 1,024
   > × 1.10 = 9.53 GB, rounded up to 9.6 GB. Both D2 limits hold in both runs. The walks' log shows `--- Logging error ---`
   > blocks: xdist workers writing MDAnalysis's netCDF4 notice to a closed capture stream at teardown, no test failing.
-- [ ] 9. The records: `docs/project/speed-up.json` from `$G`; QR-07's numbers and machine, its matrix row and the
+- [x] 9. The records: `docs/project/speed-up.json` from `$G`; QR-07's numbers and machine, its matrix row and the
   coverage paragraph (RUL-7.16-2); where D5 is adopted, QR-07's NOTE on threads (RUL-7.16-3);
   `docs/guide/running.md`, *Threads and cost*; `.claude/skills/np-ship/phase.md`'s step 3 running `whole` again;
   a concept `knowledge/06-numerics-fem/the-speed-up.md` and §6.1 of `06-linear-solvers.md`; a note in
