@@ -346,7 +346,7 @@ def _two_frames(fragment_2wcd: Fragment) -> AlignedEnsemble:
         (
             lambda lines: lines,
             {"missing": ["OXT of LEU 26 of chain 'A'"]},
-            "could not parameterise",
+            "failed to parameterise",
         ),
         (
             lambda lines: [*lines[:3], lines[3][:-7], *lines[4:]],

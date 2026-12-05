@@ -48,7 +48,9 @@ class FitBlock(BaseModel):
         registered = CORRECTION_FORMS.find(self.form)
         if registered is None:
             known = ", ".join(CORRECTION_FORMS.names())
-            raise ValueError(f"unknown correction form {self.form!r}; registered forms are {known}")
+            raise ValueError(
+                f"The correction form {self.form!r} is unknown. The registered forms are {known}."
+            )
         present = set(self.coefficients)
         expected = registered.parameters
         unknown = sorted(present - expected)
@@ -61,8 +63,8 @@ class FitBlock(BaseModel):
             if missing:
                 problems.append(f"missing coefficient(s) {', '.join(missing)}")
             raise ValueError(
-                f"form {self.form!r} takes exactly {wants}, but the fit block has "
-                f"{'; '.join(problems)}"
+                f"The form {self.form!r} takes exactly {wants}, but the fit block has "
+                f"{' and '.join(problems)}."
             )
         return self
 
@@ -80,8 +82,8 @@ class _IonPropertyBlock(PropertyBlock):
     def _no_own_wall_fit(self) -> _IonPropertyBlock:
         if self.fw is not None:
             raise ValueError(
-                "an ion diffusivity or mobility takes the file's ion_wall_function; a "
-                "per-species fw here would be accepted and never applied"
+                "An ion diffusivity or mobility takes the file's ion_wall_function. A "
+                "per-species fw here is accepted and never applied. Remove it."
             )
         return self
 
@@ -202,5 +204,5 @@ def load_corrections(name_or_path: str | Path) -> CorrectionDocument:
     # The schema first, so a future schema fails naming the file and version found.
     schema = raw.get("schema")
     if schema != SCHEMA:
-        raise InvalidValueError(f"expected schema {SCHEMA!r}, found {schema!r}", file=str(path))
+        raise InvalidValueError(f"The schema is {schema!r}. It must be {SCHEMA!r}.", file=str(path))
     return CorrectionDocument.model_validate(raw)

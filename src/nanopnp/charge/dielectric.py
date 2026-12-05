@@ -175,9 +175,9 @@ class SolidFractionField(_SolidFractionChecks):
     def __post_init__(self) -> None:
         if self.document.quantity != SOLID_FRACTION:
             raise FieldDocumentError(
-                f"inputs.eps_r names quantity {self.document.quantity!r}; a dielectric field "
-                f"supplies {SOLID_FRACTION!r}, a fraction in [0, 1] the solver blends as "
-                "eps_r = chi * eps_p + (1 - chi) * eps_r,f(<c>) (§4.4 NOTE)",
+                f"inputs.eps_r names the quantity {self.document.quantity!r}. A dielectric "
+                f"field supplies {SOLID_FRACTION!r}, a fraction in [0, 1]. The solver blends "
+                "eps_r = chi * eps_p + (1 - chi) * eps_r,f(<c>) (§4.4 NOTE).",
                 case_paths=("inputs.eps_r",),
             )
 
@@ -205,11 +205,11 @@ def check_range(grid: RadialGrid, *, what: str) -> None:
     flat = np.where(outside, distance, -1.0)
     i_z, i_r = np.unravel_index(int(np.argmax(flat)), values.shape)
     raise ChargeFieldError(
-        f"{what} leaves [0, 1]",
-        f"chi = {float(values[i_z, i_r]):.6g} at the worst of "
-        f"{int(outside.sum())} samples. A solid fraction is a blend weight, so a value "
-        "outside [0, 1] extrapolates the permittivity beyond both branches (§4.4 NOTE)",
-        f"(r, z) = ({float(grid.r_nm[i_r]):.4g}, {float(grid.z_nm[i_z]):.4g}) nm",
+        gate=f"{what} leaves [0, 1]",
+        quantity=f"The worst of {int(outside.sum())} samples has chi = "
+        f"{float(values[i_z, i_r]):.6g}. A solid fraction is a blend weight, so a value "
+        "outside [0, 1] extrapolates the permittivity beyond both branches (§4.4 NOTE).",
+        location=f"(r, z) = ({float(grid.r_nm[i_r]):.4g}, {float(grid.z_nm[i_z]):.4g}) nm",
     )
 
 
@@ -252,9 +252,10 @@ def check_registration(means: tuple[MaterialMean, ...], *, what: str) -> tuple[M
         for mean in failed
     )
     raise ChargeFieldError(
-        f"{what} does not register with the mesh's materials",
-        f"{rendered}. A field written with r and z transposed, or with its sense inverted, "
-        "fails this by construction; a 1-2 Angstrom transition moves no mean by a per cent",
+        gate=f"{what} does not register with the mesh's materials",
+        quantity=f"{rendered[:1].upper()}{rendered[1:]}. A field written with r and z "
+        "transposed, or with its sense inverted, fails this by construction. A 1-2 Angstrom "
+        "transition moves no mean by a per cent.",
     )
 
 

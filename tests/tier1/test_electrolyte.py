@@ -37,7 +37,7 @@ def test_ionic_strength_is_available_as_a_named_option(epnpns: Electrolyte) -> N
     assert replace(divalent, driver="average").average_concentration(
         [2000.0, 1000.0]
     ) == pytest.approx(1.5)
-    with pytest.raises(InvalidValueError, match="unknown correction driver"):
+    with pytest.raises(InvalidValueError, match="correction driver 'ionic-strength' is unknown"):
         Electrolyte.from_parameter_file("willems2020_nacl", driver="ionic-strength")
 
 
@@ -47,7 +47,7 @@ def test_driver_accepts_arrays(epnpns: Electrolyte) -> None:
 
 
 def test_wrong_species_count_is_rejected(epnpns: Electrolyte) -> None:
-    with pytest.raises(InvalidValueError, match="expected 2 concentrations"):
+    with pytest.raises(InvalidValueError, match="takes 2 concentrations, one per species"):
         epnpns.average_concentration([1000.0])
 
 
@@ -192,7 +192,8 @@ def test_phy13_a_clamp_of_the_ionic_strength_driver_is_logged(
     (record,) = caplog.records
     assert record.getMessage() == (
         "correction driver (ionic strength): concentration correction clamped at 5.3 M for "
-        "1 sample(s); peak concentration 6 M is outside the fit range. worst at (1.0, 2.0)"
+        "1 sample(s). The peak concentration 6 M is outside the fit range. The worst is at "
+        "(1.0, 2.0)."
     )
 
     caplog.clear()

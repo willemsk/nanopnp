@@ -171,23 +171,23 @@ def _read_line(line: str, number: int, source: str) -> _Atom:
     by_columns, by_fields = _columns(line), _fields(line)
     if by_columns is None and by_fields is None:
         raise PQRError(
-            f"{source} line {number}: an {line[:6].strip()} record that neither the PDB columns "
-            "nor whitespace-separated fields read as an atom with coordinates, a charge and a "
-            "radius (section 5.3.1 NOTE on inputs:)"
+            f"{source} line {number}: neither the PDB columns nor whitespace-separated fields "
+            f"read the {line[:6].strip()} record as an atom. An atom has coordinates, a charge "
+            "and a radius (section 5.3.1 NOTE on inputs:)."
         )
     if by_columns is not None and by_fields is not None and by_columns != by_fields:
         raise PQRError(
             f"{source} line {number} reads differently by the PDB columns "
             f"({_describe(by_columns)}) "
-            f"and as whitespace-separated fields ({_describe(by_fields)}); one of them is wrong "
-            "and the file does not say which (section 5.3.1 NOTE on inputs:)"
+            f"and as whitespace-separated fields ({_describe(by_fields)}). One of them is "
+            "wrong, and the file does not say which (section 5.3.1 NOTE on inputs:)."
         )
     atom = by_columns if by_columns is not None else by_fields
     assert atom is not None
     if not all(math.isfinite(value) for value in (*atom.xyz, atom.charge, atom.radius)):
         raise PQRError(
-            f"{source} line {number}: atom {atom.name} of {atom.resname} {atom.resid} carries a "
-            "coordinate, charge or radius that is not finite"
+            f"{source} line {number}: the atom {atom.name} of {atom.resname} {atom.resid} "
+            "carries a coordinate, charge or radius that is not finite."
         )
     return atom
 
@@ -229,8 +229,8 @@ def _frame(atoms: Sequence[_Atom], index: int, source: str) -> PQRFrame:
                 else f"carries only patch atoms ({', '.join(sorted(PATCH_RESIDUES))})"
             )
             raise PQRError(
-                f"{source} frame {index}: residue {resid}{icode} of chain {chain or '-'!r} {what}; "
-                "a residue is its chain, number and insertion code, and has one name"
+                f"{source} frame {index}: the residue {resid}{icode} of chain {chain or '-'!r} "
+                f"{what}. A residue is its chain, number and insertion code, and has one name."
             )
         resolved[(chain, resid, icode)] = name
     return PQRFrame(
@@ -266,19 +266,19 @@ def parse_pqr(text: str, *, source: str = "<string>") -> tuple[PQRFrame, ...]:
             record = (line.split() or [""])[0]
         if record == "MODEL":
             if current is not None:
-                raise PQRError(f"{source} line {number}: MODEL inside a MODEL without ENDMDL")
+                raise PQRError(f"{source} line {number}: MODEL inside a MODEL without ENDMDL.")
             if loose:
                 raise PQRError(
-                    f"{source} line {number}: MODEL after atoms outside any MODEL; a file with "
-                    "MODEL records holds every atom inside one"
+                    f"{source} line {number}: MODEL after atoms outside any MODEL. A file with "
+                    "MODEL records holds every atom inside one."
                 )
             modelled = True
             current = []
         elif record == "ENDMDL":
             if current is None:
-                raise PQRError(f"{source} line {number}: ENDMDL without a MODEL")
+                raise PQRError(f"{source} line {number}: ENDMDL without a MODEL.")
             if not current:
-                raise PQRError(f"{source} line {number}: MODEL {len(frames)} holds no atom")
+                raise PQRError(f"{source} line {number}: MODEL {len(frames)} holds no atom.")
             frames.append(current)
             current = None
         elif record in _RECORDS:
@@ -288,15 +288,15 @@ def parse_pqr(text: str, *, source: str = "<string>") -> tuple[PQRFrame, ...]:
             elif modelled:
                 raise PQRError(
                     f"{source} line {number}: an atom outside any MODEL in a file with MODEL "
-                    "records"
+                    "records."
                 )
             else:
                 loose.append(atom)
     if current is not None:
-        raise PQRError(f"{source}: MODEL {len(frames)} is not closed by ENDMDL")
+        raise PQRError(f"{source}: MODEL {len(frames)} is not closed by ENDMDL.")
     if not modelled:
         if not loose:
-            raise PQRError(f"{source} holds no ATOM or HETATM record")
+            raise PQRError(f"{source} holds no ATOM or HETATM record.")
         frames = [loose]
     read = tuple(_frame(atoms, index, source) for index, atoms in enumerate(frames))
     check_same_residues(read, source=source)
@@ -334,7 +334,7 @@ def check_same_residues(frames: Sequence[PQRFrame], *, source: str) -> None:
         )
         raise PQRError(
             f"{source} frame {index} does not hold the residues of frame 0: {detail} (section "
-            "5.3.1 NOTE on inputs:)"
+            "5.3.1 NOTE on inputs:)."
         )
 
 
@@ -357,7 +357,7 @@ def format_pqr(frames: Sequence[PQRFrame], *, chains: Mapping[str, str] | None =
         The character each chain key is written as; by default from the first frame.
     """
     if not frames:
-        raise PQRError("a PQR file holds at least one frame")
+        raise PQRError("A PQR file holds at least one frame.")
     letters = chains if chains is not None else chain_characters(frames[0].chain.tolist())
     lines: list[str] = []
     several = len(frames) > 1
@@ -371,12 +371,13 @@ def format_pqr(frames: Sequence[PQRFrame], *, chains: Mapping[str, str] | None =
             x, y, z = (float(value) for value in frame.positions_A[serial])
             if len(resname) > 4 or not -999 <= resid <= 9999:
                 raise PQRError(
-                    f"residue {resname} {resid} does not fit the PDB residue columns of a PQR file"
+                    f"The residue {resname} {resid} does not fit the PDB residue columns of a "
+                    "PQR file."
                 )
             if not all(MIN_COORDINATE_A <= value <= MAX_COORDINATE_A for value in (x, y, z)):
                 raise PQRError(
-                    f"atom {name} of {resname} {resid} lies at ({x}, {y}, {z}) Å, outside what "
-                    "the PDB coordinate columns hold"
+                    f"The atom {name} of {resname} {resid} lies at ({x}, {y}, {z}) Å, outside "
+                    "what the PDB coordinate columns hold."
                 )
             field = name if len(name) >= 4 else f" {name:<3}"
             lines.append(

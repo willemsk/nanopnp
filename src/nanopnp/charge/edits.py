@@ -80,10 +80,10 @@ def _refuse_unowned(table: ProtonationTable, owner: np.ndarray) -> None:
         atom = int(unowned[0])
         frame = int((table.frame_offsets[1:] <= atom).sum())
         raise EditError(
-            f"frame {frame}: the table has no residue row for atom {str(table.name[atom])!r} of "
-            f"residue {table.resname[atom]!s} {int(table.resid[atom])}"
-            f"{str(table.icode[atom]).strip()} in chain {str(table.chain[atom])!r}, so a charge "
-            "edit cannot place it (FR-38)"
+            f"In frame {frame}, the table has no residue row for the atom "
+            f"{str(table.name[atom])!r} of residue {table.resname[atom]!s} "
+            f"{int(table.resid[atom])}{str(table.icode[atom]).strip()} in chain "
+            f"{str(table.chain[atom])!r}. A charge edit cannot place it (FR-38)."
         )
 
 
@@ -109,14 +109,15 @@ def _targets(residues: Sequence[tuple[str, int, str, str]], edit: ResolvedEdit) 
     for chain in sorted({str(chain) for chain, _, _, _ in residues}):
         if chain not in found:
             raise EditError(
-                f"frame 0: charge edit of {label}: chain {chain!r} holds no such residue (FR-38)"
+                f"In frame 0, the charge edit of {label} finds no such residue on chain "
+                f"{chain!r} (FR-38)."
             )
     for chain, number in found.items():
         name = parent_residue(str(residues[number][3]))
         if name != edit.parent:
             raise EditError(
-                f"frame 0: charge edit of {label}: the residue on chain {chain!r} is {name}, not "
-                f"{edit.parent} (FR-38)"
+                f"In frame 0, the charge edit of {label} finds {name} on chain {chain!r}, not "
+                f"{edit.parent} (FR-38)."
             )
     return found
 
@@ -168,9 +169,9 @@ def apply_edits(
                 group = mine & np.isin(names, groups.groups[edit.parent])
                 if not group.any():
                     raise EditError(
-                        f"frame {frame}: charge edit of {edit.parent} {edit.resid}{edit.icode}: "
-                        f"chain {chain!r} holds none of the {edit.parent} group's atoms "
-                        f"({', '.join(groups.groups[edit.parent])}) (FR-38)"
+                        f"In frame {frame}, the charge edit of {edit.parent} "
+                        f"{edit.resid}{edit.icode} finds none of the {edit.parent} group's atoms "
+                        f"({', '.join(groups.groups[edit.parent])}) on chain {chain!r} (FR-38)."
                     )
                 charge[atoms][group] += float(edit.value) / int(group.sum())
     residue_charge = np.stack(

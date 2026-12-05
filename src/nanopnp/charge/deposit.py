@@ -327,12 +327,14 @@ def deposit(
         uncovered = (ratio, (float(nodes[worst, 0]), float(nodes[worst, 1])))
         if not ratio <= UNCOVERED_TOL:
             raise ChargeFieldError(
-                "lattice charge falls on no element of the mesh (PHY-16 NOTE on the deposition)",
-                f"{int(missing.sum())} lattice nodes carry charge outside every element, the "
-                f"largest {ratio:.3g} of the largest node's against {UNCOVERED_TOL:g}; a mesh "
+                gate=(
+                    "lattice charge falls on no element of the mesh (PHY-16 NOTE on the deposition)"
+                ),
+                quantity=f"{int(missing.sum())} lattice nodes carry charge outside every element, "
+                f"the largest {ratio:.3g} of the largest node's, against {UNCOVERED_TOL:g}. A mesh "
                 "that does not cover the structure, or a structure in another frame, moves "
-                "charge silently",
-                f"(r, z) = ({nodes[worst, 0]:.4g}, {nodes[worst, 1]:.4g}) nm",
+                "charge in silence.",
+                location=f"(r, z) = ({nodes[worst, 0]:.4g}, {nodes[worst, 1]:.4g}) nm",
             )
     check_cancelled(cancel, "the projection onto the mesh")
     report(progress, 0.4, f"projecting onto P{order} on {data.element_count} elements")
@@ -401,12 +403,12 @@ def check_solid_share(
     share = solid / total if total > 0.0 else 0.0
     if not share >= SOLID_SHARE_MIN:
         raise ChargeFieldError(
-            "the structure's charge is not centred in the mesh's solid materials "
+            gate="the structure's charge is not centred in the mesh's solid materials "
             "(PHY-16 NOTE on the deposition)",
-            f"{share:.3g} of sum |q_i| has its atom centres in {', '.join(solids) or 'no solid'} "
-            f"against the {SOLID_SHARE_MIN:g} this gate requires; the atoms were shifted by "
-            f"z <- z - {atoms.shift_z_nm:g} nm into the model frame. A structure in another frame "
-            "than its mesh shows exactly so",
+            quantity=f"{share:.3g} of sum |q_i| has its atom centres in "
+            f"{', '.join(solids) or 'no solid'}, against the {SOLID_SHARE_MIN:g} this gate "
+            f"requires. The atoms were shifted by z <- z - {atoms.shift_z_nm:g} nm into the "
+            "model frame. A structure in another frame than its mesh shows exactly so.",
         )
     return SolidShare(share=share, by_material=by_material)
 
@@ -418,15 +420,17 @@ def gridfunction(deposit: Deposit, mesh: Mesh) -> Expression:
     found = mesh_geometry_digest(mesh)
     if found != deposit.geometry_digest:
         raise ChargeFieldError(
-            "the deposited charge belongs to another mesh (D5)",
-            f"its element geometry digest is {deposit.geometry_digest} and this mesh's is {found}; "
-            "a deposit is read only on the mesh it was made on, in its element order",
+            gate="the deposited charge belongs to another mesh (D5)",
+            quantity=f"Its element geometry digest is {deposit.geometry_digest}, and this "
+            f"mesh's is {found}. A deposit is read only on the mesh it was made on, in its "
+            "element order.",
         )
     constant = ngs.L2(mesh, order=0)
     if constant.ndof != deposit.coefficients.shape[0]:
         raise ChargeFieldError(
-            "the deposited charge belongs to another mesh (D5)",
-            f"it has {deposit.coefficients.shape[0]} elements and this mesh {constant.ndof}",
+            gate="the deposited charge belongs to another mesh (D5)",
+            quantity=f"It has {deposit.coefficients.shape[0]} elements, and this mesh "
+            f"{constant.ndof}.",
         )
 
     def per_element(values: np.ndarray) -> Expression:

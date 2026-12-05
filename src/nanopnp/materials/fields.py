@@ -141,7 +141,7 @@ def _nearest_solid_branch(mesh: Mesh, permittivities: Mapping[str, float]) -> _S
     # triangle's three vertices, and a quad's fourth, numbered from one, is never zero
     nodes = np.asarray(elements["nodes"])
     if not bool(np.all(nodes[:, 3:] == 0)):
-        raise InvalidValueError("the nearest-solid permittivity is taken over triangles only")
+        raise InvalidValueError("The nearest-solid permittivity is taken over triangles only.")
     # Netgen numbers from one; NGSolve's element order is Elements2D order
     vertices = nodes[:, :3] - 1
     coordinates = np.asarray(mesh.ngmesh.Coordinates(), dtype=np.float64)[:, :2]
@@ -151,8 +151,9 @@ def _nearest_solid_branch(mesh: Mesh, permittivities: Mapping[str, float]) -> _S
     solid = np.isfinite(own)
     if not bool(solid.any()):
         raise InvalidValueError(
-            f"no material of this mesh ({', '.join(sorted(set(names)))}) has a solid "
-            "permittivity, so a solid fraction has no eps_p to blend towards (§4.4)",
+            f"No material of this mesh ({', '.join(sorted(set(names)))}) has a solid "
+            "permittivity, so a solid fraction has no eps_p to blend towards (§4.4). Set one "
+            "in physics.solid_permittivities.",
             case_paths=("physics.solid_permittivities",),
         )
     solids = {name: permittivities[name] for name in dict.fromkeys(names) if name in permittivities}
@@ -163,8 +164,8 @@ def _nearest_solid_branch(mesh: Mesh, permittivities: Mapping[str, float]) -> _S
     space = ngs.H1(mesh, order=1, definedon=mesh.Materials("|".join(map(re.escape, others))))
     if space.ndof != coordinates.shape[0]:
         raise ComputedValueError(
-            f"a first-order H1 space on {mesh.nv} vertices has {space.ndof} degrees of freedom; "
-            "the nearest-solid field sets them as the vertices"
+            f"A first-order H1 space on {mesh.nv} vertices has {space.ndof} degrees of "
+            "freedom. The nearest-solid field sets them as the vertices."
         )
     _, nearest = cKDTree(centroids[solid]).query(coordinates)
     field = ngs.GridFunction(space, name="nearest_solid_permittivity")
