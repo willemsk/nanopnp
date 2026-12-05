@@ -72,8 +72,8 @@ def _structure(inputs: StageInputs) -> ResolvedStructure:
     resolved = inputs.resolved
     if resolved.structure is None:
         raise UnsupportedCaseSection(
-            f"case {inputs.resolved.name!r} carries no structure: section, so stage 1 has nothing "
-            "to read",
+            f"The case {inputs.resolved.name!r} carries no structure: section, so stage 1 has "
+            "nothing to read. Add a structure: section.",
             case_paths=("structure",),
         )
     return resolved.structure
@@ -91,7 +91,7 @@ def structure_parameters(structure: ResolvedStructure) -> dict[str, Canonicalisa
     source = structure.spec.source.path
     if not source.is_file():
         raise StructureInputError(
-            f"structure.source.path {str(source)!r} does not exist or is not a file",
+            f"structure.source.path {str(source)!r} does not exist or is not a file.",
             case_paths=("structure.source.path",),
         )
     parameters["source"]["path"] = {"sha256": file_hash(source)}
@@ -100,7 +100,7 @@ def structure_parameters(structure: ResolvedStructure) -> dict[str, Canonicalisa
         if not trajectory.is_file():
             raise StructureInputError(
                 f"structure.ensemble.trajectory {str(trajectory)!r} does not exist or is not a "
-                "file",
+                "file.",
                 case_paths=("structure.ensemble.trajectory",),
             )
         parameters["ensemble"]["trajectory"] = {"sha256": file_hash(trajectory)}

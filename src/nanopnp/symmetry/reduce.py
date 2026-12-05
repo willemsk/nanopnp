@@ -103,8 +103,8 @@ class ReducedMap:
         for name in QUANTITIES:
             if arrays[name].shape != shape:
                 raise GridFormatError(
-                    f"{path.name!r}: {name} has shape {arrays[name].shape}, and the axes need "
-                    f"{shape} (z, r)"
+                    f"In {path.name!r}, {name} has the shape {arrays[name].shape}, and the axes "
+                    f"need {shape} (z, r)."
                 )
         return cls(header=header, **arrays)
 

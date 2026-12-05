@@ -61,8 +61,8 @@ def kabsch(mobile: np.ndarray, reference: np.ndarray) -> RigidFit:
     reference = np.asarray(reference, dtype=np.float64)
     if mobile.shape != reference.shape or mobile.ndim != 2 or mobile.shape[1] != 3:
         raise InvalidValueError(
-            f"a superposition needs two (m, 3) arrays of the same shape; got {mobile.shape} and "
-            f"{reference.shape}"
+            f"A superposition needs two (m, 3) arrays of the same shape. It got {mobile.shape} "
+            f"and {reference.shape}."
         )
     mobile_centre = mobile.mean(axis=0)
     reference_centre = reference.mean(axis=0)
@@ -215,9 +215,9 @@ def measure_axis(chains: np.ndarray, n: int) -> AxisRecord:
 
     chains = np.asarray(chains, dtype=np.float64)
     if n < 2:
-        raise InvalidValueError("a permutation needs two units to superpose, and C1 has one")
+        raise InvalidValueError("A permutation needs two units to superpose, and C1 has one.")
     if chains.shape[0] != n:
-        raise InvalidValueError(f"expected {n} chains for C{n}, got {chains.shape[0]}")
+        raise InvalidValueError(f"C{n} needs {n} chains, and there are {chains.shape[0]}.")
 
     order = chain_order(chains, initial_axis(chains))
     fit = cyclic_fit(chains, order)
@@ -254,24 +254,26 @@ def gate_axis(record: AxisRecord) -> AxisRecord:
         errors = [abs(gap - nominal) for gap in record.spacings_deg]
         worst = errors.index(max(errors))
         raise SymmetryGateError(
-            f"azimuthal spacing gate: the chains of C{n} should be {nominal:g} degrees apart, but "
-            f"the gap after chain position {worst} is {record.spacings_deg[worst]:.2f} degrees, "
-            f"{record.spacing_error_deg:.2f} degrees from nominal against a limit of {limit:g} "
-            f"(a quarter of the spacing); the assembly is not C{n} about one axis"
+            f"Azimuthal spacing gate: the gap after the chain position {worst} is "
+            f"{record.spacings_deg[worst]:.2f} degrees. It is {record.spacing_error_deg:.2f} "
+            f"degrees from the nominal {nominal:g} of C{n}, against a limit of {limit:g}, a "
+            f"quarter of the spacing. The assembly is not C{n} about one axis."
         )
     angle_error = abs(record.angle_deg - nominal)
     if not angle_error <= ANGLE_TOLERANCE_DEG:
         raise SymmetryGateError(
-            f"rotation-angle gate: superposing the assembly on its cyclic permutation is a turn "
-            f"of {record.angle_deg:.3f} degrees, {angle_error:.3f} degrees from the {nominal:g} "
-            f"of C{n} against a limit of {ANGLE_TOLERANCE_DEG:g}; the assembly is not C{n}"
+            f"Rotation-angle gate: superposing the assembly on its cyclic permutation is a turn "
+            f"of {record.angle_deg:.3f} degrees. It is {angle_error:.3f} degrees from the "
+            f"{nominal:g} of C{n}, against a limit of {ANGLE_TOLERANCE_DEG:g}. The assembly is "
+            f"not C{n}."
         )
     if not record.tilt_deg <= ORIENTATION_LIMIT_DEG:
         raise SymmetryGateError(
-            f"orientation gate: the detected axis is {record.tilt_deg:.2f} degrees from the "
-            f"file's z against a limit of {ORIENTATION_LIMIT_DEG:g}; the axis is signed by the "
-            "file's +z, which must point from trans to cis, and a frame this far from it does "
-            "not name an end (SPECIFICATION.md section 5.2 NOTE on stage 1)"
+            f"Orientation gate: the detected axis is {record.tilt_deg:.2f} degrees from the "
+            f"file's z, against a limit of {ORIENTATION_LIMIT_DEG:g}. The file's +z signs the "
+            "axis and must point from trans to cis. A frame this far from it names no end "
+            "(SPECIFICATION.md section 5.2 NOTE on stage 1). Orient the file's +z from trans "
+            "to cis."
         )
     return record
 
@@ -340,11 +342,11 @@ def check_z_axis(record: AxisRecord, z_extent_nm: tuple[float, float]) -> Displa
     found = z_displacement(record.axis, record.centroid_nm, z_extent_nm)
     if not found.displacement_nm <= DISPLACEMENT_BUDGET_NM:
         raise SymmetryGateError(
-            f"axis: z displacement gate: the file's z axis is {found.displacement_nm:.4f} nm from "
-            f"the detected C{record.n} axis over the C-alpha axial extent "
-            f"[{z_extent_nm[0]:.2f}, {z_extent_nm[1]:.2f}] nm (tilt {found.tilt_deg:.3f} "
-            f"degrees, offset {found.offset_nm:.4f} nm), against a budget of "
-            f"{DISPLACEMENT_BUDGET_NM:g} nm; use symmetry.axis: auto",
+            f"Axis z displacement gate: the file's z axis is {found.displacement_nm:.4f} nm "
+            f"from the detected C{record.n} axis (tilt {found.tilt_deg:.3f} degrees, offset "
+            f"{found.offset_nm:.4f} nm). It is measured over the C-alpha axial extent "
+            f"[{z_extent_nm[0]:.2f}, {z_extent_nm[1]:.2f}] nm. The budget is "
+            f"{DISPLACEMENT_BUDGET_NM:g} nm. Set structure.symmetry.axis: auto.",
             case_paths=("structure.symmetry.axis",),
         )
     return found
@@ -367,7 +369,9 @@ def minimal_rotation(axis: np.ndarray) -> np.ndarray:
     if not sine >= 1e-15:
         if cosine > 0.0:
             return np.eye(3)
-        raise ComputedValueError("the axis is antiparallel to z; the orientation gate refuses this")
+        raise ComputedValueError(
+            "The axis is antiparallel to z, and the orientation gate refuses it."
+        )
     k = cross / sine
     skew = np.array([[0.0, -k[2], k[1]], [k[2], 0.0, -k[0]], [-k[1], k[0], 0.0]])
     return np.asarray(np.eye(3) + sine * skew + (1.0 - cosine) * (skew @ skew), dtype=np.float64)

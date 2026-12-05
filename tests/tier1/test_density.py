@@ -130,7 +130,7 @@ def test_ver49_union_is_bounded() -> None:
     with pytest.raises(DensityGateError, match=r"voxel \[z=3, y=4, x=5\]"):
         gate_density(injected, grid)
     injected[3, 4, 5] = 1.0 + 1e-6
-    with pytest.raises(DensityGateError, match=r"density gate: the map is 1\.000001"):
+    with pytest.raises(DensityGateError, match=r"Density gate: the map is 1\.000001"):
         gate_density(injected, grid)
     positions[0, 17, 1] = np.inf
     with pytest.raises(DensityInputError, match=r"frame 0 .* atom 17"):
@@ -248,7 +248,7 @@ def test_ver49_radius_lookup(residue: str, atom: str, radius: float) -> None:
         ("XYZ", "CA", r"has no residue XYZ"),
         ("ALA", "CG", r"names no radius for ALA CG"),
         ("HIS", "HD2", r"HIS HD2 is ambiguous .* HSD 1\.468 Å, HSE 1\.468 Å, HSP 0\.9 Å"),
-        ("DUM", "DUM", r"has radius 0\.0 Å"),
+        ("DUM", "DUM", r"has the radius 0\.0 Å"),
     ],
 )
 def test_ver49_radius_refusals(residue: str, atom: str, message: str) -> None:

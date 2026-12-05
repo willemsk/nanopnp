@@ -47,8 +47,8 @@ class DensityMap:
         object.__setattr__(self, "values", np.ascontiguousarray(self.values, dtype=np.float32))
         if tuple(self.values.shape) != self.grid.shape:
             raise GridFormatError(
-                f"a density map of shape {tuple(self.values.shape)} does not fit its grid of "
-                f"shape {self.grid.shape} (z, y, x)"
+                f"A density map of the shape {tuple(self.values.shape)} does not fit its grid "
+                f"of the shape {self.grid.shape} (z, y, x)."
             )
 
     def digest(self) -> str:
@@ -87,8 +87,8 @@ class DensityMap:
         if suffix in _INTERCHANGE:
             return cls._read_interchange(path)
         raise GridFormatError(
-            f"cannot tell the format of {path.name!r}: a density map is .npz, .dx, .ccp4, .mrc "
-            "or .map"
+            f"The suffix of {path.name!r} names no format. Write a density map as .npz, .dx, "
+            ".ccp4, .mrc or .map."
         )
 
     @classmethod
@@ -99,7 +99,7 @@ class DensityMap:
             missing = [key for key in ("values", "grid", "header") if key not in data.files]
             if missing:
                 raise GridFormatError(
-                    f"{path.name!r} is not a density map: it lacks {', '.join(missing)}"
+                    f"{path.name!r} is not a density map. It lacks {', '.join(missing)}."
                 )
             values = np.asarray(data["values"], dtype=np.float32)
             grid = DensityGrid.from_summary(json.loads(str(data["grid"])))
@@ -118,8 +118,8 @@ class DensityMap:
         array = np.asarray(data.grid)
         if array.ndim != 3:
             raise GridFormatError(
-                f"{path.name!r} holds an array of shape {tuple(array.shape)}; a density map is "
-                "three-dimensional"
+                f"{path.name!r} holds an array of the shape {tuple(array.shape)}. A density map "
+                "is three-dimensional."
             )
         origin = np.asarray(data.origin, dtype=np.float64) / ANGSTROM_PER_NM
         delta = np.asarray(data.delta, dtype=np.float64).reshape(-1)[:3] / ANGSTROM_PER_NM
@@ -128,9 +128,9 @@ class DensityMap:
         low, high = GRID_SPACING_RANGE_NM
         if not low <= h <= high:
             raise GridFormatError(
-                f"{path.name!r} has a spacing of {h:g} nm, outside FR-04's {low:g}-{high:g} nm "
-                f"(0.25-0.5 A). A density map is written in angstroms (IF-05); a file written in "
-                f"nm reads ten times too small"
+                f"{path.name!r} has a spacing of {h:g} nm, outside {low:g}-{high:g} nm, which "
+                "is 0.25-0.5 A (FR-04). A density map is written in angstroms (IF-05). A file "
+                "written in nm reads ten times too small."
             )
         nx, ny, nz = (int(size) for size in array.shape)
         # An origin off the lattice would shift every value by up to h/2 if rounded.
@@ -144,10 +144,10 @@ class DensityMap:
             or int(-nodes[1]) != half_width
         ):
             raise GridFormatError(
-                f"{path.name!r} is not a canonical stage-2 grid: spacing {delta.tolist()} nm, "
-                f"origin {origin.tolist()} nm, shape {tuple(array.shape)}. Stage 2 grids are "
-                "square in (x, y), symmetric about the axis, with one spacing, and their nodes "
-                "are integer multiples of it"
+                f"{path.name!r} is not a canonical stage-2 grid. Its spacing is "
+                f"{delta.tolist()} nm, its origin {origin.tolist()} nm and its shape "
+                f"{tuple(array.shape)}. A stage 2 grid is square in (x, y) and symmetric about "
+                "the axis, with one spacing, and its nodes are integer multiples of it."
             )
         grid = DensityGrid(spacing_nm=h, half_width=half_width, z_first=int(nodes[2]), nz=nz)
         # gridData indexes [x, y, z]; this container indexes [z, y, x].
@@ -168,8 +168,8 @@ class DensityMap:
         exporter = _INTERCHANGE.get(suffix)
         if exporter is None:
             raise GridFormatError(
-                f"cannot export a density map as {path.name!r}: the formats are .npz, .dx, "
-                ".ccp4, .mrc and .map"
+                f"The suffix of {path.name!r} names no format for a density map. The formats "
+                "are .npz, .dx, .ccp4, .mrc and .map."
             )
         import numpy as np
 

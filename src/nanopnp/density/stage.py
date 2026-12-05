@@ -53,8 +53,8 @@ def _density(inputs: StageInputs) -> Density:
     resolved = inputs.resolved
     if resolved.density is None:
         raise UnsupportedCaseSection(
-            f"case {inputs.resolved.name!r} carries no structure: section, so stage 2 has no "
-            "ensemble to deposit",
+            f"The case {inputs.resolved.name!r} carries no structure: section, so stage 2 has "
+            "no ensemble to deposit. Add a structure: section.",
             case_paths=("structure",),
         )
     return resolved.density
@@ -157,8 +157,8 @@ class DensityStage:
             table = ProtonationTable.read(Path(protonation.payload[PROTONATION_PAYLOAD]))
             if table.frames != ensemble.frames:
                 raise DensityInputError(
-                    f"the protonation table holds {table.frames} frames and the aligned "
-                    f"ensemble {ensemble.frames}, so stage 2 cannot pair them"
+                    f"The protonation table holds {table.frames} frames and the aligned "
+                    f"ensemble {ensemble.frames}, so stage 2 cannot pair them."
                 )
             radii = resolve_protonated_radii(KERNEL_RADII[spec.kernel], table)
             radii_nm = radii.radii_nm

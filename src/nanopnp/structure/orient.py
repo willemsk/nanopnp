@@ -179,10 +179,10 @@ def _channel_line(
             best = record
     if best is None:
         raise ComputedValueError(
-            f"the C-alpha covariance has eigenvalues {np.round(values / 100.0, 3).tolist()} nm²; "
-            "none stands apart from the other two, and the channel's axis found from each of "
-            "the three covariance axes fails the convergence or coverage gate "
-            f"({'; '.join(tried)}); give the axis"
+            "The C-alpha covariance has the eigenvalues "
+            f"{np.round(values / 100.0, 3).tolist()} nm², and none stands apart from the other "
+            "two. The channel's axis found from each of the three covariance axes fails the "
+            f"convergence or the coverage gate ({', '.join(tried)}). Give the axis."
         )
     return (
         np.asarray(best.axis),
@@ -282,20 +282,22 @@ def orient_pore(
     except ImportError as error:
         missing = error.name or "MDAnalysis"
         raise MissingExtraError(
-            f"orient_pore reads a structure with MDAnalysis and needs the 'structure' extra: "
-            f"importing {missing!r} failed. Install the extras with `uv sync --all-extras`",
+            "orient_pore reads a structure with MDAnalysis and needs the 'structure' extra. "
+            f"Importing {missing!r} failed. Install the extras with `uv sync --all-extras`.",
             name=missing,
         ) from error
     import numpy as np
 
     if cis_end not in ("wider", "narrower"):
-        raise InvalidValueError(f"cis_end is 'wider' or 'narrower', got {cis_end!r}")
+        raise InvalidValueError(f"cis_end is {cis_end!r}. Set it to 'wider' or 'narrower'.")
     typed: np.ndarray | None = None
     if axis is not None:
         typed = np.asarray(axis, dtype=np.float64)
         length = float(np.linalg.norm(typed)) if typed.shape == (3,) else float("nan")
         if not 0.0 < length < float("inf"):
-            raise InvalidValueError(f"axis is three finite numbers, not all zero, got {axis!r}")
+            raise InvalidValueError(
+                f"The axis is {axis!r}. Give three finite numbers, not all zero."
+            )
         typed = typed / length
     universe = read.load_universe(Path(source))
     protein = universe.select_atoms("protein")
@@ -306,14 +308,14 @@ def orient_pore(
         missing_chains = [chain for chain in listed if chain not in present]
         if missing_chains:
             raise InvalidValueError(
-                f"chains {', '.join(missing_chains)} are not in {Path(source).name}; its protein "
-                f"holds chains {', '.join(present)} by {chain_key}"
+                f"The chains {', '.join(missing_chains)} are not in {Path(source).name}. Its "
+                f"protein holds the chains {', '.join(present)} by {chain_key}."
             )
         protein = protein[np.isin(np.asarray(keys), np.asarray(listed))]
     calpha_atoms = protein.select_atoms("name CA")
     if len(calpha_atoms) < 3:
         raise InvalidValueError(
-            f"the chains kept hold {len(calpha_atoms)} C-alpha atoms; at least 3"
+            f"The chains kept hold {len(calpha_atoms)} C-alpha atoms. An axis needs at least 3."
         )
     calpha = calpha_atoms.positions.astype(np.float64)
     method: Literal["covariance", "channel", "typed"]
@@ -347,14 +349,14 @@ def orient_pore(
         first, last = registration_residues
         anchor = calpha_atoms.select_atoms(f"resid {first}:{last}")
         if len(anchor) == 0:
-            raise InvalidValueError(f"no kept C-alpha lies in residues {first} to {last}")
+            raise InvalidValueError(f"No kept C-alpha lies in the residues {first} to {last}.")
     centroid = anchor.positions.astype(np.float64).mean(axis=0)
     offset = centroid - point
     off_axis = float(np.linalg.norm(offset - (offset @ axis_used) * axis_used)) / _ANGSTROM_PER_NM
     if off_axis > OFF_AXIS_WARNING_NM:
         logger.warning(
-            "the registration centroid is %.2f nm off the pore axis, so the pore axis "
-            "will sit that far from r = 0; a chain may lack some of the registration residues",
+            "The registration centroid is %.2f nm off the pore axis, so the pore axis sits "
+            "that far from r = 0. A chain perhaps lacks some of the registration residues.",
             off_axis,
         )
     target = np.array([0.0, 0.0, centroid_z_nm * _ANGSTROM_PER_NM])
@@ -398,8 +400,8 @@ def protein_chains(source: str | Path) -> tuple[str, ...]:
     except ImportError as error:
         missing = error.name or "MDAnalysis"
         raise MissingExtraError(
-            f"protein_chains reads a structure with MDAnalysis and needs the 'structure' extra: "
-            f"importing {missing!r} failed. Install the extras with `uv sync --all-extras`",
+            "protein_chains reads a structure with MDAnalysis and needs the 'structure' extra. "
+            f"Importing {missing!r} failed. Install the extras with `uv sync --all-extras`.",
             name=missing,
         ) from error
     protein = read.load_universe(Path(source)).select_atoms("protein")
