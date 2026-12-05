@@ -183,3 +183,27 @@ def test_ver62_an_update_on_a_held_mesh_keeps_round_off_and_stores_a_move() -> N
         golden, _record(MESH_B, stored * (1 + 1e-6), REFERENCE_ENVIRONMENT), update=True
     ).walks["walk"]
     assert elsewhere.meshes[MESH_B].seen_on == [REFERENCE_ENVIRONMENT]
+
+
+def test_ver62_a_bounded_update_refuses_a_drift_past_the_bound_and_keeps_one_mesh() -> None:
+    golden = _golden(
+        _record(MESH_A, 1.0e-10, REFERENCE_ENVIRONMENT),
+        _record(MESH_C, 1.0e-10 * (1 + 2e-7), ELSEWHERE),
+    )
+    with pytest.raises(FoldError, match=r"current_A drifts 2\.000e-06 .* above the bound 1e-06"):
+        fold(
+            golden,
+            _record(MESH_B, 1.0e-10 * (1 + 2e-6), REFERENCE_ENVIRONMENT),
+            update=True,
+            bound=1e-6,
+        )
+    walk = fold(
+        golden,
+        _record(MESH_B, 1.0e-10 * (1 + 5e-7), REFERENCE_ENVIRONMENT),
+        update=True,
+        bound=1e-6,
+    ).walks["walk"]
+    assert walk.reference_mesh == MESH_B and set(walk.meshes) == {MESH_B}
+    assert walk.moved_tolerance is None
+    with pytest.raises(FoldError, match="update alone"):
+        fold(golden, _record(MESH_B, 1.0e-10, REFERENCE_ENVIRONMENT), bound=1e-6)
