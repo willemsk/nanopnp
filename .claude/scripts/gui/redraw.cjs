@@ -343,7 +343,12 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error instanceof Failure ? `redraw: ${error.message}` : error);
-  process.exit(1);
-});
+// kit.cjs and frames.cjs (WP8.01) share the percentiles, the summary and the GPU string.
+module.exports = { percentile, summary, gpuOf, VIEWPORT };
+
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error instanceof Failure ? `redraw: ${error.message}` : error);
+    process.exit(1);
+  });
+}
