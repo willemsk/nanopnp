@@ -37,6 +37,10 @@ SLAB_CELLS = 4_000_000
 
 BATCH_TERMS = 1_000_000
 
+# A slab holds float64 `mean`, `total` and then a `bincount` or `expm1(total)`, 24 B a cell,
+# and a batch about 32 B a term, 8 B a cell of a SLAB_CELLS slab; 2WCD's slab measures 32.
+SLAB_BYTES_PER_CELL = 32
+
 
 class DensityGateError(NanopnpError):
     """The density map is not finite or leaves [0, 1]."""
@@ -311,7 +315,8 @@ def deposit(
     Parameters
     ----------
     workers
-        Threads that deposit slabs of z planes at once; the map does not depend on it.
+        Threads that may deposit slabs of z planes at once, fewer where their slabs would
+        outweigh the map (:func:`deposit_threads`); the map does not depend on it.
 
     Raises
     ------
@@ -349,14 +354,17 @@ def deposit(
         result=np.empty(grid.shape, dtype=np.float64 if float64 else np.float32),
     )
     firsts = range(0, grid.nz, planes)
-    if workers <= 1 or len(firsts) == 1:
+    threads = deposit_threads(
+        workers, slabs=len(firsts), map_bytes=work.result.nbytes, slab_cells=planes * n * n
+    )
+    if threads == 1:
         for first in firsts:
             last = work.slab(first, progress=progress, cancel=cancel)
             report(progress, last / grid.nz, f"deposited z planes to {last} of {grid.nz}")
         return work.result
 
     # Each slab writes its own planes; only this thread reports.
-    with ThreadPoolExecutor(max_workers=min(workers, len(firsts))) as pool:
+    with ThreadPoolExecutor(max_workers=threads) as pool:
         pending = [pool.submit(work.slab, first, cancel=cancel) for first in firsts]
         try:
             for done, future in enumerate(as_completed(pending), start=1):
@@ -371,6 +379,12 @@ def deposit(
                 future.cancel()
             raise
     return work.result
+
+
+def deposit_threads(workers: int, *, slabs: int, map_bytes: int, slab_cells: int) -> int:
+    """Return the threads that deposit at once: their slabs never hold more than ``map_bytes``."""
+    budget = max(1, map_bytes // (slab_cells * SLAB_BYTES_PER_CELL))
+    return max(1, min(workers, slabs, budget))
 
 
 def gate_density(values: np.ndarray, grid: DensityGrid, *, first: int = 0) -> None:
