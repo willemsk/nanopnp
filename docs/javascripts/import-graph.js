@@ -35,7 +35,7 @@
       `<div class="np-ig-arcbox"><svg class="np-ig-arc" xmlns="${SVG}"></svg></div>` +
       `<p class="np-ig-legend"><span>${key("top")} top-level</span><span>${key("deferred")} deferred (inside a function)</span>` +
       `<span>${key("typing")} type-only</span><span>${key("string")} string reference</span>` +
-      `<span class="np-ig-up">✕ red: points up the order</span><span>Bar: lines of code</span></p></div>` +
+      `<span class="np-ig-up">✕ red: points up the order</span><span class="np-ig-barkey">Bar: lines of code</span></p></div>` +
       `<div class="np-ig-panel" aria-live="polite"></div></div>` +
       `<div class="np-ig-matfig" role="figure" aria-label="Matrix of the subpackage imports; a row imports the columns it marks">` +
       `<div class="np-ig-scroll"><div class="np-ig-matbox"><svg class="np-ig-mat" xmlns="${SVG}"></svg></div></div>` +
@@ -73,10 +73,12 @@
     }
 
     const maxLines = Math.max(...ORDER.map((n) => D.size[n][1]));
+    const nameW = 8 * Math.max(...ORDER.map((n) => n.length)) + 12;
     function drawArc() {
       const W = arcbox.clientWidth, H = arcbox.clientHeight, narrow = W < 460;
       if (!W || !H) return;
-      const lab = narrow ? 82 : 96, bw = narrow ? 0 : 48, ax = lab + bw + 14, pad = 14;
+      const lab = Math.max(narrow ? 0 : 96, nameW), bw = narrow ? 0 : 48, ax = lab + bw + 14, pad = 14;
+      root.querySelector(".np-ig-barkey").hidden = !bw;
       const rowH = (H - 2 * pad) / (ORDER.length - 1), y = (n) => pad + pos[n] * rowH;
       const R = W - ax - 10, maxSpan = ORDER.length - 1;
       const state = (p) => (p.s === sel ? "out" : p.t === sel ? "in" : "dim");
@@ -118,7 +120,7 @@
     }
 
     function drawMat() {
-      const W = matbox.parentElement.clientWidth, n = ORDER.length, lab = 92, top = 84;
+      const W = matbox.parentElement.clientWidth, n = ORDER.length, lab = Math.max(92, nameW), top = 84;
       if (!W) return;
       const cs = Math.max(15, Math.min(28, Math.floor((W - lab - 44) / n)));
       const w = lab + cs * n + 44, h = top + cs * n + 4;

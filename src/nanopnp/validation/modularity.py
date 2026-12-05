@@ -1295,8 +1295,9 @@ def render_measurements(root: Path | None = None) -> str:
         + ", ".join(f"{kind} {sum(1 for e in edges if e.kind == kind)}" for kind in KINDS)
         + ". Measured by `import_edges` and `subpackage_relation`.",
         "",
-        "The figure draws the relation in `LAYER_ORDER`, `core` at the bottom. Each import is an",
-        "arc from the importing subpackage to the imported one, red where it points up the order.",
+        "The figure draws the relation in `LAYER_ORDER`, `core` at the bottom. Each subpackage",
+        "edge is an arc from the importing subpackage to the imported one, red where it points",
+        "up the order.",
         "Choose the kinds to draw, and select a layer to list what it imports and what imports it,",
         "each with the first statement that makes the edge.",
         "",
