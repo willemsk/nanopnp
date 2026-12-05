@@ -653,6 +653,14 @@ its reason."""
 
 STYLE_RULES: tuple[str, ...] = ("length", "semicolon", "modal", "capital", "stop", "code")
 
+FRAGMENT_RULES: frozenset[str] = frozenset({"semicolon", "modal", "code"})
+"""The rules a keyword fragment of a gate error holds: it stands mid-sentence in a template."""
+
+FRAGMENT_KEYWORDS: frozenset[str] = frozenset(
+    {"criterion", "measured", "threshold", "where", "gate", "quantity", "detail", "location"}
+)
+"""The keyword arguments of the package's error classes whose texts are fragments of a template."""
+
 MAX_WORDS = 25
 
 _LOG_CALLS: frozenset[str] = frozenset({"warning", "error", "exception", "critical"})
@@ -747,21 +755,32 @@ def _meanings(node: ast.Assign | ast.AnnAssign) -> list[ast.expr]:
     )
 
 
+def _fragments(index: _Index, site: _Site, call: ast.Call, errors: set[Key]) -> list[ast.expr]:
+    resolved = index.resolve(call.func, site.module)
+    if not (isinstance(resolved, tuple) and resolved in errors):
+        return []
+    return [k.value for k in call.keywords if k.arg in FRAGMENT_KEYWORDS]
+
+
 def _texts(
     index: _Index, errors: set[Key], listed: Mapping[str, str]
-) -> Iterator[tuple[_Site, ast.expr]]:
+) -> Iterator[tuple[_Site, ast.expr, frozenset[str]]]:
+    every = frozenset(STYLE_RULES)
     for site in _walk(index):
         node = site.node
         found: list[ast.expr | None] = []
+        fragments: list[ast.expr] = []
         if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call):
             found.append(_raise_text(index, site, node.exc, listed))
         elif isinstance(node, ast.Call):
             found.append(_call_text(site, node, errors))
+            fragments = _fragments(index, site, node, errors)
             if site.path.startswith("cli/"):
                 found.extend(k.value for k in node.keywords if k.arg in _CLI_KEYWORDS)
         elif isinstance(node, (ast.Assign, ast.AnnAssign)):
             found.extend(_meanings(node))
-        yield from ((site, argument) for argument in found if argument is not None)
+        yield from ((site, argument, every) for argument in found if argument is not None)
+        yield from ((site, fragment, FRAGMENT_RULES) for fragment in fragments)
 
 
 def _bracketed_end(sentence: str) -> int:
@@ -827,9 +846,10 @@ def text_findings(
     A text is read at a raise, an error class's template, a parser's ``error``, ``_refuse``, a
     logged warning or error, ``warnings.warn``, a ``help=`` or ``description=`` of ``cli/`` and
     ``EXIT_MEANINGS``, where it is a string, an f-string or a ``+`` of them; a formatted value
-    counts as one word. A break passes where ``exempt`` (``STYLE_EXEMPT`` where it is not given)
-    lists it as ``path:function: rule``. A raise that ``listed`` names (``BUILTIN_RAISES`` where it
-    is not given) is not read.
+    counts as one word. A keyword of ``FRAGMENT_KEYWORDS`` passed to one of the package's error
+    classes is a fragment of its template and holds ``FRAGMENT_RULES`` alone. A break passes
+    where ``exempt`` (``STYLE_EXEMPT`` where it is not given) lists it as ``path:function: rule``.
+    A raise that ``listed`` names (``BUILTIN_RAISES`` where it is not given) is not read.
     """
     table = STYLE_EXEMPT if exempt is None else exempt
     index = _index_of(root, sources)
@@ -837,13 +857,15 @@ def text_findings(
     found: list[ErrorFinding] = []
     matched: set[str] = set()
     skipped = BUILTIN_RAISES if listed is None else listed
-    for site, node in _texts(index, errors, skipped):
+    for site, node, rules in _texts(index, errors, skipped):
         if site.path.startswith(STYLE_LEFT_OUT):
             continue
         text = _text_of(node)
         if text is None:
             continue
         for rule, detail in _style_breaks(text):
+            if rule not in rules:
+                continue
             row = f"{site.path}:{site.function}: {rule}"
             if row in table:
                 matched.add(row)
