@@ -295,7 +295,7 @@ after.
   > separator); K1 6 of 12 runs with a violation, K2 24 of 24 with a small target; K5, K6, K10, K11, P1, P3
   > and P2 (45 ms median) pass; K7 2.0 s median on `heatmap`; C2 about 540 ms a drag step on the 2D routes,
   > 323 ms median on `mesh3d`.
-- [ ] 8. The measured run in the container: a fault of the trial's own code fixed and measured again, a
+- [x] 8. The measured run in the container: a fault of the trial's own code fixed and measured again, a
   library's gap closed as RUL-P8.2-9 says, a miss left as measured; done when `docs/design/trial/results/container.json` holds the marks' numbers. **Executor:** main
 
   > **Outcome — the first run, at `6942f53`, and its faults fixed.** `kit.sh` ran whole in 15 minutes, exit
@@ -327,6 +327,22 @@ after.
   >   leaves the range unchanged: the drag's first 4 px move, under plotly.js 4.3.1's 8 px threshold
   >   between a click and a pan (`MINDRAG`), which no option sets. By the protocol that is a miss, left
   >   as measured for the author.
+
+  > **Outcome — the second run, at `804dba0`: every mark measured but C2 passes; no route chosen.** `kit.sh`
+  > whole, exit 0, SwiftShader at 1440 × 900, Chromium 158.0.8127.88; [the results](../../design/trial/results/container.json).
+  > K1 0 of 14 runs failing; K2 0 of 28; K3 17 of 17 in each theme; K5, K6 (0 px), K9, K10, K11, C3 (largest
+  > difference 0) and P1 pass; K7 on `heatmap` 100 ms median, 126.6 ms p95, 0 lost; P2 58.7 and 64.9 ms; P3
+  > 25.7 frames a second, two WebGL contexts made; C1 0.66 to 1.04 s on `heatmap`, 0.72 to 0.96 s on
+  > `contour`, 2.9 to 4.1 s on `mesh3d`. C2 misses on each route, `heatmap` 27.4 ms median and 172.3 ms
+  > p95, one step unchanged (the drag's first, `MINDRAG`); `contour` 27.5 and 288.4 ms, one unchanged;
+  > `mesh3d` 333.1 and 861.9 ms, none unchanged. The drags pass on the 2D routes, `heatmap` 26.5 and 30 ms,
+  > `contour` 26.5 and 43.9 ms. The wheel does not: on `heatmap` 18 of its 37 timed steps take 44 ms and
+  > 19 take 121 to 213 ms (median 121.4, p95 190.7), on `contour` 13 take 42 to 53 ms and 24 take 198 to
+  > 328 ms. Measured alone before the run, its steps all took about 45 ms. The slow steps are plotly.js
+  > 4.3.1's own redraw, which a wheel step starts 50 ms after it (`REDRAWDELAY`, a constant no option
+  > sets). Where the next step comes after those 50 ms, the trace's redraw runs inside it. That is
+  > Plotly's, not a fault of the trial's own: it stays as measured, and item 11's report puts it to the
+  > author with the drag's threshold.
 - [ ] 9. The Colab run (D8): `colab_t4.py` and `colab.sh`; done when `results/t4.json` holds the renderer
   string and C2's frames, or the report says at which step the route failed. **Executor:** main
 - [ ] 10. The criteria's walk (D10), `docs/design/trial/criteria.md`; done when it holds 55 lines.
