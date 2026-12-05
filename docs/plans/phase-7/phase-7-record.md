@@ -284,3 +284,17 @@ guards to 10⁻⁶, all seven re-pinned together on a pass
 > compared. Its plan registers the marks before any run; a full pass amends NUM-18 and re-pins VER-62.
 
 Its verification row read: `| WP7.15 | 2 | VER-62's walks at the trial's marks |`.
+
+## Amended 5 December 2026 (RUL-7.16-1 to RUL-7.16-3)
+
+At WP7.16's plan the author ruled that each part of a solve may be at most half, twice or a twentieth of its
+reference before the package fixes or carries it; that QR-07 promises the whole solve timed on the development
+machine, with a margin; and that the equations are built on every core unless a count is set
+([the record](../../../specification/history/wp7.16-the-speed-up.md)). The WP7.16 entry read:
+
+> ### WP7.16 — The speed-up (AY3; AZ6; REV-60, REV-156, REV-171, REV-281, REV-282)
+>
+> Each cost against a threshold its plan registers first: the assembly, the symbolic reuse, compiled forms and a
+> threaded assembly, the direct solve at 10⁶ unknowns, which sets QR-07's seconds and gigabytes.
+
+Its verification row read: `| WP7.16 | none new | Reviewed; VER-62 |`.

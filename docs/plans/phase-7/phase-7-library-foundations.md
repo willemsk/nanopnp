@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.13, WP7.14, WP7.15, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.13, WP7.14, WP7.15, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3), and WP7.16's at its plan on 5 December 2026 (RUL-7.16-1 to RUL-7.16-3). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -182,10 +182,12 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.15](wp7.15-the-continuation-trial.md), the continuation trial (NUM-18; FR-17; VER-62; RUL-7.15-1, RUL-7.15-2; REV-283), 5 December 2026 | NUM-18's ladder stands: the path with the corrections at the target salt is refused at a tube's 5 M corners at −0.05 C/m², past the packing limit (NUM-18's NOTE on the trial). `fold`'s `bound` refuses a re-pin beyond it. Example 07 fails at three of its corners on the ladder, REV-7.15-1 to REV-7.15-3. No stored key or pin moved |
 
-### WP7.16 — The speed-up (AY3; AZ6; REV-60, REV-156, REV-171, REV-281, REV-282)
+### WP7.16 — The speed-up (AY3; AZ6; RUL-7.16-1 to RUL-7.16-3; REV-60, REV-156, REV-171, REV-281, REV-282)
 
-Each cost against a threshold its plan registers first: the assembly, the symbolic reuse, compiled forms and a
-threaded assembly, the direct solve at 10⁶ unknowns, which sets QR-07's seconds and gigabytes.
+[Planned](wp7.16-the-speed-up.md). Each cost against a limit its plan registers first, half, twice or a twentieth
+(RUL-7.16-1): the assembly, the symbolic reuse, compiled forms and a threaded assembly, on every core unless a count
+is set (RUL-7.16-3); the whole solve at 10⁶ unknowns, whose seconds and peak with a margin are QR-07's on the
+development container (RUL-7.16-2). PARDISO is not timed: its install was not allowed.
 
 ### WP7.17 — The close (BC8; RUL-P7.1-5, RUL-P7.1-7)
 
@@ -202,7 +204,7 @@ Each open decision resolved or carried; the report's numbers run again on its tr
 | 10 | The boundary conditions of unequal reservoirs | **Settled by the author, 4 December 2026**: each reservoir its own salt, between silver-chloride electrodes (RUL-7.10-1); the reversal potential searched and read from a sweep (RUL-7.10-2); the slope at the run's bias as the conductance (RUL-7.10-3) |
 | 11 | What AM2's "moves one of them" means, and the drift that stops the re-pin | **Settled by the author, 3 December 2026**: the term built behind a switch, off (RUL-7.09-1); measured on the five ClyA cases and example 02's charged pore (RUL-7.09-2); 10⁻³ for both (RUL-7.09-3) |
 | 12 | A pore shape's interface | **Settled by the author, 3 December 2026**: an outline or the whole drawing (RUL-7.08-1), its numbers keys of the pore (RUL-7.08-2); a charge form written in the case (RUL-7.08-3); one package (RUL-7.08-4) |
-| 13 | The names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run. The names after `Project` splits: **settled by the author, 3 December 2026**, six named parts and the old calls gone (RUL-7.07-1). A `raise` of a built-in class: **settled by the author, 1 December 2026**, classified now by one rule (RUL-7.02-1). A run above order 2: **settled by the author, 2 December 2026**, kept at ten points per cell and read exactly (RUL-7.04-1) |
+| 13 | The names after `Project` splits; the speed-up's thresholds; the trial's marks | Their packages' plans, before any run. The speed-up's thresholds: **settled by the author, 5 December 2026**, half, twice and a twentieth (RUL-7.16-1). The names after `Project` splits: **settled by the author, 3 December 2026**, six named parts and the old calls gone (RUL-7.07-1). A `raise` of a built-in class: **settled by the author, 1 December 2026**, classified now by one rule (RUL-7.02-1). A run above order 2: **settled by the author, 2 December 2026**, kept at ten points per cell and read exactly (RUL-7.04-1) |
 | 14 | A dependency update that moves a stored number | **Settled by the author, 1 December 2026**: recorded again within 10⁻³ of its pin, held beyond it (RUL-7.01-1, RUL-7.01-4) |
 | 15 | A solved field's name | **Settled by the author, 2 December 2026**: set in the physics model, by WP7.18 (RUL-7.05-4; RUL-P7.2-1), in the physics block of any case (RUL-7.18-1); a formula over two runs whose names differ is written in the first run's names (RUL-7.18-2) |
 
@@ -238,7 +240,7 @@ uv run just docs
 | WP7.12 | 1, 2 | VER-98 and VER-99, two manufactured solutions (RUL-7.12-2, RUL-7.12-3); the ledger's comparison and its guard over the cases (FR-45; RUL-7.12-1) |
 | WP7.13 | 1, 2 | VER-100: the observed order and the bar on VER-14, VER-18 and an exact current built for it, and the order on VER-17's idealised pore through the case path (RUL-7.13-2); the estimate's arithmetic and the sweep's ladders in Tier 1 |
 | WP7.14 | 1 | VER-88 (e), each message's counted rules on a synthetic package and on `src/nanopnp` (RUL-7.14-3); VER-62 |
-| WP7.16 | none new | Reviewed; VER-62 |
+| WP7.16 | none new | Reviewed; each cost against RUL-7.16-1's limits; VER-62's and VER-80's fourteen walks after the last fix; QR-07's whole solve (RUL-7.16-2) |
 | WP7.15 | 2 | The trial's corners (RUL-7.15-1); VER-62's five ladder walks and VER-80's two stabilisation guards within 10⁻⁶ on a full pass (RUL-7.15-2) |
 
 The push gate walks two of VER-62's seven; the other five and VER-80's seven carry `nightly` (BA14). WP7.01, WP7.09
