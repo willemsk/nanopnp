@@ -1,24 +1,23 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.15 and WP7.18 merged, WP7.16 planned and awaiting the
-plan's merge.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.15 and WP7.18 merged, WP7.16 built and awaiting its
+review.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The speed-up is planned. Each part of a solve now has a written limit, half, twice or a twentieth
-of its reference, set before anything is timed. The package times each part, keeps the solver's analysis of its
-matrix between steps, builds the equations on every core unless a count is set, and gives the requirement on a
-large solve seconds and gigabytes measured on the development machine, with a margin.
+**What changes.** The speed-up is built. A solve builds its equations on every core and keeps its solver's analysis
+between steps: a tube of sixteen thousand cells solves in two and a half minutes where it took four. The requirement
+on a large solve now reads 2,000 s and 9.6 GB on the development machine, from a timed run of a million unknowns;
+Intel's solver did the same solve in about half the time, with a quarter more memory, and stays an option.
 
-**Cost.** One carried session, three to four agent hours and about three machine hours of timed runs; your touches
-are the plan's merge and the package's.
+**Cost.** One carried session; the review and the merge remain.
 
-**What could go wrong.** A faster path could move a stored number: the fourteen check runs are run again and a change
-that moves one is undone. A part still over its limit becomes a review item. Intel's solver is not timed.
+**What could go wrong.** No stored number moved. One small cost on the 2WCD example, reducing its density map, stays
+over its limit and is the close's to place (REV-7.16-1).
 
-**Your call.** The plan's merge.
+**Your call.** The package's merge, after its review.
 
 ## Position
 
@@ -44,10 +43,9 @@ that moves one is undone. A part still over its limit becomes a review item. Int
   [the refusals reworded](wp7.14-the-refusals-reworded.md) (FR-35) and
   [the continuation trial](wp7.15-the-continuation-trial.md), whose miss leaves NUM-18's ladder standing
   (REV-7.15-1 to REV-7.15-3 open).
-- **WP7.16, the speed-up, is planned** ([its plan](wp7.16-the-speed-up.md);
-  [the rulings](../../../specification/history/wp7.16-the-speed-up.md), RUL-7.16-1 to RUL-7.16-4): the limits, QR-07's
-  whole solve on the development container, the assembly on every core unless a count is set, and PARDISO timed on
-  the whole solve through pip's `mkl`, REV-281 resolved in the package (RUL-7.16-4, at the build).
-- **Next:** `/np-plan wp 7.16 review`, the self-check run already; then the author merges the plan's pull request, and
-  `/np-carry wp 7.16` builds it on Opus 5.5 at high effort. WP7.17, the close, follows.
+- **WP7.16, the speed-up, is built** ([its plan](wp7.16-the-speed-up.md);
+  [the rulings](../../../specification/history/wp7.16-the-speed-up.md), RUL-7.16-1 to RUL-7.16-5): the assembly on
+  every core with the BLAS held to one thread, the held factorisation, QR-07's 2,000 s and 9.6 GB, PARDISO measured
+  (REV-281 fixed); REV-7.16-1 open.
+- **Next:** `/np-carry wp 7.16` ships it, Sonnet 5.5 at medium effort; then WP7.17, the close.
 - **Waiting on the author, later:** the paper's figure data (the close).

@@ -76,7 +76,7 @@ needed.
 | QR-04 | VER-11, VER-40 (the route disagreement as a resolution gate), VER-42 (the identity under a stabilisation mode) |
 | QR-05 | VAL-07, VAL-08, VAL-09 |
 | QR-06 | VER-39 (measured, recorded, not gated) |
-| QR-07 | None yet (§8.2 criterion 3) |
+| QR-07 | The speed-up harness's `whole` leg, `nanopnp.validation.speedup` (measured, recorded in `docs/project/speed-up.json`, not gated; WP7.16; RUL-7.16-2) |
 | QR-08 | VER-26 for manifest sufficiency; VER-34, VER-35 for QoI reproduction; VER-53 (a regenerated mesh's content hash against the recorded one); VER-89 (b) (a run record reads back equal, a NaN among its quantities, from WP7.03); VER-94 (e) (a reproduction reports an extension of another version and refuses one not installed, from WP7.08) |
 | QR-09 | VER-47 (the declared interpreter range agrees with §2.5); the wheel-only install itself is exercised by the §7.6 matrix, not asserted by a test |
 | QR-10 | None yet; observed by a person on v1.0's release candidate (§8.2.6 F5; §8.2.47 AW2) |
@@ -101,11 +101,11 @@ needed.
 | CON-13 | VER-43 in part (the server's self-test runs on ubuntu, macOS and Windows on every push to `main`, nightly and before a release, §7.6); VER-78 on ubuntu (the workbench in a headless Chromium) |
 | CON-14 | None yet |
 
-Coverage: 67 of the 87 requirements in §3 have a specified activity, QR-11 being withdrawn and not counted
-(§8.2.53 BC11); 20 are recorded as "none yet",
+Coverage: 68 of the 87 requirements in §3 have a specified activity, QR-11 being withdrawn and not counted
+(§8.2.53 BC11); 19 are recorded as "none yet",
 predominantly interface, portability, licensing and documentation requirements whose demonstration
-is by inspection rather than by test. QR-07 is counted as "none yet", its entry
-naming §8.2 criterion 3 as the measurement it is still waiting for rather than as one it has. VER-61 and VER-62 verify Phase 4's gate (§8.1; §8.2.7 G1 and G10), VER-69 that the user-testing sessions still run as written, VER-72 the import guard, rather than a requirement
+is by inspection rather than by test. QR-07 is demonstrated by a measurement, the speed-up harness's whole solve,
+recorded and not gated, as QR-06 is by VER-39 (WP7.16; RUL-7.16-2). VER-61 and VER-62 verify Phase 4's gate (§8.1; §8.2.7 G1 and G10), VER-69 that the user-testing sessions still run as written, VER-72 the import guard, rather than a requirement
 of §3, so they leave the count unchanged. VER-76 checks the published case schema against the fields the editors walk and leaves it unchanged. VER-78 checks the workbench's screens and its server's contract under IF-09 and leaves the count unchanged. VER-79 checks the written architecture and decisions against the tree and leaves it unchanged. VER-80 verifies Phase 6's gate (§8.1; §8.2.53 BC3, BC4), not a requirement of §3, and leaves the count unchanged. VER-63, VER-67, VER-68, VER-73, VER-74 and VER-75 are withdrawn (§8.2.11 L2, L3; §8.2.13 N3).
 
 ---
