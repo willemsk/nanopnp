@@ -100,6 +100,9 @@ BUILTIN_RAISES: dict[str, str] = {
     "geometry/profile.py:_check_simple: ValueError": _LOOP_HELPER,
     "io/case_paths.py:_collect_leaves: NotImplementedError": _UNWALKABLE,
     "io/case_paths.py:_walk_fields: NotImplementedError": _UNWALKABLE,
+    "io/keying.py:_walk: TypeError": "the schema's author marked a field keyed when set with no "
+    "default, under a list or a mapping, or inside another marked field, which no case or caller "
+    "gives",
     "physics/coupled.py:_hoop_of_test: RuntimeError": "the assembler closed the hoop slot of a "
     "geometry without a radial direction, a programmer's broken wiring that no case or caller "
     "value reaches",
