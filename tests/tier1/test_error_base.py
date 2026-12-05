@@ -7,6 +7,7 @@ from pathlib import Path
 from nanopnp.io.case_paths import case_fields
 from nanopnp.validation.errors import (
     BUILTIN_RAISES,
+    STYLE_EXEMPT,
     case_path_findings,
     class_findings,
     raise_findings,
@@ -409,3 +410,10 @@ def test_ver88_every_raise_of_the_package_names_its_class_or_is_listed() -> None
 def test_ver88_every_raise_naming_a_case_path_passes_it() -> None:
     found = case_path_findings([field.path for field in case_fields()], PACKAGE)
     assert not found, "\n".join(str(f) for f in found)
+
+
+def test_ver88_every_message_of_the_package_holds_the_counted_rules() -> None:
+    found = text_findings(PACKAGE)
+    assert not found.violations, "\n".join(str(f) for f in found.violations)
+    assert not found.stale
+    assert all(reason.strip() for reason in STYLE_EXEMPT.values())
