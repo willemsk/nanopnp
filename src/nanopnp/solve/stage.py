@@ -90,8 +90,8 @@ def _field_norms(solution: ModelSolution, measures: Measures) -> dict[str, dict[
             )
             if not squared >= 0.0:
                 raise ComputedValueError(
-                    f"the squared {what} of {name} integrates to {squared:.3e} < 0: the r weight "
-                    "is negative somewhere, so the mesh crosses the axis"
+                    f"The squared {what} of {name} integrates to {squared:.3e} < 0. The r weight "
+                    "is negative somewhere, so the mesh crosses the axis."
                 )
             return math.sqrt(squared)
 
@@ -321,7 +321,7 @@ class SolveStage:
             BadZipFile,
         ) as error:
             logger.warning(
-                "warm start from %s refused, climbing the ladder cold: %s",
+                "The warm start from %s is refused, and the ladder climbs cold: %s",
                 self._warm_start.short_hash,
                 error,
             )

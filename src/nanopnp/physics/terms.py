@@ -196,8 +196,8 @@ def written(
     unknown = set(constant) - set(CORRECTED)
     if unknown:
         raise UnknownNameError(
-            f"no corrected property {', '.join(sorted(unknown))}; the properties are "
-            f"{', '.join(CORRECTED)}"
+            f"There is no corrected property {', '.join(sorted(unknown))}. The properties are "
+            f"{', '.join(CORRECTED)}."
         )
     every = list(terms)
     kept = [term for term in every if in_force(term) and held_by(term.name, constant) is None]

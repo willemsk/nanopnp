@@ -45,9 +45,9 @@ def test_num13_a_ladder_result_refuses_a_model_that_records_no_mode(key: str) ->
     with pytest.raises(InvalidValueError) as raised:
         getattr(result, key)
     assert str(raised.value) == (
-        f"model 'probe' records no {key} in its provenance; every model names its "
-        "stabilisation mode, that mode's parameters and their provenance, 'none' where it "
-        "assembles no transport term (NUM-13, section 5.3.3)"
+        f"The model 'probe' records no {key} in its provenance. Every model names its "
+        "stabilisation mode, that mode's parameters and their provenance. The mode is "
+        "'none' where it assembles no transport term (NUM-13, section 5.3.3)."
     )
 
 
@@ -66,5 +66,5 @@ def test_num13_a_ladder_result_refuses_a_mapping_recorded_as_something_else(key:
     with pytest.raises(InvalidValueError) as raised:
         getattr(result, key)
     assert str(raised.value) == (
-        f"model 'probe' records {key} as str, not a mapping (NUM-13, section 5.3.3)"
+        f"The model 'probe' records {key} as str, not a mapping (NUM-13, section 5.3.3)."
     )

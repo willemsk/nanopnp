@@ -183,7 +183,7 @@ def _display(name: str) -> Term:
     for term in EPNP_NS_TERMS:
         if term.name == name:
             return term
-    raise UnknownNameError(f"no display term {name!r} in EPNP_NS_TERMS")
+    raise UnknownNameError(f"EPNP_NS_TERMS holds no display term {name!r}.")
 
 
 _NERNST_PLANCK = "Nernst\N{EN DASH}Planck"
@@ -305,7 +305,7 @@ def term(name: str) -> KernelTerm:
         if each.name == name:
             return each
     known = ", ".join(each.name for each in COUPLED_TERMS)
-    raise UnknownNameError(f"no coupled term {name!r}; the terms are {known}")
+    raise UnknownNameError(f"There is no coupled term {name!r}. The terms are {known}.")
 
 
 def variant(
@@ -324,7 +324,7 @@ def variant(
     verified = dict(cases or {})
     unknown = (set(without) | set(shown) | set(verified)) - {each.name for each in terms}
     if unknown:
-        raise UnknownNameError(f"no term {', '.join(sorted(unknown))} in the list to vary")
+        raise UnknownNameError(f"The list to vary holds no term {', '.join(sorted(unknown))}.")
     return tuple(
         _rebuilt(each, shown.get(each.name), verified.get(each.name))
         for each in terms

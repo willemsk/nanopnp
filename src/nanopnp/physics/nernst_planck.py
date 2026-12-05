@@ -140,9 +140,9 @@ def excess_potential_gradient(
     """
     if variables.logarithmic:
         raise UnsupportedCaseSection(
-            "the dielectric-decrement term is not implemented for the NUM-02 log branch: "
-            "d(eps~_r)/d(c~_i) would come back as the derivative in w_i and be wrong by a "
-            "factor c~_i"
+            "The dielectric-decrement term is not implemented for the log branch (NUM-02). "
+            "There, d(eps~_r)/d(c~_i) comes back as the derivative in w_i, wrong by a "
+            "factor c~_i."
         )
     field = ops.grad(potential)
     sensitivity = coefficients.permittivity_sensitivity(species)

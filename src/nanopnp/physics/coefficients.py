@@ -62,17 +62,17 @@ class NondimensionalCoefficients:
     def __post_init__(self) -> None:
         if self.scales.length_nm != MESH_LENGTH_UNIT_NM:
             raise InvalidValueError(
-                f"the reference length is {self.scales.length_nm} nm but the mesh is built in "
-                f"{MESH_LENGTH_UNIT_NM} nm units; every gradient in the weak forms would be wrong "
-                "by that ratio with no diagnostic. Build the scales with mesh_unit_scales()"
+                f"The reference length is {self.scales.length_nm} nm, but the mesh is built in "
+                f"{MESH_LENGTH_UNIT_NM} nm units. Every gradient in the weak forms is then wrong "
+                "by that ratio with no diagnostic. Build the scales with mesh_unit_scales()."
             )
         missing = [
             ion.name for ion in self.electrolyte.species if ion.name not in self.concentrations
         ]
         if missing:
             raise InvalidValueError(
-                f"no concentration expression for {', '.join(missing)}; the electrolyte solves for "
-                f"{', '.join(ion.name for ion in self.electrolyte.species)}"
+                f"There is no concentration expression for {', '.join(missing)}. The electrolyte "
+                f"solves for {', '.join(ion.name for ion in self.electrolyte.species)}."
             )
         # Built once: the driver enters every corrected property, and rebuilding
         # the expression per property would multiply the size of the symbolic

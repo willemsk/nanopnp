@@ -345,7 +345,7 @@ def test_ver56_a_model_whose_list_is_not_its_declaration_is_refused() -> None:
     others = registry.declaration("epnp-ns").kernel_terms
     with (
         registered("mislisted", registry.coupled_builder("mislisted", others), declared),
-        pytest.raises(InvalidValueError, match="its declaration lists"),
+        pytest.raises(InvalidValueError, match="Its declaration lists"),
     ):
         registry.create("mislisted")
     twice = (*declared.kernel_terms, declared.kernel_terms[0])

@@ -414,7 +414,7 @@ def _check_descriptor_keys(
             error,
             f"{path} carries a descriptor this version cannot gate: "
             f"missing {missing or 'nothing'}, unexpected {extra or 'nothing'}. "
-            "A changed payload contract is a changed artefact schema version (section 5.3.2)",
+            "A changed payload contract is a changed artefact schema version (section 5.3.2).",
         )
 
 
@@ -464,9 +464,9 @@ def save(
         if vector is None:
             raise StateMismatchError(
                 f"{resolved.name!r} activates a wall correction that evaluates d, but the "
-                "solution carries no discrete distance field to store; restoring it would "
-                "reassemble the residual against a saturated constant and give a different "
-                "operator (section 5.3.2 NOTE)"
+                "solution carries no discrete distance field to store. A restored solution then "
+                "reassembles the residual against a saturated constant, a different operator "
+                "(section 5.3.2 NOTE)."
             )
         coefficients = np.asarray(vector.FV().NumPy(), dtype=np.float64)
         arrays[WALL_DISTANCE_ENTRY] = coefficients
@@ -497,7 +497,7 @@ def _load_descriptor(path: Path, data: Mapping[str, Any]) -> dict[str, Any]:
     if DESCRIPTOR_ENTRY not in data:
         raise StateMismatchError(
             f"{path} carries no {DESCRIPTOR_ENTRY!r} entry, so there is nothing to check it "
-            "against; it is not a nanopnp/solution/v0.5 payload"
+            "against. It is not a nanopnp/solution/v0.5 payload."
         )
     try:
         stored = json.loads(str(data[DESCRIPTOR_ENTRY]))
@@ -505,7 +505,7 @@ def _load_descriptor(path: Path, data: Mapping[str, Any]) -> dict[str, Any]:
         raise StateMismatchError(f"{path} carries an unreadable descriptor: {error}") from error
     if not isinstance(stored, dict):
         raise StateMismatchError(
-            f"{path} carries a descriptor that is a {type(stored).__name__}, not an object"
+            f"{path} carries a descriptor that is a {type(stored).__name__}, not an object."
         )
     return dict(stored)
 
@@ -526,14 +526,14 @@ def _restore_distance(
     if WALL_DISTANCE_ENTRY not in data:
         raise StateMismatchError(
             f"{path} carries no {WALL_DISTANCE_ENTRY!r} vector, but this case activates a wall "
-            "correction that evaluates d"
+            "correction that evaluates d."
         )
     space = ngs.H1(mesh, order=order, dirichlet=resolved.wall_distance_sources)
     coefficients = np.asarray(data[WALL_DISTANCE_ENTRY], dtype=np.float64)
     if coefficients.size != space.ndof:
         raise StateMismatchError(
             f"{path} carries a distance field of {coefficients.size} coefficients, but this "
-            f"case builds a space of {space.ndof} on its mesh"
+            f"case builds a space of {space.ndof} on its mesh."
         )
     field = ngs.GridFunction(space, name="wall_distance")
     field.vec.FV().NumPy()[:] = coefficients
@@ -552,7 +552,7 @@ def _load_state(
         entry = f"{FIELD_PREFIX}{declared.name}"
         if entry not in data:
             present = ", ".join(sorted(str(name) for name in data)) or "nothing"
-            raise StateMismatchError(f"{path} carries no {entry!r} array; it holds {present}")
+            raise StateMismatchError(f"{path} carries no {entry!r} array. It holds {present}.")
         coefficients = np.asarray(data[entry], dtype=np.float64)
         target = vector.FV().NumPy()
         if coefficients.size != target.size:
@@ -595,15 +595,15 @@ def warm_start_payload(artefact: Artefact) -> Path:
     """Return the state file of a neighbour's solve artefact; WarmStartError otherwise."""
     if artefact.schema != SOLUTION_SCHEMA:
         raise WarmStartError(
-            f"a warm start needs a {SOLUTION_SCHEMA} artefact; {artefact.short_hash} is "
-            f"{artefact.schema!r}, whose payload contract is a different one"
+            f"A warm start needs a {SOLUTION_SCHEMA} artefact. {artefact.short_hash} is "
+            f"{artefact.schema!r}, whose payload contract is a different one."
         )
     path = artefact.payload.get(STATE_KEY)
     if path is None:
         present = ", ".join(sorted(artefact.payload)) or "nothing"
         raise WarmStartError(
             f"{SOLUTION_SCHEMA} artefact {artefact.short_hash} carries no {STATE_KEY!r} "
-            f"payload; it holds {present}"
+            f"payload. It holds {present}."
         )
     return Path(path)
 
@@ -667,9 +667,9 @@ def _gate_space(stored: Mapping[str, Any], expected: Mapping[str, Any], path: Pa
         found, wanted = _leaf_at(stored, key), _leaf_at(expected, key)
         if found != wanted:
             raise WarmStartError(
-                f"{path} cannot warm-start this run: it was produced with a different {key}, so "
-                f"its coefficients are a function on another space and mean nothing on this "
-                f"one:\n"
+                f"{path} cannot warm-start this run. It was produced with a different {key}. "
+                "Its coefficients are a function on another space and mean nothing on this "
+                "one.\n"
                 f"  stored:   {json.dumps(found, sort_keys=True)}\n"
                 f"  this run: {json.dumps(wanted, sort_keys=True)}"
             )

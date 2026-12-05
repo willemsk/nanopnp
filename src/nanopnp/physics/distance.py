@@ -58,8 +58,8 @@ def wall_distance(
     if not floor > 0.0:
         raise InvalidValueError(
             f"diffusion_length_nm = {scale} nm is too small for max_distance_nm = "
-            f"{max_distance_nm} nm: exp(-{max_distance_nm / scale:.0f}) underflows to zero, the "
-            "lower clamp becomes a no-op and log(0) would return an infinite distance"
+            f"{max_distance_nm} nm. exp(-{max_distance_nm / scale:.0f}) underflows to zero. "
+            "The lower clamp becomes a no-op, and log(0) returns an infinite distance."
         )
     clamped = ngs.IfPos(decayed - floor, ngs.IfPos(decayed - 1.0, 1.0, decayed), floor)
     distance = ngs.GridFunction(space, name="wall_distance")
@@ -101,8 +101,8 @@ def mollify(
         if still_free.NumSet() != 0:
             raise InvalidValueError(
                 f"{still_free.NumSet()} degrees of freedom on {sources!r} are free in this "
-                "field's space; build it with dirichlet=sources, or the smoothing pass will "
-                "not hold the boundary at zero"
+                "field's space. The smoothing pass then does not hold the boundary at zero. "
+                "Build the space with dirichlet=sources."
             )
         smoothed.Set(ngs.CF(0.0), definedon=mesh.Boundaries(sources))
 

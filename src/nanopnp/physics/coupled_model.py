@@ -119,9 +119,9 @@ class CoupledModel:
         if self.stabilisation not in STABILISATIONS.names():
             known = ", ".join(STABILISATIONS.names())
             raise InvalidValueError(
-                f"stabilisation {self.stabilisation!r} is not a registered mode; the available "
-                f"modes are {known}. Recording a mode the solver does not apply would make the "
-                "FR-25 manifest describe a run that never happened",
+                f"The stabilisation {self.stabilisation!r} is not a registered mode. The available "
+                f"modes are {known}. A recorded mode that the solver does not apply makes the "
+                "manifest describe a run that never happened (FR-25).",
                 case_paths=("numerics.stabilisation",),
             )
         if self.flow:
@@ -133,11 +133,11 @@ class CoupledModel:
             if problem is not None:
                 raise InvalidValueError(problem)
         if self.pressure_constraint and not self.flow:
-            raise InvalidValueError("pressure_constraint has no meaning without a flow block")
+            raise InvalidValueError("pressure_constraint has no meaning without a flow block.")
         refused = conflicts(self.switch_values())
         if refused:
             raise InvalidValueError(
-                "; ".join(str(conflict) for conflict in refused),
+                " ".join(f"{conflict}." for conflict in refused),
                 case_paths=tuple(
                     dict.fromkeys(
                         switch(name).path
@@ -152,8 +152,8 @@ class CoupledModel:
             if getattr(self, record.name) and missing:
                 raise InvalidValueError(
                     f"{record.path} is true, but {self.name!r} lists no term "
-                    f"{', '.join(map(repr, missing))}; the manifest would record a deviation "
-                    "the run never assembled",
+                    f"{', '.join(map(repr, missing))}. The manifest then records a deviation "
+                    "that the run never assembled.",
                     case_paths=(record.path,),
                 )
 
@@ -458,26 +458,26 @@ class CoupledModel:
         _reject_unknown(kwargs, f"{self.name!r}.residual_form")
         if measures.element_order != self.order:
             raise InvalidValueError(
-                f"measures.element_order is {measures.element_order} but the model is order "
-                f"{self.order}; the NUM-07 quadrature bonus is computed from the element order, "
-                "so a mismatch under-integrates the 1/r forms it exists to protect"
+                f"measures.element_order is {measures.element_order}, but the model is order "
+                f"{self.order}. The quadrature bonus is computed from the element order (NUM-07). "
+                "A mismatch under-integrates the 1/r forms that the bonus protects."
             )
         trials = self._split(list(space.TrialFunction()))
         sources = dict(sources or {})
         unknown = set(sources) - set(trials)
         if unknown:
             raise InvalidValueError(
-                f"sources name fields {', '.join(sorted(unknown))} that {self.name!r} does not "
-                f"solve for; it solves {', '.join(trials)}"
+                f"The sources name fields {', '.join(sorted(unknown))} that {self.name!r} does "
+                f"not solve for. It solves {', '.join(trials)}."
             )
         stabilisation = self.stabilisation_model
         if stabilisation.terms and state is None:
             raise InvalidValueError(
-                f"the {stabilisation.name!r} stabilisation assembles "
+                f"The {stabilisation.name!r} stabilisation assembles "
                 f"{', '.join(stabilisation.terms)} and needs the solve state to evaluate its "
-                "parameters at the iterate; pass state=. Building them from the trial functions "
-                "instead would put max(0, .) and 1/||grad c~|| into the Jacobian, which the "
-                "NUM-16 damping policy is not tuned for"
+                "parameters at the iterate. Built from the trial functions instead, they put "
+                "max(0, .) and 1/||grad c~|| into the Jacobian. The damping policy is not tuned "
+                "for that (NUM-16). Pass state=."
             )
         if fixed_charge is not None:
             _check_fixed_charge(fixed_charge)
@@ -516,14 +516,14 @@ class CoupledModel:
             return True
         display = term.display
         if display is None:
-            raise InvalidValueError(f"the term {term.name!r} has no display record and no rule")
+            raise InvalidValueError(f"The term {term.name!r} has no display record and no rule.")
         if not in_force(display.name, self.switch_values()):
             return False
         if display.correction is None:
             return True
         if display.correction != _STERIC_LEAF:
             raise InvalidValueError(
-                f"no switch of {self.name!r} reads the leaf {display.correction!r}"
+                f"No switch of {self.name!r} reads the leaf {display.correction!r}."
             )
         return self.steric
 
