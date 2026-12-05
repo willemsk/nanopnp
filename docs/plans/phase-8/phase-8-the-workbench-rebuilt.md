@@ -1,7 +1,7 @@
 # Phase 8 (The workbench rebuilt): the kit the author ruled, tried on its hardest view before anything is built on it
 
 **Status: in progress. Delivered: WP8.01. Amended on 5 December 2026 for the author's ruling on the kit. WP8.01, the
-kit's trial, was planned in full; WP8.02 on a miss alone; the rest provisional, for a later `/np-plan amend 8`. Written
+kit's trial, was planned in full; WP8.02 on a miss alone, which C2's and K4's misses call for; the rest provisional, for a later `/np-plan amend 8`. Written
 by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
 Release: v0.9 (`v0.9.0`).**
 
@@ -86,12 +86,14 @@ unmerged from Phase 7's stream.
 
 | Package | Live |
 |---|---|
-| [WP8.01](wp8.01-the-kits-trial.md), the kit's trial (QR-16; BC13; REV-284, REV-287; RUL-P8.1-3 to RUL-P8.1-6; RUL-P8.2-9 to RUL-P8.2-13; RUL-8.01-1, RUL-8.01-2), 5 December 2026 | [The report](../../design/trial/report.md): fourteen marks pass, C2 misses on the zoom (RUL-P8.2-12: WP8.02 and WB-57), K4 misses by its text on `mesh3d` alone (REV-8.01-2), K8 is the author's verdict. Item 12 runs at the ship, after it. The measures stay in `.claude/scripts/gui/`; [the plugin interface](../../design/trial/plugin-interface.md) as built. A frozen page for the author is named within the artifact host's limits (REV-8.01-1) |
+| [WP8.01](wp8.01-the-kits-trial.md), the kit's trial (QR-16; BC13; REV-284, REV-287; RUL-P8.1-3 to RUL-P8.1-6; RUL-P8.2-9 to RUL-P8.2-13; RUL-8.01-1, RUL-8.01-2), 5 December 2026 | [The report](../../design/trial/report.md): fifteen marks pass, K8 on the author's verdict ([the record](../../design/reviews/2026-12-05-trial.md)); C2 misses on the zoom (RUL-P8.2-12: WP8.02 and WB-57); K4 misses on `mesh3d` alone, as the author ruled, its fix with WP8.02 (REV-8.01-2). REV-284 and REV-287 fixed. The measures stay in `.claude/scripts/gui/`; [the plugin interface](../../design/trial/plugin-interface.md) as built; the trial's screen left the tree, its last commit `2da6e04d`. The verdict's change note is REV-273's points 5 and 6, for the tree's design round. A frozen page for the author is named within the artifact host's limits (REV-8.01-1) |
 
 ### WP8.02 — The alternative, measured (provisional; on a miss alone; RUL-P8.2-12)
 
-The part that missed, swapped and measured by WP8.01's scripts, as *On a miss* says, and the author rules. It
-waits on WP8.01's report; with every mark passed it is not built.
+The part that missed, swapped and measured by WP8.01's scripts, as *On a miss* says, and the author rules. WP8.01's
+report has C2 missing on the map's zoom, so it is built: the map drawn by vtk.js or a canvas of the project's own,
+and the author rules WB-57. K4's miss on the `mesh3d` route is settled with it, by that renderer or the route
+dropped (REV-8.01-2).
 
 ### Provisional, for `/np-plan amend 8`
 
