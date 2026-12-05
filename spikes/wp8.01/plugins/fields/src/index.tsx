@@ -1,11 +1,13 @@
-// The fields plugin: the (r, z) map and the cut line, written with React (its own copy) and drawn by
-// Plotly through plots.ts. It knows the host only through WorkbenchApi.
+// The fields plugin: the (r, z) map by three routes (routes.ts) and the cut line, written with React
+// (its own copy) and drawn by Plotly. It knows the host only through WorkbenchApi. Every value it shows
+// is the server's: a probe asks the server, which reads the solved field by its cell's basis (D5).
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
-import type { CutData, MapData, Tree } from "./shared/api";
-import { plotCut, plotMap, purgePlot, resizePlot, SCALES, type Scale } from "./shared/plots";
+import type { CutData, Probe, Tree } from "./shared/api";
+import { plotCut, purgePlot, resizePlot, SCALES, type Scale } from "./shared/plots";
 import type { Plugin, ViewContext, WorkbenchApi } from "./shared/workbench-api";
+import { drawMap, LAYERS, markMap, moveMap, prepare, ROUTES, shownRange, type Layer, type Marks, type Point, type Prepared, type Range, type Route } from "./routes";
 import "./fields.css";
 
 let wb: WorkbenchApi;
@@ -16,69 +18,297 @@ const find = (ctx: { run: string; quantity: string }) => {
   return { run, quantity: run?.quantities.find((q) => q.id === ctx.quantity) };
 };
 
-/**
- * Draws into one element, one draw at a time, and only when the element has a size: a draw asked for
- * while the view is hidden waits for the host's resize().
- */
-function painter(element: HTMLElement, viewId: string) {
-  let pending: (() => Promise<void>) | null = null;
-  let queue = Promise.resolve();
-  const flush = () => {
-    if (!pending || element.offsetWidth === 0) return;
-    const draw = pending;
-    pending = null;
-    queue = queue.then(draw).then(() => wb.drawn(viewId), (error) => console.error(`${viewId}: draw failed`, error));
-  };
-  return {
-    draw(fn: () => Promise<void>) {
-      pending = fn;
-      flush();
-    },
-    resize() {
-      if (pending) flush();
-      else resizePlot(element);
-    },
-  };
+const ROUTE_NAMES: Record<Route, string> = { heatmap: "Raster", contour: "Filled contours", mesh3d: "Triangles" };
+const PAN = 0.1, ZOOM = 0.8, NUDGE = 0.02;
+
+/** One open map: its look, the range shown, the marks, and the draws, one at a time, in order. */
+class MapView {
+  route: Route = "heatmap";
+  layers: Layer[] = [...LAYERS];
+  scale: Scale = "Viridis";
+  range: Range;
+  marks: Marks;
+  probes: Probe[] = [];
+  prepared: Prepared | null = null;
+  private queue = Promise.resolve();
+  private scheduled = false;
+  private full = true;
+  private parts = new Set<"move" | "mark">();
+  private listeners = new Set<() => void>();
+  private version = 0;
+
+  constructor(readonly element: HTMLElement, readonly ctx: ViewContext, readonly label: string, readonly unit: string) {
+    this.range = { r: [...tree.window.r], z: [...tree.window.z] };
+    this.marks = { cutZ: wb.state.cut(ctx.run), probes: [], crosshair: null };
+  }
+
+  /** For React: a number that changes whenever something the head shows changes. */
+  subscribe = (listener: () => void) => (this.listeners.add(listener), () => void this.listeners.delete(listener));
+  snapshot = () => this.version;
+  private changed(): void {
+    this.version++;
+    this.listeners.forEach((listener) => listener());
+  }
+
+  request(kind: "full" | "move" | "mark"): void {
+    if (kind === "full") this.full = true;
+    else this.parts.add(kind);
+    this.flush();
+  }
+
+  /** Draw what was asked, once the data is in and the element has a size; the host's resize() calls it again. */
+  flush(): void {
+    if (this.scheduled || !this.prepared || this.element.offsetWidth === 0) return;
+    if (!this.full && this.parts.size === 0) return;
+    this.scheduled = true;
+    this.queue = this.queue
+      .then(async () => {
+        this.scheduled = false;
+        const full = this.full, parts = new Set(this.parts);
+        this.full = false;
+        this.parts.clear();
+        if (full) await drawMap(this.element, this.prepared!, this.look(), this.range, this.marks);
+        else {
+          if (parts.has("move")) await moveMap(this.element, this.route, this.range);
+          if (parts.has("mark")) await markMap(this.element, this.route, this.marks);
+        }
+        if (this.route !== "mesh3d") this.range = shownRange(this.element, this.route);
+        wb.drawn(this.ctx.id);
+        this.changed();
+      })
+      .catch((error) => console.error(`${this.ctx.id}: draw failed`, error));
+  }
+
+  look() {
+    return { route: this.route, layers: this.layers, scale: this.scale, label: this.label, unit: this.unit };
+  }
+
+  setRoute(route: Route): void {
+    if (!ROUTES.includes(route)) throw new Error(`no route ${route}; the routes are ${ROUTES.join(", ")}`);
+    this.route = route;
+    this.request("full");
+    this.changed();
+  }
+  setLayer(layer: Layer, shown: boolean): void {
+    this.layers = LAYERS.filter((l) => (l === layer ? shown : this.layers.includes(l)));
+    this.request("full");
+  }
+  setScale(scale: Scale): void {
+    this.scale = scale;
+    this.request("full");
+  }
+
+  pan(dr: number, dz: number): void {
+    const { r, z } = this.range, sr = (r[1] - r[0]) * PAN * dr, sz = (z[1] - z[0]) * PAN * dz;
+    this.range = { r: [r[0] + sr, r[1] + sr], z: [z[0] + sz, z[1] + sz] };
+    this.request("move");
+  }
+  zoom(factor: number): void {
+    const { r, z } = this.range, cr = (r[0] + r[1]) / 2, cz = (z[0] + z[1]) / 2;
+    const hr = ((r[1] - r[0]) / 2) * factor, hz = ((z[1] - z[0]) / 2) * factor;
+    this.range = { r: [cr - hr, cr + hr], z: [cz - hz, cz + hz] };
+    this.request("move");
+  }
+
+  /** The crosshair: shown at the range's centre, moved by the arrows, placed by Enter. */
+  aim(point: Point | null): void {
+    this.marks = { ...this.marks, crosshair: point };
+    this.request("mark");
+    this.changed();
+  }
+  nudge(dr: number, dz: number): void {
+    const at = this.marks.crosshair;
+    if (!at) return;
+    const { r, z } = this.range;
+    this.aim({ r: Math.max(0, at.r + (r[1] - r[0]) * NUDGE * dr), z: at.z + (z[1] - z[0]) * NUDGE * dz });
+  }
+
+  /** Ask the server for the value at a point and show it: the float64 it returns, unchanged. */
+  async place(point: Point): Promise<Probe> {
+    const probe = await wb.data.probe(this.ctx.run, this.ctx.quantity, point.r, point.z);
+    this.probes = [...this.probes, probe];
+    this.marks = { ...this.marks, probes: [...this.marks.probes, point] };
+    this.request("mark");
+    this.changed();
+    return probe;
+  }
+
+  cut(z: number): void {
+    this.marks = { ...this.marks, cutZ: z };
+    this.request("mark");
+  }
+
+  probe(): Record<string, unknown> {
+    return {
+      route: this.route,
+      layers: this.prepared ? [...this.layers] : [],
+      triangles: this.prepared ? this.prepared.data.mesh.triangles.length / 3 : 0,
+      range: shownRange(this.element, this.route),
+      probes: this.probes.map(({ r, z, value, unit }) => ({ r, z, value, unit })),
+    };
+  }
+}
+
+const maps = new Map<string, MapView>();
+
+function activeMap(): MapView {
+  const view = wb.views.active();
+  const map = view && maps.get(view.id);
+  if (!map) throw new Error("the active view is not a map");
+  return map;
 }
 
 function useTopic<T>(topic: "cut" | "theme", read: () => T): T {
   return useSyncExternalStore((listener) => wb.state.on(topic, listener), read);
 }
 
-function FieldView({ ctx, link }: { ctx: ViewContext; link: { resize: () => void } }) {
-  const plot = useRef<HTMLDivElement>(null);
-  const paint = useRef<ReturnType<typeof painter>>(null);
+const fmt = (x: number) => (Math.abs(x) < 1e-3 && x !== 0 ? x.toExponential(5) : x.toPrecision(6));
+
+function MapHead({ map, ctx, runLabel }: { map: MapView; ctx: ViewContext; runLabel: string }) {
+  useSyncExternalStore(map.subscribe, map.snapshot);
   const z = useTopic("cut", () => wb.state.cut(ctx.run));
-  const theme = useTopic("theme", () => wb.state.theme());
-  const [scale, setScale] = useState<Scale>("Viridis");
-  const [contours, setContours] = useState(true);
-  const [map, setMap] = useState<MapData | null>(null);
-  const [cut, setCut] = useState<CutData | null>(null);
+  const last = map.probes.at(-1);
+  return (
+    <>
+      <div className="fields-head">
+        <span className="fields-title">
+          {map.label} <span className="fields-muted">{runLabel}</span>
+        </span>
+        <span className="fields-muted">cut at z = {z}{" "}nm</span>
+        <span className="fields-spacer" />
+        <label className="fields-select">
+          Route{" "}
+          <select value={map.route} onChange={(e) => map.setRoute(e.target.value as Route)}>
+            {ROUTES.map((r) => (
+              <option key={r} value={r}>{ROUTE_NAMES[r]}</option>
+            ))}
+          </select>
+        </label>
+        <fieldset className="fields-layers">
+          <legend className="sr-only">Layers</legend>
+          {LAYERS.map((layer) => (
+            <label key={layer} className="fields-check">
+              <input type="checkbox" checked={map.layers.includes(layer)} onChange={(e) => map.setLayer(layer, e.target.checked)} /> {layer[0].toUpperCase() + layer.slice(1)}
+            </label>
+          ))}
+        </fieldset>
+        <label className="fields-select">
+          Colour map{" "}
+          <select value={map.scale} onChange={(e) => map.setScale(e.target.value as Scale)}>
+            {SCALES.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="fields-readout" aria-live="polite">
+        {last
+          ? `Probe ${map.probes.length} at r = ${last.r.toFixed(3)} nm, z = ${last.z.toFixed(3)} nm: ${map.label} = ${last.value === null ? "outside its domain" : `${fmt(last.value)} ${last.unit}`}. `
+          : "No probe placed. "}
+        {map.marks.crosshair
+          ? `Crosshair at r = ${map.marks.crosshair.r.toFixed(3)} nm, z = ${map.marks.crosshair.z.toFixed(3)} nm: arrows move it, Enter places a probe, Escape leaves.`
+          : "In the map: arrows pan, + and − zoom, P shows a crosshair."}
+      </p>
+    </>
+  );
+}
+
+function MapPane({ ctx, link }: { ctx: ViewContext; link: { resize: () => void; probe: () => Record<string, unknown> } }) {
+  const plot = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<MapView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const theme = useTopic("theme", () => wb.state.theme());
   const { run, quantity } = find(ctx);
   const label = quantity?.label ?? ctx.quantity;
 
   useEffect(() => {
     const element = plot.current!;
-    paint.current = painter(element, ctx.id);
-    link.resize = () => paint.current?.resize();
+    const view = new MapView(element, ctx, label, quantity?.unit ?? "");
+    maps.set(ctx.id, view);
+    link.resize = () => (resizePlot(element), view.flush());
+    link.probe = () => view.probe();
+    setMap(view);
+    Promise.all([wb.data.mesh(ctx.run, ctx.quantity), wb.data.raster(ctx.run, ctx.quantity), wb.data.outline(ctx.run)]).then(
+      ([mesh, raster, outline]) => {
+        view.prepared = prepare({ mesh, raster, outline });
+        view.request("full");
+      },
+      (e) => setError(e.message),
+    );
+    const stopCut = wb.state.on("cut", () => view.cut(wb.state.cut(ctx.run)));
+    const relayout = () => view.route !== "mesh3d" && (view.range = shownRange(element, view.route));
+    element.addEventListener("plotly_relayout", relayout);
+    return () => {
+      stopCut();
+      maps.delete(ctx.id);
+      purgePlot(element);
+    };
+  }, []);
+  useEffect(() => map?.request("full"), [theme]);
+
+  function onKey(event: React.KeyboardEvent) {
+    if (!map) return;
+    const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+    const step = event.shiftKey ? 10 : 1;
+    if (event.key in arrows) {
+      const [dr, dz] = arrows[event.key];
+      if (map.marks.crosshair) map.nudge(dr * step, dz * step);
+      else map.pan(dr, dz);
+    } else if (event.key === "+" || event.key === "=") map.zoom(ZOOM);
+    else if (event.key === "-") map.zoom(1 / ZOOM);
+    else if (event.key === "p" || event.key === "P") map.aim(map.marks.crosshair ? null : centre(map.range));
+    else if (event.key === "Enter" && map.marks.crosshair) void map.place(map.marks.crosshair);
+    else if (event.key === "Escape" && map.marks.crosshair) map.aim(null);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  const help = `fields-help-${ctx.id.replace(/\W/g, "_")}`;
+  return (
+    <div className="fields-view">
+      {map && <MapHead map={map} ctx={ctx} runLabel={run?.label ?? ctx.run} />}
+      {error && <p className="fields-error">The data did not arrive: {error}</p>}
+      <p id={help} className="sr-only">Arrows pan, plus and minus zoom, P shows a crosshair; with it, arrows move it and Enter places a probe.</p>
+      <div className="fields-plot" ref={plot} tabIndex={0} role="application" aria-roledescription="map" aria-label={`${label}, map over r and z`} aria-describedby={help} onKeyDown={onKey} />
+    </div>
+  );
+}
+
+const centre = (range: Range): Point => ({ r: (range.r[0] + range.r[1]) / 2, z: (range.z[0] + range.z[1]) / 2 });
+
+function CutPane({ ctx, link }: { ctx: ViewContext; link: { resize: () => void } }) {
+  const plot = useRef<HTMLDivElement>(null);
+  const z = useTopic("cut", () => wb.state.cut(ctx.run));
+  const theme = useTopic("theme", () => wb.state.theme());
+  const [cut, setCut] = useState<CutData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { run, quantity } = find(ctx);
+  const label = quantity?.label ?? ctx.quantity;
+  const pending = useRef<CutData | null>(null);
+
+  const draw = () => {
+    const element = plot.current!;
+    const data = pending.current;
+    if (!data || element.offsetWidth === 0) return;
+    pending.current = null;
+    plotCut(element, data, label).then(() => wb.drawn(ctx.id), (e) => console.error(`${ctx.id}: draw failed`, e));
+  };
+  useEffect(() => {
+    const element = plot.current!;
+    link.resize = () => (pending.current ? draw() : resizePlot(element));
     return () => purgePlot(element);
   }, []);
   useEffect(() => {
-    if (ctx.kind === "map") wb.data.map(ctx.run, ctx.quantity).then(setMap, (e) => setError(e.message));
-  }, []);
-  useEffect(() => {
-    if (ctx.kind !== "cut") return;
     let current = true;
     wb.data.cut(ctx.run, ctx.quantity, z).then((data) => current && setCut(data), (e) => setError(e.message));
     return () => void (current = false);
   }, [z]);
-  const mapZ = ctx.kind === "map" ? z : null; // a cut line redraws on new data, not on z alone
   useEffect(() => {
-    const element = plot.current!;
-    if (ctx.kind === "map" && map) paint.current!.draw(() => plotMap(element, map, { scale, contours, cutZ: z, label }));
-    if (ctx.kind === "cut" && cut) paint.current!.draw(() => plotCut(element, cut, label));
-  }, [map, cut, mapZ, theme, scale, contours]);
+    if (!cut) return;
+    pending.current = cut;
+    draw();
+  }, [cut, theme]);
 
   return (
     <div className="fields-view">
@@ -86,26 +316,10 @@ function FieldView({ ctx, link }: { ctx: ViewContext; link: { resize: () => void
         <span className="fields-title">
           {label} <span className="fields-muted">{run?.label ?? ctx.run}</span>
         </span>
-        <span className="fields-muted">{ctx.kind === "map" ? `cut at z = ${z}\u202Fnm` : `along r at z = ${z}\u202Fnm`}</span>
-        <span className="fields-spacer" />
-        {ctx.kind === "map" && (
-          <>
-            <label className="fields-check">
-              <input type="checkbox" checked={contours} onChange={(e) => setContours(e.target.checked)} /> Contours
-            </label>
-            <label className="fields-select">
-              Colour map{" "}
-              <select value={scale} onChange={(e) => setScale(e.target.value as Scale)}>
-                {SCALES.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-          </>
-        )}
+        <span className="fields-muted">along r at z = {z}{" "}nm</span>
       </div>
       {error && <p className="fields-error">The data did not arrive: {error}</p>}
-      <div className="fields-plot" ref={plot} role="img" aria-label={`${label}, ${ctx.kind === "map" ? "map over r and z" : `along r at z = ${z}\u202Fnm`}`} />
+      <div className="fields-plot" ref={plot} role="img" aria-label={`${label} along r at z = ${z} nm`} />
     </div>
   );
 }
@@ -120,24 +334,34 @@ function target(args?: Record<string, unknown>): { run: string; quantity: string
   throw new Error("choose a quantity in the results tree first");
 }
 
+const onMap = () => wb.views.active()?.kind === "map";
+
 const plugin: Plugin = {
   name: "fields",
   api: 1,
   async activate(workbench) {
     wb = workbench;
     tree = await wb.data.tree();
-    for (const kind of ["map", "cut"] as const) {
-      wb.views.register({
-        kind,
-        title: (ctx) => `${find(ctx).quantity?.label ?? ctx.quantity} ${kind === "map" ? "(r, z)" : "cut"} · ${find(ctx).run?.label ?? ctx.run}`,
-        mount(element, ctx) {
-          const link = { resize: () => {} };
-          const root = createRoot(element);
-          root.render(<FieldView ctx={ctx} link={link} />);
-          return { resize: () => link.resize(), dispose: () => root.unmount() };
-        },
-      });
-    }
+    wb.views.register({
+      kind: "map",
+      title: (ctx) => `${find(ctx).quantity?.label ?? ctx.quantity} (r, z) · ${find(ctx).run?.label ?? ctx.run}`,
+      mount(element, ctx) {
+        const link = { resize: () => {}, probe: (): Record<string, unknown> => ({}) };
+        const root = createRoot(element);
+        root.render(<MapPane ctx={ctx} link={link} />);
+        return { resize: () => link.resize(), probe: () => link.probe(), dispose: () => root.unmount() };
+      },
+    });
+    wb.views.register({
+      kind: "cut",
+      title: (ctx) => `${find(ctx).quantity?.label ?? ctx.quantity} cut · ${find(ctx).run?.label ?? ctx.run}`,
+      mount(element, ctx) {
+        const link = { resize: () => {} };
+        const root = createRoot(element);
+        root.render(<CutPane ctx={ctx} link={link} />);
+        return { resize: () => link.resize(), dispose: () => root.unmount() };
+      },
+    });
     wb.commands.register({
       id: "fields:open-map",
       label: "Open map (r, z)",
@@ -154,6 +378,35 @@ const plugin: Plugin = {
       run: (args) => {
         const { run, quantity } = target(args);
         wb.views.open("cut", run, quantity);
+      },
+    });
+    const pans: [string, string, number, number][] = [["left", "←", -1, 0], ["right", "→", 1, 0], ["up", "↑", 0, 1], ["down", "↓", 0, -1]];
+    for (const [way, key, dr, dz] of pans) {
+      wb.commands.register({ id: `fields:pan-${way}`, label: `Pan the map ${way} (${key} in the map)`, group: "view", enabled: onMap, run: () => activeMap().pan(dr, dz) });
+    }
+    wb.commands.register({ id: "fields:zoom-in", label: "Zoom the map in (+ in the map)", group: "view", enabled: onMap, run: () => activeMap().zoom(ZOOM) });
+    wb.commands.register({ id: "fields:zoom-out", label: "Zoom the map out (− in the map)", group: "view", enabled: onMap, run: () => activeMap().zoom(1 / ZOOM) });
+    wb.commands.register({
+      id: "fields:probe",
+      label: "Place a probe (P, then Enter, in the map)",
+      group: "view",
+      enabled: onMap,
+      run: (args) => {
+        const map = activeMap();
+        if (typeof args?.r === "number" && typeof args?.z === "number") return map.place({ r: args.r, z: args.z });
+        map.aim(map.marks.crosshair ? null : centre(map.range));
+        map.element.focus();
+        return undefined;
+      },
+    });
+    wb.commands.register({
+      id: "fields:route",
+      label: "Draw the map by the next route",
+      group: "view",
+      enabled: onMap,
+      run: (args) => {
+        const map = activeMap();
+        map.setRoute(typeof args?.route === "string" ? (args.route as Route) : ROUTES[(ROUTES.indexOf(map.route) + 1) % ROUTES.length]);
       },
     });
   },

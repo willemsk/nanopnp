@@ -1,5 +1,5 @@
-// The table plugin: a third party's small panel, plain DOM. Twenty rows of the cut, redrawn when the
-// run's cut position moves.
+// The table plugin: a third party's small panel, plain DOM. Twenty rows of the server's cut, redrawn
+// when the run's cut position moves; a point outside the quantity's domain says so.
 
 import type { Plugin, ViewContext, WorkbenchApi } from "./shared/workbench-api";
 
@@ -37,14 +37,15 @@ function mount(element: HTMLElement, ctx: ViewContext) {
     const z = (shown = wb.state.cut(ctx.run));
     const data = await wb.data.cut(ctx.run, ctx.quantity, z);
     if (ticket !== asked) return;
-    const quantity = (await wb.data.tree()).projects.flatMap((p) => p.runs).find((r) => r.id === ctx.run)?.quantities.find((q) => q.id === ctx.quantity);
-    caption.textContent = `${quantity?.label ?? ctx.quantity}, run ${ctx.run}, along r at z = ${z} nm: ${ROWS} of ${data.r.length} points`;
+    const run = (await wb.data.tree()).projects.flatMap((p) => p.runs).find((r) => r.id === ctx.run);
+    const quantity = run?.quantities.find((q) => q.id === ctx.quantity);
+    caption.textContent = `${quantity?.label ?? ctx.quantity}, ${run?.label ?? ctx.run}, along r at z = ${z} nm: ${ROWS} of ${data.r.length} points`;
     head.replaceChildren(...["r (nm)", `${quantity?.label ?? ctx.quantity} (${data.unit})`].map((text) => Object.assign(document.createElement("th"), { scope: "col", textContent: text })));
     body.replaceChildren(
       ...Array.from({ length: ROWS }, (_, i) => {
         const k = Math.round((i * (data.r.length - 1)) / (ROWS - 1));
         const row = document.createElement("tr");
-        row.append(...[data.r[k].toFixed(2), data.values[k].toPrecision(4)].map((text) => Object.assign(document.createElement("td"), { textContent: text })));
+        row.append(...[data.r[k].toFixed(2), Number.isNaN(data.values[k]) ? "outside the fluid" : data.values[k].toPrecision(4)].map((text) => Object.assign(document.createElement("td"), { textContent: text })));
         return row;
       }),
     );
