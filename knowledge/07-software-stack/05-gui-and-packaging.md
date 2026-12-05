@@ -1,7 +1,7 @@
 ---
 type: Library Behaviour
 title: 5. GUI and packaging
-description: 'The GUI and packaging stack: NiceGUI with Mol*, the web viewer and the self-test; what the removed Qt shell and bundle measured.'
+description: 'The GUI and packaging stack: NiceGUI with Mol*, the web viewer and the self-test; the rebuilt front end''s kit as its trial measured it; what the removed Qt shell and bundle measured.'
 tags:
 - software
 - library-behaviour
@@ -42,6 +42,9 @@ sources:
 - id: wp522-round
   resource: docs/design/reviews/2026-11-21-tree.md
   title: WP5.22 tree of results design round (Plotly and ECharts drawn on 2WCD's fields)
+- id: wp801-report
+  resource: docs/design/trial/report.md
+  title: WP8.01 the kit's trial report (the seventeen marks, the versions measured)
 tested_with:
   nicegui: 3.18.0
   pyside6: 6.11.2
@@ -502,6 +505,35 @@ shutting down, so a handler tested the result for `None` before it used it. From
 `warn_unreachable` a `None` test of the result fails as unreachable code, which is how the move to 4.1.0 showed it
 (WP7.01): such a test is deleted, not kept as a guard.
 
+### The rebuilt front end's kit, as its trial measured it **[verified][^wp801-report]** {#the-rebuilt-front-ends-kit-as-its-trial-measured-it}
+
+WP8.01 built the hardest view once on the thin platform of RUL-P8.2-10 and measured it on 5 December 2026, in
+Chromium 158 by Playwright 1.63.0, in software in the sessions' container and on a Colab T4. Each package came from
+its npm release, each tree passing `npm audit signatures`; the licences are each lock's metadata:
+
+| Package | Version | Licence | In the trial |
+|---|---|---|---|
+| React and React DOM | 19.3.1 | MIT | The shell; the `fields` plugin bundles its own |
+| React Aria Components | 1.23.0 | Apache-2.0 | The shell's controls |
+| `@lumino/widgets`, `@lumino/commands` | 2.11.0, 2.3.4 | BSD-3-Clause | The dock and the command registry |
+| `plotly.js-dist-min` | 4.3.1 | MIT | The map, the cut and the outline editor |
+| Mol* | 5.13.1 | MIT | The molecule, the files today's workbench ships |
+| `@kitware/vtk.js` | 38.2.2 | BSD-3-Clause | A 3D volume, kept through a move, a hide and a show |
+| Vite, TypeScript | 8.4.1, 7.0.2 | MIT, Apache-2.0 | The build alone |
+| axe-core | 4.14.1 | MPL-2.0 | The measures' audit, never shipped (RUL-P8.1-6) |
+
+What each library does that no option of its own changes:
+
+- **plotly.js 4.3.1** redraws a trace 50 ms after a wheel step (`REDRAWDELAY`), so a zoom step that comes later carries
+  the redraw: on 109,694 triangles the raster's zoom missed 100 ms at the 95th percentile in software and 33 ms on the
+  T4, while its pan held 30 ms on both. It takes a move under 8 px for a click (`MINDRAG`). It gives a plot its own
+  emitter, so `plotly_relayout` reaches a handler registered by `gd.on` and never one added by `addEventListener`.
+  On `mesh3d` its gl3d scene draws the tick numbers into the canvas, which fails WCAG 1.4.5.
+- **Lumino 2.11.0** makes a tab current on `pointerdown`, and its document order puts a later group's panel before its
+  tab bar. Both were repaired through its own renderers and layout, with no file changed.
+- **Mol* 5.13.1**'s viewport buttons show no focus indicator, and `Viewer.create` has no option to drop the empty
+  viewport's unnamed link to molstar.org; the trial's own sheet closed both.
+
 [^wp701-nicegui]: NiceGUI 4.1.0's `nicegui/run.py`, the docstrings of `io_bound` and `cpu_bound` ("*updated in version 4.0.0*"), read 1 December 2026; `src/nanopnp/gui/web/tools.py` (WP7.01 item 3).
 [^wp601-runs]: `docs/plans/phase-6/wp6.01-the-windows-leg.md`, items 1 and 2's Outcomes (runs 851, 852 and 854 on `windows-latest`, Python 3.14.10), and item 5's, the ship's review (the worker's stop, measured on Linux).
 [^wp521-plan]: `docs/plans/phase-5/wp5.21-the-analysis-suite.md` (`webgui.js` 0.2.39's `setGuiSettings`, `loadSettings` and `getBackgroundColor`; `gui/render.py`'s host page).
@@ -516,3 +548,4 @@ shutting down, so a handler tested the result for `None` before it used it. From
 [^wp508-plan]: `docs/plans/phase-5/wp5.08-the-frame-and-the-project-folder.md`, items 8 to 10 (the frame, its render findings and Outcome notes).
 [^wp515-plan]: `docs/plans/phase-5/wp5.15-the-frame-on-quasars-components.md`, items 4 and 14 (Quasar's colour variables, the render findings, and NiceGUI 3.18's `templates/index.html`).
 [^wp522-round]: `docs/design/reviews/2026-11-21-tree.md` and the boards `docs/design/concepts/tree/draw.js` (21 November 2026); NiceGUI 3.18.0's `elements/plotly/dist/index.js` and `elements/echart/package-lock.json`; the render check of `tree-6186208` and `tree-r2`.
+[^wp801-report]: `docs/design/trial/report.md` and `docs/design/trial/criteria.md` (5 December 2026, WP8.01); the review's finding 1 in `docs/code_reviews/wp8.01.md` (Plotly's emitter); the trial's locks, `spikes/wp8.01/*/package-lock.json`, in the last commit that held them, which the report names.

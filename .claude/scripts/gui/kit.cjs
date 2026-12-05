@@ -1,7 +1,7 @@
 // Measure the trial's marks that are not frame times: K1, K2, K3, K5, K6, K9, K10, K11, C3, P1 and P3
 // of WP8.01's protocols table (D6). It reads the page through window.__trial alone (D7); kit.sh runs it.
 //
-//   node .claude/scripts/gui/kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>]
+//   node .claude/scripts/gui/kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>, needed by K3]
 //        [--route <route>] [--points <points.json>] [--only k1,k3,...] [--shots <dir>] [--json]
 //
 // base: `fields` alone is installed (K9): the plugins listed, no other plugin's command, a map opens.
@@ -51,16 +51,17 @@ const argv = process.argv.slice(2);
 const flag = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
 const url = argv[0];
 const phase = flag("--phase");
-if (!url || url.startsWith("--") || !["base", "full", "failcheck"].includes(phase)) {
-  console.error("usage: kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>] [--route <route>] [--points <points.json>] [--only k1,...] [--shots <dir>] [--json]");
+const only = flag("--only") ? new Set(flag("--only").split(",")) : null;
+// The page under measure supplies K3's keys: kit.sh passes its trial's keyboard.json.
+if (!url || url.startsWith("--") || !["base", "full", "failcheck"].includes(phase) || (phase === "full" && (!only || only.has("k3")) && !flag("--keys"))) {
+  console.error("usage: kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>, needed by K3] [--route <route>] [--points <points.json>] [--only k1,...] [--shots <dir>] [--json]");
   process.exit(64);
 }
 const route = flag("--route") ?? "heatmap";
-const only = flag("--only") ? new Set(flag("--only").split(",")) : null;
 const shots = flag("--shots");
 const shot = [];
 const wants = (mark) => !only || only.has(mark);
-const keyboard = JSON.parse(fs.readFileSync(flag("--keys") ?? path.join(__dirname, "../../../spikes/wp8.01/keyboard.json"), "utf8"));
+const keyboard = flag("--keys") ? JSON.parse(fs.readFileSync(flag("--keys"), "utf8")) : { order: [], values: {}, actions: {} };
 const errors = [];
 // Where the page errors of the next shot begin: each shot names the errors since the one before it.
 let shotErrors = 0;
