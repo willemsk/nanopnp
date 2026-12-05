@@ -371,7 +371,7 @@ NOTE (QR-07; §8.2.53 BC12; RUL-7.16-2): the problem is user-testing session 03'
 quantities. The seconds are its run's times 1.25 and the peak its peak resident memory times 1.10, each rounded up to
 two significant figures, on the development container named by its processor, cores and memory. That container is an
 Intel Xeon at 2.30 GHz, 4 cores and 15.7 GiB, no thread count pinned; there the whole solve SHALL take at most
-**2,000 s** and **9.6 GB** of peak resident memory. WP7.16 measured 1,570 s of wall and 8,872 MB, 1,000,560 unknowns
+**2,000 s** and **9.6 GiB** of peak resident memory. WP7.16 measured 1,570 s of wall and 8,872 MiB, 1,000,560 unknowns
 at the last stage, with UMFPACK (`docs/project/speed-up.json`, `whole`; `python -m nanopnp.validation.speedup whole`).
 It is measured again at each phase's close, recorded and not gated.
 

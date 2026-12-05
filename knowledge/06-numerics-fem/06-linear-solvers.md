@@ -61,8 +61,8 @@ SuperLU.
 **The model's own Jacobian at 10⁶ unknowns (WP7.16) [verified]:** the table above factorises a stand-in matrix once.
 The model's whole solve, session 03's tube at 108,512 cells, 1,000,560 unknowns, every correction on, four cores
 of the development container, makes 33 factorisations at that size: UMFPACK's take 37.2 s first and a median of
-34.6 s after, peaking at 8,872 MB for the whole run, 1,374 s of its 1,535 s solve stage. PARDISO, from pip's `mkl`,
-takes 26 to 29 s for a rung's first and a median of 14.7 s for a held one, 834 s in all at 11,212 MB, its quantities
+34.6 s after, peaking at 8,872 MiB for the whole run, 1,374 s of its 1,535 s solve stage. PARDISO, from pip's `mkl`,
+takes 26 to 29 s for a rung's first and a median of 14.7 s for a held one, 834 s in all at 11,212 MiB on four threads, where UMFPACK's BLAS ran on one, its quantities
 within 2.9 × 10⁻¹³ of UMFPACK's. QR-07's numbers come from the UMFPACK run
 ([the speed-up](the-speed-up.md)).[^speedup]
 

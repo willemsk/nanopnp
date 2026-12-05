@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 from test_kernel import _coupled_state
 
+from nanopnp.core.threads import PINNING_VARIABLES
 from nanopnp.mesh.primitives import CylinderGeometry
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.solve.stage import _task_manager
@@ -28,7 +29,8 @@ def test_the_threaded_assembly_writes_the_serial_jacobian_and_residual(
     form += model.residual_form(space, AXISYMMETRIC)
 
     serial_jacobian, serial_residual = _assembled(form, state)
-    monkeypatch.setenv("OPENBLAS_NUM_THREADS", "4")
+    for variable in PINNING_VARIABLES:
+        monkeypatch.setenv(variable, "4")
     with _task_manager() as count:
         assert count == 4
         assert ngs.GetNumThreads() == 4

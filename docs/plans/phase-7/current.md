@@ -9,7 +9,7 @@ Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only 
 
 **What changes.** The speed-up is built. A solve builds its equations on every core and keeps its solver's analysis
 between steps: a tube of sixteen thousand cells solves in two and a half minutes where it took four. The requirement
-on a large solve now reads 2,000 s and 9.6 GB on the development machine, from a timed run of a million unknowns;
+on a large solve now reads 2,000 s and 9.6 GiB on the development machine, from a timed run of a million unknowns;
 Intel's solver did the same solve in about half the time, with a quarter more memory, and stays an option.
 
 **Cost.** One carried session; the review and the merge remain.
@@ -45,7 +45,7 @@ over its limit and is the close's to place (REV-7.16-1).
   (REV-7.15-1 to REV-7.15-3 open).
 - **WP7.16, the speed-up, is built** ([its plan](wp7.16-the-speed-up.md);
   [the rulings](../../../specification/history/wp7.16-the-speed-up.md), RUL-7.16-1 to RUL-7.16-5): the assembly on
-  every core with the BLAS held to one thread, the held factorisation, QR-07's 2,000 s and 9.6 GB, PARDISO measured
+  every core with the BLAS held to one thread, the held factorisation, QR-07's 2,000 s and 9.6 GiB, PARDISO measured
   (REV-281 fixed); REV-7.16-1 open.
 - **Next:** `/np-carry wp 7.16` ships it, Sonnet 5.5 at medium effort; then WP7.17, the close.
 - **Waiting on the author, later:** the paper's figure data (the close).

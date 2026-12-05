@@ -20,7 +20,7 @@
      Outcome. Among them is QR-07's whole solve, about 30 minutes and a helper's `RUN`:
      `uv run python -m nanopnp.validation.speedup whole --out "$G/speed-up.json" > "$G/whole.log" 2>&1`,
      `G` being `<git dir>/speedup`. Its `whole` entry goes to `docs/project/speed-up.json`, and its
-     seconds and peak to the report beside QR-07's 2,000 s and 9.6 GB, recorded and not gated
+     seconds and peak to the report beside QR-07's 2,000 s and 9.6 GiB, recorded and not gated
      (QR-07's NOTE; RUL-7.16-2).
    - The notes are folded: `uv run .github/scripts/fold_notes.py X.Y.0`, `X.Y.0` being the open
      series' release, counted from the last version tag on `main` and not from the phase's number

@@ -19,6 +19,8 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import cast
 
+from threadpoolctl import threadpool_limits
+
 from nanopnp.io.case import CaseDocument, FieldValue, dump_case
 from nanopnp.io.case_paths import substitute
 from nanopnp.io.models import read_case
@@ -181,6 +183,13 @@ def _replaced(name: str, value: object) -> Iterator[None]:
 
 
 @contextlib.contextmanager
+def _untasked() -> Iterator[int]:
+    # No task manager, the BLAS held as inside it: `untasked` differs from `plain` in one change.
+    with threadpool_limits(1, user_api="blas"):
+        yield 1
+
+
+@contextlib.contextmanager
 def _recorded_calls(calls: list[dict[str, float]]) -> Iterator[None]:
     _, _, original = resolve(_LINEAR)
 
@@ -221,7 +230,7 @@ def _solve_child(  # pragma: no cover - runs a whole solve; the script, not CI, 
                 raise CostStudyError(
                     f"The variant 'untasked' replaces {_TASK_MANAGER}, which does not exist."
                 ) from None
-            stack.enter_context(_replaced(_TASK_MANAGER, contextlib.nullcontext))
+            stack.enter_context(_replaced(_TASK_MANAGER, _untasked))
         stack.enter_context(_recorded_calls(calls))
         stack.enter_context(
             instrument(timer, {"solve-stage": [SOLVE_RUN]}, group=_STAGE_TOTAL_GROUP)
@@ -531,12 +540,12 @@ def measure_whole(  # pragma: no cover - runs the large solve; the script, not C
     if pardiso:
         return entry
     wall = cast(float, child["wall_s"])
-    peak_gb = cast(float, child["peak_mb"]) / 1024.0
+    peak_gib = cast(float, child["peak_mb"]) / 1024.0
     return {
         **entry,
         "qr07": {
             "seconds": round_up(wall * QR07_TIME_MARGIN),
-            "peak_gb": round_up(peak_gb * QR07_PEAK_MARGIN),
+            "peak_gib": round_up(peak_gib * QR07_PEAK_MARGIN),
             "time_margin": QR07_TIME_MARGIN,
             "peak_margin": QR07_PEAK_MARGIN,
         },
@@ -615,9 +624,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise CostStudyError("The tube leg has no variant 'pardiso': it times the whole solve.")
         held = record.get("tube")
         tube: dict[str, dict[str, object]] = dict(held) if isinstance(held, dict) else {}
-        tube.update(measure_tube(repository, args.variant or ["plain"]))
+        environment = _solve_environment(repository)
+        measured = measure_tube(repository, args.variant or ["plain"])
+        tube.update(
+            {name: {**entry, "environment": environment} for name, entry in measured.items()}
+        )
         record["tube"] = tube
-        environments["tube"] = _solve_environment(repository)
+        environments["tube"] = environment
         if all(name in tube for name in ("plain", "fresh", "untasked")):
             record["judgement"] = judge(tube)
     elif args.leg == "walks":

@@ -68,6 +68,8 @@ class UmfpackSolver:
         if inverse is not None and matrix is self._matrix and freedofs is self._freedofs:
             inverse.Update()
         else:
+            # The old factor goes first: built beside it, the new one would double the peak.
+            del inverse
             inverse = matrix.Inverse(freedofs, inverse=self.name)
             self._matrix, self._freedofs = matrix, freedofs
         self._inverse = inverse
