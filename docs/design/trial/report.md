@@ -24,8 +24,8 @@ after each wheel step.
 The numbers are in [`results/container.json`](results/container.json), the second measured run at `804dba0`, and
 [`results/t4.json`](results/t4.json), the T4's run at `84cdc81`. Item 10b then changed the frame, the 3D views'
 keys and the cut's hover for K4. K1, K2 and K3 were measured again after it, at `f50b49d`, and the table gives
-those numbers; K11, P1 and P3 were met again there, and the table gives `804dba0`'s. The phase's close runs every
-mark again on its own tree.
+those numbers, which [the criteria's walk](criteria.md) records and no results file holds; K11, P1 and P3 were met
+again there, and the table gives `804dba0`'s. The phase's close runs every mark again on its own tree.
 
 ## The seventeen marks
 
@@ -44,7 +44,7 @@ mark again on its own tree.
 | K11 The dock's structure | 2 of 2 tabs wired to their panels, 1 of 1 separator named, focusable and valued, 2 of 2 close controls; no control inside a tab; the separator moved by its keys from 50 to 57 | Container | Pass |
 | C1 Scale | The map's first draw with four layers, five fresh pages: `heatmap` 0.66 to 1.04 s, `contour` 0.72 to 0.96 s, `mesh3d` 2.89 to 4.12 s | Container | Pass |
 | | The same: `heatmap` 0.67 to 1.15 s, `contour` 0.85 to 1.46 s, `mesh3d` 2.56 to 4.71 s | T4 | Pass |
-| C2 Smoothness | Pan and zoom, 93 timed steps, median and p95 against 100 ms: `heatmap` 27.4 and 172.3 ms, `contour` 27.5 and 288.4 ms, `mesh3d` 333.1 and 861.9 ms | Container | **Miss** |
+| C2 Smoothness | Pan and zoom, 93 timed steps (94 on `mesh3d`), median and p95 against 100 ms: `heatmap` 27.4 and 172.3 ms, `contour` 27.5 and 288.4 ms, `mesh3d` 333.1 and 861.9 ms | Container | **Miss** |
 | | The same against 33 ms: `heatmap` 28.9 and 266 ms, `contour` 66.6 and 441.3 ms, `mesh3d` 31.8 and 115.6 ms | T4 | **Miss** |
 | C3 Exact values | 20 probes placed by command; each value equals `field_at`'s in its own process, largest difference 0 relative to the largest nodal magnitude, 0.4305 V | Container | Pass |
 | P1 Mol* moved | Split right, moved to the next group, hidden, shown: `mounts` 1, `builds` 1, one canvas, context kept, `draws` 22 hidden and 25 shown | Container | Pass |

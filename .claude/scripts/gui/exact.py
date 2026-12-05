@@ -12,7 +12,9 @@ r uniform on [0, 10), then ``count`` of z uniform on [-10, 15), from
 ``{"points": [...], "values": [...]}`` (``kit.cjs``'s ``c3``), and reads ``potential`` at the same
 points by ``post.fields.field_at``. It prints one JSON object: each difference relative to the
 largest nodal magnitude of ``potential``, the largest of them, and ``met`` where each is at most
-10⁻¹² and a point outside the domain is null on both sides. It exits 0 once compared, met or not.
+10⁻¹², a point outside the domain is null on both sides, and at least one value is compared. A page
+that shows fewer values than it was given points is not met, with both counts. It exits 0 once
+compared, met or not.
 """
 
 from __future__ import annotations
@@ -23,8 +25,6 @@ import math
 import sys
 from pathlib import Path
 from typing import Any
-
-import numpy as np
 
 from nanopnp.api.results import RunData
 from nanopnp.post.fields import field_at, field_values
@@ -38,6 +38,8 @@ TOLERANCE = 1e-12
 
 def points(count: int) -> list[dict[str, float]]:
     """Return the probe points: r first, then z, from one generator."""
+    import numpy as np
+
     rng = np.random.default_rng(SEED)
     r = rng.uniform(*R_NM, count)
     z = rng.uniform(*Z_NM, count)
@@ -46,10 +48,20 @@ def points(count: int) -> list[dict[str, float]]:
 
 def check(run_dir: Path, page: dict[str, Any]) -> dict[str, object]:
     """Compare the page's values with ``field_at``'s, relative to the largest nodal magnitude."""
+    import numpy as np
+
     fields = RunData.open(run_dir).fields()
     if fields is None:
         raise SystemExit(f"exact: {run_dir} holds no fields.npz")
     shown = page["values"]
+    if len(shown) != len(page["points"]):
+        return {
+            "quantity": QUANTITY,
+            "count": len(shown),
+            "points": len(page["points"]),
+            "tolerance": TOLERANCE,
+            "met": False,
+        }
     r = np.array([p["r"] for p in page["points"]], dtype=np.float64)
     z = np.array([p["z"] for p in page["points"]], dtype=np.float64)
     exact = field_at(fields, QUANTITY, r, z)
@@ -71,7 +83,7 @@ def check(run_dir: Path, page: dict[str, Any]) -> dict[str, object]:
         "relative": relative,
         "max_relative": worst,
         "tolerance": TOLERANCE,
-        "met": agree and len(shown) > 0 and (worst is None or worst <= TOLERANCE),
+        "met": agree and worst is not None and worst <= TOLERANCE,
     }
 
 

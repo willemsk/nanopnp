@@ -17,8 +17,9 @@
 # google-colab-cli 0.8.1 is installed by `uv tool install` from its wheel, checked by sha256, into
 # <git common dir>/colab/. `colab run` takes one script and no file, so the build goes by the
 # session's commands: new, upload (3 MB parts), exec, download, stop. `colab usage` is printed
-# before and after. A step that fails leaves {"failed_at": <step>} in the results file; the session
-# is stopped on any exit. Exits 0 once the results file is written, 1 where it cannot start.
+# before and after. A step on this side that fails writes {"failed_at": <step>} to <machine>-failed.json
+# beside the results file, which keeps its last measured run; the session is stopped on any exit.
+# Exits 0 once a results or a failure file is written, 1 where it cannot start.
 set -uo pipefail
 
 static="$(cd "${1:?usage: colab.sh <static build dir>}" && pwd)"
@@ -33,6 +34,7 @@ if [[ "${NANOPNP_KIT_SMOKE:-}" == 1 ]]; then
 fi
 out="${NANOPNP_KIT_OUT:-$root/docs/design/trial/results}"
 result="$out/$machine.json"
+failure="$out/$machine-failed.json"
 wheel_url="https://files.pythonhosted.org/packages/9c/d2/0dbeb2f3951169c85f22746c886fc500aab012d3cde71333a96457addbf1/google_colab_cli-0.8.1-py3-none-any.whl"
 wheel_sha256="ea7cb8a6a2ec33ac02394dc7be8acd11ca1f31444e1fa529813e8298a1d0b29e"
 tools="$common/colab"
@@ -45,7 +47,7 @@ say() { printf 'colab: %s\n' "$*" >&2; }
 failed() {
     say "failed at $1"
     mkdir -p "$out"
-    python3 - "$result" "$machine" "$1" "$work/exec.log" <<'EOF'
+    python3 - "$failure" "$machine" "$1" "$work/exec.log" <<'EOF'
 import datetime, json, pathlib, sys
 file, machine, step, log = sys.argv[1:]
 text = pathlib.Path(log).read_text(errors="replace")[-1500:] if pathlib.Path(log).exists() else ""

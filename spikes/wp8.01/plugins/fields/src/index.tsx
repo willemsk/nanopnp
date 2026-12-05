@@ -39,6 +39,7 @@ class MapView {
   readonly lines: LineOverlay;
   private listeners = new Set<() => void>();
   private version = 0;
+  private hooked = false;
 
   constructor(readonly element: HTMLElement, readonly ctx: ViewContext, readonly label: string, readonly unit: string) {
     this.route = openWith.get(ctx.id) ?? "heatmap";
@@ -75,6 +76,7 @@ class MapView {
         this.parts.clear();
         if (full) {
           await drawMap(this.element, this.prepared!, this.look(), this.range, this.marks);
+          this.follow();
           const flat = this.route !== "mesh3d", on = (layer: Layer) => flat && this.layers.includes(layer);
           this.lines.set(on("mesh") ? this.prepared!.edges : null, on("contours") ? this.prepared!.isolines : null, flat ? this.marks.cutZ : null);
         } else {
@@ -93,6 +95,17 @@ class MapView {
         this.changed();
       })
       .catch((error) => console.error(`${this.ctx.id}: draw failed`, error));
+  }
+
+  /** Keep the range a pointer's drag or wheel left, so that the keys pan and zoom from it. Plotly
+   *  sends its events through the plot's own `on`, which exists once it has drawn, not as DOM events. */
+  private follow(): void {
+    const gd = this.element as any;
+    if (this.hooked || typeof gd.on !== "function") return;
+    this.hooked = true;
+    gd.on("plotly_relayout", () => {
+      if (this.route !== "mesh3d") this.range = shownRange(this.element, this.route);
+    });
   }
 
   look() {
@@ -252,8 +265,6 @@ function MapPane({ ctx, link }: { ctx: ViewContext; link: { resize: () => void; 
       (e) => setError(e.message),
     );
     const stopCut = wb.state.on("cut", () => view.cut(wb.state.cut(ctx.run)));
-    const relayout = () => view.route !== "mesh3d" && (view.range = shownRange(element, view.route));
-    element.addEventListener("plotly_relayout", relayout);
     return () => {
       stopCut();
       view.lines.dispose();
@@ -320,7 +331,10 @@ function CutPane({ ctx, link }: { ctx: ViewContext; link: { resize: () => void }
   }, []);
   useEffect(() => {
     let current = true;
-    wb.data.cut(ctx.run, ctx.quantity, z).then((data) => current && setCut(data), (e) => setError(e.message));
+    wb.data.cut(ctx.run, ctx.quantity, z).then(
+      (data) => current && (setError(null), setCut(data)),
+      (e) => current && setError(e.message),
+    );
     return () => void (current = false);
   }, [z]);
   useEffect(() => {

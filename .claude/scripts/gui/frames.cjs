@@ -196,10 +196,11 @@ async function c2(browser, url, route, errors) {
   await context.close();
   const pooled = [...counted(drag), ...counted(zoom)];
   const onCard = Boolean(gpu.renderer && /NVIDIA/.test(gpu.renderer) && !/SwiftShader/.test(gpu.renderer));
-  const result = lined(pooled, onCard ? LINES.c2_gpu_ms : LINES.c2_ms);
+  const line = onCard ? LINES.c2_gpu_ms : LINES.c2_ms;
+  const result = lined(pooled, line);
   return {
-    route, drew: true, line_ms: onCard ? LINES.c2_gpu_ms : LINES.c2_ms, unchanged, ...result, met: result.met && unchanged === 0,
-    drag: lined(counted(drag), LINES.c2_ms), zoom: lined(counted(zoom), LINES.c2_ms), drag_ms: drag.map(tenth), zoom_ms: zoom.map(tenth),
+    route, drew: true, line_ms: line, unchanged, ...result, met: result.met && unchanged === 0,
+    drag: lined(counted(drag), line), zoom: lined(counted(zoom), line), drag_ms: drag.map(tenth), zoom_ms: zoom.map(tenth),
   };
 }
 

@@ -24,6 +24,8 @@ function addStyles(info: PluginInfo, base: URL): void {
 }
 
 async function fetchModule(info: PluginInfo): Promise<Plugin> {
+  // The server lists a plugin it could not describe with the reason.
+  if (typeof info.error === "string") throw new Error(info.error);
   // The manifest may state the interface version, so a plugin for another one is refused unloaded.
   if (info.api !== undefined && info.api !== API_VERSION) throw new Error(`written for interface ${info.api}; this host serves ${API_VERSION}`);
   if (typeof info.module !== "string") throw new Error("its manifest names no module");

@@ -257,7 +257,15 @@ class Volume {
     this.looping = true;
     const step = async () => {
       if (!this.playing || !this.visible) return void (this.looping = false);
-      await this.show((this.frame + 1) % 8);
+      try {
+        await this.show((this.frame + 1) % 8);
+      } catch (error) {
+        // A frame that fails stops the play; Play starts it again.
+        console.error("volume: a frame failed", error);
+        this.playing = false;
+        this.looping = false;
+        return;
+      }
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
