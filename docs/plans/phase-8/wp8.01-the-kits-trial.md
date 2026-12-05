@@ -2,14 +2,19 @@
 
 **Status: delivered, 5 December 2026; item 12 runs at the ship, after the author's verdict (D11).**
 The trial built the hardest screen once, on the kit the author ruled (RUL-P8.2-10), and measured the seventeen marks
-([the report](../../design/trial/report.md)): fifteen pass, C2 misses (the zoom's frame, plotly.js's redraw;
-RUL-P8.2-12: WP8.02 and WB-57), K4 passes on the routes used (1.4.5 fails on `mesh3d` alone, as the author chose),
+([the report](../../design/trial/report.md)): fourteen pass, C2 misses (the zoom's frame, plotly.js's redraw;
+RUL-P8.2-12: WP8.02 and WB-57), K4 misses by its text (1.4.5 fails on `mesh3d` alone, as the author chose; the ruling is [REV-8.01-2](../../project/review/REV-8.01-2.md)),
 and K8 waits for the verdict. The measures stay under `.claude/scripts/gui/`, the T4 route ran for 0.03 compute
 units ([knowledge](../../../knowledge/07-software-stack/a-browser-on-a-colab-t4.md)), and
 [the plugin interface](../../design/trial/plugin-interface.md) is written as built. The page to try and the
 digest are published privately (item 11's Outcome); the published page is a transformed copy,
 [REV-8.01-1](../../project/review/REV-8.01-1.md). Live: a frozen page for the author is named within the host's
 limits (REV-8.01-1); the next `/np-plan amend 8` reads the report first.
+
+**Measured cost, at the review (`usage.py --label carry`, taken whole): 1 session, 13 sub-agents, 5.1 agent hours,
+8 touches; claude-opus-5-5 0.71 M out and 96 M cached, claude-sonnet-5-5 0.00 M out. The estimate was 7 to 11
+agent hours and 7 to 9 touches; the Colab run cost 0.03 compute units, against under one.** The review
+([report](../../code_reviews/wp8.01.md)) fixed 22 of 23 findings and left K4 to the author (REV-8.01-2).
 Planned 5 December 2026, drafted by Fable 5.2 at high effort, finished by Opus 5.5 at high.
 It inherits the Phase 8 plan's entry and marks, [the kit's report](../../design/spike/kit-report.md) and the
 second spike's thin build, `spikes/kit-spike-2/thin/` at `c672c997` of `claude/kit-spike-1796411154`.
@@ -445,13 +450,12 @@ after.
   >   server refuses shows the reason in an alert and takes the box out of the focus order.
   >
   > **The walk a third time, at `98df19d`: 37 pass, 1 fail (1.4.5, on `mesh3d` alone, left as the author chose),
-  > 17 not applicable; K4 met.**
+  > 17 not applicable; K4 misses by its text (REV-8.01-2).**
 - [x] 11. `docs/design/trial/report.md` and `plugin-interface.md`, `design/trial/` in `mkdocs.yml`'s
   `exclude_docs`, the renders of K1's states, and D9's page; done when the report holds seventeen lines, each
   with its number, machine and renderer, and `uv run just docs` passes. **Executor:** main
 
-  > **Outcome — [the report](../../design/trial/report.md): fifteen marks pass, C2 misses, K4 passes on the routes
-  > used, K8 waits for the verdict.** Its K1 to K3 are `f50b49d`'s, the rest `container.json`'s and `t4.json`'s.
+  > **Outcome — [the report](../../design/trial/report.md): fourteen marks pass, C2 misses, K4 misses by its text on `mesh3d` (REV-8.01-2), K8 waits for the verdict.** Its K1 to K3 are `f50b49d`'s, the rest `container.json`'s and `t4.json`'s.
   > `kit.cjs --shots <dir>` writes a PNG and an `index.json` row per state of K1 in each theme, the molecule's
   > after its structure loads; [the renders](../../design/trial/renders/), 14 shots of the build of `f50b49d`,
   > took 29 s with the server warm, K1 0 of 14 runs failing. The digest's eight picks cover them. The plugin
