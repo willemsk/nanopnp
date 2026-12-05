@@ -263,7 +263,7 @@ class.
 - [x] 13. `validation/errors.py`, `tests/tier1/test_error_base.py`: `STYLE_EXEMPT`'s rows and (e) on
   `src/nanopnp` (D4); done when `tests/tier1/test_error_base.py` passes and the land's push gate passes.
   **Executor:** main
-- [ ] 14. FR-35's NOTE, REV-254, REV-269, `changelog.d/wp7.14.md` (D7); done when the code and review say so.
+- [x] 14. FR-35's NOTE, REV-254, REV-269, `changelog.d/wp7.14.md` (D7); done when the code and review say so.
   **Executor:** main
 
 ### Verification
