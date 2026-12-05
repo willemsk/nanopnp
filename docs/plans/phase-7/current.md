@@ -45,8 +45,9 @@ that moves one is undone. A part still over its limit becomes a review item. Int
   [the continuation trial](wp7.15-the-continuation-trial.md), whose miss leaves NUM-18's ladder standing
   (REV-7.15-1 to REV-7.15-3 open).
 - **WP7.16, the speed-up, is planned** ([its plan](wp7.16-the-speed-up.md);
-  [the rulings](../../../specification/history/wp7.16-the-speed-up.md), RUL-7.16-1 to RUL-7.16-3): the limits, QR-07's
-  whole solve on the development container, the assembly on every core unless a count is set.
+  [the rulings](../../../specification/history/wp7.16-the-speed-up.md), RUL-7.16-1 to RUL-7.16-4): the limits, QR-07's
+  whole solve on the development container, the assembly on every core unless a count is set, and PARDISO timed on
+  the whole solve through pip's `mkl`, REV-281 resolved in the package (RUL-7.16-4, at the build).
 - **Next:** `/np-plan wp 7.16 review`, the self-check run already; then the author merges the plan's pull request, and
   `/np-carry wp 7.16` builds it on Opus 5.5 at high effort. WP7.17, the close, follows.
 - **Waiting on the author, later:** the paper's figure data (the close).
