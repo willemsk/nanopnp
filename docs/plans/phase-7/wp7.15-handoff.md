@@ -1,40 +1,29 @@
 # WP7.15 hand-off
 
-**Step.** Implement, at item 7: items 1 to 6 are ticked, item 6 `not run` (mark 1 missed, D6). Item 7's miss branch
-is committed and waits on the kept test's `RUN`; item 7 stays unticked until that log ends `exit 0`.
+**Step.** Implement, done: items 1 to 8 ticked (item 6 `not run`, mark 1 missed, D6). PR #739 is open against `main`,
+`feat: WP7.15 — the continuation trial, NUM-18's ladder kept`. Next is `/np-ship wp 7.15`.
 
-**Done.** `c66297e` feat: the trial's path through the continuation ladder (WP7.15 item 1); `dfd85ce` feat: a bound on
-a number-stability update (WP7.15 item 2); `5c1f0d7`, `6c3a694`, `3f2f262` (item 3's tests); `7355a18` docs: mark 1
-of the continuation trial missed (WP7.15 item 4); `9d1c38b` docs: WP7.15 compaction checkpoint (WP7.15 item 5);
-`eaccdca` the last hand-off; this step's commits: feat: NUM-18's ladder stands, the trial's path withdrawn (WP7.15
-item 7), and docs: WP7.15 hand-off, implement item 7 kept test.
+**Done.** Items 1 to 7 as the plan's ticks and `git log` hold them; this step's commits: `d192401` docs: tick WP7.15
+item 7, the kept test passes (WP7.15 item 7); `659ffa9` docs: the continuation trial's records (WP7.15 item 8);
+`271df52` docs: tick WP7.15 item 8 (WP7.15 item 8); and docs: WP7.15 hand-off, implement done.
 
-**Measured.** For the PR's Measured, as the main session gave them: "Measured (plan): 1 session, 2 sub-agents, 0.7
-agent hours, 4 touches; claude-fable-5-2 0.08 M out, 10 M cached, claude-opus-5-5 0.06 M out, 11 M cached";
-"Measured (implement, items 1 to 5): 1 session, 3 sub-agents, 0.9 agent hours, 0 touches; claude-opus-5-5 0.07 M out,
-11 M cached". Reading, first window: items 1–3 helper 5,497 words of project text before the first edit; item 3
-rerun helper 6,933; items 3–5 helper 10,534 (over the 10,000-word limit); items 6–7 helper about 6,500. The five item
-7 test files: 87 passed in 7.8 s (`-n 4`).
+**Measured.** The kept test's `RUN`, `--slow -n 4`: 4 passed in 127.53 s, exit 0 (`<git dir>/trial/kept.log`).
+`uv run just docs`: passed. PR #739's Measured holds the plan's and items 1 to 5's lines as the main session gave
+them; the main session adds the line for items 6 to 8 and this window's reading (this helper read about 9,000 words
+of project text before its first edit).
 
 **Decided.**
 
-- Item 7's miss: `continuation.py` and `test_continuation.py` are back at `c66297e^` (the keyword, its path and
-  item 1's three tests gone); the fold's bound (item 2) stays. `tests/tier2/test_continuation_trial.py` deleted.
-- NUM-18's trial NOTE (`specification/06-numerics.md`) now states the miss in the present tense: the ladder stands,
-  the path refused at the tube's 5 M corners at −0.05 C/m², Φ = 1.0006 at r = 2 nm, z = ±5.725 nm, elsewhere within
-  2.0 × 10⁻¹² of the ladder; mark 2 not run, no pin moves.
-- The kept test, `test_envelope.py::test_fr17_the_four_corners_converge_at_the_hard_wall_charge`, `slow`, over the
-  module's new `CORNERS`, wall `min(CORNER_WALL_CAP_NM = 0.035, λ_D/5)`, the ladder's defaults (no `charge_steps` or
-  `concentration_steps`, as item 3's `build` leg), asserting the last rung converged and the model is steric.
-- The item 6 task is deleted; REV-7.15-1 to -3 hold the protein pore's three failed corners.
+- The records of item 8: `knowledge/06-numerics-fem/the-continuation-trial.md`, `[tested: …]` the kept test;
+  `knowledge/log.d/2026-12-05-wp7.15.md`; `changelog.d/wp7.15.md` (Changed: specification, NUM-18 stands; Added:
+  `fold`'s `bound`); REV-283 `fixed` with a **Resolved** paragraph; both Status lines, the phase plan's
+  `### WP7.15 — delivered` row and `current.md`.
+- The nightly walks are not run with `--nightly` before the merge, though the phase plan's VER-62 paragraph names
+  WP7.15 among the packages that do: against `main` the branch changes no solve code, only
+  `validation/stability.py:fold`, which the merge tool alone calls, so no walk can move. D6 runs them only on mark
+  1's pass. PR #739's *Deliberately not done* says so; the review may ask for them as a `RUN`.
 
 **Open.** None.
 
-**Next.** Read the `RUN`'s log the main session names (`<git dir>/trial/kept.log`). If it ends `exit 0`: in
-`docs/plans/phase-7/wp7.15-the-continuation-trial.md` tick item 7 with an Outcome line naming the four corners'
-pass and the log's time, and go on to item 8 (the plan's work items: the concept in `knowledge/06-numerics-fem/`
-with the corner table, `[tested: tests/tier2/test_envelope.py::test_fr17_the_four_corners_converge_at_the_hard_wall_charge]`;
-`knowledge/log.d/`; `changelog.d/wp7.15.md`; `docs/project/review/REV-283.md` `fixed`; the phase plan's live line
-and `docs/plans/phase-7/current.md`; `uv run just docs`), then commit and hand back with `land: yes`. If a corner
-fails: the kept test drops no corner on its own (no test is weakened); hand back `ASK` with the failure, since item
-4's records had all four converging.
+**Next.** `/np-ship wp 7.15` on PR #739, from `np-ship/wp.md` §0; this note is deleted in the ship's commit after the
+review.
