@@ -1,6 +1,16 @@
 WP7.14: the refusals reworded (FR-35; QR-12; VER-88; RUL-7.14-1 to RUL-7.14-3; REV-254). The
 [plan](../docs/plans/phase-7/wp7.14-the-refusals-reworded.md) records the work.
 
+- **Changed** (messages): every refusal and warning of the library and its tools, the command line's own refusals,
+  its help text and the exit codes' meanings are now whole sentences, each with a capital and a full stop. A
+  requirement's code stands only in brackets at the end of its sentence. A script that reads a message's words or
+  the help text must read the exit status and the error's class instead: neither moved, and no case path, field or
+  stored text moved.
+- **Changed** (messages): each meaning of `nanopnp.core.errors.EXIT_MEANINGS` is a sentence, for example `The schema
+  or the validation refused the case. A retry fails in the same way.`
+- **Changed** (messages): an extension written for another interface is refused with `The extension is written for
+  extension interface <n>, and this nanopnp provides <m>.`
+
 - **Changed** (messages): gate texts now start with a capital: `Orientation gate:`, `Azimuthal spacing gate:`,
   `Rotation-angle gate:`, `Axis z displacement gate:`, `Channel coverage gate:`, `Channel convergence gate:`,
   `Density gate:`, `Stage 4 contour gate,` and `Stage 5 junction gate,`.
