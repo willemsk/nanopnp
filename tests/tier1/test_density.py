@@ -212,7 +212,10 @@ def test_ver49_the_deposit_holds_no_more_slab_memory_than_its_map(
     serial = deposit(positions, widths, grid)
     capped = deposit(positions, widths, grid, workers=64)
     slabs = math.ceil(grid.nz / 2)
-    slab_bytes = slab_cells * union.SLAB_BYTES_PER_CELL + 10_000 * union.BATCH_BYTES_PER_TERM
+    # One atom's stencil outgrows the 10,000-term batch, so a batch holds the stencil.
+    terms = max(stencil.ox.size for stencil in union._stencils(widths, H))
+    assert terms > 10_000
+    slab_bytes = slab_cells * union.SLAB_BYTES_PER_CELL + terms * union.BATCH_BYTES_PER_TERM
     budget = serial.nbytes // slab_bytes
     assert 1 < budget < min(64, slabs)
     assert pools == [budget]
