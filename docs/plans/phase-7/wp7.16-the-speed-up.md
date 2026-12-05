@@ -1,6 +1,6 @@
 # WP7.16 — The speed-up
 
-**Status: planned, not started.** Drafted on 5 December 2026, on `e715582`, under `/np-carry`, by Fable 5.2 at high
+**Status: in progress; item 1 done.** Drafted on 5 December 2026, on `e715582`, under `/np-carry`, by Fable 5.2 at high
 effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. It inherits WP49's cost
 study and its harness, WP56's measure of the tube (REV-156) and WP6.14's and WP6.15's measures of the direct solve.
 
@@ -250,7 +250,7 @@ it alone.
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/validation/costs.py`, `src/nanopnp/validation/speedup.py`: the harness with its registered
+- [x] 1. `src/nanopnp/validation/costs.py`, `src/nanopnp/validation/speedup.py`: the harness with its registered
   limits (D1, D2); done when the code and review say so and `uv run python -m nanopnp.validation.speedup --help`
   runs. **Executor:** main
 - [ ] 2. The `RUN` before any fix: `tube --variant before` and `walks` (D1, D2); done when the record holds both
