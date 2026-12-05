@@ -26,11 +26,14 @@ writes, and measure stage 2's peak on 2WCD at 1 and 4 threads.
 
 **Fixed** at WP7.16's ship, the author pulling it in with the map-size budget, in `fix: cap stage 2's deposit threads
 at the map's size`. `deposit` runs `deposit_threads(workers, slabs=, map_bytes=, slab_cells=)` threads:
-`min(workers, slabs, max(1, map_bytes // (slab_cells * SLAB_BYTES_PER_CELL)))`, the budget the map's own `nbytes`, so
-the slabs held at once never take more memory than the map they write, but for the one slab a
-serial deposit always holds. `SLAB_BYTES_PER_CELL = 32`: `mean`, `total` and a
-`bincount` or `expm1`'s temporary, float64 each (24 B a cell), and a batch of about 32 B a term, 8 B a cell of a
-`SLAB_CELLS` slab. Slab thickness is unchanged, and the map does not depend on the count.
+`min(workers, slabs, max(1, map_bytes // (slab_cells * SLAB_BYTES_PER_CELL + BATCH_TERMS * BATCH_BYTES_PER_TERM)))`,
+the budget the map's own `nbytes`, so beyond one slab the slabs held at once take no more memory than the map they
+write. `SLAB_BYTES_PER_CELL = 24` counts `mean`, `total` and a `bincount` or `expm1`'s temporary, float64 each;
+`BATCH_BYTES_PER_TERM = 32` counts a batch of `BATCH_TERMS` terms, a fixed cost of about 32 MB a slab whatever its
+cells. The medium review of the fix found that a first form, 32 B a cell, counted the batch as 8 B a cell, which holds
+only for a slab of `SLAB_CELLS` cells: at n of about 1415 to 2000 nodes a slab falls to about half of them, and the
+slabs held at once could exceed the map by up to about 25 %. The slab's real cost replaced it. Slab thickness is
+unchanged, and the map does not depend on the count.
 
 Measured on 2WCD's captured stage-2 inputs (one frame, grid 317 x 275 x 275 at 0.05 nm, seven slabs of 52 planes,
 3,932,500 cells each; map 91.5 MiB float32), `deposit` alone in a fresh process on the four-core container, peak by

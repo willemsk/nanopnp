@@ -37,9 +37,11 @@ SLAB_CELLS = 4_000_000
 
 BATCH_TERMS = 1_000_000
 
-# A slab holds float64 `mean`, `total` and then a `bincount` or `expm1(total)`, 24 B a cell,
-# and a batch about 32 B a term, 8 B a cell of a SLAB_CELLS slab; 2WCD's slab measures 32.
-SLAB_BYTES_PER_CELL = 32
+# A slab holds float64 `mean`, `total` and then a `bincount` or `expm1(total)`, 24 B a cell.
+SLAB_BYTES_PER_CELL = 24
+
+# A batch of BATCH_TERMS terms holds about 32 B a term, whatever the slab's size.
+BATCH_BYTES_PER_TERM = 32
 
 
 class DensityGateError(NanopnpError):
@@ -383,7 +385,8 @@ def deposit(
 
 def deposit_threads(workers: int, *, slabs: int, map_bytes: int, slab_cells: int) -> int:
     """Return the threads that deposit at once: beyond one, their slabs fit in ``map_bytes``."""
-    budget = max(1, map_bytes // (slab_cells * SLAB_BYTES_PER_CELL))
+    slab_bytes = slab_cells * SLAB_BYTES_PER_CELL + BATCH_TERMS * BATCH_BYTES_PER_TERM
+    budget = max(1, map_bytes // slab_bytes)
     return max(1, min(workers, slabs, budget))
 
 

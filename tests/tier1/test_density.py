@@ -187,6 +187,7 @@ def test_ver49_slabs_deposited_on_threads_give_the_serial_map(
     widths = [0.93 * rng.choice([0.17, 0.185, 0.2, 0.2275, 0.132], 150) for _ in range(3)]
     grid = canonical_grid(positions, widths, H)
     monkeypatch.setattr(union, "SLAB_CELLS", 2 * grid.n * grid.n)
+    monkeypatch.setattr(union, "BATCH_TERMS", 10_000)
     pools = _pool_sizes(monkeypatch)
     serial = deposit(positions, widths, grid, float64=True)
     threaded = deposit(positions, widths, grid, float64=True, workers=4)
@@ -206,11 +207,13 @@ def test_ver49_the_deposit_holds_no_more_slab_memory_than_its_map(
     grid = canonical_grid(positions, widths, H)
     slab_cells = 2 * grid.n * grid.n
     monkeypatch.setattr(union, "SLAB_CELLS", slab_cells)
+    monkeypatch.setattr(union, "BATCH_TERMS", 10_000)
     pools = _pool_sizes(monkeypatch)
     serial = deposit(positions, widths, grid)
     capped = deposit(positions, widths, grid, workers=64)
     slabs = math.ceil(grid.nz / 2)
-    budget = serial.nbytes // (slab_cells * union.SLAB_BYTES_PER_CELL)
+    slab_bytes = slab_cells * union.SLAB_BYTES_PER_CELL + 10_000 * union.BATCH_BYTES_PER_TERM
+    budget = serial.nbytes // slab_bytes
     assert 1 < budget < min(64, slabs)
     assert pools == [budget]
     assert np.array_equal(capped, serial)
