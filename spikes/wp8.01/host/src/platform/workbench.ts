@@ -27,6 +27,7 @@ export function workbenchFor(owner: string): WorkbenchApi {
       register: (kind) => workspace.registerKind(kind),
       open: (kind, run, quantity) => workspace.open(kind, run, quantity),
       active: () => workspace.active(),
+      changed: (viewId) => store.get().active === viewId && store.set({}, "properties"),
     },
     commands: {
       register: (command) => commands.register(command, owner),

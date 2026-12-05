@@ -1,4 +1,5 @@
-// The properties of the active view: its run and quantity, the run's cut position, and its commands.
+// The properties of the active view: its run and quantity, the run's cut position, the numbers the view
+// gives (ViewHandle.properties), each in the host's own field, and its commands.
 
 import { useSyncExternalStore } from "react";
 import { Button, Group, Input, Label, NumberField } from "react-aria-components";
@@ -13,6 +14,7 @@ export function Properties() {
   const run = s.tree?.projects.flatMap((p) => p.runs).find((r) => r.id === view?.run);
   const quantity = run?.quantities.find((q) => q.id === view?.quantity);
   const actions = commands.entries().filter((c) => c.group === "view" && c.enabled);
+  const own = view ? workspace.properties() : [];
   return (
     <aside data-region="properties" className="properties" aria-label="Properties">
       <h2 className="pane-head">{view ? `${quantity?.label ?? view.quantity} · ${view.kind}` : "Properties"}</h2>
@@ -43,6 +45,22 @@ export function Properties() {
               <Input className="input num" />
             </Group>
           </NumberField>
+          {own.map((p) => (
+            <NumberField
+              key={`${view.id}:${p.id}`}
+              className="field"
+              data-property={p.id}
+              value={p.value}
+              step={p.step ?? 0.01}
+              formatOptions={{ maximumFractionDigits: p.digits ?? 3 }}
+              onChange={(value) => Number.isFinite(value) && p.set(value)}
+            >
+              <Label>{p.label}</Label>
+              <Group className="field-box">
+                <Input className="input num" />
+              </Group>
+            </NumberField>
+          ))}
           <h3 className="pane-sub">Actions</h3>
           <div className="actions">
             {actions.map((c) => (

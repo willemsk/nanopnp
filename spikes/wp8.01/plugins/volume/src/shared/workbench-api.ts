@@ -9,12 +9,20 @@ import type { Contour, CutData, Field3D, MapData, MeshData, Outline, Probe, Rast
 /** One open view: `id` is `<kind>:<run>:<quantity>`. */
 export interface ViewContext { id: string; kind: string; run: string; quantity: string }
 
+/**
+ * A number of the active view's that the properties pane shows and sets, in the host's own field. `set`
+ * gets the value the user committed; the view says it changed by `views.changed`.
+ */
+export interface ViewProperty { id: string; label: string; value: number; step?: number; digits?: number; set(value: number): void }
+
 /** What a mounted view gives back. The host calls these; each is optional but `dispose`. */
 export interface ViewHandle {
   /** The view's box changed, or it was shown again after being hidden. */
   resize?(): void;
   /** Numbers the measures read, for example a renderer's `{ frames, contextLost, canvasCreated }`. */
   probe?(): Record<string, unknown>;
+  /** The numbers the properties pane shows while this view is active; none where absent. */
+  properties?(): ViewProperty[];
   /** The view is closed for good. A move between groups, a split or a hidden tab never calls it. */
   dispose(): void;
 }
@@ -61,6 +69,8 @@ export interface WorkbenchApi {
     /** Open the view, or show it if it is open. */
     open(kind: string, run: string, quantity: string): void;
     active(): ViewContext | null;
+    /** The view's `properties()` changed: the pane reads them again. */
+    changed(viewId: string): void;
   };
   commands: {
     register(command: Command): void;
