@@ -1,6 +1,16 @@
 # WP7.15 — The continuation trial
 
-**Status: planned, not started.**
+**Status: delivered, 5 December 2026.**
+The trial missed its first mark, so NUM-18's ladder stands and the second mark was not run (D6; NUM-18's NOTE on the
+trial of another path). The path that sweeps the salt in the classical model and switches the corrections on at the
+target is refused at the tube's two 5 M corners at −0.05 C/m², past the packing limit (PHY-05, PHY-06); where both
+paths return they end within 2.0 × 10⁻¹² relative (item 4's Outcome). The keyword and its path are withdrawn;
+`validation/stability.py:fold` keeps its `bound` (VER-62). REV-283 is `fixed`; NUM-18's ladder fails three of example
+07's corners, REV-7.15-1 to REV-7.15-3. The knowledge is in
+[the continuation trial](../../../knowledge/06-numerics-fem/the-continuation-trial.md). No result, stored key or pin
+moved.
+Live: `test_envelope.py::test_fr17_the_four_corners_converge_at_the_hard_wall_charge`, `slow`, holds the ladder at the
+tube's four corners at −0.05 C/m²; a later change to NUM-18 reads this trial's table first.
 Drafted on 5 December 2026, on `a79bc43`, under `/np-carry`, by Fable 5.2 at high effort; the rulings recorded and the
 plan finished the same day by Opus 5.5 at high effort. It inherits NUM-18's ladder, WP7.01's re-pin procedure and
 WP7.09's algorithm revision.
