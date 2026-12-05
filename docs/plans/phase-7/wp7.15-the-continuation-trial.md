@@ -361,7 +361,7 @@ where the shipped ladder converged in item 3's records, the trial file deleted; 
   > `test_envelope.py::test_fr17_the_four_corners_converge_at_the_hard_wall_charge`, climbs the shipped ladder at the
   > tube's four corners at −0.05 C/m², each converged in item 3's records: its `RUN`, `--slow -n 4`, 4 passed in
   > 127.5 s, one thread per worker.
-- [ ] 8. The records: a concept in `knowledge/06-numerics-fem/` with the corner table, `[tested: …]` the kept test;
+- [x] 8. The records: a concept in `knowledge/06-numerics-fem/` with the corner table, `[tested: …]` the kept test;
   its note in `knowledge/log.d/`; `changelog.d/wp7.15.md`; `docs/project/review/REV-283.md` `fixed`; the phase
   plan's live line and `current.md` (D6); done when the code and review say so and `uv run just docs` passes.
   **Executor:** main
