@@ -187,7 +187,7 @@ def _cn(n: int, rotation: np.ndarray | None = None, shift: np.ndarray | None = N
         pytest.param(
             _six_by_two,
             12,
-            r"azimuthal spacing gate: .* (\d+\.\d+) degrees from nominal",
+            r"Azimuthal spacing gate: .* It is (\d+\.\d+) degrees from the nominal",
             7.5,
             360.0,
             id="six-by-two-spacing",
@@ -195,7 +195,7 @@ def _cn(n: int, rotation: np.ndarray | None = None, shift: np.ndarray | None = N
         pytest.param(
             _dihedral,
             12,
-            r"azimuthal spacing gate: .* (\d+\.\d+) degrees from nominal",
+            r"Azimuthal spacing gate: .* It is (\d+\.\d+) degrees from the nominal",
             7.5,
             360.0,
             id="dihedral-spacing",
@@ -203,7 +203,7 @@ def _cn(n: int, rotation: np.ndarray | None = None, shift: np.ndarray | None = N
         pytest.param(
             _unturned_ring,
             12,
-            r"rotation-angle gate: .* turn of (\d+\.\d+) degrees",
+            r"Rotation-angle gate: .* turn of (\d+\.\d+) degrees",
             27.0,
             29.0,
             id="unturned-ring-angle",
@@ -211,7 +211,7 @@ def _cn(n: int, rotation: np.ndarray | None = None, shift: np.ndarray | None = N
         pytest.param(
             lambda: _cn(12, _rotation(np.array([1.0, 0.0, 0.0]), math.radians(30.0))),
             12,
-            r"orientation gate: the detected axis is (\d+\.\d+) degrees from the file's z",
+            r"Orientation gate: the detected axis is (\d+\.\d+) degrees from the file's z",
             29.995,
             30.005,
             id="tilted-30-orientation",
@@ -703,7 +703,7 @@ def test_ver48_the_channel_axis_gates_fire(monkeypatch: pytest.MonkeyPatch) -> N
     ball = grid[np.linalg.norm(grid, axis=1) <= 1.5] + rng.normal(0.0, 0.005, (1, 3))
     ball = ball + rng.normal(0.0, 0.005, ball.shape)
     message = refused(lambda: cavity.detect_channel(ball))
-    assert re.search(r"channel coverage gate: 0 of the \d+ planes", message), message
+    assert re.search(r"Channel coverage gate: 0 of the \d+ planes", message), message
 
     bent = cavity.detect_channel(_wall(8, bend_nm=2.0))
     assert bent.straightness_nm > cavity.STRAIGHTNESS_NM
@@ -720,7 +720,7 @@ def test_ver48_the_channel_axis_gates_fire(monkeypatch: pytest.MonkeyPatch) -> N
 
     tilted = _wall(8) @ _rotation(np.array([1.0, 0.0, 0.0]), math.radians(12.0)).T
     message = refused(lambda: cavity.detect_channel(tilted))
-    found = re.search(r"orientation gate: the channel's axis is (\d+\.\d+) degrees", message)
+    found = re.search(r"Orientation gate: the channel's axis is (\d+\.\d+) degrees", message)
     assert found is not None, message
     assert 11.995 <= float(found.group(1)) <= 12.005
 
@@ -735,7 +735,7 @@ def test_ver48_the_channel_axis_gates_fire(monkeypatch: pytest.MonkeyPatch) -> N
 
     monkeypatch.setattr(cavity, "MAX_ITERATIONS", 1)
     message = refused(lambda: cavity.detect_channel(_wall(7) @ TILT.T))
-    assert "channel convergence gate: after 1 iterations" in message, message
+    assert "Channel convergence gate: after 1 iterations" in message, message
 
 
 @pytest.mark.parametrize("tilt_deg", [0.5, 1.0, 15.0, 35.0, 60.0, 89.5, 90.0])

@@ -145,7 +145,7 @@ def test_ver48_the_deposited_2wcd_frame_is_refused_by_the_orientation_gate(
     tmp_path: Path,
 ) -> None:
     case = _case(tmp_path, _block(PDB, chains=DODECAMER))
-    with pytest.raises(SymmetryGateError, match=r"orientation gate: the detected axis is 22\.9"):
+    with pytest.raises(SymmetryGateError, match=r"Orientation gate: the detected axis is 22\.9"):
         Session(Store(tmp_path / "store"), write=False).run(Case.load(case), upto="structure")
 
 
@@ -465,7 +465,7 @@ def test_ver48_axis_z_on_the_prepared_copy_is_refused_by_the_budget(
     prepared: Path, tmp_path: Path
 ) -> None:
     case = _case(tmp_path, _block(prepared, axis="z"))
-    with pytest.raises(SymmetryGateError, match=r"axis: z displacement gate: .* \(tilt 4\.000"):
+    with pytest.raises(SymmetryGateError, match=r"Axis z displacement gate: .* \(tilt 4\.000"):
         Session(Store(tmp_path / "store"), write=False).run(Case.load(case), upto="structure")
 
 

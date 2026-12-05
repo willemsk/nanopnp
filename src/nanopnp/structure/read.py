@@ -71,8 +71,8 @@ def structure_format(path: Path) -> Literal["pdb", "mmcif"]:
     if found is None:
         accepted = ", ".join(f"{suffix}[.gz]" for suffix in STRUCTURE_SUFFIXES)
         raise StructureInputError(
-            f"structure.source.path {path.name!r} is not a structure file this stage reads; the "
-            f"accepted extensions are {accepted} (IF-04)",
+            f"structure.source.path {path.name!r} is not a structure file this stage reads. The "
+            f"accepted extensions are {accepted} (IF-04).",
             case_paths=("structure.source.path",),
         )
     return found
@@ -83,8 +83,8 @@ def trajectory_format(path: Path) -> str:
     found = TRAJECTORY_FORMATS.get(path.suffix.lower())
     if found is None:
         raise StructureInputError(
-            f"structure.ensemble.trajectory {path.name!r} is not a trajectory this stage reads; "
-            f"the accepted extensions are {', '.join(TRAJECTORY_FORMATS)} (IF-04)",
+            f"structure.ensemble.trajectory {path.name!r} is not a trajectory this stage reads. "
+            f"The accepted extensions are {', '.join(TRAJECTORY_FORMATS)} (IF-04).",
             case_paths=("structure.ensemble.trajectory",),
         )
     return found
@@ -93,7 +93,7 @@ def trajectory_format(path: Path) -> str:
 def _require_file(path: Path, key: str) -> None:
     if not path.is_file():
         raise StructureInputError(
-            f"{key} {str(path)!r} does not exist or is not a file", case_paths=(key,)
+            f"{key} {str(path)!r} does not exist or is not a file.", case_paths=(key,)
         )
 
 
@@ -145,12 +145,12 @@ def _universe_from_mmcif(path: Path) -> mda.Universe:
     block = gemmi.cif.read(str(path)).sole_block()
     if not block.find_values("_atom_site.type_symbol"):
         raise StructureInputError(
-            f"{path.name!r} has no _atom_site.type_symbol column; every selected atom must carry "
-            "its element in the file (SPECIFICATION.md section 5.2 NOTE on stage 1)"
+            f"{path.name!r} has no _atom_site.type_symbol column. Every selected atom must "
+            "carry its element in the file (SPECIFICATION.md section 5.2 NOTE on stage 1)."
         )
     structure = gemmi.make_structure_from_block(block)
     if len(structure) == 0:
-        raise StructureInputError(f"{path.name!r} holds no model")
+        raise StructureInputError(f"{path.name!r} holds no model.")
 
     def atoms_of(model: Any) -> list[tuple[Any, Any, Any]]:  # noqa: ANN401 - gemmi is untyped
         return [(chain, residue, atom) for chain in model for residue in chain for atom in residue]
@@ -180,8 +180,9 @@ def _universe_from_mmcif(path: Path) -> mda.Universe:
         atoms = first if index == 0 else atoms_of(model)
         if len(atoms) != len(first):
             raise StructureInputError(
-                f"{path.name!r}: model {index + 1} holds {len(atoms)} atoms and model 1 holds "
-                f"{len(first)}; the models of an ensemble must hold the same atoms"
+                f"In {path.name!r}, the model {index + 1} holds {len(atoms)} atoms and the "
+                f"model 1 holds {len(first)}. The models of an ensemble must hold the same "
+                "atoms."
             )
         # Equal counts are not the same atoms: another chain order would mis-assign coordinates.
         found = first_identity if index == 0 else identity(atoms)
@@ -192,9 +193,9 @@ def _universe_from_mmcif(path: Path) -> mda.Universe:
                 if pair[0] != pair[1]
             )
             raise StructureInputError(
-                f"{path.name!r}: atom {mismatch + 1} of model {index + 1} is not atom "
-                f"{mismatch + 1} of model 1; the models of an ensemble must hold the same atoms "
-                "in the same order"
+                f"In {path.name!r}, the atom {mismatch + 1} of model {index + 1} is not the atom "
+                f"{mismatch + 1} of model 1. The models of an ensemble must hold the same atoms "
+                "in the same order."
             )
         frames.append([[atom.pos.x, atom.pos.y, atom.pos.z] for _, _, atom in atoms])
 
@@ -299,7 +300,7 @@ def select(  # noqa: C901
         ) from error
     if len(group) == 0:
         raise StructureInputError(
-            f"structure.source.selection {selection!r} selects no atom",
+            f"structure.source.selection {selection!r} selects no atom.",
             case_paths=("structure.source.selection",),
         )
     keys, chain_key = chain_keys(group)
@@ -313,8 +314,8 @@ def select(  # noqa: C901
         missing = [chain for chain in listed if chain not in present]
         if missing:
             raise StructureInputError(
-                f"structure.source.chains lists {', '.join(missing)}, which the selection does not "
-                f"contain; it holds chains {', '.join(present)} by {chain_key} (FR-03)",
+                f"structure.source.chains lists {', '.join(missing)}, which the selection does "
+                f"not contain. It holds the chains {', '.join(present)} by {chain_key} (FR-03).",
                 case_paths=("structure.source.chains",),
             )
         mask = np.isin(np.asarray(keys), np.asarray(listed))
@@ -324,28 +325,29 @@ def select(  # noqa: C901
     # Element and altloc refusals apply only to the chains kept (§5.2 NOTE on stage 1).
     if not hasattr(group, "elements"):
         raise StructureInputError(
-            f"no atom of structure.source.selection {selection!r} carries an element in the file; "
-            "every selected atom must, in the PDB element columns or the mmCIF type_symbol, "
-            "because a guessed element is how a C-alpha becomes calcium (section 5.2 NOTE on "
-            "stage 1)",
+            f"No atom of structure.source.selection {selection!r} carries an element in the "
+            "file. Every selected atom must carry one, in the PDB element columns or the mmCIF "
+            "type_symbol. A guessed element is how a C-alpha becomes calcium (section 5.2 NOTE "
+            "on stage 1).",
             case_paths=("structure.source.selection",),
         )
     elements = [str(value).strip() for value in group.elements]
     for index, element in enumerate(elements):
         if not element:
             raise StructureInputError(
-                f"atom {_describe(group[index])} carries no element in the file; every selected "
-                "atom must, in the PDB element columns or the mmCIF type_symbol, because a "
-                "guessed element is how a C-alpha becomes calcium (section 5.2 NOTE on stage 1)"
+                f"The atom {_describe(group[index])} carries no element in the file. Every "
+                "selected atom must carry one, in the PDB element columns or the mmCIF "
+                "type_symbol. A guessed element is how a C-alpha becomes calcium (section 5.2 "
+                "NOTE on stage 1)."
             )
     if hasattr(group, "altLocs"):
         for index, altloc in enumerate(group.altLocs):
             if str(altloc).strip():
                 raise StructureInputError(
-                    f"atom {_describe(group[index])} has alternate location {str(altloc)!r}; "
-                    "choosing between alternate locations is structure preparation, which the "
-                    "pipeline does not do (section 5.2 NOTE on stage 1). Select one location, or "
-                    "prepare the file"
+                    f"The atom {_describe(group[index])} has the alternate location "
+                    f"{str(altloc)!r}. Choosing between alternate locations is structure "
+                    "preparation, which the pipeline does not do (section 5.2 NOTE on stage 1). "
+                    "Select one location, or prepare the file."
                 )
 
     # A unit is one row of the permutation: a chain, or under groups the chains of one group in
@@ -356,15 +358,16 @@ def select(  # noqa: C901
         sizes = {len(group) for group in units}
         if len(sizes) > 1:
             raise StructureInputError(
-                f"structure.source.chains {chains!r} has groups of unequal size; each group is "
-                "one repeating unit of the ring (FR-03)",
+                f"structure.source.chains {chains!r} has groups of unequal size. Each group is "
+                "one repeating unit of the ring (FR-03).",
                 case_paths=("structure.source.chains",),
             )
         if len(units) != n:
             raise StructureInputError(
                 f"C{n} expects {n} groups, and structure.source.chains lists {len(units)} "
-                f"({', '.join('+'.join(group) for group in units)}); list the units of one "
-                "assembly, or correct symmetry.point_group (FR-03)",
+                f"({', '.join('+'.join(group) for group in units)}). C{n} has {n} units "
+                "(FR-03). List the units of one assembly, or correct "
+                "structure.symmetry.point_group.",
                 case_paths=("structure.symmetry.point_group", "structure.source.chains"),
             )
     else:
@@ -372,8 +375,9 @@ def select(  # noqa: C901
         if not channel and len(present) != n:
             raise StructureInputError(
                 f"C{n} expects {n} chains, and the selection holds {len(present)} "
-                f"({', '.join(present)}) by {chain_key}; list the chains of one assembly in "
-                "structure.source.chains, or correct symmetry.point_group (FR-03)",
+                f"({', '.join(present)}) by {chain_key}. C{n} has {n} units (FR-03). List the "
+                "chains of one assembly in structure.source.chains, or correct "
+                "structure.symmetry.point_group.",
                 case_paths=("structure.symmetry.point_group", "structure.source.chains"),
             )
 
@@ -400,9 +404,9 @@ def select(  # noqa: C901
             seen = per_chain.setdefault(chain, {})
             if residue in seen:
                 raise StructureInputError(
-                    f"chain {chain} carries two C-alpha at residue {residue[0]}{residue[1]} "
-                    f"(atoms {seen[residue] + 1} and {index + 1} of the selection); one would "
-                    "silently replace the other"
+                    f"The chain {chain} carries two C-alpha at residue {residue[0]}{residue[1]}, "
+                    f"the atoms {seen[residue] + 1} and {index + 1} of the selection. One "
+                    "replaces the other in silence."
                 )
             seen[residue] = index
 
@@ -417,9 +421,9 @@ def select(  # noqa: C901
         for chain in members:
             if counts[chain] < COVERAGE_FRACTION * most:
                 raise StructureInputError(
-                    f"chain {chain} carries {counts[chain]} C-alpha, under half the {most} of the "
-                    f"most complete chain{where}; a truncated chain would bias the axis and the "
-                    "density (FR-03, section 5.2 NOTE on stage 1)"
+                    f"The chain {chain} carries {counts[chain]} C-alpha, under half the {most} "
+                    f"of the most complete chain{where}. A truncated chain biases the axis and "
+                    "the density (FR-03, section 5.2 NOTE on stage 1)."
                 )
         reference = members[0]
         for chain in members[1:]:
@@ -427,9 +431,9 @@ def select(  # noqa: C901
                 expected = residue_names[reference].get(residue)
                 if expected is not None and expected != name:
                     raise StructureInputError(
-                        f"chain {chain} has {name} at residue {residue[0]}{residue[1]} where "
-                        f"chain {reference} has {expected}{where}; the chains of a C{n} assembly "
-                        "must agree in residue name wherever they share a residue number (FR-03)"
+                        f"The chain {chain} has {name} at residue {residue[0]}{residue[1]} where "
+                        f"chain {reference} has {expected}{where}. The chains of a C{n} assembly "
+                        "agree in residue name wherever they share a residue number (FR-03)."
                     )
         shared = sorted(set.intersection(*(set(per_chain.get(chain, {})) for chain in members)))
         for row, chain in zip(rows, members, strict=True):
@@ -437,8 +441,8 @@ def select(  # noqa: C901
 
     if len(rows[0]) < 3:
         raise StructureInputError(
-            f"the {n} {'groups' if grouped else 'chains'} share {len(rows[0])} C-alpha, and a "
-            "superposition needs at least 3"
+            f"The {n} {'groups' if grouped else 'chains'} share {len(rows[0])} C-alpha, and a "
+            "superposition needs at least 3."
         )
     common_index = np.asarray(rows, dtype=np.int64)
     table = AtomTable(
@@ -509,8 +513,9 @@ def select_frames(
             raise StructureInputError(
                 f"structure.ensemble.frames.last_ns is {last_ns:g} ns, but the file records "
                 f"{available} frames spanning {span:.6g} ns at an interval of {interval_ns:.6g} "
-                "ns. A file written without a timestep reads as 1 ps or 0 ps per frame, so this "
-                "window would be the whole trajectory in silence (section 5.2 NOTE on stage 1)",
+                "ns. A file written without a timestep reads as 1 ps or 0 ps per frame. The "
+                "window is then the whole trajectory, in silence (section 5.2 NOTE on stage 1). "
+                "Write the timestep into the file, or set last_ns within its span.",
                 case_paths=("structure.ensemble.frames.last_ns",),
             )
         start = times_ns[-1] - last_ns
@@ -522,7 +527,7 @@ def select_frames(
         if count > len(window):
             raise StructureInputError(
                 f"structure.ensemble.frames.count is {count}, and the window holds "
-                f"{len(window)} frames (section 5.2 NOTE on stage 1)",
+                f"{len(window)} frames (section 5.2 NOTE on stage 1).",
                 case_paths=("structure.ensemble.frames.count",),
             )
         stride = len(window) // count
@@ -618,8 +623,8 @@ def check_chains_whole(selection: Selection, positions: np.ndarray, frames: Sequ
         frame, pair = np.argwhere(~(gaps <= WRAP_BOUND_NM))[0]
         (chain, residue), _ = pairs[int(pair)]
         raise StructureInputError(
-            f"chain {chain} is split across the periodic box in frame {frames[int(frame)]}: the "
-            f"C-alpha of residues {residue} and {residue + 1} lie {gaps[frame, pair]:.3f} nm "
-            f"apart, where a peptide bond is 0.38 nm and a wrapped pair is a box length. Make "
-            "the molecule whole before reading it (SPECIFICATION.md section 5.2 NOTE on stage 1)"
+            f"The chain {chain} is split across the periodic box in frame {frames[int(frame)]}: "
+            f"the C-alpha of residues {residue} and {residue + 1} lie {gaps[frame, pair]:.3f} nm "
+            "apart. A peptide bond is 0.38 nm, and a wrapped pair is a box length. Make the "
+            "molecule whole before reading it (SPECIFICATION.md section 5.2 NOTE on stage 1)."
         )

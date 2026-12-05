@@ -84,27 +84,27 @@ class RadialGrid:
         for name, axis in axes.items():
             if axis.ndim != 1 or axis.size < 2:
                 raise GridFormatError(
-                    f"the {name} axis has shape {tuple(axis.shape)}; a grid needs at least two "
-                    "samples on each axis, since one sample fixes no spacing"
+                    f"The {name} axis has the shape {tuple(axis.shape)}. A grid needs at least "
+                    "two samples on each axis, because one sample fixes no spacing."
                 )
             steps = np.diff(axis)
             step = float(steps[0])
             if not step > 0.0 or not float(np.max(np.abs(steps - step))) <= UNIFORM_TOL_NM:
                 raise GridFormatError(
-                    f"the {name} axis is not uniformly ascending: spacing runs from "
+                    f"The {name} axis is not uniformly ascending. Its spacing runs from "
                     f"{float(np.min(steps)):.6g} to {float(np.max(steps)):.6g} nm. A voxel "
-                    "interpolant takes a box and a shape, so a non-uniform axis would be "
-                    "resampled onto a uniform one with nothing to say so"
+                    "interpolant takes a box and a shape, so it resamples a non-uniform axis "
+                    "onto a uniform one and says nothing. Give the grid a uniform axis."
                 )
             spacing[name] = step
         array = np.asarray(values, dtype=np.float64)
         expected = (axes["z"].size, axes["r"].size)
         if array.shape != expected:
             raise GridFormatError(
-                f"the value array has shape {tuple(array.shape)} and the axes need "
-                f"{expected}: the array is indexed [i_z, i_r], slowest axis first, which is what "
+                f"The value array has the shape {tuple(array.shape)}, and the axes need "
+                f"{expected}. The array is indexed [i_z, i_r], slowest axis first, as "
                 "ngsolve.VoxelCoefficient requires. A transposed array agrees with the intended "
-                "one wherever r = z, so this shape check is what catches it"
+                "one wherever r = z, so only this shape check catches it."
             )
         return cls(
             origin_nm=(float(axes["r"][0]), float(axes["z"][0])),
@@ -347,14 +347,15 @@ def detect_format(path: Path, declared: str | None = None) -> GridFormat:
     if declared is not None:
         if declared not in set(_SUFFIXES.values()):
             raise GridFormatError(
-                f"grid format {declared!r} is not one this release reads; the formats are {known}"
+                f"The grid format {declared!r} is not one this release reads. The formats are "
+                f"{known}."
             )
         return declared
     found = _SUFFIXES.get(path.suffix.lower())
     if found is None:
         raise GridFormatError(
-            f"cannot tell the format of {path.name!r} from its suffix and none was declared; "
-            f"the formats are {known}, named by the data.format key of the field document"
+            f"The format of {path.name!r} is not told by its suffix, and none was declared. "
+            f"Name one of {known} in the data.format key of the field document."
         )
     return found
 
@@ -371,7 +372,7 @@ def read_grid(path: str | Path, *, format: str | None = None) -> RadialGrid:
     """
     source = Path(path)
     if not source.is_file():
-        raise MissingFileError(f"no grid file at {str(source)!r}")
+        raise MissingFileError(f"There is no grid file at {str(source)!r}.")
     chosen = detect_format(source, format)
     if chosen == "npz":
         return _read_npz(source)
@@ -393,9 +394,9 @@ def write_grid(grid: RadialGrid, path: str | Path, *, format: str | None = None)
     chosen = detect_format(target, format)
     if chosen == "comsolgrid":
         raise GridFormatError(
-            "the COMSOL grid table is read-only: it is the reference model's own input, and a "
-            f"round-tripped copy under the same format would be indistinguishable from it. Write "
-            f"{NATIVE_FORMAT!r}, 'dx' or 'mrc' instead"
+            "The COMSOL grid table is read-only. It is the reference model's own input, and a "
+            "copy written back in the same format is indistinguishable from it. Write "
+            f"{NATIVE_FORMAT!r}, 'dx' or 'mrc' instead."
         )
     target.parent.mkdir(parents=True, exist_ok=True)
     if chosen == "npz":
@@ -410,8 +411,8 @@ def _read_npz(path: Path) -> RadialGrid:
         missing = sorted({"r_nm", "z_nm", "values"} - set(archive.files))
         if missing:
             raise GridFormatError(
-                f"{path.name!r} is an npz archive without {', '.join(missing)}; a nanopnp grid "
-                "carries r_nm, z_nm and values"
+                f"{path.name!r} is an npz archive without {', '.join(missing)}. A nanopnp grid "
+                "carries r_nm, z_nm and values."
             )
         from_axes = RadialGrid.from_axes(archive["r_nm"], archive["z_nm"], archive["values"])
         if "origin_nm" not in archive.files or "spacing_nm" not in archive.files:
@@ -428,8 +429,8 @@ def _read_npz(path: Path) -> RadialGrid:
             deviation = float(np.max(np.abs(axis - mine)))
             if not deviation <= UNIFORM_TOL_NM:
                 raise GridFormatError(
-                    f"{path.name!r} states an origin and spacing that its {name} axis does not "
-                    f"follow, by up to {deviation:.3g} nm"
+                    f"{path.name!r} states an origin and a spacing that its {name} axis does "
+                    f"not follow, by up to {deviation:.3g} nm."
                 )
         return stated
 
@@ -454,9 +455,9 @@ def _grid_data_module() -> object:
         import gridData
     except ImportError as error:  # pragma: no cover - exercised by the skip in Tier 1
         raise GridFormatError(
-            "reading or writing OpenDX and CCP4 grids needs GridDataFormats, which is behind the "
-            "'structure' extra (IF-05, CON-10): install with `uv sync --all-extras`, or use the "
-            f"{NATIVE_FORMAT!r} format, which is on the default path"
+            "Reading or writing OpenDX and CCP4 grids needs GridDataFormats, which the "
+            "'structure' extra installs (IF-05, CON-10). Install it with `uv sync --all-extras`, "
+            f"or use the {NATIVE_FORMAT!r} format, which is on the default path."
         ) from error
     return gridData
 
@@ -469,9 +470,9 @@ def _read_griddata(path: Path, chosen: GridFormat) -> RadialGrid:
     array = np.asarray(data.grid, dtype=np.float64)
     if array.ndim != 3 or array.shape[2] != 1:
         raise GridFormatError(
-            f"{path.name!r} holds an array of shape {tuple(array.shape)}; an (r, z) grid is "
-            "written as a three-dimensional grid whose third axis is a singleton, so the shape "
-            "must be (n_r, n_z, 1). A two-dimensional array is not a grid these formats can carry"
+            f"{path.name!r} holds an array of the shape {tuple(array.shape)}. These formats "
+            "write an (r, z) grid as a three-dimensional grid whose third axis is a singleton. "
+            "The shape must be (n_r, n_z, 1)."
         )
     origin = np.asarray(data.origin, dtype=np.float64)
     delta = np.asarray(data.delta, dtype=np.float64).reshape(-1)[:3]
@@ -519,21 +520,21 @@ def _read_comsol(path: Path) -> RadialGrid:
     lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     if not lines or lines[0].strip() != COMSOL_GRID_HEADER:
         raise GridFormatError(
-            f"{path.name!r} does not begin with {COMSOL_GRID_HEADER!r}; a COMSOL grid table "
-            "carries that header, one line per axis, then a %Data header"
+            f"{path.name!r} does not begin with {COMSOL_GRID_HEADER!r}. A COMSOL grid table "
+            "carries that header, one line per axis, then a %Data header."
         )
     try:
         split = next(i for i, line in enumerate(lines) if line.strip() == COMSOL_DATA_HEADER)
     except StopIteration:
         raise GridFormatError(
             f"{path.name!r} carries no {COMSOL_DATA_HEADER!r} header, so its axes and its values "
-            "cannot be told apart"
+            "cannot be told apart."
         ) from None
     axes = lines[1:split]
     if len(axes) != 2:
         raise GridFormatError(
             f"{path.name!r} declares {len(axes)} coordinate axes between {COMSOL_GRID_HEADER!r} "
-            f"and {COMSOL_DATA_HEADER!r}; this release reads two-dimensional (r, z) tables only"
+            f"and {COMSOL_DATA_HEADER!r}. This release reads two-dimensional (r, z) tables only."
         )
     r_nm = np.fromstring(axes[0], sep=" ") * COMSOL_LENGTH_SCALE_NM
     z_nm = np.fromstring(axes[1], sep=" ") * COMSOL_LENGTH_SCALE_NM
@@ -542,7 +543,7 @@ def _read_comsol(path: Path) -> RadialGrid:
     if len(widths) != 1:
         raise GridFormatError(
             f"{path.name!r} has rows of {len(widths)} different lengths "
-            f"({', '.join(str(width) for width in sorted(widths))}); every data row of a grid "
-            "table carries one value per r sample"
+            f"({', '.join(str(width) for width in sorted(widths))}). Every data row of a grid "
+            "table carries one value per r sample."
         )
     return RadialGrid.from_axes(r_nm, z_nm, np.vstack(rows))

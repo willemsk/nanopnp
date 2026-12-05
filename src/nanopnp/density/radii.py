@@ -98,7 +98,7 @@ class RadiusSet(_Strict):
         members = rules.ambiguous.get(residue, [residue])
         if not any(member in self.residues for member in members):
             # Before the patches, which name backbone atoms every residue has.
-            raise UnknownNameError(f"the {self.name} set has no residue {resname}")
+            raise UnknownNameError(f"The {self.name} set has no residue {resname}.")
         groups = [
             members,
             rules.patches.get(residue, rules.patches.get(WILDCARD, [])),
@@ -115,20 +115,20 @@ class RadiusSet(_Strict):
                 if len(set(found.values())) > 1:
                     listed = ", ".join(f"{member} {value} Å" for member, value in found.items())
                     raise UnknownNameError(
-                        f"{resname} {atom} is ambiguous in the {self.name} set: {listed}. A "
-                        "radius the residue names disagree on is not chosen for them; name the "
-                        "protonation state (HSD, HSE, HSP or HID, HIE, HIP) in the structure file"
+                        f"{resname} {atom} is ambiguous in the {self.name} set: {listed}. No "
+                        "radius is chosen where the residue names disagree. Name the protonation "
+                        "state (HSD, HSE, HSP or HID, HIE, HIP) in the structure file."
                     )
                 radius = next(iter(found.values()))
                 if not radius > 0.0:
                     raise UnknownNameError(
-                        f"{resname} {atom} has radius {radius} Å in the {self.name} set, and a "
-                        "zero-width kernel deposits nothing"
+                        f"{resname} {atom} has the radius {radius} Å in the {self.name} set, and "
+                        "a zero-width kernel deposits nothing."
                     )
                 return radius
         raise UnknownNameError(
-            f"the {self.name} set names no radius for {resname} {atom}, by residue, histidine "
-            "name, atom alias or terminal patch, and there is no fallback by element"
+            f"The {self.name} set names no radius for {resname} {atom} by residue, histidine "
+            "name, atom alias or terminal patch. There is no fallback by element."
         )
 
 
@@ -177,8 +177,8 @@ def resolve_radii(
             first = int(first_seen[index])
             number = f"{int(resid[first])}{str(icode[first]).strip()}"
             raise DensityInputError(
-                f"stage 2 cannot place atom {name_!r} of residue {residue} {number} in chain "
-                f"{str(chain[first])!r}: {error.args[0]} (section 5.2 NOTE on stage 2)"
+                f"Stage 2 cannot place the atom {name_!r} of residue {residue} {number} in "
+                f"chain {str(chain[first])!r} (section 5.2 NOTE on stage 2). {error.args[0]}"
             ) from None
     return ResolvedRadii(
         radii_nm=radii_A[inverse.reshape(-1)] * ANGSTROM_TO_NM,
@@ -238,9 +238,9 @@ def resolve_protonated_radii(name: str, table: ProtonationTable) -> ResolvedRadi
                     first = atoms.start + int(first_seen[index])
                     number = f"{int(table.resid[first])}{str(table.icode[first]).strip()}"
                     raise DensityInputError(
-                        f"stage 2 cannot place atom {atom!r} of residue {parent} {number} in "
-                        f"chain {str(table.chain[first])!r} of frame {frame}: {error.args[0]} "
-                        "(section 5.3.1 NOTE on geometry.density)",
+                        f"Stage 2 cannot place the atom {atom!r} of residue {parent} {number} "
+                        f"in chain {str(table.chain[first])!r} of frame {frame} (section 5.3.1 "
+                        f"NOTE on geometry.density). {error.args[0]}",
                         case_paths=("geometry.density",),
                     ) from None
             values[index] = known[key]
@@ -261,8 +261,8 @@ def _patched_radius_A(radius_set: RadiusSet, parent: str, patch: str, atom: str)
         radius = direct[atom]
         if not radius > 0.0:
             raise UnknownNameError(
-                f"{patch} {atom} has radius {radius} Å in the {radius_set.name} set, and a "
-                "zero-width kernel deposits nothing"
+                f"{patch} {atom} has the radius {radius} Å in the {radius_set.name} set, and "
+                "a zero-width kernel deposits nothing."
             )
         return radius
     # A histidine's tautomer is a residue of its own in the set; ASPP and GLUP are side-chain

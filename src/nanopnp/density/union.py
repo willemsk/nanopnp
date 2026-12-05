@@ -83,7 +83,7 @@ class DensityGrid:
             return (self.z_first + np.arange(self.nz, dtype=np.float64)) * h
         if axis in ("x", "y"):
             return np.arange(-self.half_width, self.half_width + 1, dtype=np.float64) * h
-        raise InvalidValueError(f"axis {axis!r} is not one of 'x', 'y', 'z'")
+        raise InvalidValueError(f"The axis {axis!r} is not one of 'x', 'y' and 'z'.")
 
     def summary(self) -> dict[str, Canonicalisable]:
         """Return the grid as plain data, for the header and the manifest."""
@@ -122,8 +122,8 @@ def check_positions(positions_nm: Frames) -> None:
         if bad.any():
             atom = int(np.flatnonzero(bad)[0])
             raise DensityInputError(
-                f"frame {frame} of the aligned ensemble holds a non-finite coordinate for atom "
-                f"{atom}, so stage 2 cannot place it"
+                f"The frame {frame} of the aligned ensemble holds a non-finite coordinate for "
+                f"the atom {atom}, so stage 2 cannot place it."
             )
 
 
@@ -260,15 +260,15 @@ def deposit(
     else:
         if len(widths_nm) != frames:
             raise DensityInputError(
-                f"stage 2 was given {len(widths_nm)} sets of widths for {frames} frames"
+                f"Stage 2 was given {len(widths_nm)} sets of widths for {frames} frames."
             )
         frame_widths = [np.asarray(w, dtype=np.float64) for w in widths_nm]
         frame_stencils = [_stencils(w, grid.spacing_nm) for w in frame_widths]
     for frame, widths in enumerate(frame_widths):
         if len(positions_nm[frame]) != len(widths):
             raise DensityInputError(
-                f"frame {frame} holds {len(positions_nm[frame])} atoms and {len(widths)} widths, "
-                "so stage 2 cannot pair them"
+                f"The frame {frame} holds {len(positions_nm[frame])} atoms and {len(widths)} "
+                "widths, so stage 2 cannot pair them."
             )
     n = grid.n
     planes = max(1, SLAB_CELLS // (n * n))
@@ -337,7 +337,7 @@ def gate_density(values: np.ndarray, grid: DensityGrid, *, first: int = 0) -> No
     value = float(values[k, j, i])
     x, y, z = grid.axis_nm("x")[i], grid.axis_nm("y")[j], grid.axis_nm("z")[first + k]
     raise DensityGateError(
-        f"density gate: the map is {value!r} at voxel [z={first + k}, y={j}, x={i}], "
-        f"(x, y, z) = ({x:.3f}, {y:.3f}, {z:.3f}) nm; a union density is finite and within "
-        f"[0, 1] (QR-12, section 5.2 NOTE on stage 2)"
+        f"Density gate: the map is {value!r} at the voxel [z={first + k}, y={j}, x={i}], "
+        f"(x, y, z) = ({x:.3f}, {y:.3f}, {z:.3f}) nm. A union density is finite and within "
+        "[0, 1] (QR-12, section 5.2 NOTE on stage 2)."
     )
