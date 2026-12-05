@@ -1,21 +1,21 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.13 and WP7.18 merged, WP7.14's plan awaiting its
-merge.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.13 and WP7.18 merged, WP7.14 built and awaiting its
+review.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The next package is planned: every message the program gives outside the workbench, its help
-text among them, is rewritten in short, plain sentences that say what is wrong, the rule and what to do. A check
-on every push holds the countable parts of that style from now on. No result, exit status or stored file moves.
+**What changes.** The package that rewords the program's messages is built: every message outside the workbench,
+its help text among them, is now short, plain sentences that say what is wrong, the rule and what to do. A check on
+every push holds the countable parts of that style from now on. No result, exit status or stored file moves.
 
-**Cost.** The plan's merge, then one carried build of about seven agent hours, in two parallel halves.
+**Cost.** Its review and the wait for the automatic checks, in the same carried session.
 
 **What could go wrong.** A script that reads a message's words breaks: the change notes say so.
 
-**Your call.** The plan's merge.
+**Your call.** The merge, after the review.
 
 ## Position
 
@@ -47,9 +47,9 @@ on every push holds the countable parts of that style from now on. No result, ex
   [the rulings](../../../specification/history/wp7.13-the-mesh-error-estimate.md), RUL-7.13-1, RUL-7.13-2):
   `nanopnp mesh-error` and the sweep's `mesh_error` (FR-46; NUM-32's NOTE); VER-100 on VER-14, VER-18, an exact
   current and VER-17's pore; REV-286 is `fixed`.
-- **WP7.14, the refusals reworded, is planned** ([its plan](wp7.14-the-refusals-reworded.md);
+- **WP7.14, the refusals reworded, is built** ([its plan](wp7.14-the-refusals-reworded.md);
   [the rulings](../../../specification/history/wp7.14-the-refusals-reworded.md), RUL-7.14-1 to RUL-7.14-3):
   every message outside the workbench and the help text in FR-35's plain style, a clause's code in brackets;
-  VER-88 (e) on every push; built in two lanes.
-- **Next:** the author merges WP7.14's plan; then `/np-carry wp 7.14` builds it.
+  VER-88 (e) on every push; REV-254 is `fixed`. Built in two lanes.
+- **Next:** `/np-ship wp 7.14`, in the carried session; then the author merges it.
 - **Waiting on the author, later:** the paper's figure data (the close).
