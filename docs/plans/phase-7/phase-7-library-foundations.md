@@ -176,10 +176,12 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.14](wp7.14-the-refusals-reworded.md), the refusals reworded (FR-35; QR-12; VER-88 (e); RUL-7.14-1 to RUL-7.14-3; REV-254), 5 December 2026 | Every message outside `gui/`, the help text and the exit codes' meanings are whole sentences, a clause's code in a bracket that closes its sentence. VER-88 (e) counts the style on every push; a text that must break a rule is a `STYLE_EXEMPT` row with its reason. `gui/`'s words are Phase 8's polish pass (REV-269). No class, exit code or stored key moved |
 
-### WP7.15 — The continuation trial (BC24; REV-283)
+### WP7.15 — The continuation trial (BC24; REV-283; RUL-7.15-1, RUL-7.15-2)
 
-The corrections switched on at the target concentration, at the corners of FR-17's envelope, the log branch
-compared. Its plan registers the marks before any run; a full pass amends NUM-18 and re-pins VER-62.
+The corrections switched on at the target concentration, at the corners of FR-17's envelope, on a charged tube at
+two wall charges and on example 07's protein pore, the log branch compared. Its plan registers the marks before any
+run; a full pass amends NUM-18 and re-pins VER-62's five ladder walks and VER-80's two stabilisation guards, each
+within 10⁻⁶ of its pin.
 
 ### WP7.16 — The speed-up (AY3; AZ6; REV-60, REV-156, REV-171, REV-281, REV-282)
 
@@ -238,7 +240,7 @@ uv run just docs
 | WP7.13 | 1, 2 | VER-100: the observed order and the bar on VER-14, VER-18 and an exact current built for it, and the order on VER-17's idealised pore through the case path (RUL-7.13-2); the estimate's arithmetic and the sweep's ladders in Tier 1 |
 | WP7.14 | 1 | VER-88 (e), each message's counted rules on a synthetic package and on `src/nanopnp` (RUL-7.14-3); VER-62 |
 | WP7.16 | none new | Reviewed; VER-62 |
-| WP7.15 | 2 | VER-62's walks at the trial's marks |
+| WP7.15 | 2 | The trial's corners (RUL-7.15-1); VER-62's five ladder walks and VER-80's two stabilisation guards within 10⁻⁶ on a full pass (RUL-7.15-2) |
 
 The push gate walks two of VER-62's seven; the other five and VER-80's seven carry `nightly` (BA14). WP7.01, WP7.09
 and WP7.15 run all of them with `--nightly` before they merge; the nightly run reads them after any other package.

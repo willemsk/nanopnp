@@ -1,38 +1,57 @@
 # WP7.15 — The continuation trial
 
-**Status: planned, not started; a draft, its two marked decisions with the author.**
-Drafted on 5 December 2026, on `a79bc43`, under `/np-carry`, by Fable 5.2 at high effort. It inherits NUM-18's
-ladder, WP7.01's re-pin procedure and WP7.09's algorithm revision.
+**Status: planned, not started.**
+Drafted on 5 December 2026, on `a79bc43`, under `/np-carry`, by Fable 5.2 at high effort; the rulings recorded and the
+plan finished the same day by Opus 5.5 at high effort. It inherits NUM-18's ladder, WP7.01's re-pin procedure and
+WP7.09's algorithm revision.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
 
-*Draft: the In brief, the implementation details, the work items, the verification rows and the amendments are
-written on the author's rulings. No climb of the trial's path has been run.*
+## In brief
+
+**What changes.** The program reaches a result in steps. Today it switches on the corrections that depend on the
+salt early, at a weak salt, and carries them through every later step. This package tries a second order: the
+cheaper classical model carries the salt steps, and the corrections switch on last, at the salt asked for. It is
+tried at the four extreme operating points, the weakest and the strongest salt at the largest voltage of either
+sign, on a charged tube at two wall charges and on the worked example's protein pore with its charge. The new order
+replaces today's only if it reaches every point and the seven stored check runs that use it move by less than one
+part in a million; every stored solve is then computed once more. Otherwise nothing changes. Either way the results
+are recorded, with a variant of the solver beside them.
+
+**Cost.** One carried session, three to five agent hours and about six machine hours of runs; your touches are the
+two answers given and two merges. On a pass a user's results move by less than one part in a million.
+
+**What could go wrong.** The classical model at strong salt near a charged wall can crowd the ions past their room,
+and the last step is refused: the point's record shows it, and today's order stays. A stored number that moves more
+than the mark stops the change in the same way. A point that today's order fails becomes a review item.
+
+**Your call.** None: you answered both questions. Merging the plan approves it.
 
 ## Execution brief
 
 **Scope.** REV-283 (§8.2.53 BC24): a second path to the same operating point, which sweeps the salt in the
 classical model and switches the corrections on at the target concentration, tried at the corners of FR-17's
 envelope against two marks registered here, with the log branch climbed beside it. A full pass amends NUM-18,
-adopts the path and re-pins the stored walks that ride it; any miss leaves NUM-18 as it is.
+adopts the path and re-pins the stored walks that ride it; any miss leaves NUM-18 as it is. The plan's commit
+registers the marks in NUM-18's trial NOTE, VER-62's and VER-80's rows and the phase entry; no new identifier.
 
 **Dependencies.** WP7.14, merged at `a79bc43`. No other stream's package.
 
 **Pointers.** NUM-18 and its NOTEs; NUM-16; NUM-02; NUM-30; FR-17; FR-24's NOTE; PHY-05; PHY-06; VER-62; VER-80;
-RSK-01; §8.2.7 G10; §8.2.53 BC24; RUL-P7.1-3; RUL-P7.1-8; RUL-7.01-4; REV-283; GU-22; GU-23.
+RSK-01; §8.2.7 G10; §8.2.53 BC24; RUL-P7.1-3; RUL-P7.1-8; RUL-7.01-4; RUL-7.15-1; RUL-7.15-2; REV-283; GU-22; GU-23.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. The trial's path | Stages 1 to 6 as NUM-18 has them, at the build salt, 0.05 M. Then the salt sweep, its geometric rungs unchanged, on the classical flow model; then the corrections without the steric term; then the steric term, both at the target salt. `default_ladder` builds it under a keyword, `corrections_at="target"`; the default, `"build"`, is NUM-18's ladder, and no case key reaches the keyword. The last rung's model is today's last rung's | NUM-18's trial NOTE states the path, and its first NOTE that the ladder is a fixed path, not a configuration. Decided by the plan |
-| D2. The corners | 0.005 and 5 M at −200 and +200 mV, every correction on, the ladder's default steps. **The tube:** `test_envelope.py`'s 2 nm × 13 nm pore at wall charges of −0.02 and −0.05 C/m², its first wall layer `min(0.035 nm, λ_D/5)`: eight corners. **The protein pore:** example 07's case as shipped, at the four points, through `Session`: four corners | BC24 names FR-17's envelope and no pore; the repository holds no charged ClyA. **The author's** (question 1; the recommendation is this row) |
-| D3. Mark 1: every corner converges | A climb *converges* when it returns: every rung met NUM-16's test and no gate refused. The trial's path converges at each of the tube's eight corners, and on the protein pore at each corner where NUM-18's ladder does. NUM-18's ladder is climbed at every corner too and recorded beside it: the rungs, the iterations, the smallest damping, the seconds, the five quantities and the two routes' agreement. A corner NUM-18's ladder fails is a review item, whatever the trial's path does there | BC24's first mark, on the path tried. The record of today's ladder is what a reader compares with. Decided by the plan |
-| D4. Mark 2: no stored number moves beyond Newton's stopping tolerance | With the trial's path the default, in the reference environment, each scalar the golden holds for a walk that rides the ladder lies within 10⁻⁶ relative of its pin, on the reference mesh deployed again: VER-62's `example-01`, `example-02-classical`, `example-02-epnpns`, `example-03-charged` and `example-07`, and VER-80's `guard-reference` and `guard-supg`, their stabilisation currents among them. The seven walks of a single rung hold their pins to 10⁻⁸, untouched. Before the change every walk holds its pin to 10⁻⁸ on the same machine. The fold applies the bound | BC24's second mark; NUM-16's relative tolerance is 10⁻⁶. BC24 names VER-62's walks, and VER-80's two ride the ladder in the same file, re-pinned only by ruling (G10). **The author's** (question 2; the recommendation is this row) |
-| D5. The log branch | Each tube corner is climbed a third time: the trial's path with every transport rung on NUM-02's log branch. Recorded beside the two: whether it converges, its iterations and damping, and each quantity's difference from the primitive climb. It is no mark, moves no default and leaves GU-23 at "keep" | BC24: "compares the log branch in the same runs". A deviation becomes a default only when verified against the reference (`.claude/rules/physics-numerics.md`). Decided by the plan |
-| D6. The outcome | Mark 1 is judged first, from the records; mark 2 is run only when it passes. **A full pass** adopts in one commit: NUM-18's list reads 7 the salt sweep, 8 the corrections, 9 the steric term, and its NOTEs follow; `default_ladder` keeps the new path alone, its rungs `7-salt-…`, `8-corrections` and `9-steric`; the solve's algorithm revision is 3, so each stored solve is computed again once; the seven walks are re-pinned, each on its one mesh of the reference environment, and macOS's and Windows's records are folded from their first run on `main`. **Any miss** deletes the keyword and its path; NUM-18 stands and its NOTE states the miss. Either way REV-283 is `fixed`, the corner table is this plan's Outcome and a knowledge note, and the trial's test file goes: the tube's four corners at −0.05 C/m² stay as one `slow` test on the ladder shipped, where it converges at each | BC24: adopted with no further ruling, NUM-18 standing on any miss, which is a ruled fallback (RUL-P7.1-8). WP7.01's D9 for the platforms' records. Decided by the plan |
-| D7. Lanes | Serial | The two items no other reads, the path's keyword and the fold's bound, are about 40 and 30 minutes: serial about 70, lanes about 58, a saving under 30 minutes. The corner runs and the walks are `RUN` hand-backs, which no lane makes (*Can it be split*, point 5). Ruled by the author, "Lanes where they pay" (RUL-p722-1), and decided by the plan |
+| D1. The trial's path | Stages 1 to 6 as NUM-18 has them, at the build salt, 0.05 M; then the salt sweep, its geometric rungs unchanged, on the classical flow model, `7-salt-<c>M`; then `8-corrections`, without the steric term, and `9-steric`, both at the last salt rung's salt. `default_ladder` builds it under `corrections_at="target"`; the default, `"build"`, is NUM-18's ladder, and no case key reaches the keyword. The last rung's model is today's last rung's | NUM-18's trial NOTE states the path, and its first NOTE that the ladder is a fixed path, not a configuration. Decided by the plan |
+| D2. The corners | 0.005 and 5 M at −200 and +200 mV, every correction on, the ladder's default steps. **The tube:** `test_envelope.py`'s 2 nm × 13 nm pore at −0.02 and −0.05 C/m², its first wall layer `min(0.035 nm, λ_D/5)`: eight corners. **The protein pore:** example 07's case as shipped, through `Session`: four corners | BC24 names FR-17's envelope and no pore; the repository holds no charged ClyA. Ruled by the author (RUL-7.15-1) |
+| D3. Mark 1: every corner converges | A climb *converges* when it returns: every rung met NUM-16's test and no gate refused. The trial's path converges at each tube corner, and on the protein pore at each corner where NUM-18's ladder does. NUM-18's ladder is climbed and recorded beside it: rungs, iterations, smallest damping, seconds, the five quantities, the routes' agreement. A corner NUM-18's ladder fails is a review item | BC24's first mark, on the path tried. Decided by the plan |
+| D4. Mark 2: no stored number moves beyond Newton's stopping tolerance | With the trial's path the default, in the reference environment, each scalar the golden holds for `example-01`, `example-02-classical`, `example-02-epnpns`, `example-03-charged`, `example-07`, `guard-reference` and `guard-supg`, the stabilisation currents among them, lies within 10⁻⁶ relative of its pin, on the reference mesh. Before the change every walk holds 10⁻⁸ on the same machine. The seven single-rung walks hold 10⁻⁸ untouched. The fold applies the bound | BC24's second mark; NUM-16's relative tolerance is 10⁻⁶; the guards ride the ladder in the same file (G10). Ruled by the author (RUL-7.15-2) |
+| D5. The log branch | Each tube corner is climbed a third time: the trial's path with every transport rung on NUM-02's log branch, recorded beside the two with each quantity's difference from the primitive climb. No mark; no default moves; GU-23 stays "keep" | BC24: "compares the log branch in the same runs". A deviation becomes a default only when verified against the reference. Decided by the plan |
+| D6. The outcome | Mark 1 is judged first; mark 2 runs only on its pass. **A full pass** adopts in one commit: NUM-18's list reads 7 the salt sweep, 8 the corrections, 9 the steric term, its NOTEs following; `default_ladder` keeps D1's path alone; the solve's algorithm revision is 3, so each stored solve is computed again once; the seven walks are re-pinned, each on its one mesh. **Any miss** deletes the keyword and its path; NUM-18 stands and its NOTE states the miss. Either way REV-283 is `fixed`, the corner table is this plan's Outcome and a knowledge note, and the trial's test file goes: the tube's four corners at −0.05 C/m² stay as one `slow` test on the ladder shipped, where it converges | BC24: adopted with no further ruling, NUM-18 standing on any miss, a ruled fallback (RUL-P7.1-8). Decided by the plan |
+| D7. Lanes | Serial | Items 1 and 2, which no other reads, are about 40 and 30 minutes: a saving under 30. The corner runs and the walks are `RUN` hand-backs, which no lane makes (*Can it be split*, point 5). Ruled by the author, "Lanes where they pay" (RUL-p722-1); decided by the plan |
 
 ### Grounding
 
@@ -157,3 +176,119 @@ say so.
 - `docs/project/review/REV-283.md` is `accepted`, its ruling BC24's.
 - The push gate walks example 01 and example 02's ePNP-NS case; the other walks carry `nightly`, and the
   guards run in the reference environment alone. macOS and Windows run the per-push selection after a merge (§7.6).
+
+### Implementation details
+
+**Item 1, the path.** `default_ladder(..., corrections_at: Literal["build", "target"] = "build")`; another value
+raises `InvalidValueError` naming both. Under `"target"`, `physics_stages` holds `6-flow` alone; the salt rungs are
+built as today but named `7-salt-{salt:.4g}M`, `stage=7`, on `_coupled("pnp-ns", classical, flow=True, salt=salt)`;
+then, where `corrections_active`, `8-corrections` (`epnp-ns`, `without_steric`) and `9-steric` (`epnp-ns`,
+`corrected`) at `top_salt`, the last salt rung's `salt` (the same `build_M * ratio**fraction` at fraction 1) or
+`build_M` where no salt rung is built, each with today's stage 7 and 8 `solve_kwargs`. A `pnp-ns` target builds the
+same models as today, only the salt rungs renamed. Tests in `tests/tier1/test_continuation.py`, on its `mesh`
+fixture: the order and models of a 3 M `epnp-ns` ladder; at 3 M, with `reservoir_ratio=0.5`, with
+`target="pnp-ns"` and with `start_concentration_M=None`, the last rung's `model.provenance` and
+`model.concentration_M` equal (`==`) to `"build"`'s; with `None`, `8-corrections` follows `6-flow`.
+
+**Item 2, the bound.** `fold(..., bound: float | None = None)`: refused without `update` or above
+`golden.ceiling`; with it, a `pin_drift` above `bound` raises `FoldError("{walk}: {quantity} drifts {drift:.3e} from
+its pin, above the bound {bound:g}.")`, and the folded walk keeps the record's mesh alone, its reference.
+`merge_number_stability.py --bound <float>`, refused by `parser.error` without `--update`. Tests in
+`tests/tier1/test_stability_golden.py` on its synthetic golden: 2 × 10⁻⁶ refused at 10⁻⁶ naming the quantity;
+5 × 10⁻⁷ folded, one mesh left; a bound without `update` refused.
+
+**Item 3, the trial.** `tests/tier2/test_continuation_trial.py`, `pytestmark = pytest.mark.slow`; imports `PORE`,
+`MAXH_NM`, `MEMBRANE_PERMITTIVITY`, `SURFACE_CHARGE_C_M2`, `HARD_CORNER_SURFACE_CHARGE_C_M2`, `_distance` and
+`_indicator` from `test_envelope`, as `test_term_effects.py` imports a sibling. `CORNERS = ((0.005, -0.2), (0.005,
+0.2), (5.0, -0.2), (5.0, 0.2))`.
+
+- `test_num18_the_trial_path_converges_at_each_tube_corner`, parametrised over the two charges and `CORNERS`:
+  `mesh_cylinder_pore(PORE, maxh_nm=MAXH_NM, wall_h_nm=min(0.035, debye_length_nm(c) / 5))`; legs `build`,
+  `target` and `target-log`, each `default_ladder(mesh, concentration_M=c, bias_V=v, surface_charge_C_m2=q,
+  solid_permittivities=MEMBRANE_PERMITTIVITY, wall_distance_nm=_distance(mesh), corrections_at=…)`, the log leg's
+  rungs `replace(rung, model=replace(rung.model, log_variables=True))` where `solves_transport(rung.model)`.
+  `run_ladder(rungs, on_rung=…)` keeps the rung's name; a `NanopnpError` is recorded with it. A converged leg
+  records `qoi.extract(result.solution, AXISYMMETRIC, _indicator(mesh), bias_V=v)`. Asserts the `target` leg
+  converged.
+- `test_num18_the_trial_path_converges_on_the_protein_pore_where_the_ladder_does`, over `CORNERS`: a module fixture
+  `copy_example(REPOSITORY / "examples" / "07-pdb-to-charged-run", …)` and `run_tagged(example, "run",
+  only=("../06-pdb-to-mesh/prepare.py",))`, which writes `2wcd-prepared.pdb` (`only` matches a whole argument); legs `build` and `target`, each `Session(Store(tmp_path /
+  leg), workspace=tmp_path, write=False).run(Case.load(example / "2wcd.case.yaml").with_({"electrolyte.concentration_M":
+  c, "boundary_conditions.bias_V": v}))`, the `target` leg under `monkeypatch.setattr("nanopnp.solve.state.default_ladder",
+  partial(default_ladder, corrections_at="target"))`. The rungs are the solve artefact's `summary["rungs"]`; a
+  failed rung is `caplog`'s last `"The continuation failed on rung %r"` record's first argument. Asserts the
+  `target` leg converged where `build` did.
+
+Each climb writes `<pore>-<c>M-<mV>mV-<leg>.json` to `NANOPNP_TRIAL_RECORD`, or `tmp_path` without it: `pore`
+(`tube-0.02`, `tube-0.05`, `2wcd`), `concentration_M`, `bias_V`, `leg`, `converged`, `failed_rung`, `error`, `rungs`
+(each `name`, `stage`, `iterations`, `seconds`, `minimum_damping`), `iterations`, `seconds`, `minimum_damping`,
+`unknowns`, `quantities` (the five VER-62 keys present) and `route_agreement`, null where not reached. The `RUN`:
+
+```bash
+G="$(git rev-parse --absolute-git-dir)/trial"; mkdir -p "$G/records"
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NANOPNP_TRIAL_RECORD="$G/records" \
+  uv run pytest --slow -n 4 -q -rP --log-level=INFO tests/tier2/test_continuation_trial.py > "$G/trial.log" 2>&1
+```
+
+**Item 6, mark 2.** `git worktree add --detach "$G/tree" HEAD`; in it, the adoption's code: `default_ladder`
+without the keyword, D1's path alone; `io/resolved.py:SOLVE_ALGORITHM_REVISION = 3`; `test_continuation.py`'s
+stage tests on the new stages; `test_model_interface.py`'s `_SALT` as `7-salt-…`, `epnp-ns`'s rows `6-flow`, the
+salt rungs, `8-corrections`, `9-steric`, digests and `SOLVE_HASHES` re-recorded from the failures, their docstrings
+naming WP7.15; `test_ladder.py`'s `top.stage == 7`. Commit it there (`feat: WP7.15 the trial's path as the
+ladder`) and name its sha in the hand-off note. The `RUN` is `CONTRIBUTING.md`'s step 2 with `$G/tree` for
+`$W/tree`, records to `$G/records-walks`; `before.log` must pass.
+
+**Item 7, the outcome.** On a pass: `git cherry-pick --no-commit <sha>`, then `uv run python
+tests/tier2/data/merge_number_stability.py --update --bound 1e-6 "$G/records-walks"`. A refusal is mark 2's miss:
+`git reset --hard HEAD`, the tree clean before the pick, then the miss. On either branch the kept test,
+`test_envelope.py::test_fr17_the_four_corners_converge_at_the_hard_wall_charge`, parametrised over the corners
+where the shipped ladder converged in item 3's records, the trial file deleted; its run a `RUN` with `--slow -n 4`.
+
+### Work items
+
+- [ ] 1. `src/nanopnp/solve/continuation.py`, `tests/tier1/test_continuation.py`: the trial's path (D1); done when
+  `tests/tier1/test_continuation.py` passes. **Executor:** main
+- [ ] 2. `src/nanopnp/validation/stability.py`, `tests/tier2/data/merge_number_stability.py`,
+  `tests/tier1/test_stability_golden.py`: the fold's bound (D4); done when `tests/tier1/test_stability_golden.py`
+  passes. **Executor:** main
+- [ ] 3. `tests/tier2/test_continuation_trial.py`: the corners (D2, D3, D5); done when its `RUN` has written every
+  climb's record. **Executor:** main
+- [ ] 4. Mark 1 judged from the records: the corner table as this plan's Outcome; a review item for each corner
+  NUM-18's ladder fails (D3, D6); done when the code and review say so. **Executor:** main
+- [ ] 5. Compaction checkpoint. **Executor:** main
+- [ ] 6. On mark 1's pass alone: the adoption's code in a worktree and the eight walk files before and after, a
+  `RUN` (D4, D6); done when `before.log` passes and each walk has its record. **Executor:** main
+- [ ] 7. The outcome's commit (D6). On a pass: the fold with `--bound 1e-6`, which is mark 2; NUM-18's list,
+  Rationale and NOTEs, the trial NOTE stating the outcome; RSK-01's mitigation;
+  `knowledge/06-numerics-fem/05-nonlinear-solution.md`; `docs/guide/running.md`. On a miss: the keyword, its path
+  and its tests deleted; the trial NOTE stating the miss and its number. Either way the trial file
+  deleted and the kept test in `tests/tier2/test_envelope.py`; done when `tests/tier1/test_continuation.py`,
+  `tests/tier1/test_model_interface.py`, `tests/tier1/test_stability_golden.py`,
+  `tests/tier1/test_number_stability_file.py` and `tests/tier2/test_ladder.py` pass, the kept test's `RUN` passes
+  and the land's push gate passes. **Executor:** main
+- [ ] 8. The records: a concept in `knowledge/06-numerics-fem/` with the corner table, `[tested: …]` the kept test;
+  its note in `knowledge/log.d/`; `changelog.d/wp7.15.md`; `docs/project/review/REV-283.md` `fixed`; the phase
+  plan's live line and `current.md` (D6); done when the code and review say so and `uv run just docs` passes.
+  **Executor:** main
+
+### Verification
+
+| Test | Tier | Identifiers | Oracle | Tolerance |
+|---|---|---|---|---|
+| `tests/tier2/test_continuation_trial.py`, `slow` | 2 | NUM-18; FR-17 | Mark 1: one test per corner; the `target` leg returns at each tube corner, and on the protein pore where `build` returns | NUM-16's test on every rung (D3) |
+| `tests/tier1/test_continuation.py` | 1 | NUM-18 | The trial path's stages and models; its last rung's provenance and salt against today's last rung's, in four variants | exact |
+| `tests/tier1/test_stability_golden.py` | 1 | VER-62 | A synthetic golden: a drift above the bound refused naming its quantity; within it, one mesh kept | exact |
+| The eight walk files, `CONTRIBUTING.md`'s step 2 | 2 | VER-62; VER-80 | Mark 2: before, each pin at 10⁻⁸; after, the fold's `pin_drift` on each of the seven walks | 10⁻⁶, NUM-16 (RUL-7.15-2) |
+| `tests/tier2/test_envelope.py`, the kept test, `slow` | 2 | FR-17; NUM-18 | The shipped ladder returns at each corner kept | NUM-16's test |
+
+Items 3, 6 and 7 run the `slow` tests and the walks as `RUN` hand-backs; the rest, `uv run pytest <file>`.
+
+### Out of scope
+
+macOS's and Windows's records of the seven re-pinned walks: folded from their first run on `main` by the chore
+that reads it (WP7.01's D9). The log branch on the ladder: refused (BM2); GU-23 stays "keep". A charged ClyA at the
+corners: the close's comparison runs ClyA at three salts (WP7.17).
+
+### Open questions
+
+None: the author ruled D2 and D4 (RUL-7.15-1, RUL-7.15-2).

@@ -270,3 +270,17 @@ read:
 > The stages' diagnostics and the command line's messages in FR-35's plain style, on the base's fields.
 
 Its verification row, shared with WP7.16, read: `| WP7.14, WP7.16 | none new | Reviewed; VER-62 |`.
+
+## Amended 5 December 2026 (RUL-7.15-1, RUL-7.15-2)
+
+At WP7.15's plan the author ruled that the trial's corners are a charged tube at two wall charges and worked
+example 07's protein pore, and that its second mark holds VER-62's five ladder walks and VER-80's two stabilisation
+guards to 10⁻⁶, all seven re-pinned together on a pass
+([the record](../../../specification/history/wp7.15-the-continuation-trial.md)). The WP7.15 entry read:
+
+> ### WP7.15 — The continuation trial (BC24; REV-283)
+>
+> The corrections switched on at the target concentration, at the corners of FR-17's envelope, the log branch
+> compared. Its plan registers the marks before any run; a full pass amends NUM-18 and re-pins VER-62.
+
+Its verification row read: `| WP7.15 | 2 | VER-62's walks at the trial's marks |`.
