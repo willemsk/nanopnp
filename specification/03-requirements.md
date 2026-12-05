@@ -369,9 +369,11 @@ close with Phase 8's polish pass (§8.2.49 AY1; §8.2.53 BC7); until then QR-16 
 NOTE (QR-07; §8.2.53 BC12; RUL-7.16-2): the problem is user-testing session 03's tube, `wall-0175.case.yaml`, at
 `numerics.mesh` `maxh_nm` and `wall_h_nm` 0.068: 108,512 cells, about 10⁶ unknowns, its run timed from the case to its
 quantities. The seconds are its run's times 1.25 and the peak its peak resident memory times 1.10, each rounded up to
-two significant figures, on the development container named by its processor, cores and memory; WP7.16 times it after
-its fixes and writes the numbers here. It is measured again at each phase's close, recorded and not gated. Until
-WP7.16's build, no number holds.
+two significant figures, on the development container named by its processor, cores and memory. That container is an
+Intel Xeon at 2.30 GHz, 4 cores and 15.7 GiB, no thread count pinned; there the whole solve SHALL take at most
+**2,000 s** and **9.6 GB** of peak resident memory. WP7.16 measured 1,570 s of wall and 8,872 MB, 1,000,560 unknowns
+at the last stage, with UMFPACK (`docs/project/speed-up.json`, `whole`; `python -m nanopnp.validation.speedup whole`).
+It is measured again at each phase's close, recorded and not gated.
 
 NOTE (QR-07, threads; RUL-7.16-3; RUL-7.16-5): a solve builds its equations in NGSolve's task manager on the count
 `--threads`, a sweep's worker or the workbench's threads per solve pinned, and on every core where none was pinned; the

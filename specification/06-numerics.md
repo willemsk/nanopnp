@@ -456,8 +456,12 @@ measurement RSK-10 asked for. CON-11 and ADR-003 carry the consequence.
 NOTE (NUM-21): the reference used PARDISO with pivoting perturbation 1 × 10⁻¹³ and sparsity-pattern reuse.
 PARDISO is likewise absent from the NGSolve wheel, so the reference linear solver cannot be
 reproduced on the default path. The converged solution does not depend on this choice; timings do.
-The engine's code loads PARDISO from pip's `mkl` on Windows and Linux x86-64, read and not run; MKL is
-closed, so it is at most a solver a user registers (CON-08; REV-281; §8.2.53 BC12).
+The engine loads PARDISO from pip's `mkl` on Windows and Linux x86-64; MKL is closed, so it is at most a solver
+a user registers (CON-08; REV-281; §8.2.53 BC12). Measured by WP7.16 on QR-07's whole solve, 1,000,560 unknowns
+at the last stage, on QR-07's container under `uv run --with mkl` (`mkl` 2026.2.2): PARDISO takes 834 s in the
+solve stage against UMFPACK's 1,535 s and peaks at 11,212 MB against 8,872 MB, its first factorisation
+29 s against 37 s and a later one 14.7 s against 34.6 s, the medians; the quantities agree to 2.9 × 10⁻¹³ relative
+(`docs/project/speed-up.json`, `pardiso`; RUL-7.16-4).
 
 NOTE (NUM-21, the direct solve in 3D): on the pore's 3D mesh at VER-17's sizes, 212,466 unknowns of three
 fields, one Newton step under UMFPACK on one thread peaks at 6.00 GiB and takes 51.5 s, the factor 89 % of it

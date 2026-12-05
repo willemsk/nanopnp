@@ -1,7 +1,19 @@
 # WP7.16 — The speed-up
 
-**Status: in progress; items 1 to 6 done; amended at the build on 5 December 2026 to time PARDISO and resolve REV-281
-(RUL-7.16-4).** Drafted on 5 December 2026, on `e715582`, under `/np-carry`, by Fable 5.2 at high
+**Status: delivered, 5 December 2026.**
+A solve builds its equations on every core unless a count is pinned, the BLAS under UMFPACK held to one thread
+meanwhile (RUL-7.16-3, RUL-7.16-5), and UMFPACK keeps its factorisation between Newton steps (NUM-21): the tube's solve
+stage fell from 240.4 s to 150.9 s, no pin moved (items 7 and 8). The union density deposits on threads; `reduce_map`
+on 2WCD stays over its limit, REV-7.16-1. QR-07 reads 2,000 s and 9.6 GB on the development container, from a whole
+solve of 1,570 s and 8,872 MB; PARDISO takes 0.54 times UMFPACK's time at 1.26 times its peak (item 8's Outcome; NUM-21's
+NOTE; RUL-7.16-2, RUL-7.16-4). REV-60, REV-156, REV-171, REV-281 and REV-282 are `fixed`. The record is
+[`speed-up.json`](../../project/speed-up.json); the knowledge, [the speed-up](../../../knowledge/06-numerics-fem/the-speed-up.md).
+Measured cost, against In brief's estimate of three to four agent hours: the plan 0.4 agent hours, 2 sub-agents, 4
+touches; items 1 to 6 1.4 agent hours, 3 sub-agents; claude-fable-5-2 0.06 M out, 7 M cached, claude-opus-5-5 0.20 M
+out, 29 M cached; items 7 to 9 not yet counted.
+Live: `python -m nanopnp.validation.speedup whole` is run again at each phase's close (`np-ship/phase.md`, step 3);
+a change to the solve's threads reads QR-07's NOTE on threads first.
+Drafted on 5 December 2026, on `e715582`, under `/np-carry`, by Fable 5.2 at high
 effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. It inherits WP49's cost
 study and its harness, WP56's measure of the tube (REV-156) and WP6.14's and WP6.15's measures of the direct solve.
 
@@ -169,7 +181,8 @@ the second helper's facts read at `e2f8a59`, the same code. No cost was timed.
 - Appendix A's coverage paragraph counts QR-07 among the 20 requirements of "none yet".
 - The margins' noise: `06-linear-solvers.md` §6.2 and §6.3 give one 3D step under UMFPACK, the same machine, at
   51.5 s and 47.3 s, 9 % apart, peaking at 6.00 GiB and 6,139 MiB, under 1 % apart.
-- `.claude/skills/np-ship/phase.md`, step 1, runs the end-of-phase report's numbers again on the close's tree.
+- `.claude/skills/np-ship/phase.md`, step 3 (the plan said step 1; corrected at item 9), runs the end-of-phase
+  report's numbers again on the close's tree.
 
 **D7**
 
@@ -394,7 +407,7 @@ it alone.
   > blocks: xdist workers writing MDAnalysis's netCDF4 notice to a closed capture stream at teardown, no test failing.
 - [ ] 9. The records: `docs/project/speed-up.json` from `$G`; QR-07's numbers and machine, its matrix row and the
   coverage paragraph (RUL-7.16-2); where D5 is adopted, QR-07's NOTE on threads (RUL-7.16-3);
-  `docs/guide/running.md`, *Threads and cost*; `.claude/skills/np-ship/phase.md`'s step 1 running `whole` again;
+  `docs/guide/running.md`, *Threads and cost*; `.claude/skills/np-ship/phase.md`'s step 3 running `whole` again;
   a concept `knowledge/06-numerics-fem/the-speed-up.md` and §6.1 of `06-linear-solvers.md`; a note in
   `knowledge/log.d/`; `changelog.d/wp7.16.md`; REV-60, REV-156, REV-171, REV-281 and REV-282 `fixed`
   with their measures, REV-281's UMFPACK's and PARDISO's; NUM-21's NOTEs and ADR-001's row, which say PARDISO was
