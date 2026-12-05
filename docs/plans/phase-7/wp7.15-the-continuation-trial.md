@@ -251,8 +251,14 @@ where the shipped ladder converged in item 3's records, the trial file deleted; 
 - [x] 2. `src/nanopnp/validation/stability.py`, `tests/tier2/data/merge_number_stability.py`,
   `tests/tier1/test_stability_golden.py`: the fold's bound (D4); done when `tests/tier1/test_stability_golden.py`
   passes. **Executor:** main
-- [ ] 3. `tests/tier2/test_continuation_trial.py`: the corners (D2, D3, D5); done when its `RUN` has written every
+- [x] 3. `tests/tier2/test_continuation_trial.py`: the corners (D2, D3, D5); done when its `RUN` has written every
   climb's record. **Executor:** main
+
+  > **Outcome — every climb recorded, in two runs.** The first `RUN`, `-n 4`, wrote the 32 records in 860 s. Its
+  > protein-pore `target` legs shared the `build` legs' workspace, and the structure stage refused them
+  > (`WorkspaceInUseError`). Each leg now has its own store and workspace, and records its rungs before the
+  > quantities. The second `RUN` climbed the protein pore's four corners again in 356 s, 4 passed. The tube's
+  > records are the first run's, the protein pore's the second's; item 4 holds them.
 - [ ] 4. Mark 1 judged from the records: the corner table as this plan's Outcome; a review item for each corner
   NUM-18's ladder fails (D3, D6); done when the code and review say so. **Executor:** main
 - [ ] 5. Compaction checkpoint. **Executor:** main
