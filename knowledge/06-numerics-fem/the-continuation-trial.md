@@ -1,7 +1,7 @@
 ---
 type: Numerics
 title: The continuation trial, the corrections at the target salt (WP7.15)
-description: Why NUM-18's ladder keeps the corrections ahead of the salt sweep. The other path, which sweeps the salt in the classical model and switches the corrections on at the target, passes the packing limit at a strongly charged tube's 5 M corners; where both paths return they end on one state, and the log branch moves the quantities by up to 2.5e-4.
+description: Why NUM-18's ladder keeps the corrections ahead of the salt sweep. The other path, which sweeps the salt in the classical model and switches the corrections on at the target, passes the packing limit at a strongly charged tube's 5 M corners; where both paths return quantities they agree to 2e-12, and the log branch moves the quantities by up to 2.5e-4.
 tags:
 - numerics
 - continuation
@@ -35,18 +35,18 @@ protein pore. The path missed its first mark, so NUM-18's ladder stands and the 
 
 ### Why the path fails at strong salt
 
-The classical model has no steric term, so at 5 M against a wall of −0.05 C/m² its counter-ions crowd past the
-packing limit. The path's last classical rung, `7-salt-5M`, reached Φ = 1.0006 at the tube's mouths, r = 2 nm,
-z = ±5.725 nm, and the packing gate refused it (PHY-05, PHY-06). NUM-18's ladder, whose sweep carries the steric
-term, converges at both corners. At −0.02 C/m² the classical state stays below the limit and both paths
-return.[^plan]
+The classical model has no steric term, so at 5 M against a wall of −0.05 C/m² its counter-ions crowd past the packing
+limit. The path's last classical rung, `7-salt-5M`, reached Φ = 1.0006 on the tube's wall near its mouths, r = 2 nm,
+z = −5.725 and +5.726 nm (the mouths at ±6.5 nm), and the packing gate refused it (PHY-05, PHY-06). NUM-18's ladder,
+whose sweep carries the steric term, converges at both corners. At −0.02 C/m² the classical state stays below the limit
+and both paths return.[^plan]
 
-### Where both return, they end on one state
+### Where both return quantities, they agree
 
 At every tube corner where the path returned, and on the protein pore at 0.005 M, −200 mV, its quantities differ
 from the ladder's by at most 2.0 × 10⁻¹² relative. They took the same number of rungs and within two Newton
-iterations of each other. The order of the rungs is therefore not a source of difference in a stored number: only a
-convergence failure tells the paths apart.[^plan]
+iterations of each other. At these corners the order of the rungs is therefore not a source of difference in a stored
+number: only a convergence failure tells the paths apart.[^plan]
 
 ### The corners
 
@@ -66,7 +66,7 @@ wall layer is `min(0.035 nm, λ_D/5)`: 64,042 unknowns at 0.005 M and 81,970 at 
 
 ### The protein pore
 
-NUM-18's ladder fails three of the protein pore's corners, each a review item (REV-7.15-1 to REV-7.15-3). At 5 M
+The protein pore fails at three of its corners on NUM-18's ladder, each a review item (REV-7.15-1 to REV-7.15-3). At 5 M
 the packing gate refuses its last rung with the corrections on, Φ = 1.28 and 1.20 at r = 2.366 nm, z = −1.734 nm.
 At 0.005 M, +200 mV both paths return, but the two current routes differ by 2.175 × 10⁻³ against NUM-24's 10⁻³,
 and the cell Péclet number reaches 2.45 for Cl⁻ (NUM-12). This mesh's wall layer at 5 M is 0.109 nm, coarser than
