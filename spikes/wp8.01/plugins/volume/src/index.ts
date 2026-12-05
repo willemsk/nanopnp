@@ -93,7 +93,7 @@ class Volume {
     return this.cache.get(frame)!;
   }
 
-  /** Put one frame's field in, contour it at mid-range and render. */
+  /** Put one frame's field in, contour it at the server's mid-range level and render. */
   async show(frame: number): Promise<void> {
     const field = await this.field(frame);
     if (!this.visible) return;
@@ -103,7 +103,7 @@ class Volume {
     this.image.setOrigin([-field.extentNm, -field.extentNm, -field.extentNm]);
     this.image.getPointData().setScalars(vtkDataArray.newInstance({ name: "field", numberOfComponents: 1, values: field.values }));
     this.image.modified();
-    const iso = (field.min + field.max) / 2;
+    const iso = field.iso; // the server's level (D5)
     this.surface.setContourValue(iso);
     if (!this.drawnOnce) {
       this.actors.forEach((actor) => this.window.getRenderer().addActor(actor));
