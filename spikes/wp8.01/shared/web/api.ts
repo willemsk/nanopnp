@@ -24,7 +24,7 @@ export interface Probe { run: string; quantity: string; r: number; z: number; va
 /** The protein's conditioned contour: points `[r, z]` in nm. */
 export interface Contour { points: [number, number][] }
 /** The field turned about the axis: n cubed values over -10..10 nm, x fastest, then y, then z. */
-export interface Field3D { n: number; values: Float32Array; min: number; max: number; unit: string; frames: number; extentNm: number }
+export interface Field3D { n: number; values: Float32Array; min: number; max: number; iso: number; unit: string; frames: number; extentNm: number }
 /** What the server knows of an installed plugin; every other key is the plugin's own manifest. */
 export interface PluginInfo { name: string; version: string; base: string; [key: string]: unknown }
 
@@ -110,7 +110,7 @@ export const api = {
   /** A 3D grid as binary. `frame` runs 0 to frames-1 and scales the field, for playback. */
   async field3d(run: string, quantity: string, frame = FRAMES - 1, n = 64): Promise<Field3D> {
     const { meta, arrays } = await unpack("/api/field3d", { run, quantity, n, frame });
-    return { n, values: arrays.values as Float32Array, min: meta.min, max: meta.max, unit: meta.unit, frames: meta.frames, extentNm: 10 };
+    return { n, values: arrays.values as Float32Array, min: meta.min, max: meta.max, iso: meta.iso, unit: meta.unit, frames: meta.frames, extentNm: 10 };
   },
   /** The installed plugins. The static build reads the list a build step wrote beside the page. */
   async plugins(): Promise<PluginInfo[]> {

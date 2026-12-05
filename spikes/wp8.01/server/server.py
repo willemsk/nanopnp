@@ -303,7 +303,16 @@ def get_field3d(run: str, quantity: str, n: int = VOLUME_N, frame: int = FRAMES 
         raise HTTPException(422, "n is 8 to 160, frame 0 to 7")
     values = (revolved(run, checked(quantity), n) * (frame + 1) / FRAMES).astype("<f4")
     low, high = span(values)
-    meta = {"n": n, "min": low, "max": high, "unit": field_unit(quantity), "frames": FRAMES}
+    # The isosurface's level is the server's, as every value the page shows (D5; K8).
+    iso = (low + high) / 2
+    meta = {
+        "n": n,
+        "min": low,
+        "max": high,
+        "iso": iso,
+        "unit": field_unit(quantity),
+        "frames": FRAMES,
+    }
     return packed(meta, values=values)
 
 
