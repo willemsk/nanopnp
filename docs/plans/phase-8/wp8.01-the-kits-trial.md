@@ -1,20 +1,28 @@
 # WP8.01 — The kit's trial
 
-**Status: delivered, 5 December 2026; item 12 runs at the ship, after the author's verdict (D11).**
+**Status: delivered, 5 December 2026.**
 The trial built the hardest screen once, on the kit the author ruled (RUL-P8.2-10), and measured the seventeen marks
-([the report](../../design/trial/report.md)): fourteen pass, C2 misses (the zoom's frame, plotly.js's redraw;
-RUL-P8.2-12: WP8.02 and WB-57), K4 misses by its text (1.4.5 fails on `mesh3d` alone, as the author chose; the ruling is [REV-8.01-2](../../project/review/REV-8.01-2.md)),
-and K8 waits for the verdict. The measures stay under `.claude/scripts/gui/`, the T4 route ran for 0.03 compute
-units ([knowledge](../../../knowledge/07-software-stack/a-browser-on-a-colab-t4.md)), and
-[the plugin interface](../../design/trial/plugin-interface.md) is written as built. The page to try and the
-digest are published privately (item 11's Outcome); the published page is a transformed copy,
-[REV-8.01-1](../../project/review/REV-8.01-1.md). Live: a frozen page for the author is named within the host's
-limits (REV-8.01-1); the next `/np-plan amend 8` reads the report first.
+([the report](../../design/trial/report.md)): fifteen pass, K8 on the author's verdict
+([the record](../../design/reviews/2026-12-05-trial.md)); C2 misses (the zoom's frame, plotly.js's redraw;
+RUL-P8.2-12: WP8.02 and WB-57), and K4 misses on `mesh3d` alone, as the author ruled
+([REV-8.01-2](../../project/review/REV-8.01-2.md), its fix with WP8.02). REV-284 and REV-287 are fixed, and Appendix
+A's QR-16 row names the audit (RUL-P8.1-6). The measures stay under `.claude/scripts/gui/`, the T4 route ran for 0.03
+compute units ([knowledge](../../../knowledge/07-software-stack/a-browser-on-a-colab-t4.md)), the versions measured
+are in the design document's renderer table and [knowledge](../../../knowledge/07-software-stack/05-gui-and-packaging.md),
+and [the plugin interface](../../design/trial/plugin-interface.md) is written as built. `spikes/wp8.01/` left the
+tree at item 12; the last commit that holds it is `2da6e04d`. The page to try and the digest are published privately
+(item 11's Outcome); the published page is a transformed copy, [REV-8.01-1](../../project/review/REV-8.01-1.md).
+Live: WP8.02 draws the map another way on C2's miss and settles K4's route with it (RUL-P8.2-12); the verdict's change
+note is [REV-273](../../project/review/REV-273.md)'s points 5 and 6, for the tree of results' design round; a frozen
+page for the author is named within the host's limits (REV-8.01-1); the next `/np-plan amend 8` reads the report
+first.
 
 **Measured cost, at the review (`usage.py --label carry`, taken whole): 1 session, 13 sub-agents, 5.1 agent hours,
 8 touches; claude-opus-5-5 0.71 M out and 96 M cached, claude-sonnet-5-5 0.00 M out. The estimate was 7 to 11
 agent hours and 7 to 9 touches; the Colab run cost 0.03 compute units, against under one.** The review
-([report](../../code_reviews/wp8.01.md)) fixed 22 of 23 findings and left K4 to the author (REV-8.01-2).
+([report](../../code_reviews/wp8.01.md)) fixed 22 of 23 findings and left K4 to the author (REV-8.01-2). The ship:
+1 session, 6 sub-agents, 0.8 agent hours, 0 touches;
+claude-opus-5-5 0.11 M out and 24 M cached, claude-sonnet-5-5 0.02 M out and 1 M cached.
 Planned 5 December 2026, drafted by Fable 5.2 at high effort, finished by Opus 5.5 at high.
 It inherits the Phase 8 plan's entry and marks, [the kit's report](../../design/spike/kit-report.md) and the
 second spike's thin build, `spikes/kit-spike-2/thin/` at `c672c997` of `claude/kit-spike-1796411154`.
@@ -470,10 +478,26 @@ after.
   > the container before the publish, the copy drew the potential's raster route with its mesh, contours and
   > outline as the shots do, every frozen file answered and no page error; no browser here opened the published
   > page.
-- [ ] 12. At the ship, after the verdict (D11): `spikes/wp8.01/` removed, its last commit named in the report;
+- [x] 12. At the ship, after the verdict (D11): `spikes/wp8.01/` removed, its last commit named in the report;
   K8's line; REV-284 and REV-287 `fixed`, or ruled on a miss; the versions measured in the design document's
   renderer table and `knowledge/07-software-stack/05-gui-and-packaging.md`; Appendix A's QR-16 row naming the
   audit; done when the code and review say so. **Executor:** main
+
+  > **Outcome — the verdict collected, K8 passes, K4 ruled a miss, the spike removed.** The author's verdicts on the
+  > digest, round 1 ([the record](../../design/reviews/2026-12-05-trial.md)): eight picks for 14 shots, seven `keep`
+  > and one `change`, the map and the cut in light, whose note asks whether a view's settings belong in the
+  > properties pane, which belong with the plot, and for icons of each node's type in the tree. The trial is thrown
+  > away, so the note is not built: it is [REV-273](../../project/review/REV-273.md)'s points 5 and 6, with an answer
+  > proposed, for the tree of results' design round. No verdict names a limit of the kit, and K8's line reads pass on
+  > it. The author ruled "K4 misses": [REV-8.01-2](../../project/review/REV-8.01-2.md) is deferred to WP8.02, where the
+  > map is drawn another way on C2's miss and the author chooses between that renderer and dropping `mesh3d`.
+  > - REV-284 and REV-287 are `fixed`, each with what the trial found; Appendix A's QR-16 row names the audit and its
+  >   result; the holds of RUL-P8.1-4, RUL-P8.1-6 and RUL-P8.2-11 name what stays.
+  > - The versions measured, with their licences from the trial's locks, are in the design document's renderer table
+  >   and a section of `05-gui-and-packaging.md`, with plotly.js's, Lumino's and Mol*'s gaps that no option closes.
+  > - `spikes/wp8.01/` left the tree in its own commit; the report names its parent, `2da6e04d`, as the last commit
+  >   that holds it, with the fixture's case and K3's `keyboard.json`. `kit.cjs` now takes K3's keys from `--keys`
+  >   alone, which `kit.sh` passes from the trial's folder. `uv run just docs` passes.
 
 ### Verification
 
@@ -491,5 +515,5 @@ push gate passes unchanged.
 
 ### Open questions
 
-None blocks the build. K8's second half, whether the kit limits the design, is the author's verdict at the ship
-(D11).
+None. K8's second half was the author's verdict at the ship (D11; item 12's Outcome), and K4 the author's ruling
+(REV-8.01-2).

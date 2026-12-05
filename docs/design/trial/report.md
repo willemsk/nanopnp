@@ -7,7 +7,9 @@ chose (RUL-P8.2-10), and measured it against the seventeen pass marks registered
 measured). The screen holds a results tree, a properties pane and a dock of views that split and hold tabs,
 with five plugins, each an installed wheel: `fields` (the map of `trial`'s potential, 109,694 triangles of a real
 solve of the ClyA pore, and its cut line), `table`, `molecule` (Mol*), `outline` (2WCD's protein outline, its
-points dragged) and `volume` (vtk.js). The source was `spikes/wp8.01/`; [the interface it handed a
+points dragged) and `volume` (vtk.js). The source was `spikes/wp8.01/`, removed at the ship after the verdict; the last commit that holds it is
+`2da6e04d3a11ed859cb99599c88e728d2b772d5f` (`git show 2da6e04d:spikes/wp8.01/`), with the fixture's case and
+`fixture.sh`, and K3's `keyboard.json`, which `kit.sh` reads from a trial's folder. [The interface it handed a
 plugin](plugin-interface.md) stays.
 
 **Fifteen marks pass; C2 misses, and K4 misses on `mesh3d` alone, as you ruled ([REV-8.01-2](../../project/review/REV-8.01-2.md)).** K8 passes on your verdict on the renders and the page ([the record](../reviews/2026-12-05-trial.md)). The map's pan

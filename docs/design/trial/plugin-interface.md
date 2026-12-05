@@ -5,7 +5,7 @@ as the trial built and measured them ([the plan](../../plans/phase-8/wp8.01-the-
 RUL-P8.2-5; QR-13). It stays after the trial's view leaves the tree (RUL-P8.2-11), as the record the rebuild
 packages start from. It is not a specification: `SPECIFICATION.md` governs, and the later `/np-plan amend 8`
 rules the interface's status. The source was `spikes/wp8.01/shared/web/workbench-api.ts` and `api.ts`, and
-`server/server.py`.
+`server/server.py`, at `2da6e04d`, the last commit that holds them.
 
 ## How a plugin is found and loaded
 
