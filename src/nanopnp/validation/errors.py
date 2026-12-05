@@ -116,7 +116,7 @@ BUILTIN_RAISES: dict[str, str] = {
     "value reaches",
     "validation/modularity.py:_rows: ValueError": _MEASUREMENT,
     "validation/modularity.py:accepted_relation: ValueError": _MEASUREMENT,
-    "validation/modularity.py:upward_edges: ValueError": _MEASUREMENT,
+    "validation/modularity.py:_refuse_unplaced: ValueError": _MEASUREMENT,
     "validation/modularity.py:accepted_upward: ValueError": _MEASUREMENT,
     "validation/modularity.py:function_literals: KeyError": _MEASUREMENT,
     "validation/modularity.py:accepted_backend: ValueError": _MEASUREMENT,
