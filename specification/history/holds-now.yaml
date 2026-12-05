@@ -239,7 +239,7 @@ AE5: the Phase 4 plan's criterion 11
 AF1: ADR-004's NOTE (the desktop wrapper)
 AF2: spent
 AF3: spent
-AF4: ADR-004's NOTE (the front end, v0.6); spent
+AF4: 'ADR-004''s NOTE (the front end, v0.6), for today''s shell; the rebuilt front end''s kit is RUL-P8.2-10''s; spent'
 AG1: its sequence superseded by AJ10; WP5.08 spent
 AG2: FR-39; §5.3.1's NOTE on `variables:`
 AG3: FR-39; §5.3.1's NOTE on `variables:`
@@ -269,7 +269,7 @@ AI12: '§5.3.5''s NOTE'
 AI13: its per-user rule amended by AJ9; WP5.08 spent
 AI14: §5.3.2's NOTE on older entries; its rule that a current result is never removed amended by AN5
 AI15: §8.4.4
-AJ1: 'the design document''s WB-33'
+AJ1: 'the design document''s WB-33, for today''s shell; the rebuilt frame''s parts are RUL-P8.2-10''s'
 AJ2: 'FR-31; FR-32; §8.1''s Phase 5 row; the design document''s WB-34; §5.3.1''s NOTE on `models:`, §5.3.2, §5.3.3'
 AJ3: FR-39; §5.3.1's NOTE on `models:`
 AJ4: the design document's WB-34; S3, S7 and FR-40 stand
@@ -366,7 +366,7 @@ AT1: 'VER-60''s restated NOTE; the design document''s Outline row'
 AT2: 'the Phase 5 plan''s WP5.20 entry; the design document''s Charge map row; REV-240'
 AT3: 'the design document''s Study setup and Charge map rows'
 AT4: 'AT2''s consequence; the Phase 5 plan''s WP5.20 entry; the design document''s Charge map row; REV-240'
-AU1: 'ADR-004''s NOTE on the front end; the design document''s renderer table; REV-253'
+AU1: 'ADR-004''s NOTE on the front end; the design document''s renderer table; REV-253; where Plotly comes from in the rebuilt front end is RUL-P8.2-10''s'
 AU2: 'WB-20; §2.6''s NOTE on the workbench; REV-240''s colour-map point'
 AU3: 'the design document''s Comparison row'
 AV1: 'FR-35''s NOTE; open: Phase 7''s error base and its refusals reworded (REV-254, REV-242; WP5.25 until AW1; AY1; AZ3; BA4; BC7)'
@@ -452,7 +452,7 @@ BC9: 'FR-45, FR-46; FR-29; NUM-32''s NOTE; open: Phase 7''s ledger and mesh-erro
 BC10: '§8.1''s Phase 6 row; §8.3; §8.4.4; §8.4.5; its fallback amended by BD2; its target withdrawn by BL10'
 BC11: 'QR-11, withdrawn; ADR-004''s Consequences; §7.2''s five rows that cited it; Appendix A'
 BC12: 'FR-03; CON-08; ADR-001; NUM-21''s NOTE; §2.7''s post-1.0 row; docs/design/workbench.md; open: Phase 7''s speed-up, for QR-07''s numbers'
-BC13: '§8.1''s Phase 8 row and gate; REV-284, REV-287; its marks registered by RUL-P8.1-3 and RUL-P8.1-5 to RUL-P8.1-8; open: WP8.01, the kit''s trial'
+BC13: '§8.1''s Phase 8 row and gate; REV-284, REV-287; its marks registered by RUL-P8.1-3, RUL-P8.1-5, RUL-P8.1-6 and RUL-P8.2-13; the kit ruled before the trial by RUL-P8.2-2 and RUL-P8.2-10; open: WP8.01, the kit''s trial'
 BC14: 'open: /np-plan phase 10; the door for an installed package''s pore shape built by WP7.08 (RUL-P7.1-2)'
 BC15: 'spent; WP6.05''s count missed, k = 32 < 34 (docs/plans/sessions/browser-path-count.md)'
 BC16: IF-09, FR-31

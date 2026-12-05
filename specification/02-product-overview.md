@@ -85,6 +85,14 @@ chart and every (r, z) view with Plotly (plotly.js, MIT) as NiceGUI ships it, un
 dependency, and uPlot and NGSolve's `webgui` leave it (WB-57, restating §8.2.45 AU1; CON-09). Until then it
 vendors uPlot 1.6.32 (MIT) unmodified as separate files for its charts.
 
+NOTE (§2.6, the front end rebuilt, v0.9; RUL-P8.2-10). From Phase 8's rebuild the workbench's front end
+is prebuilt from React (MIT), React Aria Components (Apache-2.0), Lumino's `@lumino/widgets` and
+`@lumino/commands` (BSD-3), plotly.js (MIT) and Mol* (MIT), each at a pinned release and shipped inside
+the wheel with its licence text (CON-07; CON-09; ADR-004's NOTE on the front end rebuilt). Plotly then
+comes from its own release and no longer as NiceGUI ships it, and NiceGUI leaves the `gui` extra with the
+last screen of today's shell. Each package is vetted and its release pinned by the package that first
+ships it.
+
 Assumptions: the published physics, parameters and COMSOL implementation details are CC-BY-4.0 and
 suffice for reimplementation; a COMSOL licence remains available during development for
 reference-solution generation; MD trajectories are supplied as input.
