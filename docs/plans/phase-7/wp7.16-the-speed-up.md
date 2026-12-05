@@ -312,6 +312,18 @@ it alone.
   RUL-7.16-3); done when `tests/tier1/test_threaded_assembly.py` passes. **Executor:** main
 - [ ] 5. A fix inside one of REV-171's seven that item 2 shows over, with its test where the test scope holds it,
   or none (D3); done when the code and review say so. **Executor:** main
+
+  > **Outcome — `union_deposit` fixed inside `density/union.py:deposit`, the map bit-identical.** A profile on
+  > 2WCD's 54,084 atoms, one frame, a grid of 317 × 275 × 275 at 0.05 nm, 462 million terms in seven slabs, put
+  > half the time in gathering three factors per term. `_accumulate` now gathers one product of the x and y
+  > factors and one z factor, and masks a slab's partial batch in place of flattening it; `deposit(..., workers=)`
+  > deposits its slabs of z planes on threads, each writing its own planes, and the stage passes the pinned count
+  > or every core, the rule RUL-7.16-3 set for the assembly. `core/threads.py:pinned_threads` and `thread_count`
+  > hold that rule for both; `solve/stage.py:_threads` went into them. On the inputs the walk captured, against
+  > the committed code: 18.4 s before, 11.9 s on one thread and 6.2 s on four, `np.array_equal` each time.
+  > `tests/tier1/test_density.py::test_ver49_slabs_deposited_on_threads_give_the_serial_map` holds the threaded
+  > map to the serial one exactly. The coordinates are still scaled per slab, which keeps memory flat in the frame
+  > count. Item 7 appends `walks`, as item 5 changed a callable.
 - [ ] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. The `RUN` after the fixes: `tube` in `plain`, `fresh` and `untasked`; D4 and D5 judged, a fix that misses
   reverted with `git revert`, a cost still over its limit a `docs/project/review/REV-7.16-<k>.md` with its timings
