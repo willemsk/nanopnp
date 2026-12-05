@@ -416,6 +416,23 @@ after.
   >   of 24, K3 17 of 17 in each theme, K11, P1 and P3 met, no page error. A press on a tab released
   >   off it leaves `aria-selected` false; a press and release on it, true. The cut's hover shows no
   >   `.hovertext`.
+  >
+  > **The walk again, at `9f94173`: 28 pass, 10 fail, 17 not applicable.** 1.4.4 and 2.5.2 passed; 1.4.5 stays.
+  > The other nine fails fixed a second time:
+  > - 2.4.3: the fourth repair of `dock-a11y.ts` sent Tab from a tab into its panel, and Lumino puts a later
+  >   group's panel before its tab bar, so Tab looped in the right-hand group. Tab and Shift+Tab now follow the
+  >   layout's tree, each group's tab then its panel, the separator between two groups, and leave the dock for
+  >   the regions beside it; a stop that refuses the focus, as Mol*'s `visibility: hidden` buttons do, is passed.
+  > - 1.4.11 and 2.4.7: the rings of the 3D views and of Mol*'s buttons are two bands, white and `#0d0f13`, 19:1
+  >   apart (WCAG technique C40); on the `#7d7d7d` Mol*'s buttons show over the canvas each band holds 4.1:1 or
+  >   more, and K2 reads the dark outline at 16:1 on Mol*'s `#eeece7`. The molecule's viewport draws its ring
+  >   above `.msp-plugin`.
+  > - 1.4.13: Mol*'s highlight toast hidden; its label shown in a line above the viewport.
+  > - 1.4.10 and 1.4.12: the volume's head wraps; at 320 × 256 it shows both lines, the document 320 px wide.
+  > - 2.1.1 and 2.5.7: the volume pans by Shift with an arrow and rolls by Q and E, vtk.js's Shift- and Ctrl-drag,
+  >   each a `view` command (`volume:pan-*`, `volume:roll-*`).
+  > - 4.1.2: "Open 3D volume" only for a quantity the run lists; a volume named from its mount; a field the
+  >   server refuses shows the reason in an alert and takes the box out of the focus order.
 - [ ] 11. `docs/design/trial/report.md` and `plugin-interface.md`, `design/trial/` in `mkdocs.yml`'s
   `exclude_docs`, the renders of K1's states, and D9's page; done when the report holds seventeen lines, each
   with its number, machine and renderer, and `uv run just docs` passes. **Executor:** main
