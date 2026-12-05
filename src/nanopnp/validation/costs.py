@@ -45,14 +45,18 @@ __all__ = [
     "THREAD_VARIABLES",
     "CategoryTimer",
     "CostStudyError",
+    "charged_case",
     "check_stage_total",
     "environment_record",
     "instrument",
     "main",
     "measure_a1",
     "measure_walks",
+    "peak_rss_mb",
     "project",
+    "quickstart_case",
     "resolve",
+    "run_child",
     "walk_entry",
 ]
 
@@ -370,7 +374,8 @@ def _git(repository: Path, *arguments: str) -> str | None:
     return done.stdout.strip()
 
 
-def _peak_rss_mb() -> float:
+def peak_rss_mb() -> float:
+    """Return this process's peak resident memory in MB."""
     if resource is None:  # pragma: no cover - Windows
         raise CostStudyError(
             "The peak resident memory is read from the resource module, which is absent."
@@ -379,13 +384,40 @@ def _peak_rss_mb() -> float:
     return peak / 1024.0 if sys.platform != "darwin" else peak / 1024.0**2
 
 
-def _run_child(arguments: Sequence[str]) -> dict[str, object]:
-    done = subprocess.run(
-        [sys.executable, "-m", "nanopnp.validation.costs", *arguments],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+def run_child(
+    arguments: Sequence[str],
+    *,
+    module: str = "nanopnp.validation.costs",
+    environment: Mapping[str, str] | None = None,
+    timeout_s: float | None = None,
+) -> dict[str, object]:
+    """Run ``module`` in a fresh Python process and return the last JSON object it printed.
+
+    Parameters
+    ----------
+    environment
+        The child's whole environment; None inherits this process's.
+    timeout_s
+        The child's budget in seconds; one that runs over it is killed.
+
+    Raises
+    ------
+    CostStudyError
+        The child failed, ran over its budget or printed no result.
+    """
+    try:
+        done = subprocess.run(
+            [sys.executable, "-m", module, *arguments],
+            capture_output=True,
+            text=True,
+            check=False,
+            env=None if environment is None else dict(environment),
+            timeout=timeout_s,
+        )
+    except subprocess.TimeoutExpired:
+        raise CostStudyError(
+            f"{' '.join(arguments)} ran over its budget of {timeout_s:.0f} s and was killed."
+        ) from None
     if done.returncode != 0:
         raise CostStudyError(f"{' '.join(arguments)} failed: {done.stderr[-2000:]}")
     for line in reversed(done.stdout.splitlines()):
@@ -468,7 +500,7 @@ def _a1_child(  # pragma: no cover - runs stages 1 and 2 on the protein; the scr
 
     started = time.perf_counter()
     Session(store, write=False).run(Case.load(case), upto=upto)
-    return {"peak_mb": _peak_rss_mb(), "seconds": time.perf_counter() - started}
+    return {"peak_mb": peak_rss_mb(), "seconds": time.perf_counter() - started}
 
 
 def measure_a1(  # pragma: no cover - runs six protein walks; the script, not CI, runs them
@@ -486,8 +518,8 @@ def measure_a1(  # pragma: no cover - runs six protein walks; the script, not CI
             _write_dcd(pdb, frames, dcd)
             case = _a1_case(repository, pdb, dcd, directory / f"a1-{frames}.case.yaml")
             store = directory / f"store-{frames}"
-            first = _run_child(["_a1", str(case), str(store), "structure"])
-            second = _run_child(["_a1", str(case), str(store), "density"])
+            first = run_child(["_a1", str(case), str(store), "structure"])
+            second = run_child(["_a1", str(case), str(store), "density"])
             stage1.append((frames, cast(float, first["peak_mb"])))
             stage2.append((frames, cast(float, second["peak_mb"])))
             points.append(
@@ -512,13 +544,15 @@ def measure_a1(  # pragma: no cover - runs six protein walks; the script, not CI
     }
 
 
-def _quickstart_case(repository: Path, directory: Path) -> Path:
+def quickstart_case(repository: Path, directory: Path) -> Path:
+    """Write the quick-start case into ``directory`` and return its path."""
     return dump_case(read_case(repository / QUICKSTART_CASE), directory / "quickstart.case.yaml")
 
 
-def _charged_case(  # pragma: no cover - prepares 2WCD through example 06; the script, not CI
+def charged_case(  # pragma: no cover - prepares 2WCD through example 06; the script, not CI
     repository: Path, directory: Path
 ) -> Path:
+    """Prepare 2WCD as example 06 does, write its charged case into ``directory``, return it."""
     prepared = _prepare_2wcd(repository, directory)
     document = substitute(
         read_case(repository / CHARGED_CASE, model=CaseDocument),
@@ -561,11 +595,11 @@ def measure_walks(  # pragma: no cover - runs the quick-start and 2WCD walks; th
         for name in ("quickstart", "2wcd"):
             (root / name).mkdir()
         cases = {
-            "quickstart": _quickstart_case(repository, root / "quickstart"),
-            "2wcd": _charged_case(repository, root / "2wcd"),
+            "quickstart": quickstart_case(repository, root / "quickstart"),
+            "2wcd": charged_case(repository, root / "2wcd"),
         }
         for name, case in cases.items():
-            child = _run_child(["_walk", str(case), str(root / f"store-{name}"), *legs])
+            child = run_child(["_walk", str(case), str(root / f"store-{name}"), *legs])
             record[name] = walk_entry(
                 cast(Mapping[str, float], child["totals"]),
                 cast(float, child["wall_s"]),
