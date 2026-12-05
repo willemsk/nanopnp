@@ -253,9 +253,17 @@ after.
   > `field_at` locating each point in the pore's small cells: the server holds both and computes each run's
   > potential in a thread at start, 58 s. A fresh page is ready and the map drawn in 1.8 s, served or
   > static; the static build, three frozen answers and three plugins, is 7.2 MB.
-- [ ] 4. `plugins/fields`: the three routes, their layers, the pan, zoom and probe commands, the cut's line;
+- [x] 4. `plugins/fields`: the three routes, their layers, the pan, zoom and probe commands, the cut's line;
   `plugins/table` on the real cut (D4, D5); done when each route draws `trial` and a probe shows the server's
   value. **Executor:** main
+
+  > **Outcome — each route draws `trial`'s potential with its four layers; a probe shows the server's value.**
+  > From `fields:route` to the next `drawn`, in the container's SwiftShader: `heatmap` 1.4 s, `contour` 1.2 to
+  > 1.5 s, `mesh3d` 2.9 to 3.3 s. A probe at (1.3, 2.1) nm, by command, shows −0.0022840377307879267 V, the
+  > server's float64. The commands carry no global chord: Lumino binds on `body`, where an arrow or Shift with
+  > an arrow would take the keys of the cut's field; in the focused map the arrows pan, + and − zoom, P shows
+  > the crosshair and Enter places a probe, and the labels name those keys. The 2D routes keep one nm as long
+  > on both axes by shrinking the plot area, so the range is the one asked for.
 - [ ] 5. `plugins/molecule`, with today's Mol* files, and `plugins/outline`, the editor in Plotly; done when
   both open, move between groups and answer `probe()`. **Executor:** main
 - [ ] 6. Compaction checkpoint. **Executor:** main
