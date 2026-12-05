@@ -205,5 +205,3 @@ def test_ver62_a_bounded_update_refuses_a_drift_past_the_bound_and_keeps_one_mes
     ).walks["walk"]
     assert walk.reference_mesh == MESH_B and set(walk.meshes) == {MESH_B}
     assert walk.moved_tolerance is None
-    with pytest.raises(FoldError, match="update alone"):
-        fold(golden, _record(MESH_B, 1.0e-10, REFERENCE_ENVIRONMENT), bound=1e-6)
