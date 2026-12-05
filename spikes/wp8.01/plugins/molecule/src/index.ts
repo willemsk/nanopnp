@@ -2,7 +2,8 @@
 // this module and started as the charge screen's bridge starts it (assets/bridge.js:init). It shows the
 // prepared structure the run read. Its view is built once: a move between groups, a split or a hidden tab
 // keeps the viewer, its canvas and its WebGL context (P1). Its camera turns, pans and zooms by a drag, by
-// the keys of the focused view, or by the commands the properties pane offers (WCAG 2.1.1, 2.5.7).
+// the keys of the focused view, or by the commands the properties pane offers (WCAG 2.1.1, 2.5.7). What the
+// pointer is over is named in a line above the viewport, not in Mol*'s toast over it (WCAG 1.4.13).
 
 import type { Tree } from "./shared/api";
 import type { Plugin, ViewContext, WorkbenchApi } from "./shared/workbench-api";
@@ -14,13 +15,23 @@ const here = import.meta.url;
 
 const STYLE = `
 .mol-view { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.mol-head { display: flex; align-items: center; gap: 10px; padding: 4px 8px; min-height: 34px; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
+.mol-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 4px 8px; min-height: 34px; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
 .mol-title { font-weight: 600; }
 .mol-muted { color: var(--muted); }
 .mol-target { position: relative; flex: 1; min-height: 0; }
 .mol-error { color: var(--err); margin: 8px; }
-.mol-help { margin: 0; padding: 2px 8px; font-size: var(--text-sm); color: var(--muted); border-bottom: 1px solid var(--line); }
-.mol-target:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: calc(-1 * var(--focus-width)); }
+.mol-help, .mol-hover { margin: 0; padding: 2px 8px; font-size: var(--text-sm); color: var(--muted); border-bottom: 1px solid var(--line); }
+.mol-hover { color: var(--ink); min-height: calc(1.5em + 4px); }
+/* The rings in the 3D views are two bands, white and the 3D canvas's #0d0f13, 19:1 apart (WCAG
+   technique C40), so one band holds 3:1 against whatever lies beside it (WCAG 1.4.11). The
+   viewport's is white outside, against the canvas; Mol*'s .msp-plugin covers the viewport's own
+   outline, so it is drawn above it, isolated in the viewport. */
+.mol-target { isolation: isolate; }
+.mol-target:focus-visible { outline: none; }
+.mol-target:focus-visible::after {
+  content: ""; position: absolute; inset: 0; z-index: 100001; pointer-events: none;
+  border: var(--focus-width) solid #ffffff; box-shadow: inset 0 0 0 var(--focus-width) #0d0f13;
+}
 /* Mol* 5.13.1's two gaps, closed by this sheet, no file of Mol* changed (RUL-P8.2-9). Its empty
    viewport shows a link to molstar.org with no name (axe link-name), and Viewer.create has no option
    for it: the view shows no logo. Its task bar's cancel button is told apart by a fill 1.05:1 on the
@@ -28,12 +39,19 @@ const STYLE = `
 .mol-target .msp-logo { display: none; }
 .mol-target .msp-background-tasks .msp-btn-icon { border: 1px solid #7c8290; }
 /* Mol*'s third gap: its sheet sets outline: none on its buttons, so a focused one looks as it did
-   (WCAG 2.4.7). This sheet draws a ring on each, inside the button, over Mol*'s fill. Mol*'s skin is
-   light in either theme, so the ring is the light theme's --focus, 6.0:1 on Mol*'s #f3f2ee. */
+   (WCAG 2.4.7). This sheet draws two bands inside each, the dark one outside: the viewport's buttons
+   are clear over Mol*'s #eeece7 at half opacity, #7d7d7d on the canvas, and each band holds 4:1 on
+   that grey; its light skin, #eeece7 or #f3f2ee, sets the dark band off at 16:1. */
 .mol-target .msp-btn:focus-visible, .mol-target button:focus-visible {
-  outline: var(--focus-width) solid #5b3fd6; outline-offset: calc(-1 * var(--focus-width)); box-shadow: none;
+  outline: var(--focus-width) solid #0d0f13 !important; outline-offset: calc(-1 * var(--focus-width)) !important;
+  box-shadow: inset 0 0 0 calc(2 * var(--focus-width)) #ffffff !important;
 }
+/* Mol*'s fourth gap: a toast over the viewport names what the pointer is over, and can be neither
+   dismissed nor hovered (WCAG 1.4.13). The view shows no toast; the line above the viewport, which
+   covers nothing, shows the same label. */
+.mol-target .msp-highlight-toast-wrapper { display: none; }
 `;
+const HOVER = "Point at the molecule to name what lies under the pointer.";
 
 const TURN = 10, ZOOM = 1.25, PAN = 0.05;
 const KEYS = "Arrows turn the molecule, Shift with an arrow pans, plus and minus zoom; a drag turns it too.";
@@ -91,7 +109,21 @@ class MoleculeView {
   viewer: any = null;
   private stops: (() => void)[] = [];
 
-  constructor(readonly target: HTMLElement, readonly ctx: ViewContext) {}
+  constructor(readonly target: HTMLElement, readonly hover: HTMLElement, readonly ctx: ViewContext) {}
+
+  /** Mol*'s highlight labels, the toast's text, as plain text in the hover line; its markup dropped. */
+  private showHover(labels: readonly string[]): void {
+    const text = labels.map((label) => {
+      const parsed = document.createElement("template");
+      parsed.innerHTML = label;
+      // Mol* parts a label by elements, not spaces: "<b>Polymer 5</b><small>2WCD</small>".
+      const walker = document.createTreeWalker(parsed.content, NodeFilter.SHOW_TEXT);
+      const parts: string[] = [];
+      while (walker.nextNode()) parts.push(walker.currentNode.textContent ?? "");
+      return parts.join(" ").replace(/\s+/g, " ").trim();
+    }).filter(Boolean).join(" · ");
+    this.hover.textContent = text || HOVER;
+  }
 
   async build(): Promise<void> {
     const lib = await molstar();
@@ -111,6 +143,8 @@ class MoleculeView {
     }
     const sub = plugin.canvas3d.didDraw.subscribe(() => (this.draws += 1));
     this.stops.push(() => sub.unsubscribe());
+    const hovered = plugin.behaviors.labels.highlight.subscribe(({ labels }: { labels: readonly string[] }) => this.showHover(labels));
+    this.stops.push(() => hovered.unsubscribe());
     await once(plugin.behaviors.state.isBusy, (busy: boolean) => !busy);
     const pdb = await wb.data.structure(this.ctx.run);
     await this.viewer.loadStructureFromData(pdb, "pdb", { dataLabel: `${runOf(this.ctx.run)?.label ?? this.ctx.run}, prepared` });
@@ -217,12 +251,13 @@ function mount(element: HTMLElement, ctx: ViewContext) {
   );
   const target = Object.assign(document.createElement("div"), { className: "mol-target" });
   const help = Object.assign(document.createElement("p"), { className: "mol-help", id: `mol-help-${ctx.id.replace(/\W/g, "_")}`, textContent: KEYS });
+  const hover = Object.assign(document.createElement("p"), { className: "mol-hover", textContent: HOVER });
   // The viewport takes focus and keys: an application, named, its keys described.
   Object.entries({ tabindex: "0", role: "application", "aria-roledescription": "3D view", "aria-label": `Prepared structure of ${run?.label ?? ctx.run}`, "aria-describedby": help.id })
     .forEach(([name, value]) => target.setAttribute(name, value));
-  box.append(head, help, target);
+  box.append(head, help, hover, target);
   element.append(box);
-  const view = new MoleculeView(target, ctx);
+  const view = new MoleculeView(target, hover, ctx);
   views.set(ctx.id, view);
   // Captured on the viewport, before Mol*'s own key bindings below it see the arrows.
   target.addEventListener("keydown", (event) => view.onKey(event), true);

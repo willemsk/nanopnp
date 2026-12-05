@@ -3,7 +3,8 @@
 //   1. A tab names the panel it controls (aria-controls); the panel is a tabpanel labelled by its tab.
 //   2. The close icon is hidden from assistive technology; Delete on a focused tab closes it.
 //   3. A split handle is a named, focusable separator with an orientation and a value, moved by arrows.
-//   4. Tab on a focused tab enters its panel first, whatever the document order of the groups.
+//   4. Tab follows the groups as the layout nests them, each tab before its panel, whatever the
+//      document order Lumino gives them (WCAG 2.4.3).
 //   5. A press on a tab makes it current on release over it, not on the press (WCAG 2.5.2).
 
 import { DockLayout, DockPanel, TabBar, Title, Widget } from "@lumino/widgets";
@@ -159,21 +160,92 @@ function closeOnDelete(dock: DockPanel, event: KeyboardEvent): void {
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
-/** Tab on a focused tab enters the panel it controls: Lumino lays tab bars, panels and separators
- *  out by position, so the next element in the document may be another group's separator. */
-function tabIntoPanel(dock: DockPanel, event: KeyboardEvent): void {
-  if (event.key !== "Tab" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
-  const tab = (event.target as HTMLElement).closest?.(".lm-TabBar-tab");
-  if (!tab) return;
-  for (const bar of dock.tabBars()) {
-    const index = [...bar.contentNode.children].indexOf(tab);
-    if (index < 0) continue;
-    const panel = bar.titles[index].owner.node;
-    const first = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].find((element) => element.offsetParent !== null || element.getClientRects().length > 0);
-    if (!first) return;
-    event.preventDefault();
-    first.focus();
-    return;
+/** The elements Tab stops at under `root`, in document order: rendered, not `visibility: hidden` (Mol*
+ *  hides some of its buttons so), and not in an inert subtree. */
+const tabbables = (root: ParentNode): HTMLElement[] =>
+  [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((element) => element.checkVisibility({ visibilityProperty: true }) && !element.closest("[inert]"));
+
+type Box = { left: number; right: number; top: number; bottom: number };
+const union = (boxes: Box[]): Box | null =>
+  boxes.length ? { left: Math.min(...boxes.map((b) => b.left)), right: Math.max(...boxes.map((b) => b.right)), top: Math.min(...boxes.map((b) => b.top)), bottom: Math.max(...boxes.map((b) => b.bottom)) } : null;
+
+/** The separator of a split of `orientation` that lies between the boxes of two neighbouring children. */
+function parting(handles: HTMLElement[], orientation: string, a: Box, b: Box): HTMLElement | undefined {
+  return handles.find((handle) => {
+    if (handle.dataset.orientation !== orientation) return false;
+    const r = handle.getBoundingClientRect();
+    return orientation === "horizontal"
+      ? r.left >= a.right - 2 && r.right <= b.left + 2 && r.bottom > Math.min(a.top, b.top) && r.top < Math.max(a.bottom, b.bottom)
+      : r.top >= a.bottom - 2 && r.bottom <= b.top + 2 && r.right > Math.min(a.left, b.left) && r.left < Math.max(a.right, b.right);
+  });
+}
+
+/**
+ * The dock's keyboard order: the groups as Lumino's layout tree nests them, each group its tab bar's
+ * stop and then its current panel's, and between two neighbours the separator that parts them. Lumino
+ * puts a later group's panel before its tab bar in the document, so the document's order is not this.
+ */
+export function focusOrder(dock: DockPanel): HTMLElement[] {
+  const bars = [...dock.tabBars()];
+  const handles = tabbables(dock.node).filter((element) => element.classList.contains("lm-DockPanel-handle"));
+  const walk = (area: DockLayout.AreaConfig): { box: Box | null; items: HTMLElement[] } => {
+    if (area.type === "tab-area") {
+      const bar = bars.find((b) => area.widgets.some((widget) => b.titles.includes(widget.title)));
+      if (!bar) return { box: null, items: [] };
+      const panel = bar.currentTitle?.owner.node;
+      return {
+        box: union([bar.node, ...(panel ? [panel] : [])].map((element) => element.getBoundingClientRect())),
+        items: [...tabbables(bar.node), ...(panel ? tabbables(panel) : [])],
+      };
+    }
+    const items: HTMLElement[] = [];
+    const boxes: Box[] = [];
+    let before: Box | null = null;
+    for (const part of area.children.map(walk)) {
+      const handle = before && part.box ? parting(handles, area.orientation, before, part.box) : undefined;
+      if (handle) items.push(handle);
+      items.push(...part.items);
+      if (part.box) boxes.push((before = part.box));
+    }
+    return { box: union(boxes), items };
+  };
+  const main = dock.saveLayout().main;
+  return main ? walk(main).items : [];
+}
+
+/**
+ * Tab and Shift+Tab follow `focusOrder` in the dock, and leave it for the elements before and after
+ * it in the document; Tab from outside enters it at its first stop, Shift+Tab at its last (WCAG 2.4.3).
+ * A focused element that is no stop of the order, such as a canvas a library focused, is left to the
+ * browser, whose next stop is one of the order's.
+ */
+function followOrder(dock: DockPanel, event: KeyboardEvent): void {
+  if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+  const active = document.activeElement as HTMLElement | null;
+  if (!active) return;
+  const back = event.shiftKey;
+  const order = focusOrder(dock);
+  // The stops to try, nearest first: one that refuses the focus is passed over, never looped on.
+  let ahead: HTMLElement[] = [];
+  if (dock.node.contains(active)) {
+    const at = order.indexOf(active);
+    if (at < 0) return;
+    const outside = tabbables(document).filter((element) => !dock.node.contains(element));
+    const side = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+    const beside = outside.filter((element) => dock.node.compareDocumentPosition(element) & side);
+    const exit = back ? [...beside.reverse(), ...outside.reverse()] : [...beside, ...outside];
+    ahead = [...(back ? order.slice(0, at).reverse() : order.slice(at + 1)), ...exit];
+  } else {
+    const all = tabbables(document);
+    const at = all.indexOf(active);
+    const native = at < 0 ? undefined : all[back ? at - 1 : at + 1];
+    if (native && dock.node.contains(native)) ahead = back ? [...order].reverse() : order;
+  }
+  if (!ahead.length) return;
+  event.preventDefault();
+  for (const next of ahead) {
+    next.focus();
+    if (document.activeElement === next) return;
   }
 }
 
@@ -184,7 +256,8 @@ export class AccessibleDock extends DockPanel {
     super({ renderer, tabsMovable: true });
     renderer.dock = this;
     this.node.addEventListener("keydown", (event) => closeOnDelete(this, event));
-    this.node.addEventListener("keydown", (event) => tabIntoPanel(this, event));
+    // On the document, in capture: Tab into the dock from outside is followed too.
+    document.addEventListener("keydown", (event) => followOrder(this, event), true);
   }
   processMessage(msg: Parameters<DockPanel["processMessage"]>[0]): void {
     super.processMessage(msg);

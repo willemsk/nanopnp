@@ -1,7 +1,8 @@
 // The volume plugin: a third party's renderer, vtk.js without a framework. The field turned about the
-// axis as image data, an isosurface at mid-range and the grid's outline, turned by a drag, by the arrows
-// in the focused view or by the commands the properties pane offers (WCAG 2.1.1, 2.5.7); play steps the
-// eight frames in a loop. A hidden view stops its loop but keeps its canvas and context.
+// axis as image data, an isosurface at mid-range and the grid's outline, turned, panned, rolled and zoomed
+// by vtk.js's drags, by the keys of the focused view or by the commands the properties pane offers (WCAG
+// 2.1.1, 2.5.7); play steps the eight frames in a loop. A hidden view stops its loop but keeps its canvas
+// and context.
 
 import "@kitware/vtk.js/Rendering/Profiles/Geometry";
 import vtkDataArray from "@kitware/vtk.js/Common/Core/DataArray";
@@ -16,20 +17,29 @@ import type { Plugin, ViewContext, ViewHandle, WorkbenchApi } from "./shared/wor
 
 let wb: WorkbenchApi;
 let labels = new Map<string, string>();
+let fields = new Map<string, Set<string>>();
 const views = new Map<string, Volume>();
 
 const STYLE = `
 .vol-view { display: flex; flex-direction: column; height: 100%; }
-.vol-head { display: flex; gap: 10px; align-items: center; padding: 4px 8px; min-height: 34px; border-bottom: 1px solid var(--line); font-size: var(--text-sm); white-space: nowrap; overflow: hidden; }
+.vol-head { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; padding: 4px 8px; min-height: 34px; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
 .vol-head b { font-weight: 600; }
 .vol-head span { color: var(--muted); }
+.vol-head .vol-error { color: var(--err); }
 .vol-help { margin: 0; padding: 2px 8px; font-size: var(--text-sm); color: var(--muted); border-bottom: 1px solid var(--line); }
-.vol-canvas:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: calc(-1 * var(--focus-width)); }
+/* Two bands, white outside and the canvas's #0d0f13 inside, 19:1 apart (WCAG technique C40, 1.4.11),
+   drawn above vtk.js's canvas. */
+.vol-canvas:focus-visible { outline: none; }
+.vol-canvas:focus-visible::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  border: var(--focus-width) solid #ffffff; box-shadow: inset 0 0 0 var(--focus-width) #0d0f13;
+}
 .vol-canvas { flex: 1; min-height: 0; position: relative; background: var(--canvas-3d); }
 `;
 
-const TURN = 10, ZOOM = 1.25;
-const KEYS = "Arrows turn the view, Shift with an arrow four times as far, plus and minus zoom; a drag turns it too.";
+const TURN = 10, ZOOM = 1.25, PAN = 0.05, ROLL = 10;
+// Each of vtk.js's drags has a key: a drag turns, Shift-drag pans, Ctrl- or Alt-drag rolls, the wheel zooms.
+const KEYS = "Arrows turn the view, Shift with an arrow pans it, Q and E roll it, plus and minus zoom; a drag turns it too.";
 
 const rgb = (name: string, fallback: [number, number, number]): [number, number, number] => {
   const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -64,6 +74,8 @@ class Volume {
     this.box.setAttribute("aria-roledescription", "3D view");
     const help = Object.assign(document.createElement("p"), { className: "vol-help", id: `vol-help-${ctx.id.replace(/\W/g, "_")}`, textContent: KEYS });
     this.box.setAttribute("aria-describedby", help.id);
+    // Named before its first frame, so that a focus before the field arrives finds a name (4.1.2).
+    this.box.setAttribute("aria-label", `${labels.get(ctx.quantity) ?? ctx.quantity} of run ${ctx.run} in 3D, loading`);
     this.box.addEventListener("keydown", (event) => this.onKey(event));
     view.append(this.head, help, this.box);
     element.append(view);
@@ -105,9 +117,31 @@ class Volume {
     return this.cache.get(frame)!;
   }
 
+  failed = false;
+
+  /** A field the server does not give: the head says so, and the box, with nothing to show, leaves the focus order. */
+  private fail(error: unknown): void {
+    if (this.failed) return;
+    this.failed = true;
+    this.playing = false;
+    const message = `No 3D field for ${labels.get(this.ctx.quantity) ?? this.ctx.quantity} of ${labels.get(this.ctx.run) ?? this.ctx.run}: ${(error as Error)?.message ?? error}`;
+    this.head.replaceChildren(Object.assign(document.createElement("span"), { className: "vol-error", textContent: message }));
+    this.head.setAttribute("role", "alert");
+    this.box.hidden = true;
+    (this.box.previousElementSibling as HTMLElement).hidden = true; // the keys' help, for a box no longer shown
+    this.box.removeAttribute("role");
+    this.box.tabIndex = -1;
+  }
+
   /** Put one frame's field in, contour it at the server's mid-range level and render. */
   async show(frame: number): Promise<void> {
-    const field = await this.field(frame);
+    if (this.failed) return;
+    let field: Field3D;
+    try {
+      field = await this.field(frame);
+    } catch (error) {
+      return this.fail(error);
+    }
     if (!this.visible) return;
     const spacing = (2 * field.extentNm) / (field.n - 1);
     this.image.setDimensions(field.n, field.n, field.n);
@@ -160,11 +194,41 @@ class Volume {
     this.turns++;
   }
 
+  /** Move the field across the view, right and up positive, by fractions of the camera's distance: Shift-drag's pan. */
+  pan(right: number, up: number): void {
+    if (!this.drawnOnce) return;
+    const camera = this.window.getRenderer().getActiveCamera();
+    const ahead = camera.getDirectionOfProjection(), upward = camera.getViewUp();
+    const across = [ahead[1] * upward[2] - ahead[2] * upward[1], ahead[2] * upward[0] - ahead[0] * upward[2], ahead[0] * upward[1] - ahead[1] * upward[0]];
+    const norm = Math.hypot(...across) || 1, distance = camera.getDistance();
+    // The camera moves against the field.
+    const shift = [0, 1, 2].map((i) => -distance * ((right * across[i]) / norm + up * upward[i]));
+    const [f, p] = [camera.getFocalPoint(), camera.getPosition()];
+    camera.setFocalPoint(f[0] + shift[0], f[1] + shift[1], f[2] + shift[2]);
+    camera.setPosition(p[0] + shift[0], p[1] + shift[1], p[2] + shift[2]);
+    this.window.getRenderer().resetCameraClippingRange();
+    this.window.getRenderWindow().render();
+    this.turns++;
+  }
+
+  /** Turn the view about the line of sight, in degrees, anticlockwise positive: Ctrl-drag's roll. */
+  roll(degrees: number): void {
+    if (!this.drawnOnce) return;
+    // vtk.js turns the view-up clockwise about the line of sight, so the field turns anticlockwise.
+    this.window.getRenderer().getActiveCamera().roll(degrees);
+    this.window.getRenderWindow().render();
+    this.turns++;
+  }
+
   private onKey(event: KeyboardEvent): void {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const step = event.shiftKey ? TURN * 4 : TURN;
-    const turns: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
-    if (event.key in turns) this.turn(...turns[event.key]);
+    const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+    if (event.key in arrows) {
+      const [x, y] = arrows[event.key];
+      if (event.shiftKey) this.pan(x * PAN, y * PAN);
+      else this.turn(x * TURN, y * TURN);
+    } else if (event.key === "q" || event.key === "Q") this.roll(ROLL);
+    else if (event.key === "e" || event.key === "E") this.roll(-ROLL);
     else if (event.key === "+" || event.key === "=") this.zoom(ZOOM);
     else if (event.key === "-") this.zoom(1 / ZOOM);
     else return;
@@ -221,6 +285,7 @@ const plugin: Plugin = {
     wb = workbench;
     const runs = (await wb.data.tree()).projects.flatMap((p) => p.runs);
     labels = new Map([...runs.map((r) => [r.id, r.label] as const), ...runs.flatMap((r) => r.quantities.map((q) => [q.id, q.label] as const))]);
+    fields = new Map(runs.map((r) => [r.id, new Set(r.quantities.map((q) => q.id))]));
     document.head.append(Object.assign(document.createElement("style"), { textContent: STYLE }));
     wb.views.register({
       kind: "volume",
@@ -239,7 +304,11 @@ const plugin: Plugin = {
       id: "volume:open",
       label: "Open 3D volume",
       group: "view",
-      enabled: () => wb.views.active() !== null && wb.views.active()!.kind !== "volume",
+      // Only a quantity the tree lists for the run has a field to turn: the molecule's "structure" has none.
+      enabled: () => {
+        const view = wb.views.active();
+        return view !== null && view.kind !== "volume" && Boolean(fields.get(view.run)?.has(view.quantity));
+      },
       run: () => {
         const view = wb.views.active();
         if (view) wb.views.open("volume", view.run, view.quantity);
@@ -250,6 +319,11 @@ const plugin: Plugin = {
     for (const [way, key, right, up] of turns) {
       wb.commands.register({ id: `volume:turn-${way}`, label: `Turn the 3D view ${way} (${key} in the view)`, group: "view", enabled: onVolume, run: () => activeVolume()?.turn(right, up) });
     }
+    for (const [way, key, right, up] of turns) {
+      wb.commands.register({ id: `volume:pan-${way}`, label: `Pan the 3D view ${way} (Shift+${key} in the view)`, group: "view", enabled: onVolume, run: () => activeVolume()?.pan(Math.sign(right) * PAN, Math.sign(up) * PAN) });
+    }
+    wb.commands.register({ id: "volume:roll-left", label: "Roll the 3D view anticlockwise (Q in the view)", group: "view", enabled: onVolume, run: () => activeVolume()?.roll(ROLL) });
+    wb.commands.register({ id: "volume:roll-right", label: "Roll the 3D view clockwise (E in the view)", group: "view", enabled: onVolume, run: () => activeVolume()?.roll(-ROLL) });
     wb.commands.register({ id: "volume:zoom-in", label: "Zoom the 3D view in (+ in the view)", group: "view", enabled: onVolume, run: () => activeVolume()?.zoom(ZOOM) });
     wb.commands.register({ id: "volume:zoom-out", label: "Zoom the 3D view out (− in the view)", group: "view", enabled: onVolume, run: () => activeVolume()?.zoom(1 / ZOOM) });
     wb.commands.register({ id: "volume:play", label: "Play the frames", group: "view", enabled: () => Boolean(activeVolume() && !activeVolume()!.playing), run: () => activeVolume()?.play() });
