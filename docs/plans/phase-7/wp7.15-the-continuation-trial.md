@@ -333,8 +333,10 @@ where the shipped ladder converged in item 3's records, the trial file deleted; 
   > | tube −0.05 | 5 M, +200 mV | 3.3860e-9 | 0.39990 | 1.6930e-8 | 2.5300e-19 |
   > | 2wcd | 0.005 M, −200 mV | −3.0925e-11 | 0.65074 | 1.5462e-10 | none |
 - [x] 5. Compaction checkpoint. **Executor:** main
-- [ ] 6. On mark 1's pass alone: the adoption's code in a worktree and the eight walk files before and after, a
+- [x] 6. On mark 1's pass alone: the adoption's code in a worktree and the eight walk files before and after, a
   `RUN` (D4, D6); done when `before.log` passes and each walk has its record. **Executor:** main
+
+  > **Outcome — not run: mark 1 missed (D6).**
 - [ ] 7. The outcome's commit (D6). On a pass: the fold with `--bound 1e-6`, which is mark 2; NUM-18's list,
   Rationale and NOTEs, the trial NOTE stating the outcome; RSK-01's mitigation;
   `knowledge/06-numerics-fem/05-nonlinear-solution.md`; `docs/guide/running.md`. On a miss: the keyword, its path

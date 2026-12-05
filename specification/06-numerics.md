@@ -390,17 +390,16 @@ flow-free transport no rung above 6 carries. Single-rung runs (`numerics.continu
 switch as given; that is how an ablation asks for a configuration the ladder cannot express
 (§8.2.63 BM2).
 
-NOTE (NUM-18, the trial of another path; §8.2.53 BC24; RUL-P7.1-3; RUL-7.15-1, RUL-7.15-2; REV-283): WP7.15 tries a
-path that ramps the salt in the classical model and switches the corrections on at the target concentration, at the
-corners of FR-17's envelope, 0.005 and 5 M at −200 and +200 mV, every correction on. Its plan registers the pass
-marks before any run. Mark 1, every corner converges: on an idealised tube of 2 nm radius through a 13 nm membrane
-at wall charges of −0.02 and −0.05 C/m², at each of its eight corners; on worked example 07's protein pore, at each
-corner where the ladder above converges. Mark 2, no quantity of VER-62's walks moves beyond Newton's stopping
-tolerance: with the path the default, each quantity of the five walks of VER-62 and the two stabilisation guards of
-VER-80 that ride the ladder lies within 10⁻⁶ relative of its pin (NUM-16). On a full pass the package amends this
-clause and re-pins those seven walks (VER-62's advance ruling); on any miss the ladder above stands. It is the
-largest jump of the coefficients, and a classical state at high salt may pass the packing limit near a charged wall,
-where the steric rung is refused (PHY-05, PHY-06).
+NOTE (NUM-18, the trial of another path; §8.2.53 BC24; RUL-P7.1-3; RUL-7.15-1, RUL-7.15-2; REV-283): the ladder
+above stands, because the path that ramps the salt in the classical model and switches the corrections on at the
+target concentration misses WP7.15's first pass mark. The mark, registered before any run at the corners of FR-17's
+envelope, 0.005 and 5 M at −200 and +200 mV, every correction on, is that the path converges at each of the eight
+corners of an idealised tube of 2 nm radius through a 13 nm membrane at wall charges of −0.02 and −0.05 C/m², and on
+worked example 07's protein pore at each corner where the ladder above converges. The path is refused at the tube's
+two 5 M corners at −0.05 C/m², where the ladder above converges: its last classical salt rung passes the packing
+limit at the pore's mouths, Φ = 1.0006 at r = 2 nm, z = ±5.725 nm (PHY-05, PHY-06). At every other corner where both
+return, the path ends on the ladder's state within 2.0 × 10⁻¹² relative. The second mark, VER-62's seven walks within
+10⁻⁶ of their pins (NUM-16), is therefore not run, and no pin moves.
 
 NOTE (NUM-18, unequal reservoirs; FR-48, PHY-09; RUL-7.10-1): where `electrolyte.trans_concentration_M` is set,
 stage 5 ends with rungs of the classical model at the ladder's build salt that hold trans at `r^f` times cis's,
