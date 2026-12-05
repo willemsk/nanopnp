@@ -25,6 +25,9 @@ KEYED_WHEN_SET: Final = KeyedWhenSet()
 # Keyed in the case hash before the rule existed, and pinned there (CYLINDER_CASE_HASH): closed.
 _CASE_HASH_KEEPS: Final = frozenset({"boundary_conditions.wall_charge_C_m2"})
 
+# A block of another type in a union holds no such setting, so it is set at no default.
+_ABSENT: Final = object()
+
 
 @dataclass(frozen=True)
 class _Marked:
@@ -52,7 +55,7 @@ def unkeyed(document: BaseModel) -> frozenset[str]:
             if parent is None:
                 break
         else:
-            if getattr(parent, marked.attributes[-1]) == marked.default:
+            if getattr(parent, marked.attributes[-1], _ABSENT) == marked.default:
                 found.add(marked.path)
     return frozenset(found)
 

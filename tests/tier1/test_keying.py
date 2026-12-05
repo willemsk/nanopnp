@@ -96,9 +96,13 @@ def test_the_solve_key_leaves_out_a_zero_wall_charge_and_one_salt() -> None:
     assert "log_variables" not in recorded["model_options"]
     assert "density_continuity" not in recorded["model_options"]
 
-    charged = _moved(
-        _moved(plain, "boundary_conditions.wall_charge_C_m2"), "physics.density_continuity"
-    )
+    charged = plain
+    for path in (
+        "boundary_conditions.wall_charge_C_m2",
+        "physics.density_continuity",
+        "numerics.log_variables",
+    ):
+        charged = _moved(charged, path)
     salted = _moved(charged, "electrolyte.trans_concentration_M").model_dump(by_alias=True)
     # The ladder holds the switch at its default; a single rung runs it as given.
     salted["numerics"]["continuation"] = "none"
@@ -106,6 +110,7 @@ def test_the_solve_key_leaves_out_a_zero_wall_charge_and_one_salt() -> None:
     assert recorded["wall_charge_C_m2"] == OFF_DEFAULT["boundary_conditions.wall_charge_C_m2"]
     assert recorded["trans_concentration_M"] == OFF_DEFAULT["electrolyte.trans_concentration_M"]
     assert recorded["model_options"]["density_continuity"] is True
+    assert recorded["model_options"]["log_variables"] is True
 
 
 def test_an_absent_parent_block_leaves_nothing_out_and_keys_the_case() -> None:
