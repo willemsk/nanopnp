@@ -230,9 +230,15 @@ after.
   > cell Péclet diagnostic's warning (Pe_K 1.86 for Cl⁻, 49 of 59,458 fluid samples; NUM-12). The two
   > currents at +50 mV, 4.79853 × 10⁻¹¹ A and 4.79915 × 10⁻¹¹ A, differ by 1.3 × 10⁻⁴ relative. Both
   > `fields.npz` are under `<git common dir>/wp8.01/fixture/`; the walk took 66 min.
-- [ ] 2. The spike's thin build, three plugins, `failcheck/`, server and shared files, copied from `c672c997`
+- [x] 2. The spike's thin build, three plugins, `failcheck/`, server and shared files, copied from `c672c997`
   into the layout and renamed (D2); done when the host and the wheels build and each tree's signatures verify.
   **Executor:** main
+
+  > **Outcome — copied, renamed, built and verified.** The packages are `nanopnp-trial-*`, the group
+  > `nanopnp_trial.plugins`; `shared/web/` is the one source, copied over each tree's `src/shared/` by
+  > `host/scripts/shared.mjs` before a build. The host bundle is 694 kB (204 kB gzip); the wheels: `fields`
+  > 1.48 MB, `volume` 233 kB, `table` 2.9 kB. `npx npm@12.2.3 audit signatures` verifies host 51, fields 26,
+  > table 19 and volume 79 packages, where the spike's notes counted 51, 24, 17 and 77.
 - [ ] 3. The seam: `env.sh`, `server/server.py` over the fixture, `shared/web/api.ts`, `workbench-api.ts`,
   `window.__trial` and the static build (D3, D5); done when the server answers each route and the host loads
   the plugins from the trial's `.venv`. **Executor:** main
