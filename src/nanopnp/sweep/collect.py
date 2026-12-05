@@ -371,14 +371,14 @@ def read_dataset(directory: Path) -> SweepArtefact:
         if not needed.is_file():
             raise MissingFileError(
                 f"{source} is not a sweep directory as nanopnp sweep writes it: it holds no "
-                f"{needed.name}"
+                f"{needed.name}."
             )
     plan = read_plan(source / PLAN_FILENAME)
     parsed = decode_floats(json.loads(path.read_text(encoding="utf-8")))
     if not isinstance(parsed, dict) or parsed.get("schema") != SWEEP_SCHEMA:
         found = parsed.get("schema") if isinstance(parsed, dict) else type(parsed).__name__
         raise SweepCollectionError(
-            f"{path} declares the schema {found!r}. This build reads {SWEEP_SCHEMA!r}"
+            f"{path} declares the schema {found!r}. This build reads {SWEEP_SCHEMA!r}."
         )
     summary = {key: value for key, value in parsed.items() if key != "schema"}
     if summary.get("plan") != plan.hash:

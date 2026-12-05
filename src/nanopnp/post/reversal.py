@@ -109,7 +109,7 @@ def find_zero(
         if not len(biases) <= max_solves:
             raise ComputedValueError(
                 f"The reversal potential's search did not converge to {tolerance_V:.3e} V in "
-                f"{max_solves} solves. Its iterates: {_iterates(biases, currents)}"
+                f"{max_solves} solves. Its iterates: {_iterates(biases, currents)}."
             )
         value = current(bias)
         biases.append(bias)
@@ -125,7 +125,7 @@ def find_zero(
         if not slope > 0.0:
             raise ComputedValueError(
                 "The current does not rise with the bias, so the reversal potential's search "
-                f"has no zero to follow. Its iterates: {_iterates(biases, currents)}"
+                f"has no zero to follow. Its iterates: {_iterates(biases, currents)}."
             )
         if value * previous_A < 0.0:
             retained = (previous_V, previous_A)

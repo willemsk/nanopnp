@@ -83,7 +83,7 @@ def parse_log(path: Path) -> FindingsLog:
     if table is None:
         raise LogFormatError("No table follows the front matter.", file=str(path))
     if _cells(lines[table]) != COLUMNS:
-        raise LogFormatError(f"{path}:{table + 1}: the header must be {' | '.join(COLUMNS)}")
+        raise LogFormatError(f"{path}:{table + 1}: the header must be {' | '.join(COLUMNS)}.")
     rows = []
     for number in range(table + 2, len(lines)):
         if not lines[number].startswith("|"):

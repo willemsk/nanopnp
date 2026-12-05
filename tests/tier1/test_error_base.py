@@ -349,7 +349,7 @@ def test_ver88_a_raise_naming_a_case_path_without_case_paths_is_found(tmp_path: 
 
 
 def test_ver88_each_message_that_breaks_a_counted_style_rule_is_found(tmp_path: Path) -> None:
-    found = text_findings(tmp_path, SOURCES, exempt=STYLE_LISTED)
+    found = text_findings(tmp_path, SOURCES, exempt=STYLE_LISTED, listed=LISTED)
     texts = [
         (f.path, f.line, f.where, f.what.split(":")[0])
         for f in found.violations

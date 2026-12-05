@@ -95,7 +95,7 @@ class ReducedMap:
             missing = [key for key in keys if key not in data.files]
             if missing:
                 raise GridFormatError(
-                    f"{path.name!r} is not a stage-3 reduction: it lacks {', '.join(missing)}"
+                    f"{path.name!r} is not a stage-3 reduction: it lacks {', '.join(missing)}."
                 )
             arrays = {key: np.asarray(data[key]) for key in keys if key != "header"}
             header = json.loads(str(data["header"]))

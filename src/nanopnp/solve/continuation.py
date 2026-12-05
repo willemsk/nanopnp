@@ -286,7 +286,9 @@ def electrode_potential(
     from cis where it is. ``ratio`` None is equal reservoirs, which add nothing.
     """
     if ground not in ELECTRODES:
-        raise InvalidValueError(f"ground={ground!r} must be one of {', '.join(sorted(ELECTRODES))}")
+        raise InvalidValueError(
+            f"ground={ground!r} must be one of {', '.join(sorted(ELECTRODES))}."
+        )
     driven = next(iter(ELECTRODES - {ground}))
     offset = 0.0 if ratio is None else math.log(ratio)
     sign = 1.0 if driven == "trans" else -1.0
@@ -585,7 +587,9 @@ def default_ladder(  # noqa: C901, PLR0913
             )
         corrections_active = target == targets[0]
     if ground not in ELECTRODES:
-        raise InvalidValueError(f"ground={ground!r} must be one of {', '.join(sorted(ELECTRODES))}")
+        raise InvalidValueError(
+            f"ground={ground!r} must be one of {', '.join(sorted(ELECTRODES))}."
+        )
 
     # ``MaterialCF`` leaves unmatched keys at the default, so a misspelt domain would silently
     # charge nothing (QR-12).

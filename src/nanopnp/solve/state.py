@@ -558,7 +558,7 @@ def _load_state(
         if coefficients.size != target.size:
             raise StateMismatchError(
                 f"{path} holds {coefficients.size} coefficients for field "
-                f"{declared.name!r}, but this run's space has {target.size}"
+                f"{declared.name!r}, but this run's space has {target.size}."
             )
         target[:] = coefficients
     return state

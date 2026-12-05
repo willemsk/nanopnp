@@ -211,7 +211,7 @@ class MeshData:
             )
         for table, label in ((self.materials, "material"), (self.boundaries, "boundary")):
             if len(set(table)) != len(table):
-                raise MeshDataError(f"{label} names must be unique, got {list(table)}")
+                raise MeshDataError(f"{label} names must be unique, got {list(table)}.")
         n = self.vertices.shape[0]
         for index, label, limit in (
             (self.triangles, "triangle", n),
@@ -401,7 +401,7 @@ def _read_meshio(path: Path) -> MeshData:
 
     points = np.asarray(mesh.points, dtype=np.float64)
     if points.ndim != 2 or points.shape[1] < 2:
-        raise MeshFormatError(f"{path}: expected point coordinates, got shape {points.shape}")
+        raise MeshFormatError(f"{path}: expected point coordinates, got shape {points.shape}.")
     if points.shape[1] > 2 and not bool(np.all(np.abs(points[:, 2]) <= TOL_NM)):
         raise MeshFormatError(
             f"{path} is a three-dimensional mesh. nanopnp solves the (r, z) half-plane and "
@@ -441,7 +441,7 @@ def _read_meshio(path: Path) -> MeshData:
             name = names.get((dim, tag), f"group-{tag}")
             if name in table_names:
                 raise MeshFormatError(
-                    f"{path}: two physical groups of dimension {dim} are both called {name!r}"
+                    f"{path}: two physical groups of dimension {dim} are both called {name!r}."
                 )
             stacked = np.concatenate(chunks)
             table_names.append(name)

@@ -238,7 +238,7 @@ class ManufacturedSolution:
         if has_flow != self.model.flow:
             raise InvalidValueError(
                 f"{self.model.name!r} solves flow: {self.model.flow}, but manufactured velocity "
-                f"and pressure were {'given' if has_flow else 'omitted'}"
+                f"and pressure were {'given' if has_flow else 'omitted'}."
             )
 
     @classmethod

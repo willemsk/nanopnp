@@ -934,7 +934,7 @@ def _check_physics_switches(document: CaseDocument) -> None:
                 f"physics.model {model!r} accepts {record.path}: {admitted} only (PHY-21). "
                 f"{record.path} must be {admitted}. The manifest records "
                 f"{str(value).lower()} and the run does not apply it. Models that accept "
-                f"{str(value).lower()}: {_honouring(record.name, value)}",
+                f"{str(value).lower()}: {_honouring(record.name, value)}.",
                 case_paths=("physics.model", record.path),
             )
     transition = (document.charge or Charge()).dielectric_transition_nm
@@ -944,7 +944,7 @@ def _check_physics_switches(document: CaseDocument) -> None:
             f"charge.dielectric_transition_nm = {transition} nm derives a chi that stage 7 "
             "gates and the solve ignores, as it refuses inputs.eps_r (PHY-24, section 5.4.3). "
             "Set it to 0, or use a model that accepts it: "
-            f"{_accepting('solid_fraction')}",
+            f"{_accepting('solid_fraction')}.",
             case_paths=("physics.model", "charge.dielectric_transition_nm"),
         )
     if physics.solid_permittivities and not declared.solids:
@@ -952,7 +952,7 @@ def _check_physics_switches(document: CaseDocument) -> None:
             f"physics.model {model!r} has no solid materials. It works on a mesh with no solid "
             "domain (PHY-21 NOTE). The manifest records physics.solid_permittivities and the "
             "run does not apply it. Remove it, or use a model that has solids: "
-            f"{_admitting(lambda other: declaration(other).solids)}",
+            f"{_admitting(lambda other: declaration(other).solids)}.",
             case_paths=("physics.model", "physics.solid_permittivities"),
         )
     if document.inputs.mesh is None and not declared.solids:
@@ -962,7 +962,7 @@ def _check_physics_switches(document: CaseDocument) -> None:
             f"physics.model {model!r} has no solid materials. It works on a mesh with no solid "
             "domain (PHY-21 NOTE). Every mesh that stages 5 and 6 generate has a membrane and "
             "a protein. Supply inputs.mesh with no solid domain, or use a model that has "
-            f"solids: {_admitting(lambda other: declaration(other).solids)}",
+            f"solids: {_admitting(lambda other: declaration(other).solids)}.",
             case_paths=("physics.model", "inputs.mesh"),
         )
     wall_charge = document.boundary_conditions.wall_charge_C_m2
@@ -971,7 +971,7 @@ def _check_physics_switches(document: CaseDocument) -> None:
             f"physics.model {model!r} takes no surface charge. The manifest records "
             f"boundary_conditions.wall_charge_C_m2 = {wall_charge} and the run does not apply "
             "it (PHY-09). Set it to 0, or use a model that accepts it: "
-            f"{_accepting('surface_charge')}",
+            f"{_accepting('surface_charge')}.",
             case_paths=("physics.model", "boundary_conditions.wall_charge_C_m2"),
         )
     if document.inputs.pqr is not None and "fixed_charge" not in declared.coefficients:
@@ -979,7 +979,7 @@ def _check_physics_switches(document: CaseDocument) -> None:
             f"physics.model {model!r} takes no fixed-charge source. The protonation of "
             "inputs.pqr makes a charge that stage 7 does not deposit. The solve does not read "
             "it (WP28 D8). Remove inputs.pqr, or use a model that accepts it: "
-            f"{_accepting('fixed_charge')}",
+            f"{_accepting('fixed_charge')}.",
             case_paths=("physics.model", "inputs.pqr"),
         )
     for supplied, coefficient, what in (
@@ -993,7 +993,7 @@ def _check_physics_switches(document: CaseDocument) -> None:
                 f"physics.model {model!r} takes no {what}. Stage 7 gates inputs.{supplied} and "
                 "the manifest records it, but the solve ignores it (PHY-24). "
                 f"Remove inputs.{supplied}, or use a model that accepts it: "
-                f"{_accepting(coefficient)}",
+                f"{_accepting(coefficient)}.",
                 case_paths=("physics.model", f"inputs.{supplied}"),
             )
 
@@ -1182,7 +1182,7 @@ def _check_strategy(document: CaseDocument) -> None:
         "Every rung from "
         "stage 6 carries the flow coupling and transport, and this model can lack them. Set "
         f"numerics.continuation: {' or '.join(admitted)}, or choose a model that accepts "
-        f"{value!r}: {_admitting(lambda other: value in declaration(other).strategies)}",
+        f"{value!r}: {_admitting(lambda other: value in declaration(other).strategies)}.",
         case_paths=("numerics.continuation", "physics.model"),
     )
 

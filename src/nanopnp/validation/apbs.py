@@ -864,7 +864,7 @@ def _wait(process: subprocess.Popen[str], *, timeout_s: float, name: str, log: P
         process.wait()
     raise ApbsError(
         f"The APBS run {name!r} ran past its {timeout_s:.0f} s limit and was killed. Its log "
-        f"is {log}"
+        f"is {log}."
     )
 
 
@@ -915,7 +915,7 @@ def run_apbs(
 
     missing = apbs_available()
     if missing is not None:
-        raise ApbsError(f"APBS run {name!r} cannot start: {missing}")
+        raise ApbsError(f"APBS run {name!r} cannot start: {missing}.")
     import apbs_binary
 
     grid = problem.grid
@@ -953,7 +953,7 @@ def run_apbs(
     ):
         raise ComputedValueError(
             f"APBS run {name!r} wrote a {potential.shape} map from {found_origin} nm at "
-            f"{spacing} nm, not the problem's {grid.dime}^3 from {origin} at {grid.spacing_nm}"
+            f"{spacing} nm, not the problem's {grid.dime}^3 from {origin} at {grid.spacing_nm}."
         )
     dielectric: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
     if problem.write_dielectric:

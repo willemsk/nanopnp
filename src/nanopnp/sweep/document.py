@@ -168,7 +168,7 @@ def _check_schema(parsed: Mapping[str, object], source: str) -> None:
     declared = parsed.get("schema")
     if declared != SCHEMA:
         raise CaseValidationError(
-            f"{source} declares the schema {declared!r}. This build reads {SCHEMA!r}"
+            f"{source} declares the schema {declared!r}. This build reads {SCHEMA!r}."
         )
 
 

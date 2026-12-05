@@ -298,7 +298,7 @@ def check_extensions(manifest: Mapping[str, Canonicalisable]) -> tuple[Environme
             continue
         if "kind" not in entry or "name" not in entry:
             raise ReproductionError(
-                f"The manifest records an extension with no kind or no name: {entry!r}"
+                f"The manifest records an extension with no kind or no name: {entry!r}."
             )
         kind, name = str(entry["kind"]), str(entry["name"])
         was = {key: entry.get(key) for key in ("package", "version", "digest")}
@@ -484,7 +484,7 @@ def reproduce(
         listed = ", ".join(f"{item.key}: {item.recorded!r} -> {item.current!r}" for item in drift)
         raise ReproductionError(
             f"The environment differs from the one recorded in {manifest_path}, and "
-            f"strict_environment is set: {listed}"
+            f"strict_environment is set: {listed}."
         )
     for item in drift:
         logger.warning(

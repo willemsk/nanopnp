@@ -712,10 +712,12 @@ def _is_super_init(call: ast.Call) -> bool:
     )
 
 
-def _raise_text(index: _Index, site: _Site, call: ast.Call) -> ast.expr | None:
+def _raise_text(
+    index: _Index, site: _Site, call: ast.Call, listed: Mapping[str, str]
+) -> ast.expr | None:
     resolved = index.resolve(call.func, site.module)
     name = resolved if isinstance(resolved, str) else _class_name(call.func)
-    if f"{site.path}:{site.function}: {name}" in BUILTIN_RAISES:
+    if f"{site.path}:{site.function}: {name}" in listed:
         return None
     return _argument(call, 0)
 
@@ -745,12 +747,14 @@ def _meanings(node: ast.Assign | ast.AnnAssign) -> list[ast.expr]:
     )
 
 
-def _texts(index: _Index, errors: set[Key]) -> Iterator[tuple[_Site, ast.expr]]:
+def _texts(
+    index: _Index, errors: set[Key], listed: Mapping[str, str]
+) -> Iterator[tuple[_Site, ast.expr]]:
     for site in _walk(index):
         node = site.node
         found: list[ast.expr | None] = []
         if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call):
-            found.append(_raise_text(index, site, node.exc))
+            found.append(_raise_text(index, site, node.exc, listed))
         elif isinstance(node, ast.Call):
             found.append(_call_text(site, node, errors))
             if site.path.startswith("cli/"):
@@ -816,6 +820,7 @@ def text_findings(
     sources: Mapping[str, str] | None = None,
     *,
     exempt: Mapping[str, str] | None = None,
+    listed: Mapping[str, str] | None = None,
 ) -> RaiseFindings:
     """Return each message text that breaks a counted rule of the plain style, and stale rows.
 
@@ -823,14 +828,16 @@ def text_findings(
     logged warning or error, ``warnings.warn``, a ``help=`` or ``description=`` of ``cli/`` and
     ``EXIT_MEANINGS``, where it is a string, an f-string or a ``+`` of them; a formatted value
     counts as one word. A break passes where ``exempt`` (``STYLE_EXEMPT`` where it is not given)
-    lists it as ``path:function: rule``.
+    lists it as ``path:function: rule``. A raise that ``listed`` names (``BUILTIN_RAISES`` where it
+    is not given) is not read.
     """
     table = STYLE_EXEMPT if exempt is None else exempt
     index = _index_of(root, sources)
     errors = {(error.module, error.name) for error in error_classes(root, sources)}
     found: list[ErrorFinding] = []
     matched: set[str] = set()
-    for site, node in _texts(index, errors):
+    skipped = BUILTIN_RAISES if listed is None else listed
+    for site, node in _texts(index, errors, skipped):
         if site.path.startswith(STYLE_LEFT_OUT):
             continue
         text = _text_of(node)

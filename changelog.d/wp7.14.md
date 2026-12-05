@@ -14,13 +14,14 @@ WP7.14: the refusals reworded (FR-35; QR-12; VER-88; RUL-7.14-1 to RUL-7.14-3; R
 - **Changed** (messages): gate texts now start with a capital: `Orientation gate:`, `Azimuthal spacing gate:`,
   `Rotation-angle gate:`, `Axis z displacement gate:`, `Channel coverage gate:`, `Channel convergence gate:`,
   `Density gate:`, `Stage 4 contour gate,` and `Stage 5 junction gate,`.
-- **Changed** (messages): `ChargeFieldError`'s message is now `Charge gate: <gate>[ at <location>]. <quantity>`. The
+- **Changed** (messages): `ChargeFieldError`'s message is now `Charge gate[ at <location>]: <gate>. <quantity>`. The
   words of its `gate` field stay, and its `quantity` texts are now sentences.
 - **Changed** (messages): `GeometryToleranceError`'s message is now `Geometry comparison, <leg> leg: … (VAL-05).`
 - **Changed** (messages): the PHY-13 clamp warning now reads `… for N sample(s). The peak concentration … The worst
   is at (r, z).`
-- **Changed** (messages): the texts of `GateViolationError`, `MeshQualityError` and `WallSizeGateError` now read
-  `The <gate> gate fails: …`. Each detail follows as a sentence, where it came after `; ` before.
+- **Changed** (messages): `GateViolationError`'s text now reads `The <gate> gate fails: …`, `MeshQualityError`'s
+  `The mesh quality gate '<gate>' fails: …` and `WallSizeGateError`'s `The wall-size gate of stage 6 fails on the
+  <criterion>: …`. Each detail follows as a sentence, where it came after `; ` before.
 - **Changed** (command): the line for an exit-1 error now reads `nanopnp <command>: The error <Class> is unexpected.
   Run the command again with --traceback.` Every `help=` and `description=` text of `nanopnp` is a whole sentence.
 - **Added** (library): `nanopnp.post.fields.VectorFieldError`, a subclass of `UnknownNameError`. It is raised when a

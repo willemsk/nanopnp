@@ -182,10 +182,10 @@ class ProbeDocument(_Strict):
         if bool(shared.any()):
             worst = unique[int(np.argmax(shared))]
             raise ValueError(
-                f"probe grid {self.name!r} samples {int(shared.sum())} point(s) twice, one at "
+                f"The probe grid {self.name!r} samples {int(shared.sum())} point(s) twice, one at "
                 f"(r, z) = ({worst[0]:.6g}, {worst[1]:.6g}) nm. Each point's norm weight is its "
-                "own patch's dr dz, so a shared point would enter the sum twice at a weight no "
-                "patch declares; patches may nest or abut, but must not share a point"
+                "own patch's dr dz. A shared point enters the sum twice, at a weight no patch "
+                "declares. Patches can nest or abut, but must not share a point."
             )
 
     def patch(self, name: str) -> ProbePatch:
@@ -277,7 +277,7 @@ def loads_probe(text: str, *, source: str = "<string>") -> ProbeDocument:
     declared = parsed.get("schema")
     if declared != PROBE_SCHEMA:
         raise CaseValidationError(
-            f"{source} declares the schema {declared!r}. This build reads {PROBE_SCHEMA!r}"
+            f"{source} declares the schema {declared!r}. This build reads {PROBE_SCHEMA!r}."
         )
     try:
         return ProbeDocument.model_validate(parsed)

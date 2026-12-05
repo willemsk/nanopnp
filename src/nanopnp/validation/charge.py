@@ -149,7 +149,7 @@ def compare_areal(
     for grid in (ours, theirs):
         if any(not math.isclose(step, h, rel_tol=1e-12) for step in grid.spacing_nm):
             raise InvalidValueError(
-                f"The grids' spacings differ: {ours.spacing_nm} and {theirs.spacing_nm}"
+                f"The grids' spacings differ: {ours.spacing_nm} and {theirs.spacing_nm}."
             )
         for origin in grid.origin_nm:
             if abs(origin / h - round(origin / h)) > ALIGNMENT_TOL:

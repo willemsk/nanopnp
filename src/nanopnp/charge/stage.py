@@ -485,8 +485,8 @@ def check_water_facing(record: RegionRecord, segments: np.ndarray) -> None:
         raise ChargeFieldError(
             gate="the water-facing profile is not the region's protein-to-water boundary",
             quantity=f"A piece of W has its midpoint {float(off[worst]):.3e} nm off every protein "
-            "edge facing the electrolyte or the shell (section 4.4 NOTE on the derived solid "
-            "fraction).",
+            "edge facing the electrolyte or the shell. W must lie on those edges (section 4.4 "
+            "NOTE on the derived solid fraction).",
             location=(
                 f"(r, z) = ({float(midpoints[worst, 0]):.4f}, {float(midpoints[worst, 1]):.4f}) nm"
             ),

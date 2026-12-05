@@ -181,7 +181,7 @@ class ExtensionState:
             if earlier is not None:
                 raise InvalidValueError(
                     f"The {registration.kind} {registration.name!r} is already registered by "
-                    f"{earlier.package} {earlier.version}"
+                    f"{earlier.package} {earlier.version}."
                 )
             self._records[key] = registration
 

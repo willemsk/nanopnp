@@ -200,7 +200,7 @@ def function_stage(
         raise InvalidValueError(
             f"The stage {label!r} reads {', '.join(map(repr, unknown))}, which is no stage "
             f"registered before it. Its parameters are named for the stages it reads: "
-            f"{', '.join(sorted(known))}"
+            f"{', '.join(sorted(known))}."
         )
     return stage
 

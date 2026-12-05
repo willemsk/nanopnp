@@ -168,7 +168,7 @@ class Store:
         for name, source in artefact.payload.items():
             if not Path(source).is_file():
                 raise StoreError(
-                    f"Payload {name!r} of artefact {artefact.short_hash} is not a file: {source}"
+                    f"Payload {name!r} of artefact {artefact.short_hash} is not a file: {source}."
                 )
         # A put is no read: an entry's own record time stands for its last read until one comes.
         held = self.get(artefact.schema, artefact.hash, mark=False)
