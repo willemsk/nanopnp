@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Button, Dialog, DialogTrigger, Group, Heading, Popover, ToggleButton, Toolbar } from "react-aria-components";
-import { api, DEMO } from "../shared/api";
+import { api, STATIC } from "../shared/api";
 import { commands } from "../platform/commands";
 import { KeysList, Palette, palette } from "../platform/Palette";
 import { store } from "../platform/state";
@@ -41,7 +41,7 @@ function TitleBar({ dark }: { dark: boolean }) {
       <span className="doc">ClyA study</span>
       <span className="suite-name">Analysis</span>
       <span className="spacer" />
-      {DEMO && (
+      {STATIC && (
         <Button className="button" onPress={() => api.simulateFinish()}>
           Simulate: run finishes
         </Button>
@@ -66,7 +66,7 @@ function TitleBar({ dark }: { dark: boolean }) {
 }
 
 function ActivityBar() {
-  const say = (name: string) => store.set({ status: `${name} is not part of this spike. Only Analysis is live.` }, "status");
+  const say = (name: string) => store.set({ status: `${name} is not part of this trial. Only Analysis is live.` }, "status");
   return (
     <nav data-region="activity" className="activity" aria-label="Suites">
       <Toolbar orientation="vertical" aria-label="Suites" className="activity-toolbar">
@@ -87,7 +87,7 @@ function ActivityBar() {
                 >
                   <Icon name={name.toLowerCase()} />
                   <span>{name}</span>
-                  {!live && <span className="sr-only">, not part of this spike</span>}
+                  {!live && <span className="sr-only">, not part of this trial</span>}
                 </Button>
               );
             })}

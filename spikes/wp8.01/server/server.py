@@ -1,8 +1,12 @@
-"""WP8.01's server: the fixture, run-time plugin discovery, and the built host.
+"""WP8.01's server: the two solved runs of the fixture, plugin discovery, and the built host.
 
 Run with the trial's own environment (``env.sh``), from ``spikes/wp8.01``:
 
-    .venv/bin/python server/server.py --dist host/dist --port <port>
+    .venv/bin/python server/server.py --fixture <git common dir>/wp8.01/fixture \
+        --dist host/dist --port <port> [--freeze <dir>]
+
+Every value a route returns is read from the solved fields by ``nanopnp.post.fields``; a binary
+route packs float32 arrays for drawing, and ``/api/probe`` returns the float64 the basis gives.
 
 A plugin is an installed Python package with an entry point in the group
 ``nanopnp_trial.plugins``. The entry point resolves to a function returning ``{"name", "version",
@@ -10,7 +14,8 @@ A plugin is an installed Python package with an entry point in the group
 ``/plugins/<name>/``, and ``manifest`` is passed through to the page by ``/api/plugins``. The server
 knows nothing else about a plugin.
 
-The fields are analytic functions, not solved physics.
+``--freeze <dir>`` writes each answered GET of ``/api/`` under ``<dir>/frozen/``, named as
+``shared/web/api.ts`` names it, so that a static build replays what a session asked for.
 """
 
 from __future__ import annotations
@@ -18,9 +23,18 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-from collections.abc import AsyncIterator
+import logging
+import math
+import struct
+import threading
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable
+from dataclasses import dataclass
+from functools import cache
 from importlib.metadata import entry_points
 from pathlib import Path
+from typing import Any
+from urllib.parse import quote
 
 import numpy as np
 import uvicorn
@@ -28,119 +42,273 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-R_MAX_NM, Z_MAX_NM = 10.0, 10.0
-VOLTS = {"r1": 0.15, "r2": 0.05, "r3": -0.10}
-QUANTITIES = [
-    {"id": "potential", "label": "Electric potential", "unit": "V"},
-    {"id": "cation", "label": "Cation concentration", "unit": "M"},
-    {"id": "anion", "label": "Anion concentration", "unit": "M"},
-    {"id": "speed", "label": "Water speed", "unit": "m/s"},
-]
-PROJECTS = [("p1", "ClyA pore (2WCD)"), ("p2", "Charged tube")]
-RUNNING = "p2-r3"
-FRAMES = 8
+from nanopnp.api.results import RunData
+from nanopnp.io.store import Store
+from nanopnp.plot.data import contour_polygon_m, fluid_outline_nm
+from nanopnp.post.fields import (
+    SolutionFields,
+    field_at,
+    field_grid,
+    field_unit,
+    field_values,
+    quantity_name,
+)
 
+# The window the views open on, r then z, in nm: the pore and its mouths (C3's probes lie in it).
+WINDOW_NM = (0.0, 10.0, -10.0, 15.0)
+QUANTITIES = ("potential", "c_Na+_mol_m3", "c_Cl-_mol_m3", "p_Pa", "u_r", "u_z")
+# Run id, its directory under the fixture, its label in the tree.
+RUNS = (("trial", "run", "Size scale 0.6"), ("coarse", "coarse", "Size scale 4, example 07"))
+PROJECT = ("clya", "ClyA pore (2WCD), +50 mV")
+RUNNING = "coarse"
+CUT_POINTS = 400
+RASTER_CELLS = 250_000
+VOLUME_N = 64
+FRAMES = 8
+# The characters JavaScript's encodeURIComponent leaves as they are, beside letters and digits.
+URI_COMPONENT_SAFE = "-_.!~*'()"
+_NM = 1e-9
+
+log = logging.getLogger("trial")
 finished = False
 listeners: set[asyncio.Queue[str]] = set()
+fixture_dir: Path | None = None
+freeze_dir: Path | None = None
 
 
-def field(run: str, quantity: str, r: np.ndarray, z: np.ndarray, scale: float = 1.0) -> np.ndarray:
-    """Return the synthetic field at arrays of r and z. Mirrors shared/web/fixture.ts."""
-    project, _, key = run.partition("-")
-    if project not in ("p1", "p2") or key not in VOLTS:
+@dataclass(frozen=True)
+class Run:
+    """One solved run of the fixture, read once and held for the server's life."""
+
+    id: str
+    label: str
+    data: RunData
+    fields: SolutionFields
+
+
+@cache
+def runs() -> dict[str, Run]:
+    """Read both runs' fields; ``field_split`` then keeps their splits by the arrays' identity."""
+    if fixture_dir is None:
+        raise RuntimeError("no --fixture")
+    held = {}
+    for run_id, directory, label in RUNS:
+        data = RunData.open(fixture_dir / directory)
+        fields = data.fields()
+        if fields is None:
+            raise RuntimeError(f"{directory}: no fields.npz; run fixture/fixture.sh")
+        held[run_id] = Run(run_id, label, data, fields)
+    return held
+
+
+def run_of(run: str) -> Run:
+    """Return the named run, or answer 404."""
+    found = runs().get(run)
+    if found is None:
         raise HTTPException(404, f"no run {run}")
-    volts = VOLTS[key] * (1.0 if project == "p1" else 0.6) * scale
-    ramp = np.tanh(z / 3.0)
-    well = np.exp(-((r - 2.5) ** 2 + z * z) / (4.0 if project == "p1" else 9.0))
-    if quantity == "potential":
-        return volts * (0.5 + 0.5 * ramp) - 0.04 * well
-    if quantity == "cation":
-        return 0.15 * (1.0 + 0.6 * well - 2.0 * volts * ramp)
-    if quantity == "anion":
-        return 0.15 * (1.0 - 0.5 * well + 2.0 * volts * ramp)
-    if quantity == "speed":
-        return 0.02 * abs(volts) / 0.15 * np.exp(-r * r / 8.0) / (1.0 + (z / 4.0) ** 2)
-    raise HTTPException(404, f"no quantity {quantity}")
+    return found
 
 
-def unit(quantity: str) -> str:
-    return next(q["unit"] for q in QUANTITIES if q["id"] == quantity)
+def checked(quantity: str) -> str:
+    """Return the quantity if the tree offers it, or answer 404."""
+    if quantity not in QUANTITIES:
+        raise HTTPException(404, f"no quantity {quantity}")
+    return quantity
 
 
-def tree() -> dict:
-    projects = []
-    for pid, label in PROJECTS:
-        runs = []
-        for key, volts in VOLTS.items():
-            run = f"{pid}-{key}"
-            status = "running" if run == RUNNING and not finished else "solved"
-            runs.append(
-                {
-                    "id": run,
-                    "label": f"{volts * 1000:+.0f} mV",
-                    "status": status,
-                    "quantities": QUANTITIES,
-                }
-            )
-        projects.append({"id": pid, "label": label, "runs": runs})
-    return {"projects": projects}
+def finite(values: np.ndarray) -> list[float | None]:
+    """Return the values as JSON numbers, None where a point lies outside the field's domain."""
+    return [None if math.isnan(v) else float(v) for v in values.tolist()]
 
 
-def plugins() -> list[dict]:
-    found = []
-    for point in entry_points(group="nanopnp_trial.plugins"):
-        info = point.load()()
-        found.append(info)
+def span(values: np.ndarray) -> tuple[float, float]:
+    """Return the finite values' least and greatest."""
+    return float(np.nanmin(values)), float(np.nanmax(values))
+
+
+def packed(meta: dict[str, Any], **arrays: np.ndarray) -> Response:
+    """Answer with a JSON head and little-endian arrays, as ``shared/web/api.ts:unpack`` reads them.
+
+    The body is the head's length as uint32, the head padded to a multiple of 8 bytes with its
+    own length, then each array in the head's order.
+    """
+    columns = {name: np.ascontiguousarray(a) for name, a in arrays.items()}
+    meta = {**meta, "arrays": [[n, a.dtype.str[1:], int(a.size)] for n, a in columns.items()]}
+    head = json.dumps(meta).encode()
+    head += b" " * (-(4 + len(head)) % 8)
+    body = struct.pack("<I", len(head)) + head + b"".join(a.tobytes() for a in columns.values())
+    return Response(body, media_type="application/octet-stream")
+
+
+def tree() -> dict[str, Any]:
+    """Return the one project, its two runs and the quantities each offers."""
+    quantities = [{"id": q, "label": quantity_name(q), "unit": field_unit(q)} for q in QUANTITIES]
+    listed = []
+    for run in runs().values():
+        _, cells, _ = field_values(run.fields, "potential")
+        status = "running" if run.id == RUNNING and not finished else "solved"
+        label = f"{run.label}, {len(cells):,} triangles"
+        listed.append({"id": run.id, "label": label, "status": status, "quantities": quantities})
+    r0, r1, z0, z1 = WINDOW_NM
+    project = {"id": PROJECT[0], "label": PROJECT[1], "runs": listed}
+    return {"projects": [project], "window": {"r": [r0, r1], "z": [z0, z1]}}
+
+
+def plugins() -> list[dict[str, Any]]:
+    """Return every installed plugin's description, by name."""
+    found = [point.load()() for point in entry_points(group="nanopnp_trial.plugins")]
     return sorted(found, key=lambda info: info["name"])
 
 
 app = FastAPI()
 
 
+def frozen_name(path: str, params: list[tuple[str, str]]) -> str:
+    """Name a GET's file as ``api.ts:frozenName`` does: route, then the sorted query, encoded."""
+    query = quote("&".join(f"{k}={v}" for k, v in sorted(params)), safe=URI_COMPONENT_SAFE)
+    return f"{path.strip('/')}/{query or '_'}"
+
+
+@app.middleware("http")
+async def freeze(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    """With ``--freeze``, keep each answered GET of the data routes as a file."""
+    response = await call_next(request)
+    path = request.url.path
+    if freeze_dir is None or request.method != "GET" or not path.startswith("/api/"):
+        return response
+    if path == "/api/events" or response.status_code != 200:
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])  # type: ignore[attr-defined]
+    target = freeze_dir / "frozen" / frozen_name(path, list(request.query_params.multi_items()))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(body)
+    return Response(body, response.status_code, media_type=response.media_type)
+
+
 @app.get("/api/tree")
-def get_tree() -> dict:
+def get_tree() -> dict[str, Any]:
     return tree()
 
 
-@app.get("/api/map")
-def get_map(run: str, quantity: str, nr: int = 250, nz: int = 400) -> dict:
-    rs = np.linspace(0.0, R_MAX_NM, nr)
-    zs = np.linspace(-Z_MAX_NM, Z_MAX_NM, nz)
-    values = field(run, quantity, rs[None, :], zs[:, None])
-    return {
-        "r": rs.tolist(), "z": zs.tolist(), "values": values.tolist(), "unit": unit(quantity),
-        "min": float(values.min()), "max": float(values.max()),
-    }  # fmt: skip
+@app.get("/api/mesh")
+def get_mesh(run: str, quantity: str) -> Response:
+    """Return the corner triangles: vertices in nm, triangles by vertex, values at vertices."""
+    points, cells, values = field_values(run_of(run).fields, checked(quantity))
+    corners = cells[:, :3]
+    used, triangles = np.unique(corners, return_inverse=True)
+    vertices = (points[used] / _NM).astype("<f4")
+    shown = values[used]
+    low, high = span(shown)
+    meta = {"unit": field_unit(quantity), "min": low, "max": high, "triangles": len(cells)}
+    return packed(
+        meta,
+        vertices=vertices.ravel(),
+        triangles=triangles.reshape(-1, 3).astype("<u4").ravel(),
+        values=shown.astype("<f4"),
+    )
+
+
+@cache
+def grid(run: str, quantity: str, cells: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return the quantity on a grid over the window, held for the server's life.
+
+    ``field_at`` locates a quarter of a million points of the trial's pore in 10 to 30 s.
+    """
+    return field_grid(run_of(run).fields, quantity, window_nm=WINDOW_NM, cells=cells)
+
+
+def warm() -> None:
+    """Compute what a map and a volume open on before a page asks: each run's potential."""
+    for run in runs():
+        start = time.perf_counter()
+        grid(run, "potential", RASTER_CELLS)
+        revolved(run, "potential", VOLUME_N)
+        log.warning("%s's potential held, %.1f s", run, time.perf_counter() - start)
+
+
+@app.get("/api/raster")
+def get_raster(run: str, quantity: str, cells: int = RASTER_CELLS) -> Response:
+    """Return the quantity on a grid over the window, ``values[iz, ir]``, NaN outside."""
+    if not 1_000 <= cells <= 4_000_000:
+        raise HTTPException(422, "cells is 1,000 to 4,000,000")
+    r, z, values = grid(run_of(run).id, checked(quantity), cells)
+    low, high = span(values)
+    meta = {"unit": field_unit(quantity), "min": low, "max": high, "nr": r.size, "nz": z.size}
+    return packed(meta, r=r.astype("<f4"), z=z.astype("<f4"), values=values.astype("<f4").ravel())
+
+
+@app.get("/api/outline")
+def get_outline(run: str) -> dict[str, Any]:
+    """Return the fluid's boundary off the axis, rows ``(r0, z0, r1, z1)`` in nm."""
+    return {"segments": fluid_outline_nm(run_of(run).fields).tolist()}
 
 
 @app.get("/api/cut")
-def get_cut(run: str, quantity: str, z: float, n: int = 400) -> dict:
-    rs = np.linspace(0.0, R_MAX_NM, n)
-    values = field(run, quantity, rs, np.full(n, z))
-    return {"r": rs.tolist(), "values": values.tolist(), "z": z, "unit": unit(quantity)}
+def get_cut(run: str, quantity: str, z: float) -> dict[str, Any]:
+    """Return the quantity along r at z, at 400 points over the window; null outside."""
+    r = np.linspace(WINDOW_NM[0], WINDOW_NM[1], CUT_POINTS)
+    values = field_at(run_of(run).fields, checked(quantity), r, np.full(r.size, z))
+    return {"r": r.tolist(), "values": finite(values), "z": z, "unit": field_unit(quantity)}
+
+
+@app.get("/api/probe")
+def get_probe(run: str, quantity: str, r: float, z: float) -> dict[str, Any]:
+    """Return the quantity at one point, as its cell's basis reads it; null outside."""
+    value = field_at(run_of(run).fields, checked(quantity), np.array([r]), np.array([z]))
+    return {
+        "run": run, "quantity": quantity, "r": r, "z": z,
+        "value": finite(value)[0], "unit": field_unit(quantity),
+    }  # fmt: skip
+
+
+@app.get("/api/contour")
+def get_contour(run: str) -> dict[str, Any]:
+    """Return the protein's conditioned contour, rows ``(r, z)`` in nm."""
+    data = run_of(run).data
+    ref = data.record.artefacts["contour"]
+    store = Store(data.record.store) if data.record.store else Store()
+    artefact = store.get(ref.schema_, ref.hash)
+    polygon = None if artefact is None else contour_polygon_m(artefact)
+    if polygon is None:
+        raise HTTPException(404, f"{run}: the store holds no contour")
+    return {"points": (polygon / _NM).tolist()}
+
+
+@app.get("/api/structure")
+def get_structure(run: str) -> Response:
+    """Return the prepared structure both runs read, as PDB text."""
+    run_of(run)
+    assert fixture_dir is not None
+    text = (fixture_dir / "2wcd-prepared.pdb").read_text()
+    return Response(text, media_type="chemical/x-pdb")
+
+
+@cache
+def revolved(run: str, quantity: str, n: int) -> np.ndarray:
+    """Return the field turned about the axis on an n-cubed grid; outside its domain, its least."""
+    axis = np.linspace(-10.0, 10.0, n)
+    zz, yy, xx = np.meshgrid(axis, axis, axis, indexing="ij")
+    values = field_at(run_of(run).fields, quantity, np.hypot(xx, yy).ravel(), zz.ravel())
+    return np.where(np.isnan(values), np.nanmin(values), values)
 
 
 @app.get("/api/field3d")
-def get_field3d(run: str, quantity: str, n: int = 64, frame: int = FRAMES - 1) -> Response:
-    """Return the field turned about the axis on an n-cubed grid, as little-endian float32.
+def get_field3d(run: str, quantity: str, n: int = VOLUME_N, frame: int = FRAMES - 1) -> Response:
+    """Return the field turned about the axis on an n-cubed grid over -10 to 10 nm, x fastest.
 
-    The grid spans -10 to 10 nm in x, y and z; values are ordered x fastest, then y, then z, as
-    vtk.js's image data wants them. ``frame`` runs from 0 to 7 and scales the bias, for playback.
+    ``frame`` runs from 0 to 7 and scales the solved field by ``(frame + 1) / 8``: the spike's
+    playback, kept for the volume's measures. Only the last frame is the solved field.
     """
     if not 8 <= n <= 160 or not 0 <= frame < FRAMES:
         raise HTTPException(422, "n is 8 to 160, frame 0 to 7")
-    axis = np.linspace(-R_MAX_NM, R_MAX_NM, n)
-    zz, yy, xx = np.meshgrid(axis, axis, axis, indexing="ij")
-    values = field(run, quantity, np.hypot(xx, yy), zz, scale=(frame + 1) / FRAMES).astype("<f4")
-    headers = {
-        "X-Grid": str(n), "X-Min": repr(float(values.min())), "X-Max": repr(float(values.max())),
-        "X-Unit": unit(quantity), "X-Frames": str(FRAMES),
-    }  # fmt: skip
-    return Response(values.tobytes(), media_type="application/octet-stream", headers=headers)
+    values = (revolved(run, checked(quantity), n) * (frame + 1) / FRAMES).astype("<f4")
+    low, high = span(values)
+    meta = {"n": n, "min": low, "max": high, "unit": field_unit(quantity), "frames": FRAMES}
+    return packed(meta, values=values)
 
 
 @app.get("/api/plugins")
-def get_plugins() -> list[dict]:
+def get_plugins() -> list[dict[str, Any]]:
     return [
         {
             "name": p["name"],
@@ -152,7 +320,7 @@ def get_plugins() -> list[dict]:
     ]
 
 
-async def tell(event: str, data: dict) -> None:
+async def tell(event: str, data: dict[str, Any]) -> None:
     for queue in listeners:
         queue.put_nowait(f"event: {event}\ndata: {json.dumps(data)}\n\n")
 
@@ -179,7 +347,7 @@ async def events() -> StreamingResponse:
 
 
 @app.post("/api/dev/finish")
-async def finish() -> dict:
+async def finish() -> dict[str, str]:
     """Mark the running run solved and tell every page, as the solver's process would."""
     global finished
     finished = True
@@ -188,28 +356,39 @@ async def finish() -> dict:
 
 
 @app.post("/api/dev/reset")
-def reset() -> dict:
+def reset() -> dict[str, str]:
     global finished
     finished = False
     return {"run": RUNNING}
 
 
 @app.post("/api/dev/command")
-async def command(request: Request) -> dict:
+async def command(request: Request) -> dict[str, int]:
     """Ask every open page to run a named command, as a script or an assistant would."""
     body = await request.json()
     await tell("command", {"id": body["id"], "args": body.get("args", {})})
     return {"sent": len(listeners)}
 
 
-if __name__ == "__main__":
+def main() -> None:
+    global fixture_dir, freeze_dir
     parser = argparse.ArgumentParser()
+    parser.add_argument("--fixture", type=Path, required=True)
     parser.add_argument("--dist", type=Path, required=True)
     parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--freeze", type=Path)
     args = parser.parse_args()
+    fixture_dir = args.fixture.resolve()
+    freeze_dir = args.freeze.resolve() if args.freeze else None
+    runs()
+    threading.Thread(target=warm, daemon=True).start()
     for plugin in plugins():
         app.mount(
             f"/plugins/{plugin['name']}", StaticFiles(directory=plugin["path"]), name=plugin["name"]
         )
     app.mount("/", StaticFiles(directory=args.dist, html=True), name="dist")
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()

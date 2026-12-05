@@ -6,10 +6,12 @@ import type { Tree } from "../shared/api";
 import type { Outcome } from "./loader";
 
 export type Theme = "light" | "dark";
-export type Topic = "cut" | "theme" | "selection" | "runs" | "active" | "views" | "status";
+export type Density = "comfortable" | "compact";
+export type Topic = "cut" | "theme" | "density" | "selection" | "runs" | "active" | "views" | "status";
 
 export interface Snapshot {
   theme: Theme;
+  density: Density;
   selection: string | null;
   cuts: Record<string, number>;
   runs: Record<string, "running" | "solved">;
@@ -45,11 +47,12 @@ const prefersDark = typeof matchMedia === "function" && matchMedia("(prefers-col
 
 let snap: Snapshot = {
   theme: saved.theme === "dark" || saved.theme === "light" ? saved.theme : prefersDark ? "dark" : "light",
+  density: saved.density === "compact" ? "compact" : "comfortable",
   selection: typeof saved.selection === "string" ? saved.selection : null,
   cuts: saved.cuts && typeof saved.cuts === "object" ? saved.cuts : {},
   runs: {},
   active: typeof saved.active === "string" ? saved.active : null,
-  expanded: Array.isArray(saved.expanded) ? saved.expanded : ["p1", "p1-r1"],
+  expanded: Array.isArray(saved.expanded) ? saved.expanded : ["clya", "trial"],
   status: "",
   tree: null,
   plugins: [],
@@ -64,9 +67,9 @@ const topics = new Map<Topic, Set<() => void>>();
 const everyone = new Set<() => void>();
 
 function persist(): void {
-  const { theme, selection, cuts, active, expanded } = snap;
+  const { theme, density, selection, cuts, active, expanded } = snap;
   try {
-    storage()?.setItem(KEY, JSON.stringify({ theme, selection, cuts, active, expanded, layout }));
+    storage()?.setItem(KEY, JSON.stringify({ theme, density, selection, cuts, active, expanded, layout }));
   } catch {
     /* storage full or blocked: the tab keeps working, a reload starts fresh */
   }

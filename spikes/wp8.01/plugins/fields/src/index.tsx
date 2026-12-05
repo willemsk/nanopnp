@@ -9,7 +9,7 @@ import type { Plugin, ViewContext, WorkbenchApi } from "./shared/workbench-api";
 import "./fields.css";
 
 let wb: WorkbenchApi;
-let tree: Tree = { projects: [] };
+let tree: Tree = { projects: [], window: { r: [0, 10], z: [-10, 15] } };
 
 const find = (ctx: { run: string; quantity: string }) => {
   const run = tree.projects.flatMap((p) => p.runs).find((r) => r.id === ctx.run);

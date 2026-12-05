@@ -1,4 +1,4 @@
-// The host's own commands: the workspace's, the theme, the palette, and moving between regions (F6).
+// The host's own commands: the workspace's, the theme, the density, the palette, and moving between regions (F6).
 
 import { commands } from "../platform/commands";
 import { palette } from "../platform/Palette";
@@ -36,6 +36,18 @@ export function registerHostCommands(): void {
       const theme = store.get().theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = theme;
       store.set({ theme }, "theme");
+    },
+  });
+  host({
+    id: "app:toggle-density",
+    label: "Toggle compact density",
+    group: "app",
+    keys: ["Alt Shift D"],
+    run: () => {
+      const density = store.get().density === "compact" ? "comfortable" : "compact";
+      if (density === "compact") document.documentElement.dataset.density = "compact";
+      else delete document.documentElement.dataset.density;
+      store.set({ density }, "density");
     },
   });
   host({ id: "app:palette", label: "Show all commands", group: "app", keys: ["Accel K", "Accel Shift P"], run: () => palette.open() });
