@@ -18,11 +18,11 @@ written plugin interface stay. Today's workbench keeps shipping, and Phase 7 goe
 
 **Cost.** One session, 5 to 10 agent hours and 6 to 9 times you act; a few Colab compute units a run.
 
-**What could go wrong.** The dock could miss a mark; then a second docking library is measured and you choose.
-The chart library could be too slow on a large map; then the map is drawn another way and you choose. The
+**What could go wrong.** The dock or the plugin loader could miss a mark; then its alternative is measured and you choose.
+The chart library could be slow on a large map; then the map is drawn another way and you choose. The
 graphics-card run could fail; the software number then decides. No person tries it with a screen reader.
 
-**Your call.** Will you log the Colab tool in to your Google account, once, when the trial's plan says how?
+**Your call.** Will you log the Colab tool in to your Google account when the trial's plan says how?
 *Recommendation:* yes; it replaces a run on your own machine. At the trial's pull request: does the kit limit
 the design? *Recommendation:* judge on its pictures.
 
@@ -37,7 +37,7 @@ the design? *Recommendation:* judge on its pictures.
 This plan answers one question: **does the kit the author ruled carry the workbench's hardest view, accessibly
 and at a production size, before about fifteen packages are built on it?** The spikes showed it on a small
 screen with made-up data: no molecule viewer, no dragged outline, no map of 100,000 triangles, no graphics card.
-The gate is §8.1's. Phase 8 runs beside Phase 7, in flight, with the trial alone (RUL-P8.1-2).
+The gate is §8.1's. Phase 8 runs beside Phase 7, with the trial alone (RUL-P8.1-2).
 
 True of the codebase today:
 
@@ -50,11 +50,9 @@ True of the codebase today:
 - **No front end is built**: no `package.json`, no Node step in the gate or CI; today's shell is about 18,400
   lines of Python on NiceGUI 4.1.0, with 1,700 of JavaScript by hand.
 
-Risks: none is retired. The kit adds one, Lumino's three or four maintainers, whose way out is measured: the
-same plugins on JupyterLab's framework (RUL-P8.2-10).
+Risks: none is retired. The kit adds RSK-20, Lumino's three or four maintainers (RUL-P8.2-10).
 
-Excluded, to the later `/np-plan amend 8`, after the author's verdict and Phase 7's close (RUL-P8.1-1,
-RUL-P8.1-2): every package listed as provisional below. Not built before the author asks (RUL-P8.2-5 to
+Excluded, to the later `/np-plan amend 8` (RUL-P8.1-1, RUL-P8.1-2): every provisional package below. Not built before the author asks (RUL-P8.2-5 to
 RUL-P8.2-7): the interface published to third parties, a remote or shared server, views in notebooks, a desktop
 application, 3D views.
 
@@ -86,15 +84,15 @@ unmerged from Phase 7's stream.
 
 ### WP8.01 — The kit's trial (QR-16; BC13; REV-284, REV-287; RUL-P8.1-3 to RUL-P8.1-6; RUL-P8.2-9 to RUL-P8.2-13)
 
-1. **Its plan, before any build**, starts from [the round's survey](phase-8-survey.md) and the kit's report,
-   fixes each mark's protocol and changes no number. It vets and pins each package, axe-core and Google's Colab
+1. **Its plan, before any build**, starts from [the round's survey](phase-8-survey.md), which holds this
+   entry's detail, and the kit's report, fixes each mark's protocol and changes no number. It vets and pins each package, axe-core and Google's Colab
    tool among them as development tools, and names the fixture: a run solved on a mesh of at least 100,000 triangles, from
    example 07's 2WCD, with its model and machine time.
 2. **The view**, in `spikes/wp8.01/`, from the second spike's thin build. A shell that draws no view: the
    design's frame, Lumino's dock with its three repairs, the commands, a state per browser tab, the loader. A
    small FastAPI server over the library's reads pushes changes as events. The views are plugins, each a wheel
    built apart: the field map with its contours, outline and mesh and the line along a
-   cut, in Plotly, each drawing route measured; the molecule in Mol*; the outline's editor; a table in plain
+   cut, in Plotly, each drawing route measured; the molecule in Mol*; the outline's editor, in Plotly; a table in plain
    DOM; a 3D volume in vtk.js. The layout assumes REV-273's proposals and rules none.
 3. **The probes**, P1 to P3, reported apart.
 4. **The measures**, kept under `.claude/scripts/gui/`, from the spike's script and `redraw.cjs`, and run again
@@ -171,7 +169,7 @@ in software. A percentile is the 95th.
 |---|---|---|---|---|
 | K1 | The audit tool | axe-core reports no violation of an A or AA rule of WCAG 2.0 to 2.2, in each state, light and dark | QR-16 | Passes |
 | K2 | The project's measures | No text under 4.5:1, no control, focus ring or colour bar under 3:1, no target under 24 px | WB-24; WB-31 | Passes |
-| K3 | Keyboard alone | A script completes every action of the plan's list (pan, zoom, a probe, the cut, a vertex, a split, a tab moved, a resize); focus visible, no trap | QR-16 | The canvas needs paths the trial writes |
+| K3 | Keyboard alone | A script completes every action of the plan's list (pan, zoom, a probe, the cut, a vertex, a split, a tab moved, a resize); focus visible and unobscured, no trap | QR-16 | The canvas needs paths the trial writes |
 | K4 | The criteria | Each A and AA criterion is pass or not applicable, with its evidence | QR-16 | As K1 |
 | K5 | A state per tab | Two tabs hold different selections and shown runs, each kept over a reload; an idle page sends no request for 10 s | The survey's seam 4 | Passes |
 | K6 | The workspace | A split each way, a tab moved between groups, the sizes restored after a reload | WB-33 | Passes |
@@ -180,10 +178,10 @@ in software. A percentile is the 95th.
 | K9 | Plugins at run time | Each view arrives in a wheel built apart; installing one adds its views and commands, the host's built files unchanged by hash; one plugin uses no framework and one its own React; no Node where it is served; no request leaves the origin | RUL-P8.2-4; CON-07; VER-78 | Passes |
 | K10 | A failed plugin | A plugin that throws when started, one for another interface version and one whose file is missing are each refused and named; the others work | RUL-P8.2-5 | Passes |
 | K11 | The dock's structure | In the accessibility tree: each tab names its panel and each panel its tab; each split handle is a named, focusable separator with its value, moved by the arrow keys; each close control is named and reachable, or hidden with a key that closes; no control sits inside a tab | QR-16 | Passes |
-| C1 | Scale | The map of at least 100,000 triangles, with surface, contours, outline and mesh, first draws within 5 s | The first spike's 1.6 to 10.2 s | Unknown |
+| C1 | Scale | The map of at least 100,000 triangles, with surface, contours, outline and mesh, first draws within 5 s | AF4's spike: 1.6 to 10.2 s | Unknown |
 | C2 | Smoothness | Its pan and zoom hold 100 ms a frame in the container, and 33 ms on a Colab T4 where the renderer string names the card | RUL-P8.1-5 | A raster passes; WebGL may not |
 | C3 | Exact values | A probe's value at 20 points equals `post.fields.field_at`'s within 10⁻¹² | QR-13 | Passes |
-| P1 | Mol* moved | Moved between two groups of the dock, its scene is built once | The survey | Passes |
+| P1 | Mol* moved | Moved between two groups of the dock, its scene is built once | The survey | As P3 |
 | P2 | A vertex dragged | A vertex of 2WCD's outline follows the pointer within 100 ms, and moves by the arrow keys and typed values | As C2 | Unknown |
 | P3 | A 3D view kept | A vtk.js view of a made-up 3D field, moved, hidden and shown, is built once and keeps its canvas and WebGL context | RUL-P8.2-7 | Passes |
 
@@ -191,7 +189,7 @@ in software. A percentile is the 95th.
 K1, K3 or K4 where the fault is the dock's): WP8.02 builds the view on FlexLayout, and the author rules. A loader mark (K5, K9, K10) the trial cannot fix: WP8.02 runs the plugins on JupyterLab's framework, and
 the author rules ADR-004. A C mark: WP8.02 draws the map by vtk.js or a canvas of the project's own, and the
 author rules WB-57. P1 or P3: that view keeps a fixed pane. P2: the outline editor keeps its canvas, and the
-author rules WB-57's reach. No number is argued again once it is known.
+author rules WB-57's reach. Any other miss is put to the author (RUL-P7.1-8). No number is argued again once it is known.
 
 **The phase is complete when** (§8.1's gate):
 
