@@ -1,41 +1,47 @@
 # WP7.16 hand-off
 
-**Step.** Implement: items 1 to 6 done and ticked; item 7's `RUN` handed back, its judgement next.
+**Step.** Implement: items 1 to 6 done and ticked; item 7 judged, its Outcome written, unticked until the author
+answers the question below.
 
 **Done.**
 
-- `e354e46` docs: the speed-up's costs before the fixes (WP7.16 item 2); `c2f696c` its tick.
-- `c0f99c8` feat: hold UMFPACK's factorisation within a Newton solve (WP7.16 item 3); `b7a35b1` its tick.
-- `033b8b5` feat: assemble the solve on every core unless a count is pinned (WP7.16 item 4); `a74a98e` its tick.
-- `6f3a653` feat: deposit the union density's slabs on every core (WP7.16 item 5); `c6ccfae` its Outcome;
-  `a1e2a08` its tick.
-- `1e5d445` docs: tick WP7.16 item 6.
-- This note's commit: item 7's `RUN` handed back.
+- Items 1 to 6, as their ticks and Outcomes say.
+- This note's commit: item 7's Outcome in `docs/plans/phase-7/wp7.16-the-speed-up.md` and
+  `docs/project/review/REV-7.16-1.md` (`reduce_map` on 2WCD, 6.0 %, carried).
 
 **Measured.**
 
-- Before the fixes, the record `$G/speed-up.json` (`G="$(git rev-parse --absolute-git-dir)/speedup"`): the tube's
-  building share 33.0 % and step ratio 1.50, both under; `union_deposit` on 2WCD 15.65 s, 8.7 % of 179.6 s, over;
-  the rest under (item 2's Outcome).
-- Item 5, the deposit alone on 2WCD's captured inputs: 18.4 s committed code, 11.9 s new on one thread, 6.2 s on
-  four, bit-identical.
+- The record `$G/speed-up.json` (`G="$(git rev-parse --absolute-git-dir)/speedup"`) holds `tube` (`before`, `plain`,
+  `fresh`, `untasked`), `judgement` and `walks` on `7af3df0`; item 7's Outcome tables them.
+- The quick-start's solve stage, scratch runs, unpinned: 8.8 s committed; 3.1 s untasked; 1.8 to 2.3 s with the task
+  manager on four and `threadpoolctl.threadpool_limits(1, user_api="blas")` around it.
 
 **Decided.**
 
-- Item 5's fix threads the deposit's slabs on the rule RUL-7.16-3 set for the assembly (the pinned count, else
-  every core), through a new `core/threads.py` (`pinned_threads`, `thread_count`) that `solve/stage.py` now uses in
-  place of its `_threads`. No ruling moved; item 9's records (`docs/guide/running.md`, *Threads and cost*; the
-  concept; the changelog) name the deposit beside the assembly.
-- Item 2 showed the tube's two D2 limits met before any fix; items 3 and 4 were built anyway, each judged at item 7
-  by D4 and D5 alone.
-- Item 7's `RUN` appends `walks`, as item 5 changed a callable (the plan's *The `RUN`s*).
+- D4 and D5 adopted by their rules; no revert.
+- The quick-start's slowdown is not a registered limit's miss, but it is item 4's and the first example's, so it is
+  put to the author, not carried silently.
 
-**Open.** None.
+**Open.** Put to the author (handed back as `ASK`):
 
-**Next.** The main session gives the log `$G/after.log`. Read it (each part ends `exit <code>`) and the record
-`$G/speed-up.json`'s `judgement`, `tube` (variants `plain`, `fresh`, `untasked`) and `walks`. Judge D4 (`plain`
-against `fresh`, the held factorisation's saving against its 5 % limit) and D5 (`plain` against `untasked`), with
-`git revert` of `c0f99c8` (D4) or `033b8b5` (D5) on a miss; check `union_deposit` on 2WCD against 5 % and 1 s.
-Write item 7's Outcome under its line in `docs/plans/phase-7/wp7.16-the-speed-up.md`, a
-`docs/project/review/REV-7.16-<k>.md` for any cost still over, tick item 7, commit, and go on to item 8 (its
-`speedup.py` variant `pardiso`, then its `RUN`).
+> The threaded assembly makes the quick-start example's solve 2.8 times slower on four cores. How should it be
+> fixed? (1) Hold the linear algebra to one thread while the assembly uses every core, adding the small
+> threadpoolctl package (Recommended); (2) undo the threaded assembly; (3) keep it and carry the slowdown as a
+> review item.
+
+**Next.** Read the author's answer in your prompt.
+
+- (1): `uv add threadpoolctl` (floor the locked 3.8.0); in `src/nanopnp/solve/stage.py:_task_manager`, enter
+  `threadpool_limits(1, user_api="blas")` with `ngs.TaskManager()` (import at the top: it is not on the deferred
+  list of `.claude/rules/python.md`); add a row to `specification/02-product-overview.md` §2.6 (threadpoolctl, BSD-3, the solve's
+  BLAS held to one thread inside the task manager) and a NOTE to QR-07 or the place RUL-7.16-3 is written, with the
+  ruling recorded as RUL-7.16-5 in `specification/history/wp7.16-the-speed-up.md` and its `.holds.yaml`; `docs/guide/running.md`, *Threads
+  and cost*, then says so (item 9). Run `tests/tier1/test_threaded_assembly.py`, then the quick-start check:
+  `env -u OMP_NUM_THREADS -u OPENBLAS_NUM_THREADS -u MKL_NUM_THREADS uv run python -m nanopnp.validation.speedup
+  _walk <case> <store>` on `costs.quickstart_case`, expecting a solve stage near 2 s. Append its numbers to item 7's
+  Outcome, tick item 7, commit with `land: yes`; item 8's `whole` then runs on the capped code.
+- (2): `git revert 033b8b5` (resolve `core/threads.py`, which item 5 shares), note it in item 7's Outcome, tick,
+  commit.
+- (3): write `docs/project/review/REV-7.16-2.md` with the Outcome's timings, tick item 7, commit.
+
+Then item 8: `speedup.py`'s `whole --variant pardiso`, then its `RUN` (the plan's *The `RUN`s*).
