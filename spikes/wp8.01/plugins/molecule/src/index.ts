@@ -18,6 +18,12 @@ const STYLE = `
 .mol-muted { color: var(--muted); }
 .mol-target { position: relative; flex: 1; min-height: 0; }
 .mol-error { color: var(--err); margin: 8px; }
+/* Mol* 5.13.1's two gaps, closed by this sheet, no file of Mol* changed (RUL-P8.2-9). Its empty
+   viewport shows a link to molstar.org with no name (axe link-name), and Viewer.create has no option
+   for it: the view shows no logo. Its task bar's cancel button is told apart by a fill 1.05:1 on the
+   bar, Mol*'s own light skin whatever the theme: an edge 3.3:1 on that skin marks it. */
+.mol-target .msp-logo { display: none; }
+.mol-target .msp-background-tasks .msp-btn-icon { border: 1px solid #7c8290; }
 `;
 
 let script: Promise<any> | null = null;

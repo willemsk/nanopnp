@@ -76,10 +76,10 @@ kbd { font-family: var(--font-num); font-size: var(--text-xs); color: var(--mute
 .tree [role="row"][data-focus-visible] { outline-offset: -2px; }
 .row { display: flex; align-items: center; gap: 4px; width: 100%; padding-right: 8px; }
 .row-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chevron { width: 20px; height: 20px; padding: 0; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; flex: none; }
+.chevron { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; flex: none; }
 .chevron svg { transition: transform var(--motion-fast) var(--ease); }
 [data-expanded] > .row .chevron svg, [aria-expanded="true"] .chevron svg { transform: rotate(90deg); }
-.chevron-space { width: 20px; flex: none; }
+.chevron-space { width: 24px; flex: none; }
 .unit { color: var(--muted); font-family: var(--font-num); font-size: var(--text-xs); }
 .status { font-size: var(--text-xs); }
 .status[data-status="running"] { color: var(--info); }
@@ -120,9 +120,10 @@ kbd { font-family: var(--font-num); font-size: var(--text-xs); color: var(--mute
 .palette { width: min(560px, 90vw); background: var(--panel); border: 1px solid var(--control-edge); border-radius: var(--radius); box-shadow: 0 16px 40px rgb(0 0 0 / 0.25); }
 .palette-dialog { outline: none; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .palette-search .input { height: 32px; }
-.palette-list { max-height: 52vh; overflow: auto; outline: none; }
+.palette-scroll { max-height: 52vh; overflow: auto; border-radius: var(--radius); }
+.palette-list { outline: none; }
 .palette-item { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; padding: 4px 8px; border-radius: var(--radius); border-left: 3px solid transparent; }
-.palette-item [slot="description"] { grid-column: 1; font-family: var(--font-num); font-size: var(--text-xs); }
+.palette-item .palette-id { grid-column: 1; font-family: var(--font-num); font-size: var(--text-xs); }
 .palette-item kbd { grid-column: 2; grid-row: 1 / span 2; }
 .palette-item[data-focused] { background: var(--sel); border-left-color: var(--accent); }
 .palette-item[data-disabled] { color: var(--muted); opacity: 0.75; }
