@@ -242,23 +242,23 @@ class.
   `tests/tier1/test_error_base.py` among it, passes.
   **Executor:** main
 - [x] 3. Compaction checkpoint. **Executor:** main
-- [ ] 4. `structure/`, `density/`, `symmetry/` and their tests (D1 to D3, D5); done as item 2. **Executor:**
+- [x] 4. `structure/`, `density/`, `symmetry/` and their tests (D1 to D3, D5); done as item 2. **Executor:**
   np-builder, lane A
-- [ ] 5. `geometry/`, `plot/`, `sweep/` and their tests (D1 to D3, D5); done as item 2. **Executor:** np-builder,
+- [x] 5. `geometry/`, `plot/`, `sweep/` and their tests (D1 to D3, D5); done as item 2. **Executor:** np-builder,
   lane A
-- [ ] 6. `charge/`, `materials/` and their tests, `tests/tier2/test_clamp_logging.py` (D1 to D3, D5); done as
+- [x] 6. `charge/`, `materials/` and their tests, `tests/tier2/test_clamp_logging.py` (D1 to D3, D5); done as
   item 2. **Executor:** np-builder, lane A
-- [ ] 7. `validation/` and its tests, `tests/tier2/test_mms.py` (D1 to D3, D5); done as item 2. **Executor:**
+- [x] 7. `validation/` and its tests, `tests/tier2/test_mms.py` (D1 to D3, D5); done as item 2. **Executor:**
   np-builder, lane A
-- [ ] 8. `mesh/`, `numerics/` and their tests, two Tier 2 files of the lanes' table (D1 to D3, D5); done as item 2.
+- [x] 8. `mesh/`, `numerics/` and their tests, two Tier 2 files of the lanes' table (D1 to D3, D5); done as item 2.
   **Executor:** np-builder, lane B
-- [ ] 9. `physics/`, `solve/` and their tests, `tests/tier2/test_stabilised_mode.py` (D1 to D3, D5); done as
+- [x] 9. `physics/`, `solve/` and their tests, `tests/tier2/test_stabilised_mode.py` (D1 to D3, D5); done as
   item 2. **Executor:** np-builder, lane B
-- [ ] 10. `post/` and its tests, `VectorFieldError` (D1 to D3, D5, D6); done as item 2. **Executor:**
+- [x] 10. `post/` and its tests, `VectorFieldError` (D1 to D3, D5, D6); done as item 2. **Executor:**
   np-builder, lane B
-- [ ] 11. `api/`, `cli/` and their tests, the help text, `tests/tier2/test_reproducibility.py` and
+- [x] 11. `api/`, `cli/` and their tests, the help text, `tests/tier2/test_reproducibility.py` and
   `test_sweep.py` (D1 to D3, D5); done as item 2. **Executor:** np-builder, lane B
-- [ ] 12. Join lanes A and B (D8); done when both lanes' commits are on the branch and it lands. **Executor:**
+- [x] 12. Join lanes A and B (D8); done when both lanes' commits are on the branch and it lands. **Executor:**
   main
 - [ ] 13. `validation/errors.py`, `tests/tier1/test_error_base.py`: `STYLE_EXEMPT`'s rows and (e) on
   `src/nanopnp` (D4); done when `tests/tier1/test_error_base.py` passes and the land's push gate passes.
