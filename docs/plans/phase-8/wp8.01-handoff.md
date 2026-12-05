@@ -2,36 +2,38 @@
 
 ## Step
 
-Implement, item 8: item 7 is committed and ticked. This helper hands back a `RUN` of `kit.sh` over the whole
-trial, the first measured run, about 15 to 20 minutes; item 8 starts from its results.
+Implement, item 8: the first run read, its faults fixed and each checked by its mark alone. This helper hands
+back a `RUN` of `kit.sh` with `NANOPNP_KIT_OUT` unset, the second measured run, about 15 minutes; item 8 ends
+with its results.
 
 ## Done
 
-- `6942f53 feat: the trial's measures, kit.sh, kit.cjs, frames.cjs and exact.py (WP8.01 item 7)`
-- The tick of item 7, with its Outcome, and this note: `docs: WP8.01 hand-off, implement item 7`.
+- `467c8bd fix: the trial's own faults the first measured run found (WP8.01 item 8)`, with item 8's first
+  Outcome in the plan (unticked).
+- This note: `docs: WP8.01 hand-off, implement item 8`.
 
 ## Measured
 
-- In item 7's Outcome: each mark's script run alone. The smoke run of `kit.sh`, 7 min; each server start
-  warms for about 55 s, three a run.
+- First run (`<git dir>/wp8.01/results/container.json`): in item 8's Outcome.
+- After the fixes, each mark alone on a server at port 8830: K3 17 of 17 in each theme; K1 0 of 12 runs failing
+  (full phase); K2 0 of 24 (full phase); K7 94.9 ms median, 126.8 ms p95, 0 lost; C2 on `heatmap` 27.8 ms
+  median, 46.2 ms p95, 1 step of 100 unchanged; C1 on `heatmap` 0.66 and 0.68 s; P2 50.1 ms median, 62.3 ms
+  p95. Not run alone since the fixes: the failcheck phase's K1 and K2, C1 and C2 on `contour` and `mesh3d`,
+  K5, K6, K9 to K11, C3, P1, P3.
 
 ## Decided
 
-- The build, the server and Playwright as the last note said. The host and the five wheels are built and
-  installed in `spikes/wp8.01/.venv` at `6942f53`: no rebuild is needed before the run. After a plugin's edit:
-  `cd spikes/wp8.01/host && npm run plugins && bash ../env.sh`; after the host's, `npm run build` first.
-- `kit.sh` runs the server itself on the port it is given; no other server may hold that port.
-- One mark alone, against a server started by hand:
-  `NODE_PATH=$(npm root -g) node .claude/scripts/gui/kit.cjs http://127.0.0.1:<port>/ --phase full --only
-  k3 [--route <r>] [--json]` (marks `k1,k2,k3,k5,k6,k11,c3,p1,p3`; `--phase failcheck` with the three wheels
-  of `failcheck/` installed), and `frames.cjs <url> --marks c1,c2,k7,p2 [--routes heatmap] [--route <r>]
-  [--pages 1]`. Each takes 1 to 4 minutes; C2 is the slowest, about 2 min a route.
-- Item 8's faults found so far, each the trial's own: in the dock, Tab from a tab does not reach its panel
-  first (K3's `select-vertex`, then `set-r`); axe-core's `target-size` (map and cut), `link-name` (the
-  molecule), `label-content-name-mismatch` ×18 and `scrollable-region-focusable` (the palette); K2's three
-  buttons under 24 px in every state, and a layer checkbox; K7's 2 s on `heatmap`, where the map's cut mark
-  redraw comes before the cut's line; the 2D routes' drag about 540 ms a step (the 110,000-triangle mesh
-  layer in `scattergl` redrawn on each move).
+- The build: the host, the five wheels and `spikes/wp8.01/.venv` are rebuilt at `467c8bd`; no rebuild before
+  the run. After a plugin's edit: `cd spikes/wp8.01/host && npm run plugins && bash ../env.sh`; after the
+  host's, `npm run build` first.
+- Mol*'s two gaps are closed by a rule of the molecule plugin's own sheet, no Mol* file changed. RUL-P8.2-9
+  names options, a contribution upstream or a kept patch: item 11's report counts the rule as K8 counts a
+  patch, and names the logo's missing name as the issue to send upstream.
+- C2's one unchanged step is the drag's first 4 px move, under plotly.js 4.3.1's 8 px `MINDRAG`, which no
+  option sets: `kit.sh` will report C2 as missed and choose no route. That is left as measured (RUL-P8.1-8):
+  item 11's report puts it to the author with the numbers; the protocol is not changed.
+- On the 2D routes the map's contours, mesh and cut line are the fields plugin's `LineOverlay`, a canvas over
+  the plot area; the contours are the corner triangles' isolines, as on `mesh3d`.
 
 ## Open
 
@@ -39,8 +41,7 @@ None.
 
 ## Next
 
-Read the run's results, `<git dir>/wp8.01/results/container.json` (its log `<git dir>/wp8.01-kit.log`), and
-item 8 in `docs/plans/phase-8/wp8.01-the-kits-trial.md`: record the first numbers, fix the trial's own
-faults above and what the run adds, each checked by its mark alone, then hand back a `RUN` of `kit.sh` again
-with `NANOPNP_KIT_OUT` unset, so that it writes `docs/design/trial/results/container.json`, which item 8
-commits.
+Read the run's log and `docs/design/trial/results/container.json`, then complete item 8 in
+`docs/plans/phase-8/wp8.01-the-kits-trial.md`: add the second run's numbers to its Outcome, fix only a new
+fault of the trial's own (checked by its mark alone, then another `RUN`), else commit the results file with
+the tick, and go on to item 9 (`NANOPNP_COLAB_ADC` must be in the session's environment, or hand back for it).
