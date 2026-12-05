@@ -234,8 +234,8 @@ class IdealisedRegionRecord(BaseModel):
                 measured=f"the areas of {', '.join(moved)}"
                 if moved
                 else f"the edge counts {dict(counts)}",
-                threshold=f"the record's, to {DRAWN_AREA_RTOL:g} relative and in each count",
-                where="in the whole region: the drawing has changed since the record was written",
+                threshold=f"the record's areas to {DRAWN_AREA_RTOL:g} relative and its edge counts",
+                where="in the whole region, whose drawing has changed since the record",
                 case_paths=("geometry.pore.shape",),
             )
         return shape

@@ -163,7 +163,7 @@ def test_ver51_topology() -> None:
     field[(z >= 2.0) & (z <= 2.5) & (r <= 2.0)] = 1.0
     with pytest.raises(ContourGateError, match=r"open at the axis") as caught:
         extract_loops(field, r_nm, z_nm, 0.25)
-    assert "closed on the axis over z = 2.000 to 2.500 nm" in str(caught.value)
+    assert "the lumen closed over z = 2.000 to 2.500 nm" in str(caught.value)
 
     field[:, -1] = 1.0
     field[(z >= 2.0) & (z <= 2.5)] = 0.0
@@ -227,7 +227,7 @@ def test_ver51_gate_criteria_fire() -> None:
         _gate(slot)
     assert caught.value.criterion == "minimum local feature size"
     assert "0.08 nm" in caught.value.measured
-    assert "> 2 h_c = 0.1 nm" in caught.value.threshold
+    assert "above 2 h_c = 0.1 nm" in caught.value.threshold
     assert caught.value.where in (
         "at (r, z) = (3.0000, 1.0400) nm",
         "at (r, z) = (3.0000, 0.9600) nm",

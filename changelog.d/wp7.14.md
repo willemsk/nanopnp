@@ -19,9 +19,12 @@ WP7.14: the refusals reworded (FR-35; QR-12; VER-88; RUL-7.14-1 to RUL-7.14-3; R
 - **Changed** (messages): `GeometryToleranceError`'s message is now `Geometry comparison, <leg> leg: … (VAL-05).`
 - **Changed** (messages): the PHY-13 clamp warning now reads `… for N sample(s). The peak concentration … The worst
   is at (r, z).`
-- **Changed** (messages): `GateViolationError`'s text now reads `The <gate> gate fails: …`, `MeshQualityError`'s
-  `The mesh quality gate '<gate>' fails: …` and `WallSizeGateError`'s `The wall-size gate of stage 6 fails on the
-  <criterion>: …`. Each detail follows as a sentence, where it came after `; ` before.
+- **Changed** (messages): `GateViolationError`'s text now reads `The <gate> gate fails: …` and `MeshQualityError`'s
+  `The mesh quality gate '<gate>' fails: …`. Each detail follows as a sentence, where it came after `; ` before.
+- **Changed** (messages): the stage 4, 5 and 6 gates (`ContourGateError`, `RegionGateError`, `WallSizeGateError`)
+  now give the measured value and its place in one sentence and the limit in the next: `Stage 6 wall-size gate,
+  <criterion>: <measured>, <where>. The gate asks for <threshold>. …`. Their `measured`, `threshold` and `where`
+  fields are reworded to fit, and no class, field name or exit code moved.
 - **Changed** (command): the line for an exit-1 error now reads `nanopnp <command>: The error <Class> is unexpected.
   Run the command again with --traceback.` Every `help=` and `description=` text of `nanopnp` is a whole sentence.
 - **Added** (library): `nanopnp.post.fields.VectorFieldError`, a subclass of `UnknownNameError`. It is raised when a

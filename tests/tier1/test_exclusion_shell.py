@@ -190,7 +190,7 @@ def test_ver59_an_offset_closing_the_constriction_is_refused_naming_its_z() -> N
     with pytest.raises(RegionGateError) as raised:
         exclusion_shell(points, OFFSET_NM, H_C_NM, reservoir_radius_nm=30.0)
     message = str(raised.value)
-    assert "closing the constriction over z = [" in message
+    assert "closes the constriction, over z = [" in message
     assert "least radius is 0.2500 nm" in message
     assert "a + h_c = 0.3000 nm" in message
 

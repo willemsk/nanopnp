@@ -233,8 +233,8 @@ def test_ver53_the_wall_gate_fires_when_the_wall_field_is_withheld(
     message = str(caught.value)
     assert "mean wall segment length" in message
     assert "x the 1.00000 nm target" in message
-    assert "midpoint (r, z) = (" in message
-    assert caught.value.where.startswith("the longest being wall segment")
+    assert "at (r, z) = (" in message
+    assert caught.value.where.startswith("longest segment")
 
 
 def test_ver53_a_generated_mesh_without_a_protein_permittivity_is_refused(
