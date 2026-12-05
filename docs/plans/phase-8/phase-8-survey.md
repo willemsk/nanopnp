@@ -48,8 +48,35 @@ beside that build hold its plan, its interface (`shared/web/workbench-api.ts`) a
   P3.
 - **Not built by either spike**: Mol* as a plugin, a dragged vertex, a map of 100,000 triangles, FlexLayout
   (WP8.02's dock on a miss; Dockview's keyboard docking needs its commercial package, so it is no fallback).
-- **Fell away with NiceGUI**: its storage per tab, its bundled plotly.js 4.2.0 and the first spike's traps.
+- **Fell away with NiceGUI**: its storage per tab, its bundled plotly.js 4.2.0 and the traps of AF4's spike.
   K5's state per tab was `sessionStorage` in the spike.
+
+## WP8.01's entry, in full
+
+The plan's entry for WP8.01 was cut to its word cap at the amendment of 5 December 2026. What the cut removed
+that still holds is here, and binds WP8.01's plan as the entry does; the text as it stood is in
+[the record](phase-8-record.md).
+
+- **The protocol that the package's plan fixes**, for each mark: the script, the states, the counts and the list
+  of keyboard actions (K3). It changes no number.
+- **The fixture.** Example 07's 2WCD has about 52,000 triangles at its default mesh, so the run of at least
+  100,000 is solved for the trial; which model, and its machine time, are registered in the package's plan.
+- **The Colab tool** is vetted with its price in compute units.
+- **The view's drawing routes**, each measured: a 3D mesh seen from above, a raster, contours.
+- **The probes.** P1: Mol* moved between two groups of the dock. P2: a vertex of the outline dragged, stepped by
+  the arrow keys and typed. P3: a vtk.js view of a made-up 3D field moved, hidden and shown.
+- **The measures kept**: the audit, the keyboard run, the frames, the response, the two browser tabs, the plugin
+  and dock checks of the second spike, and the same run on a Colab T4, which records the renderer string.
+- **The report** also says what the build taught.
+- **After the ruling**, the design document's renderer row and the knowledge base's note on the workbench's stack
+  take the versions measured.
+- **Phase 7's work the trial reads is on `main`**: the fields read by a cell's own basis (WP7.04), `RunData`
+  (WP7.03 to WP7.06) and a model's field names (WP7.18).
+- **K7's and C1's times are measured in the sessions' container**, as the marks' preamble says of every mark.
+- **Two conventions still bind the trial**: a screen is ready when its viewer has built and drawn once, and Mol*
+  alone takes about 800 ms a repaint in software, so no mark may depend on a graphics card.
+- **The performance package**, provisional, measures the 200 ms line on a graphics card by the trial's Colab
+  route if that route works (REV-258). **The polish pass** closes the keyboard gaps and the wording.
 
 ## The Colab route
 

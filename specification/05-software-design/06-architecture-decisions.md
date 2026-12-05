@@ -133,7 +133,7 @@ set `data-screen-ready` only when its viewer has built and drawn once. The autho
 a React application on the spike's six measures (`docs/design/spike/report.md`; §8.2.30 AF4). This
 NOTE binds the shell in `gui/web/` until Phase 8's rebuild replaces it.
 
-NOTE (the front end rebuilt, v0.9; RUL-P8.2-1 to RUL-P8.2-10). From Phase 8's rebuild the workbench's
+NOTE (the front end rebuilt, v0.9; RUL-P8.2-1 to RUL-P8.2-10, RUL-P8.2-13). From Phase 8's rebuild the workbench's
 front end SHALL be the project's own thin platform, written in TypeScript beside the server and the
 library in Python: a shell in React whose controls are React Aria Components (Apache-2.0); Lumino's dock
 and command registry (`@lumino/widgets`, `@lumino/commands`, BSD-3) for the workspace and the commands;
@@ -153,20 +153,23 @@ the rebuild starts; on a miss the author rules again (RUL-P8.2-12).
   load, throws when it starts or was written for another version SHALL be refused and named while the
   others load. Publishing the interface to third parties is not built before the author asks.
 - **Renderers.** Plotly draws every plot of y against x and every (r, z) view (WB-57), Mol* the molecule,
-  and a 3D view has a renderer of its own; each lives inside a plugin, at a pinned release, and the dock
-  SHALL keep a view's picture through a move, a split and a hidden tab. A picture is computed in the
-  browser, behind a seam that another renderer can take. The shell and its plugins SHALL compute no
-  physical number (QR-13).
+  and a 3D view has a renderer of its own; each lives inside a plugin, at a pinned release. The dock
+  keeps a view's picture through a move, a split and a hidden tab, which the trial's probes test on Mol*
+  and on a 3D view; a view whose picture it cannot keep takes a fixed pane (RUL-P8.2-12). A 3D picture
+  is computed in the browser, behind a seam that another renderer can take. The shell and its plugins
+  SHALL compute no physical number (QR-13).
 - **Dependencies.** A dependency of the front end SHALL meet CON-09. A gap in one, an accessibility gap
   among them, is closed through its own options first, and else by a contribution upstream or a patch
   the project keeps as a file and sends upstream; a file under the LGPL or the MPL stays unmodified.
 - **Not precluded, and not built before the author asks:** a server on another machine and several
-  people on one server, so the front end SHALL reach its server through one interface of relative URLs;
+  people on one server, so the front end SHALL reach its server through one interface;
   a script or an assistant that drives the workbench, so every action SHALL be a named command; a view
   hosted in a Jupyter notebook; the desktop wrapper of its NOTE; the exchange of files with other tools;
   and 3D views with animation, which wait for a 3D case the library solves for a user (N4).
 
-The desktop-wrapper NOTE and the packaging NOTE bind the rebuilt front end as they bind today's.
+The desktop-wrapper NOTE and the packaging NOTE bind the rebuilt front end as they bind today's. The
+packaging NOTE's clause on the shipped renderer is the field viewer's, `webgui` under the LGPL, which
+leaves with today's shell; the **Dependencies** rule above governs every other file of the front end.
 
 #### ADR-005 Three levels of pluggability
 

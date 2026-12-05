@@ -1,6 +1,6 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026 and amended on 5 December for the author's ruling on the kit; not started. The amended plan waits for its review.**
+**Status: planned on 4 December 2026 and amended on 5 December for the author's ruling on the kit; not started. The amended plan is reviewed and waits for the author's merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -21,7 +21,7 @@ a run.
 swapped for its alternative and measured the same way, and you choose. A graphics-card run that fails: the
 software number decides alone. No person with a screen reader tries the screen; the report says so.
 
-**Your call.** Approve the amended plan by merging its pull request, after its review? *Recommendation:* yes; it
+**Your call.** Approve the amended plan by merging its pull request? *Recommendation:* yes; it
 changes nothing a user runs today.
 
 ## Position
@@ -34,8 +34,8 @@ changes nothing a user runs today.
   loader of our own, on [the kit's report](../../design/spike/kit-report.md). Today's shell stays NiceGUI until rebuilt.
 - **It runs beside Phase 7** (RUL-P8.1-2): no shipped code and no rebuild package before Phase 7's close.
 - **Seventeen marks are registered** (RUL-P8.2-13): K1 to K11, C1 to C3 and P1 to P3, in the plan.
-- **Next:** `/np-plan amend 8 review`, on Fable 5.2 at high effort; then the author's merge of the plan's pull
-  request; then `/np-plan wp 8.01`, which reads [the round's survey](phase-8-survey.md) first.
+- **Next:** the author's merge of the plan's pull request; then `/np-plan wp 8.01`, on Fable 5.2 at high effort,
+  which reads [the round's survey](phase-8-survey.md) first.
 - **Waiting on the author, later:** the Google login for the Colab tool and Colab's hosts allowed (WP8.01's
   measures); the verdict on the trial's renders (WP8.01's pull request); then the next `/np-plan amend 8`, after
   Phase 7's close.
