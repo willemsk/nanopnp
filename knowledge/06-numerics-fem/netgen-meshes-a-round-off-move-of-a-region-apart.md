@@ -1,7 +1,7 @@
 ---
 type: Numerics
 title: Netgen meshes a round-off move of a region apart, and the grid that holds it (WP7.01)
-description: Why one 2WCD walk deployed a different mesh on Linux than on Windows and macOS, how far a region moved between NumPy's SIMD levels, and what rounding stage 5's vertices to 1e-9 nm cures and does not.
+description: Why one 2WCD walk deployed a different mesh on Linux than on Windows and macOS, how far a region moved between NumPy's SIMD levels, and what rounding stage 5's vertices to 1e-9 nm cures and does not, and why a walk pinned on one platform fails the release's full matrix until its other meshes are folded in.
 tags:
 - numerics
 - meshing
@@ -68,9 +68,29 @@ the sum of the moves over the grid step, 5.1 × 10⁻¹² / 10⁻⁹ = 0.5 %, fo
 step: up to about one derivation in 200 still deploys a second mesh [verified][^grid-measure], which VER-62
 folds as it folds any other. A coarser grid lowers the chance in proportion, and moves the vertices further.
 
+### A walk pinned on one platform fails the release's full matrix
+
+A walk the golden holds on one mesh has no `moved_tolerance`: with no spread measured between meshes,
+VER-62 has no bound to hold an unseen mesh to, and refuses it by design, printing the record to fold. So a walk
+pinned on Linux alone passes every pull request's CI and fails each macOS and Windows leg of the release's
+full tier 1–2 the first time it runs there, until those platforms' meshes are folded in with
+`merge_number_stability.py`.
+
+`2wcd-shell` was such a walk. Pinned on `linux-x86_64/X86_V3` alone (mesh `edd876d8d795`), it failed all six
+macOS and Windows full tier 1–2 legs of every `release.yml` run from 3 December 2026, so v0.8.0-alpha.9 to
+alpha.18 were tagged without a published release. macOS deployed mesh `20ad1749842c` and Windows `332e2243c403`,
+each the same on Python 3.12, 3.13 and 3.14; no other walk printed a record. Their quantities lie at most
+2.2 × 10⁻¹⁴ from the Linux pin, `q_mesh_e` at −60 e to 10⁻¹⁴, so the three meshes argue a moved tolerance of
+10 × 2.2 × 10⁻¹⁴, floored to the same-mesh tolerance 10⁻⁸ [verified][^shell-fold]. A walk added on Linux is
+folded on all three platforms before the release that first runs it.
+
 [^wp701-ship]: WP7.01's ship, item 10, 1 December 2026: the hand-off note `docs/plans/phase-7/wp7.01-handoff.md`
     at `aa3b13cd`, *Measured*, from the CI logs and the worker's probe of both Netgen wheels.
 [^grid-measure]: Measured at `aa3b13cd` with the change, by re-deriving the two stored regions' profiles with
     `derive_region` and meshing them with `NetgenMesher` (global 40 nm, protein 0.4 nm, electrolyte 11.2 nm,
     arc 20 nm, axis in the pore 0.3 nm, wall 0.2 nm), under `ngsolve==6.2.2608` from `uv.lock` and under
     `ngsolve==6.2.2606` by `uv run --with`.
+[^shell-fold]: Release run 47532914274 on GitHub Actions, jobs 145713913157, 145713913193 and 145713913226
+    (macOS) and 145713913180, 145713913215 and 145713913242 (Windows), each printing the record VER-62 asks to
+    fold; the drifts measured against the golden's Linux pin with `relative_drift` and the fold made with
+    `merge_number_stability.py`, 5 December 2026.
