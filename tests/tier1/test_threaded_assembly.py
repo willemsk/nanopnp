@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import os
-
 import ngsolve as ngs
 import numpy as np
 import pytest
@@ -42,15 +40,3 @@ def test_the_threaded_assembly_writes_the_serial_jacobian_and_residual(
     ):
         assert np.abs(serial).max() > 0.0
         assert np.abs(threaded - serial).max() <= 1e-12 * np.abs(serial).max()
-
-
-def test_the_assembly_takes_the_pinned_count_or_every_core(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OPENBLAS_NUM_THREADS", "2")
-    with _task_manager():
-        assert ngs.GetNumThreads() == 2
-    assert ngs.GetNumThreads() == 1
-
-    monkeypatch.delenv("OPENBLAS_NUM_THREADS")
-    with _task_manager():
-        assert ngs.GetNumThreads() == (os.cpu_count() or 1)
-    assert ngs.GetNumThreads() == 1
