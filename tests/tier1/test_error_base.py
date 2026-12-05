@@ -232,6 +232,32 @@ def listed_break():
 
 def not_cli():
     return dict(help="a fragment")
+
+
+class FragmentGateError(InvalidValueError):
+    def __init__(self, *, criterion: str, measured: str, where: str) -> None:
+        super().__init__(f"The gate fails on the {criterion}: {measured}, {where}.")
+
+
+def fragment_chained():
+    raise FragmentGateError(criterion="gap", measured="3 nm; too wide", where="at the wall")
+
+
+def fragment_hedged():
+    raise FragmentGateError(criterion="gap", measured="3 nm", where="where it would pinch")
+
+
+def fragment_cited(failures):
+    failures.append(FragmentGateError(criterion="NUM-02 gap", measured="3 nm", where="here"))
+
+
+def fragment_passes(value):
+    raise FragmentGateError(
+        criterion="gap (NUM-02)",
+        measured=f"{value} nm, one two three four five six seven eight nine ten eleven twelve "
+        "thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one",
+        where="at the wall",
+    )
 """
 
 COMMANDS = """\
@@ -391,6 +417,24 @@ def test_ver88_each_message_that_breaks_a_counted_style_rule_is_found(tmp_path: 
         ),
         ("texts.py", _line(TEXTS, "    logger.warning"), "logged", "capital"),
         ("texts.py", _line(TEXTS, "    warnings.warn"), "warned", "stop"),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise FragmentGateError(criterion="gap", measured="3 nm;'),
+            "fragment_chained",
+            "semicolon",
+        ),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise FragmentGateError(criterion="gap", measured="3 nm", where='),
+            "fragment_hedged",
+            "modal",
+        ),
+        (
+            "texts.py",
+            _line(TEXTS, "    failures.append(FragmentGateError"),
+            "fragment_cited",
+            "code",
+        ),
     ]
     assert found.stale == ("texts.py:gone: length",)
 

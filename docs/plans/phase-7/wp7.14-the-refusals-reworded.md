@@ -183,7 +183,10 @@ Outside `STYLE_LEFT_OUT = ("gui/",)` it reads:
 - `<x>.error(...)`'s first argument and `_refuse(...)`'s second;
 - a call of an attribute `warning`, `error`, `exception` or `critical`, and `warnings.warn`, its first argument;
 - in a module under `cli/`, each `help=` and `description=` keyword;
-- each value of `EXIT_MEANINGS`.
+- each value of `EXIT_MEANINGS`;
+- *added at the ship (REV-7.14-1)*: at a call of one of the package's error classes, each keyword `criterion`,
+  `measured`, `threshold`, `where`, `gate`, `quantity`, `detail` or `location`, a fragment of the class's template,
+  for the `semicolon`, `modal` and `code` rules alone.
 
 An argument is read where it is a string constant, an f-string or a `+` of them; otherwise it is not read. A
 formatted value, `%s` and `%(name)s` become the token `{}`, one word. A text splits into lines at `\n`; a line
@@ -291,7 +294,7 @@ class.
 
 | Test file | Tier | Identifiers | Oracle | Tolerance and its source |
 |---|---|---|---|---|
-| `tests/tier1/test_error_base.py` | 1 | VER-88 (e) | `text_findings` on the synthetic package: one assertion per rule (`length`, `semicolon`, `modal`, `capital`, `stop`, `code`) at its file, function and line; one per reading site (raise, template, `parser.error`, `_refuse`, a log call, `help=`, `EXIT_MEANINGS`); a passing text found by none; a listed break passes and a stale row is found. On `src/nanopnp`: no violation, no stale row, each reason non-empty. `uv run pytest tests/tier1/test_error_base.py` | Exact (RUL-7.14-3) |
+| `tests/tier1/test_error_base.py` | 1 | VER-88 (e) | `text_findings` on the synthetic package: one assertion per rule (`length`, `semicolon`, `modal`, `capital`, `stop`, `code`) at its file, function and line; one per reading site (raise, template, `parser.error`, `_refuse`, a log call, `help=`, `EXIT_MEANINGS`); one per fragment rule (`semicolon`, `modal`, `code`) in an error class's keyword text; a passing text, and a passing fragment, found by none; a listed break passes and a stale row is found. On `src/nanopnp`: no violation, no stale row, each reason non-empty. `uv run pytest tests/tier1/test_error_base.py` | Exact (RUL-7.14-3) |
 | Each test that reads a text | 1, 2 | VER-62 among them | The new words, each pattern as narrow as before; no number moves. The land's push gate | Unchanged (D5) |
 
 ### Out of scope
