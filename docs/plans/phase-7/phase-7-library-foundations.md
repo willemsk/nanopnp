@@ -188,10 +188,13 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.16](wp7.16-the-speed-up.md), the speed-up (QR-07; NUM-21; RUL-7.16-1 to RUL-7.16-5; REV-60, REV-156, REV-171, REV-281, REV-282), 5 December 2026 | A solve builds its equations on every core unless a count is pinned, the BLAS held to one thread inside the task manager (QR-07's NOTE on threads), and UMFPACK keeps its factorisation between Newton steps. QR-07 reads 2,000 s and 9.6 GiB on the development container; the close runs `python -m nanopnp.validation.speedup whole` again and records it, not gated. PARDISO is measured and stays an option a user registers (NUM-21's NOTE). REV-7.16-1, `reduce_map` over its limit, is the close's to place. No stored key or pin moved |
 
-### WP7.17 — The close (BC8; RUL-P7.1-5, RUL-P7.1-7)
+### WP7.17 — The close (BC8; RUL-P7.1-5, RUL-P7.1-7; RUL-7.17-1 to RUL-7.17-4)
 
-Each open decision resolved or carried; the report's numbers run again on its tree; the five frozen ClyA cases and
-27 solves at 0.05, 0.5 and 3 M beside the published values, in bands; the notes folded, `CHANGELOG.md` and
+[Drafted](wp7.17-the-close.md). Each open decision resolved or carried; the report's numbers run again on its tree;
+27 solves of ClyA-AS at 0.05, 0.5 and 3 M, the five frozen points among them, on the paper's outline with the
+paper's 50 charge frames (RUL-7.17-1, RUL-7.17-2), beside the published values and the measured currents
+(RUL-7.17-3), in bands, and the five frozen points once more on the program's own outline; REV-7.12-1 and
+REV-7.18-3 fixed and the phase's five other open items placed (RUL-7.17-4); the notes folded, `CHANGELOG.md` and
 `CITATION.cff`; its pull request a draft until the three platforms pass. `/np-ship phase 7`; its merge takes
 `v0.8.0`.
 
