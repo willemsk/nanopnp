@@ -280,9 +280,21 @@ after.
   > `]` and `[` select, the arrows move, Shift ten times. Vite takes `new URL(…, import.meta.url)` for an
   > asset of the build and inlines it: a plugin names its base by `import.meta.url` held in a variable.
 - [x] 6. Compaction checkpoint. **Executor:** main
-- [ ] 7. The measures (D6, D7): `.claude/scripts/gui/package.json`, `kit.cjs`, `kit.sh`, `frames.cjs` and
+- [x] 7. The measures (D6, D7): `.claude/scripts/gui/package.json`, `kit.cjs`, `kit.sh`, `frames.cjs` and
   `exact.py`, `shoot.cjs` and `redraw.cjs` exporting what they share, and `spikes/wp8.01/keyboard.json`; done
   when `kit.sh` runs to its end and writes the results file. **Executor:** main
+
+  > **Outcome — the measures run; `NANOPNP_KIT_SMOKE=1` checks the harness in 7 minutes.** `kit.sh` with the
+  > smoke flag ran to its end and wrote its file; its failcheck phase found the server stopping at a plugin
+  > with no folder, now listed and served nothing, and that phase then passed alone: three refused and
+  > named, no page error. C2 times a step from its input event to the first frame whose shown range
+  > differs, the frame interval at one step a frame; the mesh3d range carries the scene's live camera and
+  > aspect, which a drag and a wheel move before the layout does. `fields:open-map` takes `route` for C1.
+  > `NANOPNP_KIT_OUT` sends the file elsewhere. The marks each script ran on its own, before item 8:
+  > K3 15 of 17 in each theme, `select-vertex` and `set-r` failing (Tab from the outline's tab reaches the
+  > separator); K1 6 of 12 runs with a violation, K2 24 of 24 with a small target; K5, K6, K10, K11, P1, P3
+  > and P2 (45 ms median) pass; K7 2.0 s median on `heatmap`; C2 about 540 ms a drag step on the 2D routes,
+  > 323 ms median on `mesh3d`.
 - [ ] 8. The measured run in the container: a fault of the trial's own code fixed and measured again, a
   library's gap closed as RUL-P8.2-9 says, a miss left as measured; done when `docs/design/trial/results/container.json` holds the marks' numbers. **Executor:** main
 - [ ] 9. The Colab run (D8): `colab_t4.py` and `colab.sh`; done when `results/t4.json` holds the renderer
