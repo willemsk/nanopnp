@@ -49,7 +49,7 @@ REV-287, REV-258; RUL-P8.1-3 to RUL-P8.1-6, RUL-P8.2-9 to RUL-P8.2-14; [RUL-8.01
 | **D5 A value shown** | Every physical value the page shows is the server's, a float64 from `field_at`; the arrays a route draws may be float32 | QR-13; C3; K8. Decided by the plan |
 | **D6 The protocols** | *Implementation details*' table. K7, C2 and P2 bind the median and the nearest-rank 95th percentile, as `redraw.cjs` does for WB-23; C1 binds each of five fresh pages; C3's 10⁻¹² is relative to the quantity's largest magnitude | RUL-P8.1-8: a protocol changes no number. Decided by the plan |
 | **D7 The measures kept** | `kit.cjs`, `kit.sh`, `frames.cjs`, `exact.py`, `colab_t4.py` and `colab.sh` in `.claude/scripts/gui/`, with a `package.json` and its lock for axe-core alone. They read a page's `window.__trial` alone | RUL-P8.1-4: they measure WP8.02 and the rebuilt views. Decided by the plan |
-| **D8 The Colab login** | The author signs in once, `gcloud auth application-default login --scopes=openid,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/colaboratory`, and stores the file's text as the sessions' secret `NANOPNP_COLAB_ADC`. `colab.sh` writes it to a file of mode 600 that `GOOGLE_APPLICATION_CREDENTIALS` names, runs `colab --auth adc run --gpu T4`, and deletes it. Without the secret, or where the login is refused, the software mark gates alone (REV-258) | RUL-P8.1-5. Ruled by the author (RUL-8.01-1) |
+| **D8 The Colab login** | The author signs in once, `gcloud auth application-default login --scopes=openid,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/colaboratory`, and stores the file's text as the sessions' secret `NANOPNP_COLAB_ADC`. `colab.sh` writes it to a file of mode 600 that `GOOGLE_APPLICATION_CREDENTIALS` names, runs a T4 session by `colab --auth adc` (`new`, `upload`, `exec`, `download`, `stop`; item 9's Outcome), and deletes it. Without the secret, or where the login is refused, the software mark gates alone (REV-258) | RUL-P8.1-5. Ruled by the author (RUL-8.01-1) |
 | **D9 A page to try** | The static build is published as a private page by the Artifact route of `/np-gui publish`, beside the renders' digest, which alone records the verdict. A build the page cannot hold leaves the pictures alone, and the report says so | Ruled by the author (RUL-8.01-2) |
 | **D10 The criteria's walk** | `np-reviewer`, a worker of the build, walks WCAG 2.2's 55 A and AA criteria over the view and the results: one line each, pass, fail or not applicable, with its evidence | RUL-P8.1-6: "walked by the review agent". Decided by the plan |
 | **D11 After the verdict** | The entry's item 6 is the last work item, run at the ship after `/np-gui collect` records the verdict | The verdict is given on this pull request; WP7.01's item 10. Decided by the plan |
@@ -343,8 +343,35 @@ after.
   > sets). Where the next step comes after those 50 ms, the trace's redraw runs inside it. That is
   > Plotly's, not a fault of the trial's own: it stays as measured, and item 11's report puts it to the
   > author with the drag's threshold.
-- [ ] 9. The Colab run (D8): `colab_t4.py` and `colab.sh`; done when `results/t4.json` holds the renderer
+- [x] 9. The Colab run (D8): `colab_t4.py` and `colab.sh`; done when `results/t4.json` holds the renderer
   string and C2's frames, or the report says at which step the route failed. **Executor:** main
+
+  > **Outcome — the T4 run: the card draws; C1 and P2 pass, C2 misses on each route; no route chosen.**
+  > `colab.sh spikes/wp8.01/host/static`, exit 0, at `84cdc81`, failing at no step: a Tesla T4, driver
+  > 580.82.07, 15,360 MiB; `libnvidia-gl-580` 580.196.11-1ubuntu1; Google Chrome 158.0.8127.107 with the
+  > guide's flags; Node v22.23.4; 1440 × 900. The renderer, `ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA Tesla T4
+  > (0x00001EB8)), NVIDIA)`, is the card's, so C2's line is 33 ms; [the results](../../design/trial/results/t4.json).
+  > `colab usage` read 600.00 units before and 599.97 after: 0.03 units, no assignment left. On the VM, the
+  > driver's packages took 45 s, Chrome 21 s, `frames.cjs` 177 s.
+  > - C1 passes on each route: `heatmap` 0.67 to 1.15 s, `contour` 0.85 to 1.46 s, `mesh3d` 2.56 to 4.71 s.
+  > - C2 misses on each route, at 33 ms and at 100 ms alike: `heatmap` 28.9 ms median and 266 ms p95, one step
+  >   unchanged (the drag's first, `MINDRAG`); `contour` 66.6 and 441.3 ms, one unchanged; `mesh3d` 31.8 and
+  >   115.6 ms, none unchanged. The drag meets the T4's line on `heatmap` alone, 28.2 and 29.5 ms, 55 of its 56
+  >   timed steps within 33 ms; `contour`'s drag 57 and 77.4 ms; `mesh3d`'s 24.1 and 121.1 ms, 6 of 57 steps
+  >   over 100 ms. The wheel meets it on no route: `heatmap` 46.9 and 293.4 ms, its first 24 timed steps 45 to
+  >   55 ms and its last 13 at 224 to 308 ms, Plotly's `REDRAWDELAY` redraw as in item 8's second run;
+  >   `contour` 299.3 and 455.9 ms, each step over 260 ms; `mesh3d` 65 and 80.7 ms, within 100 ms, not 33.
+  > - P2 on `heatmap` passes: 75 ms median, 89.1 ms p95, no step missed.
+  > - Where the route left *Grounding* and D8, for the tool as it is: `colab run` takes one script and uploads
+  >   no file, so `colab.sh` runs a session's commands, `colab --auth adc new --gpu T4`, `upload` of the build
+  >   in 3 MB parts, `exec -f colab_t4.py --timeout 900`, `download t4.json`, and `stop` on any exit; `exec`
+  >   gets no `--env`, whose prelude would precede `from __future__`, and the archive's `args.json` carries
+  >   the arguments. The VM's driver is 580, not the guide's 525: `colab_t4.py` installs `libnvidia-gl-<major>`
+  >   of the driver `nvidia-smi` reports, `-server` where that fails, and records `vulkaninfo --summary`
+  >   without gating on it (here exit 0, the T4 a discrete GPU). `colab.sh` writes the secret's first JSON
+  >   object alone, so a trailing character is dropped; it installs the tool into `<git common dir>/colab/`,
+  >   the wheel checked by its full sha256 `ea7cb8a6a2ec33ac02394dc7be8acd11ca1f31444e1fa529813e8298a1d0b29e`.
+  >   `NANOPNP_CHROMIUM` is the path `shutil.which` gives; Node 22 comes by `n` only where the VM's is older.
 - [ ] 10. The criteria's walk (D10), `docs/design/trial/criteria.md`; done when it holds 55 lines.
   **Executor:** `np-reviewer`, a worker
 - [ ] 11. `docs/design/trial/report.md` and `plugin-interface.md`, `design/trial/` in `mkdocs.yml`'s
