@@ -194,17 +194,19 @@ def test_num18_the_trial_path_converges_on_the_protein_pore_where_the_ladder_doe
             )
         record = _blank("2wcd", concentration_M, bias_V, leg)
         caplog.clear()
+        # Each leg its own store and workspace: the structure stage refuses a used workspace.
+        session = Session(
+            Store(tmp_path / leg / "store"), workspace=tmp_path / leg / "work", write=False
+        )
         try:
             with caplog.at_level(logging.ERROR, logger="nanopnp.solve.continuation"):
-                result = Session(Store(tmp_path / leg), workspace=tmp_path, write=False).run(case)
+                solved = session.run(case, upto="solve")
         except NanopnpError as error:
             failures = [entry for entry in caplog.records if str(entry.msg).startswith(FAILED_RUNG)]
             record["failed_rung"] = failures[-1].args[0] if failures else None  # type: ignore[index]
             record["error"] = f"{type(error).__name__}: {error}"
         else:
-            ladder = result.artefacts["solve"].summary
-            quantities = result.quantities
-            agreement = quantities.get("route_agreement")
+            ladder = solved.artefacts["solve"].summary
             record.update(
                 converged=True,
                 rungs=_rung_rows(ladder["rungs"]),  # type: ignore[arg-type]
@@ -213,11 +215,22 @@ def test_num18_the_trial_path_converges_on_the_protein_pore_where_the_ladder_doe
                 minimum_damping=ladder["minimum_damping_used"],
                 unknowns=None,
                 elements=ladder["mesh"]["elements"],  # type: ignore[index]
-                quantities={name: quantities.get(name) for name in QUANTITIES},
-                route_agreement=(
-                    agreement.get("relative_difference") if isinstance(agreement, dict) else None
-                ),
             )
+            # The climb has returned; a refusal of the quantities is recorded beside it.
+            try:
+                quantities = session.run(case).quantities
+            except NanopnpError as error:
+                record["error"] = f"{type(error).__name__}: {error}"
+            else:
+                agreement = quantities.get("route_agreement")
+                record.update(
+                    quantities={name: quantities.get(name) for name in QUANTITIES},
+                    route_agreement=(
+                        agreement.get("relative_difference")
+                        if isinstance(agreement, dict)
+                        else None
+                    ),
+                )
         converged[leg] = bool(record["converged"])
         _write(record, tmp_path)
     if converged["build"]:
