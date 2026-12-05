@@ -2,35 +2,27 @@
 
 ## Step
 
-Plan, done: the plan is committed and its pull request opened; it waits for the author's merge. The build is
-next.
+Implement, item 1: its files are committed; its solve is handed back as a `RUN`, and its tick waits on the
+log.
 
 ## Done
 
-- `c4230ef docs: WP8.01 plan draft`
-- `85e85ee docs: WP8.01 hand-off, plan draft`
-- `f544342 docs: WP8.01 implementation plan`: the rulings RUL-8.01-1 and RUL-8.01-2, D8 and D9, the survey
-  deleted and its links moved, the stream's page.
-- `docs: WP8.01 hand-off, plan`: this note.
+- `f4f3390 feat: the trial's fixture, example 07's 2WCD at size scale 0.6 (WP8.01 item 1)`
+- `docs: WP8.01 hand-off, implement item 1`: this note.
 
 ## Measured
 
-- 17 min: rungs 1 to 10 of 19 of `trial`'s solve, before the session's machine restarted; the whole solve is
-  not measured.
-- 3,538 words in the plan; 1,646 outside Grounding and Implementation details, of 1,650; 1,036 in
-  Implementation details, of 1,100; 258 in its In brief, of 275.
-- 417 words in `current.md`, of 500; 185 in its In brief, of 250.
+- Nothing yet: the `RUN`'s log holds the solve's time, rung by rung, and the triangle counts.
 
 ## Decided
 
-- The draft's solve died with the machine. `<git common dir>/wp8.01/fixture/` keeps `trial.case.yaml`,
-  `2wcd-prepared.pdb`, a `solve.log` with no `exit` line and a `store/` holding stages 1 to 9; `fixture.sh` may
-  reuse that store, and the walk reads those stages from it.
-- The secret `NANOPNP_COLAB_ADC` was not checked in this session: the author stores it after the merge, before
-  item 9.
-- The phase-8 record's quoted entry links the plan in place of the deleted survey, so that the link check passes.
-- The Phase 8 plan's open decision 4 is settled by this plan, and its *What the author supplies* rows name the
-  secret and the page.
+- `fixture.sh` copies `trial.case.yaml` and example 07's `2wcd.case.yaml`, as `coarse.case.yaml`, into
+  `<git common dir>/wp8.01/fixture/`, beside `2wcd-prepared.pdb`, which it prepares only where it is missing.
+  It walks `coarse` first, into `coarse/`, then `trial`, into `run/`, and skips a run whose `fields.npz` is
+  held. `THREADS` sets `--threads`, 4 by default, the container's cores, in place of the grounding's 2.
+- `trial.case.yaml`'s header comment says what the trial's case is; its keys are the draft's, so the store's
+  stages 1 to 8 may be read again.
+- The draft's dead run left `store/tmp/run-0au7i1ei`; it is harmless.
 
 ## Open
 
@@ -38,7 +30,10 @@ None.
 
 ## Next
 
-After the author merges the plan's pull request, `/np-carry wp 8.01` starts the build from `main`: read
-`docs/plans/phase-8/wp8.01-the-kits-trial.md` and `.claude/skills/np-implement/SKILL.md`, then item 1, writing
-`spikes/wp8.01/fixture/trial.case.yaml` and `fixture.sh`, and hand back `RUN` of
-`bash spikes/wp8.01/fixture/fixture.sh > "$(git rev-parse --path-format=absolute --git-common-dir)/wp8.01/fixture.log" 2>&1`.
+Read the `RUN`'s log, `<git common dir>/wp8.01/fixture.log`. Where it ends `exit 0` and prints `run:` with at
+least 100,000 triangles and `coarse:` with its fields file, tick item 1 in
+`docs/plans/phase-8/wp8.01-the-kits-trial.md` in its own commit, with the triangle counts and the solve's
+minutes as an Outcome; where a gate stopped `trial`'s solve, set `physics: {model: pnp, ...}` in
+`spikes/wp8.01/fixture/trial.case.yaml` as D1 says, commit, and hand back the `RUN` again. Then item 2:
+`git fetch origin claude/kit-spike-1796411154` and copy `spikes/kit-spike-2/thin/` at `c672c997` into
+`spikes/wp8.01/` by the plan's *Layout*.
