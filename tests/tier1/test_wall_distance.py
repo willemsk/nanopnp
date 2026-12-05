@@ -231,7 +231,7 @@ def test_num34_threshold_is_one_named_constant_between_the_root_and_the_residual
     assert WallDistanceGate.minimum_nm == MINIMUM_WALL_DISTANCE_NM
 
 
-REMEDY = "refine the mesh at the wall (numerics.mesh.wall_h_nm)"
+REMEDY = "Refine the mesh at the wall (numerics.mesh.wall_h_nm)."
 
 
 def _measure(wall_h_nm: float) -> WallDistanceGate:

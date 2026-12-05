@@ -73,7 +73,7 @@ def detect_format(path: Path, declared: str | None = None) -> str:
         if route is None:
             known = ", ".join(sorted(FORMATS))
             raise MeshFormatError(
-                f"inputs.mesh.format is {declared!r}; the readable formats are {known}",
+                f"inputs.mesh.format is {declared!r}. The readable formats are {known}.",
                 case_paths=("inputs.mesh.format",),
             )
         return route
@@ -83,8 +83,8 @@ def detect_format(path: Path, declared: str | None = None) -> str:
             return route
     known = ", ".join(sorted(_SUFFIXES))
     raise MeshFormatError(
-        f"cannot tell the format of {path.name!r} from its name; the recognised suffixes are "
-        f"{known}, or name the format in inputs.mesh.format",
+        f"The format of {path.name!r} is not clear from its name. The recognised suffixes are "
+        f"{known}. Rename the file, or name its format in inputs.mesh.format.",
         case_paths=("inputs.mesh.format",),
     )
 
@@ -187,20 +187,27 @@ class MeshData:
 
         if self.vertices.ndim != 2 or self.vertices.shape[1] != 2:
             raise MeshDataError(
-                f"vertices must be an (n, 2) array of (r, z) in nm, got shape {self.vertices.shape}"
+                f"The vertices have the shape {self.vertices.shape}. They must be an (n, 2) "
+                "array of (r, z) in nm."
             )
         if self.triangles.ndim != 2 or self.triangles.shape[1] != 3:
-            raise MeshDataError(f"triangles must be an (m, 3) array, got {self.triangles.shape}")
+            raise MeshDataError(
+                f"The triangles have the shape {self.triangles.shape}. They must be an (m, 3) "
+                "array."
+            )
         if self.edges.ndim != 2 or self.edges.shape[1] != 2:
-            raise MeshDataError(f"edges must be a (k, 2) array, got {self.edges.shape}")
+            raise MeshDataError(
+                f"The edges have the shape {self.edges.shape}. They must be a (k, 2) array."
+            )
         if self.triangle_material.shape != (self.triangles.shape[0],):
             raise MeshDataError(
                 f"triangle_material has {self.triangle_material.shape} entries for "
-                f"{self.triangles.shape[0]} triangles"
+                f"{self.triangles.shape[0]} triangles. It needs one entry for each triangle."
             )
         if self.edge_group.shape != (self.edges.shape[0],):
             raise MeshDataError(
-                f"edge_group has {self.edge_group.shape} entries for {self.edges.shape[0]} edges"
+                f"edge_group has {self.edge_group.shape} entries for {self.edges.shape[0]} "
+                "edges. It needs one entry for each edge."
             )
         for table, label in ((self.materials, "material"), (self.boundaries, "boundary")):
             if len(set(table)) != len(table):
@@ -214,19 +221,23 @@ class MeshData:
         ):
             if index.size and (int(index.min()) < 0 or int(index.max()) >= limit):
                 raise MeshDataError(
-                    f"{label} index out of range: [{int(index.min())}, {int(index.max())}] against "
-                    f"{limit} entries"
+                    f"{label} has an index out of range. Its indices span "
+                    f"[{int(index.min())}, {int(index.max())}] against {limit} entries."
                 )
         if self.triangles.size == 0:
-            raise MeshDataError("a mesh with no triangle carries no domain to solve on")
+            raise MeshDataError("The mesh has no triangle. It carries no domain to solve on.")
         unused = set(range(len(self.materials))) - set(np.unique(self.triangle_material).tolist())
         if unused:
             named = ", ".join(sorted(self.materials[i] for i in unused))
-            raise MeshDataError(f"material name table carries names no element uses: {named}")
+            raise MeshDataError(
+                f"The table of material names holds names that no element uses: {named}."
+            )
         unused_bc = set(range(len(self.boundaries))) - set(np.unique(self.edge_group).tolist())
         if unused_bc:
             named = ", ".join(sorted(self.boundaries[i] for i in unused_bc))
-            raise MeshDataError(f"boundary name table carries names no edge uses: {named}")
+            raise MeshDataError(
+                f"The table of boundary names holds names that no edge uses: {named}."
+            )
 
     @property
     def element_count(self) -> int:
@@ -241,7 +252,9 @@ class MeshData:
     def material_of(self, name: str) -> np.ndarray:
         """Return the boolean mask of triangles carrying the material ``name``."""
         if name not in self.materials:
-            raise UnknownNameError(f"no material {name!r}; the mesh carries {list(self.materials)}")
+            raise UnknownNameError(
+                f"The mesh has no material {name!r}. It carries {list(self.materials)}."
+            )
         mask: np.ndarray = self.triangle_material == self.materials.index(name)
         return mask
 
@@ -249,7 +262,7 @@ class MeshData:
         """Return the ``(k, 2)`` edges of the boundary group ``name``."""
         if name not in self.boundaries:
             raise UnknownNameError(
-                f"no boundary group {name!r}; the mesh carries {list(self.boundaries)}"
+                f"The mesh has no boundary group {name!r}. It carries {list(self.boundaries)}."
             )
         rows: np.ndarray = self.edges[self.edge_group == self.boundaries.index(name)]
         return rows
@@ -296,8 +309,8 @@ class MeshData:
         vertices = self.vertices[order]
         if vertices.shape[0] > 1 and bool(np.any(np.all(np.diff(vertices, axis=0) == 0.0, axis=1))):
             raise MeshDataError(
-                "two vertices of this mesh share a location, so it has no canonical vertex order; "
-                "a mesh with coincident vertices is degenerate"
+                "Two vertices of this mesh share a location, so it has no canonical vertex order. "
+                "A mesh with coincident vertices is degenerate."
             )
         renumber = np.empty(order.size, dtype=np.int64)
         renumber[order] = np.arange(order.size, dtype=np.int64)
@@ -370,7 +383,7 @@ def read(path: Path, *, format: str | None = None) -> MeshData:
     """
     route = detect_format(path, format)
     if not path.is_file():
-        raise MeshFormatError(f"no mesh file at {path}")
+        raise MeshFormatError(f"There is no mesh file at {path}.")
     if route == "gmsh":
         return _read_meshio(path)
     return _read_netgen(path)
@@ -384,15 +397,15 @@ def _read_meshio(path: Path) -> MeshData:
         # meshio tries ANSYS first for ``.msh`` and prints an empty line to stdout (IF-02).
         mesh = meshio.read(str(path), file_format="gmsh")
     except Exception as error:  # meshio raises a dozen unrelated types
-        raise MeshFormatError(f"meshio could not read {path}: {error}") from error
+        raise MeshFormatError(f"The meshio library cannot read {path}: {error}") from error
 
     points = np.asarray(mesh.points, dtype=np.float64)
     if points.ndim != 2 or points.shape[1] < 2:
         raise MeshFormatError(f"{path}: expected point coordinates, got shape {points.shape}")
     if points.shape[1] > 2 and not bool(np.all(np.abs(points[:, 2]) <= TOL_NM)):
         raise MeshFormatError(
-            f"{path}: this is a three-dimensional mesh; nanopnp solves the (r, z) half-plane "
-            "and reads a mesh whose third coordinate is zero throughout (CON-01)"
+            f"{path} is a three-dimensional mesh. nanopnp solves the (r, z) half-plane and "
+            "reads a mesh whose third coordinate is zero throughout (CON-01)."
         )
     vertices = np.ascontiguousarray(points[:, :2])
 
@@ -406,9 +419,10 @@ def _read_meshio(path: Path) -> MeshData:
         if block.type not in blocks:
             # A dropped row of quads would leave a hole whose edge takes the free condition.
             raise MeshFormatError(
-                f"{path}: carries {len(block.data)} {block.type!r} cells; nanopnp solves on "
-                "straight-sided triangles bounded by line segments (section 5.2.2), and dropping "
-                "these cells would leave a hole whose edge carries no boundary condition"
+                f"{path} carries {len(block.data)} {block.type!r} cells. nanopnp solves on "
+                "straight-sided triangles bounded by line segments (section 5.2.2). Without "
+                "these cells the mesh has a hole whose edge carries no boundary condition. "
+                "Mesh the region with linear triangles."
             )
         connectivity = np.asarray(block.data, dtype=np.int64)
         tags = (
@@ -440,11 +454,11 @@ def _read_meshio(path: Path) -> MeshData:
     materials, triangles, triangle_material = table("triangle", 2, 3)
     boundaries, edges, edge_group = table("line", 1, 2)
     if not materials:
-        raise MeshFormatError(f"{path}: no triangles, so nothing to solve on")
+        raise MeshFormatError(f"{path} holds no triangles, so there is nothing to solve on.")
     if not boundaries:
         raise MeshFormatError(
-            f"{path}: no boundary segments, so no name for the weak forms to select on; every "
-            "boundary condition of section 5.3.1 is imposed by name"
+            f"{path} holds no boundary segments. The weak forms have no name to select on. "
+            "Each boundary condition is imposed by name (section 5.3.1)."
         )
     return MeshData(
         vertices=vertices,
@@ -463,7 +477,7 @@ def _read_netgen(path: Path) -> MeshData:
     try:
         mesh = ngs.Mesh(str(path))
     except Exception as error:
-        raise MeshFormatError(f"netgen could not read {path}: {error}") from error
+        raise MeshFormatError(f"Netgen cannot read {path}: {error}") from error
     return from_ngsolve(mesh)
 
 
@@ -477,7 +491,7 @@ def from_ngsolve(mesh: Mesh) -> MeshData:
         np.all(np.abs(points[:, 2]) <= TOL_NM)
     ):  # pragma: no cover - 3D mesh in ngsolve adapter
         raise MeshFormatError(
-            "this is a three-dimensional mesh; nanopnp solves the (r, z) half-plane (CON-01)"
+            "This is a three-dimensional mesh. nanopnp solves the (r, z) half-plane (CON-01)."
         )
     vertices = np.ascontiguousarray(points[:, :2])
 
@@ -486,7 +500,7 @@ def from_ngsolve(mesh: Mesh) -> MeshData:
         [[vertex.nr - 1 for vertex in element.vertices] for element in elements], dtype=np.int64
     )
     if triangles.size and triangles.shape[1] != 3:
-        raise MeshFormatError("only straight-sided triangles are supported (section 5.2.2)")
+        raise MeshFormatError("Only straight-sided triangles are supported (section 5.2.2).")
     material_names = [ngmesh.GetMaterial(element.index) for element in elements]
     segments = list(ngmesh.Elements1D())
     edges = np.array(
@@ -593,7 +607,9 @@ def _insert_physical_names(path: Path, named: list[tuple[int, int, str]]) -> Non
     marker = b"$EndMeshFormat\n"
     start = raw.find(marker)
     if start < 0:
-        raise MeshFormatError(f"{path}: meshio wrote no $EndMeshFormat, so this is not an MSH file")
+        raise MeshFormatError(
+            f"{path}: meshio wrote no $EndMeshFormat, so this is not an MSH file."
+        )
     cut = start + len(marker)
     path.write_bytes(raw[:cut] + _physical_names_block(named) + raw[cut:])
 
@@ -647,8 +663,8 @@ def _node_entities(count: int, entities: list[tuple[int, int, np.ndarray]]) -> n
     for dim, tag, _rows in entities:
         if not augment((dim, tag), set()):
             raise MeshDataError(
-                f"no node can be given to the group with tag {tag} in dimension {dim} without "
-                "leaving another group with none; this mesh has fewer nodes than groups"
+                f"The group with tag {tag} in dimension {dim} cannot take a node without "
+                "leaving another group with none. This mesh has fewer nodes than groups."
             )
 
     assigned: dict[int, tuple[int, int]] = {
@@ -658,7 +674,7 @@ def _node_entities(count: int, entities: list[tuple[int, int, np.ndarray]]) -> n
     orphans = sorted(set(range(count)) - set(assigned))
     if orphans:
         raise MeshDataError(
-            f"{len(orphans)} vertices belong to no element (first: {orphans[0]}); a mesh with "
-            "unused vertices cannot be written as MSH, every node needing an entity"
+            f"{len(orphans)} vertices belong to no element (first: {orphans[0]}). A mesh with "
+            "unused vertices cannot be written as MSH, because every node needs an entity."
         )
     return np.array([assigned[node] for node in range(count)], dtype=np.int64)

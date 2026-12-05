@@ -334,8 +334,9 @@ def _to_mesh_data() -> MeshData:
                 for kind, block in zip(types, nodes, strict=True):
                     if kind != expected:
                         raise GmshMeshingError(
-                            f"gmsh wrote element type {kind} in {names[-1]!r}, where only type "
-                            f"{expected} is meshed (section 5.2.2: first-order triangles)"
+                            f"Gmsh wrote the element type {kind} in {names[-1]!r}, where only "
+                            f"type {expected} is meshed. The mesh holds first-order triangles "
+                            "alone (section 5.2.2)."
                         )
                     found.append(position[np.asarray(block, dtype=np.int64)].reshape(-1, width))
             connectivity.append(np.concatenate(found) if found else np.empty((0, width), int))
@@ -398,7 +399,7 @@ def mesh_region(
         except Exception as error:
             tail = "; ".join(gmsh.logger.get()[-5:]) or "no log"
             raise GmshMeshingError(
-                f"gmsh {version()} failed to mesh the region: {error}. Its log ends: {tail}"
+                f"Gmsh {version()} failed to mesh the region: {error}. Its log ends: {tail}"
             ) from error
     logger.info(
         "gmsh %s: %d triangles over %d vertices", version(), data.element_count, len(data.vertices)

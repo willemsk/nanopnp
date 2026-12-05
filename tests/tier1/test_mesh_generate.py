@@ -165,7 +165,7 @@ def test_ver53_a_shared_mesh_reports_each_run_its_own_debye_length(
 
 def test_ver53_a_consumer_without_the_stage_6_artefact_is_refused(workspace: Path) -> None:
     resolved = resolve(loads_case(_case_text(workspace)))
-    with pytest.raises(UnknownNameError, match=r"run the pipeline through 'mesh' first"):
+    with pytest.raises(UnknownNameError, match=r"Run the pipeline through 'mesh' first"):
         deployed_mesh(resolved, None)
 
 

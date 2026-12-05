@@ -676,7 +676,7 @@ def test_num12_the_peclet_diagnostic_refuses_an_empty_species_mapping() -> None:
 
     _, mesh, _, _ = _coupled("reference")
     diagnostic = PecletDiagnostic(FieldSampler(mesh, materials="electrolyte"), {})
-    with pytest.raises(InvalidValueError, match="given no species"):
+    with pytest.raises(InvalidValueError, match="diagnostic has no species"):
         diagnostic.measure()
 
 

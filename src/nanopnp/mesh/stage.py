@@ -78,15 +78,15 @@ class MeshStage:
         if self._store is None:
             raise InvalidValueError(
                 f"inputs.mesh.artefact names the stored mesh {digest[:12]}, and this stage was "
-                "built without a store to read it from",
+                "built without a store to read it from.",
                 case_paths=("inputs.mesh.artefact",),
             )
         found = self._store.get(MESH_ARTEFACT_SCHEMA, digest)
         if found is None:
             raise MissingFileError(
-                f"inputs.mesh.artefact {digest} is not in the store at {self._store.root}; run "
+                f"inputs.mesh.artefact {digest} is not in the store at {self._store.root}. Run "
                 "the case that generated this mesh through 'mesh' there, or supply "
-                "inputs.mesh.path: instead",
+                "inputs.mesh.path: instead.",
                 case_paths=("inputs.mesh.artefact", "inputs.mesh.path"),
             )
         return found
@@ -191,9 +191,9 @@ class MeshStage:
         wanted = (set(record.face_areas_nm2), set(record.edge_counts))
         if found != wanted:
             raise MeshVocabularyError(
-                f"the generated mesh carries the domains {sorted(found[0])} and the boundaries "
-                f"{sorted(found[1])}, and its region named {sorted(wanted[0])} and "
-                f"{sorted(wanted[1])}; the mesher lost or invented a name (VER-27)"
+                f"The generated mesh carries the domains {sorted(found[0])} and the boundaries "
+                f"{sorted(found[1])}. Its region named {sorted(wanted[0])} and "
+                f"{sorted(wanted[1])}. The mesher lost or invented a name (VER-27)."
             )
         report(
             progress,

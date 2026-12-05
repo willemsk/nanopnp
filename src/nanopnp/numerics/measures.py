@@ -37,19 +37,21 @@ def require_boundary(
     """Raise ``error`` naming the mesh's boundaries if ``pattern`` matches none of them."""
     if not has_boundary(mesh, pattern):
         known = ", ".join(sorted(set(mesh.GetBoundaries())))
-        raise _refusal(error, f"no boundary matching {pattern!r} in this mesh; it has {known}")
+        raise _refusal(
+            error, f"The mesh has no boundary matching {pattern!r}. Its boundaries are {known}."
+        )
 
 
 def _check_rule_order(rule_order: int, *, singular: bool, extra_order: int) -> None:
     if rule_order < SINGULAR_MIN_ORDER:
         raise InvalidValueError(
-            f"rule_order is {rule_order}; it must be at least NUM-07's minimum of "
-            f"{SINGULAR_MIN_ORDER}"
+            f"rule_order is {rule_order}. It must be at least the minimum of "
+            f"{SINGULAR_MIN_ORDER} (NUM-07)."
         )
     if singular:
-        raise InvalidValueError("rule_order cannot be combined with singular=True")
+        raise InvalidValueError("rule_order cannot be combined with singular=True.")
     if extra_order != 0:
-        raise InvalidValueError(f"rule_order cannot be combined with extra_order={extra_order}")
+        raise InvalidValueError(f"rule_order cannot be combined with extra_order={extra_order}.")
 
 
 def _gradient_default_order(element_order: int) -> int:
@@ -67,12 +69,12 @@ class Measures:
     def __post_init__(self) -> None:
         if self.symmetry not in _DIMENSION:
             raise InvalidValueError(
-                f"symmetry is {self.symmetry!r}; it must be one of {', '.join(_DIMENSION)}"
+                f"The symmetry is {self.symmetry!r}. It must be one of {', '.join(_DIMENSION)}."
             )
         if self.weight_extra_order < 0:
             raise InvalidValueError(
-                f"weight_extra_order is {self.weight_extra_order}; it adds orders for the r "
-                "weight and cannot remove any (NUM-07 NOTE on the r weight)"
+                f"weight_extra_order is {self.weight_extra_order}. It adds orders for the r "
+                "weight and cannot remove any (NUM-07 NOTE on the r weight)."
             )
 
     def at_order(self, order: int) -> Measures:
@@ -93,8 +95,8 @@ class Measures:
         """Raise ``InvalidValueError`` if ``mesh`` is not of this symmetry's dimension."""
         if int(mesh.dim) != self.dimension:
             raise InvalidValueError(
-                f"the {self.symmetry} measure integrates over a {self.dimension}D mesh; "
-                f"this mesh is {int(mesh.dim)}D"
+                f"The {self.symmetry} measure integrates over a {self.dimension}D mesh. "
+                f"This mesh is {int(mesh.dim)}D."
             )
 
     @property
@@ -118,9 +120,9 @@ class Measures:
         if self.symmetry == "planar3d":
             return 1.0
         raise InvalidValueError(
-            f"the {self.symmetry} measure's integral is per unit depth, so it has no "
-            "three-dimensional quantity to report (NUM-27); extract under the axisymmetric or "
-            "the planar 3D measure"
+            f"The {self.symmetry} measure's integral is per unit depth, so it has no "
+            "three-dimensional quantity to report (NUM-27). Extract under the axisymmetric or "
+            "the planar 3D measure."
         )
 
     @property
@@ -173,7 +175,7 @@ class Measures:
 
         if "bonus_intorder" in kwargs:
             raise InvalidValueError(
-                "pass extra_order, not bonus_intorder, so the 1/r guarantee holds"
+                "Pass extra_order, not bonus_intorder, so that the 1/r guarantee holds."
             )
         if rule_order is not None:
             _check_rule_order(rule_order, singular=singular, extra_order=extra_order)
@@ -200,7 +202,7 @@ class Measures:
 
         if "bonus_intorder" in kwargs:
             raise InvalidValueError(
-                "pass extra_order, not bonus_intorder, so the 1/r guarantee holds"
+                "Pass extra_order, not bonus_intorder, so that the 1/r guarantee holds."
             )
         bonus = self._form_bonus(singular=singular, extra=extra_order)
         return integrand * self.radial_weight * ngs.ds(bonus_intorder=bonus, **kwargs)
@@ -237,8 +239,8 @@ class Measures:
         if not math.isfinite(value):
             raise ComputedValueError(
                 f"{what} evaluated to {value} at integration order {order}"
-                f"{' (singular form)' if singular else ''}: a 1/r factor sampled on the axis is "
-                "the usual cause; see NUM-07"
+                f"{' (singular form)' if singular else ''}. A 1/r factor sampled on the axis is "
+                "the usual cause (NUM-07)."
             )
         return value
 

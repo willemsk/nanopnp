@@ -61,9 +61,9 @@ def _velocity_index(space: FESpace) -> int | None:
     position = scalars + broken if scalars else 0
     found = type(components[position]).__name__ if position < len(components) else "missing"
     raise InvalidValueError(
-        f"the split preconditioner takes scalar H1 fields, then optionally a VectorH1 velocity, "
-        f"an H1 pressure and a NumberSpace multiplier (NUM-22); component {position} is "
-        f"{found} in the layout {kinds}"
+        f"Component {position} is {found} in the layout {kinds}. The split preconditioner "
+        "takes scalar H1 fields, then optionally a VectorH1 velocity, an H1 pressure and a "
+        "NumberSpace multiplier (NUM-22)."
     )
 
 
@@ -88,8 +88,8 @@ def _layout(space: FESpace, lo: int, hi: int) -> _Layout:
     expected = np.flatnonzero(free[:hi])
     if not np.array_equal(numbered, expected):
         raise ComputedValueError(
-            f"the smoothing blocks number {numbered.size} unknowns, not the {expected.size} free "
-            "unknowns of the potential, the ions and the velocity once each (NUM-22)"
+            f"The smoothing blocks number {numbered.size} unknowns, not the {expected.size} free "
+            "unknowns of the potential, the ions and the velocity once each (NUM-22)."
         )
     if lo == space.ndof:
         # No velocity: every block is the first stage's, and the smoother takes the table.
@@ -159,8 +159,8 @@ class SplitGmres:
         else:
             if measures is None:
                 raise InvalidValueError(
-                    "a space with a velocity needs the measures of its pressure mass matrix "
-                    "(NUM-22)"
+                    "A space with a velocity needs the measures of its pressure mass matrix "
+                    "(NUM-22)."
                 )
             span = space.Range(velocity)
             self._lo, self._hi = span.start, span.stop
@@ -192,7 +192,7 @@ class SplitGmres:
 
         if not freedofs == self._free:
             raise InvalidValueError(
-                "the split preconditioner solves on its space's own free unknowns (NUM-22)"
+                "The split preconditioner solves on its space's own free unknowns (NUM-22)."
             )
         projector = ngs.Projector(self._free, True)
         correction[:] = 0.0
@@ -226,9 +226,9 @@ class SplitGmres:
         if not reached <= RESIDUAL_REDUCTION:
             gate = "iteration cap" if capped else "preconditioned residual"
             raise IterativeSolveError(
-                f"{gate}: GMRES stopped after {gmres.iterations} iterations at a "
+                f"The {gate} gate fails: GMRES stopped after {gmres.iterations} iterations at a "
                 f"preconditioned residual reduced by {reached:.3e}, against "
-                f"{RESIDUAL_REDUCTION:.0e} (NUM-22)"
+                f"{RESIDUAL_REDUCTION:.0e} (NUM-22)."
             )
         residual = rhs.CreateVector()
         residual.data = right - matrix * correction
@@ -236,9 +236,9 @@ class SplitGmres:
         true = float(ngs.Norm(residual)) / right_norm
         if not true <= TRUE_RESIDUAL_REDUCTION:
             raise IterativeSolveError(
-                f"true residual: after {gmres.iterations} iterations the residual on the free "
-                f"unknowns is reduced by {true:.3e}, against {TRUE_RESIDUAL_REDUCTION:.0e} "
-                "(NUM-22)"
+                f"The true residual gate fails: after {gmres.iterations} iterations the residual "
+                f"on the free unknowns is reduced by {true:.3e}, against "
+                f"{TRUE_RESIDUAL_REDUCTION:.0e} (NUM-22)."
             )
 
     def _cycle(self, matrix: Expression) -> Expression:
@@ -252,8 +252,8 @@ class SplitGmres:
             mass = self._mass.mat
             if mass.nze != matrix.nze:
                 raise IterativeSolveError(
-                    f"the pressure mass matrix has {mass.nze} entries and the Jacobian "
-                    f"{matrix.nze}; the Schur approximation needs one pattern (NUM-22)"
+                    f"The pressure mass matrix has {mass.nze} entries and the Jacobian "
+                    f"{matrix.nze}. The Schur approximation needs one pattern (NUM-22)."
                 )
             shifted = matrix.CreateMatrix()
             shifted.AsVector().data = matrix.AsVector() - mass.AsVector()

@@ -61,9 +61,9 @@ class GateViolationError(NanopnpError):
         self.location = location
         self.detail = detail
         where = "" if location is None else f" at {_where(coordinates, location)}"
-        clause = f"; {detail}" if detail else ""
+        clause = f" {detail}" if detail else ""
         super().__init__(
-            f"{gate} gate failed: {quantity} = {value:.6g}{where}{clause}",
+            f"The {gate} gate fails: {quantity} = {value:.6g}{where}.{clause}",
             case_paths=case_paths,
             file=file,
         )
@@ -124,8 +124,9 @@ class FieldSampler:
         dimension = int(self.mesh.dim)
         if len(self.coordinates) != dimension:
             raise InvalidValueError(
-                f"the sampler names {len(self.coordinates)} coordinates, "
-                f"{', '.join(self.coordinates)}, for a {dimension}D mesh"
+                f"The sampler names {len(self.coordinates)} coordinates, "
+                f"{', '.join(self.coordinates)}, for a {dimension}D mesh. It needs one for "
+                "each dimension."
             )
         elements = self.mesh.Elements(ngs.VOL)
         if self.materials is not None:
@@ -133,7 +134,8 @@ class FieldSampler:
             if selected.NumSet() == 0:
                 known = ", ".join(sorted(set(self.mesh.GetMaterials())))
                 raise InvalidValueError(
-                    f"no material matching {self.materials!r} in this mesh; it has {known}"
+                    f"The mesh has no material matching {self.materials!r}. Its materials are "
+                    f"{known}."
                 )
             elements = [el for el in elements if selected[el.index]]
         corners = np.array([[self.mesh[v].point for v in el.vertices] for el in elements])
@@ -165,8 +167,8 @@ class FieldSampler:
         values = np.asarray(expression(self.located)).reshape(len(self.points), -1)
         if values.shape[1] != 1:
             raise InvalidValueError(
-                f"gate expressions must be scalar, got {values.shape[1]} components; "
-                "sample each component separately"
+                f"The gate expression has {values.shape[1]} components. Gate expressions must "
+                "be scalar. Sample each component separately."
             )
         return values[:, 0]
 
@@ -247,8 +249,8 @@ class PackingFractionGate:
     def __post_init__(self) -> None:
         if not self.concentrations:
             raise InvalidValueError(
-                "the packing-fraction gate needs at least one species; an empty mapping "
-                "would make Phi undefined and the NUM-17 assertion vacuous"
+                "The packing-fraction gate needs at least one species. With an empty mapping, "
+                "Phi is undefined and the assertion is vacuous (NUM-17)."
             )
 
     def diameter_nm(self, species: str) -> float:
@@ -279,8 +281,8 @@ class PackingFractionGate:
             )
         if value >= PACKING_WARNING:
             logger.warning(
-                "packing fraction Phi = %.4g at %s, approaching the "
-                "singularity of the steric flux at Phi = 1 (PHY-06)",
+                "The packing fraction Phi = %.4g at %s is approaching the "
+                "singularity of the steric flux at Phi = 1 (PHY-06).",
                 value,
                 _where(self.sampler.coordinates, location),
             )
@@ -374,12 +376,12 @@ class WallDistanceGate:
                 found.location,
                 self.sampler.coordinates,
                 detail=(
-                    f"NUM-34 requires min d >= {self.minimum_nm:.6g} nm wherever a wall "
-                    f"correction is active, and {found.negative_fraction:.3%} of the "
+                    f"The distance field needs min d >= {self.minimum_nm:.6g} nm wherever a "
+                    f"wall correction is active (NUM-34). {found.negative_fraction:.3%} of the "
                     f"{found.samples} fluid samples are negative. The ion wall function's root "
-                    "is at d = -0.01 nm, so a field this far below zero reverses the sign of "
-                    f"the diffusivity and mobility rather than attenuating them: {self.remedy}, "
-                    "do not widen this gate"
+                    "is at d = -0.01 nm. A field this far below zero reverses the sign of "
+                    "the diffusivity and mobility rather than attenuating them. "
+                    f"{self.remedy} Do not widen this gate."
                 ),
             )
         logger.debug(
@@ -444,9 +446,9 @@ class PecletDiagnostic:
 
         if not self.peclet:
             raise InvalidValueError(
-                "the Pe_h diagnostic was given no species; NUM-12 evaluates it on the "
-                "advective velocity of each ion, so an empty mapping reports a maximum of "
-                "zero from a diagnostic that sampled nothing"
+                "The Pe_h diagnostic has no species. It is evaluated on the advective velocity "
+                "of each ion (NUM-12). An empty mapping reports a maximum of zero from a "
+                "diagnostic that sampled nothing."
             )
         best = -1.0
         best_species = ""
@@ -481,9 +483,9 @@ class PecletDiagnostic:
             logger.warning(
                 "%s diagnostic: Pe_K = %.4g for %s at %s, over "
                 "%d of %d fluid samples at or above %.4g (NUM-12). The mesh does not resolve "
-                "the double layer at the NUM-30 rate there; the transport operator is "
-                "under-resolved and the NUM-17 positivity gate is what will fail if it has "
-                "become inadmissible. Evaluated as %s",
+                "the double layer there at the rate of the wall size (NUM-30). The transport "
+                "operator is under-resolved. The positivity gate fails if it has become "
+                "inadmissible (NUM-17). The diagnostic evaluates %s.",
                 self.name,
                 found.maximum,
                 found.species,

@@ -80,9 +80,9 @@ class MeshQualityError(NanopnpError):
         self.quantity = quantity
         self.location = location
         self.detail = detail
-        message = f"mesh quality gate {gate!r} failed: {quantity} at {location}"
+        message = f"The mesh quality gate {gate!r} fails: {quantity} at {location}."
         super().__init__(
-            f"{message}; {detail}" if detail else message, case_paths=case_paths, file=file
+            f"{message} {detail}" if detail else message, case_paths=case_paths, file=file
         )
 
 
@@ -208,8 +208,8 @@ def check_quality(
         floor=floor,
         where=where,
         axes="r, z",
-        inverted_detail="an element wound clockwise contributes negative area under the r weight "
-        "of the axisymmetric forms and nothing downstream complains (NUM-01)",
+        inverted_detail="An element wound clockwise contributes negative area under the r weight "
+        "of the axisymmetric forms, and nothing downstream complains (NUM-01).",
     )
 
 
@@ -301,8 +301,8 @@ def check_tetrahedra(
         floor=floor,
         where=where,
         axes="x, y, z",
-        inverted_detail="a tetrahedron with SICN <= 0 is flat or wound against the mesher's "
-        "vertex order, and section 5.2.2 fails it on its own",
+        inverted_detail="A tetrahedron with SICN <= 0 is flat or wound against the mesher's "
+        "vertex order, and the gate fails it on its own (section 5.2.2).",
     )
 
 
@@ -324,7 +324,7 @@ def mesh_tetrahedra(mesh: Mesh, *, where: str = "this mesh") -> tuple[np.ndarray
             gate="tetrahedra",
             quantity=f"{len(elements)} volume element(s), not all four-vertex tetrahedra",
             location=where,
-            detail="the gate scores straight-sided tetrahedra of a three-dimensional mesh",
+            detail="The gate scores straight-sided tetrahedra of a three-dimensional mesh.",
         )
     return vertices, np.array(elements, dtype=np.int64)
 
@@ -339,7 +339,7 @@ def _gate(
             gate="element count",
             quantity="0 elements",
             location=where,
-            detail="the gate has no element to score, so it cannot pass the mesh",
+            detail="The gate has no element to score, so it cannot pass the mesh.",
         )
 
     def located(element: int) -> str:
@@ -363,8 +363,8 @@ def _gate(
                 gate=name,
                 quantity=f"{value:.6g}, at or below the floor of {floor:g}",
                 location=located(worst),
-                detail=f"the gate requires minimum element quality above {floor:g} on both SICN "
-                "and gamma (section 5.2.2); refine or re-mesh around that location",
+                detail=f"The gate requires minimum element quality above {floor:g} on both SICN "
+                "and gamma (section 5.2.2). Refine or re-mesh around that location.",
             )
     return report
 
@@ -388,6 +388,6 @@ def check_radii(data: MeshData, *, where: str = "this mesh") -> None:
         quantity=f"r = {float(radii[worst]):.6g} nm",
         location=f"vertex {worst} of {where}, (r, z) = "
         f"({float(data.vertices[worst, 0]):.6g}, {float(data.vertices[worst, 1]):.6g}) nm",
-        detail="nanopnp solves the half-plane r >= 0; a mesh mirrored about the axis integrates "
-        "to negative volume under the r weight (CON-01, NUM-01)",
+        detail="nanopnp solves the half-plane r >= 0. A mesh mirrored about the axis integrates "
+        "to negative volume under the r weight (CON-01, NUM-01).",
     )
