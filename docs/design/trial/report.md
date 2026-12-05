@@ -10,7 +10,7 @@ solve of the ClyA pore, and its cut line), `table`, `molecule` (Mol*), `outline`
 points dragged) and `volume` (vtk.js). The source was `spikes/wp8.01/`; [the interface it handed a
 plugin](plugin-interface.md) stays.
 
-**Fifteen marks pass, C2 misses, K4 passes on the routes used and K8 waits for your verdict.** The map's pan
+**Fourteen marks pass, C2 misses, K4 misses on `mesh3d` alone (your ruling, [REV-8.01-2](../../project/review/REV-8.01-2.md)) and K8 waits for your verdict.** The map's pan
 holds a frame within 30 ms on the raster on both machines; its zoom does not, through plotly.js's own redraw
 after each wheel step.
 
@@ -34,7 +34,7 @@ again there, and the table gives `804dba0`'s. The phase's close runs every mark 
 | K1 The audit tool | 0 of 12 runs with an axe-core 4.14.1 violation of a WCAG 2.0 to 2.2 A or AA rule, six states in each theme, at `f50b49d`; the seventh state, a refused plugin listed, 0 of 2 at `804dba0` and again with the renders | Container | Pass |
 | K2 The project's measures | 0 of 24 runs with a text under 4.5:1, a control, ring or colour bar under 3:1 or a target under 24 px, six states in each theme and density, at `f50b49d`; the seventh 0 of 4 at `804dba0` | Container | Pass |
 | K3 Keyboard alone | 17 of 17 actions in each theme, keys alone, each with a visible ring on the topmost element; Tab and Shift+Tab, 200 presses each, reach the six regions, at `f50b49d` | Container | Pass |
-| K4 The criteria | WCAG 2.2's 55 A and AA criteria: 37 pass, 1 fails, 17 not applicable ([the walk](criteria.md), its third at `f50b49d`). The fail is 1.4.5, Plotly's gl3d tick numbers drawn in the canvas on the `mesh3d` route alone, kept as you chose | Container | Pass on the routes used; fails on `mesh3d` |
+| K4 The criteria | WCAG 2.2's 55 A and AA criteria: 37 pass, 1 fails, 17 not applicable ([the walk](criteria.md), its third at `f50b49d`). The fail is 1.4.5, Plotly's gl3d tick numbers drawn in the canvas on the `mesh3d` route alone, kept as you chose | Container | Misses by its text on `mesh3d`, which every map offers; whether a route no mark chose is outside K4 is the author's ruling (REV-8.01-2) |
 | K5 A state per tab | Two pages keep `trial`'s potential and `coarse`'s Na⁺ over a reload; 0 requests in 10 s idle; both trees turn solved within 2 s of the finish | Container | Pass |
 | K6 The workspace | Three groups, a tab moved, a separator moved 64 px; after a reload each group's box within 0 px of before | Container | Pass |
 | K7 Response | A typed cut to its redrawn line on `heatmap`: 100 ms median, 126.6 ms p95, 0 lost, over 20 timed cuts | Container | Pass |

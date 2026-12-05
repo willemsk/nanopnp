@@ -86,7 +86,7 @@ unmerged from Phase 7's stream.
 
 | Package | Live |
 |---|---|
-| [WP8.01](wp8.01-the-kits-trial.md), the kit's trial (QR-16; BC13; REV-284, REV-287; RUL-P8.1-3 to RUL-P8.1-6; RUL-P8.2-9 to RUL-P8.2-13; RUL-8.01-1, RUL-8.01-2), 5 December 2026 | [The report](../../design/trial/report.md): fifteen marks pass, C2 misses on the zoom (RUL-P8.2-12: WP8.02 and WB-57), K4 passes on the routes used, K8 is the author's verdict. Item 12 runs at the ship, after it. The measures stay in `.claude/scripts/gui/`; [the plugin interface](../../design/trial/plugin-interface.md) as built. A frozen page for the author is named within the artifact host's limits (REV-8.01-1) |
+| [WP8.01](wp8.01-the-kits-trial.md), the kit's trial (QR-16; BC13; REV-284, REV-287; RUL-P8.1-3 to RUL-P8.1-6; RUL-P8.2-9 to RUL-P8.2-13; RUL-8.01-1, RUL-8.01-2), 5 December 2026 | [The report](../../design/trial/report.md): fourteen marks pass, C2 misses on the zoom (RUL-P8.2-12: WP8.02 and WB-57), K4 misses by its text on `mesh3d` alone (REV-8.01-2), K8 is the author's verdict. Item 12 runs at the ship, after it. The measures stay in `.claude/scripts/gui/`; [the plugin interface](../../design/trial/plugin-interface.md) as built. A frozen page for the author is named within the artifact host's limits (REV-8.01-1) |
 
 ### WP8.02 — The alternative, measured (provisional; on a miss alone; RUL-P8.2-12)
 
