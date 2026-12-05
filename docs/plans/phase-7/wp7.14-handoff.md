@@ -1,49 +1,36 @@
 # WP7.14 hand-off
 
-**Step.** Implement, after the join (item 12); items 13 and 14 are next.
+**Step.** Implement, finished: items 13 and 14 built, the records written and the PR opened. The ship is next.
 
 **Done.**
 
-- `e0562c6`, `a9d264a`, `d22a499`, `675d677`: lane A's items 4 to 7, cherry-picked from `84cf021`, `a5d2f5e`,
-  `86c7531`, `dc34ac7`.
-- `4390612`, `9fb8456`, `8d695a5`, `cf61499`: lane B's items 8 to 11, cherry-picked from `ac90fd9`, `b4051ad`,
-  `b8d1699`, `9ef4e7d`.
-- `3cd413d` docs: join lanes A and B (WP7.14 item 12). It starts `changelog.d/wp7.14.md` with the lanes' notes.
-- this note's commit, docs: WP7.14 hand-off, join.
+- `7e91670` test: every message of the package holds the counted style rules (WP7.14 item 13); `3e55933` its tick.
+- `139afcb` docs: the records of the reworded messages (WP7.14 item 14); `024ae4b` its tick.
+- `cef448b` docs: WP7.14 delivered (both Status lines, the phase plan's row, `current.md`).
+- this note's commit, docs: WP7.14 hand-off, implement.
 
 **Measured.**
 
-- `text_findings(Path('src/nanopnp')).violations` on the joined tree: 11, all in `io/expressions.py:_admit`, under
-  the two `capital` and `stop` rows that item 13 adds. Before the lanes: 1,981.
-- Lanes, from the base's commit at 08:32 to each lane's last commit: A 35 minutes, B 39 minutes. The plan
-  estimated A at 217 and B at 228 minutes. The join took about 10 minutes.
-- On the joined tree, `-n 4`: Tier 1 gave 1,974 passed and 146 skipped in 141 s. The changed Tier 2 files
-  `test_axis_quadrature.py`, `test_clamp_logging.py` and `test_examples_06_pdb_to_mesh.py` gave 17 passed in 108 s.
+- `text_findings(Path('src/nanopnp'))`: 0 violations and 0 stale rows with `STYLE_EXEMPT`'s two rows; 11 without them;
+  1,981 before the lanes.
+- `uv run pytest tests/tier1/test_error_base.py`: 8 passed in 5 s.
+- `uv run just docs`: green, built in 10 s, on the tree after item 14.
+- Implement, this helper: no `usage.py` (a helper skips it); the earlier lines are in the PR's **Measured**.
 
 **Decided.**
 
-- The cherry-picks had no conflict. Lane A wrote `tests/tier2/test_examples_06_pdb_to_mesh.py`, which is outside
-  the lanes' table, to follow the orientation gate's new words.
-- Neither lane needs a `STYLE_EXEMPT` row. Item 13's rows are item 2's two rows alone.
-- Points for the ship's review:
-  - The raises of `ContourGateError`, `RegionGateError`, `ChargeFieldError` and `WallSizeGateError` now pass
-    their arguments by keyword. No class, signature or field moved.
-  - `geometry/shapes.py:wall_of`'s `refused()` takes a full-sentence reason.
-  - `solve/state.py:wall_distance_remedy` returns a capitalised sentence. `numerics/linear.py`'s `_REJECTED`
-    reasons end with a full stop.
-  - `post/qoi.py`'s route-disagreement refusal moves the opposite-sign hint to the middle, so that the bracket
-    `(NUM-23, RSK-03)` closes the last sentence.
-  - `io/switches.py`'s `why` fragments, which `physics/coupled_model.py` joins as sentences, use a clause code
-    as a word, for example "PHY-07's density continuity". The checker does not read them. The review judges them
-    under D2, or item 14 rewords them.
-  - Stored texts stay as they were: `structure/cavity.py`'s `straightness_warning` and `joggle_warning`, and
-    each `note` and `notes` text.
-- Both lanes' worktrees and branches are removed.
+- `STYLE_EXEMPT` holds `io/expressions.py:_admit: capital` and `: stop`, one reason, `_REFUSE_FRAGMENT`: each
+  raise passes `refuse()` the middle of a sentence that `refuse()` opens and closes.
+- FR-35's NOTE drops its pointer to REV-254 and says the workbench's own words follow with Phase 8's polish pass,
+  its four citations kept.
+- REV-254's `ruling:` now names WP7.14; REV-269 gains a **Joined** line for the suites' words REV-254 left.
+- The changelog note gains three **Changed** rows: the whole-sentence rule with "read the exit status and the
+  class", `EXIT_MEANINGS`, and the extension-interface refusal (item 2's).
+- The join's points for the ship's review stand as the join's note gave them: keyword arguments of the four gate
+  errors' raises, `wall_of`'s `refused()`, `wall_distance_remedy`, `_REJECTED`, `post/qoi.py`'s route refusal,
+  and `io/switches.py`'s `why` fragments, which the checker does not read (D2, the review's).
 
 **Open.** None.
 
-**Next.** Build item 13 by the plan's *Items 13 and 14*. Add `STYLE_EXEMPT`'s two rows to
-`src/nanopnp/validation/errors.py`. Add `test_ver88_every_message_of_the_package_holds_the_counted_rules` to
-`tests/tier1/test_error_base.py`, then run `uv run pytest tests/tier1/test_error_base.py`. Commit, then build
-item 14 and finish `changelog.d/wp7.14.md` with item 2's notes. Then go on as `np-implement/wp.md` says after
-the last item.
+**Next.** Run `/np-ship wp 7.14`: read `.claude/skills/np-ship/SKILL.md` and its `wp.md`, from §0, on the PR named
+in the hand-back; the review hands back `REVIEW`.
