@@ -138,7 +138,7 @@ def check_wall_size(statistics: WallStatistics) -> None:
         raise WallSizeGateError(
             criterion="mean wall segment length",
             measured=(
-                f"{statistics.mean_ratio * target:.5f} nm, {statistics.mean_ratio:.3f} x the target"
+                f"{statistics.mean_ratio * target:.5f} nm, {statistics.mean_ratio:.3f} x target"
             ),
             threshold=f"at most {WALL_MEAN_BOUND} x the {target:.5f} nm target",
             where=where,
@@ -147,7 +147,7 @@ def check_wall_size(statistics: WallStatistics) -> None:
         raise WallSizeGateError(
             criterion="longest wall segment",
             measured=(
-                f"{statistics.max_ratio * target:.5f} nm, {statistics.max_ratio:.3f} x the target"
+                f"{statistics.max_ratio * target:.5f} nm, {statistics.max_ratio:.3f} x target"
             ),
             threshold=f"at most {WALL_MAX_BOUND} x the {target:.5f} nm target",
             where=where,

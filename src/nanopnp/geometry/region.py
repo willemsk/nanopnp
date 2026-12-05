@@ -326,8 +326,8 @@ def lumen_interval(points: np.ndarray, z_nm: float, *, centre_z_nm: float) -> tu
             criterion="bilayer plane crossings",
             measured=f"{len(crossings)} crossings of z = {z_nm:+.4f} nm",
             threshold="at least 2",
-            where=f"the profile over z = [{lower:.4f}, {upper:.4f}] nm at "
-            f"geometry.membrane.centre_z_nm = {centre_z_nm:g} nm",
+            where=f"the profile over z = [{lower:.4f}, {upper:.4f}] nm. It is in the model frame, "
+            f"at geometry.membrane.centre_z_nm = {centre_z_nm:g} nm",
             case_paths=("geometry.membrane.centre_z_nm",),
         )
     import numpy as np
