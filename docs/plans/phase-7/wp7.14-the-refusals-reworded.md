@@ -1,38 +1,59 @@
 # WP7.14 — The refusals reworded
 
-**Status: planned, not started; a draft, its three marked decisions with the author.**
-Drafted on 5 December 2026, on `747058a`, under `/np-carry`, by Fable 5.2 at high effort. It inherits WP7.02's
-error base, its fields and VER-88's reader, and WP5.18's reworded texts of `pipeline/`, `io/` and the project.
+**Status: planned, not started.**
+Planned on 5 December 2026, on `747058a`, under `/np-carry`: drafted by Fable 5.2 at high effort, finished on the
+author's rulings by Opus 5.5 at high effort. It inherits WP7.02's error base, its fields and VER-88's reader, and
+WP5.18's reworded texts of `pipeline/`, `io/` and the project.
 
 A package of [Phase 7's plan](phase-7-library-foundations.md). `SPECIFICATION.md` governs; the identifiers here
 are pointers, and where this plan and the specification disagree, the plan is wrong.
 
-*Draft: the In brief, the implementation details, the work items, the verification rows and the amendments are
-written on the author's rulings.*
+## In brief
+
+**What changes.** Every message the program gives outside the workbench is rewritten in short, plain sentences:
+what is wrong, with the value and where it is; the rule behind it; and what to do. This holds for refusals of a
+case, the numerical checks, the warnings, the comparison and benchmark tools, and the command line's own messages
+and help. Today about 1,100 messages are long chains of clauses, and most help lines are fragments. A message
+keeps the code of the rule behind it, in brackets at the end of a sentence. From now on a check on every push
+counts sentence length, chained clauses, vague verbs, and the capital and full stop of each message, and fails a
+change that adds a message outside them. No result, exit status or stored file moves.
+
+**Cost.** One carried session, about seven agent hours with the build in two parallel halves, ten without; your
+touches are the three answers given, this plan's merge and the package's merge.
+
+**What could go wrong.** A script that reads the words of a message breaks: the change notes say so, and the
+exit statuses and error kinds it can read stay. A rewording could lose the value or the remedy: the review
+reads each group against the old text. A test could be loosened to pass: none is, and the review checks each
+changed pattern.
+
+**Your call.** You chose the help text too, codes kept in brackets, and the check on every push. Now: this plan's
+merge.
 
 ## Execution brief
 
-**Scope.** The words of every refusal, gate diagnostic and warning the library and the command line give, in the
-plain style of FR-35's NOTE, each keeping its rule, its value, its place and its remedy. No class, exit code,
-field, stored text, key or number moves; the tests that read a text follow its new words, none loosened.
+**Scope.** The words of every refusal, gate diagnostic and warning the library, its tools and the command line
+give, and the command line's help text, in the plain style of FR-35's NOTE, each keeping its rule, its value, its
+place and its remedy; VER-88 (e) holds the counted rules. No class, exit code, field, stored text, key or number
+moves; the tests that read a text follow its new words, none loosened.
 
 **Dependencies.** WP7.02, merged; WP7.13, merged at `747058a`. No other stream is open.
 
 **Pointers.** FR-35 and its NOTE; QR-12 and its two NOTEs; IF-02's exit-code NOTE; VER-88; VER-70; VER-45; VER-62;
-§7.1; §8.2.13 N1; §8.2.50 AZ3; §8.2.67 BQ1; WB-42; REV-254; REV-269; RUL-p722-1 to RUL-p722-3.
+§7.1; §8.2.13 N1; §8.2.50 AZ3; §8.2.67 BQ1; WB-42; REV-254; REV-269; RUL-7.14-1 to RUL-7.14-3; RUL-p722-1 to
+RUL-p722-3.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. What is reworded | Every text a `raise` of the package gives outside `gui/`, where it is built: at the raise, in an error class's own template, in a helper, in a Pydantic validator. The `validation/` tools are among them. With them the command line's own refusals (`parser.error`, `_refuse`, `ArgumentTypeError`, the two lines of `main`) and each warning or error a stage logs. Not reworded: `--help`'s descriptions and the exit codes' meanings, which are reference text; progress lines; a raise listed in `BUILTIN_RAISES`; another library's words quoted in ours; `gui/` | The phase entry names "the stages' diagnostics and the command line's messages"; REV-254 lists nine subpackages and §8.2.46 AV1 five more, `validation/` in neither. **The author's** (question 1; the recommendation is this row). The log lines and the exclusions decided by the plan |
-| D2. The style | A text is whole sentences in this order: what is wrong, with the value at its case path or the gate, its quantity, its value, its limit and its place; the rule, in a sentence or two; the remedy last, an imperative that names a setting the run reads, a file or a command, and none where the code knows none. **Counted:** no sentence over 25 words, a formatted value counting as one; no semicolon between clauses; none of *may*, *might*, *should*, *shall*, *could*, *would*; a full stop at the end, or a formatted value; a capital at the start, or a name as the case, a file or a command writes it. **Judged:** an instruction of at most 20 words; one topic to a sentence; the active voice; the simple tenses; *must* and *can*; no noun cluster over three words | FR-35's NOTE; QR-12 and its NOTE on the remedy; the form WP5.18's item 9 gave `pipeline/checks.py`. Decided by the plan |
-| D3. A clause's identifier in a text | Kept, after its words: an identifier or a section number stands in brackets at the end of the sentence it supports, `(PHY-18)`, `(section 5.3.1)`, and is never a word of the sentence | FR-35 asks a refusal to name its rule, and does not say by its words or by its number. **The author's** (question 2; the recommendation is this row) |
-| D4. The check | VER-88 gains (e): `validation/errors.py` reads the literal text of each raise of D1, of each error class's template and of each `parser.error` and `_refuse` call, and fails on a break of a counted rule of D2, at its file and line; a text that must break one is a row of a table with its reason, a stale row failing. `gui/` is left out by one constant, which Phase 8's polish pass removes. The judged rules stay the review's | §8.2.67 BQ1 holds a rule in the repository where a check can; §8.2.13 N1 took the tests of a message's wording out, and the phase entry gives this package no new identifier. **The author's** (question 3; the recommendation is this row) |
-| D5. What does not move | Each raise keeps its class, its exit code, its `case_paths` and its `file`, and a gate class its fields. A text an artefact, a record or a plan stores stays as it is: its hash moves with its words. A test that reads a text follows the new words, its pattern as narrow as before; none is deleted or loosened. No run is solved again, and VER-62 holds | §8.2.50 AZ3: the words alone; the phase's verification row. Decided by the plan |
-| D6. A reader of a sentence | None is left in the library. `post/fields.py:_carried` tells a vector's refusal by its class, a subclass of `UnknownNameError` that `_held` raises. `io/case.py:_problem_lines` keeps its layout, one `  <path>: <words>` line a problem, which `io/models.py:_located` reads; Pydantic's own words in it stay | REV-254's cause, a place read back out of a sentence. Decided by the plan |
-| D7. The records | FR-35's NOTE says which texts follow the style and which wait; VER-88's row and Appendix A's FR-35 row; REV-254 `fixed`, the suites' words being REV-269's; `changelog.d/wp7.14.md`, for a script that reads a refusal's words | Outside the test scope (§8.2.13 N1). Decided by the plan |
-| D8. Lanes | Lanes A and B after two serial items, the check's reader and the texts of `core/`, `io/` and `pipeline/`; joined A then B. A: `structure/`, `density/`, `symmetry/`, `geometry/`, `plot/`, `charge/`, `materials/`, `validation/`. B: `mesh/`, `numerics/`, `physics/`, `solve/`, `post/`, `sweep/`, `api/`, `cli/`. Serial about 580 minutes, lanes about 400. Balanced again where question 1 takes `validation/` out | No test file reads a text of both lanes (Grounding). Ruled by the author, "Lanes where they pay" (RUL-p722-1), and decided by the plan |
+| D1. What is reworded | Every text a `raise` gives outside `gui/`, where it is built: at the raise, in an error class's template, in a helper, in a Pydantic validator; the `validation/` tools' among them. The command line's refusals (`parser.error`, `_refuse`, `ArgumentTypeError`, `main`'s two lines), each warning or error a stage logs, `cli/`'s `help=` and `description=` strings and `EXIT_MEANINGS`, as whole sentences. Not reworded: progress lines; a raise of `BUILTIN_RAISES`; another library's words; a stored text (D5); `gui/` | The phase entry; REV-254. Ruled by the author (RUL-7.14-1) |
+| D2. The style | Whole sentences in this order: what is wrong, with the value at its case path or the gate, its quantity, value, limit and place; the rule in a sentence or two; the remedy last, an imperative naming a setting the run reads, a file or a command, none where the code knows none. VER-88 (e)'s counted rules, then the judged ones of FR-35's NOTE, which review holds. The exact rules are *Implementation details*, item 1 | FR-35's NOTE; QR-12's NOTE on the remedy; WP5.18's `pipeline/checks.py` order. Decided by the plan |
+| D3. A clause's identifier | The rule in words, then its identifier or section number in a bracket that ends the sentence, `(PHY-18).`, never a word of it | Ruled by the author (RUL-7.14-2) |
+| D4. The check | VER-88 (e): `validation/errors.py:text_findings` reads each text of D1 the syntax trees hold literally and fails on a counted break at its file and line. `STYLE_EXEMPT` lists a text that must break one, with its reason, a stale row failing; `STYLE_LEFT_OUT` leaves `gui/` out until Phase 8's polish pass. A text a helper returns is review's | §8.2.67 BQ1. Ruled by the author (RUL-7.14-3) |
+| D5. What does not move | Each raise keeps its class, exit code, `case_paths` and `file`; a gate class its fields. A text an artefact, a record or a plan stores stays: its hash moves with its words. A test that reads a text follows the new words, its pattern as narrow; none is deleted or loosened. No run is solved again; VER-62 holds | §8.2.50 AZ3; the phase's verification row. Decided by the plan |
+| D6. A reader of a sentence | None left in the library. `post/fields.py:_carried` tells a vector's refusal by a new subclass of `UnknownNameError`, `VectorFieldError`, that `_held` raises. `io/case.py:_problem_lines` keeps its layout, which `io/models.py:_located` reads; Pydantic's words in it stay | REV-254's cause. Decided by the plan |
+| D7. The records | FR-35's NOTE says the texts follow it but the workbench's; REV-254 `fixed`, the suites' words REV-269's; `changelog.d/wp7.14.md` under **Changed**, for a script that reads a message's words or the help text | §8.2.13 N1. Decided by the plan |
+| D8. Lanes | Lanes A (items 4 to 7) and B (items 8 to 11) after items 1 and 2, joined A then B. A: `structure/`, `density/`, `symmetry/`, `geometry/`, `plot/`, `sweep/`, `charge/`, `materials/`, `validation/`. B: `mesh/`, `numerics/`, `physics/`, `solve/`, `post/`, `api/`, `cli/` | Serial about 630 minutes, lanes about 420 (*Implementation details*); every point of *Can it be split* holds (Grounding D8). Ruled by the author (RUL-p722-1) and decided by the plan |
 
 ### Grounding
 
@@ -63,6 +84,12 @@ Tier 1 that recorded, for each test file, the module that raised each error. The
   `cli/__init__.py:main` prints `nanopnp <command>: <error>` and, on exit 1, `unexpected <Class>; re-run with
   --traceback`. 145 `help=` strings, which `cli/reference.py` renders into the generated command reference
   (VER-45), and `core/errors.py:EXIT_MEANINGS` are fragments, not sentences.
+- *Added at the finish.* `cli/` holds 144 literal `help=` strings and one built in `cli/running.py`, and 8 literal
+  `description=` strings of its subcommands and one built in `cli/parser.py`: 144 end without a full stop, 143
+  start in lower case, 25 hold a semicolon. `cli/reference.py:render_cli_reference` renders them and
+  `render_exit_codes` renders `EXIT_MEANINGS` into `docs/_generated/`, which git ignores; no test reads their words,
+  `tests/tier1/test_cli.py` running `--help` for its exit alone. `cli/common.py:_refuse(args, message)` calls
+  `args.parser.error(message)`. The 25 log calls pass lazy `%s` arguments.
 - 25 calls log a warning or an error outside `gui/`; `tests/tier2/test_clamp_logging.py` reads the words of
   `materials/electrolyte.py`'s.
 - Stored texts: `structure/cavity.py:straightness_warning` and `joggle_warning` go into the structure
@@ -130,10 +157,128 @@ Tier 1 that recorded, for each test file, the module that raised each error. The
   in the standard error of `geometry/region.py`'s refusal of a structure's region, and `"SICN"` or `"gamma"` in
   `mesh/quality.py`'s: it is lane B's, and lane A's text keeps the word `structure`.
 - Tier 2's readers above fall in one lane each, or in a lane and the serial item.
+- *Added at the finish.* `sweep/` is in no pair above; its 41 raises move to lane A, against the `cli/` help text
+  in lane B. `validation/errors.py` is lane A's file, item 7's; a row of its exemption table is written at item 13.
 - A lane reads about 7,500 lines of functions that raise, in 54 files (A) and 70 (B). The commit hook's Tier 1
   takes about 2.5 minutes alone.
+
+### Implementation details
+
+**Item 1, the reader.** In `validation/errors.py`, `text_findings(root=None, sources=None, *, exempt=None) ->
+RaiseFindings`, beside `case_path_findings`, on `_index_of` and `_raises`; `exempt` defaults to `STYLE_EXEMPT`.
+Outside `STYLE_LEFT_OUT = ("gui/",)` it reads:
+
+- a `raise` of a call, its first positional argument;
+- in a package error class's `__init__`, the first argument of `super().__init__`;
+- `<x>.error(...)`'s first argument and `_refuse(...)`'s second;
+- a call of an attribute `warning`, `error`, `exception` or `critical`, and `warnings.warn`, its first argument;
+- in a module under `cli/`, each `help=` and `description=` keyword;
+- each value of `EXIT_MEANINGS`.
+
+An argument is read where it is a string constant, an f-string or a `+` of them; otherwise it is not read. A
+formatted value, `%s` and `%(name)s` become the token `{}`, one word. A text splits into lines at `\n`; a line
+into sentences after `.`, `?` or `!` followed by a space or the line's end; words split on white space. Each
+finding's `what` starts with its rule:
+
+- `length`: a sentence over 25 words;
+- `semicolon`: a `;` in the literal text;
+- `modal`: a word `may`, `might`, `should`, `shall`, `could` or `would`, in any case;
+- `capital`: a first word that does not start upper-case, is not `{}` and holds none of `._/-`, `` ` ``, a digit
+  or `nanopnp`;
+- `stop`: a text whose last character is not `.` and whose last word is not `{}`;
+- `code`: `(FR|QR|CON|PHY|NUM|VER|VAL|IF|WB|ADR|RSK|OPN|REV)-\d+`, `section \d` or `§` outside a bracket closed
+  directly before the sentence's `.` or the text's end.
+
+`STYLE_EXEMPT: dict[str, str]` is keyed `<path>:<function>: <rule>`, as `BUILTIN_RAISES`; a row matching no
+finding is stale. In `tests/tier1/test_error_base.py`, extend the synthetic `SOURCES` with `cli/commands.py` and
+`texts.py`: one breaking text per rule and per reading site, one text that passes each rule, a listed break and a
+stale row.
+
+**Each group (items 2, 4 to 11).**
+
+1. List its texts:
+   `uv run python -c "from pathlib import Path; from nanopnp.validation.errors import text_findings as t;
+   [print(f) for f in t(Path('src/nanopnp')).violations if f.path.startswith(('<pkg>/', ...))]"`.
+2. Reword each at its builder, by D2 and D3, the helpers and templates of Grounding D1 among them. Keep the value,
+   the case path as the case writes it, the gate's quantity, limit and place, and the remedy. Pass `case_paths` where
+   a remedy now names a case path (VER-88 (d)).
+3. Commit; the hook's Tier 1 names each failing test. Rewrite its `match=` or assertion to the new words, as
+   narrow, never deleting one.
+4. Grep `tests/tier2` to `tests/tier4` and `tests/tier1/test_gui_screens.py`, which no commit runs, for each old
+   phrase, and follow it.
+5. A break a text must keep: name `<key>: <reason>` in the item's commit body and, in a lane, its reply, for
+   item 13.
+
+Item 2 also rewords `EXIT_MEANINGS` and `docs/guide/extensions.md`'s quoted refusal. Item 10 adds
+`VectorFieldError(UnknownNameError)` to `post/fields.py`, with a docstring and no exit code of its own; `_held`
+raises it and `_carried` catches it by class. Item 11 rewords `cli/__init__.py:main`'s two lines and each `help=`
+and `description=` as a sentence (`The lumen radius, in nm. The default is %(default)s.`). Item 5 keeps the word
+`structure` in `geometry/region.py`'s refusal, which `tests/tier1/test_cli.py` reads.
+
+**Lanes.**
+
+| Lane | Items | Writes | Tests |
+|---|---|---|---|
+| A | 4 to 7 | `src/nanopnp/` `structure/`, `density/`, `symmetry/`, `geometry/`, `plot/`, `sweep/`, `charge/`, `materials/`, `validation/`; the test files reading their texts; `tests/tier2/test_mms.py`, `tests/tier2/test_clamp_logging.py` | the commit hook's Tier 1 |
+| B | 8 to 11 | `src/nanopnp/` `mesh/`, `numerics/`, `physics/`, `solve/`, `post/`, `api/`, `cli/`; the test files reading their texts, `tests/tier1/test_cli.py` among them; `tests/tier2/test_reproducibility.py`, `test_stabilised_mode.py`, `test_axis_quadrature.py`, `test_coupled_gates.py`, `test_sweep.py` | the commit hook's Tier 1 |
+
+Minutes: item 1 50, item 2 45, lane A 217 and B 228, each with four commit gates at 4 alone or 7 beside the other
+lane, items 13 and 14 55. Serial 627; lanes 150 + 256 + 15 = 421.
+
+**Items 13 and 14.** Add `test_ver88_every_message_of_the_package_holds_the_counted_rules`, as the three
+package tests: no violation, no stale row, each reason non-empty. Write the replies' rows into `STYLE_EXEMPT`.
+FR-35's NOTE: "REV-254 lists … polish pass" becomes "The workbench's own words follow it with Phase 8's polish
+pass", its citations kept. REV-254: `status: fixed`, a line naming WP7.14. REV-269: the suites' words of REV-254,
+a line. `changelog.d/wp7.14.md`, **Changed**: the words of messages and help moved; read the exit status and the
+class.
+
+### Work items
+
+- [ ] 1. `validation/errors.py`, `tests/tier1/test_error_base.py`: `text_findings`, `STYLE_EXEMPT`,
+  `STYLE_LEFT_OUT` and the synthetic cases (D2, D4); done when `tests/tier1/test_error_base.py` passes.
+  **Executor:** main
+- [ ] 2. `src/nanopnp/core/`, `io/`, `pipeline/`, `docs/guide/extensions.md` and their tests (D1 to D3, D5);
+  done when `text_findings` lists nothing on them but item 13's rows, and the commit hook's Tier 1,
+  `tests/tier1/test_error_base.py` among it, passes.
+  **Executor:** main
+- [ ] 3. Compaction checkpoint. **Executor:** main
+- [ ] 4. `structure/`, `density/`, `symmetry/` and their tests (D1 to D3, D5); done as item 2. **Executor:**
+  np-builder, lane A
+- [ ] 5. `geometry/`, `plot/`, `sweep/` and their tests (D1 to D3, D5); done as item 2. **Executor:** np-builder,
+  lane A
+- [ ] 6. `charge/`, `materials/` and their tests, `tests/tier2/test_clamp_logging.py` (D1 to D3, D5); done as
+  item 2. **Executor:** np-builder, lane A
+- [ ] 7. `validation/` and its tests, `tests/tier2/test_mms.py` (D1 to D3, D5); done as item 2. **Executor:**
+  np-builder, lane A
+- [ ] 8. `mesh/`, `numerics/` and their tests, two Tier 2 files of the lanes' table (D1 to D3, D5); done as item 2.
+  **Executor:** np-builder, lane B
+- [ ] 9. `physics/`, `solve/` and their tests, `tests/tier2/test_stabilised_mode.py` (D1 to D3, D5); done as
+  item 2. **Executor:** np-builder, lane B
+- [ ] 10. `post/` and its tests, `VectorFieldError` (D1 to D3, D5, D6); done as item 2. **Executor:**
+  np-builder, lane B
+- [ ] 11. `api/`, `cli/` and their tests, the help text, `tests/tier2/test_reproducibility.py` and
+  `test_sweep.py` (D1 to D3, D5); done as item 2. **Executor:** np-builder, lane B
+- [ ] 12. Join lanes A and B (D8); done when both lanes' commits are on the branch and it lands. **Executor:**
+  main
+- [ ] 13. `validation/errors.py`, `tests/tier1/test_error_base.py`: `STYLE_EXEMPT`'s rows and (e) on
+  `src/nanopnp` (D4); done when `tests/tier1/test_error_base.py` passes and the land's push gate passes.
+  **Executor:** main
+- [ ] 14. FR-35's NOTE, REV-254, REV-269, `changelog.d/wp7.14.md` (D7); done when the code and review say so.
+  **Executor:** main
+
+### Verification
+
+| Test file | Tier | Identifiers | Oracle | Tolerance and its source |
+|---|---|---|---|---|
+| `tests/tier1/test_error_base.py` | 1 | VER-88 (e) | `text_findings` on the synthetic package: one assertion per rule (`length`, `semicolon`, `modal`, `capital`, `stop`, `code`) at its file, function and line; one per reading site (raise, template, `parser.error`, `_refuse`, a log call, `help=`, `EXIT_MEANINGS`); a passing text found by none; a listed break passes and a stale row is found. On `src/nanopnp`: no violation, no stale row, each reason non-empty. `uv run pytest tests/tier1/test_error_base.py` | Exact (RUL-7.14-3) |
+| Each test that reads a text | 1, 2 | VER-62 among them | The new words, each pattern as narrow as before; no number moves. The land's push gate | Unchanged (D5) |
 
 ### Out of scope
 
 - The workbench's own words, `gui/`: Phase 8's polish pass (REV-269; §8.2.53 BC7).
 - A text an artefact, a record or a plan stores: it moves a hash, and no package is planned to move one.
+- The judged rules of D2, and a text a helper returns, which (e) does not read: the ship's review.
+
+### Open questions
+
+None.

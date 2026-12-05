@@ -170,9 +170,12 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.13](wp7.13-the-mesh-error-estimate.md), the mesh-error estimate (FR-46; NUM-32; VER-100; RUL-7.13-1, RUL-7.13-2; REV-286), 4 December 2026 | `nanopnp mesh-error` and the sweep's `mesh_error` report each quantity's order, bar and verdict, the value the case mesh's. The bar leaves out the mesher's grading, which `size_scale` does not scale (NUM-32's NOTE); a supplied mesh gets no estimate. REV-286 is `fixed`. No stored key moved |
 
-### WP7.14 — The refusals reworded (AZ3; REV-254)
+### WP7.14 — The refusals reworded (AZ3; REV-254; RUL-7.14-1 to RUL-7.14-3)
 
-The stages' diagnostics and the command line's messages in FR-35's plain style, on the base's fields.
+Every refusal, gate diagnostic and warning outside the workbench, the validation tools' among them, the command
+line's messages, its help text and the exit codes' meanings in FR-35's plain style, whole sentences on the base's
+fields; a clause's code in brackets at the end of its sentence. VER-88 (e) counts the style's countable rules on
+every push.
 
 ### WP7.15 — The continuation trial (BC24; REV-283)
 
@@ -234,7 +237,8 @@ uv run just docs
 | WP7.11 | 1, 2 | VER-96, a completed run's export read back against its fields file and case file, a third-order field held exactly, and each ion's current into the wall against its closed form; VER-97, that current falling with the wall's mesh; NUM-16's floor in `tests/tier2/test_ladder.py` |
 | WP7.12 | 1, 2 | VER-98 and VER-99, two manufactured solutions (RUL-7.12-2, RUL-7.12-3); the ledger's comparison and its guard over the cases (FR-45; RUL-7.12-1) |
 | WP7.13 | 1, 2 | VER-100: the observed order and the bar on VER-14, VER-18 and an exact current built for it, and the order on VER-17's idealised pore through the case path (RUL-7.13-2); the estimate's arithmetic and the sweep's ladders in Tier 1 |
-| WP7.14, WP7.16 | none new | Reviewed; VER-62 |
+| WP7.14 | 1 | VER-88 (e), each message's counted rules on a synthetic package and on `src/nanopnp` (RUL-7.14-3); VER-62 |
+| WP7.16 | none new | Reviewed; VER-62 |
 | WP7.15 | 2 | VER-62's walks at the trial's marks |
 
 The push gate walks two of VER-62's seven; the other five and VER-80's seven carry `nightly` (BA14). WP7.01, WP7.09

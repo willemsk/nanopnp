@@ -4,7 +4,7 @@ The amended text of [the Phase 7 plan](phase-7-library-foundations.md), quoted a
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 4 December 2026 (RUL-7.13-1, RUL-7.13-2); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 5 December 2026 (RUL-7.14-1 to RUL-7.14-3); it states nothing that holds now.**
 
 ---
 
@@ -256,3 +256,17 @@ current is known exactly, found in this package, in place of VER-16, whose curre
 
 Its verification row read: `| WP7.13 | 2 | The observed order and the bar on VER-14, VER-16 and VER-18, and the
 order on VER-17's idealised pore, proposed (Appendix A's FR-46 row) |`.
+
+## Amended 5 December 2026 (RUL-7.14-1 to RUL-7.14-3)
+
+At WP7.14's plan the author ruled that every refusal and warning outside the workbench, the validation tools'
+among them, and the command line's help text are rewritten in whole sentences; that a message keeps a clause's
+code in brackets at the end of the sentence it supports; and that a check on every push, VER-88 (e), counts what
+can be counted ([the record](../../../specification/history/wp7.14-the-refusals-reworded.md)). The WP7.14 entry
+read:
+
+> ### WP7.14 — The refusals reworded (AZ3; REV-254)
+>
+> The stages' diagnostics and the command line's messages in FR-35's plain style, on the base's fields.
+
+Its verification row, shared with WP7.16, read: `| WP7.14, WP7.16 | none new | Reviewed; VER-62 |`.
