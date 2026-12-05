@@ -260,7 +260,7 @@ class.
   `test_sweep.py` (D1 to D3, D5); done as item 2. **Executor:** np-builder, lane B
 - [x] 12. Join lanes A and B (D8); done when both lanes' commits are on the branch and it lands. **Executor:**
   main
-- [ ] 13. `validation/errors.py`, `tests/tier1/test_error_base.py`: `STYLE_EXEMPT`'s rows and (e) on
+- [x] 13. `validation/errors.py`, `tests/tier1/test_error_base.py`: `STYLE_EXEMPT`'s rows and (e) on
   `src/nanopnp` (D4); done when `tests/tier1/test_error_base.py` passes and the land's push gate passes.
   **Executor:** main
 - [ ] 14. FR-35's NOTE, REV-254, REV-269, `changelog.d/wp7.14.md` (D7); done when the code and review say so.
