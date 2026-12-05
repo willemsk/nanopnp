@@ -259,8 +259,79 @@ where the shipped ladder converged in item 3's records, the trial file deleted; 
   > (`WorkspaceInUseError`). Each leg now has its own store and workspace, and records its rungs before the
   > quantities. The second `RUN` climbed the protein pore's four corners again in 356 s, 4 passed. The tube's
   > records are the first run's, the protein pore's the second's; item 4 holds them.
-- [ ] 4. Mark 1 judged from the records: the corner table as this plan's Outcome; a review item for each corner
+- [x] 4. Mark 1 judged from the records: the corner table as this plan's Outcome; a review item for each corner
   NUM-18's ladder fails (D3, D6); done when the code and review say so. **Executor:** main
+
+  > **Outcome — mark 1 missed.** The trial's path is refused at the tube's two 5 M corners at −0.05 C/m², where
+  > NUM-18's ladder converges. Its last salt rung, `7-salt-5M`, on the classical model, passes the packing limit at
+  > the pore's mouths, Φ = 1.0006 at r = 2 nm, z = ±5.725 nm (PHY-05, PHY-06), and the log leg is refused on the
+  > same rung. At every other tube corner, and on the protein pore at 0.005 M, −200 mV, the `target` leg ends on the
+  > `build` leg's state: their quantities differ by at most 2.0 × 10⁻¹² relative. The log branch differs from the
+  > primitive climb by up to 2.5 × 10⁻⁴ at 0.005 M and 9.0 × 10⁻⁷ at 5 M. At −0.05 C/m² and 0.005 M it climbs the
+  > charge ramp at damping 0.2, where the primitive climb needs 0.08, in 132 iterations against 142.
+  >
+  > NUM-18's ladder fails three protein-pore corners, REV-7.15-1 to REV-7.15-3. At 5 M, ±200 mV, its last rung,
+  > `9-salt-5M`, is refused by the packing gate with the corrections on (Φ = 1.20 and 1.28 at r = 2.366 nm,
+  > z = −1.734 nm). There the trial's path is refused earlier, on `7-salt-0.5M` at +200 mV and on `7-salt-0.1581M`
+  > at −200 mV (Φ = 1.22 and 1.87 at r = 2.107 nm, z = 0.388 nm). At 0.005 M, +200 mV, both legs return and the
+  > quantities are refused: the routes differ by 2.175 × 10⁻³ against 10⁻³ (NUM-24, NUM-25). The cell Péclet
+  > diagnostic there reaches 2.45 for Cl⁻ in 108 fluid samples (NUM-12). Item 6 does not run (D6).
+  >
+  > Each run is in the reference environment, one thread per worker, stabilisation `none`, every correction on. The
+  > tube has 64,042 unknowns at 0.005 M, with a wall layer of 0.035 nm, and 81,970 at 5 M, with 0.027 nm. The
+  > protein pore runs example 07's mesh at `size_scale` 4: 6,059 elements at 0.005 M, wall 0.200 nm; 7,490 at 5 M,
+  > wall 0.109 nm, coarser than λ_D/5 = 0.027 nm (NUM-30). Seconds are wall time under `-n 4`. A refused leg
+  > records no rungs. Records: `<git dir>/trial/records`, logs `trial.log` and `trial-2wcd.log` beside them.
+  >
+  > | Pore | Corner | Leg | Rungs | Iterations | Smallest damping | Seconds | Route agreement | Largest difference from `build` |
+  > |---|---|---|---|---|---|---|---|---|
+  > | tube −0.02 | 0.005 M, −200 mV | `build` | 25 | 132 | 0.20 | 86 | 2.94e-8 | |
+  > | tube −0.02 | 0.005 M, −200 mV | `target` | 25 | 132 | 0.20 | 74 | 2.94e-8 | 5.30e-15 (I(Na⁺)) |
+  > | tube −0.02 | 0.005 M, −200 mV | `target-log` | 25 | 132 | 0.20 | 76 | 2.92e-8 | 7.04e-5 (I(Cl⁻)) |
+  > | tube −0.02 | 0.005 M, +200 mV | `build` | 25 | 131 | 0.20 | 83 | 2.96e-8 | |
+  > | tube −0.02 | 0.005 M, +200 mV | `target` | 25 | 131 | 0.20 | 71 | 2.96e-8 | 2.00e-12 (I(Cl⁻)) |
+  > | tube −0.02 | 0.005 M, +200 mV | `target-log` | 25 | 132 | 0.20 | 78 | 2.89e-8 | 8.06e-5 (I(Cl⁻)) |
+  > | tube −0.02 | 5 M, −200 mV | `build` | 25 | 132 | 0.20 | 116 | 7.98e-8 | |
+  > | tube −0.02 | 5 M, −200 mV | `target` | 25 | 134 | 0.20 | 103 | 7.98e-8 | 1.65e-15 (I(Na⁺)) |
+  > | tube −0.02 | 5 M, −200 mV | `target-log` | 25 | 134 | 0.20 | 106 | 7.82e-8 | 3.97e-7 (I(Na⁺)) |
+  > | tube −0.02 | 5 M, +200 mV | `build` | 25 | 132 | 0.20 | 114 | 1.10e-7 | |
+  > | tube −0.02 | 5 M, +200 mV | `target` | 25 | 134 | 0.20 | 102 | 1.10e-7 | 9.91e-16 (I(Na⁺)) |
+  > | tube −0.02 | 5 M, +200 mV | `target-log` | 25 | 134 | 0.20 | 109 | 1.09e-7 | 8.96e-7 (I(Na⁺)) |
+  > | tube −0.05 | 0.005 M, −200 mV | `build` | 25 | 142 | 0.08 | 89 | 2.85e-8 | |
+  > | tube −0.05 | 0.005 M, −200 mV | `target` | 25 | 142 | 0.08 | 77 | 2.85e-8 | 7.08e-15 (I(Na⁺)) |
+  > | tube −0.05 | 0.005 M, −200 mV | `target-log` | 25 | 132 | 0.20 | 78 | 3.86e-8 | 2.11e-4 (I(Cl⁻)) |
+  > | tube −0.05 | 0.005 M, +200 mV | `build` | 25 | 142 | 0.08 | 87 | 3.12e-8 | |
+  > | tube −0.05 | 0.005 M, +200 mV | `target` | 25 | 142 | 0.08 | 78 | 3.12e-8 | 1.95e-15 (Q_EOF) |
+  > | tube −0.05 | 0.005 M, +200 mV | `target-log` | 25 | 132 | 0.20 | 78 | 4.04e-8 | 2.52e-4 (I(Cl⁻)) |
+  > | tube −0.05 | 5 M, −200 mV | `build` | 25 | 146 | 0.08 | 130 | 5.96e-8 | |
+  > | tube −0.05 | 5 M, −200 mV | `target` | refused on `7-salt-5M` | | | | | packing gate, Φ = 1.00059 at r = 2 nm, z = −5.72473 nm |
+  > | tube −0.05 | 5 M, −200 mV | `target-log` | refused on `7-salt-5M` | | | | | packing gate, Φ = 1.0006 at r = 2 nm, z = −5.72473 nm |
+  > | tube −0.05 | 5 M, +200 mV | `build` | 25 | 146 | 0.08 | 125 | 3.97e-8 | |
+  > | tube −0.05 | 5 M, +200 mV | `target` | refused on `7-salt-5M` | | | | | packing gate, Φ = 1.00058 at r = 2 nm, z = 5.72621 nm |
+  > | tube −0.05 | 5 M, +200 mV | `target-log` | refused on `7-salt-5M` | | | | | packing gate, Φ = 1.00058 at r = 2 nm, z = 5.72621 nm |
+  > | 2wcd | 0.005 M, −200 mV | `build` | 25 | 149 | 0.08 | 86 | 2.86e-4 | |
+  > | 2wcd | 0.005 M, −200 mV | `target` | 25 | 149 | 0.08 | 80 | 2.86e-4 | 9.95e-15 (I(Na⁺)) |
+  > | 2wcd | 0.005 M, +200 mV | `build` | 25 | 148 | 0.08 | 87 | refused, 2.175e-3 | |
+  > | 2wcd | 0.005 M, +200 mV | `target` | 25 | 148 | 0.08 | 78 | refused, 2.175e-3 | none: no quantities |
+  > | 2wcd | 5 M, −200 mV | `build` | refused on `9-salt-5M` | | | | | packing gate, Φ = 1.27722 at r = 2.36621 nm, z = −1.73436 nm |
+  > | 2wcd | 5 M, −200 mV | `target` | refused on `7-salt-0.1581M` | | | | | packing gate, Φ = 1.86554 at r = 2.10654 nm, z = 0.38806 nm |
+  > | 2wcd | 5 M, +200 mV | `build` | refused on `9-salt-5M` | | | | | packing gate, Φ = 1.2042 at r = 2.36621 nm, z = −1.73436 nm |
+  > | 2wcd | 5 M, +200 mV | `target` | refused on `7-salt-0.5M` | | | | | packing gate, Φ = 1.22162 at r = 2.10654 nm, z = 0.38806 nm |
+  >
+  > The quantities of each `build` leg that returned them. The ion currents are I(Na⁺) = t·I and I(Cl⁻) = (1 − t)·I;
+  > the protein pore's quantities hold no `eof_m3_s`.
+  >
+  > | Pore | Corner | I (A) | t | G (S) | Q_EOF (m³/s) |
+  > |---|---|---|---|---|---|
+  > | tube −0.02 | 0.005 M, −200 mV | −1.9690e-11 | 0.99136 | 9.8449e-11 | −1.6442e-19 |
+  > | tube −0.02 | 0.005 M, +200 mV | 1.9693e-11 | 0.99136 | 9.8466e-11 | 1.6445e-19 |
+  > | tube −0.02 | 5 M, −200 mV | −3.3858e-9 | 0.36998 | 1.6929e-8 | −9.5176e-20 |
+  > | tube −0.02 | 5 M, +200 mV | 3.3858e-9 | 0.36998 | 1.6929e-8 | 9.5175e-20 |
+  > | tube −0.05 | 0.005 M, −200 mV | −2.8782e-11 | 0.99833 | 1.4391e-10 | −2.1022e-19 |
+  > | tube −0.05 | 0.005 M, +200 mV | 2.8789e-11 | 0.99833 | 1.4395e-10 | 2.1027e-19 |
+  > | tube −0.05 | 5 M, −200 mV | −3.3860e-9 | 0.39991 | 1.6930e-8 | −2.5300e-19 |
+  > | tube −0.05 | 5 M, +200 mV | 3.3860e-9 | 0.39990 | 1.6930e-8 | 2.5300e-19 |
+  > | 2wcd | 0.005 M, −200 mV | −3.0925e-11 | 0.65074 | 1.5462e-10 | none |
 - [ ] 5. Compaction checkpoint. **Executor:** main
 - [ ] 6. On mark 1's pass alone: the adoption's code in a worktree and the eight walk files before and after, a
   `RUN` (D4, D6); done when `before.log` passes and each walk has its record. **Executor:** main
