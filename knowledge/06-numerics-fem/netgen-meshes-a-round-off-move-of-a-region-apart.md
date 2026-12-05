@@ -1,7 +1,7 @@
 ---
 type: Numerics
 title: Netgen meshes a round-off move of a region apart, and the grid that holds it (WP7.01)
-description: Why one 2WCD walk deployed a different mesh on Linux than on Windows and macOS, how far a region moved between NumPy's SIMD levels, and what rounding stage 5's vertices to 1e-9 nm cures and does not, and why a walk pinned on one platform fails the release's full matrix until its other meshes are folded in.
+description: Why one 2WCD walk deployed a different mesh on Linux than on Windows and macOS, how far a region moved between NumPy's SIMD levels, and what rounding stage 5's vertices to 1e-9 nm cures and does not. A walk left with one recorded mesh fails on macOS and Windows until their meshes are folded in.
 tags:
 - numerics
 - meshing
@@ -68,21 +68,30 @@ the sum of the moves over the grid step, 5.1 × 10⁻¹² / 10⁻⁹ = 0.5 %, fo
 step: up to about one derivation in 200 still deploys a second mesh [verified][^grid-measure], which VER-62
 folds as it folds any other. A coarser grid lowers the chance in proportion, and moves the vertices further.
 
-### A walk pinned on one platform fails the release's full matrix
+### A walk left with one mesh fails on macOS and Windows
 
 A walk the golden holds on one mesh has no `moved_tolerance`: with no spread measured between meshes,
-VER-62 has no bound to hold an unseen mesh to, and refuses it by design, printing the record to fold. So a walk
-pinned on Linux alone passes every pull request's CI and fails each macOS and Windows leg of the release's
-full tier 1–2 the first time it runs there, until those platforms' meshes are folded in with
-`merge_number_stability.py`.
+VER-62 has no bound to hold an unseen mesh to, and refuses it by design, printing the record to fold
+[tested: tests/tier1/test_stability_golden.py::test_ver62_one_recorded_mesh_argues_no_mesh_moved_tolerance].
+A walk has one mesh when it is recorded new, or after a re-pin with `merge_number_stability.py --update`: every
+other mesh whose values lie more than 10⁻⁴ from the new pin would argue a tolerance above the 10⁻³ ceiling, and
+leaves [tested: tests/tier1/test_stability_golden.py::test_ver62_an_update_drops_an_older_mesh_that_would_argue_past_the_ceiling].
+Both are recorded in the reference environment, on Linux, where a pull request's CI runs alone. Where the walk's
+test runs on macOS and Windows, on the nightly run's Python 3.14 legs and the release's full tier 1–2, each leg
+fails until those platforms' meshes are folded in. A walk whose test skips outside the reference environment,
+as `tests/tier2/test_guard_numbers.py` does, does not.
 
-`2wcd-shell` was such a walk. Pinned on `linux-x86_64/X86_V3` alone (mesh `edd876d8d795`), it failed all six
-macOS and Windows full tier 1–2 legs of every `release.yml` run from 3 December 2026, so v0.8.0-alpha.9 to
-alpha.18 were tagged without a published release. macOS deployed mesh `20ad1749842c` and Windows `332e2243c403`,
-each the same on Python 3.12, 3.13 and 3.14; no other walk printed a record. Their quantities lie at most
-2.2 × 10⁻¹⁴ from the Linux pin, `q_mesh_e` at −60 e to 10⁻¹⁴, so the three meshes argue a moved tolerance of
-10 × 2.2 × 10⁻¹⁴, floored to the same-mesh tolerance 10⁻⁸ [verified][^shell-fold]. A walk added on Linux is
-folded on all three platforms before the release that first runs it.
+`2wcd-shell` was such a walk. Its four meshes were all recorded on Linux, at three SIMD levels, and macOS and
+Windows passed against the 5.5 × 10⁻⁴ their spread argued. WP7.09 re-pinned it on `linux-x86_64/X86_V3`
+(`b262fb29`, RUL-7.09-3) with `--update`; the three other meshes held the old values 1.3 × 10⁻⁴ off and left,
+and the walk kept `edd876d8d795` alone. From then every macOS and Windows leg that ran it failed: the nightly runs
+of 4 and 5 December 2026, and the release runs from v0.8.0-alpha.10, the first tag to carry the re-pin, where each
+Windows leg failed on it and each macOS leg failed or was cancelled. macOS deployed mesh `20ad1749842c` and
+Windows `332e2243c403`, each on Python 3.12, 3.13 and 3.14; macOS printed the same values on all three, and
+Windows on 3.12 values a few units in the last place from its 3.13 and 3.14 ones, within the same-mesh 10⁻⁸. No
+other walk printed a record. The quantities lie at most 2.2 × 10⁻¹⁴ from the Linux pin, `q_mesh_e` at −60 e to
+10⁻¹⁴, so the three meshes argue a moved tolerance of 10 × 2.2 × 10⁻¹⁴, floored to the same-mesh tolerance
+10⁻⁸ [verified][^shell-fold].
 
 [^wp701-ship]: WP7.01's ship, item 10, 1 December 2026: the hand-off note `docs/plans/phase-7/wp7.01-handoff.md`
     at `aa3b13cd`, *Measured*, from the CI logs and the worker's probe of both Netgen wheels.
@@ -93,4 +102,6 @@ folded on all three platforms before the release that first runs it.
 [^shell-fold]: Release run 47532914274 on GitHub Actions, jobs 145713913157, 145713913193 and 145713913226
     (macOS) and 145713913180, 145713913215 and 145713913242 (Windows), each printing the record VER-62 asks to
     fold; the drifts measured against the golden's Linux pin with `relative_drift` and the fold made with
-    `merge_number_stability.py`, 5 December 2026.
+    `merge_number_stability.py`, 5 December 2026. The nightly runs 47259166262 and 47512148695 printed the same
+    meshes (issue 740); the release runs' legs read from runs 47219288069 to 47532914274; the meshes the re-pin
+    dropped, from `b262fb29` and its parent.
