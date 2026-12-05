@@ -1,0 +1,562 @@
+// Measure the trial's marks that are not frame times: K1, K2, K3, K5, K6, K9, K10, K11, C3, P1 and P3
+// of WP8.01's protocols table (D6). It reads the page through window.__trial alone (D7); kit.sh runs it.
+//
+//   node .claude/scripts/gui/kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>]
+//        [--route <route>] [--points <points.json>] [--only k1,k3,...] [--json]
+//
+// base: `fields` alone is installed (K9): the plugins listed, no other plugin's command, a map opens.
+// full: the five plugins. K1 runs axe-core (its five WCAG 2.0 to 2.2 A and AA tags) and K2
+// shoot.cjs's checkPage in six states, built by commands: empty; map and cut in two groups; a probe
+// and the table; molecule and outline with a vertex selected; volume; the palette open. K1 in both
+// themes, K2 in both themes and both densities. K3 plays keyboard.json's actions in its order, keys
+// alone, on one page per theme, checking each on state() and the focused element (a ring, and the
+// topmost element at its centre); then 200 presses of Tab and of Shift+Tab must reach the six
+// regions. K5: two pages of one context keep their own selection and view over a reload, send no
+// request for 10 s, and both turn `coarse` solved on `/api/dev/finish`. K6: a split each way, a tab
+// moved, a separator dragged 64 px, a reload: each group's box within 2 px. K11: the dock's tabs,
+// panels, separators and close controls, and a separator moved by its keys. C3: a probe placed by
+// command at each of `--points` (exact.py points); `c3` holds what the page shows. P1: the molecule
+// drawn, split right, moved to the next group, hidden, shown. P3: the volume with the map and the
+// molecule open, moved, hidden, shown and played; the page's WebGL contexts counted.
+// failcheck: three plugins that cannot load beside the five (K10): each refused and named, a map
+// opens, no page error; and K1 and K2's seventh state, the refused plugin listed.
+// Every request's origin is kept (K9). Prints one JSON object with --json; exits 0 once measured,
+// whether or not a mark passes, and 1 if a page never readies.
+//
+// CommonJS: Playwright is installed globally and found through NODE_PATH; axe-core is this folder's
+// own dependency (`npm ci` here).
+
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const { checkPage } = require("./shoot.cjs");
+const { VIEWPORT } = require("./redraw.cjs");
+const { launch, open, state, run, until, machine, openMap } = require("./frames.cjs");
+
+const AXE = require.resolve("axe-core/axe.min.js");
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const RUN = "trial";
+const MAP = "map:trial:potential", CUT = "cut:trial:potential", TABLE = "table:trial:potential";
+const MOL = "molecule:trial:structure", OUTLINE = "outline:trial:contour", VOL = "volume:trial:potential";
+const MAP_B = "map:coarse:c_Na+_mol_m3";
+const REGIONS = ["title", "activity", "tree", "workspace", "properties", "bottom"];
+const PLUGINS = ["fields", "molecule", "outline", "table", "volume"];
+const REFUSED = ["broken", "future", "missing"];
+const DRAW_MS = 30000;
+
+const argv = process.argv.slice(2);
+const flag = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
+const url = argv[0];
+const phase = flag("--phase");
+if (!url || url.startsWith("--") || !["base", "full", "failcheck"].includes(phase)) {
+  console.error("usage: kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>] [--route <route>] [--points <points.json>] [--only k1,...] [--json]");
+  process.exit(64);
+}
+const route = flag("--route") ?? "heatmap";
+const only = flag("--only") ? new Set(flag("--only").split(",")) : null;
+const wants = (mark) => !only || only.has(mark);
+const keyboard = JSON.parse(fs.readFileSync(flag("--keys") ?? path.join(__dirname, "../../../spikes/wp8.01/keyboard.json"), "utf8"));
+const errors = [];
+const origins = new Set();
+
+const hasView = (s, view) => s.groups.some((g) => g.views.includes(view));
+const groupOf = (s, view) => s.groups.find((g) => g.views.includes(view));
+
+// Each context counts the page's WebGL contexts (P3) and notes every request's origin (K9).
+function countContexts() {
+  const made = [];
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+    const context = getContext.call(this, type, ...rest);
+    if (context && /webgl/.test(type) && !made.some((m) => m.context === context)) made.push({ canvas: this, context });
+    return context;
+  };
+  window.__webgl = () => ({ made: made.length, live: made.filter((m) => m.canvas.isConnected && !m.context.isContextLost()).length });
+}
+
+async function context(browser, options = {}) {
+  const made = await browser.newContext({ viewport: VIEWPORT, colorScheme: "light", ...options });
+  await made.addInitScript(countContexts);
+  made.on("request", (request) => origins.add(new URL(request.url()).origin));
+  return made;
+}
+
+async function page(browser) {
+  const made = await context(browser);
+  return { ctx: made, page: await open(made, url, errors) };
+}
+
+// --- K1 and K2 -------------------------------------------------------------------------------
+
+async function audit(page) {
+  await page.addScriptTag({ path: AXE });
+  const found = await page.evaluate((tags) => window.axe.run(document, { runOnly: { type: "tag", values: tags } }), TAGS);
+  return found.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, help: v.help, example: v.nodes[0]?.html?.slice(0, 160) }));
+}
+
+async function look(page, label, axe, out) {
+  await page.waitForTimeout(400);
+  const record = { state: label };
+  if (axe) record.violations = await audit(page);
+  record.check = await page.evaluate(checkPage);
+  out.push(record);
+}
+
+// The six states of the full phase, built by commands, each recorded by `see`.
+async function states(page, see) {
+  await see("empty");
+  await openMap(page, route);
+  await run(page, "fields:open-cut", { run: RUN, quantity: "potential" });
+  await until(page, (s) => hasView(s, CUT));
+  await run(page, "workspace:split-right");
+  await until(page, (s) => s.groups.length === 2 && (s.revs[CUT] || 0) >= 1, DRAW_MS);
+  await see("map and cut in two groups");
+  await run(page, "workspace:activate", { view: MAP });
+  await run(page, "fields:probe", { r: 1.3, z: 2.1 });
+  await run(page, "table:open");
+  await until(page, (s) => hasView(s, TABLE) && (s.probes[MAP]?.probes || []).length === 1);
+  await see("a probe and the table");
+  await run(page, "molecule:open", { run: RUN });
+  await until(page, (s) => hasView(s, MOL));
+  await run(page, "outline:open", { run: RUN });
+  await until(page, (s) => hasView(s, OUTLINE) && (s.revs[OUTLINE] || 0) >= 1, DRAW_MS);
+  await run(page, "workspace:move-next");
+  await run(page, "outline:select-next");
+  await until(page, (s) => (s.probes[MOL]?.draws || 0) >= 1 && s.probes[OUTLINE]?.selected === 1, DRAW_MS);
+  await see("molecule and outline with a vertex selected");
+  await run(page, "workspace:activate", { view: MAP });
+  await run(page, "volume:open");
+  await until(page, (s) => (s.probes[VOL]?.frames || 0) >= 1, DRAW_MS);
+  await see("volume");
+  await page.keyboard.press("Control+k");
+  await page.waitForSelector(".palette", { timeout: 4000 });
+  await see("the palette open");
+  await page.keyboard.press("Escape");
+}
+
+async function looks(browser, theme, density, axe) {
+  const { ctx, page: p } = await page(browser);
+  if (theme === "dark") await run(p, "app:toggle-theme");
+  if (density === "compact") await run(p, "app:toggle-density");
+  const out = [];
+  if (phase === "failcheck") {
+    await p.getByRole("button", { name: /^Plugins:/ }).click();
+    await p.waitForSelector(".plugin-list li", { timeout: 4000 });
+    await look(p, "a refused plugin listed", axe, out);
+  } else {
+    await states(p, (label) => look(p, label, axe, out));
+  }
+  await ctx.close();
+  return { theme, density, states: out };
+}
+
+function judgeLooks(runs) {
+  const audits = runs.flatMap((r) => r.states.filter((s) => s.violations).map((s) => ({ theme: r.theme, state: s.state, violations: s.violations })));
+  const checks = runs.flatMap((r) => r.states.map((s) => ({ theme: r.theme, density: r.density, state: s.state, ...s.check })));
+  return {
+    k1: { runs: audits.length, failing: audits.filter((a) => a.violations.length).length, met: audits.length > 0 && audits.every((a) => a.violations.length === 0), audits },
+    k2: {
+      runs: checks.length,
+      failing: checks.filter((c) => c.contrast.length || c.nontext.length || c.targets.length).length,
+      met: checks.length > 0 && checks.every((c) => !c.contrast.length && !c.nontext.length && !c.targets.length),
+      checks,
+    },
+  };
+}
+
+// --- K3 ----------------------------------------------------------------------------------------
+
+async function play(p, action) {
+  const steps = keyboard.actions[action];
+  if (!steps) throw new Error(`keyboard.json has no action "${action}"`);
+  for (const step of steps) {
+    if (step.press !== undefined) await p.keyboard.press(step.press);
+    else if (step.type !== undefined) await p.keyboard.type(String(keyboard.values?.[step.type] ?? step.type));
+    else if (step.wait !== undefined) await p.waitForTimeout(step.wait);
+  }
+}
+
+const value = (name) => Number(keyboard.values[name]);
+const close = (a, b) => Math.abs(a - b) <= 1e-9;
+const CHECKS = {
+  "open-map": (s) => s.activeView === MAP && (s.revs[MAP] || 0) >= 1,
+  pan: (s, b) => s.probes[MAP].range.r[0] > b.probes[MAP].range.r[0],
+  zoom: (s, b) => s.probes[MAP].range.r[1] - s.probes[MAP].range.r[0] < b.probes[MAP].range.r[1] - b.probes[MAP].range.r[0],
+  probe: (s, b) => s.probes[MAP].probes.length === b.probes[MAP].probes.length + 1 && typeof s.probes[MAP].probes.at(-1).value === "number",
+  "set-cut": (s, b) => close(s.cut[RUN], value("$Z")) && s.revs[MAP] > b.revs[MAP],
+  "open-cut": (s) => hasView(s, CUT) && (s.revs[CUT] || 0) >= 1,
+  "split-right": (s) => s.groups.length === 2 && groupOf(s, CUT).box[0] > groupOf(s, MAP).box[0],
+  resize: (s, b) => Math.abs(groupOf(s, MAP).box[2] - groupOf(b, MAP).box[2]) >= 8,
+  "open-table": (s) => hasView(s, TABLE),
+  "move-tab": (s, b) => hasView(s, TABLE) && groupOf(s, TABLE).id !== groupOf(b, TABLE).id && s.mounts[TABLE] === 1,
+  "close-view": (s) => !hasView(s, TABLE) && hasView(s, MAP) && hasView(s, CUT),
+  "open-outline": (s) => hasView(s, OUTLINE) && (s.revs[OUTLINE] || 0) >= 1,
+  "select-vertex": (s, b) => s.probes[OUTLINE].selected !== b.probes[OUTLINE].selected,
+  "move-vertex": (s, b) => Math.abs(s.probes[OUTLINE].at[0] - b.probes[OUTLINE].at[0] - 0.05) < 1e-9 && s.probes[OUTLINE].at[1] === b.probes[OUTLINE].at[1],
+  "set-r": (s) => close(s.probes[OUTLINE].at[0], value("$R")),
+  "open-molecule": (s) => hasView(s, MOL) && (s.probes[MOL]?.draws || 0) >= 1,
+  "toggle-theme": (s, b) => s.theme !== b.theme,
+};
+
+// The focused element: kept off the body, drawn with a ring, and the topmost element at its centre.
+function focusOf() {
+  const el = document.activeElement;
+  if (!el || el === document.body || el === document.documentElement) return { kept: false };
+  const style = getComputedStyle(el);
+  const ring = (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== "none";
+  const box = el.getBoundingClientRect();
+  const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  const topmost = Boolean(hit && (hit === el || el.contains(hit)));
+  return { kept: true, ring, topmost, tag: el.tagName.toLowerCase(), role: el.getAttribute("role"), label: el.getAttribute("aria-label") };
+}
+
+async function act(p, action) {
+  const before = await state(p);
+  let error = null;
+  try {
+    await play(p, action);
+  } catch (e) {
+    error = String(e.message || e);
+  }
+  const holds = CHECKS[action];
+  const after = error ? null : await until(p, (s) => holds(s, before), action === "open-molecule" || action === "open-map" ? DRAW_MS : 4000);
+  await p.waitForTimeout(150);
+  const focus = await p.evaluate(focusOf);
+  return { action, ok: Boolean(after), error, focus, good: Boolean(after) && focus.kept && focus.ring && focus.topmost };
+}
+
+async function regions(p) {
+  const walk = async (key) => {
+    const seen = new Set();
+    for (let i = 0; i < 200; i++) {
+      await p.keyboard.press(key);
+      const name = await p.evaluate(() => document.activeElement?.closest("[data-region]")?.getAttribute("data-region") || null);
+      if (name) seen.add(name);
+      if (REGIONS.every((r) => seen.has(r))) return { reached: [...seen], presses: i + 1 };
+    }
+    return { reached: [...seen], missing: REGIONS.filter((r) => !seen.has(r)), presses: 200 };
+  };
+  return { forward: await walk("Tab"), backward: await walk("Shift+Tab") };
+}
+
+async function k3(browser, theme) {
+  const { ctx, page: p } = await page(browser);
+  if (theme === "dark") await play(p, "toggle-theme");
+  await p.waitForTimeout(300);
+  const actions = [];
+  for (const action of keyboard.order) actions.push(await act(p, action));
+  const walked = await regions(p);
+  await ctx.close();
+  const both = (w) => !w.missing;
+  return { theme, actions, regions: walked, met: actions.every((a) => a.good) && both(walked.forward) && both(walked.backward) };
+}
+
+// --- K5, K6, K11 ----------------------------------------------------------------------------------
+
+async function k5(browser) {
+  await fetch(new URL("/api/dev/reset", url), { method: "POST" });
+  const ctx = await context(browser);
+  const a = await open(ctx, url, errors), b = await open(ctx, url, errors);
+  await a.bringToFront();
+  await play(a, "open-map");
+  const openedA = await until(a, (s) => s.activeView === MAP, DRAW_MS);
+  await b.bringToFront();
+  await play(b, "open-map-b");
+  const openedB = await until(b, (s) => s.activeView === MAP_B, DRAW_MS);
+  await a.reload();
+  await b.reload();
+  for (const p of [a, b]) await p.waitForFunction(() => window.__trial && window.__trial.ready === true, null, { timeout: 90000 });
+  const ra = await until(a, (s) => (s.revs[MAP] || 0) >= 1, DRAW_MS), rb = await until(b, (s) => (s.revs[MAP_B] || 0) >= 1, DRAW_MS);
+  await a.waitForTimeout(1500);
+  const requests = [];
+  const note = (request) => !request.url().includes("/api/events") && requests.push(request.url());
+  for (const p of [a, b]) p.on("request", note);
+  await a.waitForTimeout(10000);
+  for (const p of [a, b]) p.off("request", note);
+  const running = (await state(a)).runs.coarse === "running" && (await state(b)).runs.coarse === "running";
+  await fetch(new URL("/api/dev/finish", url), { method: "POST" });
+  const solved = Boolean(await until(a, (s) => s.runs.coarse === "solved", 2000)) && Boolean(await until(b, (s) => s.runs.coarse === "solved", 2000));
+  await fetch(new URL("/api/dev/reset", url), { method: "POST" });
+  await ctx.close();
+  const kept = (s, view, selection, other) => Boolean(s) && s.activeView === view && s.selection === selection && !hasView(s, other);
+  const result = {
+    openedA: Boolean(openedA), openedB: Boolean(openedB),
+    keptA: kept(ra, MAP, "trial:potential", MAP_B), keptB: kept(rb, MAP_B, "coarse:c_Na+_mol_m3", MAP),
+    selections: [ra?.selection ?? null, rb?.selection ?? null], idleRequestsIn10s: requests.length, idleRequests: requests.slice(0, 5),
+    runningAtStart: running, solvedWithin2s: solved,
+  };
+  result.met = result.keptA && result.keptB && result.idleRequestsIn10s === 0 && result.runningAtStart && result.solvedWithin2s;
+  return result;
+}
+
+async function k6(browser) {
+  const { ctx, page: p } = await page(browser);
+  await openMap(p, route);
+  await run(p, "fields:open-cut", { run: RUN, quantity: "potential" });
+  await until(p, (s) => hasView(s, CUT));
+  await run(p, "workspace:split-right");
+  await until(p, (s) => s.groups.length === 2);
+  await run(p, "table:open");
+  await until(p, (s) => hasView(s, TABLE));
+  await run(p, "workspace:split-down");
+  await until(p, (s) => s.groups.length === 3);
+  await run(p, "outline:open", { run: RUN });
+  await until(p, (s) => hasView(s, OUTLINE));
+  const beforeMove = await state(p);
+  await run(p, "workspace:move-next");
+  const moved = await until(p, (s) => hasView(s, OUTLINE) && groupOf(s, OUTLINE).id !== groupOf(beforeMove, OUTLINE).id);
+  await p.waitForTimeout(500);
+  const before = await state(p);
+  const handle = await p.evaluate(() => {
+    const el = [...document.querySelectorAll('[data-region="workspace"] [role="separator"]')].find((s) => s.offsetParent !== null && s.getAttribute("aria-orientation") === "vertical");
+    if (!el) return null;
+    const box = el.getBoundingClientRect();
+    return [box.left + box.width / 2, box.top + box.height / 2];
+  });
+  if (handle) {
+    await p.mouse.move(handle[0], handle[1]);
+    await p.mouse.down();
+    for (let i = 1; i <= 8; i++) await p.mouse.move(handle[0] + 8 * i, handle[1]);
+    await p.mouse.up();
+  }
+  await p.waitForTimeout(500);
+  const dragged = await state(p);
+  await p.reload();
+  await p.waitForFunction(() => window.__trial && window.__trial.ready === true, null, { timeout: 90000 });
+  const after = await until(p, (s) => s.groups.length === dragged.groups.length, DRAW_MS);
+  await p.waitForTimeout(1500);
+  const restored = await state(p);
+  await ctx.close();
+  const key = (g) => [...g.views].sort().join(",");
+  const pairs = dragged.groups.map((g) => [g, restored.groups.find((h) => key(h) === key(g))]);
+  const worst = Math.max(...pairs.map(([g, h]) => (h ? Math.max(...g.box.map((v, i) => Math.abs(v - h.box[i]))) : Infinity)));
+  const shifted = Math.max(...dragged.groups.map((g) => Math.abs(g.box[2] - (before.groups.find((h) => key(h) === key(g))?.box[2] ?? g.box[2]))));
+  const result = { groups: dragged.groups.length, tabMoved: Boolean(moved), separatorFound: Boolean(handle), widthChangedPx: shifted, restored: Boolean(after), worstPx: worst, boxes: dragged.groups.map((g) => ({ views: g.views, box: g.box })) };
+  result.met = result.groups === 3 && result.tabMoved && shifted >= 60 && result.restored && worst <= 2;
+  return result;
+}
+
+// The dock's structure, as a screen reader meets it (the second spike's run2.cjs).
+function dockAria() {
+  const root = document.querySelector('[data-region="workspace"]');
+  const ids = (el, attr) => (el.getAttribute(attr) || "").split(/\s+/).filter(Boolean);
+  const tabs = [...root.querySelectorAll('[role="tab"]')];
+  const wired = tabs.filter((tab) =>
+    ids(tab, "aria-controls").some((id) => {
+      const panel = document.getElementById(id);
+      return panel && panel.getAttribute("role") === "tabpanel" && tab.id && ids(panel, "aria-labelledby").includes(tab.id);
+    }),
+  );
+  const separators = [...root.querySelectorAll('[role="separator"]')].filter((el) => el.offsetParent !== null);
+  const goodSeparators = separators.filter((el) => el.tabIndex >= 0 && el.hasAttribute("aria-valuenow") && el.hasAttribute("aria-orientation") && (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby")));
+  const closes = tabs.flatMap((tab) => [...tab.querySelectorAll('[class*="lose"], [aria-label^="Close"], [title^="Close"]')]);
+  const goodCloses = closes.filter((el) => {
+    if (el.closest('[aria-hidden="true"]')) return Boolean(el.closest('[role="tab"]').getAttribute("aria-keyshortcuts"));
+    return el.tabIndex >= 0 && (el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent.trim());
+  });
+  const nested = tabs.filter((tab) => tab.querySelector('button:not([aria-hidden="true"]), [role="button"]:not([aria-hidden="true"]), a[href]'));
+  return { tabs: tabs.length, tabsWired: wired.length, separators: separators.length, separatorsGood: goodSeparators.length, closes: closes.length, closesGood: goodCloses.length, tabsWithNestedControl: nested.length };
+}
+
+async function k11(browser) {
+  const { ctx, page: p } = await page(browser);
+  await openMap(p, route);
+  await run(p, "fields:open-cut", { run: RUN, quantity: "potential" });
+  await until(p, (s) => hasView(s, CUT));
+  await run(p, "workspace:split-right");
+  await until(p, (s) => s.groups.length === 2);
+  await p.waitForTimeout(500);
+  const dock = await p.evaluate(dockAria);
+  const before = await state(p);
+  const found = await p.evaluate(() => {
+    const el = [...document.querySelectorAll('[data-region="workspace"] [role="separator"]')].find((s) => s.offsetParent !== null && s.tabIndex >= 0);
+    if (!el) return null;
+    el.focus();
+    return { orientation: el.getAttribute("aria-orientation"), value: el.getAttribute("aria-valuenow") };
+  });
+  let keys = { found: false };
+  if (found) {
+    const key = found.orientation === "vertical" ? "ArrowRight" : "ArrowDown";
+    for (let i = 0; i < 4; i++) await p.keyboard.press(key);
+    await p.waitForTimeout(300);
+    const after = await state(p);
+    const moved = after.groups.some((g, i) => before.groups[i] && g.box.some((v, k) => Math.abs(v - before.groups[i].box[k]) >= 4));
+    const valueAfter = await p.evaluate(() => document.activeElement?.getAttribute("aria-valuenow"));
+    keys = { found: true, orientation: found.orientation, moved, valueBefore: found.value, valueAfter };
+  }
+  await ctx.close();
+  const met = dock.tabs > 0 && dock.tabsWired === dock.tabs && dock.separators > 0 && dock.separatorsGood === dock.separators && dock.closesGood === dock.closes && dock.tabsWithNestedControl === 0 && keys.found && keys.moved && keys.valueAfter !== keys.valueBefore;
+  return { dock, keys, met };
+}
+
+// --- C3, P1, P3 -----------------------------------------------------------------------------------
+
+async function c3(browser, points) {
+  const { ctx, page: p } = await page(browser);
+  await openMap(p, route);
+  for (const point of points) await run(p, "fields:probe", point);
+  const s = await until(p, (s) => s.probes[MAP].probes.length === points.length, 10000);
+  await ctx.close();
+  const shown = s ? s.probes[MAP].probes : [];
+  return { route, points, values: shown.map((q) => q.value), at: shown.map((q) => [q.r, q.z]), placed: shown.length };
+}
+
+async function p1(browser) {
+  const { ctx, page: p } = await page(browser);
+  await openMap(p, route);
+  await run(p, "molecule:open", { run: RUN });
+  const first = await until(p, (s) => (s.probes[MOL]?.draws || 0) >= 1, DRAW_MS);
+  if (!first) {
+    await ctx.close();
+    return { drew: false, met: false };
+  }
+  const created = first.probes[MOL].canvasCreated;
+  await run(p, "workspace:split-right");
+  const split = await until(p, (s) => s.groups.length === 2);
+  await run(p, "workspace:move-next");
+  const joined = await until(p, (s) => s.groups.length === 1);
+  await p.waitForTimeout(700);
+  await run(p, "workspace:activate", { view: MAP });
+  await p.waitForTimeout(700);
+  const hidden = await state(p);
+  await run(p, "workspace:activate", { view: MOL });
+  await p.waitForTimeout(1500);
+  const shown = await state(p);
+  await ctx.close();
+  const m = shown.probes[MOL];
+  const result = {
+    drew: true, split: Boolean(split), moved: Boolean(joined), mounts: shown.mounts[MOL], builds: m.builds, canvases: m.canvases,
+    sameCanvas: m.canvasCreated === created, contextLost: Boolean(m.contextLost), drawsHidden: hidden.probes[MOL].draws, drawsShown: m.draws,
+  };
+  result.met = result.split && result.moved && result.mounts === 1 && result.builds === 1 && result.canvases === 1 && result.sameCanvas && !result.contextLost && result.drawsShown > result.drawsHidden;
+  return result;
+}
+
+async function p3(browser) {
+  const { ctx, page: p } = await page(browser);
+  await openMap(p, route);
+  await run(p, "molecule:open", { run: RUN });
+  await until(p, (s) => (s.probes[MOL]?.draws || 0) >= 1, DRAW_MS);
+  await run(p, "workspace:split-right");
+  await until(p, (s) => s.groups.length === 2);
+  await run(p, "workspace:activate", { view: MAP });
+  await run(p, "volume:open");
+  const first = await until(p, (s) => (s.probes[VOL]?.frames || 0) >= 1, DRAW_MS);
+  if (!first) {
+    await ctx.close();
+    return { drew: false, met: false };
+  }
+  const created = first.probes[VOL].canvasCreated;
+  await run(p, "workspace:move-next");
+  const moved = await until(p, (s) => groupOf(s, VOL).id !== groupOf(first, VOL).id);
+  await p.waitForTimeout(700);
+  await run(p, "workspace:activate", { view: MAP });
+  await p.waitForTimeout(700);
+  await run(p, "workspace:activate", { view: VOL });
+  await p.waitForTimeout(700);
+  const back = await state(p);
+  const f0 = back.probes[VOL].frames, t0 = Date.now();
+  await run(p, "volume:play");
+  await p.waitForTimeout(4000);
+  await run(p, "volume:stop");
+  const played = await state(p);
+  const seconds = (Date.now() - t0) / 1000;
+  const webgl = await p.evaluate(() => window.__webgl());
+  await ctx.close();
+  const v = back.probes[VOL];
+  const result = {
+    drew: true, moved: Boolean(moved), mounts: back.mounts[VOL], sameCanvas: v.canvasCreated === created, contextLost: Boolean(v.contextLost),
+    framesWhilePlaying: played.probes[VOL].frames - f0, framesPerSecond: Math.round(((played.probes[VOL].frames - f0) / seconds) * 10) / 10,
+    webglContexts: webgl, renderer: played.probes[VOL].renderer || null,
+  };
+  result.met = result.moved && result.mounts === 1 && result.sameCanvas && !result.contextLost && result.framesWhilePlaying > 0;
+  return result;
+}
+
+// --- K9 and K10 -----------------------------------------------------------------------------------
+
+async function plugins(browser, expect) {
+  const { ctx, page: p } = await page(browser);
+  const s = await state(p);
+  const opened = await openMap(p, route);
+  let listed = [];
+  if (phase === "failcheck") {
+    await p.getByRole("button", { name: /^Plugins:/ }).click();
+    await p.waitForSelector(".plugin-list li", { timeout: 4000 });
+    listed = await p.locator(".plugin-list li").allTextContents();
+  }
+  await ctx.close();
+  const names = s.plugins.map((q) => q.name).sort();
+  const own = (name) => s.commands.some((c) => c.startsWith(`${name}:`));
+  const result = { activated: names, commands: s.commands.length, mapOpens: Boolean(opened), listed };
+  if (phase === "base") {
+    result.met = names.join() === "fields" && PLUGINS.filter((n) => n !== "fields").every((n) => !own(n)) && result.mapOpens;
+  } else if (phase === "full") {
+    result.met = names.join() === expect.join() && PLUGINS.every(own) && result.mapOpens;
+  } else {
+    result.refusedNamed = REFUSED.map((n) => ({ name: n, named: listed.some((line) => line.includes(n) && /refused/.test(line)) }));
+    result.futureCommand = s.commands.includes("future:hello");
+    result.met = names.join() === PLUGINS.join() && result.refusedNamed.every((r) => r.named) && !result.futureCommand && result.mapOpens;
+  }
+  return result;
+}
+
+// --- main ---------------------------------------------------------------------------------------
+
+async function main() {
+  const browser = await launch();
+  const result = { script: "kit.cjs", phase, url, route, when: new Date().toISOString() };
+  try {
+    const first = await context(browser);
+    Object.assign(result, await machine(browser, await open(first, url, errors)));
+    await first.close();
+    result.plugins = await plugins(browser, PLUGINS);
+    if (phase !== "base" && (wants("k1") || wants("k2"))) {
+      const runs = [];
+      for (const theme of ["light", "dark"]) {
+        for (const density of ["comfortable", "compact"]) {
+          if (density === "compact" && !wants("k2")) continue;
+          runs.push(await looks(browser, theme, density, density === "comfortable" && wants("k1")));
+        }
+      }
+      Object.assign(result, judgeLooks(runs));
+    }
+    if (phase === "full") {
+      if (wants("k3")) result.k3 = { light: await k3(browser, "light"), dark: await k3(browser, "dark") };
+      if (wants("k5")) result.k5 = await k5(browser);
+      if (wants("k6")) result.k6 = await k6(browser);
+      if (wants("k11")) result.k11 = await k11(browser);
+      if (wants("c3") && flag("--points")) result.c3 = await c3(browser, JSON.parse(fs.readFileSync(flag("--points"), "utf8")));
+      if (wants("p1")) result.p1 = await p1(browser);
+      if (wants("p3")) result.p3 = await p3(browser);
+    }
+  } catch (error) {
+    console.error(`kit: ${error.stack || error.message}`);
+    await browser.close();
+    process.exit(1);
+  }
+  await browser.close();
+  result.origins = [...origins].sort();
+  result.page_errors = errors;
+  if (argv.includes("--json")) return console.log(JSON.stringify(result));
+  const say = (label, text) => console.log(`${label.padEnd(30)} ${text}`);
+  const mark = (m) => (m ? "pass" : "MISS");
+  say("renderer", result.gpu.renderer);
+  say(`plugins (${phase})`, `${result.plugins.activated.join(", ")}: ${mark(result.plugins.met)}`);
+  if (result.k1) say("K1 axe-core", `${result.k1.failing} of ${result.k1.runs} runs with a violation: ${mark(result.k1.met)}`);
+  if (result.k2) say("K2 checkPage", `${result.k2.failing} of ${result.k2.runs} runs with a finding: ${mark(result.k2.met)}`);
+  for (const theme of ["light", "dark"]) {
+    const r = result.k3?.[theme];
+    if (r) say(`K3 keyboard (${theme})`, `${r.actions.filter((a) => a.good).length} of ${r.actions.length} good${r.actions.filter((a) => !a.good).map((a) => ` x${a.action}`).join("")}: ${mark(r.met)}`);
+  }
+  for (const m of ["k5", "k6", "k11", "p1", "p3"]) if (result[m]) say(m.toUpperCase(), `${mark(result[m].met)} ${JSON.stringify({ ...result[m], met: undefined, boxes: undefined, idleRequests: undefined })}`);
+  if (result.c3) say("C3 probes placed", `${result.c3.placed} of ${result.c3.points.length}`);
+  say("origins", result.origins.join(", "));
+  if (errors.length) say("page errors", `${errors.length}: ${errors[0]}`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

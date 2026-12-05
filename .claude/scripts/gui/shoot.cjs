@@ -631,10 +631,15 @@ async function main(argv) {
   return shoot(manifest, argv[1]);
 }
 
-main(process.argv.slice(2)).then(
-  (code) => process.exit(code),
-  (error) => {
-    console.error(error);
-    process.exit(1);
-  },
-);
+// kit.cjs (WP8.01) runs the same check in its states.
+module.exports = { checkPage };
+
+if (require.main === module) {
+  main(process.argv.slice(2)).then(
+    (code) => process.exit(code),
+    (error) => {
+      console.error(error);
+      process.exit(1);
+    },
+  );
+}

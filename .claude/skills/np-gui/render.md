@@ -79,6 +79,11 @@ most two seconds more. The longest chain, `extra`, takes about a minute alone.
 200 ms line; WB-23): median and p95 of the markers' paint and of the whole repaint over 20 picks. The author runs it on a
 machine with a GPU (`--headed`); headless here it measures software GL, where Mol* alone takes about 800 ms.
 
+`kit.sh <trial dir> <port>` measures a build of the rebuilt workbench against WP8.01's marks, reading the page
+through `window.__trial` alone: `kit.cjs` the audits, the keyboard, the tabs, the dock, the probes and the 3D
+views, `frames.cjs` the frame times, `exact.py` a probe's value apart. It writes
+`docs/design/trial/results/<machine>.json`; `npm ci` in `.claude/scripts/gui/` installs axe-core, its one package.
+
 ## Read and report
 
 1. Read the PNGs the change touched (`Read` shows an image), and each one named in a finding.

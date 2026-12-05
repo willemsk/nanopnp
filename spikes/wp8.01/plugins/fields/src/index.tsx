@@ -20,10 +20,12 @@ const find = (ctx: { run: string; quantity: string }) => {
 
 const ROUTE_NAMES: Record<Route, string> = { heatmap: "Raster", contour: "Filled contours", mesh3d: "Triangles" };
 const PAN = 0.1, ZOOM = 0.8, NUDGE = 0.02;
+// A map opened with a route draws its first frame by it: C1 times each route from its open (D4).
+const openWith = new Map<string, Route>();
 
 /** One open map: its look, the range shown, the marks, and the draws, one at a time, in order. */
 class MapView {
-  route: Route = "heatmap";
+  route: Route;
   layers: Layer[] = [...LAYERS];
   scale: Scale = "Viridis";
   range: Range;
@@ -38,6 +40,8 @@ class MapView {
   private version = 0;
 
   constructor(readonly element: HTMLElement, readonly ctx: ViewContext, readonly label: string, readonly unit: string) {
+    this.route = openWith.get(ctx.id) ?? "heatmap";
+    openWith.delete(ctx.id);
     this.range = { r: [...tree.window.r], z: [...tree.window.z] };
     this.marks = { cutZ: wb.state.cut(ctx.run), probes: [], crosshair: null };
   }
@@ -367,6 +371,11 @@ const plugin: Plugin = {
       label: "Open map (r, z)",
       run: (args) => {
         const { run, quantity } = target(args);
+        const route = args?.route;
+        if (route !== undefined) {
+          if (!ROUTES.includes(route as Route)) throw new Error(`no route ${String(route)}; the routes are ${ROUTES.join(", ")}`);
+          openWith.set(`map:${run}:${quantity}`, route as Route);
+        }
         wb.views.open("map", run, quantity);
       },
     });

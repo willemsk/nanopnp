@@ -382,10 +382,11 @@ def main() -> None:
     freeze_dir = args.freeze.resolve() if args.freeze else None
     runs()
     threading.Thread(target=warm, daemon=True).start()
+    # A plugin whose files are missing is listed and not served: the page refuses it by its 404.
     for plugin in plugins():
-        app.mount(
-            f"/plugins/{plugin['name']}", StaticFiles(directory=plugin["path"]), name=plugin["name"]
-        )
+        if Path(plugin["path"]).is_dir():
+            files = StaticFiles(directory=plugin["path"])
+            app.mount(f"/plugins/{plugin['name']}", files, name=plugin["name"])
     app.mount("/", StaticFiles(directory=args.dist, html=True), name="dist")
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
 

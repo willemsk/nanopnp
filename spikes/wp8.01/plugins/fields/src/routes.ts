@@ -207,6 +207,11 @@ export async function markMap(element: HTMLElement, route: Route, marks: Marks):
 export function shownRange(element: HTMLElement, route: Route): Range & { camera?: unknown } {
   const full = (element as any)._fullLayout;
   if (!full) return { r: [NaN, NaN], z: [NaN, NaN] };
-  if (route === "mesh3d") return { r: [...full.scene.xaxis.range] as [number, number], z: [...full.scene.yaxis.range] as [number, number], camera: full.scene.camera };
+  if (route === "mesh3d") {
+    // A drag moves the scene's live camera and a wheel its aspect ratio; the layout holds them only after the gesture.
+    const scene = full.scene._scene;
+    const camera = scene?.getCamera?.() ?? full.scene.camera, aspect = scene?.glplot?.getAspectratio?.() ?? full.scene.aspectratio;
+    return { r: [...full.scene.xaxis.range] as [number, number], z: [...full.scene.yaxis.range] as [number, number], camera: { ...camera, aspect } };
+  }
   return { r: [...full.xaxis.range] as [number, number], z: [...full.yaxis.range] as [number, number] };
 }
