@@ -68,16 +68,17 @@ def _check_indicator_matches(
 ) -> None:
     if indicator.space.mesh is not solution.space.mesh:
         raise InvalidValueError(
-            "the indicator was built on a different mesh from the solution; grad(psi) would "
-            "then be evaluated outside its own domain, which returns a plausible number "
-            "rather than raising"
+            "The indicator was built on a different mesh from the solution. grad(psi) is then "
+            "evaluated outside its own domain, which returns a plausible number rather than "
+            "raising."
         )
     order = int(indicator.space.globalorder)
     if order != model.order:
         raise InvalidValueError(
-            f"the indicator is order {order} but {model.name!r} solves at order {model.order}; "
-            "grad(psi) would be represented in a coarser space than the flux it is integrated "
-            "against, and the two routes of NUM-26 would no longer test the same discretisation"
+            f"The indicator is order {order}, but {model.name!r} solves at order {model.order}. "
+            "grad(psi) is then represented in a coarser space than the flux it is integrated "
+            "against. The two current routes then no longer test the same discretisation "
+            "(NUM-26)."
         )
 
 
@@ -251,8 +252,8 @@ def indicator_eof(solution: ModelSolution, measures: Measures, indicator: GridFu
     model = _coupled(solution)
     if not model.flow:
         raise InvalidValueError(
-            f"{model.name!r} solves no flow block, so it has no Q_EOF to report; enable the "
-            "flow or read the current only",
+            f"{model.name!r} solves no flow block, so it has no Q_EOF to report. Enable the "
+            "flow, or read the current only.",
             case_paths=("physics.model",),
         )
     _check_indicator_matches(solution, model, indicator)
@@ -291,8 +292,8 @@ def reaction_flux_currents(
     model = _coupled(solution)
     if solution.residual is None:
         raise InvalidValueError(
-            "this solution carries no residual form, so the NUM-25 reaction flux cannot be "
-            "taken from it; solve through the model's own solve, which records it"
+            "This solution carries no residual form, so the reaction flux cannot be taken "
+            "from it (NUM-25). Solve through the model's own solve, which records it."
         )
     names = [field.name for field in model.fields]
     scale = measures.azimuthal_factor * model.scales.current_A
@@ -330,7 +331,7 @@ def transport_number(currents: Mapping[str, float], cations: Iterable[str]) -> f
     cation_A = _cation_current(currents, cations)
     total = total_current(currents)
     if total == 0.0:
-        raise ComputedValueError("the transport number is undefined at zero total current")
+        raise ComputedValueError("The transport number is undefined at zero total current.")
     return cation_A / total
 
 
@@ -339,8 +340,8 @@ def _cation_current(currents: Mapping[str, float], cations: Iterable[str]) -> fl
     unknown = sorted(set(named) - set(currents))
     if unknown:
         raise InvalidValueError(
-            f"no current for {', '.join(unknown)}; the currents are for "
-            f"{', '.join(sorted(currents))}"
+            f"There is no current for {', '.join(unknown)}. The currents are for "
+            f"{', '.join(sorted(currents))}."
         )
     return math.fsum(currents[name] for name in named)
 
@@ -371,7 +372,7 @@ def resolved_transport_number(
 def rectification_ratio(current_plus_A: float, current_minus_A: float) -> float:
     """Return the rectification ratio ``RR = |I(+V)| / |I(-V)|``."""
     if current_minus_A == 0.0:
-        raise ComputedValueError("the rectification ratio is undefined at zero reverse current")
+        raise ComputedValueError("The rectification ratio is undefined at zero reverse current.")
     return abs(current_plus_A) / abs(current_minus_A)
 
 
@@ -382,7 +383,7 @@ def cis_referenced_bias(bias_V: float, ground: str) -> float:
     if ground == "trans":
         return -bias_V
     raise InvalidValueError(
-        f"ground={ground!r} must be 'cis' or 'trans'",
+        f"ground={ground!r} must be 'cis' or 'trans'.",
         case_paths=("boundary_conditions.ground",),
     )
 
@@ -390,7 +391,7 @@ def cis_referenced_bias(bias_V: float, ground: str) -> float:
 def conductance(current_A: float, bias_V: float) -> float:
     """Return the chord conductance ``G = I / V_bias`` in siemens; refuse a zero bias."""
     if bias_V == 0.0:
-        raise InvalidValueError("the conductance is undefined at zero bias")
+        raise InvalidValueError("The conductance is undefined at zero bias.")
     return current_A / bias_V
 
 
@@ -424,18 +425,18 @@ class RouteAgreement:
         if not difference <= tolerance:
             # Referencing the reaction flux to trans negates it exactly.
             opposite = (
-                "\nThe two are opposite in sign and close in magnitude, which is what "
-                "referencing the NUM-25 route to the *other* electrode looks like: psi is 1 on "
-                "cis, so the reaction flux has to be taken on cis too."
+                " They are opposite in sign and close in magnitude. That is what a reaction "
+                "flux referenced to the *other* electrode looks like (NUM-25). psi is 1 on cis, "
+                "so take the reaction flux on cis too."
                 if self.indicator_A * self.reaction_A < 0.0
                 else ""
             )
             raise RouteDisagreementError(
-                f"the NUM-24 indicator current is {self.indicator_A:.6e} A and the NUM-25 "
-                f"reaction flux is {self.reaction_A:.6e} A, a relative difference of "
-                f"{difference:.3e} against a declared tolerance of {tolerance:.3e}. One of "
-                "the two is wrong; a difference of this size can manufacture or erase the "
-                f"rectification signal (NUM-23, RSK-03){opposite}"
+                f"The indicator current is {self.indicator_A:.6e} A, and the reaction flux is "
+                f"{self.reaction_A:.6e} A (NUM-24, NUM-25). Their relative difference is "
+                f"{difference:.3e}, against a declared tolerance of {tolerance:.3e}. One of the "
+                f"two is wrong.{opposite} A difference of this size can manufacture or erase the "
+                "rectification signal (NUM-23, RSK-03)."
             )
         logger.debug("current routes agree to %.3e", difference)
 
@@ -467,12 +468,13 @@ def _check_species_routes(
         # ``not <=`` so that a NaN route fails.
         if not difference <= tolerance:
             raise RouteDisagreementError(
-                f"the two current routes disagree on {species!r}: the NUM-24 indicator gives "
-                f"{value:.6e} A and the NUM-25 reaction flux {other:.6e} A, a difference of "
-                f"{difference:.3e} of {'the total' if scale_A is None else 'the scale'} "
-                f"current against a declared tolerance of "
-                f"{tolerance:.3e}. The totals may still agree — two per-species errors that "
-                "cancel leave the current right and the NUM-27 transport number wrong"
+                f"The two current routes disagree on {species!r}. The indicator gives "
+                f"{value:.6e} A and the reaction flux {other:.6e} A (NUM-24, NUM-25). The "
+                f"difference is {difference:.3e} of "
+                f"{'the total' if scale_A is None else 'the scale'} current, against a declared "
+                f"tolerance of {tolerance:.3e}. The totals can still agree. Two per-species "
+                "errors that cancel leave the current right and the transport number wrong "
+                "(NUM-27)."
             )
 
 
@@ -634,13 +636,14 @@ def rectification(forward: QuantitiesOfInterest, reverse: QuantitiesOfInterest) 
     """Return the rectification ratio of a matched pair of opposite biases."""
     if not forward.bias_V > 0.0:
         raise InvalidValueError(
-            f"'forward' must be the positive bias: RR is |I(+V)|/|I(-V)|, so a swapped pair "
-            f"returns the reciprocal and inverts the rectification direction with no other "
-            f"symptom. Got forward={forward.bias_V} V and reverse={reverse.bias_V} V"
+            f"The biases are forward={forward.bias_V} V and reverse={reverse.bias_V} V. "
+            "'forward' must be the positive bias. RR is |I(+V)|/|I(-V)|, so a swapped pair "
+            "returns the reciprocal and inverts the rectification direction with no other "
+            "symptom."
         )
     if not forward.bias_V * reverse.bias_V < 0.0:
         raise InvalidValueError(
-            f"a rectification ratio compares opposite biases, got {forward.bias_V} V and "
-            f"{reverse.bias_V} V"
+            f"The biases are {forward.bias_V} V and {reverse.bias_V} V. A rectification ratio "
+            "compares opposite biases."
         )
     return rectification_ratio(forward.current_A, reverse.current_A)

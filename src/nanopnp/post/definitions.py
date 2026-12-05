@@ -397,7 +397,7 @@ class Definitions:
         entry = self._entries.get(name)
         if entry is None:
             raise DefinitionError(
-                f"{name!r} is no definition; the definitions are {', '.join(self._entries)}."
+                f"{name!r} is no definition. The definitions are {', '.join(self._entries)}."
             )
         return entry
 
@@ -511,7 +511,7 @@ def _unit_text(unit: str, site: _Site) -> None:
 
 def _reserved(name: str, taken: Mapping[str, str], site: _Site) -> None:
     if not NAME.match(name):
-        raise site.problem("a name must be a letter, then letters, digits or underscores.")
+        raise site.problem("A name must be a letter, then letters, digits or underscores.")
     if name in _RESERVED:
         raise site.problem(f"{name!r} is reserved. It cannot name a definition.")
     if name in taken:
@@ -614,7 +614,7 @@ def _checked(
             except OverflowError:
                 held = math.inf
             if not math.isfinite(held):
-                raise site.problem("its value is beyond the range of a float.")
+                raise site.problem("Its value is beyond the range of a float.")
         env[name] = value
         offset = in_unit(Value(Fraction(0), declared), variable.unit)
         scale = in_unit(Value(Fraction(1), declared), variable.unit) - offset

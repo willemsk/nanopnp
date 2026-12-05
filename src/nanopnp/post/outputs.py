@@ -111,25 +111,25 @@ def _admit(name: str, entry: Output) -> None:
     if unknown:
         # A misspelt need would be met by no model, and the output would never be offered.
         raise InvalidValueError(
-            f"the output {name!r} needs {', '.join(unknown)}, which a model never declares; "
-            f"the needs are {', '.join(get_args(Need))}"
+            f"The output {name!r} needs {', '.join(unknown)}, which a model never declares. "
+            f"The needs are {', '.join(get_args(Need))}."
         )
     if entry.extract is not None and "transport" not in entry.needs:
         # Stage 11 returns before any extractor runs for a model with no transport.
         raise InvalidValueError(
-            f"the output {name!r} extracts a quantity but does not need 'transport'; a model "
-            "with no transport would offer it and then leave it out of the summary"
+            f"The output {name!r} extracts a quantity but does not need 'transport'. A model "
+            "with no transport then offers it and leaves it out of the summary."
         )
     if entry.extract is not None and not entry.keys:
         # Resolution reserves an output's keys from physics.names, so it must know them first.
         raise InvalidValueError(
-            f"the output {name!r} extracts a quantity but states no keys; give the record keys "
-            "its extractor writes"
+            f"The output {name!r} extracts a quantity but states no keys. Give the record keys "
+            "that its extractor writes."
         )
     taken = sorted(entry.keys & ALWAYS_KEYS)
     if taken:
         raise InvalidValueError(
-            f"the output {name!r} states {', '.join(taken)}, which stage 11 writes for every run"
+            f"The output {name!r} states {', '.join(taken)}, which stage 11 writes for every run."
         )
 
 
@@ -167,9 +167,9 @@ def extension_shell(data: MeshData, *, material: str = ANALYTE_DOMAIN) -> tuple[
     if material not in data.materials:
         known = ", ".join(data.materials) or "none"
         raise SelectionError(
-            f"outputs asks for analyte_force, which requires the mesh to carry an {material!r} "
-            f"material; this mesh has {known}. The NUM-28 force is a force *on a body*, and "
-            "there is none in this domain to take it on"
+            "The list outputs: asks for analyte_force, which requires the mesh to carry an "
+            f"{material!r} material. This mesh has {known}. The force is a force *on a body* "
+            "(NUM-28). There is none in this domain to take it on."
         )
     index = data.materials.index(material)
     selected = data.triangles[data.triangle_material == index]
@@ -257,9 +257,9 @@ OUTPUTS.register(
     Output(
         name="rectification",
         needs=frozenset({"transport"}),
-        refusal="outputs asks for rectification, which is the two-point ratio I(+V)/I(-V); this "
-        "run has one operating point. The second bias can only come from a sweep (FR-24), and "
-        "inventing one would report a ratio the run did not measure",
+        refusal="The list outputs: asks for rectification, the two-point ratio I(+V)/I(-V). This "
+        "run has one operating point. The second bias can only come from a sweep (FR-24). An "
+        "invented one reports a ratio that the run did not measure.",
     ),
 )
 OUTPUTS.register(
@@ -286,10 +286,10 @@ OUTPUTS.register(
     Output(
         name="reversal_crossing",
         needs=frozenset({"transport"}),
-        refusal="outputs asks for reversal_crossing, the bias at which the current changes sign "
-        "between two members of a sweep that differ only in their bias; this run has one "
-        "operating point. Ask a sweep over the bias for it (FR-24), or ask this run for "
-        "reversal_potential, which searches for it",
+        refusal="The list outputs: asks for reversal_crossing. It is the bias at which the "
+        "current changes sign between two sweep members that differ only in bias. This run has "
+        "one operating point. Ask a sweep over the bias for it (FR-24), or ask this run for "
+        "reversal_potential, which searches for it.",
     ),
 )
 OUTPUTS.register(
@@ -297,9 +297,9 @@ OUTPUTS.register(
     Output(
         name="mesh_error",
         needs=frozenset(),
-        refusal="outputs asks for mesh_error, the estimate of each quantity's mesh error from a "
-        "ladder of finer meshes; this run has one mesh. Run nanopnp mesh-error on the case, or "
-        "ask a sweep over numerics.mesh.size_scale for it (FR-46)",
+        refusal="The list outputs: asks for mesh_error, the estimate of each quantity's mesh "
+        "error from a ladder of finer meshes. This run has one mesh. Run nanopnp mesh-error on "
+        "the case, or ask a sweep over numerics.mesh.size_scale for it (FR-46).",
     ),
 )
 OUTPUTS.register(

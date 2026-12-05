@@ -79,11 +79,11 @@ def field_scene(solution: ModelSolution, field: str = "") -> Scene:
     drawable = [declared for declared in model.fields if declared.element != "number"]
     names = drawable_fields(model)
     if not names:
-        raise UnknownNameError(f"{model.name!r} declares no field with a spatial extent to draw")
+        raise UnknownNameError(f"{model.name!r} declares no field with a spatial extent to draw.")
     wanted = field or names[0]
     if wanted not in names:
         raise UnknownNameError(
-            f"no field {wanted!r} in this solution; it carries {', '.join(names)}"
+            f"This solution has no field {wanted!r}. It carries {', '.join(names)}."
         )
     declared = drawable[names.index(wanted)]
     mesh = solution.space.mesh

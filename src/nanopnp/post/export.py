@@ -278,8 +278,8 @@ def _cell_nodes(mesh: Mesh, materials: str | None, order: int) -> CellNodes:
         centroids.append(vertices[ends].mean(axis=0))
     if not rows:
         raise InvalidValueError(
-            f"no element of the mesh carries a material matching {materials!r}; "
-            f"it has {', '.join(mesh.GetMaterials())}"
+            f"No element of the mesh carries a material matching {materials!r}. "
+            f"The mesh has {', '.join(mesh.GetMaterials())}."
         )
 
     names = mesh.GetMaterials()
@@ -448,15 +448,15 @@ def read_export_metadata(path: Path) -> ExportMetadata:
     schema = found.get("schema") if isinstance(found, dict) else None
     if schema != EXPORT_SCHEMA:
         raise InvalidValueError(
-            f"is not an export of {EXPORT_SCHEMA}, the schema this version reads; it names "
-            f"{schema or 'no schema'}",
+            f"The file is not an export of {EXPORT_SCHEMA}, the schema this version reads. It "
+            f"names {schema or 'no schema'}.",
             file=str(path),
         )
     try:
         return ExportMetadata.model_validate(found)
     except ValidationError as error:
         raise InvalidValueError(
-            f"holds export metadata it refuses: {error}", file=str(path)
+            f"The file holds export metadata that this version refuses: {error}", file=str(path)
         ) from error
 
 
@@ -474,9 +474,9 @@ def restored(
     if state_path is None:
         carried = ", ".join(sorted(solution.payload)) or "nothing"
         raise UnknownNameError(
-            f"the solve artefact carries no {STATE_KEY!r} payload (the {STATE_FILENAME} "
-            f"record); it carries {carried}, so there is no converged state to read the "
-            "fields from"
+            f"The solve artefact carries no {STATE_KEY!r} payload (the {STATE_FILENAME} "
+            f"record). It carries {carried}, so there is no converged state to read the "
+            "fields from."
         )
     resolved = inputs.resolved
     supplied = (
