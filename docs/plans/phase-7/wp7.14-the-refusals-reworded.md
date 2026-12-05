@@ -237,7 +237,7 @@ class.
 - [x] 1. `validation/errors.py`, `tests/tier1/test_error_base.py`: `text_findings`, `STYLE_EXEMPT`,
   `STYLE_LEFT_OUT` and the synthetic cases (D2, D4); done when `tests/tier1/test_error_base.py` passes.
   **Executor:** main
-- [ ] 2. `src/nanopnp/core/`, `io/`, `pipeline/`, `docs/guide/extensions.md` and their tests (D1 to D3, D5);
+- [x] 2. `src/nanopnp/core/`, `io/`, `pipeline/`, `docs/guide/extensions.md` and their tests (D1 to D3, D5);
   done when `text_findings` lists nothing on them but item 13's rows, and the commit hook's Tier 1,
   `tests/tier1/test_error_base.py` among it, passes.
   **Executor:** main
