@@ -1,6 +1,16 @@
 # WP7.14 — The refusals reworded
 
-**Status: in progress.**
+**Status: delivered, 5 December 2026.**
+Every refusal and warning outside `gui/`, the validation tools' among them, the command line's own refusals, its
+`help=` and `description=` texts and `EXIT_MEANINGS` are whole sentences in FR-35's plain style, a clause's code only
+in a bracket that closes its sentence (RUL-7.14-1, RUL-7.14-2). VER-88 (e), `validation/errors.py:text_findings`,
+counts sentence length, semicolons, modal verbs, the capital, the full stop and a code used as a word, at each
+text's file and line, on every push (RUL-7.14-3; `tests/tier1/test_error_base.py`). It found 1,981 breaks before the
+rewording and none after; `STYLE_EXEMPT` keeps two rows, `io/expressions.py:_admit`'s fragments. `post/fields.py`
+adds `VectorFieldError`. No class, exit code, case path, field or stored text moved. REV-254 is `fixed`; the suites'
+words are REV-269's. Built in two lanes of 35 and 39 minutes.
+Live: a new message outside `gui/` passes VER-88 (e) or is a `STYLE_EXEMPT` row with its reason; `gui/` is left out
+until Phase 8's polish pass.
 Planned on 5 December 2026, on `747058a`, under `/np-carry`: drafted by Fable 5.2 at high effort, finished on the
 author's rulings by Opus 5.5 at high effort. It inherits WP7.02's error base, its fields and VER-88's reader, and
 WP5.18's reworded texts of `pipeline/`, `io/` and the project.

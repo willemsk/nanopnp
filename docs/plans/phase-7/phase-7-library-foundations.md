@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.13, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.13, WP7.14, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -170,12 +170,11 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.13](wp7.13-the-mesh-error-estimate.md), the mesh-error estimate (FR-46; NUM-32; VER-100; RUL-7.13-1, RUL-7.13-2; REV-286), 4 December 2026 | `nanopnp mesh-error` and the sweep's `mesh_error` report each quantity's order, bar and verdict, the value the case mesh's. The bar leaves out the mesher's grading, which `size_scale` does not scale (NUM-32's NOTE); a supplied mesh gets no estimate. REV-286 is `fixed`. No stored key moved |
 
-### WP7.14 — The refusals reworded (AZ3; REV-254; RUL-7.14-1 to RUL-7.14-3)
+### WP7.14 — delivered
 
-Every refusal, gate diagnostic and warning outside the workbench, the validation tools' among them, the command
-line's messages, its help text and the exit codes' meanings in FR-35's plain style, whole sentences on the base's
-fields; a clause's code in brackets at the end of its sentence. VER-88 (e) counts the style's countable rules on
-every push.
+| Package | Live |
+|---|---|
+| [WP7.14](wp7.14-the-refusals-reworded.md), the refusals reworded (FR-35; QR-12; VER-88 (e); RUL-7.14-1 to RUL-7.14-3; REV-254), 5 December 2026 | Every message outside `gui/`, the help text and the exit codes' meanings are whole sentences, a clause's code in a bracket that closes its sentence. VER-88 (e) counts the style on every push; a text that must break a rule is a `STYLE_EXEMPT` row with its reason. `gui/`'s words are Phase 8's polish pass (REV-269). No class, exit code or stored key moved |
 
 ### WP7.15 — The continuation trial (BC24; REV-283)
 
