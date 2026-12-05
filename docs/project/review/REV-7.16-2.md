@@ -27,7 +27,8 @@ writes, and measure stage 2's peak on 2WCD at 1 and 4 threads.
 **Fixed** at WP7.16's ship, the author pulling it in with the map-size budget, in `fix: cap stage 2's deposit threads
 at the map's size`. `deposit` runs `deposit_threads(workers, slabs=, map_bytes=, slab_cells=)` threads:
 `min(workers, slabs, max(1, map_bytes // (slab_cells * SLAB_BYTES_PER_CELL)))`, the budget the map's own `nbytes`, so
-the slabs held at once never take more memory than the map they write. `SLAB_BYTES_PER_CELL = 32`: `mean`, `total` and a
+the slabs held at once never take more memory than the map they write, but for the one slab a
+serial deposit always holds. `SLAB_BYTES_PER_CELL = 32`: `mean`, `total` and a
 `bincount` or `expm1`'s temporary, float64 each (24 B a cell), and a batch of about 32 B a term, 8 B a cell of a
 `SLAB_CELLS` slab. Slab thickness is unchanged, and the map does not depend on the count.
 

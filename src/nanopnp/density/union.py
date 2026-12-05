@@ -382,7 +382,7 @@ def deposit(
 
 
 def deposit_threads(workers: int, *, slabs: int, map_bytes: int, slab_cells: int) -> int:
-    """Return the threads that deposit at once: their slabs never hold more than ``map_bytes``."""
+    """Return the threads that deposit at once: beyond one, their slabs fit in ``map_bytes``."""
     budget = max(1, map_bytes // (slab_cells * SLAB_BYTES_PER_CELL))
     return max(1, min(workers, slabs, budget))
 
