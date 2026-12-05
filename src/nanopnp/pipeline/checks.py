@@ -184,7 +184,7 @@ def element_orders(document: CaseDocument) -> tuple[int, int, int]:
         raise CaseValidationError(
             f"numerics.elements.c is {elements.c!r} and numerics.elements.phi is "
             f"{elements.phi!r}. This release uses one order for phi and c_i, because the "
-            "NUM-02 log branch and the PHY-05 steric term both assume it. Set the two to the "
+            "log branch and the steric term both assume it (NUM-02, PHY-05). Set the two to the "
             "same order.",
             case_paths=("numerics.elements.c", "numerics.elements.phi"),
         )
@@ -338,7 +338,7 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
             )
     if document.structure is not None and document.inputs.mesh is not None:
         raise CaseValidationError(
-            f"case {document.name!r} has a structure: section and supplies inputs.mesh. A "
+            f"The case {document.name!r} has a structure: section and supplies inputs.mesh. A "
             "stage whose output is supplied does not run. Nothing upstream of it runs. The "
             "structure is recorded as an input to a run that never read it "
             "(section 5.3.1 NOTE on inputs:). Remove one of them.",
@@ -347,7 +347,7 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
     _check_pore(document)
     if document.geometry is not None and document.inputs.mesh is not None:
         raise CaseValidationError(
-            f"case {document.name!r} has a geometry: section and supplies inputs.mesh. A "
+            f"The case {document.name!r} has a geometry: section and supplies inputs.mesh. A "
             "stage whose output is supplied does not run. Nothing upstream of it runs. The "
             "geometry is recorded as an input to a run that never read it "
             "(section 5.3.1 NOTE on geometry.density). Remove one of them.",
@@ -361,7 +361,7 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
         and (document.geometry is None or document.geometry.pore is None)
     ):
         raise CaseValidationError(
-            f"case {document.name!r} names no geometry. It supplies neither inputs.mesh nor "
+            f"The case {document.name!r} names no geometry. It supplies neither inputs.mesh nor "
             "inputs.profile. It declares no geometry.pore and has no structure: section. "
             "There is nothing to mesh and no mesh to solve on (section 5.3.1 NOTE on inputs:). "
             "Add one of them.",
@@ -374,15 +374,15 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
     if nonlinear.strategy != "newton":
         raise UnsupportedCaseSection(
             f"numerics.nonlinear.strategy {nonlinear.strategy!r} selects the hybrid segregated "
-            "fallback of NUM-20. No release of SPECIFICATION.md schedules it. The monolithic "
-            "damped Newton method of NUM-16 solves every rung. Set strategy: newton.",
+            "fallback (NUM-20). No release of SPECIFICATION.md schedules it. The monolithic "
+            "damped Newton method solves every rung (NUM-16). Set strategy: newton.",
             case_paths=("numerics.nonlinear.strategy",),
         )
     if nonlinear.damping != "residual":
         raise UnsupportedCaseSection(
             f"numerics.nonlinear.damping {nonlinear.damping!r} selects the damped Newton method "
-            "of NUM-20 with l2 backtracking. No release of SPECIFICATION.md schedules it. The "
-            "damping is the one of NUM-16, adapted on residual reduction. The reference records "
+            "with l2 backtracking (NUM-20). No release of SPECIFICATION.md schedules it. The "
+            "damping adapts on the reduction of the residual (NUM-16). The reference records "
             "its recovery rule. Set damping: residual.",
             case_paths=("numerics.nonlinear.damping",),
         )
@@ -394,7 +394,7 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
         raise UnsupportedCaseSection(
             f"boundary_conditions.walls asks for slip: {walls.slip} and ion_flux: "
             f"{walls.ion_flux}. This release applies slip: no_slip and ion_flux: no_flux only. "
-            "No release of SPECIFICATION.md section 3 schedules the others yet. Set slip: "
+            "No release of SPECIFICATION.md schedules the others yet (section 3). Set slip: "
             "no_slip and ion_flux: no_flux.",
             case_paths=("boundary_conditions.walls.slip", "boundary_conditions.walls.ion_flux"),
         )
@@ -706,7 +706,7 @@ def check_exclusion_offset(resolved: ResolvedCase) -> None:
 def _offset_refusal(offset: float, h_c: float, source: str) -> str:
     return (
         f"charge.exclusion_offset_nm is {offset} nm, at most twice {source}. The shell is a face "
-        "of width a. The feature-size criterion of section 5.2.1 admits nothing narrower than "
+        "of width a. The feature-size criterion admits nothing narrower than "
         f"2 h_c = {2.0 * h_c:g} nm (section 5.2.1 NOTE on the ion-exclusion shell). "
         f"Set it above {2.0 * h_c:g} nm."
     )
@@ -798,7 +798,7 @@ def _check_generation(document: CaseDocument) -> None:
     mesh = document.numerics.mesh
     if mesh.boundary_layer:
         raise UnsupportedCaseSection(
-            "numerics.mesh.boundary_layer is true. A boundary layer is FR-11, after v1.0. "
+            "numerics.mesh.boundary_layer is true. A boundary layer comes after v1.0 (FR-11). "
             "The reference mesh used none. It used isotropic grading to the wall "
             "(section 5.2.2). Set it to false.",
             case_paths=("numerics.mesh.boundary_layer",),
@@ -807,7 +807,7 @@ def _check_generation(document: CaseDocument) -> None:
     if geometry is not None and geometry.analyte is not None:
         raise UnsupportedCaseSection(
             f"geometry.analyte is a {geometry.analyte.shape}. An analyte in a generated region "
-            "is FR-21, v0.12. The benchmark geometries embed one (PHY-11). "
+            "comes with v0.12 (FR-21). The benchmark geometries embed one (PHY-11). "
             "Remove geometry.analyte.",
             case_paths=("geometry.analyte",),
         )
@@ -858,8 +858,8 @@ def _check_ladder_can_honour(document: CaseDocument) -> None:
     named = ", ".join(record.path for record in mismatched)
     held = ", ".join(f"{record.path}: {str(record.default).lower()}" for record in SWITCHES)
     raise CaseValidationError(
-        f"The NUM-18 ladder ignores {named}. The ladder fixes the path. It does not read "
-        "these keys from the case. It holds each switch at its validated default, "
+        f"The continuation ladder ignores {named} (NUM-18). The ladder fixes the path. It "
+        "does not read these keys from the case. It holds each switch at its validated default, "
         f"{held}, the flow on from stage 6. Set numerics.continuation: none to run a single "
         "rung with the switches as given. Or set the switches to match the ladder.",
         case_paths=("numerics.continuation", *(record.path for record in mismatched)),
@@ -1178,7 +1178,8 @@ def _check_strategy(document: CaseDocument) -> None:
         return
     raise CaseValidationError(
         f"physics.model {model!r} accepts numerics.continuation {', '.join(admitted)} only, "
-        f"not {value!r}. The NUM-18 ladder is a path through named models. Every rung from "
+        f"not {value!r}. The continuation ladder is a path through named models (NUM-18). "
+        "Every rung from "
         "stage 6 carries the flow coupling and transport, and this model can lack them. Set "
         f"numerics.continuation: {' or '.join(admitted)}, or choose a model that accepts "
         f"{value!r}: {_admitting(lambda other: value in declaration(other).strategies)}",
@@ -1201,10 +1202,10 @@ def _check_outputs(document: CaseDocument) -> None:
     ]
     if "analyte_force" in document.outputs and document.numerics.log_variables and fitted:
         raise CaseValidationError(
-            "outputs asks for analyte_force beside numerics.log_variables: true, and "
+            "The list outputs: asks for analyte_force beside numerics.log_variables: true, and "
             f"permittivity model '{permittivity.model}' applies its fit at "
             f"{' and '.join(fitted)}. The force differentiates the permittivity that fit varies, "
-            "which the NUM-02 log branch does not give. Remove analyte_force, set "
+            "which the log branch does not give (NUM-02). Remove analyte_force, set "
             "numerics.log_variables: false, or "
             f"set {' and '.join(f'{path}: false' for path in fitted)}.",
             case_paths=("outputs", "numerics.log_variables", *fitted),
@@ -1216,8 +1217,8 @@ def _check_outputs(document: CaseDocument) -> None:
     if not unoffered:
         return
     raise CaseValidationError(
-        f"outputs asks for {', '.join(unoffered)}. physics.model {model!r} does not provide "
-        f"these outputs. It provides {', '.join(offered)} (section 6.7). Remove "
+        f"The list outputs: asks for {', '.join(unoffered)}. physics.model {model!r} does not "
+        f"provide these outputs. It provides {', '.join(offered)} (section 6.7). Remove "
         f"{', '.join(unoffered)} from outputs.",
         case_paths=("outputs", "physics.model"),
     )
@@ -1252,8 +1253,8 @@ def check_operating_point(document: CaseDocument) -> None:
     cap = document.numerics.wall_distance.max_distance_nm
     if not (math.isfinite(cap) and cap > 0.0):
         raise CaseValidationError(
-            f"numerics.wall_distance.max_distance_nm is {cap!r}. It is the PHY-02 saturation "
-            "distance, where the wall functions cap d. It must be finite and positive.",
+            f"numerics.wall_distance.max_distance_nm is {cap!r}. It is the saturation "
+            "distance, where the wall functions cap d (PHY-02). It must be finite and positive.",
             case_paths=("numerics.wall_distance.max_distance_nm",),
         )
     check_reservoirs(document)

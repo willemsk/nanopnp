@@ -16,9 +16,9 @@ def check_reservoirs(document: CaseDocument) -> None:
         asked = [word for word in REVERSAL_OUTPUTS if word in document.outputs]
         if asked:
             raise CaseValidationError(
-                f"outputs asks for {', '.join(asked)}, the bias at which the current vanishes. "
-                "With equal reservoirs it is zero by symmetry, and no search finds it; set "
-                "electrolyte.trans_concentration_M (FR-48).",
+                f"The list outputs: asks for {', '.join(asked)}, the bias at which the current "
+                "vanishes. With equal reservoirs it is zero by symmetry, and no search finds it. "
+                "Set electrolyte.trans_concentration_M (FR-48).",
                 case_paths=("outputs", "electrolyte.trans_concentration_M"),
             )
         return

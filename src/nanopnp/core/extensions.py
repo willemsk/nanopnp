@@ -136,7 +136,7 @@ class ExtensionState:
                     )
                 except Exception as error:
                     raise ExtensionLoadError(
-                        f"the entry points of {GROUP} cannot be read: "
+                        f"The entry points of {GROUP} cannot be read: "
                         f"{type(error).__name__}: {error}"
                     ) from error
                 if entries:
@@ -156,20 +156,20 @@ class ExtensionState:
         try:
             if UNKNOWN in (package, version):
                 raise InvalidValueError(
-                    "its distribution's metadata names no Name or no Version, so no run can "
-                    "record it"
+                    "Its distribution's metadata names no Name or no Version, so no run can "
+                    "record it."
                 )
             registrar = registrar_class(package, version, named, record=self.record)
             entry.load()(registrar)
             if not registrar.declared:
                 version_now = getattr(registrar_class, "API_VERSION", None)
                 raise InvalidValueError(
-                    "declared no interface version; its function calls "
-                    f"registrar.written_for({version_now}) first"
+                    "It declared no interface version. Call "
+                    f"registrar.written_for({version_now}) first in its function."
                 )
         except Exception as error:
             raise ExtensionLoadError(
-                f"extension {package} {version} ({named}) was refused: "
+                f"The extension {package} {version} ({named}) was refused: "
                 f"{type(error).__name__}: {error}"
             ) from error
 
@@ -180,7 +180,7 @@ class ExtensionState:
             earlier = self._records.get(key)
             if earlier is not None:
                 raise InvalidValueError(
-                    f"the {registration.kind} {registration.name!r} is already registered by "
+                    f"The {registration.kind} {registration.name!r} is already registered by "
                     f"{earlier.package} {earlier.version}"
                 )
             self._records[key] = registration

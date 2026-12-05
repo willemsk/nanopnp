@@ -175,7 +175,7 @@ silently lacked a term would be a plausible wrong answer. The refusal names the 
 version, the entry point and the cause:
 
 ```text
-extension my-terms 0.1.0 (my_terms = my_terms:register) was refused: InvalidValueError: written for extension interface 1; this nanopnp provides 0
+The extension my-terms 0.1.0 (my_terms = my_terms:register) was refused: InvalidValueError: The extension is written for extension interface 1, and this nanopnp provides 0.
 ```
 
 Every command then exits `3` ([Running and exit codes](running.md)), and `nanopnp env` prints the

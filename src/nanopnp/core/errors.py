@@ -41,15 +41,14 @@ EXIT_CONVERGENCE: Final = 5
 EXIT_CANCELLED: Final = 130
 
 EXIT_MEANINGS: Final[dict[int, str]] = {
-    EXIT_OK: "success",
-    EXIT_UNEXPECTED: "an unexpected failure; the only class whose traceback is worth keeping "
-    "(re-run with --traceback)",
-    EXIT_USAGE: "a usage error: the command line was wrong",
-    EXIT_CASE: "the case was refused, by the schema or by validation; a retry fails identically",
-    EXIT_GATE: "a numerical gate of the QR-12 family aborted the run, naming the quantity and "
-    "where",
-    EXIT_CONVERGENCE: "Newton or the continuation ladder did not converge (FR-17, NUM-16)",
-    EXIT_CANCELLED: "cancelled, by a token or by SIGINT",
+    EXIT_OK: "The command succeeded.",
+    EXIT_UNEXPECTED: "An unexpected failure. It is the only kind whose traceback is worth "
+    "keeping: run the command again with --traceback.",
+    EXIT_USAGE: "A usage error: the command line was wrong.",
+    EXIT_CASE: "The schema or the validation refused the case. A retry fails in the same way.",
+    EXIT_GATE: "A numerical gate stopped the run and named the quantity and the place (QR-12).",
+    EXIT_CONVERGENCE: "Newton or the continuation ladder did not converge (FR-17, NUM-16).",
+    EXIT_CANCELLED: "A token or SIGINT cancelled the run.",
 }
 
 FOREIGN_EXIT_CODES: Final[dict[str, int]] = {

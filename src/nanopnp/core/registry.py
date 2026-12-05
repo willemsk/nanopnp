@@ -66,7 +66,7 @@ class Registry[T]:
         if self._admit is not None:
             self._admit(name, entry)
         if name in self._entries:
-            raise InvalidValueError(f"{self.noun} {name!r} is already registered")
+            raise InvalidValueError(f"The {self.noun} {name!r} is already registered.")
         self._entries[name] = entry
 
     def remove(self, name: str) -> T:
@@ -142,6 +142,6 @@ class Registry[T]:
     def _unknown(self, name: str) -> UnknownNameError:
         known = ", ".join(self.names()) or "none"
         return UnknownNameError(
-            f"unknown {self.noun} {name!r}; the registered ones are {known}",
+            f"The {self.noun} {name!r} is unknown. The registered ones are {known}.",
             case_paths=self.case_paths,
         )

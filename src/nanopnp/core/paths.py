@@ -44,7 +44,7 @@ def correction_file(name: str) -> Path:
     """Return the path of an installed correction ``<name>.yaml``; MissingFileError if absent."""
     path = CORRECTIONS_DIR / f"{name}.yaml"
     if not path.is_file():
-        raise MissingFileError(f"no correction file {name!r} in {CORRECTIONS_DIR}")
+        raise MissingFileError(f"No correction file {name!r} is in {CORRECTIONS_DIR}.")
     return path
 
 
@@ -86,7 +86,7 @@ def correction_source(name: str, *, base: Path | None = None) -> Path:
         path = (base if base is not None else Path.cwd()) / path
     path = path.resolve()
     if not path.is_file():
-        raise MissingFileError(f"no correction file at {path}")
+        raise MissingFileError(f"No correction file is at {path}.")
     return path
 
 
@@ -94,7 +94,7 @@ def profile_file(name: str) -> Path:
     """Return the path of a named pore-profile fixture; MissingFileError if not installed."""
     path = GEOMETRY_DIR / f"{name}.yaml"
     if not path.is_file():
-        raise MissingFileError(f"no geometry profile {name!r} in {GEOMETRY_DIR}")
+        raise MissingFileError(f"No geometry profile {name!r} is in {GEOMETRY_DIR}.")
     return path
 
 
@@ -102,7 +102,7 @@ def radii_file(name: str) -> Path:
     """Return the path of a named radius set; MissingFileError if not installed."""
     path = RADII_DIR / f"{name}.yaml"
     if not path.is_file():
-        raise MissingFileError(f"no radius set {name!r} in {RADII_DIR}")
+        raise MissingFileError(f"No radius set {name!r} is in {RADII_DIR}.")
     return path
 
 
@@ -110,7 +110,7 @@ def charge_data_file(name: str) -> Path:
     """Return the path of a named charge data file; MissingFileError if not installed."""
     path = CHARGE_DIR / name
     if not path.is_file():
-        raise MissingFileError(f"no charge data file {name!r} in {CHARGE_DIR}")
+        raise MissingFileError(f"No charge data file {name!r} is in {CHARGE_DIR}.")
     return path
 
 
@@ -131,7 +131,7 @@ def structure_file(name: str) -> Path:
                 return place / file_name
     searched = ", ".join(str(place) for place in places)
     tried = " or ".join(repr(file_name) for file_name in file_names)
-    raise MissingFileError(f"no structure file {tried} in {searched}")
+    raise MissingFileError(f"No structure file {tried} is in {searched}.")
 
 
 STORE_ROOT_VARIABLE = "NANOPNP_STORE"

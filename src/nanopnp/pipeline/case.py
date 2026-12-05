@@ -267,9 +267,10 @@ def _resolve_density(document: CaseDocument) -> Density | None:
     low, high = GRID_SPACING_RANGE_NM
     if not low <= spec.grid_spacing_nm <= high:
         raise CaseValidationError(
-            f"geometry.density.grid_spacing_nm is {spec.grid_spacing_nm} nm. FR-04 requires "
-            f"{low}-{high} nm (0.25-0.5 A). The contour of the trans constriction moves with "
-            "the resolution (section 5.3.1 NOTE on geometry.density). Set a value in this range.",
+            f"geometry.density.grid_spacing_nm is {spec.grid_spacing_nm} nm. It must lie in "
+            f"{low}-{high} nm, 0.25-0.5 A (FR-04). The contour of the trans constriction moves "
+            "with the resolution (section 5.3.1 NOTE on geometry.density). Set a value in this "
+            "range.",
             case_paths=("geometry.density.grid_spacing_nm",),
         )
     if not 0.0 < spec.sharpness < math.inf:
@@ -471,7 +472,7 @@ def check_referenced_files(document: CaseDocument, *, base: Path | None = None) 
 
     def check(key: str, path: Path | None) -> None:
         if path is not None and not (where / path).is_file():
-            raise MissingFileError(f"{key} '{where / path}' does not exist", case_paths=(key,))
+            raise MissingFileError(f"{key} '{where / path}' does not exist.", case_paths=(key,))
 
     # Every ``inputs:`` key, read from the schema: a key added later is checked too.
     for leaf in type(document.inputs).model_fields:
@@ -520,7 +521,7 @@ def _check_structure_beside_profile(resolved: ResolvedCase) -> None:
         else f"physics.model {resolved.model!r} declares no fixed_charge"
     )
     raise CaseValidationError(
-        f"case {resolved.name!r} carries a structure: section beside inputs.profile, and "
+        f"The case {resolved.name!r} carries a structure: section beside inputs.profile, and "
         f"{reason}. No charge is deposited from the protonation of the structure. Stages 2 "
         "to 4 do not run beside a supplied profile. The structure is recorded as an "
         "input to a run that never read it (section 5.3.1 NOTE on inputs.profile). Remove "

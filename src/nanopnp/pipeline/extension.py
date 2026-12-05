@@ -54,7 +54,7 @@ def code_digest(function: Callable[..., object]) -> str:
     code = getattr(function, "__code__", None)
     if not isinstance(code, CodeType):
         raise InvalidValueError(
-            f"{function!r} has no code to key a stage by; give a Python function"
+            f"{function!r} has no code to key a stage by. Give a Python function."
         )
     digest = hashlib.sha256(_code_bytes(code))
     digest.update(_stable_repr(getattr(function, "__defaults__", None)).encode())
@@ -137,14 +137,14 @@ class FunctionStage:
         )
         if not isinstance(found, Mapping):
             raise InvalidValueError(
-                f"stage {self.name!r} returned a {type(found).__name__}; a stage returns a "
-                "mapping of names to numbers, text, lists and mappings"
+                f"The stage {self.name!r} returned a {type(found).__name__}. A stage returns a "
+                "mapping of names to numbers, text, lists and mappings."
             )
         try:
             canonical(dict(found))
         except CanonicalisationError as error:
             raise InvalidValueError(
-                f"stage {self.name!r} returned a value that cannot be kept: {error}"
+                f"The stage {self.name!r} returned a value that cannot be kept: {error}"
             ) from None
         report(progress, 1.0, f"{self.name} done")
         key = self.key(inputs)
@@ -175,12 +175,12 @@ def function_stage(
     label = name if name is not None else function.__name__
     if label in walk_order():
         raise InvalidValueError(
-            f"{label!r} is a stage of the pipeline; name the stage of your own differently"
+            f"{label!r} is a stage of the pipeline. Give your own stage another name."
         )
     if _STAGE_NAME.fullmatch(label) is None:
         raise InvalidValueError(
-            f"{label!r} is not a stage name; it names the stage's artefact schema and its "
-            "place in the store, so it is of the form [a-z][a-z0-9_-]*"
+            f"{label!r} is not a stage name. A stage's name names its artefact schema and its "
+            "place in the store, so it has the form [a-z][a-z0-9_-]*."
         )
     variadic = [
         parameter.name
@@ -190,16 +190,16 @@ def function_stage(
     ]
     if variadic:
         raise InvalidValueError(
-            f"stage {label!r} takes {', '.join(map(repr, variadic))} as a keyword-only or "
-            "variadic parameter; each parameter names one stage it reads and is passed that "
-            "stage's artefact, so it is an ordinary parameter"
+            f"The stage {label!r} takes {', '.join(map(repr, variadic))} as a keyword-only or "
+            "variadic parameter. Each parameter names one stage that it reads and receives that "
+            "stage's artefact. Make it an ordinary parameter."
         )
     stage = FunctionStage(function, name=label, number=number)
     unknown = [parameter for parameter in stage.parameters if parameter not in known]
     if unknown:
         raise InvalidValueError(
-            f"stage {label!r} reads {', '.join(map(repr, unknown))}, which is no stage "
-            f"registered before it; its parameters are named for the stages it reads: "
+            f"The stage {label!r} reads {', '.join(map(repr, unknown))}, which is no stage "
+            f"registered before it. Its parameters are named for the stages it reads: "
             f"{', '.join(sorted(known))}"
         )
     return stage

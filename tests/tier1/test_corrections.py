@@ -211,7 +211,7 @@ def test_none_is_a_registered_model_not_a_code_branch() -> None:
 
 
 def test_unknown_model_and_species_fail_with_a_useful_message() -> None:
-    with pytest.raises(UnknownNameError, match="the registered ones are"):
+    with pytest.raises(UnknownNameError, match="The registered ones are"):
         models.create("willems2020_kcl", "viscosity")
     with pytest.raises(UnknownNameError, match="no species 'K\\+'"):
         models.create("willems2020_nacl", "diffusivity", "K+")

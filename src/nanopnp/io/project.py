@@ -165,12 +165,12 @@ class ComparisonFile(_Strict):
     @model_validator(mode="after")
     def _checked(self) -> ComparisonFile:
         if self.schema_ != COMPARISON_SCHEMA:
-            raise ValueError(f"the schema must be {COMPARISON_SCHEMA!r}. It is {self.schema_!r}.")
+            raise ValueError(f"The schema must be {COMPARISON_SCHEMA!r}. It is {self.schema_!r}.")
         for run in self.runs:
             if Path(run).is_absolute() or ".." in Path(run).parts:
-                raise ValueError(f"a run is named relative to the project. {run!r} is not.")
+                raise ValueError(f"A run is named relative to the project. {run!r} is not.")
         if self.range is not None and not self.range[0] < self.range[1]:
-            raise ValueError(f"a range runs from low to high. {list(self.range)} does not.")
+            raise ValueError(f"A range runs from low to high. {list(self.range)} does not.")
         return self
 
 
@@ -187,12 +187,14 @@ def read_project(folder: str | Path) -> ProjectFile:
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
-        raise ProjectFormatError(f"cannot read the file as YAML: {error}", file=str(path)) from None
+        raise ProjectFormatError(
+            f"The file cannot be read as YAML: {error}", file=str(path)
+        ) from None
     if not isinstance(raw, Mapping):
-        raise ProjectFormatError("a project file must be a YAML mapping.", file=str(path))
+        raise ProjectFormatError("A project file must be a YAML mapping.", file=str(path))
     if raw.get("schema") != PROJECT_SCHEMA:
         raise ProjectFormatError(
-            f"the schema must be {PROJECT_SCHEMA!r}. It is {raw.get('schema')!r}.",
+            f"The schema must be {PROJECT_SCHEMA!r}. It is {raw.get('schema')!r}.",
             file=str(path),
         )
     try:
