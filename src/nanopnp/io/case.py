@@ -26,6 +26,7 @@ from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.paths import available_corrections, names_a_path
 from nanopnp.io.artefact import CASE_SCHEMA
 from nanopnp.io.expressions import NAME
+from nanopnp.io.keying import KEYED_WHEN_SET
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.models import ModelRecord, VariableRecord
@@ -152,7 +153,7 @@ class ChargeForm(_Strict):
 class SuppliedCharge(SuppliedArtefact):
     """A supplied fixed-charge field: a document by path, or a form written in the case."""
 
-    form: ChargeForm | None = Field(
+    form: Annotated[ChargeForm | None, KEYED_WHEN_SET] = Field(
         default=None,
         description="An analytic form written in the case; give exactly one of path and form.",
     )
@@ -597,7 +598,7 @@ class Electrolyte(_Strict):
 
     species: list[Species]
     concentration_M: float
-    trans_concentration_M: float | None = Field(
+    trans_concentration_M: Annotated[float | None, KEYED_WHEN_SET] = Field(
         default=None,
         gt=0.0,
         allow_inf_nan=False,
@@ -625,7 +626,7 @@ class BoundaryConditions(_Strict):
     bias_V: float
     ground: Literal["cis", "trans"] = "cis"
     walls: Wall = Field(default_factory=Wall)
-    wall_charge_C_m2: float = Field(
+    wall_charge_C_m2: Annotated[float, KEYED_WHEN_SET] = Field(
         default=0.0,
         allow_inf_nan=False,
         description=(
@@ -662,7 +663,7 @@ class Physics(_Strict):
     flow: bool = True
     variable_density: bool = True
     inertia: bool = True
-    density_continuity: bool = Field(
+    density_continuity: Annotated[bool, KEYED_WHEN_SET] = Field(
         default=False,
         description=(
             "Add PHY-07's density continuity, u . grad(rho), to the flow's continuity row, so "
@@ -752,7 +753,7 @@ class Mesh(_Strict):
             "The global element size of a generated mesh, in nm; none takes section 5.2.2's 10 nm."
         ),
     )
-    sizes: MeshSizes = Field(default_factory=MeshSizes)
+    sizes: Annotated[MeshSizes, KEYED_WHEN_SET] = Field(default_factory=MeshSizes)
     size_scale: float = Field(default=1.0, gt=0.0, allow_inf_nan=False)
     boundary_layer: bool = False
 
@@ -797,7 +798,7 @@ class Numerics(_Strict):
     )
     wall_distance: WallDistance = Field(default_factory=WallDistance)
     linear: Linear = Field(default_factory=Linear)
-    log_variables: bool = Field(
+    log_variables: Annotated[bool, KEYED_WHEN_SET] = Field(
         default=False,
         description=(
             "Solve for w_i = ln(c~_i) in place of each concentration (NUM-02): a numerical "

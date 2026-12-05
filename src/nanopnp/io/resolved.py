@@ -21,6 +21,7 @@ from nanopnp.io.case import (
     SuppliedArtefact,
     SuppliedCharge,
 )
+from nanopnp.io.keying import unkeyed
 
 if TYPE_CHECKING:
     from nanopnp.materials.electrolyte import Electrolyte
@@ -211,14 +212,13 @@ class ResolvedCase:
             },
             "outputs": list(self.outputs),
         }
-        if self.wall_charge_C_m2 != 0.0:
-            # Only a charged wall is named, so no solve key of a case without one moves.
+        left_out = unkeyed(self.document)
+        if "boundary_conditions.wall_charge_C_m2" not in left_out:
             recorded["wall_charge_C_m2"] = self.wall_charge_C_m2
-        if self.trans_concentration_M is not None:
-            # Likewise a second reservoir's salt, so no solve key of equal reservoirs moves.
+        if "electrolyte.trans_concentration_M" not in left_out:
             recorded["trans_concentration_M"] = self.trans_concentration_M
         if self.extensions:
-            # Likewise an extension: its digest keys a result its edited code would not give.
+            # Only one in use is named: its digest keys what its edited code would not give.
             recorded["extensions"] = [each.summary() for each in self.extensions]
         return recorded
 

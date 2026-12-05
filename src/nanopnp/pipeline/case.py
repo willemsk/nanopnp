@@ -36,6 +36,7 @@ from nanopnp.io.case import (
     SuppliedArtefact,
 )
 from nanopnp.io.case_paths import value_at
+from nanopnp.io.keying import unkeyed
 from nanopnp.io.models import read_case, read_case_text
 from nanopnp.io.resolved import (
     ResolvedCase,
@@ -333,18 +334,19 @@ def _model_options(
     document: CaseDocument, *, order: int, velocity_order: int, pressure_order: int
 ) -> dict[str, Any]:
     physics = document.physics
+    left_out = unkeyed(document)
     candidates: dict[str, Any] = {
         "solid_permittivities": dict(physics.solid_permittivities),
-        **{record.name: value_at(document, record.path) for record in SWITCHES},
+        **{
+            record.name: value_at(document, record.path)
+            for record in SWITCHES
+            if record.path not in left_out
+        },
         "order": order,
         "velocity_order": velocity_order,
         "pressure_order": pressure_order,
         "stabilisation": document.numerics.stabilisation,
     }
-    # Off, each key is left out, so a case that never sets it keeps its solve key.
-    for name in ("log_variables", "density_continuity"):
-        if not candidates[name]:
-            del candidates[name]
     declared = declaration(physics.model).options
     return {key: value for key, value in candidates.items() if key in declared}
 

@@ -42,6 +42,17 @@ for the float encoding SHALL therefore exist beside it, because a consumer compa
 numbers against live ones otherwise compares two encodings and reads a present number as a missing
 one.
 
+NOTE (settings keyed only when set): a case setting added after stored keys were fixed is marked
+*keyed when set* on its schema field (`nanopnp.io.keying`), and its schema default is the value a case
+that never sets it holds. While a marked setting holds its default, it SHALL be left out of the case
+artefact's parameters and of the solve key, its provenance and `model_options` both, so that a case
+written before the setting existed keeps every key; at any other value it enters both. A marked
+setting under an absent optional block is left out of nothing. The one exception is
+`boundary_conditions.wall_charge_C_m2`, which the case hash held before this rule: it stays in the
+case artefact's parameters at its default and is left out of the solve key alone. The exception is
+closed, and a setting marked later follows the rule. The sentences under each setting (§5.3.1;
+NUM-02) state this rule for it.
+
 NOTE (workspace locality): a run given an artefact store SHALL write every file it produces inside
 that store, scratch included, and SHALL NOT fall back to the process-default store root for the
 files a stage writes before its artefact is put away. FR-24's job array runs many members
