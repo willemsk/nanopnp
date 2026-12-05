@@ -9,6 +9,9 @@ withdrawn; `validation/stability.py:fold` keeps its `bound` (VER-62). REV-283 is
 its corners on NUM-18's ladder, REV-7.15-1 to REV-7.15-3. The knowledge is in
 [the continuation trial](../../../knowledge/06-numerics-fem/the-continuation-trial.md). No result, stored key or pin
 moved.
+Measured cost, against In brief's estimate of three to five agent hours: 1 session, 10 sub-agents, 2.5 agent hours, 5
+touches; claude-fable-5-2 0.08 M out, 10 M cached, claude-opus-5-5 0.22 M out, 38 M cached, claude-sonnet-5-5 0.00 M
+out, 0 M cached (`usage.py --label carry`, the package's whole to the review).
 Live: `test_envelope.py::test_fr17_the_four_corners_converge_at_the_hard_wall_charge`, `slow`, holds the ladder at the
 tube's four corners at −0.05 C/m²; a later change to NUM-18 reads this trial's table first.
 Drafted on 5 December 2026, on `a79bc43`, under `/np-carry`, by Fable 5.2 at high effort; the rulings recorded and the

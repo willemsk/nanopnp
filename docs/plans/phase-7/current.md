@@ -1,13 +1,13 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.14 and WP7.18 merged, WP7.15 built and awaiting its
-review.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.14 and WP7.18 merged, WP7.15 reviewed and awaiting its
+merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The trial of a second order of the solver's steps is built and missed its first mark: the
+**What changes.** The trial of a second order of the solver's steps is reviewed and missed its first mark: the
 corrections switched on last, at the salt asked for, fail where a strongly charged tube meets the strongest salt,
 because the ions crowd past their room first. Today's order stays, and no result or stored number moves.
 
@@ -46,9 +46,9 @@ protein pore's extreme points, as the new one does; each is a review item.
 - **WP7.14, the refusals reworded, is merged and tagged (the next alpha of `v0.8.0`)** ([its plan](wp7.14-the-refusals-reworded.md);
   [the rulings](../../../specification/history/wp7.14-the-refusals-reworded.md), RUL-7.14-1 to RUL-7.14-3):
   FR-35's plain style; VER-88 (e).
-- **WP7.15, the continuation trial, is built** ([its plan](wp7.15-the-continuation-trial.md);
+- **WP7.15, the continuation trial, is delivered and gets the next alpha of `v0.8.0` at its merge** ([its plan](wp7.15-the-continuation-trial.md);
   [the rulings](../../../specification/history/wp7.15-the-continuation-trial.md), RUL-7.15-1, RUL-7.15-2): the
   first mark missed at a tube's 5 M corners at −0.05 C/m², so NUM-18's ladder stands (its NOTE on the trial);
   REV-283 is `fixed`, REV-7.15-1 to REV-7.15-3 are open.
-- **Next:** `/np-ship wp 7.15`, in the carried session; then the author merges it.
+- **Next:** the author merges WP7.15; then WP7.16, the speed-up, is carried (`/np-carry wp 7.16`).
 - **Waiting on the author, later:** the paper's figure data (the close).
