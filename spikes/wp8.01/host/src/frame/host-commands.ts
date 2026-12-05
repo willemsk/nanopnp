@@ -5,6 +5,8 @@ import { palette } from "../platform/Palette";
 import { store } from "../platform/state";
 import { workspace } from "../platform/workspace";
 
+/** A press of Grow or Shrink moves a separator 64 px, four of its arrow key's steps. */
+const GROW = 64;
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select, a[href], [tabindex="0"]';
 
 function region(step: 1 | -1): void {
@@ -25,6 +27,8 @@ export function registerHostCommands(): void {
   host({ id: "workspace:split-right", label: "Split right", group: "workspace", keys: ["Accel \\"], enabled: workspace.canSplit, run: () => workspace.split("split-right") });
   host({ id: "workspace:split-down", label: "Split down", group: "workspace", keys: ["Accel Shift \\"], enabled: workspace.canSplit, run: () => workspace.split("split-bottom") });
   host({ id: "workspace:move-next", label: "Move view to next group", group: "workspace", keys: ["Alt Shift ArrowRight"], enabled: workspace.canMove, run: () => workspace.moveNext() });
+  host({ id: "workspace:grow", label: "Grow the active view's group", group: "workspace", keys: ["Alt Shift ="], enabled: workspace.canResize, run: () => workspace.resize(GROW) });
+  host({ id: "workspace:shrink", label: "Shrink the active view's group", group: "workspace", keys: ["Alt Shift -"], enabled: workspace.canResize, run: () => workspace.resize(-GROW) });
   host({ id: "workspace:close", label: "Close view", group: "workspace", keys: ["Alt W"], enabled: () => workspace.active() !== null, run: () => workspace.close() });
   host({ id: "workspace:activate", label: "Activate view", group: "workspace", run: (args) => workspace.activate(String(args?.view ?? "")) });
   host({

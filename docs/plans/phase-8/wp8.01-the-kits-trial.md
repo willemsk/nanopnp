@@ -390,6 +390,32 @@ after.
   >   Content on Hover or Focus, Plotly's cut hover label kept after Escape; 2.4.7 Focus Visible, Mol* 5.13.1's
   >   viewport buttons with no focus indicator; 2.5.2 Pointer Cancellation, Lumino 2.11.0 making a tab current
   >   on `pointerdown`.
+- [ ] 10b. K4's fails fixed, as the author chose ("Fix all the rule allows"): the frame's three (1.4.4, 1.4.10,
+  1.4.12), the plugins' three (2.1.1, 2.5.7, 4.1.2), and through the project's own code Mol*'s ring (2.4.7),
+  Plotly's hover (1.4.13) and Lumino's press (2.5.2); 1.4.5, on `mesh3d` alone, stays as measured. Done when
+  `np-reviewer` walks the changed rows of `docs/design/trial/criteria.md` again and they read pass.
+  **Executor:** main, the walk `np-reviewer`
+
+  > **Outcome — the nine built, no file of a library changed; the walk waits.** In `spikes/wp8.01/`:
+  > - The frame (1.4.4, 1.4.10, 1.4.12): the tree and properties columns narrow with the window, 248 and 260 px
+  >   at 1440; under 960 px wide the frame stacks its six regions, the workspace 480 px tall or 85 % of the
+  >   window, and the page scrolls down: at 720 × 450 and at 320 × 256 the document is as wide as the window.
+  >   The tree's labels wrap. A map's head wraps its layers in a narrow group.
+  > - The plugins (2.1.1, 2.5.7, 4.1.2): the molecule's viewport and the volume's box are named
+  >   `application`s with their keys described, arrows turning, Shift with an arrow panning the molecule, +
+  >   and − zooming; each move is a `view` command the properties pane offers as a button
+  >   (`molecule:turn-*`, `pan-*`, `zoom-*`; `volume:turn-*`, `zoom-*`), Mol*'s camera moved by its snapshot
+  >   and vtk.js's by `azimuth` and `elevation`. `workspace:grow` and `workspace:shrink` move the separators
+  >   on the active view's edges 64 px, from the palette.
+  > - The libraries: Mol*'s buttons get a 2 px ring in the plugin's sheet, `#5b3fd6`, 6.0:1 on Mol*'s
+  >   `#f3f2ee` in either theme (2.4.7); the cut draws no Plotly hover label, and the point under the
+  >   pointer, the server's value, is shown in a line above the plot that covers nothing (1.4.13);
+  >   `dock-a11y.ts`'s fifth repair, a tab bar that holds a press's change of tab until the release over
+  >   the pressed tab, and drops it on a release elsewhere or Escape (2.5.2).
+  > - Checked on the served build in the container's SwiftShader, 1440 × 900: K1 0 of 12 runs failing, K2 0
+  >   of 24, K3 17 of 17 in each theme, K11, P1 and P3 met, no page error. A press on a tab released
+  >   off it leaves `aria-selected` false; a press and release on it, true. The cut's hover shows no
+  >   `.hovertext`.
 - [ ] 11. `docs/design/trial/report.md` and `plugin-interface.md`, `design/trial/` in `mkdocs.yml`'s
   `exclude_docs`, the renders of K1's states, and D9's page; done when the report holds seventeen lines, each
   with its number, machine and renderer, and `uv run just docs` passes. **Executor:** main

@@ -5,7 +5,7 @@ import { MessageLoop } from "@lumino/messaging";
 import type { DockLayout, TabBar } from "@lumino/widgets";
 import { Widget } from "@lumino/widgets";
 import type { ViewContext, ViewHandle, ViewKind, ViewProperty } from "../shared/workbench-api";
-import { AccessibleDock, tabId } from "./dock-a11y";
+import { AccessibleDock, resizeGroup, tabId } from "./dock-a11y";
 import { store } from "./state";
 
 export const mounts: Record<string, number> = {};
@@ -213,6 +213,15 @@ export const workspace = {
     const next = bars[(bars.indexOf(barOf(widget)!) + 1) % bars.length];
     dock.addWidget(widget, { mode: "tab-after", ref: next.titles[next.titles.length - 1].owner });
     workspace.activate(widget.context.id);
+  },
+
+  /** The active view's group has a separator on an edge: another group beside it. */
+  canResize: (): boolean => activeWidget() !== null && [...dock.tabBars()].length > 1,
+  /** Move the separators on the active view's edges by `delta` px, outward where positive. */
+  resize(delta: number): void {
+    const widget = activeWidget();
+    if (!widget || !resizeGroup(dock, widget, barOf(widget), delta)) throw new Error("the active view has no group beside it");
+    requestAnimationFrame(save);
   },
 
   close(): void {
