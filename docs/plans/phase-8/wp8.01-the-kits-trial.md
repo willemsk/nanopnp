@@ -145,7 +145,8 @@ Verified on `ab7fc30`, in the sessions' container: 4 cores, 15 GB, Node 22.23.5,
   contract*) and plays `keyboard.json`'s actions; it holds `audit` (axe-core by the tags `wcag2a`, `wcag2aa`,
   `wcag21a`, `wcag21aa`, `wcag22aa`), `dockAria`, `separatorKeys`, `regions`, `volume` and the two-tab check.
   `measure/spike2.sh` hashes `dist/` before and after two more wheels; `thin/failcheck/` holds the three bad
-  plugins and `check.cjs`.
+  plugins and `check.cjs`, but not the modules of `broken` and `future`: the spike's `.gitignore` drops every
+  `static/`. The trial writes them again, a module that throws and one that says `api: 2`.
 - `.claude/scripts/gui/redraw.cjs` holds `percentile` (nearest rank), `summary`, `gpuOf` and
   `NANOPNP_CHROMIUM`; `shoot.cjs:checkPage` runs in a page and returns `{contrast, nontext, targets,
   unmeasured}`. Neither exports a function.

@@ -1,0 +1,29 @@
+/* Lumino's dock in the project's tokens. Lumino's own sheet gives the structure; this gives the look. */
+
+#workspace-dock { position: absolute; inset: 0; padding: 6px; }
+.lm-DockPanel-tabBar { min-height: 30px; max-height: 30px; }
+.lm-DockPanel-tabBar > .lm-TabBar-content { align-items: flex-end; gap: 2px; min-width: 0; }
+.lm-DockPanel-tabBar .lm-TabBar-tab {
+  flex: 0 1 200px; min-width: 64px; height: 28px; padding: 0 6px 0 10px; display: flex; align-items: center; gap: 6px;
+  background: var(--bg); color: var(--muted); border: 1px solid var(--line); border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0; font-size: var(--text-sm); cursor: default;
+}
+.lm-DockPanel-tabBar .lm-TabBar-tab:hover:not(.lm-mod-current) { color: var(--ink); }
+.lm-DockPanel-tabBar .lm-TabBar-tab.lm-mod-current {
+  background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: inset 0 2px 0 var(--accent); height: 30px;
+}
+.lm-DockPanel-tabBar .lm-TabBar-tab:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
+.lm-TabBar-tabLabel { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm-TabBar-tabCloseIcon { width: 18px; height: 18px; border-radius: 3px; display: grid; place-items: center; flex: none; color: var(--muted); }
+.lm-TabBar-tabCloseIcon::before { content: "×"; font-size: 15px; line-height: 1; }
+.lm-TabBar-tabCloseIcon:hover { background: var(--sel); color: var(--ink); }
+
+.thin-View { background: var(--panel); border: 1px solid var(--line); border-top: 0; }
+.thin-ViewContent { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+.thin-ViewError { padding: 12px; color: var(--err); }
+
+/* Split handles: a 6 px gutter, a line when hovered or focused, an 8 px hit area from Lumino's sheet. */
+.lm-DockPanel-handle { background: transparent; }
+.lm-DockPanel-handle:hover, .lm-DockPanel-handle:focus-visible { background: var(--accent); }
+.lm-DockPanel-handle:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.lm-DockPanel-overlay { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px dashed var(--accent); }
