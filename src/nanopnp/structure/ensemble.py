@@ -114,7 +114,7 @@ class AlignedEnsemble:
             ]
             if missing:
                 raise EnsembleFormatError(
-                    f"{path.name!r} is not an aligned ensemble: it lacks {', '.join(missing)}"
+                    f"{path.name!r} is not an aligned ensemble: it lacks {', '.join(missing)}."
                 )
             positions = np.asarray(data["positions_nm"], dtype=np.float32)
             fields = {field: np.asarray(data[field]) for field in ATOM_FIELDS}

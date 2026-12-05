@@ -231,8 +231,8 @@ def _check_no_repeats(points: np.ndarray) -> None:
 
     if bool(np.all(points[0] == points[-1])):
         raise ValueError(
-            "the first and last vertices coincide; the closing edge is implied and the last "
-            "vertex must not repeat the first"
+            "the last vertex repeats the first, but the closing edge is implied and needs no "
+            "repeated vertex"
         )
     order = np.lexsort((points[:, 1], points[:, 0]))
     sorted_points = points[order]

@@ -31,7 +31,7 @@ def _geometry(args: argparse.Namespace) -> int:
     if args.pore_radius_nm >= args.reservoir_radius_nm:
         args.parser.error(
             f"--pore-radius-nm {args.pore_radius_nm:g} must be smaller than "
-            f"--reservoir-radius-nm {args.reservoir_radius_nm:g}"
+            f"--reservoir-radius-nm {args.reservoir_radius_nm:g}."
         )
     record = derive_idealised_region(
         Pore(shape="cylinder", radius_nm=args.pore_radius_nm),

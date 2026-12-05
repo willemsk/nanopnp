@@ -47,18 +47,18 @@ class NewtonSettings:
             )
         if not 0.0 < self.recovery_damping < 1.0:
             raise InvalidValueError(
-                f"recovery_damping must cut the step, so 0 < f < 1, got {self.recovery_damping}"
+                f"recovery_damping must cut the step, so 0 < f < 1, got {self.recovery_damping}."
             )
         if self.growth_factor < 1.0:
             raise InvalidValueError(
-                f"growth_factor must restore damping, so f >= 1, got {self.growth_factor}"
+                f"growth_factor must restore damping, so f >= 1, got {self.growth_factor}."
             )
         if self.max_iterations < 1:
-            raise InvalidValueError(f"max_iterations must be positive, got {self.max_iterations}")
+            raise InvalidValueError(f"max_iterations must be positive, got {self.max_iterations}.")
         # ``not 0 < x < inf`` rather than ``x <= 0``, so that NaN is refused too.
         if not 0.0 < self.field_floor_ratio < math.inf:
             raise InvalidValueError(
-                f"field_floor_ratio must be positive and finite, got {self.field_floor_ratio}"
+                f"field_floor_ratio must be positive and finite, got {self.field_floor_ratio}."
             )
 
 

@@ -107,7 +107,7 @@ def _bulk(
     except KeyError:
         known = ", ".join(sorted(fields.bulk_mol_m3)) or "none"
         raise InvalidValueError(
-            f"The fields record no bulk for {key!r}. They record {known}"
+            f"The fields record no bulk for {key!r}. They record {known}."
         ) from None
 
 

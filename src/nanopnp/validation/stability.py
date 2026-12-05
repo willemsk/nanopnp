@@ -275,7 +275,7 @@ def pin_drift(golden: StabilityGolden, record: Mapping[str, object]) -> tuple[fl
     values = _record_floats(record)
     if set(values) != set(reference):
         raise FoldError(
-            f"{walk}: the record holds {sorted(values)}, the reference mesh {sorted(reference)}"
+            f"{walk}: the record holds {sorted(values)}, the reference mesh {sorted(reference)}."
         )
     return max(
         ((relative_drift(values[name], reference[name]), name) for name in sorted(values)),
@@ -319,7 +319,7 @@ def fold(
         if where != golden.reference_environment:
             raise FoldError(
                 f"{walk}: an update is recorded on the reference environment "
-                f"{golden.reference_environment}, not on {where}"
+                f"{golden.reference_environment}, not on {where}."
             )
         drift, quantity = pin_drift(golden, record)
         if drift > golden.ceiling:

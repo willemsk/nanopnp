@@ -175,7 +175,7 @@ class ChargeFieldError(NanopnpError):
     ) -> None:
         where = f" at {location}" if location is not None else ""
         super().__init__(
-            f"Charge gate: {gate}{where}. {quantity}", case_paths=case_paths, file=file
+            f"Charge gate{where}: {gate}. {quantity}", case_paths=case_paths, file=file
         )
         self.gate = gate
         self.quantity = quantity
@@ -407,7 +407,7 @@ def load_document(path: str | Path) -> FieldDocument:
         raise FieldDocumentError(f"{source.name}: not valid YAML: {error}") from error
     if not isinstance(payload, dict):
         raise FieldDocumentError(
-            f"{source.name}: a field document is a mapping, not {type(payload).__name__}"
+            f"{source.name}: a field document is a mapping, not {type(payload).__name__}."
         )
     try:
         document = FieldDocument.model_validate(payload)

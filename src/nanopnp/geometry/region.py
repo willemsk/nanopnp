@@ -748,7 +748,7 @@ def name_region(shape: Shape, *, reservoir_radius_nm: float) -> None:
         else:
             raise RegionGateError(
                 criterion="edge naming",
-                measured="an edge the section 5.3.1 vocabulary does not name",
+                measured="an edge that no boundary name of the case fits",
                 threshold=(
                     "every edge on the axis, the arc, the pore boundary or the bilayer surfaces"
                 ),

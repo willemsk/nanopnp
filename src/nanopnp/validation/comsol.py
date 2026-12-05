@@ -321,7 +321,7 @@ class GoldenManifest(_Strict):
             listed = "; ".join(f"{name}: {why[name]}" for name in missing)
             raise ValueError(
                 f"The golden manifest for the case {self.case!r} leaves {len(missing)} "
-                f"required declaration(s) blank: {listed}"
+                f"required declaration(s) blank: {listed}."
             )
         if not self.fields:
             raise ValueError(
@@ -398,7 +398,7 @@ def loads_manifest(text: str, *, source: str = "<string>") -> GoldenManifest:
     declared = parsed.get("schema")
     if declared != GOLDEN_SCHEMA:
         raise CaseValidationError(
-            f"{source} declares the schema {declared!r}. This build reads {GOLDEN_SCHEMA!r}"
+            f"{source} declares the schema {declared!r}. This build reads {GOLDEN_SCHEMA!r}."
         )
     try:
         return GoldenManifest.model_validate(parsed)
@@ -444,7 +444,7 @@ class Golden:
             listed = ", ".join(repr(name) for name in sorted(self.values)) or "nothing"
             raise GoldenError(
                 f"The golden for the case {self.manifest.case!r} carries no field {field!r}. "
-                f"It carries {listed}"
+                f"It carries {listed}."
             )
         return ~np.isnan(array)
 
@@ -707,7 +707,7 @@ def _read_patch(path: Path, patch: ProbePatch, field: str) -> np.ndarray:
             f"The field {field!r} declares an export, and {path} is not there. The contract is "
             "one "
             f"{COMSOL_GRID_HEADER} table per field per patch, named "
-            f"{table_name(field, patch.name)!r}"
+            f"{table_name(field, patch.name)!r}."
         )
     grid = read_grid(path, format="comsolgrid")
     expected = (patch.n_z, patch.n_r)

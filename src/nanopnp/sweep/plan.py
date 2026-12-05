@@ -944,7 +944,7 @@ def read_plan(path: Path) -> SweepPlan:
     if not isinstance(parsed, dict) or parsed.get("schema") != SWEEP_SCHEMA:
         found = parsed.get("schema") if isinstance(parsed, dict) else type(parsed).__name__
         raise SweepPlanError(
-            f"{path} declares the schema {found!r}. This build reads {SWEEP_SCHEMA!r}"
+            f"{path} declares the schema {found!r}. This build reads {SWEEP_SCHEMA!r}."
         )
     # ``cast`` and not a check: the file was written by ``write_plan`` through
     # ``canonical``, and one that was not is refused by the schema line above.

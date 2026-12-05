@@ -333,7 +333,8 @@ def name_outline_region(shape: Shape, *, name_mouths: bool = True) -> None:
                 criterion="pore shape edge naming",
                 measured=f"an edge of the faces {', '.join(sorted(faces)) or 'none'}",
                 threshold=(
-                    "an edge the section 5.3.1 vocabulary names, a wall that does not cross itself"
+                    "an edge that a boundary name of the case fits, a wall that does not cross "
+                    "itself"
                 ),
                 where=at_point(*midpoint),
             )

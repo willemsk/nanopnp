@@ -70,7 +70,7 @@ def _encode(obj: Canonicalisable, path: str) -> JSONValue:
             if not isinstance(key, str):
                 raise CanonicalisationError(
                     f"{path}: mapping keys must be strings to sort canonically, got "
-                    f"{type(key).__name__} {key!r}"
+                    f"{type(key).__name__} {key!r}."
                 )
             encoded[key] = _encode(value, f"{path}.{key}")
         return encoded
