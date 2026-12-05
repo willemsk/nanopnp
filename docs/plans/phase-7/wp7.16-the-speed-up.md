@@ -367,10 +367,31 @@ it alone.
   > dependency, and §2.6's row and QR-07's NOTE on threads (RUL-7.16-3, RUL-7.16-5) are written in the same commit,
   > so item 9 has that NOTE done. The quick-start walk on the capped code, four cores, no thread variable set, three
   > runs: 1.89 to 2.30 s of wall, 1.53 to 1.94 s in the solve stage, against 8.8 s committed and 3.2 s at item 2.
-- [ ] 8. `src/nanopnp/validation/speedup.py`: `whole`'s variant `pardiso` (D6; RUL-7.16-4); then the `RUN` on the
+- [x] 8. `src/nanopnp/validation/speedup.py`: `whole`'s variant `pardiso` (D6; RUL-7.16-4); then the `RUN` on the
   final code: the eight walk files of `CONTRIBUTING.md`'s step 2, then `whole`, then `whole --variant pardiso` (D6,
   D7); done when each walk holds its pin and `whole` is recorded in both variants. A run over its budget or killed is a review item put to
   the author before the merge (RUL-P7.1-8). **Executor:** main
+
+  > **Outcome — each walk holds its pin; `whole` takes 1,570 s and 8.7 GB, so QR-07 reads 2,000 s and 9.6 GB;
+  > PARDISO solves it in 0.54 times UMFPACK's time at 1.26 times its peak.** The record `$G/speed-up.json`: the walks
+  > and `whole` on `0ae66f0`, PARDISO on `21a51ee`, which differ in the hand-off note alone; four cores (Intel Xeon at
+  > 2.30 GHz, 15.7 GiB), no thread variable set. The eight walk files: 45 passed in 198.5 s, so no fix moved a pin
+  > (D7). `whole`, 108,512 cells, 1,000,560 unknowns at the last stage, both runs within the 10,800 s budget and
+  > `exit 0`:
+  >
+  > | Variant | Wall | Solve stage | Linear | Jacobian | Residual | Building share | Peak | Step ratio (`8-steric`) |
+  > |---|---|---|---|---|---|---|---|---|
+  > | UMFPACK (`whole`) | 1,570.2 s | 1,534.9 s | 1,373.7 s | 103.6 s | 17.0 s | 7.9 % | 8,872 MB | 1.11 |
+  > | PARDISO | 866.3 s | 834.5 s | 673.6 s | 101.5 s | 16.9 s | 14.2 % | 11,212 MB | 1.18 |
+  >
+  > Factorisations at 1,000,560 unknowns, 33 in each run: UMFPACK's first 37.2 s, the later median 34.6 s, the held
+  > `Update()` no cheaper than a fresh inverse at this size; PARDISO's first of each of the seven rungs from `6-flow`
+  > 26.2 to 29.0 s, its 26 `Update()`s a median of 14.7 s, so its held analysis halves a step. Against UMFPACK:
+  > solve stage 0.544, peak 1.264, first factorisation 0.779, later median 0.428; the quantities at +50 mV differ by
+  > 2.9 × 10⁻¹³ at most (current 6.667948 × 10⁻¹¹ A, conductance 1.333590 × 10⁻⁹ S, transport number 0.384943, EOF
+  > −5.43 × 10⁻²⁴ m³/s). QR-07 from UMFPACK's run: 1,570.2 s × 1.25 = 1,963 s, rounded up to 2,000 s; 8,872 MB / 1,024
+  > × 1.10 = 9.53 GB, rounded up to 9.6 GB. Both D2 limits hold in both runs. The walks' log shows `--- Logging error ---`
+  > blocks: xdist workers writing MDAnalysis's netCDF4 notice to a closed capture stream at teardown, no test failing.
 - [ ] 9. The records: `docs/project/speed-up.json` from `$G`; QR-07's numbers and machine, its matrix row and the
   coverage paragraph (RUL-7.16-2); where D5 is adopted, QR-07's NOTE on threads (RUL-7.16-3);
   `docs/guide/running.md`, *Threads and cost*; `.claude/skills/np-ship/phase.md`'s step 1 running `whole` again;
