@@ -1,9 +1,9 @@
 # WP7.17 — The close of Phase 7: the comparison with the paper, the end-of-phase report and v0.8.0
 
-**Status: draft, waiting on the first solves' timing (D7).** Drafted 5 December 2026 by Fable 5.2 at high effort
-under `/np-carry`, on `ddc70e48` (WP7.16's merge, `v0.8.0-alpha.17`); the rulings recorded and the items written
-the same day by a second helper on Fable 5.2 at high effort. Each **[first solves]** is a slot the next helper
-fills from the timing run. Inherits §8.2.53 BC8, RUL-P7.1-5, RUL-P7.1-7, RUL-P7.1-8 and §8.2.4 D6.
+**Status: draft, waiting on the author's answer on the generated outline's charge (D1).** Drafted 5 December 2026
+by Fable 5.2 at high effort under `/np-carry`, on `ddc70e48` (WP7.16's merge, `v0.8.0-alpha.17`); the rulings
+recorded and the items written by a second helper on Fable 5.2, the first solves read by a third on Opus 5.5, both
+at high effort. Inherits §8.2.53 BC8, RUL-P7.1-5, RUL-P7.1-7, RUL-P7.1-8 and §8.2.4 D6.
 
 The [Phase 7 plan](phase-7-library-foundations.md)'s WP7.17 entry sets this scope; `SPECIFICATION.md` governs, and
 where it and this plan disagree this plan is wrong. Identifiers are pointers into it.
@@ -18,7 +18,7 @@ points are solved once more on the pore shape the program builds itself from the
 review items are fixed, and five are placed for later phases.
 
 **Cost.** One session, two to four agent hours and about five touches, as Phase 6's carried packages measured.
-**[first solves]** machine hours, within the six that were ruled. No cost to a user.
+Three to four machine hours, within the six ruled. No cost to a user.
 
 **What could go wrong.** A point may not converge; the report then says so in its row, and the others stand. The
 program's own pore shape has never been solved with its charge; a refusal there is reported and the 27 rows stand.
@@ -42,9 +42,9 @@ merged. Pointers: BC8, RSK-15, NUM-24's sign, FR-46, VER-93, VER-99, §8.4.6. Th
 | **D2. The grid** | 27 solves: 0.05, 0.5 and 3 M at ±200, ±150, ±100, ±50 and +10 mV, one sweep rooted at +10 mV. The five frozen points are members; four opposite pairs a salt give the rectification | RUL-P7.1-7; NUM-26 divides by the current, so no zero bias. Decided by the plan |
 | **D3. The published values** | The paper's COMSOL table of the ePNP-NS model: current, conductance and water flow, the transport number and the rectification derived from its currents. Each column is declared with its unit and sign before it is read. Only the 27 rows and the figure are committed | §8.2.4 D6; VAL-16's NOTE. Decided by the plan |
 | **D4. What is set beside ours** | At the 21 rows from −150 to +150 mV, the measured current with its standard deviation, on the figure too. Ours and the published value each get their relative difference from it, in D5's bands; no verdict | Ruled by the author (RUL-7.17-3) |
-| **D5. The bands and the bar** | Registered here, before any run. Current, conductance, rectification and water flow by `\|ours − published\| / \|published\|`: within 1, 2, 5, 10 or 20 %, or over; an edge takes the tighter band. The transport number by `\|ours − published\|`: within 0.005, 0.01, 0.02 or 0.05, or over. FR-46's bar from `Session.mesh_error` at 0.5 M and +50 mV, on **[first solves: the ladder]**. No band passes or fails | BC8; RUL-P7.1-7; RUL-P7.1-8. Decided by the plan |
+| **D5. The bands and the bar** | Registered here, before any run. Current, conductance, rectification and water flow by `\|ours − published\| / \|published\|`: within 1, 2, 5, 10 or 20 %, or over; an edge takes the tighter band. The transport number by `\|ours − published\|`: within 0.005, 0.01, 0.02 or 0.05, or over. FR-46's bar from `Session.mesh_error` at 0.5 M and +50 mV, three meshes at a ratio of 1.25. No band passes or fails | BC8; RUL-P7.1-7; RUL-P7.1-8. Decided by the plan |
 | **D6. The stabilisation mode** | `none` on P2 potential, concentrations and velocity with P1 pressure, the frozen cases' rung 0, named in the table | BC8. Settled |
-| **D7. The machine time** | One worker on every core: a second worker pins each to one thread. **[first solves: the projection]**; over six machine hours the sweep runs 0.5 M alone and the report says so | RUL-P7.1-7. Settled; the worker count decided by the plan |
+| **D7. The machine time** | One worker on every core: a second worker pins each to one thread. Projected 3.1 to 3.9 hours; over six the sweep runs 0.5 M alone and the report says so | RUL-P7.1-7. Settled; the worker count decided by the plan |
 | **D8. The reference folder** | `$NANOPNP_REFERENCE_DATA` where set; else `<git dir>/wp7.17/reference/`, built from the author's two repositories, which the session only reads. About 0.5 GB, outside the tree | §8.2.4 D6. Decided by the plan |
 | **D9. The seven open items** | REV-7.12-1 fixed: a manufactured solution's sources refuse a fit outside its range or off its branch. REV-7.18-3 fixed: VER-93 (c) loses its two schema cases and their words; VER-47's test stays, a guard of the case file's provenance. REV-7.09-1 and REV-7.15-1 to REV-7.15-3 `accepted` for Phase 12; REV-7.16-1 `deferred` to stage 3's next package | Ruled by the author (RUL-7.17-4); each fix's shape decided by the plan |
 | **D10. The report and the release** | The build fills each number of the *End-of-phase report* that runs on its tree, with its command; another names its record. The ship adds the platform legs, QR-07's whole solve, the fold and `CITATION.cff`; the pull request is a draft until then | `np-ship/phase.md`, step 3; RUL-P7.1-5. Settled |
@@ -59,8 +59,7 @@ Facts at `ddc70e48`.
 
 - `docs/validation/cases/clya-*.case.yaml`, the five frozen cases: schema `nanopnp/case/v0.6`, `inputs.mesh` alone,
   no `inputs.charge` and no `inputs.pqr`. `pipeline/run.py` deposits no charge for such a case, so each solves an
-  uncharged ClyA-AS outline. WP7.09's D2 and WP7.15's grounding say the same: "the repository holds no charged
-  ClyA".
+  uncharged ClyA-AS outline.
 - The published values are of ClyA-AS at −72 e: at 0.05 M and +50 mV the paper's transport number is 0.941, and the
   bulk's is 0.35 (`knowledge/04-clya-geometry-and-charge/06-validation-targets.md`).
 - `data/geometry/clya_reference_profile.yaml` is the ClyA-AS reference outline. A case naming it as `inputs.profile`
@@ -71,17 +70,14 @@ Facts at `ddc70e48`.
   `will2018-data/md_data/prod5_trajectory_last_10ns/prod5_trajectory_last_10ns.7z`; frames 50 to 99 are the paper's
   50 (`tests/tier3/test_charge_archive.py:ARCHIVED`). Each is PDB2PQR 2.1.1 at pH 7.5 with CHARMM, 54,075 atoms,
   −72 e.
-- Probed on this tree: a case with that outline and the 50 frames bundled as models of one PQR file, as
+- Probed: that outline with the 50 frames bundled as models of one PQR file, as
   `test_charge_archive.py:_bundle` writes it, runs `nanopnp run --upto charge` in 2 min 35 s on 24 cores: the mesh
   44,316 elements, the published mesh's count; the charge −72 e, producer leg −6 × 10⁻¹⁵, consumer leg 2 × 10⁻¹⁴,
-  solid share 0.929. The case, the bundle and the store are in `<git dir>/wp7.17/`. No charged ClyA-AS has been
-  solved by this project: `test_charge_archive.py` has never run with the archive (WP28's Outcome).
+  solid share 0.929. The case, the bundle and the store are in `<git dir>/wp7.17/`.
 - The reference model's own charge table, `prod5_clya_charge`, is refused on this mesh by
-  `charge/fields.py:check_conservation` (consumer leg 0.99 % against 0.1 %; VAL-15). It is no route for the close.
+  `charge/fields.py:check_conservation` (consumer leg 0.99 % against 0.1 %; VAL-15).
 - `tests/tier3/conftest.py:ENSEMBLE_CASE` is the route from the trajectory (`prod5_clya_as.pdb` and `.dcd`, 50
   frames, C12); both files are in `will2018-data/md_data/`. Its deposit takes about 16 minutes.
-- 2WCD is the wild type, a different construct (`knowledge/00-orientation/05-author-rulings-2026-08-these-override.md`,
-  ruling 8).
 
 **D2.**
 
@@ -93,16 +89,14 @@ Facts at `ddc70e48`.
 
 **D3.**
 
-- The author gave `/home/repos/will2018-data` and `/home/repos/phdthesis-data/notebooks/transport`; neither path
-  exists on this machine. Both repositories are at `/home/willemsk/repos/`, read there.
+- The author's two repositories, `will2018-data` and `phdthesis-data`, are read at `/home/willemsk/repos/`.
 - `will2018-data/figure_data/conductance/fluxes_v8_NaCl_ePNP-NS_5mM_to_5M_-500mV_to+500mV.csv`: 735 rows; its
   header names the model `npgrid_clya_v8_NaCl.mph`, COMSOL 5.4.0.295, 18 February 2019, and the expression
   `F_const*(tds.z_cpos*tds.ntflux_cpos+tds.z_cneg*tds.ntflux_cneg)`. Columns: `c_salt (mM)`, `V_bias (mV)`,
   `current (pA)`, `current_cation (pA)`, `current_anion (pA)`, three conductances in nS, `current_water (nm^3/ns)`
   and `conductance_water (nm^3/(ns*V))`.
-- `phdthesis-data/notebooks/transport/data/comsol/conductance_data_all.csv`, dataset `ePNP-NS`: the same 735 rows,
-  the largest relative difference from the paper's 3.9 × 10⁻¹⁶ over 5,880 values. It adds the rectification and the
-  transport numbers.
+- `phdthesis-data/notebooks/transport/data/comsol/conductance_data_all.csv`, dataset `ePNP-NS`: the paper's 735 rows to
+  4 × 10⁻¹⁶, with the rectification and the transport numbers.
 - The same folder of the paper's holds the classical model, three ablations and `fluxes_exp_25C.csv`, the measured
   currents at 50, 150, 500, 1,000 and 3,000 mM from −150 to +150 mV in steps of 5.
 - §6.7's NOTE: our current is positive from trans to cis, referenced to the grounded cis electrode. The paper's is
@@ -113,8 +107,14 @@ Facts at `ddc70e48`.
 **D5, D7.**
 
 - `api/sweep.py:mesh_error` takes `meshes` (three at least) and `ratio` (1.1 at least), and solves the case's own
-  mesh first. The machine has 24 cores and 15 GiB. WP7.09's Outcome, before the speed-up: one factorisation on the
-  published mesh is 6.2 GB, and the five uncharged frozen cases with example 02 took 2,044 s on two workers.
+  mesh first; the ladder's sizes are `size_scale / ratio**k`. The machine has 24 cores and 15 GiB.
+- The timing run, `$G/first-solves.sh`, one worker: the centre case cold, 670 s and 3.32 GiB at peak; the sweep's
+  points 0 to 2 cold, 301, 539 and 596 s; point 3 warm, 77 s. At a ratio of 1.25 the finest mesh has 2.44 times the
+  elements, 12.7 GiB were the whole peak to grow as n^1.5. The projection: 1,436 s cold and 24 warm at 77 to
+  200 s; the generated outline's stages 1 to 5, its charge and five cold solves, about 4,300 s; the ladder, about
+  3,700 s.
+- Point 2, 3 M: `materials/electrolyte.py` clamps the Na⁺ concentration correction at 5.3 M at 1,927 samples, the
+  peak 7.2 M; logged, and the row's `clamp_activations`.
 
 **D9.**
 
@@ -125,8 +125,6 @@ Facts at `ddc70e48`.
 
 - `CITATION.cff`: `version: 0.7.0`. `CHANGELOG.md`: `[Unreleased]`, then `[0.7.0]`. `changelog.d/` holds 19 files
   and `knowledge/log.d/` 17, their READMEs among them. The last tag is `v0.8.0-alpha.17`.
-- `specification/history/holds-now.yaml`: 39 lines hold `open:`, fourteen of them naming Phase 7 or one of its
-  packages.
 
 **D1, at the second helper.**
 
@@ -136,16 +134,21 @@ Facts at `ddc70e48`.
 - `tests/tier3/test_val05_ensemble.py:GEOMETRY` is `{density: {atoms: as_loaded}, membrane: {centre_z_nm: 0.0}}`.
   The author ran it on 30 September 2026: the generated outline's uncharged frozen-case conductance is 4.40 % under
   the reference outline's, on 45,272 triangles; stages 1 to 5 took 12 min 54 s (the same note, §1.5).
-- `nanopnp validate case` passes both cases of `<git dir>/wp7.17/`, the generated one walking `case structure
-  protonation density symmetry contour region mesh charge materials solve qoi report`. Their resolved
+- `nanopnp validate case` passes both cases of `<git dir>/wp7.17/`. Their resolved
   `numerics` equals the frozen cases' block: P2, P2, P2, P1; `none`; `default_ladder`; rtol 10⁻⁶; UMFPACK.
 - `nanopnp sweep plan` of `<git dir>/wp7.17/clya-as-close.sweep.yaml` takes 10 s: 27 points in five waves, one
   mesh of 44,316 elements at every salt and one charge build. Points 0 to 2 are 0.05, 0.5 and 3 M at +10 mV, cold:
   a warm start cannot cross the salt axis. Point 3 is 0.05 M at −50 mV, warm from point 0.
 - `nanopnp sweep run --help`: above one worker, each is pinned to one thread. With one, the solve assembles on
   every core (QR-07's NOTE on threads).
-- **[first solves: each step's seconds, peak and status; the current's and the water flow's sign at +50 mV; the keys
-  of a `dataset.json` row; the generated outline's mesh and solid share.]**
+- The generated case refuses at its charge, in `charge/protonation.py:_supplied`: frame 0 "lacks the ensemble's
+  GLU 7 of chain 'A'". The paper's PQR frames name all twelve protomers chain `P`; `prod5_clya_as.pdb` names them
+  A to L. Relabelled A to L at each restart of the residue numbers, frame 0 matches the PDB residue for residue
+  (3,432) and each protomer's C-alpha centroid lies within 1.5 Å of the PDB's.
+- At 0.5 M and +50 mV, `run-centre/run.json`: `current_A` +245.4 pA, `eof_m3_s` +0.577 nm³/ns, `transport_number`
+  0.6557, a scalar, the cation's share. At 0.05 M and −50 mV both are negative and `conductance_S` positive, as in
+  the paper's columns. A `dataset.json` row holds `status`, `quantities` with
+  `run.json`'s keys, `seconds` and `warm_start`.
 
 **D4.**
 
@@ -201,7 +204,8 @@ archive of D1's grounding); `fluxes_v8_NaCl_ePNP-NS_5mM_to_5M_-500mV_to+500mV.cs
 **`validation/paper.py` (item 1).** Constants: `RELATIVE_BANDS = (0.01, 0.02, 0.05, 0.10, 0.20)`,
 `TRANSPORT_BANDS = (0.005, 0.01, 0.02, 0.05)`, `SALTS_M`, `BIASES_V`, `FROZEN_POINTS`, the two file names,
 `RECORD_PATH`, `FIGURE_PATH`, and `PUBLISHED`, a table from our record key to the column's name, its factor to
-SI and its sign: pA to A, nS to S, nm³/ns to m³/s (10⁻¹⁸); **[first solves: each sign]**. Functions:
+SI and its sign: pA to A, nS to S, nm³/ns to m³/s (10⁻¹⁸); each sign +1, the paper's being ours (D1's
+grounding). Functions:
 
 - `band(difference, edges)` returns the first edge the difference does not pass, or `None` beyond the last.
 - `read_published(path)` and `read_measured(path)` skip `%` lines, check the header against the declared names
@@ -219,13 +223,13 @@ SI and its sign: pA to A, nS to S, nm³/ns to m³/s (10⁻¹⁸); **[first solve
 - `compare(dataset, generated, published, measured, bar)` returns the record: `schema`
   (`nanopnp/paper-comparison/v0.8`), `commit`, `machine`, `stabilisation`, `elements`, each reference file's name
   and SHA-256, the bands, `rows`, `rectification`, `mesh_error` and `machine_seconds`. A row holds
-  `concentration_M`, `bias_V`, `status`, and per quantity `ours`, `published`, `difference` and `band`; where
+  `concentration_M`, `bias_V`, `status`, `clamp_activations`, and per quantity `ours`, `published`, `difference` and `band`; where
   measured, `measured_A`, `sd_A` and the two bands of D4; at a frozen point, `generated` with its own `ours` and
   `band`. A member whose status is not `ok` gives a row with its status and no numbers.
 - `figure(record, path)`: three panels, one a salt: the current against the bias, ours a line with markers, the
   published a dashed line, the measured points with error bars, the generated outline's points.
 - `main`: legs `cases --out DIR`, `bar --case FILE --store DIR --out FILE` (D5's ladder through
-  `Session.mesh_error`) and `table --sweep DIR --generated DIR --bar FILE`, which writes the record and the figure.
+  `Session.mesh_error`, `meshes=3`, `ratio=1.25`) and `table --sweep DIR --generated DIR --bar FILE`, which writes the record and the figure.
 
 **The runs (item 2), one `RUN`.** Each output goes to a log under `$G`; `W=$G/cases`, `S=$G/store`:
 
@@ -311,4 +315,4 @@ The comparison is recorded and gates nothing (BC8).
 
 ### Open questions
 
-**[first solves]**: a refusal in the timing run goes to the author before this plan is final.
+The generated outline's charge refuses the paper's frames (D1's grounding): asked before the plan is final.
