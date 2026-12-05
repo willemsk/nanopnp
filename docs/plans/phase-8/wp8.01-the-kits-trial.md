@@ -390,7 +390,7 @@ after.
   >   Content on Hover or Focus, Plotly's cut hover label kept after Escape; 2.4.7 Focus Visible, Mol* 5.13.1's
   >   viewport buttons with no focus indicator; 2.5.2 Pointer Cancellation, Lumino 2.11.0 making a tab current
   >   on `pointerdown`.
-- [ ] 10b. K4's fails fixed, as the author chose ("Fix all the rule allows"): the frame's three (1.4.4, 1.4.10,
+- [x] 10b. K4's fails fixed, as the author chose ("Fix all the rule allows"): the frame's three (1.4.4, 1.4.10,
   1.4.12), the plugins' three (2.1.1, 2.5.7, 4.1.2), and through the project's own code Mol*'s ring (2.4.7),
   Plotly's hover (1.4.13) and Lumino's press (2.5.2); 1.4.5, on `mesh3d` alone, stays as measured. Done when
   `np-reviewer` walks the changed rows of `docs/design/trial/criteria.md` again and they read pass.
@@ -433,6 +433,9 @@ after.
   >   each a `view` command (`volume:pan-*`, `volume:roll-*`).
   > - 4.1.2: "Open 3D volume" only for a quantity the run lists; a volume named from its mount; a field the
   >   server refuses shows the reason in an alert and takes the box out of the focus order.
+  >
+  > **The walk a third time, at `98df19d`: 37 pass, 1 fail (1.4.5, on `mesh3d` alone, left as the author chose),
+  > 17 not applicable; K4 met.**
 - [ ] 11. `docs/design/trial/report.md` and `plugin-interface.md`, `design/trial/` in `mkdocs.yml`'s
   `exclude_docs`, the renders of K1's states, and D9's page; done when the report holds seventeen lines, each
   with its number, machine and renderer, and `uv run just docs` passes. **Executor:** main
