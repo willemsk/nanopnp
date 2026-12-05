@@ -2,7 +2,7 @@
 // of WP8.01's protocols table (D6). It reads the page through window.__trial alone (D7); kit.sh runs it.
 //
 //   node .claude/scripts/gui/kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>]
-//        [--route <route>] [--points <points.json>] [--only k1,k3,...] [--json]
+//        [--route <route>] [--points <points.json>] [--only k1,k3,...] [--shots <dir>] [--json]
 //
 // base: `fields` alone is installed (K9): the plugins listed, no other plugin's command, a map opens.
 // full: the five plugins. K1 runs axe-core (its five WCAG 2.0 to 2.2 A and AA tags) and K2
@@ -20,6 +20,8 @@
 // molecule open, moved, hidden, shown and played; the page's WebGL contexts counted.
 // failcheck: three plugins that cannot load beside the five (K10): each refused and named, a map
 // opens, no page error; and K1 and K2's seventh state, the refused plugin listed.
+// --shots <dir> writes a PNG of each of K1's states in each theme, `trial-<state>-<theme>.png`, and
+// `<dir>/index.json` in shoot.cjs's form, for `/np-gui publish`'s digest.
 // Every request's origin is kept (K9). Prints one JSON object with --json; exits 0 once measured,
 // whether or not a mark passes, and 1 if a page never readies.
 //
@@ -50,11 +52,13 @@ const flag = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : nul
 const url = argv[0];
 const phase = flag("--phase");
 if (!url || url.startsWith("--") || !["base", "full", "failcheck"].includes(phase)) {
-  console.error("usage: kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>] [--route <route>] [--points <points.json>] [--only k1,...] [--json]");
+  console.error("usage: kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>] [--route <route>] [--points <points.json>] [--only k1,...] [--shots <dir>] [--json]");
   process.exit(64);
 }
 const route = flag("--route") ?? "heatmap";
 const only = flag("--only") ? new Set(flag("--only").split(",")) : null;
+const shots = flag("--shots");
+const shot = [];
 const wants = (mark) => !only || only.has(mark);
 const keyboard = JSON.parse(fs.readFileSync(flag("--keys") ?? path.join(__dirname, "../../../spikes/wp8.01/keyboard.json"), "utf8"));
 const errors = [];
@@ -95,8 +99,13 @@ async function audit(page) {
   return found.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, help: v.help, example: v.nodes[0]?.html?.slice(0, 160) }));
 }
 
-async function look(page, label, axe, out) {
+async function look(page, label, axe, out, theme) {
   await page.waitForTimeout(400);
+  if (shots && axe) {
+    const id = `trial-${label.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase()}-${theme}`;
+    await page.screenshot({ path: path.join(shots, `${id}.png`) });
+    shot.push({ id, file: `${id}.png`, url, viewport: [VIEWPORT.width, VIEWPORT.height], scheme: theme, page_errors: errors.slice() });
+  }
   const record = { state: label };
   if (axe) record.violations = await audit(page);
   record.check = await page.evaluate(checkPage);
@@ -124,6 +133,8 @@ async function states(page, see) {
   await run(page, "workspace:move-next");
   await run(page, "outline:select-next");
   await until(page, (s) => (s.probes[MOL]?.draws || 0) >= 1 && s.probes[OUTLINE]?.selected === 1, DRAW_MS);
+  // A picture waits for the structure loaded, which K1's state does not.
+  if (shots) await until(page, (s) => (s.revs[MOL] || 0) >= 1, DRAW_MS);
   await see("molecule and outline with a vertex selected");
   await run(page, "workspace:activate", { view: MAP });
   await run(page, "volume:open");
@@ -143,9 +154,9 @@ async function looks(browser, theme, density, axe) {
   if (phase === "failcheck") {
     await p.getByRole("button", { name: /^Plugins:/ }).click();
     await p.waitForSelector(".plugin-list li", { timeout: 4000 });
-    await look(p, "a refused plugin listed", axe, out);
+    await look(p, "a refused plugin listed", axe, out, theme);
   } else {
-    await states(p, (label) => look(p, label, axe, out));
+    await states(p, (label) => look(p, label, axe, out, theme));
   }
   await ctx.close();
   return { theme, density, states: out };
@@ -505,6 +516,7 @@ async function plugins(browser, expect) {
 // --- main ---------------------------------------------------------------------------------------
 
 async function main() {
+  if (shots) fs.mkdirSync(shots, { recursive: true });
   const browser = await launch();
   const result = { script: "kit.cjs", phase, url, route, when: new Date().toISOString() };
   try {
@@ -537,6 +549,12 @@ async function main() {
     process.exit(1);
   }
   await browser.close();
+  if (shots) {
+    // A later phase's shots join an index already in the folder, as the failcheck's refused plugin does.
+    const file = path.join(shots, "index.json");
+    const kept = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")).filter((e) => !shot.some((n) => n.id === e.id)) : [];
+    fs.writeFileSync(file, JSON.stringify([...kept, ...shot], null, 2) + "\n");
+  }
   result.origins = [...origins].sort();
   result.page_errors = errors;
   if (argv.includes("--json")) return console.log(JSON.stringify(result));
