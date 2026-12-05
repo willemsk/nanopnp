@@ -1,0 +1,19 @@
+/* The fields plugin's views. It reads the host's design tokens (CSS custom properties on :root). */
+
+.fields-view { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.fields-head {
+  display: flex; align-items: center; gap: 10px; padding: 4px 8px; min-height: 34px;
+  border-bottom: 1px solid var(--line); font-size: var(--text-sm); white-space: nowrap; flex-wrap: wrap; row-gap: 2px;
+}
+.fields-title { font-weight: 600; }
+.fields-muted { color: var(--muted); font-weight: 400; }
+.fields-spacer { flex: 1; }
+.fields-check, .fields-select { display: inline-flex; align-items: center; gap: 4px; }
+.fields-select select {
+  font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--control-edge);
+  border-radius: var(--radius); height: 24px;
+}
+.fields-check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.fields-view :focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+.fields-plot { flex: 1; min-height: 0; position: relative; }
+.fields-error { color: var(--err); margin: 8px; }
