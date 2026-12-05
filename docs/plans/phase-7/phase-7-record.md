@@ -298,3 +298,16 @@ machine, with a margin; and that the equations are built on every core unless a 
 > threaded assembly, the direct solve at 10⁶ unknowns, which sets QR-07's seconds and gigabytes.
 
 Its verification row read: `| WP7.16 | none new | Reviewed; VER-62 |`.
+
+## Amended 5 December 2026 (RUL-7.16-4)
+
+At WP7.16's build the author allowed `uv run --with mkl` and pulled REV-281 into the package: PARDISO is timed on
+the whole solve beside UMFPACK and REV-281 is resolved there, no longer at the close
+([the record](../../../specification/history/wp7.16-the-speed-up.md)). The WP7.16 entry read:
+
+> ### WP7.16 — The speed-up (AY3; AZ6; RUL-7.16-1 to RUL-7.16-3; REV-60, REV-156, REV-171, REV-281, REV-282)
+>
+> [Planned](wp7.16-the-speed-up.md). Each cost against a limit its plan registers first, half, twice or a twentieth
+> (RUL-7.16-1): the assembly, the symbolic reuse, compiled forms and a threaded assembly, on every core unless a count
+> is set (RUL-7.16-3); the whole solve at 10⁶ unknowns, whose seconds and peak with a margin are QR-07's on the
+> development container (RUL-7.16-2). PARDISO is not timed: its install was not allowed.

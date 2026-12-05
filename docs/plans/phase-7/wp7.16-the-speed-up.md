@@ -1,6 +1,7 @@
 # WP7.16 — The speed-up
 
-**Status: in progress; item 1 done.** Drafted on 5 December 2026, on `e715582`, under `/np-carry`, by Fable 5.2 at high
+**Status: in progress; item 1 done; amended at the build on 5 December 2026 to time PARDISO and resolve REV-281
+(RUL-7.16-4).** Drafted on 5 December 2026, on `e715582`, under `/np-carry`, by Fable 5.2 at high
 effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. It inherits WP49's cost
 study and its harness, WP56's measure of the tube (REV-156) and WP6.14's and WP6.15's measures of the direct solve.
 
@@ -15,30 +16,31 @@ anything, how large each part of a solve may be; it then times each part and mak
 its limit: the solver keeps the analysis of its matrix between steps where today it repeats it, and the equations
 are built on every core unless a count is set. It times seven smaller costs an earlier review named, and one whole
 solve of a million unknowns. The requirement that such a solve takes "acceptable" time gets seconds and gigabytes
-on the development machine in place of that word. No speed factor is promised. Intel's solver is not timed: its
-install was not allowed.
+on the development machine in place of that word. No speed factor is promised. Intel's solver, PARDISO, is timed on
+the same large solve, installed for that run alone, as you allowed during the build; a solve still uses the
+default solver.
 
-**Cost.** One carried session, three to four agent hours and about three machine hours of timed runs; your touches
-are the three answers given and two merges.
+**Cost.** One carried session, three to four agent hours and about four machine hours of timed runs, one of them
+PARDISO's; your touches are the three answers given, the allowance of `mkl` and two merges.
 
 **What could go wrong.** A faster path could move a result. Small trials gave the same numbers to the last digit;
 the fourteen stored check runs are run again, and a change that moves one is undone. Keeping the
 analysis could need more memory: it is measured on the tube before the large solve, and the change is dropped if
 the peak grows by more than a tenth. A part still over its limit afterwards becomes a review item.
 
-**Your call.** None: you answered the three questions. Merging the plan approves it.
+**Your call.** None: you answered the three questions and allowed `mkl` at the build. Merging the plan approves it.
 
 ## Execution brief
 
 **Scope.** The phase plan's entry for WP7.16: each cost measured against a limit registered here before any timed
 run, each one over it fixed or carried (§8.2.50 AZ6; §8.2.12 M2; RUL-P7.1-8), and QR-07's seconds and gigabytes
-(§8.2.53 BC12). It owns REV-60, REV-156, REV-171, REV-281 and REV-282. No new identifier. The plan's commit amends
-QR-07's row and NOTE (RUL-7.16-2).
+(§8.2.53 BC12). It owns REV-60, REV-156, REV-171, REV-281 and REV-282; REV-281 whole, PARDISO's timing included, since
+the build (RUL-7.16-4). No new identifier. The plan's commit amends QR-07's row and NOTE (RUL-7.16-2).
 
 **Dependencies.** WP7.15, merged at `e715582`. No other stream.
 
 **Constraints.** No backend swap (§8.2.24 Z6); no compiler or JIT on the end-user path (CON-07); no closed component
-on the default path (CON-08); VER-62 at 10⁻⁸, a miss reverted (G10); the weak forms written once (QR-13).
+on the default path, `mkl` in neither `pyproject.toml` nor `uv.lock` (CON-08); VER-62 at 10⁻⁸, a miss reverted (G10); the weak forms written once (QR-13).
 
 ### Decisions
 
@@ -49,7 +51,7 @@ on the default path (CON-08); VER-62 at 10⁻⁸, a miss reverted (G10); the wea
 | D3. What a fix may be | The held factorisation (D4), the threaded assembly (D5), `ops.compile` on an integrand a profile shows uncompiled, and a change inside one of REV-171's seven. A cost still over its limit is carried as `REV-7.16-<k>` with its timings | M2. Decided by the plan |
 | D4. The held factorisation (REV-60) | `UmfpackSolver` keeps its inverse and calls `Update()` when handed the same matrix and free set again; any other call builds anew. Adopted where `fresh`'s linear seconds less `plain`'s exceed 5 % of `fresh`'s solve stage, `plain`'s peak is at most 1.10 times `fresh`'s, and the tube's quantities agree within 10⁻⁸ relative; otherwise reverted | NUM-21's NOTE: the reference reused its pattern. Decided by the plan |
 | D5. The threaded assembly (REV-282) | `SolveStage.run` runs its ladder inside NGSolve's task manager, on the count the run was pinned to, and **on every core where none was**. Adopted where `plain`'s Jacobian and residual seconds are at most two thirds of `untasked`'s, its solve stage is shorter, and the quantities agree within 10⁻⁸; otherwise reverted. `Compile(realcompile=True)` is not tried | CON-07. Ruled by the author, "Every core unless a count is set" (RUL-7.16-3); the rest decided by the plan |
-| D6. The whole solve and QR-07 | `whole` times the case at 108,512 cells after the fixes, a plain run, within 10,800 s. QR-07 reads its run's seconds times 1.25 and peak times 1.10, each rounded up to two figures, on the development container named by processor, cores and memory; measured again at each phase's close, recorded and not gated. PARDISO is not timed: the command that adds `mkl` was refused and the author has not allowed it; REV-281 stays open on that part | Two runs of one step differ by 9 %, a peak by under 1 % (Grounding). Ruled by the author, "The timed solve on the development machine, with a margin" (RUL-7.16-2); PARDISO's part decided by the plan |
+| D6. The whole solve and QR-07 | `whole` times the case at 108,512 cells after the fixes, a plain run, within 10,800 s. QR-07 reads its run's seconds times 1.25 and peak times 1.10, each rounded up to two figures, on the development container named by processor, cores and memory; measured again at each phase's close, recorded and not gated. PARDISO is timed on the same case, `whole --variant pardiso` under `uv run --frozen --with mkl`, within the same 10,800 s, PARDISO registered in its child alone: its seconds, peak and factorisations are recorded beside UMFPACK's and not judged, and QR-07 stays UMFPACK's; REV-281 is fixed with both | Two runs of one step differ by 9 %, a peak by under 1 % (Grounding). Ruled by the author, "The timed solve on the development machine, with a margin" (RUL-7.16-2); PARDISO's timing by the author at the build, "I allow the `mkl` argument" (RUL-7.16-4); the rest decided by the plan |
 | D7. A moved number | None is expected. After the last fix the fourteen walks of VER-62 and VER-80 run once; a fix that moves a pin beyond 10⁻⁸ is reverted | AZ6; G10. Decided by the plan |
 | D8. Lanes | Serial | Two fixes of about 25 minutes each save under the 30 minutes asked; the timed runs are `RUN` hand-backs, which no lane makes. Ruled by the author (RUL-p722-1); decided by the plan |
 
@@ -154,8 +156,12 @@ the second helper's facts read at `e2f8a59`, the same code. No cost was timed.
 
 - `numerics/linear.py:_REJECTED["pardiso"]` refuses the name unless a caller registered it
   (`test_num21_pardiso_and_mumps_may_be_registered`). On this wheel `Inverse(..., inverse="pardiso")` raises
-  "MKL Pardiso is not available. Ensure that MKL is installed: pip install mkl". `uv run --with mkl` was refused
-  by this session's permissions, so whether it loads is still read and not run.
+  "MKL Pardiso is not available. Ensure that MKL is installed: pip install mkl". At the plan `uv run --with mkl` was
+  refused by the session's permissions. Tried at the build, on `f69596a`, once the author allowed it (RUL-7.16-4):
+  `uv run --frozen --with mkl` installs `mkl` 2026.2.2 for the run alone; on an H1 form of order 2 of 11,829
+  unknowns `Inverse(..., inverse="pardiso") * rhs` equals UMFPACK's to 2.6 × 10⁻¹⁵ relative, and on a nonlinear form
+  a PARDISO inverse's `Update()` after the matrix changed equals a fresh PARDISO inverse to 1.5 × 10⁻¹⁵, so the
+  held factorisation (D4) holds for it too.
 - QR-07 is `specification/03-requirements.md`'s row and NOTE; its matrix row reads "None yet"; NUM-21's NOTEs and
   ADR-001's row carry "read and not run".
 - `knowledge/06-numerics-fem/06-linear-solvers.md` §6.1: a stand-in five-field matrix of 1.04 × 10⁶ unknowns
@@ -214,7 +220,10 @@ other's, and `adopt_held` and `adopt_threads` by D4 and D5.
 
 `walks`: `_walk` on `costs.quickstart_case` and `costs.charged_case`, timing `SOLVE_RUN` and each `REV171` but
 `corrections`, emitting `wall_s` and `totals`; `_plan` times `corrections` within
-`plan_from_document(repository / SWEEP)`, emitting its `wall_s`. Each cost's entry: `seconds`, `share` of its
+`plan_from_document(sweep)`, emitting its `wall_s`, where `sweep` is `SWEEP` and its base case copied to a temporary
+directory beside `clya-reference.msh`, which `mesh/reference.py:ReferenceGeometry` and `mesh/idealised.py:write_gated_msh`
+write there untimed, as the sweep's README does: the mesh is not checked in, and the plan gates it as `nanopnp sweep
+plan` does (a new static edge `validation → mesh`). Each cost's entry: `seconds`, `share` of its
 walk's or the plan's `wall_s`, `over = seconds > SMALL_FLOOR_S and share > SMALL_SHARE`.
 
 `whole`: `_solve` at `WHOLE_MESH_NM`, variant `plain`, `timeout_s=WHOLE_BUDGET_S`; its entry adds `factorisation`,
@@ -223,8 +232,17 @@ first `model name`, else `platform.processor()`; `os.cpu_count()`; `os.sysconf("
 os.sysconf("SC_PHYS_PAGES")` in GiB) and `qr07`: `wall_s × 1.25` and `peak_mb / 1024 × 1.10` GB, each rounded up
 to two significant figures.
 
+`whole --variant pardiso` (RUL-7.16-4), run under `uv run --frozen --with mkl`: the `_solve` child's variant
+`pardiso` first registers, in its own process, `SOLVERS.register("pardiso", P)` with `P` a subclass of
+`UmfpackSolver` whose `name` is `"pardiso"` and which overrides nothing, so the `linear` timer and the per-call
+wrapper on `UmfpackSolver.solve` time it; the parent's case adds `"numerics.linear": {"solver": "pardiso"}` to
+`_mesh_case`'s substitution. Its entry, `factorisation` and `machine` as `whole`'s but no `qr07`, goes to
+`record["pardiso"]` with `against_umfpack`, once `whole` is held: the ratios of `solve_s`, `peak_mb` and the first
+and median factorisation seconds to UMFPACK's, and the largest relative difference of the quantities, recorded and
+not judged. A `tube` leg refuses the variant.
+
 The record is `{"environment": {leg: costs.environment_record()}, "limits": {...}, "tube": {variant: entry},
-"judgement": {...}, "walks": {"quickstart", "2wcd", "plan"}, "whole": {...}}`, merged into an existing `--out` as
+"judgement": {...}, "walks": {"quickstart", "2wcd", "plan"}, "whole": {...}, "pardiso": {...}}`, merged into an existing `--out` as
 `costs.main` does.
 
 **The `RUN`s.** `G="$(git rev-parse --absolute-git-dir)/speedup"; mkdir -p "$G"`; then `M="uv run python -m
@@ -234,8 +252,13 @@ nanopnp.validation.speedup"`:
   "$G/speed-up.json" >> "$G/before.log" 2>&1`;
 - item 7: `$M tube --variant plain --variant fresh --variant untasked --out "$G/speed-up.json" > "$G/after.log"
   2>&1`, with `$M walks` appended where item 5 changed a callable;
+- item 2, as run: the `tube` part wrote the record and the `walks` part failed on the sweep's absent mesh, so the
+  `walks` part, the plan's mesh generated, runs again alone: `$M walks --out "$G/speed-up.json" >> "$G/before.log"
+  2>&1`;
 - item 8: `CONTRIBUTING.md`'s *Updating a dependency*, step 2's eight files in the checkout, in a subshell with its
-  exports, to `$G/walks.log`; then `$M whole --out "$G/speed-up.json" > "$G/whole.log" 2>&1`.
+  exports, to `$G/walks.log`; then `$M whole --out "$G/speed-up.json" > "$G/whole.log" 2>&1`; then
+  `uv run --frozen --with mkl python -m nanopnp.validation.speedup whole --variant pardiso --out "$G/speed-up.json" >
+  "$G/pardiso.log" 2>&1` (RUL-7.16-4).
 
 **Item 3.** `UmfpackSolver.__init__` sets `_matrix`, `_freedofs` and `_inverse` to `None`. `solve`: where
 `_inverse is not None and matrix is self._matrix and freedofs is self._freedofs`, `self._inverse.Update()`;
@@ -265,15 +288,17 @@ it alone.
 - [ ] 7. The `RUN` after the fixes: `tube` in `plain`, `fresh` and `untasked`; D4 and D5 judged, a fix that misses
   reverted with `git revert`, a cost still over its limit a `docs/project/review/REV-7.16-<k>.md` with its timings
   (D2 to D5); done when the code and review say so and the land's push gate passes. **Executor:** main
-- [ ] 8. The `RUN` on the final code: the eight walk files of `CONTRIBUTING.md`'s step 2, then `whole` (D6, D7);
-  done when each walk holds its pin and `whole` is recorded. A run over its budget or killed is a review item put to
+- [ ] 8. `src/nanopnp/validation/speedup.py`: `whole`'s variant `pardiso` (D6; RUL-7.16-4); then the `RUN` on the
+  final code: the eight walk files of `CONTRIBUTING.md`'s step 2, then `whole`, then `whole --variant pardiso` (D6,
+  D7); done when each walk holds its pin and `whole` is recorded in both variants. A run over its budget or killed is a review item put to
   the author before the merge (RUL-P7.1-8). **Executor:** main
 - [ ] 9. The records: `docs/project/speed-up.json` from `$G`; QR-07's numbers and machine, its matrix row and the
   coverage paragraph (RUL-7.16-2); where D5 is adopted, QR-07's NOTE on threads (RUL-7.16-3);
   `docs/guide/running.md`, *Threads and cost*; `.claude/skills/np-ship/phase.md`'s step 1 running `whole` again;
   a concept `knowledge/06-numerics-fem/the-speed-up.md` and §6.1 of `06-linear-solvers.md`; a note in
-  `knowledge/log.d/`; `changelog.d/wp7.16.md`; REV-60, REV-156, REV-171 and REV-282 `fixed` with their
-  measures, REV-281 open on PARDISO alone; the phase plan's live line and `current.md`; done when the code and
+  `knowledge/log.d/`; `changelog.d/wp7.16.md`; REV-60, REV-156, REV-171, REV-281 and REV-282 `fixed`
+  with their measures, REV-281's UMFPACK's and PARDISO's; NUM-21's NOTEs and ADR-001's row, which say PARDISO was
+  read and not run, given its measure (RUL-7.16-4); the phase plan's live line and `current.md`; done when the code and
   review say so and `uv run just docs` passes. **Executor:** main
 
 ### Verification
@@ -289,10 +314,10 @@ The harness is outside the test scope (N1).
 
 ### Out of scope
 
-PARDISO's timing: the command that adds `mkl` was refused, and REV-281 stays open on it for the close, WP7.17,
-which runs it where the author allows the command or carries it. A cost still over its limit: its `REV-7.16-<k>`, which the close,
+PARDISO on the default path, or `mkl` in `pyproject.toml` or `uv.lock` (CON-08; §8.2.24 Z6): it is timed under
+`uv run --frozen --with mkl` alone (RUL-7.16-4). A cost still over its limit: its `REV-7.16-<k>`, which the close,
 WP7.17, places. A compiled C++ form: CON-07.
 
 ### Open questions
 
-None: the author ruled D2, D5 and D6 (RUL-7.16-1 to RUL-7.16-3).
+None: the author ruled D2, D5 and D6 (RUL-7.16-1 to RUL-7.16-3) and, at the build, PARDISO's timing (RUL-7.16-4).
