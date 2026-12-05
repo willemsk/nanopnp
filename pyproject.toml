@@ -38,6 +38,7 @@ dependencies = [
     "h5py>=3.16.0",
     "sympy>=1.14.0",
     "pint>=0.26.2",
+    "threadpoolctl>=3.8.0",
 ]
 
 [project.optional-dependencies]
@@ -218,6 +219,7 @@ module = [
     "gmsh",
     "sympy.*",
     "apbs_binary",
+    "threadpoolctl",
 ]
 ignore_missing_imports = true
 

@@ -22,6 +22,7 @@ text in its `*.dist-info/` directory.
 | OpenBLAS (`ngsolve-openblas`) | BSD-3-Clause | NGSolve's dense linear algebra, dynamically linked. On Linux it links `libgfortran`, under GPL-3 with the GCC Runtime Library Exception |
 | SuiteSparse UMFPACK | **GPL-2+** | The default direct linear solver, built into the NGSolve wheel |
 | NumPy, SciPy, pydantic, PyYAML, meshio, h5py, SymPy, Pint | BSD-3-Clause / MIT / Apache-2.0 | Numerics, configuration and file formats |
+| threadpoolctl | BSD-3-Clause | Holds the BLAS under the direct solver to one thread while the assembly uses every core |
 | MDAnalysis, with GridDataFormats | LGPL-3.0-or-later | Stage 1's structure and trajectory reader, and the OpenDX grid reader, dynamically loaded (the `structure` extra) |
 | gemmi | MPL-2.0 | Stage 1's mmCIF and PDB reader, unmodified |
 | scikit-image | BSD-3-Clause | Stage 4's contour extraction (`find_contours`) |
