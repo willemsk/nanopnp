@@ -12,7 +12,8 @@ A plugin is an installed Python package with an entry point in the group
 ``nanopnp_trial.plugins``. The entry point resolves to a function returning ``{"name", "version",
 "path", "manifest"}``: ``path`` is the directory of its prebuilt front-end files, served at
 ``/plugins/<name>/``, and ``manifest`` is passed through to the page by ``/api/plugins``. The server
-knows nothing else about a plugin.
+knows nothing else about a plugin. One whose entry point fails to load or to describe itself is
+listed with its error and no files, and the page refuses it; the others are served.
 
 ``--freeze <dir>`` writes each answered GET of ``/api/`` under ``<dir>/frozen/``, named as
 ``shared/web/api.ts`` names it, so that a static build replays what a session asked for.
@@ -155,8 +156,18 @@ def tree() -> dict[str, Any]:
 
 
 def plugins() -> list[dict[str, Any]]:
-    """Return every installed plugin's description, by name."""
-    found = [point.load()() for point in entry_points(group="nanopnp_trial.plugins")]
+    """Return every installed plugin's description, by name; a failing one with its error."""
+    found = []
+    for point in entry_points(group="nanopnp_trial.plugins"):
+        try:
+            found.append(point.load()())
+        except Exception as error:  # one plugin's fault refuses that plugin alone
+            dist = getattr(point, "dist", None)
+            version = dist.version if dist is not None else "?"
+            reason = f"its entry point failed: {type(error).__name__}: {error}"
+            log.warning("plugin %s refused: %s", point.name, reason)
+            refused = {"name": point.name, "version": version, "path": None}
+            found.append({**refused, "manifest": {"error": reason}})
     return sorted(found, key=lambda info: info["name"])
 
 
@@ -182,7 +193,7 @@ async def freeze(request: Request, call_next: Callable[[Request], Awaitable[Resp
     target = freeze_dir / "frozen" / frozen_name(path, list(request.query_params.multi_items()))
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(body)
-    return Response(body, response.status_code, media_type=response.media_type)
+    return Response(body, response.status_code, headers=dict(response.headers))
 
 
 @app.get("/api/tree")
@@ -208,30 +219,41 @@ def get_mesh(run: str, quantity: str) -> Response:
     )
 
 
+# One slow read at a time: a page's request during warm() waits for the same grid rather than
+# computing it again.
+_slow = threading.Lock()
+
+
 @cache
-def grid(run: str, quantity: str, cells: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Return the quantity on a grid over the window, held for the server's life.
+def _grid(run: str, quantity: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    return field_grid(run_of(run).fields, quantity, window_nm=WINDOW_NM, cells=RASTER_CELLS)
+
+
+def grid(run: str, quantity: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return the quantity on a grid of 250,000 cells over the window, held for the server's life.
 
     ``field_at`` locates a quarter of a million points of the trial's pore in 10 to 30 s.
     """
-    return field_grid(run_of(run).fields, quantity, window_nm=WINDOW_NM, cells=cells)
+    with _slow:
+        return _grid(run, quantity)
 
 
 def warm() -> None:
     """Compute what a map and a volume open on before a page asks: each run's potential."""
     for run in runs():
         start = time.perf_counter()
-        grid(run, "potential", RASTER_CELLS)
-        revolved(run, "potential", VOLUME_N)
+        grid(run, "potential")
+        with _slow:
+            revolved(run, "potential", VOLUME_N)
         log.warning("%s's potential held, %.1f s", run, time.perf_counter() - start)
 
 
 @app.get("/api/raster")
 def get_raster(run: str, quantity: str, cells: int = RASTER_CELLS) -> Response:
     """Return the quantity on a grid over the window, ``values[iz, ir]``, NaN outside."""
-    if not 1_000 <= cells <= 4_000_000:
-        raise HTTPException(422, "cells is 1,000 to 4,000,000")
-    r, z, values = grid(run_of(run).id, checked(quantity), cells)
+    if cells != RASTER_CELLS:
+        raise HTTPException(422, f"cells is {RASTER_CELLS}")
+    r, z, values = grid(run_of(run).id, checked(quantity))
     low, high = span(values)
     meta = {"unit": field_unit(quantity), "min": low, "max": high, "nr": r.size, "nz": z.size}
     return packed(meta, r=r.astype("<f4"), z=z.astype("<f4"), values=values.astype("<f4").ravel())
@@ -301,7 +323,9 @@ def get_field3d(run: str, quantity: str, n: int = VOLUME_N, frame: int = FRAMES 
     """
     if not 8 <= n <= 160 or not 0 <= frame < FRAMES:
         raise HTTPException(422, "n is 8 to 160, frame 0 to 7")
-    values = (revolved(run, checked(quantity), n) * (frame + 1) / FRAMES).astype("<f4")
+    with _slow:
+        solved = revolved(run, checked(quantity), n)
+    values = (solved * (frame + 1) / FRAMES).astype("<f4")
     low, high = span(values)
     # The isosurface's level is the server's, as every value the page shows (D5; K8).
     iso = (low + high) / 2
@@ -393,7 +417,7 @@ def main() -> None:
     threading.Thread(target=warm, daemon=True).start()
     # A plugin whose files are missing is listed and not served: the page refuses it by its 404.
     for plugin in plugins():
-        if Path(plugin["path"]).is_dir():
+        if plugin["path"] and Path(plugin["path"]).is_dir():
             files = StaticFiles(directory=plugin["path"])
             app.mount(f"/plugins/{plugin['name']}", files, name=plugin["name"])
     app.mount("/", StaticFiles(directory=args.dist, html=True), name="dist")

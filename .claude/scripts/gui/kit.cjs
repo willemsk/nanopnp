@@ -62,6 +62,8 @@ const shot = [];
 const wants = (mark) => !only || only.has(mark);
 const keyboard = JSON.parse(fs.readFileSync(flag("--keys") ?? path.join(__dirname, "../../../spikes/wp8.01/keyboard.json"), "utf8"));
 const errors = [];
+// Where the page errors of the next shot begin: each shot names the errors since the one before it.
+let shotErrors = 0;
 const origins = new Set();
 
 const hasView = (s, view) => s.groups.some((g) => g.views.includes(view));
@@ -104,7 +106,8 @@ async function look(page, label, axe, out, theme) {
   if (shots && axe) {
     const id = `trial-${label.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase()}-${theme}`;
     await page.screenshot({ path: path.join(shots, `${id}.png`) });
-    shot.push({ id, file: `${id}.png`, url, viewport: [VIEWPORT.width, VIEWPORT.height], scheme: theme, page_errors: errors.slice() });
+    shot.push({ id, file: `${id}.png`, url, viewport: [VIEWPORT.width, VIEWPORT.height], scheme: theme, page_errors: errors.slice(shotErrors) });
+    shotErrors = errors.length;
   }
   const record = { state: label };
   if (axe) record.violations = await audit(page);
@@ -147,6 +150,7 @@ async function states(page, see) {
 }
 
 async function looks(browser, theme, density, axe) {
+  shotErrors = errors.length;
   const { ctx, page: p } = await page(browser);
   if (theme === "dark") await run(p, "app:toggle-theme");
   if (density === "compact") await run(p, "app:toggle-density");
@@ -162,18 +166,21 @@ async function looks(browser, theme, density, axe) {
   return { theme, density, states: out };
 }
 
+// K1 and K2 each only where asked: `--only k1` runs one density, which is not K2's protocol.
 function judgeLooks(runs) {
   const audits = runs.flatMap((r) => r.states.filter((s) => s.violations).map((s) => ({ theme: r.theme, state: s.state, violations: s.violations })));
   const checks = runs.flatMap((r) => r.states.map((s) => ({ theme: r.theme, density: r.density, state: s.state, ...s.check })));
-  return {
-    k1: { runs: audits.length, failing: audits.filter((a) => a.violations.length).length, met: audits.length > 0 && audits.every((a) => a.violations.length === 0), audits },
-    k2: {
+  const judged = {};
+  if (wants("k1")) judged.k1 = { runs: audits.length, failing: audits.filter((a) => a.violations.length).length, met: audits.length > 0 && audits.every((a) => a.violations.length === 0), audits };
+  if (wants("k2")) {
+    judged.k2 = {
       runs: checks.length,
       failing: checks.filter((c) => c.contrast.length || c.nontext.length || c.targets.length).length,
       met: checks.length > 0 && checks.every((c) => !c.contrast.length && !c.nontext.length && !c.targets.length),
       checks,
-    },
-  };
+    };
+  }
+  return judged;
 }
 
 // --- K3 ----------------------------------------------------------------------------------------
@@ -515,6 +522,16 @@ async function plugins(browser, expect) {
 
 // --- main ---------------------------------------------------------------------------------------
 
+// A mark whose script throws is recorded as failed and missed, and the marks after it still run.
+async function attempt(measure) {
+  try {
+    return await measure();
+  } catch (error) {
+    console.error(`kit: ${error.stack || error.message}`);
+    return { failed: String(error.message || error).slice(0, 300), met: false };
+  }
+}
+
 async function main() {
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const browser = await launch();
@@ -535,13 +552,13 @@ async function main() {
       Object.assign(result, judgeLooks(runs));
     }
     if (phase === "full") {
-      if (wants("k3")) result.k3 = { light: await k3(browser, "light"), dark: await k3(browser, "dark") };
-      if (wants("k5")) result.k5 = await k5(browser);
-      if (wants("k6")) result.k6 = await k6(browser);
-      if (wants("k11")) result.k11 = await k11(browser);
-      if (wants("c3") && flag("--points")) result.c3 = await c3(browser, JSON.parse(fs.readFileSync(flag("--points"), "utf8")));
-      if (wants("p1")) result.p1 = await p1(browser);
-      if (wants("p3")) result.p3 = await p3(browser);
+      if (wants("k3")) result.k3 = { light: await attempt(() => k3(browser, "light")), dark: await attempt(() => k3(browser, "dark")) };
+      if (wants("k5")) result.k5 = await attempt(() => k5(browser));
+      if (wants("k6")) result.k6 = await attempt(() => k6(browser));
+      if (wants("k11")) result.k11 = await attempt(() => k11(browser));
+      if (wants("c3") && flag("--points")) result.c3 = await attempt(() => c3(browser, JSON.parse(fs.readFileSync(flag("--points"), "utf8"))));
+      if (wants("p1")) result.p1 = await attempt(() => p1(browser));
+      if (wants("p3")) result.p3 = await attempt(() => p3(browser));
     }
   } catch (error) {
     console.error(`kit: ${error.stack || error.message}`);
@@ -566,7 +583,8 @@ async function main() {
   if (result.k2) say("K2 checkPage", `${result.k2.failing} of ${result.k2.runs} runs with a finding: ${mark(result.k2.met)}`);
   for (const theme of ["light", "dark"]) {
     const r = result.k3?.[theme];
-    if (r) say(`K3 keyboard (${theme})`, `${r.actions.filter((a) => a.good).length} of ${r.actions.length} good${r.actions.filter((a) => !a.good).map((a) => ` x${a.action}`).join("")}: ${mark(r.met)}`);
+    if (r?.failed) say(`K3 keyboard (${theme})`, `failed: ${r.failed}`);
+    else if (r) say(`K3 keyboard (${theme})`, `${r.actions.filter((a) => a.good).length} of ${r.actions.length} good${r.actions.filter((a) => !a.good).map((a) => ` x${a.action}`).join("")}: ${mark(r.met)}`);
   }
   for (const m of ["k5", "k6", "k11", "p1", "p3"]) if (result[m]) say(m.toUpperCase(), `${mark(result[m].met)} ${JSON.stringify({ ...result[m], met: undefined, boxes: undefined, idleRequests: undefined })}`);
   if (result.c3) say("C3 probes placed", `${result.c3.placed} of ${result.c3.points.length}`);

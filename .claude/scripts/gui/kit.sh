@@ -38,7 +38,10 @@ if [[ "${NANOPNP_KIT_SMOKE:-}" == 1 ]]; then
 fi
 out="${NANOPNP_KIT_OUT:-$root/docs/design/trial/results}"
 work="$(mktemp -d)"
-trap 'halt; rm -rf "$work"' EXIT
+pid=""
+# Not `halt`: a trap that runs before such a function exists runs halt(8).
+stop_server() { [[ -n "$pid" ]] && kill "$pid" 2> /dev/null && wait "$pid" 2> /dev/null; pid=""; }
+trap 'stop_server; rm -rf "$work"' EXIT
 export NODE_PATH="${NODE_PATH:-$(npm root -g)}"
 node="$(command -v node)"
 
@@ -57,7 +60,6 @@ hash_dist() { (cd "$trial/host/dist" && find . -type f | LC_ALL=C sort | xargs s
 install() { uv pip install -q --python "$py" --force-reinstall --no-deps "$@"; }
 remove() { uv pip uninstall -q --python "$py" "$@" > /dev/null 2>&1 || true; }
 
-pid=""
 serve() {
     local log="$work/server-$1.log"
     env PATH="$nonode" "$py" "$trial/server/server.py" --fixture "$fixture" --dist "$trial/host/dist" --port "$port" > "$log" 2>&1 &
@@ -70,7 +72,6 @@ serve() {
     say "the server did not warm up; its log:"; cat "$log" >&2
     return 1
 }
-halt() { [[ -n "$pid" ]] && kill "$pid" 2> /dev/null && wait "$pid" 2> /dev/null; pid=""; }
 # Run a measuring script, its JSON to <name>.json; a failure leaves {"failed": <its stderr's tail>}.
 measure() {
     local name=$1; shift
@@ -87,7 +88,7 @@ remove nanopnp-trial-molecule nanopnp-trial-outline nanopnp-trial-table nanopnp-
     nanopnp-trial-broken nanopnp-trial-future nanopnp-trial-missing
 install "$trial"/wheels/nanopnp_trial_fields-*.whl || { say "no fields wheel"; exit 1; }
 before=$(hash_dist)
-serve base && measure base "$here/kit.cjs" "$url" --phase base --route heatmap; halt
+serve base && measure base "$here/kit.cjs" "$url" --phase base --route heatmap; stop_server
 
 # --- the five -----------------------------------------------------------------------------------
 install "$trial"/wheels/nanopnp_trial_{molecule,outline,table,volume}-*.whl || { say "a wheel is missing"; exit 1; }
@@ -99,9 +100,11 @@ if serve full; then
     say "route chosen: ${route:-none, heatmap measured}"
     route="${route:-heatmap}"
     measure frames "$here/frames.cjs" "$url" --marks k7,p2 --route "$route" "${frames_smoke[@]}"
-    (cd "$root" && uv run --frozen python "$here/exact.py" points) > "$work/points.json" 2> /dev/null
-    measure full "$here/kit.cjs" "$url" --phase full --route "$route" --points "$work/points.json" --keys "$trial/keyboard.json" "${smoke[@]}"
-    halt
+    points=(--points "$work/points.json")
+    (cd "$root" && uv run --frozen python "$here/exact.py" points) > "$work/points.json" 2> "$work/points.err" \
+        || { say "exact.py points failed; C3 is not measured"; points=(); }
+    measure full "$here/kit.cjs" "$url" --phase full --route "$route" "${points[@]}" --keys "$trial/keyboard.json" "${smoke[@]}"
+    stop_server
     "$node" -e 'const f=require("fs"); const d=JSON.parse(f.readFileSync(process.argv[1],"utf8")); if (d.c3) f.writeFileSync(process.argv[2], JSON.stringify(d.c3))' "$work/full.json" "$work/c3.json"
     if [[ -f "$work/c3.json" ]]; then
         (cd "$root" && uv run --frozen python "$here/exact.py" check "$fixture/run" "$work/c3.json") > "$work/exact.json" 2> "$work/exact.err" \
@@ -112,8 +115,15 @@ fi
 # --- three plugins that cannot load ---------------------------------------------------------------
 rm -rf "$work/failwheels"
 for name in broken future missing; do (cd "$trial/failcheck/$name" && uv build --wheel -q --out-dir "$work/failwheels" > /dev/null 2>&1); done
-install "$work"/failwheels/*.whl
-serve failcheck && measure failcheck "$here/kit.cjs" "$url" --phase failcheck --route "${route:-heatmap}"; halt
+shopt -s nullglob
+failwheels=("$work"/failwheels/*.whl)
+shopt -u nullglob
+# K10 measured without its three plugins would read as the host's miss: a build that fails is the harness's.
+if (( ${#failwheels[@]} == 3 )) && install "${failwheels[@]}"; then
+    serve failcheck && measure failcheck "$here/kit.cjs" "$url" --phase failcheck --route "${route:-heatmap}"; stop_server
+else
+    say "the failcheck wheels did not build or install; K10 is not measured"
+fi
 remove nanopnp-trial-broken nanopnp-trial-future nanopnp-trial-missing
 
 # --- the results file ---------------------------------------------------------------------------
@@ -135,10 +145,11 @@ const bundles = Object.fromEntries(["fields", "table", "volume", "molecule", "ou
 const allOrigins = [...new Set([...(base?.origins || []), ...(full?.origins || []), ...(fail?.origins || [])])];
 const pageErrors = [...(base?.page_errors || []), ...(full?.page_errors || []), ...(routes?.page_errors || []), ...(frames?.page_errors || [])];
 const k3 = full?.k3;
+const played = (t) => (t?.actions ? `${t.actions.filter((a) => a.good).length} of ${t.actions.length}` : "failed");
 const marks = {
   K1: full?.k1 && fail?.k1 && { runs: full.k1.runs + fail.k1.runs, failing: full.k1.failing + fail.k1.failing, met: full.k1.met && fail.k1.met },
   K2: full?.k2 && fail?.k2 && { runs: full.k2.runs + fail.k2.runs, failing: full.k2.failing + fail.k2.failing, met: full.k2.met && fail.k2.met },
-  K3: k3 && { light: `${k3.light.actions.filter((a) => a.good).length} of ${k3.light.actions.length}`, dark: `${k3.dark.actions.filter((a) => a.good).length} of ${k3.dark.actions.length}`, met: k3.light.met && k3.dark.met },
+  K3: k3 && { light: played(k3.light), dark: played(k3.dark), met: Boolean(k3.light?.met && k3.dark?.met) },
   K5: full?.k5 && { ...full.k5, idleRequests: undefined },
   K6: full?.k6 && { ...full.k6, boxes: undefined },
   K7: frames?.k7 && { route: frames.k7.route, median_ms: frames.k7.median_ms, p95_ms: frames.k7.p95_ms, lost: frames.k7.lost, met: frames.k7.met && frames.k7.lost === 0 },

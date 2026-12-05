@@ -155,6 +155,10 @@ function closeOnDelete(dock: DockPanel, event: KeyboardEvent): void {
     if (index < 0 || !bar.titles[index].closable) continue;
     event.preventDefault();
     bar.titles[index].owner.close();
+    // Focus stays in the dock: on the tab now current in this group, or, where the group closed, on any group's.
+    const next = !bar.isDisposed && bar.currentIndex >= 0 ? bar.contentNode.children[bar.currentIndex] : dock.node.querySelector(".lm-TabBar-tab.lm-mod-current");
+    (next as HTMLElement | null)?.focus();
+    return;
   }
 }
 

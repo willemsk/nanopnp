@@ -12,8 +12,10 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select, a[href
 function region(step: 1 | -1): void {
   const regions = [...document.querySelectorAll<HTMLElement>("[data-region]")];
   const at = regions.findIndex((r) => r.contains(document.activeElement));
+  // From outside every region, F6 starts at the first and Shift+F6 at the last.
+  const from = at >= 0 ? at : step > 0 ? -1 : regions.length;
   for (let k = 1; k <= regions.length; k++) {
-    const next = regions[(((at < 0 ? -1 : at) + step * k) % regions.length + regions.length) % regions.length];
+    const next = regions[((from + step * k) % regions.length + regions.length) % regions.length];
     const target =
       next.dataset.region === "workspace"
         ? workspace.focusTarget()

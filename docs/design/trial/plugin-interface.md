@@ -14,8 +14,9 @@ rules the interface's status. The source was `spikes/wp8.01/shared/web/workbench
    its prebuilt front-end files, and `manifest`, which the server passes to the page unread:
    `{"module": "index.js", "api": 1}`, with `styles`, a list of style sheets, where the plugin has any.
 2. **The server.** `/api/plugins` lists each installed plugin with its manifest and its base,
-   `/plugins/<name>/`, where the server serves its folder. The server knows nothing else of a plugin. No Node
-   runs where the page is served (K9).
+   `/plugins/<name>/`, where the server serves its folder. The server knows nothing else of a plugin. A plugin
+   whose entry point fails to load or to describe itself is listed with the error and no folder, and the page
+   refuses it. No Node runs where the page is served (K9).
 3. **The loader.** The page imports every plugin's module at once and activates them one by one in the
    server's order, each within 10 s. It refuses and names a plugin whose manifest names another interface
    version (unloaded), whose module is missing, fails as it is evaluated, exports no `Plugin`, calls itself by
@@ -48,7 +49,7 @@ rules the interface's status. The source was `spikes/wp8.01/shared/web/workbench
 | `GET /api/cut` | `field_at` at 400 values of r at one z |
 | `GET /api/probe` | `field_at`'s float64 at one point, or `null` outside the domain |
 | `GET /api/structure` | The prepared structure as PDB text |
-| `GET /api/field3d` | Binary: the solved field turned about the axis on an n³ grid, its range, the isosurface's level and the unit |
+| `GET /api/field3d` | Binary: the solved field turned about the axis on an n³ grid, its range, the isosurface's level and the unit. Its `frame`, 0 to 7, scales the field by (frame + 1)/8 for the volume's playback (P3): only the last frame is the solved field, and the others carry the quantity's unit without being a value of it |
 | `GET /api/plugins` | The installed plugins, as above |
 | `GET /api/events` | Server-sent events: `run-finished`, and `command`, a named command a script asks the page to run |
 | `POST /api/dev/finish`, `/reset`, `/command` | The measures' stand-ins for a solver finishing and for a script |
@@ -75,7 +76,11 @@ Each gap the build found, and what the trial did:
 - **The server's reads are slow cold.** `field_grid` of `trial`'s potential at 250,000 cells took 32 to 53 s,
   the 64³ grid 17.5 s, `field_at` locating each point in the pore's small cells. The server computes both for
   each run in a thread at start, 58 s (item 3).
-- **A plugin with no folder stopped the server.** It is now listed, refused and served nothing (item 7).
+- **A plugin with no folder stopped the server.** It is now listed, refused and served nothing (item 7). One
+  whose entry point raised stopped `/api/plugins` for every plugin, until the review.
+- **A refused plugin is not unloaded.** The loader refuses a plugin whose activation throws or takes over 10 s,
+  but what it registered before the throw stays registered, and an activation that runs on after its 10 s can
+  still register views and commands. Version 1 gives the host no way to undo a plugin's registrations.
 - **The interface states no accessibility duty for a view.** The walk's first fails in the plugins, a canvas
   whose camera has no key path and a focusable 3D box of role `img`, were the plugins' own; nothing in the
   interface asks a view for a key path, a role or a name ([the walk](criteria.md): 2.1.1, 2.5.7, 4.1.2). Item
