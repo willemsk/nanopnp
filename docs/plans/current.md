@@ -1,6 +1,6 @@
 # Current work
 
-Updated 4 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
+Updated 5 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
 
 ## Streams
 
@@ -30,9 +30,9 @@ Up to three streams are open, one phase each, built one package at a time (§8.4
   RUL-P6.19-3); **the pore coarse per push** (BP1).
 - **The schema and `nanopnp.PUBLIC` may change until v1.0** (F4); **from v1.0 the case file and the run record are
   converted** (BC20).
-- **The front end is NiceGUI, tried on the results workspace on thirteen marks before the rebuild, which follows
-  Phase 7's close** (AF4; BC13; RUL-P8.1-2, RUL-P8.1-8); **the workbench's layout
-  is its design document's** (BC16).
+- **The rebuilt front end is the project's own thin platform, of plugins loaded at run time, tried on seventeen
+  marks before the rebuild, which follows Phase 7's close** (BC13; RUL-P8.1-2; RUL-P8.2-10, RUL-P8.2-13); **the
+  workbench's layout is its design document's** (BC16).
 - **The phases are kernel, library, workbench with the composer's tool, mutator, sketcher, analyte forces,
   validation** (BC1, BC6, BC7; BA1, BA5). **One comparison with the paper at Phase 7's close gates nothing** (BC8). **The results file is Phase 8's** (RUL-P7.1-1). **N1 says what
   the project ships and validates** (RUL-P7.1-4).

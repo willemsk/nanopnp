@@ -68,20 +68,23 @@ constraint applies.
 Consequences: BSD-3 maximises adoption where both academic and industrial reuse matter and matches
 the scientific Python stack. Dependencies are compatible: NGSolve and Netgen LGPL-2.1 (dynamic
 linking), MDAnalysis LGPLv3, PDB2PQR BSD, APBS BSD-3, scikit-image BSD-3, Shapely BSD-3, meshio
-MIT, NiceGUI MIT, FastAPI BSD-3. Gmsh is GPLv2+, hence optional. The repository carries a `CITATION.cff`
+MIT, NiceGUI MIT, FastAPI BSD-3; the rebuilt front end's are in ADR-004's NOTE. Gmsh is GPLv2+, hence optional. The repository carries a `CITATION.cff`
 pointing at the Nanoscale paper and the software DOI (CON-14).
 
 #### ADR-004 Graphical interface
 
-Decision (§8.2.12 M3; §8.2.30 AF4): a browser workbench, NiceGUI on FastAPI in `gui/web/`,
-distributed as the `gui` extra (§8.2.17 S17). A background solver process communicates over a
-queue, so the interface stays responsive and shows live convergence.
+Decision (§8.2.12 M3; §8.2.30 AF4; RUL-P8.2-10): a browser workbench on FastAPI, distributed as the
+`gui` extra (§8.2.17 S17). Its front end is NiceGUI in `gui/web/` until Phase 8 rebuilds it, and from
+that rebuild the project's own thin platform of the NOTE on the front end rebuilt. A background solver
+process communicates over a queue, so the interface stays responsive and shows live convergence.
 
 | Alternative | Assessment |
 |---|---|
 | A PySide6 (Qt) desktop shell | Superseded: the shell of Phases 1 to 4, removed at WP5.27 for the browser workbench (§8.2.12 M3; §8.2.17 S12, S17) |
 | PyQt6 shell | Rejected: GPL-3 only |
 | Local web application: FastAPI plus browser frontend wrapped in `pywebview` | Chosen for Phase 5 as the decision above, without `pywebview` (§8.2.12 M3; the desktop-wrapper NOTE) |
+| The rebuilt front end on JupyterLab's application framework, under a shell of the project's own | Rejected on 4 December 2026 (RUL-P8.2-3, RUL-P8.2-10): it passed every check of the second spike, and carried notebook, kernel and collaboration code that never ran, held the shell at React 18, shipped a dependency with a moderate advisory and asked a plugin's author for its builder and metadata. It stays the way out: the same plugin source ran on it with a 13-line wrapper ([the kit's report](../../docs/design/spike/kit-report.md)) |
+| The rebuilt front end on NiceGUI, or on Kitware's trame | Rejected on 4 December 2026 (RUL-P8.2-3, RUL-P8.2-10): NiceGUI has no docking and no plugins loaded at run time, one company behind it and a breaking major release a year; trame bundles its libraries one or two major versions behind |
 | Defer the interface to a terminal phase | Rejected on two failure modes: an interface bolted on at the end exposes the API's accidental structure rather than the user's workflow, and a nine-month gap before any non-programmer touches the tool is a nine-month gap in shaping feedback |
 
 NOTE (packaging). The workbench SHALL be distributed as the package with its `gui` extra, installed
@@ -127,7 +130,43 @@ restating §8.2.45 AU1). Until that package lands, `webgui` draws meshes and fie
 (CON-09), every plot of y against x. A call
 that starts the viewer from Python SHALL pass a timeout longer than the viewer's start, and a screen SHALL
 set `data-screen-ready` only when its viewer has built and drawn once. The author chose NiceGUI over
-a React application on the spike's six measures (`docs/design/spike/report.md`; §8.2.30 AF4).
+a React application on the spike's six measures (`docs/design/spike/report.md`; §8.2.30 AF4). This
+NOTE binds the shell in `gui/web/` until Phase 8's rebuild replaces it.
+
+NOTE (the front end rebuilt, v0.9; RUL-P8.2-1 to RUL-P8.2-10). From Phase 8's rebuild the workbench's
+front end SHALL be the project's own thin platform, written in TypeScript beside the server and the
+library in Python: a shell in React whose controls are React Aria Components (Apache-2.0); Lumino's dock
+and command registry (`@lumino/widgets`, `@lumino/commands`, BSD-3) for the workspace and the commands;
+and a plugin loader, a state for each browser tab and the workspace's glue, which the project writes and
+keeps. The author chose it for about five years of upkeep by sessions, ranking a solid upstream first
+among the candidates that met CON-09, CON-07, the design document and QR-16
+([the kit's report](../../docs/design/spike/kit-report.md)). The trial of §8.1's Phase 8 gate confirms it before
+the rebuild starts; on a miss the author rules again (RUL-P8.2-12).
+
+- **Plugins.** The shell SHALL draw no view of its own. A view, a renderer or a suite is a plugin: one
+  installable Python package that carries its Python side, registered through the one registrar of §5.5,
+  and its front-end files, prebuilt (CON-07), which the server serves from its own origin. The installed
+  workbench SHALL discover the plugins at start and load each in the browser as a plain ES module, and
+  its own suites SHALL ship that way; installing a plugin SHALL change no file of the workbench. A plugin
+  is handed a panel and one interface, for data, commands, the selection and the theme, and MAY be
+  written with any framework or none. The interface SHALL carry a version, and a plugin that fails to
+  load, throws when it starts or was written for another version SHALL be refused and named while the
+  others load. Publishing the interface to third parties is not built before the author asks.
+- **Renderers.** Plotly draws every plot of y against x and every (r, z) view (WB-57), Mol* the molecule,
+  and a 3D view has a renderer of its own; each lives inside a plugin, at a pinned release, and the dock
+  SHALL keep a view's picture through a move, a split and a hidden tab. A picture is computed in the
+  browser, behind a seam that another renderer can take. The shell and its plugins SHALL compute no
+  physical number (QR-13).
+- **Dependencies.** A dependency of the front end SHALL meet CON-09. A gap in one, an accessibility gap
+  among them, is closed through its own options first, and else by a contribution upstream or a patch
+  the project keeps as a file and sends upstream; a file under the LGPL or the MPL stays unmodified.
+- **Not precluded, and not built before the author asks:** a server on another machine and several
+  people on one server, so the front end SHALL reach its server through one interface of relative URLs;
+  a script or an assistant that drives the workbench, so every action SHALL be a named command; a view
+  hosted in a Jupyter notebook; the desktop wrapper of its NOTE; the exchange of files with other tools;
+  and 3D views with animation, which wait for a 3D case the library solves for a user (N4).
+
+The desktop-wrapper NOTE and the packaging NOTE bind the rebuilt front end as they bind today's.
 
 #### ADR-005 Three levels of pluggability
 

@@ -51,8 +51,9 @@ the round's input as it stood: the content §8.2.51 BA4 kept, less what the kern
 
 ## Phase 8 — the workbench rebuilt, with the composer's tool (`v0.9`)
 
-**Planned on 4 December 2026 as far as the kit's trial** ([the plan](../phase-8/phase-8-the-workbench-rebuilt.md);
-RUL-P8.1-1 to RUL-P8.1-9): WP8.01 in full, beside Phase 7 in flight, and every other package provisional for
+**Planned on 4 December 2026 as far as the kit's trial, and amended on 5 December for the author's ruling on the
+kit, the project's own thin platform** ([the plan](../phase-8/phase-8-the-workbench-rebuilt.md); RUL-P8.1-1 to
+RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14): WP8.01 in full, beside Phase 7 in flight, and every other package provisional for
 `/np-plan amend 8`, after the author's verdict on the trial and Phase 7's close. The table below is the round's
 input as it stood: confirmed in full (BA2), a phase later (BC7), with the composer's tool (BC6).
 
@@ -125,8 +126,9 @@ fixed: from v1.0 the case file and the run record are converted (BC20).
 | What AM2's "moves one of them" means, and the drift that stops the re-pin | The author, at the plan of Phase 7's equations package, before any measurement |
 | A run above order 2; the speed-up's thresholds; the names after `Project` splits | Their packages' plans, in Phase 7 |
 | The pass marks of the continuation trial | The plan of WP7.15, the continuation trial, before any run (BC24; RUL-P7.1-3) |
-| The pass marks of the kit's trial | Settled by the author, 4 December 2026 (RUL-P8.1-3, RUL-P8.1-5 to RUL-P8.1-8) |
-| The kit on a kit mark's miss, the chart library on a chart mark's | The author, after WP8.02 measures the alternative (BC13; RUL-P8.1-7) |
+| The pass marks of the kit's trial | Settled by the author, 4 and 5 December 2026 (RUL-P8.1-3, RUL-P8.1-5, RUL-P8.1-6; RUL-P8.2-13) |
+| The kit | Settled by the author, 4 December 2026: the project's own thin platform (RUL-P8.2-10) |
+| The dock, the loader's host or the chart library, on that part's miss | The author, after WP8.02 measures the alternative (BC13; RUL-P8.2-12) |
 | Phase 8's packages after the trial, their numbers, grouping and estimate | `/np-plan amend 8` (RUL-P8.1-1) |
 | Whether parametric shapes come before the sketcher or in its place | The author, at `/np-plan phase 10` (BC14) |
 | Whether VAL-12 to VAL-14 are Phase 11's, if the PlyAB files arrive (§7.5) | `/np-plan phase 11` (review 079, finding 6) |
