@@ -1,6 +1,16 @@
 # WP8.01 — The kit's trial
 
-**Status: planned, not started.** 5 December 2026, drafted by Fable 5.2 at high effort, finished by Opus 5.5 at high.
+**Status: delivered, 5 December 2026; item 12 runs at the ship, after the author's verdict (D11).**
+The trial built the hardest screen once, on the kit the author ruled (RUL-P8.2-10), and measured the seventeen marks
+([the report](../../design/trial/report.md)): fifteen pass, C2 misses (the zoom's frame, plotly.js's redraw;
+RUL-P8.2-12: WP8.02 and WB-57), K4 passes on the routes used (1.4.5 fails on `mesh3d` alone, as the author chose),
+and K8 waits for the verdict. The measures stay under `.claude/scripts/gui/`, the T4 route ran for 0.03 compute
+units ([knowledge](../../../knowledge/07-software-stack/a-browser-on-a-colab-t4.md)), and
+[the plugin interface](../../design/trial/plugin-interface.md) is written as built. The page to try and the
+digest are published privately (item 11's Outcome); the published page is a transformed copy,
+[REV-8.01-1](../../project/review/REV-8.01-1.md). Live: a frozen page for the author is named within the host's
+limits (REV-8.01-1); the next `/np-plan amend 8` reads the report first.
+Planned 5 December 2026, drafted by Fable 5.2 at high effort, finished by Opus 5.5 at high.
 It inherits the Phase 8 plan's entry and marks, [the kit's report](../../design/spike/kit-report.md) and the
 second spike's thin build, `spikes/kit-spike-2/thin/` at `c672c997` of `claude/kit-spike-1796411154`.
 
@@ -436,7 +446,7 @@ after.
   >
   > **The walk a third time, at `98df19d`: 37 pass, 1 fail (1.4.5, on `mesh3d` alone, left as the author chose),
   > 17 not applicable; K4 met.**
-- [ ] 11. `docs/design/trial/report.md` and `plugin-interface.md`, `design/trial/` in `mkdocs.yml`'s
+- [x] 11. `docs/design/trial/report.md` and `plugin-interface.md`, `design/trial/` in `mkdocs.yml`'s
   `exclude_docs`, the renders of K1's states, and D9's page; done when the report holds seventeen lines, each
   with its number, machine and renderer, and `uv run just docs` passes. **Executor:** main
 
@@ -446,6 +456,16 @@ after.
   > after its structure loads; [the renders](../../design/trial/renders/), 14 shots of the build of `f50b49d`,
   > took 29 s with the server warm, K1 0 of 14 runs failing. The digest's eight picks cover them. The plugin
   > interface notes item 10b's view commands. `uv run just docs` passes.
+  >
+  > **The page and the digest published:** <https://claude.ai/artifact/Skdt2KF71C2oUAMCaAFiAG>, one private page
+  > with the `verdicts` collection; the digest at its root, the page to try under `static/`. The page is a
+  > transformed copy of the static build, which stays as built: each frozen answer is renamed to its decoded query
+  > with every character outside `[A-Za-z0-9._-]` made `_`, the JSON ones ending `.json` and the mesh and raster
+  > written as base64 text ending `.b64.txt`, and the fetch maps each path the same way, because the host refuses
+  > `%` in a path and serves only listed extensions ([REV-8.01-1](../../project/review/REV-8.01-1.md)). Served in
+  > the container before the publish, the copy drew the potential's raster route with its mesh, contours and
+  > outline as the shots do, every frozen file answered and no page error; no browser here opened the published
+  > page.
 - [ ] 12. At the ship, after the verdict (D11): `spikes/wp8.01/` removed, its last commit named in the report;
   K8's line; REV-284 and REV-287 `fixed`, or ruled on a miss; the versions measured in the design document's
   renderer table and `knowledge/07-software-stack/05-gui-and-packaging.md`; Appendix A's QR-16 row naming the
