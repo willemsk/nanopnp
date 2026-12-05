@@ -54,7 +54,7 @@ def _exported_wall_currents(folder: Path) -> dict[str, float] | None:
         path = folder / f"{OMEGA_STEM}{suffix}"
         if path.is_file():
             return read_export_metadata(path).wall_current_A
-    raise MissingFileError(f"{folder} holds no export of a run's fields", file=str(folder))
+    raise MissingFileError(f"{folder} holds no export of a run's fields.", file=str(folder))
 
 
 @dataclass(frozen=True)
@@ -169,8 +169,8 @@ class RunData:
             fields = self.fields()
             if fields is None:
                 raise MissingFileError(
-                    f"{self.directory} holds no fields file of its solve; write it first with "
-                    "RunData.write_fields()"
+                    f"{self.directory} holds no fields file of its solve. Write it first with "
+                    "RunData.write_fields()."
                 )
             wall = fields.wall_current_A
         else:
@@ -222,7 +222,7 @@ class RunData:
         try:
             manifest = read(path)
         except ValueError:
-            raise InvalidValueError("the manifest is not JSON", file=str(path)) from None
+            raise InvalidValueError("The manifest is not JSON.", file=str(path)) from None
         inputs = manifest.get("inputs")
         held = inputs.get("variables") if isinstance(inputs, Mapping) else None
         definitions = held.get("definitions") if isinstance(held, Mapping) else None
@@ -239,7 +239,7 @@ class RunData:
                 or not isinstance(unit, str)
             ):
                 raise InvalidValueError(
-                    f"the variable {name!r} is recorded without a finite number and a unit",
+                    f"The variable {name!r} is recorded without a finite number and a unit.",
                     file=str(path),
                 )
             found[name] = Variable(value=float(value), unit=unit)
@@ -248,7 +248,7 @@ class RunData:
     def _held_file(self, name: str) -> Path:
         path = self.directory / name
         if not path.is_file():
-            raise MissingFileError(f"the run's folder holds no {name}", file=str(path))
+            raise MissingFileError(f"The run's folder holds no {name}.", file=str(path))
         return path
 
     def _numbers(self) -> dict[str, float]:
@@ -285,8 +285,8 @@ class RunData:
         fields = self.fields()
         if fields is None:
             raise MissingFileError(
-                f"{self.directory} holds no fields file of its solve; write it first with "
-                "RunData.write_fields()"
+                f"{self.directory} holds no fields file of its solve. Write it first with "
+                "RunData.write_fields()."
             )
         return for_fields(
             fields,

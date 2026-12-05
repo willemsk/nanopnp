@@ -101,12 +101,12 @@ class ProjectModels:
         body = read_model_file("continuum", location).body
         if _holds(body, "geometry.pore") or _holds(body, "inputs.mesh"):
             raise ProjectError(
-                f"Continuum model {name} draws its own pore; it deposits no molecule's charge."
+                f"Continuum model {name} draws its own pore. It deposits no molecule's charge."
             )
         molecular = self.molecular_for(name)
         if molecular is None:
             raise ProjectError(
-                f"Continuum model {name} has no molecular model to deposit the charge of; the "
+                f"Continuum model {name} has no molecular model to deposit the charge of. The "
                 "project holds none."
             )
         layers = [

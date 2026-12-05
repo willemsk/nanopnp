@@ -97,9 +97,9 @@ def _refuse_another_plan(directory: Path, digest: str) -> None:
     existing = directory / PLAN_FILENAME
     if existing.is_file() and read_plan(existing).hash != digest:
         raise SweepPlanError(
-            f"{directory} already holds the plan of a different sweep; its member records "
-            "would be collected against points they were not solved for. Choose another "
-            "--directory, or remove that one"
+            f"{directory} already holds the plan of a different sweep. Its member records "
+            "are then collected against points they were not solved for. Choose another "
+            "--directory, or remove that one."
         )
 
 
@@ -124,8 +124,8 @@ def _sweep_run(args: argparse.Namespace, plan: SweepPlan, directory: Path, *, st
         # Named rather than IndexError; a negative index would silently select from the end.
         if not 0 <= args.wave < len(waves):
             raise SweepPlanError(
-                f"this plan has {len(waves)} waves, 0 to {len(waves) - 1}; "
-                f"there is no wave {args.wave}"
+                f"This plan has {len(waves)} waves, 0 to {len(waves) - 1}. "
+                f"There is no wave {args.wave}."
             )
         first, last = waves[args.wave]
         indices = range(first, last)
@@ -176,79 +176,89 @@ def _sweep_dataset(args: argparse.Namespace, plan: SweepPlan, directory: Path) -
 
 def register(subparsers: Subparsers) -> None:
     """Add the sweep subcommand with its plan, run and collect actions."""
-    sweep = subparsers.add_parser("sweep", help="plan, run or collect a parameter sweep (FR-24)")
+    sweep = subparsers.add_parser("sweep", help="Plan, run or collect a parameter sweep (FR-24).")
     actions = sweep.add_subparsers(dest="action", required=True)
 
-    planner = _common(actions.add_parser("plan", help="enumerate and check every point"))
-    planner.add_argument("document", type=Path, help="the sweep file (schema: nanopnp/sweep/v0.5)")
-    planner.add_argument("--store", type=Path, default=None, help="artefact store root")
+    planner = _common(actions.add_parser("plan", help="Enumerate and check every point."))
+    planner.add_argument("document", type=Path, help="The sweep file (schema: nanopnp/sweep/v0.5).")
+    planner.add_argument("--store", type=Path, default=None, help="The root of the artefact store.")
     planner.add_argument(
         "--no-mesh-check",
         action="store_true",
-        help="skip the NUM-34 wall-distance gate on the meshes the points would solve on; "
-        "the combinatorics alone, for a machine with no NGSolve",
+        help="Skip the wall-distance gate on the meshes that the points solve on (NUM-34). "
+        "The plan then checks the combinatorics alone, for a machine with no NGSolve.",
     )
     planner.add_argument(
         "--directory",
         type=Path,
         default=None,
-        help="write the plan and its member records here instead of the store's "
-        "sweeps/<name>-<hash>/; refused if it already holds a different plan",
+        help="Write the plan and its member records here instead of the store's "
+        "sweeps/<name>-<hash>/. A directory that holds a different plan is refused.",
     )
     planner.set_defaults(handler=_sweep)
 
     runner = _common(
         actions.add_parser(
             "run",
-            help="dispatch a plan's members",
+            help="Dispatch a plan's members.",
             description="Run the members of a sweep plan. With --workers above 1, each worker is "
-            "pinned to one thread (sweep/run.py pin_threads sets OMP_NUM_THREADS, "
-            "OPENBLAS_NUM_THREADS and MKL_NUM_THREADS to 1 in each worker), so --workers sets "
-            "how many cores are used.",
+            "pinned to one thread, so --workers sets how many cores are used. In each worker, "
+            "sweep/run.py pin_threads sets OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and "
+            "MKL_NUM_THREADS to 1.",
         )
     )
-    runner.add_argument("plan", type=Path, help="the plan file written by 'sweep plan'")
-    runner.add_argument("--store", type=Path, default=None, help="artefact store root")
+    runner.add_argument("plan", type=Path, help="The plan file that 'sweep plan' wrote.")
+    runner.add_argument("--store", type=Path, default=None, help="The root of the artefact store.")
     target = runner.add_mutually_exclusive_group()
     target.add_argument(
-        "--index", type=int, default=None, help="run one member; exits with that member's own code"
+        "--index",
+        type=int,
+        default=None,
+        help="Run one member. The command exits with that member's own code.",
     )
-    target.add_argument("--wave", type=int, default=None, help="run one wave of the forest")
+    target.add_argument("--wave", type=int, default=None, help="Run one wave of the forest.")
     runner.add_argument(
         "--workers",
         type=_positive_int,
         default=None,
-        help="independent worker processes; defaults to the sweep document's workers:, or 1",
+        help="The count of independent worker processes. The default is the sweep document's "
+        "workers:, or 1.",
     )
     runner.add_argument(
-        "--fail-fast", action="store_true", help="stop at the first member that does not succeed"
+        "--fail-fast", action="store_true", help="Stop at the first member that does not succeed."
     )
-    runner.add_argument("--csv", action="store_true", help="also write the flat CSV export")
+    runner.add_argument("--csv", action="store_true", help="Also write the flat CSV export.")
     runner.set_defaults(handler=_sweep)
 
-    collector = _common(actions.add_parser("collect", help="build the dataset from the members"))
-    collector.add_argument("plan", type=Path, help="the plan file written by 'sweep plan'")
-    collector.add_argument("--store", type=Path, default=None, help="artefact store root")
-    collector.add_argument("--csv", action="store_true", help="also write the flat CSV export")
+    collector = _common(actions.add_parser("collect", help="Build the dataset from the members."))
+    collector.add_argument("plan", type=Path, help="The plan file that 'sweep plan' wrote.")
+    collector.add_argument(
+        "--store", type=Path, default=None, help="The root of the artefact store."
+    )
+    collector.add_argument("--csv", action="store_true", help="Also write the flat CSV export.")
     collector.set_defaults(handler=_sweep)
 
     estimator = _common(
         subparsers.add_parser(
             "mesh-error",
-            help="estimate each quantity's mesh error on the case's mesh and three finer (FR-46)",
+            help="Estimate each quantity's mesh error on the case's mesh and three finer ones "
+            "(FR-46).",
             description="Solve the case on its own mesh and on three finer ones, at "
-            "numerics.mesh.size_scale divided by 1.5, 2.25 and 3.375, and report each quantity "
+            "numerics.mesh.size_scale divided by 1.5, 2.25 and 3.375. Report each quantity "
             "with its observed order, its error bar and a verdict. The value reported is the case "
             "mesh's. Another ladder is a sweep file's axis over numerics.mesh.size_scale with "
             "mesh_error in the case's outputs. It costs about eight to twelve runs of the case.",
         )
     )
-    estimator.add_argument("case", type=Path, help="the case file")
-    estimator.add_argument("--store", type=Path, default=None, help="artefact store root")
+    estimator.add_argument("case", type=Path, help="The case file.")
+    estimator.add_argument(
+        "--store", type=Path, default=None, help="The root of the artefact store."
+    )
     estimator.add_argument(
         "--workers",
         type=_positive_int,
         default=None,
-        help="independent worker processes, each pinned to one thread; 1 by default",
+        help="The count of independent worker processes, each pinned to one thread. The "
+        "default is 1.",
     )
     estimator.set_defaults(handler=_mesh_error)

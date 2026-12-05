@@ -123,14 +123,14 @@ def _project_to_open(args: argparse.Namespace, *, open_last: bool = True) -> Pat
         return last_project() if open_last else None
     if folder.is_file():
         if folder.name == PROJECT_FILENAME:
-            _refuse(args, f"{folder} is a project file: give its folder, {folder.parent}")
+            _refuse(args, f"{folder} is a project file. Give its folder, {folder.parent}.")
         if folder.suffix in {".yaml", ".yml"}:
             _refuse(
                 args,
-                f"{folder} is a case file, not a project folder: import it with "
-                f"`nanopnp project import {folder} <project folder>`",
+                f"{folder} is a case file, not a project folder. Import it with "
+                f"`nanopnp project import {folder} <project folder>`.",
             )
-        _refuse(args, f"{folder} is a file, not a project folder")
+        _refuse(args, f"{folder} is a file, not a project folder.")
     if (folder / PROJECT_FILENAME).is_file():
         project = Project.open(folder)
     else:
@@ -150,12 +150,12 @@ def _gui(args: argparse.Namespace) -> int:
         if importlib.util.find_spec(package) is None:
             raise MissingExtraError(
                 f"nanopnp gui needs the 'gui' extra: {package!r} is not installed. Install the "
-                "extras with `uv sync --all-extras`",
+                "extras with `uv sync --all-extras`.",
                 name=package,
             )
     if args.selftest:
         if args.state is not None or args.dev or args.project is not None or args.port:
-            _refuse(args, "--selftest takes no project, --state, --port or --dev")
+            _refuse(args, "--selftest takes no project, --state, --port or --dev.")
         # Named by string, as the server is.
         selftest = importlib.import_module("nanopnp.gui.web.selftest")
         exercised: dict[str, str] = selftest.exercise_payloads()
@@ -171,9 +171,9 @@ def _gui(args: argparse.Namespace) -> int:
     server = importlib.import_module("nanopnp.gui.web.server")
     # The solved state, the browser tests' alone, is admitted though not listed.
     if args.state is not None and args.state not in (*server.STATES, server.SOLVED):
-        _refuse(args, f"--state {args.state!r}: the states are {', '.join(server.STATES)}")
+        _refuse(args, f"--state {args.state!r}: the states are {', '.join(server.STATES)}.")
     if args.project is not None and args.state is not None:
-        _refuse(args, "give a project folder or --state, not both")
+        _refuse(args, "Give a project folder or --state, not both.")
     project = (
         None
         if args.state is not None
@@ -291,62 +291,66 @@ def _as_json(args: argparse.Namespace) -> bool:
 
 def _register_project(subparsers: Subparsers) -> None:
     project = subparsers.add_parser(
-        "project", help="create, fill, copy out or pack a project folder (FR-32)"
+        "project", help="Create, fill, copy out or pack a project folder (FR-32)."
     )
     actions = project.add_subparsers(dest="project_command", required=True, metavar="action")
 
-    new = _common(actions.add_parser("new", help="create a project in a missing or empty folder"))
-    new.add_argument("folder", type=Path, help="the folder to create the project in")
-    new.add_argument("--name", default=None, help="the project's name; the folder's by default")
+    new = _common(actions.add_parser("new", help="Create a project in a missing or empty folder."))
+    new.add_argument("folder", type=Path, help="The folder to create the project in.")
+    new.add_argument(
+        "--name", default=None, help="The project's name. The default is the folder's."
+    )
     new.set_defaults(handler=_project_new)
 
     imported = _common(
         actions.add_parser(
             "import",
-            help="import a case file as a study and the models it is made of",
+            help="Import a case file as a study and the models it is made of.",
             description="Import a case file into a project. The project is created in a missing "
             "or empty folder. Each input file is copied into the project's inputs/ folder, or "
             "with --link is left where it lies.",
         )
     )
-    imported.add_argument("case", type=Path, help="the case file")
-    imported.add_argument("project", type=Path, help="the project folder")
-    imported.add_argument("--link", action="store_true", help="leave the inputs where they lie")
-    imported.add_argument("--name", default=None, help="the study's name; the case's by default")
+    imported.add_argument("case", type=Path, help="The case file.")
+    imported.add_argument("project", type=Path, help="The project folder.")
+    imported.add_argument("--link", action="store_true", help="Leave the inputs where they lie.")
+    imported.add_argument(
+        "--name", default=None, help="The study's name. The default is the case's."
+    )
     imported.set_defaults(handler=_project_import)
 
-    embed = _common(actions.add_parser("embed", help="copy a linked input into the project"))
-    embed.add_argument("project", type=Path, help="the project folder")
-    embed.add_argument("input", type=Path, help="the linked input file")
+    embed = _common(actions.add_parser("embed", help="Copy a linked input into the project."))
+    embed.add_argument("project", type=Path, help="The project folder.")
+    embed.add_argument("input", type=Path, help="The linked input file.")
     embed.set_defaults(handler=_project_embed)
 
     export = _common(
-        actions.add_parser("export", help="write a portable copy of the project's readable files")
+        actions.add_parser("export", help="Write a portable copy of the project's readable files.")
     )
-    export.add_argument("project", type=Path, help="the project folder")
-    export.add_argument("destination", type=Path, help="a missing or empty folder")
+    export.add_argument("project", type=Path, help="The project folder.")
+    export.add_argument("destination", type=Path, help="A missing or empty folder.")
     export.add_argument(
-        "--with-store", action="store_true", help="copy the artefact store in as well"
+        "--with-store", action="store_true", help="Copy the artefact store in as well."
     )
     export.set_defaults(handler=_project_export)
 
 
 def _register_store(subparsers: Subparsers) -> None:
-    store = subparsers.add_parser("store", help="look after the artefact store")
+    store = subparsers.add_parser("store", help="Look after the artefact store.")
     actions = store.add_subparsers(dest="store_command", required=True, metavar="action")
     prune = _common(
         actions.add_parser(
             "prune",
-            help="list, or with --remove delete, the entries of an older schema version",
+            help="List, or with --remove delete, the entries of an older schema version.",
             description="List the stored artefacts written under an older version of a schema "
             "this release writes, with their count and total size. An entry of a newer version "
-            "is kept: a store may be shared with a newer release.",
+            "is kept, because a newer release can share the store.",
         )
     )
     prune.add_argument(
-        "--store", type=Path, default=None, help="the store; $NANOPNP_STORE by default"
+        "--store", type=Path, default=None, help="The store. The default is $NANOPNP_STORE."
     )
-    prune.add_argument("--remove", action="store_true", help="delete them")
+    prune.add_argument("--remove", action="store_true", help="Delete them.")
     prune.set_defaults(handler=_store_prune)
 
 
@@ -355,7 +359,7 @@ def register(subparsers: Subparsers) -> None:
     gui = _common(
         subparsers.add_parser(
             "gui",
-            help="serve the browser workbench on 127.0.0.1 (the 'gui' extra)",
+            help="Serve the browser workbench on 127.0.0.1. This needs the 'gui' extra.",
             description="Serve the workbench on 127.0.0.1. The server prints one line, "
             "'nanopnp-gui ready <url>' (with --json, {\"ready\": <url>}), and stops when its "
             "standard input closes or on SIGINT or SIGTERM.",
@@ -366,22 +370,26 @@ def register(subparsers: Subparsers) -> None:
         nargs="?",
         type=Path,
         default=None,
-        help="a project folder to open, or a missing or empty folder to create one in; "
-        "with none, the project opened last",
+        help="A project folder to open, or a missing or empty folder to create one in. With "
+        "none, the workbench opens the project opened last.",
     )
-    gui.add_argument("--state", default=None, help="a fixture state in place of a case")
-    gui.add_argument("--port", type=int, default=0, help="the port; 0 picks a free one")
-    gui.add_argument("--no-browser", action="store_true", help="print the address, open nothing")
-    gui.add_argument("--dev", action="store_true", help="reload on a change to the screens' source")
+    gui.add_argument("--state", default=None, help="A fixture state in place of a case.")
+    gui.add_argument("--port", type=int, default=0, help="The port. 0 picks a free one.")
+    gui.add_argument(
+        "--no-browser", action="store_true", help="Print the address, and open nothing."
+    )
+    gui.add_argument(
+        "--dev", action="store_true", help="Reload on a change to the screens' source."
+    )
     gui.add_argument(
         "--selftest",
         action="store_true",
-        help="exercise each compiled payload and the server's renderer once, then exit",
+        help="Exercise each compiled payload and the server's renderer once, then exit.",
     )
     gui.set_defaults(handler=_gui, parser=gui)
 
     _register_project(subparsers)
     _register_store(subparsers)
 
-    env = _common(subparsers.add_parser("env", help="report the environment and data locations"))
+    env = _common(subparsers.add_parser("env", help="Report the environment and data locations."))
     env.set_defaults(handler=_env)

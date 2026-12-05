@@ -122,7 +122,7 @@ class ProjectStudies:
             value = self._model_path(kind, str(value))
         if value is None:
             if not _delete(body, path):
-                raise ProjectError(f"study {name!r} sets no {path}.", case_paths=(path,))
+                raise ProjectError(f"The study {name!r} sets no {path}.", case_paths=(path,))
         else:
             _put(body, path, value)
         self._checked_study(name, body)
@@ -156,7 +156,7 @@ class ProjectStudies:
         block: dict[str, Any] = dict(defined) if isinstance(defined, dict) else {}
         if value is None and expression is None:
             if block.pop(variable, None) is None:
-                raise ProjectError(f"study {name!r} defines no variable {variable!r}.")
+                raise ProjectError(f"The study {name!r} defines no variable {variable!r}.")
         else:
             entry = {"value": value} if value is not None else {"expression": expression}
             block[variable] = {**entry, "unit": unit}

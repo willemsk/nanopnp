@@ -58,8 +58,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"nanopnp {args.command}: {error}", file=sys.stderr)
             if code == EXIT_UNEXPECTED:
                 print(
-                    f"nanopnp {args.command}: unexpected {type(error).__name__}; "
-                    "re-run with --traceback",
+                    f"nanopnp {args.command}: The error {type(error).__name__} is unexpected. "
+                    "Run the command again with --traceback.",
                     file=sys.stderr,
                 )
         return code

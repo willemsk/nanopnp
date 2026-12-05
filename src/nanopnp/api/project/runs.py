@@ -181,7 +181,7 @@ class ProjectRuns:
         try:
             ComparisonFile.model_validate(yaml.safe_load(text))
         except (ValidationError, ValueError) as error:
-            raise ProjectError(f"comparison {name!r}: {_first_error(error)}") from None
+            raise ProjectError(f"The comparison {name!r}: {_first_error(error)}") from None
         location = self._folder.path("comparison", name)
         location.parent.mkdir(parents=True, exist_ok=True)
         atomic_write_bytes(location, text.encode("utf-8"))

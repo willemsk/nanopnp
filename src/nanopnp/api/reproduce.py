@@ -165,9 +165,9 @@ def compare(
     missing = sorted(set(left) - set(right))
     if missing:
         raise ReproductionError(
-            f"the reproduction produced no value for {', '.join(missing)}, which the archived "
-            "run recorded; the case selects what is extracted, so this is a changed case rather "
-            "than a changed number"
+            f"The reproduction produced no value for {', '.join(missing)}, which the archived "
+            "run recorded. The case selects what is extracted, so this is a changed case rather "
+            "than a changed number."
         )
 
     drifts: list[Drift] = []
@@ -215,15 +215,15 @@ def check_inputs(manifest: Mapping[str, Canonicalisable], *, where: Path) -> Non
                 # every separator, so the message would name a path the reader
                 # cannot open. QR-12 asks for the location, not an escaping of
                 # it (VER-35).
-                f"the {role!r} input '{path}' recorded in {where / MANIFEST_FILENAME} "
-                "is not there; a reproduction cannot be made from an input that is gone"
+                f"The {role!r} input '{path}' recorded in {where / MANIFEST_FILENAME} "
+                "is not there. A reproduction cannot be made from an input that is gone."
             )
         found = file_hash(path)
         if found != recorded:
             raise InputMovedError(
-                f"the {role!r} input '{path}' has moved: the manifest recorded sha256 "
-                f"{recorded} and the file now hashes to {found}. Reproducing against it would be "
-                "a different calculation reported as the same one (QR-08)"
+                f"The {role!r} input '{path}' has moved. The manifest recorded sha256 "
+                f"{recorded}, and the file now hashes to {found}. A reproduction against it is "
+                "a different calculation reported as the same one (QR-08)."
             )
 
 
@@ -247,10 +247,10 @@ def check_mesh(manifest: Mapping[str, Canonicalisable], result: RunResult, *, wh
     if reproduced != recorded:
         origin = "generated" if group.get("generated") else "supplied"  # type: ignore[union-attr]
         raise InputMovedError(
-            f"the {origin} mesh has moved: {where / MANIFEST_FILENAME} recorded content hash "
-            f"{recorded} and the reproduction's mesh hashes to {reproduced}. A mesher that "
+            f"The {origin} mesh has moved. {where / MANIFEST_FILENAME} recorded the content hash "
+            f"{recorded}, and the reproduction's mesh hashes to {reproduced}. A mesher that "
             "places vertices differently on this platform makes a different calculation, "
-            "reported as the same one (QR-08, WP21 D13)"
+            "reported as the same one (QR-08, WP21 D13)."
         )
 
 
@@ -298,15 +298,15 @@ def check_extensions(manifest: Mapping[str, Canonicalisable]) -> tuple[Environme
             continue
         if "kind" not in entry or "name" not in entry:
             raise ReproductionError(
-                f"the manifest records an extension with no kind or no name: {entry!r}"
+                f"The manifest records an extension with no kind or no name: {entry!r}"
             )
         kind, name = str(entry["kind"]), str(entry["name"])
         was = {key: entry.get(key) for key in ("package", "version", "digest")}
         loaded = extensions.used(kind, name)
         if loaded is None:
             raise ReproductionError(
-                f"the run used the {kind} {name!r} of {was['package']} {was['version']}, which "
-                "is not installed"
+                f"The run used the {kind} {name!r} of {was['package']} {was['version']}, which "
+                "is not installed."
             )
         now = {"package": loaded.package, "version": loaded.version, "digest": loaded.digest}
         if now != was:
@@ -386,7 +386,7 @@ def compare_norms(
 def _recorded_stages(record: RunRecord, *, where: Path) -> list[str]:
     names = [entry.name for entry in record.stages]
     if not names:
-        raise ReproductionError(f"{where / RUN_RECORD_FILENAME} lists no stage the run reached")
+        raise ReproductionError(f"{where / RUN_RECORD_FILENAME} lists no stage the run reached.")
     return names
 
 
@@ -394,9 +394,9 @@ def _target_stage(upto: str | None, recorded: list[str], *, where: Path) -> str 
     last = recorded[-1]
     if upto is not None and upto not in recorded:
         raise ReproductionError(
-            f"upto {upto!r} is past what {where / RUN_RECORD_FILENAME} recorded: the run stopped "
-            f"at {last!r} (it reached {', '.join(recorded)}), so there is nothing recorded at "
-            f"{upto!r} to reproduce"
+            f"The stage upto {upto!r} is past what {where / RUN_RECORD_FILENAME} recorded. The "
+            f"run stopped at {last!r} (it reached {', '.join(recorded)}), so there is nothing "
+            f"recorded at {upto!r} to reproduce."
         )
     if upto is not None:
         return upto
@@ -459,19 +459,19 @@ def reproduce(
     where = Path(directory)
     manifest_path = where / MANIFEST_FILENAME
     if not manifest_path.is_file():
-        raise ReproductionError(f"{manifest_path} is not there; this is not a run directory")
+        raise ReproductionError(f"{manifest_path} is not there, so this is not a run directory.")
     manifest = read_manifest(manifest_path)
 
     case_path = where / CASE_FILENAME
     if not case_path.is_file():
-        raise ReproductionError(f"{case_path} is not there; this is not a run directory")
+        raise ReproductionError(f"{case_path} is not there, so this is not a run directory.")
     embedded = manifest.get("case")
     if isinstance(embedded, dict) and case_path.read_bytes().decode("utf-8") != embedded.get(
         "text"
     ):
         raise ReproductionError(
             f"{case_path} differs from the case text embedded in {manifest_path}. They are written "
-            "from one string, so one of them has been edited since the run"
+            "from one string, so one of them has been edited since the run."
         )
 
     record = read_record(where)
@@ -483,12 +483,15 @@ def reproduce(
     if drift and strict_environment:
         listed = ", ".join(f"{item.key}: {item.recorded!r} -> {item.current!r}" for item in drift)
         raise ReproductionError(
-            f"the environment differs from the one recorded in {manifest_path} and "
+            f"The environment differs from the one recorded in {manifest_path}, and "
             f"strict_environment is set: {listed}"
         )
     for item in drift:
         logger.warning(
-            "environment differs: %s recorded %r, now %r", item.key, item.recorded, item.current
+            "The environment differs: %s recorded %r, now %r.",
+            item.key,
+            item.recorded,
+            item.current,
         )
 
     with tempfile.TemporaryDirectory(prefix="nanopnp-reproduce-") as scratch:
@@ -503,15 +506,15 @@ def reproduce(
         solve = next((record for record in result.stages if record.name == "solve"), None)
         if solve is not None and solve.cached:
             raise ReproductionError(
-                f"the solve was served from the store at {target.root} rather than re-entered, so "
-                "this reproduction would assert that a dictionary lookup is deterministic and "
-                "nothing else. Reproduce into a store that does not hold the run (QR-08)"
+                f"The solve was served from the store at {target.root} rather than re-entered. "
+                "This reproduction then asserts only that a dictionary lookup is deterministic. "
+                "Reproduce into a store that does not hold the run (QR-08)."
             )
         if solve is None and result.stages and all(stage.cached for stage in result.stages):
             raise ReproductionError(
-                f"every stage up to {result.stages[-1].name!r} was served from the store at "
-                f"{target.root} rather than re-entered, so this reproduction would compare the "
-                "record with itself. Reproduce into a store that does not hold the run (QR-08)"
+                f"Every stage up to {result.stages[-1].name!r} was served from the store at "
+                f"{target.root} rather than re-entered. This reproduction then compares the "
+                "record with itself. Reproduce into a store that does not hold the run (QR-08)."
             )
         check_mesh(manifest, result, where=where)
         walked = reached if last is None else reached[: reached.index(last) + 1]
@@ -550,7 +553,7 @@ def reproduce(
             if not held:
                 raise ReproductionError(
                     f"{where / RUN_RECORD_FILENAME} records no quantities although the run "
-                    "reached the qoi stage; there is no number for a reproduction to compare"
+                    "reached the qoi stage. There is no number for a reproduction to compare."
                 )
             recorded = held
             quantity_drifts, quantity_worst = compare(
