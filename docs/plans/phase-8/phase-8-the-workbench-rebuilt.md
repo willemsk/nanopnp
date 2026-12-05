@@ -1,7 +1,7 @@
 # Phase 8 (The workbench rebuilt): the kit the author ruled, tried on its hardest view before anything is built on it
 
-**Status: planned, not started; amended on 5 December 2026 for the author's ruling on the kit. WP8.01, the kit's
-trial, is planned in full; WP8.02 on a miss alone; the rest provisional, for a later `/np-plan amend 8`. Written
+**Status: in progress. Delivered: WP8.01. Amended on 5 December 2026 for the author's ruling on the kit. WP8.01, the
+kit's trial, was planned in full; WP8.02 on a miss alone; the rest provisional, for a later `/np-plan amend 8`. Written
 by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
 Release: v0.9 (`v0.9.0`).**
 
@@ -82,28 +82,11 @@ application, 3D views.
 WP8.01 is carried (`/np-carry wp 8.01`), takes the next alpha of the open series (§8.4.1) and needs nothing
 unmerged from Phase 7's stream.
 
-### WP8.01 — The kit's trial (QR-16; BC13; REV-284, REV-287; RUL-P8.1-3 to RUL-P8.1-6; RUL-P8.2-9 to RUL-P8.2-13)
+### WP8.01 — delivered
 
-1. **Its plan, before any build**, [written](wp8.01-the-kits-trial.md) from the round's survey, which
-   it took in, and the kit's report, fixes each mark's protocol and changes no number. It vets and pins each package, axe-core and Google's Colab
-   tool among them as development tools, and names the fixture: a run solved on a mesh of at least 100,000 triangles, from
-   example 07's 2WCD, with its model and machine time.
-2. **The view**, in `spikes/wp8.01/`, from the second spike's thin build. A shell that draws no view: the
-   design's frame, Lumino's dock with its three repairs, the commands, a state per browser tab, the loader. A
-   small FastAPI server over the library's reads pushes changes as events. The views are plugins, each a wheel
-   built apart: the field map with its contours, outline and mesh and the line along a
-   cut, in Plotly, each drawing route measured; the molecule in Mol*; the outline's editor, in Plotly; a table in plain
-   DOM; a 3D volume in vtk.js. The layout assumes REV-273's proposals and rules none.
-3. **The probes**, P1 to P3, reported apart.
-4. **The measures**, kept under `.claude/scripts/gui/`, from the spike's script and `redraw.cjs`, and run again
-   on a Colab T4.
-5. **The report**, `docs/design/trial/report.md`: seventeen lines, each with its number, machine and renderer;
-   the criteria's table; each repair; the renders, published for the author's verdict. Beside it
-   `plugin-interface.md`: the interface handed to a plugin and the server's to the page, as built, with what
-   each lacked.
-6. **After the author's ruling**: the view leaves the tree, its last commit named in the report; REV-284 and
-   REV-287 are fixed or ruled; the design document and the knowledge base take the versions measured; Appendix
-   A's QR-16 row names the audit.
+| Package | Live |
+|---|---|
+| [WP8.01](wp8.01-the-kits-trial.md), the kit's trial (QR-16; BC13; REV-284, REV-287; RUL-P8.1-3 to RUL-P8.1-6; RUL-P8.2-9 to RUL-P8.2-13; RUL-8.01-1, RUL-8.01-2), 5 December 2026 | [The report](../../design/trial/report.md): fifteen marks pass, C2 misses on the zoom (RUL-P8.2-12: WP8.02 and WB-57), K4 passes on the routes used, K8 is the author's verdict. Item 12 runs at the ship, after it. The measures stay in `.claude/scripts/gui/`; [the plugin interface](../../design/trial/plugin-interface.md) as built. A frozen page for the author is named within the artifact host's limits (REV-8.01-1) |
 
 ### WP8.02 — The alternative, measured (provisional; on a miss alone; RUL-P8.2-12)
 
