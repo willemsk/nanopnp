@@ -372,8 +372,24 @@ after.
   >   object alone, so a trailing character is dropped; it installs the tool into `<git common dir>/colab/`,
   >   the wheel checked by its full sha256 `ea7cb8a6a2ec33ac02394dc7be8acd11ca1f31444e1fa529813e8298a1d0b29e`.
   >   `NANOPNP_CHROMIUM` is the path `shutil.which` gives; Node 22 comes by `n` only where the VM's is older.
-- [ ] 10. The criteria's walk (D10), `docs/design/trial/criteria.md`; done when it holds 55 lines.
+- [x] 10. The criteria's walk (D10), `docs/design/trial/criteria.md`; done when it holds 55 lines.
   **Executor:** `np-reviewer`, a worker
+
+  > **Outcome — 55 lines: 28 pass, 10 fail, 17 not applicable; K4 misses.** [The walk](../../design/trial/criteria.md)
+  > reads `container.json`'s marks and its own Playwright walk of the static build (1.63.0, Chromium 158 on
+  > SwiftShader, 1440 × 900, stand-ins for `/api/cut` and `/api/probe`); the static build has no structure or 3D
+  > field, so the molecule's and the volume's rows rest on the code and on K1's live run. No person with a screen
+  > reader tried the view. The ten that fail, by where the fix lies:
+  > - The trial's frame: 1.4.4 Resize Text and 1.4.10 Reflow, three fixed columns of 584 px and
+  >   `body { overflow: hidden }`, leaving 136 px of workspace at 200 % and no scroll at 320 px; 1.4.12 Text
+  >   Spacing, the results tree's labels cut with no tooltip.
+  > - The trial's plugins and frame: 2.1.1 Keyboard, the molecule's camera and the volume's rotation with no
+  >   key path; 2.5.7 Dragging Movements, those two and the separator's resize, which keys move, with no
+  >   single-pointer path; 4.1.2 Name, Role, Value, the volume's focusable box of role `img`.
+  > - The libraries: 1.4.5 Images of Text, Plotly's gl3d tick numbers in the canvas on `mesh3d` alone; 1.4.13
+  >   Content on Hover or Focus, Plotly's cut hover label kept after Escape; 2.4.7 Focus Visible, Mol* 5.13.1's
+  >   viewport buttons with no focus indicator; 2.5.2 Pointer Cancellation, Lumino 2.11.0 making a tab current
+  >   on `pointerdown`.
 - [ ] 11. `docs/design/trial/report.md` and `plugin-interface.md`, `design/trial/` in `mkdocs.yml`'s
   `exclude_docs`, the renders of K1's states, and D9's page; done when the report holds seventeen lines, each
   with its number, machine and renderer, and `uv run just docs` passes. **Executor:** main
