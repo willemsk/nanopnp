@@ -43,6 +43,7 @@ exclude_docs: |
   design/generators/
   design/reviews/
   design/spike/
+  design/trial/
 
 theme:
   name: material
