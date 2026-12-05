@@ -84,8 +84,8 @@ unmerged from Phase 7's stream.
 
 ### WP8.01 — The kit's trial (QR-16; BC13; REV-284, REV-287; RUL-P8.1-3 to RUL-P8.1-6; RUL-P8.2-9 to RUL-P8.2-13)
 
-1. **Its plan, before any build**, starts from [the round's survey](phase-8-survey.md), which holds this
-   entry's detail, and the kit's report, fixes each mark's protocol and changes no number. It vets and pins each package, axe-core and Google's Colab
+1. **Its plan, before any build**, [written](wp8.01-the-kits-trial.md) from the round's survey, which
+   it took in, and the kit's report, fixes each mark's protocol and changes no number. It vets and pins each package, axe-core and Google's Colab
    tool among them as development tools, and names the fixture: a run solved on a mesh of at least 100,000 triangles, from
    example 07's 2WCD, with its model and machine time.
 2. **The view**, in `spikes/wp8.01/`, from the second spike's thin build. A shell that draws no view: the
@@ -134,7 +134,7 @@ release; its pull request is a draft until three platforms pass (RUL-P7.1-5). `/
 | 1 | The plan's reach and time; the view; the trial's code; the audit; the sequence | **Settled by the author, 4 and 5 December 2026** (RUL-P8.1-1 to RUL-P8.1-6, RUL-P8.1-9; RUL-P8.2-11, RUL-P8.2-14) |
 | 2 | The kit, and what it must carry | **Settled, 4 December 2026**: the thin platform, of plugins loaded at run time (RUL-P8.2-1 to RUL-P8.2-10) |
 | 3 | The marks; a miss | **Settled, 5 December 2026** (RUL-P8.2-12, RUL-P8.2-13) |
-| 4 | Each mark's protocol; the fixture; each package's vetting and pin | WP8.01's plan, before any build |
+| 4 | Each mark's protocol; the fixture; each package's vetting and pin | **Settled, 5 December 2026**, by [WP8.01's plan](wp8.01-the-kits-trial.md) |
 | 5 | Whether a session can log in to Colab as the author, and the card is used | WP8.01, by trying; a failure is carried with REV-258 |
 | 6 | The dock, the loader's host or the chart library, on that part's miss | The author, on WP8.01's report and WP8.02's |
 | 7 | Every later package, its estimate and criteria; the plugin interface's status at v0.9; whether today's shell leaves suite by suite or at once; where the built front end is kept | The later `/np-plan amend 8`, after the verdict and Phase 7's close |
@@ -144,8 +144,8 @@ release; its pull request is a draft until three platforms pass (RUL-P7.1-5). `/
 
 | Item | Needed by | If it does not arrive |
 |---|---|---|
-| A Google login for the Colab tool, by the route WP8.01's plan settles, and Colab's hosts allowed | WP8.01's measures | The software mark gates alone; the card's measure is carried (REV-258) |
-| The verdict on the trial's renders | WP8.01's pull request | The package waits (BC13) |
+| A Google login file for the Colab tool, stored as the sessions' secret `NANOPNP_COLAB_ADC` (RUL-8.01-1) | WP8.01's measures | The software mark gates alone; the card's measure is carried (REV-258) |
+| The verdict on the trial's renders and its page to try (RUL-8.01-2) | WP8.01's pull request | The package waits (BC13) |
 | The ruling on a miss | After WP8.02 | The rebuild is not planned |
 | Merges; verdicts at each design round (AJ8) | Each package | It waits |
 

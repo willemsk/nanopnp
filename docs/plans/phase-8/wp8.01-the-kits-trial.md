@@ -1,6 +1,6 @@
 # WP8.01 — The kit's trial
 
-**Status: draft; D8 and D9 wait for the author's rulings.** 5 December 2026, drafted by Fable 5.2 at high effort.
+**Status: planned, not started.** 5 December 2026, drafted by Fable 5.2 at high effort, finished by Opus 5.5 at high.
 It inherits the Phase 8 plan's entry and marks, [the kit's report](../../design/spike/kit-report.md) and the
 second spike's thin build, `spikes/kit-spike-2/thin/` at `c672c997` of `claude/kit-spike-1796411154`.
 
@@ -13,20 +13,19 @@ identifiers here are pointers. The marks' numbers are that plan's: this one fixe
 the foundation you chose, and measures it against the seventeen pass marks: a tree of results, a properties
 pane and views that split and hold tabs, with a field map of about 110,000 triangles from a real solve of the
 ClyA pore, a line along a cut, the molecule viewer, an outline whose points are dragged, a table and a 3D view,
-each loaded as a plugin. You get a report of seventeen lines with pictures, the measuring scripts and the
-written plugin interface. The screen is deleted after your verdict.
+each loaded as a plugin. You get a report of seventeen lines with pictures, a private page where you try the
+screen, the measuring scripts and the written plugin interface. The screen is deleted after your verdict.
 
 **Cost.** One carried session, 7 to 11 agent hours, where the phase plan said 5 to 10, and 7 to 9 times you act.
-About one hour of machine time for the solve, once, and under one Colab compute unit a run.
+About 40 minutes of machine time for the solve, once, and under one Colab compute unit a run.
 
 **What could go wrong.** A mark misses: a second package measures that part's alternative before you choose.
 The graphics-card run fails at the login, the drivers or the network: the software number decides alone, and
 the report says why. No person with a screen reader tries the screen.
 
-**Your call.** How does the graphics-card run sign in to Google? *Recommendation:* a login file you make once and
-store as a secret; the measure then never waits for you. Do you want a page to try by hand beside the pictures?
-*Recommendation:* yes; splitting and dragging are felt, not seen. At the pull request: does the kit limit the
-design? *Recommendation:* judge on the pictures and the page.
+**Your call.** Approve the plan by merging it? *Recommendation:* yes; it changes nothing a user runs. Before the
+graphics-card run, store the Google login file you chose as a secret. At the trial's pull request: does the kit
+limit the design? *Recommendation:* judge on the pictures and the page you try.
 
 ## Execution brief
 
@@ -37,7 +36,7 @@ no test and no requirement identifier (§8.2.13 N1).
 **Dependencies.** Nothing unmerged: Phase 7's reads (WP7.03 to WP7.06, WP7.18) are on `main`.
 
 **Pointers.** QR-16, QR-13, CON-07, CON-09, VER-78, ADR-004's NOTE on the front end rebuilt, RSK-20; REV-284,
-REV-287, REV-258; RUL-P8.1-3 to RUL-P8.1-6, RUL-P8.2-9 to RUL-P8.2-14.
+REV-287, REV-258; RUL-P8.1-3 to RUL-P8.1-6, RUL-P8.2-9 to RUL-P8.2-14; [RUL-8.01-1 and RUL-8.01-2](../../../specification/history/wp8.01-the-kits-trial.md).
 
 ### Decisions
 
@@ -50,8 +49,8 @@ REV-287, REV-258; RUL-P8.1-3 to RUL-P8.1-6, RUL-P8.2-9 to RUL-P8.2-14.
 | **D5 A value shown** | Every physical value the page shows is the server's, a float64 from `field_at`; the arrays a route draws may be float32 | QR-13; C3; K8. Decided by the plan |
 | **D6 The protocols** | *Implementation details*' table. K7, C2 and P2 bind the median and the nearest-rank 95th percentile, as `redraw.cjs` does for WB-23; C1 binds each of five fresh pages; C3's 10⁻¹² is relative to the quantity's largest magnitude | RUL-P8.1-8: a protocol changes no number. Decided by the plan |
 | **D7 The measures kept** | `kit.cjs`, `kit.sh`, `frames.cjs`, `exact.py`, `colab_t4.py` and `colab.sh` in `.claude/scripts/gui/`, with a `package.json` and its lock for axe-core alone. They read a page's `window.__trial` alone | RUL-P8.1-4: they measure WP8.02 and the rebuilt views. Decided by the plan |
-| **D8 The Colab login** | **The author's, drafted.** The author makes a login file once with `gcloud` and stores its text as the sessions' secret `NANOPNP_COLAB_ADC`; `colab.sh` writes it to the file `GOOGLE_APPLICATION_CREDENTIALS` names, runs `colab --auth adc run --gpu T4`, and deletes it. Without the secret the software mark gates alone (REV-258) | RUL-P8.1-5. To be ruled by the author |
-| **D9 A page to try** | **The author's, drafted.** The static build is published as a private page beside the renders' digest, which records the verdict | The entry asks for renders alone. To be ruled by the author |
+| **D8 The Colab login** | The author signs in once, `gcloud auth application-default login --scopes=openid,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/colaboratory`, and stores the file's text as the sessions' secret `NANOPNP_COLAB_ADC`. `colab.sh` writes it to a file of mode 600 that `GOOGLE_APPLICATION_CREDENTIALS` names, runs `colab --auth adc run --gpu T4`, and deletes it. Without the secret, or where the login is refused, the software mark gates alone (REV-258) | RUL-P8.1-5. Ruled by the author (RUL-8.01-1) |
+| **D9 A page to try** | The static build is published as a private page by the Artifact route of `/np-gui publish`, beside the renders' digest, which alone records the verdict. A build the page cannot hold leaves the pictures alone, and the report says so | Ruled by the author (RUL-8.01-2) |
 | **D10 The criteria's walk** | `np-reviewer`, a worker of the build, walks WCAG 2.2's 55 A and AA criteria over the view and the results: one line each, pass, fail or not applicable, with its evidence | RUL-P8.1-6: "walked by the review agent". Decided by the plan |
 | **D11 After the verdict** | The entry's item 6 is the last work item, run at the ship after `/np-gui collect` records the verdict | The verdict is given on this pull request; WP7.01's item 10. Decided by the plan |
 | **D12 Lanes** | Serial | Serial 435 min; lanes A (the map, `frames.cjs`) and B (the probes, their checks) 381 min: 54 min saved, an eighth, under RUL-p722-2's quarter. Ruled by the author (RUL-p722-1) and decided by the plan |
@@ -70,8 +69,10 @@ Verified on `ab7fc30`, in the sessions' container: 4 cores, 15 GB, Node 22.23.5,
   the case reads beside itself as `2wcd-prepared.pdb`.
 - `nanopnp run <case> --store <dir> --run-dir <dir> --threads 2` walks the case; a second walk of the same
   case reads every stage from the store.
-- The draft's own solve of `trial` is in `<git common dir>/wp8.01/fixture/` (`trial.case.yaml`, `store/`,
-  `run/`, `solve.log`); its time is the hand-off note's.
+- The draft's own solve of `trial`, in `<git common dir>/wp8.01/fixture/` (`trial.case.yaml`, `store/`,
+  `solve.log`), ran rungs 1 to 10 of 19 in 17 minutes, the charge ramp's four 143 to 180 s each and the bias
+  rungs about 117 s, until the session's machine restarted; the whole solve is not measured. Stages 1 to 9
+  are in its store.
 - `api/results.py:RunData.open(<run>).fields(write=True)` returns `post.fields.SolutionFields` and writes
   `fields.npz` from the store the record names. `whole` holds `phi_V`; `fluid` holds the species and the flow
   (`knowledge/06-numerics-fem/06-linear-solvers.md`, §6.1).
@@ -260,9 +261,10 @@ push gate passes unchanged.
 - The alternative on a miss: WP8.02. Every rebuild package and the interface's status at v0.9: the later
   `/np-plan amend 8`.
 - The 200 ms line on a graphics card for today's screens: the performance package, by D8's route (REV-258).
-- A person's pass with a screen reader (RUL-P8.2-14); REV-273's four points.
+- A person's pass with a screen reader: a later package may ask one (RUL-P8.2-14). REV-273's four points: the author, at the
+  tree's design round.
 
 ### Open questions
 
-- D8 and D9, put to the author with this draft.
-- K8's second half, whether the kit limits the design: the author's, at the ship, with the digest.
+None blocks the build. K8's second half, whether the kit limits the design, is the author's verdict at the ship
+(D11).
