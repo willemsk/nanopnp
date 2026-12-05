@@ -69,19 +69,19 @@ def parse_log(path: Path) -> FindingsLog:
     header = front_matter(text)
     declared = header.get("findings") if header else None
     if match is None or not isinstance(declared, dict):
-        raise LogFormatError("no front matter declaring findings", file=str(path))
+        raise LogFormatError("No front matter declares findings.", file=str(path))
     if set(declared) != {"prefix", "status", "areas"}:
         raise LogFormatError(
-            "findings must declare exactly prefix, status and areas", file=str(path)
+            "The findings must declare exactly prefix, status and areas.", file=str(path)
         )
     areas = declared["areas"]
     if not isinstance(areas, list) or not areas:
-        raise LogFormatError("findings.areas must be a non-empty list", file=str(path))
+        raise LogFormatError("findings.areas must be a non-empty list.", file=str(path))
     lines = text.splitlines()
     first = text[: match.end()].count("\n")
     table = next((n for n in range(first, len(lines)) if lines[n].startswith("|")), None)
     if table is None:
-        raise LogFormatError("no table follows the front matter", file=str(path))
+        raise LogFormatError("No table follows the front matter.", file=str(path))
     if _cells(lines[table]) != COLUMNS:
         raise LogFormatError(f"{path}:{table + 1}: the header must be {' | '.join(COLUMNS)}")
     rows = []

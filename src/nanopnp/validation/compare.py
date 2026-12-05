@@ -175,8 +175,8 @@ def sample_on_probe(
         mask = grid.masks.get(name)
         if mask is None:  # pragma: no cover - probe_domains fixes the two key sets
             raise ProbeGridError(
-                f"the probe grid carries no mask for field {name!r}; build it with "
-                "ProbeGrid.on_mesh(document, mesh, probe_domains(solution))"
+                f"The probe grid carries no mask for the field {name!r}. Build it with "
+                "ProbeGrid.on_mesh(document, mesh, probe_domains(solution))."
             )
         values[~mask] = np.nan
     return sampled
@@ -228,9 +228,9 @@ def compare_quantities(
             continue
         if not isinstance(mine, (int, float)) or isinstance(mine, bool):
             raise ProbeGridError(
-                f"the run records {name!r} as {mine!r}, which is not a number. A quantity of "
-                "interest that is present and not comparable is a defect in what produced it; "
-                "omitting it here would report the comparison as having covered it"
+                f"The run records {name!r} as {mine!r}, which is not a number. A quantity of "
+                "interest that is present and not comparable is a defect in what produced it. "
+                "Omitting it here reports the comparison as having covered it."
             )
         recorded = float(mine)
         scale = abs(float(theirs))
@@ -263,13 +263,13 @@ def check_mask_agreement(field: str, ours: np.ndarray, theirs: np.ndarray, grid:
     r_nm, z_nm = points[worst_index]
     only_ours = int(np.count_nonzero(ours & ~theirs))
     raise ProbeGridError(
-        f"field {field!r}: the two domain masks disagree at "
+        f"For the field {field!r}, the two domain masks disagree at "
         f"{disagreeing.size} of {ours.size} probe points ({only_ours} kept only by us, "
         f"{disagreeing.size - only_ours} only by the golden). The worst is (r, z) = "
         f"({r_nm:.6g}, {z_nm:.6g}) nm, {worst_distance:.6g} nm from the nearest point the other "
-        "mask retains. With the margin rule in place that is a real difference between this "
-        "geometry and the one the export was made from, not a boundary-resolution accident; "
-        "intersecting the two masks instead would absorb it silently"
+        "mask retains. With the margin rule in place, this geometry differs from the one the "
+        "export was made from. It is no accident of the boundary's resolution. Intersecting "
+        "the two masks instead absorbs it in silence."
     )
 
 
@@ -310,8 +310,8 @@ def field_error(
 
     if not bool(np.any(keep)):
         raise ProbeGridError(
-            f"field {field!r}: the mask retains no probe point, so there is nothing to compare. "
-            "A norm over no points is 0 and would read as exact agreement (QR-12)"
+            f"For the field {field!r}, the mask retains no probe point, so there is nothing to "
+            "compare. A norm over no points is 0 and reads as exact agreement (QR-12)."
         )
     points = np.asarray(grid.points_nm, dtype=np.float64)[keep]
     radial = np.asarray(grid.weights_nm2, dtype=np.float64)[keep] * points[:, 0]
@@ -352,10 +352,10 @@ def _check_finite(field: str, ours: np.ndarray, keep: np.ndarray, grid: ProbeGri
         return
     r_nm, z_nm = np.asarray(grid.points_nm, dtype=np.float64)[int(bad[0])]
     raise ProbeGridError(
-        f"field {field!r} is not finite at {bad.size} of the {int(keep.sum())} probe points its "
-        f"mask retains, the first at (r, z) = ({r_nm:.6g}, {z_nm:.6g}) nm. That value came from "
-        "the solve, not from the mask; dropping it would take the norm over the points where the "
-        "solution is well and report agreement"
+        f"The field {field!r} is not finite at {bad.size} of the {int(keep.sum())} probe points "
+        f"its mask retains, the first at (r, z) = ({r_nm:.6g}, {z_nm:.6g}) nm. That value came "
+        "from the solve, not from the mask. Dropping it takes the norm over the points where the "
+        "solution is well, and reports agreement."
     )
 
 

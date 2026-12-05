@@ -144,7 +144,7 @@ def test_val05_the_conductance_tolerance_fires_naming_leg_value_threshold_and_z(
         message = str(caught.value)
         assert caught.value.leg == leg
         assert caught.value.quantity == "|ε_G|"
-        assert f"({leg} leg)" in message
+        assert f"Geometry comparison, {leg} leg:" in message
         assert "12.00%" in message
         assert f"the tolerance {threshold}" in message
         assert "at z = " in message

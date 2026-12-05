@@ -123,7 +123,7 @@ def field_unit(field: str) -> str:
         return CONCENTRATION_UNIT
     raise GoldenError(
         f"{field!r} is not a field the probe comparison knows. It reads 'potential', 'pressure', "
-        "'velocity_r', 'velocity_z' and one 'c_<species>' per species of the case"
+        "'velocity_r', 'velocity_z' and one 'c_<species>' per species of the case."
     )
 
 
@@ -214,17 +214,19 @@ def _upstream(
     if recorded is None:
         if resolved.mesh is not None and resolved.mesh.artefact is not None:
             raise InvalidValueError(
-                f"case {resolved.name!r} names the stored mesh {resolved.mesh.artefact[:12]} "
-                "(inputs.mesh.artefact), and the COMSOL comparison keys a case without a store; "
-                "compare a finished run of it instead, or supply the mesh as inputs.mesh.path",
+                f"The case {resolved.name!r} names the stored mesh "
+                f"{resolved.mesh.artefact[:12]} (inputs.mesh.artefact). The COMSOL comparison "
+                "keys a case without a store. Compare a finished run of it instead, or supply "
+                "the mesh as inputs.mesh.path.",
                 case_paths=("inputs.mesh.artefact",),
             )
         return create(name).key(StageInputs(resolved=resolved, upstream=offered(name, upstream)))
     found = recorded.get(name)
     if found is None:
         raise UnknownNameError(
-            f"case {resolved.name!r}: the recorded artefacts hold no {name!r} artefact, which its "
-            "identity is read from; reopen the run with the store it was made against"
+            f"The recorded artefacts of the case {resolved.name!r} hold no {name!r} artefact, "
+            "and its identity is read from one. Reopen the run with the store it was made "
+            "against."
         )
     return found
 
@@ -318,20 +320,19 @@ class GoldenManifest(_Strict):
         if missing:
             listed = "; ".join(f"{name}: {why[name]}" for name in missing)
             raise ValueError(
-                f"golden manifest for case {self.case!r} leaves {len(missing)} required "
-                f"declaration(s) blank — {listed}"
+                f"The golden manifest for the case {self.case!r} leaves {len(missing)} "
+                f"required declaration(s) blank: {listed}"
             )
         if not self.fields:
             raise ValueError(
-                f"golden manifest for case {self.case!r} declares no fields, so it archives "
-                "nothing VAL-01 can compare"
+                f"The golden manifest for the case {self.case!r} declares no fields, so it "
+                "archives nothing the comparison can read (VAL-01)."
             )
         if "potential" not in self.fields:
             raise ValueError(
-                f"golden manifest for case {self.case!r} declares no 'potential' field. The "
-                "potential is solved over the whole of Omega and is the one field every "
-                "configuration of the model carries, so a golden without it cannot discharge "
-                "VAL-01 at all"
+                f"The golden manifest for the case {self.case!r} declares no 'potential' "
+                "field. The potential is solved over the whole of Omega. Every configuration of "
+                "the model carries it, so a golden without it discharges nothing (VAL-01)."
             )
         for name, declaration in sorted(self.fields.items()):
             try:
@@ -340,16 +341,17 @@ class GoldenManifest(_Strict):
                 raise ValueError(str(error)) from None
             if not declaration.expression.strip():
                 raise ValueError(
-                    f"field {name!r} declares no COMSOL expression; the expression is the only "
-                    "record of what was exported that survives the loss of licence access"
+                    f"The field {name!r} declares no COMSOL expression. The expression is the "
+                    "only record of what was exported that survives the loss of licence "
+                    "access."
                 )
             if declaration.unit != expected:
                 raise ValueError(
-                    f"field {name!r} declares unit {declaration.unit!r} and this build reads "
-                    f"{expected!r}. The unit is refused rather than converted: a mol/L export is "
-                    "a factor 1000, and scaled silently it reads as a 99.9 % discrepancy — a "
-                    "physics failure that is a units failure. Re-export in SI, or correct the "
-                    "declaration if the export was already SI"
+                    f"The field {name!r} declares the unit {declaration.unit!r}, and this build "
+                    f"reads {expected!r}. The unit is refused rather than converted. A mol/L "
+                    "export is a factor 1000, and scaled in silence it reads as a 99.9 % "
+                    "discrepancy, a units failure shown as physics. Re-export in SI, or correct "
+                    "the declaration if the export was already SI."
                 )
         return self
 
@@ -391,12 +393,12 @@ def loads_manifest(text: str, *, source: str = "<string>") -> GoldenManifest:
     if not isinstance(parsed, dict):
         found = type(parsed).__name__
         raise CaseValidationError(
-            f"{source} holds a {found} at the top level, not a golden manifest"
+            f"{source} holds a {found} at the top level, not a golden manifest."
         )
     declared = parsed.get("schema")
     if declared != GOLDEN_SCHEMA:
         raise CaseValidationError(
-            f"{source} declares schema {declared!r}; this build reads {GOLDEN_SCHEMA!r}"
+            f"{source} declares the schema {declared!r}. This build reads {GOLDEN_SCHEMA!r}"
         )
     try:
         return GoldenManifest.model_validate(parsed)
@@ -441,8 +443,8 @@ class Golden:
         if array is None:
             listed = ", ".join(repr(name) for name in sorted(self.values)) or "nothing"
             raise GoldenError(
-                f"golden for case {self.manifest.case!r} carries no field {field!r}; it carries "
-                f"{listed}"
+                f"The golden for the case {self.manifest.case!r} carries no field {field!r}. "
+                f"It carries {listed}"
             )
         return ~np.isnan(array)
 
@@ -460,9 +462,9 @@ class Golden:
         """
         if self.manifest.case_hash != case_hash:
             raise GoldenError(
-                f"golden for case {self.manifest.case!r} declares case_hash "
-                f"{self.manifest.case_hash} and this run's case hashes to {case_hash}. The "
-                "golden answers a different case; nothing downstream would notice"
+                f"The golden for the case {self.manifest.case!r} declares case_hash "
+                f"{self.manifest.case_hash}, and this run's case hashes to {case_hash}. The "
+                "golden answers a different case, and nothing downstream notices."
             )
 
     def check_probe(self, document: ProbeDocument) -> None:
@@ -475,10 +477,11 @@ class Golden:
         """
         if self.manifest.probe_hash != document.hash:
             raise GoldenError(
-                f"golden for case {self.manifest.case!r} was exported onto probe grid "
-                f"{self.manifest.probe!r} ({self.manifest.probe_hash}) and this comparison is "
-                f"taken on {document.name!r} ({document.hash}). The two name different sample "
-                "points, so every value would be compared at a coordinate it was not taken at"
+                f"The golden for the case {self.manifest.case!r} was exported onto the probe "
+                f"grid {self.manifest.probe!r} ({self.manifest.probe_hash}), and this comparison "
+                f"is taken on {document.name!r} ({document.hash}). The two name different "
+                "sample points. Every value is then compared at a coordinate it was not taken "
+                "at."
             )
 
     def summary(self) -> dict[str, object]:
@@ -545,9 +548,9 @@ def ingest_golden(
     manifest_path = source / MANIFEST_NAME
     if not manifest_path.is_file():
         raise GoldenError(
-            f"{source} carries no {MANIFEST_NAME}. An export without its declaration is a pile of "
-            "numbers: section 7.4 archives the generating model alongside, and the manifest is "
-            "what names it"
+            f"{source} carries no {MANIFEST_NAME}. An export without its declaration is a pile "
+            "of numbers. The generating model is archived alongside, and the manifest names it "
+            "(section 7.4)."
         )
     manifest = loads_manifest(manifest_path.read_text(encoding="utf-8"), source=str(manifest_path))
     document = probe if isinstance(probe, ProbeDocument) else load_probe(probe)
@@ -589,10 +592,10 @@ def export_golden(
 
     if manifest.source != "self":
         raise GoldenError(
-            f"export_golden writes self-goldens and this manifest declares source "
+            "export_golden writes self-goldens, and this manifest declares the source "
             f"{manifest.source!r}. A COMSOL golden comes from ingest_golden against delivered "
-            "tables, so that the unit, sign and hash declarations are checked against what was "
-            "actually exported"
+            "tables. The unit, sign and hash declarations are then checked against what was "
+            "actually exported."
         )
     target = Path(destination)
     if tables is not None:
@@ -601,10 +604,10 @@ def export_golden(
             length = int(np.asarray(array).size)
             if length != tables.count:
                 raise GoldenError(
-                    f"field {field!r} carries {length} values and probe grid {tables.name!r} has "
-                    f"{tables.count} points. The arrays are written patch by patch in the "
-                    "document's flattening order, so a length that is not the document's would "
-                    "split the blocks at the wrong place"
+                    f"The field {field!r} carries {length} values, and the probe grid "
+                    f"{tables.name!r} has {tables.count} points. The arrays are written patch by "
+                    "patch in the document's flattening order. A length that is not the "
+                    "document's splits the blocks at the wrong place."
                 )
         offset = 0
         for patch in tables.patches:
@@ -643,22 +646,22 @@ def load_golden(path: str | Path) -> Golden:
         raise GoldenError(
             f"{archive} holds fields {sorted(values)} and {manifest_path.name} declares "
             f"{sorted(manifest.fields)}. The two files are written together by ingest_golden, so "
-            "a disagreement means one of them was replaced on its own"
+            "one of them was replaced on its own."
         )
     digest = _golden_hash(manifest, values)
     if recorded is None:
         raise GoldenError(
             f"{manifest_path.name} records no golden_hash. ingest_golden always writes one, so a "
-            "manifest without it was edited by hand, and an archive it vouches for cannot be "
-            "checked against it"
+            "manifest without it was edited by hand. An archive it vouches for cannot be "
+            "checked against it."
         )
     if recorded != digest:
         raise GoldenError(
-            f"{archive} and {manifest_path.name} hash to {digest} and the manifest records "
-            f"{recorded}. The two are written together by ingest_golden over the same bytes, so "
-            "a disagreement means the arrays or the declaration changed after the archive was "
-            "made — and every number compared against it would be attributed to the provenance "
-            "the manifest still states"
+            f"{archive} and {manifest_path.name} hash to {digest}, and the manifest records "
+            f"{recorded}. The two are written together by ingest_golden over the same bytes. "
+            "The arrays or the declaration changed after the archive was made. Every number "
+            "compared against it is then attributed to the provenance the manifest still "
+            "states."
         )
     flipped = manifest.current_sign_reference == "trans"
     return Golden(
@@ -688,10 +691,11 @@ def _referenced_to_cis(quantities: GoldenQuantities) -> GoldenQuantities:
 def _check_probe(manifest: GoldenManifest, document: ProbeDocument, source: Path) -> None:
     if manifest.probe_hash != document.hash:
         raise GoldenError(
-            f"{source} declares probe_hash {manifest.probe_hash} for probe {manifest.probe!r}, "
-            f"and probe grid {document.name!r} hashes to {document.hash}. The export was "
-            "interpolated onto a different set of points; comparing against it would put every "
-            "sample in the wrong place while every array kept its shape"
+            f"{source} declares probe_hash {manifest.probe_hash} for the probe "
+            f"{manifest.probe!r}, and the probe grid {document.name!r} hashes to "
+            f"{document.hash}. The export was interpolated onto a different set of points. "
+            "Comparing against it puts every sample in the wrong place, while every array "
+            "keeps its shape."
         )
 
 
@@ -700,7 +704,8 @@ def _read_patch(path: Path, patch: ProbePatch, field: str) -> np.ndarray:
 
     if not path.is_file():
         raise GoldenError(
-            f"field {field!r} declares an export and {path} is not there. The contract is one "
+            f"The field {field!r} declares an export, and {path} is not there. The contract is "
+            "one "
             f"{COMSOL_GRID_HEADER} table per field per patch, named "
             f"{table_name(field, patch.name)!r}"
         )
@@ -710,17 +715,17 @@ def _read_patch(path: Path, patch: ProbePatch, field: str) -> np.ndarray:
         raise GoldenError(
             f"{path} holds a {grid.values.shape} table and patch {patch.name!r} is {expected} "
             "(n_z rows of n_r values). A %Data block is one row per z sample, so a transposed "
-            "export lands here — which is why no patch is square"
+            "export lands here. No patch is square for that reason."
         )
     r_axis, z_axis = patch.axes_nm()
     for name, found, wanted in (("r", grid.r_nm, r_axis), ("z", grid.z_nm, z_axis)):
         worst = float(np.max(np.abs(found - wanted)))
         if not worst <= AXIS_TOL_NM:
             raise GoldenError(
-                f"the {name} axis differs from patch {patch.name!r}'s by up to "
-                f"{worst:.6g} nm, against a tolerance of {AXIS_TOL_NM:g} nm. The export was taken "
-                "on a grid this probe document does not name, so every value is at a coordinate "
-                "the comparison would attribute to another",
+                f"The {name} axis differs from the patch {patch.name!r}'s by up to "
+                f"{worst:.6g} nm, against a tolerance of {AXIS_TOL_NM:g} nm. The export was "
+                "taken on a grid this probe document does not name. Every value is then at a "
+                "coordinate the comparison attributes to another.",
                 file=str(path),
             )
     return np.asarray(grid.values, dtype=np.float64).ravel()
@@ -753,9 +758,9 @@ def _archive_paths(path: Path) -> tuple[Path, Path]:
     for name, wanted in (("archive", archive), ("manifest", manifest)):
         if not wanted.is_file():
             raise GoldenError(
-                f"no golden {name} at {wanted}. A golden is the {ARCHIVE_NAME!r} and the "
-                f"{ARCHIVE_MANIFEST_NAME!r} written together by ingest_golden; one without the "
-                "other cannot state what it holds"
+                f"There is no golden {name} at {wanted}. A golden is the {ARCHIVE_NAME!r} and the "
+                f"{ARCHIVE_MANIFEST_NAME!r} written together by ingest_golden. One without the "
+                "other cannot state what it holds."
             )
     return archive, manifest
 
@@ -763,7 +768,7 @@ def _archive_paths(path: Path) -> tuple[Path, Path]:
 def _read_archive_manifest(path: Path) -> tuple[GoldenManifest, str | None]:
     decoded = decode_floats(json.loads(path.read_text(encoding="utf-8")))
     if not isinstance(decoded, dict):
-        raise GoldenError(f"{path} does not hold a golden manifest object")
+        raise GoldenError(f"{path} does not hold a golden manifest object.")
     recorded = decoded.get("golden_hash")
     record = {key: value for key, value in decoded.items() if key != "golden_hash"}
     try:

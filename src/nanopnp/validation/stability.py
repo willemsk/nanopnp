@@ -249,7 +249,7 @@ def _record_floats(record: Mapping[str, object]) -> dict[str, float]:
     )
     if zero:
         raise FoldError(
-            f"{record['walk']}: {zero} are zero or not finite; a golden cannot hold them"
+            f"{record['walk']}: {zero} are zero or not finite. A golden cannot hold them."
         )
     return floats
 
@@ -270,7 +270,7 @@ def pin_drift(golden: StabilityGolden, record: Mapping[str, object]) -> tuple[fl
     walk = str(record["walk"])
     existing = golden.walks.get(walk)
     if existing is None:
-        raise FoldError(f"{walk}: the golden holds no such walk, so an update has no pin to move")
+        raise FoldError(f"{walk}: the golden holds no such walk, so an update has no pin to move.")
     reference = existing.meshes[existing.reference_mesh].floats()
     values = _record_floats(record)
     if set(values) != set(reference):
@@ -309,7 +309,7 @@ def fold(
         ceiling.
     """
     if record.get("schema") != SCHEMA:
-        raise FoldError(f"record schema {record.get('schema')!r}, not {SCHEMA!r}")
+        raise FoldError(f"The record's schema is {record.get('schema')!r}. It must be {SCHEMA!r}.")
     walk = str(record["walk"])
     mesh_hash = str(record["mesh_hash"])
     where = str(record["environment"])
@@ -325,7 +325,7 @@ def fold(
         if drift > golden.ceiling:
             raise FoldError(
                 f"{walk}: {quantity} drifts {drift:.3e} from its pin, above the ceiling "
-                f"{golden.ceiling:g}; the update is held"
+                f"{golden.ceiling:g}. The update is held."
             )
     existing = golden.walks.get(walk)
     meshes = dict(existing.meshes) if existing else {}
@@ -350,7 +350,7 @@ def fold(
         else:
             raise FoldError(
                 f"{walk} mesh {mesh_hash}: {moved or 'the quantities'} differ beyond "
-                f"{golden.same_mesh_tolerance:g}; pass --replace to re-pin"
+                f"{golden.same_mesh_tolerance:g}. Pass --replace to re-pin."
             )
     meshes[mesh_hash] = MeshEntry(values=values, seen_on=seen)
     if existing is None or where == golden.reference_environment:
@@ -358,7 +358,7 @@ def fold(
     else:
         reference = existing.reference_mesh
     if any(set(entry.values) != set(values) for entry in meshes.values()):
-        raise FoldError(f"{walk}: its meshes hold different quantities")
+        raise FoldError(f"{walk}: its meshes hold different quantities.")
     if update:
         # An older mesh the new pin has drifted from would argue a tolerance above the
         # ceiling; it leaves, and a platform that deploys it prints its record again.
@@ -372,9 +372,9 @@ def fold(
     tolerance = moved_tolerance(draft, golden)
     if tolerance is not None and tolerance > golden.ceiling:
         raise FoldError(
-            f"{walk}: mesh {mesh_hash} drifts {spread(draft):.3e} from the reference mesh, "
-            f"which argues a mesh-moved tolerance of {tolerance:.3e}, above the ceiling "
-            f"{golden.ceiling:g}; that is not a mesh wobble, investigate it"
+            f"{walk}: the mesh {mesh_hash} drifts {spread(draft):.3e} from the reference mesh. "
+            f"It argues a mesh-moved tolerance of {tolerance:.3e}, above the ceiling "
+            f"{golden.ceiling:g}. That is no wobble of the mesh. Investigate it."
         )
     walks = dict(golden.walks)
     walks[walk] = draft.model_copy(update={"moved_tolerance": tolerance})

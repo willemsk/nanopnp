@@ -119,7 +119,7 @@ def splice_navigation(config: str, lines: list[str], bundle: str) -> str:
     end = f"# END {bundle} navigation"
     head, found, rest = config.partition(begin)
     if not found:
-        raise InvalidValueError(f"mkdocs.yml has no {begin!r} marker")
+        raise InvalidValueError(f"mkdocs.yml has no {begin!r} marker.")
     _, _, tail = rest.partition(end)
     indent = head[head.rfind("\n") + 1 :]
     body = "".join(f"{indent}{line}\n" for line in lines)

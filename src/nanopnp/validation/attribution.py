@@ -283,7 +283,7 @@ class AttributionReport:
             if entry.key == key:
                 return entry
         listed = ", ".join(repr(entry.key) for entry in self.attributions) or "nothing"
-        raise LadderError(f"this report attributes {listed}, not {key!r}")
+        raise LadderError(f"This report attributes {listed}, not {key!r}.")
 
     def check_identity(self, tolerance: float = IDENTITY_TOLERANCE) -> None:
         """Abort where a telescoped sum does not return its own ``Delta_resid``.
@@ -300,12 +300,12 @@ class AttributionReport:
             scale = max(1.0, *(abs(value) for value in entry.errors))
             if not math.isfinite(residual) or abs(residual) > tolerance * scale:
                 raise LadderError(
-                    f"the ladder identity fails for {entry.kind} {entry.key!r}: "
-                    f"delta_total + delta_transport + delta_flow + delta_pair - delta_resid = "
+                    f"The ladder identity fails for {entry.kind} {entry.key!r}: "
+                    "delta_total + delta_transport + delta_flow + delta_pair - delta_resid = "
                     f"{residual:.3e}, against a tolerance of {tolerance:g}. The four deltas "
-                    "telescope by construction, so this is a defect in how they were formed — "
-                    f"or one of the rung errors {list(entry.errors)} is not finite, which is the "
-                    "same statement about a rung that measured nothing"
+                    "telescope by construction. Either they were formed wrongly, or one of the "
+                    f"rung errors {list(entry.errors)} is not finite and its rung measured "
+                    "nothing."
                 )
 
     @property
@@ -436,20 +436,21 @@ def reference_error(coarse: Golden, fine: Golden, grid: ProbeGrid) -> dict[str, 
 
     if coarse.manifest.case_hash != fine.manifest.case_hash:
         raise LadderError(
-            f"the refinement pair answers two different cases: {coarse.manifest.case_hash[:12]} "
-            f"and {fine.manifest.case_hash[:12]}. Delta_ref is the reference's discretisation "
-            "error on one case, not the difference between two"
+            "The refinement pair answers two different cases: "
+            f"{coarse.manifest.case_hash[:12]} and {fine.manifest.case_hash[:12]}. Delta_ref is "
+            "the reference's discretisation error on one case, not the difference between two."
         )
     if coarse.manifest.probe_hash != fine.manifest.probe_hash:
         raise LadderError(
-            "the refinement pair was exported onto two different probe grids "
-            f"({coarse.manifest.probe_hash[:12]} and {fine.manifest.probe_hash[:12]}); their "
-            "difference would be a difference of sample points"
+            "The refinement pair was exported onto two different probe grids "
+            f"({coarse.manifest.probe_hash[:12]} and {fine.manifest.probe_hash[:12]}). Their "
+            "difference is then a difference of sample points."
         )
     if coarse.manifest.refinement == fine.manifest.refinement:
         raise LadderError(
-            f"both goldens declare refinement {coarse.manifest.refinement!r}. Delta_ref needs the "
-            "published mesh and one uniform refinement of it; two of one level measure nothing"
+            f"Both goldens declare the refinement {coarse.manifest.refinement!r}. Delta_ref "
+            "needs the published mesh and one uniform refinement of it. Two of one level "
+            "measure nothing."
         )
     errors: dict[str, float] = {}
     for name in sorted(set(coarse.values) & set(fine.values) & set(grid.masks)):
@@ -500,15 +501,16 @@ def attribute(
     """
     if len(outcomes) != len(LADDER):
         raise LadderError(
-            f"the ladder has {len(LADDER)} rungs and {len(outcomes)} outcome(s) were given. "
-            "Every delta is a difference of two adjacent rungs, so a missing one does not make "
-            "the remaining deltas mean less — it makes them mean something else"
+            f"The ladder has {len(LADDER)} rungs, and {len(outcomes)} outcome(s) were given. "
+            "Every delta is a difference of two adjacent rungs. A missing rung does not make "
+            "the remaining deltas mean less, but something else."
         )
     for outcome, rung in zip(outcomes, LADDER, strict=True):
         if outcome.rung != rung:
             raise LadderError(
-                f"outcome {outcome.rung.index} is rung {outcome.rung.name!r} where the ladder's "
-                f"rung {rung.index} is {rung.name!r}; the deltas are named for their position"
+                f"The outcome {outcome.rung.index} is the rung {outcome.rung.name!r} where the "
+                f"ladder's rung {rung.index} is {rung.name!r}. The deltas are named for their "
+                "position."
             )
     _check_shared_provenance(outcomes)
     _check_shared_masks(outcomes)
@@ -561,10 +563,10 @@ def _check_shared_provenance(outcomes: Sequence[RungOutcome]) -> None:
             found = getattr(outcome, name)
             if found != expected:
                 raise LadderError(
-                    f"rung {outcome.rung.index} ({outcome.rung.name!r}) carries {name} "
-                    f"{found[:12]} where rung {first.rung.index} ({first.rung.name!r}) carries "
-                    f"{expected[:12]}. The deltas are differences of distances to one object; "
-                    "against two objects they are not deltas of anything"
+                    f"The rung {outcome.rung.index} ({outcome.rung.name!r}) carries {name} "
+                    f"{found[:12]} where the rung {first.rung.index} ({first.rung.name!r}) "
+                    f"carries {expected[:12]}. The deltas are differences of distances to one "
+                    "object. Against two objects they are not deltas of anything."
                 )
 
 
@@ -576,10 +578,10 @@ def _check_shared_masks(outcomes: Sequence[RungOutcome]) -> None:
             found = counts.get(key)
             if found is not None and found != expected:
                 raise LadderError(
-                    f"rung {outcome.rung.index} ({outcome.rung.name!r}) took field {key!r} over "
-                    f"{found} probe points and rung {outcomes[0].rung.index} took it over "
-                    f"{expected}. The mask is a property of the geometry and not of a "
-                    "configuration, so two rungs cannot honestly differ in it"
+                    f"The rung {outcome.rung.index} ({outcome.rung.name!r}) took the field "
+                    f"{key!r} over {found} probe points, and the rung {outcomes[0].rung.index} "
+                    f"took it over {expected}. The mask is a property of the geometry and not of "
+                    "a configuration, so two rungs cannot honestly differ in it."
                 )
 
 

@@ -37,8 +37,8 @@ def switched(run: ReopenedRun, **switches: bool) -> ModelSolution:
         hasattr(model, name) for name in switches
     ):
         raise InvalidValueError(
-            f"the run's model {rung.model.name!r} holds no switch "
-            f"{', '.join(sorted(switches))}; solve such a case with the switch in its own file"
+            f"The run's model {rung.model.name!r} holds no switch "
+            f"{', '.join(sorted(switches))}. Solve such a case with the switch in its own file."
         )
     resolved = run.resolved
     target = replace(

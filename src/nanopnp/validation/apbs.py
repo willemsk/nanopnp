@@ -190,7 +190,7 @@ class CubicGrid:
         """
         if self.dime % 2 == 0:
             raise InvalidValueError(
-                f"a grid of dime {self.dime} has no nested 2h grid; dime must be odd"
+                f"A grid of dime {self.dime} has no nested 2h grid. Set an odd dime."
             )
         return CubicGrid(self.origin_nm, 2.0 * self.spacing_nm, (self.dime + 1) // 2)
 
@@ -200,8 +200,8 @@ class CubicGrid:
             if (self.dime - 1) % 2 ** (level + 1) == 0:
                 return level
         raise InvalidValueError(
-            f"dime {self.dime} is not c * 2^(nlev + 1) + 1 for any nlev from 1 to {NLEV}; "
-            "APBS's multigrid needs it (e.g. 33, 65, 97, 129, 193)"
+            f"The dime {self.dime} is not c * 2^(nlev + 1) + 1 for any nlev from 1 to {NLEV}. "
+            "APBS's multigrid needs it. Set one such as 33, 65, 97, 129 or 193."
         )
 
     def summary(self) -> dict[str, object]:
@@ -228,7 +228,7 @@ def charge_extent(lattice: RadialGrid) -> ChargeExtent:
 
     i_z, i_r = np.nonzero(lattice.values)
     if i_z.size == 0:
-        raise BoxError("the lattice carries no charge, so there is nothing to place in a box")
+        raise BoxError("The lattice carries no charge, so there is nothing to place in a box.")
     return ChargeExtent(
         r_max_nm=float(lattice.r_nm[i_r].max()),
         z_min_nm=float(lattice.z_nm[i_z].min()),
@@ -259,9 +259,9 @@ def check_box(
         inside = sign * (wall - charge)
         if not inside >= margin_nm - 1e-9:
             raise BoxError(
-                f"the APBS box's {face} face at {wall:.4f} nm lies {inside:.4f} nm from the "
-                f"charge at {charge:.4f} nm, under the {margin_nm} nm margin VAL-06 needs "
-                "(WP29 D3); enlarge dime or move the centre rather than cut the charge"
+                f"The APBS box's {face} face at {wall:.4f} nm lies {inside:.4f} nm from the "
+                f"charge at {charge:.4f} nm. The comparison needs a margin of {margin_nm} nm "
+                "(VAL-06, WP29 D3). Enlarge dime or move the centre rather than cut the charge."
             )
 
 
@@ -281,7 +281,7 @@ def fit_grid(
         A plane to stagger the ``z`` nodes off, or ``None`` to centre the charge exactly.
     """
     if dime % 2 == 0:
-        raise InvalidValueError(f"dime {dime} is even, so the axis would not be a node line")
+        raise InvalidValueError(f"The dime {dime} is even, so the axis is not a node line.")
     half = 0.5 * spacing_nm * (dime - 1)
     ideal = 0.5 * (extent.z_min_nm + extent.z_max_nm) - half
     if interface_z_nm is None:
@@ -427,8 +427,8 @@ class MaterialRaster:
         columns = self.permittivity.shape[1]
         if index.size and (index.min() < 0 or index.max() >= columns):
             raise InvalidValueError(
-                f"a radius lies outside the raster, which covers 0 <= r < "
-                f"{columns * self.spacing_nm:.3f} nm"
+                "A radius lies outside the raster, which covers 0 <= r < "
+                f"{columns * self.spacing_nm:.3f} nm."
             )
         return index
 
@@ -440,8 +440,8 @@ class MaterialRaster:
         rows = self.permittivity.shape[0]
         if index.size and (index.min() < 0 or index.max() >= rows):
             raise InvalidValueError(
-                f"a height lies outside the raster, which covers {self.z0_nm:.3f} <= z < "
-                f"{self.z0_nm + rows * self.spacing_nm:.3f} nm"
+                f"A height lies outside the raster, which covers {self.z0_nm:.3f} <= z < "
+                f"{self.z0_nm + rows * self.spacing_nm:.3f} nm."
             )
         return index
 
@@ -516,8 +516,9 @@ def raster_from_mesh(
     if np.any(material < 0.5):
         where = np.argwhere(material < 0.5)[0]
         raise InvalidValueError(
-            f"the raster point (r, z) = ({r[where[1]]:.4f}, {z[where[0]]:.4f}) nm lies outside "
-            "the deployed mesh, so it has no material; the APBS box must lie inside the domain"
+            f"The raster point (r, z) = ({r[where[1]]:.4f}, {z[where[0]]:.4f}) nm lies outside "
+            "the deployed mesh, so it has no material. The APBS box must lie inside the "
+            "domain."
         )
     eps = np.asarray(permittivity(points)).reshape(rows, columns)
     pattern = re.compile(fluid)
@@ -640,7 +641,7 @@ def trilinear(values: np.ndarray, grid: CubicGrid) -> Callable[[np.ndarray], np.
     def sample(points_nm: np.ndarray) -> np.ndarray:
         index = (np.asarray(points_nm) - np.asarray(grid.origin_nm)) / grid.spacing_nm
         if np.any(index < -1e-9) or np.any(index > grid.dime - 1 + 1e-9):
-            raise InvalidValueError("a point lies outside the grid it is to be interpolated on")
+            raise InvalidValueError("A point lies outside the grid it is to be interpolated on.")
         return np.asarray(map_coordinates(values, index.T, order=1, mode="nearest"))
 
     return sample
@@ -699,14 +700,16 @@ def read_dx(path: Path) -> tuple[np.ndarray, tuple[float, float, float], float]:
         from gridData import Grid
     except ImportError as error:
         raise ApbsError(
-            f"reading the OpenDX map {path} needs GridDataFormats, which is behind the "
-            "'structure' extra: install it with `uv sync --all-extras`"
+            f"Reading the OpenDX map {path} needs GridDataFormats, which the 'structure' "
+            "extra installs. Install it with `uv sync --all-extras`."
         ) from error
 
     grid = Grid(str(path))
     delta = np.asarray(grid.delta, dtype=np.float64)
     if not np.allclose(delta, delta[0], rtol=1e-9):
-        raise InvalidValueError(f"{path} has spacings {delta} Å; a VAL-06 map is cubic")
+        raise InvalidValueError(
+            f"{path} has the spacings {delta} Å. The map of the comparison is cubic (VAL-06)."
+        )
     origin = tuple(float(value) / NM_TO_ANGSTROM for value in grid.origin)
     return (
         np.asarray(grid.grid, dtype=np.float64),
@@ -860,7 +863,8 @@ def _wait(process: subprocess.Popen[str], *, timeout_s: float, name: str, log: P
         process.kill()
         process.wait()
     raise ApbsError(
-        f"APBS run {name!r} ran past its {timeout_s:.0f} s limit and was killed; its log is {log}"
+        f"The APBS run {name!r} ran past its {timeout_s:.0f} s limit and was killed. Its log "
+        f"is {log}"
     )
 
 
@@ -934,8 +938,8 @@ def run_apbs(
     if code != 0 or not output.is_file():
         tail = "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-20:])
         raise ApbsError(
-            f"APBS run {name!r} exited with {code} and "
-            f"{'wrote' if output.is_file() else 'wrote no'} potential; the end of {log}:\n{tail}"
+            f"The APBS run {name!r} exited with {code} and "
+            f"{'wrote' if output.is_file() else 'wrote no'} potential. The end of {log}:\n{tail}"
         )
     potential, found_origin, spacing = read_dx(output)
     # APBS writes the header's origin and delta at %12.6e, seven significant
@@ -1030,8 +1034,8 @@ def probe_set(
 
     if stride <= 0 or stride % 2:
         raise InvalidValueError(
-            f"a probe stride of {stride} does not land every probe on the nested 2h grid; "
-            "it must be a positive even number"
+            f"A probe stride of {stride} does not land every probe on the nested 2h grid. "
+            "Set a positive even number."
         )
     index = np.indices(((grid.dime - 1) // stride + 1,) * 3).reshape(3, -1).T * stride
     points = np.asarray(grid.origin_nm) + grid.spacing_nm * index
@@ -1046,7 +1050,7 @@ def probe_set(
     keep = fluid & clear
     if not keep.any():
         raise ComputedValueError(
-            "no node of the nested grid lies in the fluid clear of every solid"
+            "No node of the nested grid lies in the fluid clear of every solid."
         )
     index, points, r = index[keep], points[keep], r[keep]
     return ProbeSet(
@@ -1101,13 +1105,13 @@ def norms(difference: np.ndarray, reference: np.ndarray, axis: np.ndarray) -> No
     import numpy as np
 
     if not (np.all(np.isfinite(difference)) and np.all(np.isfinite(reference))):
-        raise ComputedValueError("a potential at a probe is not finite")
+        raise ComputedValueError("A potential at a probe is not finite.")
     if not np.any(axis):
-        raise InvalidValueError("no probe lies on the axis, so e_axis has nothing to measure")
+        raise InvalidValueError("No probe lies on the axis, so e_axis has nothing to measure.")
     if not (np.any(reference != 0.0) and np.any(reference[axis] != 0.0)):
         raise ComputedValueError(
-            "the reference potential is zero over every probe or every axis probe, so a norm "
-            "relative to it is undefined"
+            "The reference potential is zero over every probe or every axis probe, so a norm "
+            "relative to it is undefined."
         )
     return Norms(
         max=float(np.max(np.abs(difference)) / np.max(np.abs(reference))),
@@ -1145,33 +1149,35 @@ def check_report(report: Val06Report, *, tolerance: Norms = TOLERANCE) -> None:
     """Raise ``Val06Error`` if VAL-06 fails: budget first, then visibility, then agreement."""
     half = tolerance.scaled(0.5)
     if report.budget is None:
-        raise Val06Error("VAL-06 needs the refinement budget, and this report carries none")
+        raise Val06Error(
+            "The comparison needs the refinement budget, and this report carries none (VAL-06)."
+        )
     over = report.budget.exceeding(half)
     if over:
         name = over[0]
         raise Val06Error(
-            f"VAL-06's refinement budget fails in the {name} norm: e^_A + e^_F = "
+            f"The refinement budget fails in the {name} norm: e^_A + e^_F = "
             f"{getattr(report.budget, name):.4%} (APBS {getattr(report.apbs_refinement, name):.4%}"
             f", ours {getattr(report.ours_refinement, name, float('nan')):.4%}) against half the "
-            f"tolerance, {getattr(half, name):.4%}. The remedy is a finer APBS grid, never a "
-            "wider tolerance (section 7.4 NOTE on VAL-06)"
+            f"tolerance, {getattr(half, name):.4%}. Use a finer APBS grid, never a wider "
+            "tolerance (section 7.4 NOTE on VAL-06)."
         )
     floor = VISIBILITY * tolerance.rms
     # Written so that a visibility that is not a number fails, as Norms.exceeding does.
     if not report.charge_visibility >= floor:
         raise Val06Error(
-            f"VAL-06's charge moves the probes by {report.charge_visibility:.4%} rms, under "
-            f"{VISIBILITY:g} tau_rms = {floor:.2%}: the box faces, not the charge, carry the "
-            "comparison (WP29 D8)"
+            f"The charge moves the probes by {report.charge_visibility:.4%} rms, under "
+            f"{VISIBILITY:g} tau_rms = {floor:.2%}. The box faces, not the charge, carry the "
+            "comparison (VAL-06, WP29 D8)."
         )
     over = report.agreement.exceeding(tolerance)
     if over:
         name = over[0]
         raise Val06Error(
-            f"VAL-06's agreement fails in the {name} norm: APBS against ours "
-            f"{getattr(report.agreement, name):.4%} against the tolerance "
+            f"The agreement fails in the {name} norm: APBS against ours is "
+            f"{getattr(report.agreement, name):.4%}, against the tolerance "
             f"{getattr(tolerance, name):.4%}, with the refinement budget at "
-            f"{getattr(report.budget, name):.4%}"
+            f"{getattr(report.budget, name):.4%} (VAL-06)."
         )
 
 

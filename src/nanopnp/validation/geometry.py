@@ -81,8 +81,8 @@ class GeometryToleranceError(GeometryComparisonError):
         self.leg = leg
         self.quantity = quantity
         super().__init__(
-            f"VAL-05 ({leg} leg): {quantity} is {value}, above the tolerance {threshold}, "
-            f"{location}",
+            f"Geometry comparison, {leg} leg: {quantity} is {value}, above the tolerance "
+            f"{threshold}, {location} (VAL-05).",
             case_paths=case_paths,
             file=file,
         )
@@ -228,8 +228,8 @@ def _reference_lumen(reference_points: np.ndarray, planes: np.ndarray) -> np.nda
     if not np.all(np.isfinite(r_ref)):
         missing = planes[~np.isfinite(r_ref)]
         raise MissingPlaneError(
-            f"the reference polygon does not cross {missing.size} of its own comparison planes, "
-            f"the first at z = {missing[0]:.4f} nm"
+            f"The reference polygon does not cross {missing.size} of its own comparison "
+            f"planes, the first at z = {missing[0]:.4f} nm."
         )
     return r_ref
 
@@ -252,7 +252,7 @@ def _window_minimum(
     inside = (planes >= window[0]) & (planes <= window[1]) & np.isfinite(radii)
     if not np.any(inside):
         raise GeometryComparisonError(
-            f"no crossed plane in the constriction window z ∈ [{window[0]}, {window[1]}] nm"
+            f"No crossed plane lies in the constriction window z ∈ [{window[0]}, {window[1]}] nm."
         )
     index = int(np.argmin(np.where(inside, radii, np.inf)))
     return LocatedLength(value_nm=float(radii[index]), z_nm=float(planes[index]))
@@ -296,18 +296,18 @@ def compare_profiles(
     if strict and np.any(uncrossed & ~in_band):
         missing = planes[uncrossed & ~in_band]
         raise MissingPlaneError(
-            f"the generated polygon does not cross {missing.size} comparison plane(s) outside the "
-            f"{tip_band_nm:g} nm tip band, the first at z = {missing[0]:.4f} nm; it spans "
-            f"z = [{ours_points[:, 1].min():.4f}, {ours_points[:, 1].max():.4f}] nm against the "
-            f"reference's [{low:.4f}, {high:.4f}] nm in the model frame"
+            f"The generated polygon does not cross {missing.size} comparison plane(s) outside "
+            f"the {tip_band_nm:g} nm tip band, the first at z = {missing[0]:.4f} nm. It spans "
+            f"z = [{ours_points[:, 1].min():.4f}, {ours_points[:, 1].max():.4f}] nm, against "
+            f"the reference's [{low:.4f}, {high:.4f}] nm in the model frame."
         )
 
     both = np.isfinite(r_ours)
     if not np.any(both):
         raise MissingPlaneError(
-            f"the generated polygon, spanning z = [{ours_points[:, 1].min():.4f}, "
+            f"The generated polygon, spanning z = [{ours_points[:, 1].min():.4f}, "
             f"{ours_points[:, 1].max():.4f}] nm, crosses none of the {planes.size} comparison "
-            "planes"
+            "planes."
         )
     z, r, delta = planes[both], r_ref[both], r_ours[both] - r_ref[both]
     weights = r**-2.0
@@ -381,15 +381,15 @@ def calpha_centroid_z_nm(
     )
     if not np.any(selected):
         raise GeometryComparisonError(
-            f"the C-alpha registration selects no atom over residues {residues[0]}-{residues[1]} "
-            f"of chain(s) {', '.join(chains) or 'none named'}"
+            "The C-alpha registration selects no atom over residues "
+            f"{residues[0]}-{residues[1]} of chain(s) {', '.join(chains) or 'none named'}."
         )
     present = set(owners[selected].tolist())
     absent = [label for label in chains if label not in present]
     if absent:
         raise GeometryComparisonError(
-            f"the C-alpha registration selects no atom of chain(s) {', '.join(absent)} over "
-            f"residues {residues[0]}-{residues[1]}"
+            f"The C-alpha registration selects no atom of chain(s) {', '.join(absent)} over "
+            f"residues {residues[0]}-{residues[1]}."
         )
     # Select before widening: the ensemble is float32, (frames, atoms, 3), and only
     # the C-alpha z column is averaged.
@@ -513,18 +513,20 @@ def attribute_to_construction(
     loose = uncrossed[~_in_tip_band(uncrossed, *direct.tips_reference_nm, TIP_BAND_NM)].tolist()
     if loose:
         raise GeometryComparisonError(
-            f"the comparison supplied leaves {len(loose)} plane(s) outside the {TIP_BAND_NM:g} nm "
-            f"tip band uncrossed, the first at z = {loose[0]:.4f} nm; it was made with "
-            "strict=False, and an attribution splits the offset of a gated comparison"
+            f"The comparison supplied leaves {len(loose)} plane(s) outside the "
+            f"{TIP_BAND_NM:g} nm tip band uncrossed, the first at z = {loose[0]:.4f} nm. It was "
+            "made with strict=False, and an attribution splits the offset of a gated "
+            "comparison. Make it with strict=True."
         )
     binned = compare_profiles(pqr2grid_polygon(ours), reference)
     supplied = (direct.planes, direct.plane_spacing_nm, direct.uncrossed_planes_nm)
     if supplied != (binned.planes, binned.plane_spacing_nm, binned.uncrossed_planes_nm):
         raise GeometryComparisonError(
-            f"the comparison supplied ran on {direct.planes} planes at {direct.plane_spacing_nm:g} "
-            f"nm with {len(direct.uncrossed_planes_nm)} uncrossed; the binned polygon's runs on "
-            f"{binned.planes} at {binned.plane_spacing_nm:g} nm with "
-            f"{len(binned.uncrossed_planes_nm)} uncrossed, so their means do not split one offset"
+            f"The comparison supplied ran on {direct.planes} planes at "
+            f"{direct.plane_spacing_nm:g} nm with {len(direct.uncrossed_planes_nm)} uncrossed. "
+            f"The binned polygon's runs on {binned.planes} at {binned.plane_spacing_nm:g} nm "
+            f"with {len(binned.uncrossed_planes_nm)} uncrossed. Their means do not split one "
+            "offset."
         )
     return Attribution(
         binned=binned,

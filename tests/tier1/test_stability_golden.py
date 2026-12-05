@@ -135,7 +135,7 @@ def test_ver62_an_update_within_the_ceiling_becomes_the_reference_and_keeps_a_ne
 def test_ver62_an_update_beyond_the_ceiling_is_held() -> None:
     golden = _golden(_record(MESH_A, 1.0e-10, REFERENCE_ENVIRONMENT))
     update = _record(MESH_B, 1.0e-10 * (1 + 2 * CEILING), REFERENCE_ENVIRONMENT)
-    with pytest.raises(FoldError, match=r"current_A drifts .* the update is held"):
+    with pytest.raises(FoldError, match=r"current_A drifts .* The update is held"):
         fold(golden, update, update=True)
     with pytest.raises(FoldError, match="zero or not finite"):
         fold(golden, _record(MESH_B, 0.0, REFERENCE_ENVIRONMENT), update=True)

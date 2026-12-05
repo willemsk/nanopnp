@@ -68,7 +68,7 @@ def reference_construction(atoms: SourceAtoms, like: RadialGrid) -> RadialGrid:
 
     h_r, h_z = like.spacing_nm
     if not math.isclose(h_r, h_z, rel_tol=1e-12):
-        raise InvalidValueError(f"the grid is not square: spacing {like.spacing_nm} nm")
+        raise InvalidValueError(f"The grid is not square. Its spacing is {like.spacing_nm} nm.")
     h = h_r
     n_z, n_r = like.values.shape
     k0 = round(like.origin_nm[1] / h)
@@ -78,7 +78,7 @@ def reference_construction(atoms: SourceAtoms, like: RadialGrid) -> RadialGrid:
         or abs(like.origin_nm[0] / h - r0) > ALIGNMENT_TOL
     ):
         raise InvalidValueError(
-            f"the grid's origin {like.origin_nm} nm is not a multiple of {h} nm"
+            f"The grid's origin {like.origin_nm} nm is not a multiple of {h} nm."
         )
     values = np.zeros((n_z, n_r), dtype=np.float64)
     tile_z = np.floor(atoms.z_nm / TILE_NM).astype(np.int64)
@@ -149,12 +149,12 @@ def compare_areal(
     for grid in (ours, theirs):
         if any(not math.isclose(step, h, rel_tol=1e-12) for step in grid.spacing_nm):
             raise InvalidValueError(
-                f"the grids' spacings differ: {ours.spacing_nm} and {theirs.spacing_nm}"
+                f"The grids' spacings differ: {ours.spacing_nm} and {theirs.spacing_nm}"
             )
         for origin in grid.origin_nm:
             if abs(origin / h - round(origin / h)) > ALIGNMENT_TOL:
                 raise InvalidValueError(
-                    f"a grid's origin {grid.origin_nm} nm is off the {h} nm lattice"
+                    f"A grid's origin {grid.origin_nm} nm is off the {h} nm lattice."
                 )
     r0 = min(round(grid.origin_nm[0] / h) for grid in (ours, theirs))
     k0 = min(round(grid.origin_nm[1] / h) for grid in (ours, theirs))

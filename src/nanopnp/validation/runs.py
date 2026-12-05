@@ -91,10 +91,10 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
     artefact = holding.get(entry.schema_, entry.hash)
     if artefact is None:
         raise RunError(
-            f"the store at {holding.root} holds no {entry.schema_} artefact "
+            f"The store at {holding.root} holds no {entry.schema_} artefact "
             f"{entry.hash[:12]}, which is the converged state {source} names. The run "
-            "was made against another store, or the store has been pruned; point --store at the "
-            "one the run used, or re-run the member"
+            "was made against another store, or the store has been pruned. Point --store at the "
+            "one the run used, or re-run the member."
         )
 
     document = recorded.document
@@ -108,10 +108,10 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
     stored = resolved.mesh is not None and resolved.mesh.path is None
     if mesh is not None and generated is None and (resolved.generates_mesh or stored):
         raise RunError(
-            f"the store at {holding.root} holds no {mesh.schema_} artefact "
+            f"The store at {holding.root} holds no {mesh.schema_} artefact "
             f"{mesh.hash[:12]}, which is the mesh {source} was solved on. The "
-            "run was made against another store, or the store has been pruned; point --store at "
-            "the one the run used, or re-run the member"
+            "run was made against another store, or the store has been pruned. Point --store at "
+            "the one the run used, or re-run the member."
         )
     # A deposited charge and a derived chi are read from the run's own stage-7
     # artefact, never made again; a supplied field is re-read
@@ -127,10 +127,10 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
     )
     if charge is not None and stage7 is None and needed is not None:
         raise RunError(
-            f"the store at {holding.root} holds no {charge.schema_} artefact "
+            f"The store at {holding.root} holds no {charge.schema_} artefact "
             f"{charge.hash[:12]}, which is the {needed} {source} was solved with. "
-            "The run was made against another store, or the store has been pruned; point --store "
-            "at the one the run used, or re-run the member"
+            "The run was made against another store, or the store has been pruned. Point --store "
+            "at the one the run used, or re-run the member."
         )
     upstream = _upstream(source, record.artefacts, holding, resolved) if needed is not None else {}
     solution, rung = restore_rung(
@@ -163,16 +163,16 @@ def _upstream(
         entry = artefacts.get(name)
         if entry is None:
             raise RunError(
-                f"{source} records no {name!r} artefact, which the case's identity is read from; "
-                "re-run the member"
+                f"{source} records no {name!r} artefact, and the case's identity is read from "
+                "one. Re-run the member."
             )
         artefact = holding.get(entry.schema_, entry.hash)
         if artefact is None:
             raise RunError(
-                f"the store at {holding.root} holds no {entry.schema_} artefact "
+                f"The store at {holding.root} holds no {entry.schema_} artefact "
                 f"{entry.hash[:12]}, which is the {name} {source} was solved from. The "
-                "run was made against another store, or the store has been pruned; point --store "
-                "at the one the run used, or re-run the member"
+                "run was made against another store, or the store has been pruned. Point --store "
+                "at the one the run used, or re-run the member."
             )
         found[name] = artefact
     return found
@@ -183,7 +183,7 @@ def _solve_entry(directory: Path, record: RunRecord) -> ArtefactRef:
     if entry is None:
         produced = ", ".join(sorted(record.artefacts)) or "nothing"
         raise RunError(
-            f"{directory} records no {SOLVE_STAGE!r} artefact; it produced {produced}. The run "
-            "stopped before the solve, so there is no converged state to compare"
+            f"{directory} records no {SOLVE_STAGE!r} artefact. It produced {produced}. The run "
+            "stopped before the solve, so there is no converged state to compare."
         )
     return entry

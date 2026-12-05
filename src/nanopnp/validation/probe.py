@@ -71,22 +71,22 @@ class ProbePatch(_Strict):
         for axis, (low, high) in (("r", self.r_nm), ("z", self.z_nm)):
             if not high > low:
                 raise ValueError(
-                    f"patch {self.name!r} declares {axis}_nm = ({low}, {high}); a patch's bounds "
-                    "run from its minimum to its maximum and must be distinct"
+                    f"The patch {self.name!r} declares {axis}_nm = ({low}, {high}). A patch's "
+                    "bounds run from its minimum to its maximum and must be distinct."
                 )
         for axis, count in (("r", self.n_r), ("z", self.n_z)):
             if count < 2:
                 raise ValueError(
-                    f"patch {self.name!r} declares n_{axis} = {count}; a tensor-product axis "
-                    "needs at least two samples, since one sample fixes no spacing"
+                    f"The patch {self.name!r} declares n_{axis} = {count}. A tensor-product "
+                    "axis needs at least two samples, because one sample fixes no spacing."
                 )
         if self.n_r == self.n_z:
             raise ValueError(
-                f"patch {self.name!r} is square, n_r = n_z = {self.n_r}. A COMSOL %Data block is "
-                "written one row per z sample and one value per r sample, so a transposed read of "
-                "a square table has the right shape and the wrong field everywhere — and agrees "
-                "exactly wherever r = z. Give the patch different sample counts; no physically "
-                "motivated patch needs equal ones"
+                f"The patch {self.name!r} is square, n_r = n_z = {self.n_r}. A COMSOL %Data block "
+                "is written one row per z sample and one value per r sample. A transposed read "
+                "of a square table has the right shape and the wrong field everywhere, and "
+                "agrees exactly wherever r = z. Give the patch different sample counts. No "
+                "physically motivated patch needs equal ones."
             )
         return self
 
@@ -150,19 +150,21 @@ class ProbeDocument(_Strict):
     @model_validator(mode="after")
     def _one_patch_at_least_with_distinct_names(self) -> ProbeDocument:
         if not self.patches:
-            raise ValueError(f"probe grid {self.name!r} declares no patches, so it samples nothing")
+            raise ValueError(
+                f"The probe grid {self.name!r} declares no patches, so it samples nothing."
+            )
         if not self.margin_nm > 0.0:
             raise ValueError(
-                f"probe grid {self.name!r} declares margin_nm = {self.margin_nm}; the mask margin "
-                "is what keeps the domain mask off the boundary-resolution lottery and must be "
-                "positive"
+                f"The probe grid {self.name!r} declares margin_nm = {self.margin_nm}. The mask "
+                "margin keeps the domain mask off the lottery of the boundary's resolution, and "
+                "must be positive."
             )
         seen: dict[str, None] = {}
         for patch in self.patches:
             if patch.name in seen:
                 raise ValueError(
-                    f"probe grid {self.name!r} declares two patches named {patch.name!r}; the "
-                    "patch name is the export contract's file name and must be unique"
+                    f"The probe grid {self.name!r} declares two patches named {patch.name!r}. "
+                    "The patch name is the export contract's file name and must be unique."
                 )
             seen[patch.name] = None
         self._check_disjoint()
@@ -198,7 +200,7 @@ class ProbeDocument(_Strict):
             if patch.name == name:
                 return patch
         known = ", ".join(repr(entry.name) for entry in self.patches)
-        raise ProbeGridError(f"probe grid {self.name!r} has no patch {name!r}; it has {known}")
+        raise ProbeGridError(f"The probe grid {self.name!r} has no patch {name!r}. It has {known}.")
 
     @property
     def count(self) -> int:
@@ -270,12 +272,12 @@ def loads_probe(text: str, *, source: str = "<string>") -> ProbeDocument:
     if not isinstance(parsed, dict):
         found = type(parsed).__name__
         raise CaseValidationError(
-            f"{source} holds a {found} at the top level, not a probe document"
+            f"{source} holds a {found} at the top level, not a probe document."
         )
     declared = parsed.get("schema")
     if declared != PROBE_SCHEMA:
         raise CaseValidationError(
-            f"{source} declares schema {declared!r}; this build reads {PROBE_SCHEMA!r}"
+            f"{source} declares the schema {declared!r}. This build reads {PROBE_SCHEMA!r}"
         )
     try:
         return ProbeDocument.model_validate(parsed)
@@ -372,11 +374,11 @@ class ProbeGrid:
             for axis, (index, (want_low, want_high)) in zip("rz", enumerate(wanted), strict=True):
                 if not want_low >= low[index] or not want_high <= high[index]:
                     raise ProbeGridError(
-                        f"patch {patch.name!r} of probe grid {document.name!r} needs "
+                        f"The patch {patch.name!r} of the probe grid {document.name!r} needs "
                         f"{axis} in [{want_low:.6g}, {want_high:.6g}] nm once grown by the "
-                        f"{margin:g} nm mask margin, and this mesh spans "
+                        f"{margin:g} nm mask margin. This mesh spans "
                         f"[{low[index]:.6g}, {high[index]:.6g}] nm. A probe point outside the "
-                        "mesh has no material, so the field's mask would silently lose it"
+                        "mesh has no material, so the field's mask loses it in silence."
                     )
 
     @staticmethod
@@ -390,9 +392,9 @@ class ProbeGrid:
         keep = [name for name, flag in zip(names, mask, strict=True) if flag]
         if not keep:
             raise ProbeGridError(
-                f"field {field!r} is declared on materials {pattern!r}, which matches none of "
-                f"this mesh's {', '.join(repr(name) for name in names)}. Every probe point would "
-                "be masked out and the field would read as absent rather than as misconfigured"
+                f"The field {field!r} is declared on the materials {pattern!r}, which match none "
+                f"of this mesh's {', '.join(repr(name) for name in names)}. Every probe point is "
+                "then masked out, and the field reads as absent rather than as misconfigured."
             )
         return mesh.MaterialCF(dict.fromkeys(keep, 1.0), default=0.0)
 
