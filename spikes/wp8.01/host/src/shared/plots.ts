@@ -35,14 +35,21 @@ function layout(xTitle: string, yTitle: string) {
 
 const CONFIG = { responsive: false, displaylogo: false, displayModeBar: false };
 
-/** The value along the cut, against r. */
-export async function plotCut(element: HTMLElement, data: CutData, label: string): Promise<void> {
+/** The point under the pointer: the index into the cut's arrays, which hold the server's values. */
+export type CutHover = (index: number) => void;
+
+/**
+ * The value along the cut, against r. Plotly draws no hover label: its label covers the plot, stays
+ * after Escape and goes when the pointer moves onto it (WCAG 1.4.13). The point under the pointer is
+ * handed to `onHover`, whose view shows it in a line of its own that covers nothing.
+ */
+export async function plotCut(element: HTMLElement, data: CutData, label: string, onHover?: CutHover): Promise<void> {
   const t = tokens();
-  const trace = {
-    type: "scatter", mode: "lines", x: data.r, y: data.values, line: { color: t.accent, width: 2 },
-    hovertemplate: "r %{x:.2f} nm<br>%{y:.4g} " + data.unit + "<extra></extra>",
-  };
-  await Plotly.react(element, [trace], layout("r (nm)", `${label} (${data.unit})`), CONFIG);
+  const trace = { type: "scatter", mode: "lines", x: data.r, y: data.values, line: { color: t.accent, width: 2 }, hoverinfo: "none" };
+  await Plotly.react(element, [trace], { ...layout("r (nm)", `${label} (${data.unit})`), hovermode: "x" }, CONFIG);
+  const plot = element as HTMLElement & { on?(name: string, f: (e: any) => void): void; removeAllListeners?(name: string): void };
+  plot.removeAllListeners?.("plotly_hover");
+  if (onHover) plot.on?.("plotly_hover", (event: any) => typeof event?.points?.[0]?.pointIndex === "number" && onHover(event.points[0].pointIndex));
 }
 
 /** Call when the element's box changed (a split dragged, a tab shown). */

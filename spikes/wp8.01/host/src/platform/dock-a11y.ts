@@ -4,6 +4,7 @@
 //   2. The close icon is hidden from assistive technology; Delete on a focused tab closes it.
 //   3. A split handle is a named, focusable separator with an orientation and a value, moved by arrows.
 //   4. Tab on a focused tab enters its panel first, whatever the document order of the groups.
+//   5. A press on a tab makes it current on release over it, not on the press (WCAG 2.5.2).
 
 import { DockLayout, DockPanel, TabBar, Title, Widget } from "@lumino/widgets";
 import type { VirtualElement } from "@lumino/virtualdom";
@@ -27,12 +28,64 @@ const tabs = new TabRenderer();
 /** The id Lumino gives the tab of a title; one renderer serves every tab bar, so it is stable across moves. */
 export const tabId = (title: Title<Widget>): string => tabs.createTabKey({ title } as TabBar.IRenderData<Widget>);
 
+const currentIndex = Object.getOwnPropertyDescriptor(TabBar.prototype, "currentIndex")!;
+
+/**
+ * Lumino 2.11.0 makes a pressed tab current on `pointerdown`, before the release (WCAG 2.5.2). This
+ * bar holds the change the press asks for and makes it on a release over the pressed tab, wherever a
+ * drag of it moved it; a release elsewhere, or Escape, leaves the current tab as it was. Keys and code
+ * set the current tab at once, as before.
+ */
+class PressedTabBar extends TabBar<Widget> {
+  private pressing = false;
+  private held: { title: Title<Widget>; tab: Element } | null = null;
+
+  get currentIndex(): number {
+    return currentIndex.get!.call(this);
+  }
+  set currentIndex(value: number) {
+    if (this.pressing) {
+      const tab = this.contentNode.children[value];
+      this.held = value !== this.currentIndex && tab ? { title: this.titles[value], tab } : null;
+    } else currentIndex.set!.call(this, value);
+  }
+
+  handleEvent(event: Event): void {
+    if (event.type === "pointerdown") {
+      this.held = null;
+      this.pressing = true;
+      try {
+        super.handleEvent(event);
+      } finally {
+        this.pressing = false;
+      }
+      return;
+    }
+    const held = this.held;
+    if (held && event.type === "pointerup") {
+      this.held = null;
+      const { clientX: x, clientY: y } = event as PointerEvent;
+      const at = held.tab.getBoundingClientRect();
+      const over = x >= at.left && x < at.right && y >= at.top && y < at.bottom;
+      super.handleEvent(event);
+      // A drag within the bar moves the title on a timer; the current title follows it there.
+      if (over && this.titles.includes(held.title)) {
+        this.currentTitle = held.title;
+        held.title.owner.activate();
+      }
+      return;
+    }
+    super.handleEvent(event);
+    if (held && event.type === "keydown" && !(this as unknown as { _dragData: unknown })._dragData) this.held = null;
+  }
+}
+
 const STEP = 16;
 
 class DockRenderer extends DockPanel.Renderer {
   dock: DockPanel | null = null;
   createTabBar(document?: Document | ShadowRoot): TabBar<Widget> {
-    const bar = new TabBar<Widget>({ document, renderer: tabs });
+    const bar = new PressedTabBar({ document, renderer: tabs });
     bar.addClass("lm-DockPanel-tabBar");
     bar.contentNode.setAttribute("aria-label", "Views in this group");
     return bar;
@@ -63,6 +116,33 @@ export function syncHandles(dock: DockPanel): void {
     const at = across ? handle.offsetLeft / (width || 1) : handle.offsetTop / (height || 1);
     handle.setAttribute("aria-valuenow", String(Math.round(at * 100)));
   }
+}
+
+/**
+ * Move each separator on an edge of a widget's group by `delta` px, outward where positive: the
+ * separator's drag, by a single press of a command (WCAG 2.5.7). Lumino keeps every handle of the
+ * dock on its node, so the edges are found by position. Returns the number of separators moved.
+ */
+export function resizeGroup(dock: DockPanel, widget: Widget, bar: TabBar<Widget> | undefined, delta: number): number {
+  const a = widget.node.getBoundingClientRect();
+  const b = bar?.node.getBoundingClientRect() ?? a;
+  const box = { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) };
+  const near = (x: number, y: number) => Math.abs(x - y) <= 12;
+  let moved = 0;
+  for (const handle of dock.node.querySelectorAll<HTMLDivElement>(":scope > .lm-DockPanel-handle")) {
+    if (handle.classList.contains("lm-mod-hidden") || handle.offsetWidth === 0) continue;
+    const r = handle.getBoundingClientRect();
+    let d = 0;
+    if (handle.dataset.orientation === "horizontal" && r.bottom > box.top && r.top < box.bottom) {
+      d = near(r.left, box.right) ? delta : near(r.right, box.left) ? -delta : 0;
+    } else if (handle.dataset.orientation === "vertical" && r.right > box.left && r.left < box.right) {
+      d = near(r.top, box.bottom) ? delta : near(r.bottom, box.top) ? -delta : 0;
+    }
+    if (!d) continue;
+    (dock.layout as DockLayout).moveHandle(handle, handle.offsetLeft + d, handle.offsetTop + d);
+    moved++;
+  }
+  return moved;
 }
 
 /** Delete on a focused tab closes its view, the close icon's keyboard path. */

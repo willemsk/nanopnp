@@ -1,6 +1,7 @@
 // The volume plugin: a third party's renderer, vtk.js without a framework. The field turned about the
-// axis as image data, an isosurface at mid-range and the grid's outline, rotated with the mouse; play
-// steps the eight frames in a loop. A hidden view stops its loop but keeps its canvas and context.
+// axis as image data, an isosurface at mid-range and the grid's outline, turned by a drag, by the arrows
+// in the focused view or by the commands the properties pane offers (WCAG 2.1.1, 2.5.7); play steps the
+// eight frames in a loop. A hidden view stops its loop but keeps its canvas and context.
 
 import "@kitware/vtk.js/Rendering/Profiles/Geometry";
 import vtkDataArray from "@kitware/vtk.js/Common/Core/DataArray";
@@ -22,8 +23,13 @@ const STYLE = `
 .vol-head { display: flex; gap: 10px; align-items: center; padding: 4px 8px; min-height: 34px; border-bottom: 1px solid var(--line); font-size: var(--text-sm); white-space: nowrap; overflow: hidden; }
 .vol-head b { font-weight: 600; }
 .vol-head span { color: var(--muted); }
+.vol-help { margin: 0; padding: 2px 8px; font-size: var(--text-sm); color: var(--muted); border-bottom: 1px solid var(--line); }
+.vol-canvas:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: calc(-1 * var(--focus-width)); }
 .vol-canvas { flex: 1; min-height: 0; position: relative; background: var(--canvas-3d); }
 `;
+
+const TURN = 10, ZOOM = 1.25;
+const KEYS = "Arrows turn the view, Shift with an arrow four times as far, plus and minus zoom; a drag turns it too.";
 
 const rgb = (name: string, fallback: [number, number, number]): [number, number, number] => {
   const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -33,6 +39,7 @@ const rgb = (name: string, fallback: [number, number, number]): [number, number,
 
 class Volume {
   frames = 0;
+  turns = 0;
   contextLost = false;
   canvasCreated = 0;
   playing = false;
@@ -52,8 +59,13 @@ class Volume {
     const view = Object.assign(document.createElement("div"), { className: "vol-view" });
     this.head.className = "vol-head";
     this.box.className = "vol-canvas";
-    this.box.setAttribute("role", "img");
-    view.append(this.head, this.box);
+    // vtk.js makes the box focusable and takes keys and drags on it: an application, not an image (4.1.2).
+    this.box.setAttribute("role", "application");
+    this.box.setAttribute("aria-roledescription", "3D view");
+    const help = Object.assign(document.createElement("p"), { className: "vol-help", id: `vol-help-${ctx.id.replace(/\W/g, "_")}`, textContent: KEYS });
+    this.box.setAttribute("aria-describedby", help.id);
+    this.box.addEventListener("keydown", (event) => this.onKey(event));
+    view.append(this.head, help, this.box);
     element.append(view);
 
     this.window.setContainer(this.box);
@@ -124,8 +136,40 @@ class Volume {
     const label = Object.assign(document.createElement("b"), { textContent: `${labels.get(this.ctx.quantity) ?? this.ctx.quantity}, ${labels.get(this.ctx.run) ?? this.ctx.run}` });
     const detail = Object.assign(document.createElement("span"), { textContent: `isosurface at ${iso.toPrecision(3)} ${field.unit}, frame ${frame + 1} of ${field.frames}` });
     this.head.append(label, detail);
-    this.box.setAttribute("aria-label", `${labels.get(this.ctx.quantity) ?? this.ctx.quantity} of run ${this.ctx.run} in 3D: ${detail.textContent}. Drag to rotate.`);
+    this.box.setAttribute("aria-label", `${labels.get(this.ctx.quantity) ?? this.ctx.quantity} of run ${this.ctx.run} in 3D: ${detail.textContent}`);
     wb.drawn(this.ctx.id);
+  }
+
+  /** Turn the camera about the focal point, in degrees: right and up are positive. */
+  turn(right: number, up: number): void {
+    if (!this.drawnOnce) return;
+    const camera = this.window.getRenderer().getActiveCamera();
+    // The camera orbits against the turn, so the surface's front moves the way named.
+    camera.azimuth(-right);
+    camera.elevation(-up);
+    camera.orthogonalizeViewUp();
+    this.window.getRenderer().resetCameraClippingRange();
+    this.window.getRenderWindow().render();
+    this.turns++;
+  }
+
+  zoom(factor: number): void {
+    if (!this.drawnOnce) return;
+    this.window.getRenderer().getActiveCamera().zoom(factor);
+    this.window.getRenderWindow().render();
+    this.turns++;
+  }
+
+  private onKey(event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const step = event.shiftKey ? TURN * 4 : TURN;
+    const turns: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+    if (event.key in turns) this.turn(...turns[event.key]);
+    else if (event.key === "+" || event.key === "=") this.zoom(ZOOM);
+    else if (event.key === "-") this.zoom(1 / ZOOM);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   resize(): void {
@@ -158,7 +202,7 @@ class Volume {
   probe(): Record<string, unknown> {
     const gl = (this.window.getApiSpecificRenderWindow() as any).get3DContext?.() as WebGL2RenderingContext | null;
     const info = gl?.getExtension("WEBGL_debug_renderer_info");
-    return { frames: this.frames, contextLost: this.contextLost || Boolean(gl?.isContextLost()), canvasCreated: this.canvasCreated, renderer: info && gl ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null };
+    return { frames: this.frames, turns: this.turns, contextLost: this.contextLost || Boolean(gl?.isContextLost()), canvasCreated: this.canvasCreated, renderer: info && gl ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null };
   }
 
   dispose(): void {
@@ -201,6 +245,13 @@ const plugin: Plugin = {
         if (view) wb.views.open("volume", view.run, view.quantity);
       },
     });
+    const onVolume = () => Boolean(activeVolume());
+    const turns: [string, string, number, number][] = [["left", "←", -TURN, 0], ["right", "→", TURN, 0], ["up", "↑", 0, TURN], ["down", "↓", 0, -TURN]];
+    for (const [way, key, right, up] of turns) {
+      wb.commands.register({ id: `volume:turn-${way}`, label: `Turn the 3D view ${way} (${key} in the view)`, group: "view", enabled: onVolume, run: () => activeVolume()?.turn(right, up) });
+    }
+    wb.commands.register({ id: "volume:zoom-in", label: "Zoom the 3D view in (+ in the view)", group: "view", enabled: onVolume, run: () => activeVolume()?.zoom(ZOOM) });
+    wb.commands.register({ id: "volume:zoom-out", label: "Zoom the 3D view out (− in the view)", group: "view", enabled: onVolume, run: () => activeVolume()?.zoom(1 / ZOOM) });
     wb.commands.register({ id: "volume:play", label: "Play the frames", group: "view", enabled: () => Boolean(activeVolume() && !activeVolume()!.playing), run: () => activeVolume()?.play() });
     wb.commands.register({ id: "volume:stop", label: "Stop playing", group: "view", enabled: () => Boolean(activeVolume()?.playing), run: () => activeVolume()?.stop() });
   },

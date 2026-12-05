@@ -303,13 +303,15 @@ function CutPane({ ctx, link }: { ctx: ViewContext; link: { resize: () => void }
   const { run, quantity } = find(ctx);
   const label = quantity?.label ?? ctx.quantity;
   const pending = useRef<CutData | null>(null);
+  const [point, setPoint] = useState<{ r: number; value: number; unit: string } | null>(null);
 
   const draw = () => {
     const element = plot.current!;
     const data = pending.current;
     if (!data || element.offsetWidth === 0) return;
     pending.current = null;
-    plotCut(element, data, label).then(() => wb.drawn(ctx.id), (e) => console.error(`${ctx.id}: draw failed`, e));
+    const onHover = (i: number) => setPoint({ r: data.r[i], value: data.values[i], unit: data.unit });
+    plotCut(element, data, label, onHover).then(() => wb.drawn(ctx.id), (e) => console.error(`${ctx.id}: draw failed`, e));
   };
   useEffect(() => {
     const element = plot.current!;
@@ -335,6 +337,10 @@ function CutPane({ ctx, link }: { ctx: ViewContext; link: { resize: () => void }
         </span>
         <span className="fields-muted">along r at z = {z}{" "}nm</span>
       </div>
+      {/* The pointer's point, in a line that covers nothing, where Plotly's label would cover the plot (1.4.13). */}
+      <p className="fields-readout">
+        {point ? `At r = ${point.r.toFixed(2)} nm: ${label} = ${fmt(point.value)} ${point.unit}` : "Point at the line to read a value; the table view lists them all."}
+      </p>
       {error && <p className="fields-error">The data did not arrive: {error}</p>}
       <div className="fields-plot" ref={plot} role="img" aria-label={`${label} along r at z = ${z} nm`} />
     </div>

@@ -13,10 +13,13 @@ body {
 .empty { color: var(--muted); padding: var(--pad) calc(var(--pad) * 2); margin: 0; }
 kbd { font-family: var(--font-num); font-size: var(--text-xs); color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; margin-left: 6px; }
 
+/* The panes narrow with the window, 248 and 260 px at 1440; under 960 px wide (1440 at 150 % zoom) the
+   frame stacks them and the page scrolls down, so nothing is cut at 200 % and nothing scrolls across at
+   320 px (WCAG 1.4.4, 1.4.10). The workspace, a dock of two-dimensional views, keeps a height of its own. */
 .frame {
   height: 100%; display: grid;
-  grid-template-columns: 76px 248px 260px minmax(0, 1fr);
-  grid-template-rows: 40px minmax(0, 1fr) 30px;
+  grid-template-columns: 76px clamp(176px, 17.25vw, 248px) clamp(200px, 18.1vw, 260px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas: "title title title title" "activity tree properties workspace" "bottom bottom bottom bottom";
 }
 
@@ -43,7 +46,7 @@ kbd { font-family: var(--font-num); font-size: var(--text-xs); color: var(--mute
 
 /* Title bar */
 .titlebar {
-  grid-area: title; display: flex; align-items: center; gap: var(--gap); padding: 0 var(--pad) 0 12px;
+  grid-area: title; display: flex; align-items: center; gap: var(--gap); padding: 0 var(--pad) 0 12px; min-height: 40px;
   background: var(--panel); border-bottom: 1px solid var(--line);
 }
 .brand { font-weight: 700; letter-spacing: -0.01em; margin-right: 10px; }
@@ -75,7 +78,9 @@ kbd { font-family: var(--font-num); font-size: var(--text-xs); color: var(--mute
 .tree [role="row"][data-selected] { background: var(--sel); border-left-color: var(--accent); }
 .tree [role="row"][data-focus-visible] { outline-offset: -2px; }
 .row { display: flex; align-items: center; gap: 4px; width: 100%; padding-right: 8px; }
-.row-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A label wraps, never cut, whatever the user's text spacing (WCAG 1.4.12). */
+.row-label { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-block: 3px; }
+.row .status, .row .unit { flex: none; }
 .chevron { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; flex: none; }
 .chevron svg { transition: transform var(--motion-fast) var(--ease); }
 [data-expanded] > .row .chevron svg, [aria-expanded="true"] .chevron svg { transform: rotate(90deg); }
@@ -94,13 +99,14 @@ kbd { font-family: var(--font-num); font-size: var(--text-xs); color: var(--mute
 .field { display: grid; gap: 4px; padding: 4px 12px; }
 .field label { font-size: var(--text-sm); }
 .actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 0 12px; }
+.actions .button { justify-content: flex-start; text-align: left; padding-block: 4px; }
 
 /* Workspace */
 .workspace { grid-area: workspace; position: relative; min-width: 0; min-height: 0; background: var(--bg); }
 
 /* Bottom panel */
 .bottom {
-  grid-area: bottom; display: flex; align-items: center; gap: 14px; padding: 0 6px 0 12px;
+  grid-area: bottom; display: flex; align-items: center; gap: 14px; padding: 0 6px 0 12px; min-height: 30px;
   background: var(--panel); border-top: 1px solid var(--line); font-size: var(--text-sm); white-space: nowrap;
 }
 .last-event { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
@@ -127,3 +133,20 @@ kbd { font-family: var(--font-num); font-size: var(--text-xs); color: var(--mute
 .palette-item kbd { grid-column: 2; grid-row: 1 / span 2; }
 .palette-item[data-focused] { background: var(--sel); border-left-color: var(--accent); }
 .palette-item[data-disabled] { color: var(--muted); opacity: 0.75; }
+
+/* The stacked frame, under 960 px wide: last, so that it overrides the rules above. */
+@media (max-width: 960px) {
+  body { overflow: auto; }
+  .frame {
+    height: auto; min-height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto max(480px, 85vh) auto;
+    grid-template-areas: "title" "activity" "tree" "properties" "workspace" "bottom";
+  }
+  .titlebar { flex-wrap: wrap; padding-block: 4px; }
+  .palette-button { min-width: 0; }
+  .activity { border-right: 0; border-bottom: 1px solid var(--line); }
+  .activity-toolbar, .activity-group { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .rail, .properties { border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  .bottom { flex-wrap: wrap; white-space: normal; padding-block: 4px; }
+}

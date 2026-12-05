@@ -1,7 +1,8 @@
 // The molecule plugin: Mol* 5.13.1, the files the workbench ships today, loaded once as a script beside
 // this module and started as the charge screen's bridge starts it (assets/bridge.js:init). It shows the
 // prepared structure the run read. Its view is built once: a move between groups, a split or a hidden tab
-// keeps the viewer, its canvas and its WebGL context (P1).
+// keeps the viewer, its canvas and its WebGL context (P1). Its camera turns, pans and zooms by a drag, by
+// the keys of the focused view, or by the commands the properties pane offers (WCAG 2.1.1, 2.5.7).
 
 import type { Tree } from "./shared/api";
 import type { Plugin, ViewContext, WorkbenchApi } from "./shared/workbench-api";
@@ -18,13 +19,37 @@ const STYLE = `
 .mol-muted { color: var(--muted); }
 .mol-target { position: relative; flex: 1; min-height: 0; }
 .mol-error { color: var(--err); margin: 8px; }
+.mol-help { margin: 0; padding: 2px 8px; font-size: var(--text-sm); color: var(--muted); border-bottom: 1px solid var(--line); }
+.mol-target:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: calc(-1 * var(--focus-width)); }
 /* Mol* 5.13.1's two gaps, closed by this sheet, no file of Mol* changed (RUL-P8.2-9). Its empty
    viewport shows a link to molstar.org with no name (axe link-name), and Viewer.create has no option
    for it: the view shows no logo. Its task bar's cancel button is told apart by a fill 1.05:1 on the
    bar, Mol*'s own light skin whatever the theme: an edge 3.3:1 on that skin marks it. */
 .mol-target .msp-logo { display: none; }
 .mol-target .msp-background-tasks .msp-btn-icon { border: 1px solid #7c8290; }
+/* Mol*'s third gap: its sheet sets outline: none on its buttons, so a focused one looks as it did
+   (WCAG 2.4.7). This sheet draws a ring on each, inside the button, over Mol*'s fill. Mol*'s skin is
+   light in either theme, so the ring is the light theme's --focus, 6.0:1 on Mol*'s #f3f2ee. */
+.mol-target .msp-btn:focus-visible, .mol-target button:focus-visible {
+  outline: var(--focus-width) solid #5b3fd6; outline-offset: calc(-1 * var(--focus-width)); box-shadow: none;
+}
 `;
+
+const TURN = 10, ZOOM = 1.25, PAN = 0.05;
+const KEYS = "Arrows turn the molecule, Shift with an arrow pans, plus and minus zoom; a drag turns it too.";
+
+type Vec = [number, number, number];
+const sub = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const scale = (a: Vec, k: number): Vec => [a[0] * k, a[1] * k, a[2] * k];
+const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a: Vec): Vec => scale(a, 1 / (Math.hypot(...a) || 1));
+/** Rodrigues' rotation of `v` about the unit axis `k` by `deg` degrees. */
+function rotate(v: Vec, k: Vec, deg: number): Vec {
+  const t = (deg * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t);
+  return add(add(scale(v, c), scale(cross(k, v), s)), scale(k, dot(k, v) * (1 - c)));
+}
 
 let script: Promise<any> | null = null;
 
@@ -52,6 +77,9 @@ function once<T>(stream: { subscribe(f: (v: T) => void): { unsubscribe(): void }
     });
   });
 }
+
+const views = new Map<string, MoleculeView>();
+const activeView = (): MoleculeView | undefined => views.get(wb.views.active()?.id ?? "");
 
 const runOf = (id: string) => tree?.projects.flatMap((p) => p.runs).find((r) => r.id === id);
 
@@ -115,6 +143,48 @@ class MoleculeView {
     await drawn;
   }
 
+  turns = 0;
+
+  /**
+   * Move Mol*'s camera by its snapshot, at once: `right` and `up` turn it about the target in degrees,
+   * `pan` shifts target and eye across the view by a fraction of their distance, `zoom` divides it.
+   */
+  move({ right = 0, up = 0, pan = [0, 0] as [number, number], zoom = 1 }): void {
+    const camera = this.viewer?.plugin.canvas3d?.camera;
+    if (!camera) return;
+    const snap = camera.getSnapshot();
+    const target = [...snap.target] as Vec;
+    let eye = sub([...snap.position] as Vec, target);
+    let upward = unit([...snap.up] as Vec);
+    // The screen's right; the eye orbits against the turn, so the molecule's front moves the way named.
+    const rightward = unit(cross(scale(eye, -1), upward));
+    if (right) eye = rotate(eye, upward, -right);
+    if (up) {
+      eye = rotate(eye, rightward, up);
+      upward = rotate(upward, rightward, up);
+    }
+    const shift = add(scale(rightward, pan[0] * Math.hypot(...eye)), scale(upward, pan[1] * Math.hypot(...eye)));
+    eye = scale(eye, 1 / zoom);
+    const centre = add(target, shift);
+    camera.setState({ ...snap, target: centre, position: add(centre, eye), up: upward }, 0);
+    this.viewer.plugin.canvas3d.requestDraw(true);
+    this.turns++;
+  }
+
+  onKey(event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey || (event.target as HTMLElement).matches?.("input, select, textarea")) return;
+    const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+    if (event.key in arrows) {
+      const [x, y] = arrows[event.key];
+      if (event.shiftKey) this.move({ pan: [-x * PAN, -y * PAN] });
+      else this.move({ right: x * TURN, up: y * TURN });
+    } else if (event.key === "+" || event.key === "=") this.move({ zoom: ZOOM });
+    else if (event.key === "-") this.move({ zoom: 1 / ZOOM });
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
   probe(): Record<string, unknown> {
     const canvas = this.target.querySelector("canvas");
     const gl = canvas?.getContext("webgl2") ?? canvas?.getContext("webgl");
@@ -124,6 +194,7 @@ class MoleculeView {
       canvases: this.target.querySelectorAll("canvas").length,
       contextLost: this.contextLost || Boolean(gl?.isContextLost()),
       draws: this.draws,
+      turns: this.turns,
     };
   }
 
@@ -145,9 +216,16 @@ function mount(element: HTMLElement, ctx: ViewContext) {
     Object.assign(document.createElement("span"), { className: "mol-muted", textContent: run?.label ?? ctx.run }),
   );
   const target = Object.assign(document.createElement("div"), { className: "mol-target" });
-  box.append(head, target);
+  const help = Object.assign(document.createElement("p"), { className: "mol-help", id: `mol-help-${ctx.id.replace(/\W/g, "_")}`, textContent: KEYS });
+  // The viewport takes focus and keys: an application, named, its keys described.
+  Object.entries({ tabindex: "0", role: "application", "aria-roledescription": "3D view", "aria-label": `Prepared structure of ${run?.label ?? ctx.run}`, "aria-describedby": help.id })
+    .forEach(([name, value]) => target.setAttribute(name, value));
+  box.append(head, help, target);
   element.append(box);
   const view = new MoleculeView(target, ctx);
+  views.set(ctx.id, view);
+  // Captured on the viewport, before Mol*'s own key bindings below it see the arrows.
+  target.addEventListener("keydown", (event) => view.onKey(event), true);
   view.build().catch((error) => {
     console.error(`${ctx.id}: the viewer failed`, error);
     box.append(Object.assign(document.createElement("p"), { className: "mol-error", textContent: `The viewer failed: ${error?.message ?? error}` }));
@@ -155,7 +233,7 @@ function mount(element: HTMLElement, ctx: ViewContext) {
   return {
     resize: () => void view.reveal(),
     probe: () => view.probe(),
-    dispose: () => (view.dispose(), element.replaceChildren()),
+    dispose: () => (view.dispose(), views.delete(ctx.id), element.replaceChildren()),
   };
 }
 
@@ -183,6 +261,16 @@ const plugin: Plugin = {
       group: "view",
       run: (args) => wb.views.open("molecule", targetRun(args), "structure"),
     });
+    const onMolecule = () => Boolean(activeView());
+    const ways: [string, string, number, number][] = [["left", "←", -1, 0], ["right", "→", 1, 0], ["up", "↑", 0, 1], ["down", "↓", 0, -1]];
+    for (const [way, key, x, y] of ways) {
+      wb.commands.register({ id: `molecule:turn-${way}`, label: `Turn the molecule ${way} (${key} in the view)`, group: "view", enabled: onMolecule, run: () => activeView()?.move({ right: x * TURN, up: y * TURN }) });
+    }
+    for (const [way, key, x, y] of ways) {
+      wb.commands.register({ id: `molecule:pan-${way}`, label: `Pan the molecule ${way} (Shift+${key} in the view)`, group: "view", enabled: onMolecule, run: () => activeView()?.move({ pan: [-x * PAN, -y * PAN] }) });
+    }
+    wb.commands.register({ id: "molecule:zoom-in", label: "Zoom the molecule in (+ in the view)", group: "view", enabled: onMolecule, run: () => activeView()?.move({ zoom: ZOOM }) });
+    wb.commands.register({ id: "molecule:zoom-out", label: "Zoom the molecule out (− in the view)", group: "view", enabled: onMolecule, run: () => activeView()?.move({ zoom: 1 / ZOOM }) });
   },
 };
 
