@@ -53,10 +53,8 @@
 .np-ig-arcbox { position: relative; height: 600px; }
 .np-ig-arcbox > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .np-ig-legend { display: flex; flex-wrap: wrap; gap: .2em 1.2em; margin: .6em 0 0; color: var(--np-muted); }
-.np-ig-key { display: inline-block; width: 24px; vertical-align: middle; border-top: 2px solid var(--np-muted); }
-.np-ig-key.deferred { border-top-style: dashed; }
-.np-ig-key.typing { border-top-style: dotted; }
-.np-ig-key.string { border-top: 2px dashed var(--np-muted); }
+.np-ig-key { vertical-align: middle; }
+.np-ig-key line { stroke: var(--np-muted); stroke-width: 2; }
 .np-ig-head { margin: 0; font-size: 1.15em; }
 .np-ig-sub { margin: 1em 0 .2em; font-weight: 700; color: var(--np-muted); }
 .md-typeset .np-ig-panel ul { list-style: none; margin: 0; padding: 0; }
@@ -88,7 +86,8 @@
 .np-ig-bar { fill: var(--np-faint); }
 .np-ig-dot { fill: var(--np-ink); }
 .np-ig-node.sel .np-ig-dot { fill: var(--np-out); }
-.np-ig-a { fill: none; stroke-linecap: round; }
+.np-ig-a { fill: none; stroke-linecap: butt; }
+.np-ig-a.k-top { stroke-linecap: round; }
 .np-ig-a.out { stroke: var(--np-out); }
 .np-ig-a.in { stroke: var(--np-in); }
 .np-ig-a.dim { stroke: var(--np-faint); stroke-opacity: .55; }

@@ -11,6 +11,7 @@ from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from typing import TypedDict
 
 import yaml
 
@@ -494,12 +495,7 @@ def upward_edges(
     """
     rank = {node: position for position, node in enumerate(order)}
     relation = subpackage_relation(edges, kinds=kinds)
-    unplaced = sorted({node for pair in relation for node in pair} - set(rank))
-    if unplaced:
-        raise ValueError(
-            f"{', '.join(unplaced)} has no place in the layer order; add it to LAYER_ORDER "
-            "and to the header of modularity-layering.yaml"
-        )
+    _refuse_unplaced({node for pair in relation for node in pair}, rank)
     return {pair: found for pair, found in relation.items() if rank[pair[0]] < rank[pair[1]]}
 
 
@@ -1206,23 +1202,64 @@ def _matrix(relation: Mapping[tuple[str, str], Collection[ImportEdge]], nodes: l
     return "\n".join(rows)
 
 
-def relation_data(edges: Iterable[ImportEdge], root: Path | None = None) -> dict[str, object]:
+def _refuse_unplaced(nodes: Iterable[str], order: Collection[str]) -> None:
+    unplaced = sorted(set(nodes) - set(order))
+    if unplaced:
+        raise ValueError(
+            f"{', '.join(unplaced)} has no place in the layer order; add it to LAYER_ORDER "
+            "and to the header of modularity-layering.yaml"
+        )
+
+
+class KindCount(TypedDict):
+    """The import statements or strings of one kind behind an edge, and where the first is."""
+
+    n: int
+    at: str
+
+
+class RelationPair(TypedDict):
+    """One subpackage edge of the figure: its source, its target and its counts by kind."""
+
+    s: str
+    t: str
+    k: dict[str, KindCount]
+
+
+class RelationData(TypedDict):
+    """The figure's data: the layer order, each node's modules and lines, and the edges."""
+
+    order: list[str]
+    size: dict[str, list[int]]
+    pairs: list[RelationPair]
+
+
+def relation_data(edges: Iterable[ImportEdge], modules: Iterable[Module]) -> RelationData:
     """Return the subpackage relation of each kind in layer order, as the page's figure reads it.
 
-    Each pair counts the import statements of a kind and names the first; each node carries its
-    modules and lines.
+    ``edges`` and ``modules`` are read from one tree: ``import_edges`` and ``parse_package`` with
+    the same arguments.
+
+    Raises
+    ------
+    ValueError
+        If a node of ``modules`` or ``edges`` has no place in ``LAYER_ORDER``.
     """
     collected = tuple(edges)
+    parsed = tuple(modules)
+    _refuse_unplaced(
+        {node_of(m.name) for m in parsed} | {n for e in collected for n in e.nodes}, LAYER_ORDER
+    )
     size = {node: [0, 0] for node in LAYER_ORDER}
-    for module in parse_package(root):
+    for module in parsed:
         counts = size[node_of(module.name)]
         counts[0] += 1
         counts[1] += module.lines
-    pairs: dict[tuple[str, str], dict[str, dict[str, object]]] = defaultdict(dict)
+    pairs: dict[tuple[str, str], dict[str, KindCount]] = defaultdict(dict)
     for kind in KINDS:
         for pair, found in subpackage_relation(collected, {kind}).items():
-            places = sorted({_place(edge) for edge in found})
-            path, line = places[0]
+            places = {_place(edge) for edge in found}
+            path, line = min(places)
             pairs[pair][kind] = {"n": len(places), "at": f"{path}:{line}"}
     return {
         "order": list(LAYER_ORDER),
@@ -1231,7 +1268,7 @@ def relation_data(edges: Iterable[ImportEdge], root: Path | None = None) -> dict
     }
 
 
-def _figure(data: Mapping[str, object]) -> str:
+def _figure(data: RelationData) -> str:
     payload = html.escape(json.dumps(data, separators=(",", ":")), quote=True)
     return (
         f'<div class="np-import-graph" data-graph="{payload}"><p>The figure needs JavaScript; '
@@ -1242,8 +1279,9 @@ def _figure(data: Mapping[str, object]) -> str:
 def render_measurements(root: Path | None = None) -> str:
     """Return the live measurements as a Markdown page."""
     edges = import_edges(root)
+    modules = parse_package(root)
     relations = measured_relations(edges)
-    nodes = sorted({node_of(m.name) for m in parse_package(root)})
+    nodes = sorted({node_of(m.name) for m in modules})
     out = [
         "# Modularity measurements",
         "",
@@ -1262,7 +1300,7 @@ def render_measurements(root: Path | None = None) -> str:
         "Choose the kinds to draw, and select a layer to list what it imports and what imports it,",
         "each with the first statement that makes the edge.",
         "",
-        _figure(relation_data(edges, root)),
+        _figure(relation_data(edges, modules)),
         "",
         "### Static relation (`top`, `deferred` and `typing`)",
         "",

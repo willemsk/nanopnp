@@ -9,6 +9,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const fmt = (n) => n.toLocaleString("en-GB");
   const word = (k) => KINDS.find((x) => x[0] === k)[1].toLowerCase();
+  const key = (k) => `<svg class="np-ig-key" width="28" height="8" aria-hidden="true"><line class="k-${k}" x1="2" y1="4" x2="26" y2="4" stroke-dasharray="${DASH[k]}"/></svg>`;
 
   function mount(root) {
     if (root.dataset.mounted) return;
@@ -32,8 +33,8 @@
       `<label>Layer <select>${ORDER.map((n) => `<option>${esc(n)}</option>`).join("")}</select></label></div>` +
       `<div class="np-ig-main"><div class="np-ig-fig" role="figure" aria-label="Arc diagram of the subpackage imports in the layer order">` +
       `<div class="np-ig-arcbox"><svg class="np-ig-arc" xmlns="${SVG}"></svg></div>` +
-      `<p class="np-ig-legend"><span><i class="np-ig-key"></i> top-level</span><span><i class="np-ig-key deferred"></i> deferred (inside a function)</span>` +
-      `<span><i class="np-ig-key typing"></i> type-only</span><span><i class="np-ig-key string"></i> string</span>` +
+      `<p class="np-ig-legend"><span>${key("top")} top-level</span><span>${key("deferred")} deferred (inside a function)</span>` +
+      `<span>${key("typing")} type-only</span><span>${key("string")} string reference</span>` +
       `<span class="np-ig-up">✕ red: points up the order</span><span>Bar: lines of code</span></p></div>` +
       `<div class="np-ig-panel" aria-live="polite"></div></div>` +
       `<div class="np-ig-matfig" role="figure" aria-label="Matrix of the subpackage imports; a row imports the columns it marks">` +
@@ -48,6 +49,7 @@
     pick.value = sel;
 
     const parts = (p) => p.ks.map((k) => `${word(k)} ${p.k[k].n}`).join(", ");
+    const where = (p) => p.ks.map((k) => `${esc(word(k))} ${p.k[k].n}, first at <code>${esc(p.k[k].at)}</code>`).join("; ");
     function implied(p, ps) {
       const adj = {};
       ps.forEach((q) => { if (q !== p && !isUp(q)) (adj[q.s] = adj[q.s] || []).push(q.t); });
@@ -89,7 +91,7 @@
         const cls = up ? (st === "dim" ? "up dim" : "up") : st;
         const kind = p.ks.includes("top") ? "top" : p.ks[0];
         const w = Math.min(4.5, 0.8 + Math.log2(p.n) * 0.55);
-        s += `<path class="np-ig-a ${cls}" d="M${ax} ${y1}A${rx} ${ry} 0 0 ${y2 > y1 ? 1 : 0} ${ax} ${y2}" stroke-width="${w.toFixed(2)}" stroke-dasharray="${DASH[kind]}" marker-end="url(#np-ig-m-${up && st !== "dim" ? "up" : st})"><title>${esc(`${p.s} → ${p.t}: ${p.n} import statements (${parts(p)})`)}</title></path>`;
+        s += `<path class="np-ig-a k-${kind} ${cls}" d="M${ax} ${y1}A${rx} ${ry} 0 0 ${y2 > y1 ? 1 : 0} ${ax} ${y2}" stroke-width="${w.toFixed(2)}" stroke-dasharray="${DASH[kind]}" marker-end="url(#np-ig-m-${up && st !== "dim" ? "up" : st})"><title>${esc(`${p.s} → ${p.t}: ${parts(p)}`)}</title></path>`;
       });
       ORDER.forEach((n) => {
         const yy = y(n), me = n === sel;
@@ -104,7 +106,7 @@
 
     function drawPanel() {
       const ps = live(), d = D.size[sel];
-      const row = (p, other) => `<li><button type="button" data-n="${esc(other)}">${isUp(p) ? '<span class="np-ig-up">✕ </span>' : ""}${esc(other)}</button><span>${p.n}</span><small>${esc(parts(p))}; first at <code>${esc(p.k[p.ks[0]].at)}</code></small></li>`;
+      const row = (p, other) => `<li><button type="button" data-n="${esc(other)}">${isUp(p) ? '<span class="np-ig-up">✕ </span>' : ""}${esc(other)}</button><span>${p.n}</span><small>${where(p)}</small></li>`;
       const out = ps.filter((p) => p.s === sel).sort((a, b) => pos[a.t] - pos[b.t]);
       const inn = ps.filter((p) => p.t === sel).sort((a, b) => pos[a.s] - pos[b.s]);
       const many = (n) => `${n} ${n === 1 ? "layer" : "layers"}`;
@@ -134,7 +136,7 @@
       ps.forEach((p) => {
         const i = pos[p.s], j = pos[p.t], a = 0.22 + (0.78 * Math.log(p.n)) / Math.log(max);
         const picked = cell && cell.s === p.s && cell.t === p.t;
-        s += `<rect class="np-ig-cell${isUp(p) ? " up" : ""}${picked ? " picked" : ""}" data-s="${esc(p.s)}" data-t="${esc(p.t)}" x="${lab + j * cs + 1}" y="${top + i * cs + 1}" width="${cs - 2}" height="${cs - 2}" rx="2" fill-opacity="${a.toFixed(2)}"><title>${esc(`${p.s} imports ${p.t}: ${p.n}`)}</title></rect>`;
+        s += `<rect class="np-ig-cell${isUp(p) ? " up" : ""}${picked ? " picked" : ""}" data-s="${esc(p.s)}" data-t="${esc(p.t)}" x="${lab + j * cs + 1}" y="${top + i * cs + 1}" width="${cs - 2}" height="${cs - 2}" rx="2" fill-opacity="${a.toFixed(2)}"><title>${esc(`${p.s} → ${p.t}: ${parts(p)}`)}</title></rect>`;
       });
       mat.innerHTML = s;
       mat.querySelectorAll("rect[data-s]").forEach((r) => r.addEventListener("click", () => {
@@ -145,8 +147,8 @@
       }));
       const p = cell && ps.find((q) => q.s === cell.s && q.t === cell.t);
       root.querySelector(".np-ig-readout").innerHTML = p
-        ? `<code>${esc(p.s)}</code> imports <code>${esc(p.t)}</code> in ${p.n} statements: ${esc(parts(p))}. ` + p.ks.map((k) => `The first ${esc(word(k))} one is at <code>${esc(p.k[k].at)}</code>.`).join(" ")
-        : `A row imports the columns it marks, so a mark above the diagonal points down the order. Darker means more import statements. ${ps.length} edges are drawn, ${ps.filter(isUp).length} of them upward; select a cell to see where its imports are.`;
+        ? `<code>${esc(p.s)}</code> → <code>${esc(p.t)}</code>: ${where(p)}.`
+        : `A row refers to the columns it marks, so a mark above the diagonal points down the order. Darker means more import statements and string references. ${ps.length} edges are drawn, ${ps.filter(isUp).length} of them upward; select a cell, or a layer above, to see where they are.`;
     }
 
     function select(n) {
