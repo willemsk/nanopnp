@@ -241,7 +241,7 @@ class.
   done when `text_findings` lists nothing on them but item 13's rows, and the commit hook's Tier 1,
   `tests/tier1/test_error_base.py` among it, passes.
   **Executor:** main
-- [ ] 3. Compaction checkpoint. **Executor:** main
+- [x] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. `structure/`, `density/`, `symmetry/` and their tests (D1 to D3, D5); done as item 2. **Executor:**
   np-builder, lane A
 - [ ] 5. `geometry/`, `plot/`, `sweep/` and their tests (D1 to D3, D5); done as item 2. **Executor:** np-builder,
