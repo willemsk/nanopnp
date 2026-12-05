@@ -1,0 +1,21 @@
+---
+id: REV-7.15-2
+title: NUM-18's ladder is refused on the worked protein pore at 5 M and −200 mV
+area: numerics
+severity: medium
+status: open
+ruling: found by WP7.15's trial, item 4's Outcome; FR-17, NUM-18, PHY-06, NUM-30
+---
+
+# REV-7.15-2: NUM-18's ladder is refused on the worked protein pore at 5 M and −200 mV
+
+Found by WP7.15's continuation trial ([plan](../../plans/phase-7/wp7.15-the-continuation-trial.md), item 4's
+Outcome). Example 07's case, `2wcd.case.yaml` as shipped, at 5 M and −200 mV, climbs NUM-18's ladder to its last
+rung, `9-salt-5M`, and the packing fraction gate refuses it with every correction and the steric term on:
+Φ = 1.2772 at r = 2.366 nm, z = −1.734 nm (PHY-06), the point where the +200 mV corner is refused (REV-7.15-1).
+FR-17 asks for 0.005 to 5 M at ±200 mV with every correction on. The case's mesh, `size_scale` 4, has a wall layer
+of 0.109 nm at 5 M, four times λ_D/5 = 0.027 nm (NUM-30). The trial's path is refused earlier on this corner, on
+`7-salt-0.1581M` (Φ = 1.866), so neither path reaches it.
+
+*Recommendation:* as REV-7.15-1's, in the same runs: a mesh that resolves the wall at 5 M and more salt rungs
+above 1.581 M; if a resolved climb is still refused, a ruling on FR-17's envelope or PHY-06's gate for this pore.
