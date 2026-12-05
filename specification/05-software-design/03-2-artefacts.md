@@ -50,8 +50,8 @@ both, so that a case written before the setting existed keeps every key; at any 
 both. A marked setting under an absent optional block is left out of nothing. The one exception is
 `boundary_conditions.wall_charge_C_m2`, which the case hash held before this rule: it stays in the case
 artefact's parameters at its default and is left out of the solve key alone. The exception is closed,
-and a setting marked later follows the rule. The sentences under each setting (§5.3.1; NUM-02) state
-this rule for it.
+and a setting marked later follows the rule. Where a setting's NOTE in §5.3.1 (NUM-02's among them)
+says how it is keyed, it states this rule, or a part of it, for that setting.
 
 NOTE (workspace locality): a run given an artefact store SHALL write every file it produces inside
 that store, scratch included, and SHALL NOT fall back to the process-default store root for the
