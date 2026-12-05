@@ -276,6 +276,17 @@ class.
 - [x] 14. FR-35's NOTE, REV-254, REV-269, `changelog.d/wp7.14.md` (D7); done when the code and review say so.
   **Executor:** main
 
+  > **Outcome — the review fixed seven findings, refuted two parts and left two to the author.** It fixed the
+  > fragments that still held a semicolon, a modal verb or a requirement code used as a word (the profile and probe
+  > refusals, the two gate texts of `region.py` and `shapes.py`, the `why` reasons of `io/switches.py`), the charge
+  > gate's template, whose bracket no longer ended its sentence, 49 texts that ended on a value with no full stop,
+  > the changelog's templates and `text_findings`'s `listed` parameter. It refuted reading `BUILTIN_RAISES` raises and
+  > narrowing the `stop` rule, which move D1, D4 and VER-88 (e). Left open: the checker's reading of the gate
+  > classes' keyword texts (REV-7.14-1) and the 25-word limit of the stage 4, 5 and 6 gate templates, rendered at 30
+  > to 50 words (REV-7.14-2) ([report](../../code_reviews/wp7.14.md)). Measured cost: 4.1 agent hours so far for
+  > the carry (plan, implement, review) against the estimate of about seven; 11 sub-agents and 5 touches; the
+  > review's own cost is not yet counted.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance and its source |
