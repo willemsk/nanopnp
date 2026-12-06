@@ -302,7 +302,7 @@ the door, with a folder of hand-written JavaScript beside it.
 - [x] 8. The guide and the scripts: `docs/guide/plugins.md` with its nav line, D9's duty and D8's sentence,
   and `window.__nanopnp` in `.claude/scripts/gui/` (D6, D8, D9); done when `uv run just docs` passes and the
   code and review say so. **Executor:** main
-- [ ] 9. The records: `changelog.d/wp8.03.md`, a knowledge note on the build with its log note, and what
+- [x] 9. The records: `changelog.d/wp8.03.md`, a knowledge note on the build with its log note, and what
   the build found; done when the land's push gate passes. **Executor:** main
 
 ### Verification
