@@ -313,9 +313,26 @@ and built size by route; what none of it shows. The renders are the state *map a
   > met; K7 79.5 and 95.3 ms; 81.3 and 97.4 ms, none lost; C3 20 probes at 0 relative error; P1 one mount, one
   > canvas; P2 47.2 and 48.0 ms; 45.4 and 47.7 ms, none missed; P3 50.8 and 49.0 frames a second, WebGL
   > contexts 2 and 3, the vtk map's own the third. No fix was needed.
-- [ ] 7. The static build with its frozen names (D8; REV-8.01-1) and the T4's run, a `RUN`; done when
+- [x] 7. The static build with its frozen names (D8; REV-8.01-1) and the T4's run, a `RUN`; done when
   `results/t4-map.json` holds the renderer string and C2 on five routes, or the report says where the route
   failed. **Executor:** main
+
+  > **Outcome — the T4 drew every route on the card; no route meets C2's 33 ms line there, and the drag alone
+  > meets it on `canvas` and `vtk`.** The frozen names are the route, then the sorted query with each character
+  > outside `[A-Za-z0-9._-]` made `_`, ending `.json`, `.b64.txt` or, for the structure's PDB, `.txt`
+  > (`80843d3`): the 10 frozen files hold no `%`, and Mol*'s licence is `LICENSE.molstar.txt` (REV-8.01-1). The
+  > static build is 25 MB (WP8.01's 19 MB), 8.2 MB packed in 3 parts. `colab.sh`, one run, exit 0, no page
+  > error, no step failed ([t4-map](../../design/trial/results/t4-map.json)): Tesla T4, driver 580.82.07,
+  > `libnvidia-gl-580` 580.196.11, Chrome 158.0.8127.107, 1440 × 900; the renderer `ANGLE (NVIDIA, Vulkan 1.4.312
+  > (NVIDIA Tesla T4 (0x00001EB8)), NVIDIA)`, on the card. C1, the median of five pages, all met: `canvas` 502 ms,
+  > `vtk` 606, `heatmap` 711, `contour` 891, `mesh3d` 2,997. C2 against the card's 33 ms line, median and p95 in
+  > ms (drag; zoom), unchanged steps, every route missed: `canvas` 29.4 and 47.1 (28.5, 29.6, met; 46.7, 47.2), 0;
+  > `vtk` 28.4 and 47.3 (26.4, 29.7, met; 46.9, 47.4), 0; `heatmap` 31.7 and 260.5 (27.0, 37.0; 156.2, 283.6), 1;
+  > `contour` 31.0 and 549.1 (28.5, 35.1; 411.4, 670.0), 1; `mesh3d` 62.3 and 157.5 (29.9, 167.1; 62.6, 68.6), 0.
+  > `chosen` is none, so P2 ran on `heatmap`: 47.3 and 64.0 ms, none missed, met. The zoom's 47 ms on both new
+  > routes is the container's too (item 6). `colab usage`: 599.97 compute units before, 599.92 after. The VM's
+  > steps: unpack 0.2 s, `apt-get update` 6.6 s, the Vulkan packages 59.4 s, `vulkaninfo` 1.3 s, Chrome 21.1 s,
+  > npm 2.6 s, `frames.cjs` 248.7 s.
 - [ ] 8. The walk (D7), `docs/design/trial/map-criteria.md`; done when each criterion that names the map has a
   line for each new route. **Executor:** `np-reviewer`, a worker
 - [ ] 9. `docs/design/trial/map-report.md`, the renders and the page (D8); done when the report holds C1 and C2
