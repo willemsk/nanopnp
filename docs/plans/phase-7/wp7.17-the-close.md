@@ -1,6 +1,6 @@
 # WP7.17 — The close of Phase 7: the comparison with the paper, the end-of-phase report and v0.8.0
 
-**Status: in implementation, items 1 to 3 done.** Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
+**Status: in implementation, items 1 to 6 done.** Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
 `ddc70e48` (WP7.16's merge, `v0.8.0-alpha.17`); the rulings recorded and the items written by a second helper on
 Fable 5.2, the first solves read by a third on Opus 5.5 and RUL-7.17-5 recorded by a fourth on Opus 5.5, all at high
 effort. Inherits §8.2.53 BC8, RUL-P7.1-5, RUL-P7.1-7, RUL-P7.1-8 and §8.2.4 D6.
@@ -310,10 +310,14 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
 - [x] 5. REV-7.18-3: `tests/tier1/test_names.py` and VER-93 (c), as *Implementation details* says; the item's
   file `fixed`, saying why VER-47's test stays (D9); done when `tests/tier1/test_names.py` passes.
   **Executor:** main
-- [ ] 6. The records: REV-7.09-1 and REV-7.15-1 to REV-7.15-3 `accepted`, REV-7.16-1 `deferred`, each `ruling`
+- [x] 6. The records: REV-7.09-1 and REV-7.15-1 to REV-7.15-3 `accepted`, REV-7.16-1 `deferred`, each `ruling`
   gaining RUL-7.17-4 and its owner; each `open:` of D10's grounding whose package is merged dropped, a later
   owner kept; this record's four lines (D9, D10); done when `uv run .claude/scripts/decisions.py --check` passes.
   **Executor:** `general-purpose` on Sonnet, high effort
+  > **Outcome — as planned, one line more.** `4e725624`: five review records, `holds-now.yaml` and 14 `.holds.yaml`
+  > files; `decisions.py --check` passes. RUL-P7.1-7's `open: WP7.17, the close` went too, the comparison BC8
+  > names. AM2 keeps its Phase 12 part, BC14 its Phase 10, RUL-P7.1-1 and RUL-7.01-6 their later owners; no value
+  > ended empty.
 - [ ] 7. The *End-of-phase report* of `docs/plans/phase-7/phase-7-library-foundations.md`, by *Implementation
   details*' table, its criteria 2 to 12 each answered, and the plan's WP7.17 entry as delivered (D10); done when
   the code and review say so. **Executor:** main, two runs a `RUN`
