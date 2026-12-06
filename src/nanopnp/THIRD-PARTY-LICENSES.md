@@ -11,7 +11,7 @@ change. Gmsh, the optional mesher backend (`SPECIFICATION.md` §8.2.2 B8), is GP
 changes nothing about that. `nanopnp --env` states the obligation and this file's path.
 
 nanopnp installs its dependencies from their own wheels and redistributes none of them, apart from
-the four front-end libraries and the radius table named below. Each wheel carries its own licence
+the front-end libraries and the radius table named below. Each wheel carries its own licence
 text in its `*.dist-info/` directory.
 
 | Component | Licence | What it is here |
@@ -39,6 +39,7 @@ text in its `*.dist-info/` directory.
 | Mol* (`molstar` 5.13.1, npm) | MIT | The molecule viewer, redistributed unmodified in `nanopnp/gui/web/assets/molstar/` with its licence and `NOTICE.md` |
 | uPlot 1.6.32 (npm) | MIT | The workbench's charts, redistributed unmodified in `nanopnp/gui/web/assets/uplot/` with its licence and `NOTICE.md` |
 | KaTeX 0.19.1 (npm) | MIT | The Physics suite's equations, redistributed unmodified in `nanopnp/gui/web/assets/katex/` with its licence and `NOTICE.md` |
+| Lumino: `@lumino/widgets` 2.11.0 and `@lumino/commands` 2.3.4 (npm), with the eleven `@lumino/*` packages they pull in | BSD-3-Clause | The rebuilt workbench's dock and commands, bundled into `nanopnp/gui/workbench/static/` beside their licence text, `licences/lumino.txt`, and `licences/packages.json`, which names each package and version |
 
 ## Your rights under the LGPL components
 

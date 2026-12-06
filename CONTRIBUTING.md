@@ -86,6 +86,12 @@ uv run pytest --nightly  # adds the nightly walks; `--slow` adds the slow tests,
 documentation build, the record scripts and the gate (`uv run just docs`, `uv run just gate`). `uv sync`
 installs `just` with the other development tools.
 
+The rebuilt workbench's front end, under [`web/`](web), is built by `uv run just web` into
+`src/nanopnp/gui/workbench/static/`, which git ignores and the wheel carries. It needs
+[Node](https://nodejs.org) 22.12 or later, with its `npm`, on `PATH`; the push gate builds it, and so
+does the commit hook when `web/` or `examples/plugin/` changes. A user installs a release's wheel, which
+carries the built files, and needs no Node.
+
 A VS Code Dev Container and a GitHub Codespace configuration are in [`.devcontainer/`](.devcontainer)
 if you would rather not install anything locally.
 

@@ -82,7 +82,28 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: "3.14"
+      # The workbench's front end, built into the package, which a tag from before web/ lacks
+      # (ADR-004's packaging NOTE): a wheel without it is refused.
+      - uses: actions/setup-node@v7.2.0
+        if: hashFiles('web/package.json') != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - if: hashFiles('web/package.json') != ''
+        run: |
+          npm --prefix web ci --no-audit --no-fund
+          npm --prefix web run build
       - run: uv build --out-dir dist
+      - if: hashFiles('web/package.json') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          wheel=$(ls dist/*.whl)
+          if ! unzip -l "$wheel" | grep -q 'nanopnp/gui/workbench/static/index.html'; then
+            echo "::error::$(basename "$wheel") lacks the workbench's front end, nanopnp/gui/workbench/static/index.html"
+            exit 1
+          fi
 
       # Classify the tag, and compare the version the build produced with it.
       # A tag cut before the package took its version from git (every tag up to

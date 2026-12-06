@@ -43,6 +43,13 @@ docs:
     uv run .claude/scripts/links.py
     uv run mkdocs build --strict -f mkdocs.generated.yml
 
+# Build the workbench's front end into src/nanopnp/gui/workbench/static/ with Node 22.12 or later;
+# npm installs web/'s packages again only where its lock moved (ADR-004's packaging NOTE)
+web:
+    node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 12) ? 0 : 1)' 2>/dev/null || \
+        { echo "just web needs Node 22.12 or later on PATH (https://nodejs.org)" >&2; exit 1; }
+    cd web && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
+
 # Write the decisions pages, the review register and the indexes of the plans and reviews into
 # docs/_generated/project/ for a local read; the site builds them, and none is committed
 records:

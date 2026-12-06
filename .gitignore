@@ -232,3 +232,8 @@ nanopnp-store/
 # The documentation site (WP16): generated pages and the build output.
 docs/_generated/
 site/
+
+# The workbench's front end (web/): npm's packages, and the files `uv run just web` builds into the
+# package, which the sdist and the wheel carry and git does not (ADR-004's packaging NOTE).
+node_modules/
+/src/nanopnp/gui/workbench/static/
