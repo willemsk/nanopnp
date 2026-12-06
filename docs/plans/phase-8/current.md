@@ -1,27 +1,27 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01, the kit's trial, and WP8.02, the
-alternative measured, delivered and merged; the rebuild planned as WP8.03 to WP8.19; WP8.03, the ground, built on
-6 December, its review next.**
+alternative measured, delivered and merged; the rebuild planned as WP8.03 to WP8.19; WP8.03, the ground, delivered on
+6 December and reviewed; it awaits its merge, which the repository tags.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The ground of the new workbench is built and waits for its review. A flag on the workbench
+**What changes.** The ground of the new workbench is built and reviewed, and waits for its merge. A flag on the workbench
 command opens an almost empty window that lists its plugins, and refuses by name one that fails while the rest
 carry on. The browser files are built inside each release's package, and the release refuses a package without
 them. Others get a guide page on writing a plugin, which states what a view owes its keyboard users, and a
 working example in TypeScript that our checks build and load at every change. Nothing a user runs by default
 changes before the second step, the frame.
 
-**Cost.** The ground took one carried session so far, about 2 agent hours; its review and checks remain. The
+**Cost.** The ground, with its review, took one carried session, about 2.3 agent hours. The
 checks before a push now need Node.
 
 **What could go wrong.** A plugin written for this first interface may need changes before version one; each
 break is listed with what to change. The default workbench will lack suites for about nine steps.
 
-**Your call.** None until the review's report. *Recommendation:* let the review run.
+**Your call.** None. The review fixed all ten findings and left none. *Recommendation:* merge.
 
 ## Position
 
@@ -35,10 +35,9 @@ break is listed with what to change. The default workbench will lack suites for 
 - **The rebuild is planned** (RUL-P8.3-4), WP8.03 to WP8.19: the rebuilt workbench is the default from WP8.04,
   today's at `--classic` (RUL-P8.3-1); the front end is built into the release's wheel (RUL-P8.3-3); a moved
   suite ends with a comparison digest (RUL-P8.3-5).
-- **WP8.03, the ground, is built** ([its plan](wp8.03-the-ground.md);
+- **WP8.03, the ground, is delivered and reviewed** ([its plan](wp8.03-the-ground.md);
   [RUL-8.03-1 and RUL-8.03-2](../../../specification/history/wp8.03-the-ground.md)): `nanopnp gui --next`
   opens the host; the plugin interface is version 0 until v1.0 (RUL-7.07-3); VER-101 passes;
   [the guide's page](../../guide/plugins.md) and `examples/plugin/`.
-- **Next:** `/np-ship wp 8.03` reviews the package and drives CI to green, on Sonnet 5.5 at medium, or
-  `/np-carry wp 8.03` goes on.
-- **Waiting on the author:** the merge after the review; WP8.04's design round (RUL-P8.3-2).
+- **Next:** WP8.04's design round (RUL-P8.3-2), once WP8.03 merges.
+- **Waiting on the author:** the merge of WP8.03; WP8.04's design round (RUL-P8.3-2).
