@@ -301,18 +301,20 @@ and built size by route; what none of it shows. The renders are the state *map a
 - [x] 6. The measured runs in the container, a `RUN` (D7); done when `results/container-canvas.json` and
   `results/container-vtk.json` hold the marks of one tree. **Executor:** main
 
-  > **Outcome — both new routes meet every mark in the container; Plotly's three miss C2 as before.** One tree
-  > and one build; both runs exit 0, no page error, SwiftShader, Chromium 158.0.8127.88, 1440 × 900
+  > **Outcome — both new routes meet every mark in the container; Plotly's three miss C2 as before.** Measured
+  > again on `c3103a8`, item 8's fix, and these numbers stand on that tree: one tree and one build; both runs
+  > exit 0, no page error, SwiftShader, Chromium 158.0.8127.88, 1440 × 900
   > ([canvas](../../design/trial/results/container-canvas.json), [vtk](../../design/trial/results/container-vtk.json)).
-  > C1, the median of five pages, all met: `canvas` 349 ms, `heatmap` 445, `contour` 517, `vtk` 531, `mesh3d`
-  > 1,972. C2, median and p95 in ms (drag; zoom), unchanged steps: `canvas` 30.7 and 47.6 (30.4, 30.9; 47.3,
-  > 47.8), 0, met; `vtk` 63.6 and 79.8 (63.6, 79.8; 63.6, 74.4), 0, met; `heatmap` 30.5 and 48.0 (30.2, 30.7;
-  > 47.5, 48.6), 1, missed; `contour` 30.6 and 48.1 (30.1, 30.9; 47.8, 48.2), 1, missed; `mesh3d` 32.4 and 500.2
-  > (24.8, 871.1; 263.8, 297.2), 0, missed. `chosen` names `canvas`. Every other mark on each new route
+  > C1, the median of five pages, all met: `canvas` 383 ms, `heatmap` 462, `contour` 553, `vtk` 640, `mesh3d`
+  > 2,163. C2, median and p95 in ms (drag; zoom), unchanged steps: `canvas` 30.3 and 47.3 (29.8, 30.5; 46.9,
+  > 47.6), 0, met; `vtk` 63.9 and 81.1 (63.9, 96.7; 65.3, 80.9), 0, met; `heatmap` 29.7 and 47.3 (29.3, 29.9;
+  > 46.7, 47.6), 1, missed; `contour` 30.7 and 48.0 (30.4, 30.8; 47.5, 196.2), 1, missed; `mesh3d` 266.5 and
+  > 587.5 (25.6, 833.4; 281.4, 330.1), 0, missed. `chosen` names `canvas`. Every other mark on each new route
   > (`canvas`; `vtk`): K1 14 runs and K2 28, none failing; K3 17 of 17 in each theme; K5, K6, K9, K10 and K11
-  > met; K7 79.5 and 95.3 ms; 81.3 and 97.4 ms, none lost; C3 20 probes at 0 relative error; P1 one mount, one
-  > canvas; P2 47.2 and 48.0 ms; 45.4 and 47.7 ms, none missed; P3 50.8 and 49.0 frames a second, WebGL
-  > contexts 2 and 3, the vtk map's own the third. No fix was needed.
+  > met; K7 79.1 and 95.6 ms; 80.3 and 107.7 ms, none lost; C3 20 probes at 0 relative error; P1 one mount, one
+  > canvas; P2 47.2 and 47.6 ms; 47.3 and 47.8 ms, none missed; P3 45.1 and 48.2 frames a second, WebGL
+  > contexts 2 and 3, the vtk map's own the third. No fix was needed. The first runs, on `6da95a5`'s tree,
+  > met and missed the same marks; `mesh3d`'s C2 median was 32.4 ms there, and `contour`'s zoom p95 48.2.
 - [x] 7. The static build with its frozen names (D8; REV-8.01-1) and the T4's run, a `RUN`; done when
   `results/t4-map.json` holds the renderer string and C2 on five routes, or the report says where the route
   failed. **Executor:** main
@@ -321,18 +323,20 @@ and built size by route; what none of it shows. The renders are the state *map a
   > meets it on `canvas` and `vtk`.** The frozen names are the route, then the sorted query with each character
   > outside `[A-Za-z0-9._-]` made `_`, ending `.json`, `.b64.txt` or, for the structure's PDB, `.txt`
   > (`80843d3`): the 10 frozen files hold no `%`, and Mol*'s licence is `LICENSE.molstar.txt` (REV-8.01-1). The
-  > static build is 25 MB (WP8.01's 19 MB), 8.2 MB packed in 3 parts. `colab.sh`, one run, exit 0, no page
-  > error, no step failed ([t4-map](../../design/trial/results/t4-map.json)): Tesla T4, driver 580.82.07,
+  > static build is 25 MB (WP8.01's 19 MB), 8.2 MB packed in 3 parts. Measured again on `c3103a8`, item 8's
+  > fix, its static build made again at 25 MB, and these numbers stand on that tree. `colab.sh`, one run, exit 0,
+  > no page error, no step failed ([t4-map](../../design/trial/results/t4-map.json)): Tesla T4, driver 580.82.07,
   > `libnvidia-gl-580` 580.196.11, Chrome 158.0.8127.107, 1440 × 900; the renderer `ANGLE (NVIDIA, Vulkan 1.4.312
-  > (NVIDIA Tesla T4 (0x00001EB8)), NVIDIA)`, on the card. C1, the median of five pages, all met: `canvas` 502 ms,
-  > `vtk` 606, `heatmap` 711, `contour` 891, `mesh3d` 2,997. C2 against the card's 33 ms line, median and p95 in
-  > ms (drag; zoom), unchanged steps, every route missed: `canvas` 29.4 and 47.1 (28.5, 29.6, met; 46.7, 47.2), 0;
-  > `vtk` 28.4 and 47.3 (26.4, 29.7, met; 46.9, 47.4), 0; `heatmap` 31.7 and 260.5 (27.0, 37.0; 156.2, 283.6), 1;
-  > `contour` 31.0 and 549.1 (28.5, 35.1; 411.4, 670.0), 1; `mesh3d` 62.3 and 157.5 (29.9, 167.1; 62.6, 68.6), 0.
-  > `chosen` is none, so P2 ran on `heatmap`: 47.3 and 64.0 ms, none missed, met. The zoom's 47 ms on both new
-  > routes is the container's too (item 6). `colab usage`: 599.97 compute units before, 599.92 after. The VM's
-  > steps: unpack 0.2 s, `apt-get update` 6.6 s, the Vulkan packages 59.4 s, `vulkaninfo` 1.3 s, Chrome 21.1 s,
-  > npm 2.6 s, `frames.cjs` 248.7 s.
+  > (NVIDIA Tesla T4 (0x00001EB8)), NVIDIA)`, on the card. C1, the median of five pages, all met: `heatmap` 759
+  > ms, `canvas` 764, `contour` 895, `vtk` 936, `mesh3d` 3,354. C2 against the card's 33 ms line, median and p95
+  > in ms (drag; zoom), unchanged steps, every route missed: `canvas` 29.6 and 47.1 (29.4, 29.7, met; 46.9,
+  > 47.4), 0; `vtk` 29.6 and 47.4 (29.5, 29.9, met; 47.2, 47.4), 0; `heatmap` 31.4 and 172.3 (27.0, 37.6; 46.8,
+  > 207.3), 1; `contour` 30.1 and 447.3 (28.2, 36.3; 345.6, 476.2), 1; `mesh3d` 59.7 and 140.0 (25.8, 142.1;
+  > 62.7, 75.8), 0. `chosen` is none, so P2 ran on `heatmap`: 50.1 and 63.7 ms, none missed, met. The zoom's
+  > 47 ms on both new routes is the container's too (item 6). `colab usage`: 599.81 compute units before and
+  > after. The VM's steps: unpack 0.2 s, `apt-get update` 4.4 s, the Vulkan packages 41.0 s, `vulkaninfo` 1.2 s,
+  > Chrome 21.2 s, npm 2.5 s, `frames.cjs` 249.8 s. The first run, on `6da95a5`'s tree, met and missed the same
+  > marks; its C1 medians were 502 to 2,997 ms, `canvas` first.
 - [x] 8. The walk (D7), `docs/design/trial/map-criteria.md`; done when each criterion that names the map has a
   line for each new route. **Executor:** `np-reviewer`, a worker
 
