@@ -21,8 +21,8 @@ short comparisons of old and new screens among them.
 one. A later ruling on the tree could rework the frame. A user who installs from the source gets no new
 workbench without a build tool, and is told so.
 
-**Your call.** Will you merge the amended plan after its review? *Recommendation:* yes; the first step, the
-ground, is planned next and changes nothing a user sees.
+**Your call.** Will you merge the amended plan? *Recommendation:* yes; its review is done, and the first step,
+the ground, changes nothing a user sees.
 
 ## Position
 
@@ -41,6 +41,6 @@ ground, is planned next and changes nothing a user sees.
 - **Ruled for every package:** the rebuilt workbench is the default from WP8.04, today's at `--classic`
   (RUL-P8.3-1); the front end is built into the release's wheel (RUL-P8.3-3); a moved suite ends with a
   comparison digest (RUL-P8.3-5); the plugin interface is documented and may change (RUL-P8.3-6).
-- **Next:** `/np-plan amend 8 review`, on Fable 5.2 at high effort. Then the amendment's pull request is yours to
-  merge, and `/np-carry wp 8.03` plans and builds the ground.
+- **Next:** the amendment's pull request, reviewed ([its report](../../code_reviews/pr763.md)), is yours to
+  merge; then `/np-carry wp 8.03` plans and builds the ground, in a session on Sonnet 5.5 at medium.
 - **Waiting on the author:** that merge; then WP8.04's design round (RUL-P8.3-2).

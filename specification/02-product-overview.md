@@ -81,10 +81,11 @@ ClyA's C₁₂ symmetry.
 | NiceGUI 4.1+, FastAPI 0.165+ | MIT, BSD-3 | The workbench's front end and server, the `gui` extra (ADR-004) |
 
 NOTE (§2.6, the workbench, v0.6). The `gui` extra takes Matplotlib (its own permissive licence), whose
-registered colour maps the workbench offers by name (§8.2.45 AU2). From the tree of results' package (WP5.22 before §8.2.47 AW1; Phase 8's since §8.2.53 BC7) the front end draws every
-chart and every (r, z) view with Plotly (plotly.js, MIT) as NiceGUI ships it, unmodified, which adds no
-dependency, and uPlot and NGSolve's `webgui` leave it (WB-57, restating §8.2.45 AU1; CON-09). Until then it
-vendors uPlot 1.6.32 (MIT) unmodified as separate files for its charts.
+registered colour maps the workbench offers by name (§8.2.45 AU2). The rebuilt front end draws every (r, z) view and 3D view with vtk.js (BSD-3-Clause) and every plot of y
+against x with Plotly (plotly.js, MIT), each from its own release, from its shared views' package, WP8.05
+(the tree of results' package before RUL-P8.3-4; WP5.22 before §8.2.47 AW1; WB-57; RUL-8.02-3; CON-09). uPlot and
+NGSolve's `webgui` leave with today's shell, at WP8.13 (RUL-P8.3-1); until then that shell vendors uPlot 1.6.32
+(MIT) unmodified as separate files for its charts.
 
 NOTE (§2.6, the front end rebuilt, v0.9; RUL-P8.2-10). From Phase 8's rebuild the workbench's front end
 is prebuilt from React (MIT), React Aria Components (Apache-2.0), Lumino's `@lumino/widgets` and
