@@ -7,6 +7,7 @@ import inspect
 import re
 from collections.abc import Callable, Collection, Mapping
 from types import CodeType
+from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import Canonicalisable, CanonicalisationError, canonical
@@ -20,6 +21,10 @@ from nanopnp.core.stages import (
     walk_order,
 )
 from nanopnp.io.artefact import Artefact, StageInputs
+from nanopnp.io.manifest import STAGE_GROUPS
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.io.manifest import ManifestRecord
 
 __all__ = ["INSTALLED_STAGES", "FunctionStage", "code_digest", "function_stage", "walked"]
 
@@ -77,6 +82,9 @@ class FunctionStage:
         The stage's name; the function's name when ``None``.
     number
         The stage's place after the pipeline's own.
+    manifest_group
+        The manifest group the artefact's summary is filed in, under ``stages`` and the stage's
+        name; ``None`` files it nowhere.
     """
 
     def __init__(
@@ -85,10 +93,12 @@ class FunctionStage:
         *,
         name: str | None = None,
         number: int,
+        manifest_group: str | None = None,
     ) -> None:
         self.function = function
         self.name = name if name is not None else function.__name__
         self.number = number
+        self.manifest_group = manifest_group
         self.parameters = tuple(inspect.signature(function).parameters)
         self.digest = code_digest(function)
 
@@ -113,6 +123,13 @@ class FunctionStage:
             needs_section=None,
             optional_inputs=(),
         )
+
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return the artefact's summary filed under the stage's manifest group, if it has one."""
+        if self.manifest_group is None:
+            return {}
+        summary = dict(inputs.require(self.name).summary)
+        return {"stages": {self.manifest_group: {self.name: summary}}}
 
     def key(self, inputs: StageInputs) -> Artefact:
         """Return the artefact ``run`` will produce, without its summary."""
@@ -163,16 +180,24 @@ def function_stage(
     *,
     known: Collection[str],
     number: int,
+    manifest_group: str | None = None,
 ) -> FunctionStage:
     """Return the stage of a function, its parameters each naming a stage in ``known``.
 
     Raises
     ------
     InvalidValueError
-        If the name is a stage of the pipeline or not of the form ``[a-z][a-z0-9_-]*``, or a
-        parameter is variadic or names no stage in ``known``.
+        If the name is a stage of the pipeline or not of the form ``[a-z][a-z0-9_-]*``, a
+        parameter is variadic or names no stage in ``known``, or ``manifest_group`` names no
+        group a stage of one's own files in.
     """
     label = name if name is not None else function.__name__
+    if manifest_group is not None and manifest_group not in STAGE_GROUPS:
+        raise InvalidValueError(
+            f"The stage {label!r} names the manifest group {manifest_group!r}. A stage of one's "
+            f"own files its summary in one of {', '.join(STAGE_GROUPS)}. Name one of these, or "
+            "none."
+        )
     if label in walk_order():
         raise InvalidValueError(
             f"{label!r} is a stage of the pipeline. Give your own stage another name."
@@ -194,7 +219,7 @@ def function_stage(
             "variadic parameter. Each parameter names one stage that it reads and receives that "
             "stage's artefact. Make it an ordinary parameter."
         )
-    stage = FunctionStage(function, name=label, number=number)
+    stage = FunctionStage(function, name=label, number=number, manifest_group=manifest_group)
     unknown = [parameter for parameter in stage.parameters if parameter not in known]
     if unknown:
         raise InvalidValueError(

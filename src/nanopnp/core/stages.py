@@ -30,6 +30,7 @@ __all__ = [
     "MissingExtraError",
     "NotBuilt",
     "Progress",
+    "RecordsManifest",
     "SolveHook",
     "SolveReporting",
     "Stage",
@@ -96,6 +97,7 @@ if TYPE_CHECKING:  # pragma: no cover - imported for annotations only
     from nanopnp.core.hashing import Canonicalisable
     from nanopnp.io.artefact import Artefact, StageInputs
     from nanopnp.io.defaults import ContributedDeviation
+    from nanopnp.io.manifest import ManifestRecord
 
 
 class Cancelled(NanopnpError):  # noqa: N818 - see the docstring: this is not a failure
@@ -162,6 +164,14 @@ class ContributesDeviations(Protocol):
 
     def deviations(self, inputs: StageInputs) -> tuple[ContributedDeviation, ...]:
         """Return the departures, read from the stage's own artefact in ``inputs``."""
+
+
+@runtime_checkable
+class RecordsManifest(Protocol):
+    """A stage that states what it records in the run's manifest."""
+
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return the record, read from the stage's own artefact in ``inputs``."""
 
 
 @runtime_checkable

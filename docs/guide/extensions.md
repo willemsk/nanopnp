@@ -85,7 +85,7 @@ door takes a name, which the case key beside it selects:
 | `pore_shape(name, outline, *, parameters)` | A pore shape by its wall, around which the library draws the region | `geometry.pore.shape` |
 | `pore_drawing(name, draw, *, parameters)` | A pore shape by its whole region | `geometry.pore.shape` |
 | `charge_form(name, builder, *, charge_parameter=None)` | An analytic fixed-charge form | `inputs.charge.form.name` |
-| `stage(function, *, name=None)` | A stage every walk takes after the pipeline's own | none: every run walks it |
+| `stage(function, *, name=None, manifest_group=None)` | A stage every walk takes after the pipeline's own | none: every run walks it |
 
 A name already registered is refused. A term added by `variant` needs a display record, its `Term`,
 so that the workbench can write it into the equations. A variant runs without the continuation ladder,
@@ -153,6 +153,18 @@ def register(registrar):
     registrar.written_for(0)
     registrar.stage(resistance)
 ```
+
+With `manifest_group`, a run's manifest records the stage's artefact: its summary is filed in that
+group under `stages` and the stage's name. The group is one of `geometry_and_mesh`, `charge`,
+`materials`, `solver` and `stabilisation`; another is refused when the stage is registered.
+`registrar.stage(resistance, manifest_group="solver")` writes, in `manifest.json`:
+
+```json
+"solver": {"...": "...", "stages": {"resistance": {"resistance_ohm": 8.3e8}}}
+```
+
+The stage cannot write the pipeline's own fields, such as the solver's warm start: those are the
+pipeline stages' own records. `Session.register_stage` takes the same keyword.
 
 ## The interface's version
 

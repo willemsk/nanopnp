@@ -103,6 +103,11 @@ BUILTIN_RAISES: dict[str, str] = {
     "io/keying.py:_walk: TypeError": "the schema's author marked a field keyed when set with no "
     "default, under a list or a mapping, or inside another marked field, which no case or caller "
     "gives",
+    "io/manifest.py:build: ValueError": "a group of the manifest grew a field named stages, "
+    "where the summaries of stages of one's own are filed, a programmer's clash that no case or "
+    "caller value reaches",
+    "io/manifest.py:merged: ValueError": "two stages of the pipeline record one manifest field, or "
+    "two stages share a name, a programmer's clash that no case or caller value reaches",
     "physics/coupled.py:_hoop_of_test: RuntimeError": "the assembler closed the hoop slot of a "
     "geometry without a radial direction, a programmer's broken wiring that no case or caller "
     "value reaches",

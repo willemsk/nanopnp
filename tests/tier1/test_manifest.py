@@ -69,7 +69,15 @@ numerics: {continuation: default_ladder}
 
 def _manifest(document: CaseDocument, **kwargs: object) -> manifest_module.Manifest:
     artefact = CaseArtefact(document)
-    return build(document, case_text=MINIMAL, case_hash=artefact.hash, **kwargs)  # type: ignore[arg-type]
+    fields = manifest_module.ManifestRecord.__optional_keys__
+    records = {name: kwargs.pop(name) for name in list(kwargs) if name in fields}
+    return build(
+        document,
+        case_text=MINIMAL,
+        case_hash=artefact.hash,
+        records=records,  # type: ignore[arg-type]
+        **kwargs,  # type: ignore[arg-type]
+    )
 
 
 def _is_switch(reference: FieldReference) -> bool:
@@ -523,3 +531,14 @@ def test_ver24_a_group_no_stage_produced_names_the_reason() -> None:
         assert isinstance(block, dict)
         assert block["status"] == "not run"
         assert block["reason"]
+
+
+def test_fr25_two_stages_recording_one_manifest_field_are_refused() -> None:
+    # One stage owns each field; a second writing it would leave the manifest misstating the run.
+    with pytest.raises(ValueError, match="'solve' and 'qoi'"):
+        manifest_module.merged(
+            [("solve", {"peclet": {"maximum": 1.0}}), ("qoi", {"peclet": {"maximum": 2.0}})]
+        )
+    assert manifest_module.merged([("solve", {"peclet": None}), ("qoi", {"peclet": {}})]) == {
+        "peclet": {}
+    }

@@ -84,9 +84,10 @@ OPTIONAL_MEMBERS: dict[str, str] = {
     "deviations": "(inputs)",
     "with_solve_hook": "(hook)",
     "forecast_parameters": "(inputs)",
+    "manifest_record": "(inputs)",
 }
-"""The optional members of a stage (`ContributesDeviations`, `SolveReporting`, `Forecastable`) and
-the parameters their protocols give them."""
+"""The optional members of a stage (`ContributesDeviations`, `SolveReporting`, `Forecastable`,
+`RecordsManifest`) and the parameters their protocols give them."""
 
 
 @dataclass(frozen=True)

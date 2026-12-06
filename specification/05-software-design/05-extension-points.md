@@ -59,7 +59,9 @@ The method is optional, adds nothing to the key, and a stage of one's own needs 
 NOTE (optional members, FR-27, VER-64; WP5.08; §8.2.18 T2): the optional members of a stage are the
 runtime-checkable protocols of `core.stages`, and the walk tests each by `isinstance`, never by
 `hasattr`: `ContributesDeviations` (`deviations(inputs)`, which a stage defines to add to the run's
-deviations list), `SolveReporting` (`with_solve_hook(hook)`) and `Forecastable` (`forecast_parameters(inputs)`).
+deviations list), `RecordsManifest` (`manifest_record(inputs)`, which a stage defines to state the fields it
+records in the manifest's groups, §5.3.3), `SolveReporting` (`with_solve_hook(hook)`) and `Forecastable`
+(`forecast_parameters(inputs)`).
 A member a stage defines SHALL have its protocol's signature, which VER-64 reads from the syntax tree,
 so a stage whose `deviations` takes no `inputs` is found by the test and not skipped by the walk.
 
@@ -96,7 +98,10 @@ whose names the library checks and whose `wall` the package chooses. Each declar
 only from the case (§5.3.1's NOTE on `inputs.charge`). A stage an installed package registers keeps the rules of
 a stage of one's own, above, but its door: every walk of every session walks it after the pipeline's stages and
 before a session's own, which may read it and may not take its name, and the manifest names it while the solve
-key does not, so installing one moves no stored solve. A reproduction compares each extension the manifest
+key does not, so installing one moves no stored solve. Registered with `manifest_group`, one of the groups
+Geometry and mesh, Charge, Materials, Solver and Stabilisation, a stage of either door has its artefact's summary
+filed in that group of the manifest under `stages` and its name (§5.3.3); another group is refused at its
+registration. A reproduction compares each extension the manifest
 records with the one loaded: another version or digest is reported with the environment's differences and
 refused under `strict_environment`; the hashes of the stages whose keys hold its record, and of the stages that
 read one, are then not compared, every other stage's is, and the numbers decide; one not installed is refused,

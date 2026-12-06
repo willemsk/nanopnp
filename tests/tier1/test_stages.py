@@ -236,6 +236,38 @@ def test_fr27_a_function_stage_is_keyed_by_its_code_and_its_inputs(tmp_path: Pat
         session.sweep(case, axis="bias_V", values=[0.0, 0.1], workers=2)
 
 
+def test_fr25_a_stage_of_ones_own_files_its_summary_in_the_manifest_group_it_names(
+    tmp_path: Path,
+) -> None:
+    from nanopnp.api.case import Case
+    from nanopnp.api.session import Session
+    from nanopnp.io.manifest import STAGE_GROUPS, STAGES_KEY
+
+    quickstart = (
+        Path(__file__).resolve().parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
+    )
+    case = Case.load(quickstart)
+
+    def elements(mesh: Artefact) -> dict[str, object]:
+        return {"keys": sorted(mesh.summary)}
+
+    def unfiled(elements: Artefact) -> dict[str, object]:
+        return {"count": len(elements.summary["keys"])}
+
+    session = Session(tmp_path / "store", write=False)
+    session.register_stage(elements, manifest_group="geometry_and_mesh")
+    session.register_stage(unfiled)
+    run = session.run(case, upto="unfiled")
+    groups = run.manifest.groups()
+    filed = groups["geometry_and_mesh"]
+    assert isinstance(filed, dict)
+    assert filed[STAGES_KEY] == {"elements": run.artefacts["elements"].summary}
+    for group in STAGE_GROUPS[1:]:
+        held = groups[group]
+        assert isinstance(held, dict)
+        assert STAGES_KEY not in held, group
+
+
 def test_fr27_the_upstream_lookup_keys_own_stages_as_the_walk_does(tmp_path: Path) -> None:
     from nanopnp.api.case import Case
     from nanopnp.api.session import Session

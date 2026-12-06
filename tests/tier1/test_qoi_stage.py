@@ -418,7 +418,7 @@ def test_phy13_the_clamp_count_reaches_the_manifest_as_a_number(solved: Solved) 
         case_text=solved.text,
         case_hash="0" * 64,
         electrolyte=resolve(solved.document).electrolyte,
-        clamp_activations=clamps,
+        records={"clamp_activations": clamps},
     ).groups()["materials"]
     assert isinstance(group, dict)
     assert group["clamp_activations"] == clamps

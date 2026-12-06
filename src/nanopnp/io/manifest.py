@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 import platform
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
 from importlib import metadata
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict, cast
 
 from nanopnp.core.errors import EXIT_CASE, MissingFileError, NanopnpError
 from nanopnp.core.hashing import (
@@ -25,7 +26,7 @@ from nanopnp.io.defaults import ContributedDeviation, Deviation, deviations
 from nanopnp.io.store import atomic_write_bytes
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Sequence
     from pathlib import Path
 
     from nanopnp.io.artefact import Artefact
@@ -78,6 +79,99 @@ DISTRIBUTIONS: tuple[str, ...] = (
     "nicegui",
     "fastapi",
 )
+
+
+STAGE_GROUPS: tuple[str, ...] = (
+    "geometry_and_mesh",
+    "charge",
+    "materials",
+    "solver",
+    "stabilisation",
+)
+"""The groups a stage of one's own may file its artefact's summary in, under :data:`STAGES_KEY`."""
+
+STAGES_KEY = "stages"
+
+
+class ManifestRecord(TypedDict, total=False):
+    """What one stage records in a run's manifest, read from its own artefact.
+
+    A field no stage of the run fills, or fills with None, is recorded as not run. ``stages``
+    holds the summaries of stages of one's own, by group and then by stage name.
+    """
+
+    mesh: Mapping[str, Canonicalisable] | None
+    structure: Mapping[str, Canonicalisable] | None
+    density: Mapping[str, Canonicalisable] | None
+    reduction: Mapping[str, Canonicalisable] | None
+    contour: Mapping[str, Canonicalisable] | None
+    region: Mapping[str, Canonicalisable] | None
+    charge: Mapping[str, Canonicalisable] | None
+    protonation: Mapping[str, Canonicalisable] | None
+    clamp_activations: int | None
+    ladder: Mapping[str, Canonicalisable] | None
+    stabilisation: str | None
+    stabilisation_parameters: Mapping[str, Canonicalisable] | None
+    stabilisation_provenance: Mapping[str, Canonicalisable] | None
+    stabilisation_currents_A: Mapping[str, Canonicalisable] | None
+    peclet: Mapping[str, Canonicalisable] | None
+    warm_start: Mapping[str, Canonicalisable] | None
+    wall_distance: Mapping[str, Canonicalisable] | None
+    stages: Mapping[str, Mapping[str, Mapping[str, Canonicalisable]]]
+
+
+def mapping_in(
+    summary: Mapping[str, Canonicalisable], key: str
+) -> Mapping[str, Canonicalisable] | None:
+    """Return the entry ``key`` of ``summary`` where it is a mapping, else None."""
+    found = summary.get(key)
+    return found if isinstance(found, Mapping) else None
+
+
+def picked(
+    summary: Mapping[str, Canonicalisable], keys: Iterable[str]
+) -> dict[str, Canonicalisable]:
+    """Return the entries of ``summary`` named in ``keys``, leaving out those it lacks."""
+    return {key: summary[key] for key in keys if key in summary}
+
+
+def merged(records: Iterable[tuple[str, ManifestRecord]]) -> ManifestRecord:
+    """Return the records of a run's stages, by stage name, as the one record of the run.
+
+    Raises
+    ------
+    ValueError
+        If two stages fill one field, or file a summary under one group and name.
+    """
+    found: dict[str, object] = {}
+    owners: dict[str, str] = {}
+    filed: dict[str, dict[str, Mapping[str, Canonicalisable]]] = {}
+    for stage, record in records:
+        for name, value in record.items():
+            if value is None:
+                continue
+            if name == STAGES_KEY:
+                by_group = cast("Mapping[str, Mapping[str, Mapping[str, Canonicalisable]]]", value)
+                for group, summaries in by_group.items():
+                    held = filed.setdefault(group, {})
+                    for each, summary in summaries.items():
+                        if each in held:
+                            raise ValueError(
+                                f"Two stages file a summary named {each!r} in the manifest group "
+                                f"{group!r}. A stage's name is unique to it, so one is misnamed."
+                            )
+                        held[each] = summary
+                continue
+            if name in owners:
+                raise ValueError(
+                    f"The stages {owners[name]!r} and {stage!r} both record the manifest field "
+                    f"{name!r}. One stage owns each field."
+                )
+            owners[name] = stage
+            found[name] = value
+    if filed:
+        found[STAGES_KEY] = filed
+    return cast("ManifestRecord", found)
 
 
 class ManifestHashError(NanopnpError):
@@ -421,28 +515,12 @@ def build(  # noqa: PLR0913
     *,
     case_text: str,
     case_hash: str,
+    records: ManifestRecord | None = None,
     input_files: Mapping[str, Path] | None = None,
     upstream: Mapping[str, Artefact] | None = None,
-    mesh: Mapping[str, Canonicalisable] | None = None,
-    structure: Mapping[str, Canonicalisable] | None = None,
-    density: Mapping[str, Canonicalisable] | None = None,
-    reduction: Mapping[str, Canonicalisable] | None = None,
-    contour: Mapping[str, Canonicalisable] | None = None,
-    region: Mapping[str, Canonicalisable] | None = None,
-    charge: Mapping[str, Canonicalisable] | None = None,
-    protonation: Mapping[str, Canonicalisable] | None = None,
     protonation_reason: str | None = None,
     charge_reason: str | None = None,
     electrolyte: Electrolyte | None = None,
-    clamp_activations: int | None = None,
-    ladder: Mapping[str, Canonicalisable] | None = None,
-    stabilisation: str | None = None,
-    stabilisation_parameters: Mapping[str, Canonicalisable] | None = None,
-    stabilisation_provenance: Mapping[str, Canonicalisable] | None = None,
-    stabilisation_currents_A: Mapping[str, Canonicalisable] | None = None,
-    peclet: Mapping[str, Canonicalisable] | None = None,
-    warm_start: Mapping[str, Canonicalisable] | None = None,
-    wall_distance: Mapping[str, Canonicalisable] | None = None,
     contributed_deviations: tuple[ContributedDeviation, ...] = (),
     overrides: Mapping[str, tuple[Canonicalisable, Canonicalisable]] | None = None,
     variables: Mapping[str, Canonicalisable] | None = None,
@@ -453,13 +531,61 @@ def build(  # noqa: PLR0913
 
     Parameters
     ----------
+    records
+        What the run's stages recorded, as :func:`merged` returns it; None when no stage ran.
     overrides
         A study's values over its models; see :func:`input_group`.
     variables
         The case's variables as written; see :func:`input_group`.
-    charge
-        The resolved fields' summary; None when the run carried no field.
+
+    Raises
+    ------
+    ValueError
+        If a group already holds a field named ``stages`` where a stage of one's own files into it.
     """
+    record: ManifestRecord = records if records is not None else {}
+    clamps = record.get("clamp_activations")
+    groups = {
+        "geometry_and_mesh": _geometry_group(
+            record.get("mesh"),
+            record.get("wall_distance"),
+            structure=record.get("structure"),
+            density=record.get("density"),
+            reduction=record.get("reduction"),
+            contour=record.get("contour"),
+            region=record.get("region"),
+        ),
+        "charge": _charge_group(
+            record.get("charge"), record.get("protonation"), protonation_reason, charge_reason
+        ),
+        "materials": (
+            materials_group(electrolyte, clamp_activations=clamps)
+            if electrolyte is not None
+            else not_run("no electrolyte was resolved")
+        ),
+        "solver": solver_group(
+            document,
+            ladder=record.get("ladder"),
+            warm_start=record.get("warm_start"),
+            terms=terms,
+        ),
+        "stabilisation": stabilisation_group(
+            document,
+            solved=record.get("stabilisation"),
+            parameters=record.get("stabilisation_parameters"),
+            provenance=record.get("stabilisation_provenance"),
+            currents_A=record.get("stabilisation_currents_A"),
+            peclet=record.get("peclet"),
+        ),
+    }
+    for group, summaries in (record.get("stages") or {}).items():
+        held = groups[group]
+        if STAGES_KEY in held:
+            raise ValueError(
+                f"The manifest group {group!r} already holds a field named {STAGES_KEY!r}, so the "
+                "summaries of stages of one's own cannot be filed there."
+            )
+        held[STAGES_KEY] = {name: dict(summaries[name]) for name in sorted(summaries)}
     return Manifest(
         case_text=case_text,
         case_hash=case_hash,
@@ -472,30 +598,11 @@ def build(  # noqa: PLR0913
             extensions=extensions,
         ),
         environment=environment(),
-        geometry_and_mesh=_geometry_group(
-            mesh,
-            wall_distance,
-            structure=structure,
-            density=density,
-            reduction=reduction,
-            contour=contour,
-            region=region,
-        ),
-        charge=_charge_group(charge, protonation, protonation_reason, charge_reason),
-        materials=(
-            materials_group(electrolyte, clamp_activations=clamp_activations)
-            if electrolyte is not None
-            else not_run("no electrolyte was resolved")
-        ),
-        solver=solver_group(document, ladder=ladder, warm_start=warm_start, terms=terms),
-        stabilisation=stabilisation_group(
-            document,
-            solved=stabilisation,
-            parameters=stabilisation_parameters,
-            provenance=stabilisation_provenance,
-            currents_A=stabilisation_currents_A,
-            peclet=peclet,
-        ),
+        geometry_and_mesh=groups["geometry_and_mesh"],
+        charge=groups["charge"],
+        materials=groups["materials"],
+        solver=groups["solver"],
+        stabilisation=groups["stabilisation"],
         deviations=deviations(document),
         contributed_deviations=contributed_deviations,
     )
