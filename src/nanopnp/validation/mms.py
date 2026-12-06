@@ -37,6 +37,7 @@ __all__ = [
     "ConstantCoefficients",
     "ManufacturedSolution",
     "Symbolic",
+    "assert_in_the_fits_range",
     "coefficient_names",
     "constant_coefficients",
     "convergence_rates",
@@ -80,9 +81,9 @@ def coefficient_names(species: Collection[str]) -> frozenset[str]:
     return frozenset({DENSITY, VISCOSITY, PERMITTIVITY} | per_species)
 
 
-# Symbolic evaluation of a correction form on its positive branches, inside its range: the
-# caller keeps the driver in the fit's range and each recorded branch condition positive on the
-# domain.
+# Symbolic evaluation of a correction form on its positive branches, inside its range:
+# assert_in_the_fits_range holds the driver in the fit's range and each recorded branch
+# condition positive on the domain.
 class _SympyOps:
     def __init__(self) -> None:
         self.conditions: list[Symbolic] = []
@@ -211,6 +212,9 @@ class ManufacturedSolution:
         evaluated on the manufactured concentrations and ``wall_distance_nm``.
     wall_distance_nm
         ``d``, an expression in ``RADIAL`` and ``AXIAL`` or the saturated distance.
+    radius_nm, length_nm
+        The domain, ``0 <= r <= radius_nm`` and ``0 <= z <= length_nm``, on which the sources
+        check each varying fit's range and branch; required where ``varying`` is not empty.
     """
 
     model: TransportModel
@@ -220,6 +224,8 @@ class ManufacturedSolution:
     pressure: sp.Expr | None = None
     varying: frozenset[str] = frozenset()
     wall_distance_nm: sp.Expr | float = SATURATED_WALL_DISTANCE_NM
+    radius_nm: float | None = None
+    length_nm: float | None = None
 
     def __post_init__(self) -> None:
         admitted = coefficient_names(self.model.species)
@@ -229,6 +235,8 @@ class ManufacturedSolution:
                 f"The manufactured sources let {', '.join(sorted(admitted))} vary, not "
                 f"{', '.join(unknown)}."
             )
+        if self.varying:
+            self._domain()
         missing = [name for name in self.model.species if name not in self.concentrations]
         if missing:
             raise InvalidValueError(
@@ -249,6 +257,8 @@ class ManufacturedSolution:
         varying: frozenset[str] = frozenset(),
         potential_amplitude: float = 0.30,
         wall_distance_nm: sp.Expr | float = SATURATED_WALL_DISTANCE_NM,
+        radius_nm: float | None = None,
+        length_nm: float | None = None,
     ) -> ManufacturedSolution:
         """Return a default manufactured set: even powers of ``r``, trigonometric in ``z``."""
         r, z = RADIAL, AXIAL
@@ -266,6 +276,8 @@ class ManufacturedSolution:
                 concentrations=concentrations,
                 varying=varying,
                 wall_distance_nm=wall_distance_nm,
+                radius_nm=radius_nm,
+                length_nm=length_nm,
             )
         velocity = (
             0.10 * r * (1 - 0.15 * r**2) * sp.sin(0.6 * z),
@@ -280,6 +292,8 @@ class ManufacturedSolution:
             pressure=pressure,
             varying=varying,
             wall_distance_nm=wall_distance_nm,
+            radius_nm=radius_nm,
+            length_nm=length_nm,
         )
 
     @cached_property
@@ -388,7 +402,23 @@ class ManufacturedSolution:
         )
 
     def sources(self, measures: Measures) -> Mapping[str, Symbolic]:
-        """Return the source term of each equation, as sympy expressions, keyed by field name."""
+        """Return the source term of each equation, as sympy expressions, keyed by field name.
+
+        Raises
+        ------
+        ComputedValueError
+            If a varying fit's driver leaves its range, or a branch condition its sign, on the
+            domain: the sources then differ from the model's.
+        """
+        if self.varying:
+            radius_nm, length_nm = self._domain()
+            assert_in_the_fits_range(
+                self.coefficients.driver_M,
+                self.branch_conditions(),
+                self.model.electrolyte.validity_M,
+                radius_nm,
+                length_nm,
+            )
         axisymmetric = measures.is_axisymmetric
         sources: dict[str, Symbolic] = {POTENTIAL: self._potential_source(axisymmetric)}
         for name in self.model.species:
@@ -410,6 +440,15 @@ class ManufacturedSolution:
         return {
             name: to_coefficient_function(value) for name, value in self.sources(measures).items()
         }
+
+    def _domain(self) -> tuple[float, float]:
+        if self.radius_nm is None or self.length_nm is None:
+            raise InvalidValueError(
+                f"The manufactured solution lets {', '.join(sorted(self.varying))} vary but has "
+                "no domain. Give radius_nm and length_nm, on which its sources check each fit's "
+                "range and branch."
+            )
+        return self.radius_nm, self.length_nm
 
     @property
     def _reduces(self) -> bool:
@@ -562,6 +601,66 @@ _AXIS_PROBE_RADII = (1e-7, 1e-4)
 _AXIS_GROWTH_LIMIT = 10.0
 
 _AXIS_FLOOR = 1e-12
+
+
+_DOMAIN_RADII = 41
+
+_DOMAIN_HEIGHTS = 81
+
+
+def assert_in_the_fits_range(
+    driver: Symbolic,
+    conditions: Sequence[Symbolic],
+    validity_M: tuple[float, float],
+    radius_nm: float,
+    length_nm: float,
+) -> None:
+    """Raise unless the driver stays inside the fit's range and each condition positive.
+
+    Both are evaluated on a grid of the domain ``0 <= r <= radius_nm``, ``0 <= z <= length_nm``.
+
+    Parameters
+    ----------
+    driver
+        The correction driver ``<c>`` in mol/L, an expression in ``RADIAL`` and ``AXIAL``.
+    conditions
+        Each fit branch's condition, positive where the sources' branch holds.
+    validity_M
+        The fit's range, open at both ends.
+
+    Raises
+    ------
+    ComputedValueError
+        Naming the driver's range on the domain, or the first condition that is not positive.
+    """
+    import numpy as np
+
+    radii, heights = np.meshgrid(
+        np.linspace(0.0, radius_nm, _DOMAIN_RADII), np.linspace(0.0, length_nm, _DOMAIN_HEIGHTS)
+    )
+
+    def extremes(expression: Symbolic) -> tuple[float, float]:
+        evaluate = sp.lambdify((RADIAL, AXIAL), sp.sympify(expression), "numpy")
+        values = np.broadcast_to(np.asarray(evaluate(radii, heights), dtype=float), radii.shape)
+        return float(values.min()), float(values.max())
+
+    lower, upper = validity_M
+    smallest, largest = extremes(driver)
+    if not (lower < smallest and largest < upper):  # NaN fails too
+        raise ComputedValueError(
+            f"The fits' driver <c> spans {smallest:.4g} to {largest:.4g} M on the domain, outside "
+            f"the fits' range of {lower:g} to {upper:g} M. The manufactured sources take each "
+            "fit's clip as the identity, so they differ from the model's there. Lower the bulk "
+            "concentration or the manufactured amplitude."
+        )
+    for condition in conditions:
+        least, _ = extremes(condition)
+        if not least > 0.0:  # NaN fails too
+            raise ComputedValueError(
+                f"A fit's branch condition, {condition} > 0, falls to {least:.4g} on the domain. "
+                "The manufactured sources take its positive branch, so they differ from "
+                "the model's. Choose fields that keep the condition positive."
+            )
 
 
 def _assert_regular_on_axis(expression: Symbolic, name: str) -> None:

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import sympy as sp
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import ComputedValueError, InvalidValueError
 from nanopnp.io.vocabulary import (
     POTENTIAL,
     PRESSURE,
@@ -26,6 +26,7 @@ from nanopnp.validation.mms import (
     RADIAL,
     VISCOSITY,
     ManufacturedSolution,
+    assert_in_the_fits_range,
     coefficient_names,
     constant_coefficients,
     convergence_rates,
@@ -159,7 +160,9 @@ def refinement() -> tuple[dict[str, list[float]], tuple[float, ...]]:
 
 @pytest.fixture(scope="module")
 def varying() -> ManufacturedSolution:
-    return ManufacturedSolution.polynomial(_varying_model(), varying=frozenset({DENSITY}))
+    return ManufacturedSolution.polynomial(
+        _varying_model(), varying=frozenset({DENSITY}), radius_nm=RADIUS_NM, length_nm=LENGTH_NM
+    )
 
 
 @pytest.fixture(scope="module")
@@ -175,6 +178,8 @@ def dielectric() -> ManufacturedSolution:
         _dielectric_model(),
         varying=frozenset({PERMITTIVITY}),
         potential_amplitude=DIELECTRIC_AMPLITUDE,
+        radius_nm=RADIUS_NM,
+        length_nm=LENGTH_NM,
     )
 
 
@@ -187,9 +192,16 @@ def dielectric_refinement(
 
 @pytest.fixture(scope="module")
 def corrected() -> ManufacturedSolution:
-    model = _corrected_model()
+    return _corrected(_corrected_model())
+
+
+def _corrected(model: CoupledModel) -> ManufacturedSolution:
     return ManufacturedSolution.polynomial(
-        model, varying=coefficient_names(model.species), wall_distance_nm=RADIUS_NM - RADIAL
+        model,
+        varying=coefficient_names(model.species),
+        wall_distance_nm=RADIUS_NM - RADIAL,
+        radius_nm=RADIUS_NM,
+        length_nm=LENGTH_NM,
     )
 
 
@@ -215,16 +227,6 @@ def _largest(components: tuple[sp.Expr, sp.Expr], from_radius_nm: float) -> floa
 
 def _planar_divergence(vector: tuple[sp.Expr, sp.Expr]) -> sp.Expr:
     return sp.diff(vector[0], RADIAL) + sp.diff(vector[1], AXIAL)
-
-
-def _assert_in_the_fits_range(manufactured: ManufacturedSolution) -> None:
-    # The sources take each fit's clip as the identity and its positive branch: the driver must
-    # stay in the fit's range, and each branch's condition positive, on the whole domain.
-    lower, upper = manufactured.model.electrolyte.validity_M
-    driver = _on_the_domain(sp.sympify(manufactured.coefficients.driver_M))
-    assert lower < driver.min() and driver.max() < upper, (driver.min(), driver.max())
-    for condition in manufactured.branch_conditions():
-        assert _on_the_domain(condition).min() > 0.0, condition
 
 
 def test_ver18_second_order_fields_converge_at_third_order(
@@ -272,7 +274,6 @@ def test_ver18_the_density_continuity_converges_under_a_varying_density(
     varying_refinement: tuple[dict[str, list[float]], tuple[float, ...]],
     ledger: Callable[[str, str, str, float, float], None],
 ) -> None:
-    _assert_in_the_fits_range(varying)
     model = varying.model
 
     # The term's part of the continuity row must be large enough that leaving it out, or
@@ -302,7 +303,11 @@ def test_ver18_the_density_continuity_differentiates_in_the_log_branchs_unknowns
     # Under the log branch the chain rule's derivative is in w_i: multiplied by grad(c~_i), the
     # term is c~_i times too large and the velocity stalls at an error floor.
     model = replace(_varying_model(), log_variables=True)
-    errors = _refine(ManufacturedSolution.polynomial(model, varying=frozenset({DENSITY})))
+    errors = _refine(
+        ManufacturedSolution.polynomial(
+            model, varying=frozenset({DENSITY}), radius_nm=RADIUS_NM, length_nm=LENGTH_NM
+        )
+    )
     for name in (POTENTIAL, VELOCITY):
         rates = convergence_rates(errors[name], MESH_SIZES_NM)
         assert min(rates) > 2.8, f"{name}: observed rates {rates} fall short of P2"
@@ -316,7 +321,6 @@ def test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittiv
     dielectric_refinement: tuple[dict[str, list[float]], tuple[float, ...]],
     ledger: Callable[[str, str, str, float, float], None],
 ) -> None:
-    _assert_in_the_fits_range(dielectric)
 
     # Each term's part of its row must be large enough that leaving it out, or flipping its
     # sign, leaves an error floor above the finest level's error. Off the axis, planar: the
@@ -373,8 +377,6 @@ def test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance(
     corrected_refinement: tuple[dict[str, list[float]], tuple[float, ...]],
     ledger: Callable[[str, str, str, float, float], None],
 ) -> None:
-    _assert_in_the_fits_range(corrected)
-
     # Each fit's concentration part must vary enough on the domain that leaving it out leaves
     # an error floor above the finest level's error; the wall part is held saturated.
     model = corrected.model
@@ -410,3 +412,18 @@ def test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance(
     rates = convergence_rates(errors[PRESSURE], sizes)
     ledger("VER-99", "pressure order", "order", min(rates), 1.8)
     assert min(rates) > 1.8, f"pressure: observed rates {rates} fall short of P1"
+
+
+def test_ver99_the_sources_refuse_a_driver_above_the_fits_range() -> None:
+    # The sources take each fit's clip as the identity: above the range they would differ from
+    # the model's, and the solve would converge to the wrong source.
+    manufactured = _corrected(replace(_corrected_model(), concentration_M=6.0))
+    with pytest.raises(ComputedValueError, match="outside the fits' range"):
+        manufactured.sources(AXISYMMETRIC)
+
+
+def test_ver99_the_range_check_refuses_a_branch_condition_negative_on_the_domain() -> None:
+    # The sources take each fit's positive branch: a condition below zero on the domain would
+    # put them on the wrong one.
+    with pytest.raises(ComputedValueError, match="r - 1 > 0"):
+        assert_in_the_fits_range(sp.Float(1.0), (RADIAL - 1,), (0.0, 5.3), RADIUS_NM, LENGTH_NM)
