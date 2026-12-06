@@ -16,16 +16,19 @@ knows nothing else about a plugin. One whose entry point fails to load or to des
 listed with its error and no files, and the page refuses it; the others are served.
 
 ``--freeze <dir>`` writes each answered GET of ``/api/`` under ``<dir>/frozen/``, named as
-``shared/web/api.ts`` names it, so that a static build replays what a session asked for.
+``shared/web/api.ts`` names it, so that a static build replays what a session asked for; a binary
+answer is written as base64 text.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
 import json
 import logging
 import math
+import re
 import struct
 import threading
 import time
@@ -35,7 +38,6 @@ from functools import cache
 from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
 
 import numpy as np
 import uvicorn
@@ -66,8 +68,9 @@ CUT_POINTS = 400
 RASTER_CELLS = 250_000
 VOLUME_N = 64
 FRAMES = 8
-# The characters JavaScript's encodeURIComponent leaves as they are, beside letters and digits.
-URI_COMPONENT_SAFE = "-_.!~*'()"
+# A frozen name's query keeps these characters alone; its ending names the answer's kind.
+UNSAFE = re.compile(r"[^A-Za-z0-9._-]")
+FROZEN_ENDINGS = {"json": ".json", "binary": ".b64.txt", "text": ".txt"}
 _NM = 1e-9
 
 log = logging.getLogger("trial")
@@ -174,10 +177,22 @@ def plugins() -> list[dict[str, Any]]:
 app = FastAPI()
 
 
-def frozen_name(path: str, params: list[tuple[str, str]]) -> str:
-    """Name a GET's file as ``api.ts:frozenName`` does: route, then the sorted query, encoded."""
-    query = quote("&".join(f"{k}={v}" for k, v in sorted(params)), safe=URI_COMPONENT_SAFE)
-    return f"{path.strip('/')}/{query or '_'}"
+def frozen_name(path: str, params: list[tuple[str, str]], kind: str) -> str:
+    """Name a GET's file as ``api.ts:frozenName`` does: route, then the sorted query, plain.
+
+    Every character of the query outside ``[A-Za-z0-9._-]`` is ``_``, and the name ends by the
+    answer's kind, ``.json``, ``.b64.txt`` (base64 text of a binary answer) or ``.txt``: the
+    artifact host refuses ``%`` in a path and serves only listed extensions (REV-8.01-1).
+    """
+    query = UNSAFE.sub("_", "&".join(f"{k}={v}" for k, v in sorted(params)))
+    return f"{path.strip('/')}/{query or '_'}{FROZEN_ENDINGS[kind]}"
+
+
+def frozen_kind(media_type: str) -> str:
+    """Return an answer's kind by its media type: ``json``, ``binary`` or ``text``."""
+    if media_type.startswith("application/json"):
+        return "json"
+    return "binary" if media_type.startswith("application/octet-stream") else "text"
 
 
 @app.middleware("http")
@@ -190,9 +205,11 @@ async def freeze(request: Request, call_next: Callable[[Request], Awaitable[Resp
     if path == "/api/events" or response.status_code != 200:
         return response
     body = b"".join([chunk async for chunk in response.body_iterator])  # type: ignore[attr-defined]
-    target = freeze_dir / "frozen" / frozen_name(path, list(request.query_params.multi_items()))
+    kind = frozen_kind(response.headers.get("content-type", ""))
+    name = frozen_name(path, list(request.query_params.multi_items()), kind)
+    target = freeze_dir / "frozen" / name
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(body)
+    target.write_bytes(base64.b64encode(body) if kind == "binary" else body)
     return Response(body, response.status_code, headers=dict(response.headers))
 
 

@@ -39,30 +39,49 @@ const staticFinish = new Set<(run: string) => void>();
 let source: EventSource | null = null;
 const events = () => (source ??= new EventSource("/api/events"));
 
-/** The file the server's --freeze wrote for a GET: the route, then the sorted query, encoded. */
-export function frozenName(path: string, params: Params): string {
+/** What an answer is, which names its frozen file's ending. */
+type Kind = "json" | "binary" | "text";
+const ENDINGS: Record<Kind, string> = { json: ".json", binary: ".b64.txt", text: ".txt" };
+
+/**
+ * The file the server's --freeze wrote for a GET: the route, then the sorted query with every
+ * character outside [A-Za-z0-9._-] made `_`, ending by the answer's kind. The artifact host refuses
+ * `%` in a path and serves only listed extensions (REV-8.01-1); a binary answer is base64 text.
+ */
+export function frozenName(path: string, params: Params, kind: Kind): string {
   const query = Object.entries(params)
     .map(([k, v]) => [k, String(v)])
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([k, v]) => `${k}=${v}`)
-    .join("&");
-  return `${path.replace(/^\/+|\/+$/g, "")}/${encodeURIComponent(query) || "_"}`;
+    .join("&")
+    .replace(/[^A-Za-z0-9._-]/g, "_");
+  return `${path.replace(/^\/+|\/+$/g, "")}/${query || "_"}${ENDINGS[kind]}`;
 }
 
-async function fetched(path: string, params: Params = {}): Promise<Response> {
+async function fetched(path: string, params: Params, kind: Kind): Promise<Response> {
   const url = STATIC
-    ? `./frozen/${frozenName(path, params).split("/").map(encodeURIComponent).join("/")}`
+    ? `./frozen/${frozenName(path, params, kind)}`
     : `${path}?${new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))}`;
   const response = await fetch(url);
   if (!response.ok) throw new Error(STATIC ? `${path}: not in this static build` : `${path}: ${response.status}`);
   return response;
 }
 
-const get = async <T>(path: string, params: Params = {}): Promise<T> => (await fetched(path, params)).json() as Promise<T>;
+const get = async <T>(path: string, params: Params = {}): Promise<T> => (await fetched(path, params, "json")).json() as Promise<T>;
+
+/** A binary answer's bytes; the static build's file holds them as base64 text. */
+async function bytes(path: string, params: Params): Promise<ArrayBuffer> {
+  const response = await fetched(path, params, "binary");
+  if (!STATIC) return response.arrayBuffer();
+  const text = atob((await response.text()).trim());
+  const out = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
+  return out.buffer;
+}
 
 /** Read a binary answer: a uint32 head length, a JSON head naming the arrays, then the arrays. */
 async function unpack(path: string, params: Params): Promise<{ meta: Record<string, any>; arrays: Record<string, Float32Array | Uint32Array> }> {
-  const buffer = await (await fetched(path, params)).arrayBuffer();
+  const buffer = await bytes(path, params);
   const length = new DataView(buffer).getUint32(0, true);
   const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length)));
   const arrays: Record<string, Float32Array | Uint32Array> = {};
@@ -105,7 +124,7 @@ export const api = {
   contour: (run: string): Promise<Contour> => get<Contour>("/api/contour", { run }),
   /** The prepared structure, as PDB text. */
   async structure(run: string): Promise<string> {
-    return (await fetched("/api/structure", { run })).text();
+    return (await fetched("/api/structure", { run }, "text")).text();
   },
   /** A 3D grid as binary. `frame` runs 0 to frames-1 and scales the field, for playback. */
   async field3d(run: string, quantity: string, frame = FRAMES - 1, n = 64): Promise<Field3D> {
