@@ -1,30 +1,27 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01, the kit's trial, and WP8.02, the
-alternative measured, delivered and merged; the rebuild planned as WP8.03 to WP8.19; WP8.03, the ground, planned
-on 6 December, not started.**
+alternative measured, delivered and merged; the rebuild planned as WP8.03 to WP8.19; WP8.03, the ground, built on
+6 December, its review next.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The first step of the rebuild, the ground, is planned and waits for your merge. It lays what
-the new workbench stands on: the build of its browser files, carried inside each release's package; the part
-that finds plugins and loads them, refusing a failed one by name; the one channel between the page and the
-program; and each browser tab's memory. A flag opens the result, an almost empty window. Others get a guide
-page on writing a plugin and a working example in TypeScript, as you ruled; the workbench names each plugin's
-panel for a screen reader, and the guide states what a view owes its keyboard users. Nothing a user runs by
-default changes before the second step, the frame.
+**What changes.** The ground of the new workbench is built and waits for its review. A flag on the workbench
+command opens an almost empty window that lists its plugins, and refuses by name one that fails while the rest
+carry on. The browser files are built inside each release's package, and the release refuses a package without
+them. Others get a guide page on writing a plugin, which states what a view owes its keyboard users, and a
+working example in TypeScript that our checks build and load at every change. Nothing a user runs by default
+changes before the second step, the frame.
 
-**Cost.** The ground: one carried session, 6 to 10 agent hours and about 6 times you act. The phase: about 20
-sessions, 70 to 130 agent hours and about 130 times you act.
+**Cost.** The ground took one carried session so far, about 2 agent hours; its review and checks remain. The
+checks before a push now need Node.
 
-**What could go wrong.** A release's package built without the front end: the release refuses it. A first
-plugin written from the example needs Node and a build tool, so fewer scientists may try one. The default
-workbench will lack suites for about nine steps; a flag opens the complete one.
+**What could go wrong.** A plugin written for this first interface may need changes before version one; each
+break is listed with what to change. The default workbench will lack suites for about nine steps.
 
-**Your call.** Will you merge the ground's plan? *Recommendation:* yes; both your answers are in it, and it
-changes nothing a user runs by default.
+**Your call.** None until the review's report. *Recommendation:* let the review run.
 
 ## Position
 
@@ -38,10 +35,10 @@ changes nothing a user runs by default.
 - **The rebuild is planned** (RUL-P8.3-4), WP8.03 to WP8.19: the rebuilt workbench is the default from WP8.04,
   today's at `--classic` (RUL-P8.3-1); the front end is built into the release's wheel (RUL-P8.3-3); a moved
   suite ends with a comparison digest (RUL-P8.3-5).
-- **WP8.03, the ground, is planned** ([its plan](wp8.03-the-ground.md);
-  [RUL-8.03-1 and RUL-8.03-2](../../../specification/history/wp8.03-the-ground.md)): the example plugin is in
-  TypeScript, and the workbench names a plugin's panel while the guide states a view's duty. The plugin
-  interface's version is 0 until v1.0 (RUL-7.07-3). VER-101 is new.
-- **Next:** the plan's pull request is yours to merge; `/np-plan wp 8.03 review` runs its self-check.
-  Then `/np-implement wp 8.03` builds, on Opus 5.5 at high, or `/np-carry wp 8.03` goes on.
-- **Waiting on the author:** that merge; WP8.04's design round (RUL-P8.3-2).
+- **WP8.03, the ground, is built** ([its plan](wp8.03-the-ground.md);
+  [RUL-8.03-1 and RUL-8.03-2](../../../specification/history/wp8.03-the-ground.md)): `nanopnp gui --next`
+  opens the host; the plugin interface is version 0 until v1.0 (RUL-7.07-3); VER-101 passes;
+  [the guide's page](../../guide/plugins.md) and `examples/plugin/`.
+- **Next:** `/np-ship wp 8.03` reviews the package and drives CI to green, on Sonnet 5.5 at medium, or
+  `/np-carry wp 8.03` goes on.
+- **Waiting on the author:** the merge after the review; WP8.04's design round (RUL-P8.3-2).
