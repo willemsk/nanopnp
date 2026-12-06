@@ -1,9 +1,9 @@
 # WP7.17 — The close of Phase 7: the comparison with the paper, the end-of-phase report and v0.8.0
 
-**Status: draft, waiting on the author's answer on the generated outline's charge (D1).** Drafted 5 December 2026
-by Fable 5.2 at high effort under `/np-carry`, on `ddc70e48` (WP7.16's merge, `v0.8.0-alpha.17`); the rulings
-recorded and the items written by a second helper on Fable 5.2, the first solves read by a third on Opus 5.5, both
-at high effort. Inherits §8.2.53 BC8, RUL-P7.1-5, RUL-P7.1-7, RUL-P7.1-8 and §8.2.4 D6.
+**Status: planned, not started.** Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
+`ddc70e48` (WP7.16's merge, `v0.8.0-alpha.17`); the rulings recorded and the items written by a second helper on
+Fable 5.2, the first solves read by a third on Opus 5.5 and RUL-7.17-5 recorded by a fourth on Opus 5.5, all at high
+effort. Inherits §8.2.53 BC8, RUL-P7.1-5, RUL-P7.1-7, RUL-P7.1-8 and §8.2.4 D6.
 
 The [Phase 7 plan](phase-7-library-foundations.md)'s WP7.17 entry sets this scope; `SPECIFICATION.md` governs, and
 where it and this plan disagree this plan is wrong. Identifiers are pointers into it.
@@ -25,20 +25,21 @@ program's own pore shape has never been solved with its charge; a refusal there 
 A large gap from the paper would show in the bands, and the pull request would name it before you merge. The measured column
 may be read as a verdict; it has no agreed tolerance until Phase 12.
 
-**Your call.** You ruled three decisions on 5 December: the pore and its charge, the measured currents beside
-the published values, and the seven open items. The plan's merge approves it.
+**Your call.** You ruled four decisions: the pore and its charge, the charge files relabelled for the program's own
+pore shape, the measured currents beside the published values, and the seven open items. The plan's merge approves
+it.
 
 ## Execution brief
 
 Scope: the phase plan's WP7.17 entry, its twelve criteria and its *End-of-phase report*. Depends on WP7.16,
 merged. Pointers: BC8, RSK-15, NUM-24's sign, FR-46, VER-93, VER-99, §8.4.6. The rulings:
-[the record](../../../specification/history/wp7.17-the-close.md), RUL-7.17-1 to RUL-7.17-4.
+[the record](../../../specification/history/wp7.17-the-close.md), RUL-7.17-1 to RUL-7.17-5.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| **D1. The pore the comparison solves** | ClyA-AS, never 2WCD. The shipped reference outline (`inputs.profile`) with the paper's 50 charge frames (`inputs.pqr`), in the frozen cases' electrolyte, physics and numerics; the frozen files stay as written. The five frozen points once more on the outline stages 1 to 5 build from the trajectory, with the same frames beside `structure:`, so that the two columns differ in the outline alone; VAL-05's measured configuration | Ruled by the author (RUL-7.17-1, RUL-7.17-2); the generated case's keys decided by the plan |
+| **D1. The pore the comparison solves** | ClyA-AS, never 2WCD. The shipped reference outline (`inputs.profile`) with the paper's 50 charge frames (`inputs.pqr`), each frame's protomers relabelled chains A to L, in the frozen cases' electrolyte, physics and numerics; the frozen files stay as written. The five frozen points once more on the outline stages 1 to 5 build from the trajectory, the same file beside `structure:`, so that the two columns differ in the outline alone | Ruled by the author (RUL-7.17-1, RUL-7.17-2, RUL-7.17-5); the generated case's keys decided by the plan |
 | **D2. The grid** | 27 solves: 0.05, 0.5 and 3 M at ±200, ±150, ±100, ±50 and +10 mV, one sweep rooted at +10 mV. The five frozen points are members; four opposite pairs a salt give the rectification | RUL-P7.1-7; NUM-26 divides by the current, so no zero bias. Decided by the plan |
 | **D3. The published values** | The paper's COMSOL table of the ePNP-NS model: current, conductance and water flow, the transport number and the rectification derived from its currents. Each column is declared with its unit and sign before it is read. Only the 27 rows and the figure are committed | §8.2.4 D6; VAL-16's NOTE. Decided by the plan |
 | **D4. What is set beside ours** | At the 21 rows from −150 to +150 mV, the measured current with its standard deviation, on the figure too. Ours and the published value each get their relative difference from it, in D5's bands; no verdict | Ruled by the author (RUL-7.17-3) |
@@ -82,7 +83,7 @@ Facts at `ddc70e48`.
 **D2.**
 
 - `docs/sweeps/phase1-reference.sweep.yaml` roots its bias axis at a small bias and its salt axis at 0.05 M, and
-  holds no zero bias: NUM-26's relative agreement of the two current routes divides by the current.
+  holds no zero bias (NUM-26).
 - `docs/validation/comsol-ladder.sweep.yaml`'s `case` axis reproduces the frozen points by salt and bias alone.
 - The paper's table holds 21 concentrations by 35 biases; 50, 500 and 3,000 mM and each of the nine biases are rows.
 - A sweep collects `rectification` from members whose biases are exactly opposite (§5.3.1's NOTE on `outputs`).
@@ -97,11 +98,10 @@ Facts at `ddc70e48`.
   and `conductance_water (nm^3/(ns*V))`.
 - `phdthesis-data/notebooks/transport/data/comsol/conductance_data_all.csv`, dataset `ePNP-NS`: the paper's 735 rows to
   4 × 10⁻¹⁶, with the rectification and the transport numbers.
-- The same folder of the paper's holds the classical model, three ablations and `fluxes_exp_25C.csv`, the measured
-  currents at 50, 150, 500, 1,000 and 3,000 mM from −150 to +150 mV in steps of 5.
+- The same folder holds the classical model, three ablations and `fluxes_exp_25C.csv`, the measured currents
+  (D4).
 - §6.7's NOTE: our current is positive from trans to cis, referenced to the grounded cis electrode. The paper's is
-  positive at a positive bias, 211.8 pA at 0.05 M and +200 mV, with G(+200)/G(−200) = 1.64 there. A reversed
-  polarity would show as the reciprocal.
+  positive at a positive bias, 211.8 pA at 0.05 M and +200 mV, with G(+200)/G(−200) = 1.64 there.
 - `uv run nanopnp --env` prints `reference none (NANOPNP_REFERENCE_DATA=unset)` here.
 
 **D5, D7.**
@@ -124,7 +124,7 @@ Facts at `ddc70e48`.
 **D10.**
 
 - `CITATION.cff`: `version: 0.7.0`. `CHANGELOG.md`: `[Unreleased]`, then `[0.7.0]`. `changelog.d/` holds 19 files
-  and `knowledge/log.d/` 17, their READMEs among them. The last tag is `v0.8.0-alpha.17`.
+  and `knowledge/log.d/` 17, their READMEs among them.
 
 **D1, at the second helper.**
 
@@ -141,10 +141,12 @@ Facts at `ddc70e48`.
   a warm start cannot cross the salt axis. Point 3 is 0.05 M at −50 mV, warm from point 0.
 - `nanopnp sweep run --help`: above one worker, each is pinned to one thread. With one, the solve assembles on
   every core (QR-07's NOTE on threads).
-- The generated case refuses at its charge, in `charge/protonation.py:_supplied`: frame 0 "lacks the ensemble's
-  GLU 7 of chain 'A'". The paper's PQR frames name all twelve protomers chain `P`; `prod5_clya_as.pdb` names them
-  A to L. Relabelled A to L at each restart of the residue numbers, frame 0 matches the PDB residue for residue
-  (3,432) and each protomer's C-alpha centroid lies within 1.5 Å of the PDB's.
+- The generated case refuses at its charge: `charge/protonation.py:_supplied` maps the frames' chain letters to the
+  ensemble's (`_rechain`), then `_residue_mismatch` finds frame 0 "lacks the ensemble's GLU 7 of chain 'A'". The
+  paper's frames name all twelve protomers `P` (column 22, `charge/pqr.py:_columns`), `prod5_clya_as.pdb` A to L.
+  Relabelled A to L at each fall of the residue number, frame 0 matches the PDB's 3,432 residues and each protomer's
+  C-alpha centroid within 1.5 Å. `_register` matches atoms by chain, refusing a wrong order; without `structure:`,
+  `_supplied` checks no residue.
 - At 0.5 M and +50 mV, `run-centre/run.json`: `current_A` +245.4 pA, `eof_m3_s` +0.577 nm³/ns, `transport_number`
   0.6557, a scalar, the cation's share. At 0.05 M and −50 mV both are negative and `conductance_S` positive, as in
   the paper's columns. A `dataset.json` row holds `status`, `quantities` with
@@ -191,7 +193,6 @@ Facts at `ddc70e48`.
 - The record keys: `current_A`, `currents_A`, `conductance_S`, `transport_number`, `eof_m3_s`
   (`post/outputs.py`). `post/qoi.py:rectification_ratio` is `|I(+V)| / |I(−V)|`.
 - `core/paths.py:reference_file(name)` reads `$NANOPNP_REFERENCE_DATA/<name>`, flat.
-  `tests/tier3/test_charge_archive.py:_bundle` writes frames 50 to 99 as `MODEL` records of one file.
 
 ### Implementation details
 
@@ -216,8 +217,9 @@ grounding). Functions:
   `boundary_conditions`, `physics`, `numerics` and `outputs` read from
   `docs/validation/cases/clya-0.5M-plus50mV.case.yaml`, schema `nanopnp/case/v0.8`, `inputs.profile` from
   `core.paths.profile_file("clya_reference_profile")` and `inputs.pqr` the 50 frames bundled into
-  `directory/clya-as-frames-50-99.pqr`. `clya-as-generated.case.yaml`: the same, with `structure:` and
-  `geometry:` as `<git dir>/wp7.17/clya-as-generated-0.5M-plus50mV.case.yaml` has them and no `inputs.profile`.
+  `directory/clya-as-frames-50-99.pqr` as `_bundle` writes them, column 22 of each `ATOM` line A, the next letter at
+  each fall of the residue number, twelve a frame or it raises. `clya-as-generated.case.yaml`: the same, with
+  `structure:` and `geometry:` as `<git dir>/wp7.17/clya-as-generated-0.5M-plus50mV.case.yaml` has them and no `inputs.profile`.
   `clya-as-close.sweep.yaml`: as `<git dir>/wp7.17/clya-as-close.sweep.yaml`. `clya-as-generated.sweep.yaml`: one
   axis `case`, origin 2, with `comsol-ladder.sweep.yaml`'s five assignments.
 - `compare(dataset, generated, published, measured, bar)` returns the record: `schema`
@@ -241,7 +243,7 @@ uv run nanopnp sweep collect "$S/sweeps/<its folder>/plan.json" --store "$S" --c
 ```
 
 Then the same three for `clya-as-generated.sweep.yaml`, then `paper bar`. `$G/store` holds the timing run's
-stages and solves. `paper table` follows in the item's own helper.
+stages; the relabelled bundle's charge and solves run anew. `paper table` follows in the item's own helper.
 
 **The two fixes (items 4 and 5).** `ManufacturedSolution` gains `radius_nm` and `length_nm`, refused as missing
 where `varying` is not empty, and `polynomial` passes them through. A public
@@ -315,4 +317,4 @@ The comparison is recorded and gates nothing (BC8).
 
 ### Open questions
 
-The generated outline's charge refuses the paper's frames (D1's grounding): asked before the plan is final.
+None.
