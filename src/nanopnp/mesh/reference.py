@@ -16,7 +16,7 @@ from nanopnp.geometry.region import (
 )
 from nanopnp.mesh.adapter import from_ngsolve
 from nanopnp.mesh.quality import QualityReport, check_quality
-from nanopnp.mesh.sizing import SIZES, WALL_CEILING_NM, apply_sizes
+from nanopnp.mesh.sizing import SIZES, WALL_CEILING_NM, SizeTable, apply_sizes
 
 __all__ = [
     "REFERENCE_PROFILE",
@@ -141,10 +141,12 @@ class ReferenceGeometry:
         name_region(shape, reservoir_radius_nm=self.reservoir_radius_nm)
         apply_sizes(shape, wall_h_nm=wall_h_nm, axis_extent_nm=self.profile.extent_z_nm)
 
-    def shape(self, *, wall_h_nm: float | None = WALL_MAXH_NM) -> Shape:
+    def shape(self, *, wall_h_nm: float | None = WALL_MAXH_NM, sizes: SizeTable = SIZES) -> Shape:
         """Return the glued, fully named and sized region, unmeshed."""
         glued = build_region(self.record())
-        apply_sizes(glued, wall_h_nm=wall_h_nm, axis_extent_nm=self.profile.extent_z_nm)
+        apply_sizes(
+            glued, wall_h_nm=wall_h_nm, axis_extent_nm=self.profile.extent_z_nm, sizes=sizes
+        )
         return glued
 
     def generate(

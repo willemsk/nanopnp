@@ -22,7 +22,6 @@ from nanopnp.core.constants import AVOGADRO
 from nanopnp.core.scaling import Scales
 from nanopnp.geometry.contour import innermost_crossings
 from nanopnp.geometry.profile import load_profile
-from nanopnp.geometry.region import build_region
 from nanopnp.io.store import Store
 from nanopnp.io.vocabulary import (
     POTENTIAL,
@@ -33,7 +32,7 @@ from nanopnp.mesh.idealised import write_gated_msh
 from nanopnp.mesh.meshers import mesh_shape
 from nanopnp.mesh.primitives import CylinderGeometry
 from nanopnp.mesh.reference import WALL_MAXH_NM, ReferenceGeometry
-from nanopnp.mesh.sizing import SIZES, apply_sizes
+from nanopnp.mesh.sizing import SIZES
 from nanopnp.numerics.measures import AXISYMMETRIC, Measures
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
@@ -52,8 +51,9 @@ CASE_NAME = "clya-0.5M-plus50mV.case.yaml"
 ORDERS = (0, 1)
 
 # Every size of the reference mesh, the wall's included, times this: a third of its elements, so
-# the two solves fit the per-test timeout on the slowest runner. The quadrature error the test
-# separates grows on a coarser mesh.
+# the two solves are expected to fit the per-test timeout on macOS, where the reference mesh ran
+# 51 to over 120 minutes. The wall's 0.1 nm is coarser than NUM-30's lambda_D/5 at 0.5 M, so the
+# logged quantities are not example 05's; the quadrature error the test separates grows with h.
 MESH_SCALE = 2.0
 
 # Pore axial extent: knowledge/04-clya-geometry-and-charge/02-model-geometry-and-conventions.md;
@@ -198,15 +198,8 @@ def _numbers(quantities: Mapping[str, object], prefix: str = "") -> dict[str, fl
 
 
 def _coarse_reference_mesh(out: Path) -> Path:
-    geometry = ReferenceGeometry.from_fixture()
     sizes = SIZES.scaled(MESH_SCALE)
-    shape = build_region(geometry.record())
-    apply_sizes(
-        shape,
-        wall_h_nm=MESH_SCALE * WALL_MAXH_NM,
-        axis_extent_nm=geometry.profile.extent_z_nm,
-        sizes=sizes,
-    )
+    shape = ReferenceGeometry.from_fixture().shape(wall_h_nm=MESH_SCALE * WALL_MAXH_NM, sizes=sizes)
     write_gated_msh(mesh_shape(shape, sizes), out)
     return out
 
