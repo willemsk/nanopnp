@@ -215,8 +215,9 @@ furniture. An answer older than the last request is dropped. `draw` resolves on 
 
 **Item 4.** Points are `(r, z, 0)`; the polys are the triangles, as `[3, a, b, c, …]`; the point scalars are
 `values`. The mapper takes the scalar range `min` to `max`, a lookup table of `table(scale)` and
-`setInterpolateScalarsBeforeMapping(true)`; the surface's property has no lighting. The mesh layer is the
-property's edge visibility, in `--muted`; the isolines and the outline are two actors of lines above the surface.
+`setInterpolateScalarsBeforeMapping(true)`; the surface's property has no lighting. The mesh layer is `edges`, an
+actor of lines in `--muted` at opacity 0.35 drawn in the opaque pass (item 4's Outcome); the isolines and the
+outline are two actors of lines above the surface.
 The camera is parallel, looks down z at the range's centre, and its scale is half the z range. `move` sets the
 camera, renders and updates the furniture.
 
@@ -285,7 +286,17 @@ and built size by route; what none of it shows. The renders are the state *map a
   > the worker, which Vite inlines (`probe().crisp_ms`). Shot in both themes beside `heatmap`: the same surface,
   > isolines, outline, mesh and cut. The furniture writes Plotly's minus sign, and the colour bar ticks one in
   > about 80 px, as the axes do.
-- [ ] 4. `vtk-route.ts` (D2, D5); done when the same holds on `--routes vtk`. **Executor:** main
+- [x] 4. `vtk-route.ts` (D2, D5); done when the same holds on `--routes vtk`. **Executor:** main
+
+  > **Outcome — the vtk route draws `trial` and passes C1 and C2 on one page; its mesh is an actor of its own.**
+  > `frames.cjs --marks c1,c2 --routes vtk --pages 1`, in the container's SwiftShader: four layers in 703 ms; C2
+  > no step unchanged, its median 64.7 ms and p95 95.0 ms, the drag 67.5 and 95.8 ms, the zoom 64.7 and 68.1 ms;
+  > no page error. The plugin's bundle grows from 4.88 to 5.75 MB. The plan's mesh layer, the surface's edge
+  > visibility, has no opacity: its 1 px edges covered the pore. The polys' wireframe at opacity 0.35 drew each
+  > inner edge twice, and in the translucent pass 0.1 looked as 0.35 did. The layer is now `edges`, each edge
+  > once, an actor of lines at opacity 0.35 with `setForceOpaque(true)`, which vtk.js's blend applies: it reads
+  > as the canvas route's, a little heavier at WebGL's 1 px. A map moved through all five routes in turn keeps
+  > one furniture, no inner tab stop and no page error.
 - [ ] 5. Compaction checkpoint. **Executor:** main
 - [ ] 6. The measured runs in the container, a `RUN` (D7); done when `results/container-canvas.json` and
   `results/container-vtk.json` hold the marks of one tree. **Executor:** main
