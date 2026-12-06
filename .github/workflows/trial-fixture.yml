@@ -4,7 +4,8 @@
 # making it in about forty. A cloud session can read a release but not write
 # one, so this workflow is how an archive is published. Dispatched by hand
 # from the Actions tab, after the trial's case changes or the program moves a
-# stage's key. A draft release makes no tag (SPECIFICATION.md section 8.4.1).
+# stage's key. A draft release makes no tag (SPECIFICATION.md section 8.4.1;
+# RUL-p762-1, RUL-p762-2).
 name: Trial fixture
 
 on:
