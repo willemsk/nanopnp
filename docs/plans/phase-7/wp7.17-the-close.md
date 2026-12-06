@@ -344,6 +344,18 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
   `knowledge/08-validation-benchmarks/the-first-comparison-with-the-paper.md`, each number `[verified]` against
   the record, and `docs/plans/phase-7/current.md`;
   done when `uv run just docs` passes. **Executor:** main
+  > **Outcome — reviewed, nine findings fixed, one left.** `np-reviewer` on PR #757, base `30f05203`, head `f7a30a2e`
+  > (the branch after its land onto `main`), with the hunt's seven findings; its report is
+  > [`docs/code_reviews/wp7.17.md`](../../code_reviews/wp7.17.md), its commits `9cf37f49` (four tests outside the test
+  > scope dropped), `7578e18b` (stale shas in the records, in-code prose, the 0.009 % bar called the mesh's error,
+  > zero-bias rows, the refusals of `compare` and the range gate) and `1dea3872` (the report). The tenth, that the
+  > report's numbers ran on `3b8ca49a` and not on the landed tree, which adds `main`'s keying change and no solver
+  > code, is not a row: the ship's platforms, whole solve and drift run on the head are its check. The package's cost,
+  > whole and not summed, to the review (`usage.py --label carry`): 1 session, 13 sub-agents, 4.8 agent hours, 11
+  > touches; `claude-fable-5-2` 0.15 M out and 18 M cached, `claude-opus-5-5` 0.36 M out and 45 M cached,
+  > `claude-sonnet-5-5` 0.06 M out and 13 M cached, against the estimate of two to four agent hours and about five
+  > touches. The author's view of the comparison ("Given the differences in tech stack and mesh with COMSOL, I would
+  > say that ~1% difference is excellent!") is in the report.
 
 ### Verification
 
