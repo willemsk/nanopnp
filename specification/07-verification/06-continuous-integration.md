@@ -58,6 +58,13 @@ the per-push selection and at 7,200 s for a `nightly`, `slow`, Tier 3 or Tier 4 
 fails and names its test instead of spending the leg's limit. A leg cancelled at its limit opens the
 nightly issue as a failed one does. A bound is never raised to make a test pass (§8.2.49 AY4).
 
+NOTE (the front end's build; ADR-004's packaging NOTE; RUL-P8.3-3; from WP8.03): `uv run just web` builds the
+rebuilt workbench's front end and the example plugin with Node, 22.12 or later, from their locks. `gate.sh run`
+and CI's Tier 1 leg run it before pytest, and the commit hook runs it only for a change under `web/` or
+`examples/plugin/`. The built files and the tools' folders are ignored by git, so the build leaves the tree as it
+was. VER-101 skips where the front end is not built, and fails there under `NANOPNP_REQUIRE_BROWSER=1`. A
+release's workflow builds the front end before the package and fails where the wheel lacks it.
+
 NOTE (Gmsh): `gate.sh run` and CI set `NANOPNP_REQUIRE_GMSH=1`, so a Gmsh that cannot import
 fails instead of skipping, and the commit hook sets it only for a change to Gmsh's own code or
 tests. No coverage is measured and no changed line is required to be executed (§8.2.13 N2).
