@@ -97,6 +97,7 @@ from nanopnp.io.artefact import (
 )
 from nanopnp.io.case import UnsupportedCaseSection, stored_artefact_refused
 from nanopnp.io.defaults import ContributedDeviation
+from nanopnp.io.manifest import ManifestRecord
 from nanopnp.io.store import atomic_write_bytes
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
@@ -107,7 +108,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     from nanopnp.core.typing import Expression, Mesh
     from nanopnp.density.grid import RadialGrid
-    from nanopnp.io.manifest import ManifestRecord
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.io.store import Store
 
@@ -965,7 +965,7 @@ class FieldStage:
 
     def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
         """Return the fields' summary, which the manifest records whole."""
-        return {"charge": dict(inputs.require(self.name).summary)}
+        return ManifestRecord(charge=dict(inputs.require(self.name).summary))
 
     def deviations(self, inputs: StageInputs) -> tuple[ContributedDeviation, ...]:
         """Return the departures the supplied fields contribute."""

@@ -32,7 +32,7 @@ from nanopnp.core.stages import (
 )
 from nanopnp.core.threads import pinned_threads, thread_count
 from nanopnp.io.artefact import FIELD_NORMS, Artefact, SolutionArtefact, StageInputs
-from nanopnp.io.manifest import mapping_in
+from nanopnp.io.manifest import ManifestRecord, mapping_in
 from nanopnp.io.workspace import require_workspace, scratch_directory
 from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
 from nanopnp.mesh.primitives import CoupledBoundaries
@@ -58,7 +58,6 @@ from nanopnp.solve.state import (
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.typing import Expression, Mesh
-    from nanopnp.io.manifest import ManifestRecord
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.numerics.gates import WallDistanceMeasurement
     from nanopnp.numerics.measures import Measures
@@ -183,19 +182,17 @@ class SolveStage:
     def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
         """Return what the solve did: its ladder, warm start, wall distance and stabilisation."""
         summary = inputs.require(self.name).summary
-        # ``wall_distance`` is absent when no wall correction read the field (NUM-34); a solve
-        # always records ``warm_start``, ``cold`` with its reason when offered no neighbour.
-        return {
-            "ladder": dict(summary),
-            "stabilisation": (
-                str(summary["stabilisation"]) if "stabilisation" in summary else None
-            ),
-            "stabilisation_parameters": mapping_in(summary, "stabilisation_parameters"),
-            "stabilisation_provenance": mapping_in(summary, "stabilisation_provenance"),
-            "peclet": mapping_in(summary, "peclet"),
-            "warm_start": mapping_in(summary, "warm_start"),
-            "wall_distance": mapping_in(summary, "wall_distance"),
-        }
+        # ``wall_distance`` is absent when no wall correction read the field; a solve always
+        # records ``warm_start``, ``cold`` with its reason when it was offered no neighbour.
+        return ManifestRecord(
+            ladder=dict(summary),
+            stabilisation=str(summary["stabilisation"]) if "stabilisation" in summary else None,
+            stabilisation_parameters=mapping_in(summary, "stabilisation_parameters"),
+            stabilisation_provenance=mapping_in(summary, "stabilisation_provenance"),
+            peclet=mapping_in(summary, "peclet"),
+            warm_start=mapping_in(summary, "warm_start"),
+            wall_distance=mapping_in(summary, "wall_distance"),
+        )
 
     def key(self, inputs: StageInputs) -> SolutionArtefact:
         """Return the artefact key this case will produce, without solving it."""

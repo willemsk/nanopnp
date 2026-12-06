@@ -38,7 +38,7 @@ from nanopnp.io.case import (
     Density,
     UnsupportedCaseSection,
 )
-from nanopnp.io.manifest import picked
+from nanopnp.io.manifest import ManifestRecord, picked
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
@@ -47,7 +47,6 @@ from nanopnp.structure.protonated import ProtonationTable
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.artefact import StageInputs
-    from nanopnp.io.manifest import ManifestRecord
 
 logger = logging.getLogger(__name__)
 
@@ -120,7 +119,6 @@ _RECORDED: tuple[str, ...] = (
     "hydrogens",
     "payload_digest",
 )
-"""The summary entries the manifest records of a density."""
 
 
 class DensityStage:
@@ -138,7 +136,7 @@ class DensityStage:
 
     def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
         """Return the density's grid, radii and digest the manifest records."""
-        return {"density": picked(inputs.require(self.name).summary, _RECORDED)}
+        return ManifestRecord(density=picked(inputs.require(self.name).summary, _RECORDED))
 
     def key(self, inputs: StageInputs) -> DensityArtefact:
         """Return the artefact key from the block, the radius set and stage 1's hash."""

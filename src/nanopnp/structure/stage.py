@@ -20,7 +20,7 @@ from nanopnp.core.stages import (
 )
 from nanopnp.io.artefact import StructureArtefact
 from nanopnp.io.case import UnsupportedCaseSection
-from nanopnp.io.manifest import picked
+from nanopnp.io.manifest import ManifestRecord, picked
 from nanopnp.io.resolved import ResolvedStructure, parse_chains
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.structure.axis import (
@@ -65,7 +65,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
     from nanopnp.io.artefact import StageInputs
-    from nanopnp.io.manifest import ManifestRecord
 
 logger = logging.getLogger(__name__)
 
@@ -382,7 +381,6 @@ _RECORDED: tuple[str, ...] = (
     "drift_deg",
     "payload_digest",
 )
-"""The summary entries the manifest records of a structure."""
 
 
 class StructureStage:
@@ -400,7 +398,7 @@ class StructureStage:
 
     def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
         """Return the structure's checks and digest the manifest records."""
-        return {"structure": picked(inputs.require(self.name).summary, _RECORDED)}
+        return ManifestRecord(structure=picked(inputs.require(self.name).summary, _RECORDED))
 
     def key(self, inputs: StageInputs) -> StructureArtefact:
         """Return the artefact key, from the block and its files' digests, without reading them."""

@@ -19,6 +19,7 @@ from nanopnp.core.stages import (
 from nanopnp.geometry.region import PAYLOAD_NAME, read_region
 from nanopnp.io.artefact import MESH_ARTEFACT_SCHEMA, MeshArtefact
 from nanopnp.io.defaults import ContributedDeviation
+from nanopnp.io.manifest import ManifestRecord
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.mesh.adapter import write_msh41
 from nanopnp.mesh.generate import generate, idealised_recipe, sizing_parameters
@@ -33,7 +34,6 @@ from nanopnp.mesh.sizing import case_debye_record, case_sizes, resolve_wall_size
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.artefact import Artefact, StageInputs
-    from nanopnp.io.manifest import ManifestRecord
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.io.store import Store
 
@@ -74,7 +74,7 @@ class MeshStage:
             # A stored generated mesh keeps the sizing it was made with; this run's own Debye
             # length sits beside it, so neither is read for the other.
             record["run_debye"] = run_debye_record(resolved)
-        return {"mesh": record}
+        return ManifestRecord(mesh=record)
 
     def deviations(self, inputs: StageInputs) -> tuple[ContributedDeviation, ...]:
         """Return the departures a supplied mesh contributes, from its artefact's materials."""
