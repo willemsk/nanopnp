@@ -26,8 +26,6 @@ generated:
 verified:
 - by: process:tests/tier1/test_paper_comparison.py::test_bc8_the_papers_and_the_measured_columns_read_in_si_and_our_sign
   at: '2026-12-06T00:00:00Z'
-- by: process:tests/tier1/test_paper_comparison.py::test_bc8_a_band_holds_its_edge_and_none_lies_beyond_the_last
-  at: '2026-12-06T00:00:00Z'
 ---
 
 ## The first comparison with the paper, ClyA-AS at 27 points (WP7.17)
