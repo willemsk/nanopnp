@@ -1,13 +1,34 @@
 # WP8.02 — The alternative, measured
 
-**Status: draft, not planned yet.** Drafted 6 December 2026 by Fable 5.2 at high effort, a helper of `/np-carry`,
-grounded at `1e815ec` (`main` after WP8.01's merge, pull request 747). Two decisions wait on the author (D1, D8);
-the In brief follows his answers, and the details and work items below are drafted for the recommended ones.
-Inherits the Phase 8 plan's entry and marks, WP8.01's kept measures and protocols, RUL-P8.2-12 and REV-8.01-2.
+**Status: planned, not started.** Planned 6 December 2026 under `/np-carry`: drafted by Fable 5.2 at high effort,
+grounded at `1e815ec` (`main` after WP8.01's merge, pull request 747), and finished by Opus 5.5 at high, which
+recorded the author's rulings (RUL-8.02-1, RUL-8.02-2). Inherits the Phase 8 plan's entry and marks, WP8.01's kept
+measures and protocols, RUL-P8.2-12 and REV-8.01-2.
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
 identifiers here are pointers. The marks' numbers are that plan's and their protocols
 [WP8.01's](wp8.01-the-kits-trial.md): this plan changes none.
+
+## In brief
+
+**What changes.** Nothing a user runs. The trial's field map missed one mark: its zoom is not smooth, because the
+chart library redraws the whole map at each step. This package brings the trial's screen back and draws the same
+map two more ways, with vtk.js, a graphics library made for science, and with a drawing of the project's own. The
+trial's scripts measure both, here and on a rented graphics card, beside the chart library's three ways as the
+control. You get a report with the numbers, pictures of the map drawn each way in both themes, and a private page
+where you try it. Then you choose what draws the maps of the rebuilt workbench, and what becomes of the 3D route
+whose axis numbers missed. The screen is deleted after.
+
+**Cost.** One carried session, 3.5 to 5.5 agent hours and 4 to 6 touches (the trial took 5.1 hours and 8). About
+65 minutes of machine time to solve the pore again and 40 for the measured runs; three hundredths of a Colab compute
+unit for the graphics-card run.
+
+**What could go wrong.** The graphics library may stutter without a graphics card: the container's numbers beside
+the card's show it. Our own drawing blurs while you zoom and sharpens a moment after: the report gives that delay.
+The pore's solve may stop at a check: the simpler model is then used, and the report says so. The page may outgrow
+its host: you then judge from the numbers and the pictures.
+
+**Your call.** Approve this plan by merging it? *Recommendation:* yes; it follows both of your answers.
 
 ## Execution brief
 
@@ -21,20 +42,20 @@ author, who rules WB-57 and K4's route (REV-8.01-2); the screen leaves the tree 
 under the git folder is not on this machine.
 
 **Pointers.** QR-16, QR-13, CON-07, CON-09, VER-78; RUL-P8.2-9 to RUL-P8.2-13, RUL-P8.1-5, RUL-P8.1-8,
-RUL-P7.1-8; REV-8.01-1, REV-8.01-2; the design document's WB-57.
+RUL-P7.1-8; RUL-8.02-1, RUL-8.02-2; REV-8.01-1, REV-8.01-2; the design document's WB-57.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| **D1 The alternatives** | *Drafted, the author's.* Both: vtk.js as the route `vtk` and a canvas of the project's own as the route `canvas`, beside Plotly's three, which are measured again on the same tree as the control | RUL-P8.2-12 names "vtk.js or a canvas of the project's own". The author ranks a solid upstream first (RUL-P8.2-10), and the phase bars a design that needs a graphics card: only both numbers weigh the two. **To be ruled** |
+| **D1 The alternatives** | Both: vtk.js as the route `vtk` and a canvas of the project's own as the route `canvas`, beside Plotly's three, which are measured again on the same tree as the control | RUL-P8.2-12 names "vtk.js or a canvas of the project's own"; only both numbers weigh a solid upstream (RUL-P8.2-10) against the phase's bar on a design that needs a graphics card. Ruled by the author (RUL-8.02-1) |
 | **D2 What a new route draws** | The corner triangles themselves, one triangle a cell, the value interpolated linearly inside each and then coloured; the four layers, the cut's line, the probes and the crosshair. No raster | C1's map is of triangles; K4's fix asks whether the new renderer draws them (REV-8.01-2). Decided by the plan |
 | **D3 Words and numbers** | On a new route every word and number of the map is the page's text: tick numbers, axis titles and the colour bar's labels are HTML elements the plugin places around the drawing; lines and marks are SVG. vtk.js's own axes and scalar bar are not used. A tick labels the scale; the colour bar's ends are the server's `min` and `max` | 1.4.5, K4's miss; K2 measures HTML text and not SVG text; QR-13, K8. Decided by the plan |
 | **D4 The canvas route's frames** | A 2D context, no WebGL. A step of a drag or a wheel draws one cached bitmap of the layers, moved and scaled; the crisp bitmap is drawn again 120 ms after the gesture rests, in a worker, or on the main thread where no worker starts. The report gives the crisp draw's time beside the frames | A raster of the cache's size takes about 60 ms, over a frame; Plotly's miss was a redraw inside a step. Decided by the plan |
 | **D5 The vtk route's frames** | Each step renders the scene again through WebGL: the four layers are vtk.js's actors, seen in parallel projection. No cached bitmap, and vtk.js's interactor takes no event | The number is then vtk.js's own. Decided by the plan |
 | **D6 Gestures** | One handler for both new routes: a drag pans from its first move, with no threshold; a wheel step zooms about the pointer; `probe().range` is the range of the last frame painted. Keys and commands stay | C2 counts a step that leaves the range unchanged; no click acts on the map. Decided by the plan |
 | **D7 The measures** | WP8.01's protocols and lines, unchanged. C1 and C2 on all five routes, in the container and on the T4; every other mark of `kit.sh` once for each new route; the walk again over each criterion whose evidence names the map, on each new route. A fault of the trial's own code is fixed and measured again; a library's gap is closed by its options or left as measured | RUL-P8.2-12: "measured by WP8.01's scripts"; RUL-P8.1-8; RUL-P8.2-9. Decided by the plan |
-| **D8 How the author judges** | *Drafted, the author's.* The report's numbers, renders of the map on each route in both themes, and a page to try: the static build, published privately, its frozen files named within the host's limits | Smoothness is the mark that missed, and no picture shows it; RUL-8.01-2 gave WP8.01 such a page; REV-8.01-1. **To be ruled** |
+| **D8 How the author judges** | The report's numbers, renders of the map on each route in both themes, and a page to try: the static build, published privately, its frozen files named within the host's limits | Smoothness is the mark that missed, and no picture shows it; RUL-8.01-2 gave WP8.01 such a page; REV-8.01-1. Ruled by the author (RUL-8.02-2) |
 | **D9 The ruling, then the removal** | At the ship, after the review, one round goes to the author: which renderer draws (r, z) maps from the rebuild, what becomes of K4's `mesh3d` route, and Plotly's reach. Its rulings amend WB-57 where it stands, in their commit; then `spikes/wp8.02/` is removed and its last commit named | The phase's criteria 2 and 4; RUL-P8.2-11; WP8.01's D11: the review reads the code and the numbers first. Decided by the plan |
 | **D10 Lanes** | Serial | Serial 255 min; lanes A (`canvas`) and B (`vtk`) 238 min: 17 saved, under RUL-p722-2's 30. Ruled by the author (RUL-p722-1) and decided by the plan |
 
@@ -229,7 +250,7 @@ and built size by route; what none of it shows. The renders are the state *map a
 
 **Item 10.** The round's previews carry the report's numbers. Its rulings join
 `specification/history/wp8.02-the-alternative-measured.md` and its `.holds.yaml`; RUL-P8.2-12's hold loses its
-`open:`; REV-8.01-2 and REV-8.01-1 read `fixed`.
+`open:`, and RUL-8.02-1's and RUL-8.02-2's read `spent`; REV-8.01-2 and REV-8.01-1 read `fixed`.
 
 ### Work items
 
@@ -266,9 +287,10 @@ gate passes unchanged. `uv run just docs` passes with the report.
 ### Out of scope
 
 - The rebuild's map and its settings' place (REV-273's points 5 and 6): the tree of results' design round.
-- A measure on the author's machine (REV-258), and a person's pass with a screen reader.
+- A measure on the author's machine: the performance package (REV-258). A person's pass with a screen reader: a
+  later package may ask one (RUL-P8.2-14).
 - Every other package of Phase 8: the next `/np-plan amend 8`.
 
 ### Open questions
 
-D1 and D8, put to the author with this draft.
+None: D1 and D8 are ruled (RUL-8.02-1, RUL-8.02-2).
