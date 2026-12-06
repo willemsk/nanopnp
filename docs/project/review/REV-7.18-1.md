@@ -4,7 +4,7 @@ title: A map's, a cut's and a plot's labels, and the Analysis suite's lists, kee
 area: interface
 severity: low
 status: deferred
-ruling: 'deferred by WP7.18''s plan (D7) to Phase 8''s rebuild of the results side; RUL-7.05-4 asks that every run, map and formula of a physics model carry its names, and WP7.18 delivers the formulas'
+ruling: 'deferred by WP7.18''s plan (D7) to Phase 8''s rebuild of the results side; RUL-7.05-4 asks that every run, map and formula of a physics model carry its names, and WP7.18 delivers the formulas; RUL-P8.3-4: WP8.12, the tree of results'
 ---
 
 # REV-7.18-1: A map's, a cut's and a plot's labels, and the Analysis suite's lists, keep the library's names of the fields
@@ -22,3 +22,5 @@ those names. RUL-7.05-4 has "every run, map and formula of that model" carry the
 **Deferred** to Phase 8's rebuild of the results side, whose tree draws every map and cut through the definitions
 (RUL-P7.1-1); its plan labels a field by `RunData.names()` and decides how a pair of runs is labelled under
 RUL-7.18-2's first-run rule.
+
+**Placed** (RUL-P8.3-4, 6 December 2026): WP8.12, the tree of results.

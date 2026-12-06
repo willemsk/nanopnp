@@ -75,7 +75,9 @@ pointing at the Nanoscale paper and the software DOI (CON-14).
 
 Decision (§8.2.12 M3; §8.2.30 AF4; RUL-P8.2-10): a browser workbench on FastAPI, distributed as the
 `gui` extra (§8.2.17 S17). Its front end is NiceGUI in `gui/web/` until Phase 8 rebuilds it, and from
-that rebuild the project's own thin platform of the NOTE on the front end rebuilt. A background solver
+that rebuild the project's own thin platform of the NOTE on the front end rebuilt. From the merge of
+the rebuilt frame, `nanopnp gui` opens the rebuilt workbench and `nanopnp gui --classic` today's, until
+the package that removes today's shell (RUL-P8.3-1). A background solver
 process communicates over a queue, so the interface stays responsive and shows live convergence.
 
 | Alternative | Assessment |
@@ -90,7 +92,11 @@ process communicates over a queue, so the interface stays responsive and shows l
 NOTE (packaging). The workbench SHALL be distributed as the package with its `gui` extra, installed
 by one documented `uv` command, with no bundle (§8.2.17 S12). Its front end SHALL ship prebuilt inside
 the wheel, so no user builds it (CON-07), and the shipped renderer SHALL stay an unmodified, separate
-file (CON-09). The server's self-test, `nanopnp gui --selftest`, SHALL exercise once each, failing
+file (CON-09). The rebuilt front end's built files SHALL NOT be committed: the repository holds their
+sources, CI builds them into the wheel that each release attaches, and the documented install of the
+workbench names a release's wheel. An install from the source tree holds the rebuilt workbench only
+where Node has built it, and without its built files `nanopnp gui` SHALL say that the front end is not
+built and name the command that builds it (RUL-P8.3-3). The server's self-test, `nanopnp gui --selftest`, SHALL exercise once each, failing
 naming the payload: NGSolve and Netgen meshing a square, and a server child serving the shipped
 renderer, compared by its bytes; MDAnalysis and gemmi reading a structure, scikit-image's contour
 extraction and Shapely's polygon checks through GEOS, and Gmsh where its extra is installed; PDB2PQR
@@ -140,8 +146,9 @@ and command registry (`@lumino/widgets`, `@lumino/commands`, BSD-3) for the work
 and a plugin loader, a state for each browser tab and the workspace's glue, which the project writes and
 keeps. The author chose it for about five years of upkeep by sessions, ranking a solid upstream first
 among the candidates that met CON-09, CON-07, the design document and QR-16
-([the kit's report](../../docs/design/spike/kit-report.md)). The trial of §8.1's Phase 8 gate confirms it before
-the rebuild starts; on a miss the author rules again (RUL-P8.2-12).
+([the kit's report](../../docs/design/spike/kit-report.md)). The trial of §8.1's Phase 8 gate confirmed it on
+5 December 2026: fifteen of its seventeen marks passed, and on the two misses, both of the chart library,
+the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
 
 - **Plugins.** The shell SHALL draw no view of its own. A view, a renderer or a suite is a plugin: one
   installable Python package that carries its Python side, registered through the one registrar of §5.5,
@@ -151,7 +158,10 @@ the rebuild starts; on a miss the author rules again (RUL-P8.2-12).
   is handed a panel and one interface, for data, commands, the selection and the theme, and MAY be
   written with any framework or none. The interface SHALL carry a version, and a plugin that fails to
   load, throws when it starts or was written for another version SHALL be refused and named while the
-  others load. Publishing the interface to third parties is not built before the author asks.
+  others load. From v0.9 the interface is documented for others, in the guide, with a working example
+  plugin that the gate builds apart and loads; it MAY change until v1.0, each break listed with its
+  migration in `CHANGELOG.md` (§8.2.6 F4; RUL-P8.3-6). Keeping a version of it stable is not built
+  before the author asks.
 - **Renderers.** Plotly draws every plot of y against x, vtk.js through WebGL every (r, z) view and every 3D
   view (WB-57; RUL-8.02-3), Mol* the molecule; each lives inside a plugin, at a pinned release. The dock
   keeps a view's picture through a move, a split and a hidden tab, which the trial's probes test on Mol*

@@ -1,9 +1,9 @@
-RUL-P8.1-1: 'the Phase 8 plan; open: /np-plan amend 8, for every package but the trial'
+RUL-P8.1-1: spent
 RUL-P8.1-2: '§8.1''s Phase 8 row; docs/plans/current.md''s streams'
-RUL-P8.1-3: '§8.1''s Phase 8 row; REV-287; open: WP8.01, the kit''s trial'
+RUL-P8.1-3: '§8.1''s Phase 8 row; REV-287'
 RUL-P8.1-4: 'docs/design/trial/report.md; .claude/scripts/gui/'
-RUL-P8.1-5: '§8.1''s Phase 8 gate; REV-284; REV-258; open: WP8.01, the kit''s trial'
+RUL-P8.1-5: '§8.1''s Phase 8 gate; REV-284; REV-258; open: WP8.15, the card''s measure, its line RUL-P8.3-7''s'
 RUL-P8.1-6: '§8.1''s Phase 8 gate; REV-287; Appendix A''s QR-16 row; .claude/scripts/gui/kit.sh'
 RUL-P8.1-7: superseded by RUL-P8.2-12
-RUL-P8.1-8: '§8.1''s Phase 8 gate; the Phase 8 plan''s pass marks, as RUL-P8.2-13 amends them; open: WP8.01, the kit''s trial'
+RUL-P8.1-8: '§8.1''s Phase 8 gate; the trial''s marks, docs/design/trial/marks.md, as RUL-P8.2-13 amends them'
 RUL-P8.1-9: '§8.1''s Phase 8 estimate; §8.3'
