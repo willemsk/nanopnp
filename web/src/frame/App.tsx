@@ -3,6 +3,7 @@
 // no view of its own.
 
 import { type CSSProperties, useRef } from "react";
+import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import { ActivityBar } from "./ActivityBar";
 import { BottomPanel } from "./BottomPanel";
 import { Dialogs } from "./Dialogs";
@@ -82,27 +83,79 @@ function Separator({
   );
 }
 
+/** Layout `c`'s one side bar: the project tree or the properties, one at a time. */
+function SideBar() {
+  const { side } = useFrame();
+  return (
+    <div className="np-SideBar" data-region="side">
+      <Tabs
+        className="np-SideTabs"
+        selectedKey={side}
+        onSelectionChange={(key) => store.set({ side: key === "properties" ? "properties" : "project" })}
+      >
+        <TabList aria-label="Side bar" className="np-TabList">
+          <Tab id="project" className="np-Tab">
+            Project
+          </Tab>
+          <Tab id="properties" className="np-Tab">
+            Properties
+          </Tab>
+        </TabList>
+        <TabPanel id="project" className="np-SidePanel">
+          <Rail />
+        </TabPanel>
+        <TabPanel id="properties" className="np-SidePanel">
+          <Properties />
+        </TabPanel>
+      </Tabs>
+    </div>
+  );
+}
+
 export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => void }) {
-  const { frame } = useFrame();
+  const { frame, layout } = useFrame();
   const style = {
     "--np-rail": frame.rail_folded ? "0px" : `${frame.rail_px}px`,
     "--np-properties": `${frame.properties_px}px`,
     "--np-bottom": frame.bottom_folded ? "auto" : `${frame.bottom_px}px`,
   } as CSSProperties;
+  const views = (
+    <main
+      className="np-Views"
+      data-region="views"
+      aria-label="Views"
+      ref={(element) => void (element && onWorkspace(element))}
+    />
+  );
+  const rail = !frame.rail_folded && (
+    <>
+      {layout === "c" ? <SideBar /> : <Rail />}
+      <Separator
+        size="rail_px"
+        label={layout === "c" ? "Resize the side bar" : "Resize the project tree"}
+        vertical
+        sign={1}
+      />
+    </>
+  );
   return (
-    <div className="np-Frame" style={style} data-rail-folded={frame.rail_folded || undefined}>
+    <div className="np-Frame" style={style} data-layout={layout} data-rail-folded={frame.rail_folded || undefined}>
       <TitleBar />
       <ActivityBar />
-      {!frame.rail_folded && <Rail />}
-      {!frame.rail_folded && <Separator size="rail_px" label="Resize the project tree" vertical sign={1} />}
-      <main
-        className="np-Views"
-        data-region="views"
-        aria-label="Views"
-        ref={(element) => void (element && onWorkspace(element))}
-      />
-      <Separator size="properties_px" label="Resize the properties" vertical sign={-1} />
-      <Properties />
+      {rail}
+      {layout === "a" && (
+        <>
+          <Properties />
+          <Separator size="properties_px" label="Resize the properties" vertical sign={1} />
+        </>
+      )}
+      {views}
+      {layout === "b" && (
+        <>
+          <Separator size="properties_px" label="Resize the properties" vertical sign={-1} />
+          <Properties />
+        </>
+      )}
       {!frame.bottom_folded && (
         <Separator size="bottom_px" label="Resize the bottom panel" vertical={false} sign={-1} />
       )}

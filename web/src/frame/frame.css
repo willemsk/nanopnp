@@ -61,6 +61,34 @@ code {
   grid-template-columns: 76px 0 0 minmax(0, 1fr) 4px var(--np-properties);
 }
 
+/* Layout a: the tree, the properties and the views side by side. */
+.np-Frame[data-layout="a"] {
+  grid-template-columns: 76px var(--np-rail) 4px var(--np-properties) 4px minmax(0, 1fr);
+  grid-template-areas:
+    "title title title title title title"
+    "suites rail rsep properties psep views"
+    "suites bsep bsep bsep bsep bsep"
+    "suites bottom bottom bottom bottom bottom";
+}
+
+.np-Frame[data-layout="a"][data-rail-folded] {
+  grid-template-columns: 76px 0 0 var(--np-properties) 4px minmax(0, 1fr);
+}
+
+/* Layout c: one side bar, the tree or the properties, beside the views. */
+.np-Frame[data-layout="c"] {
+  grid-template-columns: 76px var(--np-rail) 4px minmax(0, 1fr);
+  grid-template-areas:
+    "title title title title"
+    "suites rail rsep views"
+    "suites bsep bsep bsep"
+    "suites bottom bottom bottom";
+}
+
+.np-Frame[data-layout="c"][data-rail-folded] {
+  grid-template-columns: 76px 0 0 minmax(0, 1fr);
+}
+
 .np-TitleBar {
   grid-area: title;
   display: flex;
@@ -403,8 +431,15 @@ code {
 .np-Text {
   display: flex;
   align-items: center;
-  gap: var(--unit-gap);
+  gap: var(--gap);
   flex: 1;
+  min-width: 0;
+}
+
+.np-Number > .np-Input,
+.np-Text > .np-Input {
+  flex: 1;
+  width: auto;
 }
 
 .np-Unit {
@@ -634,4 +669,53 @@ code {
 
 .np-Glossary dd {
   margin: 0 0 0 12px;
+}
+
+/* Layout c's side bar. */
+.np-SideBar {
+  grid-area: rail;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+}
+
+.np-SideTabs {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.np-SidePanel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.np-SidePanel > .np-Rail,
+.np-SidePanel > .np-Properties {
+  flex: 1;
+}
+
+/* A suite's tool: its title above its form's sections, so that a section is not read as a second tool. */
+.np-ToolHead {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin: 14px 12px 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+/* A dialog's path field: its label above the field, as the form's labels are. */
+.np-Ask .np-Text {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.np-Ask .np-Text > .np-Input {
+  flex: none;
 }
