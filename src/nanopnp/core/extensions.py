@@ -47,7 +47,7 @@ class Registration:
     kind
         The door it came through: ``model``, ``correction_model``, ``steric_model``,
         ``stabilisation``, ``solver``, ``mesher``, ``output``, ``pore_shape``,
-        ``charge_form`` or ``stage``.
+        ``charge_form``, ``stage`` or ``workbench_plugin``.
     digest
         The sha256 of the code handed over, so that an edited extension keys another result.
     """

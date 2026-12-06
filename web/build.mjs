@@ -71,8 +71,7 @@ for (const name of plugins) {
 }
 
 copyFileSync(join(root, "docs", "design", "tokens.css"), join(out, "tokens.css"));
-const interfaceFile = join(web, "src", "workbench-api.d.ts");
-if (existsSync(interfaceFile)) copyFileSync(interfaceFile, join(out, "workbench-api.d.ts"));
+copyFileSync(join(web, "src", "workbench-api.d.ts"), join(out, "workbench-api.d.ts"));
 mkdirSync(join(out, "licences"), { recursive: true });
 for (const text of new Set(packages.map((p) => p.text))) copyFileSync(join(web, "licences", text), join(out, "licences", text));
 writeFileSync(join(out, "licences", "packages.json"), `${JSON.stringify(packages, null, 2)}\n`);

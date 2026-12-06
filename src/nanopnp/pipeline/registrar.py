@@ -6,12 +6,14 @@ import functools
 import hashlib
 import inspect
 from collections.abc import Callable, Iterable, Mapping
+from pathlib import Path
 from typing import ClassVar
 
 from nanopnp.charge.fields import CHARGE_FORMS, Form, FormBuilder
 from nanopnp.core import extensions
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import Canonicalisable, CanonicalisationError, canonical
+from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin
 from nanopnp.core.stages import descriptions, walk_order
 from nanopnp.geometry.shapes import PORE_SHAPES, Drawing, Outline, PoreShape
 from nanopnp.io.case import Pore
@@ -342,3 +344,51 @@ class Registrar:
             ),
         )
         self._record("output", name, digest)
+
+    def workbench_plugin(
+        self,
+        name: str,
+        folder: Path,
+        *,
+        api: int,
+        module: str = "index.js",
+        styles: Iterable[str] = (),
+        reads: Mapping[str, Handler] | None = None,
+        writes: Mapping[str, Handler] | None = None,
+    ) -> None:
+        """Register a plugin of the workbench: its front end's folder and its Python side.
+
+        Parameters
+        ----------
+        name
+            The plugin's name, ``[a-z][a-z0-9-]*``; its front end's ``Plugin.name``.
+        folder
+            The folder of its built front end, served as it is; nothing is read at registration.
+        api
+            The plugin interface version its front end is written for, ``WorkbenchApi.version``.
+        module, styles
+            Its ES module and its style sheets, relative to ``folder``.
+        reads, writes
+            Functions by name, each called as ``handler(context, **parameters)`` with a
+            ``nanopnp.gui.workbench.interface.Context``; a write names what it changed by
+            ``context.changed(topic)``.
+        """
+        self._open("workbench_plugin")
+        reads = dict(reads or {})
+        writes = dict(writes or {})
+        digest = handed_digest(
+            *(reads[each] for each in sorted(reads)), *(writes[each] for each in sorted(writes))
+        )
+        plugin = WorkbenchPlugin(
+            name=name,
+            package=self.package,
+            version=self.version,
+            folder=Path(folder),
+            api=api,
+            module=module,
+            styles=tuple(styles),
+            reads=reads,
+            writes=writes,
+        )
+        WORKBENCH_PLUGINS.register(name, plugin)
+        self._record("workbench_plugin", name, digest)

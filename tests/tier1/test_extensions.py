@@ -25,7 +25,7 @@ from nanopnp import Case, Session
 from nanopnp.api import reproduce as reproduce_module
 from nanopnp.api.reproduce import EnvironmentDrift, ReproductionError, check_extensions
 from nanopnp.charge import fields
-from nanopnp.core import extensions
+from nanopnp.core import extensions, plugins
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, classify
 from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
 from nanopnp.core.paths import available_corrections
@@ -321,6 +321,31 @@ def _declared() -> Registrar:
     registrar = Registrar(PACKAGE, VERSION, "e = nanopnp_test_ext:register")
     registrar.written_for(Registrar.API_VERSION)
     return registrar
+
+
+def _summary(context: object) -> object:
+    return {"studies": []}
+
+
+def _rename(context: object, name: str) -> object:
+    return name
+
+
+def test_fr40_a_workbench_plugin_is_recorded_keyed_by_its_handlers(
+    isolated: ExtensionState, tmp_path: Path
+) -> None:
+    with plugins.WORKBENCH_PLUGINS.scoped():
+        _declared().workbench_plugin(
+            "probe", tmp_path, api=0, reads={"summary": _summary}, writes={"rename": _rename}
+        )
+        (plugin,) = plugins.WORKBENCH_PLUGINS.items()
+        with pytest.raises(InvalidValueError, match="lower-case"):
+            _declared().workbench_plugin("Probe", tmp_path, api=0)
+    assert plugin[1].package == PACKAGE and plugin[1].folder == tmp_path
+    assert set(plugin[1].reads) == {"summary"} and set(plugin[1].writes) == {"rename"}
+    (made,) = isolated.registrations()
+    assert (made.kind, made.name) == ("workbench_plugin", "probe")
+    assert made.digest == handed_digest(_summary, _rename)
 
 
 def test_fr40_a_variant_appends_its_terms_to_a_coupled_model(isolated: ExtensionState) -> None:
