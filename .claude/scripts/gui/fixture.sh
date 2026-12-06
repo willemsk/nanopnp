@@ -7,8 +7,8 @@
 #
 # Solving `trial` takes about 36 minutes, so where the fixture holds no store, the script first fetches the
 # archive its inputs name, trial-fixture-<key>.tar.gz, from the repository's draft release "trial fixtures"
-# with gh. It checks the download against the SHA-256 digest GitHub records for the asset, then unpacks the
-# store and the prepared structure. <key> hashes the two case files, the PDB file and prepare.py. The walk then
+# (RUL-p762-1) with gh. It checks the download against the SHA-256 digest GitHub records for the asset, then
+# unpacks the store and the prepared structure. <key> hashes the two case files, the PDB file and prepare.py. The walk then
 # reads each stage from the store, as any run does: a stage whose key the program has since moved is solved
 # again, and one whose key holds is read, whichever version made it. With no archive, no gh or no login, it
 # solves. A fixture that holds a store already is never fetched over; --solve never fetches.
