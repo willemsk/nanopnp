@@ -302,9 +302,11 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
   > [REV-7.17-1](../../project/review/REV-7.17-1.md), and the 27 rows stand (RUL-7.17-2). The record and the figure are
   > `docs/project/paper-comparison.json` and `.svg`; `paper table --markdown` writes its tables.
 - [x] 3. Compaction checkpoint. **Executor:** main
-- [ ] 4. REV-7.12-1: `src/nanopnp/validation/mms.py`, `tests/tier2/test_mms.py` and VER-99's NOTE, as
+- [x] 4. REV-7.12-1: `src/nanopnp/validation/mms.py`, `tests/tier2/test_mms.py` and VER-99's NOTE, as
   *Implementation details* says; the item's file `fixed` (D9); done when `tests/tier2/test_mms.py` passes.
   **Executor:** main
+  > **Outcome — as planned.** `tests/tier2/test_mms.py`: 9 passed in 54 s. The bulk above the range is 6 M on the
+  > corrected solution; the test file keeps a `_corrected(model)` builder for it.
 - [ ] 5. REV-7.18-3: `tests/tier1/test_names.py` and VER-93 (c), as *Implementation details* says; the item's
   file `fixed`, saying why VER-47's test stays (D9); done when `tests/tier1/test_names.py` passes.
   **Executor:** main
