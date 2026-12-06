@@ -505,7 +505,7 @@ shutting down, so a handler tested the result for `None` before it used it. From
 `warn_unreachable` a `None` test of the result fails as unreachable code, which is how the move to 4.1.0 showed it
 (WP7.01): such a test is deleted, not kept as a guard.
 
-### The rebuilt front end's kit, as its trial measured it **[verified][^wp801-report]** {#the-rebuilt-front-ends-kit-as-its-trial-measured-it}
+### The rebuilt front end's kit, as its trial measured it **[verified][^wp801-report][^wp802-report]** {#the-rebuilt-front-ends-kit-as-its-trial-measured-it}
 
 WP8.01 built the hardest view once on the thin platform of RUL-P8.2-10 and measured it on 5 December 2026, in
 Chromium 158 by Playwright 1.63.0, in software in the sessions' container and on a Colab T4. Each package came from
@@ -529,6 +529,16 @@ What each library does that no option of its own changes:
   T4, while its pan held 30 ms on both. It takes a move under 8 px for a click (`MINDRAG`). It gives a plot its own
   emitter, so `plotly_relayout` reaches a handler registered by `gd.on` and never one added by `addEventListener`.
   On `mesh3d` its gl3d scene draws the tick numbers into the canvas, which fails WCAG 1.4.5.
+- **vtk.js 38.2.2** (`@kitware/vtk.js`, BSD-3-Clause) draws the trial's field map through WebGL and adds 0.87 MB to the
+  `fields` plugin (4.88 to 5.75 MB). WP8.02 measured it beside a 2D canvas of the project's own and Plotly's
+  `heatmap`, `contour` and `mesh3d` routes on one tree (`c3103a8`). In the container, with no card, an unchanged zoom
+  step took 30.3 ms on `canvas`, 63.9 ms on `vtk`, 29.7 ms on `heatmap` and 30.7 ms on `contour` (C2's line is 33 ms,
+  so `heatmap` and `contour` missed on a step that changed nothing), and 266.5 ms on `mesh3d`. On a Colab T4 the drag
+  took 29.6 ms on `canvas` and `vtk` and the zoom 47 ms on both, against 172 to 447 ms for Plotly's and 140 ms for
+  `mesh3d`; no route met C2's zoom line there, and 47 ms may be a wheel step's floor. The walk of the criteria
+  passes 29 and finds 1 not applicable on each new route, WCAG 1.4.5 among them, because the trial's furniture is HTML text
+  and vtk.js, used with no axes or scalar-bar actor, draws no word into its canvas. The author ruled vtk.js for every (r, z) view and the 3D views, Plotly for every plot
+  of y against x (RUL-8.02-3).
 - **Lumino 2.11.0** makes a tab current on `pointerdown`, and its document order puts a later group's panel before its
   tab bar. Both were repaired through its own renderers and layout, with no file changed.
 - **Mol* 5.13.1**'s viewport buttons show no focus indicator, and `Viewer.create` has no option to drop the empty
@@ -548,4 +558,5 @@ What each library does that no option of its own changes:
 [^wp508-plan]: `docs/plans/phase-5/wp5.08-the-frame-and-the-project-folder.md`, items 8 to 10 (the frame, its render findings and Outcome notes).
 [^wp515-plan]: `docs/plans/phase-5/wp5.15-the-frame-on-quasars-components.md`, items 4 and 14 (Quasar's colour variables, the render findings, and NiceGUI 3.18's `templates/index.html`).
 [^wp522-round]: `docs/design/reviews/2026-11-21-tree.md` and the boards `docs/design/concepts/tree/draw.js` (21 November 2026); NiceGUI 3.18.0's `elements/plotly/dist/index.js` and `elements/echart/package-lock.json`; the render check of `tree-6186208` and `tree-r2`.
+[^wp802-report]: `docs/design/trial/map-report.md` and `docs/design/trial/map-criteria.md` (6 December 2026, WP8.02); the trial's code in `spikes/wp8.02/`, last committed at `093fcad4`; RUL-8.02-3.
 [^wp801-report]: `docs/design/trial/report.md` and `docs/design/trial/criteria.md` (5 December 2026, WP8.01); the review's finding 1 in `docs/code_reviews/wp8.01.md` (Plotly's emitter); the trial's locks, `spikes/wp8.01/*/package-lock.json`, in the last commit that held them, which the report names.
