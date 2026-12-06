@@ -90,6 +90,7 @@ _MODULE = "nanopnp.validation.paper"
 
 # The atom line of the paper's frames, read by whitespace as `charge/pqr.py:_fields` reads it:
 # record, serial, atom, residue, chain, residue number. The chain is one character.
+_DIRECTORY = re.compile(r"(?:[A-Za-z]:)?[/\\](?:[^\s/\\'\"]+[/\\])+(?=[^\s/\\'\"]+)")
 _ATOM = re.compile(r"^(?:ATOM|HETATM)\s*\d+\s+\S+\s+\S+\s+(\S)\s+(-?\d+)[A-Za-z]?\s")
 
 
@@ -352,6 +353,12 @@ def _solved(rows: Iterable[Mapping[str, object]]) -> dict[Key, Mapping[str, obje
     return {_point(row): row for row in rows}
 
 
+def _error(member: Mapping[str, object]) -> object:
+    # A refusal names the files of the machine that ran it; the committed record keeps their names.
+    error = member.get("error")
+    return _DIRECTORY.sub("", error) if isinstance(error, str) else error
+
+
 def _quantities(row: Mapping[str, object]) -> Mapping[str, object]:
     return cast(Mapping[str, object], row.get("quantities") or {})
 
@@ -390,7 +397,7 @@ def compare(
         }
         rows.append(row)
         if member["status"] != "ok":
-            row["error"] = member.get("error")
+            row["error"] = _error(member)
             continue
         found = _quantities(member)
         paper = published[key]
@@ -457,7 +464,7 @@ def _generated(
 ) -> dict[str, object]:
     entry: dict[str, object] = {"status": member["status"]}
     if member["status"] != "ok":
-        entry["error"] = member.get("error")
+        entry["error"] = _error(member)
         return entry
     found = _quantities(member)
     quantities = {}
