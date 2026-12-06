@@ -76,9 +76,12 @@ class MapView {
         this.full = false;
         this.parts.clear();
         if (full) {
+          // A drag or a wheel moved the renderer's range alone: a full draw keeps it, where no key asked another.
+          if (!parts.has("move")) this.range = this.shown();
           if (this.drawing !== this.route) {
             this.renderer?.dispose();
             this.renderer = null;
+            this.drawing = null;
             this.renderer = create(this.route, this.element);
             this.drawing = this.route;
           }
@@ -95,10 +98,11 @@ class MapView {
       .catch((error) => console.error(`${this.ctx.id}: draw failed`, error));
   }
 
-  /** The range a pointer's drag or wheel left, so that the keys pan and zoom from it. On `mesh3d` a
-   *  gesture moves the camera and not the axes' ranges, and the keys keep the range they asked for. */
+  /** The range a pointer's drag or wheel left on the renderer shown, so that the keys, a full draw and
+   *  the next route start from it. On `mesh3d` a gesture moves the camera and not the axes' ranges,
+   *  and the keys keep the range they asked for. */
   shown(): Range {
-    const shown = this.route === "mesh3d" || this.drawing !== this.route ? null : this.renderer?.range();
+    const shown = this.drawing === "mesh3d" ? null : this.renderer?.range();
     return shown && Number.isFinite(shown.r[0]) ? { r: [...shown.r], z: [...shown.z] } : this.range;
   }
 
@@ -110,6 +114,7 @@ class MapView {
   dispose(): void {
     this.renderer?.dispose();
     this.renderer = null;
+    this.drawing = null;
   }
 
   look() {
