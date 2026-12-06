@@ -2,7 +2,7 @@
 // its inputs copied or linked (FR-32), into the project open or a new one; export, with or without the
 // store; and the quit's question. The server lists the folders: the page reads no disk of its own.
 
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   Button,
   Dialog,
@@ -17,6 +17,8 @@ import {
   TextField,
 } from "react-aria-components";
 import { server } from "../platform/server";
+import { plainEntry } from "./BottomPanel";
+import { RecentProject } from "./Recent";
 import { store, useFrame, type Dialog as Which } from "./store";
 
 interface Folders {
@@ -47,12 +49,23 @@ function Browse({
 }) {
   const [listed, setListed] = useState<Folders | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
+  // A path the listing chose shows its tail, the folder's or the case file's name, in the field.
+  const field = useRef<HTMLInputElement>(null);
+  const [chosenAt, setChosenAt] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the field scrolls once per choice, after it is drawn
+  useEffect(() => {
+    if (field.current) field.current.scrollLeft = field.current.scrollWidth;
+  }, [chosenAt]);
+  const choose = (next: string): void => {
+    setPath(next);
+    setChosenAt((n) => n + 1);
+  };
   const browse = (folder: string): void => {
     server
       .read<Folders>("frame", "folders", folder ? { path: folder } : {})
       .then((found) => {
         setListed(found);
-        setPath(found.path);
+        choose(found.path);
         setRefusal(null);
       })
       .catch((error: unknown) => setRefusal(message(error)));
@@ -64,7 +77,7 @@ function Browse({
     <div className="np-Browse">
       <TextField value={path} onChange={setPath} className="np-Text np-Stacked" autoFocus={autoFocus}>
         <Label className="np-Label">{label}</Label>
-        <Input className="np-Input" />
+        <Input className="np-Input" ref={field} />
       </TextField>
       {listed && (
         <ul className="np-Folders" aria-label={`In ${listed.path}`}>
@@ -82,13 +95,22 @@ function Browse({
               </Button>
             </li>
           ))}
-          {cases.map((name) => (
-            <li key={name}>
-              <Button className="np-Button np-Quiet" onPress={() => setPath(join(listed.path, name))}>
-                <span aria-hidden="true">≡</span> {name}
-              </Button>
-            </li>
-          ))}
+          {cases.map((name) => {
+            const chosen = path === join(listed.path, name);
+            return (
+              <li key={name}>
+                <Button
+                  className="np-Button np-Quiet"
+                  data-chosen={chosen || undefined}
+                  aria-current={chosen || undefined}
+                  onPress={() => choose(join(listed.path, name))}
+                >
+                  <span aria-hidden="true">≡</span> {name}
+                  {chosen && <span className="np-Muted"> chosen</span>}
+                </Button>
+              </li>
+            );
+          })}
           {listed.folders.length === 0 && cases.length === 0 && (
             <li className="np-Muted">{files ? "No folder or case file here." : "No folder here."}</li>
           )}
@@ -103,17 +125,20 @@ function Browse({
   );
 }
 
-/** A dialog's frame: its title, its body, the refusal of its action, and Cancel beside the action. */
+/** A dialog's frame: its title, its body, the refusal of its action, and Cancel beside the action; while the
+ * action cannot run, what it waits for. */
 function Ask({
   title,
   action,
   ready,
+  why,
   act,
   children,
 }: {
   title: string;
   action: string;
   ready: boolean;
+  why: string;
   act: () => Promise<unknown>;
   children: ReactNode;
 }) {
@@ -130,12 +155,18 @@ function Ask({
         </p>
       )}
       <div className="np-DialogActions">
+        {!ready && (
+          <p className="np-Muted np-Why" id="np-ask-why">
+            {why}
+          </p>
+        )}
         <Button className="np-Button" onPress={close}>
           Cancel
         </Button>
         <Button
           className="np-Button np-Primary"
           isDisabled={!ready}
+          aria-describedby={ready ? undefined : "np-ask-why"}
           onPress={() =>
             void act()
               .then(close)
@@ -154,18 +185,21 @@ function OpenProject() {
   const [path, setPath] = useState("");
   const recent = project?.recent ?? [];
   return (
-    <Ask title="Open project" action="Open" ready={path !== ""} act={() => store.write("open-project", { path })}>
+    <Ask
+      title="Open project"
+      action="Open"
+      ready={path !== ""}
+      why="Choose a project folder."
+      act={() => store.write("open-project", { path })}
+    >
       <h3 className="np-SubHead np-Flush">Recent projects</h3>
       {recent.length === 0 ? (
         <p className="np-Muted">None yet.</p>
       ) : (
-        <ul className="np-Folders np-RecentList">
+        <ul className="np-StartList">
           {recent.map((folder) => (
             <li key={folder}>
-              <Button className="np-Button np-Quiet np-RecentButton" onPress={() => setPath(folder)}>
-                <strong>{folder.split(/[\\/]/).pop()}</strong>
-                <span className="np-Muted np-Path">{folder}</span>
-              </Button>
+              <RecentProject path={folder} chosen={path === folder} onPress={() => setPath(folder)} />
             </li>
           ))}
         </ul>
@@ -183,8 +217,9 @@ function NewProject() {
   return (
     <Ask
       title="New project"
-      action="Create"
+      action="Create project"
       ready={name !== "" && folder !== ""}
+      why={name === "" ? "Name the project." : "Choose the folder to create it in."}
       act={() => store.write("new-project", { path, name })}
     >
       <TextField value={name} onChange={setName} className="np-Text np-Stacked" autoFocus>
@@ -230,8 +265,9 @@ function ImportCase() {
   return (
     <Ask
       title={into ? `Import a case into ${into}` : "New project from a case"}
-      action="Import"
+      action={into ? "Import" : "Create project"}
       ready={/\.ya?ml$/.test(path) && (into !== null || folder !== "")}
+      why={/\.ya?ml$/.test(path) ? "Choose the folder to create the project in." : "Choose a case file."}
       act={() =>
         into
           ? store.write("import-case", { path, link })
@@ -254,6 +290,7 @@ function Export() {
       title={`Export ${project?.name ?? "the project"}`}
       action="Export"
       ready={path !== ""}
+      why="Choose the folder to export to."
       act={() => store.write("export", { path, store: withStore })}
     >
       <p className="np-Muted">
@@ -280,14 +317,17 @@ function Quit() {
         Quit the workbench?
       </Heading>
       <p>
-        The workbench stops, and its page with it.
-        {running.length > 0 && ` Running now, and stopped with it: ${running.join(", ")}.`}
+        The workbench's server stops, and this page stops answering.
+        {running.length > 0 && ` These stop before they finish: ${running.map(plainEntry).join("; ")}.`}
       </p>
       <div className="np-DialogActions">
         <Button className="np-Button" onPress={close} autoFocus>
           Cancel
         </Button>
-        <Button className="np-Button np-Danger" onPress={() => void store.write("quit").catch(() => undefined)}>
+        <Button
+          className={`np-Button ${running.length > 0 ? "np-Danger" : "np-Primary"}`}
+          onPress={() => void store.write("quit").catch(() => undefined)}
+        >
           Quit
         </Button>
       </div>

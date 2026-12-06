@@ -104,7 +104,7 @@ export interface FrameState {
 
 export const FRAME_DEFAULTS: FrameSizes = {
   rail_px: 240,
-  bottom_px: 220,
+  bottom_px: 280,
   properties_px: 280,
   rail_folded: false,
   bottom_folded: true,

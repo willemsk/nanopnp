@@ -64,8 +64,9 @@ LAYOUTS = ("a", "b", "c")
 GROUPS = ("layouts", "boards")
 STOP_WITHIN_S = 30
 
-# The views' boxes in the trial's 1440 x 900 shot of its map and cut, each cropped to a picture.
-CROPS = {"map": (592, 236, 1008, 848), "cut": (1016, 136, 1438, 868)}
+# The views' inner boxes in the trial's 1440 x 900 shot of its map and cut, each cropped to a
+# picture without the area's edge.
+CROPS = {"map": (592, 236, 1008, 848), "cut": (1016, 136, 1433, 863)}
 TRIAL_SHOT = "canvas-map-and-cut-in-two-groups-{scheme}.png"
 
 PACKAGE = "nanopnp-fixture-boards"
@@ -78,14 +79,17 @@ def register(registrar):
     registrar.workbench_plugin("boards", Path(__file__).parent / "boards_front", api=0)
 """
 
-# Opens the boards' two views, then puts the cut in an area of its own beside the map.
+# Opens the boards' two views, puts the cut in an area of its own beside the map, and opens one
+# item of the tree, so that the open item's mark shows beside the active view's form.
 RESET: dict[str, Any] = {"execute": "workspace:reset-layout"}
+OPEN_ITEM = '.np-Row[data-item="continuum/charged-tube"]'
 OPEN_SPLIT: list[str | dict[str, Any]] = [
     RESET,
     {"execute": "app:suite-analysis"},
     {"execute": "boards:open"},
     {"execute": "workspace:split-right"},
     {"execute": "boards:show-map"},
+    OPEN_ITEM,
 ]
 SIDE_PROPERTIES = '.np-SideBar [role="tab"]:nth-child(2)'
 

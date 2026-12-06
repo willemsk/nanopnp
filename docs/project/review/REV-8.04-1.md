@@ -4,7 +4,7 @@ title: The design round's board findings that the boards cannot settle, carried 
 area: interface
 severity: medium
 status: open
-ruling: none; found by the gui-reviewer over the boards of 4ceba7e at WP8.04's item 5; each is item 8's, built as the round rules
+ruling: none; found by the gui-reviewer over the boards of 4ceba7e and the impeccable critique of e070aeb's boards at WP8.04's item 5; each is item 8's, built as the round rules
 ---
 
 # REV-8.04-1: The design round's board findings that the boards cannot settle, carried to item 8
@@ -32,5 +32,20 @@ each needing more than the frame holds before the round rules:
 7. **One glossary, checked (finding 18).** `gui/web/glossary.py` now says what the design document's glossary says;
    nothing checks that the two stay the same.
 
-*Recommendation:* item 8 builds 1, 2 and 4 with the layout the round keeps, and settles 6 with the author's ruling;
-3 closes with WP8.06's first suite; 5 is asked in the round; 7 gets a check in the frame's test or the docs build.
+
+The `impeccable` critique of the boards of `e070aeb` (render `workbench-r4`) adds four that need the same:
+
+8. **The tree and the form (critique F1).** The boards open a tree row, so the open item's edge shows, but the
+   form follows the active view, and Analysis shows the models' tree where WB-54 rules a tree of results. Whether
+   a row selected drives the form, and C's cost of hiding the tree while a value is set, are the round's to rule.
+9. **The queue's rows and the status line (F10, F11; with 4).** A queue entry has no time and no link to its
+   result, and one refusal counts twice in the folded status line, as one blocked entry and one problem.
+10. **The rail's strip and icons (F9, F16).** The folded strip's marks have no word on hover, a group's item count
+    is drawn like a mark, and Physics's glyph is near Analysis's.
+11. **Empty panes and fixed heights (F3, F14, F17).** The help dialog keeps its height when its section is short;
+    the properties pane stays open for a suite with no tools (with 1); layout C's Properties tab gives no badge
+    for a changed or blocked value; the start's three actions have one weight.
+
+*Recommendation:* item 8 builds 1, 2, 4, 9, 10 and 11 with the layout the round keeps, and settles 6 and 8 with
+the author's ruling; 3 closes with WP8.06's first suite; 5 is asked in the round; 7 gets a check in the frame's
+test or the docs build.
