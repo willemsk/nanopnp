@@ -1,5 +1,5 @@
-/* The host's own look: the page, the dock's tabs and the views' panels, from docs/design/tokens.css. The
-   dock keeps Lumino's behaviour; its accessibility repairs and the frame around it are WP8.04's. */
+/* The dock's look: its tabs, its separators and the views' panels, from docs/design/tokens.css; the frame
+   around it is frame/frame.css. */
 
 html,
 body {
@@ -14,28 +14,9 @@ body {
   font-size: var(--text-md);
 }
 
-#workbench {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  height: 100vh;
-}
-
-#workspace-host {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-}
-
 #workspace {
   position: absolute;
   inset: var(--gap);
-}
-
-#status {
-  padding: var(--gap) var(--pad);
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: var(--text-sm);
 }
 
 .lm-DockPanel-widget {

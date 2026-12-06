@@ -50,7 +50,8 @@ await build({
   root: web,
   base: "./",
   publicDir: false,
-  build: { outDir: out, emptyOutDir: true },
+  // The host is one module of about 750 kB, 215 kB compressed, served from the machine itself.
+  build: { outDir: out, emptyOutDir: true, chunkSizeWarningLimit: 1000 },
 });
 
 const pluginsDir = join(web, "plugins");

@@ -1,14 +1,14 @@
 // A browser tab's state: what a reload of this tab restores, kept in sessionStorage, which a browser
-// keeps per tab. The server holds no tab's state. Plugins keep their own values here under their name.
+// keeps per tab: the selection, each plugin's values under its name, and the workspace where no project
+// is open. The server holds no tab's state. The theme is the user's, from the settings.
 
 export type Theme = "light" | "dark";
 export type Topic = "theme" | "selection" | "state";
 
 interface Saved {
-  theme: Theme;
   selection: string | null;
   plugins: Record<string, Record<string, unknown>>;
-  layout: unknown;
+  workspace: unknown;
 }
 
 const KEY = "nanopnp/workbench/v0";
@@ -30,17 +30,18 @@ function load(): Saved {
   } catch {
     /* a value this version cannot read starts the tab afresh */
   }
-  const prefersDark = typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
   const plugins = raw.plugins && typeof raw.plugins === "object" ? (raw.plugins as Saved["plugins"]) : {};
   return {
-    theme: raw.theme === "dark" || raw.theme === "light" ? raw.theme : prefersDark ? "dark" : "light",
     selection: typeof raw.selection === "string" ? raw.selection : null,
     plugins,
-    layout: raw.layout ?? null,
+    workspace: raw.workspace ?? null,
   };
 }
 
 const saved = load();
+const prefersDark = (): boolean =>
+  typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
+let theme: Theme = prefersDark() ? "dark" : "light";
 const listeners = new Map<Topic, Set<() => void>>();
 
 function persist(): void {
@@ -65,13 +66,23 @@ function emit(...topics: Topic[]): void {
 }
 
 export const state = {
-  theme: (): Theme => saved.theme,
-  setTheme(theme: Theme): void {
-    if (saved.theme === theme) return;
-    saved.theme = theme;
-    document.documentElement.dataset.theme = theme;
+  /** The theme the page shows: the user's, or the system's where the user follows it. */
+  theme: (): Theme => theme,
+  /** Show the user's theme, `system` following the system's light or dark. */
+  setTheme(chosen: string): void {
+    const root = document.documentElement;
+    if (chosen === "light" || chosen === "dark") root.dataset.theme = chosen;
+    else delete root.dataset.theme;
+    const now: Theme = chosen === "light" || chosen === "dark" ? chosen : prefersDark() ? "dark" : "light";
+    if (now === theme) return;
+    theme = now;
+    emit("theme");
+  },
+  /** The workspace this tab keeps where no project is open. */
+  workspace: (): unknown => (saved.workspace === null ? null : structuredClone(saved.workspace)),
+  setWorkspace(value: unknown): void {
+    saved.workspace = structuredClone(value);
     persist();
-    emit("theme", "state");
   },
   selection: (): string | null => saved.selection,
   select(id: string | null): void {

@@ -2,8 +2,9 @@
 // host hands to its kind's `mount` once; a move, a split or a hidden tab never builds it again. The dock
 // names each panel by its tab, which shows the title the view's kind returns.
 
-import { DockPanel, Widget } from "@lumino/widgets";
+import { type TabBar, Widget } from "@lumino/widgets";
 import type { Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
+import { Dock, restoreTree, type SavedArea, saveTree } from "./dock";
 
 /** How many times each view was mounted, and how many draws each reported, for the measures. */
 export const mounts: Record<string, number> = {};
@@ -11,9 +12,10 @@ export const revs: Record<string, number> = {};
 
 const kinds = new Map<string, ViewKind>();
 const views = new Map<string, ViewWidget>();
-const dock = new DockPanel();
+const dock = new Dock();
 dock.id = "workspace";
 const propertyListeners = new Set<() => void>();
+const layoutListeners = new Set<() => void>();
 let active: string | null = null;
 let serial = 0;
 
@@ -28,6 +30,17 @@ export function viewId(kind: string, subject: Record<string, string>): string {
     .sort()
     .map((key) => `${encodeURIComponent(key)}=${encodeURIComponent(subject[key])}`);
   return pairs.length > 0 ? `${kind}?${pairs.join("&")}` : kind;
+}
+
+/** The kind and subject of a view's id; the inverse of `viewId`. */
+export function parseViewId(id: string): { kind: string; subject: Record<string, string> } {
+  const [kind, query = ""] = id.split("?", 2);
+  const subject: Record<string, string> = {};
+  for (const pair of query ? query.split("&") : []) {
+    const [key, value = ""] = pair.split("=", 2);
+    subject[decodeURIComponent(key)] = decodeURIComponent(value);
+  }
+  return { kind, subject };
 }
 
 class ViewWidget extends Widget {
@@ -133,9 +146,39 @@ function firstShown(): string | null {
   return null;
 }
 
+// The widget of a view id, made where its kind is registered and it is not open; null otherwise.
+function made(id: string): ViewWidget | null {
+  const open = views.get(id);
+  if (open) return open;
+  const { kind, subject } = parseViewId(id);
+  const viewKind = kinds.get(kind);
+  if (!viewKind) return null;
+  const widget = new ViewWidget({ id, kind, subject }, viewKind);
+  views.set(id, widget);
+  return widget;
+}
+
+function layoutChanged(): void {
+  for (const listener of [...layoutListeners]) {
+    try {
+      listener();
+    } catch (error) {
+      console.error("a listener of the layout failed", error);
+    }
+  }
+}
+
+// The tab bar that shows a widget, and its index among the dock's bars.
+function barOf(widget: Widget): { index: number; bar: TabBar<Widget> } | null {
+  const bars = [...dock.tabBars()];
+  const index = bars.findIndex((bar) => bar.titles.includes(widget.title));
+  return index < 0 ? null : { index, bar: bars[index] };
+}
+
 export const workspace = {
   attach(host: HTMLElement): void {
     Widget.attach(dock, host);
+    dock.layoutModified.connect(layoutChanged);
     new ResizeObserver(() => dock.update()).observe(host);
     dock.node.addEventListener("focusin", (event) => {
       for (const widget of views.values()) {
@@ -167,7 +210,7 @@ export const workspace = {
       widget = new ViewWidget({ id, kind, subject: { ...subject } }, viewKind);
       views.set(id, widget);
       const ref = views.get(active ?? "");
-      dock.addWidget(widget, ref ? { mode: "tab-after", ref } : {});
+      dock.addWidget(widget, ref?.isAttached ? { mode: "tab-after", ref } : {});
     }
     dock.activateWidget(widget);
     active = id;
@@ -229,4 +272,72 @@ export const workspace = {
       return null;
     }
   },
+
+  /** The dock's layout as the project file's tree of view ids; null where no view is open. */
+  save(): SavedArea | null {
+    return saveTree(dock, (widget) => (widget instanceof ViewWidget ? widget.context.id : null));
+  },
+
+  /** Open the views of a saved tree as it lays them out; a view whose kind no plugin registered is left out. */
+  restore(tree: SavedArea): void {
+    restoreTree(dock, tree, made);
+    for (const [id, widget] of [...views]) if (!widget.isAttached) views.delete(id);
+    active = firstShown();
+  },
+
+  /** Listen for a change of the layout: a view opened, closed, moved or split, or a separator moved. */
+  onLayout(listener: () => void): () => void {
+    layoutListeners.add(listener);
+    return () => void layoutListeners.delete(listener);
+  },
+
+  /**
+   * Move the active view into a new area beside its own, to the right or below; false where it is
+   * alone in its area or none is active.
+   */
+  split(direction: "right" | "down"): boolean {
+    const widget = views.get(active ?? "");
+    const found = widget ? barOf(widget) : null;
+    if (!widget || !found) return false;
+    const ref = found.bar.titles.map((title) => title.owner).find((owner) => owner !== widget);
+    if (!ref) return false;
+    dock.addWidget(widget, { mode: direction === "right" ? "split-right" : "split-bottom", ref });
+    dock.activateWidget(widget);
+    return true;
+  },
+
+  /** Move the active view to the next area, as its last tab; false where there is no other area. */
+  moveToNext(): boolean {
+    const widget = views.get(active ?? "");
+    const found = widget ? barOf(widget) : null;
+    const bars = [...dock.tabBars()];
+    if (!widget || !found || bars.length < 2) return false;
+    const target = bars[(found.index + 1) % bars.length];
+    const ref = target.titles[target.titles.length - 1]?.owner;
+    if (!ref) return false;
+    dock.addWidget(widget, { mode: "tab-after", ref });
+    dock.activateWidget(widget);
+    return true;
+  },
+
+  /** Each area's box, as the page lays it out: the tab bar and the panel shown under it. */
+  boxes(): { views: string[]; left: number; top: number; width: number; height: number }[] {
+    return [...dock.tabBars()].map((bar) => {
+      const shown = bar.currentTitle?.owner;
+      const a = bar.node.getBoundingClientRect();
+      const b = shown ? shown.node.getBoundingClientRect() : a;
+      const left = Math.min(a.left, b.left);
+      const top = Math.min(a.top, b.top);
+      return {
+        views: bar.titles.map((title) => (title.owner as ViewWidget).context.id),
+        left,
+        top,
+        width: Math.max(a.right, b.right) - left,
+        height: Math.max(a.bottom, b.bottom) - top,
+      };
+    });
+  },
+
+  /** The dock's separators, which the arrows move. */
+  separators: (): HTMLDivElement[] => dock.separators(),
 };
