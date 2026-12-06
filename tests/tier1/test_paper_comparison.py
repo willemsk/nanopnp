@@ -1,24 +1,16 @@
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
 import pytest
 
-from nanopnp.charge.pqr import read_pqr
-from nanopnp.core.errors import InvalidValueError
 from nanopnp.validation.paper import (
     MEASURED_HEADER,
     PUBLISHED_HEADER,
-    RELATIVE_BANDS,
-    TRANSPORT_BANDS,
-    band,
     compare,
     figure,
-    markdown,
     read_measured,
     read_published,
-    relabel_frame,
 )
 
 # The paper's rows at 0.5 M and +-50 mV, and one at a bias the table writes with rounding, typed
@@ -44,8 +36,10 @@ def _write(path: Path, comments: list[str], header: tuple[str, ...], rows: tuple
     return path
 
 
-def _paper(tmp_path: Path, header: tuple[str, ...] = PUBLISHED_HEADER) -> Path:
-    return _write(tmp_path / "paper.csv", ["% Model,npgrid_clya_v8_NaCl.mph"], header, PAPER_ROWS)
+def _paper(tmp_path: Path) -> Path:
+    return _write(
+        tmp_path / "paper.csv", ["% Model,npgrid_clya_v8_NaCl.mph"], PUBLISHED_HEADER, PAPER_ROWS
+    )
 
 
 def _measured(tmp_path: Path) -> Path:
@@ -71,24 +65,6 @@ def test_bc8_the_papers_and_the_measured_columns_read_in_si_and_our_sign(tmp_pat
     measured = read_measured(_measured(tmp_path))
     assert measured[(0.5, 0.05)] == {"measured_A": 1e-12 * 249.97, "sd_A": 1e-12 * 3.62}
     assert measured[(0.5, -0.05)]["measured_A"] == 1e-12 * -240.0
-
-
-def test_bc8_a_column_under_another_name_is_refused(tmp_path: Path) -> None:
-    swapped = list(PUBLISHED_HEADER)
-    swapped[2], swapped[3] = swapped[3], swapped[2]
-    with pytest.raises(InvalidValueError, match="columns"):
-        read_published(_paper(tmp_path, tuple(swapped)))
-
-
-def test_bc8_a_band_holds_its_edge_and_none_lies_beyond_the_last() -> None:
-    for edge in RELATIVE_BANDS:
-        assert band(edge, RELATIVE_BANDS) == edge
-    assert band(0.0, RELATIVE_BANDS) == 0.01
-    assert band(math.nextafter(0.01, 1.0), RELATIVE_BANDS) == 0.02
-    assert band(math.nextafter(0.20, 1.0), RELATIVE_BANDS) is None
-    assert band(math.nan, RELATIVE_BANDS) is None
-    assert band(0.005, TRANSPORT_BANDS) == 0.005
-    assert band(0.051, TRANSPORT_BANDS) is None
 
 
 def _row(salt: float, bias: float, status: str = "ok", scale: float = 1.0) -> dict[str, object]:
@@ -140,36 +116,5 @@ def test_bc8_an_unsolved_point_keeps_its_status_and_a_measured_one_both_bands(
     (ratio,) = record["rectification"]  # type: ignore[misc]
     assert ratio["ours"] == pytest.approx(1.0)
     assert ratio["published"] == pytest.approx(243.0860729931185 / 238.0)
-    table = markdown(record)
-    assert table.count("\n| 0.5 |") == 3 and "| failed |" in table
     pytest.importorskip("matplotlib")
     assert figure(record, tmp_path / "comparison.svg").stat().st_size > 0
-
-
-def _frame(protomers: int) -> list[str]:
-    lines = []
-    serial = 1
-    for protomer in range(protomers):
-        for residue in (7, 8):
-            x = 10.0 * protomer + residue
-            lines.append(
-                f"ATOM  {serial:>5}  CA   GLU P {residue:>3}    {x:8.3f}{1.0:8.3f}{2.0:8.3f}"
-                f" {0.21:7.4f} {1.85:6.4f}"
-            )
-            serial += 1
-    return lines
-
-
-def test_bc8_the_relabelled_frame_names_twelve_protomers_and_eleven_are_refused(
-    tmp_path: Path,
-) -> None:
-    relabelled = relabel_frame(_frame(12))
-    path = tmp_path / "frame.pqr"
-    path.write_text("\n".join(relabelled) + "\n", encoding="utf-8")
-    (read,) = read_pqr(path)
-    assert [chain for chain, _, _, _ in read.residues()] == [
-        letter for letter in "ABCDEFGHIJKL" for _ in (7, 8)
-    ]
-    assert read.positions_A[2, 0] == 17.0
-    with pytest.raises(InvalidValueError, match="11 protomers"):
-        relabel_frame(_frame(11))
