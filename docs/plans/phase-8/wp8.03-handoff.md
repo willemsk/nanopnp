@@ -1,57 +1,45 @@
 # WP8.03 hand-off
 
-**Step.** Plan, first helper: the draft, `docs/plans/phase-8/wp8.03-the-ground.md`, is committed and two
-questions are with the author. No pull request is open.
+**Step.** Plan, second helper: the plan is finished and committed, its self-check run, and its pull request,
+`docs: plan WP8.03: The ground`, open. The plan step is done; the author's merge of that pull request approves
+it.
 
 **Done.**
 
-- `4beb0d5` docs: WP8.03 plan draft
+- `4beb0d5` docs: WP8.03 plan draft (the first helper)
+- `94d7766` docs: WP8.03 implementation plan
 
 **Measured.**
 
-- The draft's words (`wc -w`, `LC_ALL=C.UTF-8`): 3,320 whole; 1,623 outside *Grounding* and *Implementation
-  details* (cap 1,650); *Implementation details* 958 (cap 1,100); the In brief 266 (cap 275).
-- `npm ci` of the two Lumino packages with Vite and TypeScript: 7 s cold, 1 s warm, 107 MB.
-- Highest identifier on `main`: VER-100.
+- The plan's words: 3,557 whole (cap 3,850); 1,648 outside *Grounding* and *Implementation details* (cap
+  1,650); *Implementation details* 1,060 (cap 1,100); the In brief 272 (cap 275).
+- The stream's page: 500 words (target 500), its In brief 234 (250).
+- `npm ci` of TypeScript 7.0.2 and Vite 8.4.1 alone, the example's tools: 19 packages, 67 MB, 7 s cold, 1 s
+  from npm's cache. The example's `tsc --noEmit` and `vite build`: 0.4 s. Its `uv build --wheel`: 0.4 s.
+- `uv run just docs` on the plan's tree: 20 s, passes.
+- Highest identifier after the plan: VER-101.
 
 **Decided.**
 
-- The author chose Fable 5.2 at high to plan, and "Lanes where they pay"; the plan's D10 judged the split:
-  serial.
-- The plugin interface's version is 0, not the phase entry's 1: §2.7's Versioning NOTE (RUL-7.07-3) governs.
-  Not asked; the report names it as a close call.
-- No ruling is recorded yet: RUL-8.03-1 and RUL-8.03-2 are the next helper's, from the answers.
+- The author's answers, recorded as RUL-8.03-1 (the example in TypeScript, against the recommendation) and
+  RUL-8.03-2 (the panel named by the workbench, the duty in the guide, as recommended). The author gave no
+  word on the interface's version: it is 0 (RUL-7.07-3), where the Phase 8 plan's entry still reads
+  "version 1" and `window.__trial`; the phase plan was not edited, and a later amendment may bring it in line.
+- Details the plan chose under the rulings: the example carries its own `.gitignore` and `[tool.hatch.build]
+  artifacts`, so that the folder can be copied whole; its view has a button *Read again* and states `keys`, so
+  that VER-101 (b) reads a real description; the host adds only the description, since Lumino's dock already
+  names a panel by its tab.
+- The plan's Verification row for VER-101 points at the clause's letters instead of restating them: read
+  them with `uv run .claude/scripts/clause.py VER-101`.
+- The lanes' estimate was redone with the example 30 minutes longer: serial, 540 minutes.
 
-**Open.** Asked in one call:
+**Open.** None.
 
-1. "The guide will teach others to write a workbench plugin from a working example that our checks build and
-   load (RUL-P8.3-6). No example exists today: the trial's plugins were thrown away, and each needed Node, a
-   programmer's build tool. You ruled that a plugin may be written with any tools; what the one example asks
-   of its reader is open. What should the example plugin be written in?" Options: "Plain JavaScript, no build
-   tool (Recommended)", "TypeScript, built as ours are", "Both".
-2. "Accessibility is a gate for our own screens (RUL-P8.2-9). The trial found that the interface asks nothing
-   of a plugin's view: one drawn on a canvas could load with no keyboard path and no name for a screen
-   reader. Our own plugins are audited at each step; an outside plugin is not. What should the workbench
-   require of an outside plugin's views when it loads them?" Options: "Named by the workbench, duty in the
-   guide (Recommended)", "Refuse a view that declares no keys".
-
-**Next.** Read `.claude/skills/np-plan/wp.md` from *Putting the decisions to the author*, `rulings.md` and
-`review.md` beside it, then the draft. Then, in order:
-
-1. Record the answers as `specification/history/wp8.03-the-ground.md`, RUL-8.03-1 (D8) and RUL-8.03-2 (D9),
-   with their `holds-now.yaml` entries, and rewrite D8, D9, the status line, the In brief's *Your call* and
-   *Open questions*. An answer other than the recommended one moves: for D8, item 6, *The example and the
-   fixtures*, `just web` and D8's grounding (TypeScript needs the example's own `package.json`, lock and
-   `npm ci`); for D9, `ViewKind` in the interface block (`keys` required with a `pointer` flag, and the
-   loader's refusal) and VER-101's oracle, one assertion more.
-2. Write the amendments into the same commit, and name them in the plan: VER-101 in
-   `specification/07-verification/02-tier-1.md` and Appendix A, from the plan's *Verification* row; ADR-004's *Plugins* bullet (version 0 until v1.0;
-   the duty as ruled; the server's five routes by name) and its packaging NOTE (`uv run just web`); §2.7's
-   Versioning NOTE (the plugin interface among the versions at 0); §5.5's NOTE on an installed package (the
-   door `workbench_plugin`, in no run's manifest); §7.6 (Node builds the front end in the gate and CI).
-3. Replace `docs/plans/phase-8/current.md`'s In brief and Position: WP8.03 planned, next `/np-plan wp 8.03
-   review`, then the plan's merge and the build.
-4. Run *The self-check* of `review.md`, keeping the counts above within their caps.
-5. Commit `docs: WP8.03 implementation plan`, open the plan's pull request `docs: plan WP8.03: The ground`
-   by `.claude/workflow/finish.md`, and hand back `DONE` with the manager's summary. Close calls for the
-   report: the version 0; D4, a broken plugin package stops every command; D2, React not shipped yet; D10.
+**Next.** Nothing before the author merges the plan's pull request. After the merge, the build's first
+helper reads `.claude/workflow/helper.md`, `.claude/skills/np-implement/SKILL.md` and its `wp.md`, then
+`docs/plans/phase-8/wp8.03-the-ground.md` from `origin/main`, and restarts the session's branch from
+`origin/main` as the core's *The package's PR and branch* says
+(`git fetch origin main && git checkout -B <branch> origin/main`), its first land taking `--lease <the sha last
+pushed>`. It starts at item 1, the build: `web/package.json` and its lock with Node at `/opt/node22/bin`
+(`export PATH=/opt/node22/bin:$PATH`), `justfile`'s `web`, `gate.sh`, `ci.yml` and `release.yml`, as the plan's
+*Implementation details* write them.
