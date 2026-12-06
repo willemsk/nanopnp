@@ -1,43 +1,38 @@
 # WP8.02 hand-off
 
-**Step.** Implement: items 1 to 8 of [the plan](wp8.02-the-alternative-measured.md) are ticked; item 9's report,
-renders and docs build are done, and its page waits on the publish, handed back `BLOCKED` to the main session,
-which holds the Artifact tool this helper lacks (as WP8.01's item 11).
+**Step.** Implement finished: items 1 to 9 of [the plan](wp8.02-the-alternative-measured.md) are ticked, the
+records written and the package's pull request opened, 758. Item 10 runs at the ship, after the review (D9).
 
 **Done.**
 
-- `d6e6a8c docs: WP8.02 items 6 and 7 measured again on c3103a8`: the three result files replaced, items 6 and
-  7's Outcomes rewritten.
-- `docs: WP8.02 hand-off, implement item 9 blocked`: `docs/design/trial/map-report.md`, `map-renders/` (six
-  PNGs and `index.json`), item 9's Outcome without its tick, and this note.
+- `f3f768c docs: tick WP8.02 item 9, the page published`: item 9's Outcome holds the page's URL; the plan's Status
+  line is delivered.
+- `03e59ad docs: WP8.02 delivered, its records`: the phase plan's Status and WP8.02 line, `current.md`,
+  `changelog.d/wp8.02.md`.
+- `docs: WP8.02 hand-off, implement finished`: this note.
+- Pull request 758, `feat: WP8.02 — the map drawn by vtk.js and by a canvas of its own, measured`, against `main`
+  (`30f0520`), the page's URL under **Verification**.
 
 **Measured.**
 
-- The plan: 1 session, 2 sub-agents, 0.6 agent hours, 4 touches; claude-fable-5-2 0.09 M out, 6 M cached,
-  claude-opus-5-5 0.03 M out, 4 M cached.
-- Implement, items 1 to 5: 1 session, 2 sub-agents, 1.4 agent hours, 1 touch; claude-opus-5-5 0.10 M out,
-  16 M cached.
-- Reading before the first edit: item 1's helper 9,129 words; items 2 to 5's helper 4,655 words.
-- The runs again on `c3103a8`: both container runs and the T4's exit 0, the same marks met and missed; the T4
-  0.00 compute units (599.81 before and after), `frames.cjs` 249.8 s.
-- `uv run just docs`: exit 0, 9.2 s build.
-- The gallery: 26 MB, the digest's 3 picks and the static build of 25 MB.
+- Implement, items 6 to 9: 1 session, 6 sub-agents, 1.9 agent hours, 1 touch; claude-opus-5-5 0.17 M out, 23 M
+  cached. With the plan (0.6 hours, 4 touches) and items 1 to 5 (1.4 hours, 1 touch): 3.9 agent hours and 6
+  touches, against 3.5 to 5.5 hours and 4 to 6 touches estimated.
+- Reading before the first edit, by helper: item 6 RUN 3,952 words; item 6 records and item 7 10,161 (over the
+  10,000 limit); item 7 records 7,860; after the walk 8,513; item 9 2,000.
+- RUNs: the container runs (item 6); the T4 (item 7, 0.03 units); the re-measure after the walk's fix, about 20
+  minutes, 0.05 units.
+- The page: one private artifact, 27 files (digest.json left out), slug `83282b23-22ff-41e6-a841-491589141a01`,
+  the `db` capability declared, live version `1796555962-7ad3`; no thumbnail.
 
 **Decided.**
 
-- The renders are named `<route>-map-and-cut-in-two-groups-<theme>.png`, as the three routes' shots share a name.
-- The digest has three picks, one a route, each standing for its two themes and linking the page
-  (`live: static/index.html`); its verdicts are `prefer`, `borrow` and `reject`, input to D9's round at the ship.
-- The report flags the zoom's 47 ms as a possible floor of a wheel step: on the T4 no renderer may meet 33 ms by
-  this protocol. D9's round should carry it.
+- The page's URL is `https://claude.ai/artifact/HCMihNnasYVf8uqCNnNVK6`; the page to try is its
+  `static/index.html`, and verdicts save to the `verdicts` collection, which D9's round reads at the ship.
+- The pull request's tag: the next alpha, `v0.8.0-alpha.19`, where it merges before any other package.
 
-**Open.** The `BLOCKED`: the main session publishes `.git/wp8.02-gallery/` by `/np-gui publish`, step 6
-(`index.html` at the root, `shots/`, the page under `static/`, the `verdicts` collection), and records the URL in
-its scratchpad's `gallery/wp8.02-map/url`.
+**Open.** None.
 
-**Next.** Read the URL in the prompt. In `docs/plans/phase-8/wp8.02-the-alternative-measured.md`, item 9's
-Outcome: replace "The page waits on its publish: … built in `.git/wp8.02-gallery/`." with "The page and the
-digest published: <url>, one private page with the `verdicts` collection; the digest at its root, the static build
-of `c3103a8` under `static/`, 26 MB." Tick item 9 `[x]`; commit `docs: tick WP8.02 item 9, the page published`.
-Item 10 runs at the ship, after the review (D9): read `.claude/skills/np-implement/finish.md`, *Finishing*, open
-or update the package's PR with the URL under **Verification**, and hand back as it says.
+**Next.** Run `/np-ship wp 8.02`: read `.claude/skills/np-ship/SKILL.md`, then `wp.md` from §0, which resolves
+pull request 758 and its branch `ccr-8833dcd8-ympyf1`. The review's base is `30f0520`; its head is the land's
+sha in the prompt. Item 10 follows the review (D9): the round reads the report and the `verdicts` collection.
