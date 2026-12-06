@@ -127,6 +127,11 @@ build-backend = "hatchling.build"
 source = "vcs"
 fallback-version = "0.0.0"
 
+# The workbench's built front end is ignored by git, which hatchling follows; `artifacts` puts it into
+# the sdist and so into the wheel built from it (ADR-004's packaging NOTE; `uv run just web` builds it).
+[tool.hatch.build]
+artifacts = ["src/nanopnp/gui/workbench/static/**"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/nanopnp"]
 

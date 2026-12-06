@@ -7,13 +7,14 @@
 #
 #   gate.sh        hook mode, payload on stdin. On a `git commit`: uv lock --check, ruff
 #                  check, ruff format --check, the records' check (prose-only too),
-#                  mypy, then every Tier 1 test without `slow` or
+#                  mypy, the front end's build where web/ or examples/plugin/ changed
+#                  (`uv run just web`, Node 22.12 or later), then every Tier 1 test without `slow` or
 #                  `nightly` (the GUI file serially, apart, where QtWidgets
 #                  imports). On a `git push`: runs nothing and goes through only when
 #                  the stamp names the pushed tree with `push`, the pass of `gate.sh run`.
 #                  Text that only names a push, in a commit message or a pull request
 #                  body, is no push.
-#   gate.sh run    the push gate: the same checks, then `pytest` over the
+#   gate.sh run    the push gate: the same checks, the front end's build always, then `pytest` over the
 #                  per-push selection (Tier 1, Tier 2 without `nightly` or `slow`), with the Gmsh, APBS and browser requirements set. One
 #                  run at a time: a second waits for the first. It stamps the tree
 #                  `push` only on a pass, and only if the tree did not change meanwhile.
@@ -517,6 +518,12 @@ else
     done <<<"$changed_paths"
 fi
 $gmsh_required && export NANOPNP_REQUIRE_GMSH=1
+# The workbench's front end is built before pytest, whose browser tests load it: always in `run`, as in
+# CI's tier1 shard; in the hook only for a change to its sources or to the example plugin's.
+web_required=false
+if [[ $mode == run ]] || grep -Eq '^(web/|examples/plugin/)' <<<"$changed_paths"; then
+    web_required=true
+fi
 gmsh_remedy="Gmsh's wheel loads X and GL libraries at import (knowledge/07-software-stack/04-geometry-meshing-and-io.md).
 On Debian or Ubuntu: apt-get install -y --no-install-recommends libglu1-mesa libxft2 libxinerama1 libxcursor1"
 
@@ -592,6 +599,7 @@ if $docs_only; then
     say "gate: only prose or the workflow changed; lock check, mypy and the rest of pytest skipped."
 else
     check "mypy --strict"   uv run mypy src/
+    $web_required && check "front end" uv run just web
     if [[ $mode == run ]]; then
         check "pytest (push selection)" uv run pytest -q -rsfE -n auto --dist loadfile
         check "self-test" uv run nanopnp gui --selftest

@@ -246,6 +246,16 @@ jobs:
       # VER-78 drives the workbench in Chromium; the tier1 leg fails where none launches.
       - if: env.CODE == 'true' && matrix.shard == 'tier1'
         run: uv run playwright install --with-deps chromium
+      # The workbench's front end, which the browser tests load (ADR-004's packaging NOTE).
+      - uses: actions/setup-node@v7.2.0
+        if: env.CODE == 'true' && matrix.shard == 'tier1'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+      - if: env.CODE == 'true' && matrix.shard == 'tier1'
+        run: uv run just web
       - if: env.CODE == 'true'
         shell: bash
         env:

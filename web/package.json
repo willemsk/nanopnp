@@ -1,0 +1,22 @@
+{
+  "name": "nanopnp-workbench",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The workbench's front end: its host and the project's own plugins, built into src/nanopnp/gui/workbench/static/",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc --noEmit -p . && node build.mjs"
+  },
+  "dependencies": {
+    "@lumino/commands": "2.3.4",
+    "@lumino/widgets": "2.11.0"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}
