@@ -1,43 +1,28 @@
 # WP7.17 hand-off
 
-**Step.** Implement, done: items 1 to 8 ticked, both status lines delivered, the draft pull request
-[757](https://github.com/willemsk/nanopnp/pull/757) opened (Opus 5.5 at high). The branch was last pushed at
-`3b8ca49a`; the commits below land with this hand-back.
+**Step.** Ship (`/np-ship phase 7`, Sonnet 5.5 at medium), first helper: `wp.md` §0 to §4 up to the review's start.
+The close package's pull request is [757](https://github.com/willemsk/nanopnp/pull/757), a draft.
 
 **Done.**
 
-- `bc11cd13 docs: the End-of-phase report of Phase 7, run again on its tree (WP7.17 item 7)`: the report, the
-  ledger recorded again, REV-7.17-2 opened.
-- `c5e60f51 docs: Item 7: the End-of-phase report, ticked (WP7.17 item 7)`.
-- `ca489ddd docs: the close's notes, the comparison's concept and the stream page (WP7.17 item 8)`.
-- `39cbc4ac docs: Item 8: the notes and the stream page, ticked (WP7.17 item 8)`.
-- `b56ed5f4 docs: WP7.17 delivered, both status lines (WP7.17)`.
-- `docs: WP7.17 hand-off, implement done`: this note.
+- Pull request 757 found; the branch is 10 commits behind `origin/main` (`30f05203`), so this hand-back carries
+  `land: onto-main`.
+- Preflight: `git diff origin/main... -- CHANGELOG.md knowledge/log.md` is empty; `changelog.d/wp7.17.md` exists.
+- The PR body's **Measured** now holds the plan and implement totals and the reading lines; **Verification**
+  records the base `30f05203` and says the head is the branch's head after the land's rebase.
+- `docs: WP7.17 hand-off, ship review`: this note.
 
-**Measured.**
+**Measured.** Reading of this helper: the core, `helper.md`, the ship's three files and the hand-off, about 5,000
+words before its first edit.
 
-- Implement before this helper: 1 session, 6 sub-agents, 1.9 agent hours, 0 touches.
-- The report's `RUN` on `3b8ca49a`: the drift 438 s, the tube 118 s, the walks 251 s.
-- `uv run just ledger`: 23 passed in 88 s; `test_field_read.py -k ver91`: 15 passed in 1.9 s;
-  `test_reversal_potential.py`: 6 passed in 10.9 s; `uv run just docs`: passes.
-- `uv run .claude/scripts/decisions.py --check` on `bc11cd13`: exit 0.
+**Decided.** The review runs before the close's confirmations (the implement note's Next), so the fold, the
+platforms' run and QR-07's whole solve run on the tree the review leaves.
 
-**Decided.**
+**Open.** None handed back. REV-7.17-1 and REV-7.17-2 go to the author after the review (RUL-P7.1-8).
 
-- On 24 cores `union_deposit` (10.2 %) and `corrections` (5.1 %) are over RUL-7.16-1's twentieth; `reduce_map` is
-  under (4.7 %). Criterion 10 has a cost over its threshold fixed or carried: carried as REV-7.17-2, `open`, for the
-  ship to put to the author with REV-7.17-1 (RUL-P7.1-8). Its reading of the cause is the code's, not a measurement.
-- The phase's cost in the report sums each pull request's plan and implement **Measured** lines, or its carry total
-  where it gives one; touches exclude merges. 17 packages: 54.2 agent hours, 98 touches; 11 of 43 recorded first
-  windows over 10,000 words.
-- The WP7.17 plan's status line reads `delivered, 6 December 2026`, and the phase plan's roll-up lists WP7.17, as
-  `finish.md` has the implement step do; the phase plan's own **Status** stays `in progress` for the ship's close.
-- The *End-of-phase report*'s platforms line and QR-07's whole solve say "the ship's".
-
-**Open.** None handed back. REV-7.17-1 and REV-7.17-2 wait for the author's ruling at the ship.
-
-**Next.** `/np-ship phase 7` on Sonnet 5.5 at medium effort, on pull request 757 (a draft until the three platforms
-pass, RUL-P7.1-5): `np-ship/phase.md` from its step 1, the review first; then REV-7.17-1 and REV-7.17-2 to the
-author, the fold (`uv run .github/scripts/fold_notes.py 0.8.0`), `CITATION.cff`, the platforms' full run and QR-07's
-whole solve (`python -m nanopnp.validation.speedup whole`), whose numbers fill the report's platforms line and
-criterion 1. The merge takes `v0.8.0`.
+**Next.** The helper that follows takes the reviewer's reply and the hunt's findings, checks the reply's base and
+head against the PR's Verification (the head after the land's own commits), fixes or lists each finding as `wp.md`
+§4 says (small ones to `np-builder` as `WORKER`), deletes this note, writes the Outcome with the summed cost and
+the records of §4.3, and commits `docs: WP7.17 review recorded`. Then `phase.md` step 3's remainder: REV-7.17-1
+and -2 as one `ASK`, `fold_notes.py 0.8.0`, `CITATION.cff`, the three platforms' `ci.yml` dispatch, and QR-07's
+whole solve as a `RUN`.
