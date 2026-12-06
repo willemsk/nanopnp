@@ -1,36 +1,43 @@
 # WP7.17 hand-off
 
-**Step.** Implement, items 1 to 5 done (Opus 5.5 at high); item 6 handed back as a `WORKER` (`general-purpose` on
-Sonnet 5.5, high effort). No pull request exists yet; the branch was last pushed at `76228ac1`.
+**Step.** Implement, items 1 to 6 done; item 7's two runs handed back as one `RUN` (Opus 5.5 at high). No pull
+request exists yet; the branch was last pushed at `4e725624`.
 
 **Done.**
 
-- `c160de1f fix: a manufactured solution's sources check the fits' range and branches on the domain (WP7.17 item 4)`.
-- `cd7dea0d docs: Item 4: REV-7.12-1 fixed, ticked (WP7.17 item 4)`.
-- `842f7390 test: drop VER-93 (c)'s two schema-refusal cases and their words (WP7.17 item 5)`.
-- `ecb961d9 docs: Item 5: REV-7.18-3 fixed, ticked (WP7.17 item 5)`.
-- `docs: WP7.17 hand-off, items 4 and 5 done`: this note.
+- `4e725624 docs: the phase's review items placed and its holds closed (WP7.17 item 6)`: the worker's, on Sonnet 5.5.
+- `c57d2a3e docs: Item 6: the review items placed and the holds closed, ticked (WP7.17 item 6)`.
+- `docs: WP7.17 hand-off, item 6 done, item 7's runs`: this note.
 
 **Measured.**
 
-- `uv run pytest tests/tier2/test_mms.py`: 9 passed in 54 s (two new tests among them).
-- `uv run pytest tests/tier1/test_names.py`: 18 passed in 3.8 s.
-- The commit hook's Tier 1 at item 4: 2,130 passed in 418 s, before a VER-88 fix (no modal "would" in a message).
+- Implement before this helper: 1 session, 3 sub-agents, 1.0 agent hours, 0 touches.
+- Item 6's worker (Sonnet 5.5): about 0.5 agent hours.
+- The close's runs (item 2's `RUN`): 5,951 machine seconds in all.
+- `uv run .claude/scripts/decisions.py --check` on `4e725624`: no output, exit 0.
 
 **Decided.**
 
-- Item 6's "this record's four lines" are the four lines of `specification/history/wp7.17-the-close.holds.yaml`
-  that end `open: WP7.17` (RUL-7.17-2 to RUL-7.17-5): the worker drops `; open: WP7.17` from each, as the close
-  delivers them in its pull request; RUL-7.17-1 is left as it is. `holds-now.yaml`'s BC8, `open: Phase 7's close`,
-  is this package and loses its `open:` the same way. WP7.01 to WP7.18 but WP7.17 are on `origin/main`.
-- REV-7.18-3's file says why VER-47's test stays: it guards the case file's provenance, the schema identifier a
-  document is read and upgraded under, a core mechanism in the test scope.
+- RUL-P7.1-7's `open: WP7.17, the close` is dropped with the others, as the worker did: the comparison is BC8's.
+- The author, on seeing the comparison, in their words: "Given the differences in tech stack and mesh with COMSOL,
+  I would say that ~1% difference is excellent!" Item 7 sets it in the *End-of-phase report*'s comparison line,
+  quoted and attributed as the author's reading, beside the numbers; not a verdict and not a tolerance (the
+  comparison gates nothing, BC8).
+- The drift run's nine files, those that call the `number_stability` fixture or read its golden:
+  `tests/tier1/test_idealised_pore.py` and `tests/tier2/test_examples_01_quickstart.py`, `_02_classical`,
+  `_02_epnpns`, `_03_iv_sweep`, `_07_pdb_to_charged_run`, `test_exclusion_2wcd_walk.py`, `test_guard_numbers.py`,
+  `test_pipeline_2wcd.py`. `test_number_stability_file.py` checks the file's form and is not one.
+- The speed-up's legs write `$G/speed-up.json`, `G=<git dir>/wp7.17`, not `docs/project/speed-up.json`; the tube
+  leg times the default variant `plain`, the "after"; the "before" is WP7.16's record.
 
-**Open.** None handed back. REV-7.17-1 still waits for its ruling (item 6 does not rule it; the ship puts it to the
-author).
+**Open.** None handed back. REV-7.17-1 still waits for its ruling (the ship puts it to the author).
 
-**Next.** Read the worker's reply. Run `uv run .claude/scripts/decisions.py --check`; if it fails, or the worker's
-commit touches more than the item names, revert it and do item 6 yourself from the plan's work item 6. Then tick
-item 6 in `docs/plans/phase-7/wp7.17-the-close.md` in its own commit (`docs: Item 6: ...`), and start item 7 from
-the plan's *The report's numbers*: its two `RUN`s (the nightly drift over D10's nine files, then
-`python -m nanopnp.validation.speedup tube` and `walks`) are one hand-back, in sequence.
+**Next.** Read the `RUN`'s logs: `$G/report-runs.log` (a status and wall time a step), `$G/drift.log` (pytest's
+summary, each walk's largest relative drift), `$G/speedup-tube.log`, `$G/speedup-walks.log` and `$G/speed-up.json`.
+A step with a non-zero status is classified before anything else. Then run, in the foreground, each under 4
+minutes or handed back as a `RUN`: `uv run pytest tests/tier1/test_field_read.py -k ver91`;
+`uv run just ledger`, committing `tests/data/ledger.json` if it moved; `uv run pytest
+tests/tier2/test_reversal_potential.py -rP --log-level=INFO`. Then write the *End-of-phase report* of
+`docs/plans/phase-7/phase-7-library-foundations.md` by the plan's *The report's numbers* table, the comparison's
+27 rows from `$G/table.md` (or `uv run python -m nanopnp.validation.paper table ... --markdown`) with the
+author's reading above, criteria 2 to 12 answered and the WP7.17 entry as delivered; tick item 7 and commit.
