@@ -1,14 +1,17 @@
-// The map's three routes (D4). Each draws the same four layers, surface, contours, outline and mesh,
-// from the server's arrays: `heatmap` the raster, `contour` the raster filled between levels, `mesh3d`
-// the corner triangles seen from above, one triangle a cell. A route computes geometry alone (edges,
-// isolines); every value a reader is shown is the server's (D5).
+// The map's routes (D4; WP8.02's D1). Each draws the same four layers, surface, contours, outline and
+// mesh, from the server's arrays. Plotly's three are here, behind PlotlyRenderer: `heatmap` the raster,
+// `contour` the raster filled between levels, `mesh3d` the corner triangles seen from above, one
+// triangle a cell. `canvas` and `vtk` draw the corner triangles themselves (renderer.ts). A route
+// computes geometry alone (edges, isolines); every value a reader is shown is the server's (D5).
 
 import Plotly from "plotly.js-dist-min";
+import type { MapRenderer } from "./renderer";
 import type { MeshData, Outline, RasterData } from "./shared/api";
-import type { Scale } from "./shared/plots";
+import { purgePlot, resizePlot, type Scale } from "./shared/plots";
 
-export type Route = "heatmap" | "contour" | "mesh3d";
-export const ROUTES: Route[] = ["heatmap", "contour", "mesh3d"];
+export type PlotlyRoute = "heatmap" | "contour" | "mesh3d";
+export type Route = PlotlyRoute | "canvas" | "vtk";
+export const ROUTES: Route[] = ["heatmap", "contour", "mesh3d", "canvas", "vtk"];
 export type Layer = "surface" | "contours" | "outline" | "mesh";
 export const LAYERS: Layer[] = ["surface", "contours", "outline", "mesh"];
 export interface Range { r: [number, number]; z: [number, number] }
@@ -34,7 +37,7 @@ function tokens() {
 }
 
 /** Polylines as one array per axis, NaN between pieces, as Plotly's line traces take them. */
-interface Lines { x: Float32Array; y: Float32Array }
+export interface Lines { x: Float32Array; y: Float32Array }
 
 function lines(count: number, fill: (k: number, out: [number, number, number, number]) => void): Lines {
   const x = new Float32Array(3 * count), y = new Float32Array(3 * count), seg: [number, number, number, number] = [0, 0, 0, 0];
@@ -184,25 +187,25 @@ function layout(look: MapLook, range: Range): any {
 }
 
 /** Draw the whole map. Resolves once Plotly has drawn. */
-export async function drawMap(element: HTMLElement, p: Prepared, look: MapLook, range: Range, marks: Marks): Promise<void> {
+async function drawMap(element: HTMLElement, p: Prepared, look: MapLook, range: Range, marks: Marks): Promise<void> {
   await Plotly.react(element, traces(p, look, marks), layout(look, range), CONFIG);
 }
 
 /** Move the view to a range without redrawing the traces. */
-export async function moveMap(element: HTMLElement, route: Route, range: Range): Promise<void> {
+async function moveMap(element: HTMLElement, route: Route, range: Range): Promise<void> {
   if (route === "mesh3d") await Plotly.relayout(element, { "scene.xaxis.range": range.r, "scene.yaxis.range": range.z });
   else await Plotly.relayout(element, { "xaxis.range": range.r, "yaxis.range": range.z });
 }
 
 /** Redraw the marks alone: the probes and the crosshair. */
-export async function markMap(element: HTMLElement, route: Route, marks: Marks): Promise<void> {
+async function markMap(element: HTMLElement, route: Route, marks: Marks): Promise<void> {
   const last = (element as any).data.length - 1, t = tokens();
   const mark: any = route === "mesh3d" ? markTrace3d(marks, t.accent) : markTrace2d(marks, t.accent);
   await Plotly.restyle(element, { x: [mark.x], y: [mark.y], ...(mark.z ? { z: [mark.z] } : {}), "marker.symbol": [mark.marker.symbol] }, [last]);
 }
 
 /** Move the cut's line alone, on the mesh3d route: the 2D routes draw it on LineOverlay. */
-export async function cutMap(element: HTMLElement, cutZ: number): Promise<void> {
+async function cutMap(element: HTMLElement, cutZ: number): Promise<void> {
   const last = (element as any).data.length - 1;
   await Plotly.restyle(element, { y: [[cutZ, cutZ]] }, [last - 1]);
 }
@@ -213,7 +216,7 @@ export async function cutMap(element: HTMLElement, cutZ: number): Promise<void> 
  *  the range around it is drawn once; a step of a drag or a wheel only scales and moves that bitmap
  *  to the axes' new ranges (Plotly's `plotly_relayouting`), and the crisp one is drawn again once the
  *  gesture rests. It computes geometry alone, no value (D5). */
-export class LineOverlay {
+class LineOverlay {
   readonly canvas = document.createElement("canvas");
   private cache: { bitmap: HTMLCanvasElement; r: [number, number]; z: [number, number] } | null = null;
   private lines: { mesh: Lines | null; contours: Lines | null } = { mesh: null, contours: null };
@@ -351,7 +354,7 @@ export class LineOverlay {
 }
 
 /** The range the reader sees now, after a drag or a wheel too. */
-export function shownRange(element: HTMLElement, route: Route): Range & { camera?: unknown } {
+function shownRange(element: HTMLElement, route: Route): Range & { camera?: unknown } {
   const full = (element as any)._fullLayout;
   if (!full) return { r: [NaN, NaN], z: [NaN, NaN] };
   if (route === "mesh3d") {
@@ -361,4 +364,47 @@ export function shownRange(element: HTMLElement, route: Route): Range & { camera
     return { r: [...full.scene.xaxis.range] as [number, number], z: [...full.scene.yaxis.range] as [number, number], camera: { ...camera, aspect } };
   }
   return { r: [...full.xaxis.range] as [number, number], z: [...full.yaxis.range] as [number, number] };
+}
+
+/** Plotly's three routes behind the seam. The cut's line, the contours and the mesh of the 2D routes
+ *  are LineOverlay's; `mesh3d` draws them as traces. */
+export class PlotlyRenderer implements MapRenderer {
+  private readonly lines: LineOverlay;
+
+  constructor(private readonly element: HTMLElement, private readonly route: PlotlyRoute) {
+    this.lines = new LineOverlay(element);
+  }
+
+  async draw(p: Prepared, look: MapLook, range: Range, marks: Marks): Promise<void> {
+    await drawMap(this.element, p, look, range, marks);
+    const flat = this.route !== "mesh3d", on = (layer: Layer) => flat && look.layers.includes(layer);
+    this.lines.set(on("mesh") ? p.edges : null, on("contours") ? p.isolines : null, flat ? marks.cutZ : null);
+  }
+
+  async move(range: Range): Promise<void> {
+    await moveMap(this.element, this.route, range);
+    this.lines.render();
+  }
+
+  async mark(marks: Marks): Promise<void> {
+    await markMap(this.element, this.route, marks);
+  }
+
+  async cut(z: number): Promise<void> {
+    if (this.route === "mesh3d") await cutMap(this.element, z);
+    else this.lines.setCut(z);
+  }
+
+  range(): Range {
+    return shownRange(this.element, this.route);
+  }
+
+  resize(): void {
+    resizePlot(this.element);
+  }
+
+  dispose(): void {
+    this.lines.dispose();
+    purgePlot(this.element);
+  }
 }

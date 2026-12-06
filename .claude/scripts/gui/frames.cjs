@@ -1,7 +1,7 @@
 // Time the trial's frames: C1, C2, K7 and P2 of WP8.01's protocols table (D6). It reads the page through
 // window.__trial alone (D7), so it measures any build that keeps that contract.
 //
-//   node .claude/scripts/gui/frames.cjs <url> [--marks c1,c2,k7,p2] [--routes heatmap,contour,mesh3d]
+//   node .claude/scripts/gui/frames.cjs <url> [--marks c1,c2,k7,p2] [--routes heatmap,contour,mesh3d,canvas,vtk]
 //        [--route <route>] [--pages 5] [--json]
 //
 // C1: per route, five fresh pages; from `fields:open-map` with the route to the first frame after the
@@ -32,7 +32,7 @@ const { chromium } = require("playwright");
 const { percentile, summary, gpuOf, VIEWPORT } = require("./redraw.cjs");
 
 const BROWSER_ARGS = ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"];
-const ROUTES = ["heatmap", "contour", "mesh3d"];
+const ROUTES = ["heatmap", "contour", "mesh3d", "canvas", "vtk"];
 const RUN = "trial";
 const QUANTITY = "potential";
 const MAP = `map:${RUN}:${QUANTITY}`;

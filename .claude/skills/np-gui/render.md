@@ -83,6 +83,8 @@ machine with a GPU (`--headed`); headless here it measures software GL, where Mo
 through `window.__trial` alone: `kit.cjs` the audits, the keyboard, the tabs, the dock, the probes and the 3D
 views, `frames.cjs` the frame times, `exact.py` a probe's value apart. It writes
 `docs/design/trial/results/<machine>.json`; `npm ci` in `.claude/scripts/gui/` installs axe-core, its one package.
+`NANOPNP_KIT_ROUTES` is passed to C1 and C2 as `--routes`, and set and empty skips them; `NANOPNP_KIT_ROUTE` is
+the route K7, P2 and the `kit.cjs` phases run on, in place of the one C1 and C2 chose.
 
 ## Read and report
 

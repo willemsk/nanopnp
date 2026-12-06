@@ -25,3 +25,10 @@
   margin: 0; padding: 2px 8px; min-height: 22px; font-size: var(--text-sm); color: var(--muted);
   border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums;
 }
+/* The new routes' furniture (WP8.02's D3): the layers over the plot element, text as HTML, 12 px. */
+.fields-furniture { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-size: 12px; line-height: 1; }
+.fields-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fields-surface, .fields-bar { position: absolute; }
+.fields-surface > canvas { display: block; width: 100%; height: 100%; }
+.fields-text { position: absolute; inset: 0; }
+.fields-tick, .fields-axis-title { position: absolute; left: 0; top: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
