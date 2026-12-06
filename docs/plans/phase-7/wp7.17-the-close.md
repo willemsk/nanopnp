@@ -1,6 +1,6 @@
 # WP7.17 — The close of Phase 7: the comparison with the paper, the end-of-phase report and v0.8.0
 
-**Status: planned, not started.** Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
+**Status: in implementation, item 1 done.** Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
 `ddc70e48` (WP7.16's merge, `v0.8.0-alpha.17`); the rulings recorded and the items written by a second helper on
 Fable 5.2, the first solves read by a third on Opus 5.5 and RUL-7.17-5 recorded by a fourth on Opus 5.5, all at high
 effort. Inherits §8.2.53 BC8, RUL-P7.1-5, RUL-P7.1-7, RUL-P7.1-8 and §8.2.4 D6.
@@ -273,9 +273,14 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/validation/paper.py` and `tests/tier1/test_paper_comparison.py`: the readers, the bands, the
+- [x] 1. `src/nanopnp/validation/paper.py` and `tests/tier1/test_paper_comparison.py`: the readers, the bands, the
   cases, the record and the figure; the reference folder built (D1 to D5, D8, D11); done when
   `tests/tier1/test_paper_comparison.py` passes. **Executor:** main
+  > **Outcome — the module as built.** `compare` takes the commit, machine, stabilisation, element count and the
+  > reference files' digests as `context`, and sorts its rows by salt and bias; `markdown(record)` writes the rows
+  > and the rectification as the report's tables (`table --markdown FILE`); the figure adds a lower row, each
+  > current over the paper's less one, the 5 and 20 % bands dotted. Read on the timing run's four solved points,
+  > the current is within 0.1, 0.9, 1.1 and 0.3 % of the paper's.
 - [ ] 2. The comparison's runs: the 27 points, the five on the generated outline and the centre's bar, then
   `docs/project/paper-comparison.json` and `docs/project/paper-comparison.svg` (D1, D2, D5 to D7); done when the
   record holds 27 rows, each solved or with its status, and the code and review say so. A row over 20 % is named in the
