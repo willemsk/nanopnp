@@ -1,23 +1,25 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.15 and WP7.18 merged, WP7.16 reviewed and awaiting its
-merge.**
+**Status: in progress, from 1 December 2026; WP7.01 to WP7.16 and WP7.18 merged, WP7.17, the close, planned and
+awaiting the plan's merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The speed-up is built and reviewed. A solve builds its equations on every core and keeps its solver's analysis
-between steps: a tube of sixteen thousand cells solves in two and a half minutes where it took four. The requirement
-on a large solve now reads 2,000 s and 9.6 GiB on the development machine, from a timed run of a million unknowns;
-Intel's solver did the same solve in about half the time, with a quarter more memory, and stays an option.
+**What changes.** The close of Phase 7 is planned. For the first time the program solves the paper's own pore with
+its fixed charge, at nine voltages in each of three salts, and sets the current, conductance, selectivity,
+rectification and water flow beside the paper's values and the measured currents, in bands and not as a pass or a
+fail. Five points are solved again on the pore shape the program builds itself, with the paper's charge files
+relabelled to the simulation's chain names. Two small review items are fixed and five placed for later phases;
+version 0.8.0 follows the close.
 
-**Cost.** One carried session and its review; the merge remains.
+**Cost.** One carried session, two to four agent hours, three to four machine hours, about five touches.
 
-**What could go wrong.** No stored number moved. One small cost on the 2WCD example, reducing its density map, stays
-over its limit and is the close's to place (REV-7.16-1). The deposit's memory no longer grows with the cores: its threads are capped at the map's size, so 2WCD's deposit runs on one thread (REV-7.16-2, fixed).
+**What could go wrong.** A point may not converge, and its row says so. A large gap from the paper shows in the
+bands and is named in the pull request before you merge.
 
-**Your call.** The package's merge.
+**Your call.** The plan's merge.
 
 ## Position
 
@@ -43,9 +45,13 @@ over its limit and is the close's to place (REV-7.16-1). The deposit's memory no
   [the refusals reworded](wp7.14-the-refusals-reworded.md) (FR-35) and
   [the continuation trial](wp7.15-the-continuation-trial.md), whose miss leaves NUM-18's ladder standing
   (REV-7.15-1 to REV-7.15-3 open).
-- **WP7.16, the speed-up, is built** ([its plan](wp7.16-the-speed-up.md);
+- **WP7.16, the speed-up, is merged** ([its plan](wp7.16-the-speed-up.md);
   [the rulings](../../../specification/history/wp7.16-the-speed-up.md), RUL-7.16-1 to RUL-7.16-5): the assembly on
-  every core with the BLAS held to one thread, the held factorisation, QR-07's 2,000 s and 9.6 GiB, PARDISO measured
-  (REV-281 and REV-7.16-2 fixed); REV-7.16-1 open.
-- **Next:** the author merges WP7.16 (an alpha of `v0.8.0` follows from its changelog note); then WP7.17, the close, places REV-7.16-1.
-- **Waiting on the author, later:** the paper's figure data (the close).
+  every core, the held factorisation, QR-07's 2,000 s and 9.6 GiB; REV-7.16-1 open.
+- **WP7.17, the close, is planned** ([its plan](wp7.17-the-close.md);
+  [the rulings](../../../specification/history/wp7.17-the-close.md), RUL-7.17-1 to RUL-7.17-5): ClyA-AS at 27
+  points beside the paper and the measurements (BC8), the five frozen points on the program's own outline,
+  REV-7.12-1 and REV-7.18-3 fixed, the five other items placed, `v0.8.0`. The paper's data is read from the author's
+  two repositories, never committed.
+- **Next:** `/np-plan wp 7.17 review`, the self-check run already; then the author merges the plan's pull request, and
+  `/np-carry wp 7.17` builds it on Opus 5.5 at high effort and ships it with `/np-ship phase 7`.
