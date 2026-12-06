@@ -381,7 +381,7 @@ code {
   align-items: center;
   gap: 4px;
   width: 100%;
-  padding-right: 8px;
+  padding: 0 8px 0 6px;
 }
 
 .np-RowHead {
@@ -636,6 +636,11 @@ code {
   justify-content: flex-end;
 }
 
+.np-Why {
+  margin: 0 auto 0 0;
+  font-size: var(--text-sm);
+}
+
 .np-DialogTitle {
   font-size: var(--text-lg);
   margin: 0;
@@ -738,6 +743,7 @@ code {
 .np-SidePanel > .np-Rail,
 .np-SidePanel > .np-Properties {
   flex: 1;
+  padding-top: 8px;
 }
 
 /* A suite's tool: its title above its form's sections, so that a section is not read as a second tool. */
@@ -972,9 +978,27 @@ code {
   margin: 0;
 }
 
+/* A path on one line keeps its tail, the folder's name: the ellipsis takes the start. */
 .np-Path {
   font-size: var(--text-xs);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+  min-width: 0;
+}
+
+.np-Path > bdi {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.np-RecentProject[data-chosen],
+.np-Folders .np-Button[data-chosen] {
+  background: var(--sel);
+  border-color: var(--accent);
+  font-weight: 600;
 }
 
 /* A suite not moved yet: a banner across the view area, the command copyable. */
@@ -1064,7 +1088,14 @@ code {
   padding: 2px 0;
 }
 
-.np-Problems li > * + * {
+/* A problem's message hangs under its first line, clear of the cross. */
+.np-Problems li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 6px;
+}
+
+.np-ProblemText > * + * {
   margin-left: 8px;
 }
 
@@ -1142,12 +1173,6 @@ code {
   padding: 4px 8px;
 }
 
-.np-RecentButton {
-  width: 100%;
-  justify-content: flex-start;
-  gap: 10px;
-}
-
 .np-Flush {
   margin-left: 0;
 }
@@ -1173,8 +1198,15 @@ code {
   border-radius: 50%;
 }
 
+/* The chosen radio is a filled dot; the focus ring stays apart from it. */
 .np-Radio[data-selected]::before {
-  border: 4px solid var(--accent);
+  border-color: var(--accent);
+  background: radial-gradient(circle, var(--accent) 0 3.5px, transparent 4px);
+}
+
+.np-Radio[data-focus-visible]::before {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .np-Radio > .np-Help {
@@ -1206,7 +1238,7 @@ code {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 250px minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -1274,9 +1306,18 @@ code {
   font-weight: 600;
 }
 
+/* The keys' actions sit beside the chord: the command's column takes the table's spare width. */
+.np-KeyTable th:first-child {
+  width: 100%;
+}
+
+.np-KeyTable td:nth-child(2),
 .np-KeyActions {
   white-space: nowrap;
-  text-align: right;
+}
+
+.np-KeyActions > .np-Button + .np-Button {
+  margin-left: 6px;
 }
 
 .np-SheetBody a {

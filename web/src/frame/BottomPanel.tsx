@@ -112,6 +112,12 @@ function Queue() {
   );
 }
 
+/** A log line in the queue's words: `Queued: Build charged-tube, up to the charge stage`. */
+const plainLine = (text: string): string => {
+  const queued = /^queued (.+)$/.exec(text);
+  return queued ? `Queued: ${plainEntry(queued[1])}` : text;
+};
+
 function Log() {
   const { log } = useFrame();
   if (log.length === 0) return <p className="np-Empty">The log is empty.</p>;
@@ -119,7 +125,7 @@ function Log() {
     <ol className="np-Log" aria-label="Log lines">
       {log.map((line) => (
         <li key={line.number}>
-          <time className="np-Num np-Muted">{time(line.time)}</time> {line.text}
+          <time className="np-Num np-Muted">{time(line.time)}</time> {plainLine(line.text)}
         </li>
       ))}
     </ol>
@@ -145,18 +151,20 @@ function Problems() {
             <span className="np-Refused" aria-hidden="true">
               ✕
             </span>
-            <span className="sr-only">Blocked:</span>
-            {problem.item && (
-              <Button
-                className="np-Link"
-                onPress={() => openField(problem.item)}
-                aria-label={`Go to ${problem.path ? fieldLabel(problem.path) : ""} in ${item?.name}`}
-              >
-                {problem.path ? fieldLabel(problem.path) : item?.name}
-              </Button>
-            )}
-            {item && <span className="np-Muted">{` ${item.name}, ${item.kind}`}</span>}
-            <span>{plainMessage(problem)}</span>
+            <span className="np-ProblemText">
+              <span className="sr-only">Blocked:</span>
+              {problem.item && (
+                <Button
+                  className="np-Link"
+                  onPress={() => openField(problem.item)}
+                  aria-label={`Go to ${problem.path ? fieldLabel(problem.path) : ""} in ${item?.name}`}
+                >
+                  {problem.path ? fieldLabel(problem.path) : item?.name}
+                </Button>
+              )}
+              {item && <span className="np-Muted">{` ${item.name}, ${item.kind}`}</span>}
+              <span>{plainMessage(problem)}</span>
+            </span>
           </li>
         );
       })}
@@ -188,7 +196,7 @@ function ChangeList({ changes }: { changes: ChangedItem[] }) {
                     </Button>
                     <span className="np-Num">{change.value}</span>
                     <span className="np-Muted">
-                      {change.kind === "override" ? "model's" : "default"}{" "}
+                      {change.kind === "override" ? "From model" : "Default"}{" "}
                       <span className="np-Num">{change.default}</span>
                     </span>
                     <Button
@@ -218,7 +226,7 @@ function ChangeTable({ changes }: { changes: ChangedItem[] }) {
           <th scope="col">Field</th>
           <th scope="col">Case path</th>
           <th scope="col">Value set</th>
-          <th scope="col">Default or model's</th>
+          <th scope="col">Default</th>
           <th scope="col">
             <span className="sr-only">Actions</span>
           </th>
@@ -247,7 +255,10 @@ function ChangeTable({ changes }: { changes: ChangedItem[] }) {
                   <code>{change.path}</code>
                 </td>
                 <td className="np-Num">{change.value}</td>
-                <td className="np-Num np-Muted">{change.default}</td>
+                <td className="np-Num np-Muted">
+                  {change.kind === "override" && <span className="np-Muted">From model </span>}
+                  {change.default}
+                </td>
                 <td>
                   <Button
                     className="np-Button np-Quiet"

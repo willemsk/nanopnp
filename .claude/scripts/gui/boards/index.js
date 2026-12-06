@@ -101,13 +101,16 @@ function cutForm(workbench, redraw) {
   };
 }
 
-// What sits with a view (REV-273 point 5): its tools' strip above it, with its keys, and the line that
-// reads the value under the pointer below it. The stand-in moves nothing and reads no value: a number
-// no artefact supplies is not shown.
+// What sits with a view (REV-273 point 5): its tools' strip above it, the modes apart from the action and
+// a chip that marks the picture a stand-in, and below it the line that reads the value under the pointer,
+// with the view's keys. The stand-in moves nothing and reads no value: a number no artefact supplies is
+// shown as a dash.
 const STRIP_CSS =
   "display:flex;align-items:center;gap:4px;padding:4px 8px;border-bottom:1px solid var(--line);font-size:12px;";
 const TOOL_CSS =
-  "font:inherit;min-height:24px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:none;color:var(--ink);white-space:nowrap;";
+  "font:inherit;min-height:24px;padding:0 8px;border:1px solid var(--control-edge);border-radius:6px;background:var(--panel);color:var(--ink);white-space:nowrap;";
+const CHIP_CSS =
+  "margin-left:auto;padding:0 6px;border:1px dashed var(--control-edge);border-radius:6px;color:var(--muted);white-space:nowrap;";
 
 function strip(view) {
   const bar = document.createElement("div");
@@ -120,13 +123,15 @@ function strip(view) {
     button.type = "button";
     button.textContent = name;
     button.style.cssText = TOOL_CSS;
-    button.setAttribute("aria-pressed", String(index === 0));
-    if (index === 0) button.style.borderColor = "var(--accent)";
+    const press = (pressed) => {
+      button.setAttribute("aria-pressed", String(pressed));
+      button.style.borderColor = pressed ? "var(--accent)" : "var(--control-edge)";
+      button.style.background = pressed ? "var(--sel)" : "var(--panel)";
+    };
+    press(index === 0);
+    button.press = press;
     button.addEventListener("click", () => {
-      for (const other of buttons) {
-        other.setAttribute("aria-pressed", String(other === button));
-        other.style.borderColor = other === button ? "var(--accent)" : "transparent";
-      }
+      for (const other of buttons) other.press(other === button);
     });
     return button;
   });
@@ -134,23 +139,28 @@ function strip(view) {
   reset.type = "button";
   reset.textContent = "Reset view";
   reset.style.cssText = TOOL_CSS;
-  const spacer = document.createElement("span");
-  spacer.style.flex = "1";
-  const keys = document.createElement("span");
-  keys.style.cssText = "color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;";
-  keys.textContent = "Drag pans · wheel zooms · R resets";
-  bar.append(...buttons, reset, spacer, keys);
+  const divider = document.createElement("span");
+  divider.setAttribute("aria-hidden", "true");
+  divider.style.cssText = "width:1px;align-self:stretch;margin:2px 4px;background:var(--line);";
+  const chip = document.createElement("span");
+  chip.style.cssText = CHIP_CSS;
+  chip.textContent = "Stand-in picture";
+  bar.append(...buttons, divider, reset, chip);
   return bar;
 }
 
 function readout(view) {
-  const line = document.createElement("p");
-  line.setAttribute("aria-live", "polite");
-  line.style.cssText = "margin:0;padding:4px 8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);";
-  line.textContent =
-    view.noun === "map"
-      ? "Under the pointer: r, z and the value, from the run's field"
-      : "Under the pointer: r and the value, from the run's cut";
+  const line = document.createElement("div");
+  line.style.cssText =
+    "display:flex;flex-wrap:wrap;gap:2px 16px;padding:4px 8px;border-top:1px solid var(--line);font-size:12px;";
+  const value = document.createElement("output");
+  value.setAttribute("aria-live", "polite");
+  value.style.cssText = "font-variant-numeric:tabular-nums;";
+  value.textContent = view.noun === "map" ? "r — nm · z — nm · φ — V" : "r — nm · φ — V";
+  const keys = document.createElement("span");
+  keys.style.cssText = "margin-left:auto;color:var(--muted);";
+  keys.textContent = "Drag pans · wheel zooms · R resets";
+  line.append(value, keys);
   return line;
 }
 
@@ -167,7 +177,7 @@ const plugin = {
     for (const view of VIEWS) {
       workbench.views.register({
         kind: view.kind,
-        keys: "Tab reaches the picture's caption.",
+        keys: "Drag pans, the wheel zooms, R resets the view.",
         title: () => view.title,
         mount(element, context) {
           opened.add(context.id);
@@ -177,10 +187,7 @@ const plugin = {
           const picture = document.createElement("img");
           picture.alt = view.alt;
           picture.style.cssText = "flex:1;min-height:0;width:100%;object-fit:contain;";
-          const caption = document.createElement("figcaption");
-          caption.style.cssText = "padding:4px 8px;font-size:12px;color:var(--muted);";
-          caption.textContent = "A picture of the trial's render stands in for the view.";
-          figure.append(strip(view), picture, readout(view), caption);
+          figure.append(strip(view), picture, readout(view));
           element.append(figure);
           const show = () => {
             picture.src = workbench.plugin.asset(`${view.noun}-${workbench.state.theme()}.png`);
@@ -215,7 +222,7 @@ const plugin = {
     });
     workbench.commands.register({
       id: "boards:open",
-      label: "Open the boards' map and cut",
+      label: "Open the field map and the cut",
       group: "app",
       run() {
         workbench.views.open("boards:map");
@@ -224,7 +231,7 @@ const plugin = {
     });
     workbench.commands.register({
       id: "boards:show-map",
-      label: "Show the boards' map",
+      label: "Show the field map",
       group: "app",
       run() {
         workbench.views.open("boards:map");

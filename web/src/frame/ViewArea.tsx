@@ -8,6 +8,7 @@ import { commands } from "../platform/commands";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
 import { chordOf, SUITES } from "./commands";
+import { RecentProject } from "./Recent";
 import { store, useFrame } from "./store";
 
 const CLASSIC = "nanopnp gui --classic";
@@ -74,13 +75,10 @@ function StartPage() {
             <ul className="np-StartList">
               {recent.map((path) => (
                 <li key={path}>
-                  <Button
-                    className="np-StartAction"
+                  <RecentProject
+                    path={path}
                     onPress={() => void store.write("open-project", { path }).catch(() => undefined)}
-                  >
-                    <span className="np-StartTitle">{path.split(/[\\/]/).pop()}</span>
-                    <span className="np-Muted np-Path">{path}</span>
-                  </Button>
+                  />
                 </li>
               ))}
             </ul>

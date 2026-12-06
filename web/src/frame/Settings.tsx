@@ -116,17 +116,17 @@ function KeyList({ words }: { words: string[] }) {
                 )}
               </td>
               <td className="np-KeyActions">
-                <Button className="np-Button np-Quiet" onPress={() => setListening(each.id)}>
+                <Button className="np-Button" onPress={() => setListening(each.id)}>
                   Change<span className="sr-only"> the keys of {each.label}</span>
                 </Button>
                 {chord && (
-                  <Button className="np-Button np-Quiet" onPress={() => writeKeys({ ...chosen, [each.id]: "" })}>
+                  <Button className="np-Button" onPress={() => writeKeys({ ...chosen, [each.id]: "" })}>
                     Unbind<span className="sr-only"> {each.label}</span>
                   </Button>
                 )}
                 {own && (
                   <Button
-                    className="np-Button np-Quiet"
+                    className="np-Button"
                     onPress={() => {
                       const { [each.id]: _, ...rest } = chosen;
                       writeKeys(rest);
