@@ -4,7 +4,7 @@ The amended text of [the Phase 8 plan](phase-8-the-workbench-rebuilt.md), quoted
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 6 December 2026 (RUL-P8.3-1 to RUL-P8.3-7); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 6 December 2026 (RUL-8.04-1); it states nothing that holds now.**
 
 ---
 
@@ -279,3 +279,18 @@ Its *End-of-phase report* read:
 > - what the amendment adds: each rebuild criterion's number;
 > - the platform legs' tests and times;
 > - the phase's cost, from the pull requests' **Measured** lines, against the estimate.
+
+## Amended 6 December 2026 (RUL-8.04-1)
+
+With `/np-plan wp 8.04`, the author ruled that today's workbench is not the reference for the rebuild's look and
+that a comparison digest asks whether the new screen is good
+([the record](../../../specification/history/wp8.04-the-frame.md)). The plan's *Design decisions* had no row on
+the look's reference, and its row on a moved suite's verdict read:
+
+> | A moved suite's verdict | A comparison digest, the new screen beside today's; no prototype round | RUL-P8.3-5 |
+
+*The suites moved* opened:
+
+> Each moves one suite's tools into a plugin over its view-models, fixes the review items named, and ends with
+> the author's comparison digest (RUL-P8.3-5). A design wish from a digest is a review item for WP8.16. Until
+> WP8.13 a library change that moves a screen is made in both shells.

@@ -5,7 +5,7 @@ RUL-P8.2-4: 'ADR-004''s NOTE (the front end rebuilt, v0.9); §8.1''s Phase 8 row
 RUL-P8.2-5: 'ADR-004''s NOTE (the front end rebuilt, v0.9); its publishing amended by RUL-P8.3-6; open: WP8.03, the interface'
 RUL-P8.2-6: 'ADR-004''s NOTE (the front end rebuilt, v0.9)'
 RUL-P8.2-7: 'ADR-004''s NOTE (the front end rebuilt, v0.9)'
-RUL-P8.2-8: IF-09, FR-31, as §8.2.53 BC16
+RUL-P8.2-8: 'IF-09, FR-31, as §8.2.53 BC16; its "the look" read by RUL-8.04-1'
 RUL-P8.2-9: 'the trial''s mark K8, docs/design/trial/marks.md; ADR-004''s NOTE (the front end rebuilt, v0.9)'
 RUL-P8.2-10: 'ADR-004; §2.6''s NOTE; the design document''s WB-33 and WB-57'
 RUL-P8.2-11: 'docs/design/trial/; .claude/scripts/gui/'
