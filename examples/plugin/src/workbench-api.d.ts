@@ -29,17 +29,55 @@ export interface ViewContext {
   subject: Record<string, string>;
 }
 
+/** A value of a field: a number, a text, a choice's value or a toggle's state. */
+export type Value = number | string | boolean;
+
 /**
- * A number of the active view's that the properties pane shows and sets, in the host's own field. `set`
- * gets the value the user committed; the view says it changed by `views.changed`.
+ * One value the host's form draws: a number with its unit, a text, a choice or a toggle, with its
+ * default, its changed mark, its reset and its refusal. `set` gets the value the user committed; a
+ * `set` that rejects with `{ refusal }` shows the refusal at the field.
  */
-export interface ViewProperty {
+export interface Field {
   id: string;
   label: string;
-  value: number;
+  kind: "number" | "text" | "choice" | "toggle";
+  value: Value;
+  /** The unit a number is in, drawn beside it, for example `nm` or `mol/L`. */
+  unit?: string;
+  /** A choice's values, each with its label. */
+  choices?: { value: string; label: string }[];
+  default?: Value;
+  /** `value` where it is away from its default, `override` where it overrides a model's. */
+  changed?: "value" | "override";
+  /** Why the value is refused, shown at the field; null or absent where it is not. */
+  refusal?: string | null;
+  /** One sentence the field's help shows. */
+  help?: string;
   step?: number;
   digits?: number;
-  set(value: number): void;
+  set(value: Value): void | Promise<void>;
+  /** Take the value back to its default; the host offers a reset where it is given. */
+  reset?(): void | Promise<void>;
+}
+
+/** The host's one form: sections of fields, each section with its title. */
+export interface Form {
+  sections: { title?: string; fields: Field[] }[];
+}
+
+/** A suite's id, as the suites' bar lists them: `molecular`, `meso`, `continuum`, `physics`, `study`, `analysis`. */
+export type Suite = string;
+
+/** A tool of a suite: the host lists it in the suite's tools and draws its pane as a form. */
+export interface Tool {
+  /** `<plugin>:<noun>`, for example `example:settings`. */
+  id: string;
+  suite: Suite;
+  title: string;
+  /** The tool's values; the host calls it again after `views.changed` of a view it opens. */
+  pane(): Form;
+  /** The view kinds the tool opens beside its pane. */
+  views?: string[];
 }
 
 /** What a mounted view gives back. The host calls these; each is optional but `dispose`. */
@@ -48,8 +86,8 @@ export interface ViewHandle {
   resize?(): void;
   /** Numbers the measures read, for example a renderer's `{ frames, contextLost }`. */
   probe?(): Record<string, unknown>;
-  /** The numbers the properties pane shows while this view is active; none where absent. */
-  properties?(): ViewProperty[];
+  /** The values the properties pane shows, as one form, while this view is active; none where absent. */
+  properties?(): Form;
   /** The view is closed for good. A move between groups, a split or a hidden tab never calls it. */
   dispose(): void;
 }
@@ -122,7 +160,7 @@ export interface WorkbenchApi {
     /** Open the view, or show it if it is open. */
     open(kind: string, subject?: Record<string, string>): void;
     active(): ViewContext | null;
-    /** The view's `properties()` changed: the pane reads them again. */
+    /** The view's `properties()` changed: the pane draws them again. */
     changed(viewId: string): void;
     /** Show the reason a view's read was refused in its panel, or clear it with null. */
     refused(viewId: string, reason: string | null): void;
@@ -143,6 +181,15 @@ export interface WorkbenchApi {
     /** Listen for a change; returns the function that stops listening. */
     on(event: "theme" | "selection" | "state", listener: () => void): () => void;
   };
+  tools: {
+    /** List a tool in its suite; the id starts with the plugin's name. */
+    register(tool: Tool): void;
+  };
+  /**
+   * Tell the user something in a notice that goes by itself, with a link that runs a command where
+   * one is given. A notice never holds the only copy of what it says: the log keeps it too.
+   */
+  notify(text: string, link?: { label: string; command: string; args?: Record<string, unknown> }): void;
   /** For the measures: say when a view's content has finished a draw. The host counts mounts itself. */
   drawn(viewId: string): void;
 }

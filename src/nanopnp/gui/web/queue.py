@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
@@ -10,7 +11,7 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.run_model import RunModel
 
-__all__ = ["Entry", "Queue", "Status"]
+__all__ = ["Entry", "Line", "Queue", "Status"]
 
 Status = Literal["waiting", "running", "done", "failed"]
 
@@ -73,6 +74,15 @@ class Entry:
         return self.status in ("done", "failed")
 
 
+@dataclass(frozen=True)
+class Line:
+    """One line of the log: when it was said, the entry it is about, if any, and its text."""
+
+    time: float
+    entry: int | None
+    text: str
+
+
 @dataclass
 class Queue:
     """The builds and runs waiting, running and done, and the log lines they wrote.
@@ -83,12 +93,15 @@ class Queue:
         How many entries run at once, the user's *Solves at once*.
     moved
         Counts each change of an entry or the log, so a window redraws only after one.
+    lines
+        The log's lines as :meth:`say` kept them, each with its time and entry.
     """
 
     entries: list[Entry] = field(default_factory=list)
     log: list[str] = field(default_factory=list)
     limit: int = 1
     moved: int = 0
+    lines: list[Line] = field(default_factory=list)
 
     def add(
         self,
@@ -105,20 +118,21 @@ class Queue:
         """Append an entry and say so in the log; one with ``start`` waits for :meth:`pump`."""
         entry = Entry(len(self.entries) + 1, label, status, suite, start, poll, cancel, run, after)
         self.entries.append(entry)
-        self.say(f"queued {label}")
+        self.say(f"queued {label}", entry)
         return entry
 
     def set(self, entry: Entry, status: Status) -> None:
         """Move an entry to a status and say so in the log; one that ends calls its ``then``."""
         ended = entry.ended
         entry.status = status
-        self.say(f"{status} {entry.label}")
+        self.say(f"{status} {entry.label}", entry)
         if entry.ended and not ended and entry.then is not None:
             entry.then()
 
-    def say(self, line: str) -> None:
-        """Add a line to the log."""
+    def say(self, line: str, entry: Entry | None = None) -> None:
+        """Add a line to the log, about ``entry`` where one is given."""
         self.log.append(line)
+        self.lines.append(Line(time.time(), None if entry is None else entry.number, line))
         self.moved += 1
 
     def running(self) -> int:
@@ -148,7 +162,7 @@ class Queue:
                 # A walk that cannot start, as a child the system refuses, ends its entry alone.
                 logger.warning("%s did not start: %s", entry.label, error)
                 self.set(entry, "failed")
-                self.say(f"{entry.label} did not start: {error}")
+                self.say(f"{entry.label} did not start: {error}", entry)
                 continue
             started.append(entry)
             free -= 1
@@ -166,7 +180,7 @@ class Queue:
         if entry.status == "waiting":
             entry.start = None
             self.set(entry, "failed")
-            self.say(f"cancelled {entry.label}")
+            self.say(f"cancelled {entry.label}", entry)
         elif entry.status == "running" and entry.cancel is not None:
             entry.cancel()
 

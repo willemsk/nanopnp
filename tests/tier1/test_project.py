@@ -16,7 +16,17 @@ from nanopnp.api.project import Project, ProjectError
 from nanopnp.api.session import Session
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import CaseValidationError
-from nanopnp.io.project import PROJECT_FILENAME, STORE_FOLDER
+from nanopnp.io.project import (
+    PROJECT_FILENAME,
+    PROJECT_SCHEMA,
+    STORE_FOLDER,
+    DockSplit,
+    DockTabs,
+    FrameSizes,
+    Workspace,
+    read_project,
+    write_project,
+)
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk, read_run, selected_stages
@@ -73,6 +83,38 @@ def test_fr32_a_case_imported_into_a_project_keys_as_it_did(tmp_path: Path) -> N
     assert embedded == linked.root / "inputs" / "atoms.pqr"
     assert set(linked.inputs.linked()) == {(tmp_path / "tube" / "profile.yaml").resolve()}
     _same_keys_from_the_store(linked, tube, "charged-tube", "charge")
+
+
+def test_fr32_a_v06_project_file_reads_and_is_written_as_v09_with_its_workspace(
+    tmp_path: Path,
+) -> None:
+    project = Project.create(tmp_path / "project")
+    project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
+    path = project.root / PROJECT_FILENAME
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw.pop("workspace")
+    raw["schema"] = "nanopnp/project/v0.6"
+    path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+
+    upgraded = read_project(project.root)
+    assert upgraded.schema_ == PROJECT_SCHEMA == "nanopnp/project/v0.9"
+    assert upgraded.workspace == Workspace()
+    assert upgraded.library.studies == ["charged-tube"]
+    dock = DockSplit(
+        split="horizontal",
+        children=[DockTabs(tabs=["a:map", "b:plot?run=1"], current=1), DockTabs(tabs=["c:x"])],
+        sizes=[0.6, 0.4],
+    )
+    upgraded.workspace = Workspace(frame=FrameSizes(rail_px=300, bottom_tab="log"), dock=dock)
+    write_project(project.root, upgraded)
+
+    written = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert written["schema"] == "nanopnp/project/v0.9"
+    assert written["workspace"]["dock"]["children"][0] == {
+        "tabs": ["a:map", "b:plot?run=1"],
+        "current": 1,
+    }
+    assert Project.open(project.root).window.workspace == upgraded.workspace
 
 
 def test_fr32_a_study_naming_model_files_imports_them_and_a_second_import_reuses_them(

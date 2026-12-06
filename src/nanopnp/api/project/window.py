@@ -1,4 +1,4 @@
-"""A project's window: the item open, each suite's layout and the project's settings."""
+"""A project's window: the item open, the layouts and the project's settings."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from pydantic import JsonValue
 
 from nanopnp.api.project.folder import ProjectError, ProjectFolder
-from nanopnp.io.project import SUITES, Suite, SuiteLayout, split_reference
+from nanopnp.io.project import SUITES, Suite, SuiteLayout, Workspace, split_reference
 
 __all__ = ["ProjectWindow"]
 
@@ -27,6 +27,11 @@ class ProjectWindow:
     def layout(self) -> Mapping[Suite, SuiteLayout]:
         """The saved layout of each suite that has one."""
         return dict(self._folder.file.layout)
+
+    @property
+    def workspace(self) -> Workspace:
+        """The rebuilt workbench's saved frame and dock."""
+        return self._folder.file.workspace.model_copy(deep=True)
 
     @property
     def settings(self) -> Mapping[str, JsonValue]:
@@ -59,4 +64,9 @@ class ProjectWindow:
                 f"The project has no suite {suite!r}. The suites are {', '.join(SUITES)}."
             )
         self._folder.file.layout[suite] = layout
+        self._folder.write()
+
+    def save_workspace(self, workspace: Workspace) -> None:
+        """Save the rebuilt workbench's frame and dock."""
+        self._folder.file.workspace = workspace
         self._folder.write()

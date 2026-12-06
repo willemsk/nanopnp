@@ -19,11 +19,12 @@ from starlette.concurrency import run_in_threadpool
 from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError
 from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin, workbench_plugins
 from nanopnp.core.public import __version__
+from nanopnp.gui.workbench import frame
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.api.project import Project
+    from nanopnp.gui.workbench.opened import Opened
 
 __all__ = [
     "INTERFACE",
@@ -126,8 +127,8 @@ def _missing(plugin: WorkbenchPlugin) -> str | None:
 
 
 def listing() -> Listing:
-    """Return every registered plugin as the page reads it."""
-    every = workbench_plugins()
+    """Return every registered plugin with a front end as the page reads it."""
+    every = tuple(each for each in workbench_plugins() if each.module)
     own = sorted((each for each in every if each.package == PACKAGE), key=lambda p: p.name)
     installed = sorted(
         (each for each in every if each.package != PACKAGE), key=lambda p: (p.package, p.name)
@@ -190,13 +191,15 @@ def _call(
         return JSONResponse({"error": type(error).__name__}, status_code=500)
 
 
-def install(app: FastAPI, project: Project | None, events: Events, static: Path = STATIC) -> None:
+def install(app: FastAPI, opened: Opened, events: Events, static: Path = STATIC) -> None:
     """Add the page, the plugins' listing and files, their reads and writes, and the events.
 
     Every address is relative to the page, so the host reaches each from wherever it is served.
-    The server keeps no tab's state: a page keeps its own.
+    The server keeps no tab's state: a page keeps its own. Each read and write is handed the
+    project ``opened`` holds when it is called.
     """
     register_own(static)
+    frame.register(opened, static / "plugins" / frame.NAME)
 
     @app.get("/api/plugins")
     def plugins() -> Listing:
@@ -219,7 +222,8 @@ def install(app: FastAPI, project: Project | None, events: Events, static: Path 
         """Call a plugin's read with the query's parameters."""
         parameters: dict[str, object] = dict(request.query_params)
         parameters.pop("token", None)
-        return await run_in_threadpool(_call, "reads", plugin, name, Context(project), parameters)
+        context = Context(opened.project)
+        return await run_in_threadpool(_call, "reads", plugin, name, context, parameters)
 
     @app.post("/api/write/{plugin}/{name}")
     async def write(plugin: str, name: str, request: Request) -> Response:
@@ -231,7 +235,7 @@ def install(app: FastAPI, project: Project | None, events: Events, static: Path 
             return _refusal("A write's body is one JSON object of its values.", 422)
         if not isinstance(values, dict):
             return _refusal("A write's body is one JSON object of its values.", 422)
-        context = Context(project)
+        context = Context(opened.project)
         answer = await run_in_threadpool(_call, "writes", plugin, name, context, values)
         if answer.status_code == 200 and context.topics:
             events.publish(context.topics)

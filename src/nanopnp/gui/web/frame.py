@@ -18,11 +18,12 @@ from nicegui.elements.mixins.text_element import TextElement
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Problem, Project
-from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.core.paths import recent_projects, remember_project
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import commands, theme
 from nanopnp.gui.web.builds import refusals
+from nanopnp.gui.web.changes import KINDS, listed_changes, unit_of
 from nanopnp.gui.web.chart import Chart
 from nanopnp.gui.web.chart_view import ChartView
 from nanopnp.gui.web.glossary import GLOSSARY
@@ -34,21 +35,18 @@ from nanopnp.gui.web.screens import Suite as SuiteScreen
 from nanopnp.gui.web.settings_page import SettingsPage
 from nanopnp.gui.web.shell import Shell
 from nanopnp.gui.web.states import Workbench, cap_store
-from nanopnp.io.case_paths import SEQUENCE_INDEX
 from nanopnp.io.defaults import Change
 from nanopnp.io.models import owner_of
 from nanopnp.io.project import (
     BOTTOM_PX_LIMITS,
     ITEM_SUITES,
     RAIL_PX_LIMITS,
-    ItemKind,
     Suite,
     SuiteLayout,
     split_reference,
 )
-from nanopnp.io.variables import field_unit
 
-__all__ = ["Route", "Views", "current_suite", "frame", "heading", "listed_changes"]
+__all__ = ["Route", "Views", "current_suite", "frame", "heading"]
 
 
 @dataclass(frozen=True)
@@ -69,13 +67,6 @@ class Route:
     view: Literal["molecule", "plane", "pair", "chart"] | None = None
 
 
-KINDS: tuple[tuple[ItemKind, str], ...] = (
-    ("molecular", "Molecular models"),
-    ("continuum", "Continuum models"),
-    ("physics", "Physics models"),
-    ("study", "Studies"),
-    ("comparison", "Comparisons"),
-)
 PANELS = ("queue", "log", "changes", "problems")
 DIALOGS = ("glossary", "about")
 """The dialogs ``?dialog=`` opens, by command."""
@@ -85,43 +76,6 @@ FOLDED_BAR_PX = 48
 """The drawer's width folded: the suites' icons alone."""
 RAIL_PX = RAIL_PX_LIMITS
 BOTTOM_PX = BOTTOM_PX_LIMITS
-
-
-def listed_changes(
-    project: Project, refused: frozenset[str] = frozenset()
-) -> list[tuple[str, tuple[Change, ...] | None]]:
-    """Return each item's changed values: a study's overrides and own keys, not its models'.
-
-    An item that does not load, or one of ``refused`` (``<kind>/<name>``, the items the problems
-    list holds), is listed with None: its values are not counted.
-    """
-    listed: list[tuple[str, tuple[Change, ...] | None]] = []
-    for kind, _ in KINDS:
-        for name in project.items(kind):
-            if f"{kind}/{name}" in refused:
-                listed.append((f"{kind}/{name}", None))
-                continue
-            try:
-                found = project.changes(kind, name)
-                if kind == "study" and project.studies.case(name).models_record is not None:
-                    # Its models' values are listed under each model; its own keys here, as
-                    # Study setup marks them.
-                    found = tuple(c for c in found if c.kind == "override" or c.owner == "study")
-            except Exception:  # an item that does not load is listed as a problem
-                listed.append((f"{kind}/{name}", None))
-                continue
-            if found:
-                listed.append((f"{kind}/{name}", found))
-    return listed
-
-
-def _unit(path: str) -> str | None:
-    # The unit table names a sequence's fields at its first index.
-    generic = ".".join(SEQUENCE_INDEX if part.isdigit() else part for part in path.split("."))
-    try:
-        return field_unit(generic)
-    except UnknownNameError:  # a leaf that takes no number
-        return None
 
 
 CHANGE_COLUMNS = [
@@ -583,7 +537,7 @@ class _Frame:
         if project is None:
             raise InvalidValueError("open or create a project first")
         name = project.import_case(Case.load(path))
-        self.shell.queue.log.append(f"imported {path.name} as study {name}")
+        self.shell.queue.say(f"imported {path.name} as study {name}")
         self.reload_to("/study")
 
     def export(self, destination: Path) -> None:
@@ -591,7 +545,7 @@ class _Frame:
         if project is None:
             raise InvalidValueError("open or create a project first")
         written = project.export(destination)
-        self.shell.queue.log.append(f"exported the project to {written}")
+        self.shell.queue.say(f"exported the project to {written}")
         ui.notify(f"Exported to {written}")
 
     # -- the layout ---------------------------------------------------------
@@ -996,7 +950,7 @@ class _Frame:
                 rows.append({"key": f"{item}#broken", "broken": True, "item": item, "text": text})
                 continue
             for change in found:
-                unit = _unit(change.path)
+                unit = unit_of(change.path)
                 was = change.model if change.kind == "override" else change.default
                 rows.append(
                     {
@@ -1122,7 +1076,7 @@ class _Frame:
         except (NanopnpError, ValueError) as error:
             ui.notify(str(error), type="negative")
             return
-        self.shell.queue.log.append(f"reset {path} of {kind}/{name}")
+        self.shell.queue.say(f"reset {path} of {kind}/{name}")
         self.changes_moved()
 
     def problems_list(self) -> None:

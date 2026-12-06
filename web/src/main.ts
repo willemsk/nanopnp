@@ -25,7 +25,9 @@ const nanopnp = {
       mounts: { ...mounts },
       revs: { ...revs },
       probes: workspace.probes(),
-      properties: workspace.properties().map(({ id, label, value }) => ({ id, label, value })),
+      properties: (workspace.properties()?.sections ?? []).flatMap((section) =>
+        section.fields.map(({ id, label, value }) => ({ id, label, value })),
+      ),
       commands: commands.list().map((command) => command.id),
       plugins: loaded.map(({ name, version, error }) => ({ name, version, error })),
     };
