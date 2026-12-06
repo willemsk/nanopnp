@@ -1,27 +1,25 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01, the kit's trial, and WP8.02, the
-alternative measured, delivered and merged; the rebuild planned as WP8.03 to WP8.19; WP8.03, the ground, delivered on
-6 December and reviewed; it awaits its merge, which the repository tags.**
+**Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.03 delivered and merged, the
+ground as `v0.9.0-alpha.1`; the rebuild planned as WP8.03 to WP8.19; WP8.04, the frame, planned on 6 December; its
+plan awaits its merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The ground of the new workbench is built and reviewed, and waits for its merge. A flag on the workbench
-command opens an almost empty window that lists its plugins, and refuses by name one that fails while the rest
-carry on. The browser files are built inside each release's package, and the release refuses a package without
-them. Others get a guide page on writing a plugin, which states what a view owes its keyboard users, and a
-working example in TypeScript that our checks build and load at every change. Nothing a user runs by default
-changes before the second step, the frame.
+**What changes.** The frame's plan is written and waits for your approval. From the frame's merge the workbench
+command opens the new workbench, with no suite in it yet, and today's complete one stays one flag away. The step
+opens with your design round: three whole frames, live, on a private page you can try, before the frame is built
+as you rule it. The install pages then give the release's package first and the install from the source beneath
+it.
 
-**Cost.** The ground, with its review, took one carried session, about 2.3 agent hours. The
-checks before a push now need Node.
+**Cost.** The frame: one carried session, 4 to 8 agent hours and about 10 times you act.
 
-**What could go wrong.** A plugin written for this first interface may need changes before version one; each
-break is listed with what to change. The default workbench will lack suites for about nine steps.
+**What could go wrong.** No release has published since 3 December, so the package's command fails until one
+does; the source route works meanwhile. A project saved by the new workbench is refused by version 0.8.
 
-**Your call.** None. The review fixed all ten findings and left none. *Recommendation:* merge.
+**Your call.** None: you ruled the round's width and the install pages. *Recommendation:* merge the frame's plan.
 
 ## Position
 
@@ -30,14 +28,12 @@ break is listed with what to change. The default workbench will lack suites for 
   [RUL-P8.2-1 to RUL-P8.2-14](../../../specification/history/phase-8.2-the-kit-ruled-before-its-trial.md) and
   [RUL-P8.3-1 to RUL-P8.3-7](../../../specification/history/phase-8.3-the-rebuild-planned.md)), `v0.9`.
 - **The trial is delivered and ruled** (WP8.01, WP8.02; [the report](../../design/trial/report.md);
-  [the map's report](../../design/trial/map-report.md)): the kit stands (RUL-P8.2-10); vtk.js draws every
-  (r, z) and 3D view and Plotly every plot of y against x (RUL-8.02-3).
-- **The rebuild is planned** (RUL-P8.3-4), WP8.03 to WP8.19: the rebuilt workbench is the default from WP8.04,
-  today's at `--classic` (RUL-P8.3-1); the front end is built into the release's wheel (RUL-P8.3-3); a moved
-  suite ends with a comparison digest (RUL-P8.3-5).
-- **WP8.03, the ground, is delivered and reviewed** ([its plan](wp8.03-the-ground.md);
-  [RUL-8.03-1 and RUL-8.03-2](../../../specification/history/wp8.03-the-ground.md)): `nanopnp gui --next`
-  opens the host; the plugin interface is version 0 until v1.0 (RUL-7.07-3); VER-101 passes;
-  [the guide's page](../../guide/plugins.md) and `examples/plugin/`.
-- **Next:** WP8.04's design round (RUL-P8.3-2), once WP8.03 merges.
-- **Waiting on the author:** the merge of WP8.03; WP8.04's design round (RUL-P8.3-2).
+  [the map's report](../../design/trial/map-report.md)): the kit stands (RUL-P8.2-10).
+- **WP8.03, the ground, is merged** ([its plan](wp8.03-the-ground.md)): `nanopnp gui --next` opens the host;
+  VER-101 passes; [the guide's page](../../guide/plugins.md) and `examples/plugin/`.
+- **WP8.04, the frame, is planned** ([its plan](wp8.04-the-frame.md);
+  [RUL-8.04-1 to RUL-8.04-3](../../../specification/history/wp8.04-the-frame.md)): its design round on three whole
+  frames; the rebuilt workbench the default, today's at `--classic`; VER-102, new. Its install route by a release
+  needs a passing release run (REV-p752-1), a chore's; the merge does not wait on it.
+- **Next:** the plan's merge, then `/np-implement wp 8.04` under `/np-carry`, which opens with the design round.
+- **Waiting on the author:** the merge of WP8.04's plan; then the design round's verdicts.

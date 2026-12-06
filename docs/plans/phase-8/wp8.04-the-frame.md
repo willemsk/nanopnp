@@ -1,36 +1,33 @@
 # WP8.04 — The frame
 
-**Status: a draft, not yet a plan.** Drafted and grounded at `7af8ad2` on 6 December 2026 by Fable 5.2 at high
-effort; D2 and D9 wait for the author's answers. Inherits the Phase 8 plan's entry and criteria 3 to 5,
-[WP8.03's ground](wp8.03-the-ground.md), [the trial's report](../../design/trial/report.md) and its screens,
-and [the design document](../../design/workbench.md).
+**Status: planned, not started.** Drafted and grounded at `7af8ad2` on 6 December 2026 by Fable 5.2 at high
+effort; the author's answers recorded and the plan finished by Opus 5.5 at high effort. Inherits the Phase 8
+plan's entry and criteria 3 to 5, [WP8.03's ground](wp8.03-the-ground.md), [the trial's
+report](../../design/trial/report.md) and its screens, and [the design document](../../design/workbench.md).
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
 identifiers here are pointers.
 
 ## In brief
 
-*Drafted on the recommended answers.*
-
 **What changes.** The workbench command opens the new workbench from this step: its frame, with no suite in it
-yet. The step opens with your design round. You see the frame built three ways, with its settings window,
+yet. The step opens with your design round. You see three whole frames, live, with their settings window,
 command palette, lists and dialogs, on a private page you can try, and you rule the layout's five reopened
 points and the older notes on the frame. The round starts from the trial's screens, not from today's
 workbench. Then the frame is built as you ruled: title bar, suites' bar, project tree, properties, a view area
 of splits and tabs, a bottom panel with the queue, the log and the problems, settings, palette and one form for
-every value. Today's complete workbench stays one flag away.
+every value. Today's complete workbench stays one flag away. The install pages give the release's package
+first and the install from the source beneath it.
 
 **Cost.** One carried session, 4 to 8 agent hours and about 10 times you act: this plan, the round's page and
 at most two sets of questions, the built frame's pictures, and the merges.
 
 **What could go wrong.** The default workbench has no suite until the next steps move them; the flag opens
 the complete one, and the guide's first page says so. A project saved by the new workbench is refused by
-version 0.8. No release run has passed since 3 December, so the install command cannot name a package with the
-new workbench until one does. A ruling at the tree's round could rework the frame.
+version 0.8. No release has published since 3 December; until one does, the package's command fails and the
+source route works. A ruling at the tree's round could rework the frame.
 
-**Your call.** How wide should the round explore? *Recommendation:* three whole frames, since you asked for
-new designs. What should the install pages say while no release publishes? *Recommendation:* both routes, the
-release's package first.
+**Your call.** None: you ruled the round's width and the install pages. *Recommendation:* merge this plan.
 
 ## Execution brief
 
@@ -39,23 +36,24 @@ WP8.10). **Depends on** nothing unmerged; the install pages' release route needs
 (REV-p752-1), a chore's. **Pointers:** ADR-004 and its NOTEs; IF-09, FR-31, FR-34; QR-13,
 QR-16; CON-07, CON-09; §5.3.5; the design document's WB-01 to WB-13, WB-28, WB-32 to WB-37; RUL-P8.3-1 to
 RUL-P8.3-3; REV-235 to REV-237, REV-273, REV-275; criteria 3 to 5 (K1 to K6, K11). **Rulings:**
-[RUL-8.04-1](../../../specification/history/wp8.04-the-frame.md). **Amended with this draft:** §8.4.4's
-`/np-gui` rule; the design document's WB-38 and WB-64. **To amend with the plan:** VER-102, new, and Appendix
-A; VER-78's and VER-101's command; §5.3.5's NOTE; §7.6's NOTE on the front end's build; ADR-004's *Plugins*.
+[RUL-8.04-1 to RUL-8.04-3](../../../specification/history/wp8.04-the-frame.md). **Amended with the draft:**
+§8.4.4's `/np-gui` rule; WB-38 and WB-64. **Amended with the plan:** VER-102, new, and Appendix A; VER-78's and
+VER-101's command; §5.3.5's NOTEs; §7.6's NOTE on the front end's build; ADR-004's *Plugins*; the phase's open
+decision 5.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
 | D1. The look's reference | Not today's workbench. The trial's screens are the starting point and bind nothing; a poorly designed part of today's is not copied | Ruled by the author, RUL-8.04-1 |
-| D2. The design round | It follows items 1 to 5, which build what the boards need. **The author's, open.** Recommended: the frame live in three whole layouts and a board of each secondary screen (*The boards*), a digest marked prefer, borrow or reject, a page to try, then at most two calls of questions on REV-273's points 2 to 6, REV-235, REV-237 and REV-236's glossary. Each ruling is a WB row | RUL-P8.3-2; AJ8; D1; to be ruled by the author |
-| D3. The host | React 19.3.1 and React Aria Components 1.23.0, pinned in `web/`, draw the frame; a view stays a plugin's. Biome 2.6.10 formats and lints `web/` and `examples/plugin/` inside `uv run just web` | ADR-004; CON-09; WP8.03's two deferrals; decided by the plan |
+| D2. The design round | After items 1 to 4: the frame live in three whole layouts and a board of each secondary screen (*The boards*), a digest marked prefer, borrow or reject, a page to try, then at most two calls of questions on REV-273's points 2 to 6, REV-235, REV-237 and REV-236's glossary. Each ruling is a WB row | RUL-P8.3-2; AJ8; ruled by the author, RUL-8.04-2 |
+| D3. The host | React 19.3.1 and React Aria Components 1.23.0, pinned in `web/`, draw the frame; a view stays a plugin's. Biome 2.6.10 formats and lints `web/` and `examples/plugin/` inside `uv run just web`, as `biome ci` | ADR-004; CON-09; WP8.03's two deferrals; decided by the plan |
 | D4. The frame's server side | The host reads and writes through the five routes as `frame`, a plugin of the project's own with a Python side alone. One holder keeps the open project, and a write swaps it. A task on the server's loop pumps the queue and publishes `frame:` topics; the page polls nothing | ADR-004; K5; decided by the plan |
 | D5. The workspace | The project file moves to `nanopnp/project/v0.9`, a v0.6 file read as its upgrade. Its `workspace` holds the frame's sizes and folds and the dock's tree of view ids; with no project the tab's `sessionStorage` holds it. Today's `layout` stays for `--classic` | WB-13; §8.2.7 G6; K6; decided by the plan |
 | D6. Settings, theme and keys | One declared list, `gui/web/settings.py:SETTINGS`, for both shells. Theme, density, spacing and motion are the user's; a tab keeps its selection and each plugin's values. `keys` takes the rebuilt commands' ids, and `""` unbinds one | §5.3.5's NOTE; VER-78 (j) to (l); REV-236; decided by the plan |
 | D7. The interface, still version 0 | `Form` and `Field` replace `ViewProperty`: the one form, drawn by the host, with a field's unit, default, changed mark, reset and refusal. `tools.register` and a `notify` with a command join it; `frame`, `app` and `workspace` are reserved names. Each break is listed | RUL-P8.3-6; RUL-7.07-3; REV-275's points 1 and 5; decided by the plan |
 | D8. The default | `nanopnp gui` serves the rebuilt workbench and `--classic` today's; `--next` goes. Without built files it refuses, naming `uv run just web` and `--classic` | RUL-P8.3-1; RUL-P8.3-3; decided by the plan |
-| D9. The install pages | **The author's, open.** Recommended: one `uv tool install` command naming the newest release's wheel, and beneath it the install from the source with Node, which works while no release publishes | RUL-P8.3-3; the phase's open decision 5; to be ruled by the author |
+| D9. The install pages | One `uv tool install` command naming the wheel of the frame's own release, the tag `next_tag.sh` gives, then beneath it the install from the source with Node, which works while no release publishes. The merge does not wait on REV-p752-1 | RUL-P8.3-3; ruled by the author, RUL-8.04-3 |
 | D10. Verification | VER-102, new, a kept browser test of the frame on the default command. `kit.cjs` measures K1 to K3 and K11 over a states file, `np-reviewer` walks K4, and the results stand in `docs/design/audit/` | Criteria 3 to 5; §8.2.13 N1; decided by the plan |
 | D11. The review items | Closed as built: REV-235, REV-237 and REV-273's points 2 to 6 by the round's rulings; REV-236; REV-275's point 3 and its point 5's queue and toast. REV-275's point 1 gets the form; its *More values* stays WP8.10's | RUL-P8.3-4; decided by the plan |
 | D12. Lanes | Serial, about 640 minutes. The best split, after the round, saves 95 minutes, 15%, under a quarter; one before the round saves 55 | RUL-p722-1; RUL-p722-2; decided by the plan |
@@ -156,8 +154,10 @@ Facts at `7af8ad2`.
   `release.yml`, 3 to 6 December, failed in the full matrix, on macOS by REV-p752-1's timeout.
 - A release's wheel is `nanopnp-<version>-py3-none-any.whl`, `0.9.0a2` for `v0.9.0-alpha.2`. No address names
   the newest pre-release. uv installs a direct reference, `name[extras] @ <address>`.
-- The install is written in `README.md`, `docs/guide/workbench.md` and `docs/index.md`; `docs/guide/index.md`
-  is the guide's first page.
+- The install is written in `README.md`, `docs/getting-started.md` and `docs/guide/workbench.md`;
+  `docs/guide/index.md` is the guide's first page. (Corrected at `4a619ca`: the draft named `docs/index.md`.)
+- `.github/scripts/next_tag.sh <commit>` prints the tag a commit earns: the next alpha where the changes since
+  the last tag add `changelog.d/wp<n>.md`, none for a plan's merge.
 
 **D10.**
 
@@ -167,8 +167,6 @@ Facts at `7af8ad2`.
   (`server.py:_boot`); `empty` has no project.
 
 ### Implementation details
-
-*A draft for the helper that follows: it trims this to its cap and to the author's answers.*
 
 **The tree.**
 
@@ -229,9 +227,22 @@ tool list and two stand-in views, each a picture of `docs/design/trial/map-rende
 `render_workbench.py` starts the default server in each state, writes `shoot.cjs`'s manifest and runs it;
 `/np-gui render workbench` names it.
 
-### Work items
+**The install pages** (item 12). `README.md`'s *Installation*, `docs/getting-started.md`'s *Install* and
+`docs/guide/workbench.md`'s *Install* open with the release's route:
 
-*A draft.*
+```console
+uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/<tag>/nanopnp-<version>-py3-none-any.whl"
+```
+
+`<tag>` is what `.github/scripts/next_tag.sh HEAD` prints once `changelog.d/wp8.04.md` is committed,
+`v0.9.0-alpha.2` where no package merges first, and `<version>` its PEP 440 form, `0.9.0a2`; the ship runs it
+again after its last rebase and corrects the three pages. One sentence follows: where that release's page lists
+no wheel, install from the source. The source route stays as each page has it: a clone adds `uv run just web`
+after `uv sync --all-extras`, naming Node 22.12, and an install by `git+https` says that its workbench opens with
+`--classic` alone. `docs/guide/index.md` says that the default holds the frame alone
+and that `nanopnp gui --classic` opens today's six suites.
+
+### Work items
 
 - [ ] 1. The kit: the pins, their licence texts, `jsx`, Biome and its fixes (D3);
   done when `uv run just web` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
@@ -242,28 +253,29 @@ tool list and two stand-in views, each a picture of `docs/design/trial/map-rende
   and K6 and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [ ] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. The boards, rendered, reviewed and published with their page to try (D2); done when the digest is published. **Executor:** main
-- [ ] 6. Compaction checkpoint; the round: the verdicts collected, the questions asked. **Executor:** main
+- [ ] 6. Compaction checkpoint; the round: the verdicts collected, the questions asked (D2); done when each pick
+  has its verdict and each question its answer. **Executor:** main
 - [ ] 7. The rulings recorded: the WB rows, the design document, the record, REV-273 (D2, D11); done when `uv run just docs` passes. **Executor:** main
 - [ ] 8. The frame as ruled, the layouts not chosen removed, each board's screen built (D2, D6, D11); done when `tests/tier1/test_gui_frame.py` passes. **Executor:** main
-- [ ] 9. The default: `cli/workbench.py`, `server.py`, `--classic` in today's tests and scripts (D8); done
+- [ ] 9. The default: `cli/workbench.py`, `server.py`, `--classic` in today's tests and scripts, `--next` dropped
+  from `test_gui_frame.py`, `test_gui_plugins.py` and `test_gui_workbench.py` (D8); done
   when `tests/tier1/test_gui_screens.py`, `test_gui_workbench.py` and `test_gui_plugins.py` pass.
   **Executor:** main
 - [ ] 10. Compaction checkpoint. **Executor:** main
 - [ ] 11. The measures: `kit.cjs` over `frame.states.json`, each fault fixed, K4's walk (D10); done when
   `docs/design/audit/wp8.04.json` holds K1 to K3 and K11. **Executor:** main, the walk `np-reviewer`
-- [ ] 12. The pages: the install, the guide's first page, the plugin page and the example (D7, D9); done when
+- [ ] 12. The pages (*The install pages*): `README.md`, `docs/getting-started.md`, `docs/guide/workbench.md`,
+  `docs/guide/index.md`, `docs/guide/plugins.md` and `examples/plugin/` (D7, D9); done when
   `uv run just docs` passes. **Executor:** main
 - [ ] 13. The records: the changelog with each break, a knowledge note, the review items, the final render's
   digest; done when the land's push gate passes. **Executor:** main
 
 ### Verification
 
-*A draft.*
-
 | Test file | Tier | Identifiers | Oracle | Tolerance | Command |
 |---|---|---|---|---|---|
-| `tests/tier1/test_gui_frame.py` | 1 | VER-102, new | In Chromium, on the default command: (a) each of the four states loads the frame with no console error and no request off the origin; (b) K5: two tabs keep different selections over a reload, and an idle page sends no request for 10 s; (c) K6: a split each way, a moved tab and the sizes come back after a reload and stand in the project file; (d) `refused` lists its problem; (e) a chosen theme holds after a reload, in the user's file; (f) a rebound chord runs its command, the old one and an unbound one nothing; (g) the ready line, the 403s and the stop within 10 s | Exact | `uv run pytest tests/tier1/test_gui_frame.py` |
-| `tests/tier1/test_project.py` | 1 | None: FR-32's file | A `v0.6` project file reads, and is written as `v0.9` with its `workspace` | Exact | `uv run pytest tests/tier1/test_project.py` |
+| `tests/tier1/test_gui_frame.py` | 1 | VER-102, new | As VER-102 states, (a) to (g), each a separate assertion: the four states load the frame; K5 and K6 in `charged-tube`, the boxes within 0 px; the refusal listed; the theme and a rebound chord held; the server's contract. Each state served by `test_gui_screens.py:_start("--state", <state>, entry=CLI, config=<tmp>)`, the browser by `_launch`, the skip by `test_gui_workbench.py:require_front_end` | Exact; K6's 0 px from the trial's report | `uv run pytest tests/tier1/test_gui_frame.py` |
+| `tests/tier1/test_project.py` | 1 | None: FR-32's file | A `v0.6` project file reads, and is written as `v0.9` with its `workspace`: a project imported into `tmp_path`, its file's `schema` set back to `v0.6`, read by `io/project.py:read_project` and written by `write_project` | Exact | `uv run pytest tests/tier1/test_project.py` |
 
 ### Out of scope
 
@@ -275,4 +287,4 @@ tool list and two stand-in views, each a picture of `docs/design/trial/map-rende
 
 ### Open questions
 
-D2 and D9, put to the author with this draft.
+None: the author ruled D2 and D9.
