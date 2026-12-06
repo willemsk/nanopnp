@@ -1,6 +1,6 @@
 # WP7.17 — The close of Phase 7: the comparison with the paper, the end-of-phase report and v0.8.0
 
-**Status: in implementation, items 1 to 7 done.** Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
+**Status: in implementation, items 1 to 8 done.** Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
 `ddc70e48` (WP7.16's merge, `v0.8.0-alpha.17`); the rulings recorded and the items written by a second helper on
 Fable 5.2, the first solves read by a third on Opus 5.5 and RUL-7.17-5 recorded by a fourth on Opus 5.5, all at high
 effort. Inherits §8.2.53 BC8, RUL-P7.1-5, RUL-P7.1-7, RUL-P7.1-8 and §8.2.4 D6.
@@ -328,7 +328,7 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
   > [REV-7.17-2](../../project/review/REV-7.17-2.md), `open`, for the ship to put to the author with REV-7.17-1.
   > The phase's cost is summed from the seventeen pull requests' **Measured** lines: 54.2 agent hours and 98
   > touches, the merges not among them.
-- [ ] 8. `changelog.d/wp7.17.md`, `knowledge/log.d/<date>-wp7.17.md`, the note
+- [x] 8. `changelog.d/wp7.17.md`, `knowledge/log.d/<date>-wp7.17.md`, the note
   `knowledge/08-validation-benchmarks/the-first-comparison-with-the-paper.md`, each number `[verified]` against
   the record, and `docs/plans/phase-7/current.md`;
   done when `uv run just docs` passes. **Executor:** main
