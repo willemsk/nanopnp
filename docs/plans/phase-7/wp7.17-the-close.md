@@ -1,6 +1,6 @@
 # WP7.17 — The close of Phase 7: the comparison with the paper, the end-of-phase report and v0.8.0
 
-**Status: in implementation, items 1 and 2 done.** Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
+**Status: in implementation, items 1 to 3 done.** Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
 `ddc70e48` (WP7.16's merge, `v0.8.0-alpha.17`); the rulings recorded and the items written by a second helper on
 Fable 5.2, the first solves read by a third on Opus 5.5 and RUL-7.17-5 recorded by a fourth on Opus 5.5, all at high
 effort. Inherits §8.2.53 BC8, RUL-P7.1-5, RUL-P7.1-7, RUL-P7.1-8 and §8.2.4 D6.
@@ -301,7 +301,7 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
   > heavy atom of its residue, the only heavy atom off in 33 of the 50 frames; recorded as
   > [REV-7.17-1](../../project/review/REV-7.17-1.md), and the 27 rows stand (RUL-7.17-2). The record and the figure are
   > `docs/project/paper-comparison.json` and `.svg`; `paper table --markdown` writes its tables.
-- [ ] 3. Compaction checkpoint. **Executor:** main
+- [x] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. REV-7.12-1: `src/nanopnp/validation/mms.py`, `tests/tier2/test_mms.py` and VER-99's NOTE, as
   *Implementation details* says; the item's file `fixed` (D9); done when `tests/tier2/test_mms.py` passes.
   **Executor:** main
