@@ -56,6 +56,14 @@ VER-101, new, and Appendix A; ADR-004's *Plugins* and packaging NOTE; the NOTEs 
 
 Ten rows: four foundations, each row built on later.
 
+> **Outcome — what the build found.** D4: `WORKBENCH_PLUGINS` is a `Registry` without `door=`, since a registry
+> with a door must be read by the case check and the run's record and no case selects a plugin;
+> `workbench_plugins()` loads the extensions first, and the door still records kind `workbench_plugin`. D1:
+> TypeScript 7.0.2 needs `"types": ["vite/client"]` for the host's CSS import. D8: the example's `npm ci` installs
+> 17 packages, not 19. D6: `window.__nanopnp` keeps `ready`, `execute` and `state()`, and adds `error`; the
+> trial's `route`, `cut`, `runs` and `density` are gone with its views. The figures are in
+> [the knowledge note](../../../knowledge/07-software-stack/the-workbench-front-end-built-into-the-wheel.md).
+
 ### Grounding
 
 Facts at `2450e9b`.
