@@ -254,8 +254,15 @@ and built size by route; what none of it shows. The renders are the state *map a
 
 ### Work items
 
-- [ ] 1. `spikes/wp8.02/` restored from `2da6e04d`, and its fixture solved again, a `RUN`; done when
+- [x] 1. `spikes/wp8.02/` restored from `2da6e04d`, and its fixture solved again, a `RUN`; done when
   `fixture.sh`'s log ends with `run`'s triangle count, at least 100,000. **Executor:** main
+
+  > **Outcome — restored and solved again, no gate stopped `trial`.** 100 files, 15,360 lines, under
+  > `spikes/wp8.02/`. `fixture.sh`, one run, exit 0, its walk 2,143 s (36 min, epochs 1796544851 to
+  > 1796546994): `coarse`, 6,059 triangles and 12,304 nodes, solves its 19 rungs in 46 s; `trial`, 109,694
+  > triangles and 220,409 nodes, in 1,941 s (32 min), the charge ramp's four rungs 79 to 88 s each, the bias
+  > rungs 49 to 51 s, flow 154 s, the last six 187 to 204 s. `trial`'s current is 4.799e-11 A at 50 mV, its
+  > two routes 5.2e-8 apart; its validated model stands.
 - [ ] 2. The seam: `renderer.ts` with Plotly's three behind it, `colours.ts`, `furniture.ts`, `gestures.ts`,
   vtk.js in the plugin's `package.json`, and the routes of `frames.cjs` and `kit.sh` (D3, D6, D7); done when the
   host and the five wheels build and `frames.cjs --marks c1 --routes heatmap --pages 1` draws.
