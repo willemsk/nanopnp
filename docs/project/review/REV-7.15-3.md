@@ -3,8 +3,8 @@ id: REV-7.15-3
 title: The worked protein pore's two current routes disagree at 0.005 M and +200 mV
 area: numerics
 severity: medium
-status: open
-ruling: found by WP7.15's trial, item 4's Outcome; FR-17, NUM-24, NUM-25, NUM-12
+status: accepted
+ruling: 'found by WP7.15''s trial, item 4''s Outcome; FR-17, NUM-24, NUM-25, NUM-12; RUL-7.17-4: accepted for Phase 12, the validation'
 ---
 
 # REV-7.15-3: The worked protein pore's two current routes disagree at 0.005 M and +200 mV
@@ -22,3 +22,5 @@ at −200 mV (NUM-12), on the case's mesh at `size_scale` 4, 6,059 elements with
 refusal measures the example's coarse mesh, and the example's README or its envelope says so; if they do not, one
 route is wrong at a weak salt and a strong bias, and that is a defect to find. It needs runs, so it is more than a
 small edit.
+
+**Accepted** at WP7.17's item 6 (RUL-7.17-4): placed in Phase 12, the validation, as its reviewer recommends.
