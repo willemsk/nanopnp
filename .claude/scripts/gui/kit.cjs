@@ -1,5 +1,5 @@
 // Measure the trial's marks that are not frame times: K1, K2, K3, K5, K6, K9, K10, K11, C3, P1 and P3
-// of WP8.01's protocols table (D6). It reads the page through window.__trial alone (D7); kit.sh runs it.
+// of WP8.01's protocols table (D6). It reads the page through window.__nanopnp alone (D7); kit.sh runs it.
 //
 //   node .claude/scripts/gui/kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>, needed by K3]
 //        [--route <route>] [--points <points.json>] [--only k1,k3,...] [--shots <dir>] [--json]
@@ -285,7 +285,7 @@ async function k5(browser) {
   const openedB = await until(b, (s) => s.activeView === MAP_B, DRAW_MS);
   await a.reload();
   await b.reload();
-  for (const p of [a, b]) await p.waitForFunction(() => window.__trial && window.__trial.ready === true, null, { timeout: 90000 });
+  for (const p of [a, b]) await p.waitForFunction(() => window.__nanopnp && window.__nanopnp.ready === true, null, { timeout: 90000 });
   const ra = await until(a, (s) => (s.revs[MAP] || 0) >= 1, DRAW_MS), rb = await until(b, (s) => (s.revs[MAP_B] || 0) >= 1, DRAW_MS);
   await a.waitForTimeout(1500);
   const requests = [];
@@ -342,7 +342,7 @@ async function k6(browser) {
   await p.waitForTimeout(500);
   const dragged = await state(p);
   await p.reload();
-  await p.waitForFunction(() => window.__trial && window.__trial.ready === true, null, { timeout: 90000 });
+  await p.waitForFunction(() => window.__nanopnp && window.__nanopnp.ready === true, null, { timeout: 90000 });
   const after = await until(p, (s) => s.groups.length === dragged.groups.length, DRAW_MS);
   await p.waitForTimeout(1500);
   const restored = await state(p);

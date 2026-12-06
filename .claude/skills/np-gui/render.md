@@ -80,7 +80,7 @@ most two seconds more. The longest chain, `extra`, takes about a minute alone.
 machine with a GPU (`--headed`); headless here it measures software GL, where Mol* alone takes about 800 ms.
 
 `kit.sh <trial dir> <port>` measures a build of the rebuilt workbench against WP8.01's marks, reading the page
-through `window.__trial` alone: `kit.cjs` the audits, the keyboard, the tabs, the dock, the probes and the 3D
+through `window.__nanopnp` alone: `kit.cjs` the audits, the keyboard, the tabs, the dock, the probes and the 3D
 views, `frames.cjs` the frame times, `exact.py` a probe's value apart. It writes
 `docs/design/trial/results/<machine>.json`; `npm ci` in `.claude/scripts/gui/` installs axe-core, its one package.
 `NANOPNP_KIT_ROUTES` is passed to C1 and C2 as `--routes`, and set and empty skips them; `NANOPNP_KIT_ROUTE` is
