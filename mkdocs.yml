@@ -139,6 +139,7 @@ nav:
       - 05 The ClyA reference: _generated/examples/05-clya-reference.md
       - 06 From a PDB entry to a mesh: _generated/examples/06-pdb-to-mesh.md
       - 07 From a PDB entry to a charged run: _generated/examples/07-pdb-to-charged-run.md
+      - A workbench plugin: _generated/examples/plugin.md
   - Reference:
       - reference/index.md
       - Case file: _generated/reference/case-file.md
