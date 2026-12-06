@@ -143,7 +143,8 @@ Facts at `ddc70e48`.
   every core (QR-07's NOTE on threads).
 - The generated case refuses at its charge: `charge/protonation.py:_supplied` maps the frames' chain letters to the
   ensemble's (`_rechain`), then `_residue_mismatch` finds frame 0 "lacks the ensemble's GLU 7 of chain 'A'". The
-  paper's frames name all twelve protomers `P` (column 22, `charge/pqr.py:_columns`), `prod5_clya_as.pdb` A to L.
+  paper's frames name all twelve protomers `P`, their fifth whitespace field: each line runs one column right of
+  the PDB's, so `charge/pqr.py:_columns` reads no atom and `_fields` reads them all. `prod5_clya_as.pdb` names A to L.
   Relabelled A to L at each fall of the residue number, frame 0 matches the PDB's 3,432 residues and each protomer's
   C-alpha centroid within 1.5 Å. `_register` matches atoms by chain, refusing a wrong order; without `structure:`,
   `_supplied` checks no residue.
@@ -217,7 +218,7 @@ grounding). Functions:
   `boundary_conditions`, `physics`, `numerics` and `outputs` read from
   `docs/validation/cases/clya-0.5M-plus50mV.case.yaml`, schema `nanopnp/case/v0.8`, `inputs.profile` from
   `core.paths.profile_file("clya_reference_profile")` and `inputs.pqr` the 50 frames bundled into
-  `directory/clya-as-frames-50-99.pqr` as `_bundle` writes them, column 22 of each `ATOM` line A, the next letter at
+  `directory/clya-as-frames-50-99.pqr` as `_bundle` writes them, the chain field of each `ATOM` line A, the next letter at
   each fall of the residue number, twelve a frame or it raises. `clya-as-generated.case.yaml`: the same, with
   `structure:` and `geometry:` as `<git dir>/wp7.17/clya-as-generated-0.5M-plus50mV.case.yaml` has them and no `inputs.profile`.
   `clya-as-close.sweep.yaml`: as `<git dir>/wp7.17/clya-as-close.sweep.yaml`. `clya-as-generated.sweep.yaml`: one

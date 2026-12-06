@@ -139,6 +139,8 @@ BUILTIN_RAISES: dict[str, str] = {
     "process protocol, which reads the code main returns and a bare SystemExit's class",
     "validation/speedup.py:<module>: SystemExit": "the speed-up script's exit through Python's "
     "process protocol, which reads the code main returns and a bare SystemExit's class",
+    "validation/paper.py:<module>: SystemExit": "the comparison script's exit through Python's "
+    "process protocol, which reads the code main returns and a bare SystemExit's class",
     "physics/kernel.py:variables: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:coefficients: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:require_species: RuntimeError": _UNWIRED_TERM,
