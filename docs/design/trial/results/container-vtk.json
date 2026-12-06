@@ -1,0 +1,4177 @@
+{
+ "machine": "container-vtk",
+ "when": "2026-12-06T09:32:53.143Z",
+ "chromium": "158.0.8127.88",
+ "gpu": {
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "vendor": "Google Inc. (Google)"
+ },
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "route": "vtk",
+ "marks": {
+  "K1": {
+   "runs": 14,
+   "failing": 0,
+   "met": true
+  },
+  "K2": {
+   "runs": 28,
+   "failing": 0,
+   "met": true
+  },
+  "K3": {
+   "light": "17 of 17",
+   "dark": "17 of 17",
+   "met": true
+  },
+  "K5": {
+   "openedA": true,
+   "openedB": true,
+   "keptA": true,
+   "keptB": true,
+   "selections": [
+    "trial:potential",
+    "coarse:c_Na+_mol_m3"
+   ],
+   "idleRequestsIn10s": 0,
+   "runningAtStart": true,
+   "solvedWithin2s": true,
+   "met": true
+  },
+  "K6": {
+   "groups": 3,
+   "tabMoved": true,
+   "separatorFound": true,
+   "widthChangedPx": 64,
+   "restored": true,
+   "worstPx": 0,
+   "met": true
+  },
+  "K7": {
+   "route": "vtk",
+   "median_ms": 81.3,
+   "p95_ms": 97.4,
+   "lost": 0,
+   "met": true
+  },
+  "K9": {
+   "hashBefore": "ba43d1be3321203e2663933764871e485d905d09e9be73b3dc5f4708bea4ea55",
+   "hashAfter": "ba43d1be3321203e2663933764871e485d905d09e9be73b3dc5f4708bea4ea55",
+   "hashEqual": true,
+   "noNodeWhereServed": true,
+   "origins": [
+    "http://127.0.0.1:8822"
+   ],
+   "base": {
+    "activated": [
+     "fields"
+    ],
+    "commands": 23,
+    "mapOpens": true,
+    "listed": [],
+    "met": true
+   },
+   "full": {
+    "activated": [
+     "fields",
+     "molecule",
+     "outline",
+     "table",
+     "volume"
+    ],
+    "commands": 57,
+    "mapOpens": true,
+    "listed": [],
+    "met": true
+   },
+   "bundles": {
+    "fields": {
+     "files": 1,
+     "react": true
+    },
+    "table": {
+     "files": 1,
+     "react": false
+    },
+    "volume": {
+     "files": 1,
+     "react": false
+    },
+    "molecule": {
+     "files": 2,
+     "react": false
+    },
+    "outline": {
+     "files": 1,
+     "react": false
+    }
+   },
+   "met": true
+  },
+  "K10": {
+   "activated": [
+    "fields",
+    "molecule",
+    "outline",
+    "table",
+    "volume"
+   ],
+   "commands": 57,
+   "mapOpens": true,
+   "listed": [
+    "✕ broken 0.1.0: refused, broken: this module fails as it is evaluated",
+    "✓ fields 0.1.0: loaded",
+    "✕ future 0.1.0: refused, written for interface 2; this host serves 1",
+    "✕ missing 0.1.0: refused, Failed to fetch dynamically imported module: http://127.0.0.1:8822/plugins/missing/index.js",
+    "✓ molecule 0.1.0: loaded",
+    "✓ outline 0.1.0: loaded",
+    "✓ table 0.1.0: loaded",
+    "✓ volume 0.1.0: loaded"
+   ],
+   "refusedNamed": [
+    {
+     "name": "broken",
+     "named": true
+    },
+    {
+     "name": "future",
+     "named": true
+    },
+    {
+     "name": "missing",
+     "named": true
+    }
+   ],
+   "futureCommand": false,
+   "met": true,
+   "pageErrors": []
+  },
+  "K11": {
+   "dock": {
+    "tabs": 2,
+    "tabsWired": 2,
+    "separators": 1,
+    "separatorsGood": 1,
+    "closes": 2,
+    "closesGood": 2,
+    "tabsWithNestedControl": 0
+   },
+   "keys": {
+    "found": true,
+    "orientation": "vertical",
+    "moved": true,
+    "valueBefore": "50",
+    "valueAfter": "57"
+   },
+   "met": true
+  },
+  "C3": {
+   "placed": 20,
+   "max_relative": 0,
+   "tolerance": 1e-12,
+   "largest_nodal": 0.43047101799604565,
+   "met": true
+  },
+  "P1": {
+   "drew": true,
+   "split": true,
+   "moved": true,
+   "mounts": 1,
+   "builds": 1,
+   "canvases": 1,
+   "sameCanvas": true,
+   "contextLost": false,
+   "drawsHidden": 23,
+   "drawsShown": 30,
+   "met": true
+  },
+  "P2": {
+   "route": "vtk",
+   "median_ms": 45.4,
+   "p95_ms": 47.7,
+   "missed": 0,
+   "met": true
+  },
+  "P3": {
+   "drew": true,
+   "moved": true,
+   "mounts": 1,
+   "sameCanvas": true,
+   "contextLost": false,
+   "framesWhilePlaying": 198,
+   "framesPerSecond": 49,
+   "webglContexts": {
+    "made": 3,
+    "live": 3
+   },
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "met": true
+  }
+ },
+ "page_errors": [],
+ "raw": {
+  "base": {
+   "script": "kit.cjs",
+   "phase": "base",
+   "url": "http://127.0.0.1:8822/",
+   "route": "vtk",
+   "when": "2026-12-06T09:30:12.406Z",
+   "chromium": "158.0.8127.88",
+   "gpu": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)"
+   },
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "plugins": {
+    "activated": [
+     "fields"
+    ],
+    "commands": 23,
+    "mapOpens": true,
+    "listed": [],
+    "met": true
+   },
+   "origins": [
+    "http://127.0.0.1:8822"
+   ],
+   "page_errors": []
+  },
+  "routes": null,
+  "frames": {
+   "script": "frames.cjs",
+   "url": "http://127.0.0.1:8822/",
+   "when": "2026-12-06T09:30:32.014Z",
+   "lines_ms": {
+    "c1_ms": 5000,
+    "c2_ms": 100,
+    "c2_gpu_ms": 33,
+    "k7_ms": 200,
+    "p2_ms": 100
+   },
+   "chromium": "158.0.8127.88",
+   "gpu": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)"
+   },
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "k7": {
+    "route": "vtk",
+    "typed": 23,
+    "lost": 0,
+    "cut_after": 0.4,
+    "count": 20,
+    "median_ms": 81.3,
+    "p95_ms": 97.4,
+    "met": true,
+    "times_ms": [
+     80,
+     75.9,
+     78.6,
+     82.9,
+     83.7,
+     60.7,
+     96.2,
+     78.6,
+     97.4,
+     80.8,
+     64.8,
+     61.1,
+     82,
+     92.1,
+     81.4,
+     63.3,
+     62.1,
+     92.5,
+     98.1,
+     87.2,
+     81.2,
+     72.5,
+     81.3
+    ]
+   },
+   "p2": {
+    "route": "vtk",
+    "vertex": 3,
+    "steps": 30,
+    "missed": 0,
+    "at_after": [
+     4.338931079653535,
+     -1.4587393239748896
+    ],
+    "count": 27,
+    "median_ms": 45.4,
+    "p95_ms": 47.7,
+    "met": true,
+    "times_ms": [
+     38.4,
+     47.5,
+     47.3,
+     47.6,
+     47.1,
+     47.2,
+     47.5,
+     30.7,
+     30.7,
+     30.7,
+     46,
+     30.8,
+     31,
+     47.4,
+     47.3,
+     46.9,
+     47.3,
+     30.8,
+     31.4,
+     31.1,
+     47.7,
+     30.9,
+     46.3,
+     38.5,
+     30.4,
+     45.4,
+     30.8,
+     47.7,
+     30.3,
+     47.9
+    ]
+   },
+   "page_errors": []
+  },
+  "full": {
+   "script": "kit.cjs",
+   "phase": "full",
+   "url": "http://127.0.0.1:8822/",
+   "route": "vtk",
+   "when": "2026-12-06T09:30:50.683Z",
+   "chromium": "158.0.8127.88",
+   "gpu": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)"
+   },
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "plugins": {
+    "activated": [
+     "fields",
+     "molecule",
+     "outline",
+     "table",
+     "volume"
+    ],
+    "commands": 57,
+    "mapOpens": true,
+    "listed": [],
+    "met": true
+   },
+   "k1": {
+    "runs": 12,
+    "failing": 0,
+    "met": true,
+    "audits": [
+     {
+      "theme": "light",
+      "state": "empty",
+      "violations": []
+     },
+     {
+      "theme": "light",
+      "state": "map and cut in two groups",
+      "violations": []
+     },
+     {
+      "theme": "light",
+      "state": "a probe and the table",
+      "violations": []
+     },
+     {
+      "theme": "light",
+      "state": "molecule and outline with a vertex selected",
+      "violations": []
+     },
+     {
+      "theme": "light",
+      "state": "volume",
+      "violations": []
+     },
+     {
+      "theme": "light",
+      "state": "the palette open",
+      "violations": []
+     },
+     {
+      "theme": "dark",
+      "state": "empty",
+      "violations": []
+     },
+     {
+      "theme": "dark",
+      "state": "map and cut in two groups",
+      "violations": []
+     },
+     {
+      "theme": "dark",
+      "state": "a probe and the table",
+      "violations": []
+     },
+     {
+      "theme": "dark",
+      "state": "molecule and outline with a vertex selected",
+      "violations": []
+     },
+     {
+      "theme": "dark",
+      "state": "volume",
+      "violations": []
+     },
+     {
+      "theme": "dark",
+      "state": "the palette open",
+      "violations": []
+     }
+    ]
+   },
+   "k2": {
+    "runs": 24,
+    "failing": 0,
+    "met": true,
+    "checks": [
+     {
+      "theme": "light",
+      "density": "comfortable",
+      "state": "empty",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": []
+     },
+     {
+      "theme": "light",
+      "density": "comfortable",
+      "state": "map and cut in two groups",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(5) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(6) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−0.08",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "−0.06",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "−0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "−0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "potential φ (V)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "light",
+      "density": "comfortable",
+      "state": "a probe and the table",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(5) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(6) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−0.08",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "−0.06",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "−0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "−0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "potential φ (V)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "light",
+      "density": "comfortable",
+      "state": "molecule and outline with a vertex selected",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(8) > text",
+        "text": "12",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "z (nm)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "light",
+      "density": "comfortable",
+      "state": "volume",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(8) > text",
+        "text": "12",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "z (nm)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "light",
+      "density": "comfortable",
+      "state": "the palette open",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(8) > text",
+        "text": "12",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "z (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_95_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map left (← in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_95_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_99_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map right (→ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_99_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_9d_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map up (↑ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_9d_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_9h_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map down (↓ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_9h_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_9l_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the map in (+ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_9l_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:zoom-in",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_9p_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the map out (− in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_9p_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:zoom-out",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_9t_ > span.palette-label:nth-of-type(1)",
+        "text": "Place a probe (P, then Enter, in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_9t_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:probe",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_a1_ > span.palette-label:nth-of-type(1)",
+        "text": "Draw the map by the next route",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_a1_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:route",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_a9_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule left (← in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_a9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_ad_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule right (→ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_ad_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_ah_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule up (↑ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_ah_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_al_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule down (↓ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_al_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_ap_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule left (Shift+← in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_ap_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_at_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule right (Shift+→ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_at_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_b1_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule up (Shift+↑ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_b1_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_b5_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule down (Shift+↓ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_b5_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_b9_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the molecule in (+ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_b9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:zoom-in",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_bd_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the molecule out (− in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_bd_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:zoom-out",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_bl_ > span.palette-label:nth-of-type(1)",
+        "text": "Select the next vertex (] in the outline)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_bl_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:select-next",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_bp_ > span.palette-label:nth-of-type(1)",
+        "text": "Select the previous vertex ([ in the outline)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_bp_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:select-previous",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_bt_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex left by 0.05 nm (← in the outline; with Shif",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_bt_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_c1_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex right by 0.05 nm (→ in the outline; with Shi",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_c1_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_c5_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex up by 0.05 nm (↑ in the outline; with Shift,",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_c5_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_c9_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex down by 0.05 nm (↓ in the outline; with Shif",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_c9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_ch_ > span.palette-label:nth-of-type(1)",
+        "text": "Open 3D volume",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_ch_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "volume:open",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_e9_ > span.palette-label:nth-of-type(1)",
+        "text": "Stop playing",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria6488003177-_r_e9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "volume:stop",
+        "reason": "opacity"
+       }
+      ]
+     },
+     {
+      "theme": "light",
+      "density": "compact",
+      "state": "empty",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": []
+     },
+     {
+      "theme": "light",
+      "density": "compact",
+      "state": "map and cut in two groups",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(5) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(6) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−0.08",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "−0.06",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "−0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "−0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "potential φ (V)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "light",
+      "density": "compact",
+      "state": "a probe and the table",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(5) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(6) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−0.08",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "−0.06",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "−0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "−0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "potential φ (V)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "light",
+      "density": "compact",
+      "state": "molecule and outline with a vertex selected",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(8) > text",
+        "text": "12",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "z (nm)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "light",
+      "density": "compact",
+      "state": "volume",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(8) > text",
+        "text": "12",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "z (nm)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "light",
+      "density": "compact",
+      "state": "the palette open",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(8) > text",
+        "text": "12",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "z (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_95_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map left (← in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_95_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_99_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map right (→ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_99_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_9d_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map up (↑ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_9d_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_9h_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map down (↓ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_9h_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_9l_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the map in (+ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_9l_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:zoom-in",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_9p_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the map out (− in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_9p_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:zoom-out",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_9t_ > span.palette-label:nth-of-type(1)",
+        "text": "Place a probe (P, then Enter, in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_9t_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:probe",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_a1_ > span.palette-label:nth-of-type(1)",
+        "text": "Draw the map by the next route",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_a1_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:route",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_a9_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule left (← in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_a9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_ad_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule right (→ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_ad_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_ah_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule up (↑ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_ah_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_al_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule down (↓ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_al_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_ap_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule left (Shift+← in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_ap_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_at_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule right (Shift+→ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_at_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_b1_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule up (Shift+↑ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_b1_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_b5_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule down (Shift+↓ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_b5_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_b9_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the molecule in (+ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_b9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:zoom-in",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_bd_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the molecule out (− in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_bd_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:zoom-out",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_bl_ > span.palette-label:nth-of-type(1)",
+        "text": "Select the next vertex (] in the outline)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_bl_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:select-next",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_bp_ > span.palette-label:nth-of-type(1)",
+        "text": "Select the previous vertex ([ in the outline)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_bp_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:select-previous",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_bt_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex left by 0.05 nm (← in the outline; with Shif",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_bt_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_c1_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex right by 0.05 nm (→ in the outline; with Shi",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_c1_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_c5_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex up by 0.05 nm (↑ in the outline; with Shift,",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_c5_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_c9_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex down by 0.05 nm (↓ in the outline; with Shif",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_c9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_ch_ > span.palette-label:nth-of-type(1)",
+        "text": "Open 3D volume",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_ch_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "volume:open",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_e9_ > span.palette-label:nth-of-type(1)",
+        "text": "Stop playing",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria4311948498-_r_e9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "volume:stop",
+        "reason": "opacity"
+       }
+      ]
+     },
+     {
+      "theme": "dark",
+      "density": "comfortable",
+      "state": "empty",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": []
+     },
+     {
+      "theme": "dark",
+      "density": "comfortable",
+      "state": "map and cut in two groups",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(5) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(6) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−0.08",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "−0.06",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "−0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "−0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "potential φ (V)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "dark",
+      "density": "comfortable",
+      "state": "a probe and the table",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(5) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(6) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−0.08",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "−0.06",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "−0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "−0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "potential φ (V)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "dark",
+      "density": "comfortable",
+      "state": "molecule and outline with a vertex selected",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(8) > text",
+        "text": "12",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "z (nm)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "dark",
+      "density": "comfortable",
+      "state": "volume",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(8) > text",
+        "text": "12",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "z (nm)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "dark",
+      "density": "comfortable",
+      "state": "the palette open",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(8) > text",
+        "text": "12",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "z (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_95_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map left (← in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_95_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_99_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map right (→ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_99_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_9d_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map up (↑ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_9d_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_9h_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map down (↓ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_9h_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_9l_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the map in (+ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_9l_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:zoom-in",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_9p_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the map out (− in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_9p_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:zoom-out",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_9t_ > span.palette-label:nth-of-type(1)",
+        "text": "Place a probe (P, then Enter, in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_9t_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:probe",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_a1_ > span.palette-label:nth-of-type(1)",
+        "text": "Draw the map by the next route",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_a1_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:route",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_a9_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule left (← in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_a9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_ad_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule right (→ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_ad_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_ah_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule up (↑ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_ah_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_al_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule down (↓ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_al_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_ap_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule left (Shift+← in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_ap_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_at_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule right (Shift+→ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_at_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_b1_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule up (Shift+↑ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_b1_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_b5_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule down (Shift+↓ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_b5_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_b9_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the molecule in (+ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_b9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:zoom-in",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_bd_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the molecule out (− in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_bd_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:zoom-out",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_bl_ > span.palette-label:nth-of-type(1)",
+        "text": "Select the next vertex (] in the outline)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_bl_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:select-next",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_bp_ > span.palette-label:nth-of-type(1)",
+        "text": "Select the previous vertex ([ in the outline)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_bp_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:select-previous",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_bt_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex left by 0.05 nm (← in the outline; with Shif",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_bt_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_c1_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex right by 0.05 nm (→ in the outline; with Shi",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_c1_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_c5_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex up by 0.05 nm (↑ in the outline; with Shift,",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_c5_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_c9_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex down by 0.05 nm (↓ in the outline; with Shif",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_c9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_ch_ > span.palette-label:nth-of-type(1)",
+        "text": "Open 3D volume",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_ch_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "volume:open",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_e9_ > span.palette-label:nth-of-type(1)",
+        "text": "Stop playing",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria5115989391-_r_e9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "volume:stop",
+        "reason": "opacity"
+       }
+      ]
+     },
+     {
+      "theme": "dark",
+      "density": "compact",
+      "state": "empty",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": []
+     },
+     {
+      "theme": "dark",
+      "density": "compact",
+      "state": "map and cut in two groups",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(5) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(6) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−0.08",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "−0.06",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "−0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "−0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "potential φ (V)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "dark",
+      "density": "compact",
+      "state": "a probe and the table",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(5) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(6) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−0.08",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "−0.06",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "−0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "−0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "0.02",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "0.04",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "potential φ (V)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "dark",
+      "density": "compact",
+      "state": "molecule and outline with a vertex selected",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(8) > text",
+        "text": "12",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "z (nm)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "dark",
+      "density": "compact",
+      "state": "volume",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(8) > text",
+        "text": "12",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "z (nm)",
+        "reason": "svg text"
+       }
+      ]
+     },
+     {
+      "theme": "dark",
+      "density": "compact",
+      "state": "the palette open",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": [
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(1) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(2) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(3) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.xaxislayer-above:nth-of-type(13) > g.xtick:nth-of-type(4) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(1) > text",
+        "text": "−2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(2) > text",
+        "text": "0",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(3) > text",
+        "text": "2",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(4) > text",
+        "text": "4",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(5) > text",
+        "text": "6",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(6) > text",
+        "text": "8",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(7) > text",
+        "text": "10",
+        "reason": "svg text"
+       },
+       {
+        "selector": "g.subplot.xy > g.yaxislayer-above:nth-of-type(14) > g.ytick:nth-of-type(8) > text",
+        "text": "12",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-xtitle:nth-of-type(2) > text.xtitle",
+        "text": "r (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "svg.main-svg:nth-of-type(2) > g.infolayer:nth-of-type(4) > g.g-ytitle:nth-of-type(3) > text.ytitle",
+        "text": "z (nm)",
+        "reason": "svg text"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_95_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map left (← in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_95_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_99_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map right (→ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_99_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_9d_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map up (↑ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_9d_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_9h_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the map down (↓ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_9h_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:pan-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_9l_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the map in (+ in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_9l_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:zoom-in",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_9p_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the map out (− in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_9p_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:zoom-out",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_9t_ > span.palette-label:nth-of-type(1)",
+        "text": "Place a probe (P, then Enter, in the map)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_9t_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:probe",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_a1_ > span.palette-label:nth-of-type(1)",
+        "text": "Draw the map by the next route",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_a1_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "fields:route",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_a9_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule left (← in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_a9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_ad_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule right (→ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_ad_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_ah_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule up (↑ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_ah_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_al_ > span.palette-label:nth-of-type(1)",
+        "text": "Turn the molecule down (↓ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_al_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:turn-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_ap_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule left (Shift+← in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_ap_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_at_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule right (Shift+→ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_at_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_b1_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule up (Shift+↑ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_b1_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_b5_ > span.palette-label:nth-of-type(1)",
+        "text": "Pan the molecule down (Shift+↓ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_b5_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:pan-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_b9_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the molecule in (+ in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_b9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:zoom-in",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_bd_ > span.palette-label:nth-of-type(1)",
+        "text": "Zoom the molecule out (− in the view)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_bd_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "molecule:zoom-out",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_bl_ > span.palette-label:nth-of-type(1)",
+        "text": "Select the next vertex (] in the outline)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_bl_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:select-next",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_bp_ > span.palette-label:nth-of-type(1)",
+        "text": "Select the previous vertex ([ in the outline)",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_bp_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:select-previous",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_bt_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex left by 0.05 nm (← in the outline; with Shif",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_bt_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-left",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_c1_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex right by 0.05 nm (→ in the outline; with Shi",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_c1_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-right",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_c5_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex up by 0.05 nm (↑ in the outline; with Shift,",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_c5_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-up",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_c9_ > span.palette-label:nth-of-type(1)",
+        "text": "Move the vertex down by 0.05 nm (↓ in the outline; with Shif",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_c9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "outline:move-down",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_ch_ > span.palette-label:nth-of-type(1)",
+        "text": "Open 3D volume",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_ch_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "volume:open",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_e9_ > span.palette-label:nth-of-type(1)",
+        "text": "Stop playing",
+        "reason": "opacity"
+       },
+       {
+        "selector": "div#react-aria9222136313-_r_e9_ > span.palette-id.muted:nth-of-type(2)",
+        "text": "volume:stop",
+        "reason": "opacity"
+       }
+      ]
+     }
+    ]
+   },
+   "k3": {
+    "light": {
+     "theme": "light",
+     "actions": [
+      {
+       "action": "open-map",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "pan",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "div",
+        "role": "application",
+        "label": "potential φ, map over r and z"
+       },
+       "good": true
+      },
+      {
+       "action": "zoom",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "div",
+        "role": "application",
+        "label": "potential φ, map over r and z"
+       },
+       "good": true
+      },
+      {
+       "action": "probe",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "div",
+        "role": "application",
+        "label": "potential φ, map over r and z"
+       },
+       "good": true
+      },
+      {
+       "action": "set-cut",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "input",
+        "role": null,
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "open-cut",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "split-right",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "resize",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "div",
+        "role": "separator",
+        "label": "Resize the groups"
+       },
+       "good": true
+      },
+      {
+       "action": "open-table",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "move-tab",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "close-view",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "open-outline",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "select-vertex",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "div",
+        "role": "application",
+        "label": "Protein outline of Size scale 0.6, 109,694 triangles, over r and z"
+       },
+       "good": true
+      },
+      {
+       "action": "move-vertex",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "div",
+        "role": "application",
+        "label": "Protein outline of Size scale 0.6, 109,694 triangles, over r and z"
+       },
+       "good": true
+      },
+      {
+       "action": "set-r",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "input",
+        "role": null,
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "open-molecule",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "toggle-theme",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      }
+     ],
+     "regions": {
+      "forward": {
+       "reached": [
+        "workspace",
+        "bottom",
+        "title",
+        "activity",
+        "tree",
+        "properties"
+       ],
+       "presses": 17
+      },
+      "backward": {
+       "reached": [
+        "tree",
+        "activity",
+        "title",
+        "bottom",
+        "workspace",
+        "properties"
+       ],
+       "presses": 18
+      }
+     },
+     "met": true
+    },
+    "dark": {
+     "theme": "dark",
+     "actions": [
+      {
+       "action": "open-map",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "pan",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "div",
+        "role": "application",
+        "label": "potential φ, map over r and z"
+       },
+       "good": true
+      },
+      {
+       "action": "zoom",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "div",
+        "role": "application",
+        "label": "potential φ, map over r and z"
+       },
+       "good": true
+      },
+      {
+       "action": "probe",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "div",
+        "role": "application",
+        "label": "potential φ, map over r and z"
+       },
+       "good": true
+      },
+      {
+       "action": "set-cut",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "input",
+        "role": null,
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "open-cut",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "split-right",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "resize",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "div",
+        "role": "separator",
+        "label": "Resize the groups"
+       },
+       "good": true
+      },
+      {
+       "action": "open-table",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "move-tab",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "close-view",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "open-outline",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "select-vertex",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "div",
+        "role": "application",
+        "label": "Protein outline of Size scale 0.6, 109,694 triangles, over r and z"
+       },
+       "good": true
+      },
+      {
+       "action": "move-vertex",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "div",
+        "role": "application",
+        "label": "Protein outline of Size scale 0.6, 109,694 triangles, over r and z"
+       },
+       "good": true
+      },
+      {
+       "action": "set-r",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "input",
+        "role": null,
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "open-molecule",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      },
+      {
+       "action": "toggle-theme",
+       "ok": true,
+       "error": null,
+       "focus": {
+        "kept": true,
+        "ring": true,
+        "topmost": true,
+        "tag": "li",
+        "role": "tab",
+        "label": null
+       },
+       "good": true
+      }
+     ],
+     "regions": {
+      "forward": {
+       "reached": [
+        "workspace",
+        "bottom",
+        "title",
+        "activity",
+        "tree",
+        "properties"
+       ],
+       "presses": 17
+      },
+      "backward": {
+       "reached": [
+        "tree",
+        "activity",
+        "title",
+        "bottom",
+        "workspace",
+        "properties"
+       ],
+       "presses": 18
+      }
+     },
+     "met": true
+    }
+   },
+   "k5": {
+    "openedA": true,
+    "openedB": true,
+    "keptA": true,
+    "keptB": true,
+    "selections": [
+     "trial:potential",
+     "coarse:c_Na+_mol_m3"
+    ],
+    "idleRequestsIn10s": 0,
+    "idleRequests": [],
+    "runningAtStart": true,
+    "solvedWithin2s": true,
+    "met": true
+   },
+   "k6": {
+    "groups": 3,
+    "tabMoved": true,
+    "separatorFound": true,
+    "widthChangedPx": 64,
+    "restored": true,
+    "worstPx": 0,
+    "boxes": [
+     {
+      "views": [
+       "map:trial:potential",
+       "outline:trial:contour"
+      ],
+      "box": [
+       590,
+       46,
+       484,
+       818
+      ]
+     },
+     {
+      "views": [
+       "cut:trial:potential"
+      ],
+      "box": [
+       1078,
+       46,
+       356,
+       407
+      ]
+     },
+     {
+      "views": [
+       "table:trial:potential"
+      ],
+      "box": [
+       1078,
+       457,
+       356,
+       407
+      ]
+     }
+    ],
+    "met": true
+   },
+   "k11": {
+    "dock": {
+     "tabs": 2,
+     "tabsWired": 2,
+     "separators": 1,
+     "separatorsGood": 1,
+     "closes": 2,
+     "closesGood": 2,
+     "tabsWithNestedControl": 0
+    },
+    "keys": {
+     "found": true,
+     "orientation": "vertical",
+     "moved": true,
+     "valueBefore": "50",
+     "valueAfter": "57"
+    },
+    "met": true
+   },
+   "c3": {
+    "route": "vtk",
+    "points": [
+     {
+      "r": 0.8163831114889619,
+      "z": 10.53955769782123
+     },
+     {
+      "r": 2.9993266172104627,
+      "z": 5.403365704102729
+     },
+     {
+      "r": 2.4917300286693314,
+      "z": -3.479794782075457
+     },
+     {
+      "r": 4.257001458439142,
+      "z": -8.217469545924676
+     },
+     {
+      "r": 9.402305777995958,
+      "z": -0.40358440985568045
+     },
+     {
+      "r": 5.328619189548221,
+      "z": -1.214334610563574
+     },
+     {
+      "r": 3.492384795361726,
+      "z": -6.851183574349317
+     },
+     {
+      "r": 5.265363021219072,
+      "z": 2.540898632112288
+     },
+     {
+      "r": 8.991808596082365,
+      "z": -7.484746868327071
+     },
+     {
+      "r": 3.6653212865616327,
+      "z": -2.958106772322507
+     },
+     {
+      "r": 8.07973141373665,
+      "z": -7.94577193873619
+     },
+     {
+      "r": 1.7622873798596383,
+      "z": 3.338988484950054
+     },
+     {
+      "r": 8.945331650968217,
+      "z": 12.45393945153559
+     },
+     {
+      "r": 2.4694383216835947,
+      "z": 3.6504109159663543
+     },
+     {
+      "r": 2.4095301015388926,
+      "z": 3.9297637038941904
+     },
+     {
+      "r": 2.175809458231628,
+      "z": 1.1313946342294976
+     },
+     {
+      "r": 7.4815780081387615,
+      "z": -6.063185720456295
+     },
+     {
+      "r": 1.0206563935495871,
+      "z": 11.428464661757662
+     },
+     {
+      "r": 3.3988215219876916,
+      "z": 13.852382294866231
+     },
+     {
+      "r": 6.84655751417218,
+      "z": -1.4373829331371013
+     }
+    ],
+    "values": [
+     -0.0028503485273037913,
+     -0.05023139413771782,
+     0.053499653865545296,
+     0.04937335193472844,
+     0.03201231318734992,
+     0.05504893457059522,
+     0.049249158115964406,
+     0.029319442975770552,
+     0.04954323994946616,
+     0.052835603712900664,
+     0.04952156917662767,
+     -0.0009834120197954172,
+     0.00022106897955235713,
+     -0.012045672970675783,
+     -0.022159642826546082,
+     -0.03316535653897799,
+     0.0494363397955592,
+     -0.0025458686589902224,
+     -0.00023507878383521806,
+     0.04902874550608846
+    ],
+    "at": [
+     [
+      0.8163831114889619,
+      10.53955769782123
+     ],
+     [
+      2.9993266172104627,
+      5.403365704102729
+     ],
+     [
+      2.4917300286693314,
+      -3.479794782075457
+     ],
+     [
+      4.257001458439142,
+      -8.217469545924676
+     ],
+     [
+      9.402305777995958,
+      -0.40358440985568045
+     ],
+     [
+      5.328619189548221,
+      -1.214334610563574
+     ],
+     [
+      3.492384795361726,
+      -6.851183574349317
+     ],
+     [
+      5.265363021219072,
+      2.540898632112288
+     ],
+     [
+      8.991808596082365,
+      -7.484746868327071
+     ],
+     [
+      3.6653212865616327,
+      -2.958106772322507
+     ],
+     [
+      8.07973141373665,
+      -7.94577193873619
+     ],
+     [
+      1.7622873798596383,
+      3.338988484950054
+     ],
+     [
+      8.945331650968217,
+      12.45393945153559
+     ],
+     [
+      2.4694383216835947,
+      3.6504109159663543
+     ],
+     [
+      2.4095301015388926,
+      3.9297637038941904
+     ],
+     [
+      2.175809458231628,
+      1.1313946342294976
+     ],
+     [
+      7.4815780081387615,
+      -6.063185720456295
+     ],
+     [
+      1.0206563935495871,
+      11.428464661757662
+     ],
+     [
+      3.3988215219876916,
+      13.852382294866231
+     ],
+     [
+      6.84655751417218,
+      -1.4373829331371013
+     ]
+    ],
+    "placed": 20
+   },
+   "p1": {
+    "drew": true,
+    "split": true,
+    "moved": true,
+    "mounts": 1,
+    "builds": 1,
+    "canvases": 1,
+    "sameCanvas": true,
+    "contextLost": false,
+    "drawsHidden": 23,
+    "drawsShown": 30,
+    "met": true
+   },
+   "p3": {
+    "drew": true,
+    "moved": true,
+    "mounts": 1,
+    "sameCanvas": true,
+    "contextLost": false,
+    "framesWhilePlaying": 198,
+    "framesPerSecond": 49,
+    "webglContexts": {
+     "made": 3,
+     "live": 3
+    },
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "met": true
+   },
+   "origins": [
+    "http://127.0.0.1:8822"
+   ],
+   "page_errors": []
+  },
+  "exact": {
+   "quantity": "potential",
+   "count": 20,
+   "largest_nodal": 0.43047101799604565,
+   "exact": [
+    -0.0028503485273037913,
+    -0.05023139413771782,
+    0.053499653865545296,
+    0.04937335193472844,
+    0.03201231318734992,
+    0.05504893457059522,
+    0.049249158115964406,
+    0.029319442975770552,
+    0.04954323994946616,
+    0.052835603712900664,
+    0.04952156917662767,
+    -0.0009834120197954172,
+    0.00022106897955235713,
+    -0.012045672970675783,
+    -0.022159642826546082,
+    -0.03316535653897799,
+    0.0494363397955592,
+    -0.0025458686589902224,
+    -0.00023507878383521806,
+    0.04902874550608846
+   ],
+   "relative": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "max_relative": 0,
+   "tolerance": 1e-12,
+   "met": true
+  },
+  "failcheck": {
+   "script": "kit.cjs",
+   "phase": "failcheck",
+   "url": "http://127.0.0.1:8822/",
+   "route": "vtk",
+   "when": "2026-12-06T09:32:43.593Z",
+   "chromium": "158.0.8127.88",
+   "gpu": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)"
+   },
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "plugins": {
+    "activated": [
+     "fields",
+     "molecule",
+     "outline",
+     "table",
+     "volume"
+    ],
+    "commands": 57,
+    "mapOpens": true,
+    "listed": [
+     "✕ broken 0.1.0: refused, broken: this module fails as it is evaluated",
+     "✓ fields 0.1.0: loaded",
+     "✕ future 0.1.0: refused, written for interface 2; this host serves 1",
+     "✕ missing 0.1.0: refused, Failed to fetch dynamically imported module: http://127.0.0.1:8822/plugins/missing/index.js",
+     "✓ molecule 0.1.0: loaded",
+     "✓ outline 0.1.0: loaded",
+     "✓ table 0.1.0: loaded",
+     "✓ volume 0.1.0: loaded"
+    ],
+    "refusedNamed": [
+     {
+      "name": "broken",
+      "named": true
+     },
+     {
+      "name": "future",
+      "named": true
+     },
+     {
+      "name": "missing",
+      "named": true
+     }
+    ],
+    "futureCommand": false,
+    "met": true
+   },
+   "k1": {
+    "runs": 2,
+    "failing": 0,
+    "met": true,
+    "audits": [
+     {
+      "theme": "light",
+      "state": "a refused plugin listed",
+      "violations": []
+     },
+     {
+      "theme": "dark",
+      "state": "a refused plugin listed",
+      "violations": []
+     }
+    ]
+   },
+   "k2": {
+    "runs": 4,
+    "failing": 0,
+    "met": true,
+    "checks": [
+     {
+      "theme": "light",
+      "density": "comfortable",
+      "state": "a refused plugin listed",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": []
+     },
+     {
+      "theme": "light",
+      "density": "compact",
+      "state": "a refused plugin listed",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": []
+     },
+     {
+      "theme": "dark",
+      "density": "comfortable",
+      "state": "a refused plugin listed",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": []
+     },
+     {
+      "theme": "dark",
+      "density": "compact",
+      "state": "a refused plugin listed",
+      "contrast": [],
+      "nontext": [],
+      "targets": [],
+      "unmeasured": []
+     }
+    ]
+   },
+   "origins": [
+    "http://127.0.0.1:8822"
+   ],
+   "page_errors": []
+  }
+ }
+}
