@@ -44,12 +44,12 @@ docs:
     uv run mkdocs build --strict -f mkdocs.generated.yml
 
 # Build the workbench's front end into src/nanopnp/gui/workbench/static/ with Node 22.12 or later, then
-# the example plugin and its wheel, which VER-101 loads; npm installs a folder's packages again only
-# where its lock moved (ADR-004's packaging NOTE)
+# the example plugin and its wheel, which VER-101 loads; Biome first checks both folders' format and lint,
+# and npm installs a folder's packages again only where its lock moved (ADR-004's packaging NOTE)
 web:
     node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 12) ? 0 : 1)' 2>/dev/null || \
         { echo "just web needs Node 22.12 or later on PATH (https://nodejs.org)" >&2; exit 1; }
-    cd web && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
+    cd web && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npx biome ci --colors=off . ../examples/plugin && npm run build
     cd examples/plugin && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
     uv build --wheel examples/plugin --out-dir examples/plugin/dist --quiet
 

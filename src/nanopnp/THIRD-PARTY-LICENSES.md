@@ -40,6 +40,9 @@ text in its `*.dist-info/` directory.
 | uPlot 1.6.32 (npm) | MIT | The workbench's charts, redistributed unmodified in `nanopnp/gui/web/assets/uplot/` with its licence and `NOTICE.md` |
 | KaTeX 0.19.1 (npm) | MIT | The Physics suite's equations, redistributed unmodified in `nanopnp/gui/web/assets/katex/` with its licence and `NOTICE.md` |
 | Lumino: `@lumino/widgets` 2.11.0 and `@lumino/commands` 2.3.4 (npm), with the eleven `@lumino/*` packages they pull in | BSD-3-Clause | The rebuilt workbench's dock and commands, bundled into `nanopnp/gui/workbench/static/` beside their licence text, `licences/lumino.txt`, and `licences/packages.json`, which names each package and version |
+| React and React DOM 19.3.1 (npm), with `scheduler`, `use-sync-external-store` and `client-only` | MIT | The rebuilt workbench's frame, bundled into `nanopnp/gui/workbench/static/` beside `licences/react.txt`; `client-only` ships no licence file, and its text is its repository's, React's |
+| React Aria Components 1.23.0 (npm), with `react-aria`, `react-stately`, `@react-types/*` and `@internationalized/*` | Apache-2.0 | The frame's accessible controls, bundled beside `licences/react-spectrum.txt` |
+| `@swc/helpers`, `tslib`, `clsx`, `aria-hidden`, `csstype` and `@types/react` (npm), pulled in by the two above | Apache-2.0; 0BSD; MIT | Bundled beside their own texts in `licences/`; `licences/packages.json` names each package and version |
 
 ## Your rights under the LGPL components
 

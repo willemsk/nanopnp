@@ -1,8 +1,8 @@
 // The one channel to the server: the plugins' listing, their reads and writes, and the events of the
 // writes. Every address is relative to the page, so the host works wherever the server mounts it.
 
-import type { Arrays, NamedArray, Parameters } from "../workbench-api";
 import type { ArraysHead, Changed, Listing } from "../wire";
+import type { Arrays, NamedArray, Parameters } from "../workbench-api";
 
 const ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays";
 
@@ -108,8 +108,9 @@ export const server = {
   /** Listen for the topic of a write; returns the function that stops listening. */
   on(topic: string, listener: () => void): () => void {
     listen();
-    if (!topics.has(topic)) topics.set(topic, new Set());
-    topics.get(topic)!.add(listener);
+    const listeners = topics.get(topic) ?? new Set<() => void>();
+    topics.set(topic, listeners);
+    listeners.add(listener);
     return () => void topics.get(topic)?.delete(listener);
   },
 };

@@ -1,6 +1,22 @@
 {
   "allowed": ["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT"],
   "texts": {
-    "@lumino/": "lumino.txt"
+    "@lumino/": "lumino.txt",
+    "react": "react.txt",
+    "react-dom": "react.txt",
+    "scheduler": "react.txt",
+    "use-sync-external-store": "react.txt",
+    "client-only": "react.txt",
+    "react-aria": "react-spectrum.txt",
+    "react-aria-components": "react-spectrum.txt",
+    "react-stately": "react-spectrum.txt",
+    "@react-types/": "react-spectrum.txt",
+    "@internationalized/": "react-spectrum.txt",
+    "@swc/helpers": "swc-helpers.txt",
+    "@types/react": "types-react.txt",
+    "csstype": "csstype.txt",
+    "aria-hidden": "aria-hidden.txt",
+    "clsx": "clsx.txt",
+    "tslib": "tslib.txt"
   }
 }
