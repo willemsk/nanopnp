@@ -1,0 +1,74 @@
+[
+ {
+  "id": "heatmap-map-and-cut-in-two-groups-light",
+  "file": "heatmap-map-and-cut-in-two-groups-light.png",
+  "url": "http://127.0.0.1:8822/",
+  "viewport": [
+   1440,
+   900
+  ],
+  "scheme": "light",
+  "route": "heatmap",
+  "page_errors": []
+ },
+ {
+  "id": "canvas-map-and-cut-in-two-groups-light",
+  "file": "canvas-map-and-cut-in-two-groups-light.png",
+  "url": "http://127.0.0.1:8822/",
+  "viewport": [
+   1440,
+   900
+  ],
+  "scheme": "light",
+  "route": "canvas",
+  "page_errors": []
+ },
+ {
+  "id": "vtk-map-and-cut-in-two-groups-light",
+  "file": "vtk-map-and-cut-in-two-groups-light.png",
+  "url": "http://127.0.0.1:8822/",
+  "viewport": [
+   1440,
+   900
+  ],
+  "scheme": "light",
+  "route": "vtk",
+  "page_errors": []
+ },
+ {
+  "id": "heatmap-map-and-cut-in-two-groups-dark",
+  "file": "heatmap-map-and-cut-in-two-groups-dark.png",
+  "url": "http://127.0.0.1:8822/",
+  "viewport": [
+   1440,
+   900
+  ],
+  "scheme": "dark",
+  "route": "heatmap",
+  "page_errors": []
+ },
+ {
+  "id": "canvas-map-and-cut-in-two-groups-dark",
+  "file": "canvas-map-and-cut-in-two-groups-dark.png",
+  "url": "http://127.0.0.1:8822/",
+  "viewport": [
+   1440,
+   900
+  ],
+  "scheme": "dark",
+  "route": "canvas",
+  "page_errors": []
+ },
+ {
+  "id": "vtk-map-and-cut-in-two-groups-dark",
+  "file": "vtk-map-and-cut-in-two-groups-dark.png",
+  "url": "http://127.0.0.1:8822/",
+  "viewport": [
+   1440,
+   900
+  ],
+  "scheme": "dark",
+  "route": "vtk",
+  "page_errors": []
+ }
+]
