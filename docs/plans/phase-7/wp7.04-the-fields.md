@@ -10,7 +10,7 @@ through `pipeline.run.write_fields`; the workbench calls it (§8.2.50 AZ5; D5). 
 cubic back within 10⁻¹⁴ on both branches (`tests/tier1/test_field_read.py`) and example 01's fields within
 1.8 × 10⁻¹⁵ of the backend (`tests/tier2/test_examples_01_quickstart.py`). Live: a view reads a field through
 `field_at` or `Located`, never on the split; a set's cells hold six nodes or ten; a change of the file's header
-takes a new schema. The [change list](../../../changelog.d/wp7.04.md) names the breaks.
+takes a new schema. The [change list](../../../CHANGELOG.md#080-alpha4) names the breaks.
 
 Planned 2 December 2026 on the code at `fc98102`: drafted, then finished after the author's ruling, by Fable 5.2 at
 high effort, under `/np-carry`; built by Opus 5.5 at high effort. It inherits WP7.02's error base and WP7.03's
