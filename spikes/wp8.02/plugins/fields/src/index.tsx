@@ -178,6 +178,8 @@ class MapView {
       triangles: this.prepared ? this.prepared.data.mesh.triangles.length / 3 : 0,
       range: this.drawing === this.route && this.renderer ? this.renderer.range() : this.range,
       probes: this.probes.map(({ r, z, value, unit }) => ({ r, z, value, unit })),
+      // The canvas route's last crisp bitmap, in ms (WP8.02's D4); absent on the other routes.
+      crisp_ms: (this.renderer as { crispMs?: number } | null)?.crispMs,
     };
   }
 }

@@ -12,7 +12,6 @@ const MARGIN = { l: 64, r: 16, t: 12, b: 48 };
 const COLUMN = { gap: 12, bar: 16, labels: 72, title: 20 };
 const COLUMN_WIDTH = COLUMN.gap + COLUMN.bar + COLUMN.labels + COLUMN.title;
 const TICK_PX = 80;
-const BAR_TICK_PX = 48;
 const SVG = "http://www.w3.org/2000/svg";
 
 /** The drawing area, in CSS px from the plot element's top left, and its scale in px per nm. */
@@ -42,8 +41,10 @@ export function ticks(lo: number, hi: number, length: number, px: number): { val
 }
 
 const decimals = (step: number) => Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
-const label = (v: number, step: number) => v.toFixed(decimals(step)).replace(/^-(0\.?0*)$/, "$1");
-const end = (v: number) => (v !== 0 && Math.abs(v) < 1e-3 ? v.toExponential(3) : Number(v.toPrecision(4)).toString());
+/** A negative number with the minus sign, as Plotly writes it. */
+const minus = (text: string) => text.replace(/^-(0\.?0*)$/, "$1").replace(/^-/, "\u2212");
+const label = (v: number, step: number) => minus(v.toFixed(decimals(step)));
+const end = (v: number) => minus(v !== 0 && Math.abs(v) < 1e-3 ? v.toExponential(3) : Number(v.toPrecision(4)).toString());
 
 /** A pool of absolutely placed text elements, reused frame to frame. */
 class Labels {
@@ -184,7 +185,7 @@ export class Furniture {
     const yv = (v: number) => bottom - ((v - min) / (max - min || 1)) * height;
     this.tickLabels.put(end(max), labelsLeft, top, "left", true);
     this.tickLabels.put(end(min), labelsLeft, bottom, "left", true);
-    const tv = ticks(min, max, height, BAR_TICK_PX);
+    const tv = ticks(min, max, height, TICK_PX);
     for (const v of tv.values) {
       const py = yv(v);
       if (py - top < 16 || bottom - py < 16) continue;
