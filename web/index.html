@@ -7,7 +7,10 @@
     <link rel="stylesheet" href="./tokens.css" vite-ignore />
   </head>
   <body>
-    <div id="workbench"></div>
+    <div id="workbench">
+      <main id="workspace-host" aria-label="Workspace"></main>
+      <footer id="status" role="status" aria-live="polite">Loading the plugins…</footer>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

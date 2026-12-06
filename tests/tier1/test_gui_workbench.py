@@ -94,7 +94,8 @@ def test_gui_next_serves_the_host_and_a_plugins_read_write_and_event(
     listed = json.loads(body)
     assert status == 200 and listed["interface"] == 0
     names = [each["name"] for each in listed["plugins"]]
-    assert "fixture" in names
+    assert names[0] == "about" and "fixture" in names
+    assert listed["plugins"][0]["package"] == "nanopnp" and listed["plugins"][0]["error"] is None
     fixture = listed["plugins"][names.index("fixture")]
     assert (fixture["package"], fixture["version"], fixture["error"]) == (
         FIXTURE_PACKAGE,
