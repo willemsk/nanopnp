@@ -1,0 +1,45 @@
+# Solves the GUI trial's fixture on a runner and uploads its archive to the
+# draft release "trial fixtures", from which .claude/scripts/gui/fixture.sh
+# fetches it, so a trial reads the solve in about two minutes instead of
+# making it in about forty. A cloud session can read a release but not write
+# one, so this workflow is how an archive is published. Dispatched by hand
+# from the Actions tab, after the trial's case changes or the program moves a
+# stage's key. A draft release makes no tag (SPECIFICATION.md section 8.4.1).
+name: Trial fixture
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trial-fixture
+  cancel-in-progress: false
+
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    # The solve took 36 minutes on four cores in a cloud session.
+    timeout-minutes: 180
+    # Writes the draft release and its asset.
+    permissions:
+      contents: write
+    steps:
+      # The whole history: hatch-vcs derives the version fixture.json records
+      # from the nearest tag.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+          python-version: "3.14"
+      - run: uv sync --all-extras
+      # --solve: the archive holds one solve, never a fetched store.
+      - name: Solve and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NANOPNP_FIXTURE_REPO: ${{ github.repository }}
+          THREADS: "4"
+        run: bash .claude/scripts/gui/fixture.sh --solve --publish

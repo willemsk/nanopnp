@@ -4,9 +4,9 @@
 #   .claude/scripts/gui/kit.sh <trial dir> <port>
 #
 # <trial dir> holds host/dist, wheels/, failcheck/, server/server.py, keyboard.json and the .venv that
-# env.sh builds; the fixture is <git common dir>/wp8.01/fixture. NANOPNP_MACHINE names the results file
-# (default `container`) and NANOPNP_KIT_OUT its folder (default docs/design/trial/results); NODE_PATH
-# defaults to npm's global root, where Playwright is.
+# env.sh builds; the fixture is <git common dir>/wp8.01/fixture, which fixture.sh builds or fetches solved.
+# NANOPNP_MACHINE names the results file (default `container`) and NANOPNP_KIT_OUT its folder (default
+# docs/design/trial/results); NODE_PATH defaults to npm's global root, where Playwright is.
 #
 # K9: the host's dist/ is hashed with `fields` alone installed, and again after the other four
 # wheels; the server runs with a PATH that holds no Node; kit.cjs --phase base, then full. Between
@@ -54,7 +54,7 @@ node="$(command -v node)"
 
 [[ -x "$py" ]] || { echo "kit: no $py; run env.sh" >&2; exit 1; }
 [[ -d "$trial/host/dist" ]] || { echo "kit: no $trial/host/dist; build the host" >&2; exit 1; }
-[[ -d "$fixture/run" ]] || { echo "kit: no fixture at $fixture" >&2; exit 1; }
+[[ -d "$fixture/run" ]] || { echo "kit: no fixture at $fixture; run $here/fixture.sh" >&2; exit 1; }
 [[ -d "$here/node_modules/axe-core" ]] || (cd "$here" && npm ci --silent) || { echo "kit: npm ci failed" >&2; exit 1; }
 mkdir -p "$out"
 
