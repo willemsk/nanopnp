@@ -288,7 +288,9 @@ names its record and says so. The ship adds the platform legs (criterion 1), QR-
   passes (RUL-P7.1-5).
 
 - **Number stability** (VER-62, VER-80; criterion 2). `uv run pytest --nightly -n 4 -rP` over the nine files that
-  read the golden (WP7.17's D10 grounding): 48 passed in 437 s. Every walk compared in the same mesh:
+  read the golden (WP7.17's D10 grounding): 48 passed in 437 s on `3b8ca49a`, and 51 passed in 438.78 s on the
+  ship's head `ba3dd32f` (the same fourteen drifts to the digit, the largest 3.367 × 10⁻¹⁴, the guards at most
+  6.7 × 10⁻¹⁶). Every walk compared in the same mesh:
 
   | Walk | Largest relative drift | Quantity |
   |---|---|---|
@@ -314,7 +316,7 @@ names its record and says so. The ship adds the platform legs (criterion 1), QR-
   714); WP7.15 missed its first mark, so no walk was re-pinned at 10⁻⁶ ([its plan](wp7.15-the-continuation-trial.md)).
 
 - **The quadratic's read** (VER-91; criterion 3). `uv run pytest tests/tier1/test_field_read.py -k ver91`: 15 passed
-  in 1.9 s. The test logs no number; it holds a quadratic, the logarithmic branch's `ln c` and a cubic at order 3
+  in 1.9 s, and again in the push gate of the ship's land of `ba3dd32f`, which passed. The test logs no number; it holds a quadratic, the logarithmic branch's `ln c` and a cubic at order 3
   within `EXACT` = 10⁻¹² between the nodes. WP7.04 measured 5.0 × 10⁻¹⁵, 5.5 × 10⁻¹⁵ and 9.5 × 10⁻¹⁵ (pull request
   692; a record).
 
@@ -377,8 +379,12 @@ names its record and says so. The ship adds the platform legs (criterion 1), QR-
   (`docs/project/speed-up.json`, a record); here, the variant `plain`, 112.0 s and 116.6 s whole, 98.6 s of it
   linear, the peak 1,315 MB; its current lies within 5.8 × 10⁻¹⁶ relative of the record's, its flow rate 1.6 × 10⁻¹⁴. The two costs over are
   [REV-7.17-2](../../project/review/REV-7.17-2.md), carried with their timings as RUL-7.16-1 has it; `reduce_map`,
-  over at WP7.16 (REV-7.16-1, deferred), is under here. QR-07 reads 2,000 s and 9.6 GiB on four cores; its whole
-  solve is the ship's to run again.
+  over at WP7.16 (REV-7.16-1, deferred), is under here. QR-07 reads 2,000 s and 9.6 GiB on four cores. Its whole
+  solve, run again by the ship on `ba3dd32f` on this host (24 cores, 15.6 GiB, Ryzen 9 3900X; recorded in
+  `docs/project/speed-up.json`, not gated): 1,302 s of wall, 1,267 s of it the solve, 108,512 cells, 1,000,560
+  unknowns at the last stage, the peak 8,879 MB (8.67 GiB) against QR-07's 9.6 GiB; building the equations 3.998 %,
+  the last flow step 1.03 times the one before; the current 6.667948 × 10⁻¹¹ A, within 2 × 10⁻¹⁵ of the WP7.16 record's.
+  The record's own margins on this run give 1,700 s and 9.6 GiB; QR-07's NOTE keeps the four-core container's 2,000 s.
 
 - **The comparison with the paper** (BC8; criterion 11; WP7.17's items 1 and 2). The record is
   [`docs/project/paper-comparison.json`](../../project/paper-comparison.json), its figure
@@ -509,7 +515,8 @@ names its record and says so. The ship adds the platform legs (criterion 1), QR-
 10. Met, two costs carried: each cost is measured against its threshold above; `union_deposit` and `corrections` are
     over on this host and carried as [REV-7.17-2](../../project/review/REV-7.17-2.md), `reduce_map` as
     [REV-7.16-1](../../project/review/REV-7.16-1.md). QR-07 holds seconds and gigabytes, 2,000 s and 9.6 GiB; its
-    whole solve is the ship's to run again. No factor is promised.
+    whole solve was run again by the ship: 1,302 s and 8.67 GiB peak on 24 cores (above), under both. No factor is
+    promised.
 11. Met: the comparison is above, in bands, with its stabilisation mode `none`; it gates nothing.
 12. The rows the phase owns: of its own items, fourteen are `fixed`, five `accepted` for Phase 12 (REV-7.09-1,
     REV-7.15-1 to REV-7.15-3; RUL-7.17-4; REV-7.17-1, the author's answer at the ship), three `deferred` (REV-7.16-1,
