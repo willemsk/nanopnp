@@ -3,8 +3,10 @@
 
 import type { PluginEntry, WorkbenchApi } from "../workbench-api";
 import { commands } from "./commands";
+import { notices } from "./notices";
 import { server } from "./server";
 import { state } from "./state";
+import { toolbox } from "./tools";
 import { revs, workspace } from "./workspace";
 
 /** One plugin's object, what it registered, and the means to refuse it. */
@@ -82,6 +84,10 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
         return stop;
       },
     },
+    tools: {
+      register: (tool) => keep(toolbox.register(tool, owner)),
+    },
+    notify: (text, link) => void notices.notify(owner, text, link),
     drawn(viewId) {
       revs[viewId] = (revs[viewId] ?? 0) + 1;
     },

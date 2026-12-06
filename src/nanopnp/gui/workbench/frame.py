@@ -1,0 +1,504 @@
+"""The frame's Python side: the plugin ``frame``, whose reads and writes the host's frame calls."""
+
+from __future__ import annotations
+
+import os
+import signal
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, JsonValue, ValidationError
+
+from nanopnp.api.case import Case
+from nanopnp.api.project import Problem, Project
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.paths import recent_projects
+from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin
+from nanopnp.core.public import __version__
+from nanopnp.gui.web import settings
+from nanopnp.gui.web.builds import refusals
+from nanopnp.gui.web.changes import KINDS, listed_changes, unit_of
+from nanopnp.gui.web.glossary import GLOSSARY
+from nanopnp.gui.web.numbers import Style, shown
+from nanopnp.gui.web.queue import Entry
+from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.opened import Opened
+from nanopnp.io.project import PROJECT_FILENAME, Workspace, split_reference
+
+__all__ = [
+    "NAME",
+    "RESERVED",
+    "TOPICS",
+    "ChangedItem",
+    "Folders",
+    "FrameSide",
+    "LogLines",
+    "ProjectView",
+    "QueueView",
+    "SettingView",
+    "register",
+]
+
+NAME = "frame"
+"""The plugin the host's frame reads and writes through."""
+
+RESERVED: frozenset[str] = frozenset({"frame", "app", "workspace"})
+"""The names the workbench keeps for itself: the frame's plugin and the host's command owners."""
+
+TOPICS = (
+    "frame:project",
+    "frame:queue",
+    "frame:log",
+    "frame:problems",
+    "frame:changes",
+    "frame:settings",
+)
+"""The topics the frame's writes and the queue's pump name."""
+
+_PROJECT_TOPICS = ("frame:project", "frame:problems", "frame:changes", "frame:settings")
+
+
+class ItemView(BaseModel):
+    """One item of the project tree: whether a value of it is changed, and whether it is refused."""
+
+    name: str
+    changed: bool
+    refused: bool
+
+
+class ProjectView(BaseModel):
+    """The project open, its items by kind, the current item and the recent projects."""
+
+    name: str | None
+    root: str | None
+    version: str
+    items: dict[str, list[ItemView]]
+    current: str | None
+    recent: list[str]
+
+
+class ProblemView(BaseModel):
+    """One problem: the item, the case path, what is wrong and the suite whose tool fixes it."""
+
+    item: str | None
+    path: str | None
+    message: str
+    suite: str | None
+
+
+class ChangeView(BaseModel):
+    """One value away from its default, or a study's override, shown with its unit."""
+
+    path: str
+    kind: Literal["value", "override"]
+    owner: str
+    value: str
+    default: str
+
+
+class ChangedItem(BaseModel):
+    """An item's changed values; ``changes`` is None where the item does not load."""
+
+    item: str
+    changes: list[ChangeView] | None
+
+
+class EntryView(BaseModel):
+    """One entry of the queue."""
+
+    number: int
+    label: str
+    status: str
+    suite: str
+    study: str
+    progress: str
+
+
+class QueueView(BaseModel):
+    """The queue's entries, and the one line the frame always shows."""
+
+    entries: list[EntryView]
+    status: str
+
+
+class LineView(BaseModel):
+    """One line of the log."""
+
+    number: int
+    time: float
+    entry: int | None
+    text: str
+
+
+class LogLines(BaseModel):
+    """The log's lines after the one a page last read, and the number to ask after next."""
+
+    lines: list[LineView]
+    next: int
+
+
+class SettingView(BaseModel):
+    """One declared setting: where it is listed, its value and whose value that is."""
+
+    id: str
+    section: str
+    section_title: str
+    title: str
+    description: str
+    scope: str
+    applies: str
+    default: JsonValue
+    value: JsonValue
+    source: str
+    choices: dict[str, str] | None
+
+
+class Term(BaseModel):
+    """One term of the glossary."""
+
+    term: str
+    text: str
+
+
+class Folders(BaseModel):
+    """A folder's folders, for the dialogs that open, create, import and export."""
+
+    path: str
+    parent: str | None
+    folders: list[str]
+    files: list[str]
+    project: bool
+
+
+def _project(context: Context) -> Project:
+    if context.project is None:
+        raise InvalidValueError("No project is open. Open or create one first.")
+    return context.project
+
+
+def _problems(opened: Opened) -> tuple[ProblemView, ...]:
+    bench = opened.bench
+    found: list[ProblemView] = []
+    if bench.project is not None:
+        every: tuple[Problem, ...] = (*bench.project.problems(), *refusals(bench.project))
+        found += [
+            ProblemView(item=p.item, path=p.path, message=p.message, suite=p.suite) for p in every
+        ]
+    if bench.refusal is not None and not any(p.message == bench.refusal for p in found):
+        found.append(ProblemView(item=None, path=None, message=bench.refusal, suite=None))
+    return tuple(found)
+
+
+def _refused(opened: Opened) -> frozenset[str]:
+    return frozenset(p.item for p in _problems(opened) if p.item is not None)
+
+
+def _style(opened: Opened) -> tuple[int, Style]:
+    figures = int(str(opened.settings.value("significant_figures")))
+    style: Style = "powers" if opened.settings.value("number_style") == "powers" else "prefixes"
+    return figures, style
+
+
+def _entry(opened: Opened, number: int) -> Entry:
+    for entry in opened.bench.queue.entries:
+        if entry.number == number:
+            return entry
+    raise UnknownNameError(f"The queue holds no entry {number}.")
+
+
+class FrameSide:
+    """The frame's reads and writes, each over the project ``opened`` holds when it is called."""
+
+    def __init__(self, opened: Opened) -> None:
+        self.opened = opened
+
+    def project(self, context: Context) -> object:
+        """Return the project open: its items by kind, the current item and the recent projects."""
+        current = context.project
+        refused = _refused(self.opened) if current is not None else frozenset()
+        changed = (
+            frozenset(item for item, found in listed_changes(current, refused) if found)
+            if current is not None
+            else frozenset()
+        )
+        items: dict[str, list[ItemView]] = {
+            kind: [
+                ItemView(
+                    name=name,
+                    changed=f"{kind}/{name}" in changed,
+                    refused=f"{kind}/{name}" in refused,
+                )
+                for name in (current.items(kind) if current is not None else ())
+            ]
+            for kind, _ in KINDS
+        }
+        return ProjectView(
+            name=None if current is None else current.name,
+            root=None if current is None else str(current.root),
+            version=__version__,
+            items=items,
+            current=None if current is None else current.window.current,
+            recent=[str(folder) for folder in recent_projects()],
+        ).model_dump(mode="json")
+
+    def problems(self, context: Context) -> object:
+        """Return the project's problems, and the refusal of the walk it opened with."""
+        return [problem.model_dump(mode="json") for problem in _problems(self.opened)]
+
+    def changes(self, context: Context) -> object:
+        """Return each item's changed values, shown with their units as the settings say."""
+        current = context.project
+        if current is None:
+            return []
+        figures, style = _style(self.opened)
+        listed: list[ChangedItem] = []
+        for item, found in listed_changes(current, _refused(self.opened)):
+            if found is None:
+                listed.append(ChangedItem(item=item, changes=None))
+                continue
+            rows = []
+            for change in found:
+                unit = unit_of(change.path)
+                was = change.model if change.kind == "override" else change.default
+                rows.append(
+                    ChangeView(
+                        path=change.path,
+                        kind=change.kind,
+                        owner=change.owner,
+                        value=shown(change.value, unit, figures=figures, style=style),
+                        default=shown(was, unit, figures=figures, style=style),
+                    )
+                )
+            listed.append(ChangedItem(item=item, changes=rows))
+        return [each.model_dump(mode="json") for each in listed]
+
+    def queue(self, context: Context) -> object:
+        """Return the queue's entries and its status line."""
+        held = self.opened.bench.queue
+        entries = [
+            EntryView(
+                number=entry.number,
+                label=entry.label,
+                status=entry.status,
+                suite=entry.suite,
+                study=entry.study,
+                progress=entry.run.progress_line() if entry.run is not None else "",
+            )
+            for entry in held.entries
+        ]
+        return QueueView(entries=entries, status=held.status_line()).model_dump(mode="json")
+
+    def log(self, context: Context, after: str = "0") -> object:
+        """Return the log's lines from the ``after``-th on."""
+        start = max(int(after), 0)
+        lines = self.opened.bench.queue.lines
+        shown_lines = [
+            LineView(number=number, time=line.time, entry=line.entry, text=line.text)
+            for number, line in enumerate(lines[start:], start=start)
+        ]
+        return LogLines(lines=shown_lines, next=len(lines)).model_dump(mode="json")
+
+    def listed_settings(self, context: Context) -> object:
+        """Return every declared setting with its value and whose value it is."""
+        held = self.opened.reload_settings()
+        return [
+            SettingView(
+                id=each.id,
+                section=each.section,
+                section_title=settings.SECTIONS[each.section],
+                title=each.title,
+                description=each.description,
+                scope=each.scope,
+                applies=each.applies,
+                default=each.default,
+                value=held.value(each.id),
+                source=held.source(each.id),
+                choices=None if each.choices is None else dict(each.choices),
+            ).model_dump(mode="json")
+            for each in settings.SETTINGS.values()
+        ]
+
+    def saved_workspace(self, context: Context) -> object:
+        """Return the project's saved workspace, or None with no project."""
+        current = context.project
+        return None if current is None else current.window.workspace.model_dump(mode="json")
+
+    def glossary(self, context: Context) -> object:
+        """Return the terms of the glossary."""
+        return [Term(term=term, text=text).model_dump() for term, text in GLOSSARY]
+
+    def folders(self, context: Context, path: str = "") -> object:
+        """Return a folder's folders and files; the home folder's where ``path`` is empty."""
+        folder = Path(path).expanduser() if path else Path.home()
+        if not folder.is_dir():
+            raise InvalidValueError(f"{folder} is not a folder.")
+        folder = folder.resolve()
+        try:
+            children = sorted(folder.iterdir(), key=lambda each: each.name.lower())
+        except OSError as error:
+            raise InvalidValueError(f"{folder} cannot be listed: {error.strerror}.") from None
+        visible = [each for each in children if not each.name.startswith(".")]
+        return Folders(
+            path=str(folder),
+            parent=None if folder.parent == folder else str(folder.parent),
+            folders=[each.name for each in visible if each.is_dir()],
+            files=[each.name for each in visible if each.is_file()],
+            project=(folder / PROJECT_FILENAME).is_file(),
+        ).model_dump(mode="json")
+
+    def setting(self, context: Context, id: str, value: JsonValue, scope: str = "user") -> object:
+        """Set a setting in the user's file or the project's; ``None`` takes the value back."""
+        declared = settings.SETTINGS.get(id)
+        if declared is None:
+            raise UnknownNameError(f"No setting {id!r} is declared.")
+        if scope == "project":
+            current = _project(context)
+            if not declared.per_project:
+                raise InvalidValueError(f"{declared.title} is the user's, not a project's.")
+            try:
+                checked = None if value is None else declared.validate(value)
+            except ValidationError as error:
+                raise InvalidValueError(error.errors()[0]["msg"]) from None
+            current.window.save_setting(id, checked)
+        elif scope == "user":
+            held = settings.load()
+            try:
+                changed = held.without_user(id) if value is None else held.with_user(id, value)
+            except ValidationError as error:
+                raise InvalidValueError(error.errors()[0]["msg"]) from None
+            settings.save(changed)
+        else:
+            raise InvalidValueError(f"A setting's scope is user or project, not {scope!r}.")
+        self.opened.reload_settings()
+        context.changed("frame:settings")
+        context.changed("frame:changes")
+        return self.opened.settings.value(id)
+
+    def save_workspace(self, context: Context, workspace: JsonValue) -> object:
+        """Save the project's workspace; with no project, save nothing and answer False."""
+        current = context.project
+        if current is None:
+            return False
+        try:
+            saved = Workspace.model_validate(workspace)
+        except ValidationError as error:
+            first = error.errors()[0]
+            where = ".".join(str(part) for part in first["loc"])
+            raise InvalidValueError(f"The workspace's {where}: {first['msg']}") from None
+        current.window.save_workspace(saved)
+        return True
+
+    def switched(self, context: Context, project: Project) -> str:
+        """Hold ``project`` and name what changed with it."""
+        self.opened.switch(project)
+        for topic in _PROJECT_TOPICS:
+            context.changed(topic)
+        return str(project.root)
+
+    def open_project(self, context: Context, path: str) -> object:
+        """Open the project folder at ``path``."""
+        return self.switched(context, Project.open(path))
+
+    def new_project(self, context: Context, path: str, name: str = "") -> object:
+        """Create a project in the empty or missing folder at ``path``."""
+        return self.switched(context, Project.create(path, name or None))
+
+    def import_case(self, context: Context, path: str) -> object:
+        """Import a case file into the project as a study."""
+        current = _project(context)
+        name = current.import_case(Case.load(Path(path)))
+        self.opened.bench.queue.say(f"imported {Path(path).name} as study {name}")
+        for topic in (*_PROJECT_TOPICS, "frame:log"):
+            context.changed(topic)
+        return name
+
+    def export(self, context: Context, path: str) -> object:
+        """Export the project to the empty or missing folder at ``path``."""
+        written = _project(context).export(path)
+        self.opened.bench.queue.say(f"exported the project to {written}")
+        context.changed("frame:log")
+        return str(written)
+
+    def reset(self, context: Context, item: str, path: str) -> object:
+        """Take one value of an item back to its default."""
+        kind, name = split_reference(item)
+        _project(context).reset(kind, name, path)
+        self.opened.bench.queue.say(f"reset {path} of {item}")
+        for topic in ("frame:project", "frame:changes", "frame:problems", "frame:log"):
+            context.changed(topic)
+        return None
+
+    def open_item(self, context: Context, item: str) -> object:
+        """Make an item, ``<kind>/<name>``, the project's current one."""
+        _project(context).window.open_item(item)
+        context.changed("frame:project")
+        return item
+
+    def drop(self, context: Context, entry: int) -> object:
+        """Drop a waiting entry of the queue, or ask a running one to stop."""
+        self.opened.bench.queue.drop(_entry(self.opened, int(entry)))
+        context.changed("frame:queue")
+        return None
+
+    def quit_workbench(self, context: Context) -> object:
+        """Stop the workbench, and its solves with it."""
+        os.kill(os.getpid(), signal.SIGTERM)
+        return None
+
+    def reads(self) -> dict[str, Handler]:
+        """Return the reads by the names the page calls them by."""
+        return {
+            "project": self.project,
+            "problems": self.problems,
+            "changes": self.changes,
+            "queue": self.queue,
+            "log": self.log,
+            "settings": self.listed_settings,
+            "workspace": self.saved_workspace,
+            "glossary": self.glossary,
+            "folders": self.folders,
+        }
+
+    def writes(self) -> dict[str, Handler]:
+        """Return the writes by the names the page calls them by."""
+        return {
+            "setting": self.setting,
+            "workspace": self.save_workspace,
+            "open-project": self.open_project,
+            "new-project": self.new_project,
+            "import-case": self.import_case,
+            "export": self.export,
+            "reset": self.reset,
+            "open-item": self.open_item,
+            "drop": self.drop,
+            "quit": self.quit_workbench,
+        }
+
+
+def register(opened: Opened, folder: Path) -> WorkbenchPlugin:
+    """Register the plugin ``frame``, its reads and writes over ``opened``; it has no module.
+
+    An installed plugin of a name in :data:`RESERVED` is refused.
+    """
+    for name in sorted(RESERVED):
+        found = WORKBENCH_PLUGINS.find(name)
+        if found is not None and found.package != "nanopnp":
+            raise InvalidValueError(
+                f"The workbench plugin {name!r} of {found.package} {found.version} takes a name "
+                "the workbench keeps for itself."
+            )
+    if WORKBENCH_PLUGINS.find(NAME) is not None:
+        WORKBENCH_PLUGINS.remove(NAME)
+    side = FrameSide(opened)
+    plugin = WorkbenchPlugin(
+        name=NAME,
+        package="nanopnp",
+        version=__version__,
+        folder=folder,
+        api=0,
+        module="",
+        reads=side.reads(),
+        writes=side.writes(),
+    )
+    WORKBENCH_PLUGINS.register(NAME, plugin)
+    return plugin

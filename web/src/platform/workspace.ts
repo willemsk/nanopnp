@@ -3,7 +3,7 @@
 // names each panel by its tab, which shows the title the view's kind returns.
 
 import { DockPanel, Widget } from "@lumino/widgets";
-import type { ViewContext, ViewHandle, ViewKind, ViewProperty } from "../workbench-api";
+import type { Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
 
 /** How many times each view was mounted, and how many draws each reported, for the measures. */
 export const mounts: Record<string, number> = {};
@@ -220,13 +220,13 @@ export const workspace = {
     return found;
   },
 
-  /** The active view's numbers for the properties pane; none where it gives none or throws. */
-  properties(): ViewProperty[] {
+  /** The active view's form for the properties pane; null where it gives none or throws. */
+  properties(): Form | null {
     try {
-      return views.get(active ?? "")?.handle?.properties?.() ?? [];
+      return views.get(active ?? "")?.handle?.properties?.() ?? null;
     } catch (error) {
       console.error(`${active}: its properties failed`, error);
-      return [];
+      return null;
     }
   },
 };

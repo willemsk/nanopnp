@@ -503,6 +503,6 @@ class SettingsPage:
             return
         freed = sum(entry.size_bytes for entry in removed)
         said = f"removed {len(removed)} stored results, {size_text(freed)}"
-        self.shell.queue.log.append(said)
+        self.shell.queue.say(said)
         ui.notify(said[0].upper() + said[1:])
         self._refresh()

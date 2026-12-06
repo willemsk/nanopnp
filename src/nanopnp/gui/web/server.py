@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import _thread
 import argparse
+import asyncio
 import hashlib
 import hmac
 import json
@@ -19,7 +20,7 @@ import threading
 import time
 import webbrowser
 from collections.abc import AsyncIterator, Callable, Sequence
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from http import cookies
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -45,6 +46,7 @@ from nanopnp.gui.web.states import (
 )
 from nanopnp.gui.workbench import app as rebuilt_app
 from nanopnp.gui.workbench.events import Events
+from nanopnp.gui.workbench.opened import Opened, pump
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -176,12 +178,21 @@ def build_app(token: str, bench: Workbench, *, rebuilt: bool = False) -> Guard:
     the caller sets ``guard.hosts`` before serving.
     """
     shell = None if rebuilt else Shell(bench)
+    opened = None if shell is not None else Opened(bench)
+    events = Events()
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        pumping = None if opened is None else asyncio.create_task(pump(opened, events))
         yield
+        if pumping is not None:
+            pumping.cancel()
+            with suppress(asyncio.CancelledError):
+                await pumping
         if shell is not None:
             shell.queue.stop()
+        if opened is not None:
+            opened.bench.queue.stop()
         _stop_children()
 
     app = FastAPI(title="nanopnp workbench", lifespan=lifespan)
@@ -194,8 +205,8 @@ def build_app(token: str, bench: Workbench, *, rebuilt: bool = False) -> Guard:
     if shell is not None:
         install(app, shell, token)
         return Guard(app, token)
-    events = Events()
-    rebuilt_app.install(app, bench.project, events)
+    assert opened is not None
+    rebuilt_app.install(app, opened, events)
     guard = Guard(app, token)
     guard.stopping.append(events.close)
     return guard

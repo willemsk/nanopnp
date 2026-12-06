@@ -94,7 +94,7 @@ def test_gui_next_serves_the_host_and_a_plugins_read_write_and_event(
     listed = json.loads(body)
     assert status == 200 and listed["interface"] == 0
     names = [each["name"] for each in listed["plugins"]]
-    assert names[0] == "about" and "fixture" in names
+    assert names[0] == "about" and "fixture" in names and "frame" not in names
     assert listed["plugins"][0]["package"] == "nanopnp" and listed["plugins"][0]["error"] is None
     fixture = listed["plugins"][names.index("fixture")]
     assert (fixture["package"], fixture["version"], fixture["error"]) == (
@@ -107,6 +107,8 @@ def test_gui_next_serves_the_host_and_a_plugins_read_write_and_event(
 
     status, _, body = _get(host, port, "/api/read/fixture/echo?text=hello", cookie)
     assert status == 200 and json.loads(body) == {"value": {"text": "hello", "project": None}}
+    status, _, body = _get(host, port, "/api/read/frame/project", cookie)
+    assert status == 200 and json.loads(body)["value"]["name"] is None
 
     events = http.client.HTTPConnection(host, port, timeout=30)
     events.request("GET", "/api/events", headers={"Cookie": cookie})
