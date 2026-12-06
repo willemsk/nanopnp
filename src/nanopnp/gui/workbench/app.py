@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 from collections.abc import AsyncIterator
@@ -16,7 +17,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError
-from nanopnp.core.plugins import WORKBENCH_PLUGINS, WorkbenchPlugin, workbench_plugins
+from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin, workbench_plugins
 from nanopnp.core.public import __version__
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context
@@ -153,14 +154,30 @@ def _refusal(message: str, status: int) -> JSONResponse:
     return JSONResponse({"refusal": message}, status_code=status)
 
 
+# A handler whose signature Python cannot read is called as it is.
+def _unbound(handler: Handler, context: Context, parameters: dict[str, object]) -> str | None:
+    try:
+        signature = inspect.signature(handler)
+    except (TypeError, ValueError):
+        return None
+    try:
+        signature.bind(context, **parameters)
+    except TypeError as error:
+        return str(error)
+    return None
+
+
 def _call(
     kind: Kind, plugin: str, name: str, context: Context, parameters: dict[str, object]
 ) -> Response:
     found = WORKBENCH_PLUGINS.find(plugin)
     handler = None if found is None else getattr(found, kind).get(name)
+    noun = "read" if kind == "reads" else "write"
     if handler is None:
-        noun = "read" if kind == "reads" else "write"
         return _refusal(f"The workbench plugin {plugin!r} has no {noun} {name!r}.", 404)
+    unbound = _unbound(handler, context, parameters)
+    if unbound is not None:
+        return _refusal(f"The {noun} {plugin}/{name} cannot take these values: {unbound}.", 422)
     try:
         value = handler(context, **parameters)
         if isinstance(value, Arrays):
@@ -208,7 +225,10 @@ def install(app: FastAPI, project: Project | None, events: Events, static: Path 
     async def write(plugin: str, name: str, request: Request) -> Response:
         """Call a plugin's write with the body's values, then send the topics it named."""
         body = await request.body()
-        values = json.loads(body) if body.strip() else {}
+        try:
+            values = json.loads(body) if body.strip() else {}
+        except ValueError:
+            return _refusal("A write's body is one JSON object of its values.", 422)
         if not isinstance(values, dict):
             return _refusal("A write's body is one JSON object of its values.", 422)
         context = Context(project)

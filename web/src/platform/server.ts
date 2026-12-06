@@ -25,7 +25,9 @@ async function answer(response: Response): Promise<Response> {
 
 /** `name` is the plugin's own, or `<plugin>/<name>` for another's. */
 function route(kind: "read" | "write", owner: string, name: string, parameters: Parameters = {}): string {
-  const [plugin, handler] = name.includes("/") ? name.split("/", 2) : [owner, name];
+  const parts = name.split("/");
+  if (parts.length > 2) throw new Error(`the ${kind} "${name}" is not <name> or <plugin>/<name>`);
+  const [plugin, handler] = parts.length === 2 ? parts : [owner, name];
   const query = new URLSearchParams(Object.entries(parameters).map(([key, value]) => [key, String(value)]));
   const tail = query.size > 0 ? `?${query}` : "";
   return address(`api/${kind}/${encodeURIComponent(plugin)}/${encodeURIComponent(handler)}${tail}`);

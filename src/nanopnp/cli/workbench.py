@@ -154,8 +154,8 @@ def _gui(args: argparse.Namespace) -> int:
                 name=package,
             )
     if args.selftest:
-        if args.state is not None or args.dev or args.project is not None or args.port:
-            _refuse(args, "--selftest takes no project, --state, --port or --dev.")
+        if args.state is not None or args.dev or args.project is not None or args.port or args.next:
+            _refuse(args, "--selftest takes no project, --state, --port, --dev or --next.")
         # Named by string, as the server is.
         selftest = importlib.import_module("nanopnp.gui.web.selftest")
         exercised: dict[str, str] = selftest.exercise_payloads()

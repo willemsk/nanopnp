@@ -19,11 +19,14 @@ let serial = 0;
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** A view's id: its kind, then `?` and its subject as sorted `key=value` pairs joined by `&`. */
+/**
+ * A view's id: its kind, then `?` and its subject as sorted `key=value` pairs joined by `&`, each key and
+ * value URI-encoded, so that a value holding `&` or `=` names no other subject.
+ */
 export function viewId(kind: string, subject: Record<string, string>): string {
   const pairs = Object.keys(subject)
     .sort()
-    .map((key) => `${key}=${subject[key]}`);
+    .map((key) => `${encodeURIComponent(key)}=${encodeURIComponent(subject[key])}`);
   return pairs.length > 0 ? `${kind}?${pairs.join("&")}` : kind;
 }
 
