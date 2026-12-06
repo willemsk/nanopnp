@@ -254,6 +254,7 @@ jobs:
           cache: npm
           cache-dependency-path: |
             web/package-lock.json
+            examples/plugin/package-lock.json
       - if: env.CODE == 'true' && matrix.shard == 'tier1'
         run: uv run just web
       - if: env.CODE == 'true'

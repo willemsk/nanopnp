@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +17,8 @@ from test_gui_workbench import require_front_end
 
 from nanopnp.gui.workbench.app import STATIC
 
+EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "plugin"
+INTERFACE_FILE = Path(__file__).resolve().parents[2] / "web" / "src" / "workbench-api.d.ts"
 READY_WAIT_MS = 60_000
 READY = "() => window.__nanopnp && (window.__nanopnp.ready || window.__nanopnp.error !== null)"
 
@@ -58,7 +61,9 @@ class Loaded:
     origin: str
     state: dict[str, Any]
     rows: dict[str, str]
-    panel: dict[str, str | None]
+    panels: dict[str, dict[str, str | None]]
+    summary: dict[str, Any]
+    shown: dict[str, str]
     requests: list[str]
     before: dict[str, str]
     after: dict[str, str]
@@ -86,13 +91,44 @@ def _install(site: Path, write: Callable[..., Path]) -> None:
             (front / "index.js").write_text(module, encoding="utf-8")
 
 
+# The example's wheel, which `uv run just web` builds; skipped or failed as the front end is.
+def _example_wheel() -> Path:
+    wheels = sorted((EXAMPLE / "dist").glob("*.whl"))
+    if wheels:
+        return wheels[-1]
+    message = f"the example plugin's wheel is not built ({EXAMPLE / 'dist'}): run `uv run just web`"
+    if os.environ.get("NANOPNP_REQUIRE_BROWSER") == "1":
+        pytest.fail(f"NANOPNP_REQUIRE_BROWSER=1 and {message}")
+    pytest.skip(message)
+
+
+# The panel of the first view of a kind: its role, and the text of what names and describes it.
+PANEL = """(kind) => {
+  const node = document.querySelector(`[data-view-kind="${kind}"]`);
+  const text = (name) => {
+    const id = node && node.getAttribute(name);
+    const found = id && document.getElementById(id);
+    return found ? found.textContent : null;
+  };
+  return node && {
+    role: node.getAttribute("role"),
+    label: text("aria-labelledby"),
+    description: text("aria-describedby"),
+  };
+}"""
+SHOWN = "[data-view-kind='example:summary'] [data-field]"
+
+
 @pytest.fixture(scope="module")
 def loaded(
     tmp_path_factory: pytest.TempPathFactory, extension_distribution: Callable[..., Path]
 ) -> Loaded:
     require_front_end()
+    wheel = _example_wheel()
     before = _hashes()
     site = tmp_path_factory.mktemp("site")
+    with zipfile.ZipFile(wheel) as archive:
+        archive.extractall(site)
     _install(site, extension_distribution)
     paths = [str(site), *filter(None, [os.environ.get("PYTHONPATH")])]
     with pytest.MonkeyPatch.context() as patch:
@@ -120,19 +156,22 @@ def loaded(
             row.get_attribute("data-plugin") or "": row.inner_text()
             for row in page.locator("tr[data-plugin]").all()
         }
-        panel = page.evaluate(
-            """() => {
-              const node = document.querySelector('[data-view-kind="about:plugins"]');
-              const label = node && document.getElementById(node.getAttribute("aria-labelledby"));
-              return { role: node && node.getAttribute("role"), label: label && label.textContent };
-            }"""
+        page.evaluate("() => window.__nanopnp.execute('example:open')")
+        page.wait_for_selector(f"{SHOWN}[data-field='nanopnp']", timeout=READY_WAIT_MS)
+        shown = {
+            element.get_attribute("data-field") or "": element.inner_text()
+            for element in page.locator(SHOWN).all()
+        }
+        summary = page.evaluate(
+            "async () => (await (await fetch('api/read/example/summary')).json()).value"
         )
+        panels = {kind: page.evaluate(PANEL, kind) for kind in ("about:plugins", "example:summary")}
         page.close()
     finally:
         browser.close()
         handle.stop()
         _stop(process)
-    return Loaded(origin, state, rows, panel, requests, before, _hashes())
+    return Loaded(origin, state, rows, panels, summary, shown, requests, before, _hashes())
 
 
 def _plugin(loaded: Loaded, name: str) -> dict[str, Any]:
@@ -141,14 +180,36 @@ def _plugin(loaded: Loaded, name: str) -> dict[str, Any]:
     return dict(by_name[name])
 
 
-def test_ver101_the_workbenchs_own_plugin_loads_and_lists_the_plugins(loaded: Loaded) -> None:
+def test_ver101_the_workbenchs_own_plugin_lists_every_plugin_in_its_named_panel(
+    loaded: Loaded,
+) -> None:
     assert _plugin(loaded, "about")["error"] is None
     assert loaded.state["activeView"] == "about:plugins"
-    assert set(loaded.rows) == {"about", *FIXTURES}
+    assert set(loaded.rows) == {"about", "example", *FIXTURES}
+    assert loaded.panels["about:plugins"] == {
+        "role": "tabpanel",
+        "label": "Plugins",
+        "description": None,
+    }
 
 
-def test_ver101_b_a_views_panel_is_named_by_the_title_its_kind_returns(loaded: Loaded) -> None:
-    assert loaded.panel == {"role": "tabpanel", "label": "Plugins"}
+def test_ver101_a_the_example_loads_its_view_shows_its_read_and_its_command_is_listed(
+    loaded: Loaded,
+) -> None:
+    assert _plugin(loaded, "example")["error"] is None
+    project = loaded.summary["project"]
+    assert loaded.shown["nanopnp"] == loaded.summary["nanopnp"]
+    assert loaded.shown["project"] == ("No project is open" if project is None else project)
+    assert "example:open" in loaded.state["commands"]
+
+
+def test_ver101_b_the_examples_panel_is_named_by_its_title_and_described_by_its_keys(
+    loaded: Loaded,
+) -> None:
+    panel = loaded.panels["example:summary"]
+    source = (EXAMPLE / "src" / "index.ts").read_text(encoding="utf-8")
+    assert panel["role"] == "tabpanel" and panel["label"] == "Example summary"
+    assert panel["description"] and f'keys: "{panel["description"]}"' in source
 
 
 def test_ver101_c_the_built_front_end_is_the_same_with_plugins_installed(loaded: Loaded) -> None:
@@ -160,24 +221,30 @@ def test_ver101_d_no_request_leaves_the_servers_origin(loaded: Loaded) -> None:
     assert loaded.requests and outside == []
 
 
-def test_ver101_e_a_plugin_that_throws_as_it_starts_is_refused_by_name(loaded: Loaded) -> None:
+def test_ver101_e_a_plugin_that_throws_as_it_starts_is_refused_and_its_command_gone(
+    loaded: Loaded,
+) -> None:
     error = _plugin(loaded, "thrower")["error"]
     assert error is not None and THROWS in error
     assert "Refused" in loaded.rows["thrower"] and THROWS in loaded.rows["thrower"]
-
-
-def test_ver101_e_the_command_a_refused_plugin_registered_is_not_listed(loaded: Loaded) -> None:
-    assert "about:open" in loaded.state["commands"]
     assert "thrower:boom" not in loaded.state["commands"]
+    assert _plugin(loaded, "example")["error"] is None
 
 
 def test_ver101_f_a_plugin_for_interface_1_is_refused_by_name(loaded: Loaded) -> None:
     error = _plugin(loaded, "future")["error"]
     assert error is not None and "interface 1" in error
     assert "Refused" in loaded.rows["future"] and "interface 1" in loaded.rows["future"]
+    assert _plugin(loaded, "example")["error"] is None
 
 
 def test_ver101_g_a_plugin_whose_module_is_missing_is_refused_by_name(loaded: Loaded) -> None:
     error = _plugin(loaded, "absent")["error"]
     assert error is not None and "index.js is missing" in error
     assert "Refused" in loaded.rows["absent"] and "index.js is missing" in loaded.rows["absent"]
+    assert _plugin(loaded, "example")["error"] is None
+
+
+def test_ver101_h_the_examples_interface_file_is_the_workbenchs(loaded: Loaded) -> None:
+    copy = EXAMPLE / "src" / "workbench-api.d.ts"
+    assert copy.read_bytes() == INTERFACE_FILE.read_bytes()

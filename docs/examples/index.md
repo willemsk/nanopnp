@@ -1,6 +1,6 @@
 # Worked examples
 
-Seven examples, each a directory under `examples/` in the repository with a README, the case and
+Eight examples, each a directory under `examples/` in the repository with a README, the case and
 sweep files it runs, and any script. The pages below are those READMEs, verbatim. Every command in a
 README's tagged blocks is **executed by a test**, word for word, from a copy of the directory, and
 each example asserts a property of the model rather than a transcribed number (VER-46).
@@ -14,6 +14,7 @@ each example asserts a property of the model rather than a transcribed number (V
 | [05 The ClyA reference](../_generated/examples/05-clya-reference.md) | P1, P2 | the reference geometry, a frozen validation case, and a SLURM submission |
 | [06 From a PDB entry to a mesh](../_generated/examples/06-pdb-to-mesh.md) | P1, P2 | a gate refusing the deposited frame, preparation, stages 1 to 6, exports, and a supplied profile |
 | [07 From a PDB entry to a charged run](../_generated/examples/07-pdb-to-charged-run.md) | P1, P2 | protonation, the deposited charge and its conservation report, a charged solve, a supplied PQR, the two FR-15 switches, and a refused re-supplied lattice |
+| [A workbench plugin](../_generated/examples/plugin.md) | P1 | a plugin of the rebuilt workbench in TypeScript: a view, a command and a read of its Python side, built into a wheel |
 
 Examples 01–04 run on an idealised cylindrical pore and take seconds to a minute each. Example 05's
 solve takes tens of minutes on the reference mesh, so its test is recorded rather than gated. Its planning
