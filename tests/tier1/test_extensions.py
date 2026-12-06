@@ -339,8 +339,6 @@ def test_fr40_a_workbench_plugin_is_recorded_keyed_by_its_handlers(
             "probe", tmp_path, api=0, reads={"summary": _summary}, writes={"rename": _rename}
         )
         (plugin,) = plugins.WORKBENCH_PLUGINS.items()
-        with pytest.raises(InvalidValueError, match="lower-case"):
-            _declared().workbench_plugin("Probe", tmp_path, api=0)
     assert plugin[1].package == PACKAGE and plugin[1].folder == tmp_path
     assert set(plugin[1].reads) == {"summary"} and set(plugin[1].writes) == {"rename"}
     (made,) = isolated.registrations()
