@@ -156,8 +156,10 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   and its front-end files, prebuilt (CON-07), which the server serves from its own origin. The installed
   workbench SHALL discover the plugins at start and load each in the browser as a plain ES module, and
   its own suites SHALL ship that way; installing a plugin SHALL change no file of the workbench. A plugin
-  is handed a panel and one interface, for data, commands, the selection and the theme, and MAY be
-  written with any framework or none. The interface SHALL carry a version, which is 0 and stays 0 until
+  is handed a panel and one interface, for data, commands, the selection, the theme, its tools and notices,
+  and MAY be written with any framework or none. The workbench draws a plugin's values in its one form, each
+  field with its unit, default, changed mark, reset and refusal, and the names `frame`, `app` and `workspace`
+  are its own: a plugin installed under one is refused (WP8.04). The interface SHALL carry a version, which is 0 and stays 0 until
   v1.0 (§2.7's Versioning NOTE; RUL-7.07-3), and a plugin that fails to
   load, throws when it starts or was written for another version SHALL be refused and named while the
   others load; what a refused plugin registered before it failed SHALL be removed. The page reaches the

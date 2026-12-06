@@ -2,7 +2,7 @@
 
 **Status: in progress. Delivered: WP8.01, WP8.02, WP8.03. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
-delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1). Written by Fable 5.2 at high effort
+delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release (RUL-8.04-3). Written by Fable 5.2 at high effort
 (RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
 Release: v0.9 (`v0.9.0`).**
 
@@ -160,7 +160,7 @@ report, folds the notes and sets the release; its pull request is a draft until 
 | 2 | The rebuild's seven decisions, as *Design decisions* has them | **Settled by the author, 6 December 2026** (RUL-P8.3-1 to RUL-P8.3-7) |
 | 3 | REV-273's points 2 to 6; REV-235's and REV-237's questions | The author, at WP8.04's design round |
 | 4 | REV-273's point 1, every run in Data | The author, at WP8.12's design round |
-| 5 | The server's interface to the page, its transport and its names; the build's tools, each vetted and pinned; the release the install pages name before `v0.9.0`; how a digest pairs today's screen with the new | WP8.03's plan; WP8.04's, for the release; WP8.06's, for the digest |
+| 5 | The server's interface to the page, its transport and its names; the build's tools, each vetted and pinned; the release the install pages name before `v0.9.0`; how a digest pairs today's screen with the new | WP8.03's plan; the release **settled by the author** at WP8.04's plan, the release's package first and the source beneath it (RUL-8.04-3); WP8.06's, for the digest |
 | 6 | REV-262's two questions | The author, at WP8.06's plan |
 | 7 | The composer's tool, its screens and what it may compose | The author, at WP8.18's design round |
 | 8 | Whether a version of the plugin interface is kept stable | The author, when asked for; not before (RUL-P8.3-6) |
