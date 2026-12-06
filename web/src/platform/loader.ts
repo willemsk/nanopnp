@@ -3,8 +3,8 @@
 // version, does not evaluate, or fails to activate within ACTIVATE_WITHIN_MS is refused by name, what it
 // registered is removed, and its object throws; the host and the other plugins carry on.
 
-import type { Plugin, PluginEntry } from "../workbench-api";
 import type { ListedPlugin } from "../wire";
+import type { Plugin, PluginEntry } from "../workbench-api";
 import { handTo } from "./workbench";
 
 export const INTERFACE = 0;
@@ -22,7 +22,10 @@ function within<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
 
 function link(listed: ListedPlugin, base: URL): HTMLLinkElement[] {
   return listed.styles.map((sheet) => {
-    const element = Object.assign(document.createElement("link"), { rel: "stylesheet", href: new URL(sheet, base).href });
+    const element = Object.assign(document.createElement("link"), {
+      rel: "stylesheet",
+      href: new URL(sheet, base).href,
+    });
     element.dataset.plugin = listed.name;
     document.head.append(element);
     return element;
@@ -50,7 +53,11 @@ export const loaded: PluginEntry[] = [];
 
 /** Import every plugin at once, then activate each in the server's order. */
 export async function load(listing: ListedPlugin[]): Promise<void> {
-  loaded.splice(0, loaded.length, ...listing.map(({ name, package: pkg, version, error }) => ({ name, package: pkg, version, error })));
+  loaded.splice(
+    0,
+    loaded.length,
+    ...listing.map(({ name, package: pkg, version, error }) => ({ name, package: pkg, version, error })),
+  );
   const modules = listing.map((listed) => imported(listed));
   for (const module of modules) module.catch(() => undefined); // each is answered below, in order
   for (const [index, listed] of listing.entries()) {
@@ -59,7 +66,11 @@ export async function load(listing: ListedPlugin[]): Promise<void> {
     try {
       const plugin = await modules[index];
       styles = link(listed, new URL(listed.base, document.baseURI));
-      await within(Promise.resolve().then(() => plugin.activate(handed.api)), ACTIVATE_WITHIN_MS, "its activation");
+      await within(
+        Promise.resolve().then(() => plugin.activate(handed.api)),
+        ACTIVATE_WITHIN_MS,
+        "its activation",
+      );
     } catch (error) {
       const reason = message(error);
       console.warn(`the plugin ${listed.name} of ${listed.package} ${listed.version} is refused: ${reason}`);

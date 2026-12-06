@@ -85,6 +85,8 @@ Facts at `7af8ad2`.
 - Measured on a scratch package: the three add 16 bundled packages, eight Apache-2.0, seven MIT and `tslib`
   under 0BSD, all on `web/licences/index.json`'s list; each ships its licence file but `client-only`, whose text
   is React's repository's. `build.mjs:licences` refuses a package with no text under `texts`. `npm install` took 6 s.
+  (Corrected at item 1: in `web/` they add 18, nine MIT, as `@types/react`, a peer of `@react-types/shared`,
+  and its `csstype` are installed and `npm ls --omit=dev` lists them.)
 - React Aria Components 1.23.0 exports `Tree`, `Table`, `Dialog`, `Modal`, `Menu`, `Tabs`, `Toolbar`,
   `NumberField`, `Select`, `Switch`, `SearchField`, `Autocomplete`, `FieldError`, `Form` and `UNSTABLE_Toast`.
 - Measured: `@biomejs/biome` 2.6.10 installs two packages, checks the 16 source files in 13 ms and, at a line
@@ -244,7 +246,7 @@ and that `nanopnp gui --classic` opens today's six suites.
 
 ### Work items
 
-- [ ] 1. The kit: the pins, their licence texts, `jsx`, Biome and its fixes (D3);
+- [x] 1. The kit: the pins, their licence texts, `jsx`, Biome and its fixes (D3);
   done when `uv run just web` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [ ] 2. The seam: the interface, the project file, `opened.py`, `frame.py`, the pump (D4 to D7); done when `tests/tier1/test_gui_workbench.py` and
   `tests/tier1/test_project.py` pass. **Executor:** main

@@ -91,8 +91,9 @@ export const state = {
     emit("state");
   },
   on(topic: Topic, listener: () => void): () => void {
-    if (!listeners.has(topic)) listeners.set(topic, new Set());
-    listeners.get(topic)!.add(listener);
+    const each = listeners.get(topic) ?? new Set<() => void>();
+    listeners.set(topic, each);
+    each.add(listener);
     return () => void listeners.get(topic)?.delete(listener);
   },
 };

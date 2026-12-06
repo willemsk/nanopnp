@@ -41,7 +41,9 @@ const say = (text: string): void => {
 async function start(): Promise<void> {
   document.documentElement.dataset.theme = state.theme();
   commands.listen();
-  workspace.attach(document.getElementById("workspace-host")!);
+  const host = document.getElementById("workspace-host");
+  if (host === null) throw new Error("the page has no workspace-host");
+  workspace.attach(host);
   const listing = await server.listing();
   await load(listing.plugins);
   const refused = loaded.filter((each) => each.error !== null);
