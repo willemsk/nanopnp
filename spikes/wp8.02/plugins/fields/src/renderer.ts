@@ -2,6 +2,7 @@
 // route's drawing. Plotly's three routes are PlotlyRenderer (routes.ts), their drawing unchanged;
 // `canvas` and `vtk` draw the corner triangles themselves with the furniture around them.
 
+import { CanvasRenderer } from "./canvas-route";
 import { PlotlyRenderer, type MapLook, type Marks, type Prepared, type Range, type Route } from "./routes";
 
 export interface MapRenderer {
@@ -27,6 +28,8 @@ export function create(route: Route, element: HTMLElement): MapRenderer {
     case "contour":
     case "mesh3d":
       return new PlotlyRenderer(element, route);
+    case "canvas":
+      return new CanvasRenderer(element);
     default:
       throw new Error(`the ${route} route is not built yet`);
   }
