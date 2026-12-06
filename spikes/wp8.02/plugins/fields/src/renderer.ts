@@ -3,6 +3,7 @@
 // `canvas` and `vtk` draw the corner triangles themselves with the furniture around them.
 
 import { CanvasRenderer } from "./canvas-route";
+import { VtkRenderer } from "./vtk-route";
 import { PlotlyRenderer, type MapLook, type Marks, type Prepared, type Range, type Route } from "./routes";
 
 export interface MapRenderer {
@@ -30,7 +31,7 @@ export function create(route: Route, element: HTMLElement): MapRenderer {
       return new PlotlyRenderer(element, route);
     case "canvas":
       return new CanvasRenderer(element);
-    default:
-      throw new Error(`the ${route} route is not built yet`);
+    case "vtk":
+      return new VtkRenderer(element);
   }
 }
