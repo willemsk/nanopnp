@@ -80,14 +80,24 @@ above are a recorded measurement, which no test asserts.
 | Case | At 0 → at +1 |
 |---|---|
 | VER-18 MMS, L2 error at `maxh` 0.1 nm | `c_Cl-` 4.61e-7 → 1.95e-7; `c_Na+` 6.33e-7 → 4.88e-7; `phi` 7.14e-6 → 7.03e-6; `u` 2.94e-6 → 2.88e-6; `p` 2.65e-4 → 2.41e-4. Finest-pair rates unchanged (about 3; `p` about 2.7); the coarse-pair rates of `c_Cl-` and `c_Na+` fall from 3.98 and 3.55 to 3.65 and 2.99, inflated at 0 by the quadrature error |
-| Example 05, 0.5 M, +50 mV, reference mesh | States differ by 4.9e-7 relative. `I` 2.414877e-10 A and `G` 4.829754e-9 S move by 1.7e-12 relative, `t+` 0.3746647 by 1.3e-10, `Q_EOF` 2.3335e-21 m³/s by 7.6e-8. In-pore (lumen within -1.85 ≤ z ≤ 12.25 nm, element centroids): `<c_Na+>` 0.50292 M, `<c_Cl->` 0.49632 M, mobile charge 1.530 e (1.098 e within 0.5 nm of the wall), all by ≤ 1e-9 |
+| Example 05, 0.5 M, +50 mV, reference mesh (WP34; a recorded measurement) | States differ by 4.9e-7 relative. `I` 2.414877e-10 A and `G` 4.829754e-9 S move by 1.7e-12 relative, `t+` 0.3746647 by 1.3e-10, `Q_EOF` 2.3335e-21 m³/s by 7.6e-8. In-pore (lumen within -1.85 ≤ z ≤ 12.25 nm, element centroids): `<c_Na+>` 0.50292 M, `<c_Cl->` 0.49632 M, mobile charge 1.530 e (1.098 e within 0.5 nm of the wall), all by ≤ 1e-9 |
 
 The example-05 change is real and not solver noise: each converged state is a root of its own form
 (`|R|` 2.1e-11 and 1.8e-11 on the free dofs) and violates the other variant's at 7.3e-4. On the MMS
 meshes (0.1–0.4 nm) the quadrature error is the same order as the discretisation error; on the
 reference mesh (0.05 nm at the wall) it is invisible in every integrated quantity. A run of
 `nanopnp mesh` inside pytest calls `logging.basicConfig(force=True)` and silences `--log-cli-level`;
-the test restores the root handlers. Source: WP34, 4 October 2026.
+the test restored the root handlers while it ran the command. Source: WP34, 4 October 2026.
+
+The test now solves example 05 on the reference region meshed at twice every size of section 5.2.2,
+the wall's included: 14 511 elements against 44 316. On the reference mesh its two solves took
+17 to 38 minutes on the Linux and Windows runners and 51 to over 120 on macOS, past the two-hour
+per-test timeout on three of six macOS legs of the v0.8.0-alpha.19 and v0.8.0 release runs. On the
+coarser mesh the separation it asserts holds wider: each state's own-form `|R|` is 3.3e-11 and 2.9e-11
+against 1.5e-3 under the other form, the states differ by 1.5e-6 relative, the route agreement at 0 is
+3.1e-9, and no compared number moves more than 1.7e-7 relative (`Q_EOF`). It ran in 353 s on a
+four-core container against the reference mesh's 1 000 to 1 600 s on CI's Linux runners. Source:
+`pr<pending>`, 6 December 2026.
 
 ### 2.3 `specialcf.mesh_size` is `sqrt(2|K|)`, and it evaluates pointwise **[tested: tests/tier1/test_stabilisation.py::test_ver41_element_size_is_the_square_root_of_twice_the_element_area]** **[tested: tests/tier1/test_stabilisation.py::test_ver41_element_size_is_about_93_per_cent_of_an_equilateral_edge]** {#23-specialcfmesh_size-is-sqrt2k-and-it-evaluates-pointwise}
 
