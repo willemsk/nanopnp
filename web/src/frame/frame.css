@@ -1,0 +1,637 @@
+/* The frame, on the project's tokens (docs/design/tokens.css): quiet chrome, one accent, rows of --row. */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  overflow: hidden;
+  line-height: 1.35;
+}
+
+#workbench {
+  height: 100vh;
+}
+
+:focus-visible,
+[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+kbd {
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 4px;
+  margin-left: 6px;
+}
+
+code {
+  font-family: var(--font-num);
+  font-size: var(--text-sm);
+}
+
+/* The grid: the suites' bar down the left; the rail, the views and the properties across; the bottom panel
+   under the three. A separator is a column or a row of its own. */
+.np-Frame {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 76px var(--np-rail) 4px minmax(0, 1fr) 4px var(--np-properties);
+  grid-template-rows: auto minmax(0, 1fr) 4px var(--np-bottom);
+  grid-template-areas:
+    "title title title title title title"
+    "suites rail rsep views psep properties"
+    "suites bsep bsep bsep bsep bsep"
+    "suites bottom bottom bottom bottom bottom";
+}
+
+.np-Frame[data-rail-folded] {
+  grid-template-columns: 76px 0 0 minmax(0, 1fr) 4px var(--np-properties);
+}
+
+.np-TitleBar {
+  grid-area: title;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  padding: 0 var(--pad) 0 12px;
+  min-height: 40px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.np-Brand {
+  font-weight: 700;
+  margin-right: 10px;
+}
+
+.np-Project {
+  font-weight: 600;
+}
+
+.np-SuiteName {
+  color: var(--muted);
+}
+
+.np-SuiteName::before {
+  content: "›";
+  margin: 0 6px 0 2px;
+}
+
+.np-Spacer {
+  flex: 1;
+}
+
+.np-ActivityBar {
+  grid-area: suites;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  padding: 6px 4px;
+  overflow: auto;
+}
+
+.np-SuitesToolbar,
+.np-SuiteGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.np-SuitesToolbar {
+  gap: 10px;
+}
+
+.np-SuiteHead {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: center;
+  padding: 4px 0 2px;
+}
+
+.np-Suite {
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  min-height: 44px;
+}
+
+.np-Suite[data-hovered] {
+  background: var(--panel);
+}
+
+.np-Suite[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--sel);
+  border-left-color: var(--accent);
+}
+
+.np-Rail,
+.np-Properties {
+  background: var(--panel);
+  overflow: auto;
+  min-width: 0;
+  padding-bottom: 12px;
+}
+
+.np-Rail {
+  grid-area: rail;
+}
+
+.np-Properties {
+  grid-area: properties;
+}
+
+.np-Views {
+  grid-area: views;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+
+.np-PaneHead {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin: 0;
+  padding: 10px 12px 6px;
+}
+
+.np-SubHead {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 12px 12px 4px;
+}
+
+.np-Empty,
+.np-Muted {
+  color: var(--muted);
+}
+
+.np-Empty {
+  margin: 0;
+  padding: 4px 12px;
+}
+
+/* Separators: a line, a wider target, the focus ring when the keys move them. */
+.np-Separator {
+  background: var(--line);
+  touch-action: none;
+}
+
+.np-Separator-v {
+  cursor: col-resize;
+}
+
+.np-Separator-h {
+  cursor: row-resize;
+}
+
+.np-Separator[data-separator="rail_px"] {
+  grid-area: rsep;
+}
+
+.np-Separator[data-separator="properties_px"] {
+  grid-area: psep;
+}
+
+.np-Separator[data-separator="bottom_px"] {
+  grid-area: bsep;
+}
+
+.np-Separator:hover,
+.np-Separator:focus-visible {
+  background: var(--accent);
+}
+
+/* Controls */
+.np-Button {
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  min-height: 28px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.np-Button[data-hovered] {
+  background: var(--bg);
+}
+
+.np-Button[data-pressed] {
+  background: var(--sel);
+}
+
+.np-Button[data-disabled] {
+  color: var(--muted);
+}
+
+.np-Quiet {
+  border-color: transparent;
+  background: transparent;
+}
+
+.np-Primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.np-Danger {
+  color: var(--err);
+  border-color: var(--err);
+}
+
+.np-Input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  height: 28px;
+  padding: 0 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.np-Num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The tree */
+.np-Tree {
+  outline: none;
+  padding: 0 4px 8px;
+}
+
+.np-Tree [role="row"] {
+  min-height: var(--row);
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+  border-left: 3px solid transparent;
+  padding-left: calc((var(--tree-item-level, 1) - 1) * 14px);
+}
+
+.np-Tree [role="row"][data-hovered] {
+  background: var(--bg);
+}
+
+.np-Tree [role="row"][data-selected] {
+  background: var(--sel);
+  border-left-color: var(--accent);
+}
+
+.np-Row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding-right: 8px;
+}
+
+.np-RowHead {
+  font-weight: 600;
+}
+
+.np-RowLabel {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.np-Count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.np-Chevron {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+
+[data-expanded] .np-Chevron span {
+  display: inline-block;
+  transform: rotate(90deg);
+}
+
+.np-Mark {
+  color: var(--changed);
+}
+
+.np-Refused,
+.np-Refusal {
+  color: var(--err);
+}
+
+.np-Actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px;
+}
+
+.np-Recent,
+.np-Folders,
+.np-Problems,
+.np-Log {
+  list-style: none;
+  margin: 0;
+  padding: 0 12px;
+}
+
+/* The form */
+.np-Field {
+  display: grid;
+  gap: 4px;
+  padding: 4px 12px;
+}
+
+.np-Label {
+  font-size: var(--text-sm);
+  display: flex;
+  gap: 6px;
+}
+
+.np-FieldControl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.np-Number,
+.np-Text {
+  display: flex;
+  align-items: center;
+  gap: var(--unit-gap);
+  flex: 1;
+}
+
+.np-Unit {
+  color: var(--muted);
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+}
+
+.np-Default,
+.np-Help {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+.np-Refusal {
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+.np-Switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.np-Switch-track {
+  width: 26px;
+  height: 14px;
+  border-radius: 7px;
+  border: 1px solid var(--control-edge);
+  background: var(--bg);
+}
+
+.np-Switch[data-selected] .np-Switch-track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* The bottom panel */
+.np-Bottom {
+  grid-area: bottom;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-size: var(--text-sm);
+}
+
+.np-StatusLine {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 6px;
+  min-height: 30px;
+}
+
+.np-BottomTabs {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.np-TabList {
+  display: flex;
+  gap: 2px;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.np-Tab {
+  padding: 4px 10px;
+  border-bottom: 2px solid transparent;
+  cursor: default;
+}
+
+.np-Tab[data-selected] {
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.np-TabPanel {
+  overflow: auto;
+  flex: 1;
+  padding: 4px 0;
+}
+
+.np-Table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.np-Table th,
+.np-Table td {
+  text-align: left;
+  padding: 2px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.np-GroupRow {
+  background: var(--bg);
+}
+
+/* Dialogs, the palette, popovers */
+.np-Overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.25);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 72px;
+  z-index: 100;
+}
+
+.np-Palette,
+.np-Sheet,
+.np-Ask {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.25);
+  max-height: 80vh;
+  overflow: auto;
+}
+
+.np-Palette {
+  width: min(560px, 90vw);
+}
+
+.np-Sheet {
+  width: min(720px, 92vw);
+}
+
+.np-Ask {
+  width: min(520px, 92vw);
+}
+
+.np-Dialog {
+  outline: none;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.np-DialogHead,
+.np-DialogActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.np-DialogActions {
+  justify-content: flex-end;
+}
+
+.np-DialogTitle {
+  font-size: var(--text-lg);
+  margin: 0;
+}
+
+.np-PaletteList {
+  max-height: 52vh;
+  overflow: auto;
+  outline: none;
+}
+
+.np-PaletteItem {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  border-left: 3px solid transparent;
+}
+
+.np-PaletteItem[data-focused] {
+  background: var(--sel);
+  border-left-color: var(--accent);
+}
+
+.np-PaletteItem[data-disabled] {
+  color: var(--muted);
+}
+
+.np-PaletteId {
+  grid-column: 1;
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.np-PaletteItem kbd {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.np-Popover {
+  background: var(--panel);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+.np-Option {
+  padding: 4px 10px;
+}
+
+.np-Option[data-focused] {
+  background: var(--sel);
+}
+
+.np-Glossary {
+  margin: 0;
+}
+
+.np-Glossary dt {
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.np-Glossary dd {
+  margin: 0 0 0 12px;
+}

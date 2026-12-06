@@ -1,10 +1,11 @@
 // An example plugin of the nanopnp workbench. Its view shows what its Python side's read `summary`
-// returns: nanopnp's version, the open project and its studies. Its command opens the view.
+// returns: nanopnp's version, the open project and its studies. Its command opens the view, and its one
+// value, whether the studies are listed, is drawn by the workbench's form in the properties pane.
 //
 // It imports only the types of the interface, from its own copy of the file the workbench ships, so
 // nothing of the workbench is bundled into it.
 
-import type { Plugin, ViewContext, WorkbenchApi } from "./workbench-api";
+import type { Form, Plugin, ViewContext, WorkbenchApi } from "./workbench-api";
 
 interface Summary {
   nanopnp: string;
@@ -13,6 +14,10 @@ interface Summary {
 }
 
 const KIND = "example:summary";
+const SHOW_STUDIES = "show-studies";
+
+// Whether the view lists the studies: the tab keeps it, the default is to list them.
+const showsStudies = (workbench: WorkbenchApi): boolean => workbench.state.get(SHOW_STUDIES) !== false;
 
 function field(list: HTMLDListElement, name: keyof Summary, term: string, value: string): void {
   const dt = document.createElement("dt");
@@ -30,7 +35,9 @@ async function show(list: HTMLDListElement, workbench: WorkbenchApi, view: ViewC
     list.replaceChildren();
     field(list, "nanopnp", "nanopnp", summary.nanopnp);
     field(list, "project", "Project", summary.project ?? "No project is open");
-    field(list, "studies", "Studies", summary.studies.length > 0 ? summary.studies.join(", ") : "None");
+    if (showsStudies(workbench)) {
+      field(list, "studies", "Studies", summary.studies.length > 0 ? summary.studies.join(", ") : "None");
+    }
     workbench.drawn(view.id);
   } catch (error) {
     // A refusal of the read carries its reason; the workbench shows it in the view's panel.
@@ -57,7 +64,34 @@ const plugin: Plugin = {
         void show(list, workbench, view);
         // A write of another plugin that names this topic changes what the read returns.
         const stop = workbench.server.on("studies", () => void show(list, workbench, view));
+        const set = (value: boolean): void => {
+          workbench.state.set(SHOW_STUDIES, value);
+          void show(list, workbench, view);
+          workbench.views.changed(view.id);
+        };
         return {
+          properties(): Form {
+            const shown = showsStudies(workbench);
+            return {
+              sections: [
+                {
+                  title: "Summary",
+                  fields: [
+                    {
+                      id: SHOW_STUDIES,
+                      label: "List the studies",
+                      kind: "toggle",
+                      value: shown,
+                      default: true,
+                      changed: shown ? undefined : "value",
+                      set: (value) => set(Boolean(value)),
+                      reset: () => set(true),
+                    },
+                  ],
+                },
+              ],
+            };
+          },
           dispose() {
             stop();
             element.replaceChildren();

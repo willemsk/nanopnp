@@ -2,10 +2,29 @@
 // notation is Lumino's ("Accel K"); a sequence of chords is separated by commas ("Accel K, Accel S").
 
 import { CommandRegistry } from "@lumino/commands";
+import type { IDisposable } from "@lumino/disposable";
 import type { Command } from "../workbench-api";
+import { keys } from "./keys";
 
 const registry = new CommandRegistry();
-const owners = new Map<string, { command: Command; owner: string }>();
+const owners = new Map<string, { command: Command; owner: string; bound: IDisposable[] }>();
+const changes = new Set<() => void>();
+
+// Bind a command's chords, the user's over its defaults, in its view's panels or anywhere.
+function bind(command: Command): IDisposable[] {
+  const selector = command.view === undefined ? "body" : `[data-view-kind="${CSS.escape(command.view)}"]`;
+  return keys
+    .of(command.id, command.keys ?? [])
+    .map((chord) => registry.addKeyBinding({ command: command.id, keys: chord.split(/\s*,\s*/), selector }));
+}
+
+keys.on(() => {
+  for (const entry of owners.values()) {
+    for (const each of entry.bound.splice(0)) each.dispose();
+    entry.bound.push(...bind(entry.command));
+  }
+  for (const listener of [...changes]) listener();
+});
 
 function enabled(command: Command): boolean {
   try {
@@ -17,8 +36,12 @@ function enabled(command: Command): boolean {
 
 const MODIFIERS = new Set(["Accel", "Alt", "Cmd", "Ctrl", "Meta"]);
 
-/** Whether a chord holds Ctrl, Alt, Meta or Accel, the last Ctrl or Cmd by platform. */
-const modified = (chord: string): boolean => chord.split(/\s+/).some((part) => MODIFIERS.has(part));
+/**
+ * Whether a chord holds Ctrl, Alt, Meta or Accel, the last Ctrl or Cmd by platform, or is a function
+ * key, which types nothing.
+ */
+const modified = (chord: string): boolean =>
+  /^F([1-9]|1[0-9]|2[0-4])$/.test(chord.trim()) || chord.split(/\s+/).some((part) => MODIFIERS.has(part));
 
 export const commands = {
   /**
@@ -39,23 +62,23 @@ export const commands = {
         throw new Error(`the command ${command.id} binds the bare key "${bare}" outside a view; name its view`);
       }
     }
-    const selector = command.view === undefined ? "body" : `[data-view-kind="${CSS.escape(command.view)}"]`;
-    const added = [
-      registry.addCommand(command.id, {
-        label: command.label,
-        isEnabled: () => enabled(command),
-        execute: (args) => {
-          const { _luminoEvent, ...rest } = (args ?? {}) as Record<string, unknown>;
-          void _luminoEvent;
-          return command.run(rest);
-        },
-      }),
-      ...sequences.map((keys) => registry.addKeyBinding({ command: command.id, keys, selector })),
-    ];
-    owners.set(command.id, { command, owner });
+    const added = registry.addCommand(command.id, {
+      label: command.label,
+      isEnabled: () => enabled(command),
+      execute: (args) => {
+        const { _luminoEvent, ...rest } = (args ?? {}) as Record<string, unknown>;
+        void _luminoEvent;
+        return command.run(rest);
+      },
+    });
+    const entry = { command, owner, bound: bind(command) };
+    owners.set(command.id, entry);
+    for (const listener of [...changes]) listener();
     return () => {
       owners.delete(command.id);
-      for (const each of added) each.dispose();
+      added.dispose();
+      for (const each of entry.bound) each.dispose();
+      for (const listener of [...changes]) listener();
     };
   },
 
@@ -68,6 +91,21 @@ export const commands = {
   },
 
   has: (id: string): boolean => owners.has(id),
+
+  /** Whether a command applies now. */
+  enabled: (id: string): boolean => {
+    const entry = owners.get(id);
+    return entry !== undefined && enabled(entry.command);
+  },
+
+  /** A command's label, group and default keys, as it registered them. */
+  get: (id: string): Command | undefined => owners.get(id)?.command,
+
+  /** Listen for a command added, removed or rebound. */
+  onChange(listener: () => void): () => void {
+    changes.add(listener);
+    return () => void changes.delete(listener);
+  },
 
   list(): { id: string; label: string; keys: string[] }[] {
     return [...owners.values()].map(({ command }) => ({
