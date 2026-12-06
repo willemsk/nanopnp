@@ -1,13 +1,14 @@
-// The fields plugin: the (r, z) map by three routes (routes.ts) and the cut line, written with React
-// (its own copy) and drawn by Plotly. It knows the host only through WorkbenchApi. Every value it shows
+// The fields plugin: the (r, z) map by five routes (renderer.ts) and the cut line, written with React
+// (its own copy); the cut line is drawn by Plotly. It knows the host only through WorkbenchApi. Every value it shows
 // is the server's: a probe asks the server, which reads the solved field by its cell's basis (D5).
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import type { CutData, Probe, Tree } from "./shared/api";
 import { plotCut, purgePlot, resizePlot, SCALES, type Scale } from "./shared/plots";
+import { create, type MapRenderer } from "./renderer";
 import type { Plugin, ViewContext, WorkbenchApi } from "./shared/workbench-api";
-import { cutMap, drawMap, LAYERS, markMap, LineOverlay, moveMap, prepare, ROUTES, shownRange, type Layer, type Marks, type Point, type Prepared, type Range, type Route } from "./routes";
+import { LAYERS, prepare, ROUTES, type Layer, type Marks, type Point, type Prepared, type Range, type Route } from "./routes";
 import "./fields.css";
 
 let wb: WorkbenchApi;
@@ -18,12 +19,13 @@ const find = (ctx: { run: string; quantity: string }) => {
   return { run, quantity: run?.quantities.find((q) => q.id === ctx.quantity) };
 };
 
-const ROUTE_NAMES: Record<Route, string> = { heatmap: "Raster", contour: "Filled contours", mesh3d: "Triangles" };
+const ROUTE_NAMES: Record<Route, string> = { heatmap: "Raster", contour: "Filled contours", mesh3d: "Triangles", canvas: "Canvas", vtk: "vtk.js" };
 const PAN = 0.1, ZOOM = 0.8, NUDGE = 0.02;
 // A map opened with a route draws its first frame by it: C1 times each route from its open (D4).
 const openWith = new Map<string, Route>();
 
-/** One open map: its look, the range shown, the marks, and the draws, one at a time, in order. */
+/** One open map: its look, the range asked for, the marks, and the draws, one at a time, in order, by
+ *  one MapRenderer. A route change disposes the renderer at the next full draw and creates the next. */
 class MapView {
   route: Route;
   layers: Layer[] = [...LAYERS];
@@ -36,17 +38,16 @@ class MapView {
   private scheduled = false;
   private full = true;
   private parts = new Set<"move" | "mark" | "cut">();
-  readonly lines: LineOverlay;
+  private renderer: MapRenderer | null = null;
+  private drawing: Route | null = null;
   private listeners = new Set<() => void>();
   private version = 0;
-  private hooked = false;
 
   constructor(readonly element: HTMLElement, readonly ctx: ViewContext, readonly label: string, readonly unit: string) {
     this.route = openWith.get(ctx.id) ?? "heatmap";
     openWith.delete(ctx.id);
     this.range = { r: [...tree.window.r], z: [...tree.window.z] };
     this.marks = { cutZ: wb.state.cut(ctx.run), probes: [], crosshair: null };
-    this.lines = new LineOverlay(element);
   }
 
   /** For React: a number that changes whenever something the head shows changes. */
@@ -75,37 +76,40 @@ class MapView {
         this.full = false;
         this.parts.clear();
         if (full) {
-          await drawMap(this.element, this.prepared!, this.look(), this.range, this.marks);
-          this.follow();
-          const flat = this.route !== "mesh3d", on = (layer: Layer) => flat && this.layers.includes(layer);
-          this.lines.set(on("mesh") ? this.prepared!.edges : null, on("contours") ? this.prepared!.isolines : null, flat ? this.marks.cutZ : null);
-        } else {
-          if (parts.has("move")) {
-            await moveMap(this.element, this.route, this.range);
-            this.lines.render();
+          if (this.drawing !== this.route) {
+            this.renderer?.dispose();
+            this.renderer = null;
+            this.renderer = create(this.route, this.element);
+            this.drawing = this.route;
           }
-          if (parts.has("cut")) {
-            if (this.route === "mesh3d") await cutMap(this.element, this.marks.cutZ);
-            else this.lines.setCut(this.marks.cutZ);
-          }
-          if (parts.has("mark")) await markMap(this.element, this.route, this.marks);
+          await this.renderer!.draw(this.prepared!, this.look(), this.range, this.marks);
+        } else if (this.renderer) {
+          if (parts.has("move")) await this.renderer.move(this.range);
+          if (parts.has("cut")) await this.renderer.cut(this.marks.cutZ);
+          if (parts.has("mark")) await this.renderer.mark(this.marks);
         }
-        if (this.route !== "mesh3d") this.range = shownRange(this.element, this.route);
+        this.range = this.shown();
         wb.drawn(this.ctx.id);
         this.changed();
       })
       .catch((error) => console.error(`${this.ctx.id}: draw failed`, error));
   }
 
-  /** Keep the range a pointer's drag or wheel left, so that the keys pan and zoom from it. Plotly
-   *  sends its events through the plot's own `on`, which exists once it has drawn, not as DOM events. */
-  private follow(): void {
-    const gd = this.element as any;
-    if (this.hooked || typeof gd.on !== "function") return;
-    this.hooked = true;
-    gd.on("plotly_relayout", () => {
-      if (this.route !== "mesh3d") this.range = shownRange(this.element, this.route);
-    });
+  /** The range a pointer's drag or wheel left, so that the keys pan and zoom from it. On `mesh3d` a
+   *  gesture moves the camera and not the axes' ranges, and the keys keep the range they asked for. */
+  shown(): Range {
+    const shown = this.route === "mesh3d" || this.drawing !== this.route ? null : this.renderer?.range();
+    return shown && Number.isFinite(shown.r[0]) ? { r: [...shown.r], z: [...shown.z] } : this.range;
+  }
+
+  resize(): void {
+    this.renderer?.resize();
+    this.flush();
+  }
+
+  dispose(): void {
+    this.renderer?.dispose();
+    this.renderer = null;
   }
 
   look() {
@@ -128,12 +132,12 @@ class MapView {
   }
 
   pan(dr: number, dz: number): void {
-    const { r, z } = this.range, sr = (r[1] - r[0]) * PAN * dr, sz = (z[1] - z[0]) * PAN * dz;
+    const { r, z } = this.shown(), sr = (r[1] - r[0]) * PAN * dr, sz = (z[1] - z[0]) * PAN * dz;
     this.range = { r: [r[0] + sr, r[1] + sr], z: [z[0] + sz, z[1] + sz] };
     this.request("move");
   }
   zoom(factor: number): void {
-    const { r, z } = this.range, cr = (r[0] + r[1]) / 2, cz = (z[0] + z[1]) / 2;
+    const { r, z } = this.shown(), cr = (r[0] + r[1]) / 2, cz = (z[0] + z[1]) / 2;
     const hr = ((r[1] - r[0]) / 2) * factor, hz = ((z[1] - z[0]) / 2) * factor;
     this.range = { r: [cr - hr, cr + hr], z: [cz - hz, cz + hz] };
     this.request("move");
@@ -148,7 +152,7 @@ class MapView {
   nudge(dr: number, dz: number): void {
     const at = this.marks.crosshair;
     if (!at) return;
-    const { r, z } = this.range;
+    const { r, z } = this.shown();
     this.aim({ r: Math.max(0, at.r + (r[1] - r[0]) * NUDGE * dr), z: at.z + (z[1] - z[0]) * NUDGE * dz });
   }
 
@@ -172,7 +176,7 @@ class MapView {
       route: this.route,
       layers: this.prepared ? [...this.layers] : [],
       triangles: this.prepared ? this.prepared.data.mesh.triangles.length / 3 : 0,
-      range: shownRange(this.element, this.route),
+      range: this.drawing === this.route && this.renderer ? this.renderer.range() : this.range,
       probes: this.probes.map(({ r, z, value, unit }) => ({ r, z, value, unit })),
     };
   }
@@ -254,7 +258,7 @@ function MapPane({ ctx, link }: { ctx: ViewContext; link: { resize: () => void; 
     const element = plot.current!;
     const view = new MapView(element, ctx, label, quantity?.unit ?? "");
     maps.set(ctx.id, view);
-    link.resize = () => (resizePlot(element), view.flush());
+    link.resize = () => view.resize();
     link.probe = () => view.probe();
     setMap(view);
     Promise.all([wb.data.mesh(ctx.run, ctx.quantity), wb.data.raster(ctx.run, ctx.quantity), wb.data.outline(ctx.run)]).then(
@@ -267,9 +271,8 @@ function MapPane({ ctx, link }: { ctx: ViewContext; link: { resize: () => void; 
     const stopCut = wb.state.on("cut", () => view.cut(wb.state.cut(ctx.run)));
     return () => {
       stopCut();
-      view.lines.dispose();
+      view.dispose();
       maps.delete(ctx.id);
-      purgePlot(element);
     };
   }, []);
   useEffect(() => map?.request("full"), [theme]);
@@ -284,7 +287,7 @@ function MapPane({ ctx, link }: { ctx: ViewContext; link: { resize: () => void; 
       else map.pan(dr, dz);
     } else if (event.key === "+" || event.key === "=") map.zoom(ZOOM);
     else if (event.key === "-") map.zoom(1 / ZOOM);
-    else if (event.key === "p" || event.key === "P") map.aim(map.marks.crosshair ? null : centre(map.range));
+    else if (event.key === "p" || event.key === "P") map.aim(map.marks.crosshair ? null : centre(map.shown()));
     else if (event.key === "Enter" && map.marks.crosshair) void map.place(map.marks.crosshair);
     else if (event.key === "Escape" && map.marks.crosshair) map.aim(null);
     else return;
@@ -436,7 +439,7 @@ const plugin: Plugin = {
       run: (args) => {
         const map = activeMap();
         if (typeof args?.r === "number" && typeof args?.z === "number") return map.place({ r: args.r, z: args.z });
-        map.aim(map.marks.crosshair ? null : centre(map.range));
+        map.aim(map.marks.crosshair ? null : centre(map.shown()));
         map.element.focus();
         return undefined;
       },

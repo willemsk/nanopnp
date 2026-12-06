@@ -17,6 +17,10 @@
 #
 # NANOPNP_KIT_SMOKE=1 runs each step on its smallest selection and writes results/smoke.json: a check
 # of the harness, never a measure.
+#
+# NANOPNP_KIT_ROUTES, where set, is passed to frames.cjs's C1 and C2 as --routes; set and empty, that
+# step is skipped and C1 and C2 read "not measured". NANOPNP_KIT_ROUTE, where set, is the route K7, P2
+# and each kit.cjs phase run on, in place of the one C1 and C2 chose (WP8.02's D7).
 set -uo pipefail
 
 trial="$(cd "${1:?usage: kit.sh <trial dir> <port>}" && pwd)"
@@ -28,14 +32,17 @@ py="$trial/.venv/bin/python"
 url="http://127.0.0.1:$port/"
 machine="${NANOPNP_MACHINE:-container}"
 smoke=()
-routes_smoke=()
+routes_args=()
 frames_smoke=()
 if [[ "${NANOPNP_KIT_SMOKE:-}" == 1 ]]; then
     machine=smoke
-    routes_smoke=(--routes heatmap --pages 1)
+    routes_args=(--routes heatmap --pages 1)
     frames_smoke=(--marks p2)
     smoke=(--only c3,k11)
 fi
+# The smoke's --pages 1 stays where NANOPNP_KIT_ROUTES names the routes.
+[[ -n "${NANOPNP_KIT_ROUTES:-}" ]] && routes_args=(--routes "$NANOPNP_KIT_ROUTES" "${routes_args[@]:2}")
+forced="${NANOPNP_KIT_ROUTE:-}"
 out="${NANOPNP_KIT_OUT:-$root/docs/design/trial/results}"
 work="$(mktemp -d)"
 pid=""
@@ -88,17 +95,22 @@ remove nanopnp-trial-molecule nanopnp-trial-outline nanopnp-trial-table nanopnp-
     nanopnp-trial-broken nanopnp-trial-future nanopnp-trial-missing
 install "$trial"/wheels/nanopnp_trial_fields-*.whl || { say "no fields wheel"; exit 1; }
 before=$(hash_dist)
-serve base && measure base "$here/kit.cjs" "$url" --phase base --route heatmap; stop_server
+serve base && measure base "$here/kit.cjs" "$url" --phase base --route "${forced:-heatmap}"; stop_server
 
 # --- the five -----------------------------------------------------------------------------------
 install "$trial"/wheels/nanopnp_trial_{molecule,outline,table,volume}-*.whl || { say "a wheel is missing"; exit 1; }
 after=$(hash_dist)
 site="$("$py" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
 if serve full; then
-    measure routes "$here/frames.cjs" "$url" --marks c1,c2 "${routes_smoke[@]}"
+    if [[ -n "${NANOPNP_KIT_ROUTES+set}" && -z "$NANOPNP_KIT_ROUTES" ]]; then
+        say "routes: skipped, NANOPNP_KIT_ROUTES is empty"
+    else
+        measure routes "$here/frames.cjs" "$url" --marks c1,c2 "${routes_args[@]}"
+    fi
     route=$("$node" -e 'try { console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).chosen || "") } catch { console.log("") }' "$work/routes.json")
     say "route chosen: ${route:-none, heatmap measured}"
     route="${route:-heatmap}"
+    [[ -n "$forced" ]] && { route="$forced"; say "route measured: $route, from NANOPNP_KIT_ROUTE"; }
     measure frames "$here/frames.cjs" "$url" --marks k7,p2 --route "$route" "${frames_smoke[@]}"
     points=(--points "$work/points.json")
     (cd "$root" && uv run --frozen python "$here/exact.py" points) > "$work/points.json" 2> "$work/points.err" \
@@ -120,7 +132,7 @@ failwheels=("$work"/failwheels/*.whl)
 shopt -u nullglob
 # K10 measured without its three plugins would read as the host's miss: a build that fails is the harness's.
 if (( ${#failwheels[@]} == 3 )) && install "${failwheels[@]}"; then
-    serve failcheck && measure failcheck "$here/kit.cjs" "$url" --phase failcheck --route "${route:-heatmap}"; stop_server
+    serve failcheck && measure failcheck "$here/kit.cjs" "$url" --phase failcheck --route "${forced:-${route:-heatmap}}"; stop_server
 else
     say "the failcheck wheels did not build or install; K10 is not measured"
 fi
