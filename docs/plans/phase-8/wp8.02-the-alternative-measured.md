@@ -275,8 +275,16 @@ and built size by route; what none of it shows. The renders are the state *map a
   > page error. C1 and C2 on Plotly's three, one page each: 462, 563 and 2,153 ms to draw; C2's median 30 ms on
   > each, unchanged steps 1, 1 and 0, as WP8.01's container record. The route change disposes the renderer at
   > the next full draw, in the draws' queue, and creates the next.
-- [ ] 3. `canvas-route.ts` and `raster.worker.ts` (D2, D4); done when `frames.cjs --marks c1,c2 --routes canvas
+- [x] 3. `canvas-route.ts` and `raster.worker.ts` (D2, D4); done when `frames.cjs --marks c1,c2 --routes canvas
   --pages 1` draws four layers and leaves no step unchanged. **Executor:** main
+
+  > **Outcome — the canvas route draws `trial` as Plotly's raster does, and passes C1 and C2 on one page.**
+  > `frames.cjs --marks c1,c2 --routes canvas --pages 1`, in the container's SwiftShader: four layers in 389 ms;
+  > C2 no step unchanged, its median 30.5 ms and p95 47.9 ms, the drag 30.2 and 31.3 ms, the zoom 47.5 and
+  > 48.0 ms; `chosen` names `canvas`; no page error. The crisp bitmap, 3 × the range each way, takes 40 ms in
+  > the worker, which Vite inlines (`probe().crisp_ms`). Shot in both themes beside `heatmap`: the same surface,
+  > isolines, outline, mesh and cut. The furniture writes Plotly's minus sign, and the colour bar ticks one in
+  > about 80 px, as the axes do.
 - [ ] 4. `vtk-route.ts` (D2, D5); done when the same holds on `--routes vtk`. **Executor:** main
 - [ ] 5. Compaction checkpoint. **Executor:** main
 - [ ] 6. The measured runs in the container, a `RUN` (D7); done when `results/container-canvas.json` and
