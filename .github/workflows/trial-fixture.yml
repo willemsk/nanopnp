@@ -28,10 +28,12 @@ jobs:
       contents: write
     steps:
       # The whole history: hatch-vcs derives the version fixture.json records
-      # from the nearest tag.
+      # from the nearest tag. The write token stays out of .git/config: gh
+      # alone uses it, in the last step.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
@@ -43,4 +45,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NANOPNP_FIXTURE_REPO: ${{ github.repository }}
           THREADS: "4"
+          # NumPy's SIMD capped at AVX2, as ci.yml's: above it the PDB-derived
+          # mesh moves with the hosted machine, and two dispatches on one key
+          # would publish different meshes.
+          NPY_DISABLE_CPU_FEATURES: "X86_V4 AVX512_ICL AVX512_SPR"
         run: bash .claude/scripts/gui/fixture.sh --solve --publish
