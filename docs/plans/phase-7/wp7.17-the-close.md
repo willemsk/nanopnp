@@ -298,8 +298,8 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
   record holds 27 rows, each solved or with its status, and the code and review say so. A row over 20 % is named in the
   pull request's In brief.
   **Executor:** main, the runs a `RUN`
-  > **Outcome — 27 of 27 solved, the generated outline refused.** One worker, 24 cores, at `fd681b03` (`de1efb60` once
-  > landed on `main`), 6 December 2026: the sweep 3,110 s and 3.75 GiB at peak, the generated sweep 117 s, the bar
+  > **Outcome — 27 of 27 solved, the generated outline refused.** One worker, 24 cores, at `f8339863`,
+  > 6 December 2026: the sweep 3,110 s and 3.75 GiB at peak, the generated sweep 117 s, the bar
   > 2,710 s and 7.71 GiB; the whole `RUN` 1.6 hours against the projected 3.1 to 3.9. Every row is `ok`, stabilisation `none`,
   > 44,316 elements. Against the paper: the current and conductance within 1.2 %, all at 0.05 M within 1.0 %, all at 3 M
   > 1.1 %; the transport number within 0.0019; the water flow within 1.1 %; the twelve rectifications within 1.5 %. Our
@@ -326,14 +326,14 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
   gaining RUL-7.17-4 and its owner; each `open:` of D10's grounding whose package is merged dropped, a later
   owner kept; this record's four lines (D9, D10); done when `uv run .claude/scripts/decisions.py --check` passes.
   **Executor:** `general-purpose` on Sonnet, high effort
-  > **Outcome — as planned, one line more.** `1c365416`: five review records, `holds-now.yaml` and 14 `.holds.yaml`
+  > **Outcome — as planned, one line more.** `4291f362`: five review records, `holds-now.yaml` and 14 `.holds.yaml`
   > files; `decisions.py --check` passes. RUL-P7.1-7's `open: WP7.17, the close` went too, the comparison BC8
   > names. AM2 keeps its Phase 12 part, BC14 its Phase 10, RUL-P7.1-1 and RUL-7.01-6 their later owners; no value
   > ended empty.
 - [x] 7. The *End-of-phase report* of `docs/plans/phase-7/phase-7-library-foundations.md`, by *Implementation
   details*' table, its criteria 2 to 12 each answered, and the plan's WP7.17 entry as delivered (D10); done when
   the code and review say so. **Executor:** main, two runs a `RUN`
-  > **Outcome — written, two speed-up costs carried.** The `RUN` on `3b8ca49a` (`c6bece2c` once landed on `main`), one
+  > **Outcome — written, two speed-up costs carried.** The `RUN` on `6e454f1a`, one
   > step after the other: the drift 438 s (48 passed, the largest same-mesh drift 3.4 × 10⁻¹⁴), the tube 118 s, the
   > walks 251 s. The ledger moved by at most 9.7 × 10⁻⁹ relative and is committed. On 24 cores `union_deposit` is 10.2 %
   > of 2WCD's walk and `corrections` 5.1 % of the plan, over RUL-7.16-1's twentieth; `reduce_map` is 4.7 %, under. The
@@ -345,13 +345,13 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
   `knowledge/08-validation-benchmarks/the-first-comparison-with-the-paper.md`, each number `[verified]` against
   the record, and `docs/plans/phase-7/current.md`;
   done when `uv run just docs` passes. **Executor:** main
-  > **Outcome — reviewed, nine findings fixed, one left.** `np-reviewer` on PR #757, base `30f05203`, head `f7a30a2e`
+  > **Outcome — reviewed, nine findings fixed, one left.** `np-reviewer` on PR #757, base `30f05203`, head `d94cea15`
   > (the branch after its land onto `main`), with the hunt's seven findings; its report is
-  > [`docs/code_reviews/wp7.17.md`](../../code_reviews/wp7.17.md), its commits `9cf37f49` (four tests outside the test
-  > scope dropped), `7578e18b` (stale shas in the records, in-code prose, the 0.009 % bar called the mesh's error,
-  > zero-bias rows, the refusals of `compare` and the range gate) and `1dea3872` (the report). The tenth, that the
-  > report's numbers ran on `3b8ca49a` and not on the landed tree, which adds `main`'s keying change and no solver
-  > code, is not a row: the ship's platforms, whole solve and drift run on the head are its check. The package's cost,
+  > [`docs/code_reviews/wp7.17.md`](../../code_reviews/wp7.17.md), its commits `dfba1c2f` (four tests outside the test
+  > scope dropped), `793ab13c` (stale shas in the records, in-code prose, the 0.009 % bar called the mesh's error,
+  > zero-bias rows, the refusals of `compare` and the range gate) and `265b972d` (the report). The tenth, that the
+  > report's numbers ran on `6e454f1a`'s twin before the land and not on the landed tree, which adds `main`'s keying
+  > change and no solver code, is not a row: the ship's platforms, whole solve and drift run on the head are its check. The package's cost,
   > whole and not summed, to the review (`usage.py --label carry`): 1 session, 13 sub-agents, 4.8 agent hours, 11
   > touches; `claude-fable-5-2` 0.15 M out and 18 M cached, `claude-opus-5-5` 0.36 M out and 45 M cached,
   > `claude-sonnet-5-5` 0.06 M out and 13 M cached, against the estimate of two to four agent hours and about five

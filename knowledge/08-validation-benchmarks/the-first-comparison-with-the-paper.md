@@ -84,6 +84,6 @@ One worker on 24 cores: 3,074 s for the 27 points, at 3.75 GiB at peak; 2,708 s 
 [^plan]: WP7.17 plan, D1 to D7 and the Outcomes of items 1 and 2 (`docs/plans/phase-7/wp7.17-the-close.md`),
     `linux-x86_64/X86_V3`, NGSolve 6.2.2608, P2 potential, concentrations and velocity, P1 pressure.
 [^record]: `docs/project/paper-comparison.json`, `rows`, `rectification` and `mesh_error`, schema
-    `nanopnp/paper-comparison/v0.8`, on `f0d2f7f7` (`3cb4c22a` once landed on `main`); its tables in the Phase 7 plan's
-    *End-of-phase report*.
+    `nanopnp/paper-comparison/v0.8`, run on the twin of `bbc6ec16` before the rebase onto `main` (the record's
+    `commit`); its tables in the Phase 7 plan's *End-of-phase report*.
 [^rev]: `docs/project/review/REV-7.17-1.md`.
