@@ -11,5 +11,6 @@ for (const file of ["molstar.js", "molstar.css"]) {
   if (actual !== recorded) throw new Error(`${file}: sha256 ${actual}, NOTICE.md records ${recorded}`);
   copyFileSync(`${source}/${file}`, `nanopnp_trial_molecule/static/${file}`);
 }
-copyFileSync(`${source}/LICENSE.molstar`, "nanopnp_trial_molecule/static/LICENSE.molstar");
+// The licence ends .txt: the artifact host serves only listed extensions (REV-8.01-1).
+copyFileSync(`${source}/LICENSE.molstar`, "nanopnp_trial_molecule/static/LICENSE.molstar.txt");
 console.log("molstar: molstar.js and molstar.css copied, sha256 as recorded");

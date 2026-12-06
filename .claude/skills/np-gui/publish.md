@@ -35,7 +35,10 @@ one, and most of them repeat each other (WP5.15's collect, 11 November 2026).
      part to ignore (a suite still drawn as text);
    - `stands_for`: shell patterns (`*`, `{a,b}`) for the shots its verdict covers;
    - `live`, optional: the path of an interactive board published beside the page, which the card
-     links, for a board whose plots are judged by zooming and turning them.
+     links, for a board whose plots are judged by zooming and turning them. The host has two limits:
+     it refuses `%` in a path, and it serves only listed extensions, `.json`, `.txt`, `.js`, `.css`
+     and `.html` among them, not `.bin` and not a file without one. A board's every file is named
+     within `[A-Za-z0-9._-]`, its binary data as base64 text ending `.b64.txt` (REV-8.01-1).
 5. **Build.** `uv run python .claude/scripts/gui/digest.py build <picks.json> <r>/index.json...
    <s>/gallery/<topic>/` writes `index.html` with the picks' PNGs. It refuses a shot left to no pick,
    a pick not in the render and more than 20 picks.
