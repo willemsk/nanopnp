@@ -248,9 +248,9 @@ and that `nanopnp gui --classic` opens today's six suites.
 
 - [x] 1. The kit: the pins, their licence texts, `jsx`, Biome and its fixes (D3);
   done when `uv run just web` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
-- [ ] 2. The seam: the interface, the project file, `opened.py`, `frame.py`, the pump (D4 to D7); done when `tests/tier1/test_gui_workbench.py` and
+- [x] 2. The seam: the interface, the project file, `opened.py`, `frame.py`, the pump (D4 to D7); done when `tests/tier1/test_gui_workbench.py` and
   `tests/tier1/test_project.py` pass. **Executor:** main
-- [ ] 3. The host's frame, first cut: `web/src/frame/`, the workspace, the form, the keys, `about` and the
+- [x] 3. The host's frame, first cut: `web/src/frame/`, the workspace, the form, the keys, `about` and the
   example on `Form` (D3, D5 to D7); done when `tests/tier1/test_gui_frame.py`'s K5
   and K6 and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [x] 4. Compaction checkpoint. **Executor:** main
