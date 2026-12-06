@@ -54,5 +54,5 @@ the ship.
   the five frozen points on the program's own outline refused (REV-7.17-1); REV-7.12-1 and REV-7.18-3 fixed, the five
   other items placed; the *End-of-phase report* written, two speed-up costs carried (REV-7.17-2). The paper's data is
   read from the author's two repositories, never committed.
-- **Next:** `/np-ship phase 7` on Sonnet 5.5 at medium effort: the review, REV-7.17-1 and REV-7.17-2 put to the
-  author, the fold, `CITATION.cff`, the three platforms and QR-07's whole solve; its merge takes `v0.8.0`.
+- **Next:** `/np-ship phase 7` on Sonnet 5.5 at medium effort: the review is recorded; REV-7.17-1 and REV-7.17-2 put
+  to the author, the fold, `CITATION.cff`, the three platforms and QR-07's whole solve; its merge takes `v0.8.0`.
