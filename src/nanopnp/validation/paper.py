@@ -54,8 +54,8 @@ logger = logging.getLogger(__name__)
 
 RELATIVE_BANDS = (0.01, 0.02, 0.05, 0.10, 0.20)
 TRANSPORT_BANDS = (0.005, 0.01, 0.02, 0.05)
-"""The bands registered in WP7.17's plan, D5, before any run: relative, and absolute for the
-transport number. No band passes or fails."""
+"""The bands, set before any run: relative, and absolute for the transport number. No band
+passes or fails."""
 
 SALTS_M = (0.05, 0.5, 3.0)
 BIASES_V = (-0.2, -0.15, -0.1, -0.05, 0.01, 0.05, 0.1, 0.15, 0.2)
@@ -88,9 +88,9 @@ _SALT_PATH = "electrolyte.concentration_M"
 _BIAS_PATH = "boundary_conditions.bias_V"
 _MODULE = "nanopnp.validation.paper"
 
+_DIRECTORY = re.compile(r"(?:[A-Za-z]:)?[/\\](?:[^\s/\\'\"]+[/\\])+(?=[^\s/\\'\"]+)")
 # The atom line of the paper's frames, read by whitespace as `charge/pqr.py:_fields` reads it:
 # record, serial, atom, residue, chain, residue number. The chain is one character.
-_DIRECTORY = re.compile(r"(?:[A-Za-z]:)?[/\\](?:[^\s/\\'\"]+[/\\])+(?=[^\s/\\'\"]+)")
 _ATOM = re.compile(r"^(?:ATOM|HETATM)\s*\d+\s+\S+\s+\S+\s+(\S)\s+(-?\d+)[A-Za-z]?\s")
 
 
@@ -104,7 +104,7 @@ class Column:
 
 
 # The paper's current is positive at a positive bias, as ours is (section 6.7's NOTE), and its
-# water flow and conductance take the same signs as our record's (WP7.17's plan, D1's grounding).
+# water flow and conductance take the same signs as our record's.
 PUBLISHED = {
     "current_A": Column("current (pA)", 1e-12),
     "conductance_S": Column("conductance (nS)", 1e-9),
@@ -184,9 +184,15 @@ def _fields_of(line: str) -> list[str]:
 
 
 def read_published(path: Path) -> dict[Key, dict[str, float]]:
-    """Return the paper's table by (concentration_M, bias_V), each quantity in SI and our sign."""
+    """Return the paper's table by (concentration_M, bias_V), each quantity in SI and our sign.
+
+    The rows at zero bias are left out: their conductance is undefined and their transport
+    number a ratio of two round-off currents.
+    """
     published: dict[Key, dict[str, float]] = {}
     for row in _table(path, PUBLISHED_HEADER):
+        if row["V_bias (mV)"] == 0.0:
+            continue
         values = {
             key: column.sign * column.factor * row[column.name] for key, column in PUBLISHED.items()
         }
@@ -265,7 +271,7 @@ def _reference(name: str) -> Path:
     if path is None:
         raise MissingFileError(
             f"The reference file {name} is not in ${REFERENCE_DATA_VARIABLE}. The comparison reads "
-            "the paper's data from the reference folder (WP7.17's plan, D8)."
+            "the paper's data and its charge frames from that folder."
         )
     return path
 
@@ -400,6 +406,11 @@ def compare(
             row["error"] = _error(member)
             continue
         found = _quantities(member)
+        if key not in published:
+            raise InvalidValueError(
+                f"The paper's table has no row at {key[0]:g} M and {1e3 * key[1]:+g} mV, a point "
+                "of the sweep. Compare only the points the paper solved."
+            )
         paper = published[key]
         row["clamp_activations"] = found.get("clamp_activations")
         row["quantities"] = {
@@ -796,6 +807,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     legs = parser.add_subparsers(dest="leg", required=True)
     cases = legs.add_parser("cases")
     cases.add_argument("--out", type=Path, required=True)
+    cases.add_argument("--repository", type=Path, default=_repository())
     bar = legs.add_parser("bar")
     bar.add_argument("--case", type=Path, required=True)
     bar.add_argument("--store", type=Path, required=True)
@@ -808,7 +820,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     table.add_argument("--markdown", type=Path, default=None)
     args = parser.parse_args(argv)
     if args.leg == "cases":
-        for path in write_cases(args.out):
+        for path in write_cases(args.out, args.repository):
             logger.info("wrote %s", path)
         return 0
     if args.leg == "bar":  # pragma: no cover - solves the ladder

@@ -3,13 +3,13 @@
 **Status: delivered, 6 December 2026.**
 ClyA-AS with the paper's 50 charge frames converges at all 27 points; the current and conductance lie within 1.2 % of
 the paper's, the transport number within 0.0019, the water flow within 1.1 %, the rectification within 1.5 %, and the
-mesh's own error is 0.009 % of the current (BC8; RUL-7.17-1 to RUL-7.17-3; item 2's Outcome;
-[the record](../../project/paper-comparison.json)). The comparison gates nothing; the author read about 1 % as
-excellent. The five points on the generated outline are refused at one histidine's registration,
-[REV-7.17-1](../../project/review/REV-7.17-1.md) (RUL-7.17-5). REV-7.12-1 and REV-7.18-3 are fixed, the five other
-items placed (RUL-7.17-4). The Phase 7 plan's *End-of-phase report* holds the numbers run again on this tree; two
-speed-up costs over their limit on 24 cores are [REV-7.17-2](../../project/review/REV-7.17-2.md). The ship adds the
-platforms, QR-07's whole solve, the fold and `CITATION.cff`; the merge takes `v0.8.0`. The knowledge:
+current moves 0.003 % across three meshes, its error bar 0.009 %, verdict `no-order` (BC8; RUL-7.17-1 to RUL-7.17-3;
+item 2's Outcome; [the record](../../project/paper-comparison.json)). The comparison gates nothing; the author read
+about 1 % as excellent. The five points on the generated outline are refused at one histidine's registration,
+[REV-7.17-1](../../project/review/REV-7.17-1.md) (RUL-7.17-5). REV-7.12-1 and REV-7.18-3 are fixed, the five other items
+placed (RUL-7.17-4). The Phase 7 plan's *End-of-phase report* holds the numbers run again on this tree; two speed-up
+costs over their limit on 24 cores are [REV-7.17-2](../../project/review/REV-7.17-2.md). The ship adds the platforms,
+QR-07's whole solve, the fold and `CITATION.cff`; the merge takes `v0.8.0`. The knowledge:
 [the first comparison with the paper](../../../knowledge/08-validation-benchmarks/the-first-comparison-with-the-paper.md).
 
 Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
@@ -298,18 +298,18 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
   record holds 27 rows, each solved or with its status, and the code and review say so. A row over 20 % is named in the
   pull request's In brief.
   **Executor:** main, the runs a `RUN`
-  > **Outcome — 27 of 27 solved, the generated outline refused.** One worker, 24 cores, at `fd681b03`, 6 December
-  > 2026: the sweep 3,110 s and 3.75 GiB at peak, the generated sweep 117 s, the bar 2,710 s and 7.71 GiB; the whole
-  > `RUN` 1.6 hours against the projected 3.1 to 3.9. Every row is `ok`, stabilisation `none`, 44,316 elements. Against
-  > the paper: the current and conductance within 1.2 %, all at 0.05 M within 1.0 %, all at 3 M 1.1 %; the transport
-  > number within 0.0019; the water flow within 1.1 %; the twelve rectifications within 1.5 %. Our current's
-  > magnitude is above the paper's at every row but 0.05 M from −200 to +10 mV, and the gap grows with the salt. The 3 M
-  > rows clamp the Na⁺ correction at 1,517 to 2,321 samples (`clamp_activations`). The bar at 0.5 M and +50 mV, meshes of
-  > 44,316, 64,398 and 95,852 elements: the current moves 0.003 %, verdict `no-order`, its bar 2.2 × 10⁻¹⁴ A, 0.009 %
-  > of it; the 1 % gap from the paper is not this mesh's. Against the 21 measured currents, ours is within 0.1 to
-  > 19.1 % and the paper's within 0.4 to 19.2 %; the largest, 0.05 M at +10 mV, sits in the 20 % band; no row is over
-  > 20 %. The measured file gives 3 M at −150 mV a deviation of 0. The five generated points are `failed`: the
-  > charge step refuses the bundle's registration to stage 1's frame, CG of HIS 292 of chain C 1.063 Å from every
+  > **Outcome — 27 of 27 solved, the generated outline refused.** One worker, 24 cores, at `fd681b03` (`de1efb60` once
+  > landed on `main`), 6 December 2026: the sweep 3,110 s and 3.75 GiB at peak, the generated sweep 117 s, the bar
+  > 2,710 s and 7.71 GiB; the whole `RUN` 1.6 hours against the projected 3.1 to 3.9. Every row is `ok`, stabilisation `none`,
+  > 44,316 elements. Against the paper: the current and conductance within 1.2 %, all at 0.05 M within 1.0 %, all at 3 M
+  > 1.1 %; the transport number within 0.0019; the water flow within 1.1 %; the twelve rectifications within 1.5 %. Our
+  > current's magnitude is above the paper's at every row but 0.05 M from −200 to +10 mV, and the gap grows with the
+  > salt. The 3 M rows clamp the Na⁺ correction at 1,517 to 2,321 samples (`clamp_activations`). The bar at 0.5 M and
+  > +50 mV, meshes of 44,316, 64,398 and 95,852 elements: the current moves 0.003 %, verdict `no-order`, its bar
+  > 2.2 × 10⁻¹⁴ A, 0.009 % of it; the 1 % gap from the paper is not this mesh's. Against the 21 measured currents, ours is
+  > within 0.1 to 19.1 % and the paper's within 0.4 to 19.2 %; the largest, 0.05 M at +10 mV, sits in the 20 % band; no
+  > row is over 20 %. The measured file gives 3 M at −150 mV a deviation of 0. The five generated points are `failed`:
+  > the charge step refuses the bundle's registration to stage 1's frame, CG of HIS 292 of chain C 1.063 Å from every
   > heavy atom of its residue, the only heavy atom off in 33 of the 50 frames; recorded as
   > [REV-7.17-1](../../project/review/REV-7.17-1.md), and the 27 rows stand (RUL-7.17-2). The record and the figure are
   > `docs/project/paper-comparison.json` and `.svg`; `paper table --markdown` writes its tables.
@@ -326,20 +326,20 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
   gaining RUL-7.17-4 and its owner; each `open:` of D10's grounding whose package is merged dropped, a later
   owner kept; this record's four lines (D9, D10); done when `uv run .claude/scripts/decisions.py --check` passes.
   **Executor:** `general-purpose` on Sonnet, high effort
-  > **Outcome — as planned, one line more.** `4e725624`: five review records, `holds-now.yaml` and 14 `.holds.yaml`
+  > **Outcome — as planned, one line more.** `1c365416`: five review records, `holds-now.yaml` and 14 `.holds.yaml`
   > files; `decisions.py --check` passes. RUL-P7.1-7's `open: WP7.17, the close` went too, the comparison BC8
   > names. AM2 keeps its Phase 12 part, BC14 its Phase 10, RUL-P7.1-1 and RUL-7.01-6 their later owners; no value
   > ended empty.
 - [x] 7. The *End-of-phase report* of `docs/plans/phase-7/phase-7-library-foundations.md`, by *Implementation
   details*' table, its criteria 2 to 12 each answered, and the plan's WP7.17 entry as delivered (D10); done when
   the code and review say so. **Executor:** main, two runs a `RUN`
-  > **Outcome — written, two speed-up costs carried.** The `RUN` on `3b8ca49a`, one step after the other: the
-  > drift 438 s (48 passed, the largest same-mesh drift 3.4 × 10⁻¹⁴), the tube 118 s, the walks 251 s. The ledger
-  > moved by at most 9.7 × 10⁻⁹ relative and is committed. On 24 cores `union_deposit` is 10.2 % of 2WCD's walk and
-  > `corrections` 5.1 % of the plan, over RUL-7.16-1's twentieth; `reduce_map` is 4.7 %, under. The two are
-  > [REV-7.17-2](../../project/review/REV-7.17-2.md), `open`, for the ship to put to the author with REV-7.17-1.
-  > The phase's cost is summed from the seventeen pull requests' **Measured** lines: 54.2 agent hours and 98
-  > touches, the merges not among them.
+  > **Outcome — written, two speed-up costs carried.** The `RUN` on `3b8ca49a` (`c6bece2c` once landed on `main`), one
+  > step after the other: the drift 438 s (48 passed, the largest same-mesh drift 3.4 × 10⁻¹⁴), the tube 118 s, the
+  > walks 251 s. The ledger moved by at most 9.7 × 10⁻⁹ relative and is committed. On 24 cores `union_deposit` is 10.2 %
+  > of 2WCD's walk and `corrections` 5.1 % of the plan, over RUL-7.16-1's twentieth; `reduce_map` is 4.7 %, under. The
+  > two are [REV-7.17-2](../../project/review/REV-7.17-2.md), `open`, for the ship to put to the author with REV-7.17-1.
+  > The phase's cost is summed from the seventeen pull requests' **Measured** lines: 54.2 agent hours and 98 touches,
+  > the merges not among them.
 - [x] 8. `changelog.d/wp7.17.md`, `knowledge/log.d/<date>-wp7.17.md`, the note
   `knowledge/08-validation-benchmarks/the-first-comparison-with-the-paper.md`, each number `[verified]` against
   the record, and `docs/plans/phase-7/current.md`;

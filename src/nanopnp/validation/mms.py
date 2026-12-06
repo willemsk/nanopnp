@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Any, TypeAlias
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 import sympy as sp
 
@@ -27,6 +27,9 @@ from nanopnp.physics.coefficients import (
     NondimensionalCoefficients,
 )
 from nanopnp.physics.interface import TransportModel
+
+if TYPE_CHECKING:
+    import numpy as np
 
 __all__ = [
     "AXIAL",
@@ -630,35 +633,56 @@ def assert_in_the_fits_range(
 
     Raises
     ------
+    InvalidValueError
+        If ``radius_nm`` or ``length_nm`` is not a positive finite length.
     ComputedValueError
-        Naming the driver's range on the domain, or the first condition that is not positive.
+        Naming the driver's range on the domain, or the first condition that is not positive,
+        with the point where each is reached.
     """
     import numpy as np
 
+    if not (0.0 < radius_nm < math.inf and 0.0 < length_nm < math.inf):
+        raise InvalidValueError(
+            f"The manufactured solution's domain, radius {radius_nm} nm and length {length_nm} "
+            "nm, must have a positive finite size: a degenerate grid checks no fit's range."
+        )
     radii, heights = np.meshgrid(
         np.linspace(0.0, radius_nm, _DOMAIN_RADII), np.linspace(0.0, length_nm, _DOMAIN_HEIGHTS)
     )
 
-    def extremes(expression: Symbolic) -> tuple[float, float]:
+    def on_the_domain(expression: Symbolic) -> np.ndarray:
         evaluate = sp.lambdify((RADIAL, AXIAL), sp.sympify(expression), "numpy")
-        values = np.broadcast_to(np.asarray(evaluate(radii, heights), dtype=float), radii.shape)
-        return float(values.min()), float(values.max())
+        return np.broadcast_to(np.asarray(evaluate(radii, heights), dtype=float), radii.shape)
+
+    def at(values: np.ndarray, index: int, unit: str = "") -> str:
+        where = np.unravel_index(index, values.shape)
+        return (
+            f"{values[where]:.4g}{unit} at r = {radii[where]:.3g} nm, z = {heights[where]:.3g} nm"
+        )
+
+    def extreme(values: np.ndarray, choose: Callable[[np.ndarray], np.intp]) -> int:
+        # A NaN is reported where it lies, and fails every comparison below.
+        unfinite = np.flatnonzero(~np.isfinite(values))
+        return int(unfinite[0]) if unfinite.size else int(choose(values))
 
     lower, upper = validity_M
-    smallest, largest = extremes(driver)
-    if not (lower < smallest and largest < upper):  # NaN fails too
+    drivers = on_the_domain(driver)
+    smallest, largest = extreme(drivers, np.argmin), extreme(drivers, np.argmax)
+    if not (lower < drivers.flat[smallest] and drivers.flat[largest] < upper):
         raise ComputedValueError(
-            f"The fits' driver <c> spans {smallest:.4g} to {largest:.4g} M on the domain, outside "
-            f"the fits' range of {lower:g} to {upper:g} M. The manufactured sources take each "
-            "fit's clip as the identity, so they differ from the model's there. Lower the bulk "
-            "concentration or the manufactured amplitude."
+            f"The fits' driver <c> spans {at(drivers, smallest, ' M')} to "
+            f"{at(drivers, largest, ' M')} on the domain, outside the fits' range of {lower:g} to "
+            f"{upper:g} M. The manufactured sources take each fit's clip as the identity, so they "
+            "differ from the model's there. Lower the bulk concentration or the manufactured "
+            "amplitude."
         )
     for condition in conditions:
-        least, _ = extremes(condition)
-        if not least > 0.0:  # NaN fails too
+        values = on_the_domain(condition)
+        least = extreme(values, np.argmin)
+        if not values.flat[least] > 0.0:
             raise ComputedValueError(
-                f"A fit's branch condition, {condition} > 0, falls to {least:.4g} on the domain. "
-                "The manufactured sources take its positive branch, so they differ from "
+                f"A fit's branch condition, {condition} > 0, falls to {at(values, least)} on the "
+                "domain. The manufactured sources take its positive branch, so they differ from "
                 "the model's. Choose fields that keep the condition positive."
             )
 

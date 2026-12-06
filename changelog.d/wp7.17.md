@@ -7,7 +7,8 @@ WP7.17: the close of Phase 7 (BC8; RUL-P7.1-5, RUL-P7.1-7; RUL-7.17-1 to RUL-7.1
   record `docs/project/paper-comparison.json`, its figure and its tables. ClyA-AS with its 50 charge frames at
   −72 e converges at 27 points of 0.05, 0.5 and 3 M by nine biases: the current and conductance within 1.2 % of the
   paper's, the transport number within 0.0019, the water flow within 1.1 %, the rectification within 1.5 %, and the
-  mesh's own error 0.009 % of the current. The comparison is recorded in bands and gates nothing.
+  current moves 0.003 % across three meshes, its error bar 0.009 %, verdict `no-order`. The comparison is recorded
+  in bands and gates nothing.
 - **Changed** (validation): a manufactured solution with a varying property takes its domain, `radius_nm` and
   `length_nm`, and its sources refuse a correction's fit outside its range or off its branch on that domain
   (VER-99's NOTE; REV-7.12-1).

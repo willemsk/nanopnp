@@ -276,12 +276,13 @@ package merges, RUL-P7.1-8):
 
 ## End-of-phase report
 
-Measured on the close's own tree, 6 December 2026: the walks, the ledger, the reversal potential, the field read and
-the speed-up's legs on `3b8ca49a`, the comparison's runs at WP7.17's item 2 (its Outcome; the record's `commit`
-`f0d2f7f7`). One host for all of them: 24 cores, `linux-x86_64/X86_V3` under WSL2, Python 3.14.8, NGSolve 6.2.2608,
-no thread variable set but where a command sets one. A number that runs on this tree was run again; a number only a
-record holds names its record and says so. The ship adds the platform legs (criterion 1), QR-07's whole solve, the
-fold and `CITATION.cff` (`np-ship/phase.md`, step 3).
+Measured on the close's own tree, 6 December 2026: the walks, the ledger, the reversal potential, the field read and the
+speed-up's legs on `3b8ca49a`, the comparison's runs at WP7.17's item 2 (its Outcome; the record's `commit` `f0d2f7f7`).
+Landed on `main` after the runs, with PR #753's keying and no solver code, those commits are `c6bece2c` and `3cb4c22a`.
+One host for all of them: 24 cores, `linux-x86_64/X86_V3` under WSL2, Python 3.14.8, NGSolve 6.2.2608, no thread
+variable set but where a command sets one. A number that runs on this tree was run again; a number only a record holds
+names its record and says so. The ship adds the platform legs (criterion 1), QR-07's whole solve, the fold and
+`CITATION.cff` (`np-ship/phase.md`, step 3).
 
 - **The platforms** (criterion 1): the ship's, on the close's full run; its pull request is a draft until every leg
   passes (RUL-P7.1-5).
@@ -318,8 +319,8 @@ fold and `CITATION.cff` (`np-ship/phase.md`, step 3).
   692; a record).
 
 - **The ledger** (FR-45; WP7.12). `uv run just ledger`: 23 passed in 88 s; `tests/data/ledger.json`, 81 measurements
-  on `3b8ca49a`, committed: each within 9.7 × 10⁻⁹ relative of the last record, the largest VER-100's (a) order, but
-VER-56's round-off error, 7.9 × 10⁻¹⁵ then and 7.0 × 10⁻¹⁵ now, which the ledger does not compare. Each term of
+  on `3b8ca49a` (`c6bece2c` landed), committed: each within 9.7 × 10⁻⁹ relative of the last record, the largest
+  VER-100's (a) order, but VER-56's round-off error, 7.9 × 10⁻¹⁵ then and 7.0 × 10⁻¹⁵ now, which the ledger does not compare. Each term of
   `physics.coupled.COUPLED_TERMS` names its case: Poisson, Steric flux, Advection, Momentum, Inertia, Velocity
   continuity, Variable density, Density continuity, Body force, Pressure constraint and Sources VER-18; Nernst–Planck
   VER-16; Dielectric decrement and Dielectric-gradient force VER-98; Corrections VER-99; Stabilisation VER-42. Per
