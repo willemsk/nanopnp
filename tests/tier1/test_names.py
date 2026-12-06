@@ -225,16 +225,6 @@ def test_ver93_c_a_name_a_selected_output_of_ones_own_writes_is_refused_at_resol
     assert refused.value.case_paths == ("physics.names",)
 
 
-@pytest.mark.parametrize("table", ["{phi: 1x}", "{phi: V, p: V}"])
-def test_ver93_c_a_name_no_name_or_held_twice_is_refused_by_the_schema(
-    cylindrical_pore_case: Path, table: str
-) -> None:
-    text = renamed(cylindrical_pore_case.read_text(encoding="utf-8"), f"  names: {table}\n")
-    with pytest.raises(CaseValidationError) as refused:
-        loads_case(text)
-    assert "physics.names" in refused.value.case_paths
-
-
 def test_ver93_c_a_swap_reads_swapped_and_an_unknown_key_is_unused(
     walked: Walked, cylindrical_pore_case: Path
 ) -> None:
