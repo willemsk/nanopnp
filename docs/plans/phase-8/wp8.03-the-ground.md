@@ -287,7 +287,7 @@ the door, with a folder of hand-written JavaScript beside it.
 - [x] 4. Compaction checkpoint. **Executor:** main
 - [x] 5. The host and `about`: `web/src/`, `web/index.html`, `web/plugins/about/` (D3, D6, D7, D9); done when
   `tests/tier1/test_gui_plugins.py`, its refusals on fixture plugins, passes. **Executor:** main
-- [ ] 6. The example: `examples/plugin/` as *The tree* lists it, its build and wheel in `just web`, its lock
+- [x] 6. The example: `examples/plugin/` as *The tree* lists it, its build and wheel in `just web`, its lock
   in `ci.yml`'s cache, its line in `mkdocs.yml` (D8); done when `tests/tier1/test_gui_plugins.py` passes
   whole. **Executor:** main
 - [ ] 7. Compaction checkpoint. **Executor:** main
