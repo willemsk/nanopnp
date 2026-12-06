@@ -3,8 +3,8 @@ id: REV-7.09-1
 title: Grad-div is not residual-consistent under the density continuity
 area: physics
 severity: medium
-status: open
-ruling: found by the review of pull request 714, [wp7.09](../../code_reviews/wp7.09.md), finding 1; PHY-07's NOTE, NUM-14, RUL-7.09-1
+status: accepted
+ruling: 'found by the review of pull request 714, [wp7.09](../../code_reviews/wp7.09.md), finding 1; PHY-07''s NOTE, NUM-14, RUL-7.09-1; RUL-7.17-4: accepted for Phase 12, the validation'
 ---
 
 # REV-7.09-1: Grad-div is not residual-consistent under the density continuity
@@ -21,3 +21,5 @@ It is not measured: the manufactured solution under `reference` stopped at Newto
 `stabilisation` door takes, so the change needs a `CHANGELOG.md` entry and a sentence in NUM-14's NOTE. Interim
 alternative: the case check refuses the switch under a flow stabilisation, which amends PHY-07's NOTE. Either moves
 RUL-7.09-1's contract or an extension record, so neither is a small edit.
+
+**Accepted** at WP7.17's item 6 (RUL-7.17-4): placed in Phase 12, the validation, as its reviewer recommends.

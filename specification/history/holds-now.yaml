@@ -146,7 +146,7 @@ S23: the WP5.01 plan
 S24: 'the design document''s *The areas*; its naming of QR-10''s observer by the close amended by AW2'
 T1: spent
 T2: 'REV-28, REV-30, REV-32, REV-39, REV-52, REV-62; MOD-13'
-T3: 'REV-41, REV-45, REV-67; REV-67 ruled by BL8, landed by WP6.17; open: Phase 7''s tolerances and exports package (FR-28)'
+T3: 'REV-41, REV-45, REV-67; REV-67 ruled by BL8, landed by WP6.17'
 T4: §5.5
 T5: spent
 T6: 'FR-43; placed by BA9'
@@ -210,7 +210,7 @@ Z2: the Phase 4 plan
 Z3: §8.1's Phase 4 documentation increment
 Z4: the Phase 4 plan
 Z5: REV-121
-Z6: 'REV-156; placed by AY3; open: Phase 7''s speed-up'
+Z6: 'REV-156; placed by AY3'
 AA1: superseded by AY5
 AA2: superseded by AY5
 AA3: superseded by AY5
@@ -223,7 +223,7 @@ AB1: §8.4.2
 AC1: IF-01's NOTE on the interface; the Phase 4 plan
 AC2: NUM-16's NOTE
 AC3: 'REV-170; placed by AD4'
-AC4: 'REV-171; amended by AD5; open: Phase 7''s speed-up (AY3; AZ6)'
+AC4: 'REV-171; amended by AD5'
 AC5: REV-169
 AC6: spent
 AD1: the Phase 5 plan; spent by AG1
@@ -312,7 +312,7 @@ AL27: 'knowledge/07-software-stack/25; neither tool adopted (AW6)'
 AL28: '§8.4.4, §8.4.5'
 AL29: superseded by AN8
 AM1: PHY-12, PHY-13, PHY-14, PHY-22, NUM-09, NUM-12, NUM-16, NUM-17, NUM-26, NUM-30
-AM2: 'NUM-04, NUM-28; open: Phase 7''s equations package and its tolerances and exports package (REV-223 to REV-225; AY6), and Phase 12 (the measurement; BA5)'
+AM2: 'NUM-04, NUM-28; open: Phase 12 (the measurement; BA5)'
 AM3: §7.6
 AM4: '§8.4.6, `/np-ship phase`'
 AM5: §2.2, §3, §8.3, Appendix B
@@ -369,7 +369,7 @@ AT4: 'AT2''s consequence; the Phase 5 plan''s WP5.20 entry; the design document'
 AU1: 'ADR-004''s NOTE on the front end; the design document''s renderer table; REV-253; where Plotly comes from in the rebuilt front end is RUL-P8.2-10''s'
 AU2: 'WB-20; §2.6''s NOTE on the workbench; REV-240''s colour-map point'
 AU3: 'the design document''s Comparison row'
-AV1: 'FR-35''s NOTE; open: Phase 7''s error base and its refusals reworded (REV-254, REV-242; WP5.25 until AW1; AY1; AZ3; BA4; BC7)'
+AV1: 'FR-35''s NOTE'
 AV2: 'the Phase 5 plan''s WP5.27 entry; open: Phase 8''s polish pass and guided route (AW1; AY1; BC7)'
 AV3: 'open: Phase 8''s layers package (the design document''s View, Prepare and Meso rows; REV-265, REV-243, REV-240; WP5.23 until AW1; AY1; BC7)'
 AV4: the Phase 5 plan; spent
@@ -391,7 +391,7 @@ AX2: 'REV-273; open: Phase 8''s tree of results (AY1; BC7)'
 AX3: '§8.1''s Phase 5 gate; REV-277, fixed by WP6.01; its placement in V&V in CI amended by AY4'
 AY1: '§2.7; §8.1; §8.3; FR-32''s and FR-36''s Release; its packages numbered by AZ4; its no-number rule amended by AZ2 and BA8; its phases renumbered by BC7'
 AY2: '§2.7; §8.1; RSK-15; QR-02, QR-15; the Release of FR-21, FR-22, FR-41 and FR-42; VAL-16, VAL-17; its phase and release for validation amended by BA5; its composer phase amended by BC1 and BC6; open: each tool phase''s round'
-AY3: 'REV-156, REV-60, REV-171; open: Phase 7''s speed-up'
+AY3: 'REV-156, REV-60, REV-171'
 AY4: '§8.1''s gates from Phase 6; §7.6; REV-277, fixed by WP6.01; its /np-ship rule narrowed by AZ8'
 AY5: §8.4.4; the git tag copilot-host
 AY6: 'the review register; FR-28''s Release; NUM-04''s NOTE; its packages numbered by AZ4; the analyte forces placed by BA5'
@@ -399,10 +399,10 @@ AY7: '§8.4.5; its implementing and shipping models set by AZ20 and AZ21'
 AY8: '§8.4.4; its limit set by AZ13 and AZ14'
 AZ1: '§5.4.1 NOTE; Appendix A''s QR-13 row; MOD-10; its round amended by BC1 and BC2; ruled by BL6'
 AZ2: '§2.7; §8.1''s Phase 7 row and GUI increment 7; §3.1''s NOTE on a field read between its nodes; VER-91; REV-270, fixed by WP7.04'
-AZ3: 'FR-35''s NOTE; REV-254, REV-242; open: WP7.02, the error base, and WP7.14, the refusals reworded (BA4; BC7; RUL-P7.1-3)'
+AZ3: 'FR-35''s NOTE; REV-254, REV-242'
 AZ4: '§8.1''s Phase 7 row; §8.3; the review register; MOD-08; its packages'' number amended by BA4, their phase by BC7'
 AZ5: '§2.7; §5.3.3''s NOTEs on the run record and on the solved-fields file; open: the results file Phase 8''s tree (§5.3.5; RUL-P7.1-1)'
-AZ6: '§8.1''s Phase 7 gate; REV-60, REV-156, REV-171; open: Phase 7''s speed-up'
+AZ6: '§8.1''s Phase 7 gate; REV-60, REV-156, REV-171'
 AZ7: 'spent; the round is §8.2.51'
 AZ8: '§8.4.4; §7.6; np-ship/phase.md; the Phase 6 plan'
 AZ9: '§8.4.4, §8.4.5; usage.py; the Phase 6 plan; its number set by AZ13'
@@ -447,11 +447,11 @@ BC4: '§8.1''s Phase 6 gate; a moved walk amended by BL2'
 BC5: 'N1, with §5.5''s sentence on it, both reworded by RUL-P7.1-4; FR-40; ADR-005; §5.5''s NOTE on an installed package; QR-14, by WP6.17; its 3D benchmark ruled by BL4 and REV-67 by BL8'
 BC6: '§2.7; §8.1''s Phase 8 row; FR-40''s Release; open: /np-plan amend 8 (RUL-P8.1-1)'
 BC7: '§2.7; §8.1; §8.3; the Release of FR-28, FR-32 and FR-36; §5.3.5; the Phase 6 plan (§8.2.54); the Phase 7 plan (RUL-P7.1-1, RUL-P7.1-3)'
-BC8: 'RSK-15; §8.1''s Phase 7 row and gate; open: Phase 7''s close'
-BC9: 'FR-45, FR-46; FR-29; NUM-32''s NOTE; open: Phase 7''s ledger and mesh-error packages'
+BC8: 'RSK-15; §8.1''s Phase 7 row and gate'
+BC9: 'FR-45, FR-46; FR-29; NUM-32''s NOTE'
 BC10: '§8.1''s Phase 6 row; §8.3; §8.4.4; §8.4.5; its fallback amended by BD2; its target withdrawn by BL10'
 BC11: 'QR-11, withdrawn; ADR-004''s Consequences; §7.2''s five rows that cited it; Appendix A'
-BC12: 'FR-03; CON-08; ADR-001; NUM-21''s NOTE; §2.7''s post-1.0 row; docs/design/workbench.md; open: Phase 7''s speed-up, for QR-07''s numbers'
+BC12: 'FR-03; CON-08; ADR-001; NUM-21''s NOTE; §2.7''s post-1.0 row; docs/design/workbench.md'
 BC13: '§8.1''s Phase 8 row and gate; REV-284, REV-287; its marks registered by RUL-P8.1-3, RUL-P8.1-5, RUL-P8.1-6 and RUL-P8.2-13; the kit ruled before the trial by RUL-P8.2-2 and RUL-P8.2-10; open: WP8.01, the kit''s trial'
 BC14: 'open: /np-plan phase 10; the door for an installed package''s pore shape built by WP7.08 (RUL-P7.1-2)'
 BC15: 'spent; WP6.05''s count missed, k = 32 < 34 (docs/plans/sessions/browser-path-count.md)'
@@ -460,10 +460,10 @@ BC17: 'FR-47; §2.7; §8.1''s Phase 9 row; open: /np-plan phase 9'
 BC18: 'FR-22; open: /np-plan phase 11'
 BC19: 'FR-49; §8.1''s Phase 12 row; open: /np-plan phase 12'
 BC20: 'IF-01; OPN-08; §2.7''s v1.0 row; open: v1.0''s gate'
-BC21: 'FR-48; §2.7''s v0.8 and post-1.0 rows; §8.1''s Phase 7 row; open: Phase 7''s reservoirs package (§4)'
+BC21: 'FR-48; §2.7''s v0.8 and post-1.0 rows; §8.1''s Phase 7 row'
 BC22: 'QR-09; §2.5; §8.4.2; §2.7''s v0.8 row; §8.1''s Phase 7 row'
 BC23: 'spent; the keeps stand'
-BC24: '§8.1''s Phase 7 gate; NUM-18''s NOTE; REV-283; open: WP7.15, the continuation trial, a package of its own before the speed-up (RUL-P7.1-3)'
+BC24: '§8.1''s Phase 7 gate; NUM-18''s NOTE; REV-283'
 BD1: 'the Phase 6 plan; the input note; REV-279; its numbers from the guard numbers on amended by BF10'
 BD2: 'the Phase 6 plan; §8.4.4; §8.4.5; its resume superseded by BF2'
 BD3: '§8.4.4; §8.4.5'

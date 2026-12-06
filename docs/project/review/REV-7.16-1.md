@@ -3,8 +3,8 @@ id: REV-7.16-1
 title: Reducing 2WCD's density map to (r, z) is over the speed-up's 5 % limit after the fixes
 area: performance
 severity: low
-status: open
-ruling: 'WP7.16''s D2 and D3: a cost still over its limit after the fixes is carried with its timings (RUL-7.16-1); the close, WP7.17, places it'
+status: deferred
+ruling: 'WP7.16''s D2 and D3: a cost still over its limit after the fixes is carried with its timings (RUL-7.16-1); the close, WP7.17, places it; RUL-7.17-4: deferred to the next package that touches stage 3'
 ---
 
 # REV-7.16-1: Reducing 2WCD's density map to (r, z) is over the speed-up's 5 % limit after the fixes
@@ -27,3 +27,5 @@ plane (REV-171's "multiplies one harmonic at a time").
 
 *Recommendation:* the next package that touches stage 3 times `reduce_map` alone on 2WCD's map, three runs, and
 batches the harmonics into one sparse product over a stacked right-hand side where the time holds above 5 %.
+
+**Deferred** at WP7.17's item 6 (RUL-7.17-4): to the next package that touches stage 3, as its reviewer recommends.

@@ -3,8 +3,8 @@ id: REV-7.15-2
 title: NUM-18's ladder is refused on the worked protein pore at 5 M and −200 mV
 area: numerics
 severity: medium
-status: open
-ruling: found by WP7.15's trial, item 4's Outcome; FR-17, NUM-18, PHY-06, NUM-30
+status: accepted
+ruling: 'found by WP7.15''s trial, item 4''s Outcome; FR-17, NUM-18, PHY-06, NUM-30; RUL-7.17-4: accepted for Phase 12, the validation'
 ---
 
 # REV-7.15-2: NUM-18's ladder is refused on the worked protein pore at 5 M and −200 mV
@@ -19,3 +19,5 @@ of 0.109 nm at 5 M, four times λ_D/5 = 0.027 nm (NUM-30). The trial's path is r
 
 *Recommendation:* as REV-7.15-1's, in the same runs: a mesh that resolves the wall at 5 M and more salt rungs
 above 1.581 M; if a resolved climb is still refused, a ruling on FR-17's envelope or PHY-06's gate for this pore.
+
+**Accepted** at WP7.17's item 6 (RUL-7.17-4): placed in Phase 12, the validation, as its reviewer recommends.

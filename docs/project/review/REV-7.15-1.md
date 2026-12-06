@@ -3,8 +3,8 @@ id: REV-7.15-1
 title: NUM-18's ladder is refused on the worked protein pore at 5 M and +200 mV
 area: numerics
 severity: medium
-status: open
-ruling: found by WP7.15's trial, item 4's Outcome; FR-17, NUM-18, PHY-06, NUM-30
+status: accepted
+ruling: 'found by WP7.15''s trial, item 4''s Outcome; FR-17, NUM-18, PHY-06, NUM-30; RUL-7.17-4: accepted for Phase 12, the validation'
 ---
 
 # REV-7.15-1: NUM-18's ladder is refused on the worked protein pore at 5 M and +200 mV
@@ -21,3 +21,5 @@ neither path reaches it.
 salt rungs above 1.581 M, to tell a coarse mesh from a step too large. If a resolved climb is still refused, the
 ePNP-NS state of this pore at 5 M passes the packing limit, and FR-17's envelope or PHY-06's gate needs the
 author's ruling. It needs runs and possibly a ruling, so it is more than a small edit.
+
+**Accepted** at WP7.17's item 6 (RUL-7.17-4): placed in Phase 12, the validation, as its reviewer recommends.
