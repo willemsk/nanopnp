@@ -297,7 +297,7 @@ and built size by route; what none of it shows. The renders are the state *map a
   > once, an actor of lines at opacity 0.35 with `setForceOpaque(true)`, which vtk.js's blend applies: it reads
   > as the canvas route's, a little heavier at WebGL's 1 px. A map moved through all five routes in turn keeps
   > one furniture, no inner tab stop and no page error.
-- [ ] 5. Compaction checkpoint. **Executor:** main
+- [x] 5. Compaction checkpoint. **Executor:** main
 - [ ] 6. The measured runs in the container, a `RUN` (D7); done when `results/container-canvas.json` and
   `results/container-vtk.json` hold the marks of one tree. **Executor:** main
 - [ ] 7. The static build with its frozen names (D8; REV-8.01-1) and the T4's run, a `RUN`; done when
