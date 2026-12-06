@@ -48,7 +48,7 @@ def _measured(tmp_path: Path) -> Path:
     )
 
 
-def test_bc8_the_papers_and_the_measured_columns_read_in_si_and_our_sign(tmp_path: Path) -> None:
+def test_the_papers_and_the_measured_columns_read_in_si_and_our_sign(tmp_path: Path) -> None:
     published = read_published(_paper(tmp_path))
     centre = published[(0.5, 0.05)]
     assert centre["current_A"] == 1e-12 * 243.0860729931185
@@ -83,7 +83,7 @@ def _row(salt: float, bias: float, status: str = "ok", scale: float = 1.0) -> di
     }
 
 
-def test_bc8_an_unsolved_point_keeps_its_status_and_a_measured_one_both_bands(
+def test_the_record_keeps_an_unsolved_points_status_and_differs_from_the_published_value(
     tmp_path: Path,
 ) -> None:
     published = read_published(_paper(tmp_path))

@@ -1,7 +1,7 @@
 ---
 type: Validation
 title: The first comparison with the paper, ClyA-AS at 27 points (WP7.17)
-description: What the close of Phase 7 measured when the program solved the paper's own pore, ClyA-AS with its 50 charge frames at -72 e, at 0.05, 0.5 and 3 M and nine biases. The current and conductance lie within 1.2 % of the paper's COMSOL values, the transport number within 0.0019, the water flow within 1.1 % and the rectification within 1.5 %; the mesh's own error is 0.009 % of the current. Recorded in bands, gating nothing (BC8).
+description: What the close of Phase 7 measured when the program solved the paper's own pore, ClyA-AS with its 50 charge frames at -72 e, at 0.05, 0.5 and 3 M and nine biases. The current and conductance lie within 1.2 % of the paper's COMSOL values, the transport number within 0.0019, the water flow within 1.1 % and the rectification within 1.5 %; the current moves 0.003 % across three meshes, its error bar 0.009 %, verdict no-order. Recorded in bands, gating nothing (BC8).
 tags:
 - validation
 - clya
@@ -24,7 +24,7 @@ generated:
   by: claude-code/0.8.0-alpha.18
   at: '2026-12-06T00:00:00Z'
 verified:
-- by: process:tests/tier1/test_paper_comparison.py::test_bc8_the_papers_and_the_measured_columns_read_in_si_and_our_sign
+- by: process:tests/tier1/test_paper_comparison.py::test_the_papers_and_the_measured_columns_read_in_si_and_our_sign
   at: '2026-12-06T00:00:00Z'
 ---
 
@@ -35,7 +35,7 @@ fixed charge. The close solved the paper's own pore: the shipped reference outli
 published mesh's 44,316 elements, with the paper's 50 charge frames, PDB2PQR 2.1.1 at pH 7.5, −72 e, in the frozen
 cases' electrolyte, physics and numerics, stabilisation `none`.[^plan] The 27 points are 0.05, 0.5 and 3 M at ±200,
 ±150, ±100, ±50 and +10 mV. `python -m nanopnp.validation.paper` writes the cases and reads the paper's table and the
-measured currents in SI and in the program's sign [tested: test_bc8_the_papers_and_the_measured_columns_read_in_si_and_our_sign].
+measured currents in SI and in the program's sign [tested: test_the_papers_and_the_measured_columns_read_in_si_and_our_sign].
 
 ### Against the paper's COMSOL values
 
@@ -84,5 +84,6 @@ One worker on 24 cores: 3,074 s for the 27 points, at 3.75 GiB at peak; 2,708 s 
 [^plan]: WP7.17 plan, D1 to D7 and the Outcomes of items 1 and 2 (`docs/plans/phase-7/wp7.17-the-close.md`),
     `linux-x86_64/X86_V3`, NGSolve 6.2.2608, P2 potential, concentrations and velocity, P1 pressure.
 [^record]: `docs/project/paper-comparison.json`, `rows`, `rectification` and `mesh_error`, schema
-    `nanopnp/paper-comparison/v0.8`, on `f0d2f7f7`; its tables in the Phase 7 plan's *End-of-phase report*.
+    `nanopnp/paper-comparison/v0.8`, on `f0d2f7f7` (`3cb4c22a` once landed on `main`); its tables in the Phase 7 plan's
+    *End-of-phase report*.
 [^rev]: `docs/project/review/REV-7.17-1.md`.

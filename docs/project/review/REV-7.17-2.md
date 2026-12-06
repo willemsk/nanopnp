@@ -10,9 +10,10 @@ ruling: none; found at WP7.17's item 7, where criterion 10 of the Phase 7 plan h
 # REV-7.17-2: On 24 cores the union density's deposit and the plan's corrections are over the speed-up's 5 % limit
 
 Found by WP7.17's item 7 ([its plan](../../plans/phase-7/wp7.17-the-close.md)), which runs
-`python -m nanopnp.validation.speedup walks` again for the *End-of-phase report*. The run is on `3b8ca49a`, 24 cores
-(`linux-x86_64/X86_V3`, WSL2), no thread variable set; WP7.16's record, `docs/project/speed-up.json`, is on four
-cores of another host. The limit is RUL-7.16-1's: a twentieth of the walk, and a cost under 1 s is never over.
+`python -m nanopnp.validation.speedup walks` again for the *End-of-phase report*. The run is on `3b8ca49a` (`c6bece2c`
+once landed on `main`), 24 cores (`linux-x86_64/X86_V3`, WSL2), no thread variable set; WP7.16's record,
+`docs/project/speed-up.json`, is on four cores of another host. The limit is RUL-7.16-1's: a twentieth of the walk, and
+a cost under 1 s is never over.
 
 | Cost | Walk | WP7.16, four cores | Here, 24 cores | Over |
 |---|---|---|---|---|
