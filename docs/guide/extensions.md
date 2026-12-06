@@ -86,6 +86,7 @@ door takes a name, which the case key beside it selects:
 | `pore_drawing(name, draw, *, parameters)` | A pore shape by its whole region | `geometry.pore.shape` |
 | `charge_form(name, builder, *, charge_parameter=None)` | An analytic fixed-charge form | `inputs.charge.form.name` |
 | `stage(function, *, name=None, manifest_group=None)` | A stage every walk takes after the pipeline's own | none: every run walks it |
+| `workbench_plugin(name, folder, *, api, module="index.js", styles=(), reads=None, writes=None)` | A plugin of the workbench: the folder of its built front end, and its Python side, named functions the page reads and writes through | none: the workbench loads every one |
 
 A name already registered is refused. A term added by `variant` needs a display record, its `Term`,
 so that the workbench can write it into the equations. A variant runs without the continuation ladder,
