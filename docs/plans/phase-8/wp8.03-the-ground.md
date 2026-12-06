@@ -291,7 +291,7 @@ the door, with a folder of hand-written JavaScript beside it.
   in `ci.yml`'s cache, its line in `mkdocs.yml` (D8); done when `tests/tier1/test_gui_plugins.py` passes
   whole. **Executor:** main
 - [x] 7. Compaction checkpoint. **Executor:** main
-- [ ] 8. The guide and the scripts: `docs/guide/plugins.md` with its nav line, D9's duty and D8's sentence,
+- [x] 8. The guide and the scripts: `docs/guide/plugins.md` with its nav line, D9's duty and D8's sentence,
   and `window.__nanopnp` in `.claude/scripts/gui/` (D6, D8, D9); done when `uv run just docs` passes and the
   code and review say so. **Executor:** main
 - [ ] 9. The records: `changelog.d/wp8.03.md`, a knowledge note on the build with its log note, and what
