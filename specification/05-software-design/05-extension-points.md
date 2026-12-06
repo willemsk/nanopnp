@@ -72,7 +72,8 @@ so a stage whose `deviations` takes no `inputs` is found by the test and not ski
 | 3, physics models | A registered list of terms with a field set, a boundary vocabulary and a strategy (§5.4.3) | One file | Meshing, geometry, charge assembly, continuation, QoI extraction, sweeps, provenance and the GUI |
 
 NOTE (an installed package; FR-40; §8.2.53 BC5; §8.2.62 BL8; RUL-6.17-1 to RUL-6.17-3; RUL-P7.1-2; RUL-7.08-1 to
-RUL-7.08-3): an installed package declares its terms, corrections, shapes, charge forms, stages or solvers through
+RUL-7.08-3): an installed package declares its terms, corrections, shapes, charge forms, stages, solvers or
+workbench plugins through
 one entry point in the group `nanopnp.extensions`, which resolves to a function that receives one registrar and
 registers through it. An installed package alone
 takes the registrar: a script registers nothing, and its door is a stage of its own, above (RUL-6.17-1). The
@@ -90,6 +91,12 @@ From v1.0 the version rises by one with a change that an extension written for i
 these removed, renamed or changed in meaning; an addition raises nothing, and a package that needs a later door
 states the `nanopnp` it needs in its own dependencies (RUL-6.17-3). Each registration is recorded with its package and version, and a run's manifest names every
 extension whose registration the run used (FR-25).
+A workbench plugin comes through the door `workbench_plugin` (ADR-004's NOTE on the front end rebuilt, its
+*Plugins*; from WP8.03): the package names the plugin, the folder of its prebuilt front-end files, the version of
+the plugin interface it was written for, and the named reads and writes of its Python side. The door reads no
+disk; a folder or a module that is missing is found when the workbench lists its plugins, which refuses that
+plugin alone. A workbench plugin computes no physical number (QR-13) and enters no run, so no manifest names it:
+`nanopnp env` prints its registration, and the workbench lists it.
 A pore shape comes through either of two doors of the kind `pore_shape`: the wall's outline, a function returning
 the lumen wall as `(r, z)` points in nm from the trans mouth to the cis mouth, around which the library draws and
 names the region; or the whole drawing, a function returning the region as one glued, named `netgen.occ` shape,

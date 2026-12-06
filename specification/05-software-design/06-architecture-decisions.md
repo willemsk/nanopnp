@@ -93,10 +93,11 @@ NOTE (packaging). The workbench SHALL be distributed as the package with its `gu
 by one documented `uv` command, with no bundle (§8.2.17 S12). Its front end SHALL ship prebuilt inside
 the wheel, so no user builds it (CON-07), and the shipped renderer SHALL stay an unmodified, separate
 file (CON-09). The rebuilt front end's built files SHALL NOT be committed: the repository holds their
-sources, CI builds them into the wheel that each release attaches, and the documented install of the
+sources, CI builds them into the wheel that each release attaches, a release SHALL fail where its
+wheel lacks them, and the documented install of the
 workbench names a release's wheel. An install from the source tree holds the rebuilt workbench only
 where Node has built it, and without its built files `nanopnp gui` SHALL say that the front end is not
-built and name the command that builds it (RUL-P8.3-3). The server's self-test, `nanopnp gui --selftest`, SHALL exercise once each, failing
+built and name the command that builds it, `uv run just web` (RUL-P8.3-3; WP8.03). The server's self-test, `nanopnp gui --selftest`, SHALL exercise once each, failing
 naming the payload: NGSolve and Netgen meshing a square, and a server child serving the shipped
 renderer, compared by its bytes; MDAnalysis and gemmi reading a structure, scikit-image's contour
 extraction and Shapely's polygon checks through GEOS, and Gmsh where its extra is installed; PDB2PQR
@@ -156,10 +157,19 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   workbench SHALL discover the plugins at start and load each in the browser as a plain ES module, and
   its own suites SHALL ship that way; installing a plugin SHALL change no file of the workbench. A plugin
   is handed a panel and one interface, for data, commands, the selection and the theme, and MAY be
-  written with any framework or none. The interface SHALL carry a version, and a plugin that fails to
+  written with any framework or none. The interface SHALL carry a version, which is 0 and stays 0 until
+  v1.0 (§2.7's Versioning NOTE; RUL-7.07-3), and a plugin that fails to
   load, throws when it starts or was written for another version SHALL be refused and named while the
-  others load. From v0.9 the interface is documented for others, in the guide, with a working example
-  plugin that the gate builds apart and loads; it MAY change until v1.0, each break listed with its
+  others load; what a refused plugin registered before it failed SHALL be removed. The page reaches the
+  server by five routes and no other: the plugins' listing, a plugin's files, a named read, a named
+  write, and one stream of events that names what a write changed. A plugin's Python side is its named
+  reads and writes, and it adds no route (WP8.03). The workbench SHALL name each view's panel from the
+  title its kind returns and describe it from the keys its kind states; the guide states a view's
+  accessibility duty, a keyboard path for each action a pointer takes and a name and a role for each
+  control, and no plugin is refused on it (RUL-8.03-2). From v0.9 the interface is documented for
+  others, in the guide, with a working example plugin, written in TypeScript and built with the tools
+  the workbench's own plugins are built with (RUL-8.03-1), that the gate builds apart and loads
+  (VER-101); it MAY change until v1.0, each break listed with its
   migration in `CHANGELOG.md` (§8.2.6 F4; RUL-P8.3-6). Keeping a version of it stable is not built
   before the author asks.
 - **Renderers.** Plotly draws every plot of y against x, vtk.js through WebGL every (r, z) view and every 3D
