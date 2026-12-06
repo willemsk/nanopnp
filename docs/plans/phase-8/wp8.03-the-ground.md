@@ -281,7 +281,7 @@ the door, with a folder of hand-written JavaScript beside it.
   `Registrar.workbench_plugin`, the kind in `Registration`'s docstring and `docs/guide/extensions.md` (D3,
   D4); done when `tests/tier1/test_extensions.py` and `tests/tier1/test_layering.py` pass and `uv run just
   web` passes. **Executor:** main
-- [ ] 3. The server: `src/nanopnp/gui/workbench/`, `rebuilt` through `gui/web/server.py`'s `build_app`,
+- [x] 3. The server: `src/nanopnp/gui/workbench/`, `rebuilt` through `gui/web/server.py`'s `build_app`,
   `serve`, `dev_app` and `main`, `--next` and the refusal without built files in `cli/workbench.py` (D5,
   D7); done when `tests/tier1/test_gui_workbench.py` passes. **Executor:** main
 - [ ] 4. Compaction checkpoint. **Executor:** main
