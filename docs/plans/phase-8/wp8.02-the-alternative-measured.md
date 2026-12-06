@@ -8,6 +8,12 @@ mark; on the T4 no route meets C2's 33 ms line, the drag meeting it on `canvas` 
 47 ms may be a wheel step's floor. The walk: 29 pass, 1 not applicable on each new route; 1.4.5 passes. The
 frozen names fit the host (REV-8.01-1). The renders and the page are published privately (item 9's Outcome).
 Live: D9's round rules WB-57 and K4's route (REV-8.01-2), then `spikes/wp8.02/` leaves the tree.
+
+**Measured cost, at the review (`usage.py --label carry`, taken whole): 1 session, 14 sub-agents, 4.3 agent hours,
+6 touches; claude-fable-5-2 0.09 M out and 6 M cached, claude-opus-5-5 0.41 M out and 61 M cached, claude-sonnet-5-5
+0.00 M out. The estimate was 3.5 to 5.5 agent hours and 4 to 6 touches.** The review
+([report](../../code_reviews/wp8.02.md)) took nine findings: seven fixed (`093fcad4`), two of the hunt's refuted, none
+left to the author, so no REV row. The ship's own cost is in the next measure, taken at the merge.
 Planned 6 December 2026 under `/np-carry`: drafted by Fable 5.2 at high effort,
 grounded at `1e815ec` (`main` after WP8.01's merge, pull request 747), and finished by Opus 5.5 at high, which
 recorded the author's rulings (RUL-8.02-1, RUL-8.02-2). Inherits the Phase 8 plan's entry and marks, WP8.01's kept

@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5 December; WP8.01, the kit's trial, delivered and merged;
-WP8.02, the alternative measured, delivered and waiting for the review and your ruling.**
+WP8.02, the alternative measured, delivered and reviewed, waiting for your ruling.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -39,6 +39,8 @@ by this test. The report says no run here separates the two.
   [the report](../../design/trial/map-report.md)): `canvas` and `vtk` meet every mark in the container; on the T4
   no route meets C2, the drag meeting it on both new routes; the walk passes 29 on each, 1.4.5 among them; the
   frozen names fit the host (REV-8.01-1). The page and the digest are published privately.
-- **Next:** `/np-ship wp 8.02`, the review; then D9's round rules WB-57 and K4's route (REV-8.01-2), and
-  `spikes/wp8.02/` leaves the tree (item 10).
+- **WP8.02 is reviewed** ([the review](../../code_reviews/wp8.02.md)): nine findings, seven fixed, two refuted, none
+  left to the author.
+- **Next:** D9's round rules WB-57 and K4's route (REV-8.01-2), then `spikes/wp8.02/` leaves the tree (item 10);
+  merging WP8.02's pull request is yours, and the repository tags it.
 - **Waiting on the author:** WB-57's ruling at WP8.02's ship; the next `/np-plan amend 8`, after Phase 7's close.
