@@ -29,9 +29,10 @@ Up to three streams are open, one phase each, built one package at a time (§8.4
   RUL-P6.19-3); **the pore coarse per push** (BP1).
 - **The schema and `nanopnp.PUBLIC` may change until v1.0** (F4); **from v1.0 the case file and the run record are
   converted** (BC20).
-- **The rebuilt front end is the project's own thin platform, of plugins loaded at run time, tried on seventeen
-  marks before the rebuild, which follows Phase 7's close** (BC13; RUL-P8.1-2; RUL-P8.2-10, RUL-P8.2-13); **the
-  workbench's layout is its design document's** (BC16).
+- **The rebuilt front end is the project's own thin platform, of plugins loaded at run time, its maps drawn by
+  vtk.js** (RUL-P8.2-10; RUL-8.02-3); **it is the default from its frame, built into a release's package, its
+  plugin interface documented** (RUL-P8.3-1, RUL-P8.3-3, RUL-P8.3-6); **the workbench's layout is its design
+  document's** (BC16).
 - **The phases are kernel, library, workbench with the composer's tool, mutator, sketcher, analyte forces,
   validation** (BC1, BC6, BC7; BA1, BA5). **One comparison with the paper at Phase 7's close gates nothing** (BC8). **The results file is Phase 8's** (RUL-P7.1-1). **N1 says what
   the project ships and validates** (RUL-P7.1-4).
@@ -41,8 +42,8 @@ Up to three streams are open, one phase each, built one package at a time (§8.4
 
 ## Somebody else's
 
-- **The paper's figure data**, by Phase 7's close (D6; BC8); **verdicts at each design round and on the kit's
-  trial, and a Google login for Colab** (AJ8; BC13; RUL-P8.1-5); **whether shapes replace the sketcher**, at
+- **The paper's figure data**, by Phase 7's close (D6; BC8); **verdicts at each design round and on each moved
+  suite's comparison** (AJ8; RUL-P8.3-5); **whether shapes replace the sketcher**, at
   Phase 10's round (BC14).
 - E1's ensemble legs; Read the Docs; `$NANOPNP_REFERENCE_DATA` on the nightly runner; the redraw's GPU run
   (REV-258); rulings on a cycle (H6) or drift (I4).

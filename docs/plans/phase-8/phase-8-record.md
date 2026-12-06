@@ -4,7 +4,7 @@ The amended text of [the Phase 8 plan](phase-8-the-workbench-rebuilt.md), quoted
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 5 December 2026 (RUL-P8.2-1 to RUL-P8.2-14); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 6 December 2026 (RUL-P8.3-1 to RUL-P8.3-7); it states nothing that holds now.**
 
 ---
 
@@ -113,3 +113,169 @@ P1's passing clause read "Moved between two slots, its scene is built once". Its
 Its predictions for K1, K3 and K7 read "Faults in the kit's tree and splitter, fixed through its options", "The
 canvas actions need paths the trial writes" and "50 to 100 ms; the spike's front end took 26 ms"; P1's read
 "Unknown".
+
+## Amended 6 December 2026 (RUL-P8.3-1 to RUL-P8.3-7)
+
+After the trial's two packages, the author's ruling on its misses (RUL-8.02-3) and Phase 7's close, the author
+ruled how the rebuild runs ([the record](../../../specification/history/phase-8.3-the-rebuild-planned.md)), and
+the plan's provisional list became WP8.03 to WP8.19. The plan as amended on 5 December planned the trial alone.
+Its title read:
+
+> # Phase 8 (The workbench rebuilt): the kit the author ruled, tried on its hardest view before anything is built on it
+
+Its status read:
+
+> **Status: in progress. Delivered: WP8.01, WP8.02. Amended on 5 December 2026 for the author's ruling on the kit.
+> WP8.01, the kit's trial, was planned in full; WP8.02, which C2's and K4's misses call for, was planned on 6 December
+> (RUL-8.02-1, RUL-8.02-2); the rest provisional, for a later `/np-plan amend 8`. Written
+> by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
+> Release: v0.9 (`v0.9.0`).**
+
+Its In brief read:
+
+> **What changes.** You chose a new foundation for the rebuilt workbench: a thin platform of our own, in which
+> every view is a plugin that an installed workbench loads without being rebuilt. Phase 8 starts by trying it on
+> the hardest screen the design asks for: a tree of results, a properties pane, and views that split and hold
+> tabs, with a map of a hundred thousand cells, a line along a cut, the molecule viewer moved between panes and an
+> outline's point dragged. Seventeen pass marks are fixed before any run: accessibility, the keyboard alone, a
+> state for each browser tab, plugins added and refused safely, speed, exact values and the look. You see the
+> result before anything else is planned. The screen is thrown away; the scripts, the report and the
+> written plugin interface stay. Today's workbench keeps shipping, and Phase 7 goes on beside it.
+>
+> **Cost.** One session, 5 to 10 agent hours and 6 to 9 times you act; a few Colab compute units a run.
+>
+> **What could go wrong.** The dock or the plugin loader could miss a mark; then its alternative is measured and you choose.
+> The chart library could be slow on a large map; then the map is drawn another way and you choose. The
+> graphics-card run could fail; the software number then decides. No person tries it with a screen reader.
+>
+> **Your call.** Will you log the Colab tool in to your Google account when the trial's plan says how?
+> *Recommendation:* yes; it replaces a run on your own machine. At the trial's pull request: does the kit limit
+> the design? *Recommendation:* judge on its pictures.
+
+Its question read:
+
+> This plan answers one question: **does the kit the author ruled carry the workbench's hardest view, accessibly
+> and at a production size, before about fifteen packages are built on it?** The spikes showed it on a small
+> screen with made-up data: no molecule viewer, no dragged outline, no map of 100,000 triangles, no graphics card.
+> The gate is §8.1's. Phase 8 runs beside Phase 7, with the trial alone (RUL-P8.1-2).
+
+Its *True of the codebase today* and the two paragraphs after it read:
+
+> True of the codebase today:
+>
+> - **Every browser tab shares one state**: `gui/web/server.py` `build_app` makes one `Shell` for the server.
+> - **The view region is four fixed hosts**, `gui/web/frame.py` `Views`; none splits or holds tabs.
+> - **Changes travel by polling**, on timers of 1 s (`tools.py`) and 0.5 s (`frame.py` `watch_queue`).
+> - **Plotly draws nothing**: `analysis.py` `field_map` rasters a field on 250,000 cells through
+>   `post.fields.field_grid`; a canvas, uPlot and `webgui` draw the rest.
+> - **No audit exists**: `.claude/scripts/gui/shoot.cjs` measures contrast and target size; three tests press keys.
+> - **No front end is built**: no `package.json`, no Node step in the gate or CI; today's shell is about 18,400
+>   lines of Python on NiceGUI 4.1.0, with 1,700 of JavaScript by hand.
+>
+> Risks: none is retired. The kit adds RSK-20, Lumino's three or four maintainers (RUL-P8.2-10).
+>
+> Excluded, to the later `/np-plan amend 8` (RUL-P8.1-1, RUL-P8.1-2): every provisional package below. Not built before the author asks (RUL-P8.2-5 to
+> RUL-P8.2-7): the interface published to third parties, a remote or shared server, views in notebooks, a desktop
+> application, 3D views.
+
+Its *Design decisions* read:
+
+> | Decision | Choice | Why |
+> |---|---|---|
+> | When | Now, a second stream; nothing shipped before Phase 7 closes | RUL-P8.1-2 |
+> | The kit | The project's own thin platform: a React shell, React Aria's controls, Lumino's dock and commands, a loader of its own | A solid upstream first (RUL-P8.2-2, RUL-P8.2-3, RUL-P8.2-10) |
+> | Plugins | Every view a plugin loaded at run time, written with any tools | RUL-P8.2-4, RUL-P8.2-5 |
+> | The hardest view | The results workspace, with three probes | RUL-P8.1-3; RUL-P8.2-13 |
+> | The trial's code | Thrown away, built from the second spike's; scripts, report and interface kept | RUL-P8.1-4; RUL-P8.2-11 |
+> | Smoothness | Software gates; a Colab T4 too where the run proves the card | RUL-P8.1-5 |
+> | The audit | axe-core, a keyboard script, a walk of the criteria, the dock's structure; no person's pass | RUL-P8.1-6; RUL-P8.2-14 |
+> | A repair; a miss | A library's own options, else a patch sent upstream; each part its own alternative | RUL-P8.2-9; RUL-P8.2-12 |
+
+Its *Work packages* read, the delivered entries with what was live then and the rest by scope alone:
+
+> WP8.01 is carried (`/np-carry wp 8.01`), takes the next alpha of the open series (§8.4.1) and needs nothing
+> unmerged from Phase 7's stream.
+>
+> ### WP8.01 — delivered
+>
+> | Package | Live |
+> |---|---|
+> | [WP8.01](wp8.01-the-kits-trial.md), the kit's trial (QR-16; BC13; REV-284, REV-287; RUL-P8.1-3 to RUL-P8.1-6; RUL-P8.2-9 to RUL-P8.2-13; RUL-8.01-1, RUL-8.01-2), 5 December 2026 | [The report](../../design/trial/report.md): fifteen marks pass, K8 on the author's verdict ([the record](../../design/reviews/2026-12-05-trial.md)); C2 misses on the zoom (RUL-P8.2-12: WP8.02 and WB-57); K4 misses on `mesh3d` alone, as the author ruled, its fix with WP8.02 (REV-8.01-2). REV-284 and REV-287 fixed. The measures stay in `.claude/scripts/gui/`; [the plugin interface](../../design/trial/plugin-interface.md) as built; the trial's screen left the tree, its last commit `2da6e04d`. The verdict's change note is REV-273's points 5 and 6, for the tree's design round. A frozen page for the author is named within the artifact host's limits (REV-8.01-1) |
+>
+> ### WP8.02 — delivered
+>
+> | Package | Live |
+> |---|---|
+> | [WP8.02](wp8.02-the-alternative-measured.md), the alternative measured (QR-16; RUL-P8.2-12; RUL-8.02-1, RUL-8.02-2; REV-8.01-1, REV-8.01-2), 6 December 2026 | [The report](../../design/trial/map-report.md): the map drawn by `canvas`, a canvas of the project's own, and `vtk`, vtk.js, beside Plotly's three. In the container both new routes meet every mark; on the T4 no route meets C2's 33 ms line, the drag meeting it on `canvas` and `vtk` alone, and the zoom's 47 ms may be a wheel step's floor. The walk: 29 pass, 1 not applicable on each new route. The frozen names fit the host (REV-8.01-1). Item 10 runs at the ship: the author rules WB-57 and K4's route (REV-8.01-2), then `spikes/wp8.02/` leaves the tree |
+>
+> ### Provisional, for `/np-plan amend 8`
+>
+> Each waits on the author's verdict and on Phase 7's close; the amendment numbers, orders and estimates them and
+> registers their criteria.
+>
+> - **The workbench's foundations**: the shell, the loader and the versioned interface a plugin is handed; the
+>   dock and the commands; a state and a link bus per browser tab; the server's interface to the page over the
+>   view-models (VER-60); the front end's build in the gate and CI, shipped prebuilt (CON-07); one form; the style.
+> - **Each suite moved into a plugin**, and today's shell removed with its browser tests.
+> - **The tree of results**, with the results file, after its design round. **The structure's layers.**
+> - **The performance package. The polish pass. The guided route**, with the full guide. **The composer's tool.**
+>
+> ### The close (provisional; last)
+>
+> It resolves or carries each open decision, runs the end-of-phase numbers again, writes the report and sets the
+> release; its pull request is a draft until three platforms pass (RUL-P7.1-5). `/np-ship phase 8` ships it.
+
+Its *Open decisions* read:
+
+> | # | Decision | Owner and status |
+> |---|---|---|
+> | 1 | The plan's reach and time; the view; the trial's code; the audit; the sequence | **Settled by the author, 4 and 5 December 2026** (RUL-P8.1-1 to RUL-P8.1-6, RUL-P8.1-9; RUL-P8.2-11, RUL-P8.2-14) |
+> | 2 | The kit, and what it must carry | **Settled, 4 December 2026**: the thin platform, of plugins loaded at run time (RUL-P8.2-1 to RUL-P8.2-10) |
+> | 3 | The marks; a miss | **Settled, 5 December 2026** (RUL-P8.2-12, RUL-P8.2-13) |
+> | 4 | Each mark's protocol; the fixture; each package's vetting and pin | **Settled, 5 December 2026**, by [WP8.01's plan](wp8.01-the-kits-trial.md) |
+> | 5 | Whether a session can log in to Colab as the author, and the card is used | WP8.01, by trying; a failure is carried with REV-258 |
+> | 6 | The dock, the loader's host or the chart library, on that part's miss | The author, on WP8.01's report and WP8.02's |
+> | 7 | Every later package, its estimate and criteria; the plugin interface's status at v0.9; whether today's shell leaves suite by suite or at once; where the built front end is kept | The later `/np-plan amend 8`, after the verdict and Phase 7's close |
+> | 8 | REV-273's four points | The author, at the tree's design round (AX2) |
+
+Its *What the author supplies* read:
+
+> | Item | Needed by | If it does not arrive |
+> |---|---|---|
+> | A Google login file for the Colab tool, stored as the sessions' secret `NANOPNP_COLAB_ADC` (RUL-8.01-1) | WP8.01's measures | The software mark gates alone; the card's measure is carried (REV-258) |
+> | The verdict on the trial's renders and its page to try (RUL-8.01-2) | WP8.01's pull request | The package waits (BC13) |
+> | The ruling on a miss | After WP8.02 | The rebuild is not planned |
+> | Merges; verdicts at each design round (AJ8) | Each package | It waits |
+
+Its *Verification* opened, before the table of the pass marks, which moved unchanged, with its *On a miss*, to
+[the trial's marks](../../design/trial/marks.md):
+
+> WP8.01 and WP8.02 ship nothing and add no test, `VER-`, `VAL-` or Tier 3 leg (N1): the kept scripts measure the
+> marks, and the gate passes unchanged.
+
+Its completion criteria read:
+
+> **The phase is complete when** (§8.1's gate):
+>
+> 1. **Each of the seventeen marks is reported**, with its number, machine and renderer (WP8.01).
+> 2. **On a miss, the alternative is measured the same way and the author has ruled** (WP8.02).
+> 3. **The author has seen the result before a rebuild package is planned** (BC13), and Phase 7 has closed.
+> 4. **The trial's view has left the tree**; its scripts, report and written interface stay (RUL-P8.2-11).
+> 5. **The rebuild's criteria**, §8.1's remaining clauses, are registered by the amendment, each with its test,
+>    tolerance and fallback.
+> 6. **Tiers 1 and 2 pass on Linux, macOS and Windows** on the close's own run (AY4).
+
+Its *End-of-phase report* read:
+
+> The close fills it from the trial's report, each number run again on its own tree by the kept scripts:
+>
+> - the seventeen marks, each with its number, machine and renderer string, and WP8.02's if it ran;
+> - the criteria's table: passes, fails and not applicable, and each repair, by option or by patch;
+> - the drawing route chosen for a field map, with each route's first draw and frame times;
+> - whether the Colab route worked, its compute units a run, and the card's numbers;
+> - the versions measured: React, React Aria Components, Lumino, plotly.js, Mol*, vtk.js, Chromium;
+> - the trial's hand-written lines, the host's, each plugin's and the server's, and each built size;
+> - the author's verdict on the trial, and a ruling on a miss;
+> - what the amendment adds: each rebuild criterion's number;
+> - the platform legs' tests and times;
+> - the phase's cost, from the pull requests' **Measured** lines, against the estimate.

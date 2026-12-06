@@ -53,8 +53,9 @@ the round's input as it stood: the content §8.2.51 BA4 kept, less what the kern
 
 **Planned on 4 December 2026 as far as the kit's trial, and amended on 5 December for the author's ruling on the
 kit, the project's own thin platform** ([the plan](../phase-8/phase-8-the-workbench-rebuilt.md); RUL-P8.1-1 to
-RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14): WP8.01 in full, beside Phase 7 in flight, and every other package provisional for
-`/np-plan amend 8`, after the author's verdict on the trial and Phase 7's close. The table below is the round's
+RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14): WP8.01 in full, beside Phase 7 in flight. **Amended on 6 December 2026, after
+the trial's two packages and Phase 7's close, to plan the rebuild as WP8.03 to WP8.19** (RUL-P8.3-1 to RUL-P8.3-7),
+with the polish pass's items fixed as each suite moves. The table below is the round's
 input as it stood: confirmed in full (BA2), a phase later (BC7), with the composer's tool (BC6).
 
 | Package | Its items |
@@ -103,7 +104,7 @@ fixed: from v1.0 the case file and the run record are converted (BC20).
 | The paper's figure data (D6) | Phase 7's close, for the recorded comparison | The table holds the values the paper states in its text, and no curve |
 | The boundary conditions of unequal reservoirs | The plan of Phase 7's reservoirs package | The package waits; §4 is not amended on a guess |
 | A Google login for the Colab tool, by the route WP8.01's plan settles (RUL-P8.1-5) | WP8.01, the kit's trial | The software mark gates alone and the card's measure is carried |
-| A session on a machine with a GPU, unless WP8.01's Colab route works | Phase 8's performance package | The headless numbers stand and the measure is carried |
+| The stored Google login, still valid: WP8.01's Colab route works | WP8.15, Phase 8's performance package | The headless numbers stand and the measure is carried |
 | Verdicts at each design round (AJ8), and on the kit's trial | Phase 8 and each tool phase | The package waits |
 | The customised PDB2PQR (REV-183) | `/np-plan phase 9` | That round moves FR-43's package to after version 1 (BA9) |
 | The PlyAB model files (OPN-03) | `/np-plan phase 11` | The forces rest on Tiers 1 and 2; VAL-12 to VAL-14 stay unmet |
@@ -128,8 +129,8 @@ fixed: from v1.0 the case file and the run record are converted (BC20).
 | The pass marks of the continuation trial | The plan of WP7.15, the continuation trial, before any run (BC24; RUL-P7.1-3) |
 | The pass marks of the kit's trial | Settled by the author, 4 and 5 December 2026 (RUL-P8.1-3, RUL-P8.1-5, RUL-P8.1-6; RUL-P8.2-13) |
 | The kit | Settled by the author, 4 December 2026: the project's own thin platform (RUL-P8.2-10) |
-| The dock, the loader's host or the chart library, on that part's miss | The author, after WP8.02 measures the alternative (BC13; RUL-P8.2-12) |
-| Phase 8's packages after the trial, their numbers, grouping and estimate | `/np-plan amend 8` (RUL-P8.1-1) |
+| The dock, the loader's host or the chart library, on that part's miss | Settled by the author, 6 December 2026: vtk.js for the (r, z) views (RUL-8.02-3) |
+| Phase 8's packages after the trial, their numbers, grouping and estimate | Settled by the author, 6 December 2026 (RUL-P8.3-4) |
 | Whether parametric shapes come before the sketcher or in its place | The author, at `/np-plan phase 10` (BC14) |
 | Whether VAL-12 to VAL-14 are Phase 11's, if the PlyAB files arrive (§7.5) | `/np-plan phase 11` (review 079, finding 6) |
 | Each tool phase's and the analyte phase's gate, estimate and dependencies | Its round |
