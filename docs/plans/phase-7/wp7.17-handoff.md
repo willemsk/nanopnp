@@ -1,30 +1,31 @@
 # WP7.17 hand-off
 
-**Step.** Ship (`/np-ship phase 7`, Sonnet 5.5 at medium): the review is recorded; `phase.md` step 3's remainder
-and step 4 are left. PR [757](https://github.com/willemsk/nanopnp/pull/757), a draft.
+**Step.** Ship (`/np-ship phase 7`, Sonnet 5.5 at medium): `phase.md` step 3's confirmations are written and
+committed; the platforms' dispatch, the numbers' rerun and step 4 are left. PR
+[757](https://github.com/willemsk/nanopnp/pull/757), a draft (its Verification already records the review).
 
 **Done.**
 
-- `9cf37f49` test: drop tests outside the test scope; `7578e18b` fix: close the review gaps in the comparison with
-  the paper and the range check; `1dea3872` docs: code review wp7.17 (reviewer's, pushed; reviewed base `30f05203`,
-  head `f7a30a2e`, which matches the PR's Verification plus the land's own commits).
-- `docs: WP7.17 review recorded`: the plan's Outcome (cost whole: 4.8 agent hours, 11 touches, 13 sub-agents),
-  `phase-7/current.md`'s Next. Report: `docs/code_reviews/wp7.17.md`; 9 of 10 findings fixed.
+- `docs: fold the notes into the 0.8.0 release` (the commit after `b381bc7b`): `fold_notes.py 0.8.0` (CHANGELOG's
+  `[0.8.0]`, notes deleted, indexes, `mkdocs.yml`), `CITATION.cff` 0.8.0 at 2026-12-06, `docs/plans/current.md` (phases
+  1 to 7 closed), `phase-7/current.md` and the phase plan closed, REV-7.17-1 `accepted` for Phase 12 and REV-7.17-2
+  `deferred` to the next package that touches stage 3 (the author's answers), the phase report's row 12 updated.
+- Confirmed: the phase's other packages are merged; the open decisions 1 to 15 are settled; `docs/user-testing/findings.md`
+  is `closed`; no review item of the phase is `open` (REV-8.01-1 and REV-p752-1 are other streams'); the branch is up to
+  date with `origin/main` (`30f05203`).
 
 **Measured.** None new.
 
-**Decided.** Finding 10 (the report's numbers ran on `3b8ca49a`, not the landed tree; the land adds `main`'s keying
-change and no solver code) is no row: its check is this ship's run on the head. The drift walk, ledger and VER-91
-of the report are rerun there (`phase.md` step 3, "numbers run again on this tree"), and any move beyond the
-report's goes in its tables. The author's view of the comparison ("~1% difference is excellent") is in the report.
+**Decided.** The nine files of the drift walk were taken as the eight tier-2 files that call the stability golden plus
+`test_protonation_2wcd.py` (the plan's D10 names them only by count). The ledger is not rerun: the head adds `main`'s
+cache-keying change and no solver code; the drift, VER-91 and the whole solve are the check (review finding 10).
 
-**Open.** REV-7.17-1 (the histidine, recommendation: Phase 12's VAL-16 reads the trajectory's bonds) and REV-7.17-2
-(two speed-up costs over their limit on 24 cores, recommendation: wait for the next package that touches stage 3),
-both `open`, for one `ASK` (RUL-P7.1-8).
+**Open.** None.
 
-**Next.** Edit the PR's Verification (the review: report path, 9 fixed and 1 left, base `30f05203`, head
-`f7a30a2e`, commits above) and its Deliberately not done. Then `phase.md` step 3's remainder: REV-7.17-1 and -2 as
-one `ASK`; `uv run .github/scripts/fold_notes.py 0.8.0`, `CITATION.cff`, `docs/plans/current.md` and
-`phase-7/current.md` closed, the package's and the phase plan's Status; the three platforms' `ci.yml` dispatch; QR-07's
-whole solve as a `RUN` (and the drift, ledger and VER-91 rerun, by node id, on the head). Delete this note in the
-last commit before the PR is marked ready.
+**Next.** After the land: (1) read the `RUN`'s logs (`<git dir>/speedup/whole.log`, `speed-up.json`, `drift.log`): put the
+`whole` entry into `docs/project/speed-up.json`, its seconds and peak beside QR-07's 2,000 s and 9.6 GiB in the phase
+plan's *End-of-phase report* (recorded, not gated), and any drift beyond the report's 3.4e-14 or a VER-91 failure in its
+tables; (2) dispatch `ci.yml` on the branch with no inputs (`mcp__github__actions_run_trigger`, `run_workflow`) at the
+pushed head, confirm its head SHA and `WAIT` on the three platforms; fix a red leg at its cause (`WORKER`); (3) delete this
+note in the last commit, update the PR's In brief and Deliberately not done (the platforms, whole solve and fold done;
+the two items placed), then `wp.md` §4 to §6 and mark ready only when every leg is `success` on the head.
