@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.13, WP7.14, WP7.15, WP7.16, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3), and WP7.16's at its plan on 5 December 2026 (RUL-7.16-1 to RUL-7.16-3) and at its build that day (RUL-7.16-4, RUL-7.16-5). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.13, WP7.14, WP7.15, WP7.16, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3), and WP7.16's at its plan on 5 December 2026 (RUL-7.16-1 to RUL-7.16-3) and at its build that day (RUL-7.16-4, RUL-7.16-5), and WP7.17's at its plan that day and the next (RUL-7.17-1 to RUL-7.17-5). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -188,10 +188,14 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.16](wp7.16-the-speed-up.md), the speed-up (QR-07; NUM-21; RUL-7.16-1 to RUL-7.16-5; REV-60, REV-156, REV-171, REV-281, REV-282), 5 December 2026 | A solve builds its equations on every core unless a count is pinned, the BLAS held to one thread inside the task manager (QR-07's NOTE on threads), and UMFPACK keeps its factorisation between Newton steps. QR-07 reads 2,000 s and 9.6 GiB on the development container; the close runs `python -m nanopnp.validation.speedup whole` again and records it, not gated. PARDISO is measured and stays an option a user registers (NUM-21's NOTE). REV-7.16-1, `reduce_map` over its limit, is the close's to place. No stored key or pin moved |
 
-### WP7.17 — The close (BC8; RUL-P7.1-5, RUL-P7.1-7)
+### WP7.17 — The close (BC8; RUL-P7.1-5, RUL-P7.1-7; RUL-7.17-1 to RUL-7.17-5)
 
-Each open decision resolved or carried; the report's numbers run again on its tree; the five frozen ClyA cases and
-27 solves at 0.05, 0.5 and 3 M beside the published values, in bands; the notes folded, `CHANGELOG.md` and
+[Planned](wp7.17-the-close.md). Each open decision resolved or carried; the report's numbers run again on its
+tree; 27 solves of ClyA-AS at 0.05, 0.5 and 3 M, the five frozen points among them, on the paper's outline with the
+paper's 50 charge frames (RUL-7.17-1, RUL-7.17-2), beside the published values and the measured currents
+(RUL-7.17-3), in bands, and the five frozen points once more on the program's own outline, the frames relabelled to
+the trajectory's chains (RUL-7.17-5); REV-7.12-1 and
+REV-7.18-3 fixed and the phase's five other open items placed (RUL-7.17-4); the notes folded, `CHANGELOG.md` and
 `CITATION.cff`; its pull request a draft until the three platforms pass. `/np-ship phase 7`; its merge takes
 `v0.8.0`.
 
@@ -241,6 +245,7 @@ uv run just docs
 | WP7.14 | 1 | VER-88 (e), each message's counted rules on a synthetic package and on `src/nanopnp` (RUL-7.14-3); VER-62 |
 | WP7.16 | none new | Reviewed; each cost against RUL-7.16-1's limits; VER-62's and VER-80's fourteen walks after the last fix; QR-07's whole solve (RUL-7.16-2) |
 | WP7.15 | 2 | The trial's corners (RUL-7.15-1); VER-62's five ladder walks and VER-80's two stabilisation guards within 10⁻⁶ on a full pass (RUL-7.15-2) |
+| WP7.17 | 1, 2 | The comparison's readers, bands and record in the paper's units and our sign (BC8); VER-99, a manufactured solution's sources refusing a fit outside its range; VER-93 (c) without its schema cases. The comparison is recorded, not gated |
 
 The push gate walks two of VER-62's seven; the other five and VER-80's seven carry `nightly` (BA14). WP7.01, WP7.09
 and WP7.15, on its first mark's pass, run all of them with `--nightly` before they merge; the nightly run reads them

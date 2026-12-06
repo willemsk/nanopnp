@@ -311,3 +311,31 @@ the whole solve beside UMFPACK and REV-281 is resolved there, no longer at the c
 > (RUL-7.16-1): the assembly, the symbolic reuse, compiled forms and a threaded assembly, on every core unless a count
 > is set (RUL-7.16-3); the whole solve at 10⁶ unknowns, whose seconds and peak with a margin are QR-07's on the
 > development container (RUL-7.16-2). PARDISO is not timed: its install was not allowed.
+
+## Amended 5 December 2026 (RUL-7.17-1 to RUL-7.17-4)
+
+At WP7.17's plan the author ruled the comparison's pore and charge, added the measured currents beside the
+published values, and had two of the phase's seven open review items fixed in the close
+([the record](../../../specification/history/wp7.17-the-close.md)). The WP7.17 entry read:
+
+> ### WP7.17 — The close (BC8; RUL-P7.1-5, RUL-P7.1-7)
+>
+> Each open decision resolved or carried; the report's numbers run again on its tree; the five frozen ClyA cases and
+> 27 solves at 0.05, 0.5 and 3 M beside the published values, in bands; the notes folded, `CHANGELOG.md` and
+> `CITATION.cff`; its pull request a draft until the three platforms pass. `/np-ship phase 7`; its merge takes
+> `v0.8.0`.
+
+## Amended 6 December 2026 (RUL-7.17-5)
+
+At WP7.17's plan the author had the paper's charge files relabelled to the trajectory's chains where the program's
+own outline reads them ([the record](../../../specification/history/wp7.17-the-close.md)). The WP7.17 entry read:
+
+> ### WP7.17 — The close (BC8; RUL-P7.1-5, RUL-P7.1-7; RUL-7.17-1 to RUL-7.17-4)
+>
+> [Drafted](wp7.17-the-close.md). Each open decision resolved or carried; the report's numbers run again on its tree;
+> 27 solves of ClyA-AS at 0.05, 0.5 and 3 M, the five frozen points among them, on the paper's outline with the
+> paper's 50 charge frames (RUL-7.17-1, RUL-7.17-2), beside the published values and the measured currents
+> (RUL-7.17-3), in bands, and the five frozen points once more on the program's own outline; REV-7.12-1 and
+> REV-7.18-3 fixed and the phase's five other open items placed (RUL-7.17-4); the notes folded, `CHANGELOG.md` and
+> `CITATION.cff`; its pull request a draft until the three platforms pass. `/np-ship phase 7`; its merge takes
+> `v0.8.0`.
