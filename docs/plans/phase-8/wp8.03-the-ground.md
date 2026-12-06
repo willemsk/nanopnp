@@ -272,7 +272,7 @@ the door, with a folder of hand-written JavaScript beside it.
 
 ### Work items
 
-- [ ] 1. The build: `web/package.json`, its lock, `tsconfig.json`, `build.mjs`, `index.html`, a stub
+- [x] 1. The build: `web/package.json`, its lock, `tsconfig.json`, `build.mjs`, `index.html`, a stub
   `web/src/main.ts`, `web/licences/`, `.gitignore`, `pyproject.toml`'s `artifacts`, `justfile`'s `web`,
   `gate.sh`, `ci.yml`, `release.yml`, the rows of `src/nanopnp/THIRD-PARTY-LICENSES.md`, and Node in
   `CONTRIBUTING.md` (D1, D2); done when `uv run just web` passes, `uv build --wheel --out-dir <tmp>` holds
