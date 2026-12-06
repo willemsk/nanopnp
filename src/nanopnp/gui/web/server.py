@@ -18,7 +18,7 @@ import tempfile
 import threading
 import time
 import webbrowser
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager
 from http import cookies
 from pathlib import Path
@@ -43,6 +43,8 @@ from nanopnp.gui.web.states import (
     boot_project,
     cap_store,
 )
+from nanopnp.gui.workbench import app as rebuilt_app
+from nanopnp.gui.workbench.events import Events
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -111,6 +113,8 @@ class Guard:
         self.token = token
         self.cookie = f"{COOKIE}_{hashlib.sha256(token.encode()).hexdigest()[:12]}"
         self.hosts: frozenset[str] = frozenset()
+        self.stopping: list[Callable[[], None]] = []
+        """Called as the server begins to stop, before it waits on the open responses."""
 
     def _is_token(self, candidate: str) -> bool:
         # Bytes, because compare_digest refuses a str outside ASCII, and a request may send any.
@@ -164,18 +168,20 @@ class Guard:
         await self.app(scope, receive, with_cookie)
 
 
-def build_app(token: str, bench: Workbench) -> Guard:
+def build_app(token: str, bench: Workbench, *, rebuilt: bool = False) -> Guard:
     """Return the FastAPI app, with the screens of ``bench`` installed, behind its guard.
 
-    The guard learns its allowed Host values once the port is bound, so the caller sets
-    ``guard.hosts`` before serving.
+    With ``rebuilt``, the app serves the rebuilt workbench's page and its plugins' channel in
+    place of the screens. The guard learns its allowed Host values once the port is bound, so
+    the caller sets ``guard.hosts`` before serving.
     """
-    shell = Shell(bench)
+    shell = None if rebuilt else Shell(bench)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
-        shell.queue.stop()
+        if shell is not None:
+            shell.queue.stop()
         _stop_children()
 
     app = FastAPI(title="nanopnp workbench", lifespan=lifespan)
@@ -185,8 +191,14 @@ def build_app(token: str, bench: Workbench) -> Guard:
         """Say that the server is up, and which version of nanopnp runs it."""
         return {"status": "ok", "version": __version__}
 
-    install(app, shell, token)
-    return Guard(app, token)
+    if shell is not None:
+        install(app, shell, token)
+        return Guard(app, token)
+    events = Events()
+    rebuilt_app.install(app, bench.project, events)
+    guard = Guard(app, token)
+    guard.stopping.append(events.close)
+    return guard
 
 
 # A uvicorn server that announces the address it bound, once, on standard output.
@@ -212,6 +224,12 @@ class _Server(uvicorn.Server):
         if self._browser:
             webbrowser.open(url)
 
+    # An open event stream would hold the shutdown, which waits on every response, for good.
+    async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
+        for stop in self._guard.stopping:
+            stop()
+        await super().shutdown(sockets)
+
 
 ANNOUNCE_WAIT_S = 60.0
 """How long ``--dev`` waits for its address to accept a connection before it prints nothing."""
@@ -228,6 +246,7 @@ _DEV_ENVIRONMENT = (
     "NANOPNP_GUI_STATE",
     "NANOPNP_GUI_PROJECT",
     "NANOPNP_GUI_WALK",
+    "NANOPNP_GUI_NEXT",
 )
 
 
@@ -294,9 +313,12 @@ def dev_app() -> Guard:
     The supervisor passes the launch token, the folder that keeps the store between reloads, and
     the case or state in environment variables.
     """
-    token, work, case, state, project, walk = (os.environ.get(name) for name in _DEV_ENVIRONMENT)
+    token, work, case, state, project, walk, rebuilt = (
+        os.environ.get(name) for name in _DEV_ENVIRONMENT
+    )
     assert token is not None and work is not None
-    guard = build_app(token, _boot(case, state, Path(work), project, walk=bool(walk)))
+    bench = _boot(case, state, Path(work), project, walk=bool(walk))
+    guard = build_app(token, bench, rebuilt=bool(rebuilt))
     threading.Thread(target=_watch_supervisor, args=(Path(work) / _DEV_STOP,), daemon=True).start()
     port = int(os.environ["NANOPNP_GUI_PORT"])
     guard.hosts = frozenset({f"{HOST}:{port}", f"localhost:{port}"})
@@ -329,6 +351,7 @@ def _serve_dev(
     *,
     browser: bool,
     as_json: bool,
+    rebuilt: bool = False,
 ) -> None:
     if port == 0:  # a reloading server keeps one address, so it is chosen before the first worker
         with socket.socket() as probe:
@@ -364,19 +387,25 @@ def _serve_dev(
         os.dup2(null, stdin)
         os.close(null)
         threading.Thread(target=_watch_input, args=(None, watched), daemon=True).start()
+    # The rebuilt page is served from its built files as they are, so a rebuild needs a reload of
+    # the page alone; its event streams end at the worker's stop, which no hook of a reloading
+    # worker reaches, after a grace.
+    sources = Path(rebuilt_app.__file__).parent if rebuilt else Path(__file__).parent
     uvicorn.run(
         "nanopnp.gui.web.server:dev_app",
         factory=True,
         host=HOST,
         port=port,
         reload=True,
-        reload_dirs=[str(Path(__file__).parent)],
-        reload_includes=["*.py", "*.css", "*.js"],
+        reload_dirs=[str(sources)],
+        reload_includes=["*.py"] if rebuilt else ["*.py", "*.css", "*.js"],
+        reload_excludes=["static/*"] if rebuilt else None,
+        timeout_graceful_shutdown=int(STOP_GRACE_S) if rebuilt else None,
         log_level="warning",
     )
 
 
-def serve(
+def serve(  # noqa: PLR0913
     *,
     case: Path | None = None,
     state: str | None = None,
@@ -386,6 +415,7 @@ def serve(
     no_browser: bool = False,
     dev: bool = False,
     as_json: bool = False,
+    rebuilt: bool = False,
 ) -> int:
     """Serve the workbench on the loopback interface until standard input closes or a signal.
 
@@ -393,8 +423,11 @@ def serve(
     object ``{"ready": url}`` where ``as_json`` is set. A desktop wrapper starts the server with
     ``no_browser`` and port 0, reads that line, loads its address, and closes the standard input
     to stop the server. A ``project`` opens as it is, with nothing walked, unless ``walk`` takes
-    its first study to the charge stage, as a fixture state does.
+    its first study to the charge stage, as a fixture state does. ``rebuilt`` serves the rebuilt
+    workbench, whose built front end it requires.
     """
+    if rebuilt:
+        rebuilt_app.require_built()
     token = secrets.token_urlsafe(32)
     with tempfile.TemporaryDirectory(prefix="nanopnp-gui-") as work:
         if dev:
@@ -403,6 +436,7 @@ def serve(
                 "NANOPNP_GUI_STATE": state or "",
                 "NANOPNP_GUI_PROJECT": str(project or ""),
                 "NANOPNP_GUI_WALK": "1" if walk else "",
+                "NANOPNP_GUI_NEXT": "1" if rebuilt else "",
             }
             _serve_dev(
                 boot_environment,
@@ -411,10 +445,12 @@ def serve(
                 Path(work),
                 browser=not no_browser,
                 as_json=as_json,
+                rebuilt=rebuilt,
             )
             return 0
         opened = None if project is None else str(project)
-        guard = build_app(token, _boot(str(case or ""), state, Path(work), opened, walk=walk))
+        bench = _boot(str(case or ""), state, Path(work), opened, walk=walk)
+        guard = build_app(token, bench, rebuilt=rebuilt)
         config = uvicorn.Config(guard, host=HOST, port=port, log_level="warning")
         server = _Server(config, guard, token, browser=not no_browser, as_json=as_json)
         threading.Thread(target=_watch_input, args=(server,), daemon=True).start()
@@ -436,6 +472,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--no-browser", action="store_true", help="open no browser")
     parser.add_argument("--dev", action="store_true", help="reload on a change to the source")
     parser.add_argument("--json", action="store_true", help="write the ready line as JSON")
+    parser.add_argument(
+        "--next", action="store_true", help="serve the rebuilt workbench, under construction"
+    )
     args = parser.parse_args(argv)
     if args.case is not None and args.state is not None:
         parser.error("give a case file or --state, not both")
@@ -450,6 +489,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         no_browser=args.no_browser,
         dev=args.dev,
         as_json=args.json,
+        rebuilt=args.next,
     )
 
 

@@ -186,6 +186,7 @@ def _gui(args: argparse.Namespace) -> int:
         no_browser=args.no_browser,
         dev=args.dev,
         as_json=bool(getattr(args, "json", False)),
+        rebuilt=args.next,
     )
     return served
 
@@ -380,6 +381,12 @@ def register(subparsers: Subparsers) -> None:
     )
     gui.add_argument(
         "--dev", action="store_true", help="Reload on a change to the screens' source."
+    )
+    gui.add_argument(
+        "--next",
+        action="store_true",
+        help="Open the rebuilt workbench, under construction: a window that lists its plugins. "
+        "It needs the front end built, `uv run just web`, which a release's wheel carries.",
     )
     gui.add_argument(
         "--selftest",

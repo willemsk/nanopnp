@@ -1,0 +1,229 @@
+"""The rebuilt workbench's server side: its page, its plugins' files and the one channel to them."""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import AsyncIterator
+from pathlib import Path
+from typing import TYPE_CHECKING, Literal
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
+
+from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError
+from nanopnp.core.plugins import WORKBENCH_PLUGINS, WorkbenchPlugin, workbench_plugins
+from nanopnp.core.public import __version__
+from nanopnp.gui.workbench.events import Events
+from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.api.project import Project
+
+__all__ = [
+    "INTERFACE",
+    "PACKAGE",
+    "STATIC",
+    "Listing",
+    "PluginEntry",
+    "built",
+    "install",
+    "listing",
+    "register_own",
+    "require_built",
+]
+
+logger = logging.getLogger(__name__)
+
+STATIC = Path(__file__).resolve().parent / "static"
+"""The built front end, which ``uv run just web`` writes and the wheel carries."""
+
+INTERFACE = 0
+"""The plugin interface version the built host serves, ``WorkbenchApi.version``."""
+
+PACKAGE = "nanopnp"
+"""The package the project's own plugins are listed under."""
+
+Kind = Literal["reads", "writes"]
+
+
+class PluginEntry(BaseModel):
+    """One plugin as the page reads it; ``error`` says why its folder or module is missing."""
+
+    name: str
+    package: str
+    version: str
+    base: str
+    api: int
+    module: str
+    styles: list[str]
+    error: str | None
+
+
+class Listing(BaseModel):
+    """The plugins, the project's own first by name, then the installed by package and name."""
+
+    interface: int
+    plugins: list[PluginEntry]
+
+
+def built(static: Path = STATIC) -> bool:
+    """Whether the front end is built: its page is in ``static``."""
+    return (static / "index.html").is_file()
+
+
+def require_built(static: Path = STATIC) -> None:
+    """Refuse a workbench whose front end is not built, naming the command that builds it."""
+    if not built(static):
+        raise MissingFileError(
+            f"The rebuilt workbench's front end is not built: {static / 'index.html'} is missing. "
+            "Build it with `uv run just web`, which needs Node 22.12 or later."
+        )
+
+
+def register_own(static: Path = STATIC) -> None:
+    """Register the project's own plugins, one per folder of ``static/plugins`` with a manifest."""
+    workbench_plugins()
+    folder = static / "plugins"
+    for each in sorted(folder.iterdir()) if folder.is_dir() else ():
+        manifest = each / "plugin.json"
+        if not manifest.is_file():
+            continue
+        found = WORKBENCH_PLUGINS.find(each.name)
+        if found is not None and found.package == PACKAGE:
+            continue
+        if found is not None:
+            raise InvalidValueError(
+                f"The workbench plugin {each.name!r} of {found.package} {found.version} takes the "
+                "name of one of the workbench's own."
+            )
+        described = json.loads(manifest.read_text(encoding="utf-8"))
+        WORKBENCH_PLUGINS.register(
+            each.name,
+            WorkbenchPlugin(
+                name=each.name,
+                package=PACKAGE,
+                version=__version__,
+                folder=each,
+                api=int(described["api"]),
+                module=str(described.get("module", "index.js")),
+                styles=tuple(str(sheet) for sheet in described.get("styles", ())),
+            ),
+        )
+
+
+def _missing(plugin: WorkbenchPlugin) -> str | None:
+    if not plugin.folder.is_dir():
+        return f"its folder {plugin.folder} is missing"
+    if not (plugin.folder / plugin.module).is_file():
+        return f"its module {plugin.module} is missing from {plugin.folder}"
+    return None
+
+
+def listing() -> Listing:
+    """Return every registered plugin as the page reads it."""
+    every = workbench_plugins()
+    own = sorted((each for each in every if each.package == PACKAGE), key=lambda p: p.name)
+    installed = sorted(
+        (each for each in every if each.package != PACKAGE), key=lambda p: (p.package, p.name)
+    )
+    return Listing(
+        interface=INTERFACE,
+        plugins=[
+            PluginEntry(
+                name=each.name,
+                package=each.package,
+                version=each.version,
+                base=f"plugins/{each.name}/",
+                api=each.api,
+                module=each.module,
+                styles=list(each.styles),
+                error=_missing(each),
+            )
+            for each in (*own, *installed)
+        ],
+    )
+
+
+def _refusal(message: str, status: int) -> JSONResponse:
+    return JSONResponse({"refusal": message}, status_code=status)
+
+
+def _call(
+    kind: Kind, plugin: str, name: str, context: Context, parameters: dict[str, object]
+) -> Response:
+    found = WORKBENCH_PLUGINS.find(plugin)
+    handler = None if found is None else getattr(found, kind).get(name)
+    if handler is None:
+        noun = "read" if kind == "reads" else "write"
+        return _refusal(f"The workbench plugin {plugin!r} has no {noun} {name!r}.", 404)
+    try:
+        value = handler(context, **parameters)
+        if isinstance(value, Arrays):
+            return Response(value.encode(), media_type=ARRAYS_MEDIA_TYPE)
+        return JSONResponse({"value": value})
+    except NanopnpError as error:
+        return _refusal(str(error), 422)
+    except Exception as error:
+        logger.exception("The %s %s/%s failed", kind[:-1], plugin, name)
+        return JSONResponse({"error": type(error).__name__}, status_code=500)
+
+
+def install(app: FastAPI, project: Project | None, events: Events, static: Path = STATIC) -> None:
+    """Add the page, the plugins' listing and files, their reads and writes, and the events.
+
+    Every address is relative to the page, so the host reaches each from wherever it is served.
+    The server keeps no tab's state: a page keeps its own.
+    """
+    register_own(static)
+
+    @app.get("/api/plugins")
+    def plugins() -> Listing:
+        """List the plugins the page loads."""
+        return listing()
+
+    @app.get("/plugins/{name}/{path:path}")
+    def plugin_file(name: str, path: str) -> Response:
+        """Serve a file of a plugin's folder; anything outside the folder is not found."""
+        found = WORKBENCH_PLUGINS.find(name)
+        if found is not None:
+            folder = found.folder.resolve()
+            target = (folder / path).resolve()
+            if target.is_relative_to(folder) and target.is_file():
+                return FileResponse(target)
+        return _refusal(f"The workbench plugin {name!r} has no file {path!r}.", 404)
+
+    @app.get("/api/read/{plugin}/{name}")
+    async def read(plugin: str, name: str, request: Request) -> Response:
+        """Call a plugin's read with the query's parameters."""
+        parameters: dict[str, object] = dict(request.query_params)
+        parameters.pop("token", None)
+        return await run_in_threadpool(_call, "reads", plugin, name, Context(project), parameters)
+
+    @app.post("/api/write/{plugin}/{name}")
+    async def write(plugin: str, name: str, request: Request) -> Response:
+        """Call a plugin's write with the body's values, then send the topics it named."""
+        body = await request.body()
+        values = json.loads(body) if body.strip() else {}
+        if not isinstance(values, dict):
+            return _refusal("A write's body is one JSON object of its values.", 422)
+        context = Context(project)
+        answer = await run_in_threadpool(_call, "writes", plugin, name, context, values)
+        if answer.status_code == 200 and context.topics:
+            events.publish(context.topics)
+        return answer
+
+    @app.get("/api/events", response_class=EventSourceResponse)
+    async def changes() -> AsyncIterator[ServerSentEvent]:
+        """Send each write's topics as a ``changed`` event, after a comment once listening."""
+        async for topics in events.stream():
+            if not topics:
+                yield ServerSentEvent(comment="listening")
+                continue
+            yield ServerSentEvent(event="changed", data={"topics": list(topics)})
+
+    app.mount("/", StaticFiles(directory=static, html=True), name="host")
