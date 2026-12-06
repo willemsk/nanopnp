@@ -596,6 +596,7 @@ class _Walk:
     records: list[StageRecord] = field(default_factory=list)
     contributed: list[ContributedDeviation] = field(default_factory=list)
     manifest_records: list[tuple[str, ManifestRecord]] = field(default_factory=list)
+    records_manifest: bool = True
     scratch: Path | None = None
     overwrite_workspace: bool = False
     own: Mapping[str, FunctionStage] = field(default_factory=dict)
@@ -917,7 +918,7 @@ def _manifest(walk: _Walk, *, case_text: str, case_path: Path | None) -> Manifes
     record = walk.document.models_record
     written = walk.document.variables_record
     # Each stage states its own record, read from its own artefact: a manifest that recomputed
-    # what a stage did could report a mode or a start the run did not use (FR-25).
+    # what a stage did could report a mode or a start the run did not use.
     records = merged(walk.manifest_records)
     return build(
         walk.document,
@@ -1167,6 +1168,7 @@ def stage_inputs(
         workspace=None,
         only=False,
         own=with_installed(stages),
+        records_manifest=False,
     )
     try:
         with target.using():
@@ -1318,8 +1320,10 @@ def _build_stage(
     # rather than reading and gating its input a second time.
     own = walk.inputs(name, own=True)
     walk.contributed.extend(_contributed(stage, own))
-    if isinstance(stage, RecordsManifest):
+    if walk.records_manifest and isinstance(stage, RecordsManifest):
         walk.manifest_records.append((name, stage.manifest_record(own)))
+        # Refused at the stage that clashes, not after every later stage has run.
+        merged(walk.manifest_records)
     record = StageRecord(
         stage=name,
         number=walk.describe(name).number,

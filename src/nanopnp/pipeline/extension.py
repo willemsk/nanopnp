@@ -7,7 +7,6 @@ import inspect
 import re
 from collections.abc import Callable, Collection, Mapping
 from types import CodeType
-from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import Canonicalisable, CanonicalisationError, canonical
@@ -21,10 +20,7 @@ from nanopnp.core.stages import (
     walk_order,
 )
 from nanopnp.io.artefact import Artefact, StageInputs
-from nanopnp.io.manifest import STAGE_GROUPS
-
-if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.io.manifest import ManifestRecord
+from nanopnp.io.manifest import STAGE_GROUPS, ManifestRecord
 
 __all__ = ["INSTALLED_STAGES", "FunctionStage", "code_digest", "function_stage", "walked"]
 
@@ -85,6 +81,11 @@ class FunctionStage:
     manifest_group
         The manifest group the artefact's summary is filed in, under ``stages`` and the stage's
         name; ``None`` files it nowhere.
+
+    Raises
+    ------
+    InvalidValueError
+        If ``manifest_group`` names no group a stage of one's own files in.
     """
 
     def __init__(
@@ -97,6 +98,12 @@ class FunctionStage:
     ) -> None:
         self.function = function
         self.name = name if name is not None else function.__name__
+        if manifest_group is not None and manifest_group not in STAGE_GROUPS:
+            raise InvalidValueError(
+                f"The stage {self.name!r} names the manifest group {manifest_group!r}. A stage of "
+                f"one's own files its summary in one of {', '.join(STAGE_GROUPS)}. Name one of "
+                "these, or none."
+            )
         self.number = number
         self.manifest_group = manifest_group
         self.parameters = tuple(inspect.signature(function).parameters)
@@ -127,9 +134,9 @@ class FunctionStage:
     def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
         """Return the artefact's summary filed under the stage's manifest group, if it has one."""
         if self.manifest_group is None:
-            return {}
+            return ManifestRecord()
         summary = dict(inputs.require(self.name).summary)
-        return {"stages": {self.manifest_group: {self.name: summary}}}
+        return ManifestRecord(stages={self.manifest_group: {self.name: summary}})
 
     def key(self, inputs: StageInputs) -> Artefact:
         """Return the artefact ``run`` will produce, without its summary."""
@@ -192,12 +199,6 @@ def function_stage(
         group a stage of one's own files in.
     """
     label = name if name is not None else function.__name__
-    if manifest_group is not None and manifest_group not in STAGE_GROUPS:
-        raise InvalidValueError(
-            f"The stage {label!r} names the manifest group {manifest_group!r}. A stage of one's "
-            f"own files its summary in one of {', '.join(STAGE_GROUPS)}. Name one of these, or "
-            "none."
-        )
     if label in walk_order():
         raise InvalidValueError(
             f"{label!r} is a stage of the pipeline. Give your own stage another name."

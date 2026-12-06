@@ -32,8 +32,8 @@ NOTE (each stage's record; FR-25; RUL-p759-1, RUL-p759-2): each stage of the pip
 read from its own artefact, as its optional member `manifest_record` (§5.5); the manifest decides where each
 field sits and records one a stage did not fill as not run. One stage fills each field, and a second that fills
 it is refused. A stage of one's own, of either door, registered with `manifest_group` has its artefact's summary
-filed in that group under `stages`, by its name; a group no such stage names has no `stages` key, so a run
-without one records what it recorded before.
+filed in that group under `stages`, by its name, beside a not-run record where the group's own stages did not
+run; a group no such stage names has no `stages` key, so a run without one records what it recorded before.
 
 NOTE (the run record; §8.2.50 AZ5; §8.2.53 BC20; RUL-7.03-1; WP7.03): the run directory's `run.json` is a
 typed record, `nanopnp/run/v0.8`, written in the canonical encoding of §5.3.2 by one writer and read by one

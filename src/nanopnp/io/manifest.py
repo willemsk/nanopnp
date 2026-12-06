@@ -6,10 +6,10 @@ import json
 import platform
 import sys
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from functools import cached_property
 from importlib import metadata
-from typing import TYPE_CHECKING, TypedDict, cast
+from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import EXIT_CASE, MissingFileError, NanopnpError
 from nanopnp.core.hashing import (
@@ -93,31 +93,32 @@ STAGE_GROUPS: tuple[str, ...] = (
 STAGES_KEY = "stages"
 
 
-class ManifestRecord(TypedDict, total=False):
+@dataclass(frozen=True)
+class ManifestRecord:
     """What one stage records in a run's manifest, read from its own artefact.
 
-    A field no stage of the run fills, or fills with None, is recorded as not run. ``stages``
-    holds the summaries of stages of one's own, by group and then by stage name.
+    A field no stage of the run fills, left None, is recorded as not run. ``stages`` holds the
+    summaries of stages of one's own, by group and then by stage name.
     """
 
-    mesh: Mapping[str, Canonicalisable] | None
-    structure: Mapping[str, Canonicalisable] | None
-    density: Mapping[str, Canonicalisable] | None
-    reduction: Mapping[str, Canonicalisable] | None
-    contour: Mapping[str, Canonicalisable] | None
-    region: Mapping[str, Canonicalisable] | None
-    charge: Mapping[str, Canonicalisable] | None
-    protonation: Mapping[str, Canonicalisable] | None
-    clamp_activations: int | None
-    ladder: Mapping[str, Canonicalisable] | None
-    stabilisation: str | None
-    stabilisation_parameters: Mapping[str, Canonicalisable] | None
-    stabilisation_provenance: Mapping[str, Canonicalisable] | None
-    stabilisation_currents_A: Mapping[str, Canonicalisable] | None
-    peclet: Mapping[str, Canonicalisable] | None
-    warm_start: Mapping[str, Canonicalisable] | None
-    wall_distance: Mapping[str, Canonicalisable] | None
-    stages: Mapping[str, Mapping[str, Mapping[str, Canonicalisable]]]
+    mesh: Mapping[str, Canonicalisable] | None = None
+    structure: Mapping[str, Canonicalisable] | None = None
+    density: Mapping[str, Canonicalisable] | None = None
+    reduction: Mapping[str, Canonicalisable] | None = None
+    contour: Mapping[str, Canonicalisable] | None = None
+    region: Mapping[str, Canonicalisable] | None = None
+    charge: Mapping[str, Canonicalisable] | None = None
+    protonation: Mapping[str, Canonicalisable] | None = None
+    clamp_activations: int | None = None
+    ladder: Mapping[str, Canonicalisable] | None = None
+    stabilisation: str | None = None
+    stabilisation_parameters: Mapping[str, Canonicalisable] | None = None
+    stabilisation_provenance: Mapping[str, Canonicalisable] | None = None
+    stabilisation_currents_A: Mapping[str, Canonicalisable] | None = None
+    peclet: Mapping[str, Canonicalisable] | None = None
+    warm_start: Mapping[str, Canonicalisable] | None = None
+    wall_distance: Mapping[str, Canonicalisable] | None = None
+    stages: Mapping[str, Mapping[str, Mapping[str, Canonicalisable]]] | None = None
 
 
 def mapping_in(
@@ -147,31 +148,29 @@ def merged(records: Iterable[tuple[str, ManifestRecord]]) -> ManifestRecord:
     owners: dict[str, str] = {}
     filed: dict[str, dict[str, Mapping[str, Canonicalisable]]] = {}
     for stage, record in records:
-        for name, value in record.items():
+        for each in fields(record):
+            value = getattr(record, each.name)
             if value is None:
                 continue
-            if name == STAGES_KEY:
-                by_group = cast("Mapping[str, Mapping[str, Mapping[str, Canonicalisable]]]", value)
-                for group, summaries in by_group.items():
+            if each.name == STAGES_KEY:
+                for group, summaries in value.items():
                     held = filed.setdefault(group, {})
-                    for each, summary in summaries.items():
-                        if each in held:
+                    for name, summary in summaries.items():
+                        if name in held:
                             raise ValueError(
-                                f"Two stages file a summary named {each!r} in the manifest group "
+                                f"Two stages file a summary named {name!r} in the manifest group "
                                 f"{group!r}. A stage's name is unique to it, so one is misnamed."
                             )
-                        held[each] = summary
+                        held[name] = summary
                 continue
-            if name in owners:
+            if each.name in owners:
                 raise ValueError(
-                    f"The stages {owners[name]!r} and {stage!r} both record the manifest field "
-                    f"{name!r}. One stage owns each field."
+                    f"The stages {owners[each.name]!r} and {stage!r} both record the manifest "
+                    f"field {each.name!r}. One stage owns each field."
                 )
-            owners[name] = stage
-            found[name] = value
-    if filed:
-        found[STAGES_KEY] = filed
-    return cast("ManifestRecord", found)
+            owners[each.name] = stage
+            found[each.name] = value
+    return ManifestRecord(**found, stages=filed or None)  # type: ignore[arg-type]
 
 
 class ManifestHashError(NanopnpError):
@@ -543,20 +542,20 @@ def build(  # noqa: PLR0913
     ValueError
         If a group already holds a field named ``stages`` where a stage of one's own files into it.
     """
-    record: ManifestRecord = records if records is not None else {}
-    clamps = record.get("clamp_activations")
+    record = records if records is not None else ManifestRecord()
+    clamps = record.clamp_activations
     groups = {
         "geometry_and_mesh": _geometry_group(
-            record.get("mesh"),
-            record.get("wall_distance"),
-            structure=record.get("structure"),
-            density=record.get("density"),
-            reduction=record.get("reduction"),
-            contour=record.get("contour"),
-            region=record.get("region"),
+            record.mesh,
+            record.wall_distance,
+            structure=record.structure,
+            density=record.density,
+            reduction=record.reduction,
+            contour=record.contour,
+            region=record.region,
         ),
         "charge": _charge_group(
-            record.get("charge"), record.get("protonation"), protonation_reason, charge_reason
+            record.charge, record.protonation, protonation_reason, charge_reason
         ),
         "materials": (
             materials_group(electrolyte, clamp_activations=clamps)
@@ -565,20 +564,20 @@ def build(  # noqa: PLR0913
         ),
         "solver": solver_group(
             document,
-            ladder=record.get("ladder"),
-            warm_start=record.get("warm_start"),
+            ladder=record.ladder,
+            warm_start=record.warm_start,
             terms=terms,
         ),
         "stabilisation": stabilisation_group(
             document,
-            solved=record.get("stabilisation"),
-            parameters=record.get("stabilisation_parameters"),
-            provenance=record.get("stabilisation_provenance"),
-            currents_A=record.get("stabilisation_currents_A"),
-            peclet=record.get("peclet"),
+            solved=record.stabilisation,
+            parameters=record.stabilisation_parameters,
+            provenance=record.stabilisation_provenance,
+            currents_A=record.stabilisation_currents_A,
+            peclet=record.peclet,
         ),
     }
-    for group, summaries in (record.get("stages") or {}).items():
+    for group, summaries in (record.stages or {}).items():
         held = groups[group]
         if STAGES_KEY in held:
             raise ValueError(

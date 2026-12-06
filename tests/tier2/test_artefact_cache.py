@@ -260,11 +260,11 @@ def test_ver26_the_manifest_names_every_input_hash_the_run_consumed(solved: Run)
             "materials": materials,
             "solution": solved.artefact,
         },
-        records={
-            "mesh": ingested.summary(),
-            "ladder": solved.artefact.summary,
-            "stabilisation": str(solved.artefact.summary["stabilisation"]),
-        },
+        records=manifest_module.ManifestRecord(
+            mesh=ingested.summary(),
+            ladder=solved.artefact.summary,
+            stabilisation=str(solved.artefact.summary["stabilisation"]),
+        ),
         electrolyte=resolved.electrolyte,
     )
 
@@ -314,10 +314,10 @@ def test_ver26_the_manifest_written_beside_the_run_round_trips(solved: Run, tmp_
         case_hash=case_artefact.hash,
         input_files={"mesh": solved.mesh_path},
         upstream={"materials": materials},
-        records={
-            "ladder": solved.artefact.summary,
-            "stabilisation": str(solved.artefact.summary["stabilisation"]),
-        },
+        records=manifest_module.ManifestRecord(
+            ladder=solved.artefact.summary,
+            stabilisation=str(solved.artefact.summary["stabilisation"]),
+        ),
         electrolyte=resolve(solved.document).electrolyte,
     )
 

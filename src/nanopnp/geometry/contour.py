@@ -49,7 +49,7 @@ from nanopnp.io.case import (
     Density,
     UnsupportedCaseSection,
 )
-from nanopnp.io.manifest import picked
+from nanopnp.io.manifest import ManifestRecord, picked
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
@@ -61,7 +61,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
     from nanopnp.io.artefact import StageInputs
-    from nanopnp.io.manifest import ManifestRecord
     from nanopnp.io.resolved import ResolvedCase
 
 logger = logging.getLogger(__name__)
@@ -806,7 +805,6 @@ _RECORDED: tuple[str, ...] = (
     "band",
     "constriction",
 )
-"""The summary entries the manifest records of a contour."""
 
 
 class ContourStage:
@@ -824,7 +822,7 @@ class ContourStage:
 
     def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
         """Return the contour's level, smoothing and measures the manifest records."""
-        return {"contour": picked(inputs.require(self.name).summary, _RECORDED)}
+        return ManifestRecord(contour=picked(inputs.require(self.name).summary, _RECORDED))
 
     def key(self, inputs: StageInputs) -> ProfileArtefact:
         """Return the artefact key from the block, h, the constants and stages 1 and 3."""

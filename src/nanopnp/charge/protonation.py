@@ -56,7 +56,7 @@ from nanopnp.io.artefact import (
     ProtonationArtefact,
 )
 from nanopnp.io.case import UnsupportedCaseSection
-from nanopnp.io.manifest import picked
+from nanopnp.io.manifest import ManifestRecord, picked
 from nanopnp.io.resolved import ResolvedEdit, ResolvedProtonation
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
@@ -73,7 +73,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
     from nanopnp.io.artefact import StageInputs
-    from nanopnp.io.manifest import ManifestRecord
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.io.store import Store
 
@@ -1070,7 +1069,6 @@ _RECORDED: tuple[str, ...] = (
     "payload_digest",
     "variant_of",
 )
-"""The summary entries the manifest records of a protonation."""
 
 
 class ProtonationStage:
@@ -1095,7 +1093,7 @@ class ProtonationStage:
 
     def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
         """Return the protonation's source, charge and versions the manifest records."""
-        return {"protonation": picked(inputs.require(self.name).summary, _RECORDED)}
+        return ManifestRecord(protonation=picked(inputs.require(self.name).summary, _RECORDED))
 
     def key(self, inputs: StageInputs) -> ProtonationArtefact:
         """Return the artefact key of this stage."""

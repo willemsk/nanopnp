@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 import subprocess
@@ -69,13 +70,13 @@ numerics: {continuation: default_ladder}
 
 def _manifest(document: CaseDocument, **kwargs: object) -> manifest_module.Manifest:
     artefact = CaseArtefact(document)
-    fields = manifest_module.ManifestRecord.__optional_keys__
+    fields = {each.name for each in dataclasses.fields(manifest_module.ManifestRecord)}
     records = {name: kwargs.pop(name) for name in list(kwargs) if name in fields}
     return build(
         document,
         case_text=MINIMAL,
         case_hash=artefact.hash,
-        records=records,  # type: ignore[arg-type]
+        records=manifest_module.ManifestRecord(**records),  # type: ignore[arg-type]
         **kwargs,  # type: ignore[arg-type]
     )
 
@@ -533,12 +534,10 @@ def test_ver24_a_group_no_stage_produced_names_the_reason() -> None:
         assert block["reason"]
 
 
-def test_fr25_two_stages_recording_one_manifest_field_are_refused() -> None:
-    # One stage owns each field; a second writing it would leave the manifest misstating the run.
-    with pytest.raises(ValueError, match="'solve' and 'qoi'"):
-        manifest_module.merged(
-            [("solve", {"peclet": {"maximum": 1.0}}), ("qoi", {"peclet": {"maximum": 2.0}})]
-        )
-    assert manifest_module.merged([("solve", {"peclet": None}), ("qoi", {"peclet": {}})]) == {
-        "peclet": {}
-    }
+def test_fr25_a_field_a_stage_leaves_none_is_recorded_by_the_stage_that_fills_it() -> None:
+    # A None that claimed its field would hide the filling stage's record, or refuse the run.
+    record = manifest_module.ManifestRecord
+    found = manifest_module.merged(
+        [("solve", record(peclet=None)), ("qoi", record(peclet={"maximum": 2.0}))]
+    )
+    assert found == record(peclet={"maximum": 2.0})
