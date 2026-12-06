@@ -27,6 +27,585 @@ evidence is in the work package's plan under [docs/plans/](docs/plans), not here
 The entries of changes not yet folded are notes in [`changelog.d/`](changelog.d/README.md), one per
 change; a phase's close folds them into their sections here (`SPECIFICATION.md` §8.2.67 BQ9).
 
+## [0.8.0]
+
+WP7.17: the close of Phase 7 (BC8; RUL-P7.1-5, RUL-P7.1-7; RUL-7.17-1 to RUL-7.17-5; REV-7.12-1, REV-7.18-3). The
+[plan](docs/plans/phase-7/wp7.17-the-close.md) records the work, and the
+[Phase 7 plan](docs/plans/phase-7/phase-7-library-foundations.md)'s *End-of-phase report* its numbers.
+
+- **Added** (validation): `python -m nanopnp.validation.paper`, which writes the comparison's cases and sweeps of
+  ClyA-AS, reads the paper's COMSOL table and the measured currents in SI and the program's sign, and writes the
+  record `docs/project/paper-comparison.json`, its figure and its tables. ClyA-AS with its 50 charge frames at
+  −72 e converges at 27 points of 0.05, 0.5 and 3 M by nine biases: the current and conductance within 1.2 % of the
+  paper's, the transport number within 0.0019, the water flow within 1.1 %, the rectification within 1.5 %, and the
+  current moves 0.003 % across three meshes, its error bar 0.009 %, verdict `no-order`. The comparison is recorded
+  in bands and gates nothing.
+- **Changed** (validation): a manufactured solution with a varying property takes its domain, `radius_nm` and
+  `length_nm`, and its sources refuse a correction's fit outside its range or off its branch on that domain
+  (VER-99's NOTE; REV-7.12-1).
+- **Changed** (specification): VER-93 (c) no longer names the schema's two refusals of a field's name; VER-47's test
+  stays the guard of the case file's provenance (REV-7.18-3).
+- **Changed** (records): REV-7.09-1 and REV-7.15-1 to REV-7.15-3 are accepted for Phase 12 and REV-7.16-1 deferred
+  to the next package that touches stage 3 (RUL-7.17-4). Two items are open for the author: the program's own ClyA
+  outline refused at one histidine's registration (REV-7.17-1), and two costs over the speed-up's limit on 24 cores
+  (REV-7.17-2).
+
+The rule that a setting added later keys nothing while unset is written once.
+
+- **Changed** (internal): a case setting added after stored keys were fixed is marked keyed-when-set
+  on its schema field, and `nanopnp.io.keying` leaves it out of the case hash and the solve key while
+  it holds its default, in place of the per-setting deletions of the case artefact, the model options
+  and the solve provenance (§5.3.2). No stored key moves.
+
+## [0.8.0-alpha.18]
+
+WP8.01: the kit's trial (QR-16; BC13; REV-284, REV-287; RUL-P8.1-3 to RUL-P8.1-6; RUL-P8.2-9 to RUL-P8.2-13;
+RUL-8.01-1, RUL-8.01-2). The [plan](docs/plans/phase-8/wp8.01-the-kits-trial.md) records the work, and
+[the report](docs/design/trial/report.md) the seventeen marks.
+
+- **Added** (development): the kit's measures under `.claude/scripts/gui/`: `kit.sh` and `kit.cjs`, which measure
+  the seventeen pass marks on a served build and shoot K1's states (`--shots`), `frames.cjs`, and `colab.sh` with
+  `colab_t4.py`, which run the frame measure on a Colab T4 under a stored login. Nothing a user runs changes.
+- **Added** (documentation): the trial's report, its criteria's walk and [the plugin
+  interface](docs/design/trial/plugin-interface.md) as built, under `docs/design/trial/`, with the renders of
+  K1's states.
+
+## [0.8.0-alpha.17]
+
+WP7.16: the speed-up (QR-07; NUM-21; RUL-7.16-1 to RUL-7.16-5; REV-60, REV-156, REV-171, REV-281, REV-282). The
+[plan](docs/plans/phase-7/wp7.16-the-speed-up.md) records the work.
+
+- **Changed** (numerics): a solve builds its equations on every core unless `--threads`, a sweep's worker or the
+  workbench pins a count, and holds the linear algebra under the direct solver to one thread meanwhile. The direct
+  solver keeps its factorisation between the Newton steps of a rung and refreshes its values. Session 03's tube of
+  16,562 cells solves in 150.9 s where it took 240.4 s; the quick-start example's solve in about 1.7 s where it took
+  3.2 s. No stored key or pinned number moved.
+- **Changed** (specification): QR-07 promises the whole solve of a million unknowns within 2,000 s and 9.6 GiB on the
+  development container, four cores, measured at 1,570 s and 8.7 GiB and measured again at each phase's close.
+  NUM-21's NOTE and ADR-001 give PARDISO's measure on the same solve: 0.54 times UMFPACK's time at 1.26 times its
+  peak, the quantities equal to 3 × 10⁻¹³. It stays an option a user registers.
+- **Changed** (dependencies): threadpoolctl 3.8.0 (BSD-3, pure Python) is a runtime dependency.
+- **Changed** (density): the union density deposits its slabs on every core, on no more threads than the map's own
+  size pays for at about 120 MiB a slab, and gathers fewer factors per term, the map bit-identical. 2WCD's map, 92 MiB,
+  is deposited on one thread: 8.2 to 9.3 s at a peak of 212 MiB, where four threads took 4.3 to 4.8 s and 538 MiB
+  (15.7 s before this package, 5.7 s on four threads in `docs/project/speed-up.json`).
+- **Added** (validation): `python -m nanopnp.validation.speedup`, the timed harness with its registered limits, and its
+  record `docs/project/speed-up.json`. Reducing 2WCD's map to (r, z) is over its limit and carried as REV-7.16-1.
+
+The *Modularity measurements* page draws its import relation.
+
+- **Added** (documentation): the *Modularity measurements* page of the site draws the subpackage import
+  relation as an interactive figure, generated with the page from `import_edges()`: an arc diagram in
+  `LAYER_ORDER`, each edge red where it points up the order; a matrix of the same relation; and the selected
+  layer's imports and importers, each with its first statement. The import kinds drawn are chosen on the
+  page. The site loads one script and one stylesheet for it.
+
+## [0.8.0-alpha.16]
+
+WP7.15: the continuation trial (NUM-18; FR-17; VER-62; RUL-7.15-1, RUL-7.15-2; REV-283). The
+[plan](docs/plans/phase-7/wp7.15-the-continuation-trial.md) records the work.
+
+- **Changed** (specification): NUM-18's ladder stands. The path that sweeps the salt in the classical model and
+  switches the corrections on at the target salt was tried at FR-17's four corners and is refused at a strongly
+  charged tube's 5 M corners, past the packing limit; NUM-18's NOTE on the trial states it. No result, stored key or
+  pinned number moved.
+- **Added** (library): `nanopnp.validation.stability.fold(..., bound=...)` and `merge_number_stability.py --bound`
+  refuse an update whose drift from a pin exceeds the bound, naming the walk and the quantity.
+
+## [0.8.0-alpha.15]
+
+WP7.14: the refusals reworded (FR-35; QR-12; VER-88; RUL-7.14-1 to RUL-7.14-3; REV-254). The
+[plan](docs/plans/phase-7/wp7.14-the-refusals-reworded.md) records the work.
+
+- **Changed** (messages): every refusal and warning of the library and its tools, the command line's own refusals,
+  its help text and the exit codes' meanings are now whole sentences, each with a capital and a full stop. A
+  requirement's code stands only in brackets at the end of its sentence. A script that reads a message's words or
+  the help text must read the exit status and the error's class instead: neither moved, and no case path, field or
+  stored text moved.
+- **Changed** (messages): each meaning of `nanopnp.core.errors.EXIT_MEANINGS` is a sentence, for example `The schema
+  or the validation refused the case. A retry fails in the same way.`
+- **Changed** (messages): an extension written for another interface is refused with `The extension is written for
+  extension interface <n>, and this nanopnp provides <m>.`
+
+- **Changed** (messages): gate texts now start with a capital: `Orientation gate:`, `Azimuthal spacing gate:`,
+  `Rotation-angle gate:`, `Axis z displacement gate:`, `Channel coverage gate:`, `Channel convergence gate:`,
+  `Density gate:`, `Stage 4 contour gate,` and `Stage 5 junction gate,`.
+- **Changed** (messages): `ChargeFieldError`'s message is now `Charge gate[ at <location>]: <gate>. <quantity>`. The
+  words of its `gate` field stay, and its `quantity` texts are now sentences.
+- **Changed** (messages): `GeometryToleranceError`'s message is now `Geometry comparison, <leg> leg: … (VAL-05).`
+- **Changed** (messages): the PHY-13 clamp warning now reads `… for N sample(s). The peak concentration … The worst
+  is at (r, z).`
+- **Changed** (messages): `GateViolationError`'s text now reads `The <gate> gate fails: …` and `MeshQualityError`'s
+  `The mesh quality gate '<gate>' fails: …`. Each detail follows as a sentence, where it came after `; ` before.
+- **Changed** (messages): the stage 4, 5 and 6 gates (`ContourGateError`, `RegionGateError`, `WallSizeGateError`)
+  now give the measured value and its place in one sentence and the limit in the next: `Stage 6 wall-size gate,
+  <criterion>: <measured>, <where>. The gate asks for <threshold>. …`. Their `measured`, `threshold` and `where`
+  fields are reworded to fit, and no class, field name or exit code moved.
+- **Changed** (command): the line for an exit-1 error now reads `nanopnp <command>: The error <Class> is unexpected.
+  Run the command again with --traceback.` Every `help=` and `description=` text of `nanopnp` is a whole sentence.
+- **Added** (library): `nanopnp.post.fields.VectorFieldError`, a subclass of `UnknownNameError`. It is raised when a
+  vector field is named without its component.
+
+## [0.8.0-alpha.14]
+
+WP7.13: the mesh-error estimate (FR-46; NUM-32; VER-100; RUL-7.13-1, RUL-7.13-2; REV-286). The
+[plan](docs/plans/phase-7/wp7.13-the-mesh-error-estimate.md) records the work.
+
+- **Added** (command): `nanopnp mesh-error <case>` and `Session.mesh_error(case, meshes=4, ratio=1.5)` solve a case on
+  its own mesh and on three finer ones and print each reported number with the order at which it converges, an
+  error bar and a verdict. The value reported stays the case mesh's. It costs eight to twelve runs of the case.
+- **Added** (output): `mesh_error`, a sweep's own output as `reversal_crossing` is: a sweep over
+  `numerics.mesh.size_scale` with three values or more writes each quantity's estimate on each ladder into its
+  dataset's `mesh_error`, with `mesh_error_notes`. A single run asking for it, or a sweep with no ladder, is refused.
+  A sweep member that asks for it records its mesh's element count.
+- **Added** (verification): VER-100 proves the bar against the true error on VER-14's flow rate, VER-18's
+  manufactured solution, VER-17's pore and a new exact current, a Gouy–Chapman layer between coaxial electrodes
+  that converges at fourth order. The ledger records its orders and its errors over the bar.
+- **Fixed** (numerics): REV-286. Netgen meshes a wall layer at a fifth of the Debye length, at 1 M and at 5 M, with
+  every gate passing; the trial is in the knowledge base. No stored key or result moves.
+
+## [0.8.0-alpha.13]
+
+WP7.12: the verification ledger (FR-45; PHY-10; PHY-23; NUM-04; VER-18; VER-98; VER-99; RUL-7.12-1 to RUL-7.12-3;
+REV-6.17-2). The [plan](docs/plans/phase-7/wp7.12-the-verification-ledger.md) records the work.
+
+- **Added** (documentation): the reference page *Terms, their cases and the verification ledger* lists each
+  registered model's terms with their clause and case, each shipped correction's fitted properties and each steric
+  form with theirs, and each case with its test, what it measures, the error or order measured and the limit it
+  must stay within, with the commit and the platform it was recorded on. A term or correction with no case reads
+  *unverified*.
+- **Added** (verification): `tests/data/ledger.json` holds each measuring test's error or order and its limit. On
+  Linux each such test compares its value with the stored one within a tenth, and a measurement the file lacks
+  fails everywhere; `uv run just ledger` records the file again, and is refused under CI.
+- **Added** (verification): VER-98 proves PHY-23's dielectric decrement and dielectric-gradient force on a
+  manufactured solution with the permittivity's fit varying. The potential and the flow converge at third order,
+  the concentrations at second, as the decrement's drift takes the potential's second derivatives (PHY-23's
+  NOTE). VER-99 proves the five corrections of `willems2020_nacl` and the wall distance in a solve, at third
+  order.
+- **Changed** (provenance): `Variable density` states VER-18, the dielectric terms VER-98, and `Corrections` VER-99
+  in `epnp-ns` and `pnp`. No shipped term reads `unverified` in a run's manifest. No stored key or result moves.
+
+## [0.8.0-alpha.12]
+
+WP7.11: the tolerances argued and the exports (FR-28; IF-07; NUM-08; NUM-16; VER-03; VER-96; VER-97; RUL-7.11-1 to
+RUL-7.11-4). The [plan](docs/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md) records the work.
+
+- **Added** (commands): `nanopnp export RUN [--out DIR] [--store S]` and `RunData.export()` write a finished run's
+  fields, restored from the store, and the run folder's `case.yaml`, byte for byte, by default into `RUN/export`.
+  A store that holds no solve is refused, naming the store and the stages the run's record reached.
+- **Added** (outputs): each run measures each species' current into the pore's wall, `2π ∫ |j_i · n| r ds`, zero
+  in the model, and records it as `wall_current_A` in the fields file and the export. `nanopnp export` and
+  `RunData.wall_current_shares()` give it over the species' recorded current: 9.5% for sodium on example 02 at
+  the shipped wall size. It gates nothing and moves no reported number. A transport run's fields file written
+  before is written again.
+- **Added** (exports): `nanopnp stage region CASE --export x.yaml` copies the stored region record, and
+  `nanopnp stage charge CASE --export x --field solid_fraction` writes stage 7's solid fraction χ as a field
+  document with its `.npz`, or as `.dx`, `.mrc` or `.ccp4`.
+- **Changed** (exports): the export schema is `nanopnp/export/v0.8`. An export holds each species' current
+  density `j_<species>_A_m2`, and states each field's element order and whether it was solved as `ln c` in its
+  attribute `fields`. A run solved with third-order elements writes `<stem>.vtu`, VTK's cubic triangles with ten
+  nodes a cell, and its attributes in `<stem>.json`, so its fields are held exactly. A stored report that
+  exports is written again.
+- **Changed** (specification): NUM-08 names its tolerance, 10⁻¹² relative, and NUM-16's residual floor and
+  increment cap are argued with measured numbers. VER-03's tests hold each published value to half a unit of its
+  last digit, and its row gains `ε_r(5.3 M) = 42.67`.
+- **Changed** (measurement; REV-182): the polar hydrogens, whose kernels are narrower than the density grid's
+  spacing, move the protonated 2WCD profile by 0.011 nm more than the hydrogen-free one between grids of 0.05 and
+  0.025 nm, within the contour's 0.02 nm simplification tolerance; the protonated default stands.
+- **Changed** (documentation): the guides cover the run's export, the current into the wall and how VTK and
+  ParaView read an exported field between its nodes. ParaView 5.13.3, headless, read the exports of examples 01
+  and 02 as solved, within 1.1e-7 of each field's largest value; the desktop window was not tried (REV-285).
+
+## [0.8.0-alpha.11]
+
+WP7.10: unequal reservoirs (FR-48; PHY-09; NUM-18; NUM-26; NUM-27; VER-95; RUL-7.10-1 to RUL-7.10-3). The
+[plan](docs/plans/phase-7/wp7.10-unequal-reservoirs.md) records the work.
+
+- **Added** (schema): `electrolyte.trans_concentration_M`, none by default, gives the trans reservoir its own bulk
+  concentration; `concentration_M` stays cis's. Set, it is a deviation in the manifest and enters the case hash;
+  unset, it moves no hash and no stored key. The bias is then applied between Ag/AgCl electrodes, so the
+  solutions differ by the cis-referenced bias plus `V_T ln(c_trans/c_cis)`. It is refused where it is not positive
+  and finite, equals `concentration_M`, sits beside `pb`, `pb-linear` or `poisson`, or sits beside an electrolyte
+  with no species `Cl-`. The continuation ladder carries both reservoirs.
+- **Added** (outputs): `reversal_potential` searches the bias at which no current flows from a run's converged
+  state, in three to ten further solves near it and at most 20, steps capped at 25 mV, and records `reversal_potential_V`, `electrode_offset_V` and
+  `reversal_search`. `reversal_crossing` reads it from a sweep's members into the dataset's `reversal`. Each needs
+  differing reservoirs. `slope_conductance` records the slope of current against bias, `slope_conductance_S` and
+  `slope_step_V`, on any run that solves transport. VER-95 checks the first against Planck's closed form for an
+  uncharged pore.
+- **Changed** (outputs): where the reservoirs differ, `conductance_S` is `null`, the transport number is reported at
+  zero bias and is `null` where the total is at most 10⁻³ of the summed species currents, as near the reversal
+  potential, and NUM-26's route check is relative to the larger of the total and the largest species current.
+  Equal reservoirs keep today's quantities.
+- **Changed** (figures): where the reservoirs differ, a concentration drawn relative to its bulk reads each reservoir
+  against its own, trans's below the membrane's mid-plane; the fields record `trans_bulk_mol_m3` beside
+  `bulk_mol_m3`.
+- **Changed** (sweeps): a sweep asking for `rectification` whose case asks for no `current` is refused at plan time,
+  naming `outputs`, as one asking for `reversal_crossing` is; before, every member ran and each pair got a note.
+
+## [0.8.0-alpha.10]
+
+WP7.09: the model's open terms (PHY-07; PHY-20; PHY-23; NUM-04; NUM-28; VER-18; VER-22; VER-62; VER-80;
+RUL-7.09-1 to RUL-7.09-3; REV-223; REV-224; REV-230; REV-255; REV-257). The
+[plan](docs/plans/phase-7/wp7.09-the-models-open-terms.md) records the work.
+
+- **Added** (schema): `physics.density_continuity`, off by default, adds PHY-07's `u·∇ϱ` to the flow's continuity
+  row, so that it reads `∇·(ϱu) = 0`. It requires `physics.flow` and `physics.variable_density`, is a deviation in
+  the manifest when on, and while off moves no case hash and no model option. Measured on the five frozen ClyA
+  cases and example 02's charged pore, it moves no compared quantity by 10⁻³: the largest change is the flow
+  rate's, 2.25 × 10⁻⁴ (NUM-04's NOTE). VER-18 gains a manufactured solution with a varying density and the term
+  on, and VER-80 the walk `guard-density-continuity`.
+- **Fixed** (NUM-28): the force on an analyte subtracts the work of the pore's fixed charge in the electrolyte,
+  `−ρ_pore ∇φ`, beside the body force's and the dielectric force's. VER-22 gains a case with a charge in the fluid.
+- **Fixed** (PHY-20, PHY-23): the solid permittivity of the dielectric blend is continuous in the electrolyte, each
+  vertex holding the nearest solid's value, and `∇ε_r` carries `χ ∇ε_p`. The solve's algorithm revision moves to
+  2; VER-62's `2wcd-shell` is re-pinned, its largest move 1.25 × 10⁻⁴.
+- **Fixed** (workbench): Equations writes a property whose correction is none as `X⁰`, leaves out a term it
+  empties and lists it as adding nothing, writes PHY-21's record where no corrected property is read, so
+  `epnp-ns` with all five none reads as `pnp-ns`, and writes the ionic strength `I` under that driver.
+  `physics.terms.Written` gains `declared`.
+- **Fixed** (data): the comments of `willems2020_nacl.yaml` count six transcription traps, cite the thesis's
+  eq. 5.23, place the `0.62e1` notation in the COMSOL report and give the wall offset's rationale as the
+  knowledge base does. The file's bytes key stage 8, so every stored solve's key moves.
+
+## [0.8.0-alpha.9]
+
+WP7.08: the entry points (FR-09; FR-25; FR-27; QR-08; QR-14; VER-94; RUL-7.08-1 to RUL-7.08-4; REV-6.17-1;
+REV-6.17-3). The [plan](docs/plans/phase-7/wp7.08-the-entry-points.md) records the work.
+
+- **Added** (extension interface): four doors on `nanopnp.Registrar`. `pore_shape(name, outline, *, parameters)`
+  registers a pore shape by its wall, around which the library draws and names the region;
+  `pore_drawing(name, draw, *, parameters)` one by its whole region, whose edge names the library checks against
+  the faces each bounds; `charge_form(name, builder, *, charge_parameter=None)` an analytic fixed-charge form; and
+  `stage(function, *, name=None)` a stage every walk of every session takes after the pipeline's own and before a
+  session's own. No door changed, so `Registrar.API_VERSION` stays 0. A run's manifest names each under
+  `inputs.extensions`; a shape and a form key the solve, and a stage only its own artefact.
+- **Changed** (schema): `geometry.pore.shape` names a registered shape, and the shape's numbers are keys of
+  `geometry.pore` beside it, a cylinder's `radius_nm` as before. A key the shape does not read, or one it reads that
+  is missing, is refused when the case is resolved, naming `geometry.pore.<key>`, no longer when it is read. A
+  cylinder's case hash and region key are unchanged.
+- **Changed** (schema): `inputs.charge` takes a `form`, a registered analytic form with its parameters, grid and
+  `q_net_e`, in place of a `path`; each of its leaves keys stage 7. A case without one keeps its hash.
+- **Changed** (inputs): a field document that names a form an installed package registered is refused, naming
+  `inputs.charge.form`; the case names such a form.
+- **Changed** (reproduction): `nanopnp reproduce` compares each extension the manifest records with the one loaded.
+  Another version or digest is listed with the environment's differences and refused under
+  `--strict-environment`; the hashes of the stages whose keys hold the record, and of those that read them, are
+  then not compared, and `Reproduction.unchecked` names them. A registration that is not installed is refused, naming its package and
+  version. `api.reproduce.check_extensions` is new.
+- **Added** (VER-94): a Tier 2 test that a second fixture package, found by a fresh process, runs a cone through
+  each pore door within 2 % of the cone's closed form, conserves a Gaussian ring written as a case's charge form,
+  walks a stage that stores the reciprocal conductance and is read stored by a second run, and is reported by a
+  reproduction at another version and refused by one without it.
+
+## [0.8.0-alpha.8]
+
+WP7.07: the library's shape (QR-14; FR-25; FR-27; VER-61; VER-64; VER-66; VER-93; MOD-08; RUL-7.07-1 to
+RUL-7.07-4). The [plan](docs/plans/phase-7/wp7.07-the-librarys-shape.md) records the work. No number, run record
+or screen changes.
+
+- **Changed** (RUL-7.07-1): `Project` keeps `create`, `open`, `root`, `name`, `items`, `path`, `session`,
+  `import_case`, `export`, `problems`, `changes` and `reset`; the rest of its operations moved to six parts it
+  reaches as attributes, and the old calls go with no alias. `nanopnp` exports the parts' classes,
+  `ProjectModels`, `ProjectStudies`, `ProjectRuns`, `ProjectInputs`, `ProjectStorage` and `ProjectWindow`.
+  Old call to new:
+  - `models`: `new_model` → `models.new`, `derive_model` → `models.derive`; `set_value`, `set_exposed`,
+    `save_variant`, `build_case`, `charge_case`, `physics_case`, `molecular_for`, `choose_physics` and
+    `set_built_with` keep their names under `models`.
+  - `studies`: `study` → `studies.case`, `new_study` → `studies.new`, `set_study_value` → `studies.set_value`,
+    `study_values` → `studies.values`; `set_variable` → `studies.set_variable`.
+  - `runs`: `runs` → `runs.of`, `run_state` → `runs.state`; `sweeps`, `rebuild`, `new_comparison`, `comparison`
+    and `set_comparison` keep their names under `runs`.
+  - `inputs`: `add_input` → `inputs.add`, `input_path` → `inputs.path_for`; `linked` and `embed` keep their
+    names under `inputs`.
+  - `storage`: `kept_artefacts` → `storage.kept`, `store_usage` → `storage.usage`, `clean_store` →
+    `storage.clean`.
+  - `window`: `current`, `layout`, `settings`, `save_setting`, `open_item` and `save_layout` keep their names
+    under `window`; `open_items`, which nothing read, goes.
+- **Added** (FR-27; VER-64): `Session.inputs(case, stage)` and `nanopnp.pipeline.run.stage_inputs` hand one stage
+  what a run hands it, writing no run directory. A stage reads only what it is handed and builds no upstream stage:
+  the solve, charge, QoI and report stages handed less refuse with `UnknownNameError` naming the artefact.
+  `MeshStage` moves from `nanopnp.mesh.ingest` to `nanopnp.mesh.stage`.
+- **Changed** (QR-14; MOD-08): one registry shape, `nanopnp.core.registry.Registry`, with `register`, `names`,
+  `get`, `find`, `options` and `scoped`; it names its extension door and the case paths it serves, and refuses a
+  duplicate or an unknown name in one wording. The registries are `physics.registry.MODELS`,
+  `materials.models.CORRECTION_MODELS`, `physics.steric.STERIC_MODELS`, `physics.stabilisation.STABILISATIONS`,
+  `numerics.linear.SOLVERS`, `mesh.meshers.MESHERS`, `post.outputs.OUTPUTS`, `charge.fields.CHARGE_FORMS`,
+  `materials.forms.CORRECTION_FORMS` and `core.stages.STAGES`. `pipeline.checks.REGISTRIES` lists those a case
+  names, which the case check and the manifest's extensions read (FR-25).
+- **Changed** (VER-93; RUL-7.07-2): a case whose `physics.names` gives a field the name of a number of the run's
+  record is refused at resolution, naming the number's key and `physics.names`: the numbers every run writes, such
+  as `bias` (`bias_V`) and `clamp_activations`, and those of each output in `outputs`, such as `current` where
+  `outputs` selects `current`. Such a case used to solve, and every read of its run's definitions then refused.
+  An output states the record keys it writes, `Output.keys`: one that extracts and states none, or states a key
+  stage 11 writes for every run, is refused at registration, and stage 11 refuses a key an output writes beyond
+  them, naming the output. `Registrar.output` takes `keys`; an extension registering an extracting output adds
+  `keys={...}` to its call.
+- **Changed** (RUL-7.07-3): `Registrar.API_VERSION` is 0, and stays 0 through every change before v1.0, each break
+  listed here with its migration. An extension declares `registrar.written_for(0)`; one declaring 1 is refused.
+- **Changed** (RUL-7.07-4): a stage of one's own emits an artefact of schema `nanopnp/stage/<name>/v0.8`, where it
+  emitted `nanopnp/stage/<name>/v1`, so each such stage misses the store once and runs again. An entry stored at
+  `v1` is kept until a clean-up removes it.
+- **Removed** (code; QR-14): each registry's `registered_*` and plain `register*`: `physics.registry.register_model`
+  and `registered_models`, `materials.models.register` and `registered_models`, `physics.steric.register_steric_model`,
+  `registered_steric_models` and `OFF`, `physics.stabilisation.register` and `registered_stabilisations`,
+  `numerics.linear.register_solver` and `registered_solvers`, `mesh.meshers.register_mesher` and
+  `registered_meshers`, `post.outputs.register_output` and `registered_outputs`, `charge.fields.register_form`,
+  `form_charge_parameter` and `registered_forms`, `materials.forms.FORMS` and `FORM_PARAMETERS`, and
+  `core.stages.register` and `registered_stages`, which `core.stages.descriptions` replaces. `X.names()`,
+  `X.get(name)` and `X.register(name, entry)` take their place.
+- **Removed** (code): the names nothing read. `core.paths.PACKAGE_ROOT`, `density.radii.RADII_SCHEMA`,
+  `geometry.outlines.RegionOutlines.chord_nm`, `geometry.profile.PoreProfile.require_reference`,
+  `io.case_paths.field_bounds`, `io.manifest.deviations_group`, `mesh.defaults.DEFAULT_WALL_H_NM`,
+  `numerics.linear.mesh_size_report`, `plot.data.default_potential_range_mV`, `post.qoi.summarise`,
+  `validation.attribution.DELTA_LABELS` and `read_report`, `validation.comsol.PROBE_FIELDS`,
+  `validation.costs.A16_IO`, `validation.modularity`'s `StageConformance.has_run`, `Surface.module_differs`,
+  `stale_release_literals`, `requirement_releases`, `release_pairing_mismatches` and `tagged_releases`,
+  `gui.charge.ChargeMap.plane_row`, and `gui.geometry.ImageModel.pixel_centre` and `pixel_of`.
+
+## [0.8.0-alpha.7]
+
+WP7.06: the shell's numbers into the library (QR-13; VER-44; VER-60; RUL-7.06-1, RUL-7.06-2). The
+[plan](docs/plans/phase-7/wp7.06-the-shells-numbers-into-the-library.md) records the work.
+
+- **Changed** (RUL-7.06-2): a mesh-quality bar counts exactly the elements a click on it fills. The ten bars' edges
+  are `k/10`, each bar closed below and open above and the last closed above; a quality of exactly 0.6 or 0.7,
+  counted one bar below its fill before, now counts in its own bar. No other screen changes.
+- **Added** (RUL-7.06-1): the numbers the workbench worked out in its own code, each beside the data it reads. The
+  deployed coefficient, its element means, the block means, the scenes and the axis's angles have a Tier 1 test that
+  imports no `gui` module; the two colour scales, the cuts and the quality bars are display rules, checked at review
+  and tested by none. `nanopnp.post.deployed`: `deployed_coefficient` of a case and
+  its mesh and charge artefacts, `DeployedCoefficient`, `ChargeQuantity`, and `element_means` with `ElementMeans`,
+  which reads and writes `charge.elements.npz` in its layout. `charge.stage.StoredLattice.block_means` and
+  `BlockMeans`, the charge map's block means and their integral. In `nanopnp.plot.data`: `map_scale`, `MapScale`
+  and `MAP_PERCENTILE`, a field map's colour scale beside a charge's `colour_scale`, each keeping its rule;
+  `ColourScale.reach` and `ColourScale.full`; `axial_cuts`, the samples of a cut over the z that every run shares.
+  `nanopnp.mesh.quality`: `quality_histogram`, `QualityHistogram`, `in_band` and `QUALITY_BINS`.
+  `nanopnp.structure.orient`: `axis_of_angles`, `angles_of_axis`, `MEMBRANE_OFF_NM` and
+  `PreparationRecord.off_membrane_nm`. `nanopnp.post.scenes`: `field_scene`, `coefficient_scene`, `Scene` and
+  `drawable_fields`, the data of a 3D scene of a solved field and of the deployed coefficient. No name joins
+  `nanopnp`.
+- **Changed** (code): `gui/render.py` keeps the render child's plumbing and imports no backend; `gui` imports no
+  `nanopnp.numerics`, and the row `gui → numerics` leaves `docs/project/modularity-layering.yaml`.
+- **Removed** (code): `nanopnp.gui.render.deployed_coefficient`, `DeployedCoefficient` and `ChargeQuantity`, now in
+  `nanopnp.post.deployed`; `nanopnp.gui.web.analysis.MAP_PERCENTILE`, now in `nanopnp.plot.data`, and `CUT_POINTS`,
+  which `plot.data.CUTLINE_POINTS` replaces; `nanopnp.gui.web.continuum_tools.BINS`, which `QUALITY_BINS` replaces;
+  `nanopnp.gui.web.tools.MEMBRANE_OFF_NM`, now in `nanopnp.structure.orient`.
+- **Removed** (code; REV-7.06-1): the render child's 3D scene of the deployed charge or χ, which no screen asked
+  for: `nanopnp.gui.render.render_charge`, `RenderedCharge`, `CHI_RANGE`, and `ChargeRequest`'s `renderer` and
+  `elements`; the render child writes no `viewer/charge.*` or `viewer/chi.*`. A `ChargeRequest` asks for each
+  element's mean, which the meso suite draws; `nanopnp.post.scenes.coefficient_scene` stays.
+
+## [0.8.0-alpha.6]
+
+WP7.18: a field's name in the physics model (FR-32; FR-39; IF-03; VER-47; VER-71; VER-93; RUL-7.05-4; RUL-P7.2-1;
+RUL-7.18-1, RUL-7.18-2). The [plan](docs/plans/phase-7/wp7.18-a-fields-name-in-the-physics-model.md) records the work.
+
+- **Changed** (schema): the case format is `nanopnp/case/v0.8` and a physics model's file
+  `nanopnp/physics-model/v0.8`. A `v0.6` file of either reads as its upgrade, unchanged in every value; `v0.5` is
+  refused, naming its migration. Every case's own key moves once, and the reported numbers of a stored run are
+  worked out again from its stored solve on its next run; no solve is run again. A sweep plan made before this
+  release is refused against its unchanged base case: re-plan it. The workbench writes a file it edits under the
+  current identifier.
+- **Added** (RUL-7.18-1): `physics.names`, the model's names of its solved fields, from the library's name (`phi`,
+  `u`, `c_Na`, `j_Na`) to the model's, written in a physics model's file or in any case's `physics:` block. Every
+  formula over the model's runs reads each field by it, a vector's components with `_r` and `_z`. A name held twice
+  is refused when the file is read; a reserved name, one that `r`, `z` or a library entry holds, and one that two
+  fields share are refused before anything is solved, naming `physics.names`; a Python keyword is reserved. A case
+  whose fields clash under the library's own names, such as an installed model's field called `exp`, is now refused
+  there too, where before only a formula over its run was. A key that is no field is listed by
+  `Definitions.unused`. No stage key reads the table: a renamed case reuses every stored stage of its twin.
+- **Added** (RUL-7.18-2): `RunData.names()` returns a run's table, and `RunData.definitions(names=...)` reads a run
+  in another run's names, so that a formula over two runs is written in the first run's names.
+- **Changed** (code): a run folder's key adds a table that is not empty, so a renamed case built in memory keeps off
+  its twin's folder; a case with no table keeps its folder. `post.definitions.symbol` takes the table, and
+  `post.definitions.field_names` and `post.export.field_keys` are new.
+- **Changed** (code): a leaf checked alone, as a model file's values are when the workbench writes them, honours its
+  field's declared constraints, such as a bound or a validator: a model file refuses such a value before it is
+  written, not when a study reads it.
+- **Added** (workbench): *Variable names*, a fifth Physics tool before *Exposed values*: a row per field the model
+  solves, with what it is, its library name, a box for the model's name and a reset, and beside it the name a
+  formula reads each field by. Maps and plot labels keep the library's names until Phase 8's rebuild (REV-7.18-1).
+- **Added** (VER-93): a Tier 1 test that a renamed case and its study key every stage as their twin, that a renamed
+  run reads its twin's arrays by the model's names, that each clash is refused naming `physics.names`, that the
+  fields a model lists are those its fields file stores, that a `v0.6` case and physics model read as their `v0.8`
+  twins, that a formula reads a second run in the first run's names, and that a renamed case built in memory keeps
+  off its twin's run folder.
+
+## [0.8.0-alpha.5]
+
+WP7.05: the definitions (FR-32; FR-39; VER-92; §8.2.31 AG2; RUL-P7.1-1; RUL-7.05-1 to RUL-7.05-5). The
+[plan](docs/plans/phase-7/wp7.05-the-definitions.md) records the work.
+
+- **Added** (RUL-7.05-1, RUL-7.05-3): a definition over a solved run, a constant with its unit or an expression in the
+  grammar of a study's variables, given the unit of its result. It names a field, and a number of the run's record,
+  by its stored key less its unit suffix, the characters a name cannot hold dropped (`phi`, `c_Na`, `bias`), a
+  vector's components with `_r` and `_z` (`u_r`, `j_Na_z`), the point by `r` and `z` in nm, and the study's
+  variables by their own names, a variable that another name hides listed in `Definitions.hidden`. It is checked
+  once, from each name's unit, and evaluated on arrays at a run's located points, NaN where no value is finite:
+  `nanopnp.post.definitions.check`, `for_fields`, `Definitions.evaluate`, `Definitions.at` and `DefinitionError`.
+- **Added** (RUL-7.05-2): the library's list, each entry with a sentence that describes it: the Faraday constant `F`,
+  the flow `speed`, the `space_charge` and each species' current density's size, `j_Na`.
+- **Added** (RUL-7.05-2, RUL-7.05-5): each species' current density, `j_<species>_A_m2` in A/m², an `(n, 2)` field of
+  `(r, z)` sampled with a run's fields from the flux bracket the residual assembles,
+  `nanopnp.post.qoi.current_densities`. No current reads it. Near a wall it is only as accurate as the wall's
+  mesh: on the charged example's 0.35 nm wall it shows a current into the wall 42% of the fluid's largest, 3% at
+  0.1 nm. A run's fields file grows by about a fifth; a file that holds a species' concentration and not its
+  current density reads as not written, and is written again. The unit `_A_m2` joins `core.quantities.UNITS`.
+- **Added** (RUL-P7.1-1): `nanopnp.api.results.RunData` reads one run's folder: its record, its fields file, which it
+  writes on request, its charge numbers, its study's variables and the definitions over them. The Analysis suite
+  and the workbench's worker read a run through it. It is no name of `nanopnp`.
+- **Changed** (code): `nanopnp.io.expressions` holds the parser, the order of definitions and one walk over the vetted
+  tree, its arithmetic in an `ops`; `nanopnp.io.variables` resolves a case's variables on it and keeps every name
+  it exported. A unit's exponent near a fraction of denominator at most 1000 is taken as that fraction, so
+  `(c*a**3)**(1/3)` has the unit `mol**(1/3)` declares; no resolved number moves. `post.fields.Located.read`
+  takes a vector's component.
+- **Added** (VER-92): a Tier 1 test of the array walk against the exact one, point by point within 10⁻¹² and NaN exactly
+  where the exact walk refuses, of the check's refusals with no field value, and, on the walked test pore, of each
+  definition against the same arithmetic on the reads and of each species' sampled current density, summed over a
+  cross-section, against its recorded current within 10⁻³.
+
+## [0.8.0-alpha.4]
+
+WP7.04: the fields; tag `v0.8.0-alpha.4` once merged (FR-30; FR-32; VER-91; §8.2.50 AZ2, AZ5; RUL-7.04-1;
+REV-270). The [plan](docs/plans/phase-7/wp7.04-the-fields.md) records the work.
+
+- **Changed** (§8.2.50 AZ2): a map, a cut line, a probe, a grid and the difference of two runs read a solved field
+  between its nodes by its cell's own basis, six quadratic functions or, at order 3, ten cubic, of `ln c` on the
+  logarithmic branch and exponentiated after. They read the solved field itself, where they read linearly on each
+  cell's four split triangles; the values between nodes move, by up to a few parts in a thousand of the field's
+  size, and no value at a node, no current, conductance or stored number moves. On the default branch a
+  concentration read between nodes can fall below zero where the solver's curve dips; it is shown, not clipped,
+  and leaves a gap on a logarithmic scale.
+- **Changed** (RUL-7.04-1): a run solved at order 3 is kept at ten nodes per cell, its corners, the thirds of each
+  edge and its centroid, in Gmsh's and VTK's order, and read exactly; a node set whose fields are all of order 2 or
+  less keeps six. `RunResult.fields`' cells then have ten columns. A third-order field exported by `export_fields`
+  stays at the P2 nodes, exact there alone (IF-07's NOTE; REV-7.04-1).
+- **Changed** (breaking; §8.2.50 AZ5): a run's fields file is `<run>/fields.npz`, under the schema
+  `nanopnp/solved-fields/v0.8`, with a header in the canonical encoding naming each field's node set, order and
+  branch; the library writes it, `nanopnp.pipeline.run.write_fields(directory)`. The workbench writes it there and
+  removes the `viewer/fields.npz` an earlier version wrote; a file of another schema is refused, naming the file,
+  and written again. Migration: none; open the run in the workbench, or call `write_fields`.
+- **Changed** (code): `SolutionFields`, `read_solution_fields`, `write_solution_fields` and `FIELDS_FILE_SCHEMA` move
+  to `nanopnp.post.fields`, and `nanopnp.post.export` still exports them; `SolutionFields` gains `info`, each
+  field's `FieldInfo(order, logarithmic)`, checked when it is built, and `locate(r_nm, z_nm)`, which returns a
+  `Located` that reads any quantity at the points with one search. `FIELDS_FILENAME` moves from `nanopnp.gui.render`
+  to `nanopnp.post.fields`, and `RenderedFields` keeps only `path`. `locate_points` moves from
+  `nanopnp.charge.deposit` to `nanopnp.mesh.locate`. `P2Nodes` is renamed `CellNodes`, and `p3_nodes` stands beside
+  `p2_nodes`. `FieldSplit` gains `corners` and `corner_nm`, and loses `cell_nm`, which nothing read. A field held by
+  both node sets is refused.
+- **Added** (VER-91): a Tier 1 test reads back a quadratic in each field and, at order 3, a cubic, on both branches,
+  between nodes, at the nodes, through `locate` and through the file, within 10⁻¹² of the field's size; a Tier 2
+  test holds example 01's read to the solver's own evaluation within 10⁻¹⁰.
+
+## [0.8.0-alpha.3]
+
+WP7.03: the run record and the quantity catalogue; tag `v0.8.0-alpha.3` once merged (FR-25; IF-02; VER-89;
+VER-90; §8.2.50 AZ5; RUL-7.03-1). The
+[plan](docs/plans/phase-7/wp7.03-the-run-record-and-the-quantity-catalogue.md) records the work.
+
+- **Changed** (breaking; §8.2.50 AZ5): a run's record, `run.json`, has one type, `nanopnp.io.runs.RunRecord`, under
+  the schema `nanopnp/run/v0.8`, and one reader, `read_record`, and one writer, `write_record`. Its keys on disk
+  are those of `v0.7` but `schema`. `RunResult.record()` and `Session.read(...).record` give a `RunRecord`, where
+  they gave a mapping; its `document()` gives the plain data. A script that read the record as a plain table reads
+  its named fields, or `document()`, instead.
+- **Changed** (breaking; §8.2.50 AZ5): a record that `v0.7` or an earlier version wrote, `nanopnp/run/v0.5`, is
+  refused with a `RunRecordError`, exit `3`, which names the schema found and the one read; nothing converts it. A
+  project of `v0.7` opens with its models and studies, and each study lists no runs until it runs again, in
+  seconds where the store still holds its results. Migration: run the case again. `nanopnp inspect` still lists
+  such a record key by key, and `--json` prints it as written; comparing two run directories refuses one of
+  another schema.
+- **Changed** (RUL-7.03-1): the store's clean-up and a project's export treat an earlier version's runs as
+  absent. `Project.clean_store()` keeps nothing that only such a record names, so it removes those results unless
+  the study runs again first; the export copies no folder of such a run. No folder is removed.
+- **Changed** (exit status, IF-02): `nanopnp reproduce` on a folder that holds no `run.json` exits `3`, as for a
+  file a user gave, where it exited `4`.
+- **Changed** (code): `StageRecord` and the new `ArtefactRef` are frozen Pydantic models of `nanopnp.io.runs`,
+  built by keyword; `nanopnp.pipeline.run` still exports `StageRecord`. A stage's or an artefact's schema is
+  `schema_`, where it was `schema`, which on a Pydantic model names Pydantic's own method; `summary()`, `document()`
+  and the file keep the key `schema`. `RUN_SCHEMA` and `RUN_RECORD_FILENAME` move from `nanopnp.io.manifest` to
+  `nanopnp.io.runs`, and `nanopnp.pipeline.run` still exports both.
+- **Changed** (code; VER-90): the units of the quantities by key suffix, their display units and the solved
+  fields' names are one catalogue, `nanopnp.core.quantities`. `DISPLAY` and `Display` move there from
+  `nanopnp.plot.data`, which still exports them; `post.fields.FIELD_ALIASES`, `plot.data.QOI_UNITS`,
+  `io.variables.SUFFIX_UNITS` and the units of `validation.comsol` are read from it, and
+  `gui.web.study_tools.QUANTITY_UNITS` is removed. No shipped quantity's unit, label or table row changes.
+- **Added** (VER-89): a Tier 1 guard holds the reader to its refusals, a written record to reading back equal, and
+  every other use of the record's file name to testing, listing, timing or naming the file.
+
+## [0.8.0-alpha.2]
+
+WP7.02: the error base; tag `v0.8.0-alpha.2` once merged (IF-02; VER-32; VER-70; VER-88; §8.2.50 AZ3;
+RUL-7.02-1, RUL-7.02-2). The [plan](docs/plans/phase-7/wp7.02-the-error-base.md) records the work.
+
+- **Added** (§8.2.50 AZ3): `nanopnp.NanopnpError`, the base of every refusal. It carries, beside its message, the
+  case fields the refusal is about (`case_paths`, the one to correct first) and the file it read (`file`), and
+  keeps them through pickling. `nanopnp.core.errors` holds the general classes `InvalidValueError`,
+  `UnknownNameError`, `MissingFileError` and `ComputedValueError`, and `Refusal` and `refusal_of`, the fields where
+  no exception goes.
+- **Changed** (breaking; RUL-7.02-2): no class of nanopnp descends from a built-in class. The 71 classes leave their
+  second parent: 40 `ValueError`, 24 `RuntimeError` (`Cancelled` among them), 3 `KeyError` (`UnknownCasePathError`,
+  `UnknownStageError`, `UnknownSwitchPathError`), and `MissingExtraError` its `ImportError`, `NotBuilt` its
+  `LookupError`, `UnsupportedCaseSection` its `NotImplementedError` and `Val06Error` its `AssertionError`. A script
+  written for `v0.7` that catches a refusal by Python's class catches `NanopnpError` or the named class instead.
+- **Changed** (exit status, IF-02; RUL-7.02-1): a refusal raised as a built-in class is raised as an own one, by one
+  rule: a value the case, a file, a command or a caller gave is an `InvalidValueError` (241 raises), a name that
+  names nothing an `UnknownNameError` (50), both exiting `3`; a value the program computed is a
+  `ComputedValueError` (39), exiting `4`, which VER-70's NaN check now reads. Each exited `1`, as unexpected. A
+  missing file is a `MissingFileError` (29), exiting `3` as before. `SelectionError` exits `3` again and
+  `EditError` `3`, both `1` before; a missing Matplotlib in the workbench is a `MissingExtraError`, `3`. The
+  converted `KeyError`'s message loses its quotes, and a message that names the error's class names the new one
+  (`InvalidValueError: written for extension interface 2`); no other words change.
+- **Changed** (the workbench, §8.2.50 AZ3): a refusal's card finds the field to correct from the error's
+  `case_paths`, never from its sentence, and a build's refusal crosses to the workbench as a `Refusal`.
+- **Removed** (VER-32): `nanopnp.core.errors.EXIT_CODES` and `EXCLUDED`. Each class declares its `exit_code`, and
+  one that exits `1` states why; `classify` reads the class, then `FOREIGN_EXIT_CODES` for Pydantic's
+  `ValidationError`, `FileNotFoundError` and `KeyboardInterrupt`. The generated exit-code reference lists the
+  classes by code.
+- **Changed** (code): `LogFormatError`, `read_item`, `read_items` and `parse_log` move from
+  `nanopnp.validation.findings` to `nanopnp.validation.logs`, and `gate_classes` from `nanopnp.validation.modularity`
+  to `nanopnp.validation.errors`. VER-88, a Tier 1 guard, holds every class on the base with an exit code and every
+  `raise` on such a class, a listed reason, or a validator's `ValueError`. `Registrar.API_VERSION` stays `1`: no
+  door, record or argument of the extension interface changes.
+
+## [0.8.0-alpha.1]
+
+WP7.01: Python 3.12, the CI pipeline and the dependencies; tag `v0.8.0-alpha.1` once merged (QR-09; VER-62;
+VER-80; §8.2.53 BC22; RUL-P7.1-9; RUL-7.01-1 to RUL-7.01-4). The
+[plan](docs/plans/phase-7/wp7.01-python-312-ci-and-dependencies.md) records the work.
+
+- **Removed** (QR-09; §8.2.53 BC22): Python 3.11. nanopnp needs Python 3.12 to 3.14; a user on 3.11 stays on
+  `v0.7.0`, or moves to Python 3.12.
+- **Changed** (code): the generic functions and classes take Python 3.12's type-parameter syntax (PEP 695); a type
+  alias stays a `TypeAlias`, which `get_args` and Pydantic read at run time.
+- **Changed** (CI, §7.6): the release matrix runs Python 3.12 to 3.14 on the three platforms, nine legs; the
+  nightly legs of Python 3.12 and 3.13, six, run the installation's self-test after Tier 1; `ci.yml` is read-only
+  by default; each action moves to its newest release (`actions/checkout@v7`, `astral-sh/setup-uv@v10.4.0`,
+  `awalsh128/cache-apt-pkgs-action@v2.0.0`).
+- **Changed** (packaging, §2.6; RUL-7.01-2): every lower bound in `pyproject.toml`, the extras and groups
+  among them, is the version the package was tested on: NGSolve and Netgen 6.2.2608, NumPy 2.5.5, SciPy 1.18.1,
+  Pydantic 2.14.4, Pint 0.26.2, MDAnalysis 2.11.0, Shapely 2.2.0 and NiceGUI 4.1.0 among them. An install into an
+  environment that holds an older release upgrades it.
+- **Changed** (dependencies; RUL-P7.1-9; RUL-7.01-1): every dependency at its newest release, a commit each, none held;
+  a stored number an update moved is recorded again within 10⁻³ of its pin (VER-62):
+
+| Package | From | To | Taken or held | Why |
+|---|---|---|---|---|
+| NGSolve, Netgen | 6.2.2606 | 6.2.2608 | Taken | Every walk's mesh moves, the largest drift 1.2 × 10⁻⁴ (2WCD charged), within 10⁻³; the guard of the nearest solid's permittivity reads the vertices, not the dropped `np` field |
+| NumPy | 2.5.2 | 2.5.5 | Taken | No walk moves beyond round-off |
+| SciPy | 1.18.0 | 1.18.1 | Taken | No walk moves beyond round-off |
+| MDAnalysis | 2.10.0 | 2.11.0 | Taken | It now reads mmCIF through gemmi; nanopnp still reads mmCIF with gemmi itself |
+| Shapely | 2.1.2 | 2.2.0 | Taken | No walk moves beyond round-off |
+| Pint | 0.25.3 | 0.26.2 | Taken | Its bound `<0.26` held it only for Python 3.11 |
+| Pydantic, PyYAML | 2.13.4, 6.0.3 | 2.14.4, 6.0.4 | Taken | Computes no number |
+| NiceGUI | 3.18.0 | 4.1.0 | Taken | A pool call raises `CancelledError` at shutdown, so two `None` tests went; httpx gives way to httpx2 |
+| FastAPI, uvicorn, Matplotlib, marimo | 0.162.0, 0.54.0, 3.11.1, 0.25.2 | 0.165.0, 0.55.0, 3.11.2, 0.26.0 | Taken | Computes no number |
+| ruff, mypy, pytest, Playwright, types-PyYAML | 0.16.3, 2.3.1, 9.1.1, 1.64.1, 6.0.12.20260815 | 0.17.6, 2.4.1, 9.2.0, 1.65.2, 6.0.12.20261122 | Taken | No new finding; the workbench's browser tests pass |
+| filelock, Markdown | 3.32.3, 3.10.3 | 4.3.2, 3.11.4 | Taken | Computes no number |
+| Material for MkDocs, mkdocstrings | 9.7.7, 1.0.6 | 9.8.2, 1.0.8 | Taken | The strict documentation build passes; MkDocs stays below 2 |
+| The transitive packages | 47 moved, 5 gone, 6 new | newest | Taken | Each a wheel (CON-07) under a licence CON-09 allows; httpx2, httpcore2, httpx2-jsfetch, truststore, cloudpickle and tzdata come, httpx, httpcore, loro, pyee and six go |
+| `actions/checkout`, `astral-sh/setup-uv`, `awalsh128/cache-apt-pkgs-action` | v5, v7, v1.6.3 | v7, v10.4.0, v2.0.0 | Taken | Every input the workflows pass is there with its meaning |
+
 ## [0.7.0] - 2026-11-30
 
 **Phase 6, the cleanup and the kernel.** The records and instructions a session reads were cut to a reading limit and

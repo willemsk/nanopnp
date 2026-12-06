@@ -1,13 +1,12 @@
 # Current work
 
-Updated 5 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
+Updated 6 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
 
 ## Streams
 
 Up to three streams are open, one phase each, built one package at a time (§8.4.4). Each keeps its own page.
 
-- Phases 1 to 6 **closed**, `v0.2.0` to `v0.7.0` ([Phase 6's report](phase-6/phase-6-library-foundations.md#end-of-phase-report)).
-- **Phase 7, the library's foundations**, the `v0.8` series: [its page](phase-7/current.md).
+- Phases 1 to 7 **closed**, `v0.2.0` to `v0.8.0` ([Phase 7's report](phase-7/phase-7-library-foundations.md#end-of-phase-report); its merge takes the tag).
 - **Phase 8, the workbench rebuilt**, the `v0.9` series: [its page](phase-8/current.md).
 
 ## Not to be re-decided

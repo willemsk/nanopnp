@@ -1,25 +1,22 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 to WP7.16 and WP7.18 merged, WP7.17, the close, built and
-in its ship.**
+**Status: closed, 6 December 2026; the close's merge takes `v0.8.0`.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The close of Phase 7 is built. For the first time the program solved the paper's own pore with
-its fixed charge, at nine voltages in each of three salts: every point converged, and the current lies within 1.2 %
-of the paper's, the selectivity, rectification and water flow as close, in bands and not as a pass or a fail. The
-five points on the pore shape the program builds itself were refused at one histidine of the charge files. Two small
-review items are fixed and five placed for later phases; the report of the phase is written. Version 0.8.0 follows
-the ship.
+**What changes.** Phase 7 is closed and released as version 0.8.0 when its close merges. The library's foundations are
+rebuilt in seventeen small steps, and for the first time the program solved the paper's own pore with its fixed
+charge, at nine voltages in each of three salts: every point converged and the current lies within 1.2 % of the
+paper's. The five points on the pore shape the program builds itself were refused at one histidine of the charge
+files; that and two speed-up costs on a large machine are placed for later. No review item of the phase is open.
 
-**Cost.** One carried session, 2.4 agent hours so far, 1.6 machine hours for the comparison.
+**Cost.** One carried session for the close, about 4.8 agent hours; 1.6 machine hours for the comparison.
 
-**What could go wrong.** The ship runs the three platforms and the whole solve; a leg that fails holds the release.
+**What could go wrong.** The three platforms and the whole large solve run at the ship; a failing leg holds the release.
 
-**Your call.** At the ship: REV-7.17-1, the histidine, and REV-7.17-2, two costs over the speed-up's limit on a
-24-core machine; then the merge.
+**Your call.** The merge of the close, which takes the tag.
 
 ## Position
 
@@ -48,11 +45,10 @@ the ship.
 - **WP7.16, the speed-up, is merged** ([its plan](wp7.16-the-speed-up.md);
   [the rulings](../../../specification/history/wp7.16-the-speed-up.md), RUL-7.16-1 to RUL-7.16-5): the assembly on
   every core, the held factorisation, QR-07's 2,000 s and 9.6 GiB; REV-7.16-1 deferred to the next package that touches stage 3.
-- **WP7.17, the close, is built** ([its plan](wp7.17-the-close.md);
+- **WP7.17, the close, is built and shipped** ([its plan](wp7.17-the-close.md);
   [the rulings](../../../specification/history/wp7.17-the-close.md), RUL-7.17-1 to RUL-7.17-5): ClyA-AS at 27
   points beside the paper and the measurements (BC8), all converged, the record `docs/project/paper-comparison.json`;
   the five frozen points on the program's own outline refused (REV-7.17-1); REV-7.12-1 and REV-7.18-3 fixed, the five
   other items placed; the *End-of-phase report* written, two speed-up costs carried (REV-7.17-2). The paper's data is
   read from the author's two repositories, never committed.
-- **Next:** `/np-ship phase 7` on Sonnet 5.5 at medium effort: the review is recorded; REV-7.17-1 and REV-7.17-2 put
-  to the author, the fold, `CITATION.cff`, the three platforms and QR-07's whole solve; its merge takes `v0.8.0`.
+- **Next:** the merge of WP7.17's pull request, by the author, takes `v0.8.0`; then Phase 8 ([its page](../phase-8/current.md)).

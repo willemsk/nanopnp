@@ -337,7 +337,8 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
   > step after the other: the drift 438 s (48 passed, the largest same-mesh drift 3.4 × 10⁻¹⁴), the tube 118 s, the
   > walks 251 s. The ledger moved by at most 9.7 × 10⁻⁹ relative and is committed. On 24 cores `union_deposit` is 10.2 %
   > of 2WCD's walk and `corrections` 5.1 % of the plan, over RUL-7.16-1's twentieth; `reduce_map` is 4.7 %, under. The
-  > two are [REV-7.17-2](../../project/review/REV-7.17-2.md), `open`, for the ship to put to the author with REV-7.17-1.
+  > two are [REV-7.17-2](../../project/review/REV-7.17-2.md), `deferred` at the ship to the next package that touches stage 3;
+  REV-7.17-1 is `accepted` for Phase 12 (the author's answers, as the reviewers recommended).
   > The phase's cost is summed from the seventeen pull requests' **Measured** lines: 54.2 agent hours and 98 touches,
   > the merges not among them.
 - [x] 8. `changelog.d/wp7.17.md`, `knowledge/log.d/<date>-wp7.17.md`, the note

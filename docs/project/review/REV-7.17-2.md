@@ -3,8 +3,8 @@ id: REV-7.17-2
 title: On 24 cores the union density's deposit and the plan's corrections are over the speed-up's 5 % limit
 area: performance
 severity: low
-status: open
-ruling: none; found at WP7.17's item 7, where criterion 10 of the Phase 7 plan has each cost over its threshold fixed or carried (RUL-7.16-1)
+status: deferred
+ruling: 'found at WP7.17''s item 7, where criterion 10 of the Phase 7 plan has each cost over its threshold fixed or carried (RUL-7.16-1); deferred to the next package that touches stage 3, by the author at the ship'
 ---
 
 # REV-7.17-2: On 24 cores the union density's deposit and the plan's corrections are over the speed-up's 5 % limit
@@ -34,3 +34,6 @@ cannot place.
 captured inputs on this host at 1, 2, 4 and 7 threads, three runs each, and caps `deposit_threads` at the count
 that times best where more threads cost more. `corrections` is timed again in the same
 run; a share that crosses 5 % between two runs of the same code is reported with both runs, not fixed.
+
+**Deferred** at the ship of Phase 7 (the author's answer, as its reviewer recommends): to the next package that
+touches stage 3, with REV-7.16-1.
