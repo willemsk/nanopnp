@@ -148,10 +148,13 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   design round, then builds them. A package that moves a suite already designed onto the rebuilt front end
   opens with no such round and ends with a comparison digest, the new screen beside today's, each pick
   marked keep or change: a fault of the move is fixed before the merge, and a new design wish is a review
-  item (RUL-P8.3-5). From WP5.15, `impeccable`, where the host has it, is a tool inside this workflow:
+  item (RUL-P8.3-5). The digest asks whether the new screen is good, not whether it matches today's: a
+  difference from today's is no fault of the move for that alone. Today's workbench is not the reference
+  for the rebuild's look: the frame and a moved suite do not copy a poorly designed part of it, the
+  trial's screens are the starting point, and neither binds a design round (RUL-8.04-1). From WP5.15, `impeccable`, where the host has it, is a tool inside this workflow:
   its critique a second opinion beside the GUI reviewer's, its quality floor read before a screen is
   built; the design document and the tokens stay the authority, and the author's rulings win over its
-  rules. (§8.2.17 S21, S22; §8.2.30 AF4; §8.2.34 AJ6, AJ8; RUL-P8.3-5; `.claude/skills/np-gui/`)
+  rules. (§8.2.17 S21, S22; §8.2.30 AF4; §8.2.34 AJ6, AJ8; RUL-P8.3-5; RUL-8.04-1; `.claude/skills/np-gui/`)
 * The workflow runs on Claude Code alone, and `.claude/` is its single source; a contributor of
   another tool comes through the outside door above. (§8.2.49 AY5; §8.2.67 BQ2)
 * From Phase 5, a work package is named `WP<phase>.<nn>`, numbered from 01 within its phase

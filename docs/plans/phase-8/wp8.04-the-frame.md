@@ -1,0 +1,278 @@
+# WP8.04 — The frame
+
+**Status: a draft, not yet a plan.** Drafted and grounded at `7af8ad2` on 6 December 2026 by Fable 5.2 at high
+effort; D2 and D9 wait for the author's answers. Inherits the Phase 8 plan's entry and criteria 3 to 5,
+[WP8.03's ground](wp8.03-the-ground.md), [the trial's report](../../design/trial/report.md) and its screens,
+and [the design document](../../design/workbench.md).
+
+This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
+identifiers here are pointers.
+
+## In brief
+
+*Drafted on the recommended answers.*
+
+**What changes.** The workbench command opens the new workbench from this step: its frame, with no suite in it
+yet. The step opens with your design round. You see the frame built three ways, with its settings window,
+command palette, lists and dialogs, on a private page you can try, and you rule the layout's five reopened
+points and the older notes on the frame. The round starts from the trial's screens, not from today's
+workbench. Then the frame is built as you ruled: title bar, suites' bar, project tree, properties, a view area
+of splits and tabs, a bottom panel with the queue, the log and the problems, settings, palette and one form for
+every value. Today's complete workbench stays one flag away.
+
+**Cost.** One carried session, 4 to 8 agent hours and about 10 times you act: this plan, the round's page and
+at most two sets of questions, the built frame's pictures, and the merges.
+
+**What could go wrong.** The default workbench has no suite until the next steps move them; the flag opens
+the complete one, and the guide's first page says so. A project saved by the new workbench is refused by
+version 0.8. No release run has passed since 3 December, so the install command cannot name a package with the
+new workbench until one does. A ruling at the tree's round could rework the frame.
+
+**Your call.** How wide should the round explore? *Recommendation:* three whole frames, since you asked for
+new designs. What should the install pages say while no release publishes? *Recommendation:* both routes, the
+release's package first.
+
+## Execution brief
+
+**Scope.** The Phase 8 plan's WP8.04 entry, whole. It builds no shared view and moves no suite (WP8.05 to
+WP8.10). **Depends on** nothing unmerged; the install pages' release route needs a passing release run
+(REV-p752-1), a chore's. **Pointers:** ADR-004 and its NOTEs; IF-09, FR-31, FR-34; QR-13,
+QR-16; CON-07, CON-09; §5.3.5; the design document's WB-01 to WB-13, WB-28, WB-32 to WB-37; RUL-P8.3-1 to
+RUL-P8.3-3; REV-235 to REV-237, REV-273, REV-275; criteria 3 to 5 (K1 to K6, K11). **Rulings:**
+[RUL-8.04-1](../../../specification/history/wp8.04-the-frame.md). **Amended with this draft:** §8.4.4's
+`/np-gui` rule; the design document's WB-38 and WB-64. **To amend with the plan:** VER-102, new, and Appendix
+A; VER-78's and VER-101's command; §5.3.5's NOTE; §7.6's NOTE on the front end's build; ADR-004's *Plugins*.
+
+### Decisions
+
+| Decision | Choice | Why/source |
+|---|---|---|
+| D1. The look's reference | Not today's workbench. The trial's screens are the starting point and bind nothing; a poorly designed part of today's is not copied | Ruled by the author, RUL-8.04-1 |
+| D2. The design round | It follows items 1 to 5, which build what the boards need. **The author's, open.** Recommended: the frame live in three whole layouts and a board of each secondary screen (*The boards*), a digest marked prefer, borrow or reject, a page to try, then at most two calls of questions on REV-273's points 2 to 6, REV-235, REV-237 and REV-236's glossary. Each ruling is a WB row | RUL-P8.3-2; AJ8; D1; to be ruled by the author |
+| D3. The host | React 19.3.1 and React Aria Components 1.23.0, pinned in `web/`, draw the frame; a view stays a plugin's. Biome 2.6.10 formats and lints `web/` and `examples/plugin/` inside `uv run just web` | ADR-004; CON-09; WP8.03's two deferrals; decided by the plan |
+| D4. The frame's server side | The host reads and writes through the five routes as `frame`, a plugin of the project's own with a Python side alone. One holder keeps the open project, and a write swaps it. A task on the server's loop pumps the queue and publishes `frame:` topics; the page polls nothing | ADR-004; K5; decided by the plan |
+| D5. The workspace | The project file moves to `nanopnp/project/v0.9`, a v0.6 file read as its upgrade. Its `workspace` holds the frame's sizes and folds and the dock's tree of view ids; with no project the tab's `sessionStorage` holds it. Today's `layout` stays for `--classic` | WB-13; §8.2.7 G6; K6; decided by the plan |
+| D6. Settings, theme and keys | One declared list, `gui/web/settings.py:SETTINGS`, for both shells. Theme, density, spacing and motion are the user's; a tab keeps its selection and each plugin's values. `keys` takes the rebuilt commands' ids, and `""` unbinds one | §5.3.5's NOTE; VER-78 (j) to (l); REV-236; decided by the plan |
+| D7. The interface, still version 0 | `Form` and `Field` replace `ViewProperty`: the one form, drawn by the host, with a field's unit, default, changed mark, reset and refusal. `tools.register` and a `notify` with a command join it; `frame`, `app` and `workspace` are reserved names. Each break is listed | RUL-P8.3-6; RUL-7.07-3; REV-275's points 1 and 5; decided by the plan |
+| D8. The default | `nanopnp gui` serves the rebuilt workbench and `--classic` today's; `--next` goes. Without built files it refuses, naming `uv run just web` and `--classic` | RUL-P8.3-1; RUL-P8.3-3; decided by the plan |
+| D9. The install pages | **The author's, open.** Recommended: one `uv tool install` command naming the newest release's wheel, and beneath it the install from the source with Node, which works while no release publishes | RUL-P8.3-3; the phase's open decision 5; to be ruled by the author |
+| D10. Verification | VER-102, new, a kept browser test of the frame on the default command. `kit.cjs` measures K1 to K3 and K11 over a states file, `np-reviewer` walks K4, and the results stand in `docs/design/audit/` | Criteria 3 to 5; §8.2.13 N1; decided by the plan |
+| D11. The review items | Closed as built: REV-235, REV-237 and REV-273's points 2 to 6 by the round's rulings; REV-236; REV-275's point 3 and its point 5's queue and toast. REV-275's point 1 gets the form; its *More values* stays WP8.10's | RUL-P8.3-4; decided by the plan |
+| D12. Lanes | Serial, about 640 minutes. The best split, after the round, saves 95 minutes, 15%, under a quarter; one before the round saves 55 | RUL-p722-1; RUL-p722-2; decided by the plan |
+
+### Grounding
+
+Facts at `7af8ad2`.
+
+**D1, D2.**
+
+- The trial's frame is at `2da6e04d3a11ed859cb99599c88e728d2b772d5f:spikes/wp8.01/host/src/` (`git fetch origin
+  <that sha> --depth=1`): `frame/App.tsx` draws a title bar, then the suites' bar, `ProjectTree`, `Properties`
+  and the dock as four columns, and a one-line bottom, about 480 lines with `Palette.tsx` and its commands; `platform/dock-a11y.ts`, 270 lines, holds the
+  dock's five repairs. A reference to read, not code to copy (RUL-P8.2-11). Its pictures are
+  `docs/design/trial/renders/` and `map-renders/`.
+- `.claude/scripts/gui/shoot.cjs` shoots a manifest of `{id, url, viewport, scheme, ready, click}` and measures
+  contrast, non-text contrast and targets; `ready` is a selector, and it sets no device scale.
+  `render_shell.py` renders today's shell alone, through `python -m nanopnp.gui.web.server`.
+- `kit.cjs` builds its states by the trial's commands (`fields:open-map`) and reads `window.__nanopnp`; `kit.sh`
+  serves the trial's folder. `digest.py` builds a page of at most 20 picks; a published page serves only listed
+  extensions and no `%` in a path (REV-8.01-1).
+- No suite and no shared view exists on the rebuilt side: a board's view area and tool list need stand-ins.
+
+**D3.**
+
+- `web/package.json` pins `@lumino/widgets` 2.11.0, `@lumino/commands` 2.3.4, TypeScript 7.0.2 and Vite 8.4.1;
+  `tsconfig.json` sets no `jsx` and includes `src` and `plugins`. npm's newest today are the trial's: `react` and
+  `react-dom` 19.3.1, `react-aria-components` 1.23.0, `@types/react` 19.3.3, `@types/react-dom` 19.3.0.
+- Measured on a scratch package: the three add 16 bundled packages, eight Apache-2.0, seven MIT and `tslib`
+  under 0BSD, all on `web/licences/index.json`'s list; each ships its licence file but `client-only`, whose text
+  is React's repository's. `build.mjs:licences` refuses a package with no text under `texts`. `npm install` took 6 s.
+- React Aria Components 1.23.0 exports `Tree`, `Table`, `Dialog`, `Modal`, `Menu`, `Tabs`, `Toolbar`,
+  `NumberField`, `Select`, `Switch`, `SearchField`, `Autocomplete`, `FieldError`, `Form` and `UNSTABLE_Toast`.
+- Measured: `@biomejs/biome` 2.6.10 installs two packages, checks the 16 source files in 13 ms and, at a line
+  width of 120, reports five errors, each a format or an import order it fixes.
+- `justfile:web` runs `npm ci` and `npm run build` in `web/`, then in `examples/plugin/`; `gate.sh` and CI's
+  `tier1` shard run it.
+
+**D4.**
+
+- `gui/workbench/app.py:install(app, project, events)` binds `bench.project` once: every `Context` carries that
+  project. `register_own` registers a folder of `static/plugins/` with no reads or writes, skips a name
+  registered under `PACKAGE`, and refuses an installed plugin of an own name. `listing` gives a plugin without
+  its module an `error`, which the page shows as refused.
+- `gui/web/server.py:build_app` builds no `Shell` where `rebuilt`; `Workbench` (`states.py`) is frozen and holds
+  `project`, `refusal` and `queue`. Nothing pumps the queue there: today `pages.py:install` does, on NiceGUI's
+  timer, setting `queue.limit` from `solves_at_once`.
+- Free of NiceGUI: `gui/web/settings.py`, `theme.py`, `commands.py`, `queue.py`, `numbers.py`, `glossary.py`,
+  `states.py`. `frame.py:listed_changes` is in a NiceGUI module; it calls `Project.changes` alone.
+- `api/project`: `Project.items`, `problems`, `changes`, `reset`, `import_case`, `export`, `window`;
+  `core/paths.py:recent_projects`, `remember_project`. `frame.py:switch` builds a new `Workbench` with the same
+  queue, remembers the project and calls `cap_store`.
+- `Queue.log` is a list of strings with no time and no entry (REV-275's point 3).
+- `events.py:Events.publish` puts on `asyncio` queues, so it runs on the server's loop.
+- `tests/tier1/test_layering.py` measures subpackages: `gui/workbench` importing `gui/web` adds no row, and
+  `gui/web/server.py` alone imports both ways.
+
+**D5.**
+
+- `io/project.py:ProjectFile` forbids extra keys; `read_project` refuses any schema but `PROJECT_SCHEMA`,
+  `nanopnp/project/v0.6`, which no test or example names. `layout` maps a suite to `SuiteLayout`, four numbers.
+  `api/project/window.py:ProjectWindow` writes the file at each save.
+- `@lumino/widgets` 2.11.0: `DockPanel.saveLayout()` returns `{main: AreaConfig}`, a tree of tab areas
+  (`widgets`, `currentIndex`) and split areas (`orientation`, `children`, `sizes`), which `restoreLayout` takes.
+- `web/src/platform/state.ts` keeps `layout` under `nanopnp/workbench/v0` and nothing writes it;
+  `workspace.ts` neither saves nor restores, and has no split, move or resize.
+
+**D6.**
+
+- `settings.py:SETTINGS` declares 15 settings; `theme`, `density`, `spacing`, `reduced_motion` and `keys` are
+  the user's. `docs/design/tokens.css` keys on `data-theme`, `data-density`, `data-spacing` and `data-motion` of
+  the root. `state.ts` keeps a theme of its own for the tab.
+- `keys` is `dict[str, str]`; `commands.py:bindings` reads only the ids of its own `COMMANDS`, so the rebuilt
+  ids, which hold a colon, pass today's shell unread. `BROWSER_KEPT` lists the chords a page never receives.
+- `web/src/platform/commands.ts:register` refuses an id that does not start with its owner's name, and a bare
+  key outside a view.
+
+**D7.**
+
+- `workbench-api.d.ts`: `ViewProperty` is a number with `set`; `ViewHandle.properties()` returns a list of
+  them; `state.theme()` and `on("theme")` exist. `examples/plugin/src/workbench-api.d.ts` is a copy, which
+  VER-101 (h) compares by bytes.
+- `gui/web/tools.py:Field` and `FIELDS`, the labels and kinds of the case's values, are in a NiceGUI module;
+  Study's *More values* (`study_tools.py:more_values`) types any other path as text.
+
+**D8.**
+
+- `cli/workbench.py:_gui` passes `rebuilt=args.next`; `server.py:main` has `--next` too. `tests/tier1/
+  test_gui_screens.py:_start` starts `MODULE` or `CLI` with no flag; `test_gui_plugins.py` and
+  `test_gui_workbench.py` pass `--next`. `app.py:require_built` names `uv run just web`.
+- `cli/reference.py` writes the command reference from the parser.
+
+**D9.**
+
+- The repository is public. Its newest release with a wheel is `v0.8.0-alpha.8`, of 3 December; `releases/latest`
+  is `v0.7.0`.
+  `v0.8.0` and `v0.9.0-alpha.1`, WP8.03's merge, are tagged and unreleased: the last twelve runs of
+  `release.yml`, 3 to 6 December, failed in the full matrix, on macOS by REV-p752-1's timeout.
+- A release's wheel is `nanopnp-<version>-py3-none-any.whl`, `0.9.0a2` for `v0.9.0-alpha.2`. No address names
+  the newest pre-release. uv installs a direct reference, `name[extras] @ <address>`.
+- The install is written in `README.md`, `docs/guide/workbench.md` and `docs/index.md`; `docs/guide/index.md`
+  is the guide's first page.
+
+**D10.**
+
+- VER-78 names `nanopnp gui --state`; `test_gui_screens.py` has `_launch`, `_start`, `_stop` and `BROWSER_ARGS`.
+  The next free identifier is VER-102.
+- The states `empty`, `charged-tube`, `uncharged` and `refused` boot the rebuilt server as today's
+  (`server.py:_boot`); `empty` has no project.
+
+### Implementation details
+
+*A draft for the helper that follows: it trims this to its cap and to the author's answers.*
+
+**The tree.**
+
+```text
+web/src/main.tsx  (replaces main.ts)   web/biome.json
+web/src/frame/App.tsx  TitleBar.tsx  ActivityBar.tsx  Rail.tsx  Properties.tsx  BottomPanel.tsx
+web/src/frame/Form.tsx  Palette.tsx  Settings.tsx  Dialogs.tsx  Help.tsx  store.ts  commands.ts  frame.css
+web/src/platform/dock.ts  keys.ts      (workspace.ts, state.ts, commands.ts, workbench.ts change)
+src/nanopnp/gui/workbench/frame.py  opened.py
+tests/tier1/test_gui_frame.py
+.claude/scripts/gui/render_workbench.py  frame.states.json  boards/
+docs/design/audit/wp8.04.json  wp8.04-criteria.md
+```
+
+**The server** (item 2). `opened.py:Opened` holds the `Workbench`; `install(app, opened, events)` builds each
+`Context` from it. `frame.py:register(opened, events)` registers `WorkbenchPlugin("frame", package=PACKAGE,
+module="")`, and `listing` leaves out a plugin whose `module` is empty. Each read returns a Pydantic model's
+JSON:
+
+| Read | Answer |
+|---|---|
+| `project` | `{name, root, items: {<kind>: [{name, changed, refused}]}, current, recent}`; `name` null with none |
+| `problems`, `changes` | `Project.problems()` with the boot's refusal; `listed_changes`, each value and default shown by `numbers.shown` with its unit |
+| `queue`, `log` | The entries with status, progress and suite, and the status line; the lines since `after`, each with its time and entry |
+| `settings`, `workspace`, `glossary`, `folders` | The declared list with each value and its source; the saved workspace; the terms; a folder's folders, for the dialogs |
+
+Writes: `setting {id, value, scope}`, `workspace`, `open-project`, `new-project`, `import-case`, `export`,
+`reset {item, path}`, `open-item`, `drop {entry}`, `quit`. Topics: `frame:project`, `frame:queue`, `frame:log`,
+`frame:problems`, `frame:changes`, `frame:settings`. The pump, a task of `build_app`'s lifespan, ticks the queue
+every 0.25 s and publishes when `Queue.moved` moves. `Queue.say` also keeps `(time, entry, text)`.
+
+**The project file** (item 2). `Workspace`: `frame: {rail_px, bottom_px, properties_px, rail_folded,
+bottom_folded, bottom_tab}` and `dock`, null or a tree of `{tabs: [view id], current}` and `{split: "horizontal"
+| "vertical", children, sizes}`. `read_project` reads `v0.6` as `v0.9` with no `workspace`.
+
+**The interface** (items 2 and 3).
+
+```ts
+export interface Field { id: string; label: string; kind: "number" | "text" | "choice" | "toggle";
+  value: number | string | boolean; unit?: string; choices?: { value: string; label: string }[];
+  default?: number | string | boolean; changed?: "value" | "override"; refusal?: string | null;
+  help?: string; step?: number; digits?: number;
+  set(value: number | string | boolean): void | Promise<void>; reset?(): void | Promise<void> }
+export interface Form { sections: { title?: string; fields: Field[] }[] }
+export interface Tool { id: string; suite: Suite; title: string; pane(): Form; views?: string[] }
+```
+
+`ViewHandle.properties()` returns a `Form`; a `set` that rejects with `{refusal}` shows it at the field.
+`WorkbenchApi` gains `tools: { register(tool: Tool): void }` and `notify(text, link?: { label, command, args })`.
+The host's commands are owned by `app` and `workspace`. The page sets `data-ready` on its body with
+`window.__nanopnp.ready`.
+
+**The boards** (item 5). Three whole layouts, live: A the trial's carried forward, with tree, properties and
+views side by side (REV-273's point 3); B the properties at the right, the views between; C one side bar,
+which shows the tree or the properties. One board each: the settings, the palette, the changed list, the bottom panel,
+the dialogs, the help page, the start with no project, a suite not yet moved. `boards/` is a plugin of plain JavaScript, installed as a fixture distribution: a
+tool list and two stand-in views, each a picture of `docs/design/trial/map-renders/` with a `Form`.
+`render_workbench.py` starts the default server in each state, writes `shoot.cjs`'s manifest and runs it;
+`/np-gui render workbench` names it.
+
+### Work items
+
+*A draft.*
+
+- [ ] 1. The kit: the pins, their licence texts, `jsx`, Biome and its fixes (D3);
+  done when `uv run just web` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
+- [ ] 2. The seam: the interface, the project file, `opened.py`, `frame.py`, the pump (D4 to D7); done when `tests/tier1/test_gui_workbench.py` and
+  `tests/tier1/test_project.py` pass. **Executor:** main
+- [ ] 3. The host's frame, first cut: `web/src/frame/`, the workspace, the form, the keys, `about` and the
+  example on `Form` (D3, D5 to D7); done when `tests/tier1/test_gui_frame.py`'s K5
+  and K6 and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
+- [ ] 4. Compaction checkpoint. **Executor:** main
+- [ ] 5. The boards, rendered, reviewed and published with their page to try (D2); done when the digest is published. **Executor:** main
+- [ ] 6. Compaction checkpoint; the round: the verdicts collected, the questions asked. **Executor:** main
+- [ ] 7. The rulings recorded: the WB rows, the design document, the record, REV-273 (D2, D11); done when `uv run just docs` passes. **Executor:** main
+- [ ] 8. The frame as ruled, the layouts not chosen removed, each board's screen built (D2, D6, D11); done when `tests/tier1/test_gui_frame.py` passes. **Executor:** main
+- [ ] 9. The default: `cli/workbench.py`, `server.py`, `--classic` in today's tests and scripts (D8); done
+  when `tests/tier1/test_gui_screens.py`, `test_gui_workbench.py` and `test_gui_plugins.py` pass.
+  **Executor:** main
+- [ ] 10. Compaction checkpoint. **Executor:** main
+- [ ] 11. The measures: `kit.cjs` over `frame.states.json`, each fault fixed, K4's walk (D10); done when
+  `docs/design/audit/wp8.04.json` holds K1 to K3 and K11. **Executor:** main, the walk `np-reviewer`
+- [ ] 12. The pages: the install, the guide's first page, the plugin page and the example (D7, D9); done when
+  `uv run just docs` passes. **Executor:** main
+- [ ] 13. The records: the changelog with each break, a knowledge note, the review items, the final render's
+  digest; done when the land's push gate passes. **Executor:** main
+
+### Verification
+
+*A draft.*
+
+| Test file | Tier | Identifiers | Oracle | Tolerance | Command |
+|---|---|---|---|---|---|
+| `tests/tier1/test_gui_frame.py` | 1 | VER-102, new | In Chromium, on the default command: (a) each of the four states loads the frame with no console error and no request off the origin; (b) K5: two tabs keep different selections over a reload, and an idle page sends no request for 10 s; (c) K6: a split each way, a moved tab and the sizes come back after a reload and stand in the project file; (d) `refused` lists its problem; (e) a chosen theme holds after a reload, in the user's file; (f) a rebound chord runs its command, the old one and an unbound one nothing; (g) the ready line, the 403s and the stop within 10 s | Exact | `uv run pytest tests/tier1/test_gui_frame.py` |
+| `tests/tier1/test_project.py` | 1 | None: FR-32's file | A `v0.6` project file reads, and is written as `v0.9` with its `workspace` | Exact | `uv run pytest tests/tier1/test_project.py` |
+
+### Out of scope
+
+- The shared views: WP8.05. A suite's tools and the case's fields (`tools.py:FIELDS`): its move, from WP8.06.
+  *More values*: WP8.10.
+- REV-273's point 1, every run in Data, and a bottom panel's tab of a plugin's own (WB-59): WP8.12.
+- A setting a plugin declares: the first plugin that needs one. Today's shell and its `layout`: WP8.13.
+- The release runs that fail (REV-p752-1): a chore, on the author's word.
+
+### Open questions
+
+D2 and D9, put to the author with this draft.

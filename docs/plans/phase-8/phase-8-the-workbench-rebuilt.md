@@ -2,7 +2,8 @@
 
 **Status: in progress. Delivered: WP8.01, WP8.02, WP8.03. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
-delivered. Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
+delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1). Written by Fable 5.2 at high effort
+(RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
 Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -68,7 +69,8 @@ to 11.
 | The layout's open points | REV-273's points 2 to 6 at the frame's design round, point 1 at the tree's | RUL-P8.3-2 |
 | The built front end | Built by CI into each release's wheel; the repository holds sources alone | RUL-P8.3-3 |
 | The sequence | Sixteen packages and the close; a suite's move fixes the review items that name its screens | RUL-P8.3-4 |
-| A moved suite's verdict | A comparison digest, the new screen beside today's; no prototype round | RUL-P8.3-5 |
+| A moved suite's verdict | A comparison digest, the new screen beside today's, which asks whether the new screen is good, not whether it matches; no prototype round | RUL-P8.3-5, RUL-8.04-1 |
+| The look's reference | Not today's workbench: a poorly designed part of it is not copied; the trial's screens are the starting point, and neither binds a design round | RUL-8.04-1 |
 | The plugin interface | Documented for others with a working example; may change until v1.0, each break listed | RUL-P8.3-6 |
 | Smoothness on a card | The drag gates at 33 ms, the zoom where an empty page meets 33 ms | RUL-P8.3-7 |
 | A repair | A library's own options, else a patch sent upstream | RUL-P8.2-9 |
@@ -109,7 +111,9 @@ Each is carried (`/np-carry wp <n>`), takes `v0.9.0-alpha.N` in merge order and 
 ### The suites moved
 
 Each moves one suite's tools into a plugin over its view-models, fixes the review items named, and ends with
-the author's comparison digest (RUL-P8.3-5). A design wish from a digest is a review item for WP8.16. Until
+the author's comparison digest (RUL-P8.3-5), which asks whether the new screen is good: a difference from
+today's is no fault of the move for that alone, and a poorly designed part of today's screen is not copied
+(RUL-8.04-1). A design wish from a digest is a review item for WP8.16. Until
 WP8.13 a library change that moves a screen is made in both shells.
 
 - **WP8.06 — Physics** (REV-255; REV-262, whose two questions its plan puts to the author).

@@ -455,7 +455,7 @@ BC12: 'FR-03; CON-08; ADR-001; NUM-21''s NOTE; §2.7''s post-1.0 row; docs/desig
 BC13: '§8.1''s Phase 8 row and gate; REV-284, REV-287; its marks registered by RUL-P8.1-3, RUL-P8.1-5, RUL-P8.1-6 and RUL-P8.2-13; the kit ruled before the trial by RUL-P8.2-2 and RUL-P8.2-10; the trial delivered by WP8.01 and WP8.02 and ruled by RUL-8.02-3'
 BC14: 'open: /np-plan phase 10; the door for an installed package''s pore shape built by WP7.08 (RUL-P7.1-2)'
 BC15: 'spent; WP6.05''s count missed, k = 32 < 34 (docs/plans/sessions/browser-path-count.md)'
-BC16: IF-09, FR-31
+BC16: 'IF-09, FR-31; its rows bind until a design round amends them (RUL-8.04-1)'
 BC17: 'FR-47; §2.7; §8.1''s Phase 9 row; open: /np-plan phase 9'
 BC18: 'FR-22; open: /np-plan phase 11'
 BC19: 'FR-49; §8.1''s Phase 12 row; open: /np-plan phase 12'
