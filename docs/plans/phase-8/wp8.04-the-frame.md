@@ -253,7 +253,7 @@ and that `nanopnp gui --classic` opens today's six suites.
 - [ ] 3. The host's frame, first cut: `web/src/frame/`, the workspace, the form, the keys, `about` and the
   example on `Form` (D3, D5 to D7); done when `tests/tier1/test_gui_frame.py`'s K5
   and K6 and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
-- [ ] 4. Compaction checkpoint. **Executor:** main
+- [x] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. The boards, rendered, reviewed and published with their page to try (D2); done when the digest is published. **Executor:** main
 - [ ] 6. Compaction checkpoint; the round: the verdicts collected, the questions asked (D2); done when each pick
   has its verdict and each question its answer. **Executor:** main
