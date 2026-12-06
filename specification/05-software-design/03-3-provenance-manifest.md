@@ -28,7 +28,7 @@ record what it was resolved from.
 | Stabilisation | The stabilisation mode that produced the number, its tuning parameters and the provenance of each, and — where a mode is active — its own contribution to the current and the largest cell Péclet number per species (§6.4, NUM-12, NUM-13) |
 | Deviations | Every switch set away from the validated default, including `dielectric_gradient_forces` (PHY-23) |
 
-NOTE (each stage's record; FR-25): each stage of the pipeline states the fields it records in these groups,
+NOTE (each stage's record; FR-25; RUL-p759-1, RUL-p759-2): each stage of the pipeline states the fields it records in these groups,
 read from its own artefact, as its optional member `manifest_record` (§5.5); the manifest decides where each
 field sits and records one a stage did not fill as not run. One stage fills each field, and a second that fills
 it is refused. A stage of one's own, of either door, registered with `manifest_group` has its artefact's summary
