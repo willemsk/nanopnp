@@ -97,7 +97,7 @@ coarser mesh the separation it asserts holds wider: each state's own-form `|R|` 
 against 1.5e-3 under the other form, the states differ by 1.5e-6 relative, the route agreement at 0 is
 3.1e-9, and no compared number moves more than 1.7e-7 relative (`Q_EOF`). It ran in 353 s on a
 four-core container against the reference mesh's 1 000 to 1 600 s on CI's Linux runners. Source:
-`pr<pending>`, 6 December 2026.
+PR #770, 6 December 2026.
 
 ### 2.3 `specialcf.mesh_size` is `sqrt(2|K|)`, and it evaluates pointwise **[tested: tests/tier1/test_stabilisation.py::test_ver41_element_size_is_the_square_root_of_twice_the_element_area]** **[tested: tests/tier1/test_stabilisation.py::test_ver41_element_size_is_about_93_per_cent_of_an_equilateral_edge]** {#23-specialcfmesh_size-is-sqrt2k-and-it-evaluates-pointwise}
 
