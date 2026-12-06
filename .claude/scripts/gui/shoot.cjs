@@ -10,8 +10,9 @@
 // (90 s) after the load, as the workbench's `body[data-screen-ready="1"]`. `click` lists selectors
 // clicked in order once the page is ready, each awaited (30 s) and followed by a short settle, so
 // that a menu, a dialog or a folded rail is open when the page is shot; a step may instead type
-// into a field, `{fill, value}`, or click a vertex of the plane's edited outline,
-// `{plane_vertex}` (`act`). Entries that share a server
+// into a field, `{fill, value}`, click a vertex of the plane's edited outline, `{plane_vertex}`,
+// press a key, `{press}`, or run a command of the rebuilt workbench, `{execute, args}` (`act`).
+// Entries that share a server
 // (the first address of `via`) run in order, since a server's state carries from one shot to the
 // next; the servers' entries run side by side, `NANOPNP_SHOOT_JOBS` at a time (default: one fewer
 // than the CPUs, at most 3; more starves the software-GL pages, and a menu opens after the shot's
@@ -393,8 +394,10 @@ class Seat {
 }
 
 // One step of an entry's `click`: a selector, clicked; `{fill, value}`, the field the selector
-// names typed into; or `{plane_vertex}`, the vertex of that index of the plane's edited outline,
-// clicked where the canvas draws it, since a vertex has no element of its own.
+// names typed into; `{plane_vertex}`, the vertex of that index of the plane's edited outline,
+// clicked where the canvas draws it, since a vertex has no element of its own; `{press}`, a key
+// pressed, as Playwright names it (`Control+K`); or `{execute, args}`, a command of the rebuilt
+// workbench run through `window.__nanopnp`.
 async function act(page, step) {
   if (typeof step === "string") {
     await page.waitForSelector(step, { state: "visible", timeout: 30000 });
@@ -402,6 +405,10 @@ async function act(page, step) {
   } else if (step.fill !== undefined) {
     await page.waitForSelector(step.fill, { state: "visible", timeout: 30000 });
     await page.fill(step.fill, String(step.value), { timeout: 30000 });
+  } else if (step.press !== undefined) {
+    await page.keyboard.press(step.press);
+  } else if (step.execute !== undefined) {
+    await page.evaluate(([id, args]) => window.__nanopnp.execute(id, args), [step.execute, step.args || {}]);
   } else if (step.plane_vertex !== undefined) {
     // The view is fitted again as the pane beside it grows, which moves the vertex: it is found
     // and clicked again until the view has picked it.
@@ -425,7 +432,9 @@ async function act(page, step) {
       await page.waitForTimeout(1000);
     }
   } else {
-    throw new Error(`a click step is a selector, {fill, value} or {plane_vertex}: ${JSON.stringify(step)}`);
+    throw new Error(
+      `a click step is a selector, {fill, value}, {plane_vertex}, {press} or {execute, args}: ${JSON.stringify(step)}`,
+    );
   }
 }
 

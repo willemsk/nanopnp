@@ -7,7 +7,7 @@ import "./frame/frame.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./frame/App";
 import { registerHostCommands } from "./frame/commands";
-import { FRAME_DEFAULTS, type FrameSizes, store } from "./frame/store";
+import { FRAME_DEFAULTS, type FrameSizes, type Layout, store } from "./frame/store";
 import { commands } from "./platform/commands";
 import type { SavedArea } from "./platform/dock";
 import { keys } from "./platform/keys";
@@ -40,6 +40,7 @@ const nanopnp = {
       boxes: workspace.boxes(),
       workspace: { frame: frame.frame, dock: workspace.save() },
       suite: frame.suite,
+      layout: frame.layout,
       project: frame.project?.name ?? null,
       problems: frame.problems.length,
       mounts: { ...mounts },
@@ -93,7 +94,14 @@ function save(): void {
   }, SAVE_AFTER_MS);
 }
 
+// The design round's layout, from the page's address; `b` without one.
+function chosenLayout(): Layout {
+  const asked = new URLSearchParams(window.location.search).get("layout");
+  return asked === "a" || asked === "c" ? asked : "b";
+}
+
 async function start(): Promise<void> {
+  store.set({ layout: chosenLayout() });
   registerHostCommands();
   commands.listen();
   const root = document.getElementById("workbench");

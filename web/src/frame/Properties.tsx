@@ -35,7 +35,7 @@ export function Properties() {
       ) : (
         tools.map((tool) => (
           <section key={tool.id} className="np-Tool" aria-label={tool.title} data-tool={tool.id}>
-            <h3 className="np-SubHead">{tool.title}</h3>
+            <h3 className="np-ToolHead">{tool.title}</h3>
             <FormView form={tool.pane()} empty="This tool has no values." />
           </section>
         ))

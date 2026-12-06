@@ -1,6 +1,6 @@
 # Render screens headless
 
-`/np-gui render <mockups | shell>` writes PNGs and an `index.json` into `<r>`, then reads them.
+`/np-gui render <mockups | shell | workbench>` writes PNGs and an `index.json` into `<r>`, then reads them.
 
 ## Targets
 
@@ -71,6 +71,18 @@ CPUs less one, at most 3). Each worker keeps one page, navigated again for each 
 Mol* and Quasar once. More workers than that starve the software-GL pages: a menu then opens after the shot's
 wait, and the shot differs. A shot waits for its `wait_ms`, then for any animation or change still going, at
 most two seconds more. The longest chain, `extra`, takes about a minute alone.
+
+**`workbench`**, the rebuilt workbench's frame: `uv run python .claude/scripts/gui/render_workbench.py [--only
+<group> ...] [--try <dir>] <r>`. It installs `boards/`, a plugin of plain JavaScript listing Analysis's two
+tools and opening two stand-in views, each a picture of the trial's map renders with a form, as a fixture
+distribution; starts the rebuilt server in `charged-tube`, `empty` and `refused`; and shoots each shot light
+and dark at `[1440, 900]`, once the body's `data-ready` is `true`. Two groups: `layouts`, the frame in each
+layout of the page's `layout` parameter with the boards' views split (`workbench-layout-<layout>-<scheme>`), and
+`boards`, the settings, the palette, the changed values, the bottom panel's tabs, each dialog, the help page, the
+start with no project and a suite not yet moved (`workbench-<board>-<scheme>`). A step `{execute, args}` runs a
+command through `window.__nanopnp`, and `{press}` presses a key. With `--try <dir>` it also writes the page to try:
+the built page with every read of a walk frozen beside it, named within the host's limits, and `boards/try.js`,
+which answers the reads from them and each write with nothing (REV-8.01-1). It takes about a minute.
 
 `shoot.cjs` finds Playwright through `NODE_PATH`; `node .claude/scripts/gui/shoot.cjs --self-check
 <s>/selfcheck` checks the browser renders a WebGL page.
