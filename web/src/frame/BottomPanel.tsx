@@ -1,8 +1,10 @@
 // The bottom panel: the queue, the log, the problems and the changed values, as tabs; folded, its one
-// status line stays.
+// status line stays, each state with its glyph, its word and its colour (WB-20, WB-42).
 
-import { Button, Tab, TabList, TabPanel, Tabs } from "react-aria-components";
-import { type FrameSizes, store, useFrame } from "./store";
+import { useState } from "react";
+import { Button, Tab, TabList, TabPanel, Tabs, ToggleButton, ToggleButtonGroup } from "react-aria-components";
+import { state } from "../platform/state";
+import { type ChangedItem, type FrameSizes, type Problem, store, useFrame } from "./store";
 
 const TABS: [FrameSizes["bottom_tab"], string][] = [
   ["queue", "Queue"],
@@ -11,8 +13,62 @@ const TABS: [FrameSizes["bottom_tab"], string][] = [
   ["changes", "Changed values"],
 ];
 
+// Each queue state's glyph, word and colour token; a build a check stops is blocked (WB-40).
+const STATES: Record<string, { glyph: string; word: string; tone: string }> = {
+  waiting: { glyph: "○", word: "Waiting", tone: "muted" },
+  running: { glyph: "▶", word: "Running", tone: "info" },
+  done: { glyph: "✓", word: "Done", tone: "ok" },
+  failed: { glyph: "✕", word: "Blocked", tone: "err" },
+};
+
+const KIND_NAMES: Record<string, string> = {
+  molecular: "molecular model",
+  continuum: "continuum model",
+  physics: "physics model",
+  study: "study",
+};
+
+const UNIT_SUFFIX = /_(nm|um|m|mv|v|k|s|ns|ps|mol|mm|molar|deg|kcal|kj|e|pct)$/i;
+
+/** A case path's field as a label: its last two names, the unit's suffix dropped (`Reservoir radius`). */
+export function fieldLabel(path: string): string {
+  const names = path.split(".").map((name) => name.replace(UNIT_SUFFIX, "").replace(/_/g, " "));
+  const shown = names.slice(-2).join(" ");
+  return shown.charAt(0).toUpperCase() + shown.slice(1);
+}
+
+/** An item's reference as its name and kind: `charged-tube, continuum model`. */
+const itemName = (reference: string): { name: string; kind: string } => {
+  const [kind, name] = reference.split("/", 2);
+  return { name: name ?? kind, kind: KIND_NAMES[kind] ?? kind };
+};
+
+/** A queue entry's label in plain words: `Build charged-tube, up to the charge stage`. */
+export function plainEntry(label: string): string {
+  const build = /^(.+) to (\w+)$/.exec(label);
+  if (build) return `Build ${build[1]}, up to the ${build[2]} stage`;
+  const run = /^(.+) run$/.exec(label);
+  return run ? `Run ${run[1]}` : label;
+}
+
+function openField(item: string | null): void {
+  if (!item) return;
+  state.select(item);
+  void store.write("open-item", { item }).catch(() => undefined);
+}
+
 const time = (seconds: number): string =>
   new Date(seconds * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+function StateMark({ status, count }: { status: string; count?: number }) {
+  const shown = STATES[status] ?? { glyph: "•", word: status, tone: "muted" };
+  return (
+    <span className="np-State" data-tone={shown.tone} data-status={status}>
+      <span aria-hidden="true">{shown.glyph}</span> {count !== undefined && `${count} `}
+      {count !== undefined ? shown.word.toLowerCase() : shown.word}
+    </span>
+  );
+}
 
 function Queue() {
   const { queue } = useFrame();
@@ -21,9 +77,8 @@ function Queue() {
     <table className="np-Table">
       <thead>
         <tr>
-          <th scope="col">#</th>
+          <th scope="col">State</th>
           <th scope="col">Entry</th>
-          <th scope="col">Status</th>
           <th scope="col">
             <span className="sr-only">Actions</span>
           </th>
@@ -32,12 +87,13 @@ function Queue() {
       <tbody>
         {queue.entries.map((entry) => (
           <tr key={entry.number} data-entry={entry.number}>
-            <td className="np-Num">{entry.number}</td>
             <td>
-              {entry.label}
+              <StateMark status={entry.status} />
+            </td>
+            <td>
+              {plainEntry(entry.label)}
               {entry.progress && <span className="np-Muted"> — {entry.progress}</span>}
             </td>
-            <td data-status={entry.status}>{entry.status}</td>
             <td>
               {(entry.status === "waiting" || entry.status === "running") && (
                 <Button
@@ -45,7 +101,7 @@ function Queue() {
                   onPress={() => void store.write("drop", { entry: entry.number }).catch(() => undefined)}
                 >
                   {entry.status === "waiting" ? "Drop" : "Stop"}
-                  <span className="sr-only"> {entry.label}</span>
+                  <span className="sr-only"> {plainEntry(entry.label)}</span>
                 </Button>
               )}
             </td>
@@ -70,54 +126,124 @@ function Log() {
   );
 }
 
+/** A problem's message without the file and the case path its line already names. */
+const plainMessage = (problem: Problem): string => {
+  let text = problem.message.replace(/^[^\s:]+\.ya?ml:\s*/, "");
+  if (problem.path && text.startsWith(`${problem.path}: `)) text = text.slice(problem.path.length + 2);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
 function Problems() {
   const { problems } = useFrame();
   if (problems.length === 0) return <p className="np-Empty">No problems.</p>;
   return (
     <ul className="np-Problems" data-problems={problems.length}>
-      {problems.map((problem) => (
-        <li key={`${problem.item}:${problem.path}:${problem.message}`} data-item={problem.item ?? ""}>
-          {problem.item && <strong>{problem.item}</strong>} {problem.path && <code>{problem.path}</code>}{" "}
-          {problem.message}
-        </li>
-      ))}
+      {problems.map((problem) => {
+        const item = problem.item ? itemName(problem.item) : null;
+        return (
+          <li key={`${problem.item}:${problem.path}:${problem.message}`} data-item={problem.item ?? ""}>
+            <span className="np-Refused" aria-hidden="true">
+              ✕
+            </span>
+            <span className="sr-only">Blocked:</span>
+            {problem.item && (
+              <Button
+                className="np-Link"
+                onPress={() => openField(problem.item)}
+                aria-label={`Go to ${problem.path ? fieldLabel(problem.path) : ""} in ${item?.name}`}
+              >
+                {problem.path ? fieldLabel(problem.path) : item?.name}
+              </Button>
+            )}
+            {item && <span className="np-Muted">{` ${item.name}, ${item.kind}`}</span>}
+            <span>{plainMessage(problem)}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-function Changes() {
-  const { changes } = useFrame();
-  if (changes.length === 0) return <p className="np-Empty">No value is changed from its default.</p>;
+function ChangeList({ changes }: { changes: ChangedItem[] }) {
+  return (
+    <div className="np-ChangeList">
+      {changes.map((group) => {
+        const item = itemName(group.item);
+        return (
+          <section key={group.item} aria-label={`${item.name}, ${item.kind}`}>
+            <h3 className="np-ChangeHead">
+              {item.name} <span className="np-Muted">{item.kind}</span>
+            </h3>
+            {group.changes === null ? (
+              <p className="np-Muted np-ChangeRow">Not counted: it does not load. See Problems.</p>
+            ) : (
+              <ul className="np-ChangeRows">
+                {group.changes.map((change) => (
+                  <li key={change.path} className="np-ChangeRow" data-path={change.path}>
+                    <span className="np-Mark" data-changed={change.kind} aria-hidden="true">
+                      {change.kind === "override" ? "◇" : "◆"}
+                    </span>
+                    <Button className="np-Link" onPress={() => openField(group.item)}>
+                      {fieldLabel(change.path)}
+                    </Button>
+                    <span className="np-Num">{change.value}</span>
+                    <span className="np-Muted">
+                      {change.kind === "override" ? "model's" : "default"}{" "}
+                      <span className="np-Num">{change.default}</span>
+                    </span>
+                    <Button
+                      className="np-Button np-Quiet"
+                      onPress={() =>
+                        void store.write("reset", { item: group.item, path: change.path }).catch(() => undefined)
+                      }
+                    >
+                      Reset<span className="sr-only"> {fieldLabel(change.path)}</span>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function ChangeTable({ changes }: { changes: ChangedItem[] }) {
   return (
     <table className="np-Table">
       <thead>
         <tr>
-          <th scope="col">Value</th>
-          <th scope="col">Is</th>
+          <th scope="col">Field</th>
+          <th scope="col">Case path</th>
+          <th scope="col">Value set</th>
           <th scope="col">Default or model's</th>
           <th scope="col">
             <span className="sr-only">Actions</span>
           </th>
         </tr>
       </thead>
-      {changes.map((group) => (
-        <tbody key={group.item}>
-          <tr>
-            <th scope="rowgroup" colSpan={4} className="np-GroupRow">
-              {group.item}
-            </th>
-          </tr>
-          {group.changes === null ? (
+      {changes.map((group) => {
+        const item = itemName(group.item);
+        return (
+          <tbody key={group.item}>
             <tr>
-              <td colSpan={4} className="np-Muted">
-                Not counted: it does not load. See Problems.
-              </td>
+              <th scope="rowgroup" colSpan={5} className="np-GroupRow">
+                {item.name} <span className="np-Muted">{item.kind}</span>
+              </th>
             </tr>
-          ) : (
-            group.changes.map((change) => (
+            {(group.changes ?? []).map((change) => (
               <tr key={change.path}>
                 <td>
-                  <span aria-hidden="true">{change.kind === "override" ? "◇ " : "◆ "}</span>
+                  <span className="np-Mark" aria-hidden="true">
+                    {change.kind === "override" ? "◇ " : "◆ "}
+                  </span>
+                  <Button className="np-Link" onPress={() => openField(group.item)}>
+                    {fieldLabel(change.path)}
+                  </Button>
+                </td>
+                <td>
                   <code>{change.path}</code>
                 </td>
                 <td className="np-Num">{change.value}</td>
@@ -129,24 +255,77 @@ function Changes() {
                       void store.write("reset", { item: group.item, path: change.path }).catch(() => undefined)
                     }
                   >
-                    Reset<span className="sr-only"> {change.path}</span>
+                    Reset<span className="sr-only"> {fieldLabel(change.path)}</span>
                   </Button>
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      ))}
+            ))}
+          </tbody>
+        );
+      })}
     </table>
+  );
+}
+
+function Changes() {
+  const { changes } = useFrame();
+  const [shape, setShape] = useState<"list" | "table">("list");
+  if (changes.length === 0) return <p className="np-Empty">No value is changed from its default.</p>;
+  return (
+    <>
+      <ToggleButtonGroup
+        className="np-Segmented"
+        aria-label="Show the changed values as"
+        selectionMode="single"
+        disallowEmptySelection
+        selectedKeys={[shape]}
+        onSelectionChange={(keys) => setShape([...keys][0] === "table" ? "table" : "list")}
+      >
+        <ToggleButton id="list" className="np-Segment">
+          List
+        </ToggleButton>
+        <ToggleButton id="table" className="np-Segment">
+          Table
+        </ToggleButton>
+      </ToggleButtonGroup>
+      {shape === "list" ? <ChangeList changes={changes} /> : <ChangeTable changes={changes} />}
+    </>
   );
 }
 
 const PANELS = { queue: Queue, log: Log, problems: Problems, changes: Changes };
 
+/** The queue's states, counted, each with its glyph and word. */
+function QueueSummary() {
+  const { queue } = useFrame();
+  if (queue.entries.length === 0) return <span className="np-Muted">Queue empty</span>;
+  const counts = Object.keys(STATES)
+    .map((status) => [status, queue.entries.filter((entry) => entry.status === status).length] as const)
+    .filter(([, count]) => count > 0);
+  return (
+    <span className="np-Summary">
+      Queue:
+      {counts.map(([status, count]) => (
+        <StateMark key={status} status={status} count={count} />
+      ))}
+    </span>
+  );
+}
+
 export function BottomPanel() {
-  const { frame, queue, problems } = useFrame();
+  const { frame, problems } = useFrame();
   const show = (tab: FrameSizes["bottom_tab"]): void =>
     store.set({ frame: { ...frame, bottom_folded: false, bottom_tab: tab } });
+  const fold = (
+    <Button
+      className="np-Button np-Quiet"
+      aria-expanded={!frame.bottom_folded}
+      onPress={() => store.set({ frame: { ...frame, bottom_folded: !frame.bottom_folded } })}
+    >
+      <span aria-hidden="true">{frame.bottom_folded ? "▴" : "▾"}</span>
+      {frame.bottom_folded ? "Show the panel" : "Hide the panel"}
+    </Button>
+  );
   return (
     <section
       className="np-Bottom"
@@ -154,32 +333,39 @@ export function BottomPanel() {
       data-folded={frame.bottom_folded || undefined}
       aria-label="Queue, log and problems"
     >
-      <div className="np-StatusLine">
-        <Button
-          className="np-Button np-Quiet"
-          aria-expanded={!frame.bottom_folded}
-          onPress={() => store.set({ frame: { ...frame, bottom_folded: !frame.bottom_folded } })}
-        >
-          {frame.bottom_folded ? "Show the panel" : "Hide the panel"}
-        </Button>
-        <span role="status">{queue.status}</span>
-        <Button className="np-Button np-Quiet" onPress={() => show("problems")}>
-          {problems.length} {problems.length === 1 ? "problem" : "problems"}
-        </Button>
-      </div>
-      {!frame.bottom_folded && (
+      {frame.bottom_folded ? (
+        <div className="np-StatusLine">
+          {fold}
+          <span role="status">
+            <QueueSummary />
+          </span>
+          <Button className="np-Button np-Quiet" onPress={() => show("problems")}>
+            {problems.length > 0 && (
+              <span className="np-Refused" aria-hidden="true">
+                ✕
+              </span>
+            )}
+            {problems.length} {problems.length === 1 ? "problem" : "problems"}
+          </Button>
+        </div>
+      ) : (
         <Tabs
           className="np-BottomTabs"
           selectedKey={frame.bottom_tab}
           onSelectionChange={(key) => show(key as FrameSizes["bottom_tab"])}
         >
-          <TabList aria-label="Bottom panel" className="np-TabList">
-            {TABS.map(([id, title]) => (
-              <Tab key={id} id={id} className="np-Tab">
-                {title}
-              </Tab>
-            ))}
-          </TabList>
+          <div className="np-StatusLine">
+            <TabList aria-label="Bottom panel" className="np-TabList">
+              {TABS.map(([id, title]) => (
+                <Tab key={id} id={id} className="np-Tab">
+                  {title}
+                  {id === "problems" && problems.length > 0 && <span className="np-Badge">{problems.length}</span>}
+                </Tab>
+              ))}
+            </TabList>
+            <span className="np-Spacer" />
+            {fold}
+          </div>
           {TABS.map(([id]) => {
             const Panel = PANELS[id];
             return (

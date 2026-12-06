@@ -1,17 +1,121 @@
-// Help: the glossary's terms, searched, and the versions; from F1 or the title bar.
+// Help: a page in sections, listed on the left: getting started, the keys, the glossary with its search,
+// and about, with the versions and the plugins; from F1 or the Help menu.
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button, Dialog, Heading, Input, Modal, ModalOverlay, SearchField } from "react-aria-components";
+import { commands } from "../platform/commands";
+import { chordOf } from "./commands";
 import { store, useFrame } from "./store";
 
-export function Help() {
-  const { dialog, glossary, project } = useFrame();
+const SECTIONS: [string, string][] = [
+  ["start", "Getting started"],
+  ["keys", "Keys"],
+  ["glossary", "Glossary"],
+  ["about", "About"],
+];
+
+function Start() {
+  return (
+    <>
+      <p>
+        A project holds the models you build and the studies that use them. The suites on the left go from a structure
+        to a result: Molecular, Meso, Continuum and Physics build the models; Study runs them; Analysis shows the
+        results.
+      </p>
+      <ol className="np-Steps">
+        <li>Create a project, or one from a case file, from the start page or the File menu.</li>
+        <li>Pick an item in the project tree. Its values are in the properties.</li>
+        <li>A value changed from its default carries a diamond. The title bar counts them, and opens their list.</li>
+        <li>The queue, the log and the problems are in the bottom panel. A blocked build names the field to fix.</li>
+      </ol>
+      <p>
+        The user guide has the full walk-through:{" "}
+        <a href="https://nanopnp.readthedocs.io/guide/" target="_blank" rel="noreferrer">
+          nanopnp user guide
+        </a>
+        .
+      </p>
+    </>
+  );
+}
+
+function Keys() {
+  const listed = commands
+    .list()
+    .filter((each) => each.keys.length > 0)
+    .sort((a, b) => a.label.localeCompare(b.label));
+  return (
+    <>
+      <table className="np-Table">
+        <tbody>
+          {listed.map((each) => (
+            <tr key={each.id}>
+              <td>{each.label}</td>
+              <td>
+                <kbd>{chordOf(each.id)}</kbd>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="np-Help">Change a key in Settings, Keyboard shortcuts.</p>
+    </>
+  );
+}
+
+function Glossary() {
+  const { glossary } = useFrame();
   const [text, setText] = useState("");
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const found = glossary.filter((each) =>
     words.every((word) => `${each.term} ${each.text}`.toLowerCase().includes(word)),
   );
+  return (
+    <>
+      <SearchField aria-label="Search the glossary" value={text} onChange={setText}>
+        <Input className="np-Input" placeholder="Search the glossary" />
+      </SearchField>
+      <dl className="np-Glossary">
+        {found.map((each) => (
+          <div key={each.term}>
+            <dt>{each.term}</dt>
+            <dd>{each.text}</dd>
+          </div>
+        ))}
+      </dl>
+      {found.length === 0 && <p className="np-Empty">No term matches.</p>}
+    </>
+  );
+}
+
+function About() {
+  const { project } = useFrame();
+  return (
+    <>
+      <p>
+        nanopnp <span className="np-Num">{project?.version}</span>: the ePNP-NS model of a biological nanopore, from its
+        structure to its current.
+      </p>
+      <Button
+        className="np-Button"
+        onPress={() => {
+          store.set({ dialog: null });
+          void commands.execute("workspace:show-plugins");
+        }}
+      >
+        Show the plugins
+      </Button>
+    </>
+  );
+}
+
+const BODIES: Record<string, () => ReactNode> = { start: Start, keys: Keys, glossary: Glossary, about: About };
+
+export function Help() {
+  const { dialog } = useFrame();
+  const [section, setSection] = useState("start");
   const close = (): void => store.set({ dialog: null });
+  const Body = BODIES[section];
   return (
     <ModalOverlay
       className="np-Overlay"
@@ -19,28 +123,39 @@ export function Help() {
       isDismissable
       onOpenChange={(open) => !open && close()}
     >
-      <Modal className="np-Sheet">
-        <Dialog className="np-Dialog" aria-labelledby="np-help-title">
+      <Modal className="np-Sheet np-SettingsSheet">
+        <Dialog className="np-Dialog np-SettingsDialog" aria-labelledby="np-help-title">
           <div className="np-DialogHead">
             <Heading slot="title" id="np-help-title" className="np-DialogTitle">
               Help
             </Heading>
-            <Button className="np-Button" onPress={close}>
+            <Button className="np-Button" onPress={close} autoFocus>
               Close
             </Button>
           </div>
-          <p className="np-Muted">nanopnp {project?.version}</p>
-          <SearchField aria-label="Search the glossary" value={text} onChange={setText} autoFocus>
-            <Input className="np-Input" placeholder="Search the glossary" />
-          </SearchField>
-          <dl className="np-Glossary">
-            {found.map((each) => (
-              <div key={each.term}>
-                <dt>{each.term}</dt>
-                <dd>{each.text}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="np-SettingsBody">
+            <nav className="np-SettingsNav" aria-label="Help sections">
+              <ul>
+                {SECTIONS.map(([id, title]) => (
+                  <li key={id}>
+                    <Button
+                      className="np-NavItem"
+                      aria-current={id === section ? "page" : undefined}
+                      onPress={() => setSection(id)}
+                    >
+                      {title}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <section className="np-SheetBody" aria-labelledby="np-help-section" data-help={section}>
+              <h3 className="np-SectionHead" id="np-help-section">
+                {SECTIONS.find(([id]) => id === section)?.[1]}
+              </h3>
+              <Body />
+            </section>
+          </div>
         </Dialog>
       </Modal>
     </ModalOverlay>

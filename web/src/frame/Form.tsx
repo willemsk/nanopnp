@@ -44,6 +44,7 @@ function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) =
           className="np-Number"
           value={Number(field.value)}
           step={field.step}
+          isWheelDisabled
           formatOptions={field.digits === undefined ? undefined : { maximumFractionDigits: field.digits }}
           onChange={(value) => Number.isFinite(value) && commit(value)}
           aria-label={field.label}
@@ -92,8 +93,11 @@ function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) =
   }
 }
 
-/** One field: its label, its control, its default and reset, and its refusal at it. */
-export function FieldRow({ field }: { field: FieldSpec }) {
+/**
+ * One field: its label, its control, its default and reset, and its refusal at it. `inline` puts the
+ * label and the help on the left and the control on the right, as the settings show them.
+ */
+export function FieldRow({ field, inline = false }: { field: FieldSpec; inline?: boolean }) {
   const [refusal, setRefusal] = useState<string | null>(field.refusal ?? null);
   const id = useId();
   useEffect(() => setRefusal(field.refusal ?? null), [field.refusal]);
@@ -105,22 +109,49 @@ export function FieldRow({ field }: { field: FieldSpec }) {
   };
   const shownDefault =
     field.default === undefined ? null : `${String(field.default)}${field.unit ? ` ${field.unit}` : ""}`;
-  return (
-    <div className="np-Field" data-field={field.id} data-refused={refusal ? true : undefined}>
-      <Label className="np-Label" id={`${id}-label`}>
-        {field.label}
-        <Mark field={field} />
-      </Label>
-      <div className="np-FieldControl">
-        <Control field={field} commit={(value) => run(() => field.set(value))} />
-        {field.reset && field.changed && (
-          <Button className="np-Button np-Quiet" onPress={() => run(() => field.reset?.())}>
-            Reset<span className="sr-only"> {field.label}</span>
-          </Button>
-        )}
-      </div>
+  const label = (
+    <Label className="np-Label" id={`${id}-label`}>
+      {field.label}
+      <Mark field={field} />
+    </Label>
+  );
+  const control = (
+    <div className="np-FieldControl">
+      <Control field={field} commit={(value) => run(() => field.set(value))} />
+      {field.reset && field.changed && (
+        <Button className="np-Button np-Quiet" onPress={() => run(() => field.reset?.())}>
+          Reset<span className="sr-only"> {field.label}</span>
+        </Button>
+      )}
+    </div>
+  );
+  const notes = (
+    <>
       {shownDefault !== null && field.changed && <p className="np-Default">Default {shownDefault}</p>}
       {field.help && <p className="np-Help">{field.help}</p>}
+    </>
+  );
+  return (
+    <div
+      className={inline ? "np-Field np-Field-inline" : "np-Field"}
+      data-field={field.id}
+      data-refused={refusal ? true : undefined}
+    >
+      {inline ? (
+        <>
+          <div className="np-FieldText">
+            {label}
+            {notes}
+          </div>
+          {control}
+        </>
+      ) : (
+        <>
+          {label}
+          {control}
+          {notes}
+        </>
+      )}
       {refusal && (
         <p className="np-Refusal" role="alert">
           {refusal}

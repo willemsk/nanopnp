@@ -446,7 +446,7 @@ base's and the specification's; these are the workbench's own.
 | Default mesh sizes | The element size each part of a generated mesh takes when none is typed: global 10 nm, protein 0.1 nm, electrolyte 2.8 nm, the reservoir's arc 5 nm, the pore's axis 0.075 nm, and the wall a fifth of the Debye length, at most 0.05 nm; the size scale multiplies each (WB-41) |
 | Exposed value | A value a model declares for the other suites, with its name, unit, range and default, such as a physics model's concentration and bias; the Study suite lists it first (WB-35) |
 | Gate | A check a stage passes before its artefact is used, such as the orientation gate or the mesh's quality gate |
-| Later phase | A tool drawn with its banner and no working control: designed, not built in v0.6 (S7) |
+| Later phase | A tool drawn with its banner and no working control: designed, not built yet (S7) |
 | Library | The project's models and studies, each reused without being rebuilt |
 | Live link | Two views that select together until unlinked (S6; WB-06) |
 | Meso | The suite between Molecular and Continuum that draws a continuum model's pore and charge from the molecular model it is built over, beside the molecule; it adds no kind of model (WB-43) |

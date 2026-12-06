@@ -4,7 +4,7 @@
 import { commands } from "../platform/commands";
 import { workspace } from "../platform/workspace";
 import type { Command } from "../workbench-api";
-import { type Dialog, store } from "./store";
+import { type Dialog, FRAME_DEFAULTS, store } from "./store";
 
 export const SUITES = [
   { id: "molecular", title: "Molecular", group: "Build" },
@@ -34,7 +34,6 @@ const APP: Command[] = [
     id: "app:import-case",
     label: "Import case…",
     group: "app",
-    enabled: hasProject,
     run: () => open("import-case"),
   },
   { id: "app:export", label: "Export project…", group: "app", enabled: hasProject, run: () => open("export") },
@@ -97,9 +96,30 @@ const WORKSPACE: Command[] = [
     id: "workspace:reset-layout",
     label: "Reset the layout",
     group: "workspace",
-    run: () => store.set({ frame: { ...store.get().frame, rail_px: 240, bottom_px: 220, properties_px: 280 } }),
+    run: () => {
+      workspace.closeAll();
+      store.set({ frame: { ...FRAME_DEFAULTS } });
+    },
+  },
+  {
+    id: "workspace:show-plugins",
+    label: "Show the plugins",
+    group: "workspace",
+    enabled: () => commands.has("about:open"),
+    run: () => commands.execute("about:open"),
   },
 ];
+
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** A chord as the keyboard shows it: `Accel` the platform's Ctrl or ⌘. */
+export const shownChord = (chord: string): string => chord.replace(/\bAccel\b/g, MAC ? "⌘" : "Ctrl");
+
+/** The chord a command runs on now, as shown; null where it has none. */
+export function chordOf(id: string): string | null {
+  const bound = commands.list().find((each) => each.id === id)?.keys[0];
+  return bound ? shownChord(bound) : null;
+}
 
 /** Register the host's commands, under their owners `app` and `workspace`. */
 export function registerHostCommands(): void {

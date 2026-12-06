@@ -71,8 +71,8 @@ function mapForm(workbench, redraw) {
       {
         title: "Colour range",
         fields: [
-          field(workbench, "colour_min", "Lowest", "number", { unit: "V", step: 0.001, digits: 4 }, redraw),
-          field(workbench, "colour_max", "Highest", "number", { unit: "V", step: 0.001, digits: 4 }, redraw),
+          field(workbench, "colour_min", "Lowest", "number", { unit: "V", step: 0.0001, digits: 4 }, redraw),
+          field(workbench, "colour_max", "Highest", "number", { unit: "V", step: 0.0001, digits: 4 }, redraw),
         ],
       },
     ],
@@ -101,6 +101,59 @@ function cutForm(workbench, redraw) {
   };
 }
 
+// What sits with a view (REV-273 point 5): its tools' strip above it, with its keys, and the line that
+// reads the value under the pointer below it. The stand-in moves nothing and reads no value: a number
+// no artefact supplies is not shown.
+const STRIP_CSS =
+  "display:flex;align-items:center;gap:4px;padding:4px 8px;border-bottom:1px solid var(--line);font-size:12px;";
+const TOOL_CSS =
+  "font:inherit;min-height:24px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:none;color:var(--ink);white-space:nowrap;";
+
+function strip(view) {
+  const bar = document.createElement("div");
+  bar.setAttribute("role", "toolbar");
+  bar.setAttribute("aria-label", `${view.title}: view tools`);
+  bar.style.cssText = STRIP_CSS;
+  const tools = view.noun === "map" ? ["Pan", "Zoom", "Probe"] : ["Pan", "Zoom"];
+  const buttons = tools.map((name, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = name;
+    button.style.cssText = TOOL_CSS;
+    button.setAttribute("aria-pressed", String(index === 0));
+    if (index === 0) button.style.borderColor = "var(--accent)";
+    button.addEventListener("click", () => {
+      for (const other of buttons) {
+        other.setAttribute("aria-pressed", String(other === button));
+        other.style.borderColor = other === button ? "var(--accent)" : "transparent";
+      }
+    });
+    return button;
+  });
+  const reset = document.createElement("button");
+  reset.type = "button";
+  reset.textContent = "Reset view";
+  reset.style.cssText = TOOL_CSS;
+  const spacer = document.createElement("span");
+  spacer.style.flex = "1";
+  const keys = document.createElement("span");
+  keys.style.cssText = "color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;";
+  keys.textContent = "Drag pans · wheel zooms · R resets";
+  bar.append(...buttons, reset, spacer, keys);
+  return bar;
+}
+
+function readout(view) {
+  const line = document.createElement("p");
+  line.setAttribute("aria-live", "polite");
+  line.style.cssText = "margin:0;padding:4px 8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);";
+  line.textContent =
+    view.noun === "map"
+      ? "Under the pointer: r, z and the value, from the run's field"
+      : "Under the pointer: r and the value, from the run's cut";
+  return line;
+}
+
 const plugin = {
   name: "boards",
   api: 0,
@@ -127,7 +180,7 @@ const plugin = {
           const caption = document.createElement("figcaption");
           caption.style.cssText = "padding:4px 8px;font-size:12px;color:var(--muted);";
           caption.textContent = "A picture of the trial's render stands in for the view.";
-          figure.append(picture, caption);
+          figure.append(strip(view), picture, readout(view), caption);
           element.append(figure);
           const show = () => {
             picture.src = workbench.plugin.asset(`${view.noun}-${workbench.state.theme()}.png`);
@@ -167,6 +220,14 @@ const plugin = {
       run() {
         workbench.views.open("boards:map");
         workbench.views.open("boards:cut");
+      },
+    });
+    workbench.commands.register({
+      id: "boards:show-map",
+      label: "Show the boards' map",
+      group: "app",
+      run() {
+        workbench.views.open("boards:map");
       },
     });
   },

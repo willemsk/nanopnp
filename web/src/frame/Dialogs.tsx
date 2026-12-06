@@ -1,8 +1,21 @@
-// The dialogs that ask for a folder or a file: open, new, import and export; and the quit's question.
-// The server lists the folders: the page reads no disk of its own.
+// The dialogs: open a project, with the recent ones first; a new project, with its name; import a case,
+// its inputs copied or linked (FR-32), into the project open or a new one; export, with or without the
+// store; and the quit's question. The server lists the folders: the page reads no disk of its own.
 
-import { useEffect, useState } from "react";
-import { Button, Dialog, Heading, Input, Label, Modal, ModalOverlay, TextField } from "react-aria-components";
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  Button,
+  Dialog,
+  Heading,
+  Input,
+  Label,
+  Modal,
+  ModalOverlay,
+  Radio,
+  RadioGroup,
+  Switch,
+  TextField,
+} from "react-aria-components";
 import { server } from "../platform/server";
 import { store, useFrame, type Dialog as Which } from "./store";
 
@@ -14,18 +27,24 @@ interface Folders {
   project: boolean;
 }
 
-const ASKS: Record<string, { title: string; action: string; write: string; file: boolean }> = {
-  "open-project": { title: "Open project", action: "Open", write: "open-project", file: false },
-  "new-project": { title: "New project", action: "Create", write: "new-project", file: false },
-  "import-case": { title: "Import case", action: "Import", write: "import-case", file: true },
-  export: { title: "Export project", action: "Export", write: "export", file: false },
-};
-
 const join = (folder: string, name: string): string => `${folder.replace(/[\\/]$/, "")}/${name}`;
+const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+const close = (): void => store.set({ dialog: null });
 
-function Ask({ which }: { which: Exclude<Which, null> }) {
-  const ask = ASKS[which];
-  const [path, setPath] = useState("");
+/** A path field with the server's listing of its folder under it; `files` lists the case files too. */
+function Browse({
+  label,
+  path,
+  setPath,
+  files = false,
+  autoFocus = false,
+}: {
+  label: string;
+  path: string;
+  setPath: (path: string) => void;
+  files?: boolean;
+  autoFocus?: boolean;
+}) {
   const [listed, setListed] = useState<Folders | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const browse = (folder: string): void => {
@@ -36,24 +55,15 @@ function Ask({ which }: { which: Exclude<Which, null> }) {
         setPath(found.path);
         setRefusal(null);
       })
-      .catch((error: unknown) => setRefusal(error instanceof Error ? error.message : String(error)));
+      .catch((error: unknown) => setRefusal(message(error)));
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the dialog lists the home folder once, as it opens
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the field lists the home folder once, as it opens
   useEffect(() => browse(""), []);
-  const close = (): void => store.set({ dialog: null });
-  const act = (): void => {
-    store
-      .write(ask.write, { path })
-      .then(close)
-      .catch((error: unknown) => setRefusal(error instanceof Error ? error.message : String(error)));
-  };
+  const cases = files ? (listed?.files ?? []).filter((name) => /\.ya?ml$/.test(name)) : [];
   return (
-    <Dialog className="np-Dialog" aria-labelledby="np-ask-title">
-      <Heading slot="title" id="np-ask-title" className="np-DialogTitle">
-        {ask.title}
-      </Heading>
-      <TextField value={path} onChange={setPath} className="np-Text" autoFocus>
-        <Label className="np-Label">{ask.file ? "Case file" : "Folder"}</Label>
+    <div className="np-Browse">
+      <TextField value={path} onChange={setPath} className="np-Text np-Stacked" autoFocus={autoFocus}>
+        <Label className="np-Label">{label}</Label>
         <Input className="np-Input" />
       </TextField>
       {listed && (
@@ -61,29 +71,59 @@ function Ask({ which }: { which: Exclude<Which, null> }) {
           {listed.parent && (
             <li>
               <Button className="np-Button np-Quiet" onPress={() => browse(listed.parent ?? "")}>
-                ↑ Up
+                ↑ Up to {listed.parent.split(/[\\/]/).pop() || listed.parent}
               </Button>
             </li>
           )}
           {listed.folders.map((name) => (
             <li key={name}>
               <Button className="np-Button np-Quiet" onPress={() => browse(join(listed.path, name))}>
-                {name}/
+                <span aria-hidden="true">▸</span> {name}
               </Button>
             </li>
           ))}
-          {ask.file &&
-            listed.files
-              .filter((name) => /\.ya?ml$/.test(name))
-              .map((name) => (
-                <li key={name}>
-                  <Button className="np-Button np-Quiet" onPress={() => setPath(join(listed.path, name))}>
-                    {name}
-                  </Button>
-                </li>
-              ))}
+          {cases.map((name) => (
+            <li key={name}>
+              <Button className="np-Button np-Quiet" onPress={() => setPath(join(listed.path, name))}>
+                <span aria-hidden="true">≡</span> {name}
+              </Button>
+            </li>
+          ))}
+          {listed.folders.length === 0 && cases.length === 0 && (
+            <li className="np-Muted">{files ? "No folder or case file here." : "No folder here."}</li>
+          )}
         </ul>
       )}
+      {refusal && (
+        <p className="np-Refusal" role="alert">
+          {refusal}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A dialog's frame: its title, its body, the refusal of its action, and Cancel beside the action. */
+function Ask({
+  title,
+  action,
+  ready,
+  act,
+  children,
+}: {
+  title: string;
+  action: string;
+  ready: boolean;
+  act: () => Promise<unknown>;
+  children: ReactNode;
+}) {
+  const [refusal, setRefusal] = useState<string | null>(null);
+  return (
+    <Dialog className="np-Dialog" aria-labelledby="np-ask-title">
+      <Heading slot="title" id="np-ask-title" className="np-DialogTitle">
+        {title}
+      </Heading>
+      {children}
       {refusal && (
         <p className="np-Refusal" role="alert">
           {refusal}
@@ -93,18 +133,147 @@ function Ask({ which }: { which: Exclude<Which, null> }) {
         <Button className="np-Button" onPress={close}>
           Cancel
         </Button>
-        <Button className="np-Button np-Primary" onPress={act} isDisabled={!path}>
-          {ask.action}
+        <Button
+          className="np-Button np-Primary"
+          isDisabled={!ready}
+          onPress={() =>
+            void act()
+              .then(close)
+              .catch((error: unknown) => setRefusal(message(error)))
+          }
+        >
+          {action}
         </Button>
       </div>
     </Dialog>
   );
 }
 
+function OpenProject() {
+  const { project } = useFrame();
+  const [path, setPath] = useState("");
+  const recent = project?.recent ?? [];
+  return (
+    <Ask title="Open project" action="Open" ready={path !== ""} act={() => store.write("open-project", { path })}>
+      <h3 className="np-SubHead np-Flush">Recent projects</h3>
+      {recent.length === 0 ? (
+        <p className="np-Muted">None yet.</p>
+      ) : (
+        <ul className="np-Folders np-RecentList">
+          {recent.map((folder) => (
+            <li key={folder}>
+              <Button className="np-Button np-Quiet np-RecentButton" onPress={() => setPath(folder)}>
+                <strong>{folder.split(/[\\/]/).pop()}</strong>
+                <span className="np-Muted np-Path">{folder}</span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <h3 className="np-SubHead np-Flush">Another folder</h3>
+      <Browse label="Project folder" path={path} setPath={setPath} />
+    </Ask>
+  );
+}
+
+function NewProject() {
+  const [name, setName] = useState("");
+  const [folder, setFolder] = useState("");
+  const path = name ? join(folder, name) : "";
+  return (
+    <Ask
+      title="New project"
+      action="Create"
+      ready={name !== "" && folder !== ""}
+      act={() => store.write("new-project", { path, name })}
+    >
+      <TextField value={name} onChange={setName} className="np-Text np-Stacked" autoFocus>
+        <Label className="np-Label">Name</Label>
+        <Input className="np-Input" placeholder="my-pore" />
+      </TextField>
+      <Browse label="Create it in" path={folder} setPath={setFolder} />
+      {path && (
+        <p className="np-Muted">
+          The project's folder: <code>{path}</code>
+        </p>
+      )}
+    </Ask>
+  );
+}
+
+function Inputs({ link, setLink }: { link: boolean; setLink: (link: boolean) => void }) {
+  return (
+    <RadioGroup className="np-Radios" value={link ? "link" : "copy"} onChange={(value) => setLink(value === "link")}>
+      <Label className="np-Label">The case's input files</Label>
+      <Radio value="copy" className="np-Radio">
+        <span>Copy them into the project</span>
+        <span className="np-Help">The project then stands alone.</span>
+      </Radio>
+      <Radio value="link" className="np-Radio">
+        <span>Link them where they lie</span>
+        <span className="np-Help">Nothing is copied. A file moved later breaks its link.</span>
+      </Radio>
+    </RadioGroup>
+  );
+}
+
+function ImportCase() {
+  const { project } = useFrame();
+  const [path, setPath] = useState("");
+  const [link, setLink] = useState(false);
+  const [folder, setFolder] = useState("");
+  const into = project?.name ?? null;
+  const name = path
+    .split(/[\\/]/)
+    .pop()
+    ?.replace(/\.ya?ml$/, "");
+  return (
+    <Ask
+      title={into ? `Import a case into ${into}` : "New project from a case"}
+      action="Import"
+      ready={/\.ya?ml$/.test(path) && (into !== null || folder !== "")}
+      act={() =>
+        into
+          ? store.write("import-case", { path, link })
+          : store.write("new-project", { path: join(folder, name ?? "project"), name, case: path, link })
+      }
+    >
+      <Browse label="Case file" path={path} setPath={setPath} files autoFocus />
+      <Inputs link={link} setLink={setLink} />
+      {!into && <Browse label="Create the project in" path={folder} setPath={setFolder} />}
+    </Ask>
+  );
+}
+
+function Export() {
+  const { project } = useFrame();
+  const [path, setPath] = useState("");
+  const [withStore, setWithStore] = useState(false);
+  return (
+    <Ask
+      title={`Export ${project?.name ?? "the project"}`}
+      action="Export"
+      ready={path !== ""}
+      act={() => store.write("export", { path, store: withStore })}
+    >
+      <p className="np-Muted">
+        A copy of the project with every input it names, and each run's record and results, to share or archive.
+      </p>
+      <Browse label="Export to the new folder" path={path} setPath={setPath} />
+      <Switch className="np-Switch" isSelected={withStore} onChange={setWithStore}>
+        <span className="np-Switch-track" aria-hidden="true" />
+        <span>
+          Include the store
+          <span className="np-Help">Every stage's artefact comes along, so nothing is computed again.</span>
+        </span>
+      </Switch>
+    </Ask>
+  );
+}
+
 function Quit() {
   const { queue } = useFrame();
   const running = queue.entries.filter((entry) => entry.status === "running").map((entry) => entry.label);
-  const close = (): void => store.set({ dialog: null });
   return (
     <Dialog className="np-Dialog" role="alertdialog" aria-labelledby="np-quit-title">
       <Heading slot="title" id="np-quit-title" className="np-DialogTitle">
@@ -126,19 +295,25 @@ function Quit() {
   );
 }
 
+const DIALOGS: Partial<Record<Exclude<Which, null>, () => ReactNode>> = {
+  "open-project": OpenProject,
+  "new-project": NewProject,
+  "import-case": ImportCase,
+  export: Export,
+  quit: Quit,
+};
+
 export function Dialogs() {
   const { dialog } = useFrame();
-  const open = dialog !== null && (dialog in ASKS || dialog === "quit");
+  const Shown = dialog ? DIALOGS[dialog] : undefined;
   return (
     <ModalOverlay
       className="np-Overlay"
-      isOpen={open}
+      isOpen={Shown !== undefined}
       isDismissable
-      onOpenChange={(isOpen) => !isOpen && store.set({ dialog: null })}
+      onOpenChange={(isOpen) => !isOpen && close()}
     >
-      <Modal className="np-Ask">
-        {dialog === "quit" ? <Quit /> : dialog && dialog in ASKS ? <Ask which={dialog} /> : null}
-      </Modal>
+      <Modal className="np-Ask">{Shown && <Shown />}</Modal>
     </ModalOverlay>
   );
 }

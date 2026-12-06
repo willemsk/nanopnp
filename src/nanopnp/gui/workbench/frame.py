@@ -399,22 +399,32 @@ class FrameSide:
         """Open the project folder at ``path``."""
         return self.switched(context, Project.open(path))
 
-    def new_project(self, context: Context, path: str, name: str = "") -> object:
-        """Create a project in the empty or missing folder at ``path``."""
-        return self.switched(context, Project.create(path, name or None))
+    def new_project(
+        self, context: Context, path: str, name: str = "", case: str = "", link: bool = False
+    ) -> object:
+        """Create a project in the empty or missing folder at ``path``, from the case file ``case``.
 
-    def import_case(self, context: Context, path: str) -> object:
-        """Import a case file into the project as a study."""
+        The case's inputs are copied into the project, or with ``link`` left where they lie (FR-32).
+        """
+        loaded = Case.load(Path(case)) if case else None
+        project = Project.create(path, name or None)
+        if loaded is not None:
+            study = project.import_case(loaded, link=link)
+            self.opened.bench.queue.say(f"imported {Path(case).name} as study {study}")
+        return self.switched(context, project)
+
+    def import_case(self, context: Context, path: str, link: bool = False) -> object:
+        """Import a case file into the project as a study; with ``link`` its inputs are linked."""
         current = _project(context)
-        name = current.import_case(Case.load(Path(path)))
+        name = current.import_case(Case.load(Path(path)), link=link)
         self.opened.bench.queue.say(f"imported {Path(path).name} as study {name}")
         for topic in (*_PROJECT_TOPICS, "frame:log"):
             context.changed(topic)
         return name
 
-    def export(self, context: Context, path: str) -> object:
-        """Export the project to the empty or missing folder at ``path``."""
-        written = _project(context).export(path)
+    def export(self, context: Context, path: str, store: bool = False) -> object:
+        """Export the project to the empty or missing folder ``path``; ``store`` adds its store."""
+        written = _project(context).export(path, store=store)
         self.opened.bench.queue.say(f"exported the project to {written}")
         context.changed("frame:log")
         return str(written)

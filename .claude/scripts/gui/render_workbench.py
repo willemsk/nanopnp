@@ -2,14 +2,20 @@
 
     uv run python .claude/scripts/gui/render_workbench.py [--only <group> ...] [--try <dir>] <out>
 
-Groups, each shot light and dark at 1440 x 900:
+Groups, each shot light and dark at 1440 x 900 and at 2560 x 1440 (``-2560`` after the board's
+name), the author's two sizes:
 
 - ``layouts``: the frame in each layout of the page's ``layout`` parameter, ``a``, ``b`` and
-  ``c``, on the charged tube with the boards' map and cut open side by side and Analysis shown
-  (``workbench-layout-<layout>[-<what>]-<scheme>``);
-- ``boards``: the settings, the palette and a typed query, the changed values, the bottom panel's
-  queue, log and problems, each dialog, the help page, the start with no project and a suite not
-  yet moved (``workbench-<board>-<scheme>``).
+  ``c``, on the charged tube with the boards' map and cut open side by side, the map active and
+  Analysis shown (``workbench-layout-<layout>[-<what>][-2560]-<scheme>``);
+- ``boards``: the settings and their keys, the palette and a typed query, the changed values as a
+  list and a table, the bottom panel's queue, log and problems, each dialog, the help page, the
+  folded rail, the start with no project with and without recent projects, and a suite not yet
+  moved (``workbench-<board>[-2560]-<scheme>``), each on Analysis with the boards open.
+
+Each shot first runs ``workspace:reset-layout``, so that no shot finds the views another left. The
+servers' home is ``<out>/home``, with two project folders, which the configuration lists as recent,
+and a case file, so that the dialogs and the start list something.
 
 The ``boards`` plugin (``boards/index.js``) is installed as a fixture distribution into
 ``<out>/site`` with two pictures cropped from the trial's map renders, and put on the servers'
@@ -51,6 +57,7 @@ SHOOT = HERE / "shoot.cjs"
 BOARDS = HERE / "boards"
 MAP_RENDERS = ROOT / "docs" / "design" / "trial" / "map-renders"
 VIEWPORT = [1440, 900]
+SIZES = {"": VIEWPORT, "-2560": [2560, 1440]}
 READY = 'body[data-ready="true"]'
 SCHEMES = ("light", "dark")
 LAYOUTS = ("a", "b", "c")
@@ -72,37 +79,68 @@ def register(registrar):
 """
 
 # Opens the boards' two views, then puts the cut in an area of its own beside the map.
+RESET: dict[str, Any] = {"execute": "workspace:reset-layout"}
 OPEN_SPLIT: list[str | dict[str, Any]] = [
+    RESET,
     {"execute": "app:suite-analysis"},
     {"execute": "boards:open"},
     {"execute": "workspace:split-right"},
+    {"execute": "boards:show-map"},
 ]
-OPEN: list[str | dict[str, Any]] = [{"execute": "app:suite-analysis"}, {"execute": "boards:open"}]
 SIDE_PROPERTIES = '.np-SideBar [role="tab"]:nth-child(2)'
 
 # A board: its name, its state and its steps once the page is ready.
+# The servers by name: each a state, and whether its configuration lists the recent projects.
+SERVERS = {
+    "charged-tube": ("charged-tube", True),
+    "refused": ("refused", True),
+    "empty": ("empty", True),
+    "fresh": ("empty", False),
+}
+
 BOARDS_SHOTS: list[tuple[str, str, list[str | dict[str, Any]]]] = [
-    ("settings", "charged-tube", [{"execute": "app:settings"}]),
-    ("palette", "charged-tube", [{"execute": "app:palette"}]),
+    ("settings", "charged-tube", [*OPEN_SPLIT, {"execute": "app:settings"}]),
+    (
+        "settings-keys",
+        "charged-tube",
+        [*OPEN_SPLIT, {"execute": "app:settings"}, '.np-NavItem:has-text("Keyboard")'],
+    ),
+    ("palette", "charged-tube", [*OPEN_SPLIT, {"execute": "app:palette"}]),
     (
         "palette-query",
         "charged-tube",
-        [{"execute": "app:palette"}, {"fill": ".np-Palette input", "value": "split"}],
+        [*OPEN_SPLIT, {"execute": "app:palette"}, {"fill": ".np-Palette input", "value": "split"}],
     ),
-    ("changes", "charged-tube", [{"execute": "app:show-changes"}]),
-    ("queue", "charged-tube", [{"execute": "app:show-queue"}]),
-    ("log", "charged-tube", [{"execute": "app:show-log"}]),
-    ("problems", "refused", [{"execute": "app:show-problems"}]),
-    ("open-project", "charged-tube", [{"execute": "app:open-project"}]),
-    ("import-case", "charged-tube", [{"execute": "app:import-case"}]),
-    ("export", "charged-tube", [{"execute": "app:export"}]),
-    ("quit", "charged-tube", [{"execute": "app:quit"}]),
-    ("help", "charged-tube", [{"execute": "app:help"}]),
-    ("start", "empty", []),
-    ("start-c", "empty", []),
-    ("new-project", "empty", [{"execute": "app:new-project"}]),
-    ("not-moved", "charged-tube", [{"execute": "app:suite-meso"}]),
+    ("changes", "charged-tube", [*OPEN_SPLIT, {"execute": "app:show-changes"}]),
+    (
+        "changes-table",
+        "charged-tube",
+        [*OPEN_SPLIT, {"execute": "app:show-changes"}, '.np-Segment:has-text("Table")'],
+    ),
+    ("queue", "charged-tube", [*OPEN_SPLIT, {"execute": "app:show-queue"}]),
+    ("log", "charged-tube", [*OPEN_SPLIT, {"execute": "app:show-log"}]),
+    ("problems", "refused", [*OPEN_SPLIT, {"execute": "app:show-problems"}]),
+    ("rail-folded", "refused", [*OPEN_SPLIT, {"execute": "app:toggle-rail"}]),
+    ("open-project", "charged-tube", [*OPEN_SPLIT, {"execute": "app:open-project"}]),
+    ("import-case", "charged-tube", [*OPEN_SPLIT, {"execute": "app:import-case"}]),
+    ("export", "charged-tube", [*OPEN_SPLIT, {"execute": "app:export"}]),
+    ("quit", "charged-tube", [*OPEN_SPLIT, {"execute": "app:quit"}]),
+    ("help", "charged-tube", [*OPEN_SPLIT, {"execute": "app:help"}]),
+    (
+        "help-glossary",
+        "charged-tube",
+        [*OPEN_SPLIT, {"execute": "app:help"}, '.np-NavItem:has-text("Glossary")'],
+    ),
+    ("start", "empty", [RESET]),
+    ("start-c", "empty", [RESET]),
+    ("start-first", "fresh", [RESET]),
+    ("new-project", "empty", [RESET, {"execute": "app:new-project"}]),
+    ("new-from-case", "fresh", [RESET, {"execute": "app:import-case"}]),
+    ("not-moved", "charged-tube", [RESET, {"execute": "app:suite-meso"}]),
 ]
+
+HOME_PROJECTS = ("pore-a", "pore-b")
+TRIAL_CASE = HERE / "trial.case.yaml"
 
 
 def install_boards(site: Path) -> None:
@@ -128,13 +166,32 @@ def install_boards(site: Path) -> None:
                 shot.crop(box).save(front / f"{noun}-{scheme}.png")
 
 
-def start(state: str, out: Path, site: Path) -> tuple[subprocess.Popen[str], str]:
-    """Start the rebuilt workbench in ``state`` with the boards; return it and its address."""
-    config = out / "config" / state
-    config.mkdir(parents=True, exist_ok=True)
+def make_home(out: Path) -> Path:
+    """Write the servers' home: two project folders under ``Projects`` and a case file."""
+    home = out / "home"
+    if home.exists():
+        shutil.rmtree(home)
+    for name in HOME_PROJECTS:
+        (home / "Projects" / name).mkdir(parents=True)
+    shutil.copy(TRIAL_CASE, home / "charged-tube.case.yaml")
+    return home
+
+
+def start(name: str, out: Path, site: Path) -> tuple[subprocess.Popen[str], str]:
+    """Start the server ``name`` of the rebuilt workbench with the boards; return it, its URL."""
+    state, recent = SERVERS[name]
+    config = out / "config" / name
+    if config.exists():
+        shutil.rmtree(config)
+    config.mkdir(parents=True)
+    home = out / "home"
+    if recent:
+        listed = [home / "Projects" / project for project in HOME_PROJECTS]
+        (config / "recent-projects").write_text("".join(f"{p}\n" for p in listed), "utf-8")
     paths = [str(site), *filter(None, [os.environ.get("PYTHONPATH")])]
     environment = {
         **os.environ,
+        "HOME": str(home),
         "NANOPNP_CONFIG": str(config),
         "PYTHONPATH": os.pathsep.join(paths),
     }
@@ -169,14 +226,19 @@ def with_layout(address: str, layout: str) -> str:
 
 
 def entry(
-    identifier: str, address: str, layout: str, scheme: str, click: list[str | dict[str, Any]]
+    identifier: str,
+    address: str,
+    layout: str,
+    scheme: str,
+    click: list[str | dict[str, Any]],
+    size: str = "",
 ) -> dict[str, Any]:
-    """One manifest entry: the frame in ``layout`` and ``scheme``, after ``click``."""
+    """One manifest entry: the frame in ``layout``, ``scheme`` and ``size``, after ``click``."""
     shot: dict[str, Any] = {
-        "id": f"workbench-{identifier}-{scheme}",
+        "id": f"workbench-{identifier}{size}-{scheme}",
         "url": with_layout(address, layout),
         "ready": READY,
-        "viewport": VIEWPORT,
+        "viewport": SIZES[size],
         "scheme": scheme,
         "wait_ms": 500,
     }
@@ -186,25 +248,24 @@ def entry(
 
 
 def layout_entries(address: str) -> list[dict[str, Any]]:
-    """Return the three layouts' shots; the first opens and splits the views the rest find."""
+    """Return the three layouts' shots, each opening and splitting the views itself."""
     entries: list[dict[str, Any]] = []
-    for layout in LAYOUTS:
+    for size in SIZES:
+        for layout in LAYOUTS:
+            for scheme in SCHEMES:
+                entries.append(entry(f"layout-{layout}", address, layout, scheme, OPEN_SPLIT, size))
         for scheme in SCHEMES:
-            entries.append(
-                entry(
-                    f"layout-{layout}", address, layout, scheme, OPEN_SPLIT if not entries else OPEN
-                )
-            )
-    for scheme in SCHEMES:
-        entries.append(entry("layout-c-properties", address, "c", scheme, [*OPEN, SIDE_PROPERTIES]))
+            click = [*OPEN_SPLIT, SIDE_PROPERTIES]
+            entries.append(entry("layout-c-properties", address, "c", scheme, click, size))
     return entries
 
 
 def board_entries(addresses: dict[str, str]) -> list[dict[str, Any]]:
     """Return the secondary screens' shots, in layout ``b``, the start's second in ``c``."""
     return [
-        entry(name, addresses[state], "c" if name == "start-c" else "b", scheme, click)
-        for name, state, click in BOARDS_SHOTS
+        entry(name, addresses[server_name], "c" if name == "start-c" else "b", scheme, click, size)
+        for size in SIZES
+        for name, server_name, click in BOARDS_SHOTS
         for scheme in SCHEMES
     ]
 
@@ -307,7 +368,8 @@ def main(argv: list[str]) -> int:
     out.mkdir(parents=True, exist_ok=True)
     site = out / "site"
     install_boards(site)
-    states = ["charged-tube"] + (["empty", "refused"] if "boards" in groups else [])
+    make_home(out)
+    states = ["charged-tube"] + (["empty", "refused", "fresh"] if "boards" in groups else [])
     servers: list[subprocess.Popen[str]] = []
     try:
         with ThreadPoolExecutor(len(states)) as pool:

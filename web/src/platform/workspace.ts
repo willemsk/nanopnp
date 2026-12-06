@@ -109,7 +109,7 @@ class ViewWidget extends Widget {
   }
 
   protected onActivateRequest(): void {
-    active = this.context.id;
+    setActive(this.context.id);
   }
 
   protected onCloseRequest(): void {
@@ -134,8 +134,27 @@ class ViewWidget extends Widget {
     }
     views.delete(this.context.id);
     super.dispose();
-    if (active === this.context.id) active = firstShown();
+    if (active === this.context.id) setActive(firstShown());
   }
+}
+
+/**
+ * Make a view the active one: its area is outlined and its tab marked (`data-active-area`, `data-active`),
+ * and whoever shows the active view's form or title reads it again.
+ */
+function setActive(id: string | null): void {
+  const changed = id !== active;
+  active = id;
+  markActive();
+  if (changed) for (const listener of [...propertyListeners]) listener();
+}
+
+function markActive(): void {
+  const widget = views.get(active ?? "");
+  for (const bar of dock.tabBars()) {
+    bar.node.toggleAttribute("data-active-area", widget !== undefined && bar.titles.includes(widget.title));
+  }
+  for (const each of views.values()) each.node.toggleAttribute("data-active", each === widget);
 }
 
 function firstShown(): string | null {
@@ -159,6 +178,8 @@ function made(id: string): ViewWidget | null {
 }
 
 function layoutChanged(): void {
+  if (active !== null && !views.get(active)?.isAttached) setActive(firstShown());
+  else markActive();
   for (const listener of [...layoutListeners]) {
     try {
       listener();
@@ -182,7 +203,7 @@ export const workspace = {
     new ResizeObserver(() => dock.update()).observe(host);
     dock.node.addEventListener("focusin", (event) => {
       for (const widget of views.values()) {
-        if (widget.node.contains(event.target as Node)) active = widget.context.id;
+        if (widget.node.contains(event.target as Node)) setActive(widget.context.id);
       }
     });
   },
@@ -213,7 +234,7 @@ export const workspace = {
       dock.addWidget(widget, ref?.isAttached ? { mode: "tab-after", ref } : {});
     }
     dock.activateWidget(widget);
-    active = id;
+    setActive(id);
   },
 
   active: (): ViewContext | null => {
@@ -240,6 +261,15 @@ export const workspace = {
   },
 
   activeView: (): string | null => active,
+
+  /** The active view's title, as its tab shows it; null where none is active. */
+  activeTitle: (): string | null => views.get(active ?? "")?.title.label ?? null,
+
+  /** Close every view: the layout's reset, before a suite's default is laid out again. */
+  closeAll(): void {
+    for (const widget of [...views.values()]) widget.close();
+    setActive(null);
+  },
 
   empty: (): boolean => views.size === 0,
 
@@ -282,7 +312,7 @@ export const workspace = {
   restore(tree: SavedArea): void {
     restoreTree(dock, tree, made);
     for (const [id, widget] of [...views]) if (!widget.isAttached) views.delete(id);
-    active = firstShown();
+    setActive(firstShown());
   },
 
   /** Listen for a change of the layout: a view opened, closed, moved or split, or a separator moved. */

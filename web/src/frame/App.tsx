@@ -1,6 +1,6 @@
-// The frame: the title bar, the suites' bar, the project rail, the properties, the view area and the
-// bottom panel, with their separators; then the palette, the settings, the help and the dialogs. It draws
-// no view of its own.
+// The frame: the title bar, the suites' bar, the project rail (folded, a strip of icons), the properties,
+// the view area and the bottom panel, with their separators; then the palette, the settings, the help and
+// the dialogs. It draws no view of its own.
 
 import { type CSSProperties, useRef } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
@@ -9,17 +9,13 @@ import { BottomPanel } from "./BottomPanel";
 import { Dialogs } from "./Dialogs";
 import { Help } from "./Help";
 import { Palette } from "./Palette";
+import { LIMITS } from "./PaneHead";
 import { Properties } from "./Properties";
-import { Rail } from "./Rail";
+import { FoldedRail, Rail } from "./Rail";
 import { Settings } from "./Settings";
 import { type FrameSizes, store, useFrame } from "./store";
 import { TitleBar } from "./TitleBar";
-
-const LIMITS: Record<"rail_px" | "properties_px" | "bottom_px", [number, number]> = {
-  rail_px: [160, 480],
-  properties_px: [200, 560],
-  bottom_px: [120, 560],
-};
+import { ViewArea } from "./ViewArea";
 
 const STEP = 16;
 
@@ -102,10 +98,10 @@ function SideBar() {
           </Tab>
         </TabList>
         <TabPanel id="project" className="np-SidePanel">
-          <Rail />
+          <Rail head={false} />
         </TabPanel>
         <TabPanel id="properties" className="np-SidePanel">
-          <Properties />
+          <Properties head={false} />
         </TabPanel>
       </Tabs>
     </div>
@@ -115,19 +111,14 @@ function SideBar() {
 export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => void }) {
   const { frame, layout } = useFrame();
   const style = {
-    "--np-rail": frame.rail_folded ? "0px" : `${frame.rail_px}px`,
+    "--np-rail": frame.rail_folded ? "44px" : `${frame.rail_px}px`,
     "--np-properties": `${frame.properties_px}px`,
     "--np-bottom": frame.bottom_folded ? "auto" : `${frame.bottom_px}px`,
   } as CSSProperties;
-  const views = (
-    <main
-      className="np-Views"
-      data-region="views"
-      aria-label="Views"
-      ref={(element) => void (element && onWorkspace(element))}
-    />
-  );
-  const rail = !frame.rail_folded && (
+  const views = <ViewArea onWorkspace={onWorkspace} />;
+  const rail = frame.rail_folded ? (
+    <FoldedRail />
+  ) : (
     <>
       {layout === "c" ? <SideBar /> : <Rail />}
       <Separator
