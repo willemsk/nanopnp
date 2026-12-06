@@ -76,6 +76,13 @@ Ten rows: four foundations, each row built on later.
 > 17 packages, not 19. D6: `window.__nanopnp` keeps `ready`, `execute` and `state()`, and adds `error`; the
 > trial's `route`, `cut`, `runs` and `density` are gone with its views. The figures are in
 > [the knowledge note](../../../knowledge/07-software-stack/the-workbench-front-end-built-into-the-wheel.md).
+>
+> **The review** ([report](../../code_reviews/wp8.03.md)) confirmed the hunt's ten findings and fixed all ten, one
+> of them a test dropped outside the test scope, and left none open. A read value that is NaN now fails the read
+> as a JSON one does; a write body that is not JSON, or has a value the handler cannot take, gets 422; `token` is a
+> reserved read parameter; a plugin named `about` stops `gui --next` alone; a view's id escapes its keys and values;
+> the release check no longer fails a good wheel on SIGPIPE. **Cost:** this carried session, 8 sub-agents, 2.3 agent
+> hours, against the In brief's estimate of about 2 agent hours so far.
 
 ### Grounding
 
