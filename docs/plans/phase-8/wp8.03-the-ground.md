@@ -277,7 +277,7 @@ the door, with a folder of hand-written JavaScript beside it.
   `gate.sh`, `ci.yml`, `release.yml`, the rows of `src/nanopnp/THIRD-PARTY-LICENSES.md`, and Node in
   `CONTRIBUTING.md` (D1, D2); done when `uv run just web` passes, `uv build --wheel --out-dir <tmp>` holds
   `static/index.html`, and the code and review say so. **Executor:** main
-- [ ] 2. The seam: `web/src/workbench-api.d.ts`, `web/src/wire.d.ts`, `src/nanopnp/core/plugins.py`,
+- [x] 2. The seam: `web/src/workbench-api.d.ts`, `web/src/wire.d.ts`, `src/nanopnp/core/plugins.py`,
   `Registrar.workbench_plugin`, the kind in `Registration`'s docstring and `docs/guide/extensions.md` (D3,
   D4); done when `tests/tier1/test_extensions.py` and `tests/tier1/test_layering.py` pass and `uv run just
   web` passes. **Executor:** main
