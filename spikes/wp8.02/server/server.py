@@ -34,7 +34,7 @@ import threading
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, lru_cache
 from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Any
@@ -78,6 +78,8 @@ finished = False
 listeners: set[asyncio.Queue[str]] = set()
 fixture_dir: Path | None = None
 freeze_dir: Path | None = None
+# Each frozen file's query: two queries that name one file would replay the wrong answer.
+frozen_queries: dict[str, list[tuple[str, str]]] = {}
 
 
 @dataclass(frozen=True)
@@ -206,7 +208,10 @@ async def freeze(request: Request, call_next: Callable[[Request], Awaitable[Resp
         return response
     body = b"".join([chunk async for chunk in response.body_iterator])  # type: ignore[attr-defined]
     kind = frozen_kind(response.headers.get("content-type", ""))
-    name = frozen_name(path, list(request.query_params.multi_items()), kind)
+    params = sorted(request.query_params.multi_items())
+    name = frozen_name(path, params, kind)
+    if frozen_queries.setdefault(name, params) != params:
+        raise RuntimeError(f"frozen/{name} names both {frozen_queries[name]} and {params}")
     target = freeze_dir / "frozen" / name
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(base64.b64encode(body) if kind == "binary" else body)
@@ -322,7 +327,7 @@ def get_structure(run: str) -> Response:
     return Response(text, media_type="chemical/x-pdb")
 
 
-@cache
+@lru_cache(maxsize=8)  # an n of 160 holds 33 MB
 def revolved(run: str, quantity: str, n: int) -> np.ndarray:
     """Return the field turned about the axis on an n-cubed grid; outside its domain, its least."""
     axis = np.linspace(-10.0, 10.0, n)

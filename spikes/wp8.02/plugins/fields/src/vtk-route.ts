@@ -65,15 +65,21 @@ export class VtkRenderer implements MapRenderer {
   constructor(element: HTMLElement) {
     this.furniture = new Furniture(element);
     const surface = this.furniture.surface;
-    this.window.setContainer(surface);
-    // vtk.js binds its interactor to the container and makes it a tab stop: it takes no event here (D5).
-    this.window.getInteractor().unbindEvents();
-    surface.removeAttribute("tabindex");
-    surface.style.removeProperty("touch-action");
-    surface.style.removeProperty("user-select");
-    const canvas = (this.window.getApiSpecificRenderWindow() as unknown as { getCanvas(): HTMLCanvasElement }).getCanvas();
-    canvas.setAttribute("aria-hidden", "true");
-    this.window.setBackground([0, 0, 0, 0]);
+    try {
+      this.window.setContainer(surface);
+      // vtk.js binds its interactor to the container and makes it a tab stop: it takes no event here (D5).
+      this.window.getInteractor().unbindEvents();
+      surface.removeAttribute("tabindex");
+      surface.style.removeProperty("touch-action");
+      surface.style.removeProperty("user-select");
+      const canvas = (this.window.getApiSpecificRenderWindow() as unknown as { getCanvas(): HTMLCanvasElement }).getCanvas();
+      canvas.setAttribute("aria-hidden", "true");
+      this.window.setBackground([0, 0, 0, 0]);
+    } catch (error) {
+      // No WebGL: the next route draws on an element this route left as it found it.
+      this.furniture.dispose();
+      throw error;
+    }
     this.gestures = new Gestures(element, () => ({ range: this.shown, box: this.furniture.box }), (range) => this.step(range));
   }
 

@@ -2,7 +2,7 @@
 // three times the range shown each way is drawn in a worker, or on the main thread where no worker
 // starts; a step of a drag, a wheel or a key draws that bitmap moved and scaled, one drawImage, then
 // the furniture, and the crisp bitmap is asked for again 120 ms after the steps rest. An answer older
-// than the last request is dropped. `draw` resolves on its first bitmap.
+// than the last request is dropped. `draw` resolves on its first bitmap, and fails where the raster does.
 
 import { table } from "./colours";
 import { Furniture, tokens } from "./furniture";
@@ -13,6 +13,8 @@ import type { MapRenderer } from "./renderer";
 import type { MapLook, Marks, Prepared, Range } from "./routes";
 
 const REST_MS = 120;
+/** A side of the crisp bitmap at most, in device px: past a browser's canvas limit it would fail to draw. */
+const MAX_SIDE = 8192;
 
 export class CanvasRenderer implements MapRenderer {
   private readonly furniture: Furniture;
@@ -28,8 +30,9 @@ export class CanvasRenderer implements MapRenderer {
   private shown: Range = { r: [NaN, NaN], z: [NaN, NaN] };
   private asked = 0;
   private last: RasterRequest | null = null;
-  private waiting: { id: number; resolve: () => void }[] = [];
+  private waiting: { id: number; resolve: () => void; reject: (error: unknown) => void }[] = [];
   private timer = 0;
+  private disposed = false;
   /** The last crisp bitmap's time to draw, in ms, for the report (D4). */
   crispMs = NaN;
 
@@ -66,7 +69,14 @@ export class CanvasRenderer implements MapRenderer {
     else if (message.kind === "data") this.local!.take(message);
     else {
       const raster = this.local!;
-      window.setTimeout(() => this.last === message && this.answer(raster.draw(message)), 0);
+      window.setTimeout(() => {
+        if (this.last !== message) return;
+        try {
+          this.answer(raster.draw(message));
+        } catch (error) {
+          this.fail(message.id, error);
+        }
+      }, 0);
     }
   }
 
@@ -115,7 +125,7 @@ export class CanvasRenderer implements MapRenderer {
 
   private later(): void {
     window.clearTimeout(this.timer);
-    this.timer = window.setTimeout(() => void this.request(), REST_MS);
+    this.timer = window.setTimeout(() => this.request().catch((error) => console.error("canvas: the crisp bitmap failed", error)), REST_MS);
   }
 
   /** Ask for the crisp bitmap of the range shown; resolves once a bitmap at least this new is shown. */
@@ -124,18 +134,19 @@ export class CanvasRenderer implements MapRenderer {
     const look = this.look, box = this.furniture.box, dpr = window.devicePixelRatio || 1;
     if (!look || !(box.width > 0 && box.height > 0)) return Promise.resolve();
     const { r, z } = this.shown, rs = r[1] - r[0], zs = z[1] - z[0], t = tokens();
+    const px = dpr * Math.min(1, MAX_SIDE / (3 * box.width * dpr), MAX_SIDE / (3 * box.height * dpr));
     const id = ++this.asked;
-    const done = new Promise<void>((resolve) => this.waiting.push({ id, resolve }));
+    const done = new Promise<void>((resolve, reject) => this.waiting.push({ id, resolve, reject }));
     this.post({
       kind: "draw", id, r: [r[0] - rs, r[1] + rs], z: [z[0] - zs, z[1] + zs],
-      width: Math.round(3 * box.width * dpr), height: Math.round(3 * box.height * dpr), dpr,
+      width: Math.round(3 * box.width * px), height: Math.round(3 * box.height * px), dpr: px,
       layers: [...look.layers], table: table(look.scale), colours: { mesh: t.muted, contours: t.ink, outline: t.ink },
     });
     return done;
   }
 
   private answer(a: RasterAnswer): void {
-    if (a.id < this.asked) {
+    if (this.disposed || a.id < this.asked) {
       a.bitmap.close();
       return;
     }
@@ -146,6 +157,13 @@ export class CanvasRenderer implements MapRenderer {
     const ready = this.waiting.filter((w) => w.id <= a.id);
     this.waiting = this.waiting.filter((w) => w.id > a.id);
     ready.forEach((w) => w.resolve());
+  }
+
+  /** A bitmap the raster could not draw: the draws waiting on it fail, so the map's queue goes on. */
+  private fail(id: number, error: unknown): void {
+    const failed = this.waiting.filter((w) => w.id <= id);
+    this.waiting = this.waiting.filter((w) => w.id > id);
+    failed.forEach((w) => w.reject(error));
   }
 
   /** Show the range: the box fitted to it, the cached bitmap drawn at it, the furniture over it. */
@@ -165,6 +183,8 @@ export class CanvasRenderer implements MapRenderer {
   }
 
   dispose(): void {
+    this.disposed = true;
+    this.last = null;
     window.clearTimeout(this.timer);
     this.gestures.dispose();
     this.worker?.terminate();
