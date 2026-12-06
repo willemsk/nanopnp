@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.13, WP7.14, WP7.15, WP7.16, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3), and WP7.16's at its plan on 5 December 2026 (RUL-7.16-1 to RUL-7.16-3) and at its build that day (RUL-7.16-4, RUL-7.16-5), and WP7.17's at its plan that day and the next (RUL-7.17-1 to RUL-7.17-5). Release: v0.8 (`v0.8.0`).**
+**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.13, WP7.14, WP7.15, WP7.16, WP7.18; the close, WP7.17, built and in its ship. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3), and WP7.16's at its plan on 5 December 2026 (RUL-7.16-1 to RUL-7.16-3) and at its build that day (RUL-7.16-4, RUL-7.16-5), and WP7.17's at its plan that day and the next (RUL-7.17-1 to RUL-7.17-5). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -188,16 +188,11 @@ last number. No other stream is open, so no package waits on one.
 |---|---|
 | [WP7.16](wp7.16-the-speed-up.md), the speed-up (QR-07; NUM-21; RUL-7.16-1 to RUL-7.16-5; REV-60, REV-156, REV-171, REV-281, REV-282), 5 December 2026 | A solve builds its equations on every core unless a count is pinned, the BLAS held to one thread inside the task manager (QR-07's NOTE on threads), and UMFPACK keeps its factorisation between Newton steps. QR-07 reads 2,000 s and 9.6 GiB on the development container; the close runs `python -m nanopnp.validation.speedup whole` again and records it, not gated. PARDISO is measured and stays an option a user registers (NUM-21's NOTE). REV-7.16-1, `reduce_map` over its limit, is the close's to place. No stored key or pin moved |
 
-### WP7.17 — The close (BC8; RUL-P7.1-5, RUL-P7.1-7; RUL-7.17-1 to RUL-7.17-5)
+### WP7.17 — delivered
 
-[Planned](wp7.17-the-close.md). Each open decision resolved or carried; the report's numbers run again on its
-tree; 27 solves of ClyA-AS at 0.05, 0.5 and 3 M, the five frozen points among them, on the paper's outline with the
-paper's 50 charge frames (RUL-7.17-1, RUL-7.17-2), beside the published values and the measured currents
-(RUL-7.17-3), in bands, and the five frozen points once more on the program's own outline, the frames relabelled to
-the trajectory's chains (RUL-7.17-5); REV-7.12-1 and
-REV-7.18-3 fixed and the phase's five other open items placed (RUL-7.17-4); the notes folded, `CHANGELOG.md` and
-`CITATION.cff`; its pull request a draft until the three platforms pass. `/np-ship phase 7`; its merge takes
-`v0.8.0`.
+| Package | Live |
+|---|---|
+| [WP7.17](wp7.17-the-close.md), the close (BC8; RUL-P7.1-5, RUL-P7.1-7; RUL-7.17-1 to RUL-7.17-5; REV-7.12-1, REV-7.18-3), 6 December 2026 | `python -m nanopnp.validation.paper` writes the comparison's cases and reads the paper's and the measured tables; ClyA-AS solved at 27 points on the paper's outline with its 50 charge frames, every row `ok`, the current within 1.2 % of the paper's, the record `docs/project/paper-comparison.json` and its figure, gating nothing (BC8). The program's own outline refused at one histidine's registration, REV-7.17-1. A manufactured solution's sources refuse a fit outside its range (REV-7.12-1); VER-93 (c) lost its schema cases (REV-7.18-3); the phase's other open items placed (RUL-7.17-4). The *End-of-phase report* below, run again on its tree; two speed-up costs over their limit on 24 cores carried as REV-7.17-2. The ship adds the platforms, QR-07's whole solve, the fold and `CITATION.cff`; its merge takes `v0.8.0` |
 
 ## Open decisions
 
@@ -281,16 +276,242 @@ package merges, RUL-P7.1-8):
 
 ## End-of-phase report
 
-The close fills it, each number run again on its own tree:
+Measured on the close's own tree, 6 December 2026: the walks, the ledger, the reversal potential, the field read and
+the speed-up's legs on `3b8ca49a`, the comparison's runs at WP7.17's item 2 (its Outcome; the record's `commit`
+`f0d2f7f7`). One host for all of them: 24 cores, `linux-x86_64/X86_V3` under WSL2, Python 3.14.8, NGSolve 6.2.2608,
+no thread variable set but where a command sets one. A number that runs on this tree was run again; a number only a
+record holds names its record and says so. The ship adds the platform legs (criterion 1), QR-07's whole solve, the
+fold and `CITATION.cff` (`np-ship/phase.md`, step 3).
 
-- the platform legs' tests and times (the full run);
-- the largest drift of each stored walk and guard, with WP7.09's re-pin and WP7.15's outcome (VER-62; VER-80);
-- the quadratic's read error (WP7.04's test);
-- the ledger's rows: each term, its case and its measured error (WP7.12);
-- the observed orders and error bars on the exact benchmarks and the idealised pore (WP7.13);
-- the reversal potential against its closed form (WP7.10);
-- the trial's corners and marks (WP7.15);
-- each cost against its threshold, the tube's time before and after, QR-07's numbers (WP7.16);
-- the comparison's table and its machine time (WP7.17);
-- the dependencies updated and those held, with reasons (WP7.01);
-- the phase's cost, from the pull requests' **Measured** lines, against the estimate.
+- **The platforms** (criterion 1): the ship's, on the close's full run; its pull request is a draft until every leg
+  passes (RUL-P7.1-5).
+
+- **Number stability** (VER-62, VER-80; criterion 2). `uv run pytest --nightly -n 4 -rP` over the nine files that
+  read the golden (WP7.17's D10 grounding): 48 passed in 437 s. Every walk compared in the same mesh:
+
+  | Walk | Largest relative drift | Quantity |
+  |---|---|---|
+  | 2WCD, charged | 1.013 × 10⁻¹⁴ | `currents_A[Na+]` |
+  | 2WCD, shell | 2.457 × 10⁻¹⁵ | `currents_A[Na+]` |
+  | Example 01 | 3.367 × 10⁻¹⁴ | `eof_m3_s` |
+  | Example 02, classical | 1.998 × 10⁻¹⁶ | `transport_number` |
+  | Example 02, ePNP-NS | 1.783 × 10⁻¹⁶ | `eof_m3_s` |
+  | Example 03, charged | 1.437 × 10⁻¹⁵ | `point-2.eof_m3_s` |
+  | Example 07 | 2.360 × 10⁻¹⁵ | `currents_A[Na+]` |
+  | Guard, constant density | 3.789 × 10⁻¹⁶ | `currents_A[Na+]` |
+  | Guard, density continuity | 5.616 × 10⁻¹⁶ | `currents_A[Cl-]` |
+  | Guard, dielectric | 4.088 × 10⁻¹⁶ | `transport_number` |
+  | Guard, logarithmic | 2.047 × 10⁻¹⁶ | `transport_number` |
+  | Guard, no inertia | 6.140 × 10⁻¹⁶ | `transport_number` |
+  | Guard, reference | 4.967 × 10⁻¹⁶ | `conductance_S` |
+  | Guard, SUPG | 6.728 × 10⁻¹⁶ | `stabilisation_currents_A[Cl-]` |
+
+  The largest, 3.4 × 10⁻¹⁴, holds 10⁻⁸. The re-pins are records: WP7.01 re-pinned the thirteen walks at NGSolve
+  6.2.2608, the largest move 1.179 × 10⁻⁴ (2WCD charged), within 10⁻³
+  ([its plan](wp7.01-python-312-ci-and-dependencies.md), item 7); WP7.09 re-pinned 2WCD shell, its largest move
+  1.25 × 10⁻⁴ (`currents_A[Na+]`), the old pin holding 5.7 × 10⁻¹⁵ with the change undone (RUL-7.09-3; pull request
+  714); WP7.15 missed its first mark, so no walk was re-pinned at 10⁻⁶ ([its plan](wp7.15-the-continuation-trial.md)).
+
+- **The quadratic's read** (VER-91; criterion 3). `uv run pytest tests/tier1/test_field_read.py -k ver91`: 15 passed
+  in 1.9 s. The test logs no number; it holds a quadratic, the logarithmic branch's `ln c` and a cubic at order 3
+  within `EXACT` = 10⁻¹² between the nodes. WP7.04 measured 5.0 × 10⁻¹⁵, 5.5 × 10⁻¹⁵ and 9.5 × 10⁻¹⁵ (pull request
+  692; a record).
+
+- **The ledger** (FR-45; WP7.12). `uv run just ledger`: 23 passed in 88 s; `tests/data/ledger.json`, 81 measurements
+  on `3b8ca49a`, committed: each within 9.7 × 10⁻⁹ relative of the last record, the largest VER-100's (a) order, but
+VER-56's round-off error, 7.9 × 10⁻¹⁵ then and 7.0 × 10⁻¹⁵ now, which the ledger does not compare. Each term of
+  `physics.coupled.COUPLED_TERMS` names its case: Poisson, Steric flux, Advection, Momentum, Inertia, Velocity
+  continuity, Variable density, Density continuity, Body force, Pressure constraint and Sources VER-18; Nernst–Planck
+  VER-16; Dielectric decrement and Dielectric-gradient force VER-98; Corrections VER-99; Stabilisation VER-42. Per
+  case, the error nearest its limit and the order nearest its mark:
+
+  | Case | Rows | Error nearest its limit | Order nearest its mark |
+  |---|---|---|---|
+  | VER-03 | 11 | ρ at 5.3 M, 0.373 of 0.5 | — |
+  | VER-04 | 5 | `V_T`, 1.6 × 10⁻⁵ of 10⁻⁴ | — |
+  | VER-05 | 8 | D/μ of Cl⁻ at 3 M, 4.0 × 10⁻⁴ of 10⁻³ | — |
+  | VER-12 | 3 | φ, 5.9 × 10⁻⁶ of 10⁻⁵ | φ 4.32, mark 2.5 |
+  | VER-13 | 2 | φ, 2.0 × 10⁻⁵ of 5 × 10⁻⁵ | φ 2.91, mark 2.5 |
+  | VER-16 | 1 | the plateau, 0.0165 of 0.03 | — |
+  | VER-17 | 2 | the conductance, 3.9 × 10⁻³ of 0.02 | — |
+  | VER-18 | 18 | the potential, 7.2 × 10⁻⁶ of 10⁻⁴ | the potential under a varying density, 2.96, mark 2.8 |
+  | VER-42 | 4 | — | Cl⁻ under SUPG, 1.93, mark 1.8 |
+  | VER-56 | 1 | φ, 7.0 × 10⁻¹⁵ of 10⁻¹⁰ | — |
+  | VER-98 | 9 | the potential, 7.1 × 10⁻⁶ of 10⁻⁴ | the potential, 2.94, mark 2.8 |
+  | VER-99 | 9 | the potential, 7.7 × 10⁻⁶ of 10⁻⁴ | the potential, 2.99, mark 2.8 |
+
+- **The orders and bars** (FR-46, VER-100; WP7.13; the same ledger). (a) VER-14's flow rate: order 3.46 (mark 2.8),
+  the true error 0.816 of the bar; (b) three meshes at a factor of three: 4.15, 0.333; (c) an exact current: 3.37,
+  0.794; (d) the idealised pore's current through the case path: 1.75 (mark 1.2), 0.821. Each bar holds the exact
+  value.
+
+- **The reversal potential** (FR-48, VER-95; WP7.10). `uv run pytest tests/tier2/test_reversal_potential.py -rP
+  --log-level=INFO`: 6 passed in 10.9 s. At 1 and 3 M, `E_rev` is −0.0223749314 V in 4 solves against Planck's
+  −0.0223729818 V, the deviation −3.331 × 10⁻⁴ of the junction's +0.0058532014 V, against 10⁻³; at 0.3 and 0.9 M
+  −1.081 × 10⁻³, the two deviations' ratio 3.25. Read from a sweep, the crossing is 5.5 × 10⁻⁸ V from the search,
+  within interpolation's bound of 9.6 × 10⁻⁸ V; the two groundings agree within 1.0 × 10⁻¹⁷ V; the slope conductance,
+  1.789282764982 × 10⁻⁸ S under each grounding, equals the sweep's.
+
+- **The trial** (WP7.15; NUM-18; a record, [its plan](wp7.15-the-continuation-trial.md), items 4 and 7). Mark 1 was
+  registered before any run and missed: the trial's path is refused at the tube's two 5 M corners at −0.05 C/m²,
+  past the packing limit (Φ = 1.0006), where NUM-18's ladder converges; elsewhere the two paths' quantities lie
+  within 2.0 × 10⁻¹² relative. Mark 2 was not run. NUM-18's ladder stands.
+
+- **The speed-up** (QR-07; WP7.16; criterion 10). `uv run python -m nanopnp.validation.speedup tube --out
+  "$G/speed-up.json"`, then `walks`, one after the other on the idle host (118 s and 251 s). Against RUL-7.16-1's
+  limits:
+
+  | Cost | Where | Here, 24 cores | Limit | Over |
+  |---|---|---|---|---|
+  | Building the equations | the tube, 16,562 cells | 9.32 s, 8.3 % of the solve | half | no |
+  | A flow step against the last | the tube, rung `9-salt-0.08409M` | 1.06 | twice | no |
+  | `union_deposit` | 2WCD | 14.55 s, 10.2 % of 143.1 s | a twentieth, 1 s | **yes** |
+  | `reduce_map` | 2WCD | 6.67 s, 4.7 % | a twentieth, 1 s | no |
+  | `locate` | 2WCD | 1.14 s, 0.8 % | a twentieth, 1 s | no |
+  | `coefficients`, `pb_form`, `enforce_spacing` | 2WCD | under 0.02 s each | a twentieth, 1 s | no |
+  | The same six costs | the quick-start, 2.5 s | under 0.01 s each | a twentieth, 1 s | no |
+  | `corrections` | the reference sweep's plan | 4.78 s, 5.1 % of 93.8 s | a twentieth, 1 s | **yes** |
+
+  The tube's solve stage: before WP7.16's fixes 240.4 s and after them 150.9 s, both on four cores
+  (`docs/project/speed-up.json`, a record); here, the variant `plain`, 112.0 s and 116.6 s whole, 98.6 s of it
+  linear, the peak 1,315 MB; its current lies within 5.8 × 10⁻¹⁶ relative of the record's, its flow rate 1.6 × 10⁻¹⁴. The two costs over are
+  [REV-7.17-2](../../project/review/REV-7.17-2.md), carried with their timings as RUL-7.16-1 has it; `reduce_map`,
+  over at WP7.16 (REV-7.16-1, deferred), is under here. QR-07 reads 2,000 s and 9.6 GiB on four cores; its whole
+  solve is the ship's to run again.
+
+- **The comparison with the paper** (BC8; criterion 11; WP7.17's items 1 and 2). The record is
+  [`docs/project/paper-comparison.json`](../../project/paper-comparison.json), its figure
+  [`paper-comparison.svg`](../../project/paper-comparison.svg); the tables below are
+  `uv run python -m nanopnp.validation.paper table ... --markdown`. ClyA-AS on the shipped reference outline, 44,316
+  elements, with the paper's 50 charge frames at −72 e; stabilisation `none`, P2 potential, concentrations and
+  velocity with P1 pressure. Machine time on one worker of 24 cores: the 27 points 3,074 s, the generated outline's
+  five 112 s, the bar 2,708 s, 1.6 hours in all against the projected 3.1 to 3.9. The bands are D5's of
+  [the close's plan](wp7.17-the-close.md), registered before any run; no band passes or fails, and the comparison
+  gates nothing.
+
+  The author, on reading it: "Given the differences in tech stack and mesh with COMSOL, I would say that ~1%
+  difference is excellent!" That is the author's reading, not a verdict and not a tolerance; VAL-16's tolerances are
+  Phase 12's.
+
+  ΔI, ΔG and ΔQ are relative to the paper's value, Δt₊ absolute. The measured current is the mean with its standard
+  deviation, and the two columns after it are ours and the paper's relative to it (RUL-7.17-3). The last column is
+  the frozen points on the generated outline:
+
+  | c (M) | V (mV) | status | I ours (pA) | I paper (pA) | ΔI | G ours (nS) | ΔG | t₊ ours | t₊ paper | Δt₊ | Q ours (nm³/ns) | ΔQ | I measured (pA) | Δ ours, measured | Δ paper, measured | ΔI generated |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | 0.05 | -200 | ok | -127.88 | -129.14 | 1.0 % (≤1 %) | 0.639 | 1.0 % (≤1 %) | 0.9672 | 0.9675 | 0.0003 (≤0.005) | -1.071 | 0.2 % (≤1 %) |  |  |  | failed |
+  | 0.05 | -150 | ok | -103.63 | -104.45 | 0.8 % (≤1 %) | 0.691 | 0.8 % (≤1 %) | 0.9670 | 0.9673 | 0.0003 (≤0.005) | -0.860 | 0.3 % (≤1 %) | -98.3 ± 8.9 | 5.4 % (≤10 %) | 6.3 % (≤10 %) |  |
+  | 0.05 | -100 | ok | -74.46 | -74.88 | 0.6 % (≤1 %) | 0.745 | 0.6 % (≤1 %) | 0.9653 | 0.9657 | 0.0004 (≤0.005) | -0.612 | 0.5 % (≤1 %) | -69.0 ± 6.5 | 7.9 % (≤10 %) | 8.5 % (≤10 %) |  |
+  | 0.05 | -50 | ok | -40.03 | -40.17 | 0.3 % (≤1 %) | 0.801 | 0.3 % (≤1 %) | 0.9611 | 0.9617 | 0.0006 (≤0.005) | -0.324 | 0.7 % (≤1 %) | -36.4 ± 3.4 | 10.0 % (≤20 %) | 10.4 % (≤20 %) |  |
+  | 0.05 | +10 | ok | 8.72 | 8.73 | 0.1 % (≤1 %) | 0.872 | 0.1 % (≤1 %) | 0.9508 | 0.9518 | 0.0010 (≤0.005) | 0.068 | 0.7 % (≤1 %) | 7.3 ± 0.8 | 19.1 % (≤20 %) | 19.2 % (≤20 %) |  |
+  | 0.05 | +50 | ok | 46.04 | 46.00 | 0.1 % (≤1 %) | 0.921 | 0.1 % (≤1 %) | 0.9401 | 0.9413 | 0.0011 (≤0.005) | 0.351 | 1.0 % (≤1 %) | 39.9 ± 3.7 | 15.5 % (≤20 %) | 15.4 % (≤20 %) |  |
+  | 0.05 | +100 | ok | 97.97 | 97.70 | 0.3 % (≤1 %) | 0.980 | 0.3 % (≤1 %) | 0.9232 | 0.9246 | 0.0015 (≤0.005) | 0.714 | 1.1 % (≤2 %) | 85.9 ± 7.0 | 14.1 % (≤20 %) | 13.7 % (≤20 %) |  |
+  | 0.05 | +150 | ok | 154.41 | 153.76 | 0.4 % (≤1 %) | 1.029 | 0.4 % (≤1 %) | 0.9041 | 0.9058 | 0.0017 (≤0.005) | 1.067 | 1.1 % (≤2 %) | 133.8 ± 11.9 | 15.4 % (≤20 %) | 14.9 % (≤20 %) |  |
+  | 0.05 | +200 | ok | 212.85 | 211.77 | 0.5 % (≤1 %) | 1.064 | 0.5 % (≤1 %) | 0.8849 | 0.8868 | 0.0019 (≤0.005) | 1.392 | 1.1 % (≤2 %) |  |  |  | failed |
+  | 0.5 | -200 | ok | -732.71 | -728.38 | 0.6 % (≤1 %) | 3.664 | 0.6 % (≤1 %) | 0.6929 | 0.6937 | 0.0008 (≤0.005) | -2.213 | 0.3 % (≤1 %) |  |  |  |  |
+  | 0.5 | -150 | ok | -588.44 | -584.54 | 0.7 % (≤1 %) | 3.923 | 0.7 % (≤1 %) | 0.6863 | 0.6871 | 0.0008 (≤0.005) | -1.703 | 0.4 % (≤1 %) | -607.1 ± 11.5 | 3.1 % (≤5 %) | 3.7 % (≤5 %) |  |
+  | 0.5 | -100 | ok | -418.57 | -415.49 | 0.7 % (≤1 %) | 4.186 | 0.7 % (≤1 %) | 0.6789 | 0.6796 | 0.0007 (≤0.005) | -1.154 | 0.5 % (≤1 %) | -433.1 ± 7.6 | 3.4 % (≤5 %) | 4.1 % (≤5 %) |  |
+  | 0.5 | -50 | ok | -222.09 | -220.30 | 0.8 % (≤1 %) | 4.442 | 0.8 % (≤1 %) | 0.6711 | 0.6718 | 0.0007 (≤0.005) | -0.581 | 0.6 % (≤1 %) | -229.2 ± 3.8 | 3.1 % (≤5 %) | 3.9 % (≤5 %) |  |
+  | 0.5 | +10 | ok | 47.31 | 46.88 | 0.9 % (≤1 %) | 4.731 | 0.9 % (≤1 %) | 0.6618 | 0.6627 | 0.0009 (≤0.005) | 0.116 | 0.6 % (≤1 %) | 48.6 ± 0.7 | 2.7 % (≤5 %) | 3.5 % (≤5 %) |  |
+  | 0.5 | +50 | ok | 245.40 | 243.09 | 1.0 % (≤1 %) | 4.908 | 1.0 % (≤1 %) | 0.6557 | 0.6565 | 0.0008 (≤0.005) | 0.577 | 0.8 % (≤1 %) | 250.0 ± 3.6 | 1.8 % (≤2 %) | 2.8 % (≤5 %) | failed |
+  | 0.5 | +100 | ok | 511.16 | 505.99 | 1.0 % (≤2 %) | 5.112 | 1.0 % (≤2 %) | 0.6482 | 0.6491 | 0.0009 (≤0.005) | 1.141 | 0.9 % (≤1 %) | 513.7 ± 6.6 | 0.5 % (≤1 %) | 1.5 % (≤2 %) |  |
+  | 0.5 | +150 | ok | 794.06 | 785.51 | 1.1 % (≤2 %) | 5.294 | 1.1 % (≤2 %) | 0.6411 | 0.6420 | 0.0009 (≤0.005) | 1.685 | 0.9 % (≤1 %) | 788.5 ± 13.2 | 0.7 % (≤1 %) | 0.4 % (≤1 %) |  |
+  | 0.5 | +200 | ok | 1090.96 | 1078.53 | 1.2 % (≤2 %) | 5.455 | 1.2 % (≤2 %) | 0.6341 | 0.6350 | 0.0010 (≤0.005) | 2.203 | 1.0 % (≤2 %) |  |  |  |  |
+  | 3 | -200 | ok | -3965.76 | -3923.98 | 1.1 % (≤2 %) | 19.829 | 1.1 % (≤2 %) | 0.4725 | 0.4732 | 0.0007 (≤0.005) | -1.211 | 0.0 % (≤1 %) |  |  |  | failed |
+  | 3 | -150 | ok | -2981.08 | -2949.56 | 1.1 % (≤2 %) | 19.874 | 1.1 % (≤2 %) | 0.4725 | 0.4731 | 0.0007 (≤0.005) | -0.907 | 0.0 % (≤1 %) | -2984.7 ± 0.0 | 0.1 % (≤1 %) | 1.2 % (≤2 %) |  |
+  | 3 | -100 | ok | -1991.78 | -1970.66 | 1.1 % (≤2 %) | 19.918 | 1.1 % (≤2 %) | 0.4724 | 0.4730 | 0.0006 (≤0.005) | -0.604 | 0.1 % (≤1 %) | -1997.3 ± 0.1 | 0.3 % (≤1 %) | 1.3 % (≤2 %) |  |
+  | 3 | -50 | ok | -998.03 | -987.42 | 1.1 % (≤2 %) | 19.961 | 1.1 % (≤2 %) | 0.4723 | 0.4729 | 0.0006 (≤0.005) | -0.301 | 0.1 % (≤1 %) | -1005.6 ± 1.0 | 0.8 % (≤1 %) | 1.8 % (≤2 %) |  |
+  | 3 | +10 | ok | 200.11 | 197.92 | 1.1 % (≤2 %) | 20.011 | 1.1 % (≤2 %) | 0.4722 | 0.4730 | 0.0008 (≤0.005) | 0.060 | 0.0 % (≤1 %) | 204.2 ± 0.5 | 2.0 % (≤2 %) | 3.1 % (≤5 %) |  |
+  | 3 | +50 | ok | 1002.14 | 991.33 | 1.1 % (≤2 %) | 20.043 | 1.1 % (≤2 %) | 0.4721 | 0.4727 | 0.0006 (≤0.005) | 0.300 | 0.2 % (≤1 %) | 1019.4 ± 2.3 | 1.7 % (≤2 %) | 2.8 % (≤5 %) |  |
+  | 3 | +100 | ok | 2008.24 | 1986.51 | 1.1 % (≤2 %) | 20.082 | 1.1 % (≤2 %) | 0.4719 | 0.4725 | 0.0006 (≤0.005) | 0.598 | 0.3 % (≤1 %) | 2049.5 ± 8.7 | 2.0 % (≤5 %) | 3.1 % (≤5 %) |  |
+  | 3 | +150 | ok | 3018.12 | 2985.34 | 1.1 % (≤2 %) | 20.121 | 1.1 % (≤2 %) | 0.4717 | 0.4723 | 0.0006 (≤0.005) | 0.895 | 0.3 % (≤1 %) | 3100.2 ± 12.2 | 2.6 % (≤5 %) | 3.7 % (≤5 %) |  |
+  | 3 | +200 | ok | 4031.62 | 3987.66 | 1.1 % (≤2 %) | 20.158 | 1.1 % (≤2 %) | 0.4715 | 0.4721 | 0.0005 (≤0.005) | 1.189 | 0.3 % (≤1 %) |  |  |  | failed |
+
+  | c (M) | V (mV) | RR ours | RR paper | ΔRR |
+  |---|---|---|---|---|
+  | 0.05 | ±50 | 1.150 | 1.145 | 0.4 % (≤1 %) |
+  | 0.05 | ±100 | 1.316 | 1.305 | 0.9 % (≤1 %) |
+  | 0.05 | ±150 | 1.490 | 1.472 | 1.2 % (≤2 %) |
+  | 0.05 | ±200 | 1.664 | 1.640 | 1.5 % (≤2 %) |
+  | 0.5 | ±50 | 1.105 | 1.103 | 0.1 % (≤1 %) |
+  | 0.5 | ±100 | 1.221 | 1.218 | 0.3 % (≤1 %) |
+  | 0.5 | ±150 | 1.349 | 1.344 | 0.4 % (≤1 %) |
+  | 0.5 | ±200 | 1.489 | 1.481 | 0.6 % (≤1 %) |
+  | 3 | ±50 | 1.004 | 1.004 | 0.0 % (≤1 %) |
+  | 3 | ±100 | 1.008 | 1.008 | 0.0 % (≤1 %) |
+  | 3 | ±150 | 1.012 | 1.012 | 0.0 % (≤1 %) |
+  | 3 | ±200 | 1.017 | 1.016 | 0.0 % (≤1 %) |
+
+  Every row is `ok`. The current and conductance lie within 1.2 % of the paper's, the transport number within 0.0019,
+  the water flow within 1.1 % and the rectification within 1.5 %; ours is the larger in magnitude at every row but
+  0.05 M from −200 to +10 mV, and the gap grows with the salt. The bar at 0.5 M and +50 mV, three meshes of 44,316,
+  64,398 and 95,852 elements: the current moves 0.003 %, verdict `no-order`, its bar 2.2 × 10⁻¹⁴ A, 0.009 % of it;
+  the gap from the paper is not this mesh's. The 3 M rows clamp the Na⁺ correction at 1,517 to 2,321 samples. The
+  five generated points are `failed`: the charge step refuses the frames' registration to stage 1 at one histidine
+  ([REV-7.17-1](../../project/review/REV-7.17-1.md)).
+
+- **The dependencies** (WP7.01; a record, [its plan](wp7.01-python-312-ci-and-dependencies.md), items 3, 6, 7 and
+  9). Every update was taken and none held: NGSolve and Netgen 6.2.2606 to 6.2.2608, the thirteen walks re-pinned
+  (above); NumPy 2.5.2 to 2.5.5, SciPy, MDAnalysis and Shapely, no walk moved beyond round-off; Pint 0.25.3 to
+  0.26.2, and NiceGUI 4.1.0 adapted at two unreachable `None` tests; ruff 0.17.6 and mypy 2.4.1 with no new finding.
+  Python 3.11 left the support range.
+
+- **The phase's cost** (criterion 12; the pull requests' **Measured** lines; RUL-P7.1-6). Agent hours are a pull
+  request's plan and implement lines summed, or its carry total where it gives one, which holds the review too;
+  touches are the author's turns those lines count, the merges not among them. A first window is the words of project
+  text a helper read before its first edit, against 10,000:
+
+  | Package | Pull request | Sessions | Agent hours | Touches | First windows over 10,000 |
+  |---|---|---|---|---|---|
+  | WP7.01 | 684 | 1 | 3.7 (carry) | 4 | none recorded |
+  | WP7.02 | 687 | 1 | 9.0 | 5 | 1 of 2 (12,811) |
+  | WP7.03 | 689 | 1 | 2.1 | 4 | 1 of 4 (10,475) |
+  | WP7.04 | 692 | 1 | 2.0 (with the review) | 4 | none recorded |
+  | WP7.05 | 696 | 1 | 2.7 | 8 | 0 of 2 |
+  | WP7.18 | 700 | 1 | 3.0 (carry) | 4 | 0 of 3 |
+  | WP7.06 | 705 | 1 | 1.3 | 4 | 0 of 2 |
+  | WP7.07 | 707 | 1 | 3.0 | 13 | 1 of 5 (13,697) |
+  | WP7.08 | 710 | 1 | 2.4 | 6 | none recorded |
+  | WP7.09 | 714 | 1 | 3.8 | 5 | 2 of 7 (11,709; 13,490) |
+  | WP7.10 | 718 | 1 | 1.8 | 6 | 0 of 3 |
+  | WP7.11 | 724 | 1 | 2.4 (carry) | 6 | none recorded |
+  | WP7.12 | 727 | 1 | 2.3 | 4 | none recorded |
+  | WP7.13 | 730 | 1 | 2.1 | 5 | 2 of 2 (11,485; 11,007) |
+  | WP7.14 | 735 | 1 | 4.6 (carry) | 7 | none recorded |
+  | WP7.15 | 739 | 1 | 2.5 (carry) | 5 | 2 of 5 (10,534; 10,288) |
+  | WP7.16 | 746 | 1 | 5.5 (carry) | 8 | 2 of 8 (12,242; 10,047) |
+  | WP7.17, to item 7 | 754 and the close's | 1 | 2.4 (the plan to its last helper 0.5, the build 1.9) | 3 | the ship's to report |
+
+  The seventeen packages: 17 sessions, 54.2 agent hours and 98 touches; with the close so far 18, 56.6 and 101.
+  §8.3's estimate was about 21 sessions, 37 to 72 agent hours and 104 touches, mostly merges. The comparison's
+  machine time was estimated at three to five hours and took 1.6. Of the 43 first windows recorded, 11 read over
+  10,000 words, each reported to the author in its pull request.
+
+### The criteria
+
+1. Tiers 1 and 2 on the three platforms: the ship's, on the close's full run.
+2. Met: the fourteen walks and guards drift at most 3.4 × 10⁻¹⁴ in the same mesh (above); WP7.01's and WP7.09's
+   re-pins are within 10⁻³, WP7.09's old pin holding 5.7 × 10⁻¹⁵ with its change undone; WP7.15 re-pinned none.
+3. Met: VER-91's 15 tests hold 10⁻¹² between the nodes, the logarithmic branch among them.
+4. Met: VER-88, `tests/tier1/test_error_base.py`, in every push gate since WP7.02, classifies every class and `raise`
+   of the syntax trees.
+5. Met by WP7.06's review ([its plan](wp7.06-the-shells-numbers-into-the-library.md)); VER-61,
+   `tests/tier1/test_layering.py`, holds in every push gate. No cycle went to the author.
+6. Met: VER-94, `tests/tier2/test_installed_package.py`, finds a shape through either door, a charge form written in
+   the case and an installed stage, names each in the manifest, and a reproduction reports one that differs (WP7.08).
+7. Met: FR-28 by VER-96 and VER-97 (`tests/tier1/test_run_export.py`, `tests/tier2/test_wall_current.py`); FR-45 by
+   `tests/tier1/test_ledger.py`; FR-46 by VER-100 (`tests/tier2/test_mesh_error.py`), its orders above the marks
+   WP7.13 argued and each bar holding the exact value; FR-48 by VER-95, Tier 2, within 10⁻³ of the junction, as
+   WP7.10 argued.
+8. Met: each of the sixteen terms names its case, and none reads unverified (the ledger, above).
+9. Met: WP7.15 registered its marks in its plan before any run; mark 1 missed and NUM-18's ladder stands.
+10. Met, two costs carried: each cost is measured against its threshold above; `union_deposit` and `corrections` are
+    over on this host and carried as [REV-7.17-2](../../project/review/REV-7.17-2.md), `reduce_map` as
+    [REV-7.16-1](../../project/review/REV-7.16-1.md). QR-07 holds seconds and gigabytes, 2,000 s and 9.6 GiB; its
+    whole solve is the ship's to run again. No factor is promised.
+11. Met: the comparison is above, in bands, with its stabilisation mode `none`; it gates nothing.
+12. The rows the phase owns: of its own items, fourteen are `fixed`, four `accepted` for Phase 12 (REV-7.09-1,
+    REV-7.15-1 to REV-7.15-3; RUL-7.17-4), two `deferred` (REV-7.16-1, RUL-7.17-4; REV-7.18-1, WP7.18's D7), and two
+    `open`, REV-7.17-1 and REV-7.17-2, which the ship puts to the author before the close merges (RUL-P7.1-8). Of the
+    serial rows the packages named, nineteen are `fixed` and three `accepted` (REV-242, REV-255, REV-269). Each
+    package is reported above.

@@ -1,7 +1,7 @@
 {
   "schema": "nanopnp/ledger/v0.8",
-  "environment": "linux-x86_64/AVX512_SPR",
-  "commit": "382866f990fad3c1c949cb5312e14650fc5d7337",
+  "environment": "linux-x86_64/X86_V3",
+  "commit": "3b8ca49a72e34ee6764ba326b3ae83040f9434a5",
   "measurements": [
     {
       "case": "VER-03",
@@ -200,7 +200,7 @@
       "test": "tests/tier2/test_mesh_error.py::test_ver100_a_flow_rate_is_asymptotic_and_its_bar_holds",
       "quantity": "(a) error over bar",
       "kind": "error",
-      "value": 0.8157999251876306,
+      "value": 0.8157999249326993,
       "limit": 1.0
     },
     {
@@ -208,7 +208,7 @@
       "test": "tests/tier2/test_mesh_error.py::test_ver100_a_flow_rate_is_asymptotic_and_its_bar_holds",
       "quantity": "(a) order",
       "kind": "order",
-      "value": 3.4612096502554732,
+      "value": 3.4612096169445046,
       "limit": 2.8
     },
     {
@@ -216,7 +216,7 @@
       "test": "tests/tier2/test_mesh_error.py::test_ver100_b_three_meshes_take_the_factor_three_and_the_floor_reads_none",
       "quantity": "(b) error over bar",
       "kind": "error",
-      "value": 0.3332785043745926,
+      "value": 0.33327850437459056,
       "limit": 1.0
     },
     {
@@ -224,7 +224,7 @@
       "test": "tests/tier2/test_mesh_error.py::test_ver100_b_three_meshes_take_the_factor_three_and_the_floor_reads_none",
       "quantity": "(b) order",
       "kind": "order",
-      "value": 4.152033049835677,
+      "value": 4.152033049777626,
       "limit": 2.8
     },
     {
@@ -232,7 +232,7 @@
       "test": "tests/tier2/test_mesh_error.py::test_ver100_c_a_current_converges_at_fourth_order_and_its_bar_holds",
       "quantity": "(c) error over bar",
       "kind": "error",
-      "value": 0.7941090620587953,
+      "value": 0.7941090620552095,
       "limit": 1.0
     },
     {
@@ -240,7 +240,7 @@
       "test": "tests/tier2/test_mesh_error.py::test_ver100_c_a_current_converges_at_fourth_order_and_its_bar_holds",
       "quantity": "(c) order",
       "kind": "order",
-      "value": 3.367035890478171,
+      "value": 3.367035890228727,
       "limit": 2.8
     },
     {
@@ -248,7 +248,7 @@
       "test": "tests/tier2/test_mesh_error.py::test_ver100_d_a_pores_current_reports_its_own_mesh_and_its_bar_holds",
       "quantity": "(d) error over bar",
       "kind": "error",
-      "value": 0.820761914221207,
+      "value": 0.8207619142205642,
       "limit": 1.0
     },
     {
@@ -256,7 +256,7 @@
       "test": "tests/tier2/test_mesh_error.py::test_ver100_d_a_pores_current_reports_its_own_mesh_and_its_bar_holds",
       "quantity": "(d) order",
       "kind": "order",
-      "value": 1.7485440366275795,
+      "value": 1.7485440366261615,
       "limit": 1.2
     },
     {
@@ -264,7 +264,7 @@
       "test": "tests/tier2/test_electrostatic_benchmarks.py::test_ver12_gouy_chapman_profile",
       "quantity": "phi error",
       "kind": "error",
-      "value": 5.909905370518923e-06,
+      "value": 5.909905370526668e-06,
       "limit": 1e-05
     },
     {
@@ -272,7 +272,7 @@
       "test": "tests/tier2/test_electrostatic_benchmarks.py::test_ver12_gouy_chapman_profile",
       "quantity": "phi order",
       "kind": "order",
-      "value": 4.315874203040415,
+      "value": 4.315874203040402,
       "limit": 2.5
     },
     {
@@ -288,7 +288,7 @@
       "test": "tests/tier2/test_electrostatic_benchmarks.py::test_ver13_debye_huckel_in_a_cylinder",
       "quantity": "phi error",
       "kind": "error",
-      "value": 1.9822899826028797e-05,
+      "value": 1.9822899826018792e-05,
       "limit": 5e-05
     },
     {
@@ -296,7 +296,7 @@
       "test": "tests/tier2/test_electrostatic_benchmarks.py::test_ver13_debye_huckel_in_a_cylinder",
       "quantity": "phi order",
       "kind": "order",
-      "value": 2.9106797073372186,
+      "value": 2.9106797073372754,
       "limit": 2.5
     },
     {
@@ -304,7 +304,7 @@
       "test": "tests/tier2/test_pnp_benchmarks.py::test_ver16_current_saturates_at_the_limiting_value",
       "quantity": "plateau",
       "kind": "error",
-      "value": 0.016513751421851495,
+      "value": 0.016513751421852577,
       "limit": 0.03
     },
     {
@@ -312,7 +312,7 @@
       "test": "tests/tier2/test_access_conductance.py::test_ver17_access_conductance_matches_maxwell_hall[100.0]",
       "quantity": "conductance",
       "kind": "error",
-      "value": 0.0038723936788205007,
+      "value": 0.0038723936788199963,
       "limit": 0.02
     },
     {
@@ -320,7 +320,7 @@
       "test": "tests/tier2/test_access_conductance.py::test_ver17_access_conductance_matches_maxwell_hall[50.0]",
       "quantity": "conductance",
       "kind": "error",
-      "value": 0.0015422688265854573,
+      "value": 0.0015422688265857934,
       "limit": 0.02
     },
     {
@@ -328,7 +328,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_second_order_fields_converge_at_third_order",
       "quantity": "c_Cl- error",
       "kind": "error",
-      "value": 4.065151354688325e-07,
+      "value": 4.065151354695398e-07,
       "limit": 0.0001
     },
     {
@@ -336,7 +336,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_second_order_fields_converge_at_third_order",
       "quantity": "c_Cl- order",
       "kind": "order",
-      "value": 3.4923685804526956,
+      "value": 3.4923685804500546,
       "limit": 2.8
     },
     {
@@ -344,7 +344,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_second_order_fields_converge_at_third_order",
       "quantity": "c_Na+ error",
       "kind": "error",
-      "value": 5.936731120202822e-07,
+      "value": 5.936731120202656e-07,
       "limit": 0.0001
     },
     {
@@ -352,7 +352,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_second_order_fields_converge_at_third_order",
       "quantity": "c_Na+ order",
       "kind": "order",
-      "value": 3.2916356655241854,
+      "value": 3.291635665524721,
       "limit": 2.8
     },
     {
@@ -360,7 +360,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_second_order_fields_converge_at_third_order",
       "quantity": "potential error",
       "kind": "error",
-      "value": 7.161016783424105e-06,
+      "value": 7.161016783424313e-06,
       "limit": 0.0001
     },
     {
@@ -368,7 +368,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_second_order_fields_converge_at_third_order",
       "quantity": "potential order",
       "kind": "order",
-      "value": 2.9657702574952864,
+      "value": 2.965770257495248,
       "limit": 2.8
     },
     {
@@ -376,7 +376,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_second_order_fields_converge_at_third_order",
       "quantity": "velocity error",
       "kind": "error",
-      "value": 2.938644228457228e-06,
+      "value": 2.938644228457497e-06,
       "limit": 0.0001
     },
     {
@@ -384,7 +384,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_second_order_fields_converge_at_third_order",
       "quantity": "velocity order",
       "kind": "order",
-      "value": 3.033939501254377,
+      "value": 3.0339395012542547,
       "limit": 2.8
     },
     {
@@ -392,7 +392,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_taylor_hood_pressure_converges_at_its_own_order",
       "quantity": "pressure order",
       "kind": "order",
-      "value": 2.674758543599462,
+      "value": 2.6747585435998156,
       "limit": 1.8
     },
     {
@@ -400,7 +400,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_the_density_continuity_converges_under_a_varying_density",
       "quantity": "varying c_Cl- error",
       "kind": "error",
-      "value": 4.002505739037767e-07,
+      "value": 4.0025057390411525e-07,
       "limit": 0.0001
     },
     {
@@ -408,7 +408,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_the_density_continuity_converges_under_a_varying_density",
       "quantity": "varying c_Cl- order",
       "kind": "order",
-      "value": 3.425179857255107,
+      "value": 3.4251798572539247,
       "limit": 2.8
     },
     {
@@ -416,7 +416,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_the_density_continuity_converges_under_a_varying_density",
       "quantity": "varying c_Na+ error",
       "kind": "error",
-      "value": 5.892847334082393e-07,
+      "value": 5.892847334083841e-07,
       "limit": 0.0001
     },
     {
@@ -424,7 +424,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_the_density_continuity_converges_under_a_varying_density",
       "quantity": "varying c_Na+ order",
       "kind": "order",
-      "value": 3.2068962092273563,
+      "value": 3.2068962092273625,
       "limit": 2.8
     },
     {
@@ -432,7 +432,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_the_density_continuity_converges_under_a_varying_density",
       "quantity": "varying potential error",
       "kind": "error",
-      "value": 7.1567779013293e-06,
+      "value": 7.156777901328328e-06,
       "limit": 0.0001
     },
     {
@@ -440,7 +440,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_the_density_continuity_converges_under_a_varying_density",
       "quantity": "varying potential order",
       "kind": "order",
-      "value": 2.9606532024778582,
+      "value": 2.960653202478041,
       "limit": 2.8
     },
     {
@@ -448,7 +448,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_the_density_continuity_converges_under_a_varying_density",
       "quantity": "varying pressure order",
       "kind": "order",
-      "value": 2.677717176609516,
+      "value": 2.6777171766092973,
       "limit": 1.8
     },
     {
@@ -456,7 +456,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_the_density_continuity_converges_under_a_varying_density",
       "quantity": "varying velocity error",
       "kind": "error",
-      "value": 2.9391474358659126e-06,
+      "value": 2.9391474358656996e-06,
       "limit": 0.0001
     },
     {
@@ -464,7 +464,7 @@
       "test": "tests/tier2/test_mms.py::test_ver18_the_density_continuity_converges_under_a_varying_density",
       "quantity": "varying velocity order",
       "kind": "order",
-      "value": 3.035121951044026,
+      "value": 3.0351219510441347,
       "limit": 2.8
     },
     {
@@ -472,7 +472,7 @@
       "test": "tests/tier2/test_stabilised_mode.py::test_ver42_the_stabilised_mode_loses_an_order_and_no_more",
       "quantity": "supg c_Cl- order",
       "kind": "order",
-      "value": 1.9323970365419962,
+      "value": 1.9323970365421046,
       "limit": 1.8
     },
     {
@@ -480,7 +480,7 @@
       "test": "tests/tier2/test_stabilised_mode.py::test_ver42_the_stabilised_mode_loses_an_order_and_no_more",
       "quantity": "supg c_Na+ order",
       "kind": "order",
-      "value": 2.0180266578175714,
+      "value": 2.0180266578175967,
       "limit": 1.8
     },
     {
@@ -488,7 +488,7 @@
       "test": "tests/tier2/test_stabilised_mode.py::test_ver42_the_unstabilised_mode_on_the_same_meshes_still_gives_ver18s_rate",
       "quantity": "none c_Cl- order",
       "kind": "order",
-      "value": 3.4923685804526956,
+      "value": 3.4923685804500546,
       "limit": 2.8
     },
     {
@@ -496,7 +496,7 @@
       "test": "tests/tier2/test_stabilised_mode.py::test_ver42_the_unstabilised_mode_on_the_same_meshes_still_gives_ver18s_rate",
       "quantity": "none c_Na+ order",
       "kind": "order",
-      "value": 3.2916356655241854,
+      "value": 3.291635665524721,
       "limit": 2.8
     },
     {
@@ -504,7 +504,7 @@
       "test": "tests/tier2/test_poisson_layers.py::test_ver56_poisson_reproduces_the_three_layer_capacitor_to_round_off",
       "quantity": "phi",
       "kind": "error",
-      "value": 7.85130502727225e-15,
+      "value": 7.010093774350223e-15,
       "limit": 1e-10
     },
     {
@@ -512,7 +512,7 @@
       "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
       "quantity": "c_Cl- error",
       "kind": "error",
-      "value": 6.012550611291305e-07,
+      "value": 6.012550611264042e-07,
       "limit": 0.0001
     },
     {
@@ -520,7 +520,7 @@
       "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
       "quantity": "c_Cl- order",
       "kind": "order",
-      "value": 2.123135746177897,
+      "value": 2.1231357461842606,
       "limit": 1.8
     },
     {
@@ -528,7 +528,7 @@
       "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
       "quantity": "c_Na+ error",
       "kind": "error",
-      "value": 7.373388426276819e-07,
+      "value": 7.37338842628285e-07,
       "limit": 0.0001
     },
     {
@@ -536,7 +536,7 @@
       "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
       "quantity": "c_Na+ order",
       "kind": "order",
-      "value": 2.610420072425082,
+      "value": 2.610420072423941,
       "limit": 1.8
     },
     {
@@ -544,7 +544,7 @@
       "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
       "quantity": "potential error",
       "kind": "error",
-      "value": 7.086728969448271e-06,
+      "value": 7.086728969448025e-06,
       "limit": 0.0001
     },
     {
@@ -552,7 +552,7 @@
       "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
       "quantity": "potential order",
       "kind": "order",
-      "value": 2.9390898584152763,
+      "value": 2.9390898584153398,
       "limit": 2.8
     },
     {
@@ -560,7 +560,7 @@
       "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
       "quantity": "pressure order",
       "kind": "order",
-      "value": 2.683985668485704,
+      "value": 2.6839856684856156,
       "limit": 1.8
     },
     {
@@ -568,7 +568,7 @@
       "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
       "quantity": "velocity error",
       "kind": "error",
-      "value": 2.940029615952766e-06,
+      "value": 2.940029615952291e-06,
       "limit": 0.0001
     },
     {
@@ -576,7 +576,7 @@
       "test": "tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity",
       "quantity": "velocity order",
       "kind": "order",
-      "value": 3.0359758891458726,
+      "value": 3.035975889146078,
       "limit": 2.8
     },
     {
@@ -584,7 +584,7 @@
       "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
       "quantity": "c_Cl- error",
       "kind": "error",
-      "value": 1.3515429021046739e-06,
+      "value": 1.3515429021020788e-06,
       "limit": 0.0001
     },
     {
@@ -592,7 +592,7 @@
       "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
       "quantity": "c_Cl- order",
       "kind": "order",
-      "value": 3.1463681424653895,
+      "value": 3.1463681424681402,
       "limit": 2.8
     },
     {
@@ -600,7 +600,7 @@
       "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
       "quantity": "c_Na+ error",
       "kind": "error",
-      "value": 1.154005529362484e-06,
+      "value": 1.1540055293621135e-06,
       "limit": 0.0001
     },
     {
@@ -608,7 +608,7 @@
       "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
       "quantity": "c_Na+ order",
       "kind": "order",
-      "value": 3.185259230482265,
+      "value": 3.185259230482572,
       "limit": 2.8
     },
     {
@@ -616,7 +616,7 @@
       "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
       "quantity": "potential error",
       "kind": "error",
-      "value": 7.70427063750083e-06,
+      "value": 7.704270637503764e-06,
       "limit": 0.0001
     },
     {
@@ -624,7 +624,7 @@
       "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
       "quantity": "potential order",
       "kind": "order",
-      "value": 2.988212368549674,
+      "value": 2.9882123685490773,
       "limit": 2.8
     },
     {
@@ -632,7 +632,7 @@
       "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
       "quantity": "pressure order",
       "kind": "order",
-      "value": 2.5189556595458478,
+      "value": 2.5189556595455898,
       "limit": 1.8
     },
     {
@@ -640,7 +640,7 @@
       "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
       "quantity": "velocity error",
       "kind": "error",
-      "value": 2.8930263845796302e-06,
+      "value": 2.893026384579191e-06,
       "limit": 0.0001
     },
     {
@@ -648,7 +648,7 @@
       "test": "tests/tier2/test_mms.py::test_ver99_the_corrections_converge_under_their_fits_and_the_wall_distance",
       "quantity": "velocity order",
       "kind": "order",
-      "value": 3.0119791996702645,
+      "value": 3.0119791996705003,
       "limit": 2.8
     }
   ]
