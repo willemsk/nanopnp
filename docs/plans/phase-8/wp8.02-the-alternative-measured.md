@@ -354,6 +354,14 @@ and built size by route; what none of it shows. The renders are the state *map a
 - [ ] 9. `docs/design/trial/map-report.md`, the renders and the page (D8); done when the report holds C1 and C2
   for five routes on both machines and every other mark for each new route, and `uv run just docs` passes.
   **Executor:** main
+
+  > **Outcome — [the report](../../design/trial/map-report.md): both new routes meet every mark in the container;
+  > on the T4 no route meets C2, the drag meeting 33 ms on `canvas` and `vtk` alone.** The zoom's 47 ms median is
+  > the same on `canvas` on both machines, `vtk` on the card and `heatmap`'s unredrawn steps; the report names it
+  > as what no run separates from a wheel step's floor. [The renders](../../design/trial/map-renders/): the map and
+  > the cut in two groups on `heatmap`, `canvas` and `vtk`, both themes, six shots with their `index.json`.
+  > `uv run just docs` passes. The page waits on its publish: the digest of three picks, one a route, with the
+  > static build of `c3103a8` under `static/`, 26 MB, built in `.git/wp8.02-gallery/`.
 - [ ] 10. At the ship, after the review (D9): the round, its rulings recorded and WB-57 amended where it stands;
   `spikes/wp8.02/` removed, its last commit named in the report; the numbers in
   `knowledge/07-software-stack/05-gui-and-packaging.md`; done when the code and review say so.
