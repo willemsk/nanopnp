@@ -284,7 +284,7 @@ the door, with a folder of hand-written JavaScript beside it.
 - [x] 3. The server: `src/nanopnp/gui/workbench/`, `rebuilt` through `gui/web/server.py`'s `build_app`,
   `serve`, `dev_app` and `main`, `--next` and the refusal without built files in `cli/workbench.py` (D5,
   D7); done when `tests/tier1/test_gui_workbench.py` passes. **Executor:** main
-- [ ] 4. Compaction checkpoint. **Executor:** main
+- [x] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. The host and `about`: `web/src/`, `web/index.html`, `web/plugins/about/` (D3, D6, D7, D9); done when
   `tests/tier1/test_gui_plugins.py`, its refusals on fixture plugins, passes. **Executor:** main
 - [ ] 6. The example: `examples/plugin/` as *The tree* lists it, its build and wheel in `just web`, its lock
