@@ -1,5 +1,5 @@
 // Time the trial's frames: C1, C2, K7 and P2 of WP8.01's protocols table (D6). It reads the page through
-// window.__trial alone (D7), so it measures any build that keeps that contract.
+// window.__nanopnp alone (D7), so it measures any build that keeps that contract.
 //
 //   node .claude/scripts/gui/frames.cjs <url> [--marks c1,c2,k7,p2] [--routes heatmap,contour,mesh3d,canvas,vtk]
 //        [--route <route>] [--pages 5] [--json]
@@ -61,12 +61,12 @@ async function open(context, url, errors) {
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(String(error).slice(0, 300)));
   await page.goto(url);
-  await page.waitForFunction(() => window.__trial && window.__trial.ready === true, null, { timeout: READY_MS });
+  await page.waitForFunction(() => window.__nanopnp && window.__nanopnp.ready === true, null, { timeout: READY_MS });
   return page;
 }
 
-const state = (page) => page.evaluate(() => window.__trial.state());
-const run = (page, id, args) => page.evaluate(([id, args]) => window.__trial.execute(id, args), [id, args || {}]);
+const state = (page) => page.evaluate(() => window.__nanopnp.state());
+const run = (page, id, args) => page.evaluate(([id, args]) => window.__nanopnp.execute(id, args), [id, args || {}]);
 
 async function until(page, holds, ms = 4000) {
   const deadline = Date.now() + ms;
@@ -130,8 +130,8 @@ async function c1(browser, url, route, pages, errors) {
       ([route, id, run, quantity, limit, frameAfterText]) => {
         const after = eval(`(${frameAfterText})`);
         const t0 = performance.now();
-        window.__trial.execute("fields:open-map", { run, quantity, route });
-        const drawn = () => (window.__trial.state().revs[id] || 0) >= 1 && (window.__trial.state().probes[id]?.layers || []).length === 4;
+        window.__nanopnp.execute("fields:open-map", { run, quantity, route });
+        const drawn = () => (window.__nanopnp.state().revs[id] || 0) >= 1 && (window.__nanopnp.state().probes[id]?.layers || []).length === 4;
         return after(drawn, t0, limit);
       },
       [route, MAP, RUN, QUANTITY, 60000, frameAfter.toString()],
@@ -159,8 +159,8 @@ async function step(page, send, changedText, before) {
   );
 }
 
-const rangeOf = (page, id) => page.evaluate((id) => JSON.stringify(window.__trial.state().probes[id]?.range ?? null), id);
-const RANGE_CHANGED = `(before) => JSON.stringify(window.__trial.state().probes["${MAP}"]?.range ?? null) !== before`;
+const rangeOf = (page, id) => page.evaluate((id) => JSON.stringify(window.__nanopnp.state().probes[id]?.range ?? null), id);
+const RANGE_CHANGED = `(before) => JSON.stringify(window.__nanopnp.state().probes["${MAP}"]?.range ?? null) !== before`;
 
 async function c2(browser, url, route, errors) {
   const context = await browser.newContext({ viewport: VIEWPORT });
@@ -221,7 +221,7 @@ async function k7(browser, url, route, errors) {
     await page.keyboard.press("Alt+z");
     await page.keyboard.type(z);
     const before = (await state(page)).revs[CUT] || 0;
-    const ms = await step(page, () => page.keyboard.press("Enter"), `(before) => (window.__trial.state().revs["${CUT}"] || 0) > before`, before);
+    const ms = await step(page, () => page.keyboard.press("Enter"), `(before) => (window.__nanopnp.state().revs["${CUT}"] || 0) > before`, before);
     if (ms === null) lost++;
     else times.push(ms);
     await page.waitForTimeout(250);
@@ -261,7 +261,7 @@ async function p2(browser, url, route, errors) {
   let missed = 0;
   for (let i = 1; i <= 30; i++) {
     const target = [x0 + 4 * i, y0];
-    const near = `() => { const p = window.__trial.state().probes["${OUTLINE}"]?.pixels; return Array.isArray(p) && Math.hypot(p[0] - ${target[0]}, p[1] - ${target[1]}) <= 1; }`;
+    const near = `() => { const p = window.__nanopnp.state().probes["${OUTLINE}"]?.pixels; return Array.isArray(p) && Math.hypot(p[0] - ${target[0]}, p[1] - ${target[1]}) <= 1; }`;
     const ms = await step(page, () => page.mouse.move(target[0], target[1]), near, null);
     if (ms === null) missed++;
     else times.push(ms);
