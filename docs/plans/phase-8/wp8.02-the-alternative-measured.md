@@ -333,8 +333,20 @@ and built size by route; what none of it shows. The renders are the state *map a
   > routes is the container's too (item 6). `colab usage`: 599.97 compute units before, 599.92 after. The VM's
   > steps: unpack 0.2 s, `apt-get update` 6.6 s, the Vulkan packages 59.4 s, `vulkaninfo` 1.3 s, Chrome 21.1 s,
   > npm 2.6 s, `frames.cjs` 248.7 s.
-- [ ] 8. The walk (D7), `docs/design/trial/map-criteria.md`; done when each criterion that names the map has a
+- [x] 8. The walk (D7), `docs/design/trial/map-criteria.md`; done when each criterion that names the map has a
   line for each new route. **Executor:** `np-reviewer`, a worker
+
+  > **Outcome — 30 criteria walked on each new route, both themes: 29 pass, 0 fail, 1 not applicable (1.3.5)
+  > on `canvas` and on `vtk`.** The 24 rows of `criteria.md` naming the map, a route or `plugins/fields`, and
+  > 1.3.2, 1.4.12, 2.1.1, 2.4.7, 2.4.11 and 2.5.2, which the new routes' code bears on
+  > ([map-criteria](../../design/trial/map-criteria.md), `a3e1a51`). 1.3.2 failed on both routes at `5d6af9c`:
+  > the furniture read the three titles, then all 28 numbers in one run (F1). `c3103a8` gives each axis its own
+  > group, title then numbers, in `furniture.ts` alone; walked again, it passes on both routes and themes. 1.4.5,
+  > `mesh3d`'s miss, passes: the map's every word and number is HTML text. K3's map actions ran on `heatmap`
+  > (`index.tsx:47`), so the walker played the map's keys on each new route itself. At 320 px in two groups both
+  > new routes draw 0 × 0, where `heatmap` draws 35 × 88 px (`furniture.ts:154`'s fixed margins); 1.4.10 passes
+  > by `criteria.md`'s one-group reading. The fix touches K1, K2, C1, C2 and P2, which are measured again on its
+  > tree (D7), with K1's shots and the static build made again.
 - [ ] 9. `docs/design/trial/map-report.md`, the renders and the page (D8); done when the report holds C1 and C2
   for five routes on both machines and every other mark for each new route, and `uv run just docs` passes.
   **Executor:** main
