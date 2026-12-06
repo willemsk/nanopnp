@@ -89,7 +89,8 @@ export class Furniture {
   private readonly crosshair = document.createElementNS(SVG, "path");
   private readonly bar = document.createElement("canvas");
   private readonly barTicks = document.createElementNS(SVG, "path");
-  private readonly tickLabels: Labels;
+  /** The numbers of r, of z and of the colour bar, each in its own group after its title. */
+  private readonly tickLabels: [Labels, Labels, Labels];
   private readonly titles: HTMLSpanElement[];
   private colours = tokens();
   private extremes = { min: 0, max: 1 };
@@ -111,13 +112,15 @@ export class Furniture {
     this.bar.setAttribute("aria-hidden", "true");
     this.bar.width = 1;
     this.bar.height = 256;
-    this.tickLabels = new Labels(this.text, "fields-tick");
-    this.titles = [0, 1, 2].map(() => {
+    // Placed by CSS, the text reads in the document's order: each title, then its own numbers (WCAG 1.3.2).
+    const groups = [0, 1, 2].map(() => this.text.appendChild(document.createElement("div")));
+    this.titles = groups.map((group) => {
       const span = document.createElement("span");
       span.className = "fields-axis-title";
-      this.text.append(span);
+      group.append(span);
       return span;
     });
+    this.tickLabels = [new Labels(groups[0], "fields-tick"), new Labels(groups[1], "fields-tick"), new Labels(groups[2], "fields-tick")];
     this.root.append(this.under, this.surface, this.bar, this.over, this.text);
     element.append(this.root);
   }
@@ -165,34 +168,39 @@ export class Furniture {
     const x = (r: number) => left + (r - range.r[0]) * scale, y = (z: number) => top + (range.z[1] - z) * scale;
     const tr = ticks(range.r[0], range.r[1], width, TICK_PX), tz = ticks(range.z[0], range.z[1], height, TICK_PX);
     let grid = "", marks = "";
-    this.tickLabels.begin();
+    const [rLabels, zLabels, barLabels] = this.tickLabels;
+    rLabels.begin();
     for (const v of tr.values) {
       const px = x(v).toFixed(1);
       grid += `M${px} ${top}V${bottom}`;
       marks += `M${px} ${bottom}v5`;
-      this.tickLabels.put(label(v, tr.step), x(v), bottom + 7, "centre", false);
+      rLabels.put(label(v, tr.step), x(v), bottom + 7, "centre", false);
     }
+    rLabels.end();
+    zLabels.begin();
     for (const v of tz.values) {
       const py = y(v).toFixed(1);
       grid += `M${left} ${py}H${right}`;
       marks += `M${left} ${py}h-5`;
-      this.tickLabels.put(label(v, tz.step), left - 8, y(v), "right", true);
+      zLabels.put(label(v, tz.step), left - 8, y(v), "right", true);
     }
+    zLabels.end();
     // The colour bar: the server's min and max at its ends, the ticks of its scale between.
     const { min, max } = this.extremes, barLeft = right + COLUMN.gap, labelsLeft = barLeft + COLUMN.bar + 6;
     Object.assign(this.bar.style, { left: `${barLeft}px`, top: `${top}px`, width: `${COLUMN.bar}px`, height: `${height}px` });
     let barMarks = `M${barLeft} ${top}h${COLUMN.bar}v${height}h${-COLUMN.bar}Z`;
     const yv = (v: number) => bottom - ((v - min) / (max - min || 1)) * height;
-    this.tickLabels.put(end(max), labelsLeft, top, "left", true);
-    this.tickLabels.put(end(min), labelsLeft, bottom, "left", true);
+    barLabels.begin();
+    barLabels.put(end(min), labelsLeft, bottom, "left", true);
     const tv = ticks(min, max, height, TICK_PX);
     for (const v of tv.values) {
       const py = yv(v);
       if (py - top < 16 || bottom - py < 16) continue;
       barMarks += `M${barLeft + COLUMN.bar} ${py.toFixed(1)}h4`;
-      this.tickLabels.put(label(v, tv.step), labelsLeft, py, "left", true);
+      barLabels.put(label(v, tv.step), labelsLeft, py, "left", true);
     }
-    this.tickLabels.end();
+    barLabels.put(end(max), labelsLeft, top, "left", true);
+    barLabels.end();
     this.grid.setAttribute("d", grid);
     this.frame.setAttribute("d", `M${left} ${top}H${right}V${bottom}H${left}Z`);
     this.tickMarks.setAttribute("d", marks);
