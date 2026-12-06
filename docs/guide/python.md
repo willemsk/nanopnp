@@ -220,6 +220,10 @@ file, is not part of the key. Only the session that registered the stage walks i
 `workers` above 1 refuses to start while the session holds one, because the other processes do not
 hold it.
 
+`session.register_stage(pore_current, manifest_group="solver")` also files the stage's summary in
+the run's manifest, in that group under `stages` and the stage's name; the groups are those of
+[Extensions](extensions.md).
+
 ## Reopen a recorded run
 
 `session.open` reads a run directory back into a `RunResult`, with its artefacts from the store:

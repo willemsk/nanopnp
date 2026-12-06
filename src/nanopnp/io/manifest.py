@@ -97,8 +97,9 @@ STAGES_KEY = "stages"
 class ManifestRecord:
     """What one stage records in a run's manifest, read from its own artefact.
 
-    A field no stage of the run fills, left None, is recorded as not run. ``stages`` holds the
-    summaries of stages of one's own, by group and then by stage name.
+    A field left None is one the stage does not fill; the manifest records a field no stage
+    fills as its group does, as not run, as null or not at all. ``stages`` holds the summaries
+    of stages of one's own, by group and then by stage name.
     """
 
     mesh: Mapping[str, Canonicalisable] | None = None
