@@ -1,6 +1,14 @@
 # WP8.02 — The alternative, measured
 
-**Status: in progress.** Planned 6 December 2026 under `/np-carry`: drafted by Fable 5.2 at high effort,
+**Status: delivered, 6 December 2026; item 10 runs at the ship, after the review (D9).** The trial's screen
+came back as `spikes/wp8.02/` and drew `trial`'s map two more ways, `canvas`, a 2D canvas of the project's own,
+and `vtk`, vtk.js's WebGL renderer, beside Plotly's three as the control, all measured by WP8.01's scripts on one
+tree, `c3103a8` ([the report](../../design/trial/map-report.md)). In the container both new routes meet every
+mark; on the T4 no route meets C2's 33 ms line, the drag meeting it on `canvas` and `vtk` alone, and the zoom's
+47 ms may be a wheel step's floor. The walk: 29 pass, 1 not applicable on each new route; 1.4.5 passes. The
+frozen names fit the host (REV-8.01-1). The renders and the page are published privately (item 9's Outcome).
+Live: D9's round rules WB-57 and K4's route (REV-8.01-2), then `spikes/wp8.02/` leaves the tree.
+Planned 6 December 2026 under `/np-carry`: drafted by Fable 5.2 at high effort,
 grounded at `1e815ec` (`main` after WP8.01's merge, pull request 747), and finished by Opus 5.5 at high, which
 recorded the author's rulings (RUL-8.02-1, RUL-8.02-2). Inherits the Phase 8 plan's entry and marks, WP8.01's kept
 measures and protocols, RUL-P8.2-12 and REV-8.01-2.
@@ -351,7 +359,7 @@ and built size by route; what none of it shows. The renders are the state *map a
   > new routes draw 0 × 0, where `heatmap` draws 35 × 88 px (`furniture.ts:154`'s fixed margins); 1.4.10 passes
   > by `criteria.md`'s one-group reading. The fix touches K1, K2, C1, C2 and P2, which are measured again on its
   > tree (D7), with K1's shots and the static build made again.
-- [ ] 9. `docs/design/trial/map-report.md`, the renders and the page (D8); done when the report holds C1 and C2
+- [x] 9. `docs/design/trial/map-report.md`, the renders and the page (D8); done when the report holds C1 and C2
   for five routes on both machines and every other mark for each new route, and `uv run just docs` passes.
   **Executor:** main
 
@@ -360,8 +368,9 @@ and built size by route; what none of it shows. The renders are the state *map a
   > the same on `canvas` on both machines, `vtk` on the card and `heatmap`'s unredrawn steps; the report names it
   > as what no run separates from a wheel step's floor. [The renders](../../design/trial/map-renders/): the map and
   > the cut in two groups on `heatmap`, `canvas` and `vtk`, both themes, six shots with their `index.json`.
-  > `uv run just docs` passes. The page waits on its publish: the digest of three picks, one a route, with the
-  > static build of `c3103a8` under `static/`, 26 MB, built in `.git/wp8.02-gallery/`.
+  > `uv run just docs` passes. The page and the digest published: <https://claude.ai/artifact/HCMihNnasYVf8uqCNnNVK6>,
+  > one private page with the `verdicts` collection; the digest of three picks at its root, the static build of
+  > `c3103a8` under `static/` (the page to try, `static/index.html`), 26 MB.
 - [ ] 10. At the ship, after the review (D9): the round, its rulings recorded and WB-57 amended where it stands;
   `spikes/wp8.02/` removed, its last commit named in the report; the numbers in
   `knowledge/07-software-stack/05-gui-and-packaging.md`; done when the code and review say so.
