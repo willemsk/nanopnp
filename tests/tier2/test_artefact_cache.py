@@ -260,10 +260,12 @@ def test_ver26_the_manifest_names_every_input_hash_the_run_consumed(solved: Run)
             "materials": materials,
             "solution": solved.artefact,
         },
-        mesh=ingested.summary(),
+        records={
+            "mesh": ingested.summary(),
+            "ladder": solved.artefact.summary,
+            "stabilisation": str(solved.artefact.summary["stabilisation"]),
+        },
         electrolyte=resolved.electrolyte,
-        ladder=solved.artefact.summary,
-        stabilisation=str(solved.artefact.summary["stabilisation"]),
     )
 
     groups = record.groups()
@@ -312,9 +314,11 @@ def test_ver26_the_manifest_written_beside_the_run_round_trips(solved: Run, tmp_
         case_hash=case_artefact.hash,
         input_files={"mesh": solved.mesh_path},
         upstream={"materials": materials},
+        records={
+            "ladder": solved.artefact.summary,
+            "stabilisation": str(solved.artefact.summary["stabilisation"]),
+        },
         electrolyte=resolve(solved.document).electrolyte,
-        ladder=solved.artefact.summary,
-        stabilisation=str(solved.artefact.summary["stabilisation"]),
     )
 
     directory = solved.store.run_directory(solved.document.name, solved.artefact.hash)

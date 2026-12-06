@@ -29,10 +29,11 @@ from nanopnp.mesh.ingest import (
     exclusion_deviations,
     ingest,
 )
-from nanopnp.mesh.sizing import case_sizes, resolve_wall_size
+from nanopnp.mesh.sizing import case_debye_record, case_sizes, resolve_wall_size, run_debye_record
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.artefact import Artefact, StageInputs
+    from nanopnp.io.manifest import ManifestRecord
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.io.store import Store
 
@@ -58,6 +59,22 @@ class MeshStage:
     def describe(self) -> StageDescription:
         """Return the registry's description of this stage."""
         return describe(self.name)
+
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return the mesh's summary, with the Debye length of this run's case beside it."""
+        record = dict(inputs.require(self.name).summary)
+        resolved = inputs.resolved
+        if resolved.generates_mesh:
+            # Members whose salts size the wall alike share one stored mesh, so its summary
+            # holds the Debye length of whichever member meshed first, not this run's.
+            sizing = record["sizing"]
+            assert isinstance(sizing, dict)  # a generated mesh's summary carries its sizing block
+            record["sizing"] = {**sizing, **case_debye_record(resolved)}
+        elif isinstance(record.get("sizing"), dict):
+            # A stored generated mesh keeps the sizing it was made with; this run's own Debye
+            # length sits beside it, so neither is read for the other.
+            record["run_debye"] = run_debye_record(resolved)
+        return {"mesh": record}
 
     def deviations(self, inputs: StageInputs) -> tuple[ContributedDeviation, ...]:
         """Return the departures a supplied mesh contributes, from its artefact's materials."""

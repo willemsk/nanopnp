@@ -31,6 +31,7 @@ from nanopnp.core.stages import (
     MissingExtraError,
     NotBuilt,
     Progress,
+    RecordsManifest,
     SolveHook,
     SolveReporting,
     Stage,
@@ -58,7 +59,9 @@ from nanopnp.io.manifest import (
     MANIFEST_FILENAME,
     Manifest,
     ManifestHashError,
+    ManifestRecord,
     build,
+    merged,
 )
 from nanopnp.io.runs import (
     RUN_RECORD_FILENAME,
@@ -70,7 +73,6 @@ from nanopnp.io.runs import (
     write_record,
 )
 from nanopnp.io.store import Store, StoreError
-from nanopnp.mesh.sizing import case_debye_record, run_debye_record
 from nanopnp.physics.registry import case_model, terms_in_force
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.extension import INSTALLED_STAGES, FunctionStage
@@ -593,6 +595,7 @@ class _Walk:
     artefacts: dict[str, Artefact] = field(default_factory=dict)
     records: list[StageRecord] = field(default_factory=list)
     contributed: list[ContributedDeviation] = field(default_factory=list)
+    manifest_records: list[tuple[str, ManifestRecord]] = field(default_factory=list)
     scratch: Path | None = None
     overwrite_workspace: bool = False
     own: Mapping[str, FunctionStage] = field(default_factory=dict)
@@ -902,103 +905,6 @@ def input_files(resolved: ResolvedCase, case_path: Path | None) -> dict[str, Pat
     return files
 
 
-def _mapping(
-    summary: Mapping[str, Canonicalisable] | None, key: str
-) -> Mapping[str, Canonicalisable] | None:
-    if summary is None:
-        return None
-    found = summary.get(key)
-    return found if isinstance(found, Mapping) else None
-
-
-STRUCTURE_RECORD_KEYS: tuple[str, ...] = (
-    "point_group",
-    "chains_cyclic_order",
-    "axis",
-    "gates",
-    "warnings",
-    "frames",
-    "superposition",
-    "drift_deg",
-    "payload_digest",
-)
-
-DENSITY_RECORD_KEYS: tuple[str, ...] = (
-    "grid",
-    "radius_set",
-    "sharpness",
-    "frames",
-    "atoms",
-    "hydrogens",
-    "payload_digest",
-)
-
-REDUCTION_RECORD_KEYS: tuple[str, ...] = (
-    "n",
-    "bins",
-    "unresolved_radius_nm",
-    "maximum",
-    "payload_digest",
-)
-
-CONTOUR_RECORD_KEYS: tuple[str, ...] = (
-    "isolevel",
-    "smoothing",
-    "simplify_tol_nm",
-    "h_c_nm",
-    "vertex_count",
-    "min_vertex_spacing_nm",
-    "min_feature_size_nm",
-    "holes_filled",
-    "band",
-    "constriction",
-)
-
-
-PROTONATION_RECORD_KEYS: tuple[str, ...] = (
-    "source",
-    "q_net_e",
-    "forcefield",
-    "ph",
-    "titration",
-    "arguments",
-    "variant",
-    "frames",
-    "versions",
-    "unapplied",
-    "chain_differences",
-    "radii",
-    "registration",
-    "warnings",
-    "pqr_sha256",
-    "payload_digest",
-    "variant_of",
-)
-
-
-def _record(artefact: Artefact | None, keys: tuple[str, ...]) -> dict[str, Canonicalisable] | None:
-    if artefact is None:
-        return None
-    return {key: artefact.summary[key] for key in keys if key in artefact.summary}
-
-
-def _mesh_record(walk: _Walk, mesh: Artefact | None) -> dict[str, Canonicalisable] | None:
-    if mesh is None:
-        return None
-    record = dict(mesh.summary)
-    if walk.resolved.generates_mesh:
-        # Members whose salts size the wall alike share one stored mesh, so its summary holds the
-        # Debye length of whichever member meshed first, not this run's.
-        sizing = record["sizing"]
-        assert isinstance(sizing, dict)  # a generated mesh's summary carries its sizing block
-        record["sizing"] = {**sizing, **case_debye_record(walk.resolved)}
-    elif isinstance(record.get("sizing"), dict):
-        # A stored generated mesh keeps the sizing it was made with; this run's own Debye length
-        # sits beside it, so neither is read for the other.
-        record["run_debye"] = run_debye_record(walk.resolved)
-    return record
-
-
 def _extension_records(walk: _Walk) -> list[dict[str, str]]:
     # The case's registrations and each installed stage walked, by kind and name (section 5.3.3).
     stages = [INSTALLED_STAGES.used(name) for name in walk.artefacts]
@@ -1008,68 +914,23 @@ def _extension_records(walk: _Walk) -> list[dict[str, str]]:
 
 def _manifest(walk: _Walk, *, case_text: str, case_path: Path | None) -> Manifest:
     case = walk.artefacts.get("case")
-    structure = walk.artefacts.get("structure")
-    density = walk.artefacts.get("density")
-    symmetry = walk.artefacts.get("symmetry")
-    contour = walk.artefacts.get("contour")
-    region = walk.artefacts.get("region")
-    mesh = walk.artefacts.get("mesh")
-    charge = walk.artefacts.get("charge")
-    protonation = walk.artefacts.get("protonation")
-    solve = walk.artefacts.get("solve")
-    qoi = walk.artefacts.get("qoi")
     record = walk.document.models_record
     written = walk.document.variables_record
-
-    solver = dict(solve.summary) if solve is not None else None
-    stabilisation = str(solver["stabilisation"]) if solver and "stabilisation" in solver else None
-    clamps = qoi.summary.get("clamp_activations") if qoi is not None else None
-    # Both are written by stage 10 into its summary and read back out here
-    # rather than recomputed: the manifest's record of what the solve did must
-    # come from the solve, or the two can disagree. ``wall_distance`` is absent
-    # when no wall correction read the field (NUM-34); ``warm_start`` is absent
-    # only when no solve ran at all, because a solve that ran always records one
-    # -- ``cold`` with its reason when it was offered no neighbour (FR-24).
-    wall_distance = _mapping(solver, "wall_distance")
-    warm_start = _mapping(solver, "warm_start")
-    # Read from the stage that produced each: the mode and its constants from the
-    # solve, the contribution to the current from the extraction. A manifest that
-    # recomputed either could report a mode the run did not use (FR-25).
-    stabilisation_parameters = _mapping(solver, "stabilisation_parameters")
-    stabilisation_provenance = _mapping(solver, "stabilisation_provenance")
-    peclet = _mapping(solver, "peclet")
-    stabilisation_currents = _mapping(
-        dict(qoi.summary) if qoi is not None else None, "stabilisation_currents_A"
-    )
-
+    # Each stage states its own record, read from its own artefact: a manifest that recomputed
+    # what a stage did could report a mode or a start the run did not use (FR-25).
+    records = merged(walk.manifest_records)
     return build(
         walk.document,
         case_text=case_text,
         case_hash=case.hash if case is not None else CaseArtefact(walk.document).hash,
+        records=records,
         input_files=input_files(walk.resolved, case_path),
         overrides=None if record is None else record.overrides,
         variables=None if written is None else written.manifest(walk.document),
         upstream=dict(walk.artefacts),
-        mesh=_mesh_record(walk, mesh),
-        structure=_record(structure, STRUCTURE_RECORD_KEYS),
-        density=_record(density, DENSITY_RECORD_KEYS),
-        reduction=_record(symmetry, REDUCTION_RECORD_KEYS),
-        contour=_record(contour, CONTOUR_RECORD_KEYS),
-        region=dict(region.summary) if region is not None else None,
-        charge=dict(charge.summary) if charge is not None else None,
-        charge_reason=None if charge is not None else _charge_reason(walk),
-        protonation=_record(protonation, PROTONATION_RECORD_KEYS),
-        protonation_reason=None if protonation is not None else _protonation_reason(walk),
+        charge_reason=None if "charge" in walk.artefacts else _charge_reason(walk),
+        protonation_reason=None if "protonation" in walk.artefacts else _protonation_reason(walk),
         electrolyte=walk.resolved.electrolyte,
-        clamp_activations=clamps if isinstance(clamps, int) else None,
-        ladder=solver,
-        stabilisation=stabilisation,
-        stabilisation_parameters=stabilisation_parameters,
-        stabilisation_provenance=stabilisation_provenance,
-        stabilisation_currents_A=stabilisation_currents,
-        peclet=peclet,
-        warm_start=warm_start,
-        wall_distance=wall_distance,
         contributed_deviations=tuple(walk.contributed),
         extensions=_extension_records(walk),
         terms=[
@@ -1455,7 +1316,10 @@ def _build_stage(
     # stage's own artefact is present under its own name: a stage that
     # already wrote what it found into its parameters answers from there
     # rather than reading and gating its input a second time.
-    walk.contributed.extend(_contributed(stage, walk.inputs(name, own=True)))
+    own = walk.inputs(name, own=True)
+    walk.contributed.extend(_contributed(stage, own))
+    if isinstance(stage, RecordsManifest):
+        walk.manifest_records.append((name, stage.manifest_record(own)))
     record = StageRecord(
         stage=name,
         number=walk.describe(name).number,

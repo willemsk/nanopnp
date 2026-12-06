@@ -288,18 +288,32 @@ def _with_supplied_mesh(case: str) -> str:
 
 
 def test_ver64_each_optional_member_a_stage_defines_has_its_protocols_signature() -> None:
-    from nanopnp.core.stages import ContributesDeviations, Forecastable, SolveReporting
+    from nanopnp.core.stages import (
+        ContributesDeviations,
+        Forecastable,
+        RecordsManifest,
+        SolveReporting,
+    )
 
     found = {stage.name: dict(stage.optional) for stage in stage_conformance()}
+    recorded = {"manifest_record": "(inputs)"}
     assert {name: members for name, members in found.items() if members} == {
-        "charge": {"deviations": "(inputs)"},
-        "mesh": {"deviations": "(inputs)", "forecast_parameters": "(inputs)"},
-        "solve": {"with_solve_hook": "(hook)"},
+        "structure": recorded,
+        "density": recorded,
+        "symmetry": recorded,
+        "contour": recorded,
+        "region": recorded,
+        "protonation": recorded,
+        "charge": {"deviations": "(inputs)", **recorded},
+        "mesh": {"deviations": "(inputs)", "forecast_parameters": "(inputs)", **recorded},
+        "solve": {"with_solve_hook": "(hook)", **recorded},
+        "qoi": recorded,
     }
     protocols = {
         "deviations": ContributesDeviations,
         "with_solve_hook": SolveReporting,
         "forecast_parameters": Forecastable,
+        "manifest_record": RecordsManifest,
     }
     for name in walk_order():
         stage = create(name)

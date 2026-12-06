@@ -272,7 +272,11 @@ class Session:
         )
 
     def register_stage(
-        self, function: Callable[..., Mapping[str, Canonicalisable]], *, name: str | None = None
+        self,
+        function: Callable[..., Mapping[str, Canonicalisable]],
+        *,
+        name: str | None = None,
+        manifest_group: str | None = None,
     ) -> str:
         """Add a stage of one's own to this session's walk and return its name.
 
@@ -280,12 +284,16 @@ class Session:
         reads, and returns a mapping that becomes the stage's artefact. It walks after every
         stage of the pipeline and is keyed by its code and the artefacts it reads, so an edited
         body is another artefact. Registering a name again on this session replaces the stage.
+        With ``manifest_group``, a run's manifest files the artefact's summary in that group,
+        under ``stages`` and the stage's name.
 
         Raises
         ------
         InvalidValueError
-            If the name is a stage of the pipeline or not of the form ``[a-z][a-z0-9_-]*``, or a
-            parameter is variadic or names no stage registered before it.
+            If the name is a stage of the pipeline or not of the form ``[a-z][a-z0-9_-]*``, a
+            parameter is variadic or names no stage registered before it, or ``manifest_group``
+            names none of the groups ``geometry_and_mesh``, ``charge``, ``materials``,
+            ``solver`` and ``stabilisation``.
         """
         from nanopnp.pipeline.extension import INSTALLED_STAGES, function_stage
 
@@ -309,6 +317,7 @@ class Session:
             label,
             known={*walk_order(), *(each for each, _ in installed), *earlier},
             number=number,
+            manifest_group=manifest_group,
         )
         self._own[label] = stage
         return label

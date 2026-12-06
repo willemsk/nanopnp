@@ -52,6 +52,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     from nanopnp.core.typing import Shape
     from nanopnp.io.artefact import StageInputs
+    from nanopnp.io.manifest import ManifestRecord
     from nanopnp.io.resolved import ResolvedCase
 
 logger = logging.getLogger(__name__)
@@ -1172,6 +1173,10 @@ class RegionStage:
     def describe(self) -> StageDescription:
         """Return the registry's description of this stage."""
         return describe(self.name)
+
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return the region's summary, which the manifest records whole."""
+        return {"region": dict(inputs.require(self.name).summary)}
 
     def key(self, inputs: StageInputs) -> RegionArtefact:
         """Return the key: the membrane, the reservoir, the constants and the profile."""

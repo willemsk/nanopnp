@@ -284,6 +284,7 @@ class Registrar:
         function: Callable[..., Mapping[str, Canonicalisable]],
         *,
         name: str | None = None,
+        manifest_group: str | None = None,
     ) -> None:
         """Register a stage every walk takes after the pipeline's own, numbered after them.
 
@@ -292,6 +293,9 @@ class Registrar:
         function
             Called with one artefact for each parameter, each named for a stage of the pipeline
             or an installed one before it; returns a mapping that becomes the stage's artefact.
+        manifest_group
+            The manifest group a run files the artefact's summary in, under ``stages`` and the
+            stage's name; ``None`` files it in none.
 
         Raises
         ------
@@ -306,6 +310,7 @@ class Registrar:
             name,
             known={*walk_order(), *installed},
             number=1 + max(each.number for each in descriptions()) + len(installed),
+            manifest_group=manifest_group,
         )
         INSTALLED_STAGES.register(stage.name, stage)
         self._record("stage", stage.name, digest)

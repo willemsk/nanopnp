@@ -19,11 +19,13 @@ from nanopnp.density.map import PAYLOAD_NAME as DENSITY_PAYLOAD
 from nanopnp.density.map import DensityMap
 from nanopnp.io.artefact import ReducedArtefact
 from nanopnp.io.case import UnsupportedCaseSection
+from nanopnp.io.manifest import picked
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.symmetry.reduce import DETREND, HARMONICS, PAYLOAD_NAME, reduce_map
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.artefact import StageInputs
+    from nanopnp.io.manifest import ManifestRecord
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +47,16 @@ def reduction_parameters(inputs: StageInputs) -> dict[str, Canonicalisable]:
     }
 
 
+_RECORDED: tuple[str, ...] = (
+    "n",
+    "bins",
+    "unresolved_radius_nm",
+    "maximum",
+    "payload_digest",
+)
+"""The summary entries the manifest records of a reduction."""
+
+
 class SymmetryStage:
     """Stage 3: a density map to its (r, z) mean and azimuthal variances."""
 
@@ -57,6 +69,10 @@ class SymmetryStage:
     def describe(self) -> StageDescription:
         """Return the registry's description of this stage."""
         return describe(self.name)
+
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return the reduction's order, bins and digest the manifest records."""
+        return {"reduction": picked(inputs.require(self.name).summary, _RECORDED)}
 
     def key(self, inputs: StageInputs) -> ReducedArtefact:
         """Return the artefact key from n, the bin width, the methods and stage 2's hash."""

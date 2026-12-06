@@ -17,6 +17,7 @@ from nanopnp.core.stages import (
     report,
 )
 from nanopnp.io.artefact import Artefact, QoIArtefact, ReportArtefact, StageInputs
+from nanopnp.io.manifest import mapping_in
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.numerics.measures import AXISYMMETRIC
@@ -41,6 +42,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Mapping
 
     from nanopnp.core.hashing import Canonicalisable
+    from nanopnp.io.manifest import ManifestRecord
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.mesh.adapter import MeshData
     from nanopnp.physics.interface import ModelSolution
@@ -148,6 +150,15 @@ class QoIStage:
     def describe(self) -> StageDescription:
         """Return the registry's description of this stage."""
         return describe(self.name)
+
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return the clamp activations and stabilisation's contribution to the current."""
+        summary = inputs.require(self.name).summary
+        clamps = summary.get("clamp_activations")
+        return {
+            "clamp_activations": clamps if isinstance(clamps, int) else None,
+            "stabilisation_currents_A": mapping_in(summary, "stabilisation_currents_A"),
+        }
 
     def key(self, inputs: StageInputs) -> QoIArtefact:
         """Return the artefact key this extraction will produce, without running it."""
