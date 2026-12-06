@@ -9,7 +9,7 @@ guards the reader and the file's name in Tier 1 (`tests/tier1/test_run_record.py
 key suffix, the display units and the solved fields' names are one catalogue, `core/quantities.py`, and the five
 tables are views of it, no shipped unit, label or row changed (VER-90, `tests/tier1/test_quantities.py`). Live: a
 reader of `run.json` goes through `read_record`, or names its reason in `RECORD_USE_EXEMPT`; a change of the
-record's keys takes a new schema; a key's unit is a row of `UNITS`. The [change list](../../../changelog.d/wp7.03.md)
+record's keys takes a new schema; a key's unit is a row of `UNITS`. The [change list](../../../CHANGELOG.md#080-alpha3)
 names the breaks.
 
 Planned 2 December 2026 on the code at `1c8c6a1`: drafted by Fable 5.2 at high
