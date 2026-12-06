@@ -1,7 +1,7 @@
 # WP8.04 hand-off
 
-**Step.** Implement, item 5: the `impeccable` critique decided and fixed; the render of the fixes, `workbench-r6`,
-handed back as a `RUN`. Item 5 stays unticked until its digest is published.
+**Step.** Implement, item 5: `workbench-r6` checked and its picks written; the describers (publish step 2) handed
+back as a `WORKER`. Item 5 stays unticked until its digest is published.
 
 **Done.**
 
@@ -10,33 +10,34 @@ handed back as a `RUN`. Item 5 stays unticked until its digest is published.
 
 **Measured.**
 
-- `test_gui_frame.py`, `test_gui_plugins.py`, `test_gui_workbench.py`: 16 passed, 32 s.
-- A render of 104 shots takes about 8 minutes; `workbench-r5`, stopped part way, showed the dialogs', the
-  start's, the problems' and the layouts' fixes; the keys list, the tree row's padding and the readout's
-  separators changed after it.
+- `workbench-r6`: 104 shots, exit 0; `index.json` lists no console error, page error, contrast, non-text or target
+  finding.
+- `digest.py similar`: 52 light shots in 38 groups.
+- The trial build: 20 picks cover 104 shots.
 
 **Decided.**
 
-- `<r4>` = `/tmp/claude-0/s/363926503685/scratchpad/gui-render/workbench-r4/`: `critique.md` is the critique's reply,
-  unedited; `decisions.md` ends with each critique finding's decision (fixed, carried to REV-8.04-1 points 8 to 11,
-  or answered). The detector's side-tab at `frame.css`'s `.np-Row[data-open]` is kept: the reviewer's finding 7's
-  accent edge on a square row, not a rounded card.
-- Answered on the gallery's cards: F18's softness at 2560 is the 1440 trial render upscaled; F19, the 2560 cards say
-  the chrome is fixed, so the layouts differ at 1440. The round's questions gain the critique's first (does a row
-  selected drive the form; REV-8.04-1 8) and third (do the layouts need to differ at 2560).
-- `workbench-r5` is superseded; publish from `workbench-r6`.
-- The page to try is `/tmp/claude-0/s/363926503685/scratchpad/try/workbench/`, rewritten by the `r6` render.
-- Where the scratchpad is gone, render again as the `RUN` below does, with `/opt/node22/bin` on `PATH`; write
-  `change.diff` with `git diff origin/main...HEAD`.
-- Publish steps 6 and 7 need the Artifact tool: the main session publishes, or the helper hands back `BLOCKED` naming
-  the gallery folder.
+- `<s>` = `/tmp/claude-0/s/363926503685/scratchpad`, `<r6>` = `<s>/gui-render/workbench-r6/`. `settings-keys-light`,
+  `layout-a-light` and `open-project-light` show nothing to fix; `<r6>` holds `critique.md`, `decisions.md` and
+  `change.diff` (`git diff origin/main...HEAD` at `a0ea70f`).
+- `<s>/digest/workbench/picks.json` is written, every pick looked at: 20 picks, the limit, verdicts `prefer`,
+  `borrow`, `reject`; the six layouts (A, B, C at 1440 with `live` to `try/index.html?layout=<a|b|c>`, and at 2560);
+  `palette-query-dark` is the one dark pick. Each card's `look` names the findings it shows and the REV-8.04-1
+  points the author can answer from it (2 to 5, 7 to 11).
+- A defect the describers report goes into the matching card's `look` once confirmed by eye; no pick is added.
+- `<s>/gallery/workbench/` holds the trial build (`index.html`, `digest.json`, `shots/`) and `try/`, a copy of
+  `<s>/try/workbench/`, which the layout cards' `live` paths reach. Its files are `.html`, `.js`, `.css`, `.json`,
+  `.txt` and `.png`; no `%` in a path.
+- The describers: one Haiku worker over four batch lists, `<s>/digest/workbench/describe/batch-0{0..3}.txt`, 13
+  shots each, writing `batch-0<k>.jsonl` beside each; the `WORKER` block names one agent, so one describes all four.
+- Publish steps 6 and 7 need the Artifact tool, which a helper lacks: the main session publishes, or the helper
+  hands back `BLOCKED` naming `<s>/gallery/workbench/`.
 
 **Open.** None.
 
-**Next.** With the `RUN`'s log: check that it ended with status 0 and look at `workbench-r6`'s `settings-keys-light`,
-`layout-a-light` and `open-project-light`; fix anything they show and render again. Copy `<r4>/critique.md` and
-`<r4>/decisions.md` into `<r6>`, write `<r6>/change.diff`. Then `np-gui/publish.md` steps 1 to 5:
-`uv run python .claude/scripts/gui/digest.py similar <r6>/index.json`; the describers (step 2) handed back as a
-`WORKER`; at most 20 picks with verdicts `prefer`, `borrow`, `reject`, each layout's pick `live` to
-`try/index.html?layout=<a|b|c>`, the 2560 shots picked where the layout is the question and covered by `stands_for`
-elsewhere; `digest.py build`.
+**Next.** With the describer's reply: read `<s>/digest/workbench/describe/batch-0*.jsonl`, check by eye each
+`visible_defects` entry on a picked screen and add a confirmed one to its card's `look` in
+`<s>/digest/workbench/picks.json`; then rebuild, `uv run python .claude/scripts/gui/digest.py build
+<s>/digest/workbench/picks.json <r6>/index.json <s>/gallery/workbench/`, and hand back `BLOCKED` for publish steps 6
+and 7 on `<s>/gallery/workbench/` (`np-gui/publish.md`), first time, no `url` yet; the URL goes to
+`<s>/gallery/workbench/url`. Tick item 5 once the main session reports the URL.
