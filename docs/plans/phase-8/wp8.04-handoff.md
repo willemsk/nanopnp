@@ -1,43 +1,40 @@
 # WP8.04 hand-off
 
-**Step.** Implement, at the checkpoint of item 4: items 1 to 4 of
-[the plan](wp8.04-the-frame.md) are done and ticked; item 5, the boards, is next.
+**Step.** Implement, item 5, the boards: built, rendered and read; `/np-gui review` handed back as a `WORKER`
+(`gui-reviewer`). Item 5 stays unticked until its digest is published.
 
 **Done.**
 
-- `78691b0` feat: the kit's React, React Aria and Biome, pinned (WP8.04 item 1)
-- `492e36d` feat: the frame's seam: the form, the project's workspace, the frame's reads and writes (WP8.04 item 2)
-- `7ada96b` feat: the host's frame, first cut (WP8.04 item 3)
-- `ea8213e` docs: WP8.04 compaction checkpoint (WP8.04 item 4)
+- `611723e` docs: tick WP8.04 items 2 and 3
+- `4ceba7e` feat: the design round's boards: three layouts, the boards plugin, render_workbench.py (WP8.04 item 5)
 
 **Measured.**
 
-- `uv run just web`: 11 s with both `npm ci` runs, in this container, Node 22.23.5; 31 bundled packages, 18 of
-  them new (the plan's Grounding is corrected at item 1).
-- The host's module: 747 kB, 215 kB compressed (`build.mjs` raises Vite's warning limit to 1000 kB).
-- `tests/tier1/test_gui_frame.py`: 6 tests, VER-102 (a) in the four states, (b) and (c), 32 s;
-  `test_gui_plugins.py` 9 tests, 3.3 s; `test_gui_workbench.py` 1 test, 2.2 s; each with `NANOPNP_CHROMIUM` set
-  to `/opt/pw-browsers/chromium-*/chrome-linux*/chrome` and Node on `PATH` from `/opt/node22/bin`.
+- `render_workbench.py --try`: 40 shots (20 light, 20 dark, 1440 × 900) in about 65 s; on `4ceba7e`'s tree 0 page
+  errors, 0 contrast, 0 non-text, 0 target findings. The first render had 2 non-text findings a shot (the dock's
+  current tab, 1.28 against 3) and the second 8 target findings (a dialog's path field, 18 px high); both fixed.
+- The page to try: 1.3 MB, 10 frozen answers; served by `http.server`, each layout loads with no page error and
+  opens the boards' views split.
+- `test_gui_frame.py` and `test_gui_plugins.py`: 15 passed, 33 s.
 
 **Decided.**
 
-- `app:settings` takes `Accel Alt S`: `Accel ,` splits as a chord sequence. A function key alone, `F1` for
-  `app:help`, is allowed outside a view (`platform/commands.ts`, `modified`).
-- An installed plugin named `frame`, `app` or `workspace` is refused at the server's start, as `register_own`
-  refuses an own name (`gui/workbench/frame.py:register`); the listing leaves out a plugin with no module.
-- `listed_changes`, `unit_of` and `KINDS` move to `gui/web/changes.py`, free of NiceGUI.
-- Another project opened reloads the page, which then restores that project's workspace.
-- The dock's repairs carried so far: each tab names its panel, the close icon is hidden and Delete on a tab
-  closes it, each separator is focusable, named, valued and moved by the arrows. Not yet: the keyboard order
-  across areas and a tab made current on release, the trial's repairs 4 and 5, which K11's measure at item 11
-  needs.
-- First cut only, for item 8: the settings edit `keys` as JSON text; a text field commits each keystroke; the
-  `about` plugin is unchanged; VER-102 (d) to (g) are not written yet.
-- `tests/tier1/test_project.py::test_fr32_qr08_a_run_cleaned_from_the_store_is_rebuilt_to_its_record` fails here
-  without `OMP_NUM_THREADS=1`, on `main` too; the gate sets it, and it passes.
+- The layouts are chosen by the page's `?layout=a|b|c`, `b` without one (`store.ts:Layout`, `main.tsx:chosenLayout`);
+  item 8 removes the two not chosen and the parameter.
+- `render_workbench.py` starts `nanopnp.gui.web.server --next`: item 9 drops `--next` there too.
+- The render is `/tmp/claude-0/s/363926503685/scratchpad/gui-render/workbench-4ceba7e/` (with `change.diff`), the
+  page to try `/tmp/claude-0/s/363926503685/scratchpad/try/workbench/`. Where the scratchpad is gone, render
+  again: `uv run python .claude/scripts/gui/render_workbench.py --try <s>/try/workbench <s>/gui-render/workbench-<sha>`
+  with `NANOPNP_CHROMIUM` and Node 22 on `PATH`.
+- Seen, not fixed, for item 8: a number field with `step` shows its value rounded to the step (React Aria's
+  `NumberField`), so a plugin's `step` coarser than its value's digits hides digits; the boards use 0.001.
+- The publish needs the Artifact tool, which a helper lacks: the main session publishes the digest and the page to
+  try (`np-gui/publish.md` steps 6 and 7), or the helper hands back `BLOCKED` naming the folder.
 
 **Open.** None.
 
-**Next.** Start item 5, the boards: read `.claude/skills/np-gui/` and `.claude/scripts/gui/shoot.cjs`,
-`kit.cjs` and `digest.py`, then build `.claude/scripts/gui/render_workbench.py` and the `boards/` plugin as the
-plan's *The boards* says, with `/np-implement wp 8.04` on Opus 5.5 at high effort.
+**Next.** The reviewer's reply comes with the prompt: write it unedited to `<r>/review.md`, decide each finding
+(`np-gui/review.md` steps 3 to 5, fixing in this item and rendering again), then `np-gui/publish.md` steps 1 to 5:
+`uv run python .claude/scripts/gui/digest.py similar <r>/index.json`, the picks with verdicts `prefer`, `borrow`,
+`reject`, each layout's pick with `live` to the page to try (`try/index.html?layout=<a|b|c>`), and
+`digest.py build`.
