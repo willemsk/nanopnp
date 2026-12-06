@@ -1,6 +1,18 @@
 # WP7.17 — The close of Phase 7: the comparison with the paper, the end-of-phase report and v0.8.0
 
-**Status: in implementation, items 1 to 8 done.** Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
+**Status: delivered, 6 December 2026.**
+ClyA-AS with the paper's 50 charge frames converges at all 27 points; the current and conductance lie within 1.2 % of
+the paper's, the transport number within 0.0019, the water flow within 1.1 %, the rectification within 1.5 %, and the
+mesh's own error is 0.009 % of the current (BC8; RUL-7.17-1 to RUL-7.17-3; item 2's Outcome;
+[the record](../../project/paper-comparison.json)). The comparison gates nothing; the author read about 1 % as
+excellent. The five points on the generated outline are refused at one histidine's registration,
+[REV-7.17-1](../../project/review/REV-7.17-1.md) (RUL-7.17-5). REV-7.12-1 and REV-7.18-3 are fixed, the five other
+items placed (RUL-7.17-4). The Phase 7 plan's *End-of-phase report* holds the numbers run again on this tree; two
+speed-up costs over their limit on 24 cores are [REV-7.17-2](../../project/review/REV-7.17-2.md). The ship adds the
+platforms, QR-07's whole solve, the fold and `CITATION.cff`; the merge takes `v0.8.0`. The knowledge:
+[the first comparison with the paper](../../../knowledge/08-validation-benchmarks/the-first-comparison-with-the-paper.md).
+
+Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
 `ddc70e48` (WP7.16's merge, `v0.8.0-alpha.17`); the rulings recorded and the items written by a second helper on
 Fable 5.2, the first solves read by a third on Opus 5.5 and RUL-7.17-5 recorded by a fourth on Opus 5.5, all at high
 effort. Inherits §8.2.53 BC8, RUL-P7.1-5, RUL-P7.1-7, RUL-P7.1-8 and §8.2.4 D6.
