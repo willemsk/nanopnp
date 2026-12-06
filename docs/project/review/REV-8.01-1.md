@@ -3,8 +3,8 @@ id: REV-8.01-1
 title: The trial's static build cannot be published as built
 area: interface
 severity: low
-status: open
-ruling: none; found at WP8.01's item 11, when D9's page was published; the trial is not rebuilt for it (the spike is removed at the ship)
+status: fixed
+ruling: 'none; found at WP8.01''s item 11; fixed in WP8.02 (item 8): each frozen file is named within `[A-Za-z0-9._-]`, and the page was published from the trial''s own build'
 ---
 
 # REV-8.01-1: The trial's static build cannot be published as built

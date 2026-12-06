@@ -3,8 +3,8 @@ id: REV-8.01-2
 title: K4 reads as a pass on the routes used; by its text it misses on mesh3d
 area: interface
 severity: medium
-status: deferred
-ruling: 'ruled by the author, 5 December 2026: K4 misses on `mesh3d` alone; RUL-P8.2-12: the fix with WP8.02, which redraws the map on C2''s miss'
+status: fixed
+ruling: 'ruled by the author, 5 December 2026: K4 misses on `mesh3d` alone; fixed 6 December 2026 at WP8.02''s ship (RUL-8.02-3): the `mesh3d` route is dropped and vtk.js draws the triangles, which passes 1.4.5'
 ---
 
 # REV-8.01-2: K4 reads as a pass on the routes used; by its text it misses on `mesh3d`

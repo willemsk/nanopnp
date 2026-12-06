@@ -1,13 +1,13 @@
 # WP8.02 — The alternative, measured
 
-**Status: delivered, 6 December 2026; item 10 runs at the ship, after the review (D9).** The trial's screen
+**Status: delivered and ruled, 6 December 2026 (RUL-8.02-3).** The trial's screen
 came back as `spikes/wp8.02/` and drew `trial`'s map two more ways, `canvas`, a 2D canvas of the project's own,
 and `vtk`, vtk.js's WebGL renderer, beside Plotly's three as the control, all measured by WP8.01's scripts on one
 tree, `c3103a8` ([the report](../../design/trial/map-report.md)). In the container both new routes meet every
 mark; on the T4 no route meets C2's 33 ms line, the drag meeting it on `canvas` and `vtk` alone, and the zoom's
 47 ms may be a wheel step's floor. The walk: 29 pass, 1 not applicable on each new route; 1.4.5 passes. The
 frozen names fit the host (REV-8.01-1). The renders and the page are published privately (item 9's Outcome).
-Live: D9's round rules WB-57 and K4's route (REV-8.01-2), then `spikes/wp8.02/` leaves the tree.
+D9's round ruled vtk.js for the (r, z) and 3D views; `spikes/wp8.02/` has left the tree.
 
 **Measured cost, at the review (`usage.py --label carry`, taken whole): 1 session, 14 sub-agents, 4.3 agent hours,
 6 touches; claude-fable-5-2 0.09 M out and 6 M cached, claude-opus-5-5 0.41 M out and 61 M cached, claude-sonnet-5-5
@@ -377,10 +377,17 @@ and built size by route; what none of it shows. The renders are the state *map a
   > `uv run just docs` passes. The page and the digest published: <https://claude.ai/artifact/HCMihNnasYVf8uqCNnNVK6>,
   > one private page with the `verdicts` collection; the digest of three picks at its root, the static build of
   > `c3103a8` under `static/` (the page to try, `static/index.html`), 26 MB.
-- [ ] 10. At the ship, after the review (D9): the round, its rulings recorded and WB-57 amended where it stands;
+- [x] 10. At the ship, after the review (D9): the round, its rulings recorded and WB-57 amended where it stands;
   `spikes/wp8.02/` removed, its last commit named in the report; the numbers in
   `knowledge/07-software-stack/05-gui-and-packaging.md`; done when the code and review say so.
   **Executor:** main
+
+  > **Outcome: ruled 6 December 2026 (RUL-8.02-3).** The author: "OK. That makes the choice for WebGL obvious. I also
+  > see clear use for more 3D graphics acceleration down the slide for rendering movies etc." He chose to drop the
+  > `mesh3d` route, vtk.js for every (r, z) view, Plotly for every plot of y against x, and vtk.js as the 3D views'
+  > renderer too. WB-57 is amended in the design document, ADR-004 and §2.6's NOTE; RUL-P8.2-12, RUL-8.02-1 and
+  > RUL-8.02-2 are spent; REV-8.01-1 and REV-8.01-2 read `fixed`. `spikes/wp8.02/` left the tree; its last commit
+  > is `093fcad4`. The numbers are in `knowledge/07-software-stack/05-gui-and-packaging.md`.
 
 ### Verification
 

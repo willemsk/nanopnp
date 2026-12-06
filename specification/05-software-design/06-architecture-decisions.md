@@ -117,7 +117,7 @@ processes when its standard input closes or it receives an interrupt or terminat
 SHALL refuse a request whose `Host` is not a loopback name, and one that carries neither the
 per-launch token of the address it printed nor the cookie that token sets.
 
-NOTE (the front end, v0.6). The workbench's front end SHALL be written in Python with NiceGUI, on the
+NOTE (the front end, v0.6; from Phase 8's rebuild, its (r, z) views and 3D views are drawn by vtk.js through WebGL and Plotly keeps every plot of y against x, WB-57 amended by RUL-8.02-3). The workbench's front end SHALL be written in Python with NiceGUI, on the
 FastAPI server of the desktop-wrapper NOTE; it has no build step, and NiceGUI's own Vue layer ships
 prebuilt (CON-07). JavaScript SHALL be the bridge to a renderer and nothing else. The renderers are Mol*
 for the molecule, as its unmodified standalone bundle served as separate files (CON-09), and, from the tree of results' package (WP5.22 before §8.2.47 AW1; Phase 8's since
@@ -152,8 +152,8 @@ the rebuild starts; on a miss the author rules again (RUL-P8.2-12).
   written with any framework or none. The interface SHALL carry a version, and a plugin that fails to
   load, throws when it starts or was written for another version SHALL be refused and named while the
   others load. Publishing the interface to third parties is not built before the author asks.
-- **Renderers.** Plotly draws every plot of y against x and every (r, z) view (WB-57), Mol* the molecule,
-  and a 3D view has a renderer of its own; each lives inside a plugin, at a pinned release. The dock
+- **Renderers.** Plotly draws every plot of y against x, vtk.js through WebGL every (r, z) view and every 3D
+  view (WB-57; RUL-8.02-3), Mol* the molecule; each lives inside a plugin, at a pinned release. The dock
   keeps a view's picture through a move, a split and a hidden tab, which the trial's probes test on Mol*
   and on a 3D view; a view whose picture it cannot keep takes a fixed pane (RUL-P8.2-12). A 3D picture
   is computed in the browser, behind a seam that another renderer can take. The shell and its plugins
