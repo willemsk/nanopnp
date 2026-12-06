@@ -277,8 +277,10 @@ package merges, RUL-P7.1-8):
 ## End-of-phase report
 
 Measured on the close's own tree, 6 December 2026: the walks, the ledger, the reversal potential, the field read and the
-speed-up's legs on `3b8ca49a`, the comparison's runs at WP7.17's item 2 (its Outcome; the record's `commit` `f0d2f7f7`).
-Landed on `main` after the runs, with PR #753's keying and no solver code, those commits are `c6bece2c` and `3cb4c22a`.
+speed-up's legs on `6e454f1a`, the comparison's runs at WP7.17's item 2 (its Outcome) on `bbc6ec16`. Each number here
+and in WP7.17's records ran on its commit's twin before the branch's rebases onto `main`, the first of which brought in
+PR #753's keying and no solver code. The ids are those after the rebase at `73ab0b97`. The machine records' `commit`
+(`paper-comparison.json`, `ledger.json`, `speed-up.json`) keeps the sha the run ran on.
 One host for all of them: 24 cores, `linux-x86_64/X86_V3` under WSL2, Python 3.14.8, NGSolve 6.2.2608, no thread
 variable set but where a command sets one. A number that runs on this tree was run again; a number only a record holds
 names its record and says so. The ship adds the platform legs (criterion 1), QR-07's whole solve, the fold and
@@ -288,8 +290,8 @@ names its record and says so. The ship adds the platform legs (criterion 1), QR-
   passes (RUL-P7.1-5).
 
 - **Number stability** (VER-62, VER-80; criterion 2). `uv run pytest --nightly -n 4 -rP` over the nine files that
-  read the golden (WP7.17's D10 grounding): 48 passed in 437 s on `3b8ca49a`, and 51 passed in 438.78 s on the
-  ship's head `ba3dd32f` (the same fourteen drifts to the digit, the largest 3.367 × 10⁻¹⁴, the guards at most
+  read the golden (WP7.17's D10 grounding): 48 passed in 437 s on `6e454f1a`, and 51 passed in 438.78 s on the
+  ship's head `6cfc12c8` (the same fourteen drifts to the digit, the largest 3.367 × 10⁻¹⁴, the guards at most
   6.7 × 10⁻¹⁶). Every walk compared in the same mesh:
 
   | Walk | Largest relative drift | Quantity |
@@ -316,12 +318,12 @@ names its record and says so. The ship adds the platform legs (criterion 1), QR-
   714); WP7.15 missed its first mark, so no walk was re-pinned at 10⁻⁶ ([its plan](wp7.15-the-continuation-trial.md)).
 
 - **The quadratic's read** (VER-91; criterion 3). `uv run pytest tests/tier1/test_field_read.py -k ver91`: 15 passed
-  in 1.9 s, and again in the push gate of the ship's land of `ba3dd32f`, which passed. The test logs no number; it holds a quadratic, the logarithmic branch's `ln c` and a cubic at order 3
+  in 1.9 s, and again in the push gate of the ship's land of `6cfc12c8`, which passed. The test logs no number; it holds a quadratic, the logarithmic branch's `ln c` and a cubic at order 3
   within `EXACT` = 10⁻¹² between the nodes. WP7.04 measured 5.0 × 10⁻¹⁵, 5.5 × 10⁻¹⁵ and 9.5 × 10⁻¹⁵ (pull request
   692; a record).
 
 - **The ledger** (FR-45; WP7.12). `uv run just ledger`: 23 passed in 88 s; `tests/data/ledger.json`, 81 measurements
-  on `3b8ca49a` (`c6bece2c` landed), committed: each within 9.7 × 10⁻⁹ relative of the last record, the largest
+  on `6e454f1a`, committed: each within 9.7 × 10⁻⁹ relative of the last record, the largest
   VER-100's (a) order, but VER-56's round-off error, 7.9 × 10⁻¹⁵ then and 7.0 × 10⁻¹⁵ now, which the ledger does not compare. Each term of
   `physics.coupled.COUPLED_TERMS` names its case: Poisson, Steric flux, Advection, Momentum, Inertia, Velocity
   continuity, Variable density, Density continuity, Body force, Pressure constraint and Sources VER-18; Nernst–Planck
@@ -380,7 +382,7 @@ names its record and says so. The ship adds the platform legs (criterion 1), QR-
   linear, the peak 1,315 MB; its current lies within 5.8 × 10⁻¹⁶ relative of the record's, its flow rate 1.6 × 10⁻¹⁴. The two costs over are
   [REV-7.17-2](../../project/review/REV-7.17-2.md), carried with their timings as RUL-7.16-1 has it; `reduce_map`,
   over at WP7.16 (REV-7.16-1, deferred), is under here. QR-07 reads 2,000 s and 9.6 GiB on four cores. Its whole
-  solve, run again by the ship on `ba3dd32f` on this host (24 cores, 15.6 GiB, Ryzen 9 3900X; recorded in
+  solve, run again by the ship on `6cfc12c8` on this host (24 cores, 15.6 GiB, Ryzen 9 3900X; recorded in
   `docs/project/speed-up.json`, not gated): 1,302 s of wall, 1,267 s of it the solve, 108,512 cells, 1,000,560
   unknowns at the last stage, the peak 8,879 MB (8.67 GiB) against QR-07's 9.6 GiB; building the equations 3.998 %,
   the last flow step 1.03 times the one before; the current 6.667948 × 10⁻¹¹ A, within 2 × 10⁻¹⁵ of the WP7.16 record's.
