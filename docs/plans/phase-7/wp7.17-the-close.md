@@ -1,6 +1,6 @@
 # WP7.17 — The close of Phase 7: the comparison with the paper, the end-of-phase report and v0.8.0
 
-**Status: in implementation, item 1 done.** Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
+**Status: in implementation, items 1 and 2 done.** Drafted 5 December 2026 by Fable 5.2 at high effort under `/np-carry`, on
 `ddc70e48` (WP7.16's merge, `v0.8.0-alpha.17`); the rulings recorded and the items written by a second helper on
 Fable 5.2, the first solves read by a third on Opus 5.5 and RUL-7.17-5 recorded by a fourth on Opus 5.5, all at high
 effort. Inherits §8.2.53 BC8, RUL-P7.1-5, RUL-P7.1-7, RUL-P7.1-8 and §8.2.4 D6.
@@ -281,11 +281,26 @@ The two `RUN`s of this item are one hand-back, in sequence, so that no timing sh
   > and the rectification as the report's tables (`table --markdown FILE`); the figure adds a lower row, each
   > current over the paper's less one, the 5 and 20 % bands dotted. Read on the timing run's four solved points,
   > the current is within 0.1, 0.9, 1.1 and 0.3 % of the paper's.
-- [ ] 2. The comparison's runs: the 27 points, the five on the generated outline and the centre's bar, then
+- [x] 2. The comparison's runs: the 27 points, the five on the generated outline and the centre's bar, then
   `docs/project/paper-comparison.json` and `docs/project/paper-comparison.svg` (D1, D2, D5 to D7); done when the
   record holds 27 rows, each solved or with its status, and the code and review say so. A row over 20 % is named in the
   pull request's In brief.
   **Executor:** main, the runs a `RUN`
+  > **Outcome — 27 of 27 solved, the generated outline refused.** One worker, 24 cores, at `fd681b03`, 6 December
+  > 2026: the sweep 3,110 s and 3.75 GiB at peak, the generated sweep 117 s, the bar 2,710 s and 7.71 GiB; the whole
+  > `RUN` 1.6 hours against the projected 3.1 to 3.9. Every row is `ok`, stabilisation `none`, 44,316 elements. Against
+  > the paper: the current and conductance within 1.2 %, all at 0.05 M within 1.0 %, all at 3 M 1.1 %; the transport
+  > number within 0.0019; the water flow within 1.1 %; the twelve rectifications within 1.5 %. Our current's
+  > magnitude is above the paper's at every row but 0.05 M from −200 to +10 mV, and the gap grows with the salt. The 3 M
+  > rows clamp the Na⁺ correction at 1,517 to 2,321 samples (`clamp_activations`). The bar at 0.5 M and +50 mV, meshes of
+  > 44,316, 64,398 and 95,852 elements: the current moves 0.003 %, verdict `no-order`, its bar 2.2 × 10⁻¹⁴ A, 0.009 %
+  > of it; the 1 % gap from the paper is not this mesh's. Against the 21 measured currents, ours is within 0.1 to
+  > 19.1 % and the paper's within 0.4 to 19.2 %; the largest, 0.05 M at +10 mV, sits in the 20 % band; no row is over
+  > 20 %. The measured file gives 3 M at −150 mV a deviation of 0. The five generated points are `failed`: the
+  > charge step refuses the bundle's registration to stage 1's frame, CG of HIS 292 of chain C 1.063 Å from every
+  > heavy atom of its residue, the only heavy atom off in 33 of the 50 frames; recorded as
+  > [REV-7.17-1](../../project/review/REV-7.17-1.md), and the 27 rows stand (RUL-7.17-2). The record and the figure are
+  > `docs/project/paper-comparison.json` and `.svg`; `paper table --markdown` writes its tables.
 - [ ] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. REV-7.12-1: `src/nanopnp/validation/mms.py`, `tests/tier2/test_mms.py` and VER-99's NOTE, as
   *Implementation details* says; the item's file `fixed` (D9); done when `tests/tier2/test_mms.py` passes.
