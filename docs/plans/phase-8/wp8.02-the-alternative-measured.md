@@ -298,8 +298,21 @@ and built size by route; what none of it shows. The renders are the state *map a
   > as the canvas route's, a little heavier at WebGL's 1 px. A map moved through all five routes in turn keeps
   > one furniture, no inner tab stop and no page error.
 - [x] 5. Compaction checkpoint. **Executor:** main
-- [ ] 6. The measured runs in the container, a `RUN` (D7); done when `results/container-canvas.json` and
+- [x] 6. The measured runs in the container, a `RUN` (D7); done when `results/container-canvas.json` and
   `results/container-vtk.json` hold the marks of one tree. **Executor:** main
+
+  > **Outcome — both new routes meet every mark in the container; Plotly's three miss C2 as before.** One tree
+  > and one build; both runs exit 0, no page error, SwiftShader, Chromium 158.0.8127.88, 1440 × 900
+  > ([canvas](../../design/trial/results/container-canvas.json), [vtk](../../design/trial/results/container-vtk.json)).
+  > C1, the median of five pages, all met: `canvas` 349 ms, `heatmap` 445, `contour` 517, `vtk` 531, `mesh3d`
+  > 1,972. C2, median and p95 in ms (drag; zoom), unchanged steps: `canvas` 30.7 and 47.6 (30.4, 30.9; 47.3,
+  > 47.8), 0, met; `vtk` 63.6 and 79.8 (63.6, 79.8; 63.6, 74.4), 0, met; `heatmap` 30.5 and 48.0 (30.2, 30.7;
+  > 47.5, 48.6), 1, missed; `contour` 30.6 and 48.1 (30.1, 30.9; 47.8, 48.2), 1, missed; `mesh3d` 32.4 and 500.2
+  > (24.8, 871.1; 263.8, 297.2), 0, missed. `chosen` names `canvas`. Every other mark on each new route
+  > (`canvas`; `vtk`): K1 14 runs and K2 28, none failing; K3 17 of 17 in each theme; K5, K6, K9, K10 and K11
+  > met; K7 79.5 and 95.3 ms; 81.3 and 97.4 ms, none lost; C3 20 probes at 0 relative error; P1 one mount, one
+  > canvas; P2 47.2 and 48.0 ms; 45.4 and 47.7 ms, none missed; P3 50.8 and 49.0 frames a second, WebGL
+  > contexts 2 and 3, the vtk map's own the third. No fix was needed.
 - [ ] 7. The static build with its frozen names (D8; REV-8.01-1) and the T4's run, a `RUN`; done when
   `results/t4-map.json` holds the renderer string and C2 on five routes, or the report says where the route
   failed. **Executor:** main
