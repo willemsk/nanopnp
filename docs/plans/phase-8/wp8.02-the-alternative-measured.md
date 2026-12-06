@@ -1,6 +1,6 @@
 # WP8.02 — The alternative, measured
 
-**Status: planned, not started.** Planned 6 December 2026 under `/np-carry`: drafted by Fable 5.2 at high effort,
+**Status: in progress.** Planned 6 December 2026 under `/np-carry`: drafted by Fable 5.2 at high effort,
 grounded at `1e815ec` (`main` after WP8.01's merge, pull request 747), and finished by Opus 5.5 at high, which
 recorded the author's rulings (RUL-8.02-1, RUL-8.02-2). Inherits the Phase 8 plan's entry and marks, WP8.01's kept
 measures and protocols, RUL-P8.2-12 and REV-8.01-2.
