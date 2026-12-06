@@ -53,7 +53,7 @@ its `src/`. It is all a plugin may depend on besides its own libraries:
 A view kind's `mount(element, context)` builds the view inside the element, once, with whatever tools
 its author likes, and returns a handle whose `dispose()` the workbench calls when the view is closed
 for good. A view is opened with a subject, a record of strings, and its id is its kind and its sorted
-subject, `example:summary?study=a`: opening a view that is open shows it. A mount that throws or
+subject, each key and value URI-encoded, `example:summary?study=a`: opening a view that is open shows it. A mount that throws or
 rejects shows its reason in the view's panel.
 
 A command's keys are chords in Lumino's notation, such as `Accel K`. A command that names its `view`
@@ -95,14 +95,16 @@ export default {
 ## The Python side
 
 A read is called with the query's parameters, each a string, and a write with the values of the
-body, as JSON gives them. Each receives first a `Context`: `context.project` is the project the
+body, as JSON gives them. A read takes no parameter named `token`, which the server keeps for the
+workbench's launch token. A read or a write called with values its function cannot take is refused. Each receives first a `Context`: `context.project` is the project the
 workbench has open, or None. A write names what it changed by `context.changed(topic)`; once it
 returns, every page listening on the topic, `workbench.server.on(topic, listener)`, is told. The server
 keeps no tab's state: a page keeps its own, and the Python side reads the project.
 
-A read or a write returns plain data, which the page receives as JSON. A read that returns many numbers
-returns `nanopnp.gui.workbench.interface.Arrays(head, arrays)`, which the page receives as typed arrays
-by `workbench.server.arrays(name)`. A `NanopnpError` it raises is a refusal, whose message the page's
+A read or a write returns plain data, which the page receives as JSON, so a NaN or an infinite number
+in it is the function's failure. A read that returns many numbers returns
+`nanopnp.gui.workbench.interface.Arrays(head, arrays)`, which the page receives as typed arrays by
+`workbench.server.arrays(name)`; the arrays may hold NaN, and the head, JSON, may not. A `NanopnpError` it raises is a refusal, whose message the page's
 promise rejects with as `{refusal}`; a view shows it in its panel by `workbench.views.refused(id,
 reason)`. Any other exception is logged with its traceback, and the page gets only its type's name.
 `read("summary")` calls the plugin's own read, and `read("other/name")` another plugin's.
@@ -126,7 +128,9 @@ nothing is refused on it.
 
 A plugin's two sides fail differently. Its Python side is an extension, and an entry point that fails
 to import, raises or registers a taken name is refused as every extension is: every command exits `3`,
-naming the package, until it is removed or updated ([Extensions](extensions.md)).
+naming the package, until it is removed or updated ([Extensions](extensions.md)). A plugin that takes
+the name of one of the workbench's own, such as `about`, is found only as the workbench starts:
+`nanopnp gui --next` then exits `3`, naming the package, and other commands run.
 
 Its front end is refused by name, and the workbench and the other plugins carry on. The page refuses a
 plugin

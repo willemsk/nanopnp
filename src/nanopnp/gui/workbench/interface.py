@@ -95,6 +95,7 @@ class Arrays:
             )
             blocks += [data, _padding(len(data))]
             offset += len(data) + len(blocks[-1])
-        head = json.dumps({"head": self.head, "arrays": described}).encode()
+        # As a JSON answer is: a non-finite number in the head is the read's failure, not bare NaN.
+        head = json.dumps({"head": self.head, "arrays": described}, allow_nan=False).encode()
         lead = struct.pack("<I", len(head)) + head
         return b"".join([lead, _padding(len(lead)), *blocks])

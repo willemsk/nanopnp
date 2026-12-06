@@ -81,7 +81,11 @@ class WorkbenchPlugin:
 
 
 WORKBENCH_PLUGINS: Registry[WorkbenchPlugin] = Registry("workbench plugin")
-"""The plugins registered through ``Registrar.workbench_plugin`` and the project's own."""
+"""The plugins registered through ``Registrar.workbench_plugin`` and the project's own.
+
+It has no ``door``: no case selects a plugin and no run records one. Its reads therefore do not
+load the installed extensions; read it after :func:`workbench_plugins`, which does.
+"""
 
 
 def workbench_plugins() -> tuple[WorkbenchPlugin, ...]:

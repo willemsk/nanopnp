@@ -100,7 +100,10 @@ jobs:
         run: |
           set -euo pipefail
           wheel=$(ls dist/*.whl)
-          if ! unzip -l "$wheel" | grep -q 'nanopnp/gui/workbench/static/index.html'; then
+          # Listed first: grep -q in a pipe exits at its match, and under pipefail unzip's SIGPIPE
+          # would fail a good wheel.
+          listing=$(unzip -Z1 "$wheel")
+          if ! grep -qxF 'nanopnp/gui/workbench/static/index.html' <<<"$listing"; then
             echo "::error::$(basename "$wheel") lacks the workbench's front end, nanopnp/gui/workbench/static/index.html"
             exit 1
           fi

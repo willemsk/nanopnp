@@ -21,7 +21,7 @@ class Registry[T]:
     door
         The kind an installed extension registers through, as ``Registrar`` records it; with
         one, every read loads the installed extensions first. ``None`` where no door reaches
-        the registry.
+        the registry, or where no case selects an entry and the reader loads them itself.
     case_paths
         The case paths that name an entry, which an unknown name's refusal carries.
     first
