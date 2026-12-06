@@ -1,10 +1,13 @@
-// The properties pane: the active view's form, else the suite's tools, each drawn by the host's form.
+// The properties pane: one form, titled with what it belongs to. The active view's form where it gives
+// one, else the suite's tools, each drawn by the host's form. A suite no plugin has moved yet shows its
+// notice in the view area, not here.
 
 import { useEffect, useState } from "react";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
 import { SUITES } from "./commands";
 import { FormView } from "./Form";
+import { PaneHead } from "./PaneHead";
 import { useFrame } from "./store";
 
 function useRedraw(): void {
@@ -18,20 +21,29 @@ function useRedraw(): void {
   }, []);
 }
 
-export function Properties() {
+const hasFields = (form: ReturnType<typeof workspace.properties>): boolean =>
+  form?.sections.some((section) => section.fields.length > 0) === true;
+
+export function Properties({ head = true }: { head?: boolean }) {
   useRedraw();
   const { suite } = useFrame();
   const tools = toolbox.of(suite);
   const title = SUITES.find((each) => each.id === suite)?.title ?? suite;
+  const form = workspace.properties();
+  const view = workspace.activeTitle();
+  const following = hasFields(form);
   return (
     <aside className="np-Properties" data-region="properties" aria-label="Properties">
-      <h2 className="np-PaneHead">Properties</h2>
-      <FormView form={workspace.properties()} empty="The active view has no values to set." />
-      <h2 className="np-PaneHead">{title} tools</h2>
-      {tools.length === 0 ? (
-        <p className="np-Empty" data-not-moved={suite}>
-          {title} has not moved to the new workbench yet. Open it with <code>nanopnp gui --classic</code>.
-        </p>
+      {head && <PaneHead size="properties_px" title="Properties" />}
+      {following ? (
+        <section className="np-Tool" aria-label={`${view}: properties`} data-follows="view">
+          <p className="np-Follows">
+            <span className="np-Muted">Active view</span> <strong>{view}</strong>
+          </p>
+          <FormView form={form} empty="" />
+        </section>
+      ) : tools.length === 0 ? (
+        <p className="np-Empty">{view ? `${view} has no values to set.` : `${title} has no tools yet.`}</p>
       ) : (
         tools.map((tool) => (
           <section key={tool.id} className="np-Tool" aria-label={tool.title} data-tool={tool.id}>

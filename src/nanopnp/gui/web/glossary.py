@@ -28,13 +28,18 @@ GLOSSARY: tuple[tuple[str, str], ...] = (
     ),
     (
         "Comparison",
-        "A saved project item pairing two runs: their difference, the two maps side by side or "
-        "mirrored about the axis on one colour scale, or both on their meshes on one range.",
+        "Two runs as one Data node of the tree of results, drawn on one colour scale, mirrored, "
+        "side by side or as their difference.",
     ),
     (
         "Continuum model",
-        "A library item built in the Meso and Continuum suites: the pore's outline drawn from a "
-        "molecular model, the region and the mesh.",
+        "A library item built in the Meso and Continuum suites: the pore's outline and charge "
+        "drawn from a molecular model, the region and the mesh.",
+    ),
+    (
+        "Data node",
+        "A node of the tree of results naming what a plot group draws: a run, a sweep's runs, two "
+        "runs compared or a revolution about the axis.",
     ),
     (
         "Default mesh sizes",
@@ -60,7 +65,7 @@ GLOSSARY: tuple[tuple[str, str], ...] = (
     ),
     (
         "Library",
-        "The project's models, studies and comparisons, each reused without being rebuilt.",
+        "The project's models and studies, each reused without being rebuilt.",
     ),
     ("Live link", "Two views that select together until unlinked."),
     (
@@ -75,13 +80,19 @@ GLOSSARY: tuple[tuple[str, str], ...] = (
     ),
     (
         "Override",
-        "A value a study sets in place of a named model's, for a sweep or a ramp. It is recorded "
+        "A value a study sets in place of a named model's, for a sweep or a ramp; any value of the "
+        "models it names, their exposed values first. It is recorded "
         "in the manifest beside the model's value, and a value equal to the model's is none.",
     ),
     (
         "Physics model",
-        "A library item built in the Physics suite: the equations, the electrolyte, the boundary "
-        "conditions and their discretisation, reused across pores.",
+        "A library item built in the Physics suite: the equations chosen from the registry, the "
+        "electrolyte, the boundary conditions and their discretisation, reused across pores.",
+    ),
+    (
+        "Plot group",
+        "A node of the tree of results that draws one view of its data: a 2D map with its "
+        "layers, a 1D plot or a 3D revolution.",
     ),
     ("Project", "The folder that holds the library, the runs, the store and the project file."),
     ("Queue", "The builds and runs waiting, running and done, always on screen."),
@@ -109,6 +120,11 @@ GLOSSARY: tuple[tuple[str, str], ...] = (
     ),
     ("Switch", "A setting away from its validated default, recorded in every result's manifest."),
     ("Tool", "One task in a suite, with its settings docked beside its live view."),
+    (
+        "Tree of results",
+        "The Analysis suite's one tool: Data, Definitions, Probes and cuts, Quantities and Plot "
+        "groups, saved in results.yaml.",
+    ),
     (
         "Variant",
         "A model derived from a parent and shown as its difference from it, such as a residue's "

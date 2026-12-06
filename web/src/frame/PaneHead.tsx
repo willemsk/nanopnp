@@ -1,0 +1,66 @@
+// A side pane's head: its title, then a menu that sizes or folds the pane, the single-pointer way to do
+// what dragging its separator does (WCAG 2.2, 2.5.7).
+
+import type { ReactNode } from "react";
+import { Button, Menu, MenuItem, MenuTrigger, Popover } from "react-aria-components";
+import { FRAME_DEFAULTS, type FrameSizes, store } from "./store";
+
+type Sized = "rail_px" | "properties_px";
+
+export const LIMITS: Record<"rail_px" | "properties_px" | "bottom_px", [number, number]> = {
+  rail_px: [160, 480],
+  properties_px: [200, 560],
+  bottom_px: [120, 560],
+};
+
+/** How far *Narrower* and *Wider* move a pane, in pixels. */
+const STEP = 64;
+
+function resize(size: Sized, to: number): void {
+  const [low, high] = LIMITS[size];
+  const frame = store.get().frame;
+  store.set({ frame: { ...frame, [size]: Math.min(high, Math.max(low, to)) } as FrameSizes });
+}
+
+export function PaneHead({ size, title, children }: { size: Sized; title: ReactNode; children?: ReactNode }) {
+  const name = size === "rail_px" ? "project tree" : "properties";
+  return (
+    <div className="np-PaneHeadRow">
+      <h2 className="np-PaneHead">{title}</h2>
+      {children}
+      <MenuTrigger>
+        <Button className="np-Button np-Quiet np-IconButton" aria-label={`Size or hide the ${name}`}>
+          <span aria-hidden="true">⋯</span>
+        </Button>
+        <Popover className="np-Popover" placement="bottom end">
+          <Menu
+            className="np-Menu"
+            onAction={(key) => {
+              const now = store.get().frame[size];
+              if (key === "narrower") resize(size, now - STEP);
+              else if (key === "wider") resize(size, now + STEP);
+              else if (key === "default") resize(size, FRAME_DEFAULTS[size]);
+              else if (key === "hide") store.set({ frame: { ...store.get().frame, rail_folded: true } });
+            }}
+          >
+            <MenuItem id="narrower" className="np-MenuItem">
+              Narrower
+            </MenuItem>
+            <MenuItem id="wider" className="np-MenuItem">
+              Wider
+            </MenuItem>
+            <MenuItem id="default" className="np-MenuItem">
+              Default width
+            </MenuItem>
+            {size === "rail_px" && (
+              <MenuItem id="hide" className="np-MenuItem">
+                Fold to icons
+                <kbd>Ctrl B</kbd>
+              </MenuItem>
+            )}
+          </Menu>
+        </Popover>
+      </MenuTrigger>
+    </div>
+  );
+}

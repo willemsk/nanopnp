@@ -1,62 +1,84 @@
-// The project rail: the project's items by kind as a tree, each with its changed and refused marks; with
-// no project, the start: new, open and the recent projects.
+// The project rail: the project's items by kind as a tree, each with its kind's icon, its changed and
+// blocked marks, and the open item marked. Folded, it is a strip of the kinds' icons with their counts and
+// states (WB-39). A comparison is a Data node of Analysis's tree of results, not a project item (WB-54).
 
 import { useSyncExternalStore } from "react";
 import { Button, Tree, TreeItem, TreeItemContent } from "react-aria-components";
-import { commands } from "../platform/commands";
 import { state } from "../platform/state";
+import { PaneHead } from "./PaneHead";
 import { store, useFrame } from "./store";
 
-const KINDS: [string, string][] = [
+export const KINDS: [string, string][] = [
   ["molecular", "Molecular models"],
   ["continuum", "Continuum models"],
   ["physics", "Physics models"],
   ["study", "Studies"],
-  ["comparison", "Comparisons"],
 ];
 
-function Start() {
-  const { project } = useFrame();
+// Each kind's icon: its suite's, drawn on a 24-unit square.
+export const KIND_ICONS: Record<string, string> = {
+  molecular: "M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z",
+  continuum: "M12 4l8 15H4z",
+  physics: "M4 12c3-7 5-7 8 0s5 7 8 0",
+  study: "M5 5h10v10H5zM9 9h10v10H9z",
+};
+
+export function KindIcon({ kind, size = 14 }: { kind: string; size?: number }) {
   return (
-    <div className="np-Start">
-      <p className="np-Empty">No project is open.</p>
-      <div className="np-Actions">
-        <Button className="np-Button" onPress={() => void commands.execute("app:new-project")}>
-          New project…
-        </Button>
-        <Button className="np-Button" onPress={() => void commands.execute("app:open-project")}>
-          Open project…
-        </Button>
-      </div>
-      {(project?.recent.length ?? 0) > 0 && (
-        <>
-          <h3 className="np-SubHead">Recent projects</h3>
-          <ul className="np-Recent">
-            {project?.recent.map((path) => (
-              <li key={path}>
-                <Button
-                  className="np-Button np-Quiet"
-                  onPress={() => void store.write("open-project", { path }).catch(() => undefined)}
-                >
-                  {path}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </div>
+    <svg className="np-KindIcon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <path d={KIND_ICONS[kind]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
   );
 }
 
-export function Rail() {
+/** The folded rail: one button per kind, with its count and whether any item is changed or blocked. */
+export function FoldedRail() {
+  const { project, frame } = useFrame();
+  const unfold = (): void => store.set({ frame: { ...frame, rail_folded: false } });
+  return (
+    <nav className="np-FoldedRail" data-region="rail" aria-label="Project, folded">
+      <Button className="np-FoldedButton" aria-label="Unfold the project tree" onPress={unfold}>
+        <span aria-hidden="true">»</span>
+      </Button>
+      {project?.name != null &&
+        KINDS.map(([kind, title]) => {
+          const items = project.items[kind] ?? [];
+          const changed = items.some((item) => item.changed);
+          const blocked = items.some((item) => item.refused);
+          return (
+            <Button
+              key={kind}
+              className="np-FoldedButton"
+              data-kind={kind}
+              aria-label={`${title}: ${items.length}${changed ? ", changed" : ""}${blocked ? ", blocked" : ""}`}
+              onPress={unfold}
+            >
+              <KindIcon kind={kind} size={18} />
+              <span className="np-FoldedCount">{items.length}</span>
+              {blocked ? (
+                <span className="np-Refused np-FoldedState" aria-hidden="true">
+                  ✕
+                </span>
+              ) : changed ? (
+                <span className="np-Mark np-FoldedState" aria-hidden="true">
+                  ◆
+                </span>
+              ) : null}
+            </Button>
+          );
+        })}
+    </nav>
+  );
+}
+
+export function Rail({ head = true }: { head?: boolean }) {
   const { project } = useFrame();
   const selection = useSyncExternalStore((listener) => state.on("selection", listener), state.selection);
   return (
     <aside className="np-Rail" data-region="rail" aria-label="Project">
-      <h2 className="np-PaneHead">{project?.name ?? "Project"}</h2>
+      {head && <PaneHead size="rail_px" title={project?.name ?? "Project"} />}
       {project?.name == null ? (
-        <Start />
+        <p className="np-Empty">No project is open. Start one in the view area.</p>
       ) : (
         <Tree
           aria-label="Project items"
@@ -83,27 +105,33 @@ export function Rail() {
                   <span className="np-Count">{project.items[kind]?.length ?? 0}</span>
                 </span>
               </TreeItemContent>
-              {(project.items[kind] ?? []).map((item) => (
-                <TreeItem key={`${kind}/${item.name}`} id={`${kind}/${item.name}`} textValue={item.name}>
-                  <TreeItemContent>
-                    <span className="np-Row" data-item={`${kind}/${item.name}`}>
-                      <span className="np-RowLabel">{item.name}</span>
-                      {item.changed && (
-                        <span className="np-Mark" title="Values changed from their defaults">
-                          <span aria-hidden="true">◆</span>
-                          <span className="sr-only">, changed</span>
-                        </span>
-                      )}
-                      {item.refused && (
-                        <span className="np-Refused" title="Refused: see Problems">
-                          <span aria-hidden="true">✕</span>
-                          <span className="sr-only">, refused</span>
-                        </span>
-                      )}
-                    </span>
-                  </TreeItemContent>
-                </TreeItem>
-              ))}
+              {(project.items[kind] ?? []).map((item) => {
+                const id = `${kind}/${item.name}`;
+                const open = project.current === id;
+                return (
+                  <TreeItem key={id} id={id} textValue={item.name}>
+                    <TreeItemContent>
+                      <span className="np-Row" data-item={id} data-open={open || undefined}>
+                        <KindIcon kind={kind} />
+                        <span className="np-RowLabel">{item.name}</span>
+                        {open && <span className="sr-only">, open</span>}
+                        {item.changed && (
+                          <span className="np-Mark" title="Values changed from their defaults">
+                            <span aria-hidden="true">◆</span>
+                            <span className="sr-only">, changed</span>
+                          </span>
+                        )}
+                        {item.refused && (
+                          <span className="np-Refused" title="Blocked: see Problems">
+                            <span aria-hidden="true">✕</span>
+                            <span className="sr-only">, blocked</span>
+                          </span>
+                        )}
+                      </span>
+                    </TreeItemContent>
+                  </TreeItem>
+                );
+              })}
             </TreeItem>
           ))}
         </Tree>

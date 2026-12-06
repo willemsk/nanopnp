@@ -1,28 +1,102 @@
-// The title bar: the product, the project open, the suite shown, and the palette's and settings' doors.
+// The title bar: the product, its menus with their chords, the project open and the suite shown, the count
+// of values changed from their defaults (WB-03, WB-28), and the palette's door.
 
-import { Button } from "react-aria-components";
+import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { commands } from "../platform/commands";
-import { SUITES } from "./commands";
-import { useFrame } from "./store";
+import { chordOf, SUITES } from "./commands";
+import { store, useFrame } from "./store";
+
+// Each menu's commands in order; `-` a separator.
+const MENUS: [string, string[]][] = [
+  [
+    "File",
+    ["app:new-project", "app:open-project", "-", "app:import-case", "app:export", "-", "app:settings", "-", "app:quit"],
+  ],
+  [
+    "View",
+    [
+      "app:palette",
+      "-",
+      "app:toggle-rail",
+      "app:toggle-bottom",
+      "app:show-changes",
+      "app:show-problems",
+      "app:show-queue",
+      "app:show-log",
+      "-",
+      "workspace:split-right",
+      "workspace:split-down",
+      "workspace:move-to-next",
+      "workspace:reset-layout",
+    ],
+  ],
+  ["Go", SUITES.map(({ id }) => `app:suite-${id}`)],
+  ["Help", ["app:help", "workspace:show-plugins"]],
+];
+
+function CommandMenu({ title, ids }: { title: string; ids: string[] }) {
+  const listed = commands.list();
+  const labelOf = (id: string): string => listed.find((each) => each.id === id)?.label ?? id;
+  return (
+    <MenuTrigger>
+      <Button className="np-MenuButton">{title}</Button>
+      <Popover className="np-Popover" placement="bottom start">
+        <Menu
+          className="np-Menu"
+          aria-label={title}
+          disabledKeys={ids.filter((id) => id !== "-" && !commands.enabled(id))}
+          onAction={(key) => void commands.execute(String(key)).catch((error: unknown) => console.warn(error))}
+        >
+          {ids.map((id, index) =>
+            id === "-" ? (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a separator has no id of its own
+              <Separator key={`-${index}`} className="np-MenuSeparator" />
+            ) : (
+              <MenuItem key={id} id={id} className="np-MenuItem" textValue={labelOf(id)}>
+                <span>{labelOf(id)}</span>
+                {chordOf(id) && <kbd>{chordOf(id)}</kbd>}
+              </MenuItem>
+            ),
+          )}
+        </Menu>
+      </Popover>
+    </MenuTrigger>
+  );
+}
 
 export function TitleBar() {
   const state = useFrame();
   const suite = SUITES.find((each) => each.id === state.suite);
+  const changed = state.changes.reduce((sum, group) => sum + (group.changes?.length ?? 0), 0);
   return (
     <header className="np-TitleBar" data-region="title">
       <span className="np-Brand">nanopnp</span>
-      <span className="np-Project">{state.project?.name ?? "No project"}</span>
-      {suite && <span className="np-SuiteName">{suite.title}</span>}
+      <nav className="np-Menus" aria-label="Menus">
+        {MENUS.map(([title, ids]) => (
+          <CommandMenu key={title} title={title} ids={ids} />
+        ))}
+      </nav>
+      <span className="np-Where">
+        <span className="np-Project">{state.project?.name ?? "No project"}</span>
+        {suite && <span className="np-SuiteName">{suite.title}</span>}
+      </span>
       <span className="np-Spacer" />
+      {state.project?.name != null && (
+        <Button
+          className="np-Button np-Changed"
+          data-changed-count={changed}
+          aria-label={`${changed} ${changed === 1 ? "value" : "values"} changed from the defaults: show the list`}
+          onPress={() => store.set({ frame: { ...state.frame, bottom_folded: false, bottom_tab: "changes" } })}
+        >
+          <span className="np-Mark" aria-hidden="true">
+            ◆
+          </span>
+          {changed} changed
+        </Button>
+      )}
       <Button className="np-Button np-PaletteButton" onPress={() => void commands.execute("app:palette")}>
         Commands
-        <kbd>Ctrl K</kbd>
-      </Button>
-      <Button className="np-Button" onPress={() => void commands.execute("app:settings")}>
-        Settings
-      </Button>
-      <Button className="np-Button" onPress={() => void commands.execute("app:help")}>
-        Help
+        <kbd>{chordOf("app:palette") ?? ""}</kbd>
       </Button>
     </header>
   );
