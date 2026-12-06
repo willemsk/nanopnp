@@ -1,6 +1,6 @@
 # Phase 7 (The library's foundations): one results side, the equations as written, and proofs a reader can open
 
-**Status: in progress. Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.13, WP7.14, WP7.15, WP7.16, WP7.17, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3), and WP7.16's at its plan on 5 December 2026 (RUL-7.16-1 to RUL-7.16-3) and at its build that day (RUL-7.16-4, RUL-7.16-5), and WP7.17's at its plan that day and the next (RUL-7.17-1 to RUL-7.17-5). Release: v0.8 (`v0.8.0`).**
+**Status: closed, 6 December 2026 (the close's merge takes `v0.8.0`). Delivered: WP7.01, WP7.02, WP7.03, WP7.04, WP7.05, WP7.06, WP7.07, WP7.08, WP7.09, WP7.10, WP7.11, WP7.12, WP7.13, WP7.14, WP7.15, WP7.16, WP7.17, WP7.18. Seventeen packages and a close, sixteen planned on 30 November 2026 by Fable 5.2 at high effort (RUL-P7.1-1 to RUL-P7.1-9); WP7.01's entry amended on 1 December 2026 (RUL-7.01-1 to RUL-7.01-4), WP7.05's on 2 December 2026 (RUL-7.05-1 to RUL-7.05-5), and WP7.18 added that day (RUL-7.05-4; RUL-P7.2-1; [the record](phase-7-record.md)) and its entry amended at its plan (RUL-7.18-1, RUL-7.18-2), and WP7.06's on 3 December 2026 (RUL-7.06-1, RUL-7.06-2), and WP7.07's that day (RUL-7.07-1), and WP7.08's at its plan that day (RUL-7.08-1 to RUL-7.08-4), and WP7.09's at its plan that day (RUL-7.09-1 to RUL-7.09-3), and WP7.10's at its plan on 4 December 2026 (RUL-7.10-1 to RUL-7.10-3), and WP7.11's at its plan that day (RUL-7.11-1 to RUL-7.11-3), and WP7.12's at its plan that day (RUL-7.12-1 to RUL-7.12-3), and WP7.16's at its plan on 5 December 2026 (RUL-7.16-1 to RUL-7.16-3) and at its build that day (RUL-7.16-4, RUL-7.16-5), and WP7.17's at its plan that day and the next (RUL-7.17-1 to RUL-7.17-5). Release: v0.8 (`v0.8.0`).**
 
 ## In brief
 
@@ -511,8 +511,8 @@ names its record and says so. The ship adds the platform legs (criterion 1), QR-
     [REV-7.16-1](../../project/review/REV-7.16-1.md). QR-07 holds seconds and gigabytes, 2,000 s and 9.6 GiB; its
     whole solve is the ship's to run again. No factor is promised.
 11. Met: the comparison is above, in bands, with its stabilisation mode `none`; it gates nothing.
-12. The rows the phase owns: of its own items, fourteen are `fixed`, four `accepted` for Phase 12 (REV-7.09-1,
-    REV-7.15-1 to REV-7.15-3; RUL-7.17-4), two `deferred` (REV-7.16-1, RUL-7.17-4; REV-7.18-1, WP7.18's D7), and two
-    `open`, REV-7.17-1 and REV-7.17-2, which the ship puts to the author before the close merges (RUL-P7.1-8). Of the
+12. The rows the phase owns: of its own items, fourteen are `fixed`, five `accepted` for Phase 12 (REV-7.09-1,
+    REV-7.15-1 to REV-7.15-3; RUL-7.17-4; REV-7.17-1, the author's answer at the ship), three `deferred` (REV-7.16-1,
+    RUL-7.17-4; REV-7.18-1, WP7.18's D7; REV-7.17-2, the author's answer at the ship), none `open` (RUL-P7.1-8). Of the
     serial rows the packages named, nineteen are `fixed` and three `accepted` (REV-242, REV-255, REV-269). Each
     package is reported above.
