@@ -263,10 +263,18 @@ and built size by route; what none of it shows. The renders are the state *map a
   > triangles and 220,409 nodes, in 1,941 s (32 min), the charge ramp's four rungs 79 to 88 s each, the bias
   > rungs 49 to 51 s, flow 154 s, the last six 187 to 204 s. `trial`'s current is 4.799e-11 A at 50 mV, its
   > two routes 5.2e-8 apart; its validated model stands.
-- [ ] 2. The seam: `renderer.ts` with Plotly's three behind it, `colours.ts`, `furniture.ts`, `gestures.ts`,
+- [x] 2. The seam: `renderer.ts` with Plotly's three behind it, `colours.ts`, `furniture.ts`, `gestures.ts`,
   vtk.js in the plugin's `package.json`, and the routes of `frames.cjs` and `kit.sh` (D3, D6, D7); done when the
   host and the five wheels build and `frames.cjs --marks c1 --routes heatmap --pages 1` draws.
   **Executor:** main
+
+  > **Outcome — the seam holds Plotly's three unchanged.** `npm ci` and the host's build take 6 s, the five
+  > wheels 14 s; `fields`' wheel stays 1.48 MB, vtk.js not yet imported. `npx npm@12.2.3 audit signatures`
+  > verifies the plugin's 86 packages; `npm audit`'s 3 moderate advisories are vtk.js's build-time `shelljs`
+  > and `glob`, as in `plugins/volume`. `frames.cjs --marks c1 --routes heatmap --pages 1` draws in 515 ms, no
+  > page error. C1 and C2 on Plotly's three, one page each: 462, 563 and 2,153 ms to draw; C2's median 30 ms on
+  > each, unchanged steps 1, 1 and 0, as WP8.01's container record. The route change disposes the renderer at
+  > the next full draw, in the draws' queue, and creates the next.
 - [ ] 3. `canvas-route.ts` and `raster.worker.ts` (D2, D4); done when `frames.cjs --marks c1,c2 --routes canvas
   --pages 1` draws four layers and leaves no step unchanged. **Executor:** main
 - [ ] 4. `vtk-route.ts` (D2, D5); done when the same holds on `--routes vtk`. **Executor:** main
