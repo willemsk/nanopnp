@@ -1,38 +1,23 @@
 # WP8.02 hand-off
 
-**Step.** Implement finished: items 1 to 9 of [the plan](wp8.02-the-alternative-measured.md) are ticked, the
-records written and the package's pull request opened, 758. Item 10 runs at the ship, after the review (D9).
+**Step.** Ship, before the review: §0 to §3 done (PR 758 resolved, branch up to date with `main`, pushed, body brought
+to the tree's state, base and head recorded under **Verification**). The hunt and the review are next (§4).
 
 **Done.**
 
-- `f3f768c docs: tick WP8.02 item 9, the page published`: item 9's Outcome holds the page's URL; the plan's Status
-  line is delivered.
-- `03e59ad docs: WP8.02 delivered, its records`: the phase plan's Status and WP8.02 line, `current.md`,
-  `changelog.d/wp8.02.md`.
-- `docs: WP8.02 hand-off, implement finished`: this note.
-- Pull request 758, `feat: WP8.02 — the map drawn by vtk.js and by a canvas of its own, measured`, against `main`
-  (`30f0520`), the page's URL under **Verification**.
+- PR 758's body: **Measured** now holds the carry's lines and the reading counts; **Verification** records the
+  review's base `30f0520` and head `7d682b5`. No commit of the ship before this note's.
+- `docs: WP8.02 hand-off, ship at the review`: this note.
 
-**Measured.**
+**Measured.** The PR body's **Measured** holds every number; the ship adds none yet.
 
-- Implement, items 6 to 9: 1 session, 6 sub-agents, 1.9 agent hours, 1 touch; claude-opus-5-5 0.17 M out, 23 M
-  cached. With the plan (0.6 hours, 4 touches) and items 1 to 5 (1.4 hours, 1 touch): 3.9 agent hours and 6
-  touches, against 3.5 to 5.5 hours and 4 to 6 touches estimated.
-- Reading before the first edit, by helper: item 6 RUN 3,952 words; item 6 records and item 7 10,161 (over the
-  10,000 limit); item 7 records 7,860; after the walk 8,513; item 9 2,000.
-- RUNs: the container runs (item 6); the T4 (item 7, 0.03 units); the re-measure after the walk's fix, about 20
-  minutes, 0.05 units.
-- The page: one private artifact, 27 files (digest.json left out), slug `83282b23-22ff-41e6-a841-491589141a01`,
-  the `db` capability declared, live version `1796555962-7ad3`; no thumbnail.
+**Decided.** Nothing. The note commit follows the recorded head `7d682b5`; the resume (§0.3) allows it.
 
-**Decided.**
+**Open.** None. The author's round (D9, item 10) follows the review.
 
-- The page's URL is `https://claude.ai/artifact/HCMihNnasYVf8uqCNnNVK6`; the page to try is its
-  `static/index.html`, and verdicts save to the `verdicts` collection, which D9's round reads at the ship.
-- The pull request's tag: the next alpha, `v0.8.0-alpha.19`, where it merges before any other package.
-
-**Open.** None.
-
-**Next.** Run `/np-ship wp 8.02`: read `.claude/skills/np-ship/SKILL.md`, then `wp.md` from §0, which resolves
-pull request 758 and its branch `ccr-8833dcd8-ympyf1`. The review's base is `30f0520`; its head is the land's
-sha in the prompt. Item 10 follows the review (D9): the round reads the report and the `verdicts` collection.
+**Next.** The main session runs the `/code-review` hunt on `ccr-8833dcd8-ympyf1`, fills the findings into the
+reviewer's prompt, and starts `np-reviewer` (base `30f0520`, head `7d682b5`; plan
+`docs/plans/phase-8/wp8.02-the-alternative-measured.md`). The next ship helper then does §4 items 1 to 4: small
+findings by `np-builder`, REV rows for the rest, the note's deletion, the records, `docs: WP8.02 review recorded`
+(the position page `docs/plans/phase-8/current.md`, the Outcome with the summed measures), and the PR's
+**Verification** with the report. Item 10 follows the review.
