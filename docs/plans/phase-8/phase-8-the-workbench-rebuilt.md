@@ -1,8 +1,8 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01, WP8.02. Amended on 6 December 2026 to plan the rebuild, after the
-author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, none
-started. Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
+**Status: in progress. Delivered: WP8.01, WP8.02, WP8.03. Amended on 6 December 2026 to plan the rebuild, after
+the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
+delivered. Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
 Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -92,16 +92,10 @@ Each is carried (`/np-carry wp <n>`), takes `v0.9.0-alpha.N` in merge order and 
 |---|---|
 | [WP8.01](wp8.01-the-kits-trial.md), the kit's trial, 5 December 2026 | [The report](../../design/trial/report.md): fifteen marks pass; C2 and K4 miss on Plotly alone. [The plugin interface](../../design/trial/plugin-interface.md) as built and its eight gaps; the measures in `.claude/scripts/gui/`; the trial's screen at `2da6e04d`. The verdict's two notes are REV-273's points 5 and 6 |
 | [WP8.02](wp8.02-the-alternative-measured.md), the alternative measured, 6 December 2026 | [The report](../../design/trial/map-report.md): vtk.js meets every mark in software; on the T4 the drag meets 33 ms and the zoom takes 47 ms on every route, floor or cost unknown. Its *What none of it shows*: the keyboard's map actions ran on Plotly, and a map 320 px wide draws nothing |
+| [WP8.03](wp8.03-the-ground.md), the ground, 6 December 2026 | `nanopnp gui --next` opens the host; `WorkbenchApi` version 0 until v1.0, a plugin's kinds and ids `<plugin>:`; `Registrar.workbench_plugin`; `uv run just web` and Node 22.12 in the gate and CI; `window.__nanopnp`, the scripts' contract; the state's `layout` kept, not saved, for WP8.04. [The guide's page](../../guide/plugins.md) and `examples/plugin/` |
 
 ### The foundations
 
-- **WP8.03 — The ground** (ADR-004; CON-07, CON-09; QR-13; RUL-P8.2-4, RUL-P8.2-5; RUL-P8.3-3, RUL-P8.3-6;
-  REV-272). The TypeScript sources and their build, with Node in the gate and CI and the front end built into
-  the release's wheel; the host, the loader and interface version 1, the trial's eight gaps answered, the cold
-  reads by WP8.15; plugins found through §5.5's registrar; the server's one interface to the page, reads and
-  writes, over the view-models; a state per browser tab; the kept scripts' reach into the page
-  (`window.__trial`). Opened by a development flag. The guide's plugin page and `examples/plugin/`, which the
-  kept test builds apart and loads (criterion 2).
 - **WP8.04 — The frame** (WB-01 to WB-13, WB-28, WB-32 to WB-37; REV-235 to REV-237, REV-273's points 2 to 6,
   REV-275's points 1 and 3 and its point 5's queue; RUL-P8.3-1, RUL-P8.3-2). Opens with the author's design
   round on boards of the frame. Then the title bar, the activity bar, the project rail, the bottom panel with the queue, the log and

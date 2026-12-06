@@ -1,6 +1,19 @@
 # WP8.03 — The ground
 
-**Status: planned, not started.** 6 December 2026. Drafted and grounded at `2450e9b` by Fable 5.2 at high
+**Status: delivered, 6 December 2026.**
+
+**Delivered.** The ground of the rebuilt workbench, opened by `nanopnp gui --next` (ADR-004 and its NOTEs; VER-101,
+in `tests/tier1/test_gui_plugins.py`; §2.7's, §5.5's and §7.6's NOTEs; RUL-8.03-1, RUL-8.03-2). `web/` is built by
+`uv run just web` into `src/nanopnp/gui/workbench/static/`, which the wheel carries and the release checks; the
+push gate and CI's `tier1` shard need Node 22.12. The server serves five relative routes behind `Guard`; a
+plugin is registered by `Registrar.workbench_plugin` into `core/plugins.py`'s registry, which has no `door=`. The
+host loads each plugin under `WorkbenchApi` version 0, refuses one by name and keeps a tab's state in
+`sessionStorage`; `about` lists the plugins. `examples/plugin/` and [the guide's page](../../guide/plugins.md)
+show a plugin in TypeScript and a plain one. Live: the interface stays 0 until v1.0; a plugin's kinds and ids
+start `<plugin>:`; `window.__nanopnp` is the scripts' contract; the state's `layout` is kept and not saved,
+WP8.04's to save. What the build found is the Outcome under the decisions.
+
+Drafted and grounded at `2450e9b` by Fable 5.2 at high
 effort, the first plan helper of `/np-carry`, and finished by the second, on the same. Inherits the Phase 8
 plan's entry and criterion 2, [the trial's plugin interface as built](../../design/trial/plugin-interface.md)
 and the trial's measured versions ([its report](../../design/trial/report.md)).
