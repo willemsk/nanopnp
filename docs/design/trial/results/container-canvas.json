@@ -1,6 +1,6 @@
 {
  "machine": "container-canvas",
- "when": "2026-12-06T09:29:55.000Z",
+ "when": "2026-12-06T10:53:04.897Z",
  "chromium": "158.0.8127.88",
  "gpu": {
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -52,14 +52,14 @@
   },
   "K7": {
    "route": "canvas",
-   "median_ms": 79.5,
-   "p95_ms": 95.3,
+   "median_ms": 79.1,
+   "p95_ms": 95.6,
    "lost": 0,
    "met": true
   },
   "K9": {
-   "hashBefore": "ba43d1be3321203e2663933764871e485d905d09e9be73b3dc5f4708bea4ea55",
-   "hashAfter": "ba43d1be3321203e2663933764871e485d905d09e9be73b3dc5f4708bea4ea55",
+   "hashBefore": "51587b0840eb091b9d9a62fab185b89b59321a670353c841d918aebb68e9602e",
+   "hashAfter": "51587b0840eb091b9d9a62fab185b89b59321a670353c841d918aebb68e9602e",
    "hashEqual": true,
    "noNodeWhereServed": true,
    "origins": [
@@ -173,55 +173,55 @@
     "heatmap": {
      "route": "heatmap",
      "pages_ms": [
-      455.5,
-      425.6,
-      440.8,
-      444.5,
-      475
+      498,
+      467.1,
+      451.5,
+      460.4,
+      462.2
      ],
      "met": true
     },
     "contour": {
      "route": "contour",
      "pages_ms": [
-      508.1,
-      528.8,
-      517.1,
-      525.3,
-      500.9
+      589.6,
+      587.1,
+      549.6,
+      553.2,
+      552.7
      ],
      "met": true
     },
     "mesh3d": {
      "route": "mesh3d",
      "pages_ms": [
-      1981.3,
-      1992,
-      1971.8,
-      1936.3,
-      1961.9
+      2163,
+      2233.6,
+      2170.2,
+      2089.6,
+      2146.1
      ],
      "met": true
     },
     "canvas": {
      "route": "canvas",
      "pages_ms": [
-      341.1,
-      348.8,
-      356.1,
-      342.8,
-      381.3
+      385.3,
+      374.2,
+      383.4,
+      391.5,
+      369.3
      ],
      "met": true
     },
     "vtk": {
      "route": "vtk",
      "pages_ms": [
-      530.6,
-      533.4,
-      512.8,
-      554.1,
-      514.2
+      552.5,
+      714.4,
+      603.5,
+      660.3,
+      639.9
      ],
      "met": true
     }
@@ -237,19 +237,19 @@
      "line_ms": 100,
      "unchanged": 1,
      "count": 93,
-     "median_ms": 30.5,
-     "p95_ms": 48,
+     "median_ms": 29.7,
+     "p95_ms": 47.3,
      "met": false,
      "drag": {
       "count": 56,
-      "median_ms": 30.2,
-      "p95_ms": 30.7,
+      "median_ms": 29.3,
+      "p95_ms": 29.9,
       "met": true
      },
      "zoom": {
       "count": 37,
-      "median_ms": 47.5,
-      "p95_ms": 48.6,
+      "median_ms": 46.7,
+      "p95_ms": 47.6,
       "met": true
      }
     },
@@ -259,20 +259,20 @@
      "line_ms": 100,
      "unchanged": 1,
      "count": 93,
-     "median_ms": 30.6,
-     "p95_ms": 48.1,
+     "median_ms": 30.7,
+     "p95_ms": 48,
      "met": false,
      "drag": {
       "count": 56,
-      "median_ms": 30.1,
-      "p95_ms": 30.9,
+      "median_ms": 30.4,
+      "p95_ms": 30.8,
       "met": true
      },
      "zoom": {
       "count": 37,
-      "median_ms": 47.8,
-      "p95_ms": 48.2,
-      "met": true
+      "median_ms": 47.5,
+      "p95_ms": 196.2,
+      "met": false
      }
     },
     "mesh3d": {
@@ -281,19 +281,19 @@
      "line_ms": 100,
      "unchanged": 0,
      "count": 94,
-     "median_ms": 32.4,
-     "p95_ms": 500.2,
+     "median_ms": 266.5,
+     "p95_ms": 587.5,
      "met": false,
      "drag": {
       "count": 57,
-      "median_ms": 24.8,
-      "p95_ms": 871.1,
+      "median_ms": 25.6,
+      "p95_ms": 833.4,
       "met": false
      },
      "zoom": {
       "count": 37,
-      "median_ms": 263.8,
-      "p95_ms": 297.2,
+      "median_ms": 281.4,
+      "p95_ms": 330.1,
       "met": false
      }
     },
@@ -303,19 +303,19 @@
      "line_ms": 100,
      "unchanged": 0,
      "count": 94,
-     "median_ms": 30.7,
-     "p95_ms": 47.6,
+     "median_ms": 30.3,
+     "p95_ms": 47.3,
      "met": true,
      "drag": {
       "count": 57,
-      "median_ms": 30.4,
-      "p95_ms": 30.9,
+      "median_ms": 29.8,
+      "p95_ms": 30.5,
       "met": true
      },
      "zoom": {
       "count": 37,
-      "median_ms": 47.3,
-      "p95_ms": 47.8,
+      "median_ms": 46.9,
+      "p95_ms": 47.6,
       "met": true
      }
     },
@@ -325,19 +325,19 @@
      "line_ms": 100,
      "unchanged": 0,
      "count": 94,
-     "median_ms": 63.6,
-     "p95_ms": 79.8,
+     "median_ms": 63.9,
+     "p95_ms": 81.1,
      "met": true,
      "drag": {
       "count": 57,
-      "median_ms": 63.6,
-      "p95_ms": 79.8,
+      "median_ms": 63.9,
+      "p95_ms": 96.7,
       "met": true
      },
      "zoom": {
       "count": 37,
-      "median_ms": 63.6,
-      "p95_ms": 74.4,
+      "median_ms": 65.3,
+      "p95_ms": 80.9,
       "met": true
      }
     }
@@ -362,13 +362,13 @@
    "sameCanvas": true,
    "contextLost": false,
    "drawsHidden": 24,
-   "drawsShown": 31,
+   "drawsShown": 30,
    "met": true
   },
   "P2": {
    "route": "canvas",
    "median_ms": 47.2,
-   "p95_ms": 48,
+   "p95_ms": 47.6,
    "missed": 0,
    "met": true
   },
@@ -378,8 +378,8 @@
    "mounts": 1,
    "sameCanvas": true,
    "contextLost": false,
-   "framesWhilePlaying": 205,
-   "framesPerSecond": 50.8,
+   "framesWhilePlaying": 182,
+   "framesPerSecond": 45.1,
    "webglContexts": {
     "made": 2,
     "live": 2
@@ -395,7 +395,7 @@
    "phase": "base",
    "url": "http://127.0.0.1:8822/",
    "route": "canvas",
-   "when": "2026-12-06T09:24:59.524Z",
+   "when": "2026-12-06T10:47:57.436Z",
    "chromium": "158.0.8127.88",
    "gpu": {
     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -422,7 +422,7 @@
   "routes": {
    "script": "frames.cjs",
    "url": "http://127.0.0.1:8822/",
-   "when": "2026-12-06T09:25:18.850Z",
+   "when": "2026-12-06T10:48:17.822Z",
    "lines_ms": {
     "c1_ms": 5000,
     "c2_ms": 100,
@@ -445,11 +445,11 @@
      "c1": {
       "route": "heatmap",
       "pages_ms": [
-       455.5,
-       425.6,
-       440.8,
-       444.5,
-       475
+       498,
+       467.1,
+       451.5,
+       460.4,
+       462.2
       ],
       "met": true
      },
@@ -459,123 +459,123 @@
       "line_ms": 100,
       "unchanged": 1,
       "count": 93,
-      "median_ms": 30.5,
-      "p95_ms": 48,
+      "median_ms": 29.7,
+      "p95_ms": 47.3,
       "met": false,
       "drag": {
        "count": 56,
-       "median_ms": 30.2,
-       "p95_ms": 30.7,
+       "median_ms": 29.3,
+       "p95_ms": 29.9,
        "met": true
       },
       "zoom": {
        "count": 37,
-       "median_ms": 47.5,
-       "p95_ms": 48.6,
+       "median_ms": 46.7,
+       "p95_ms": 47.6,
        "met": true
       },
       "drag_ms": [
-       27.3,
-       29.5,
-       30.2,
+       26.4,
+       29.3,
        29.7,
-       30.2,
-       30.4,
-       30.1,
-       30.1,
-       30.3,
-       27.7,
+       25.9,
+       28.1,
+       28.1,
+       27.4,
        29,
-       30.3,
-       30,
-       30.5,
-       30.4,
-       30.1,
-       30.5,
-       29.7,
-       27.9,
-       29.7,
-       30,
-       30.4,
-       29.7,
-       30,
-       30.4,
-       30.5,
-       30.1,
-       30.7,
-       30.7,
-       30.1,
+       27.4,
+       28.5,
+       29.4,
+       28.6,
+       28,
+       29.2,
+       29.3,
+       29,
+       29.8,
+       28.9,
+       28.9,
+       29,
        28.4,
        29.5,
-       29,
-       30.4,
        29.5,
-       30,
+       29.6,
+       29.1,
+       29.8,
        30.4,
-       30.9,
-       30.2,
-       30.2,
-       30.2,
-       30.3,
-       29.9,
-       30.1,
-       30.5,
-       30.3,
-       29.9,
-       30.3,
-       30.3,
-       30.1,
-       30.5,
-       30.4,
-       30,
+       28.9,
+       29.4,
+       28.9,
+       29.1,
        29,
-       30.2,
-       30.5,
-       30.5,
-       30.9,
-       30
+       28.8,
+       29.3,
+       28.9,
+       29.4,
+       29.2,
+       29.7,
+       29.3,
+       29.8,
+       29.8,
+       29.7,
+       29.6,
+       28.3,
+       29.4,
+       29.9,
+       29.6,
+       29.4,
+       30,
+       29.5,
+       29.4,
+       29.2,
+       28.7,
+       29.7,
+       29.4,
+       29.7,
+       29.9,
+       29.6,
+       27.9
       ],
       "zoom_ms": [
-       64.1,
+       38.7,
+       46.3,
+       46.9,
+       46.8,
+       46,
+       46.9,
+       46.5,
        47.3,
-       47.1,
-       47.6,
-       47.6,
-       47.7,
-       47.7,
-       47.6,
-       47.3,
-       47.1,
-       48.6,
-       37.1,
-       48.8,
-       47,
-       48.2,
-       48.2,
-       47.6,
-       47.7,
-       47.4,
-       47.9,
-       48,
-       47.5,
-       47.4,
-       47.3,
-       47.4,
-       47.6,
-       47.3,
-       47.4,
        46.7,
-       47.6,
-       47.3,
-       47.4,
-       47.4,
-       47.3,
-       47.8,
-       47.7,
-       47.5,
-       47.3,
+       45.9,
+       48.1,
+       35.1,
+       46.4,
+       46.1,
+       46.6,
        47,
-       47.8
+       46.7,
+       47.2,
+       46.7,
+       42.3,
+       47.3,
+       46.2,
+       45.8,
+       46.1,
+       45.8,
+       46.8,
+       46.5,
+       46.4,
+       46.8,
+       46.9,
+       47,
+       46.9,
+       47.5,
+       46.7,
+       46.6,
+       47,
+       47.6,
+       46.8,
+       46.7,
+       47.2
       ]
      }
     },
@@ -584,11 +584,11 @@
      "c1": {
       "route": "contour",
       "pages_ms": [
-       508.1,
-       528.8,
-       517.1,
-       525.3,
-       500.9
+       589.6,
+       587.1,
+       549.6,
+       553.2,
+       552.7
       ],
       "met": true
      },
@@ -598,123 +598,123 @@
       "line_ms": 100,
       "unchanged": 1,
       "count": 93,
-      "median_ms": 30.6,
-      "p95_ms": 48.1,
+      "median_ms": 30.7,
+      "p95_ms": 48,
       "met": false,
       "drag": {
        "count": 56,
-       "median_ms": 30.1,
-       "p95_ms": 30.9,
+       "median_ms": 30.4,
+       "p95_ms": 30.8,
        "met": true
       },
       "zoom": {
        "count": 37,
-       "median_ms": 47.8,
-       "p95_ms": 48.2,
-       "met": true
+       "median_ms": 47.5,
+       "p95_ms": 196.2,
+       "met": false
       },
       "drag_ms": [
-       28.9,
-       30.2,
-       30.3,
-       30.4,
+       29.4,
        30.6,
        29.9,
        30,
-       30,
-       30,
-       30.1,
-       30.1,
        30.4,
-       29.9,
-       30.2,
-       30,
-       30.2,
-       29.5,
-       30.3,
        30.4,
        30.7,
+       29.7,
+       29.7,
+       29.7,
+       29.8,
+       28.7,
+       30.7,
+       29.5,
+       30.3,
+       30.3,
+       30,
+       30,
+       30.4,
+       29.5,
+       30.4,
        30.1,
-       29.6,
-       29.9,
-       29.3,
-       30.1,
-       30.1,
+       30.5,
+       30,
        30.4,
        30.5,
        30.4,
-       30.9,
-       30.7,
-       30.4,
-       30.7,
        30.6,
        30,
-       30.2,
-       30.1,
-       30.6,
-       31,
-       29.3,
-       30.2,
-       30.3,
-       28.6,
-       29.9,
-       29.7,
-       30.1,
-       29.6,
-       28,
-       30.3,
-       30.1,
-       30.4,
-       29.9,
-       29.6,
-       30.2,
-       30.1,
        30.7,
-       29.6,
-       29.9,
-       31
+       30.7,
+       30.6,
+       30.5,
+       30.3,
+       30.1,
+       30.3,
+       30.1,
+       30.3,
+       30.4,
+       29.2,
+       30.8,
+       30.8,
+       30.4,
+       30.5,
+       28.9,
+       24.8,
+       30.8,
+       30.9,
+       30.8,
+       26,
+       30.3,
+       30.6,
+       30.4,
+       30.6,
+       30.9,
+       30.5,
+       30.7,
+       30.7,
+       30.4
       ],
       "zoom_ms": [
-       50.4,
-       204,
-       54.7,
-       47.6,
-       47.9,
-       47.7,
-       47.7,
-       47.4,
+       43.3,
        47.6,
        47.6,
-       47.2,
-       48,
        47.3,
-       48.1,
+       47.6,
+       47.3,
+       47.7,
+       47.3,
+       47.2,
        47.5,
-       47.6,
        47.7,
-       47.7,
-       47.9,
-       47.8,
-       47.9,
-       47.8,
-       47.6,
-       47.8,
-       47.7,
-       48.2,
        48,
-       47.8,
-       48.2,
-       47.9,
-       48.1,
-       47.8,
        47.6,
+       47.3,
+       47.8,
        47.9,
-       48.1,
-       47.6,
        48,
-       47.4,
-       47.8,
-       47.3
+       47.5,
+       48,
+       48,
+       47.7,
+       47.5,
+       47.2,
+       47.5,
+       47.5,
+       196.2,
+       203.9,
+       55.7,
+       47.3,
+       47.2,
+       47.7,
+       46.9,
+       47.7,
+       47.1,
+       47.5,
+       47.5,
+       47.5,
+       47.5,
+       47.5,
+       47.7
       ]
      }
     },
@@ -723,11 +723,11 @@
      "c1": {
       "route": "mesh3d",
       "pages_ms": [
-       1981.3,
-       1992,
-       1971.8,
-       1936.3,
-       1961.9
+       2163,
+       2233.6,
+       2170.2,
+       2089.6,
+       2146.1
       ],
       "met": true
      },
@@ -737,124 +737,124 @@
       "line_ms": 100,
       "unchanged": 0,
       "count": 94,
-      "median_ms": 32.4,
-      "p95_ms": 500.2,
+      "median_ms": 266.5,
+      "p95_ms": 587.5,
       "met": false,
       "drag": {
        "count": 57,
-       "median_ms": 24.8,
-       "p95_ms": 871.1,
+       "median_ms": 25.6,
+       "p95_ms": 833.4,
        "met": false
       },
       "zoom": {
        "count": 37,
-       "median_ms": 263.8,
-       "p95_ms": 297.2,
+       "median_ms": 281.4,
+       "p95_ms": 330.1,
        "met": false
       },
       "drag_ms": [
-       803.6,
-       23.3,
-       26.4,
-       24.2,
-       23,
-       950.3,
-       23.6,
-       29.9,
-       21.5,
-       24.8,
-       987.7,
-       24.4,
-       29.7,
-       25.1,
-       871.1,
-       28.4,
-       22,
-       24.6,
-       27.4,
-       23.5,
-       23.1,
-       32.5,
-       27.1,
-       22.1,
-       32.4,
-       22.2,
-       26.2,
-       20.7,
-       24.7,
-       486.8,
-       20.1,
-       21.7,
-       31.7,
-       21.7,
-       23.2,
-       30.3,
-       20.1,
-       26.4,
-       32.6,
-       20.5,
-       19.3,
-       501.7,
-       22.4,
-       26.9,
-       500.2,
+       849.3,
+       984.2,
+       914.3,
+       903.1,
+       30.7,
+       22.7,
+       896.7,
+       28.1,
+       23.4,
+       21.8,
+       833.4,
+       19.8,
+       719.1,
+       587.5,
+       25.2,
        26.5,
-       17.9,
-       23.5,
+       24.6,
+       20,
+       22.5,
+       31.6,
+       26.6,
+       26.2,
+       523.6,
+       31.8,
+       501.6,
+       24.1,
+       25.6,
+       33.2,
+       23.7,
+       24.1,
+       23.7,
+       553.4,
+       28.8,
+       14.1,
+       493.7,
+       19,
+       528.8,
+       24.2,
+       25.3,
+       24.4,
        27.2,
-       481,
-       28.4,
-       20.6,
+       28.9,
+       19.5,
+       26.5,
+       23.7,
+       26.3,
        23.3,
-       18.2,
-       31.5,
-       29.5,
-       29,
-       23.1,
-       480.7,
-       22.5
+       20.6,
+       552.8,
+       24.6,
+       28.9,
+       21.1,
+       498.9,
+       24.7,
+       33.1,
+       20.4,
+       23.9,
+       28.4,
+       21.2,
+       21.6
       ],
       "zoom_ms": [
-       279.3,
-       263.6,
+       266.7,
+       277.6,
+       280.8,
+       280.8,
+       281,
+       280.6,
+       280.8,
+       281,
+       280.7,
+       266.4,
+       276.9,
+       280.6,
+       297.1,
+       313.7,
        299.4,
-       261.7,
-       262.3,
-       257.8,
-       251,
-       314,
-       264,
-       264.5,
-       261.6,
-       279.7,
-       263,
-       295.8,
-       258.2,
-       253.7,
-       261.1,
-       259.9,
-       250.7,
-       264.1,
-       263.9,
-       263.6,
-       263.8,
-       263.5,
-       263.9,
-       263.9,
-       264,
-       264.3,
-       264,
-       263.9,
-       255.9,
-       254.2,
-       263.9,
-       263.8,
-       262.2,
+       297.9,
+       279.4,
+       273.9,
+       281.4,
        297.2,
-       281.1,
-       256,
-       288.1,
-       256
+       345.9,
+       313.9,
+       312,
+       281,
+       295.5,
+       330.1,
+       298.2,
+       311,
+       296.8,
+       280.5,
+       295.5,
+       280.3,
+       280.4,
+       314.1,
+       279,
+       297.2,
+       297.4,
+       268.8,
+       308.6,
+       266.5
       ]
      }
     },
@@ -863,11 +863,11 @@
      "c1": {
       "route": "canvas",
       "pages_ms": [
-       341.1,
-       348.8,
-       356.1,
-       342.8,
-       381.3
+       385.3,
+       374.2,
+       383.4,
+       391.5,
+       369.3
       ],
       "met": true
      },
@@ -877,124 +877,124 @@
       "line_ms": 100,
       "unchanged": 0,
       "count": 94,
-      "median_ms": 30.7,
-      "p95_ms": 47.6,
+      "median_ms": 30.3,
+      "p95_ms": 47.3,
       "met": true,
       "drag": {
        "count": 57,
-       "median_ms": 30.4,
-       "p95_ms": 30.9,
+       "median_ms": 29.8,
+       "p95_ms": 30.5,
        "met": true
       },
       "zoom": {
        "count": 37,
-       "median_ms": 47.3,
-       "p95_ms": 47.8,
+       "median_ms": 46.9,
+       "p95_ms": 47.6,
        "met": true
       },
       "drag_ms": [
-       23.2,
-       30.4,
-       30.1,
-       30.2,
-       30.9,
-       30.4,
-       30.9,
-       30.8,
-       30,
-       30.3,
-       30.6,
+       21.1,
        30.5,
-       30.2,
+       29.7,
+       30.5,
+       30,
        30.4,
-       30.6,
-       30.3,
        29.9,
-       30.6,
-       30,
-       30.4,
-       30.1,
-       31,
-       28.5,
-       30.6,
-       30.8,
-       30.3,
-       30.5,
-       30.1,
-       29.3,
-       30.1,
-       30.1,
-       29.8,
-       30.6,
-       30.6,
        29.2,
-       30.5,
-       28.2,
+       30.3,
+       30.3,
+       30.2,
+       30.3,
        29.8,
-       30.4,
-       29.8,
-       29.7,
-       29.7,
-       29.3,
-       30.7,
-       30.1,
-       30.1,
-       31,
-       30.6,
-       29.9,
-       30.7,
+       30.2,
        30,
-       30.5,
-       30.7,
-       30.6,
-       30.7,
-       30.4,
-       30.4,
-       30.7,
+       29.8,
        29.5,
-       30.5
+       29.1,
+       28.9,
+       29.8,
+       29.1,
+       27.1,
+       29.4,
+       30,
+       29.6,
+       29.6,
+       30.3,
+       29.9,
+       29.9,
+       30.4,
+       30.5,
+       30.5,
+       30.1,
+       30,
+       30.4,
+       30.7,
+       29.6,
+       29.3,
+       28.5,
+       29.4,
+       30.3,
+       30,
+       29.7,
+       29.6,
+       30.4,
+       30.1,
+       30.1,
+       29.8,
+       28.7,
+       28.6,
+       29.7,
+       30.1,
+       29,
+       28.5,
+       29,
+       29,
+       29.4,
+       30.2,
+       28.9,
+       29
       ],
       "zoom_ms": [
-       42.9,
-       47.2,
-       47.6,
-       47.1,
-       47.5,
-       48.1,
-       47.3,
-       46.8,
-       47.3,
-       47.6,
-       47.5,
-       47.1,
+       41.3,
        47.4,
-       46.8,
-       47.6,
-       47.1,
-       46.8,
-       47,
-       47.5,
-       47.5,
-       47,
-       47.4,
-       46.9,
-       47.2,
-       47.6,
-       47.8,
        46.7,
-       46.8,
-       43.9,
+       47.1,
+       46.7,
+       46.5,
        46.9,
        47,
+       46.3,
+       47.2,
+       46.6,
        46.5,
-       47.4,
-       47.4,
-       47.7,
-       46.8,
+       47.2,
        47.5,
-       47.4,
-       47.4,
-       47.2
+       46,
+       47.1,
+       46.5,
+       46.9,
+       47.1,
+       46.9,
+       46.9,
+       46.7,
+       46.9,
+       47.3,
+       47.1,
+       46.6,
+       46.3,
+       46.3,
+       46.9,
+       47.3,
+       47,
+       47.6,
+       46.8,
+       47.6,
+       47,
+       46.9,
+       46.7,
+       47.2,
+       45.2,
+       46.6
       ]
      }
     },
@@ -1003,11 +1003,11 @@
      "c1": {
       "route": "vtk",
       "pages_ms": [
-       530.6,
-       533.4,
-       512.8,
-       554.1,
-       514.2
+       552.5,
+       714.4,
+       603.5,
+       660.3,
+       639.9
       ],
       "met": true
      },
@@ -1017,124 +1017,124 @@
       "line_ms": 100,
       "unchanged": 0,
       "count": 94,
-      "median_ms": 63.6,
-      "p95_ms": 79.8,
+      "median_ms": 63.9,
+      "p95_ms": 81.1,
       "met": true,
       "drag": {
        "count": 57,
-       "median_ms": 63.6,
-       "p95_ms": 79.8,
+       "median_ms": 63.9,
+       "p95_ms": 96.7,
        "met": true
       },
       "zoom": {
        "count": 37,
-       "median_ms": 63.6,
-       "p95_ms": 74.4,
+       "median_ms": 65.3,
+       "p95_ms": 80.9,
        "met": true
       },
       "drag_ms": [
-       76.9,
-       80.3,
+       79.7,
+       80.4,
+       80.2,
+       146.3,
+       79.9,
+       80.6,
+       78.6,
+       81.1,
+       79.2,
        80,
-       130.5,
-       63.4,
-       64.6,
-       63.3,
-       79.8,
-       79.8,
-       79.8,
-       64.6,
-       62.3,
-       65.1,
-       62.5,
-       64,
-       64.7,
-       63.2,
-       64.4,
-       63.8,
-       63.1,
-       63.7,
-       63,
-       63.6,
-       63.9,
+       80,
+       80,
+       79.9,
        80.5,
-       64,
-       63.8,
-       63.7,
-       63.3,
-       63.6,
-       64.3,
-       63.9,
+       79.5,
+       80.4,
+       79.3,
        64.1,
-       64.2,
-       63.9,
-       63.7,
-       63.4,
-       63.9,
-       64,
-       64.3,
-       61.8,
+       79.9,
+       96.7,
+       97.1,
+       81,
        63.6,
-       48.2,
-       46,
-       47,
-       47.1,
-       47.4,
+       80.3,
+       62.8,
+       63.9,
+       63.5,
+       63.7,
+       80.8,
+       79.6,
+       81.1,
+       79,
+       62,
+       80.4,
+       62.4,
+       63.6,
+       62.8,
+       79.6,
+       77.6,
+       62.4,
+       77.3,
+       62.9,
+       62.8,
+       63.8,
+       62.6,
+       63.2,
+       46.1,
+       45.6,
+       46.2,
+       45.1,
+       46.6,
+       47.7,
+       46.3,
+       46.1,
        47.3,
+       47.2,
        47.1,
-       47.3,
-       47.3,
-       46.9,
-       47.1,
-       47,
        47.5,
-       46.9,
-       46.7,
-       47.3,
        47.4,
-       46.6
+       46.5
       ],
       "zoom_ms": [
-       64.3,
-       64.2,
-       61.3,
-       67.1,
-       60.9,
-       69,
-       60,
-       74.4,
-       51.8,
-       66.9,
-       61.2,
-       67.3,
+       75.3,
+       70.4,
+       61.1,
+       66.5,
+       59.9,
+       67.6,
        61.8,
        67.4,
-       61,
-       67.6,
-       62.6,
-       65.3,
-       61.7,
-       67,
-       61.3,
-       67.8,
-       59.9,
-       76.1,
-       56.8,
-       63.6,
-       60.4,
-       67.1,
-       60.6,
-       67.7,
-       59.7,
-       68.3,
-       59.4,
-       69.8,
        60.2,
+       68.4,
+       60.3,
+       69.9,
+       58.8,
+       65.3,
+       60.4,
+       67.4,
+       61.7,
+       71.2,
+       56.4,
+       82.6,
+       62.3,
+       65.5,
+       61.3,
+       66.8,
+       61.9,
        67.8,
-       61.5,
-       68.8,
-       58.3,
-       66.5
+       62,
+       66.2,
+       61.7,
+       70.9,
+       59.2,
+       68.1,
+       59.9,
+       66.1,
+       61.3,
+       80.9,
+       74.7,
+       57.8,
+       58,
+       67.8
       ]
      }
     }
@@ -1145,7 +1145,7 @@
   "frames": {
    "script": "frames.cjs",
    "url": "http://127.0.0.1:8822/",
-   "when": "2026-12-06T09:27:41.514Z",
+   "when": "2026-12-06T10:50:43.261Z",
    "lines_ms": {
     "c1_ms": 5000,
     "c2_ms": 100,
@@ -1168,33 +1168,33 @@
     "lost": 0,
     "cut_after": 0.4,
     "count": 20,
-    "median_ms": 79.5,
-    "p95_ms": 95.3,
+    "median_ms": 79.1,
+    "p95_ms": 95.6,
     "met": true,
     "times_ms": [
-     73.4,
-     60.5,
+     78.3,
+     74.3,
      81.3,
-     83.2,
-     83.6,
-     62.7,
-     64.8,
-     78.6,
-     95.3,
-     81.3,
-     78.5,
-     61,
-     79.5,
-     80.5,
-     83.6,
      95.6,
-     60.5,
-     74.5,
-     81.4,
-     81,
-     64.1,
-     64,
-     83.5
+     81.1,
+     61.8,
+     62.8,
+     87.6,
+     82.9,
+     81.3,
+     63.5,
+     66,
+     79.1,
+     83.5,
+     78.4,
+     76,
+     74,
+     79.3,
+     84.4,
+     81.1,
+     63.8,
+     63.7,
+     97.5
     ]
    },
    "p2": {
@@ -1208,39 +1208,39 @@
     ],
     "count": 27,
     "median_ms": 47.2,
-    "p95_ms": 48,
+    "p95_ms": 47.6,
     "met": true,
     "times_ms": [
-     37.7,
-     47.4,
-     47.4,
-     47.2,
-     63.5,
-     30.6,
-     32.2,
-     30.4,
-     31.4,
-     45.1,
-     47.4,
-     47.3,
-     48,
-     47.3,
-     47.2,
-     47.6,
-     47.1,
-     47.7,
-     47.5,
-     47.9,
-     47.7,
-     47.8,
+     44.4,
      46.3,
-     31.2,
-     45.8,
-     31.3,
-     31.2,
-     31.1,
-     31.1,
-     47.4
+     46.9,
+     47.4,
+     47.2,
+     46,
+     47.3,
+     46.2,
+     46.6,
+     47,
+     47.3,
+     47.1,
+     48.2,
+     45.6,
+     46.7,
+     47.2,
+     46.9,
+     47.2,
+     47.3,
+     46.4,
+     47.2,
+     46.8,
+     46.5,
+     47.6,
+     47.4,
+     47.3,
+     47.3,
+     47.2,
+     46.5,
+     46.8
     ]
    },
    "page_errors": []
@@ -1250,7 +1250,7 @@
    "phase": "full",
    "url": "http://127.0.0.1:8822/",
    "route": "canvas",
-   "when": "2026-12-06T09:27:58.903Z",
+   "when": "2026-12-06T10:51:02.404Z",
    "chromium": "158.0.8127.88",
    "gpu": {
     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -1763,262 +1763,262 @@
         "reason": "svg text"
        },
        {
-        "selector": "div#react-aria180817778-_r_95_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_95_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map left (← in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_95_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_95_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_99_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_99_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map right (→ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_99_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_99_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_9d_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_9d_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map up (↑ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_9d_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_9d_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_9h_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_9h_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map down (↓ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_9h_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_9h_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_9l_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_9l_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the map in (+ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_9l_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_9l_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:zoom-in",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_9p_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_9p_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the map out (− in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_9p_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_9p_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:zoom-out",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_9t_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_9t_ > span.palette-label:nth-of-type(1)",
         "text": "Place a probe (P, then Enter, in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_9t_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_9t_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:probe",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_a1_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_a1_ > span.palette-label:nth-of-type(1)",
         "text": "Draw the map by the next route",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_a1_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_a1_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:route",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_a9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_a9_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule left (← in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_a9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_a9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_ad_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_ad_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule right (→ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_ad_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_ad_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_ah_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_ah_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule up (↑ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_ah_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_ah_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_al_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_al_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule down (↓ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_al_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_al_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_ap_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_ap_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule left (Shift+← in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_ap_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_ap_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_at_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_at_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule right (Shift+→ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_at_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_at_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_b1_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_b1_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule up (Shift+↑ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_b1_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_b1_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_b5_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_b5_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule down (Shift+↓ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_b5_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_b5_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_b9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_b9_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the molecule in (+ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_b9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_b9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:zoom-in",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_bd_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_bd_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the molecule out (− in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_bd_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_bd_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:zoom-out",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_bl_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_bl_ > span.palette-label:nth-of-type(1)",
         "text": "Select the next vertex (] in the outline)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_bl_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_bl_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:select-next",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_bp_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_bp_ > span.palette-label:nth-of-type(1)",
         "text": "Select the previous vertex ([ in the outline)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_bp_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_bp_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:select-previous",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_bt_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_bt_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex left by 0.05 nm (← in the outline; with Shif",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_bt_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_bt_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_c1_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_c1_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex right by 0.05 nm (→ in the outline; with Shi",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_c1_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_c1_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_c5_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_c5_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex up by 0.05 nm (↑ in the outline; with Shift,",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_c5_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_c5_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_c9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_c9_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex down by 0.05 nm (↓ in the outline; with Shif",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_c9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_c9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_ch_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_ch_ > span.palette-label:nth-of-type(1)",
         "text": "Open 3D volume",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_ch_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_ch_ > span.palette-id.muted:nth-of-type(2)",
         "text": "volume:open",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_e9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria1705977175-_r_e9_ > span.palette-label:nth-of-type(1)",
         "text": "Stop playing",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria180817778-_r_e9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria1705977175-_r_e9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "volume:stop",
         "reason": "opacity"
        }
@@ -2442,262 +2442,262 @@
         "reason": "svg text"
        },
        {
-        "selector": "div#react-aria3716422600-_r_95_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_95_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map left (← in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_95_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_95_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_99_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_99_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map right (→ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_99_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_99_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_9d_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_9d_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map up (↑ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_9d_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_9d_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_9h_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_9h_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map down (↓ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_9h_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_9h_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_9l_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_9l_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the map in (+ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_9l_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_9l_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:zoom-in",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_9p_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_9p_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the map out (− in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_9p_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_9p_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:zoom-out",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_9t_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_9t_ > span.palette-label:nth-of-type(1)",
         "text": "Place a probe (P, then Enter, in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_9t_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_9t_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:probe",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_a1_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_a1_ > span.palette-label:nth-of-type(1)",
         "text": "Draw the map by the next route",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_a1_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_a1_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:route",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_a9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_a9_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule left (← in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_a9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_a9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_ad_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_ad_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule right (→ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_ad_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_ad_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_ah_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_ah_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule up (↑ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_ah_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_ah_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_al_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_al_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule down (↓ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_al_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_al_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_ap_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_ap_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule left (Shift+← in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_ap_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_ap_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_at_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_at_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule right (Shift+→ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_at_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_at_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_b1_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_b1_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule up (Shift+↑ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_b1_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_b1_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_b5_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_b5_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule down (Shift+↓ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_b5_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_b5_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_b9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_b9_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the molecule in (+ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_b9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_b9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:zoom-in",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_bd_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_bd_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the molecule out (− in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_bd_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_bd_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:zoom-out",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_bl_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_bl_ > span.palette-label:nth-of-type(1)",
         "text": "Select the next vertex (] in the outline)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_bl_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_bl_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:select-next",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_bp_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_bp_ > span.palette-label:nth-of-type(1)",
         "text": "Select the previous vertex ([ in the outline)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_bp_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_bp_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:select-previous",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_bt_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_bt_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex left by 0.05 nm (← in the outline; with Shif",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_bt_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_bt_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_c1_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_c1_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex right by 0.05 nm (→ in the outline; with Shi",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_c1_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_c1_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_c5_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_c5_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex up by 0.05 nm (↑ in the outline; with Shift,",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_c5_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_c5_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_c9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_c9_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex down by 0.05 nm (↓ in the outline; with Shif",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_c9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_c9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_ch_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_ch_ > span.palette-label:nth-of-type(1)",
         "text": "Open 3D volume",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_ch_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_ch_ > span.palette-id.muted:nth-of-type(2)",
         "text": "volume:open",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_e9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria7245812159-_r_e9_ > span.palette-label:nth-of-type(1)",
         "text": "Stop playing",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria3716422600-_r_e9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria7245812159-_r_e9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "volume:stop",
         "reason": "opacity"
        }
@@ -3121,262 +3121,262 @@
         "reason": "svg text"
        },
        {
-        "selector": "div#react-aria5093460487-_r_95_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_95_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map left (← in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_95_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_95_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_99_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_99_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map right (→ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_99_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_99_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_9d_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_9d_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map up (↑ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_9d_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_9d_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_9h_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_9h_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map down (↓ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_9h_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_9h_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_9l_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_9l_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the map in (+ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_9l_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_9l_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:zoom-in",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_9p_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_9p_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the map out (− in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_9p_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_9p_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:zoom-out",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_9t_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_9t_ > span.palette-label:nth-of-type(1)",
         "text": "Place a probe (P, then Enter, in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_9t_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_9t_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:probe",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_a1_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_a1_ > span.palette-label:nth-of-type(1)",
         "text": "Draw the map by the next route",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_a1_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_a1_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:route",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_a9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_a9_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule left (← in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_a9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_a9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_ad_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_ad_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule right (→ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_ad_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_ad_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_ah_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_ah_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule up (↑ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_ah_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_ah_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_al_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_al_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule down (↓ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_al_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_al_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_ap_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_ap_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule left (Shift+← in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_ap_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_ap_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_at_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_at_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule right (Shift+→ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_at_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_at_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_b1_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_b1_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule up (Shift+↑ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_b1_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_b1_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_b5_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_b5_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule down (Shift+↓ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_b5_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_b5_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_b9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_b9_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the molecule in (+ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_b9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_b9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:zoom-in",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_bd_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_bd_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the molecule out (− in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_bd_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_bd_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:zoom-out",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_bl_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_bl_ > span.palette-label:nth-of-type(1)",
         "text": "Select the next vertex (] in the outline)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_bl_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_bl_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:select-next",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_bp_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_bp_ > span.palette-label:nth-of-type(1)",
         "text": "Select the previous vertex ([ in the outline)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_bp_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_bp_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:select-previous",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_bt_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_bt_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex left by 0.05 nm (← in the outline; with Shif",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_bt_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_bt_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_c1_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_c1_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex right by 0.05 nm (→ in the outline; with Shi",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_c1_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_c1_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_c5_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_c5_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex up by 0.05 nm (↑ in the outline; with Shift,",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_c5_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_c5_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_c9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_c9_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex down by 0.05 nm (↓ in the outline; with Shif",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_c9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_c9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_ch_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_ch_ > span.palette-label:nth-of-type(1)",
         "text": "Open 3D volume",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_ch_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_ch_ > span.palette-id.muted:nth-of-type(2)",
         "text": "volume:open",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_e9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria8559502377-_r_e9_ > span.palette-label:nth-of-type(1)",
         "text": "Stop playing",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria5093460487-_r_e9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria8559502377-_r_e9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "volume:stop",
         "reason": "opacity"
        }
@@ -3800,262 +3800,262 @@
         "reason": "svg text"
        },
        {
-        "selector": "div#react-aria4890187478-_r_95_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_95_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map left (← in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_95_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_95_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_99_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_99_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map right (→ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_99_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_99_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_9d_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_9d_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map up (↑ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_9d_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_9d_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_9h_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_9h_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the map down (↓ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_9h_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_9h_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:pan-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_9l_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_9l_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the map in (+ in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_9l_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_9l_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:zoom-in",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_9p_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_9p_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the map out (− in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_9p_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_9p_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:zoom-out",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_9t_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_9t_ > span.palette-label:nth-of-type(1)",
         "text": "Place a probe (P, then Enter, in the map)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_9t_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_9t_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:probe",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_a1_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_a1_ > span.palette-label:nth-of-type(1)",
         "text": "Draw the map by the next route",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_a1_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_a1_ > span.palette-id.muted:nth-of-type(2)",
         "text": "fields:route",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_a9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_a9_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule left (← in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_a9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_a9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_ad_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_ad_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule right (→ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_ad_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_ad_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_ah_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_ah_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule up (↑ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_ah_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_ah_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_al_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_al_ > span.palette-label:nth-of-type(1)",
         "text": "Turn the molecule down (↓ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_al_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_al_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:turn-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_ap_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_ap_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule left (Shift+← in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_ap_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_ap_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_at_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_at_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule right (Shift+→ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_at_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_at_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_b1_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_b1_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule up (Shift+↑ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_b1_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_b1_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_b5_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_b5_ > span.palette-label:nth-of-type(1)",
         "text": "Pan the molecule down (Shift+↓ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_b5_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_b5_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:pan-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_b9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_b9_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the molecule in (+ in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_b9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_b9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:zoom-in",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_bd_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_bd_ > span.palette-label:nth-of-type(1)",
         "text": "Zoom the molecule out (− in the view)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_bd_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_bd_ > span.palette-id.muted:nth-of-type(2)",
         "text": "molecule:zoom-out",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_bl_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_bl_ > span.palette-label:nth-of-type(1)",
         "text": "Select the next vertex (] in the outline)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_bl_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_bl_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:select-next",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_bp_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_bp_ > span.palette-label:nth-of-type(1)",
         "text": "Select the previous vertex ([ in the outline)",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_bp_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_bp_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:select-previous",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_bt_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_bt_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex left by 0.05 nm (← in the outline; with Shif",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_bt_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_bt_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-left",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_c1_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_c1_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex right by 0.05 nm (→ in the outline; with Shi",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_c1_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_c1_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-right",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_c5_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_c5_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex up by 0.05 nm (↑ in the outline; with Shift,",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_c5_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_c5_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-up",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_c9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_c9_ > span.palette-label:nth-of-type(1)",
         "text": "Move the vertex down by 0.05 nm (↓ in the outline; with Shif",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_c9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_c9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "outline:move-down",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_ch_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_ch_ > span.palette-label:nth-of-type(1)",
         "text": "Open 3D volume",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_ch_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_ch_ > span.palette-id.muted:nth-of-type(2)",
         "text": "volume:open",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_e9_ > span.palette-label:nth-of-type(1)",
+        "selector": "div#react-aria2370854775-_r_e9_ > span.palette-label:nth-of-type(1)",
         "text": "Stop playing",
         "reason": "opacity"
        },
        {
-        "selector": "div#react-aria4890187478-_r_e9_ > span.palette-id.muted:nth-of-type(2)",
+        "selector": "div#react-aria2370854775-_r_e9_ > span.palette-id.muted:nth-of-type(2)",
         "text": "volume:stop",
         "reason": "opacity"
        }
@@ -4880,7 +4880,7 @@
     "sameCanvas": true,
     "contextLost": false,
     "drawsHidden": 24,
-    "drawsShown": 31,
+    "drawsShown": 30,
     "met": true
    },
    "p3": {
@@ -4889,8 +4889,8 @@
     "mounts": 1,
     "sameCanvas": true,
     "contextLost": false,
-    "framesWhilePlaying": 205,
-    "framesPerSecond": 50.8,
+    "framesWhilePlaying": 182,
+    "framesPerSecond": 45.1,
     "webglContexts": {
      "made": 2,
      "live": 2
@@ -4960,7 +4960,7 @@
    "phase": "failcheck",
    "url": "http://127.0.0.1:8822/",
    "route": "canvas",
-   "when": "2026-12-06T09:29:45.971Z",
+   "when": "2026-12-06T10:52:55.539Z",
    "chromium": "158.0.8127.88",
    "gpu": {
     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
