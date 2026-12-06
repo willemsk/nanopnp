@@ -290,7 +290,7 @@ the door, with a folder of hand-written JavaScript beside it.
 - [x] 6. The example: `examples/plugin/` as *The tree* lists it, its build and wheel in `just web`, its lock
   in `ci.yml`'s cache, its line in `mkdocs.yml` (D8); done when `tests/tier1/test_gui_plugins.py` passes
   whole. **Executor:** main
-- [ ] 7. Compaction checkpoint. **Executor:** main
+- [x] 7. Compaction checkpoint. **Executor:** main
 - [ ] 8. The guide and the scripts: `docs/guide/plugins.md` with its nav line, D9's duty and D8's sentence,
   and `window.__nanopnp` in `.claude/scripts/gui/` (D6, D8, D9); done when `uv run just docs` passes and the
   code and review say so. **Executor:** main
