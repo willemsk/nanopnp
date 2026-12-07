@@ -16,10 +16,11 @@ command palette, lists and dialogs, on a private page you can try, and you rule 
 points and the older notes on the frame. The round starts from the trial's screens, not from today's
 workbench. Then the frame is built as you ruled: title bar, suites' bar, project tree, properties, a view area
 of splits and tabs, a bottom panel with the queue, the log and the problems, settings, palette and one form for
-every value. Today's complete workbench stays one flag away. The install pages give the release's package
+every value, and a server you can leave running in the background. Today's complete workbench stays one
+flag away. The install pages give the release's package
 first and the install from the source beneath it.
 
-**Cost.** One carried session, 4 to 8 agent hours and about 10 times you act: this plan, the round's page and
+**Cost.** One carried session, 7 to 13 agent hours and about 10 times you act: this plan, the round's page and
 at most two sets of questions, the built frame's pictures, and the merges.
 
 **What could go wrong.** The default workbench has no suite until the next steps move them; the flag opens
@@ -36,7 +37,7 @@ WP8.10). **Depends on** nothing unmerged; the install pages' release route needs
 (REV-p752-1), a chore's. **Pointers:** ADR-004 and its NOTEs; IF-09, FR-31, FR-34; QR-13,
 QR-16; CON-07, CON-09; §5.3.5; the design document's WB-01 to WB-13, WB-28, WB-32 to WB-37; RUL-P8.3-1 to
 RUL-P8.3-3; REV-235 to REV-237, REV-273, REV-275; criteria 3 to 5 (K1 to K6, K11). **Rulings:**
-[RUL-8.04-1 to RUL-8.04-3](../../../specification/history/wp8.04-the-frame.md). **Amended with the draft:**
+[RUL-8.04-1 to RUL-8.04-4](../../../specification/history/wp8.04-the-frame.md). **Amended with the draft:**
 §8.4.4's `/np-gui` rule; WB-38 and WB-64. **Amended with the plan:** VER-102, new, and Appendix A; VER-78's and
 VER-101's command; §5.3.5's NOTEs; §7.6's NOTE on the front end's build; ADR-004's *Plugins*; the phase's open
 decision 5.
@@ -56,7 +57,8 @@ decision 5.
 | D9. The install pages | One `uv tool install` command naming the wheel of the frame's own release, the tag `next_tag.sh` gives, then beneath it the install from the source with Node, which works while no release publishes. The merge does not wait on REV-p752-1 | RUL-P8.3-3; ruled by the author, RUL-8.04-3 |
 | D10. Verification | VER-102, new, a kept browser test of the frame on the default command. `kit.cjs` measures K1 to K3 and K11 over a states file, `np-reviewer` walks K4, and the results stand in `docs/design/audit/` | Criteria 3 to 5; §8.2.13 N1; decided by the plan |
 | D11. The review items | Closed as built: REV-235, REV-237 and REV-273's points 2 to 6 by the round's rulings; REV-236; REV-275's point 3 and its point 5's queue and toast. REV-275's point 1 gets the form; its *More values* stays WP8.10's | RUL-P8.3-4; decided by the plan |
-| D12. Lanes | Serial, about 640 minutes. The best split, after the round, saves 95 minutes, 15%, under a quarter; one before the round saves 55 | RUL-p722-1; RUL-p722-2; decided by the plan |
+| D12. Lanes | Serial, about 640 minutes. The best split, after the round, saves 95 minutes, 15%, under a quarter; one before the round saves 55. D13 adds 180 to 300 minutes, serial, after the default | RUL-p722-1; RUL-p722-2; decided by the plan |
+| D13. The background server | `nanopnp gui --detach` starts the server in a session of its own, a detached process on Windows, its output to a log beside its file, and returns once it reads the ready line. The file, `gui-server.json` in the configuration folder (`core/paths.py:config_root`), readable by the user alone, holds the address, the token and the process id, and goes at the stop. `nanopnp gui` opens a live server's address and drops a stale file; `nanopnp gui --stop` ends it as an interrupt does. What *Quit* does in a detached server's page is item 10's to settle, within RUL-8.04-4's words. Tier 1 starts, finds and stops one on each of CI's systems, and finds no child process left | RUL-8.04-4; ADR-004's NOTE on the background server; decided by the plan |
 
 ### Grounding
 
@@ -229,7 +231,7 @@ tool list and two stand-in views, each a picture of `docs/design/trial/map-rende
 `render_workbench.py` starts the default server in each state, writes `shoot.cjs`'s manifest and runs it;
 `/np-gui render workbench` names it.
 
-**The install pages** (item 12). `README.md`'s *Installation*, `docs/getting-started.md`'s *Install* and
+**The install pages** (item 13). `README.md`'s *Installation*, `docs/getting-started.md`'s *Install* and
 `docs/guide/workbench.md`'s *Install* open with the release's route:
 
 ```console
@@ -263,13 +265,15 @@ and that `nanopnp gui --classic` opens today's six suites.
   from `test_gui_frame.py`, `test_gui_plugins.py` and `test_gui_workbench.py` (D8); done
   when `tests/tier1/test_gui_screens.py`, `test_gui_workbench.py` and `test_gui_plugins.py` pass.
   **Executor:** main
-- [ ] 10. Compaction checkpoint. **Executor:** main
-- [ ] 11. The measures: `kit.cjs` over `frame.states.json`, each fault fixed, K4's walk (D10); done when
+- [ ] 10. The background server: `nanopnp gui --detach`, the server `nanopnp gui` finds, `--stop`, and *Quit* in
+  its page (D13); done when `tests/tier1/test_gui_detach.py` passes. **Executor:** main
+- [ ] 11. Compaction checkpoint. **Executor:** main
+- [ ] 12. The measures: `kit.cjs` over `frame.states.json`, each fault fixed, K4's walk (D10); done when
   `docs/design/audit/wp8.04.json` holds K1 to K3 and K11. **Executor:** main, the walk `np-reviewer`
-- [ ] 12. The pages (*The install pages*): `README.md`, `docs/getting-started.md`, `docs/guide/workbench.md`,
+- [ ] 13. The pages (*The install pages*): `README.md`, `docs/getting-started.md`, `docs/guide/workbench.md`,
   `docs/guide/index.md`, `docs/guide/plugins.md` and `examples/plugin/` (D7, D9); done when
   `uv run just docs` passes. **Executor:** main
-- [ ] 13. The records: the changelog with each break, a knowledge note, the review items, the final render's
+- [ ] 14. The records: the changelog with each break, a knowledge note, the review items, the final render's
   digest; done when the land's push gate passes. **Executor:** main
 
 ### Verification
@@ -278,6 +282,7 @@ and that `nanopnp gui --classic` opens today's six suites.
 |---|---|---|---|---|---|
 | `tests/tier1/test_gui_frame.py` | 1 | VER-102, new | As VER-102 states, (a) to (g), each a separate assertion: the four states load the frame; K5 and K6 in `charged-tube`, the boxes within 0 px; the refusal listed; the theme and a rebound chord held; the server's contract. Each state served by `test_gui_screens.py:_start("--state", <state>, entry=CLI, config=<tmp>)`, the browser by `_launch`, the skip by `test_gui_workbench.py:require_front_end` | Exact; K6's 0 px from the trial's report | `uv run pytest tests/tier1/test_gui_frame.py` |
 | `tests/tier1/test_project.py` | 1 | None: FR-32's file | A `v0.6` project file reads, and is written as `v0.9` with its `workspace`: a project imported into `tmp_path`, its file's `schema` set back to `v0.6`, read by `io/project.py:read_project` and written by `write_project` | Exact | `uv run pytest tests/tier1/test_project.py` |
+| `tests/tier1/test_gui_detach.py`, new | 1 | None: ADR-004's NOTE on the background server, a core mechanism | `nanopnp gui --detach --no-browser` with `NANOPNP_CONFIG` in `tmp_path` returns, its server answers at the address its file names; a second `nanopnp gui --no-browser` opens that address and starts no server; `nanopnp gui --stop` ends it, removes the file and leaves no child process; a file whose process is gone is dropped | Exact | `uv run pytest tests/tier1/test_gui_detach.py` |
 
 ### Out of scope
 
@@ -286,6 +291,7 @@ and that `nanopnp gui --classic` opens today's six suites.
 - REV-273's point 1, every run in Data, and a bottom panel's tab of a plugin's own (WB-59): WP8.12.
 - A setting a plugin declares: the first plugin that needs one. Today's shell and its `layout`: WP8.13.
 - The release runs that fail (REV-p752-1): a chore, on the author's word.
+- A server on another machine, or several people on one: not built (RUL-8.04-4).
 
 ### Open questions
 
