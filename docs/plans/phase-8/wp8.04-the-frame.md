@@ -268,6 +268,13 @@ asserts each in `GLOSSARY`.
 > dialog says that closing the tab leaves the server and its runs going. `test_gui_detach.py` serves today's
 > workbench, as the nightly legs on macOS and Windows build no front end; the lifetime is the same for either.
 
+> **Outcome — the measures (item 12; D10).** `frame.states.json` holds the frame's 23 states, their five servers,
+> the dock's state and K3's 19 actions by keys alone; `render_workbench.py` takes its boards from it, and with `--kit`
+> starts the servers and runs `kit.cjs --phase frame`. K1, K2, K3 and K11 hold ([the record](../../design/audit/wp8.04.json)),
+> after six faults fixed: the palette is an `Autocomplete` whose Enter runs the first match, the palette and the
+> settings open with their own search, the Open project and Export dialogs focus a control, the changed values'
+> name starts with its text, the palette scrolls whole, and a glossary marker is a 24 px target.
+
 **The install pages** (item 13). `README.md`'s *Installation*, `docs/getting-started.md`'s *Install* and
 `docs/guide/workbench.md`'s *Install* open with the release's route:
 

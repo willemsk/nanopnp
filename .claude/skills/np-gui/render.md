@@ -75,7 +75,7 @@ most two seconds more. The longest chain, `extra`, takes about a minute alone.
 **`workbench`**, the rebuilt workbench's frame: `uv run python .claude/scripts/gui/render_workbench.py [--only
 <group> ...] [--try <dir>] <r>`. It installs `boards/`, a plugin of plain JavaScript listing Analysis's two
 tools and opening two stand-in views, each a picture of the trial's map renders with a form, as a fixture
-distribution; starts the rebuilt server in `charged-tube`, `empty` and `refused`; and shoots each shot light
+distribution; starts the rebuilt server in each state `frame.states.json` names, whose states are the boards; and shoots each shot light
 and dark at `[1440, 900]`, once the body's `data-ready` is `true`. Two groups: `layouts`, the frame in its
 layout, `a` (WB-65), with the boards' views split (`workbench-layout-a-<scheme>`), and
 `boards`, the settings, the palette, the changed values, the bottom panel's tabs, each dialog, the help page, the
@@ -83,6 +83,12 @@ start with no project and a suite not yet moved (`workbench-<board>-<scheme>`). 
 command through `window.__nanopnp`, and `{press}` presses a key. With `--try <dir>` it also writes the page to try:
 the built page with every read of a walk frozen beside it, named within the host's limits, and `boards/try.js`,
 which answers the reads from them and each write with nothing (REV-8.01-1). It takes about a minute.
+
+`render_workbench.py --kit <r> [--json] [--only k1,k2,k3,k11] [--state-ids <ids>] [--shots <r>/shots]` measures the
+frame against criterion 4 (WP8.04's D10): `kit.cjs --phase frame` runs K1 and K2 in each state of
+`frame.states.json`, K3 its `keys` by keys alone and K11 its `dock`, and writes `<r>/states.json` with the addresses.
+A package that changes the frame runs it and keeps the result in `docs/design/audit/wp<n>.json`; it takes about four
+minutes, so a helper of `/np-carry` runs one mark or a few states at a time.
 
 `shoot.cjs` finds Playwright through `NODE_PATH`; `node .claude/scripts/gui/shoot.cjs --self-check
 <s>/selfcheck` checks the browser renders a WebGL page.

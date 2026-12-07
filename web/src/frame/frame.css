@@ -632,9 +632,16 @@ code {
   margin: 0;
 }
 
+/* The palette scrolls as a whole, its search held at the top: a list that scrolled alone would be a region the
+   keyboard cannot reach, as the list's focus is virtual and stays in the search. */
+.np-PaletteSearch {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+}
+
 .np-PaletteList {
-  max-height: 52vh;
-  overflow: auto;
   outline: none;
 }
 
@@ -1342,12 +1349,14 @@ code {
 }
 
 /* A glossary marker (WB-72): the word as the sentence reads it, a dotted underline, the help's glossary on a press. */
+/* The padding makes the marker a target of 24 px in height (WCAG 2.2 2.5.8), the margin keeps the line's height. */
 .np-Term {
   font: inherit;
   color: inherit;
   background: none;
   border: 0;
-  padding: 0;
+  padding: 4px 0;
+  margin: -4px 0;
   cursor: help;
   text-decoration: underline dotted;
   text-underline-offset: 3px;

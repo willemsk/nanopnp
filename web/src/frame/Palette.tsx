@@ -1,9 +1,11 @@
 // The command palette: the commands run lately first, then every command by its area, searched as typed
 // with the typed words marked, each with its chord; one that does not apply now is listed and cannot run.
-// The ids are not shown (REV-237).
+// The ids are not shown (REV-237). The list's focus is virtual, so that the arrows move through it while the
+// search keeps the keys, and Enter runs the command marked, the first match until an arrow moves.
 
-import { Fragment, type ReactNode, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import {
+  Autocomplete,
   Collection,
   Dialog,
   Header,
@@ -47,6 +49,10 @@ export function Palette() {
   const { dialog, opening } = useFrame();
   const [text, setText] = useState(opening);
   const open = dialog === "palette";
+  // Each opening starts from its own text: a search left from the last time is not kept.
+  useEffect(() => {
+    if (open) setText(opening);
+  }, [open, opening]);
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const sections = useMemo(() => {
     if (!open) return [];
@@ -76,40 +82,42 @@ export function Palette() {
     <ModalOverlay className="np-Overlay" isOpen={open} isDismissable onOpenChange={(isOpen) => !isOpen && close()}>
       <Modal className="np-Palette">
         <Dialog className="np-Dialog" aria-label="Command palette">
-          <SearchField aria-label="Search the commands" value={text} onChange={setText} autoFocus>
-            <Input className="np-Input" placeholder="Type a command" />
-          </SearchField>
-          <ListBox
-            aria-label="Commands"
-            className="np-PaletteList"
-            items={sections}
-            renderEmptyState={() => <p className="np-Empty">No command matches.</p>}
-            onAction={(key) => {
-              const id = String(key).replace(/^recent:/, "");
-              close();
-              recent.splice(0, recent.length, id, ...recent.filter((each) => each !== id).slice(0, RECENT_KEPT - 1));
-              void commands.execute(id).catch((error: unknown) => console.warn(error));
-            }}
-          >
-            {(section) => (
-              <ListBoxSection id={section.id} className="np-PaletteSection">
-                <Header className="np-PaletteHead">{section.id}</Header>
-                <Collection items={section.items}>
-                  {(each) => (
-                    <ListBoxItem
-                      id={each.key}
-                      textValue={each.label}
-                      className="np-PaletteItem"
-                      isDisabled={!commands.enabled(each.id)}
-                    >
-                      <span>{marked(each.label, words)}</span>
-                      {chordOf(each.id) && <kbd>{chordOf(each.id)}</kbd>}
-                    </ListBoxItem>
-                  )}
-                </Collection>
-              </ListBoxSection>
-            )}
-          </ListBox>
+          <Autocomplete inputValue={text} onInputChange={setText}>
+            <SearchField className="np-PaletteSearch" aria-label="Search the commands" autoFocus>
+              <Input className="np-Input" placeholder="Type a command" />
+            </SearchField>
+            <ListBox
+              aria-label="Commands"
+              className="np-PaletteList"
+              items={sections}
+              renderEmptyState={() => <p className="np-Empty">No command matches.</p>}
+              onAction={(key) => {
+                const id = String(key).replace(/^recent:/, "");
+                close();
+                recent.splice(0, recent.length, id, ...recent.filter((each) => each !== id).slice(0, RECENT_KEPT - 1));
+                void commands.execute(id).catch((error: unknown) => console.warn(error));
+              }}
+            >
+              {(section) => (
+                <ListBoxSection id={section.id} className="np-PaletteSection">
+                  <Header className="np-PaletteHead">{section.id}</Header>
+                  <Collection items={section.items}>
+                    {(each) => (
+                      <ListBoxItem
+                        id={each.key}
+                        textValue={each.label}
+                        className="np-PaletteItem"
+                        isDisabled={!commands.enabled(each.id)}
+                      >
+                        <span>{marked(each.label, words)}</span>
+                        {chordOf(each.id) && <kbd>{chordOf(each.id)}</kbd>}
+                      </ListBoxItem>
+                    )}
+                  </Collection>
+                </ListBoxSection>
+              )}
+            </ListBox>
+          </Autocomplete>
         </Dialog>
       </Modal>
     </ModalOverlay>

@@ -151,6 +151,10 @@ export function Settings() {
   const [inView, setInView] = useState<string | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const open = dialog === "settings";
+  // Each opening starts from its own text: a search left from the last time is not kept.
+  useEffect(() => {
+    if (open) setText(opening);
+  }, [open, opening]);
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const found = settings.filter(
     (each) =>
