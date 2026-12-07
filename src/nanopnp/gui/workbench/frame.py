@@ -104,14 +104,30 @@ class ChangedItem(BaseModel):
 
 
 class EntryView(BaseModel):
-    """One entry of the queue."""
+    """One entry of the queue.
+
+    Parameters
+    ----------
+    cause
+        Why a failed entry ended: ``refused`` by a check, a ``fault``, or ``dropped``.
+    time
+        When the log last said something of it, in seconds since the epoch.
+    item
+        The project item it builds or runs, ``<kind>/<name>``; empty where it names none.
+    result
+        A finished run's folder, relative to the project's; empty where it has none.
+    """
 
     number: int
     label: str
     status: str
+    cause: str | None
     suite: str
     study: str
     progress: str
+    time: float | None
+    item: str
+    result: str
 
 
 class QueueView(BaseModel):
@@ -201,6 +217,16 @@ def _style(opened: Opened) -> tuple[int, Style]:
     return figures, style
 
 
+def _result_of(entry: Entry, project: Project | None) -> str:
+    """Return a finished run's folder, relative to the project's where it lies within it."""
+    folder = entry.run.directory if entry.run is not None and entry.status == "done" else None
+    if folder is None:
+        return ""
+    if project is not None and folder.is_relative_to(project.root):
+        return folder.relative_to(project.root).as_posix()
+    return folder.as_posix()
+
+
 def _entry(opened: Opened, number: int) -> Entry:
     for entry in opened.bench.queue.entries:
         if entry.number == number:
@@ -282,9 +308,13 @@ class FrameSide:
                 number=entry.number,
                 label=entry.label,
                 status=entry.status,
+                cause=entry.cause,
                 suite=entry.suite,
                 study=entry.study,
                 progress=entry.run.progress_line() if entry.run is not None else "",
+                time=held.last_said(entry),
+                item=entry.item,
+                result=_result_of(entry, self.opened.bench.project),
             )
             for entry in held.entries
         ]

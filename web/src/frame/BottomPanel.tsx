@@ -4,7 +4,8 @@
 import { useState } from "react";
 import { Button, Tab, TabList, TabPanel, Tabs, ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import { state } from "../platform/state";
-import { type ChangedItem, type FrameSizes, type Problem, store, useFrame } from "./store";
+import { setChangedOnly } from "./ChangedOnly";
+import { type ChangedItem, type Entry, type FrameSizes, type Problem, store, useFrame } from "./store";
 import { Term } from "./Term";
 
 const TABS: [FrameSizes["bottom_tab"], string][] = [
@@ -14,13 +15,26 @@ const TABS: [FrameSizes["bottom_tab"], string][] = [
   ["changes", "Changed values"],
 ];
 
-// Each queue state's glyph, word and colour token; a build a check stops is blocked (WB-40).
+// Each queue state's glyph, word and colour token: an entry a check stops is blocked, one that breaks failed, one
+// dropped or stopped dropped (WB-40).
 const STATES: Record<string, { glyph: string; word: string; tone: string }> = {
   waiting: { glyph: "○", word: "Waiting", tone: "muted" },
   running: { glyph: "▶", word: "Running", tone: "info" },
   done: { glyph: "✓", word: "Done", tone: "ok" },
-  failed: { glyph: "✕", word: "Blocked", tone: "err" },
+  blocked: { glyph: "✕", word: "Blocked", tone: "err" },
+  failed: { glyph: "!", word: "Failed", tone: "err" },
+  dropped: { glyph: "–", word: "Dropped", tone: "muted" },
 };
+
+/** An entry's state as the frame names it: a failed one by why it ended. */
+const stateOf = (entry: Entry): string =>
+  entry.status !== "failed"
+    ? entry.status
+    : entry.cause === "refused"
+      ? "blocked"
+      : entry.cause === "dropped"
+        ? "dropped"
+        : "failed";
 
 const KIND_NAMES: Record<string, string> = {
   molecular: "molecular model",
@@ -80,6 +94,7 @@ function Queue() {
         <tr>
           <th scope="col">State</th>
           <th scope="col">Entry</th>
+          <th scope="col">Last news</th>
           <th scope="col">
             <span className="sr-only">Actions</span>
           </th>
@@ -89,12 +104,29 @@ function Queue() {
         {queue.entries.map((entry) => (
           <tr key={entry.number} data-entry={entry.number}>
             <td>
-              <StateMark status={entry.status} />
+              <StateMark status={stateOf(entry)} />
             </td>
             <td>
-              {plainEntry(entry.label)}
+              {entry.item ? (
+                <Button
+                  className="np-Link"
+                  onPress={() => openField(entry.item)}
+                  aria-label={`${plainEntry(entry.label)}: go to ${itemName(entry.item).name}`}
+                >
+                  {plainEntry(entry.label)}
+                </Button>
+              ) : (
+                plainEntry(entry.label)
+              )}
               {entry.progress && <span className="np-Muted"> — {entry.progress}</span>}
+              {entry.result && (
+                <span className="np-Muted">
+                  {" "}
+                  — its result in <code>{entry.result}</code>
+                </span>
+              )}
             </td>
+            <td className="np-Num np-Muted">{entry.time === null ? "" : <time>{time(entry.time)}</time>}</td>
             <td>
               {(entry.status === "waiting" || entry.status === "running") && (
                 <Button
@@ -285,11 +317,21 @@ function ChangeTable({ changes }: { changes: ChangedItem[] }) {
 }
 
 function Changes() {
-  const { changes } = useFrame();
+  const { changes, changedOnly } = useFrame();
   const [shape, setShape] = useState<"list" | "table">("list");
   if (changes.length === 0) return <p className="np-Empty">No value is changed from its default.</p>;
   return (
     <>
+      <ToggleButton
+        className="np-Button np-Quiet np-FilterToggle"
+        isSelected={changedOnly}
+        onChange={(on) => setChangedOnly(on)}
+      >
+        <span className="np-Mark" aria-hidden="true">
+          ◆
+        </span>{" "}
+        Only these in the tree and the form
+      </ToggleButton>
       <ToggleButtonGroup
         className="np-Segmented"
         aria-label="Show the changed values as"
@@ -312,13 +354,18 @@ function Changes() {
 
 const PANELS = { queue: Queue, log: Log, problems: Problems, changes: Changes };
 
-/** The queue's states, counted, each with its glyph and word. */
+/**
+ * The queue's states, counted, each with its glyph and word. A blocked entry is counted once, among the problems
+ * beside it, which list its refusal.
+ */
 function QueueSummary() {
   const { queue } = useFrame();
   if (queue.entries.length === 0) return <span className="np-Muted">Queue empty</span>;
   const counts = Object.keys(STATES)
-    .map((status) => [status, queue.entries.filter((entry) => entry.status === status).length] as const)
+    .filter((status) => status !== "blocked")
+    .map((status) => [status, queue.entries.filter((entry) => stateOf(entry) === status).length] as const)
     .filter(([, count]) => count > 0);
+  if (counts.length === 0) return <span className="np-Muted">Queue idle</span>;
   return (
     <span className="np-Summary">
       Queue:

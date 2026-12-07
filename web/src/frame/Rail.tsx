@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { Button, Tooltip, TooltipTrigger, Tree, TreeItem, TreeItemContent } from "react-aria-components";
 import { state } from "../platform/state";
 import { workspace } from "../platform/workspace";
+import { ChangedOnlyNote } from "./ChangedOnly";
 import { PaneHead } from "./PaneHead";
 import { store, useFrame } from "./store";
 
@@ -82,11 +83,14 @@ export function FoldedRail() {
 }
 
 export function Rail({ head = true }: { head?: boolean }) {
-  const { project } = useFrame();
+  const { project, changedOnly } = useFrame();
+  // The changed values' filter keeps the items with a changed value (WB-36).
+  const itemsOf = (kind: string) => (project?.items[kind] ?? []).filter((item) => !changedOnly || item.changed);
   const selection = useSyncExternalStore((listener) => state.on("selection", listener), state.selection);
   return (
     <aside className="np-Rail" data-region="rail" aria-label="Project">
       {head && <PaneHead size="rail_px" title={project?.name ?? "Project"} />}
+      {project?.name != null && <ChangedOnlyNote />}
       {project?.name == null ? (
         <p className="np-Empty">No project is open. Start one in the view area.</p>
       ) : (
@@ -113,10 +117,10 @@ export function Rail({ head = true }: { head?: boolean }) {
                     <span aria-hidden="true">›</span>
                   </Button>
                   {title}
-                  <span className="np-Count">{project.items[kind]?.length ?? 0}</span>
+                  <span className="np-Count">{itemsOf(kind).length}</span>
                 </span>
               </TreeItemContent>
-              {(project.items[kind] ?? []).map((item) => {
+              {itemsOf(kind).map((item) => {
                 const id = `${kind}/${item.name}`;
                 const open = project.current === id;
                 return (

@@ -130,6 +130,7 @@ def boot_project(project: Project, queue: Queue | None = None) -> Workbench:
     study = studies[0]
     upto = opening_stage(project, study)
     entry = queue.add(f"{study} to {upto}", "running")
+    entry.item = f"study/{study}"
     session = project.session()
     session.write = False
     try:
@@ -137,7 +138,7 @@ def boot_project(project: Project, queue: Queue | None = None) -> Workbench:
     except Exception as error:
         if classify(error) not in {EXIT_CASE, EXIT_GATE}:
             raise
-        queue.set(entry, "failed")
+        queue.set(entry, "failed", "refused")
         # The project's own folder is not shown: the problems list names the item relative to it.
         said = str(error).replace(f"{project.root}/", "")
         return Workbench(project.name, project=project, refusal=said, queue=queue)
@@ -179,12 +180,13 @@ def _charge_map(project: Project, study: str, queue: Queue) -> frozenset[str]:
             raise
         return frozenset()
     entry = queue.add(f"{continuum} to charge", "running")
+    entry.item = f"continuum/{continuum}"
     try:
         result = Session(Store(project.root / STORE_FOLDER)).run(case, upto="charge")
     except Exception as error:
         if classify(error) not in {EXIT_CASE, EXIT_GATE}:
             raise
-        queue.set(entry, "failed")
+        queue.set(entry, "failed", "refused")
         return frozenset()
     queue.set(entry, "done")
     return frozenset(artefact.hash for artefact in result.artefacts.values())

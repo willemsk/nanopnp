@@ -5,6 +5,7 @@ import { commands } from "../platform/commands";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
 import type { Command } from "../workbench-api";
+import { setChangedOnly } from "./ChangedOnly";
 import { type Dialog, FRAME_DEFAULTS, store } from "./store";
 import { openGlossary } from "./Term";
 
@@ -86,6 +87,12 @@ const APP: Command[] = [
       run: () => frame({ bottom_folded: false, bottom_tab: tab }),
     }),
   ),
+  {
+    id: "app:changed-only",
+    label: "Show only the changed values in the tree and the form",
+    group: "app",
+    run: () => setChangedOnly(),
+  },
   ...SUITES.map(
     ({ id, title }, index): Command => ({
       id: `app:suite-${id}`,

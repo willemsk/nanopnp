@@ -31,8 +31,25 @@ export interface ChangedItem {
   changes: { path: string; kind: "value" | "override"; owner: string; value: string; default: string }[] | null;
 }
 
+export interface Entry {
+  number: number;
+  label: string;
+  status: string;
+  /** Why a failed entry ended: a check `refused` it, a `fault`, or it was `dropped`; null for any other. */
+  cause: "refused" | "fault" | "dropped" | null;
+  suite: string;
+  study: string;
+  progress: string;
+  /** When the log last said something of it, in seconds since the epoch. */
+  time: number | null;
+  /** The project item it builds or runs, `<kind>/<name>`; empty where it names none. */
+  item: string;
+  /** A finished run's folder, relative to the project's; empty where it has none. */
+  result: string;
+}
+
 export interface QueueView {
-  entries: { number: number; label: string; status: string; suite: string; study: string; progress: string }[];
+  entries: Entry[];
   status: string;
 }
 
@@ -95,6 +112,8 @@ export interface FrameState {
   glossary: GlossaryTerm[];
   frame: FrameSizes;
   suite: string;
+  /** Whether the tree and the form show the changed values alone (WB-36). */
+  changedOnly: boolean;
   dialog: Dialog;
   /** The settings' search, the palette's text, or the help's section and term (`glossary#<id>`), a dialog opens with. */
   opening: string;
@@ -121,6 +140,7 @@ let current: FrameState = {
   glossary: [],
   frame: { ...FRAME_DEFAULTS },
   suite: "molecular",
+  changedOnly: false,
   dialog: null,
   opening: "",
 };

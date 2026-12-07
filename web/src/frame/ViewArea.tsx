@@ -38,9 +38,10 @@ function Copy({ text }: { text: string }) {
 function StartPage() {
   const { project } = useFrame();
   const recent = project?.recent ?? [];
-  const action = (id: string, title: string, text: string) => (
+  // The first action is the start's one primary; the others are drawn quieter (WB-66).
+  const action = (id: string, title: string, text: string, primary = false) => (
     <li>
-      <Button className="np-StartAction" onPress={() => void commands.execute(id)}>
+      <Button className="np-StartAction" data-primary={primary || undefined} onPress={() => void commands.execute(id)}>
         <span className="np-StartTitle">
           {title}
           {chordOf(id) && <kbd>{chordOf(id)}</kbd>}
@@ -58,7 +59,7 @@ function StartPage() {
         <div>
           <h2 className="np-SubHead">Begin</h2>
           <ul className="np-StartList">
-            {action("app:new-project", "New project…", "An empty project in a new folder.")}
+            {action("app:new-project", "New project…", "An empty project in a new folder.", true)}
             {action("app:import-case", "New project from a case…", "A case file, its models and inputs, as a project.")}
             {action("app:open-project", "Open project…", "A project folder on this computer.")}
           </ul>

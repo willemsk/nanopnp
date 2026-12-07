@@ -8,16 +8,25 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
+from nanopnp.core.errors import EXIT_CASE, EXIT_GATE
+
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.run_model import RunModel
 
-__all__ = ["Entry", "Line", "Queue", "Status"]
+__all__ = ["Cause", "Entry", "Line", "Queue", "Status", "cause_of"]
 
 Status = Literal["waiting", "running", "done", "failed"]
+Cause = Literal["refused", "fault", "dropped"]
+"""Why a failed entry ended: a check refused it, it broke, or it was dropped or stopped."""
 
 _GLYPH = {"waiting": "○", "running": "▶", "done": "✓", "failed": "✕"}
 
 logger = logging.getLogger(__name__)
+
+
+def cause_of(exit_code: int) -> Cause:
+    """Return why a walk ending with ``exit_code`` failed: a case or gate refused it, or a fault."""
+    return "refused" if exit_code in (EXIT_CASE, EXIT_GATE) else "fault"
 
 
 @dataclass(eq=False)
@@ -44,6 +53,10 @@ class Entry:
     then
         Called once when the entry ends, however it ends: its walk done or failed, dropped
         before it started, or refused its start.
+    cause
+        Why a failed entry ended; None for any other.
+    item
+        The project item the entry builds or runs, ``<kind>/<name>``; empty where it names none.
     """
 
     number: int
@@ -57,6 +70,8 @@ class Entry:
     after: tuple[Entry, ...] = field(default=(), repr=False)
     study: str = ""
     then: Callable[[], None] | None = field(default=None, repr=False)
+    cause: Cause | None = None
+    item: str = ""
 
     def state(self) -> str:
         """Return the entry's state as its glyph and word."""
@@ -121,10 +136,14 @@ class Queue:
         self.say(f"queued {label}", entry)
         return entry
 
-    def set(self, entry: Entry, status: Status) -> None:
-        """Move an entry to a status and say so in the log; one that ends calls its ``then``."""
+    def set(self, entry: Entry, status: Status, cause: Cause = "fault") -> None:
+        """Move an entry to a status and say so in the log; one that ends calls its ``then``.
+
+        ``cause`` says why a failed entry ended; it is kept for that status alone.
+        """
         ended = entry.ended
         entry.status = status
+        entry.cause = cause if status == "failed" else None
         self.say(f"{status} {entry.label}", entry)
         if entry.ended and not ended and entry.then is not None:
             entry.then()
@@ -134,6 +153,12 @@ class Queue:
         self.log.append(line)
         self.lines.append(Line(time.time(), None if entry is None else entry.number, line))
         self.moved += 1
+
+    def last_said(self, entry: Entry) -> float | None:
+        """Return when the log last said something about ``entry``; None where it never did."""
+        return next(
+            (line.time for line in reversed(self.lines) if line.entry == entry.number), None
+        )
 
     def running(self) -> int:
         """Return how many entries run now."""
@@ -179,7 +204,7 @@ class Queue:
         """End a waiting entry unstarted, or ask a running one to stop."""
         if entry.status == "waiting":
             entry.start = None
-            self.set(entry, "failed")
+            self.set(entry, "failed", "dropped")
             self.say(f"cancelled {entry.label}", entry)
         elif entry.status == "running" and entry.cancel is not None:
             entry.cancel()
