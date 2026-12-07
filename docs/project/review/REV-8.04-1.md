@@ -49,3 +49,10 @@ The `impeccable` critique of the boards of `e070aeb` (render `workbench-r4`) add
 *Recommendation:* item 8 builds 1, 2, 4, 9, 10 and 11 with the layout the round keeps, and settles 6 and 8 with
 the author's ruling; 3 closes with WP8.06's first suite; 5 is asked in the round; 7 gets a check in the frame's
 test or the docs build.
+
+**Ruled** (WP8.04's design round, 7 December 2026; [the record](../../design/reviews/2026-12-07-wp8.04-frame.md)):
+5 by WB-70, the suites' keys kept and never fired in a text field; 6 by WB-71, the suite's own default views first;
+8 by WB-67, the tree's selection driving the form, linked to the views; 10 by WB-68, one mark per branch, named on
+hover. Layout C's tab and its badge (11) leave with C (WB-65). 7, the glossary's one source, is put to the author
+again: asked it, the author asked whether the glossary can be generated from markers in the prose, as LaTeX's
+`\gls` does.
