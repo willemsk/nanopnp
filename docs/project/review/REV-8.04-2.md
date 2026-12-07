@@ -3,8 +3,8 @@ id: REV-8.04-2
 title: In a split dock, Tab reaches the second area's panel before its separator and its tab (WCAG 2.2 2.4.3)
 area: interface
 severity: medium
-status: open
-ruling: none; found by K4's walk of WP8.04's frame (item 12), at 1e38b4c
+status: fixed
+ruling: 'none; found by K4''s walk of WP8.04''s frame (item 12), at 1e38b4c; fixed in WP8.04 (item 12) at 3d9b802: Tab and Shift+Tab follow the dock''s layout tree, the trial''s fourth repair (`web/src/platform/dock.ts`)'
 ---
 
 # REV-8.04-2: In a split dock, Tab reaches the second area's panel before its separator and its tab
