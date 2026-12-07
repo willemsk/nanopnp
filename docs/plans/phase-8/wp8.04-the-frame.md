@@ -318,7 +318,7 @@ and that `nanopnp gui --classic` opens today's six suites.
 - [x] 10. The background server (D13): `nanopnp gui --detach`, the server `nanopnp gui` finds, `--stop`, *Quit* in
   its page, and the forwarded port's `Host`; done when `tests/tier1/test_gui_detach.py` passes. **Executor:** main
 - [x] 11. Compaction checkpoint. **Executor:** main
-- [ ] 12. The measures: `kit.cjs` over `frame.states.json`, each fault fixed, K4's walk (D10); done when
+- [x] 12. The measures: `kit.cjs` over `frame.states.json`, each fault fixed, K4's walk (D10); done when
   `docs/design/audit/wp8.04.json` holds K1 to K3 and K11. **Executor:** main, the walk `np-reviewer`
 - [ ] 13. The pages (*The install pages*): `README.md`, `docs/getting-started.md`, `docs/guide/workbench.md` with the
   background server's use from another computer (D13), `docs/guide/index.md`, `docs/guide/plugins.md` and
