@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
 from nanopnp.core.paths import config_root
@@ -26,14 +26,18 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "DETACHED_VARIABLE",
     "RECORD_FILENAME",
+    "Found",
     "Running",
     "ServerStartError",
+    "Stopped",
     "find",
     "forget",
     "log_path",
     "process_alive",
+    "process_started",
     "record_path",
     "remember",
+    "same_process",
     "start",
     "stop",
 ]
@@ -69,15 +73,32 @@ class ServerStartError(NanopnpError):
     exit_code = EXIT_UNEXPECTED
 
 
+Stopped = Literal["stopped", "ended", "left"]
+"""How ``--stop`` left a server: stopped of itself, ended by force, or left as another's process."""
+
+
 @dataclass(frozen=True)
 class Running:
-    """A background server's record: where it answers, its launch token and its process."""
+    """A background server's record: where it answers, its launch token and its process.
+
+    ``started`` is the process's start time as :func:`process_started` reads it, which tells the
+    server's process from another that took its id; None in a record that names none.
+    """
 
     url: str
     port: int
     token: str
     pid: int
     log: str
+    started: str | None = None
+
+
+@dataclass(frozen=True)
+class Found:
+    """A record whose server runs: it answers, or its own process lives but does not."""
+
+    running: Running
+    answers: bool
 
 
 def record_path() -> Path:
@@ -94,7 +115,14 @@ def remember(url: str, port: int, token: str) -> None:
     """Write this process's record, readable by the user alone, as the server it runs binds."""
     path = record_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"url": url, "port": port, "token": token, "pid": os.getpid(), "log": str(log_path())}
+    payload = {
+        "url": url,
+        "port": port,
+        "token": token,
+        "pid": os.getpid(),
+        "started": process_started(os.getpid()),
+        "log": str(log_path()),
+    }
     written = path.with_name(f".{RECORD_FILENAME}.{os.getpid()}")
     descriptor = os.open(written, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
@@ -121,8 +149,9 @@ def _read(path: Path) -> Running | None:
             token=str(payload["token"]),
             pid=int(payload["pid"]),
             log=str(payload["log"]),
+            started=None if payload.get("started") is None else str(payload["started"]),
         )
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
@@ -140,21 +169,81 @@ def _answers(running: Running) -> bool:
         return False
 
 
-def find() -> Running | None:
-    """Return the running background server, dropping a record whose server has ended.
+def find() -> Found | None:
+    """Return the background server the record names, dropping a record whose server has ended.
 
-    A record whose process lives but does not answer, a server too busy to, is kept, so that
-    ``--stop`` can still reach it once it answers.
+    A record that does not answer is kept while its own process lives, a server too busy to
+    answer, so that ``nanopnp gui`` refuses to start a second and ``--stop`` can end it. It is
+    dropped where it does not read, its process has ended, or another process holds its id.
     """
     path = record_path()
     if not path.exists():
         return None
     running = _read(path)
     if running is not None and _answers(running):
-        return running
-    if running is None or not process_alive(running.pid):
+        return Found(running, answers=True)
+    if running is None or same_process(running) is False:
         path.unlink(missing_ok=True)
-    return None
+        return None
+    return Found(running, answers=False)
+
+
+def same_process(running: Running) -> bool | None:
+    """Whether the record's process still runs, told by its start time.
+
+    False where it has ended or another process holds its id; None where it lives but its start
+    time, or the record's, cannot be read, so that it cannot be told apart.
+    """
+    if not process_alive(running.pid):
+        return False
+    if running.started is None:
+        return None
+    now = process_started(running.pid)
+    if now is None:
+        return None
+    return now == running.started
+
+
+def process_started(pid: int) -> str | None:
+    """Return the start time of the process ``pid`` as the system states it, or None.
+
+    The clock ticks after boot of ``/proc/<pid>/stat``'s field 22 on Linux, the creation time
+    of ``GetProcessTimes`` on Windows, and ``ps``'s ``lstart`` elsewhere. Only equality is read:
+    one process gives the same value each time, and another that later takes its id does not.
+    """
+    if sys.platform == "win32":
+        query_limited_information = 0x1000
+        kernel = ctypes.windll.kernel32
+        handle = kernel.OpenProcess(query_limited_information, False, pid)
+        if not handle:
+            return None
+        try:
+            # FILETIME: creation, exit, kernel and user time, in 100 ns since 1601.
+            times = [ctypes.c_ulonglong() for _ in range(4)]
+            if not kernel.GetProcessTimes(handle, *(ctypes.byref(each) for each in times)):
+                return None
+            return str(times[0].value)
+        finally:
+            kernel.CloseHandle(handle)
+    with contextlib.suppress(OSError, IndexError):
+        # Fields from the third follow the command's closing parenthesis; the 22nd is the start.
+        fields = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8").rpartition(")")[2].split()
+        return fields[19]
+    # macOS has no /proc. `ps` rather than libproc's `proc_pidinfo` through ctypes: its output is
+    # fixed by the C locale and UTC, where a struct's layout could not be checked off a Mac; a
+    # second's resolution is enough, as an id comes back only after the system has used the rest.
+    try:
+        listed = subprocess.run(
+            ["ps", "-o", "lstart=", "-p", str(pid)],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "LC_ALL": "C", "TZ": "UTC0"},
+            timeout=_ANSWER_WAIT_S,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return listed.stdout.strip() or None
 
 
 def process_alive(pid: int) -> bool:
@@ -240,10 +329,12 @@ def start(arguments: Sequence[str], ready: Callable[[str], re.Match[str] | None]
     )
 
 
-def stop(running: Running) -> bool:
+def stop(running: Running) -> Stopped:
     """Ask the server to stop as an interrupt does, wait for it, and end it if it does not.
 
-    Returns whether it stopped of itself.
+    Returns ``stopped`` where it stopped of itself and ``ended`` where it was ended. A process
+    that is not shown to be the record's own by its start time is never signalled: it is
+    ``left``, running, and its record removed.
     """
     root = running.url.partition("/?")[0]
     request = urllib.request.Request(f"{root}/api/stop?token={running.token}", method="POST")
@@ -251,12 +342,16 @@ def stop(running: Running) -> bool:
         _opener().open(request, timeout=_ANSWER_WAIT_S).close()
     deadline = time.monotonic() + STOP_WAIT_S
     while time.monotonic() < deadline:
-        if not process_alive(running.pid):
+        if same_process(running) is False:
             forget(running.pid)
-            return True
+            return "stopped"
         time.sleep(0.1)
+    # Checked again at the kill, so that an id another process has taken since is not signalled.
+    if same_process(running) is not True:
+        forget(running.pid)
+        return "left"
     # The server did not end within the wait: the forcible end, which leaves its runs.
     with contextlib.suppress(OSError):
         os.kill(running.pid, signal.SIGKILL if sys.platform != "win32" else signal.SIGTERM)
     forget(running.pid)
-    return False
+    return "ended"

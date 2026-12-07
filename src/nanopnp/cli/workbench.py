@@ -184,16 +184,9 @@ def _gui(args: argparse.Namespace) -> int:
         _refuse(args, "--detach takes no --dev: a background server does not reload.")
     detached = os.environ.pop(background.DETACHED_VARIABLE, "") == "1"
     if not detached:
-        running = background.find()
-        if running is not None:
-            if given or args.dev or args.port or args.classic:
-                _refuse(
-                    args,
-                    f"A background server runs at {running.url.partition('/?')[0]}: "
-                    "`nanopnp gui` opens it, and `nanopnp gui --stop` ends it before another "
-                    "starts.",
-                )
-            return _opened_background(args, running.url, running.pid, running.log, started=False)
+        opened = _open_background(args, background, given=given)
+        if opened is not None:
+            return opened
     server = importlib.import_module("nanopnp.gui.web.server")
     # The solved state, the browser tests' alone, is admitted though not listed.
     if args.state is not None and args.state not in (*server.STATES, server.SOLVED):
@@ -229,6 +222,29 @@ def _gui(args: argparse.Namespace) -> int:
     return served
 
 
+def _open_background(
+    args: argparse.Namespace, background: ModuleType, *, given: bool
+) -> int | None:
+    found = background.find()
+    if found is None:
+        return None
+    running = found.running
+    address = running.url.partition("/?")[0]
+    if not found.answers:
+        _refuse(
+            args,
+            f"A background server runs at {address}, process {running.pid}, but does not "
+            "answer. `nanopnp gui --stop` ends it before another starts.",
+        )
+    if given or args.dev or args.port or args.classic:
+        _refuse(
+            args,
+            f"A background server runs at {address}: `nanopnp gui` opens it, and "
+            "`nanopnp gui --stop` ends it before another starts.",
+        )
+    return _opened_background(args, running.url, running.pid, running.log, started=False)
+
+
 def _opened_background(
     args: argparse.Namespace, url: str, pid: int, log: str, *, started: bool
 ) -> int:
@@ -254,21 +270,31 @@ def _opened_background(
 
 
 def _stop_background(args: argparse.Namespace, background: ModuleType) -> int:
-    running = background.find()
-    if running is None:
+    found = background.find()
+    if found is None:
         payload: dict[str, Canonicalisable] = {"stopped": None}
         _emit(payload, ["no background server runs"], as_json=_as_json(args))
         return EXIT_OK
+    running = found.running
     address = running.url.partition("/?")[0]
-    stopped: bool = background.stop(running)
-    payload = {"stopped": address, "pid": running.pid, "of_itself": stopped}
-    line = (
-        f"stopped the background server at {address}, process {running.pid}, and its runs"
-        if stopped
-        else f"ended the background server at {address}, process {running.pid}, which did not "
-        f"stop within {background.STOP_WAIT_S:.0f} s: a run it started may still be running"
-    )
-    _emit(payload, [line], as_json=_as_json(args))
+    outcome: str = background.stop(running)
+    payload = {
+        "stopped": address,
+        "pid": running.pid,
+        "of_itself": outcome == "stopped",
+        "outcome": outcome,
+    }
+    wait = f"{background.STOP_WAIT_S:.0f} s"
+    lines = {
+        "stopped": f"stopped the background server at {address}, process {running.pid}, and its "
+        "runs",
+        "ended": f"ended the background server at {address}, process {running.pid}, which did "
+        f"not stop within {wait}: a run it started may still be running",
+        "left": f"process {running.pid}, which the record of the background server at {address} "
+        f"names, did not stop within {wait}, and its start time does not show it to be the "
+        "server's: it was left running, and the record removed",
+    }
+    _emit(payload, [lines[outcome]], as_json=_as_json(args))
     return EXIT_OK
 
 
