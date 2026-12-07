@@ -1,9 +1,19 @@
 # WP8.04 — The frame
 
-**Status: planned, not started.** Drafted and grounded at `7af8ad2` on 6 December 2026 by Fable 5.2 at high
-effort; the author's answers recorded and the plan finished by Opus 5.5 at high effort. Inherits the Phase 8
-plan's entry and criteria 3 to 5, [WP8.03's ground](wp8.03-the-ground.md), [the trial's
-report](../../design/trial/report.md) and its screens, and [the design document](../../design/workbench.md).
+**Status: delivered, 7 December 2026.**
+
+**Delivered.** The rebuilt workbench's frame, which `nanopnp gui` opens, today's workbench at `--classic` (ADR-004 and
+its NOTE on the background server; IF-09, FR-31, FR-34; QR-16; §5.3.5; VER-78, VER-101, VER-102 in
+`tests/tier1/test_gui_frame.py`; RUL-8.04-1 to RUL-8.04-5; WB-64 to WB-73). Layout A as the round ruled: title bar,
+suites' bar, project tree, properties with the one form, a view area of splits and tabs per suite saved in the project
+file `v0.9`, a bottom panel, settings, palette, dialogs, help with the glossary's one list, notices; below 960 px it
+stacks. `--detach`, `--stop` and the SSH route (`tests/tier1/test_gui_detach.py`). K1 to K4 and K11 are met ([the
+record](../../design/audit/wp8.04.json); [the walk](../../design/audit/wp8.04-criteria.md)). REV-235 to REV-237 and
+REV-8.04-1 to -5 are fixed, REV-273 and REV-275 in part. Live: `Form`, `tools`, `notify`, `term`; `frame`, `app` and
+`workspace` reserved; a frame change runs `render_workbench.py --kit`. Drafted and grounded at `7af8ad2` on 6 December
+2026 by Fable 5.2 at high effort; finished by Opus 5.5 at high effort. Inherits the Phase 8 plan's entry and criteria 3
+to 5, [WP8.03's ground](wp8.03-the-ground.md), [the trial's report](../../design/trial/report.md) and its screens, and
+[the design document](../../design/workbench.md).
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
 identifiers here are pointers.
@@ -279,6 +289,15 @@ asserts each in `GLOSSARY`.
 > (REV-8.04-2, REV-8.04-3, REV-8.04-5). It missed on 1.4.10 alone, the frame at 320 px (REV-8.04-4); the author ruled
 > that the frame stacks below 960 px (RUL-8.04-5, WB-73), and with the stacked frame K4 is met, 40 pass and 15 not
 > applicable. Measured again after the fixes and the stacked frame: K1 0 of 48 runs, K2 0 of 96, K3 and K11 met.
+
+> **Outcome — the review items checked against the build (item 14; D11).** Three parts of what D11 closes were not
+> built: the log's filter by entry and the folded status line's running stage (REV-275's point 3), and a notice on
+> screen (its point 5's toast; D7's `notify`, which the page kept and showed nowhere). Item 14 builds them: the log
+> filters by entry and numbers each entry's lines, the queue numbers its entries, the folded line carries the running
+> entry's stage and rung, and `web/src/frame/Notices.tsx` shows each notice with its link and keeps it in the log.
+> `frame.states.json` gains the state `notice`, 25 states. K1 and K2 over `queue`, `log` and `notice`: 0 of 6 and 0 of
+> 12 runs failing, after the notices' live region moved off their list (axe's `listitem`); the final render, 100 shots
+> in both themes at 1440 and 2560 wide, no page error and no finding.
 
 **The install pages** (item 13). `README.md`'s *Installation*, `docs/getting-started.md`'s *Install* and
 `docs/guide/workbench.md`'s *Install* open with the release's route:
