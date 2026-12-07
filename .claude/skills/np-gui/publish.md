@@ -65,9 +65,11 @@ is hard to read: the author's words, WP8.04's collect, 7 December 2026 (REV-8.04
 5. **Build.** `uv run python .claude/scripts/gui/digest.py build <picks.json> <r>/index.json...
    <s>/gallery/<topic>/` writes, into a folder of its own, `index.html`, `digest.json`, each card's
    whole shot under `shots/`, and under `cards/` each crop, its earlier crop, its difference and its
-   thumbnail of the whole screen with the part boxed. It refuses, naming each fault, a shot left to
-   no card and no `unjudged` pattern, a shot or box not in its render, a difference of crops of unlike
-   size, an identifier in the author's text, and more than 4 feel or 12 detail and try cards.
+   thumbnail of the whole screen with the part boxed, and removes a crop of a card no longer built.
+   It refuses, naming each fault and writing nothing, a shot left to no card and no `unjudged`
+   pattern, a shot that failed in its render, a shot or box not in its render, a field not of its
+   form, a difference of crops of unlike size, an identifier in the author's text, and more than 4
+   feel or 12 detail and try cards.
 6. **Check the crops.** Start one Haiku sub-agent per batch of about 12 detail cards, in one message,
    with the second brief of `describe.md`. Where a row says the crop does not show what its question
    asks, or its `changed` names another change, move the region and build again. Then look at each

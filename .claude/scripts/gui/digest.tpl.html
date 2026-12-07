@@ -136,6 +136,8 @@ const $ = (s, root = document) => root.querySelector(s);
 const el = (tag, props = {}, kids = []) => { const e = document.createElement(tag); Object.assign(e, props); for (const k of kids) if (k) e.append(k); return e; };
 const wordsOf = (c) => c.verdicts || DATA.verdicts;
 const CIRCLED = (n) => (n <= 20 ? String.fromCodePoint(0x245f + n) : String(n));
+// A card's element: its id is prefixed, so that a card id cannot be one of the page's own.
+const cardOf = (id) => document.getElementById(`card-${id}`);
 
 function zoom(src, cap) { $("#zoom-pic").replaceChildren(el("img", { src, alt: cap })); $("#zoom-cap").textContent = cap; $("#zoom").showModal(); }
 
@@ -198,7 +200,7 @@ function pictures(c) {
 }
 
 function card(c, n) {
-  const art = el("article", { className: "card", id: c.id });
+  const art = el("article", { className: "card", id: `card-${c.id}` });
   const ask = el("div", { className: "ask" }, [
     el("div", { className: "t" }, [el("span", { className: "num", textContent: String(n).padStart(2, "0") }), el("span", { textContent: c.title })]),
     el("h3", { textContent: c.question }),
@@ -246,7 +248,7 @@ function addPin(id, x, y) {
 }
 
 function paintPins(id) {
-  const art = document.getElementById(id); if (!art) return;
+  const art = cardOf(id); if (!art) return;
   const pins = verdicts[id]?.pins || [];
   for (const holder of art.querySelectorAll(".pin-box")) {
     for (const old of holder.querySelectorAll(".pin")) old.remove();
@@ -259,6 +261,12 @@ function paintPins(id) {
     });
   }
   const list = document.getElementById(`pins-${id}`);
+  // The same pins again, as a save's echo: refresh the notes, but not the one being typed in.
+  const shown = [...list.querySelectorAll("input")];
+  if (shown.length === pins.length) {
+    shown.forEach((input, i) => { if (input !== document.activeElement) input.value = pins[i].note || ""; });
+    return;
+  }
   const focused = list.contains(document.activeElement) ? [...list.querySelectorAll("input")].indexOf(document.activeElement) : -1;
   list.replaceChildren(...pins.map((p, i) => {
     const input = el("input", { type: "text", value: p.note || "", placeholder: "What about this spot?" });
@@ -275,7 +283,7 @@ function paintPins(id) {
 }
 
 function paint(id) {
-  const art = document.getElementById(id); if (!art) return;
+  const art = cardOf(id); if (!art) return;
   const v = verdicts[id] || {};
   art.dataset.tone = v.verdict ? TONE[v.verdict] || "warn" : "";
   for (const b of art.querySelectorAll(".verdict button")) b.setAttribute("aria-pressed", String(b.dataset.v === v.verdict));
@@ -287,7 +295,7 @@ function paint(id) {
 async function save(id, patch) {
   const next = { verdict: "", note: "", pins: [], ...verdicts[id], ...patch, round: ROUND };
   verdicts[id] = next; paint(id); tally();
-  const s = document.getElementById(id).querySelector(".saved");
+  const s = cardOf(id).querySelector(".saved");
   if (!db) { s.textContent = "Not saved: the verdict store is not available in this view."; return; }
   s.textContent = "Saving…";
   try { await db.collection("verdicts").doc(id).set({ verdict: next.verdict, note: next.note, pins: next.pins, round: ROUND }); s.textContent = "Saved"; }

@@ -455,7 +455,9 @@ function boxesOf(named) {
     const rect = element.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return null;
     const style = getComputedStyle(element);
-    return style.visibility === "hidden" || style.display === "none" ? null : rect;
+    // An element under a modal is marked aria-hidden or inert and is still drawn: it is shown.
+    const drawn = style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity) > 0;
+    return drawn ? rect : null;
   };
   const box = (rect) => [rect.x, rect.y, rect.width, rect.height].map((v) => Math.round(v * scale));
   const boxes = {};
@@ -552,9 +554,10 @@ async function shootOne(seat, entry, out) {
       await page.waitForTimeout(SCREEN_SETTLE_MS);
     }
     await page.screenshot({ path: path.join(out, `${id}.png`) });
+    // Measured before the checks, which focus each control in turn and could close a menu.
+    const boxes = await page.evaluate(boxesOf, { ...OVERLAY_BOXES, ...(entry.boxes || {}) });
     const checks = await page.evaluate(checkPage);
     const viewer = await page.evaluate(viewerState);
-    const boxes = await page.evaluate(boxesOf, { ...OVERLAY_BOXES, ...(entry.boxes || {}) });
     const url = screen ? `${entry.url.split("#")[0]}#${screen}` : entry.url;
     records.push({ ...record(id, url), viewer, ...checks, boxes });
   }
