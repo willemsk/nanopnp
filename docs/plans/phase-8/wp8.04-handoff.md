@@ -1,43 +1,43 @@
 # WP8.04 hand-off
 
-**Step.** Implement, item 5: the describers' reports checked by eye and the digest rebuilt; publish steps 6 and 7
-handed back as `BLOCKED` to the main session. Item 5 stays unticked until its digest is published.
+**Step.** Implement, item 6: its compaction checkpoint passed (this hand-back ends the helper); the round waits on
+the author's marks. Item 6 stays unticked until each pick has its verdict and each question its answer.
 
 **Done.**
 
-- `e070aeb` feat: the boards as the gui-reviewer's findings ask, at 1440 and 2560 (WP8.04 item 5)
-- `fb72712` feat: the boards as the impeccable critique asks (WP8.04 item 5)
+- `e704b54` docs: tick WP8.04 item 5, the digest published
 
 **Measured.**
 
-- `workbench-r6`: 104 shots, exit 0; `index.json` lists no console error, page error, contrast, non-text or target
-  finding.
-- `digest.py similar`: 52 light shots in 38 groups.
-- The describers: 52 shots described in 4 batches of 13; 25 of them report a `visible_defects` entry.
-- The rebuild: 20 picks cover 104 shots.
+- Plan: 1 session, 2 sub-agents, 1.0 agent hours, 4 touches; claude-fable-5-2 0.13 M out, 22 M cached,
+  claude-opus-5-5 0.05 M out, 8 M cached.
+- Implement, items 1 to 4: 1 session, 1 sub-agent, 0.7 agent hours, 0 touches; claude-opus-5-5 0.11 M out, 27 M
+  cached.
+- Implement, item 5 to its block: 1 session, 8 sub-agents, 1.9 agent hours, 1 touch; claude-haiku-5-5 0.05 M
+  out, 10 M cached, claude-opus-5-5 0.27 M out, 46 M cached, claude-sonnet-5-5 0.03 M out, 3 M cached.
+- Reading, the first implement window: 10,962 words of project text before the first edit (instructions 3,636;
+  records 5,370; CLAUDE.md 1,956); code 0; commands 2,851.
+- The digest: 20 picks over 104 shots.
 
 **Decided.**
 
-- `<s>` = `/tmp/claude-0/s/363926503685/scratchpad`, `<r6>` = `<s>/gui-render/workbench-r6/`. `<r6>` holds
-  `critique.md`, `decisions.md` and `change.diff` (`git diff origin/main...HEAD` at `a0ea70f`).
-- `<s>/digest/workbench/picks.json`: 20 picks, verdicts `prefer`, `borrow`, `reject`; the six layouts (A, B, C at
-  1440 with `live` to `try/index.html?layout=<a|b|c>`, and at 2560); `palette-query-dark` the one dark pick.
-- The describers' defects, checked by eye on each picked screen:
-  - Confirmed: a folder or case-file field shows the path's tail with its start cut mid-glyph, where Open's recent
-    rows write `…/`. Already in the `look` of `open-project` and `export`; added to `new-from-case`'s.
-  - Not a defect, noted: "refused" in the breadcrumb and tree is the render project's folder name; added to
-    `problems`'s `look`.
-  - Not defects: a list or table cut at a dialog's or the panel's bottom edge is a scroll region (settings,
-    settings-keys, help-glossary, changes, changes-table, palette); a dialog covering the start page behind it is
-    the modal.
-- `<s>/gallery/workbench/` holds the rebuilt digest (`index.html`, `digest.json`, `shots/`) and `try/`, which the
-  layout cards' `live` paths reach. Its files are `.html`, `.js`, `.css`, `.json`, `.txt` and `.png`; no `%` in a
-  path.
-- Publish steps 6 and 7 need the Artifact tool, which a helper lacks: the main session publishes, first time, no
-  `url` yet, and writes the URL to `<s>/gallery/workbench/url`.
+- `<s>` = `/tmp/claude-0/s/363926503685/scratchpad`. The digest is `<s>/gallery/workbench/` (`digest.json` lists
+  each pick's shots), its picks `<s>/digest/workbench/picks.json`; the render `<s>/gui-render/workbench-r6/`.
+- Published by the main session on the author's word: private artifact "WP8.04 the frame: design round",
+  `https://claude.ai/artifact/9eugc1hX8sHE4P8oCtnRhq` (slug `46141880-9a52-4ae5-9f86-6b5b857ba6b8`), the URL in
+  `<s>/gallery/workbench/url`. It holds the 20 shots, the page to try under `try/`, and declares the capabilities
+  db and user. Verdicts save to the `verdicts` collection keyed by pick id, `round` 1.
+- The picks, in the page's order: `workbench-layout-{a,b,c}-light`, `workbench-layout-{a,b,c}-2560-light`,
+  `workbench-start-first-light`, `-not-moved-light`, `-settings-light`, `-settings-keys-light`,
+  `-palette-query-dark`, `-changes-light`, `-problems-light`, `-queue-light`, `-rail-folded-light`,
+  `-open-project-light`, `-new-from-case-light`, `-export-light`, `-quit-light`, `-help-glossary-light`.
+- A helper has no `ArtifactData` tool: the main session reads the `verdicts` rows and passes them.
 
 **Open.** None.
 
-**Next.** With the main session's reply, the URL: check `<s>/gallery/workbench/url` holds it (write it there if
-not), tick item 5 in `docs/plans/phase-8/wp8.04-the-frame.md`, and go on to item 6 (`np-implement`'s checkpoint, then the
-round: verdicts and questions), reading the verdicts from the published page's `verdicts` collection.
+**Next.** With the `verdicts` rows of round 1 in the prompt, verbatim: run `/np-gui collect` by
+`.claude/skills/np-gui/collect.md` from its step 2, the rows given, writing
+`docs/design/reviews/2026-12-07-wp8.04-frame.md` (the table per pick, *Stands for* from
+`<s>/gallery/workbench/digest.json`); then, by `grill.md`'s *Grill* and `.claude/workflow/author.md`, hand back
+`ASK` with at most three questions on REV-273's points 2 to 6, REV-235, REV-237 and REV-236's glossary
+(`docs/project/review/`), informed by the verdicts; D2 allows two calls of questions in all.
