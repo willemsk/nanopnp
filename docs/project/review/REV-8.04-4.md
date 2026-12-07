@@ -3,8 +3,8 @@ id: REV-8.04-4
 title: At 320 CSS px the frame does not reflow, and the page hides what lies past its edge (WCAG 2.2 1.4.10)
 area: interface
 severity: medium
-status: open
-ruling: none; found by K4's walk of WP8.04's frame (item 12), at 1e38b4c
+status: fixed
+ruling: 'RUL-8.04-5; found by K4''s walk of WP8.04''s frame (item 12), at 1e38b4c; fixed in WP8.04 (item 12): below 960 px the frame stacks its regions and the page scrolls down (`web/src/frame/frame.css`)'
 ---
 
 # REV-8.04-4: At 320 CSS px the frame does not reflow, and the page hides what lies past its edge
@@ -25,3 +25,9 @@ WB-65 ruled layout A at 1440 and 2560 wide; no row rules the frame under about 9
 *Recommendation:* the author rules how the frame stands at a narrow width, then a media query below it stacks the title
 bar, the suites' bar as a row, the tree, the properties, the views at a height of their own and the bottom panel, and
 lets the page scroll down, as the trial's did. A layout change outside WB-65's ruling, so left to the author.
+
+*Fixed* by the author's ruling, RUL-8.04-5 (the design document's WB-73): "Stack the frame below 960 px". Below 960 CSS
+px the frame is one column, the title bar, the suites' bar as a row, the tree, the properties, the views at
+`max(480px, 85vh)` and the bottom panel, and the page scrolls down (`web/src/frame/frame.css`'s `@media (width <
+960px)`); the dock's tabs shrink to an ellipsis (`web/src/host.css`). Walked at 320 × 256 on `@open-split`: the
+document 320 px wide, no frame text past the viewport's edges; at 960 px and over, layout A as before. Row 1.4.10 passes.

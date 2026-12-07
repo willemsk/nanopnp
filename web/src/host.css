@@ -63,6 +63,20 @@ body {
   content: "\00d7";
 }
 
+/* In a narrow area the tabs shrink and their labels end in an ellipsis, the whole title in the tab's own
+   `title`, rather than running past the area's edge (WCAG 2.2 1.4.10; WB-73). */
+.lm-DockPanel-tabBar > .lm-TabBar-content {
+  min-width: 0;
+}
+
+.lm-DockPanel-tabBar .lm-TabBar-tab {
+  min-width: 4em;
+}
+
+.lm-DockPanel-tabBar .lm-TabBar-tabLabel {
+  text-overflow: ellipsis;
+}
+
 .lm-DockPanel-overlay {
   background: color-mix(in srgb, var(--accent) 15%, transparent);
   border: 1px dashed var(--accent);

@@ -1407,3 +1407,69 @@ code {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
+
+/* The stacked frame, below 960 px wide (WB-73; WCAG 2.2 1.4.10): one column, the title bar, the suites as a row,
+   the tree, the properties, the views at a height of their own and the bottom panel; the page scrolls down and
+   nothing lies past its right edge. Last, so that it overrides the rules above; each grid selector is repeated
+   to match the specificity of the one it overrides. */
+@media (width < 960px) {
+  body {
+    overflow: auto;
+  }
+
+  #workbench {
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .np-Frame,
+  .np-Frame[data-rail-folded],
+  .np-Frame:has(> [data-region="properties"][data-empty]),
+  .np-Frame[data-rail-folded]:has(> [data-region="properties"][data-empty]) {
+    height: auto;
+    min-height: 100vh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto max(480px, 85vh) 4px var(--np-bottom);
+    grid-template-areas: "title" "suites" "rail" "properties" "views" "bsep" "bottom";
+  }
+
+  .np-Separator[data-separator="rail_px"],
+  .np-Separator[data-separator="properties_px"] {
+    display: none;
+  }
+
+  .np-TitleBar {
+    flex-wrap: wrap;
+    padding-block: 4px;
+  }
+
+  .np-ActivityBar {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .np-SuitesToolbar,
+  .np-SuiteGroup {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .np-Rail,
+  .np-Properties,
+  .np-FoldedRail {
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .np-FoldedRail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 4px 6px;
+  }
+
+  .np-StatusLine {
+    flex-wrap: wrap;
+  }
+}
