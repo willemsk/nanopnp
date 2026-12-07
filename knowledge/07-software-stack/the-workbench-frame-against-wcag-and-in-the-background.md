@@ -50,16 +50,32 @@ measures after the repairs are the plan's Outcome of item 12 and `docs/design/au
 
 `nanopnp gui --detach` starts the command line's own entry with `--no-browser`, in a session of its own on Linux
 and macOS (`start_new_session`) and as a detached process of a new group on Windows, with no standard input and
-its output in `gui-server.log`. The server writes `gui-server.json` (its address, port, token, process id and log)
-in the configuration folder as it binds, both files mode 600, as the ready line names the token. The command
-returns once the log's ready line names the record's address (`gui/web/background.py`).
+its output in `gui-server.log`. The server writes `gui-server.json` (its address, port, token, process id, the
+process's start time and log) in the configuration folder as it binds, both files mode 600, as the ready line names
+the token. The command returns once the log's ready line names the record's address (`gui/web/background.py`).
 [tested: test_detached_server_returns_ready_and_its_record_names_its_address]
 
+The start time tells the server's process from another that later takes its id. The server reads its own: on Linux
+field 22 of `/proc/<pid>/stat`, its clock ticks after boot; on Windows the creation time `GetProcessTimes` gives,
+through `ctypes`; elsewhere, macOS among them, `ps -o lstart= -p <pid>` under `LC_ALL=C` and `TZ=UTC0`. `ps` is
+chosen over libproc's `proc_pidinfo` through `ctypes`, whose struct's layout could not be checked off a Mac; its
+one second's resolution suffices, as an id comes back only after the system has used its others. Only equality is
+compared, so the three forms need no common unit.
+
 A server is found by its health route answering the record's token, asked with no proxy, since one set in the
-environment would be asked for the loopback port; a record that does not answer is dropped once its process has
-ended, and kept while it runs, so that a server too busy to answer stays reachable by `--stop`.
-[tested: test_a_record_whose_server_is_gone_is_dropped] `--stop` posts `/api/stop`, which ends serving as an
-interrupt does, and waits up to 30 s for the process before it ends it; on Linux a zombie counts as ended, read from
+environment would be asked for the loopback port. A record that does not answer is dropped where it does not read,
+its process has ended, or its process id is held by a process with another start time; that process is never
+signalled. [tested: test_a_record_whose_server_is_gone_is_dropped]
+[tested: test_a_record_whose_process_id_another_process_took_is_dropped_and_that_process_spared] Where the
+record's own process lives but does not answer within 3 s, a server too busy to, `nanopnp gui`, with or without a
+project or an option, refuses with exit 2, naming the address and `nanopnp gui --stop`, rather than start a second
+server beside it; the record is kept, so `--stop` still ends it.
+[tested: test_a_silent_background_server_is_refused_not_doubled_and_stop_still_ends_it] A record of the format
+before the start time, or a process whose start time cannot be read, cannot be told apart: it is refused as the
+server's own, and `--stop` asks it to stop but does not end it by force, removing the record instead.
+
+`--stop` posts `/api/stop`, which ends serving as an interrupt does, and waits up to 30 s for the process before it
+ends it, its start time checked again before the signal; on Linux a zombie counts as ended, read from
 `/proc/<pid>/stat`. [tested: test_stop_ends_the_detached_server_removes_its_record_and_leaves_no_process] The guard
 admits `localhost:<port>`, the `Host` an `ssh -L` forward presents, so another computer reaches the server through
 the user's own channel with no login of the workbench's own (RUL-8.04-4).

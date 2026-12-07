@@ -127,10 +127,15 @@ per-launch token of the address it printed nor the cookie that token sets.
 NOTE (the background server, v0.9; RUL-8.04-4; WB-69). From WP8.04, `nanopnp gui --detach` SHALL start
 the server apart from its terminal, on the loopback interface, and return once the server is ready,
 printing its address; closing the terminal SHALL leave it running. While it runs, a file of the user's
-own, readable by the user alone, SHALL name its address and its per-launch token, and `nanopnp gui`
-SHALL open that address rather than start a second server. `nanopnp gui --stop` SHALL end it, stopping
-its builds and their child processes as an interrupt does, and *Quit* in its page SHALL do the same; closing the
-page SHALL leave it running. The loopback, `Host` and token rules of the
+own, readable by the user alone, SHALL name its address, its per-launch token, its process and that
+process's start time, and `nanopnp gui` SHALL open that address rather than start a second server. Where
+the record's own process, the same by its start time, runs but does not answer, `nanopnp gui` SHALL
+refuse, naming its address and `nanopnp gui --stop`, rather than start a second server; a record whose
+process has ended, or whose process id another process now holds, SHALL be dropped. `nanopnp gui --stop`
+SHALL end it, stopping its builds and their child processes as an interrupt does, and *Quit* in its page
+SHALL do the same; closing the page SHALL leave it running. A server that does not stop within the
+stop's wait SHALL be ended by force, and no process whose start time is not the record's SHALL be
+signalled. The loopback, `Host` and token rules of the
 desktop-wrapper NOTE bind it; the stop on a closed standard input binds a server not detached. Another
 computer SHALL reach it only through a channel of the user's own that forwards its loopback port, such as
 `ssh -L <port>:localhost:<port>`, and the server SHALL accept the `Host` `localhost:<port>` that such a
