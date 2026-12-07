@@ -39,7 +39,9 @@ $ nanopnp gui [<project folder>]
 The command starts the server and opens the browser. With no folder, it opens the last project. A
 missing or empty folder becomes a new project. Add `--no-browser` to print the address and open
 nothing. Closing the browser's tab leaves the server, its queue and its runs going; *Quit* in the File
-menu, Ctrl+C or closing the terminal stops it.
+menu, Ctrl+C or closing the terminal stops it. Every tab shows the one project the server holds: where another tab opens
+another project, a tab still on the first says "This tab shows another project; reload it." and changes
+nothing until it is reloaded.
 
 To work on an existing case file, turn it into a project:
 
@@ -68,7 +70,9 @@ $ nanopnp gui --stop
 ```
 
 *Quit* in its page stops it as `--stop` does. While it runs, a file in your configuration folder,
-readable by you alone, names its address, its launch token and its process.
+readable by you alone, names its address, its launch token, its process and when that process started.
+Where that process runs but does not answer, `nanopnp gui` names its address and `nanopnp gui --stop`
+rather than start a second server.
 
 The server listens on its own computer's loopback interface alone. To use one that runs on another
 computer, a workstation or a cluster's login node, start it there on a port you choose, and forward the
