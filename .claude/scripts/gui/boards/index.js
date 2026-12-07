@@ -101,12 +101,12 @@ function cutForm(workbench, redraw) {
   };
 }
 
-// What sits with a view (REV-273 point 5): its tools' strip above it, the modes apart from the action and
-// a chip that marks the picture a stand-in, and below it the line that reads the value under the pointer,
-// with the view's keys. The stand-in moves nothing and reads no value: a number no artefact supplies is
+// What sits with a view (REV-273 point 5): its tools' strip above it, wrapping in a narrow area, the modes
+// apart from the action and a chip that marks the picture a stand-in, and below it the line that reads the
+// value under the pointer, with the view's keys. The stand-in moves nothing and reads no value: a number no artefact supplies is
 // shown as a dash.
 const STRIP_CSS =
-  "display:flex;align-items:center;gap:4px;padding:4px 8px;border-bottom:1px solid var(--line);font-size:12px;";
+  "display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 8px;border-bottom:1px solid var(--line);font-size:12px;";
 const TOOL_CSS =
   "font:inherit;min-height:24px;padding:0 8px;border:1px solid var(--control-edge);border-radius:6px;background:var(--panel);color:var(--ink);white-space:nowrap;";
 const CHIP_CSS =

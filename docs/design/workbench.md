@@ -362,7 +362,7 @@ author's verdicts on WP5.16's Molecular drafts, collected on 11 November 2026. W
 boards in `docs/design/concepts/tree/`, drawn on 2WCD's solved fields; each was played back and confirmed. WB-64 is the author's, given with
 `/np-plan wp 8.04` on 6 December 2026, before the frame's design round. WB-65 to WB-72 come from the frame's design
 round, WP8.04's, on 7 December 2026 (`docs/design/reviews/2026-12-07-wp8.04-frame.md`); each was played back, and the
-author raised nothing on any but WB-69, whose architecture they ruled in the round's fourth call, after a survey of the options.
+author raised nothing on any but WB-69, whose architecture they ruled in the round's fourth call, after a survey of the options. WB-73 comes from K4's walk of the built frame against WCAG 2.2, on the same day (RUL-8.04-5).
 
 | # | Question | Ruling (author's words) | Consequence |
 |---|---|---|---|
@@ -438,6 +438,7 @@ author raised nothing on any but WB-69, whose architecture they ruled in the rou
 | WB-70 | The suites' keys | Asked whether Ctrl+Alt with 1 to 6 and Ctrl+Alt+S, which are AltGr on many European keyboards, stay: "Keep them, never while typing (Recommended)" | The six suite keys and the one for Settings stay the defaults, and none fires while the focus is in a text field, so a character typed there with AltGr reaches the field. Each can be changed or unbound in Settings › Keys. Settles REV-8.04-1's point 5 and REV-236's chords |
 | WB-71 | The first view of a project with none saved | Asked what the view area shows first when a project has no saved arrangement of views: "The suite's own default (Recommended)" | The suite opens on its own default views, those *Reset the layout* lays out for it (WB-13); with no project open, the start page. The plugins' table is a view opened from the menus or the palette, never the first. Settles REV-8.04-1's point 6 |
 | WB-72 | Where the glossary's meanings are written | Asked whether the glossary can be generated from markers in the prose, as LaTeX's `\gls` does, and where each meaning is written once: "One list, terms marked on screen (Recommended)" | Each meaning is written once, in the program's list (`gui/web/glossary.py`), which the workbench serves and from which the documentation build renders this document's *Glossary*, the mesh sizes read from the code. Each technical term in the workbench's own words carries a marker, as `\gls` marks a use: it shows the term and links to its entry, and a marker naming no listed term fails the frame's test. The frame marks its own words; a suite marks its words when it moves (WP8.06 to WP8.10), through the plugin interface's marker. Settles REV-8.04-1's point 7 and REV-236's glossary |
+| WB-73 | The frame in a narrow window | Asked, after the frame failed WCAG 2.2's 1.4.10 Reflow at 320 px (REV-8.04-4), how the workbench lays out in a narrow window: "Stack the frame below 960 px (Recommended)" | RUL-8.04-5. Under 960 CSS px the frame is one column: the title bar, wrapping; the suites' bar as a row; the project tree, folded or not; the properties; the view area at a height of its own; the bottom panel. The page scrolls down and nothing lies past its right edge; the side-by-side columns' separators are hidden there, the bottom panel's stays. At 960 px and over, WB-65's layout A holds |
 
 ## Glossary
 

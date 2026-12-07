@@ -276,8 +276,9 @@ asserts each in `GLOSSARY`.
 > name starts with its text, the palette scrolls whole, and a glossary marker is a 24 px target.
 > `np-reviewer`'s walk of K4 ([the walk](../../design/audit/wp8.04-criteria.md)) found ten faults and fixed six; after
 > it, Tab follows a split dock's layout, a tab and a tree row act on the release, and a reset asks first
-> (REV-8.04-2, REV-8.04-3, REV-8.04-5). K4 misses on 1.4.10 alone, the frame at 320 px (REV-8.04-4), put to the author.
-> Measured again after the fixes: K1 0 of 48 runs, K2 0 of 96, K3 and K11 met.
+> (REV-8.04-2, REV-8.04-3, REV-8.04-5). It missed on 1.4.10 alone, the frame at 320 px (REV-8.04-4); the author ruled
+> that the frame stacks below 960 px (RUL-8.04-5, WB-73), and with the stacked frame K4 is met, 40 pass and 15 not
+> applicable. Measured again after the fixes and the stacked frame: K1 0 of 48 runs, K2 0 of 96, K3 and K11 met.
 
 **The install pages** (item 13). `README.md`'s *Installation*, `docs/getting-started.md`'s *Install* and
 `docs/guide/workbench.md`'s *Install* open with the release's route:
