@@ -2,10 +2,25 @@
 // status line stays, each state with its glyph, its word and its colour (WB-20, WB-42).
 
 import { useState } from "react";
-import { Button, Tab, TabList, TabPanel, Tabs, ToggleButton, ToggleButtonGroup } from "react-aria-components";
+import {
+  Button,
+  ListBox,
+  ListBoxItem,
+  Popover,
+  Select,
+  SelectValue,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "react-aria-components";
+import type { Notice } from "../platform/notices";
 import { state } from "../platform/state";
 import { setChangedOnly } from "./ChangedOnly";
-import { type ChangedItem, type Entry, type FrameSizes, type Problem, store, useFrame } from "./store";
+import { NoticeLink, useNotices } from "./Notices";
+import { type ChangedItem, type Entry, type FrameSizes, type Line, type Problem, store, useFrame } from "./store";
 import { Term } from "./Term";
 
 /**
@@ -113,6 +128,7 @@ function Queue() {
               <StateMark status={stateOf(entry)} />
             </td>
             <td>
+              <span className="np-Num np-Muted">{entry.number}.</span>{" "}
               {entry.item ? (
                 <Button
                   className="np-Link"
@@ -151,23 +167,74 @@ function Queue() {
   );
 }
 
-/** A log line in the queue's words: `Queued: Build charged-tube, up to the charge stage`. */
+/** A log line in the queue's words: `Queued: Build charged-tube, up to the charge stage`, `Done: …`. */
 const plainLine = (text: string): string => {
-  const queued = /^queued (.+)$/.exec(text);
-  return queued ? `Queued: ${plainEntry(queued[1])}` : text;
+  const said = /^(queued|running|done|failed|cancelled) (.+)$/.exec(text);
+  return said ? `${said[1].charAt(0).toUpperCase()}${said[1].slice(1)}: ${plainEntry(said[2])}` : text;
 };
 
+/** An entry as the log's filter and the queue name it: its number, then its label in plain words. */
+const entryName = (entry: Entry): string => `${entry.number}. ${plainEntry(entry.label)}`;
+
 function Log() {
-  const { log } = useFrame();
-  if (log.length === 0) return <p className="np-Empty">The log is empty.</p>;
+  const { log, queue } = useFrame();
+  const sent = useNotices();
+  // The entry whose lines are shown, or "every" (REV-275's point 3: the log filtered by run).
+  const [shown, setShown] = useState<string>("every");
+  if (log.length === 0 && sent.length === 0) return <p className="np-Empty">The log is empty.</p>;
+  const said = queue.entries.filter((entry) => log.some((line) => line.entry === entry.number));
+  const picked = said.some((entry) => String(entry.number) === shown) ? shown : "every";
+  // The server's lines and the tab's notices, in the order they were said; a filter by entry shows no notice.
+  const lines: (Line | Notice)[] =
+    picked === "every"
+      ? [...log, ...sent].sort((a, b) => a.time - b.time)
+      : log.filter((line) => String(line.entry) === picked);
   return (
-    <ol className="np-Log" aria-label="Log lines">
-      {log.map((line) => (
-        <li key={line.number}>
-          <time className="np-Num np-Muted">{time(line.time)}</time> {plainLine(line.text)}
-        </li>
-      ))}
-    </ol>
+    <>
+      {said.length > 1 && (
+        <div className="np-LogFilter">
+          <Select
+            className="np-Select"
+            selectedKey={picked}
+            onSelectionChange={(key) => key !== null && setShown(String(key))}
+            aria-label="Show the lines of"
+          >
+            <span className="np-Muted">Show</span>
+            <Button className="np-Button np-SelectButton">
+              <SelectValue />
+              <span aria-hidden="true">▾</span>
+            </Button>
+            <Popover className="np-Popover">
+              <ListBox className="np-ListBox">
+                <ListBoxItem id="every" className="np-Option">
+                  Every entry
+                </ListBoxItem>
+                {said.map((entry) => (
+                  <ListBoxItem key={entry.number} id={String(entry.number)} className="np-Option">
+                    {entryName(entry)}
+                  </ListBoxItem>
+                ))}
+              </ListBox>
+            </Popover>
+          </Select>
+        </div>
+      )}
+      <ol className="np-Log" aria-label="Log lines">
+        {lines.map((line) =>
+          "owner" in line ? (
+            <li key={`notice-${line.id}`}>
+              <time className="np-Num np-Muted">{time(line.time)}</time> {line.text}{" "}
+              {line.link && <NoticeLink link={line.link} />}
+            </li>
+          ) : (
+            <li key={line.number}>
+              <time className="np-Num np-Muted">{time(line.time)}</time>{" "}
+              {line.entry !== null && <span className="np-Num np-Muted">{line.entry}.</span>} {plainLine(line.text)}
+            </li>
+          ),
+        )}
+      </ol>
+    </>
   );
 }
 
@@ -363,7 +430,7 @@ const PANELS = { queue: Queue, log: Log, problems: Problems, changes: Changes };
  * The queue's states, counted, each with its glyph and word. A blocked entry is counted once, among the problems
  * beside it, which list its refusal.
  */
-function QueueSummary() {
+function QueueSummary({ stage = false }: { stage?: boolean }) {
   const { queue } = useFrame();
   if (queue.entries.length === 0) return <span className="np-Muted">Queue empty</span>;
   const counts = Object.keys(STATES)
@@ -371,12 +438,20 @@ function QueueSummary() {
     .map((status) => [status, queue.entries.filter((entry) => stateOf(entry) === status).length] as const)
     .filter(([, count]) => count > 0);
   if (counts.length === 0) return <span className="np-Muted">Queue idle</span>;
+  // The running entry's stage and rung, which the folded line carries (REV-275's point 3); the spoken status
+  // leaves it out, so that a rung's move is not read aloud.
+  const running = stage ? queue.entries.find((entry) => entry.status === "running" && entry.progress) : undefined;
   return (
     <span className="np-Summary">
       Queue:
       {counts.map(([status, count]) => (
         <StateMark key={status} status={status} count={count} />
       ))}
+      {running && (
+        <span className="np-Muted">
+          — {entryName(running)}, {running.progress}
+        </span>
+      )}
     </span>
   );
 }
@@ -409,7 +484,7 @@ export function BottomPanel() {
       {frame.bottom_folded ? (
         <div className="np-StatusLine">
           {fold}
-          <QueueSummary />
+          <QueueSummary stage />
           <Button className="np-Button np-Quiet" onPress={() => show("problems")}>
             {problems.length > 0 && (
               <span className="np-Refused" aria-hidden="true">
