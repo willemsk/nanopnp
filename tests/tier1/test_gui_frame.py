@@ -17,6 +17,7 @@ import yaml
 from test_gui_screens import CLI, _launch, _start, _stop
 from test_gui_workbench import require_front_end
 
+from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.states import STATES
 from nanopnp.io.project import PROJECT_FILENAME
 
@@ -206,3 +207,48 @@ def test_ver102_c_splits_a_moved_tab_and_a_moved_separator_come_back_and_stand_i
     assert areas(after) == areas(before)
     assert after["groups"] == before["groups"]
     assert saved["workspace"]["dock"] == json.loads(json.dumps(before["workspace"]["dock"]))
+
+
+TERMS = "() => [...document.querySelectorAll('[data-term]')].map((e) => e.dataset.term)"
+MARKED_SCREENS = (
+    ("empty", None),
+    ("charged-tube", "app:help"),
+    ("charged-tube", "app:settings"),
+    ("charged-tube", "app:import-case"),
+    ("charged-tube", "app:export"),
+    ("charged-tube", "app:show-problems"),
+)
+
+
+def test_ver102_h_each_glossary_marker_names_a_listed_term_and_opens_its_entry(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    listed = {term.id for term in GLOSSARY}
+    found: dict[tuple[str, str | None], list[str]] = {}
+    pressed: dict[str, str | None] = {}
+    opened: dict[str, str | None] = {}
+    for state in ("empty", "charged-tube"):
+        with _serve(site, state, tmp_path_factory) as served:
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.goto(served.url)
+            _ready(page)
+            for shown, command in MARKED_SCREENS:
+                if shown != state:
+                    continue
+                if command is not None:
+                    page.keyboard.press("Escape")
+                    _execute(page, command)
+                    page.wait_for_timeout(300)
+                found[(state, command)] = page.evaluate(TERMS)
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(300)
+            marker = page.locator("[data-term]:visible").first
+            pressed[state] = marker.get_attribute("data-term")
+            marker.click()
+            page.wait_for_selector("[data-glossary].np-At", timeout=5000)
+            opened[state] = page.locator("[data-glossary].np-At").get_attribute("data-glossary")
+            page.close()
+    assert {term for terms in found.values() for term in terms} <= listed
+    assert [screen for screen, terms in found.items() if not terms] == []
+    assert opened == pressed
+    assert None not in pressed.values()

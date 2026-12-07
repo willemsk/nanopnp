@@ -55,6 +55,14 @@ export interface SettingView {
   value: unknown;
   source: "user" | "project" | "default";
   choices: Record<string, string> | null;
+  /** The ids of the glossary's terms its description uses, each marked where it reads. */
+  terms: string[];
+}
+
+export interface GlossaryTerm {
+  id: string;
+  name: string;
+  meaning: string;
 }
 
 export interface FrameSizes {
@@ -84,11 +92,11 @@ export interface FrameState {
   queue: QueueView;
   log: Line[];
   settings: SettingView[];
-  glossary: { term: string; text: string }[];
+  glossary: GlossaryTerm[];
   frame: FrameSizes;
   suite: string;
   dialog: Dialog;
-  /** The settings' search, or the palette's text, a dialog opens with. */
+  /** The settings' search, the palette's text, or the help's section and term (`glossary#<id>`), a dialog opens with. */
   opening: string;
 }
 
@@ -155,7 +163,7 @@ export const store = {
     set({ settings: await read<SettingView[]>("settings") });
   },
   async glossary(): Promise<void> {
-    set({ glossary: await read<{ term: string; text: string }[]>("glossary") });
+    set({ glossary: await read<GlossaryTerm[]>("glossary") });
   },
 
   /** Read everything once, then again on each topic a write names. */

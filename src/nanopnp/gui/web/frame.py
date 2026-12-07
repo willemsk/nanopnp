@@ -1144,9 +1144,9 @@ class _Frame:
         ):
             heading("Glossary", 2)
             with ui.element("dl").classes("glossary-list").props('tabindex=0 aria-label="Terms"'):
-                for term, meaning in GLOSSARY:
-                    TextElement(tag="dt", text=term).classes("glossary-term")
-                    TextElement(tag="dd", text=meaning).classes("glossary-meaning")
+                for term in GLOSSARY:
+                    TextElement(tag="dt", text=term.name).classes("glossary-term")
+                    TextElement(tag="dd", text=term.meaning).classes("glossary-meaning")
             ui.button("Close", on_click=self.glossary_dialog.close).props("flat no-caps").classes(
                 "self-end"
             )

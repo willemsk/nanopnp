@@ -30,6 +30,7 @@ function asField(setting: SettingView): Field {
     choices: setting.choices ? Object.entries(setting.choices).map(([value, label]) => ({ value, label })) : undefined,
     changed: setting.source === "default" ? undefined : "value",
     help: `${setting.description}${setting.source === "project" ? " Set by the project." : ""}`,
+    terms: setting.terms,
     async set(value) {
       await write(value);
     },

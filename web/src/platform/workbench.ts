@@ -1,6 +1,7 @@
 // The object a plugin is handed: WorkbenchApi, made of the host's parts. Each plugin gets its own, so
 // what it registers is kept by its owner, and a refused plugin's registrations go with it.
 
+import { termElement } from "../frame/Term";
 import type { PluginEntry, WorkbenchApi } from "../workbench-api";
 import { commands } from "./commands";
 import { notices } from "./notices";
@@ -88,6 +89,7 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
       register: (tool) => keep(toolbox.register(tool, owner)),
     },
     notify: (text, link) => void notices.notify(owner, text, link),
+    term: (id, text) => termElement(id, text),
     drawn(viewId) {
       revs[viewId] = (revs[viewId] ?? 0) + 1;
     },

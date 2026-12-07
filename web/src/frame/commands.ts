@@ -6,6 +6,7 @@ import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
 import type { Command } from "../workbench-api";
 import { type Dialog, FRAME_DEFAULTS, store } from "./store";
+import { openGlossary } from "./Term";
 
 export const SUITES = [
   { id: "molecular", title: "Molecular", group: "Build" },
@@ -45,7 +46,13 @@ function refuse(done: boolean, why: string): void {
 const APP: Command[] = [
   { id: "app:palette", label: "Command palette", group: "app", keys: ["Accel K"], run: () => open("palette") },
   { id: "app:settings", label: "Settings", group: "app", keys: ["Accel Alt S"], run: () => open("settings") },
-  { id: "app:help", label: "Help and glossary", group: "app", keys: ["F1"], run: () => open("help") },
+  { id: "app:help", label: "Help", group: "app", keys: ["F1"], run: () => open("help") },
+  {
+    id: "app:glossary",
+    label: "Glossary",
+    group: "app",
+    run: (args) => openGlossary(typeof args?.term === "string" ? args.term : ""),
+  },
   { id: "app:new-project", label: "New project…", group: "app", run: () => open("new-project") },
   { id: "app:open-project", label: "Open project…", group: "app", keys: ["Accel O"], run: () => open("open-project") },
   {

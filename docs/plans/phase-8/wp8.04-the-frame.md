@@ -240,6 +240,13 @@ lists every term. The marked words are the frame's: the settings' descriptions, 
 the problems' and the help's. `test_gui_frame.py` collects the ids of the page's `[data-term]` in each state and
 asserts each in `GLOSSARY`.
 
+> **Outcome — the glossary as built.** `Term(name, meaning, sources)`, its `id` the name's slug, a property; the
+> sources, the design table's parenthesised rulings, are rendered in the design document alone. The design document
+> is copied to `_generated/design/workbench.md` with the table at its pointer, and the source is excluded from the
+> site. A setting names its description's terms (`Setting.terms`, refused at `register` where unlisted), and a
+> `Field` its help's (`Field.terms`); `WorkbenchApi.term(id, text?)` gives a plugin's view its marker. *Help ›
+> Glossary* is `app:glossary`. VER-102 gains (h).
+
 **The install pages** (item 13). `README.md`'s *Installation*, `docs/getting-started.md`'s *Install* and
 `docs/guide/workbench.md`'s *Install* open with the release's route:
 

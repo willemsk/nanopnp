@@ -16,6 +16,7 @@ import {
   TextField,
 } from "react-aria-components";
 import type { Field as FieldSpec, Form as FormSpec, Value } from "../workbench-api";
+import { Marked } from "./Term";
 
 const refusalOf = (error: unknown): string =>
   error && typeof error === "object" && "refusal" in error
@@ -128,7 +129,11 @@ export function FieldRow({ field, inline = false }: { field: FieldSpec; inline?:
   const notes = (
     <>
       {shownDefault !== null && field.changed && <p className="np-Default">Default {shownDefault}</p>}
-      {field.help && <p className="np-Help">{field.help}</p>}
+      {field.help && (
+        <p className="np-Help">
+          <Marked text={field.help} ids={field.terms ?? []} />
+        </p>
+      )}
     </>
   );
   return (

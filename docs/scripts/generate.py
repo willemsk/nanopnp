@@ -9,13 +9,15 @@ knowledge base's and the specification's navigation read from each folder's full
 every build reads. ``mkdocs.yml`` is not written: a phase's close brings it up to date
 (``.github/scripts/fold_notes.py``; ``SPECIFICATION.md`` section 8.2.67 BQ9).
 
-Seven kinds of file, all derived:
+Eight kinds of file, all derived:
 
 - **The model.** ``SPECIFICATION.md``, the ``specification/`` bundle and the ``knowledge/``
   bundle, copied verbatim, but that each folder's ``index.md`` gains a line for each file it does
   not list yet (:func:`nanopnp.validation.okf.listing`). The model is documented by rendering
   its normative records, never by restating their equations (``SPECIFICATION.md`` section 8.1):
   restated summaries of this model drift and get copied wrong.
+- **The workbench's design.** ``docs/design/workbench.md``, with its glossary's pointer replaced by
+  the table of :data:`nanopnp.gui.web.glossary.GLOSSARY`, where each meaning is written once.
 - **The examples.** Each ``examples/NN-slug/README.md``, so the site shows the exact
   text whose tagged commands VER-46 executes.
 - **The release notes.** ``CHANGELOG.md``, copied verbatim, as the versions it records are the
@@ -62,6 +64,7 @@ from nanopnp.cli.reference import (
     render_field_reference,
     render_terms_reference,
 )
+from nanopnp.gui.web.glossary import MARKER, markdown_table
 from nanopnp.io.case_paths import case_json_schema
 from nanopnp.physics.steric import STERIC_MODELS
 from nanopnp.post.outputs import OUTPUTS
@@ -88,6 +91,9 @@ REGISTERS = ("modularity.md", "modularity-findings.md")
 
 RECORD_SCRIPTS = ("decisions.py", "index_records.py")
 """The scripts of ``.claude/scripts/`` whose ``render`` gives the records' pages."""
+
+DESIGN = ROOT / "docs" / "design" / "workbench.md"
+"""The workbench's design, whose copy gains the glossary's table at its pointer."""
 
 CODE = re.compile(r"(```.*?```|`[^`\n]*`)", re.DOTALL)
 """A fenced block or an inline code span, whose text is shown verbatim, never a link."""
@@ -116,7 +122,15 @@ def _copies() -> dict[Path, Path]:
     # point those links at the repository (mkdocs.yml's exclude_docs names the sources).
     for name in REGISTERS:
         pages[ROOT / "docs" / "project" / name] = OUTPUT / "project" / name
+    pages[DESIGN] = OUTPUT / "design" / "workbench.md"
     return pages
+
+
+def _with_glossary(text: str) -> str:
+    """Return the workbench's design with the glossary's table in place of its pointer."""
+    if MARKER not in text.splitlines():
+        raise SystemExit(f"{DESIGN.relative_to(ROOT)}: no line {MARKER!r}")
+    return text.replace(MARKER, markdown_table())
 
 
 def _relative(target: Path, start: Path) -> str:
@@ -238,6 +252,8 @@ def main() -> int:
         text = notes.preview(source, source.read_text(encoding="utf-8"))
         if source.parent in folders and source.name == "index.md":
             text = complete_index(source.parent, text)
+        if source == DESIGN:
+            text = _with_glossary(text)
         destination.write_text(rewrite_links(text, source, destination, pages), encoding="utf-8")
     rendered = {
         "reference/correction-files.md": _correction_files(),

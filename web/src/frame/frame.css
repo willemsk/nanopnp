@@ -1281,3 +1281,31 @@ code {
   max-height: 55%;
   border-bottom: 1px solid var(--line);
 }
+
+/* A glossary marker (WB-72): the word as the sentence reads it, a dotted underline, the help's glossary on a press. */
+.np-Term {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.np-Term:hover {
+  color: var(--accent);
+}
+
+.np-Term:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+/* The entry a marker opened the glossary at. */
+.np-Glossary .np-At {
+  border-left: 2px solid var(--accent);
+  padding-left: 8px;
+}
