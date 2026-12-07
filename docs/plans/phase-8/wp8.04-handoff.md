@@ -38,6 +38,19 @@ the author's marks. Item 6 stays unticked until each pick has its verdict and ea
 **Next.** With the `verdicts` rows of round 1 in the prompt, verbatim: run `/np-gui collect` by
 `.claude/skills/np-gui/collect.md` from its step 2, the rows given, writing
 `docs/design/reviews/2026-12-07-wp8.04-frame.md` (the table per pick, *Stands for* from
-`<s>/gallery/workbench/digest.json`); then, by `grill.md`'s *Grill* and `.claude/workflow/author.md`, hand back
-`ASK` with at most three questions on REV-273's points 2 to 6, REV-235, REV-237 and REV-236's glossary
+`docs/design/frame/round-1/digest.json`); then, by `grill.md`'s *Grill* and `.claude/workflow/author.md`, hand
+back `ASK` with at most three questions on REV-273's points 2 to 6, REV-235, REV-237 and REV-236's glossary
 (`docs/project/review/`), informed by the verdicts; D2 allows two calls of questions in all.
+
+Where the round's records live, the scratchpad being lost on a resume (the author's word: "Make sure the designs
+are somewhere safe such that they are not lost when the session has to be resumed."):
+
+- In the repository, `docs/design/frame/round-1/` (excluded from the site in `mkdocs.yml`, as `design/trial/`):
+  the gui-reviewer's `review-4ceba7e.md` (of r4), r6's `critique.md` and `decisions.md`, `picks.json`,
+  `digest.json` and the 20 picked shots in `shots/`. Read these, not `<s>`.
+- In the artifact (URL and slug above), under `record/`: the whole render `workbench-r6` (104 PNGs, `index.json`,
+  `manifest.json`, `change.diff`, `critique.md`, `decisions.md`); `record/render-r4/` (the r4 review, critique,
+  decisions); `record/digest/workbench/` (`picks.json`, the describer's batches); and the gallery's
+  `digest.json`. The verdicts are its `verdicts` collection, which the main session reads.
+- The render can be redone from the committed script at this head: `uv run python
+  .claude/scripts/gui/render_workbench.py <out>` (its docstring gives `--only` and `--try`).

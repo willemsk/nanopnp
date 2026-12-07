@@ -1,0 +1,336 @@
+{
+  "title": "WP8.04 the frame: three layouts and the boards",
+  "lede": "The rebuilt workbench's frame, live in three whole layouts, and a board of each secondary screen, rendered at 1440 x 900 and 2560 x 1440 in light and dark (render workbench-r6, 104 shots). The views are stand-in pictures: judge the frame around them, not the plots. Mark each layout prefer, borrow or reject, and each board the same: prefer as drawn, borrow a part (say which in the note), or reject. Each layout card links the page to try, where the layout can be clicked through.",
+  "round": 1,
+  "verdicts": [
+    "prefer",
+    "borrow",
+    "reject"
+  ],
+  "groups": [
+    {
+      "key": "layouts",
+      "title": "The three layouts",
+      "sub": "A: tree, properties and views side by side. B: the properties at the right, the views between. C: one side bar that shows the tree or the properties. At 1440 and at 2560."
+    },
+    {
+      "key": "start",
+      "title": "The start and a suite not yet moved",
+      "sub": "What a new user meets, and a suite that still lives in the complete workbench."
+    },
+    {
+      "key": "settings",
+      "title": "Settings, keys and the palette",
+      "sub": "One declared list of settings; the keys list; the command palette."
+    },
+    {
+      "key": "panel",
+      "title": "The bottom panel and the rail",
+      "sub": "Queue, log, problems, changed values; the folded tree strip."
+    },
+    {
+      "key": "dialogs",
+      "title": "The dialogs and help",
+      "sub": "Open, new from a case, export, quit, help and glossary."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D2",
+      "name": "Design round"
+    },
+    {
+      "id": "D5",
+      "name": "The workspace"
+    },
+    {
+      "id": "D6",
+      "name": "Settings, keys"
+    },
+    {
+      "id": "D7",
+      "name": "The form"
+    }
+  ],
+  "picks": [
+    {
+      "id": "workbench-layout-a-light",
+      "group": "layouts",
+      "title": "Layout A: tree, properties, views",
+      "decisions": [
+        "D2",
+        "D5",
+        "D7"
+      ],
+      "why": "The trial's frame carried forward (REV-273 point 3), on Analysis with the continuum model open and two stand-in views docked.",
+      "look": "The four columns and their widths; the one form titled \"Active view\" beside the tree (finding 2); the open tree row bold with an accent edge (finding 7, critique F1); the active view outlined and the other's tab grey (finding 5); the view tools' strip with the pressed mode filled and the dashed \"Stand-in picture\" chip, and the readout line with dashes and the keys (critique F2, F4). Open question (REV-8.04-1 8): should a row selected in the tree drive the form? Ignore the plots themselves: stand-ins.",
+      "stands_for": [
+        "workbench-layout-a-light",
+        "workbench-layout-a-dark"
+      ],
+      "live": "try/index.html?layout=a"
+    },
+    {
+      "id": "workbench-layout-b-light",
+      "group": "layouts",
+      "title": "Layout B: properties at the right",
+      "decisions": [
+        "D2",
+        "D5",
+        "D7"
+      ],
+      "why": "The same state as A with the properties moved to the right edge, so the views sit between the tree and the form.",
+      "look": "Whether the form reads better beside the views or beside the tree; the tree's and the form's widths; the same tool strip and readout as A. Ignore the plots: stand-ins.",
+      "stands_for": [
+        "workbench-layout-b-light",
+        "workbench-layout-b-dark"
+      ],
+      "live": "try/index.html?layout=b"
+    },
+    {
+      "id": "workbench-layout-c-light",
+      "group": "layouts",
+      "title": "Layout C: one side bar, Project or Properties",
+      "decisions": [
+        "D2",
+        "D5",
+        "D7"
+      ],
+      "why": "C shows the tree or the form in one side bar with two tabs; this card's verdict covers its Properties tab too (layout-c-properties), which the page to try shows by a click.",
+      "look": "The two tabs, Project and Properties, and the room the views gain; the tab body padded as A's and B's panes (critique F3). Open (REV-8.04-1 8 and 11): C hides the tree while a value is set, and its Properties tab shows no badge for a changed or blocked value. Ignore the plots: stand-ins.",
+      "stands_for": [
+        "workbench-layout-c-light",
+        "workbench-layout-c-dark",
+        "workbench-layout-c-properties-light",
+        "workbench-layout-c-properties-dark"
+      ],
+      "live": "try/index.html?layout=c"
+    },
+    {
+      "id": "workbench-layout-a-2560-light",
+      "group": "layouts",
+      "title": "Layout A at 2560 x 1440",
+      "decisions": [
+        "D2"
+      ],
+      "why": "At 2560 the chrome is fixed in width, so the views take the whole gain (REV-273 point 4); the question is whether the layouts need to differ here at all.",
+      "look": "The tree and form columns at their fixed widths beside two wide views; whether the form should widen. The plots are the 1440 trial render upscaled, hence soft (critique F18): ignore that.",
+      "stands_for": [
+        "workbench-layout-a-2560-{light,dark}"
+      ]
+    },
+    {
+      "id": "workbench-layout-b-2560-light",
+      "group": "layouts",
+      "title": "Layout B at 2560 x 1440",
+      "decisions": [
+        "D2"
+      ],
+      "why": "B at 2560: the form at the far right edge, the farthest from the tree on the widest screen.",
+      "look": "The distance between the tree row chosen and its form; whether that is acceptable at this width. The plots' softness is the stand-in upscaled.",
+      "stands_for": [
+        "workbench-layout-b-2560-{light,dark}"
+      ]
+    },
+    {
+      "id": "workbench-layout-c-2560-light",
+      "group": "layouts",
+      "title": "Layout C at 2560 x 1440",
+      "decisions": [
+        "D2"
+      ],
+      "why": "C at 2560: one side bar on a screen with room for both, the case where its saving matters least.",
+      "look": "Whether hiding the tree or the form is still worth it at this width (the critique's third question, with F19). The plots' softness is the stand-in upscaled.",
+      "stands_for": [
+        "workbench-layout-c-2560-{light,dark}",
+        "workbench-layout-c-properties-2560-{light,dark}"
+      ]
+    },
+    {
+      "id": "workbench-start-first-light",
+      "group": "start",
+      "title": "The start, no project yet",
+      "decisions": [
+        "D2"
+      ],
+      "why": "The empty state a new user meets: no project, no recents; its verdict covers the start with recents and the start in layout C.",
+      "look": "The start in the view area (finding 16): New, New from a case, Open with its chord, the guided route marked \"Later phase\", the recent projects' empty line. Open (REV-8.04-1 11): the three actions have one weight; the tree's and the properties' panes stay open with nothing in them.",
+      "stands_for": [
+        "workbench-start-*"
+      ]
+    },
+    {
+      "id": "workbench-not-moved-light",
+      "group": "start",
+      "title": "A suite not yet moved",
+      "decisions": [
+        "D2"
+      ],
+      "why": "Meso, which still lives in the complete workbench: the one banner every unmoved suite shows until WP8.05 to WP8.10.",
+      "look": "The banner in the view area with the command and Copy (finding 17); the empty view area under it; \"Meso has no tools yet\" in the properties (REV-8.04-1 11).",
+      "stands_for": [
+        "workbench-not-moved-*"
+      ]
+    },
+    {
+      "id": "workbench-settings-light",
+      "group": "settings",
+      "title": "Settings: appearance",
+      "decisions": [
+        "D6"
+      ],
+      "why": "The settings' first section, the one declared list for both shells (D6), with the nav and search at the left.",
+      "look": "The nav with search left and each control right of its label and sentence (finding 10); the 250 px nav (critique F13); the words of each choice (\"Follow the system\", \"Near-black\").",
+      "stands_for": [
+        "workbench-settings-{light,dark}",
+        "workbench-settings-2560-{light,dark}"
+      ]
+    },
+    {
+      "id": "workbench-settings-keys-light",
+      "group": "settings",
+      "title": "Settings: the keys list",
+      "decisions": [
+        "D6"
+      ],
+      "why": "The keys list, where a command's chord is changed or unbound (D6; REV-236).",
+      "look": "Change and Unbind edged and beside the chord, Unbind only where a chord is bound (finding 10, critique F13); the commands named in words (\"Open the field map and the cut\"). Open (REV-8.04-1 5): Ctrl Alt 1 to 6 are AltGr on many European layouts; should the suites' chords change?",
+      "stands_for": [
+        "workbench-settings-keys-*"
+      ]
+    },
+    {
+      "id": "workbench-palette-query-dark",
+      "group": "settings",
+      "title": "The palette, a query, in dark",
+      "decisions": [
+        "D6"
+      ],
+      "why": "The palette with a query, and this round's one dark shot of the frame: the menu's edge and the marked matches are where dark is the question.",
+      "look": "Groups, marked matches, no ids, the palette not listed in itself (finding 19); the dark frame around it: the tree's marks, the form's fields, the active view's outline.",
+      "stands_for": [
+        "workbench-palette-*"
+      ]
+    },
+    {
+      "id": "workbench-changes-light",
+      "group": "panel",
+      "title": "Changed values, as a list",
+      "decisions": [
+        "D5"
+      ],
+      "why": "The changed list as the count in the title bar opens it; its verdict covers the table toggle too.",
+      "look": "The list by default with a List/Table toggle, grouped by item, each label a link to its item, the default beside the value and Reset (findings 1, 11 and 12). Open (REV-8.04-1 2 and 3): the list does not filter the tree or the form, and a link reaches the item, not the field; a label is derived from the case path (\"Pqr format\") until the suites' own labels replace it.",
+      "stands_for": [
+        "workbench-changes-*"
+      ]
+    },
+    {
+      "id": "workbench-problems-light",
+      "group": "panel",
+      "title": "Problems, a refused value",
+      "decisions": [
+        "D7"
+      ],
+      "why": "A refusal as the problems tab shows it, with the tree row's cross; its verdict covers the log, which looks alike.",
+      "look": "One line with a cross, the linked label, the item and the message hanging clear of the cross (finding 13, critique F11). Open (REV-8.04-1 4 and 9): the queue shows a refusal as Blocked, and one refusal counts twice in the folded status line. \"refused\" in the breadcrumb and tree is the render project's folder name, not a state.",
+      "stands_for": [
+        "workbench-problems-*",
+        "workbench-log-*"
+      ]
+    },
+    {
+      "id": "workbench-queue-light",
+      "group": "panel",
+      "title": "The queue",
+      "decisions": [
+        "D2"
+      ],
+      "why": "The queue tab with two finished entries in the queue's own words.",
+      "look": "The state as glyph, word and colour, and the entry \"Build charged-tube, up to the charge stage\" (finding 14). Open (REV-8.04-1 9): an entry has no time and no link to its result.",
+      "stands_for": [
+        "workbench-queue-*"
+      ]
+    },
+    {
+      "id": "workbench-rail-folded-light",
+      "group": "panel",
+      "title": "The tree folded to a strip",
+      "decisions": [
+        "D5"
+      ],
+      "why": "The tree pane folded, on the refused state, so the strip shows its counts and a blocked mark.",
+      "look": "The strip's kind icons with counts and states (finding 8); the status line's \"1 blocked\" and \"1 problem\". Open (REV-8.04-1 10): the marks have no word on hover, a count is drawn like a mark, Physics's glyph is near Analysis's.",
+      "stands_for": [
+        "workbench-rail-folded-*"
+      ]
+    },
+    {
+      "id": "workbench-open-project-light",
+      "group": "dialogs",
+      "title": "Open project",
+      "decisions": [
+        "D5"
+      ],
+      "why": "The Open dialog with two recent projects and the folder listing.",
+      "look": "One recent-project row per project, the name on its line and the folder under it with its start cut (critique F5, F6; finding 15); the folder field scrolled to its tail; Open as the one filled button.",
+      "stands_for": [
+        "workbench-open-project-*"
+      ]
+    },
+    {
+      "id": "workbench-new-from-case-light",
+      "group": "dialogs",
+      "title": "New project from a case",
+      "decisions": [
+        "D5"
+      ],
+      "why": "The richest of the making dialogs: a case file listing, copy or link, and the folder to create in; its verdict covers New project too.",
+      "look": "Copy or link as radios with a sentence each (finding 15; critique F15's filled dot); \"Create project\" waiting, with the line saying what it waits for, \"Choose a case file.\" (critique F7). No case is chosen in this shot, so its \"chosen\" mark (F6) is not shown. Both folder fields show their tail, the start cut mid-glyph, where the recent rows of Open write \"…/\".",
+      "stands_for": [
+        "workbench-new-from-case-*",
+        "workbench-new-project-*"
+      ]
+    },
+    {
+      "id": "workbench-export-light",
+      "group": "dialogs",
+      "title": "Export the project",
+      "decisions": [
+        "D5"
+      ],
+      "why": "Export with its store switch; its verdict covers Import case, which the grouping puts with it.",
+      "look": "The sentence of what a copy holds and \"Include the store\" with what it saves (finding 15). The folder field shows its tail, its start cut mid-glyph.",
+      "stands_for": [
+        "workbench-export-*",
+        "workbench-import-case-*"
+      ]
+    },
+    {
+      "id": "workbench-quit-light",
+      "group": "dialogs",
+      "title": "Quit",
+      "decisions": [
+        "D6"
+      ],
+      "why": "Quit with no run going: the accent button, not the red one a stopped run gets.",
+      "look": "The plain sentence of what stops (critique F10, F12) and Quit in the accent, red only where a run stops (F7). The guard is the setting \"Ask before resetting or quitting\".",
+      "stands_for": [
+        "workbench-quit-*"
+      ]
+    },
+    {
+      "id": "workbench-help-glossary-light",
+      "group": "dialogs",
+      "title": "Help: the glossary",
+      "decisions": [
+        "D2"
+      ],
+      "why": "The help dialog on its densest section; its verdict covers Getting started, Keys and About.",
+      "look": "The four sections and the glossary with its search (finding 18; REV-236's glossary). Open (REV-8.04-1 7 and 11): nothing checks this glossary against the design document's, and the dialog keeps its height when a section is short.",
+      "stands_for": [
+        "workbench-help-*"
+      ]
+    }
+  ]
+}
