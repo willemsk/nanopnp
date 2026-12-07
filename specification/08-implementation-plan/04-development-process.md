@@ -304,7 +304,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * The first window of an `/np-implement` session reads at most 10,000 words of
   project text before its first edit: the instruction files, the records and `CLAUDE.md`, as
   `usage.py --reading` counts them (§8.4.5). The limit is logged, not policed: each land logs the
-  count, the ship's summary names a first window over it, and no session or helper reports it or
+  count, the ship's summary names a bound window over it, and no session or helper reports it or
   shapes its work to it (RUL-p771-1). The number holds the standing instructions, the largest
   plan this section allows, which the session reads whole, and room for the clauses the plan cites.
   A session's first window is the one no message precedes.
@@ -365,15 +365,17 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   and in each sub-agent's, the words of project text read before the first edit, and with
   `--pages` it reads them from the session service's pages of past sessions. A file counts when
   it is read, or printed by a command that only prints files. Only a call of an edit tool ends the
-  count. With `--log` it appends the session's measure and reading to the branch's log,
-  `.claude/measures/<branch>.jsonl`, which `just land` runs and commits before the push gate, and
-  with `--summary` it sums that log (RUL-p771-1).
+  count, so a window whose first change a shell command makes is counted too high, never too low.
+  With `--log` it appends the measure and reading of the session `$CLAUDE_CODE_SESSION_ID` names
+  to that session's file of the branch's log, `.claude/measures/<branch>/<session>.jsonl`, which
+  `just land` runs and commits before the push gate, and with `--summary` it sums that log, the
+  running session's measure taking the place of its last line (RUL-p771-1).
   (§8.2.11 L6, L9; §8.2.16 R6; §8.2.17 S22; §8.2.36 AL3, AL4, AL28; §8.2.37 AM11; §8.2.50 AZ9,
-  AZ10, AZ12, AZ16, AZ17; §8.2.54 BD3)
+  AZ10, AZ12, AZ16, AZ17; §8.2.54 BD3; RUL-p771-1)
 * The cost is measured by the land alone: no report, pause, prompt or hand-off note carries a
   `usage.py` line. At the ship, `usage.py --summary` gives the package's cost and reading, which
   the pull request's **Measured** section and the plan's Outcome take beside its estimate.
-  (RUL-p771-1, which supersedes §8.2.37 AM11)
+  (RUL-p771-1, which supersedes §8.2.37 AM11's line per level)
 * A batch of independent, mechanical items, such as a sweep over many files, a rename or a per-module
   pass, goes item by item to a new sub-agent, on Sonnet or, as the first bullet allows, Haiku, given the item
   and the clauses it cites.

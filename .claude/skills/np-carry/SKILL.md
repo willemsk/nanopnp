@@ -8,9 +8,9 @@ argument-hint: "wp n"
 
 This session is the package's main session (§8.4.4). The author starts it on Sonnet 5.5 at medium
 effort (`/model sonnet`, `/effort medium`; §8.2.56 BF1). It asks the author, starts the helpers, the
-`/code-review` hunt, the review and the workers, lands what they commit, and holds the PR's subscription and check-in. A helper keeps the task
-list. This session edits nothing and commits nothing; `just land` commits only its measures line
-(RUL-p771-1). Each step runs in a helper:
+`/code-review` hunt, the review and the workers, lands what they commit, and holds the PR's
+subscription and check-in. A helper keeps the task list. This session edits nothing and commits
+nothing; `just land` commits only its measures line (RUL-p771-1). Each step runs in a helper:
 `.claude/workflow/helper.md` says what a helper hands back. The three commands stay the way back.
 
 ## 1. The package
@@ -40,9 +40,8 @@ With neither a PR nor a plan the stage is plan: ask for no branch.
 
 ## 3. A helper
 
-Note the time, `date -u +%FT%TZ`. Start the helper in the foreground with `Agent`, its
-`subagent_type` by the stage: `np-planner` for the plan, `np-builder` for implement, `np-shipper` for
-the ship. Pass no `model` and no `effort`: the agent's file sets both (§8.2.56 BF1), but for the plan's.
+Start the helper in the foreground with `Agent`, its `subagent_type` by the stage: `np-planner`
+for the plan, `np-builder` for implement, `np-shipper` for the ship. Pass no `model` and no `effort`: the agent's file sets both (§8.2.56 BF1), but for the plan's.
 
 **The planning model** (§8.2.56 BF9). At the plan stage's start, where the branch has no commit
 `docs: WP<n> plan draft`, ask the author with `AskUserQuestion` which model plans: "Fable 5.2 at high
@@ -128,9 +127,9 @@ first; a second failure at the same step is `BLOCKED`.
   added>`, first run the hunt on the landed head as `np-ship/wp.md` §4 says, directly, never inside
   an `Agent`, and put its findings on that line (§8.2.61 BK1, BK2); a review at medium effort runs no
   hunt (BK3). Then start `np-reviewer` in the foreground with the prompt otherwise unchanged, at
-  `effort: "medium"` where the block asks for it (§8.2.56 BF8). Pass the reviewer's reply, the hunt's
-  findings as the reviewer got them, against which the helper checks the reply and which a second
-  start of the reviewer takes unchanged,.
+  `effort: "medium"` where the block asks for it (§8.2.56 BF8). Pass the reviewer's reply and the
+  hunt's findings as the reviewer got them, against which the helper checks the reply and which a
+  second start of the reviewer takes unchanged.
 - `WAIT`: subscribe to the PR once (`subscribe_pr_activity`), schedule a check-in at the delay it
   gives in place of an earlier one, and end the turn. Start a fresh `np-shipper` with §3's first
   prompt and the event that wakes you, unchanged: a `WAIT` leaves no note. Only a CI result, a

@@ -321,7 +321,7 @@ AM7: NUM-10
 AM8: the WP5.11 plan
 AM9: '§8.4.4; `.claude/workflow/author.md`'
 AM10: §8.3, §8.4.4
-AM11: superseded by RUL-p771-1
+AM11: '§8.4.5; its line per level superseded by RUL-p771-1'
 AM12: §8.1, §8.3; the Phase 5 plan
 AM13: §4.6, VER-03
 AM14: REV-229
@@ -413,7 +413,7 @@ AZ13: '§8.4.4; the Phase 6 plan; its window set by AZ15; its number set by AZ18
 AZ14: '§8.4.4; np-plan/phase.md; np-implement/finish.md; REV-271'
 AZ15: '§8.4.4; usage.py'
 AZ16: '§8.4.5; usage.py'
-AZ17: superseded by RUL-p771-1
+AZ17: '§8.4.5; usage.py; its edit-tool instruction superseded by RUL-p771-1'
 AZ18: '§8.4.4; its number amended by RUL-P7.1-6'
 AZ19: 'the git tag copilot-host'
 AZ20: superseded by BF1

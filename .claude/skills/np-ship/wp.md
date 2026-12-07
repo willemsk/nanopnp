@@ -126,9 +126,10 @@ report it. Then, in this session:
    item left unticked stays unticked.
 4. Commit the rows, the deletion, the plan's Outcome and those records as
    `docs: WP<n> review recorded`, with the identifiers in the body. The Outcome takes the package's
-   measured cost, `uv run .claude/scripts/usage.py --summary`'s lines, beside the In brief's
-   estimate, and the PR's **Measured** the same lines (§8.4.5). Gate and push (the core); `np-shipper` gives its `WAIT` of §5
-   `land: yes`, which pushes the reviewer's commits with this one.
+   measured cost, `uv run .claude/scripts/usage.py --summary`'s lines, which count this session
+   so far, beside the In brief's estimate, and the PR's **Measured** the same lines (§8.4.5). Gate
+   and push (the core); `np-shipper` gives its `WAIT` of §5 `land: yes`, which pushes the
+   reviewer's commits with this one.
 
 Then record the pass under **Verification**: the reviewer's report, how many findings it fixed and how
 many it left, the reviewed base and head SHAs, and its fix commits. Give the user each finding that

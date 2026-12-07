@@ -26,11 +26,15 @@ the line says "not measured" and the exit status is 0.
 
 Run it as ``uv run .claude/scripts/usage.py [--label <level>] [--since <time|commit> | --all]``.
 
-``--log`` appends one JSON line to ``.claude/measures/<branch>.jsonl``: the time, the branch, the
-head, the session, the whole session's measure and each window's reading. ``just land`` runs it
-before the push gate and commits the line, so no session reports its cost (RUL-p771-1).
-``--summary [<branch>]`` sums a branch's log, taking each session's last line as its total, and
-names each first window over the reading limit: the ship's line for the pull request and the plan.
+``--log`` appends one JSON line to the session's own file of the branch's log,
+``.claude/measures/<branch>/<session>.jsonl``: the time, the branch, the head, the session, the
+whole session's measure and each window's reading. It logs only the session that
+``$CLAUDE_CODE_SESSION_ID`` names, never the newest transcript. ``just land`` runs it before the
+push gate and commits the line, so no session reports its cost (RUL-p771-1).
+``--summary [<branch>]`` sums a branch's log, taking each session's last line as its total and,
+on the branch checked out, the running session's measure in place of its last line; it names each
+first window of ``/np-implement`` over the reading limit: the ship's line for the pull request and
+the plan.
 
 ``--reading`` measures instead what each window that an ``/np-`` command opens read before its first
 ``Edit``, ``Write`` or ``NotebookEdit`` (§8.2.50 AZ9): the words of project text (instructions,
@@ -98,12 +102,14 @@ RUNS_CLAUSE = re.compile(
 )
 
 
-def _transcript() -> Path | None:
+def _transcript(*, own: bool = False) -> Path | None:
     config = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude"))
     project = config / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(ROOT))
     session = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
     if session and (project / f"{session}.jsonl").is_file():
         return project / f"{session}.jsonl"
+    if own:
+        return None
     found = sorted(project.glob("*.jsonl"), key=lambda path: path.stat().st_mtime)
     return found[-1] if found else None
 
@@ -571,7 +577,9 @@ def _main_reading(transcript: Path | None, pages: list[Path] | None, as_json: bo
     return 0
 
 
-def _windows(transcript: Path | None, pages: list[Path] | None) -> list[dict[str, Any]] | None:
+def _windows(
+    transcript: Path | None, pages: list[Path] | None, *, helpers: bool = False
+) -> list[dict[str, Any]] | None:
     """Return the reading of each window, or None where there is no transcript."""
     claude_md = len((ROOT / "CLAUDE.md").read_text(encoding="utf-8").split())
     sessions: dict[str, list[dict[str, Any]]] = {}
@@ -588,7 +596,7 @@ def _windows(transcript: Path | None, pages: list[Path] | None) -> list[dict[str
         if found is None:
             return None
         sessions[found.stem] = [{**event, "session": found.stem} for event in _events(found)]
-        if transcript is None:
+        if transcript is None or helpers:
             # A helper's prompt names its command, so its transcript opens a window of its own.
             runs = [
                 [{**event, "session": helper.stem} for event in _events(helper)]
@@ -599,8 +607,9 @@ def _windows(transcript: Path | None, pages: list[Path] | None) -> list[dict[str
     return [window for events in sessions.values() for window in reading(events, claude_md)]
 
 
-def _log_path(branch: str) -> Path:
-    return ROOT / ".claude" / "measures" / f"{re.sub(r'[^A-Za-z0-9._-]', '-', branch)}.jsonl"
+def _log_dir(branch: str) -> Path:
+    # One file per session, so that two checkouts landing on one branch never touch one file.
+    return ROOT / ".claude" / "measures" / re.sub(r"[^A-Za-z0-9._-]", "-", branch)
 
 
 def _git(*args: str) -> str:
@@ -609,14 +618,13 @@ def _git(*args: str) -> str:
     ).stdout.strip()
 
 
-def _main_log() -> int:
-    path = _transcript()
-    if path is None:
-        print("usage: not logged, no Claude Code transcript on this host")
-        return 0
-    branch = _git("branch", "--show-current") or "detached"
-    windows = _windows(None, None) or []
-    entry = {
+def _branch() -> str:
+    return _git("branch", "--show-current") or "detached"
+
+
+def _entry(path: Path, branch: str) -> dict[str, Any]:
+    windows = _windows(path, None, helpers=True) or []
+    return {
         "time": datetime.now(UTC).isoformat(timespec="seconds"),
         "branch": branch,
         "head": _git("rev-parse", "--short", "HEAD"),
@@ -627,27 +635,38 @@ def _main_log() -> int:
             for window in windows
         ],
     }
-    log = _log_path(branch)
-    log.parent.mkdir(exist_ok=True)
+
+
+def _main_log() -> int:
+    path = _transcript(own=True)
+    if path is None:
+        print("usage: not logged, no transcript of this session ($CLAUDE_CODE_SESSION_ID)")
+        return 0
+    branch = _branch()
+    log = _log_dir(branch) / f"{path.stem}.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("a", encoding="utf-8") as stream:
-        stream.write(json.dumps(entry, separators=(",", ":")) + "\n")
+        stream.write(json.dumps(_entry(path, branch), separators=(",", ":")) + "\n")
     print(f"usage: logged to {log.relative_to(ROOT)}")
     return 0
 
 
 def _main_summary(branch: str | None) -> int:
-    log = _log_path(branch or _git("branch", "--show-current"))
-    if not log.is_file():
-        print(f"Measured: not measured, no log at {log.relative_to(ROOT)}")
-        return 0
+    current = _branch()
+    branch = branch or current
     # Each line holds its session's whole cost so far: the last line of a session is its total.
     last: dict[str, dict[str, Any]] = {}
-    windows: dict[tuple[str, str], dict[str, Any]] = {}
-    for line in log.read_text(encoding="utf-8").splitlines():
-        entry = json.loads(line)
-        last[entry["session"]] = entry
-        for window in entry.get("reading", []):
-            windows[window["session"], window["window"]] = window
+    for log in sorted(_log_dir(branch).glob("*.jsonl")):
+        lines = log.read_text(encoding="utf-8").splitlines()
+        if lines:
+            entry = json.loads(lines[-1])
+            last[entry["session"]] = entry
+    live = _transcript(own=True) if branch == current else None
+    if live is not None:
+        last[live.stem] = _entry(live, branch)
+    if not last:
+        print(f"Measured: not measured, no log at {_log_dir(branch).relative_to(ROOT)}")
+        return 0
     tokens: Counter[tuple[str, str]] = Counter()
     for entry in last.values():
         for model, use in entry["tokens"].items():
@@ -662,15 +681,23 @@ def _main_summary(branch: str | None) -> int:
         model: {kind: tokens[model, kind] for kind in ("out", "cached")}
         for model in sorted({model for model, _ in tokens})
     }
-    print(_line(log.stem, total))
-    over = [w for w in windows.values() if w["first"] and w["project"] > READING_LIMIT]
+    print(_line(branch, total))
+    # The limit binds the first window of /np-implement, a helper's included (§8.4.4).
+    over = [
+        window
+        for entry in last.values()
+        for window in entry.get("reading", [])
+        if window["first"]
+        and window["window"].startswith("np-implement")
+        and window["project"] > READING_LIMIT
+    ]
     print(
         "Reading: "
         + (
             "; ".join(f"{w['session']}, {w['window']}: {w['project']:,} words" for w in over)
             + f" over the {READING_LIMIT:,}-word limit"
             if over
-            else f"no first window over the {READING_LIMIT:,}-word limit"
+            else f"no first window of /np-implement over the {READING_LIMIT:,}-word limit"
         )
     )
     return 0
