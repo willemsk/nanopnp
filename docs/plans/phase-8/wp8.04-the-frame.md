@@ -320,7 +320,7 @@ and that `nanopnp gui --classic` opens today's six suites.
 - [x] 11. Compaction checkpoint. **Executor:** main
 - [x] 12. The measures: `kit.cjs` over `frame.states.json`, each fault fixed, K4's walk (D10); done when
   `docs/design/audit/wp8.04.json` holds K1 to K3 and K11. **Executor:** main, the walk `np-reviewer`
-- [ ] 13. The pages (*The install pages*): `README.md`, `docs/getting-started.md`, `docs/guide/workbench.md` with the
+- [x] 13. The pages (*The install pages*): `README.md`, `docs/getting-started.md`, `docs/guide/workbench.md` with the
   background server's use from another computer (D13), `docs/guide/index.md`, `docs/guide/plugins.md` and
   `examples/plugin/` (D7, D9, D13); done when `uv run just docs` passes. **Executor:** main
 - [ ] 14. The records: the changelog with each break, a knowledge note, the review items, the final render's
