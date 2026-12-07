@@ -397,12 +397,14 @@ export function BottomPanel() {
       data-folded={frame.bottom_folded || undefined}
       aria-label="Queue, log and problems"
     >
+      {/* The queue's states and the problems' count, said as they change, the panel folded or not. */}
+      <p role="status" className="sr-only">
+        <QueueSummary />, {problems.length} {problems.length === 1 ? "problem" : "problems"}
+      </p>
       {frame.bottom_folded ? (
         <div className="np-StatusLine">
           {fold}
-          <span role="status">
-            <QueueSummary />
-          </span>
+          <QueueSummary />
           <Button className="np-Button np-Quiet" onPress={() => show("problems")}>
             {problems.length > 0 && (
               <span className="np-Refused" aria-hidden="true">
