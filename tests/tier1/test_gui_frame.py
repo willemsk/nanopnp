@@ -173,7 +173,7 @@ def test_ver102_c_splits_a_moved_tab_and_a_moved_separator_come_back_and_stand_i
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
     _ready(page)
-    for n in (1, 2, 3):
+    for n in (1, 2, 3, 4):
         _execute(page, "panes:open", {"n": n})
     _execute(page, "workspace:split-right")
     _execute(page, "panes:open", {"n": 2})

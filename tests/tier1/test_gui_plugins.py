@@ -152,6 +152,9 @@ def loaded(
         )
         if state["error"] is not None or errors:
             pytest.fail(f"the workbench failed to start: {state['error']} {errors}")
+        page.evaluate("() => window.__nanopnp.execute('workspace:show-plugins')")
+        page.wait_for_selector("tr[data-plugin]", timeout=READY_WAIT_MS)
+        state["activeView"] = page.evaluate("() => window.__nanopnp.state().activeView")
         rows = {
             row.get_attribute("data-plugin") or "": row.inner_text()
             for row in page.locator("tr[data-plugin]").all()

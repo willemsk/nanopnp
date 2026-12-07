@@ -77,13 +77,6 @@ export type Dialog =
   | "export"
   | "quit";
 
-/**
- * The design round's three layouts, chosen by the page's `layout` parameter: `a` the tree,
- * the properties and the views side by side; `b` the properties at the right, the views between; `c` one
- * side bar that shows the tree or the properties. The round's ruling keeps one.
- */
-export type Layout = "a" | "b" | "c";
-
 export interface FrameState {
   project: ProjectView | null;
   problems: Problem[];
@@ -97,9 +90,6 @@ export interface FrameState {
   dialog: Dialog;
   /** The settings' search, or the palette's text, a dialog opens with. */
   opening: string;
-  layout: Layout;
-  /** What layout `c`'s side bar shows. */
-  side: "project" | "properties";
 }
 
 export const FRAME_DEFAULTS: FrameSizes = {
@@ -125,8 +115,6 @@ let current: FrameState = {
   suite: "molecular",
   dialog: null,
   opening: "",
-  layout: "b",
-  side: "project",
 };
 const listeners = new Set<() => void>();
 

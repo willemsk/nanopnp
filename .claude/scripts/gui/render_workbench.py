@@ -5,9 +5,9 @@
 Groups, each shot light and dark at 1440 x 900 and at 2560 x 1440 (``-2560`` after the board's
 name), the author's two sizes:
 
-- ``layouts``: the frame in each layout of the page's ``layout`` parameter, ``a``, ``b`` and
-  ``c``, on the charged tube with the boards' map and cut open side by side, the map active and
-  Analysis shown (``workbench-layout-<layout>[-<what>][-2560]-<scheme>``);
+- ``layouts``: the frame in its one layout, ``a`` (WB-65), on the charged tube with the boards'
+  map and cut open side by side, the map active and Analysis shown
+  (``workbench-layout-a[-2560]-<scheme>``);
 - ``boards``: the settings and their keys, the palette and a typed query, the changed values as a
   list and a table, the bottom panel's queue, log and problems, each dialog, the help page, the
   folded rail, the start with no project with and without recent projects, and a suite not yet
@@ -60,7 +60,7 @@ VIEWPORT = [1440, 900]
 SIZES = {"": VIEWPORT, "-2560": [2560, 1440]}
 READY = 'body[data-ready="true"]'
 SCHEMES = ("light", "dark")
-LAYOUTS = ("a", "b", "c")
+LAYOUTS = ("a",)
 GROUPS = ("layouts", "boards")
 STOP_WITHIN_S = 30
 
@@ -91,7 +91,6 @@ OPEN_SPLIT: list[str | dict[str, Any]] = [
     {"execute": "boards:show-map"},
     OPEN_ITEM,
 ]
-SIDE_PROPERTIES = '.np-SideBar [role="tab"]:nth-child(2)'
 
 # A board: its name, its state and its steps once the page is ready.
 # The servers by name: each a state, and whether its configuration lists the recent projects.
@@ -136,7 +135,6 @@ BOARDS_SHOTS: list[tuple[str, str, list[str | dict[str, Any]]]] = [
         [*OPEN_SPLIT, {"execute": "app:help"}, '.np-NavItem:has-text("Glossary")'],
     ),
     ("start", "empty", [RESET]),
-    ("start-c", "empty", [RESET]),
     ("start-first", "fresh", [RESET]),
     ("new-project", "empty", [RESET, {"execute": "app:new-project"}]),
     ("new-from-case", "fresh", [RESET, {"execute": "app:import-case"}]),
@@ -252,22 +250,19 @@ def entry(
 
 
 def layout_entries(address: str) -> list[dict[str, Any]]:
-    """Return the three layouts' shots, each opening and splitting the views itself."""
+    """Return the layout's shots, each opening and splitting the views itself."""
     entries: list[dict[str, Any]] = []
     for size in SIZES:
         for layout in LAYOUTS:
             for scheme in SCHEMES:
                 entries.append(entry(f"layout-{layout}", address, layout, scheme, OPEN_SPLIT, size))
-        for scheme in SCHEMES:
-            click = [*OPEN_SPLIT, SIDE_PROPERTIES]
-            entries.append(entry("layout-c-properties", address, "c", scheme, click, size))
     return entries
 
 
 def board_entries(addresses: dict[str, str]) -> list[dict[str, Any]]:
-    """Return the secondary screens' shots, in layout ``b``, the start's second in ``c``."""
+    """Return the secondary screens' shots."""
     return [
-        entry(name, addresses[server_name], "c" if name == "start-c" else "b", scheme, click, size)
+        entry(name, addresses[server_name], "a", scheme, click, size)
         for size in SIZES
         for name, server_name, click in BOARDS_SHOTS
         for scheme in SCHEMES

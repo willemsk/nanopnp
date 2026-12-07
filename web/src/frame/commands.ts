@@ -2,6 +2,7 @@
 // dock's moves. Each is in the palette, and a chord the user may rebind in the settings.
 
 import { commands } from "../platform/commands";
+import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
 import type { Command } from "../workbench-api";
 import { type Dialog, FRAME_DEFAULTS, store } from "./store";
@@ -14,6 +15,23 @@ export const SUITES = [
   { id: "study", title: "Study", group: "Use" },
   { id: "analysis", title: "Analysis", group: "Use" },
 ] as const;
+
+/**
+ * Lay out a suite's default views: those its tools open beside their panes, in the tools' order (WB-71). A
+ * kind no plugin registered is skipped. With no project open the view area shows the start instead.
+ */
+export function layOutDefault(suite: string): void {
+  if (store.get().project?.name == null) return;
+  for (const tool of toolbox.of(suite)) {
+    for (const kind of tool.views ?? []) {
+      try {
+        workspace.open(kind);
+      } catch (error) {
+        console.warn(`the default view ${kind} of ${tool.id} did not open`, error);
+      }
+    }
+  }
+}
 
 const open = (dialog: Dialog, opening = ""): void => store.set({ dialog, opening });
 const hasProject = (): boolean => store.get().project?.name != null;
@@ -99,6 +117,7 @@ const WORKSPACE: Command[] = [
     run: () => {
       workspace.closeAll();
       store.set({ frame: { ...FRAME_DEFAULTS } });
+      layOutDefault(store.get().suite);
     },
   },
   {
