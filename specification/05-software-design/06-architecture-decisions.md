@@ -132,7 +132,8 @@ SHALL open that address rather than start a second server. A stop command SHALL 
 builds and their child processes as an interrupt does. The loopback, `Host` and token rules of the
 desktop-wrapper NOTE bind it; the stop on a closed standard input binds a server not detached. A server
 on another machine, and several people on one, stay not precluded and not built: they need logins and
-encryption.
+encryption. This NOTE's architecture is held for the author's ruling (RUL-8.04-4, 7 December 2026), and
+nothing of the server is built before it.
 
 NOTE (the front end, v0.6; from Phase 8's rebuild, its (r, z) views and 3D views are drawn by vtk.js through WebGL and Plotly keeps every plot of y against x, WB-57 amended by RUL-8.02-3). The workbench's front end SHALL be written in Python with NiceGUI, on the
 FastAPI server of the desktop-wrapper NOTE; it has no build step, and NiceGUI's own Vue layer ships

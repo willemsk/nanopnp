@@ -55,4 +55,6 @@ test or the docs build.
 8 by WB-67, the tree's selection driving the form, linked to the views; 10 by WB-68, one mark per branch, named on
 hover. Layout C's tab and its badge (11) leave with C (WB-65). 7, the glossary's one source, is put to the author
 again: asked it, the author asked whether the glossary can be generated from markers in the prose, as LaTeX's
-`\gls` does.
+`\gls` does. Ruled at the round's third call by WB-72: each meaning written once, in the program's list, from
+which the documentation renders the design document's glossary, and each term marked on screen, a marker naming
+no listed term failing the frame's test; item 8 builds it.
