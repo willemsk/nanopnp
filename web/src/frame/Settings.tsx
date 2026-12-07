@@ -114,7 +114,7 @@ function KeyList({ words }: { words: string[] }) {
                   </span>
                 )}
               </td>
-              <td>
+              <td aria-live="polite">
                 {listening === each.id ? (
                   <span className="np-Muted">Press the keys with Ctrl or Alt, or Escape</span>
                 ) : chord ? (
