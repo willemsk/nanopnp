@@ -22,6 +22,11 @@
 // opens, no page error; and K1 and K2's seventh state, the refused plugin listed.
 // --shots <dir> writes a PNG of each of K1's states in each theme, `trial-<state>-<theme>.png`, and
 // `<dir>/index.json` in shoot.cjs's form, for `/np-gui publish`'s digest.
+// frame: the rebuilt workbench's frame (WP8.04's D10), over the states file render_workbench.py --kit
+// resolves from frame.states.json. K1 and K2 in each of its states, a page a state, both themes by the
+// browser's scheme, K2 in both densities; K3 its keys' actions, keys alone (Tab to an element, never a
+// click), then 200 presses of Tab and of Shift+Tab, each focus ringed and topmost, reaching its regions;
+// K11 the dock's structure on its dock state. `--state-ids` measures some states alone.
 // Every request's origin is kept (K9). Prints one JSON object with --json; exits 0 once measured,
 // whether or not a mark passes, and 1 if a page never readies.
 //
@@ -32,7 +37,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { checkPage } = require("./shoot.cjs");
+const { checkPage, act: shootStep } = require("./shoot.cjs");
 const { VIEWPORT } = require("./redraw.cjs");
 const { launch, open, state, run, until, machine, openMap } = require("./frames.cjs");
 
@@ -49,12 +54,13 @@ const DRAW_MS = 30000;
 
 const argv = process.argv.slice(2);
 const flag = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
-const url = argv[0];
 const phase = flag("--phase");
+const url = phase === "frame" ? null : argv[0];
 const only = flag("--only") ? new Set(flag("--only").split(",")) : null;
 // The page under measure supplies K3's keys: kit.sh passes its trial's keyboard.json.
-if (!url || url.startsWith("--") || !["base", "full", "failcheck"].includes(phase) || (phase === "full" && (!only || only.has("k3")) && !flag("--keys"))) {
+if (phase === "frame" ? !flag("--states") : !url || url.startsWith("--") || !["base", "full", "failcheck"].includes(phase) || (phase === "full" && (!only || only.has("k3")) && !flag("--keys"))) {
   console.error("usage: kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>, needed by K3] [--route <route>] [--points <points.json>] [--only k1,...] [--shots <dir>] [--json]");
+  console.error("       kit.cjs --phase frame --states <resolved states.json> [--state-ids a,b] [--only k1,k2,k3,k11] [--shots <dir>] [--json]");
   process.exit(64);
 }
 const route = flag("--route") ?? "heatmap";
@@ -220,14 +226,17 @@ const CHECKS = {
 
 // The focused element: kept off the body, drawn with a ring, and the topmost element at its centre.
 function focusOf() {
-  const el = document.activeElement;
-  if (!el || el === document.body || el === document.documentElement) return { kept: false };
+  const focused = document.activeElement;
+  if (!focused || focused === document.body || focused === document.documentElement) return { kept: false };
+  // A visually hidden input, React Aria's switch, checkbox or radio, is drawn by the label around it.
+  const hidden = focused.tagName === "INPUT" && focused.parentElement.getBoundingClientRect().width <= 1 && focused.closest("label");
+  const el = hidden || focused;
   const style = getComputedStyle(el);
   const ring = (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== "none";
   const box = el.getBoundingClientRect();
   const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
   const topmost = Boolean(hit && (hit === el || el.contains(hit)));
-  return { kept: true, ring, topmost, tag: el.tagName.toLowerCase(), role: el.getAttribute("role"), label: el.getAttribute("aria-label") };
+  return { kept: true, ring, topmost, tag: focused.tagName.toLowerCase(), role: focused.getAttribute("role"), label: focused.getAttribute("aria-label") };
 }
 
 async function act(p, action) {
@@ -357,8 +366,8 @@ async function k6(browser) {
 }
 
 // The dock's structure, as a screen reader meets it (the second spike's run2.cjs).
-function dockAria() {
-  const root = document.querySelector('[data-region="workspace"]');
+function dockAria(region = '[data-region="workspace"]') {
+  const root = document.querySelector(region);
   const ids = (el, attr) => (el.getAttribute(attr) || "").split(/\s+/).filter(Boolean);
   const tabs = [...root.querySelectorAll('[role="tab"]')];
   const wired = tabs.filter((tab) =>
@@ -521,6 +530,273 @@ async function plugins(browser, expect) {
   return result;
 }
 
+// --- The rebuilt frame (WP8.04's D10) ---------------------------------------------------------------
+
+// The frame phase reads a states file that render_workbench.py --kit resolves: each state's address and
+// its steps, `@macro`s expanded. Its theme is the browser's scheme, the frame following the system's.
+const frameSpec = () => JSON.parse(fs.readFileSync(flag("--states"), "utf8"));
+const picked = flag("--state-ids") ? new Set(flag("--state-ids").split(",")) : null;
+
+async function framePage(browser, address, scheme) {
+  const ctx = await context(browser, { colorScheme: scheme });
+  const p = await open(ctx, address, errors);
+  return { ctx, page: p };
+}
+
+async function frameSteps(p, steps) {
+  for (const step of steps) {
+    await shootStep(p, step);
+    await p.waitForTimeout(150);
+  }
+  await p.waitForTimeout(400);
+}
+
+// The frame's own setting, written as the settings dialog writes it.
+async function frameSetting(p, id, value) {
+  await p.evaluate(
+    async ([id, value]) => {
+      const answer = await fetch(new URL("api/write/frame/setting", document.baseURI), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, value, scope: "user" }),
+      });
+      if (!answer.ok) throw new Error(`the setting ${id} was refused: ${await answer.text()}`);
+    },
+    [id, value],
+  );
+}
+
+// K1 in each state in both themes, and K2 in both themes and both densities: one page a state and theme.
+async function frameLooks(browser, spec) {
+  const runs = [];
+  for (const theme of ["light", "dark"]) {
+    const audits = [], checks = [];
+    for (const s of spec.states) {
+      if (picked && !picked.has(s.id)) continue;
+      shotErrors = errors.length;
+      const { ctx, page: p } = await framePage(browser, s.url, theme);
+      try {
+        await frameSteps(p, s.steps);
+        if (shots) {
+          const id = `frame-${s.id}-${theme}`;
+          await p.screenshot({ path: path.join(shots, `${id}.png`) });
+          shot.push({ id, file: `${id}.png`, url: s.url, viewport: [VIEWPORT.width, VIEWPORT.height], scheme: theme, page_errors: errors.slice(shotErrors) });
+        }
+        if (wants("k1")) audits.push({ theme, state: s.id, violations: await audit(p) });
+        if (wants("k2")) {
+          checks.push({ theme, density: "medium", state: s.id, ...(await p.evaluate(checkPage)) });
+          await frameSetting(p, "density", "compact");
+          await p.waitForFunction(() => document.documentElement.dataset.density === "compact", null, { timeout: 4000 });
+          await p.waitForTimeout(300);
+          checks.push({ theme, density: "compact", state: s.id, ...(await p.evaluate(checkPage)) });
+          await frameSetting(p, "density", "medium");
+          await p.waitForFunction(() => document.documentElement.dataset.density === "medium", null, { timeout: 4000 });
+        }
+      } catch (error) {
+        audits.push({ theme, state: s.id, failed: String(error.message || error).slice(0, 300), violations: [{ id: "kit-failed" }] });
+      }
+      await ctx.close();
+    }
+    runs.push({ audits, checks });
+  }
+  const audits = runs.flatMap((r) => r.audits), checks = runs.flatMap((r) => r.checks);
+  const judged = {};
+  if (wants("k1")) judged.k1 = { runs: audits.length, failing: audits.filter((a) => a.violations.length).length, met: audits.length > 0 && audits.every((a) => a.violations.length === 0), audits };
+  if (wants("k2")) {
+    const found = (c) => c.contrast.length || c.nontext.length || c.targets.length;
+    judged.k2 = { runs: checks.length, failing: checks.filter(found).length, met: checks.length > 0 && !checks.some(found), checks };
+  }
+  return judged;
+}
+
+// What a frame check reads: the page's state, the open dialog's name, the chord shown for a command.
+function frameSnap() {
+  const s = window.__nanopnp.state();
+  const dialog = document.querySelector('[role="dialog"], [role="alertdialog"]');
+  let name = null;
+  if (dialog) {
+    const by = dialog.getAttribute("aria-labelledby");
+    name = dialog.getAttribute("aria-label") || (by && document.getElementById(by)?.textContent?.trim()) || "";
+  }
+  const shown = document.documentElement.dataset.theme || null;
+  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views) };
+}
+
+const frameOf = (s) => s.workspace?.frame ?? {};
+const boxOf = (s, view) => s.boxes.find((b) => b.views.includes(view));
+const MAP_VIEW = "boards:map";
+const FRAME_CHECKS = {
+  "palette-open-views": (s) => s.views.includes("boards:map") && s.views.includes("boards:cut") && s.dialog === null,
+  "split-right": (s) => s.groups.length === 2,
+  resize: (s, b) => Math.abs(boxOf(s, MAP_VIEW).width - boxOf(b, MAP_VIEW).width) >= 16,
+  "move-tab": (s, b) => s.groups.length !== b.groups.length || JSON.stringify(s.groups.map((g) => g.views)) !== JSON.stringify(b.groups.map((g) => g.views)),
+  "close-view": (s, b) => s.views.length === b.views.length - 1,
+  "toggle-rail": (s, b) => frameOf(s).rail_folded === !frameOf(b).rail_folded,
+  "toggle-bottom": (s, b) => frameOf(s).bottom_folded === !frameOf(b).bottom_folded,
+  "show-problems": (s) => frameOf(s).bottom_folded === false && frameOf(s).bottom_tab === "problems",
+  suite: (s) => s.suite === "molecular",
+  help: (s) => s.dialog === "Help",
+  "close-dialog": (s) => s.dialog === null,
+  "open-project": (s) => /open/i.test(s.dialog || ""),
+  "theme-dark": (s) => s.theme === "dark" && s.dialog === null,
+  rebind: (s) => s.dialog === null,
+  "run-rebound": (s, b) => frameOf(s).bottom_folded === !frameOf(b).bottom_folded,
+  unbind: (s) => s.dialog === null,
+  "run-unbound": (s, b) => frameOf(s).bottom_folded === frameOf(b).bottom_folded,
+  "suite-back": (s) => s.suite === "analysis",
+};
+
+// A frame step by keys alone: a key pressed, text typed, a wait, Tab pressed until the focused element
+// matches `focus` (at most 80 presses), or a choice made in an open list by typing its label.
+async function frameKey(p, step) {
+  if (step.press !== undefined) await p.keyboard.press(step.press);
+  else if (step.type !== undefined) await p.keyboard.type(String(step.type));
+  else if (step.wait !== undefined) await p.waitForTimeout(step.wait);
+  else if (step.focus !== undefined) {
+    for (let i = 0; ; i++) {
+      if (await p.evaluate((selector) => Boolean(document.activeElement?.matches(selector)), step.focus)) break;
+      if (i === 80) throw new Error(`Tab did not reach ${step.focus}`);
+      await p.keyboard.press("Tab");
+    }
+  } else if (step.choose !== undefined) {
+    await p.keyboard.press("Enter");
+    await p.waitForSelector('[role="listbox"]', { timeout: 4000 });
+    await p.keyboard.type(String(step.choose));
+    await p.waitForTimeout(200);
+    await p.keyboard.press("Enter");
+  } else throw new Error(`a key step is press, type, wait, focus or choose: ${JSON.stringify(step)}`);
+}
+
+async function frameAct(p, keys, action) {
+  const before = await p.evaluate(frameSnap);
+  let error = null;
+  try {
+    for (const step of keys.actions[action]) await frameKey(p, step);
+  } catch (e) {
+    error = String(e.message || e);
+  }
+  const holds = FRAME_CHECKS[action];
+  let after = null;
+  if (!error) {
+    const deadline = Date.now() + 4000;
+    for (;;) {
+      const s = await p.evaluate(frameSnap);
+      try {
+        if (holds(s, before)) {
+          after = s;
+          break;
+        }
+      } catch {
+        /* not yet */
+      }
+      if (Date.now() > deadline) break;
+      await p.waitForTimeout(50);
+    }
+  }
+  await p.waitForTimeout(150);
+  const focus = await p.evaluate(focusOf);
+  // An action that ends with the page's focus on its body (a dialog closed, a view closed) holds the
+  // focus mark where the next Tab lands on a ring of the frame.
+  return { action, ok: Boolean(after), error, focus, good: Boolean(after) && (!focus.kept || (focus.ring && focus.topmost)) };
+}
+
+async function frameRegions(p, regions) {
+  const walk = async (key) => {
+    const seen = new Set(), rings = [];
+    for (let i = 0; i < 200; i++) {
+      await p.keyboard.press(key);
+      const at = await p.evaluate(() => ({ region: document.activeElement?.closest("[data-region]")?.getAttribute("data-region") || null }));
+      const focus = await p.evaluate(focusOf);
+      if (focus.kept && !(focus.ring && focus.topmost)) rings.push(focus);
+      if (at.region) seen.add(at.region);
+      if (regions.every((r) => seen.has(r))) return { reached: [...seen], presses: i + 1, unringed: rings.slice(0, 5) };
+    }
+    return { reached: [...seen], missing: regions.filter((r) => !seen.has(r)), presses: 200, unringed: rings.slice(0, 5) };
+  };
+  return { forward: await walk("Tab"), backward: await walk("Shift+Tab") };
+}
+
+async function frameK3(browser, spec, theme) {
+  const keys = spec.keys;
+  const { ctx, page: p } = await framePage(browser, keys.url, theme);
+  await frameSteps(p, keys.steps);
+  // The views open first, so that the walk below meets every region.
+  const actions = [];
+  for (const action of keys.order) actions.push(await frameAct(p, keys, action));
+  await frameKey(p, { press: "Control+k" });
+  await frameKey(p, { type: "Open the field map and the cut" });
+  await p.waitForTimeout(200);
+  await frameKey(p, { press: "Enter" });
+  await p.waitForTimeout(500);
+  await p.evaluate(() => document.activeElement?.blur());
+  const walked = await frameRegions(p, keys.regions);
+  // The theme set by keys is the user's: put it back for the pages after.
+  await frameSetting(p, "theme", "system");
+  await frameSetting(p, "keys", {});
+  await ctx.close();
+  const both = (w) => !w.missing && w.unringed.length === 0;
+  return { theme, actions, regions: walked, met: actions.every((a) => a.good) && both(walked.forward) && both(walked.backward) };
+}
+
+async function frameK11(browser, spec) {
+  const { ctx, page: p } = await framePage(browser, spec.dock.url, "light");
+  await frameSteps(p, spec.dock.steps);
+  const dock = await p.evaluate(dockAria, '[data-region="views"]');
+  const before = await p.evaluate(frameSnap);
+  const found = await p.evaluate(() => {
+    const el = [...document.querySelectorAll('[data-region="views"] [role="separator"]')].find((s) => s.offsetParent !== null && s.tabIndex >= 0);
+    if (!el) return null;
+    el.focus();
+    return { orientation: el.getAttribute("aria-orientation"), value: el.getAttribute("aria-valuenow") };
+  });
+  let keys = { found: false };
+  if (found) {
+    const key = found.orientation === "vertical" ? "ArrowRight" : "ArrowDown";
+    for (let i = 0; i < 4; i++) await p.keyboard.press(key);
+    await p.waitForTimeout(300);
+    const after = await p.evaluate(frameSnap);
+    const moved = after.boxes.some((g, i) => before.boxes[i] && ["left", "top", "width", "height"].some((k) => Math.abs(g[k] - before.boxes[i][k]) >= 4));
+    const valueAfter = await p.evaluate(() => document.activeElement?.getAttribute("aria-valuenow"));
+    keys = { found: true, orientation: found.orientation, moved, valueBefore: found.value, valueAfter };
+  }
+  await ctx.close();
+  const met = dock.tabs > 0 && dock.tabsWired === dock.tabs && dock.separators > 0 && dock.separatorsGood === dock.separators && dock.closesGood === dock.closes && dock.tabsWithNestedControl === 0 && keys.found && keys.moved && keys.valueAfter !== keys.valueBefore;
+  return { dock, keys, met };
+}
+
+async function frameMain() {
+  const spec = frameSpec();
+  if (shots) fs.mkdirSync(shots, { recursive: true });
+  const browser = await launch();
+  const result = { script: "kit.cjs", phase, states: spec.states.map((s) => s.id), when: new Date().toISOString() };
+  try {
+    const first = await context(browser);
+    Object.assign(result, await machine(browser, await open(first, spec.states[0].url, errors)));
+    await first.close();
+    if (wants("k1") || wants("k2")) Object.assign(result, await frameLooks(browser, spec));
+    if (wants("k3")) result.k3 = { light: await attempt(() => frameK3(browser, spec, "light")), dark: await attempt(() => frameK3(browser, spec, "dark")) };
+    if (wants("k11")) result.k11 = await attempt(() => frameK11(browser, spec));
+  } finally {
+    await browser.close();
+  }
+  if (shots) fs.writeFileSync(path.join(shots, "index.json"), JSON.stringify(shot, null, 2) + "\n");
+  result.origins = [...origins].sort();
+  result.page_errors = errors;
+  if (argv.includes("--json")) return console.log(JSON.stringify(result));
+  const say = (label, text) => console.log(`${label.padEnd(30)} ${text}`);
+  const mark = (m) => (m ? "pass" : "MISS");
+  if (result.k1) say("K1 axe-core", `${result.k1.failing} of ${result.k1.runs} runs with a violation: ${mark(result.k1.met)}`);
+  if (result.k2) say("K2 checkPage", `${result.k2.failing} of ${result.k2.runs} runs with a finding: ${mark(result.k2.met)}`);
+  for (const theme of ["light", "dark"]) {
+    const r = result.k3?.[theme];
+    if (r?.failed) say(`K3 keyboard (${theme})`, `failed: ${r.failed}`);
+    else if (r) say(`K3 keyboard (${theme})`, `${r.actions.filter((a) => a.good).length} of ${r.actions.length} good${r.actions.filter((a) => !a.good).map((a) => ` x${a.action}`).join("")}: ${mark(r.met)}`);
+  }
+  if (result.k11) say("K11", `${mark(result.k11.met)} ${JSON.stringify({ ...result.k11, met: undefined })}`);
+  say("origins", result.origins.join(", "));
+  if (errors.length) say("page errors", `${errors.length}: ${errors[0]}`);
+}
+
 // --- main ---------------------------------------------------------------------------------------
 
 // A mark whose script throws is recorded as failed and missed, and the marks after it still run.
@@ -593,7 +869,7 @@ async function main() {
   if (errors.length) say("page errors", `${errors.length}: ${errors[0]}`);
 }
 
-main().catch((error) => {
+(phase === "frame" ? frameMain : main)().catch((error) => {
   console.error(error);
   process.exit(1);
 });

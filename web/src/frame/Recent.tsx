@@ -15,14 +15,21 @@ export function PathTail({ path }: { path: string }) {
 export function RecentProject({
   path,
   chosen = false,
+  autoFocus = false,
   onPress,
 }: {
   path: string;
   chosen?: boolean;
+  autoFocus?: boolean;
   onPress: () => void;
 }) {
   return (
-    <Button className="np-StartAction np-RecentProject" data-chosen={chosen || undefined} onPress={onPress}>
+    <Button
+      className="np-StartAction np-RecentProject"
+      data-chosen={chosen || undefined}
+      onPress={onPress}
+      autoFocus={autoFocus}
+    >
       <span className="np-StartTitle">{path.split(/[\\/]/).pop()}</span>
       <PathTail path={path} />
     </Button>

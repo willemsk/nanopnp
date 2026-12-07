@@ -1,6 +1,7 @@
 """Render the rebuilt workbench's frame for the design round: its layouts and secondary screens.
 
     uv run python .claude/scripts/gui/render_workbench.py [--only <group> ...] [--try <dir>] <out>
+    uv run python .claude/scripts/gui/render_workbench.py --kit <out> [<kit.cjs's options>]
 
 Groups, each shot light and dark at 1440 x 900 and at 2560 x 1440 (``-2560`` after the board's
 name), the author's two sizes:
@@ -28,7 +29,12 @@ With ``--try <dir>``, the page to try is written there as well: the built page a
 files, the answers of every read the page made while a browser walked the frame on the charged
 tube, each renamed within ``[A-Za-z0-9._-]`` and ending ``.json``, and ``boards/try.js``, which
 answers the page's reads from them and each write with nothing, since the page has no server
-(REV-8.01-1). Exits with `shoot.cjs`'s status (2 if a page did not load), or 1 if a server did not
+(REV-8.01-1).
+
+With ``--kit <out>``, every server of ``frame.states.json`` starts, the states file is written
+to ``<out>/states.json`` with each state's address, and ``kit.cjs --phase frame`` measures K1, K2,
+K3 and K11 over it, given the options that follow (``--json``, ``--only``, ``--state-ids``,
+``--shots``). Exits with `shoot.cjs`'s status (2 if a page did not load), or 1 if a server did not
 start.
 """
 
@@ -79,67 +85,35 @@ def register(registrar):
     registrar.workbench_plugin("boards", Path(__file__).parent / "boards_front", api=0)
 """
 
-# Opens the boards' two views, puts the cut in an area of its own beside the map, and opens one
-# item of the tree, so that the open item's mark shows beside the active view's form.
-RESET: dict[str, Any] = {"execute": "workspace:reset-layout"}
-OPEN_ITEM = '.np-Row[data-item="continuum/charged-tube"]'
-OPEN_SPLIT: list[str | dict[str, Any]] = [
-    RESET,
-    {"execute": "app:suite-analysis"},
-    {"execute": "boards:open"},
-    {"execute": "workspace:split-right"},
-    {"execute": "boards:show-map"},
-    OPEN_ITEM,
-]
+# The states and their servers, the boards' among them, are `frame.states.json`'s, which `kit.cjs`
+# measures too. Each board's steps open the boards' two views, put the cut in an area of its own
+# beside the map, and open one item of the tree, so that the open item's mark shows beside the
+# active view's form.
+STATES_FILE = HERE / "frame.states.json"
+SPEC: dict[str, Any] = json.loads(STATES_FILE.read_text(encoding="utf-8"))
 
-# A board: its name, its state and its steps once the page is ready.
-# The servers by name: each a state, and whether its configuration lists the recent projects.
-SERVERS = {
-    "charged-tube": ("charged-tube", True),
-    "refused": ("refused", True),
-    "empty": ("empty", True),
-    "fresh": ("empty", False),
+
+def expand(steps: list[Any]) -> list[str | dict[str, Any]]:
+    """Return ``steps`` with each ``@<macro>`` replaced by its steps, themselves expanded."""
+    out: list[str | dict[str, Any]] = []
+    for step in steps:
+        if isinstance(step, str) and step.startswith("@"):
+            out += expand(SPEC["macros"][step[1:]])
+        else:
+            out.append(step)
+    return out
+
+
+OPEN_SPLIT = expand(["@open-split"])
+SERVERS: dict[str, tuple[str, bool]] = {
+    name: (server["state"], server["recent"]) for name, server in SPEC["servers"].items()
 }
-
 BOARDS_SHOTS: list[tuple[str, str, list[str | dict[str, Any]]]] = [
-    ("settings", "charged-tube", [*OPEN_SPLIT, {"execute": "app:settings"}]),
-    (
-        "settings-keys",
-        "charged-tube",
-        [*OPEN_SPLIT, {"execute": "app:settings"}, '.np-NavItem:has-text("Keyboard")'],
-    ),
-    ("palette", "charged-tube", [*OPEN_SPLIT, {"execute": "app:palette"}]),
-    (
-        "palette-query",
-        "charged-tube",
-        [*OPEN_SPLIT, {"execute": "app:palette"}, {"fill": ".np-Palette input", "value": "split"}],
-    ),
-    ("changes", "charged-tube", [*OPEN_SPLIT, {"execute": "app:show-changes"}]),
-    (
-        "changes-table",
-        "charged-tube",
-        [*OPEN_SPLIT, {"execute": "app:show-changes"}, '.np-Segment:has-text("Table")'],
-    ),
-    ("queue", "charged-tube", [*OPEN_SPLIT, {"execute": "app:show-queue"}]),
-    ("log", "charged-tube", [*OPEN_SPLIT, {"execute": "app:show-log"}]),
-    ("problems", "refused", [*OPEN_SPLIT, {"execute": "app:show-problems"}]),
-    ("rail-folded", "refused", [*OPEN_SPLIT, {"execute": "app:toggle-rail"}]),
-    ("open-project", "charged-tube", [*OPEN_SPLIT, {"execute": "app:open-project"}]),
-    ("import-case", "charged-tube", [*OPEN_SPLIT, {"execute": "app:import-case"}]),
-    ("export", "charged-tube", [*OPEN_SPLIT, {"execute": "app:export"}]),
-    ("quit", "charged-tube", [*OPEN_SPLIT, {"execute": "app:quit"}]),
-    ("help", "charged-tube", [*OPEN_SPLIT, {"execute": "app:help"}]),
-    (
-        "help-glossary",
-        "charged-tube",
-        [*OPEN_SPLIT, {"execute": "app:help"}, '.np-NavItem:has-text("Glossary")'],
-    ),
-    ("start", "empty", [RESET]),
-    ("start-first", "fresh", [RESET]),
-    ("new-project", "empty", [RESET, {"execute": "app:new-project"}]),
-    ("new-from-case", "fresh", [RESET, {"execute": "app:import-case"}]),
-    ("not-moved", "charged-tube", [RESET, {"execute": "app:suite-meso"}]),
+    (state["id"], state["server"], expand(state["steps"]))
+    for state in SPEC["states"]
+    if not state["id"].startswith("layout-")
 ]
+KIT = HERE / "kit.cjs"
 
 HOME_PROJECTS = ("pore-a", "pore-b")
 TRIAL_CASE = HERE / "trial.case.yaml"
@@ -347,8 +321,61 @@ def write_try(address: str, folder: Path, site: Path) -> None:
     )
 
 
+def resolve(addresses: dict[str, str]) -> dict[str, Any]:
+    """Return the states file with each state's address and its macros expanded, for ``kit.cjs``."""
+
+    def placed(entry: dict[str, Any]) -> dict[str, Any]:
+        return {
+            **entry,
+            "url": with_layout(addresses[entry["server"]], LAYOUTS[0]),
+            "steps": expand(entry["steps"]),
+        }
+
+    return {
+        "states": [placed(state) for state in SPEC["states"]],
+        "dock": placed(SPEC["dock"]),
+        "keys": placed(SPEC["keys"]),
+    }
+
+
+def measure(out: Path, kit_args: list[str]) -> int:
+    """Run ``kit.cjs --phase frame`` over every state, its servers started; return its status."""
+    out.mkdir(parents=True, exist_ok=True)
+    site = out / "site"
+    install_boards(site)
+    make_home(out)
+    names = list(SERVERS)
+    servers: list[subprocess.Popen[str]] = []
+    try:
+        with ThreadPoolExecutor(len(names)) as pool:
+            started = list(pool.map(lambda name: start(name, out, site), names))
+        servers = [process for process, _ in started]
+        addresses = {name: address for name, (_, address) in zip(names, started, strict=True)}
+        resolved = out / "states.json"
+        resolved.write_text(json.dumps(resolve(addresses), indent=2) + "\n", encoding="utf-8")
+        return subprocess.run(
+            ["node", str(KIT), "--phase", "frame", "--states", str(resolved), *kit_args]
+        ).returncode
+    finally:
+        stop(servers)
+
+
+def stop(servers: list[subprocess.Popen[str]]) -> None:
+    """Stop each server by closing its input, killing one that outlives the wait."""
+    for process in servers:
+        if process.stdin is not None:
+            process.stdin.close()
+    for process in servers:
+        try:
+            process.wait(STOP_WITHIN_S)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+
 def main(argv: list[str]) -> int:
-    """Shoot the frame into the directory named last in ``argv``."""
+    """Shoot the frame into the directory named last in ``argv``, or measure it with ``--kit``."""
+    if argv[:1] == ["--kit"] and len(argv) > 1:
+        return measure(Path(argv[1]), argv[2:])
     groups = list(GROUPS)
     try_folder: Path | None = None
     if argv[:1] == ["--only"]:
@@ -367,7 +394,9 @@ def main(argv: list[str]) -> int:
     site = out / "site"
     install_boards(site)
     make_home(out)
-    states = ["charged-tube"] + (["empty", "refused", "fresh"] if "boards" in groups else [])
+    states = ["charged-tube"] + (
+        [name for name in SERVERS if name != "charged-tube"] if "boards" in groups else []
+    )
     servers: list[subprocess.Popen[str]] = []
     try:
         with ThreadPoolExecutor(len(states)) as pool:
@@ -387,14 +416,7 @@ def main(argv: list[str]) -> int:
             write_try(addresses["charged-tube"], try_folder, site)
         return status
     finally:
-        for process in servers:
-            if process.stdin is not None:
-                process.stdin.close()
-        for process in servers:
-            try:
-                process.wait(STOP_WITHIN_S)
-            except subprocess.TimeoutExpired:
-                process.kill()
+        stop(servers)
 
 
 if __name__ == "__main__":

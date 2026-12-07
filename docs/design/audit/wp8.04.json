@@ -1,0 +1,1616 @@
+{
+  "about": "WP8.04's frame measured against the Phase 8 plan's criterion 4 (D10): K1 axe-core in each state of .claude/scripts/gui/frame.states.json in both themes; K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 the states file's keys, keys alone, in both themes, then 200 presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock's structure with two areas. K4 is the walk, wp8.04-criteria.md. Run by `uv run python .claude/scripts/gui/render_workbench.py --kit <out> --json --shots <out>/shots`, on the commit that adds this file, at 1440 x 900 in Playwright's Chromium.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 46,
+      "failing": 0
+    },
+    "K2": {
+      "met": true,
+      "runs": 92,
+      "failing": 0
+    },
+    "K3": {
+      "met": true,
+      "actions": 19,
+      "tab_presses_to_every_region": {
+        "light": [
+          27,
+          28
+        ],
+        "dark": [
+          27,
+          28
+        ]
+      }
+    },
+    "K11": {
+      "met": true
+    }
+  },
+  "faults_fixed": [
+    "K3: Enter in the palette's search ran nothing and the list's focus was unmarked; the palette is React Aria's Autocomplete, the first match marked and run by Enter, the arrows moving through the list (Palette.tsx).",
+    "K3: the settings and the palette kept the last search when opened again, so a search typed at the next opening matched nothing; each opening starts from its own text (Settings.tsx, Palette.tsx).",
+    "K3: the Open project dialog focused its own box, which draws no ring; it focuses its first recent project, or the folder field with none, and Export its folder field (Dialogs.tsx, Recent.tsx).",
+    "K1 (label-content-name-mismatch, 2.5.3): the changed values' button reads \"7 changed\" and was named \"7 values changed from the defaults\"; its name now starts with its text (TitleBar.tsx).",
+    "K1 (scrollable-region-focusable): the palette's list scrolled alone, with no focusable element, once its focus became virtual; the palette scrolls whole, its search held at the top (frame.css).",
+    "K2 (targets, 2.5.8): a glossary marker in a sentence was 16 to 18 px tall; its padding makes it 24 px, its margin keeps the line's height (frame.css).",
+    "The measure: a visually hidden input (React Aria's switch) is judged by the label that draws it, for the ring and for topmost (kit.cjs focusOf)."
+  ],
+  "kit": {
+    "script": "kit.cjs",
+    "phase": "frame",
+    "states": [
+      "layout-a",
+      "uncharged",
+      "settings",
+      "settings-keys",
+      "palette",
+      "palette-query",
+      "changes",
+      "changes-table",
+      "queue",
+      "log",
+      "problems",
+      "rail-folded",
+      "open-project",
+      "import-case",
+      "export",
+      "quit",
+      "help",
+      "help-glossary",
+      "start",
+      "start-first",
+      "new-project",
+      "new-from-case",
+      "not-moved"
+    ],
+    "chromium": "158.0.8127.88",
+    "gpu": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)"
+    },
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "k1": {
+      "runs": 46,
+      "failing": 0,
+      "met": true,
+      "audits": [
+        {
+          "theme": "light",
+          "state": "layout-a",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "uncharged",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "settings",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "settings-keys",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "palette",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "palette-query",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "changes",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "changes-table",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "queue",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "log",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "problems",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "rail-folded",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "open-project",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "import-case",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "export",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "quit",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "help",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "help-glossary",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "start",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "start-first",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "new-project",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "new-from-case",
+          "violations": []
+        },
+        {
+          "theme": "light",
+          "state": "not-moved",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "layout-a",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "uncharged",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "settings",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "settings-keys",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "palette",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "palette-query",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "changes",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "changes-table",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "queue",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "log",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "problems",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "rail-folded",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "open-project",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "import-case",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "export",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "quit",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "help",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "help-glossary",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "start",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "start-first",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "new-project",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "new-from-case",
+          "violations": []
+        },
+        {
+          "theme": "dark",
+          "state": "not-moved",
+          "violations": []
+        }
+      ]
+    },
+    "k2": {
+      "runs": 92,
+      "failing": 0,
+      "met": true,
+      "checks": [
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "layout-a",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "layout-a",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "uncharged",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "uncharged",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "settings",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "settings",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "settings-keys",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "settings-keys",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "palette",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "palette",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "palette-query",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "palette-query",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "changes",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "changes",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "changes-table",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "changes-table",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "queue",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "queue",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "log",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "log",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "problems",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "problems",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "rail-folded",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "rail-folded",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "open-project",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "open-project",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "import-case",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "import-case",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "export",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "export",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "quit",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "quit",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "help",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "help",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "help-glossary",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "help-glossary",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "start",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "start",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "start-first",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "start-first",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "new-project",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "new-project",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "new-from-case",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "new-from-case",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "medium",
+          "state": "not-moved",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "light",
+          "density": "compact",
+          "state": "not-moved",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "layout-a",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "layout-a",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "uncharged",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "uncharged",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "settings",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "settings",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "settings-keys",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "settings-keys",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "palette",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "palette",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "palette-query",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "palette-query",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "changes",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "changes",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "changes-table",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "changes-table",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "queue",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "queue",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "log",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "log",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "problems",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "problems",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "rail-folded",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "rail-folded",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "open-project",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "open-project",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "import-case",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "import-case",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "export",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "export",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "quit",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "quit",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "help",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "help",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "help-glossary",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "help-glossary",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "start",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "start",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "start-first",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "start-first",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "new-project",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "new-project",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "new-from-case",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "new-from-case",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "medium",
+          "state": "not-moved",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        },
+        {
+          "theme": "dark",
+          "density": "compact",
+          "state": "not-moved",
+          "contrast": [],
+          "nontext": [],
+          "targets": [],
+          "unmeasured": []
+        }
+      ]
+    },
+    "k3": {
+      "light": {
+        "theme": "light",
+        "actions": [
+          {
+            "action": "palette-open-views",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "split-right",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "resize",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": true,
+              "ring": true,
+              "topmost": true,
+              "tag": "div",
+              "role": "separator",
+              "label": "Resize the areas"
+            },
+            "good": true
+          },
+          {
+            "action": "move-tab",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "close-view",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "toggle-rail",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "toggle-bottom",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "show-problems",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "suite",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "help",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": true,
+              "ring": true,
+              "topmost": true,
+              "tag": "button",
+              "role": null,
+              "label": null
+            },
+            "good": true
+          },
+          {
+            "action": "close-dialog",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "open-project",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": true,
+              "ring": true,
+              "topmost": true,
+              "tag": "button",
+              "role": null,
+              "label": null
+            },
+            "good": true
+          },
+          {
+            "action": "close-dialog",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "theme-dark",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "rebind",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "run-rebound",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "unbind",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "run-unbound",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "suite-back",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          }
+        ],
+        "regions": {
+          "forward": {
+            "reached": [
+              "title",
+              "suites",
+              "rail",
+              "properties",
+              "views",
+              "bottom"
+            ],
+            "presses": 27,
+            "unringed": []
+          },
+          "backward": {
+            "reached": [
+              "views",
+              "properties",
+              "rail",
+              "suites",
+              "title",
+              "bottom"
+            ],
+            "presses": 28,
+            "unringed": []
+          }
+        },
+        "met": true
+      },
+      "dark": {
+        "theme": "dark",
+        "actions": [
+          {
+            "action": "palette-open-views",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "split-right",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "resize",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": true,
+              "ring": true,
+              "topmost": true,
+              "tag": "div",
+              "role": "separator",
+              "label": "Resize the areas"
+            },
+            "good": true
+          },
+          {
+            "action": "move-tab",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "close-view",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "toggle-rail",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "toggle-bottom",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "show-problems",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "suite",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "help",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": true,
+              "ring": true,
+              "topmost": true,
+              "tag": "button",
+              "role": null,
+              "label": null
+            },
+            "good": true
+          },
+          {
+            "action": "close-dialog",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "open-project",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": true,
+              "ring": true,
+              "topmost": true,
+              "tag": "button",
+              "role": null,
+              "label": null
+            },
+            "good": true
+          },
+          {
+            "action": "close-dialog",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "theme-dark",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "rebind",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "run-rebound",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "unbind",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "run-unbound",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          },
+          {
+            "action": "suite-back",
+            "ok": true,
+            "error": null,
+            "focus": {
+              "kept": false
+            },
+            "good": true
+          }
+        ],
+        "regions": {
+          "forward": {
+            "reached": [
+              "title",
+              "suites",
+              "rail",
+              "properties",
+              "views",
+              "bottom"
+            ],
+            "presses": 27,
+            "unringed": []
+          },
+          "backward": {
+            "reached": [
+              "views",
+              "properties",
+              "rail",
+              "suites",
+              "title",
+              "bottom"
+            ],
+            "presses": 28,
+            "unringed": []
+          }
+        },
+        "met": true
+      }
+    },
+    "k11": {
+      "dock": {
+        "tabs": 2,
+        "tabsWired": 2,
+        "separators": 1,
+        "separatorsGood": 1,
+        "closes": 0,
+        "closesGood": 0,
+        "tabsWithNestedControl": 0
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "58"
+      },
+      "met": true
+    },
+    "origins": [
+      "http://127.0.0.1:36079",
+      "http://127.0.0.1:36113",
+      "http://127.0.0.1:38415",
+      "http://127.0.0.1:43821",
+      "http://127.0.0.1:44873"
+    ],
+    "page_errors": []
+  }
+}

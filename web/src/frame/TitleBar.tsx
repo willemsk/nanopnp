@@ -85,7 +85,7 @@ export function TitleBar() {
         <Button
           className="np-Button np-Changed"
           data-changed-count={changed}
-          aria-label={`${changed} ${changed === 1 ? "value" : "values"} changed from the defaults: show the list`}
+          aria-label={`${changed} changed from the defaults: show the list`}
           onPress={() => store.set({ frame: { ...state.frame, bottom_folded: false, bottom_tab: "changes" } })}
         >
           <span className="np-Mark" aria-hidden="true">

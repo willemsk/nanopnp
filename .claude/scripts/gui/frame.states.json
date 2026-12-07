@@ -1,0 +1,93 @@
+{
+  "about": "The rebuilt frame's states and keys, measured by kit.cjs --phase frame (K1, K2, K3, K11) and shot by render_workbench.py (its boards). A step is shoot.cjs's: a selector clicked, {fill, value}, {press} or {execute, args}; \"@<macro>\" stands for the macro's steps. A server is a fixture state and whether its configuration lists two recent projects.",
+  "servers": {
+    "charged-tube": { "state": "charged-tube", "recent": true },
+    "uncharged": { "state": "uncharged", "recent": true },
+    "refused": { "state": "refused", "recent": true },
+    "empty": { "state": "empty", "recent": true },
+    "fresh": { "state": "empty", "recent": false }
+  },
+  "macros": {
+    "reset": [{ "execute": "workspace:reset-layout" }],
+    "open-split": [
+      "@reset",
+      { "execute": "app:suite-analysis" },
+      { "execute": "boards:open" },
+      { "execute": "workspace:split-right" },
+      { "execute": "boards:show-map" },
+      ".np-Row[data-item=\"continuum/charged-tube\"]"
+    ]
+  },
+  "states": [
+    { "id": "layout-a", "server": "charged-tube", "steps": ["@open-split"] },
+    { "id": "uncharged", "server": "uncharged", "steps": ["@reset", { "execute": "app:suite-analysis" }, { "execute": "boards:open" }, { "execute": "workspace:split-right" }] },
+    { "id": "settings", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:settings" }] },
+    { "id": "settings-keys", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:settings" }, ".np-NavItem:has-text(\"Keyboard\")"] },
+    { "id": "palette", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:palette" }] },
+    { "id": "palette-query", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:palette" }, { "fill": ".np-Palette input", "value": "split" }] },
+    { "id": "changes", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:show-changes" }] },
+    { "id": "changes-table", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:show-changes" }, ".np-Segment:has-text(\"Table\")"] },
+    { "id": "queue", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:show-queue" }] },
+    { "id": "log", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:show-log" }] },
+    { "id": "problems", "server": "refused", "steps": ["@open-split", { "execute": "app:show-problems" }] },
+    { "id": "rail-folded", "server": "refused", "steps": ["@open-split", { "execute": "app:toggle-rail" }] },
+    { "id": "open-project", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:open-project" }] },
+    { "id": "import-case", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:import-case" }] },
+    { "id": "export", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:export" }] },
+    { "id": "quit", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:quit" }] },
+    { "id": "help", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:help" }] },
+    { "id": "help-glossary", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:help" }, ".np-NavItem:has-text(\"Glossary\")"] },
+    { "id": "start", "server": "empty", "steps": ["@reset"] },
+    { "id": "start-first", "server": "fresh", "steps": ["@reset"] },
+    { "id": "new-project", "server": "empty", "steps": ["@reset", { "execute": "app:new-project" }] },
+    { "id": "new-from-case", "server": "fresh", "steps": ["@reset", { "execute": "app:import-case" }] },
+    { "id": "not-moved", "server": "charged-tube", "steps": ["@reset", { "execute": "app:suite-meso" }] }
+  ],
+  "dock": { "server": "charged-tube", "steps": ["@open-split"] },
+  "keys": {
+    "server": "charged-tube",
+    "steps": ["@reset", { "execute": "app:suite-analysis" }],
+    "regions": ["title", "suites", "rail", "views", "properties", "bottom"],
+    "order": [
+      "palette-open-views",
+      "split-right",
+      "resize",
+      "move-tab",
+      "close-view",
+      "toggle-rail",
+      "toggle-bottom",
+      "show-problems",
+      "suite",
+      "help",
+      "close-dialog",
+      "open-project",
+      "close-dialog",
+      "theme-dark",
+      "rebind",
+      "run-rebound",
+      "unbind",
+      "run-unbound",
+      "suite-back"
+    ],
+    "actions": {
+      "palette-open-views": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the field map and the cut" }, { "wait": 200 }, { "press": "Enter" }],
+      "split-right": [{ "press": "Control+\\" }],
+      "resize": [{ "focus": "[data-region=\"views\"] [role=\"separator\"]" }, { "press": "ArrowRight" }, { "press": "ArrowRight" }, { "press": "ArrowRight" }],
+      "move-tab": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Move the view to the next area" }, { "wait": 200 }, { "press": "Enter" }],
+      "close-view": [{ "focus": "[data-region=\"views\"] [role=\"tab\"][aria-selected=\"true\"]" }, { "press": "Delete" }],
+      "toggle-rail": [{ "press": "Control+b" }],
+      "toggle-bottom": [{ "press": "Control+j" }],
+      "show-problems": [{ "press": "Alt+Shift+P" }],
+      "suite": [{ "press": "Control+Alt+1" }],
+      "help": [{ "press": "F1" }],
+      "close-dialog": [{ "press": "Escape" }],
+      "open-project": [{ "press": "Control+o" }],
+      "theme-dark": [{ "press": "Control+Alt+s" }, { "wait": 300 }, { "type": "theme" }, { "focus": ".np-SettingsDialog .np-SelectButton" }, { "choose": "Dark" }, { "wait": 300 }, { "press": "Escape" }],
+      "rebind": [{ "press": "Control+Alt+s" }, { "wait": 300 }, { "type": "show or hide the bottom" }, { "focus": "[data-command=\"app:toggle-bottom\"] .np-KeyActions > :first-child" }, { "press": "Enter" }, { "wait": 100 }, { "press": "Control+Shift+Y" }, { "wait": 300 }, { "press": "Escape" }],
+      "run-rebound": [{ "press": "Control+Shift+Y" }],
+      "unbind": [{ "press": "Control+Alt+s" }, { "wait": 300 }, { "type": "show or hide the bottom" }, { "focus": "[data-command=\"app:toggle-bottom\"] .np-KeyActions > :nth-child(2)" }, { "press": "Enter" }, { "wait": 300 }, { "press": "Escape" }],
+      "run-unbound": [{ "press": "Control+Shift+Y" }, { "press": "Control+j" }],
+      "suite-back": [{ "press": "Control+Alt+6" }]
+    }
+  }
+}

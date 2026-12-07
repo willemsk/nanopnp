@@ -198,15 +198,20 @@ function OpenProject() {
         <p className="np-Muted">None yet.</p>
       ) : (
         <ul className="np-StartList">
-          {recent.map((folder) => (
+          {recent.map((folder, index) => (
             <li key={folder}>
-              <RecentProject path={folder} chosen={path === folder} onPress={() => setPath(folder)} />
+              <RecentProject
+                path={folder}
+                chosen={path === folder}
+                autoFocus={index === 0}
+                onPress={() => setPath(folder)}
+              />
             </li>
           ))}
         </ul>
       )}
       <h3 className="np-SubHead np-Flush">Another folder</h3>
-      <Browse label="Project folder" path={path} setPath={setPath} />
+      <Browse label="Project folder" path={path} setPath={setPath} autoFocus={recent.length === 0} />
     </Ask>
   );
 }
@@ -301,7 +306,7 @@ function Export() {
         A copy of the <Term id="project" /> with every input it names, and each run's record and results, to share or
         archive.
       </p>
-      <Browse label="Export to the new folder" path={path} setPath={setPath} />
+      <Browse label="Export to the new folder" path={path} setPath={setPath} autoFocus />
       <Switch className="np-Switch" isSelected={withStore} onChange={setWithStore}>
         <span className="np-Switch-track" aria-hidden="true" />
         <span>

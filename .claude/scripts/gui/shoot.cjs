@@ -643,8 +643,8 @@ async function main(argv) {
   return shoot(manifest, argv[1]);
 }
 
-// kit.cjs (WP8.01) runs the same check in its states.
-module.exports = { checkPage };
+// kit.cjs (WP8.01) runs the same check in its states, and its frame phase the same steps.
+module.exports = { checkPage, act };
 
 if (require.main === module) {
   main(process.argv.slice(2)).then(
