@@ -87,7 +87,7 @@ def _serve(site: Path, state: str, tmp_path_factory: pytest.TempPathFactory) -> 
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("PYTHONPATH", os.pathsep.join(paths))
         config = tmp_path_factory.mktemp(f"config-{state}")
-        process, found = _start("--next", "--state", state, entry=CLI, config=config)
+        process, found = _start("--state", state, entry=CLI, config=config)
     parts = urlsplit(found.group(1))
     try:
         yield Served(found.group(1), f"{parts.scheme}://{parts.netloc}", config)
@@ -304,7 +304,7 @@ def test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound
 def test_ver102_g_the_server_says_ready_first_refuses_a_foreign_host_or_token_and_stops(
     tmp_path: Path,
 ) -> None:
-    process, found = _start("--next", entry=CLI, config=tmp_path)
+    process, found = _start(entry=CLI, config=tmp_path)
     url = found.group(1)
     token = url.split("token=")[1]
     try:

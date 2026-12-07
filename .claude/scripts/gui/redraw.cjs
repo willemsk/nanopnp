@@ -6,7 +6,7 @@
 //
 // <address> is the line a served project prints, `nanopnp-gui ready <address>`, for a project whose
 // continuum model's charge is built (a 2WCD project): serve it with
-// `uv run python -m nanopnp.gui.web.server --no-browser --project <folder>`. The script loads that
+// `uv run python -m nanopnp.gui.web.server --no-browser --classic --project <folder>`. The script loads that
 // address first, which sets the token cookie, then `/meso/charge`. `--continuum` names the
 // continuum model whose charge map is picked on; it is the one the page itself draws when the
 // option is left out. It picks residues on the map by

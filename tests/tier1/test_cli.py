@@ -319,7 +319,7 @@ def test_ver78_nanopnp_gui_opens_or_creates_a_project(
     folder = tmp_path / "fresh"
     folder.mkdir()
     process = subprocess.Popen(
-        [sys.executable, *GUI_ENTRY, "--no-browser", str(folder)],
+        [sys.executable, *GUI_ENTRY, "--no-browser", "--classic", str(folder)],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,

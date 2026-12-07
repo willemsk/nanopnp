@@ -254,7 +254,7 @@ def launch(*arguments: str, config: Path | None = None) -> subprocess.Popen[str]
     if config is not None:
         environment["NANOPNP_CONFIG"] = str(config)
     return subprocess.Popen(
-        [sys.executable, "-m", "nanopnp.gui.web.server", "--no-browser", *arguments],
+        [sys.executable, "-m", "nanopnp.gui.web.server", "--no-browser", "--classic", *arguments],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,

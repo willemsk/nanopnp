@@ -1,7 +1,7 @@
 # Plugins
 
 A plugin adds a view and the commands that open and drive it to the rebuilt workbench, which
-`nanopnp gui --next` opens while it is under construction. A plugin has two sides: a front end, one ES
+`nanopnp gui` opens. A plugin has two sides: a front end, one ES
 module that the page imports and that builds inside the element it is given, and a Python side, named
 functions that the page reads and writes through. An installed Python package registers both through
 the extension door `workbench_plugin` ([Extensions](extensions.md)). The workbench's own views are
@@ -132,7 +132,7 @@ A plugin's two sides fail differently. Its Python side is an extension, and an e
 to import, raises or registers a taken name is refused as every extension is: every command exits `3`,
 naming the package, until it is removed or updated ([Extensions](extensions.md)). A plugin that takes
 the name of one of the workbench's own, such as `about`, is found only as the workbench starts:
-`nanopnp gui --next` then exits `3`, naming the package, and other commands run.
+`nanopnp gui` then exits `3`, naming the package, and other commands run.
 
 Its front end is refused by name, and the workbench and the other plugins carry on. The page refuses a
 plugin
