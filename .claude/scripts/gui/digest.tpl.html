@@ -1,13 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
 <title>/*TITLE*/</title>
+<meta name="claude:search" content="A private review page of a scientific application's screens. Each card asks one plain question about a change, shows a zoomed part of the screen before and after, and takes a written direction, notes pinned on the picture and a verdict. Like a design review board or a visual diff gallery.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: one column of wide review rows (picture left, reasons and verdict right), grouped by topic;
-   the workbench's own tokens (docs/design/tokens.css) so the page reads like the screens it judges. */
+/* VOICE: a design review, plain and quiet; the screens are the subject.
+   IDEA: a reviewer's board: one question per card, the part that changed zoomed, before beside after.
+   PICTURE: the crops themselves, large; a small whole screen with the part boxed tells where.
+   COLOUR and TYPE: the workbench's own tokens (docs/design/tokens.css), Inter and JetBrains Mono.
+   LAYOUT: the feel (whole screens), then the changes, then what to try; note first beside each picture. */
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --sel: #ece7ff; --line: #d9dce3; --control-edge: #7c8290;
-  --ink: #16181d; --muted: #4f5563; --accent: #5b3fd6; --focus: #5b3fd6;
+  --ink: #16181d; --muted: #4f5563; --accent: #5b3fd6; --focus: #5b3fd6; --pin: #d6247a;
   --ok: #1b7043; --warn: #8a5200; --err: #b4231a;
   --font-ui: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
   --font-num: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -15,165 +23,304 @@
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #14171c; --panel: #1c2027; --sel: #2e2752; --line: #2f3440; --control-edge: #6f7685;
-  --ink: #e8eaef; --muted: #a9afbd; --accent: #b4a2ff; --focus: #b4a2ff;
+  --ink: #e8eaef; --muted: #a9afbd; --accent: #b4a2ff; --focus: #b4a2ff; --pin: #ff7ab5;
   --ok: #79d6a0; --warn: #f2bd5e; --err: #ff8f86; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #14171c; --panel: #1c2027; --sel: #2e2752; --line: #2f3440; --control-edge: #6f7685;
-  --ink: #e8eaef; --muted: #a9afbd; --accent: #b4a2ff; --focus: #b4a2ff;
+  --ink: #e8eaef; --muted: #a9afbd; --accent: #b4a2ff; --focus: #b4a2ff; --pin: #ff7ab5;
   --ok: #79d6a0; --warn: #f2bd5e; --err: #ff8f86; color-scheme: dark }
-body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font-ui); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-ui); overflow-x: clip; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
 .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1320px; margin: 0 auto; }
-header { padding-block: 24px 12px; display: grid; gap: 6px; }
-h1 { margin: 0; font-size: 1.5rem; font-weight: 600; text-wrap: balance; }
-.lede { margin: 0; color: var(--muted); max-width: 75ch; }
+header { padding-block: 24px 12px; display: grid; gap: 8px; }
+h1 { margin: 0; font-size: 1.6rem; font-weight: 600; line-height: 1.15; text-wrap: balance; }
+.lede, .how { margin: 0; color: var(--muted); max-width: 75ch; }
+.how { font-size: 13.5px; }
 .bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
 .bar .wrap { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding-block: 8px; }
-.bar a { font-size: 12.5px; color: var(--muted); text-decoration: none; padding: 4px 2px; }
+.bar a { font-size: 13px; color: var(--muted); text-decoration: none; padding: 6px 2px; }
 .bar a:hover { color: var(--ink); text-decoration: underline; }
 .tally { margin-left: auto; font: 12.5px var(--font-num); color: var(--muted); font-variant-numeric: tabular-nums; }
 .tally b { color: var(--ink); font-weight: 500; }
-main { padding-block: 12px 48px; display: grid; gap: 32px; }
-section { display: grid; gap: 14px; scroll-margin-top: 56px; }
-section > h2 { font-size: 1.05rem; font-weight: 600; margin: 0; }
-section > .sub { margin: -10px 0 0; color: var(--muted); font-size: 13px; }
-.pick { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); overflow: hidden; }
-.pick[data-verdict="keep"] { border-color: var(--ok); }
-.pick[data-verdict="drop"] { border-color: var(--err); }
-.pick[data-verdict="change"] { border-color: var(--warn); }
-@media (max-width: 820px) { .pick { grid-template-columns: minmax(0, 1fr); } }
-.shot { display: block; padding: 0; border: 0; background: var(--bg); cursor: zoom-in; aspect-ratio: 1280 / 800; width: 100%; max-width: 100%; align-self: start; }
-.shot img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.body { padding: 12px 14px 14px; display: grid; gap: 10px; align-content: start; min-width: 0; border-left: 1px solid var(--line); }
-@media (max-width: 820px) { .body { border-left: 0; border-top: 1px solid var(--line); } }
-.head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-.num { font: 500 12px var(--font-num); color: var(--muted); font-variant-numeric: tabular-nums; }
-h3 { margin: 0; font-size: 1rem; font-weight: 600; }
-.id { font: 12px var(--font-num); color: var(--muted); overflow-wrap: anywhere; }
-.k { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 2px; }
-.t { margin: 0; font-size: 13.5px; }
-.chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.chip { font: 500 11.5px var(--font-num); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); }
-details { font-size: 12.5px; color: var(--muted); }
-details summary { cursor: pointer; }
-details ul { margin: 6px 0 0; padding-left: 16px; font: 11.5px/1.6 var(--font-num); overflow-wrap: anywhere; }
+main { padding-block: 12px 48px; display: grid; gap: 36px; }
+section { display: grid; gap: 16px; scroll-margin-top: 60px; }
+section > h2 { font-size: 1.1rem; font-weight: 600; margin: 0; }
+section > .sub { margin: -10px 0 0; color: var(--muted); font-size: 13.5px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: grid; overflow: hidden; scroll-margin-top: 60px; }
+.card[data-tone="ok"] { border-color: var(--ok); } .card[data-tone="err"] { border-color: var(--err); } .card[data-tone="warn"] { border-color: var(--warn); }
+.ask { padding: 14px 16px 10px; display: grid; gap: 2px; border-bottom: 1px solid var(--line); }
+.ask .t { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; }
+.num { font: 500 12px var(--font-num); font-variant-numeric: tabular-nums; }
+h3 { margin: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.pics { padding: 14px 16px; display: grid; gap: 12px; align-content: start; background: var(--bg); }
+.pair { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.pair.stack { grid-template-columns: minmax(0, 1fr); }
+figure { margin: 0; display: grid; gap: 4px; }
+/* On a phone a wide crop keeps a readable size and scrolls sideways. */
+@media (max-width: 600px) { .scroll-pic { overflow-x: auto; } .scroll-pic > div { width: min(calc(var(--w) * 1px), 1000px); max-width: none !important; } }
+figcaption { font-size: 12px; color: var(--muted); }
+figcaption b { color: var(--ink); font-weight: 600; }
+.pin-box { position: relative; justify-self: start; width: 100%; cursor: crosshair; border: 1px solid var(--line); background: var(--panel); }
+.pin-box img { display: block; width: 100%; height: auto; }
+.plain-box { border: 1px solid var(--line); background: var(--panel); }
+.plain-box img { display: block; width: 100%; height: auto; }
+.pin { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; background: var(--pin); color: #fff; font: 600 11.5px/22px var(--font-ui); text-align: center; box-shadow: 0 0 0 2px var(--panel); pointer-events: none; }
+.toggle { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); min-height: 32px; }
+.toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
+.side { padding: 14px 16px 16px; display: grid; gap: 12px; align-content: start; border-left: 1px solid var(--line); }
+@media (max-width: 860px) { .side { border-left: 0; border-top: 1px solid var(--line); } }
+.where { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.where button { padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; cursor: zoom-in; width: 180px; }
+.where img { display: block; width: 100%; height: auto; border-radius: 3px; }
+label.k { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+textarea, .pins input { font: 15px var(--font-ui); color: var(--ink); background: var(--bg); border: 1px solid var(--control-edge); border-radius: var(--radius); padding: 7px 9px; width: 100%; }
+textarea { resize: vertical; min-height: 64px; }
+.pins { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pins li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.pins .n { width: 22px; height: 22px; border-radius: 50%; background: var(--pin); color: #fff; font: 600 11.5px/22px var(--font-ui); text-align: center; }
+.pins button, .verdict button, dialog button { font: 500 13px var(--font-ui); min-height: 36px; border-radius: var(--radius); border: 1px solid var(--control-edge); background: var(--panel); color: var(--ink); cursor: pointer; padding: 4px 12px; }
+.pin-hint { font-size: 12.5px; color: var(--muted); margin: 0; }
 .verdict { display: flex; gap: 6px; }
-.verdict button { font: 500 12.5px var(--font-ui); flex: 1; min-height: 32px; border-radius: var(--radius); border: 1px solid var(--control-edge); background: var(--panel); color: var(--ink); cursor: pointer; }
-.verdict button[aria-pressed="true"][data-v="keep"] { background: var(--ok); border-color: var(--ok); color: var(--panel); }
-.verdict button[aria-pressed="true"][data-v="drop"] { background: var(--err); border-color: var(--err); color: var(--panel); }
-.verdict button[aria-pressed="true"][data-v="change"] { background: var(--warn); border-color: var(--warn); color: var(--panel); }
-.verdict button[aria-pressed="true"][data-v="prefer"] { background: var(--ok); border-color: var(--ok); color: var(--panel); }
-.verdict button[aria-pressed="true"][data-v="reject"] { background: var(--err); border-color: var(--err); color: var(--panel); }
-.verdict button[aria-pressed="true"][data-v="borrow"] { background: var(--warn); border-color: var(--warn); color: var(--panel); }
-.pick[data-verdict="prefer"] { border-color: var(--ok); }
-textarea { font: 13px var(--font-ui); color: var(--ink); background: var(--bg); border: 1px solid var(--control-edge); border-radius: var(--radius); padding: 6px 8px; resize: vertical; min-height: 52px; width: 100%; box-sizing: border-box; }
-.saved { font-size: 11.5px; color: var(--muted); min-height: 1em; }
+.verdict button { flex: 1; min-height: 40px; }
+.verdict button[aria-pressed="true"][data-tone="ok"] { background: var(--ok); border-color: var(--ok); color: var(--panel); }
+.verdict button[aria-pressed="true"][data-tone="err"] { background: var(--err); border-color: var(--err); color: var(--panel); }
+.verdict button[aria-pressed="true"][data-tone="warn"] { background: var(--warn); border-color: var(--warn); color: var(--panel); }
+.hint { margin: 0; font-size: 13.5px; color: var(--muted); }
+ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+a.go { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: var(--radius); background: var(--accent); color: var(--panel); text-decoration: none; font-weight: 500; justify-self: start; }
+a.live { font-size: 13.5px; color: var(--accent); }
+details { font-size: 12.5px; color: var(--muted); }
+details summary { cursor: pointer; min-height: 24px; }
+details p { margin: 6px 0 0; }
+details ul { margin: 6px 0 0; padding-left: 16px; font: 11.5px/1.6 var(--font-num); overflow-wrap: anywhere; }
+.saved { font-size: 12px; color: var(--muted); min-height: 1em; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.notice { background: var(--sel); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: var(--radius); font-size: 13px; margin: 0; }
-dialog { border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 0; max-width: min(96vw, 1400px); border-radius: var(--radius); }
+.notice { background: var(--sel); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: var(--radius); font-size: 13.5px; margin: 0; }
+dialog { border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 0; max-width: min(96vw, 1440px); border-radius: var(--radius); }
 dialog img { display: block; max-width: 100%; height: auto; }
-dialog .cap { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; font: 12.5px var(--font-num); }
+dialog .cap { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; font-size: 13px; }
 dialog::backdrop { background: rgb(0 0 0 / 0.6); }
-dialog button { font: 500 12.5px var(--font-ui); border: 1px solid var(--control-edge); background: var(--panel); color: var(--ink); border-radius: var(--radius); padding: 4px 12px; cursor: pointer; }
-@media (prefers-reduced-motion: no-preference) { .pick { transition: border-color .15s; } }
+footer details { font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } }
 </style>
 
 <header class="wrap">
   <h1 id="title"></h1>
   <p class="lede" id="lede"></p>
+  <p class="how">Each card asks one question. Write your direction first; click a picture to pin a note on that spot; then mark the card. Everything saves as you go.</p>
   <p class="notice" id="store-note" hidden></p>
 </header>
-<nav class="bar" aria-label="Groups"><div class="wrap" id="nav"><span class="tally" id="tally"></span></div></nav>
+<nav class="bar" aria-label="Sections"><div class="wrap" id="nav"><span class="tally" id="tally"></span></div></nav>
 <main class="wrap" id="main"></main>
-<dialog id="zoom"><img id="zoom-img" alt=""><div class="cap"><span id="zoom-id"></span><button id="zoom-close" type="button">Close</button></div></dialog>
+<footer class="wrap" id="foot"></footer>
+<dialog id="zoom"><div id="zoom-pic"></div><div class="cap"><span id="zoom-cap"></span><button id="zoom-close" type="button">Close</button></div></dialog>
 
 <script>
+{
 const DATA = /*DATA*/null;
 const ROUND = DATA.round || 1;
-// A digest marks keep, drop or change; a page of layouts to choose among sets its own words.
-const WORDS = DATA.verdicts || ["keep", "drop", "change"];
+const NOW = DATA.label || `Round ${ROUND}`;
+const THEN = DATA.earlier?.label || "Before";
+const TONE = { keep: "ok", prefer: "ok", fine: "ok", A: "ok", drop: "err", reject: "err", neither: "err", change: "warn", borrow: "warn", either: "warn", B: "warn" };
+const SECTIONS = [
+  ["feel", "The feel", "Whole screens, for the overall look."],
+  ["detail", "The changes", "One part of the screen each, zoomed: as it was, and as it is now."],
+  ["try", "Try it", "Behaviour, which a still cannot show: open the page and take the steps."],
+];
 const verdicts = {};
 let db = null;
-const $ = (s, el = document) => el.querySelector(s);
-const el = (tag, props = {}, kids = []) => { const e = document.createElement(tag); Object.assign(e, props); for (const k of kids) e.append(k); return e; };
-const block = (label, text) => el("div", {}, [el("p", { className: "k", textContent: label }), el("p", { className: "t", textContent: text })]);
+const $ = (s, root = document) => root.querySelector(s);
+const el = (tag, props = {}, kids = []) => { const e = document.createElement(tag); Object.assign(e, props); for (const k of kids) if (k) e.append(k); return e; };
+const wordsOf = (c) => c.verdicts || DATA.verdicts;
+const CIRCLED = (n) => (n <= 20 ? String.fromCodePoint(0x245f + n) : String(n));
 
-function pickCard(p, n) {
-  const card = el("article", { className: "pick", id: p.id });
-  const img = el("img", { src: p.file, alt: `${p.title}: ${p.id}`, loading: "lazy" });
-  const shot = el("button", { className: "shot", type: "button", title: "Open full size" }, [img]);
-  shot.addEventListener("click", () => { $("#zoom-img").src = p.file; $("#zoom-img").alt = img.alt; $("#zoom-id").textContent = p.id; $("#zoom").showModal(); });
-  const body = el("div", { className: "body" });
-  body.append(el("div", { className: "head" }, [el("span", { className: "num", textContent: String(n).padStart(2, "0") }), el("h3", { textContent: p.title })]));
-  body.append(el("div", { className: "id", textContent: p.id }));
-  body.append(block("Why this one", p.why), block("Look for", p.look));
-  // A board published live beside its picture: zoom, hover and turn it there.
-  if (p.live) body.append(el("p", {}, [el("a", { href: p.live, target: "_blank", rel: "noopener", textContent: "Open the live board" })]));
-  body.append(el("div", { className: "chips" }, p.decisions.map(d => el("span", { className: "chip", textContent: `${d} ${DATA.decisions?.[d] ?? ""}`.trim() }))));
-  const others = p.members.filter(m => m !== p.id);
-  if (others.length) {
-    const det = el("details", {}, [el("summary", { textContent: `Your verdict also covers ${others.length} more shot${others.length > 1 ? "s" : ""}` }), el("ul", {}, others.map(m => el("li", { textContent: m })))]);
-    body.append(det);
+function zoom(src, cap) { $("#zoom-pic").replaceChildren(el("img", { src, alt: cap })); $("#zoom-cap").textContent = cap; $("#zoom").showModal(); }
+
+// A picture the author can pin: `box` is the part of the shot it shows, [x, y, w, h] in the shot's pixels.
+function pinnable(c, src, alt, box, caption) {
+  const img = el("img", { src, alt, loading: "lazy" });
+  const holder = el("div", { className: "pin-box", tabIndex: 0, title: "Click to pin a note on this spot" });
+  holder.setAttribute("role", "button");
+  holder.setAttribute("aria-label", `${alt}. Press Enter to pin a note at its centre.`);
+  holder.style.maxWidth = `${Math.min(2 * box[2], 2000)}px`;
+  const add = (fx, fy) => addPin(c.id, Math.round(box[0] + fx * box[2]), Math.round(box[1] + fy * box[3]));
+  holder.addEventListener("click", (e) => { const r = img.getBoundingClientRect(); add((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
+  holder.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); add(0.5, 0.5); } });
+  holder.append(img);
+  holder.dataset.box = JSON.stringify(box);
+  holder.style.setProperty("--w", box[2]);
+  return el("figure", {}, [el("div", { className: "scroll-pic" }, [holder]), caption ? el("figcaption", { innerHTML: caption }) : null]);
+}
+
+function plain(src, alt, box, caption) {
+  const holder = el("div", { className: "plain-box" }, [el("img", { src, alt, loading: "lazy" })]);
+  holder.style.maxWidth = `${Math.min(2 * box[2], 2000)}px`;
+  holder.style.setProperty("--w", box[2]);
+  return el("figure", {}, [el("div", { className: "scroll-pic" }, [holder]), el("figcaption", { innerHTML: caption })]);
+}
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+
+function pictures(c) {
+  const pics = el("div", { className: "pics" });
+  if (c.kind === "feel") {
+    pics.append(pinnable(c, c.file, `${c.title}: the whole screen`, [0, 0, c.size[0], c.size[1]], `<b>${esc(NOW)}</b>`));
+    return pics;
   }
+  if (c.kind === "detail") {
+    const box = c.crop;
+    const wide = box[2] / box[3] > 1.8;
+    const pair = el("div", { className: `pair${wide || !c.before ? " stack" : ""}` });
+    if (c.before) pair.append(plain(c.before.file, `${c.title}, before`, c.before.crop, `<b>Before</b> · ${esc(c.before.label || THEN)}`));
+    const now = pinnable(c, c.after, `${c.title}, now`, box, `<b>Now</b> · ${esc(NOW)}${c.before ? "" : " · new in this round, nothing to compare"}`);
+    pair.append(now);
+    pics.append(pair);
+    if (c.diff_file) {
+      const box2 = el("input", { type: "checkbox", id: `diff-${c.id}` });
+      const img = $("img", now);
+      box2.addEventListener("change", () => { img.src = box2.checked ? c.diff_file : c.after; });
+      const share = Math.round((c.diff_share || 0) * 100);
+      pics.append(el("label", { className: "toggle", htmlFor: `diff-${c.id}` }, [box2, el("span", { textContent: `Mark what changed: magenta is new, teal is gone (${share}% of this part)` })]));
+    }
+  } else if (c.after) {
+    pics.append(plain(c.after, `${c.title}: where it starts`, c.crop, "<b>Where it starts</b>"));
+  } else if (c.file) {
+    pics.append(plain(c.file, `${c.title}: where it starts`, [0, 0, c.size[0], c.size[1]], "<b>Where it starts</b>"));
+  }
+  if (c.kind === "try") {
+    pics.append(el("ol", { className: "steps" }, c.steps.map((s) => el("li", { textContent: s }))));
+    pics.append(el("a", { className: "go", href: c.link, target: "_blank", rel: "noopener", textContent: "Open the page to try" }));
+  }
+  return pics;
+}
+
+function card(c, n) {
+  const art = el("article", { className: "card", id: c.id });
+  const ask = el("div", { className: "ask" }, [
+    el("div", { className: "t" }, [el("span", { className: "num", textContent: String(n).padStart(2, "0") }), el("span", { textContent: c.title })]),
+    el("h3", { textContent: c.question }),
+  ]);
+  const side = el("div", { className: "side" });
+  const note = el("textarea", { id: `note-${c.id}`, rows: 3, placeholder: "What should change, or why it works" });
+  side.append(el("label", { className: "k", htmlFor: note.id, textContent: "Your direction" }), note);
+  let t; note.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => save(c.id, { note: note.value }), 700); });
+  note.addEventListener("blur", () => { clearTimeout(t); if ((verdicts[c.id]?.note || "") !== note.value) save(c.id, { note: note.value }); });
+  const where = c.kind === "feel" ? "the picture" : c.before ? "the picture marked Now" : "the picture";
+  if (c.kind !== "try") side.append(el("p", { className: "pin-hint", textContent: `Click ${where} to pin a note on a spot.` }));
+  side.append(el("ul", { className: "pins", id: `pins-${c.id}` }));
   const vbox = el("div", { className: "verdict", role: "group" });
-  vbox.setAttribute("aria-label", `Verdict on ${p.title}`);
-  for (const v of WORDS) {
+  vbox.setAttribute("aria-label", `Verdict: ${c.question}`);
+  for (const v of wordsOf(c)) {
     const b = el("button", { type: "button", textContent: v });
-    b.dataset.v = v; b.setAttribute("aria-pressed", "false");
-    b.addEventListener("click", () => save(p.id, { verdict: verdicts[p.id]?.verdict === v ? "" : v }));
+    b.dataset.v = v; b.dataset.tone = TONE[v] || "warn"; b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => save(c.id, { verdict: verdicts[c.id]?.verdict === v ? "" : v }));
     vbox.append(b);
   }
-  const note = el("textarea", { id: `note-${p.id}`, placeholder: "Note: what to change, or why (optional)", rows: 2 });
-  note.setAttribute("aria-label", `Note on ${p.title}`);
-  let t; note.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => save(p.id, { note: note.value }), 700); });
-  note.addEventListener("blur", () => { clearTimeout(t); if ((verdicts[p.id]?.note || "") !== note.value) save(p.id, { note: note.value }); });
+  side.append(vbox);
   const saved = el("div", { className: "saved" }); saved.setAttribute("aria-live", "polite");
-  body.append(vbox, note, saved);
-  card.append(shot, body);
-  return card;
+  side.append(saved);
+  if (c.where) {
+    const open = el("button", { type: "button", title: "Open the whole screen" }, [el("img", { src: c.where, alt: `Where on the screen: ${c.title}` })]);
+    open.addEventListener("click", () => zoom(c.file, `The whole screen: ${c.title}`));
+    side.append(el("div", { className: "where" }, [open, el("span", { textContent: "Where on the screen. Click it for the whole screen." })]));
+  }
+  if (c.hint) side.append(el("p", { className: "hint", textContent: c.hint }));
+  if (c.live) side.append(el("a", { className: "live", href: c.live, target: "_blank", rel: "noopener", textContent: "Open the live board" }));
+  const rec = el("details", {}, [el("summary", { textContent: "For the record" })]);
+  rec.append(el("p", { textContent: `Card ${c.id}${c.shot ? `, shot ${c.shot}` : ""}.` }));
+  if (c.record) rec.append(el("p", { textContent: c.record }));
+  const others = (c.members || []).filter((m) => m !== c.shot);
+  if (others.length) rec.append(el("p", { textContent: `Your verdict also covers ${others.length} shot${others.length > 1 ? "s" : ""}:` }), el("ul", {}, others.map((m) => el("li", { textContent: m }))));
+  side.append(rec);
+  art.append(ask, el("div", { className: "grid" }, [pictures(c), side]));
+  return art;
+}
+
+function addPin(id, x, y) {
+  const pins = [...(verdicts[id]?.pins || []), { x, y, note: "" }];
+  save(id, { pins });
+  requestAnimationFrame(() => { const inputs = document.querySelectorAll(`#pins-${CSS.escape(id)} input`); inputs[inputs.length - 1]?.focus(); });
+}
+
+function paintPins(id) {
+  const art = document.getElementById(id); if (!art) return;
+  const pins = verdicts[id]?.pins || [];
+  for (const holder of art.querySelectorAll(".pin-box")) {
+    for (const old of holder.querySelectorAll(".pin")) old.remove();
+    const [bx, by, bw, bh] = JSON.parse(holder.dataset.box);
+    pins.forEach((p, i) => {
+      if (p.x < bx || p.y < by || p.x > bx + bw || p.y > by + bh) return;
+      const dot = el("span", { className: "pin", textContent: String(i + 1) });
+      dot.style.left = `${((p.x - bx) / bw) * 100}%`; dot.style.top = `${((p.y - by) / bh) * 100}%`;
+      holder.append(dot);
+    });
+  }
+  const list = document.getElementById(`pins-${id}`);
+  const focused = list.contains(document.activeElement) ? [...list.querySelectorAll("input")].indexOf(document.activeElement) : -1;
+  list.replaceChildren(...pins.map((p, i) => {
+    const input = el("input", { type: "text", value: p.note || "", placeholder: "What about this spot?" });
+    input.setAttribute("aria-label", `Note of pin ${i + 1}`);
+    let t; const keep = () => { const next = (verdicts[id]?.pins || []).map((q, j) => (j === i ? { ...q, note: input.value } : q)); save(id, { pins: next }); };
+    input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(keep, 700); });
+    input.addEventListener("blur", () => { clearTimeout(t); if ((verdicts[id]?.pins?.[i]?.note || "") !== input.value) keep(); });
+    const drop = el("button", { type: "button", textContent: "Remove" });
+    drop.setAttribute("aria-label", `Remove pin ${i + 1}`);
+    drop.addEventListener("click", () => save(id, { pins: (verdicts[id]?.pins || []).filter((_, j) => j !== i) }));
+    return el("li", {}, [el("span", { className: "n", textContent: CIRCLED(i + 1), ariaHidden: "true" }), input, drop]);
+  }));
+  if (focused >= 0) list.querySelectorAll("input")[focused]?.focus();
 }
 
 function paint(id) {
-  const card = document.getElementById(id); if (!card) return;
+  const art = document.getElementById(id); if (!art) return;
   const v = verdicts[id] || {};
-  card.dataset.verdict = v.verdict || "";
-  for (const b of card.querySelectorAll(".verdict button")) b.setAttribute("aria-pressed", String(b.dataset.v === v.verdict));
-  const note = card.querySelector("textarea");
+  art.dataset.tone = v.verdict ? TONE[v.verdict] || "warn" : "";
+  for (const b of art.querySelectorAll(".verdict button")) b.setAttribute("aria-pressed", String(b.dataset.v === v.verdict));
+  const note = art.querySelector("textarea");
   if (document.activeElement !== note && typeof v.note === "string") note.value = v.note;
+  paintPins(id);
 }
 
 async function save(id, patch) {
-  const next = { verdict: "", note: "", ...verdicts[id], ...patch, round: ROUND };
+  const next = { verdict: "", note: "", pins: [], ...verdicts[id], ...patch, round: ROUND };
   verdicts[id] = next; paint(id); tally();
   const s = document.getElementById(id).querySelector(".saved");
   if (!db) { s.textContent = "Not saved: the verdict store is not available in this view."; return; }
   s.textContent = "Saving…";
-  try { await db.collection("verdicts").doc(id).set({ verdict: next.verdict, note: next.note, round: ROUND }); s.textContent = "Saved"; }
+  try { await db.collection("verdicts").doc(id).set({ verdict: next.verdict, note: next.note, pins: next.pins, round: ROUND }); s.textContent = "Saved"; }
   catch (e) { s.textContent = e?.code === "not_granted" || e?.code === "permission_denied" ? "Not saved: this view cannot write verdicts." : "Not saved: try again."; }
 }
 
 function tally() {
-  const n = Object.fromEntries(WORDS.map(w => [w, 0])); let shots = 0, marked = 0;
-  for (const p of DATA.picks) { const v = verdicts[p.id]?.verdict; if (v in n) { n[v]++; marked++; shots += p.members.length; } }
-  $("#tally").innerHTML = `<b>${marked}</b>/${DATA.picks.length} marked (${shots} of ${DATA.total} shots)` + WORDS.map(w => ` · ${w} <b>${n[w]}</b>`).join("");
+  const words = [...new Set(DATA.picks.flatMap(wordsOf))];
+  const n = Object.fromEntries(words.map((w) => [w, 0])); let marked = 0, pins = 0;
+  for (const c of DATA.picks) { const v = verdicts[c.id] || {}; if (v.verdict in n) { n[v.verdict]++; marked++; } pins += (v.pins || []).length; }
+  $("#tally").innerHTML = `<b>${marked}</b>/${DATA.picks.length} marked` + words.map((w) => ` · ${esc(w)} <b>${n[w]}</b>`).join("") + ` · pins <b>${pins}</b>`;
 }
 
 function build() {
   document.title = DATA.title;
   $("#title").textContent = DATA.title;
-  $("#lede").textContent = DATA.lede;
+  $("#lede").textContent = DATA.lede || "";
   const main = $("#main"), nav = $("#nav"), tallyEl = $("#tally");
   let n = 0;
-  for (const g of DATA.groups) {
-    const picks = DATA.picks.filter(p => p.group === g.key);
-    if (!picks.length) continue;
-    const sec = el("section", { id: `g-${g.key}` }, [el("h2", { textContent: g.title }), el("p", { className: "sub", textContent: g.sub })]);
-    for (const p of picks) sec.append(pickCard(p, ++n));
+  for (const [kind, title, sub] of SECTIONS) {
+    const cards = DATA.picks.filter((c) => c.kind === kind);
+    if (!cards.length) continue;
+    const sec = el("section", { id: `s-${kind}` }, [el("h2", { textContent: title }), el("p", { className: "sub", textContent: sub })]);
+    for (const c of cards) sec.append(card(c, ++n));
     main.append(sec);
-    nav.insertBefore(el("a", { href: `#g-${g.key}`, textContent: `${g.title} (${picks.length})` }), tallyEl);
+    nav.insertBefore(el("a", { href: `#s-${kind}`, textContent: `${title} (${cards.length})` }), tallyEl);
+  }
+  const rest = DATA.unjudged?.members || [];
+  if (rest.length) {
+    $("#foot").append(el("details", {}, [el("summary", { textContent: `Not on a card: ${rest.length} shot${rest.length > 1 ? "s" : ""}` }), el("p", { textContent: DATA.unjudged.why || "" }), el("ul", {}, rest.map((m) => el("li", { textContent: m })))]));
   }
   $("#zoom-close").addEventListener("click", () => $("#zoom").close());
-  $("#zoom").addEventListener("click", e => { if (e.target === $("#zoom")) $("#zoom").close(); });
+  $("#zoom").addEventListener("click", (e) => { if (e.target === $("#zoom")) $("#zoom").close(); });
   tally();
 }
 
@@ -183,14 +330,19 @@ build();
   const timer = setTimeout(() => { note.hidden = false; note.textContent = "Loading saved verdicts…"; }, 1500);
   try { db = await window.claude?.use?.("db"); } catch { db = null; }
   clearTimeout(timer);
-  if (!db) { note.hidden = false; note.textContent = "Verdicts cannot be saved in this view. Open the page on claude.ai, signed in, to mark the shots."; return; }
+  if (!db) { note.hidden = false; note.textContent = "Verdicts cannot be saved in this view. Open the page on claude.ai, signed in, to mark the cards."; return; }
   note.hidden = true;
   const fail = setTimeout(() => { note.hidden = false; note.textContent = "Saved verdicts are taking long to load; marking still saves."; }, 10000);
-  db.collection("verdicts").onSnapshot(snap => {
+  db.collection("verdicts").onSnapshot((snap) => {
     clearTimeout(fail); note.hidden = true;
     // An earlier round's mark stays in the store (collect recorded it) and is not shown as this round's.
-    for (const d of snap.docs) { const v = d.data() || {}; if ((v.round || 1) !== ROUND) continue; verdicts[d.id] = { verdict: v.verdict || "", note: v.note || "", round: v.round }; paint(d.id); }
+    for (const d of snap.docs) {
+      const v = d.data() || {}; if ((v.round || 1) !== ROUND) continue;
+      verdicts[d.id] = { verdict: v.verdict || "", note: v.note || "", pins: Array.isArray(v.pins) ? v.pins : [], round: v.round };
+      paint(d.id);
+    }
     tally();
   }, () => { clearTimeout(fail); note.hidden = false; note.textContent = "Saved verdicts could not be loaded; reload the page."; });
 })();
+}
 </script>
