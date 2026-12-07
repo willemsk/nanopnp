@@ -1,5 +1,5 @@
 {
-  "about": "WP8.04's frame measured against the Phase 8 plan's criterion 4 (D10): K1 axe-core in each state of .claude/scripts/gui/frame.states.json in both themes; K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 the states file's keys, keys alone, in both themes, then 200 presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock's structure with two areas. K4 is the walk, wp8.04-criteria.md. Run by `uv run python .claude/scripts/gui/render_workbench.py --kit <out> --json --shots <out>/shots`, at 1440 x 900 in Playwright's Chromium: `kit` holds the first run's whole output, at d675ce7, over 23 states. The marks are the run again after K4's walk and its fixes, on 7 December 2026, over 24 states, the question before *Reset the layout* added: K1 and K3 with `--only k1,k3`, K2 with `--only k2`, K11 with `--only k11`, no page error; and again with the stacked frame (RUL-8.04-5), the same marks.",
+  "about": "WP8.04's frame measured against the Phase 8 plan's criterion 4 (D10): K1 axe-core in each state of .claude/scripts/gui/frame.states.json in both themes; K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 the states file's keys, keys alone, in both themes, then 200 presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock's structure with two areas. K4 is the walk, wp8.04-criteria.md. Run by `uv run python .claude/scripts/gui/render_workbench.py --kit <out> --json --shots <out>/shots`, at 1440 x 900 in Playwright's Chromium: `kit` holds the first run's whole output, at d675ce7, over 23 states. The marks are the run again after K4's walk and its fixes, on 7 December 2026, over 24 states, the question before *Reset the layout* added: K1 and K3 with `--only k1,k3`, K2 with `--only k2`, K11 with `--only k11`, no page error; and again with the stacked frame (RUL-8.04-5), the same marks. At item 14, after the log's filter by entry and the notices on screen, K1 and K2 ran again over the states `queue`, `log` and `notice`, the last new (25 states): K1 0 of 6 runs failing, K2 0 of 12, no page error; `marks` holds them as `item14`.",
   "marks": {
     "K1": {
       "met": true,
@@ -35,6 +35,23 @@
     },
     "K11": {
       "met": true
+    },
+    "item14": {
+      "states": [
+        "queue",
+        "log",
+        "notice"
+      ],
+      "K1": {
+        "met": true,
+        "runs": 6,
+        "failing": 0
+      },
+      "K2": {
+        "met": true,
+        "runs": 12,
+        "failing": 0
+      }
     }
   },
   "faults_fixed": [
