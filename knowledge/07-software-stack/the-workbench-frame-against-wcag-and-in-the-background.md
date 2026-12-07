@@ -76,7 +76,10 @@ server's own, and `--stop` asks it to stop but does not end it by force, removin
 
 `--stop` posts `/api/stop`, which ends serving as an interrupt does, and waits up to 30 s for the process before it
 ends it, its start time checked again before the signal; on Linux a zombie counts as ended, read from
-`/proc/<pid>/stat`. [tested: test_stop_ends_the_detached_server_removes_its_record_and_leaves_no_process] The guard
+`/proc/<pid>/stat`. A run's child process ends before the server does: the server cancels the solves it tracks as
+serving ends, and Python's `multiprocessing` ends a daemonic child still running as the server exits; only a server
+ended by force leaves one. [tested:
+test_stop_ends_the_detached_server_and_its_runs_children_and_removes_its_record] The guard
 admits `localhost:<port>`, the `Host` an `ssh -L` forward presents, so another computer reaches the server through
 the user's own channel with no login of the workbench's own (RUL-8.04-4).
 [tested: test_detached_server_answers_the_host_a_forwarded_port_presents]
