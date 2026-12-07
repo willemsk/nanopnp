@@ -139,16 +139,20 @@ class DockSplit(_Strict):
 
 
 class Workspace(_Strict):
-    """The rebuilt workbench's layout, saved with the project: the frame and the dock's tree.
+    """The rebuilt workbench's layout, saved with the project: the frame, the suite, each dock.
 
     Parameters
     ----------
+    suite
+        The suite shown; None where the workbench's first is.
     dock
-        The dock's areas by the ids of the views in them; None where no view is open.
+        Each suite's areas by the ids of the views in them, by suite id; a suite with no view
+        is absent.
     """
 
     frame: FrameSizes = Field(default_factory=FrameSizes)
-    dock: DockTabs | DockSplit | None = None
+    suite: str | None = None
+    dock: dict[str, DockTabs | DockSplit] = Field(default_factory=dict)
 
 
 class Library(_Strict):

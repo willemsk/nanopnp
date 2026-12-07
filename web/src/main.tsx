@@ -6,7 +6,7 @@ import "./host.css";
 import "./frame/frame.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./frame/App";
-import { layOutDefault, registerHostCommands } from "./frame/commands";
+import { layOutDefault, registerHostCommands, SUITES } from "./frame/commands";
 import { FRAME_DEFAULTS, type FrameSizes, store } from "./frame/store";
 import { commands } from "./platform/commands";
 import type { SavedArea } from "./platform/dock";
@@ -19,10 +19,14 @@ import { mounts, revs, workspace } from "./platform/workspace";
 
 const SAVE_AFTER_MS = 300;
 
+/** The workspace as saved: the frame, the suite shown, and each suite's arrangement by its id (WB-13). */
 interface Saved {
   frame: FrameSizes;
-  dock: SavedArea | null;
+  suite: string;
+  dock: Record<string, SavedArea>;
 }
+
+const current = (): Saved => ({ frame: store.get().frame, suite: store.get().suite, dock: workspace.save() });
 
 // The kept scripts and the tests read the page through this object alone.
 const nanopnp = {
@@ -37,7 +41,8 @@ const nanopnp = {
       activeView: workspace.activeView(),
       groups: workspace.groups(),
       boxes: workspace.boxes(),
-      workspace: { frame: frame.frame, dock: workspace.save() },
+      workspace: current(),
+      shownDock: workspace.saveShown(),
       suite: frame.suite,
       project: frame.project?.name ?? null,
       problems: frame.problems.length,
@@ -71,9 +76,20 @@ function applySettings(): void {
 
 const asSaved = (value: unknown): Saved | null => {
   if (!value || typeof value !== "object") return null;
-  const { frame, dock } = value as Partial<Saved>;
-  return { frame: { ...FRAME_DEFAULTS, ...(frame ?? {}) }, dock: dock ?? null };
+  const { frame, suite, dock } = value as Partial<Saved>;
+  const known = SUITES.some((each) => each.id === suite);
+  return {
+    frame: { ...FRAME_DEFAULTS, ...(frame ?? {}) },
+    suite: known && suite ? suite : store.get().suite,
+    dock: dock && typeof dock === "object" ? dock : {},
+  };
 };
+
+// Show a suite's own arrangement; a suite shown the first time lays out its default views (WB-71).
+function showSuite(suite: string, trees?: Record<string, SavedArea>): void {
+  const first = trees === undefined ? workspace.show(suite) : workspace.restore(trees, suite);
+  if (first) layOutDefault(suite);
+}
 
 let saving: number | undefined;
 let lastSaved = "";
@@ -82,7 +98,7 @@ let lastSaved = "";
 function save(): void {
   window.clearTimeout(saving);
   saving = window.setTimeout(() => {
-    const saved: Saved = { frame: store.get().frame, dock: workspace.save() };
+    const saved = current();
     const text = JSON.stringify(saved);
     if (text === lastSaved) return;
     lastSaved = text;
@@ -108,18 +124,20 @@ async function start(): Promise<void> {
 
   const opened = store.get().project?.root ?? null;
   const restored = asSaved(opened === null ? state.workspace() : await server.read("frame", "workspace"));
-  if (restored) {
-    store.set({ frame: restored.frame });
-    if (restored.dock) workspace.restore(restored.dock);
-  }
-  // A project with no saved arrangement opens on its suite's default views; the plugins' table is never first.
-  if (workspace.empty()) layOutDefault(store.get().suite);
-  lastSaved = JSON.stringify({ frame: store.get().frame, dock: workspace.save() });
+  if (restored) store.set({ frame: restored.frame, suite: restored.suite });
+  // A suite with no saved arrangement opens on its default views; the plugins' table is never first.
+  showSuite(store.get().suite, restored?.dock ?? {});
+  lastSaved = JSON.stringify(current());
 
   workspace.onLayout(save);
-  let frame = store.get().frame;
+  let { frame, suite } = store.get();
   store.subscribe(() => {
     const now = store.get();
+    if (now.suite !== suite) {
+      suite = now.suite;
+      showSuite(suite);
+      save();
+    }
     if (now.frame !== frame) {
       frame = now.frame;
       save();

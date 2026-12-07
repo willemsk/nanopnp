@@ -206,7 +206,8 @@ def test_ver102_c_splits_a_moved_tab_and_a_moved_separator_come_back_and_stand_i
     assert any(len(group["views"]) >= 2 for group in before["groups"])
     assert areas(after) == areas(before)
     assert after["groups"] == before["groups"]
-    assert saved["workspace"]["dock"] == json.loads(json.dumps(before["workspace"]["dock"]))
+    shown = json.loads(json.dumps(before["shownDock"]))
+    assert saved["workspace"]["dock"][before["suite"]] == shown
 
 
 TERMS = "() => [...document.querySelectorAll('[data-term]')].map((e) => e.dataset.term)"
