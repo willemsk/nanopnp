@@ -2,6 +2,7 @@
 // and the one in view marked, the settings on the right, each title and description beside its control
 // (WB-37). The keys are a list of the commands, each with its chord, *Change*, *Unbind* and *Reset*.
 
+import { CommandRegistry } from "@lumino/commands";
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, Heading, Input, Modal, ModalOverlay, SearchField } from "react-aria-components";
 import { commands } from "../platform/commands";
@@ -40,17 +41,24 @@ function asField(setting: SettingView): Field {
   };
 }
 
-// A key press as a chord in Lumino's notation, `Accel` for Ctrl or ⌘; null for a modifier alone and for a key
-// that types text, with Shift or without, which a chord of the frame's may not take (`commands.register`).
+// The modifier Lumino reads `Accel` as here: Cmd on a Mac, Ctrl elsewhere.
+const ACCEL = CommandRegistry.normalizeKeystroke("Accel");
+const ORDER = ["Accel", "Ctrl", "Cmd", "Alt", "Shift"];
+
+// A key press as a chord in Lumino's notation, read as Lumino reads the press that runs it: the key by its code,
+// so Shift+1 is `Shift 1`, not `!`, and `Accel` for the modifier it means here, Ctrl on a Mac kept apart. Null for
+// a modifier alone; for a key that types text, with Shift or without, which a chord of the frame's may not take
+// (`commands.register`); and for the comma, which separates a sequence's chords.
 function chordOfEvent(event: KeyboardEvent): string | null {
-  if (["Control", "Shift", "Alt", "Meta"].includes(event.key)) return null;
-  if (!event.ctrlKey && !event.altKey && !event.metaKey && !/^F([1-9]|1[0-9]|2[0-4])$/.test(event.key)) return null;
-  const parts: string[] = [];
-  if (event.ctrlKey || event.metaKey) parts.push("Accel");
-  if (event.altKey) parts.push("Alt");
-  if (event.shiftKey) parts.push("Shift");
-  const key = event.key.length === 1 ? event.key.toUpperCase() : event.key;
-  return [...parts, key].join(" ");
+  const parts = CommandRegistry.keystrokeForKeydownEvent(event)
+    .split(/\s+/)
+    .filter((part) => part !== "");
+  const key = parts.pop();
+  if (key === undefined || ORDER.includes(key) || key === ",") return null;
+  const modifiers = parts.map((part) => (part === ACCEL ? "Accel" : part));
+  if (modifiers.every((part) => part === "Shift") && !/^F([1-9]|1[0-9]|2[0-4])$/.test(key)) return null;
+  modifiers.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  return [...modifiers, key].join(" ");
 }
 
 function writeKeys(next: Record<string, string>): void {

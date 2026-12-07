@@ -115,7 +115,7 @@ def _queued(
         nonlocal copied, shown
         model = control.poll()
         for line in model.log[copied:]:
-            queue.say(f"{label}: {line}")
+            queue.say(f"{label}: {line}", entry)
         copied = len(model.log)
         progress = model.progress_line()
         if progress != shown:
