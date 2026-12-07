@@ -5,6 +5,7 @@
 import { type TabBar, Widget } from "@lumino/widgets";
 import type { Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
 import { Dock, restoreTree, type SavedArea, saveTree } from "./dock";
+import { state } from "./state";
 
 /** How many times each view was mounted, and how many draws each reported, for the measures. */
 export const mounts: Record<string, number> = {};
@@ -138,15 +139,21 @@ class ViewWidget extends Widget {
   }
 }
 
+/** The project item a view belongs to: its subject's `item`, `<kind>/<name>`; null where it names none. */
+const itemOf = (widget: ViewWidget | undefined): string | null => widget?.context.subject.item ?? null;
+
 /**
  * Make a view the active one: its area is outlined and its tab marked (`data-active-area`, `data-active`),
- * and whoever shows the active view's form or title reads it again.
+ * whoever shows the active view's form or title reads it again, and its item is selected in the tree (WB-67).
  */
 function setActive(id: string | null): void {
   const changed = id !== active;
   active = id;
   markActive();
-  if (changed) for (const listener of [...propertyListeners]) listener();
+  if (!changed) return;
+  const item = itemOf(views.get(id ?? ""));
+  if (item !== null) state.select(item);
+  for (const listener of [...propertyListeners]) listener();
 }
 
 function markActive(): void {
@@ -236,6 +243,22 @@ export const workspace = {
     dock.activateWidget(widget);
     setActive(id);
   },
+
+  /**
+   * Bring forward a view of the project item `item`, the active one where it is that item's, else the first
+   * open (WB-67); false where none is open.
+   */
+  showItem(item: string): boolean {
+    const current = views.get(active ?? "");
+    const widget = itemOf(current) === item ? current : [...views.values()].find((each) => itemOf(each) === item);
+    if (!widget?.isAttached) return false;
+    dock.activateWidget(widget);
+    setActive(widget.context.id);
+    return true;
+  },
+
+  /** The item the active view belongs to; null where it belongs to none. */
+  activeItem: (): string | null => itemOf(views.get(active ?? "")),
 
   active: (): ViewContext | null => {
     const context = views.get(active ?? "")?.context;

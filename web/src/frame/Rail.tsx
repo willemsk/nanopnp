@@ -3,8 +3,9 @@
 // states (WB-39). A comparison is a Data node of Analysis's tree of results, not a project item (WB-54).
 
 import { useSyncExternalStore } from "react";
-import { Button, Tree, TreeItem, TreeItemContent } from "react-aria-components";
+import { Button, Tooltip, TooltipTrigger, Tree, TreeItem, TreeItemContent } from "react-aria-components";
 import { state } from "../platform/state";
+import { workspace } from "../platform/workspace";
 import { PaneHead } from "./PaneHead";
 import { store, useFrame } from "./store";
 
@@ -31,7 +32,11 @@ export function KindIcon({ kind, size = 14 }: { kind: string; size?: number }) {
   );
 }
 
-/** The folded rail: one button per kind, with its count and whether any item is changed or blocked. */
+/**
+ * The folded rail: one mark per branch, never per item, with its count and whether any item is changed or blocked,
+ * and the branch's name on hover or focus (WB-68). The count is a muted figure under the icon; a state is a
+ * coloured mark at its corner.
+ */
 export function FoldedRail() {
   const { project, frame } = useFrame();
   const unfold = (): void => store.set({ frame: { ...frame, rail_folded: false } });
@@ -46,25 +51,30 @@ export function FoldedRail() {
           const changed = items.some((item) => item.changed);
           const blocked = items.some((item) => item.refused);
           return (
-            <Button
-              key={kind}
-              className="np-FoldedButton"
-              data-kind={kind}
-              aria-label={`${title}: ${items.length}${changed ? ", changed" : ""}${blocked ? ", blocked" : ""}`}
-              onPress={unfold}
-            >
-              <KindIcon kind={kind} size={18} />
-              <span className="np-FoldedCount">{items.length}</span>
-              {blocked ? (
-                <span className="np-Refused np-FoldedState" aria-hidden="true">
-                  ✕
-                </span>
-              ) : changed ? (
-                <span className="np-Mark np-FoldedState" aria-hidden="true">
-                  ◆
-                </span>
-              ) : null}
-            </Button>
+            <TooltipTrigger key={kind} delay={300}>
+              <Button
+                className="np-FoldedButton"
+                data-kind={kind}
+                aria-label={`${title}: ${items.length}${changed ? ", changed" : ""}${blocked ? ", blocked" : ""}`}
+                onPress={unfold}
+              >
+                <KindIcon kind={kind} size={18} />
+                <span className="np-FoldedCount">{items.length}</span>
+                {blocked ? (
+                  <span className="np-Refused np-FoldedState" aria-hidden="true">
+                    ✕
+                  </span>
+                ) : changed ? (
+                  <span className="np-Mark np-FoldedState" aria-hidden="true">
+                    ◆
+                  </span>
+                ) : null}
+              </Button>
+              <Tooltip className="np-Tooltip" placement="end" offset={6}>
+                {title}
+                {blocked ? ", one or more blocked" : changed ? ", one or more changed" : ""}
+              </Tooltip>
+            </TooltipTrigger>
           );
         })}
     </nav>
@@ -91,6 +101,7 @@ export function Rail({ head = true }: { head?: boolean }) {
             const id = key === undefined ? null : String(key);
             if (id === null || !id.includes("/")) return;
             state.select(id);
+            workspace.showItem(id);
             void store.write("open-item", { item: id }).catch(() => undefined);
           }}
         >

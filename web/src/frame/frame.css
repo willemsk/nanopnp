@@ -843,6 +843,31 @@ code {
   font-size: 9px;
 }
 
+/* A branch's count: a muted figure under its icon, never drawn like a state's coloured mark (WB-68). */
+.np-FoldedCount {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.np-Tooltip {
+  background: var(--ink);
+  color: var(--panel);
+  font-size: var(--text-xs);
+  padding: 3px 8px;
+  border-radius: var(--radius);
+  max-width: 240px;
+}
+
+.np-ItemHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+}
+
 /* The active view's area: its current tab's accent edge and an outline; another area's current tab grey. */
 .lm-DockPanel-tabBar:not([data-active-area]) .lm-TabBar-tab.lm-mod-current {
   border-top-color: var(--control-edge);

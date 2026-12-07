@@ -159,7 +159,10 @@ export interface WorkbenchApi {
   };
   views: {
     register(kind: ViewKind): void;
-    /** Open the view, or show it if it is open. */
+    /**
+     * Open the view, or show it if it is open. A subject's `item`, `<kind>/<name>` as the project tree names it,
+     * ties the view to that row: selecting the row brings the view forward, and the view made active selects it.
+     */
     open(kind: string, subject?: Record<string, string>): void;
     active(): ViewContext | null;
     /** The view's `properties()` changed: the pane draws them again. */

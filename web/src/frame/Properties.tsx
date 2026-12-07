@@ -1,13 +1,17 @@
-// The properties pane: one form, titled with what it belongs to. The active view's form where it gives
-// one, else the suite's tools, each drawn by the host's form. A suite no plugin has moved yet shows its
-// notice in the view area, not here.
+// The properties pane: one form, titled with what it belongs to (WB-67). With an item selected in the tree, its
+// suite's tools for that item, and the active view's form where the view is that item's or no item's; with none,
+// the active view's form where it gives one, else the shown suite's tools. A suite no plugin has moved yet shows
+// its notice in the view area, not here.
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
+import type { Tool } from "../workbench-api";
 import { SUITES } from "./commands";
 import { FormView } from "./Form";
 import { PaneHead } from "./PaneHead";
+import { KindIcon } from "./Rail";
 import { useFrame } from "./store";
 
 function useRedraw(): void {
@@ -24,34 +28,75 @@ function useRedraw(): void {
 const hasFields = (form: ReturnType<typeof workspace.properties>): boolean =>
   form?.sections.some((section) => section.fields.length > 0) === true;
 
+function Tools({ tools }: { tools: Tool[] }) {
+  return (
+    <>
+      {tools.map((tool) => (
+        <section key={tool.id} className="np-Tool" aria-label={tool.title} data-tool={tool.id}>
+          <h3 className="np-ToolHead">{tool.title}</h3>
+          <FormView form={tool.pane()} empty="This tool has no values." />
+        </section>
+      ))}
+    </>
+  );
+}
+
+function ViewForm({ view, form }: { view: string | null; form: ReturnType<typeof workspace.properties> }) {
+  return (
+    <section className="np-Tool" aria-label={`${view}: properties`} data-follows="view">
+      <p className="np-Follows">
+        <span className="np-Muted">Active view</span> <strong>{view}</strong>
+      </p>
+      <FormView form={form} empty="" />
+    </section>
+  );
+}
+
 export function Properties({ head = true }: { head?: boolean }) {
   useRedraw();
-  const { suite } = useFrame();
-  const tools = toolbox.of(suite);
-  const title = SUITES.find((each) => each.id === suite)?.title ?? suite;
+  const { suite, project } = useFrame();
+  const selection = useSyncExternalStore((listener) => state.on("selection", listener), state.selection);
   const form = workspace.properties();
   const view = workspace.activeTitle();
+  const viewItem = workspace.activeItem();
   const following = hasFields(form);
+  const [kind, name] = selection?.split("/") ?? [];
+  const item = name !== undefined && project?.items[kind]?.some((each) => each.name === name) ? selection : null;
+  let body: ReactNode;
+  if (item !== null) {
+    const tools = toolbox.of(kind);
+    const suiteTitle = SUITES.find((each) => each.id === kind)?.title ?? kind;
+    const viewShown = following && (viewItem === null || viewItem === item);
+    body = (
+      <div data-follows="item" data-item={item}>
+        <p className="np-Follows np-ItemHead">
+          <KindIcon kind={kind} />
+          <strong>{name}</strong>
+        </p>
+        {tools.length > 0 ? (
+          <Tools tools={tools} />
+        ) : (
+          !viewShown && <p className="np-Empty">{`${suiteTitle} has no tools yet.`}</p>
+        )}
+        {viewShown && <ViewForm view={view} form={form} />}
+      </div>
+    );
+  } else if (following) {
+    body = <ViewForm view={view} form={form} />;
+  } else {
+    const tools = toolbox.of(suite);
+    const title = SUITES.find((each) => each.id === suite)?.title ?? suite;
+    body =
+      tools.length === 0 ? (
+        <p className="np-Empty">{view ? `${view} has no values to set.` : `${title} has no tools yet.`}</p>
+      ) : (
+        <Tools tools={tools} />
+      );
+  }
   return (
     <aside className="np-Properties" data-region="properties" aria-label="Properties">
       {head && <PaneHead size="properties_px" title="Properties" />}
-      {following ? (
-        <section className="np-Tool" aria-label={`${view}: properties`} data-follows="view">
-          <p className="np-Follows">
-            <span className="np-Muted">Active view</span> <strong>{view}</strong>
-          </p>
-          <FormView form={form} empty="" />
-        </section>
-      ) : tools.length === 0 ? (
-        <p className="np-Empty">{view ? `${view} has no values to set.` : `${title} has no tools yet.`}</p>
-      ) : (
-        tools.map((tool) => (
-          <section key={tool.id} className="np-Tool" aria-label={tool.title} data-tool={tool.id}>
-            <h3 className="np-ToolHead">{tool.title}</h3>
-            <FormView form={tool.pane()} empty="This tool has no values." />
-          </section>
-        ))
-      )}
+      {body}
     </aside>
   );
 }
