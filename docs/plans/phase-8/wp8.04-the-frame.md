@@ -254,7 +254,7 @@ and that `nanopnp gui --classic` opens today's six suites.
   example on `Form` (D3, D5 to D7); done when `tests/tier1/test_gui_frame.py`'s K5
   and K6 and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. The boards, rendered, reviewed and published with their page to try (D2); done when the digest is published. **Executor:** main
+- [x] 5. The boards, rendered, reviewed and published with their page to try (D2); done when the digest is published. **Executor:** main
 - [ ] 6. Compaction checkpoint; the round: the verdicts collected, the questions asked (D2); done when each pick
   has its verdict and each question its answer. **Executor:** main
 - [ ] 7. The rulings recorded: the WB rows, the design document, the record, REV-273 (D2, D11); done when `uv run just docs` passes. **Executor:** main
