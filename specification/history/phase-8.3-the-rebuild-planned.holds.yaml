@@ -2,6 +2,6 @@ RUL-P8.3-1: 'ADR-004''s decision and v0.6 NOTE; §2.6''s NOTE; §8.1''s Phase 8 
 RUL-P8.3-2: 'REV-273; open: WP8.04''s design round, for points 2 to 6; WP8.12''s, for point 1'
 RUL-P8.3-3: 'ADR-004''s packaging NOTE; §8.1''s Phase 8 row; open: WP8.03, the build, then WP8.04, the install pages'
 RUL-P8.3-4: '§8.1''s Phase 8 row and estimate; §8.3; the Phase 8 plan; open: WP8.03 to WP8.19, each package'
-RUL-P8.3-5: '§8.4.4; the design document''s WB-38; what the digest asks amended by RUL-8.04-1; open: WP8.06, the first digest'
+RUL-P8.3-5: '§8.4.4; the design document''s WB-38; what the digest asks amended by RUL-8.04-1, its form by RUL-p782-1; open: WP8.06, the first digest'
 RUL-P8.3-6: 'ADR-004''s NOTE (the front end rebuilt, v0.9); §8.1''s documentation increment 8; open: WP8.03, the page and the example'
 RUL-P8.3-7: '§8.1''s Phase 8 gate; REV-258; open: WP8.15, the control and the measure'

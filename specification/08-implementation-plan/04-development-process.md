@@ -139,14 +139,17 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   `.claude/skills/np-ship/phase.md`)
 * Beside them, `/np-gui <render | review | publish | collect | grill>` renders screens and mockups
   headless, has them reviewed, publishes them for the author's verdicts, collects the verdicts and
-  runs a design round. A render goes to the author as a digest of at most 20 picks, each standing
-  for a group of near-identical shots and saying why it was picked and what to look for; the verdict
-  on a pick holds for its group (the author, at WP5.15's collect). A package that changes a screen uses it. Its `shell` target renders the browser
+  runs a design round. A render goes to the author as a digest of cards: at most 4 feel cards, whole
+  screens for the overall look, and at most 12 change cards, one per change that needs a decision, each
+  a detail card, the part that changed zoomed beside the earlier round's, or a try card, a behaviour in
+  steps on the page to try. Each card asks one plain question, its identifiers folded beneath it; the
+  author's note comes first, with pins on the picture; a card's verdict holds for the shots it stands
+  for (the author, at WP5.15's collect; RUL-p782-1). A package that changes a screen uses it. Its `shell` target renders the browser
   workbench in every fixture state, and `nanopnp gui --dev` is the local live loop: it serves the
   workbench and restarts on a change to its source (`CONTRIBUTING.md`). A suite's package opens with its
   tools prototyped over 2WCD's artefacts (Physics, which has no molecule, over example 01's NaCl case) and rendered in their states for the author's verdicts and a
   design round, then builds them. A package that moves a suite already designed onto the rebuilt front end
-  opens with no such round and ends with a comparison digest, the new screen beside today's, each pick
+  opens with no such round and ends with a comparison digest, the new screen beside today's, each card
   marked keep or change: a fault of the move is fixed before the merge, and a new design wish is a review
   item (RUL-P8.3-5). The digest asks whether the new screen is good, not whether it matches today's: a
   difference from today's is no fault of the move for that alone. Today's workbench is not the reference
