@@ -4,11 +4,20 @@
 
 nanopnp needs Python 3.12 to 3.14 on Linux, macOS or Windows. Every dependency ships as a binary
 wheel, including the NGSolve finite-element library, so no compiler is needed. It is not yet on
-PyPI. Install it from the repository:
+PyPI. Install a release's package, which carries the built workbench, with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.9.0-alpha.2/nanopnp-0.9.0a2-py3-none-any.whl"
+```
+
+Where that release's page lists no wheel, install from the repository:
 
 ```bash
 pip install "nanopnp @ git+https://github.com/willemsk/nanopnp"
 ```
+
+An install from the repository builds no front end, so its workbench opens with `nanopnp gui --classic`
+alone; [From a checkout](#from-a-checkout) builds it.
 
 Six optional extras:
 
@@ -31,8 +40,12 @@ versions the test suite runs against:
 git clone https://github.com/willemsk/nanopnp
 cd nanopnp
 uv sync --all-extras
+uv run just web
 uv run nanopnp env
 ```
+
+`uv run just web` builds the workbench's front end and needs [Node](https://nodejs.org) 22.12 or later,
+with its `npm`.
 
 The `gmsh` mesher backend remains in its optional extra (`nanopnp[gmsh]`, included by `uv sync --all-extras`)
 and is never a default end-user dependency (CON-10). On Linux it needs system packages that `uv` cannot

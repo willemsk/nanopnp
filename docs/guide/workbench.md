@@ -6,8 +6,17 @@ workbench shows them.
 
 ## Install
 
-Run `uv sync --all-extras`, or install the `gui` and `structure` extras: the workbench reads
-structures, and the self-test exercises the `structure` extra's parts. Then run the self-test:
+Install a release's package, which carries the built workbench, with the `gui` and `structure` extras:
+the workbench reads structures, and the self-test exercises the `structure` extra's parts.
+
+```console
+$ uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.9.0-alpha.2/nanopnp-0.9.0a2-py3-none-any.whl"
+```
+
+Where that release's page lists no wheel, install from the source: in a clone, `uv sync --all-extras`, then
+`uv run just web`, which builds the workbench's front end and needs [Node](https://nodejs.org) 22.12 or
+later. An install by `pip install "nanopnp[gui,structure] @ git+https://github.com/willemsk/nanopnp"`
+builds no front end, and its workbench opens with `nanopnp gui --classic` alone. Then run the self-test:
 
 ```console
 $ nanopnp gui --selftest
@@ -29,7 +38,8 @@ $ nanopnp gui [<project folder>]
 
 The command starts the server and opens the browser. With no folder, it opens the last project. A
 missing or empty folder becomes a new project. Add `--no-browser` to print the address and open
-nothing.
+nothing. Closing the browser's tab leaves the server, its queue and its runs going; *Quit* in the File
+menu, Ctrl+C or closing the terminal stops it.
 
 To work on an existing case file, turn it into a project:
 
@@ -37,9 +47,65 @@ To work on an existing case file, turn it into a project:
 $ nanopnp project import case.yaml <project folder>
 ```
 
+`nanopnp gui` opens the rebuilt workbench. Its suites move into it one by one through v0.9; until a
+suite has moved, its view area says so and names the command that opens today's workbench, which
+still has all six:
+
+```console
+$ nanopnp gui --classic
+```
+
+## Leave it running
+
+`--detach` starts the server in the background and returns once it is ready, printing its address.
+Closing the terminal leaves it running. `nanopnp gui` then finds it and opens it again, on the project,
+the queue and the views as they were left, and `--stop` ends it with its runs:
+
+```console
+$ nanopnp gui --detach
+$ nanopnp gui
+$ nanopnp gui --stop
+```
+
+*Quit* in its page stops it as `--stop` does. While it runs, a file in your configuration folder,
+readable by you alone, names its address, its launch token and its process.
+
+The server listens on its own computer's loopback interface alone. To use one that runs on another
+computer, a workstation or a cluster's login node, start it there on a port you choose, and forward the
+port through a channel of your own:
+
+```console
+remote$ nanopnp gui --detach --no-browser --port 8765
+local$ ssh -L 8765:localhost:8765 remote
+```
+
+Then open the address the server printed, `http://127.0.0.1:8765/?token=…`, in your own browser; `localhost`
+in place of `127.0.0.1` serves as well.
+VS Code's remote sessions forward the port themselves (the Ports view), and a server in WSL is reached
+at `localhost` from Windows. The workbench adds no login, relay or wider listening of its own: the
+channel's own authentication and encryption protect it.
+
 ## The window
 
-Six suites stand in the bar on the left. Molecular, Meso, Continuum and Physics build the models.
+The title bar holds the menus, the project, the count of changed values and the command palette
+(Ctrl+K), which lists every command. Under it, from the left:
+
+- the suites' bar: Molecular, Meso, Continuum and Physics build the models, Study and Analysis use them;
+- the project tree, its models and studies; Ctrl+B folds it to one mark per branch;
+- the properties: the form of the item selected in the tree, or of the active view, each changed value
+  marked, with its reset;
+- the view area: views in tabs, split either way (`Ctrl+\` splits to the right), the active one outlined;
+  selecting a row brings its view forward, and making a view active selects its row;
+- the bottom panel, under the three: the run queue, the log, the problems and the changed values
+  (Ctrl+J shows or hides it).
+
+Settings opens with Ctrl+Alt+S, where each chord can be changed or unbound, and Help with F1, its glossary
+searchable. In a window under 960 px wide the regions stand in one column and the page scrolls down.
+
+## Today's suites
+
+The rest of this page describes today's workbench, which `nanopnp gui --classic` opens. Six suites stand
+in the bar on the left. Molecular, Meso, Continuum and Physics build the models.
 Study and Analysis use them. Each suite has a list of tools. The selected tool shows its settings
 beside its live view.
 
@@ -109,7 +175,7 @@ runs side by side. The picture shows the results explorer on the potential of a 
 
 ## Known gaps
 
-The workbench meets the keyboard requirement (QR-16) in part:
+Today's workbench meets the keyboard requirement (QR-16) in part:
 
 - An outline's vertex is picked only by a click.
 - Continuum's handles have no keyboard path.
