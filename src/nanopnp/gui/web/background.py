@@ -95,7 +95,7 @@ class Running:
 
 @dataclass(frozen=True)
 class Found:
-    """A record whose server runs: it answers, or its own process lives but does not."""
+    """A record whose server runs: it answers, or its process lives, not shown to be another's."""
 
     running: Running
     answers: bool
@@ -172,9 +172,10 @@ def _answers(running: Running) -> bool:
 def find() -> Found | None:
     """Return the background server the record names, dropping a record whose server has ended.
 
-    A record that does not answer is kept while its own process lives, a server too busy to
-    answer, so that ``nanopnp gui`` refuses to start a second and ``--stop`` can end it. It is
-    dropped where it does not read, its process has ended, or another process holds its id.
+    A record that does not answer is kept while its process lives and is not shown to be
+    another's, a server too busy to answer, so that ``nanopnp gui`` refuses to start a second and
+    ``--stop`` can end it. It is dropped where it does not read, its process has ended, or another
+    process holds its id.
     """
     path = record_path()
     if not path.exists():
@@ -182,8 +183,12 @@ def find() -> Found | None:
     running = _read(path)
     if running is not None and _answers(running):
         return Found(running, answers=True)
-    if running is None or same_process(running) is False:
+    if running is None:
         path.unlink(missing_ok=True)
+        return None
+    if same_process(running) is False:
+        # By its process id, so that a record a server started meanwhile has written is kept.
+        forget(running.pid)
         return None
     return Found(running, answers=False)
 
@@ -200,7 +205,8 @@ def same_process(running: Running) -> bool | None:
         return None
     now = process_started(running.pid)
     if now is None:
-        return None
+        # A process that ended after the first look has no start time to read.
+        return None if process_alive(running.pid) else False
     return now == running.started
 
 
@@ -227,8 +233,9 @@ def process_started(pid: int) -> str | None:
             kernel.CloseHandle(handle)
     with contextlib.suppress(OSError, IndexError):
         # Fields from the third follow the command's closing parenthesis; the 22nd is the start.
-        fields = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8").rpartition(")")[2].split()
-        return fields[19]
+        # The command's name is any bytes, so it is decoded with replacement.
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
+        return stat.rpartition(")")[2].split()[19]
     # macOS has no /proc. `ps` rather than libproc's `proc_pidinfo` through ctypes: its output is
     # fixed by the C locale and UTC, where a struct's layout could not be checked off a Mac; a
     # second's resolution is enough, as an id comes back only after the system has used the rest.
@@ -270,7 +277,8 @@ def process_alive(pid: int) -> bool:
         return True
     status = Path(f"/proc/{pid}/stat")
     with contextlib.suppress(OSError):
-        return status.read_text(encoding="utf-8").rpartition(")")[2].split()[0] != "Z"
+        stat = status.read_text(encoding="utf-8", errors="replace")
+        return stat.rpartition(")")[2].split()[0] != "Z"
     return True
 
 
@@ -333,13 +341,16 @@ def stop(running: Running) -> Stopped:
     """Ask the server to stop as an interrupt does, wait for it, and end it if it does not.
 
     Returns ``stopped`` where it stopped of itself and ``ended`` where it was ended. A process
-    that is not shown to be the record's own by its start time is never signalled: it is
-    ``left``, running, and its record removed.
+    that its start time shows to be another's, or whose start time cannot be read and that
+    neither took the stop nor answers the record's token, is never signalled: it is ``left``,
+    running, and its record removed.
     """
     root = running.url.partition("/?")[0]
     request = urllib.request.Request(f"{root}/api/stop?token={running.token}", method="POST")
+    took = False
     with contextlib.suppress(OSError, urllib.error.URLError):
         _opener().open(request, timeout=_ANSWER_WAIT_S).close()
+        took = True
     deadline = time.monotonic() + STOP_WAIT_S
     while time.monotonic() < deadline:
         if same_process(running) is False:
@@ -347,7 +358,11 @@ def stop(running: Running) -> Stopped:
             return "stopped"
         time.sleep(0.1)
     # Checked again at the kill, so that an id another process has taken since is not signalled.
-    if same_process(running) is not True:
+    # Only the server holds the record's token, so where no start time compares, its answer does.
+    identified = same_process(running)
+    if identified is None:
+        identified = took or _answers(running)
+    if not identified:
         forget(running.pid)
         return "left"
     # The server did not end within the wait: the forcible end, which leaves its runs.
