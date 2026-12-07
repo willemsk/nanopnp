@@ -307,7 +307,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   a bound window over it (RUL-p771-1). The number holds the standing instructions, the largest
   plan this section allows, which the session reads whole, and room for the clauses the plan cites.
   A session's first window is the one no message precedes.
-  A later window, after a compaction or not, and the plan and ship windows are reported beside it,
+  A later window, after a compaction or not, and the plan and ship windows are logged beside it,
   not limited. Under `/np-carry`, nothing precedes a helper, so every helper that implements is
   bound by the same limit; the main session's reading is logged, not limited. (§8.2.49 AY8;
   §8.2.50 AZ9, AZ13, AZ15, AZ18; §8.2.54 BD3; RUL-P7.1-6, which set the number from the windows
@@ -371,8 +371,9 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   running session's measure taking the place of its last line (RUL-p771-1).
   (§8.2.11 L6, L9; §8.2.16 R6; §8.2.17 S22; §8.2.36 AL3, AL4, AL28; §8.2.37 AM11; §8.2.50 AZ9,
   AZ10, AZ12, AZ16, AZ17; §8.2.54 BD3; RUL-p771-1)
-* Each land logs the session's cost (`usage.py --log`). At the ship, `usage.py --summary` gives the package's cost and reading, which
-  the pull request's **Measured** section and the plan's Outcome take beside its estimate.
+* Each land logs the session's cost and reading (`usage.py --log`). At the ship, `usage.py --summary`
+  gives the package's cost and reading, which the pull request's **Measured** section and the plan's
+  Outcome take beside its estimate.
   (RUL-p771-1, which supersedes §8.2.37 AM11's line per level)
 * A batch of independent, mechanical items, such as a sweep over many files, a rename or a per-module
   pass, goes item by item to a new sub-agent, on Sonnet or, as the first bullet allows, Haiku, given the item
