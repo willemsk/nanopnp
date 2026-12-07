@@ -281,7 +281,7 @@ and that `nanopnp gui --classic` opens today's six suites.
 - [x] 6. Compaction checkpoint; the round: the verdicts collected, the questions asked (D2); done when each pick
   has its verdict and each question its answer. **Executor:** main
 - [x] 7. The rulings recorded: the WB rows, the design document, the record, REV-273 (D2, D11); done when `uv run just docs` passes. **Executor:** main
-- [ ] 8. The frame as ruled, the layouts not chosen removed, each board's screen built, the glossary's one list and its
+- [x] 8. The frame as ruled, the layouts not chosen removed, each board's screen built, the glossary's one list and its
   markers (D2, D6, D11, D14); done when `tests/tier1/test_gui_frame.py` passes. **Executor:** main
 - [ ] 9. The default: `cli/workbench.py`, `server.py`, `--classic` in today's tests and scripts, `--next` dropped
   from `test_gui_frame.py`, `test_gui_plugins.py` and `test_gui_workbench.py` (D8); done
