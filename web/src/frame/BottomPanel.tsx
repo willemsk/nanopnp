@@ -8,6 +8,12 @@ import { setChangedOnly } from "./ChangedOnly";
 import { type ChangedItem, type Entry, type FrameSizes, type Problem, store, useFrame } from "./store";
 import { Term } from "./Term";
 
+/**
+ * A tab a pointer selects on its release over it, not on the press (WCAG 2.5.2). React Aria's `useTab` takes the
+ * option and `Tab` passes its props to it, though `TabProps` does not declare it.
+ */
+const ON_RELEASE = { shouldSelectOnPressUp: true } as Record<string, unknown>;
+
 const TABS: [FrameSizes["bottom_tab"], string][] = [
   ["queue", "Queue"],
   ["log", "Log"],
@@ -237,12 +243,7 @@ function ChangeList({ changes }: { changes: ChangedItem[] }) {
                       {change.kind === "override" ? "From model" : "Default"}{" "}
                       <span className="np-Num">{change.default}</span>
                     </span>
-                    <Button
-                      className="np-Button np-Quiet"
-                      onPress={() =>
-                        void store.write("reset", { item: group.item, path: change.path }).catch(() => undefined)
-                      }
-                    >
+                    <Button className="np-Button np-Quiet" onPress={() => askReset(group.item, change)}>
                       Reset<span className="sr-only"> {fieldLabel(change.path)}</span>
                     </Button>
                   </li>
@@ -298,12 +299,7 @@ function ChangeTable({ changes }: { changes: ChangedItem[] }) {
                   {change.default}
                 </td>
                 <td>
-                  <Button
-                    className="np-Button np-Quiet"
-                    onPress={() =>
-                      void store.write("reset", { item: group.item, path: change.path }).catch(() => undefined)
-                    }
-                  >
+                  <Button className="np-Button np-Quiet" onPress={() => askReset(group.item, change)}>
                     Reset<span className="sr-only"> {fieldLabel(change.path)}</span>
                   </Button>
                 </td>
@@ -351,6 +347,15 @@ function Changes() {
     </>
   );
 }
+
+/** Reset a changed value to its default or its model's, asking first where the setting says so. */
+const askReset = (item: string, change: NonNullable<ChangedItem["changes"]>[number]): void =>
+  store.askFirst({
+    title: `Reset ${fieldLabel(change.path)}?`,
+    text: `${fieldLabel(change.path)} of ${itemName(item).name} goes back to ${change.default}, and ${change.value} is lost.`,
+    action: "Reset",
+    run: () => store.write("reset", { item, path: change.path }),
+  });
 
 const PANELS = { queue: Queue, log: Log, problems: Problems, changes: Changes };
 
@@ -423,7 +428,7 @@ export function BottomPanel() {
           <div className="np-StatusLine">
             <TabList aria-label="Bottom panel" className="np-TabList">
               {TABS.map(([id, title]) => (
-                <Tab key={id} id={id} className="np-Tab">
+                <Tab key={id} id={id} className="np-Tab" {...ON_RELEASE}>
                   {title}
                   {id === "problems" && problems.length > 0 && <span className="np-Badge">{problems.length}</span>}
                 </Tab>

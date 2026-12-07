@@ -2,8 +2,11 @@
 // read and written as the project file's tree of view ids. Nothing of Lumino is patched.
 //   - A tab names the panel it controls; its close icon is hidden, and Delete on the tab closes it.
 //   - A split handle is a named, focusable separator with its orientation and value, moved by the arrows.
+//   - A pressed tab becomes current on a release over it, not on the press (WCAG 2.5.2).
+//   - Tab follows the areas as the layout nests them, each tab before its panel and the separator between two
+//     neighbours, whatever the document order Lumino gives them (WCAG 2.4.3).
 
-import { type DockLayout, DockPanel, TabBar, type Widget } from "@lumino/widgets";
+import { type DockLayout, DockPanel, TabBar, type Title, type Widget } from "@lumino/widgets";
 
 /** A tab area of the saved tree: its views' ids in order, and the index of the one shown. */
 export interface SavedTabs {
@@ -40,11 +43,101 @@ class TabRenderer extends TabBar.Renderer {
 
 const tabRenderer = new TabRenderer();
 
+const currentIndex = Object.getOwnPropertyDescriptor(TabBar.prototype, "currentIndex") as PropertyDescriptor;
+
+/**
+ * Lumino 2.11.0 makes a pressed tab current on `pointerdown`. This bar holds the change the press asks for and
+ * makes it on a release over the pressed tab, wherever a drag within the bar moved it; a release elsewhere, or
+ * Escape, leaves the current tab as it was. Keys and code set the current tab at once.
+ */
+class PressedTabBar extends TabBar<Widget> {
+  private pressing = false;
+  private held: { title: Title<Widget>; tab: Element } | null = null;
+
+  get currentIndex(): number {
+    return currentIndex.get?.call(this);
+  }
+
+  set currentIndex(value: number) {
+    if (this.pressing) {
+      const tab = this.contentNode.children[value];
+      this.held = value !== this.currentIndex && tab ? { title: this.titles[value], tab } : null;
+    } else currentIndex.set?.call(this, value);
+  }
+
+  handleEvent(event: Event): void {
+    if (event.type === "pointerdown") {
+      this.held = null;
+      this.pressing = true;
+      try {
+        super.handleEvent(event);
+      } finally {
+        this.pressing = false;
+      }
+      return;
+    }
+    const held = this.held;
+    if (held && event.type === "pointerup") {
+      this.held = null;
+      const { clientX: x, clientY: y } = event as PointerEvent;
+      const at = held.tab.getBoundingClientRect();
+      const over = x >= at.left && x < at.right && y >= at.top && y < at.bottom;
+      super.handleEvent(event);
+      if (over && this.titles.includes(held.title)) {
+        this.currentTitle = held.title;
+        held.title.owner.activate();
+      }
+      return;
+    }
+    super.handleEvent(event);
+    if (held && event.type === "keydown" && !(this as unknown as { _dragData: unknown })._dragData) this.held = null;
+  }
+}
+
+const FOCUSABLE =
+  "a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), " +
+  "textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+
+/** The elements Tab stops at under `root`, in document order: rendered, visible and not in an inert subtree. */
+const tabbables = (root: ParentNode): HTMLElement[] =>
+  [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (element) => element.checkVisibility({ visibilityProperty: true }) && !element.closest("[inert]"),
+  );
+
+type Box = { left: number; right: number; top: number; bottom: number };
+
+const union = (boxes: Box[]): Box | null =>
+  boxes.length
+    ? {
+        left: Math.min(...boxes.map((box) => box.left)),
+        right: Math.max(...boxes.map((box) => box.right)),
+        top: Math.min(...boxes.map((box) => box.top)),
+        bottom: Math.max(...boxes.map((box) => box.bottom)),
+      }
+    : null;
+
+/** The separator of a split of `orientation` that lies between the boxes of two neighbouring areas. */
+function parting(handles: HTMLElement[], orientation: string, a: Box, b: Box): HTMLElement | undefined {
+  return handles.find((handle) => {
+    if (handle.dataset.orientation !== orientation) return false;
+    const at = handle.getBoundingClientRect();
+    return orientation === "horizontal"
+      ? at.left >= a.right - 2 &&
+          at.right <= b.left + 2 &&
+          at.bottom > Math.min(a.top, b.top) &&
+          at.top < Math.max(a.bottom, b.bottom)
+      : at.top >= a.bottom - 2 &&
+          at.bottom <= b.top + 2 &&
+          at.right > Math.min(a.left, b.left) &&
+          at.left < Math.max(a.right, b.right);
+  });
+}
+
 class Renderer extends DockPanel.Renderer {
   dock: Dock | null = null;
 
   createTabBar(document?: Document | ShadowRoot): TabBar<Widget> {
-    const bar = new TabBar<Widget>({ document, renderer: tabRenderer });
+    const bar = new PressedTabBar({ document, renderer: tabRenderer });
     bar.addClass("lm-DockPanel-tabBar");
     bar.contentNode.setAttribute("aria-label", "Views in this area");
     return bar;
@@ -80,6 +173,79 @@ export class Dock extends DockPanel {
     super({ renderer, tabsMovable: true });
     renderer.dock = this;
     this.node.addEventListener("keydown", (event) => this.closeOnDelete(event));
+    // On the document, in capture: Tab into the dock from outside is followed too.
+    document.addEventListener("keydown", (event) => this.followOrder(event), true);
+  }
+
+  /**
+   * The dock's keyboard order: the areas as Lumino's layout tree nests them, each area its tab bar's stop and then
+   * its current panel's, and between two neighbours the separator that parts them.
+   */
+  focusOrder(): HTMLElement[] {
+    const bars = [...this.tabBars()];
+    const handles = tabbables(this.node).filter((element) => element.classList.contains("lm-DockPanel-handle"));
+    const walk = (area: DockLayout.AreaConfig): { box: Box | null; items: HTMLElement[] } => {
+      if (area.type === "tab-area") {
+        const bar = bars.find((each) => area.widgets.some((widget) => each.titles.includes(widget.title)));
+        if (!bar) return { box: null, items: [] };
+        const panel = bar.currentTitle?.owner.node;
+        return {
+          box: union([bar.node, ...(panel ? [panel] : [])].map((element) => element.getBoundingClientRect())),
+          items: [...tabbables(bar.node), ...(panel ? tabbables(panel) : [])],
+        };
+      }
+      const items: HTMLElement[] = [];
+      const boxes: Box[] = [];
+      let before: Box | null = null;
+      for (const part of area.children.map(walk)) {
+        const handle = before && part.box ? parting(handles, area.orientation, before, part.box) : undefined;
+        if (handle) items.push(handle);
+        items.push(...part.items);
+        if (part.box) {
+          boxes.push(part.box);
+          before = part.box;
+        }
+      }
+      return { box: union(boxes), items };
+    };
+    const main = this.saveLayout().main;
+    return main ? walk(main).items : [];
+  }
+
+  /**
+   * Tab and Shift+Tab follow `focusOrder` in the dock and leave it for the stops before and after it in the
+   * document; Tab from outside enters it at its first stop, Shift+Tab at its last. A focused element that is no
+   * stop of the order, such as a canvas a view focused, is left to the browser, and so is a dock a dialog hides.
+   */
+  private followOrder(event: KeyboardEvent): void {
+    if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || !this.isAttached || this.node.closest("[aria-hidden='true'], [inert]")) return;
+    if (active.closest("[aria-modal='true']")) return;
+    const back = event.shiftKey;
+    const order = this.focusOrder();
+    // The stops to try, nearest first: one that refuses the focus is passed over, never looped on.
+    let ahead: HTMLElement[] = [];
+    if (this.node.contains(active)) {
+      const at = order.indexOf(active);
+      if (at < 0) return;
+      const outside = tabbables(document).filter((element) => !this.node.contains(element));
+      const side = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+      const beside = outside.filter((element) => this.node.compareDocumentPosition(element) & side);
+      const exit = back ? [...beside.reverse(), ...outside.reverse()] : [...beside, ...outside];
+      ahead = [...(back ? order.slice(0, at).reverse() : order.slice(at + 1)), ...exit];
+    } else {
+      const all = tabbables(document);
+      const at = all.indexOf(active);
+      const native = at < 0 ? undefined : all[back ? at - 1 : at + 1];
+      if (native && this.node.contains(native)) ahead = back ? [...order].reverse() : order;
+    }
+    if (!ahead.length) return;
+    event.preventDefault();
+    for (const next of ahead) {
+      next.focus();
+      if (document.activeElement === next) return;
+    }
   }
 
   /** Move a separator by `delta` pixels along its split. */

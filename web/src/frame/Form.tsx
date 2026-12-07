@@ -16,6 +16,7 @@ import {
   TextField,
 } from "react-aria-components";
 import type { Field as FieldSpec, Form as FormSpec, Value } from "../workbench-api";
+import { store } from "./store";
 import { Marked } from "./Term";
 
 const refusalOf = (error: unknown): string =>
@@ -120,7 +121,17 @@ export function FieldRow({ field, inline = false }: { field: FieldSpec; inline?:
     <div className="np-FieldControl">
       <Control field={field} commit={(value) => run(() => field.set(value))} />
       {field.reset && field.changed && (
-        <Button className="np-Button np-Quiet" onPress={() => run(() => field.reset?.())}>
+        <Button
+          className="np-Button np-Quiet"
+          onPress={() =>
+            store.askFirst({
+              title: `Reset ${field.label}?`,
+              text: `${field.label} goes back to ${shownDefault ?? "its default"}, and the value set is lost.`,
+              action: "Reset",
+              run: () => run(() => field.reset?.()),
+            })
+          }
+        >
           Reset<span className="sr-only"> {field.label}</span>
         </Button>
       )}

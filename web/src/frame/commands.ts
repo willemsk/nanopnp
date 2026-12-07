@@ -67,7 +67,12 @@ const APP: Command[] = [
     run: () => open("import-case"),
   },
   { id: "app:export", label: "Export project…", group: "app", enabled: hasProject, run: () => open("export") },
-  { id: "app:quit", label: "Quit", group: "app", run: () => open("quit") },
+  {
+    id: "app:quit",
+    label: "Quit",
+    group: "app",
+    run: () => (store.setting("confirm") === false ? void store.write("quit").catch(() => undefined) : open("quit")),
+  },
   {
     id: "app:toggle-rail",
     label: "Show or hide the project tree",
@@ -163,11 +168,19 @@ const WORKSPACE: Command[] = [
     id: "workspace:reset-layout",
     label: "Reset the layout",
     group: "workspace",
-    run: () => {
-      workspace.closeAll();
-      store.set({ frame: { ...FRAME_DEFAULTS } });
-      layOutDefault(store.get().suite);
-    },
+    // `asked`: the caller has asked already, as a script that lays out a state does.
+    run: (args) =>
+      store.askFirst({
+        asked: args?.asked === true,
+        title: "Reset the layout?",
+        text: "Every view of this suite closes, its default views open, and the panes go back to their sizes.",
+        action: "Reset the layout",
+        run: () => {
+          workspace.closeAll();
+          store.set({ frame: { ...FRAME_DEFAULTS } });
+          layOutDefault(store.get().suite);
+        },
+      }),
   },
   {
     id: "workspace:show-plugins",
