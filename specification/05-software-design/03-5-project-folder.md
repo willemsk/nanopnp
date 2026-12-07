@@ -90,5 +90,10 @@ allows; in v0.6 only the store's size cap, the significant figures and the numbe
 project file carries the values and does not check them; the workbench does. The recent projects are per
 user, newest first, in `recent-projects` beside `workbench.yaml`. The layout is per project: today's
 workbench's in each suite's `layout`, the rebuilt one's in `workspace`, and with no project open in the browser
-tab's `sessionStorage`; the selection is per tab. From WP8.04 `keys` also binds the rebuilt workbench's commands
-by their ids, `<owner>:<name>`, which today's shell leaves unread, and `""` unbinds a command.
+tab's `sessionStorage`; the selection is per tab. The server holds one project for every tab: each write of
+the rebuilt workbench's `frame` that acts on the project open, its workspace, a project's setting, a reset, an
+import, an export or the open item, SHALL name the folder of the project its page laid out, and the server
+SHALL refuse one that names another or none, telling the tab to reload, and act on nothing; opening or
+creating a project, a user's setting, dropping a queued entry and *Quit* are not checked (REV-8.04-7). From
+WP8.04 `keys` also binds the rebuilt workbench's commands by their ids, `<owner>:<name>`, which today's shell
+leaves unread, and `""` unbinds a command.

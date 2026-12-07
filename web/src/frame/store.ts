@@ -2,7 +2,8 @@
 // names its topic. The page polls nothing: it reads once at the start and after each topic.
 
 import { useSyncExternalStore } from "react";
-import { server } from "../platform/server";
+import { notices } from "../platform/notices";
+import { Refused, server } from "../platform/server";
 
 export interface Item {
   name: string;
@@ -144,6 +145,13 @@ export const FRAME_DEFAULTS: FrameSizes = {
 
 const OWNER = "frame";
 
+/** The frame's writes that act on the project open: each names the project this page laid out, by its folder. */
+const PROJECT_WRITES = new Set(["setting", "workspace", "import-case", "export", "reset", "open-item"]);
+
+// The project this page laid out, by its folder, as the first read of the project found it; undefined before it.
+// The server holds one project for every tab, and refuses a project's write from a page that laid out another.
+let laidOut: string | null | undefined;
+
 let current: FrameState = {
   project: null,
   problems: [],
@@ -169,6 +177,16 @@ function set(patch: Partial<FrameState>): void {
 const read = <T>(name: string, parameters?: Record<string, string | number>): Promise<T> =>
   server.read<T>(OWNER, name, parameters);
 
+/** A project's write refused because the server holds another project than the page laid out; a notice told why. */
+export class Stale extends Refused {}
+
+// Whether the server holds another project than this page laid out; a failed read says it does not.
+const stale = async (): Promise<boolean> =>
+  read<ProjectView>("project").then(
+    (now) => now.root !== laidOut,
+    () => false,
+  );
+
 export const store = {
   get: (): FrameState => current,
   set,
@@ -178,8 +196,13 @@ export const store = {
   },
 
   async project(): Promise<void> {
-    set({ project: await read<ProjectView>("project") });
+    const project = await read<ProjectView>("project");
+    if (laidOut === undefined) laidOut = project.root;
+    set({ project });
   },
+
+  /** The folder of the project this page laid out, null where it laid out none. */
+  laidOut: (): string | null => laidOut ?? null,
   async problems(): Promise<void> {
     set({ problems: await read<Problem[]>("problems") });
   },
@@ -218,8 +241,21 @@ export const store = {
     await Promise.all([...Object.values(topics).map((each) => each()), store.glossary()]);
   },
 
-  /** Call a write of the frame's plugin. */
-  write: <T>(name: string, values: Record<string, unknown> = {}): Promise<T> => server.write<T>(OWNER, name, values),
+  /**
+   * Call a write of the frame's plugin; one that acts on the project names the project this page laid out. Where the
+   * server refuses it for holding another, a notice says so wherever the write came from, with the reload that lays
+   * out the project held, and the write fails with {@link Stale}.
+   */
+  async write<T>(name: string, values: Record<string, unknown> = {}): Promise<T> {
+    if (!PROJECT_WRITES.has(name)) return server.write<T>(OWNER, name, values);
+    try {
+      return await server.write<T>(OWNER, name, { ...values, root: laidOut ?? null });
+    } catch (error) {
+      if (!(error instanceof Refused) || !(await stale())) throw error;
+      notices.notify(OWNER, error.refusal, { label: "Reload", command: "app:reload" });
+      throw new Stale(error.refusal);
+    }
+  },
 
   /** A setting's value, or its default where the settings are not read yet. */
   setting(id: string): unknown {

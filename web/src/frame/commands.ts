@@ -67,6 +67,7 @@ const APP: Command[] = [
     run: () => open("import-case"),
   },
   { id: "app:export", label: "Export project…", group: "app", enabled: hasProject, run: () => open("export") },
+  { id: "app:reload", label: "Reload this tab", group: "app", run: () => window.location.reload() },
   {
     id: "app:quit",
     label: "Quit",

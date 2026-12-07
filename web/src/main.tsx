@@ -7,7 +7,7 @@ import "./frame/frame.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./frame/App";
 import { layOutDefault, registerHostCommands, SUITES } from "./frame/commands";
-import { FRAME_DEFAULTS, type FrameSizes, store } from "./frame/store";
+import { FRAME_DEFAULTS, type FrameSizes, Stale, store } from "./frame/store";
 import { commands } from "./platform/commands";
 import type { SavedArea } from "./platform/dock";
 import { keys } from "./platform/keys";
@@ -45,6 +45,7 @@ const nanopnp = {
       shownDock: workspace.saveShown(),
       suite: frame.suite,
       project: frame.project?.name ?? null,
+      laidOut: store.laidOut(),
       problems: frame.problems.length,
       mounts: { ...mounts },
       revs: { ...revs },
@@ -93,9 +94,6 @@ function showSuite(suite: string, trees?: Record<string, SavedArea>): void {
 
 let saving: number | undefined;
 let lastSaved = "";
-// The project this page laid out, by its folder: the server holds one project for every tab, and refuses a
-// workspace saved for another than the one it holds now.
-let opened: string | null = null;
 
 // Save the workspace: in the project's file where one is open, else in this tab.
 function save(): void {
@@ -106,7 +104,10 @@ function save(): void {
     if (text === lastSaved) return;
     lastSaved = text;
     if (store.get().project?.name != null) {
-      void store.write("workspace", { workspace: saved, root: opened }).catch((error: unknown) => console.error(error));
+      // A save refused for another project's is told in a notice.
+      void store.write("workspace", { workspace: saved }).catch((error: unknown) => {
+        if (!(error instanceof Stale)) console.error(error);
+      });
     } else state.setWorkspace(saved);
   }, SAVE_AFTER_MS);
 }
@@ -125,7 +126,8 @@ async function start(): Promise<void> {
   const listing = await server.listing();
   await load(listing.plugins);
 
-  opened = store.get().project?.root ?? null;
+  // The project this page laid out: the store names it in each write that acts on the project.
+  const opened = store.laidOut();
   const restored = asSaved(opened === null ? state.workspace() : await server.read("frame", "workspace"));
   if (restored) store.set({ frame: restored.frame, suite: restored.suite });
   // A suite with no saved arrangement opens on its default views; the plugins' table is never first.
