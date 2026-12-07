@@ -141,9 +141,11 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   headless, has them reviewed, publishes them for the author's verdicts, collects the verdicts and
   runs a design round. A render goes to the author as a digest of cards: at most 4 feel cards, whole
   screens for the overall look, and at most 12 change cards, one per change that needs a decision, each
-  a detail card, the part that changed zoomed beside the earlier round's, or a try card, a behaviour in
-  steps on the page to try. Each card asks one plain question, its identifiers folded beneath it; the
-  author's note comes first, with pins on the picture; a card's verdict holds for the shots it stands
+  a detail card, the part that changed zoomed beside the earlier round's where it has one, or a try
+  card, a behaviour in steps on the page to try. The caps are lifted for the full set, a card per shot,
+  only where the author asks for it, and for mockups, concept boards and choice panels, each published
+  whole. Each card asks one plain question, its identifiers folded beneath it; the author's note comes
+  first, with pins on a feel or detail card's picture; a card's verdict holds for the shots it stands
   for (the author, at WP5.15's collect; RUL-p782-1). A package that changes a screen uses it. Its `shell` target renders the browser
   workbench in every fixture state, and `nanopnp gui --dev` is the local live loop: it serves the
   workbench and restarts on a change to its source (`CONTRIBUTING.md`). A suite's package opens with its
