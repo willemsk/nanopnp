@@ -1,6 +1,6 @@
 # WP8.04 — The frame
 
-**Status: delivered, 7 December 2026.**
+**Status: delivered, 7 December 2026; reviewed and merged.**
 
 **Delivered.** The rebuilt workbench's frame, which `nanopnp gui` opens, today's workbench at `--classic` (ADR-004 and
 its NOTE on the background server; IF-09, FR-31, FR-34; QR-16; §5.3.5; VER-78, VER-101, VER-102 in
@@ -299,6 +299,14 @@ asserts each in `GLOSSARY`.
 > `frame.states.json` gains the state `notice`, 25 states. K1 and K2 over `queue`, `log` and `notice`: 0 of 6 and 0 of
 > 12 runs failing, after the notices' live region moved off their list (axe's `listitem`); the final render, 100 shots
 > in both themes at 1440 and 2560 wide, no page error and no finding.
+
+> **Outcome — the review.** `np-reviewer` fixed the hunt's ten findings and two of its own in `2d73e4b8` (Quit
+> through the guard's exit, the log's overlapping reads, the recorded chords, the record kept while the server lives,
+> a workspace save refused for another project) and left three doubts, REV-8.04-6 to REV-8.04-8; its report is
+> `docs/code_reviews/wp8.04.md`. **Measured cost** (`/np-carry`, the package so far): 1 session, 31 sub-agents, 10.3
+> agent hours, 14 touches; claude-fable-5-2 0.13 M out, 22 M cached, claude-haiku-5-5 0.05 M out, 10 M cached,
+> claude-opus-5-5 1.26 M out, 253 M cached, claude-sonnet-5-5 0.04 M out, 3 M cached; the estimate was 8 to 14 agent
+> hours and about 11 touches.
 
 **The install pages** (item 13). `README.md`'s *Installation*, `docs/getting-started.md`'s *Install* and
 `docs/guide/workbench.md`'s *Install* open with the release's route:
