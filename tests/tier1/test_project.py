@@ -105,12 +105,16 @@ def test_fr32_a_v06_project_file_reads_and_is_written_as_v09_with_its_workspace(
         children=[DockTabs(tabs=["a:map", "b:plot?run=1"], current=1), DockTabs(tabs=["c:x"])],
         sizes=[0.6, 0.4],
     )
-    upgraded.workspace = Workspace(frame=FrameSizes(rail_px=300, bottom_tab="log"), dock=dock)
+    upgraded.workspace = Workspace(
+        frame=FrameSizes(rail_px=300, bottom_tab="log"),
+        suite="study",
+        dock={"study": dock, "molecular": DockTabs(tabs=["c:x"])},
+    )
     write_project(project.root, upgraded)
 
     written = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert written["schema"] == "nanopnp/project/v0.9"
-    assert written["workspace"]["dock"]["children"][0] == {
+    assert written["workspace"]["dock"]["study"]["children"][0] == {
         "tabs": ["a:map", "b:plot?run=1"],
         "current": 1,
     }

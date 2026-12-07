@@ -10,7 +10,7 @@ NOTE (the project, FR-32, FR-34, FR-35, FR-39, IF-02, QR-08; §8.2.17 S11; §8.2
 to AI14; §8.2.38 AN5; §8.2.45 AU3; WP5.19, WP5.21; WB-13, WP8.04): a workbench
 **project** is a folder: `nanopnp-project.yaml` (`nanopnp/project/v0.9` from WP8.04, which reads a `v0.6` file as
 its upgrade, and holds the item index, the open items, the current item, each suite's layout for today's workbench,
-the rebuilt workbench's `workspace` (the frame's sizes and folds and the dock's tree of view ids), the project's settings and the molecular model each continuum model
+the rebuilt workbench's `workspace` (the frame's sizes and folds, the suite shown and each suite's dock, a tree of view ids), the project's settings and the molecular model each continuum model
 is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), and no physics), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `comparisons/` (until Phase 8's tree of results, WP5.22 before §8.2.47 AW1; then `results.yaml`, below),
 `inputs/`, `runs/<study>/<run>/`, `sweeps/` and `store/`. An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`.

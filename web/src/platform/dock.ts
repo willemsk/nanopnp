@@ -151,8 +151,8 @@ export function saveTree(dock: DockPanel, idOf: (widget: Widget) => string | nul
 }
 
 /**
- * Read the saved tree back into the dock, each id made a widget by `widgetOf`; an id it cannot make
- * is left out, and an area left empty with it.
+ * Read the saved tree back into the dock in place of what it shows, each id made a widget by `widgetOf`; an
+ * id it cannot make is left out, and an area left empty with it.
  */
 export function restoreTree(dock: DockPanel, tree: SavedArea, widgetOf: (id: string) => Widget | null): void {
   const walk = (area: SavedArea): DockLayout.AreaConfig | null => {
@@ -175,6 +175,5 @@ export function restoreTree(dock: DockPanel, tree: SavedArea, widgetOf: (id: str
     if (children.length === 1) return children[0];
     return { type: "split-area", orientation: area.split, children, sizes };
   };
-  const main = walk(tree);
-  if (main !== null) dock.restoreLayout({ main });
+  dock.restoreLayout({ main: walk(tree) });
 }

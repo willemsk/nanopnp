@@ -1,6 +1,8 @@
 // The workspace: Lumino's dock and the views in it. A view is a Lumino widget whose content element the
-// host hands to its kind's `mount` once; a move, a split or a hidden tab never builds it again. The dock
-// names each panel by its tab, which shows the title the view's kind returns.
+// host hands to its kind's `mount` once; a move, a split, a hidden tab or a suite shown again never builds
+// it again. The dock names each panel by its tab, which shows the title the view's kind returns. Each suite
+// keeps its own arrangement (WB-13): the dock shows the shown suite's, and keeps the others' as saved trees,
+// their views unparented but alive.
 
 import { type TabBar, Widget } from "@lumino/widgets";
 import type { Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
@@ -19,6 +21,10 @@ const propertyListeners = new Set<() => void>();
 const layoutListeners = new Set<() => void>();
 let active: string | null = null;
 let serial = 0;
+/** The suite whose arrangement the dock shows; null before the first is shown. */
+let shownSuite: string | null = null;
+/** The other suites' arrangements, by suite id, as saved trees. */
+const kept = new Map<string, SavedArea>();
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -184,8 +190,34 @@ function made(id: string): ViewWidget | null {
   return widget;
 }
 
+/** Whether the dock shows the view: it is in the shown suite's arrangement. */
+const inDock = (widget: Widget | undefined): boolean => widget !== undefined && widget.parent === dock;
+
+/** The view ids a saved tree names. */
+function idsOf(tree: SavedArea): string[] {
+  return "tabs" in tree ? tree.tabs : tree.children.flatMap(idsOf);
+}
+
+/** Dispose each view that neither the dock shows nor a kept arrangement names. */
+function prune(): void {
+  const named = new Set([...kept.values()].flatMap(idsOf));
+  for (const [id, widget] of [...views]) if (!inDock(widget) && !named.has(id)) widget.dispose();
+}
+
+// The shown suite's tree of view ids; null where it shows none.
+const saveShown = (): SavedArea | null =>
+  saveTree(dock, (widget) => (widget instanceof ViewWidget ? widget.context.id : null));
+
+// Lay out a saved tree in the dock, or empty it with null; the views it held and no tree names are disposed.
+function lay(tree: SavedArea | null): void {
+  if (tree === null) dock.restoreLayout({ main: null });
+  else restoreTree(dock, tree, made);
+  prune();
+  setActive(firstShown());
+}
+
 function layoutChanged(): void {
-  if (active !== null && !views.get(active)?.isAttached) setActive(firstShown());
+  if (active !== null && !inDock(views.get(active))) setActive(firstShown());
   else markActive();
   for (const listener of [...layoutListeners]) {
     try {
@@ -237,8 +269,11 @@ export const workspace = {
     if (!widget) {
       widget = new ViewWidget({ id, kind, subject: { ...subject } }, viewKind);
       views.set(id, widget);
+    }
+    // A view another suite's arrangement holds joins this one's too.
+    if (!inDock(widget)) {
       const ref = views.get(active ?? "");
-      dock.addWidget(widget, ref?.isAttached ? { mode: "tab-after", ref } : {});
+      dock.addWidget(widget, inDock(ref) ? { mode: "tab-after", ref } : {});
     }
     dock.activateWidget(widget);
     setActive(id);
@@ -250,8 +285,9 @@ export const workspace = {
    */
   showItem(item: string): boolean {
     const current = views.get(active ?? "");
-    const widget = itemOf(current) === item ? current : [...views.values()].find((each) => itemOf(each) === item);
-    if (!widget?.isAttached) return false;
+    const widget =
+      itemOf(current) === item ? current : [...views.values()].find((each) => inDock(each) && itemOf(each) === item);
+    if (!widget || !inDock(widget)) return false;
     dock.activateWidget(widget);
     setActive(widget.context.id);
     return true;
@@ -288,13 +324,34 @@ export const workspace = {
   /** The active view's title, as its tab shows it; null where none is active. */
   activeTitle: (): string | null => views.get(active ?? "")?.title.label ?? null,
 
-  /** Close every view: the layout's reset, before a suite's default is laid out again. */
+  /** Close every view of the shown suite: the layout's reset, before its default is laid out again. */
   closeAll(): void {
-    for (const widget of [...views.values()]) widget.close();
-    setActive(null);
+    lay(null);
   },
 
-  empty: (): boolean => views.size === 0,
+  /** Whether the shown suite shows no view. */
+  empty: (): boolean => ![...views.values()].some(inDock),
+
+  /** The suite whose arrangement the dock shows; null before the first is shown. */
+  suite: (): string | null => shownSuite,
+
+  /**
+   * Show a suite's arrangement: the shown one's is kept, the suite's own laid out where it has one. Returns
+   * true where the suite has none kept, so that the caller lays out its default views.
+   */
+  show(suite: string): boolean {
+    if (suite === shownSuite) return false;
+    if (shownSuite !== null) {
+      const tree = saveShown();
+      if (tree === null) kept.delete(shownSuite);
+      else kept.set(shownSuite, tree);
+    }
+    shownSuite = suite;
+    const tree = kept.get(suite) ?? null;
+    kept.delete(suite);
+    lay(tree);
+    return tree === null;
+  },
 
   groups(): { views: string[]; active: string | null }[] {
     return [...dock.tabBars()].map((bar) => ({
@@ -326,16 +383,26 @@ export const workspace = {
     }
   },
 
-  /** The dock's layout as the project file's tree of view ids; null where no view is open. */
-  save(): SavedArea | null {
-    return saveTree(dock, (widget) => (widget instanceof ViewWidget ? widget.context.id : null));
+  /** Each suite's arrangement as the project file's trees of view ids, by suite id; a suite with none is left out. */
+  save(): Record<string, SavedArea> {
+    const trees = Object.fromEntries(kept);
+    const shown = saveShown();
+    if (shownSuite !== null && shown !== null) trees[shownSuite] = shown;
+    return trees;
   },
 
-  /** Open the views of a saved tree as it lays them out; a view whose kind no plugin registered is left out. */
-  restore(tree: SavedArea): void {
-    restoreTree(dock, tree, made);
-    for (const [id, widget] of [...views]) if (!widget.isAttached) views.delete(id);
-    setActive(firstShown());
+  /** The shown suite's arrangement alone; null where it shows no view. */
+  saveShown,
+
+  /**
+   * Take each suite's saved arrangement and show `suite`'s; a view whose kind no plugin registered is left
+   * out. Returns true where `suite` has none, as `show` does.
+   */
+  restore(trees: Record<string, SavedArea>, suite: string): boolean {
+    kept.clear();
+    for (const [id, tree] of Object.entries(trees)) kept.set(id, tree);
+    shownSuite = null;
+    return workspace.show(suite);
   },
 
   /** Listen for a change of the layout: a view opened, closed, moved or split, or a separator moved. */
