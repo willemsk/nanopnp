@@ -31,7 +31,7 @@ const MENUS: [string, string[]][] = [
     ],
   ],
   ["Go", SUITES.map(({ id }) => `app:suite-${id}`)],
-  ["Help", ["app:help", "workspace:show-plugins"]],
+  ["Help", ["app:help", "app:glossary", "workspace:show-plugins"]],
 ];
 
 function CommandMenu({ title, ids }: { title: string; ids: string[] }) {

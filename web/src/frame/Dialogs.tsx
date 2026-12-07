@@ -20,6 +20,7 @@ import { server } from "../platform/server";
 import { plainEntry } from "./BottomPanel";
 import { RecentProject } from "./Recent";
 import { store, useFrame, type Dialog as Which } from "./store";
+import { Term } from "./Term";
 
 interface Folders {
   path: string;
@@ -274,6 +275,9 @@ function ImportCase() {
           : store.write("new-project", { path: join(folder, name ?? "project"), name, case: path, link })
       }
     >
+      <p className="np-Muted">
+        A <Term id="case-file" /> describes one complete run; its models and inputs come into the project.
+      </p>
       <Browse label="Case file" path={path} setPath={setPath} files autoFocus />
       <Inputs link={link} setLink={setLink} />
       {!into && <Browse label="Create the project in" path={folder} setPath={setFolder} />}
@@ -294,7 +298,8 @@ function Export() {
       act={() => store.write("export", { path, store: withStore })}
     >
       <p className="np-Muted">
-        A copy of the project with every input it names, and each run's record and results, to share or archive.
+        A copy of the <Term id="project" /> with every input it names, and each run's record and results, to share or
+        archive.
       </p>
       <Browse label="Export to the new folder" path={path} setPath={setPath} />
       <Switch className="np-Switch" isSelected={withStore} onChange={setWithStore}>

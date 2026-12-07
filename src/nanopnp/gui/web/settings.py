@@ -13,6 +13,7 @@ from pydantic import Field, JsonValue, TypeAdapter, ValidationError
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import RECENT_PROJECTS_KEPT, config_root
+from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.io.store import atomic_write_bytes
 
 __all__ = [
@@ -62,6 +63,8 @@ class Setting:
         Each allowed value and its label, where the values are a list.
     applies
         When a change takes effect: ``at once``, at the ``next run`` or at the ``next start``.
+    terms
+        The ids of the glossary's terms the description uses, which the workbench marks.
     """
 
     id: str
@@ -74,6 +77,7 @@ class Setting:
     adapter: TypeAdapter[Any]
     choices: Mapping[str, str] | None = None
     applies: Applies = "at once"
+    terms: tuple[str, ...] = ()
 
     def validate(self, value: object) -> JsonValue:
         """Return ``value`` checked against the setting; ValidationError where it is not one."""
@@ -95,7 +99,7 @@ SETTINGS: dict[str, Setting] = {}
 
 
 def register(setting: Setting) -> Setting:
-    """Declare a setting; InvalidValueError for a taken id, unknown section or bad default."""
+    """Declare a setting; InvalidValueError for a taken id, unknown section or term, bad default."""
     if setting.id in SETTINGS:
         raise InvalidValueError(f"the setting {setting.id!r} is declared already")
     if setting.section not in SECTIONS:
@@ -103,6 +107,9 @@ def register(setting: Setting) -> Setting:
     setting.validate(setting.default)
     if setting.choices is not None and setting.default not in setting.choices:
         raise InvalidValueError(f"{setting.id}: the default {setting.default!r} is not a choice")
+    listed = {term.id for term in GLOSSARY}
+    if unlisted := [term for term in setting.terms if term not in listed]:
+        raise InvalidValueError(f"{setting.id}: the glossary lists no term {', '.join(unlisted)}")
     SETTINGS[setting.id] = setting
     return setting
 
@@ -236,6 +243,7 @@ register(
         "user",
         8,
         TypeAdapter(Annotated[int, Field(ge=1, le=RECENT_PROJECTS_KEPT)]),
+        terms=("project",),
     )
 )
 register(
@@ -262,6 +270,7 @@ register(
         None,
         TypeAdapter(Annotated[float, Field(ge=0.5, le=10_000)] | None),
         applies="next run",
+        terms=("store",),
     )
 )
 _COUNT: TypeAdapter[Any] = TypeAdapter(Annotated[int, Field(ge=1, le=64)])
@@ -277,6 +286,7 @@ register(
         1,
         _COUNT,
         applies="next run",
+        terms=("queue",),
     )
 )
 register(

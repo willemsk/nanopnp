@@ -1,134 +1,199 @@
-"""The workbench's glossary: the terms of the *Glossary* of docs/design/workbench.md."""
+"""The workbench's glossary: each term's one meaning, which the workbench and its design show."""
 
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass
+
 from nanopnp.mesh.sizing import SIZES
 
-__all__ = ["GLOSSARY"]
+__all__ = ["GLOSSARY", "MARKER", "Term", "markdown_table", "slug"]
 
-GLOSSARY: tuple[tuple[str, str], ...] = (
-    (
+MARKER = "<!-- glossary: nanopnp.gui.web.glossary -->"
+"""The line of ``docs/design/workbench.md`` that the documentation build replaces with the table."""
+
+
+def slug(name: str) -> str:
+    """Return a term's id: its name in lower case, each run of other characters a hyphen."""
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+@dataclass(frozen=True)
+class Term:
+    """One term: its id, which a marker on screen names, its name, its meaning and its sources."""
+
+    name: str
+    meaning: str
+    sources: str = ""
+    """The rulings and requirements behind the meaning, shown in the design document alone."""
+
+    @property
+    def id(self) -> str:
+        """The term's id, its name's slug."""
+        return slug(self.name)
+
+
+GLOSSARY: tuple[Term, ...] = (
+    Term(
         "Artefact",
         "What a stage writes: typed, stored, keyed by the hash of its inputs and settings.",
+        "FR-27",
     ),
-    (
+    Term(
         "Blocked",
         "A build a check stops, or a value the library declines at its field, shown with the "
         "rule, the value, the case path and a remedy.",
+        "WB-12, WB-40",
     ),
-    (
+    Term(
         "Case file",
         "One complete description of a run, which the command line runs; the unit of "
         "reproducibility.",
+        "`nanopnp/case`",
     ),
-    (
+    Term(
         "Changed mark",
         "A filled diamond on a value set away from its default; an outlined one on a study's "
         "override.",
+        "WB-28",
     ),
-    (
+    Term(
         "Comparison",
         "Two runs as one Data node of the tree of results, drawn on one colour scale, mirrored, "
         "side by side or as their difference.",
+        "WB-04, WB-54, WB-63",
     ),
-    (
+    Term(
         "Continuum model",
         "A library item built in the Meso and Continuum suites: the pore's outline and charge "
         "drawn from a molecular model, the region and the mesh.",
+        "WB-11, WB-34, WB-41, WB-43",
     ),
-    (
+    Term(
         "Data node",
         "A node of the tree of results naming what a plot group draws: a run, a sweep's runs, two "
         "runs compared or a revolution about the axis.",
+        "WB-54",
     ),
-    (
+    Term(
         "Default mesh sizes",
         "The element size each part of a generated mesh takes when none is typed: global "
         f"{SIZES.global_nm:g} nm, protein {SIZES.protein_nm:g} nm, electrolyte "
         f"{SIZES.electrolyte_nm:g} nm, the reservoir's arc {SIZES.arc_nm:g} nm, the pore's axis "
         f"{SIZES.axis_in_pore_nm:g} nm, and the wall a fifth of the Debye length, at most "
         "0.05 nm; the size scale multiplies each.",
+        "WB-41",
     ),
-    (
+    Term(
         "Exposed value",
         "A value a model declares for the other suites, with its name, unit, range and default, "
         "such as a physics model's concentration and bias; the Study suite lists it first.",
+        "WB-35",
     ),
-    (
+    Term(
         "Gate",
         "A check a stage passes before its artefact is used, such as the orientation gate or the "
         "mesh's quality gate.",
     ),
-    (
+    Term(
         "Later phase",
         "A tool drawn with its banner and no working control: designed, not built yet.",
+        "S7",
     ),
-    (
-        "Library",
-        "The project's models and studies, each reused without being rebuilt.",
-    ),
-    ("Live link", "Two views that select together until unlinked."),
-    (
+    Term("Library", "The project's models and studies, each reused without being rebuilt."),
+    Term("Live link", "Two views that select together until unlinked.", "S6; WB-06"),
+    Term(
         "Meso",
         "The suite between Molecular and Continuum that draws a continuum model's pore and charge "
         "from the molecular model it is built over, beside the molecule; it adds no kind of model.",
+        "WB-43",
     ),
-    (
+    Term(
         "Molecular model",
         "A library item built in the Molecular suite: the prepared structure, its ensemble and "
         "protonation.",
+        "WB-11",
     ),
-    (
+    Term(
         "Override",
         "A value a study sets in place of a named model's, for a sweep or a ramp; any value of the "
-        "models it names, their exposed values first. It is recorded "
-        "in the manifest beside the model's value, and a value equal to the model's is none.",
+        "models it names, their exposed values first. It is recorded in the manifest beside the "
+        "model's value, and a value equal to the model's is none.",
+        "WB-16, WB-35; FR-39; §8.2.31 AG12",
     ),
-    (
+    Term(
         "Physics model",
         "A library item built in the Physics suite: the equations chosen from the registry, the "
         "electrolyte, the boundary conditions and their discretisation, reused across pores.",
+        "WB-34",
     ),
-    (
+    Term(
         "Plot group",
         "A node of the tree of results that draws one view of its data: a 2D map with its "
         "layers, a 1D plot or a 3D revolution.",
+        "WB-54, WB-56",
     ),
-    ("Project", "The folder that holds the library, the runs, the store and the project file."),
-    ("Queue", "The builds and runs waiting, running and done, always on screen."),
-    (
+    Term(
+        "Project",
+        "The folder that holds the library, the runs, the store and the project file.",
+        "S11",
+    ),
+    Term(
+        "Queue", "The builds and runs waiting, running and done, always on screen.", "WB-02, WB-03"
+    ),
+    Term(
         "Resolved case file",
         "The one complete case file a study's run resolves to, written with its manifest.",
+        "FR-25",
     ),
-    ("Route", "A guided path through the suites, a layer over them."),
-    (
+    Term("Route", "A guided path through the suites, a layer over them.", "WB-08"),
+    Term(
         "Rung",
         "One step of the continuation ladder, from an easy problem to the one asked for; a run "
         'shows "rung x of N".',
+        "WB-23",
     ),
-    ("Schematic", "A drawing that shows where a field lies, not its values."),
-    ("Store", "Where artefacts are kept, keyed by their hash."),
-    (
+    Term("Schematic", "A drawing that shows where a field lies, not its values."),
+    Term("Store", "Where artefacts are kept, keyed by their hash."),
+    Term(
         "Study",
         "A Study-suite item pairing one molecular, one continuum and one physics model with its "
         "overrides and sweep, and running it.",
+        "WB-11, WB-29, WB-34",
     ),
-    (
+    Term(
         "Suite",
         "One of the six parts of the workbench: Molecular, Meso, Continuum and Physics, which "
         "build models, and Study and Analysis, which use them.",
+        "WB-02, WB-29, WB-34, WB-43",
     ),
-    ("Switch", "A setting away from its validated default, recorded in every result's manifest."),
-    ("Tool", "One task in a suite, with its settings docked beside its live view."),
-    (
+    Term(
+        "Switch",
+        "A setting away from its validated default, recorded in every result's manifest.",
+        "FR-25",
+    ),
+    Term("Tool", "One task in a suite, with its settings docked beside its live view.", "WB-07"),
+    Term(
         "Tree of results",
         "The Analysis suite's one tool: Data, Definitions, Probes and cuts, Quantities and Plot "
         "groups, saved in results.yaml.",
+        "WB-54, WB-60",
     ),
-    (
+    Term(
         "Variant",
         "A model derived from a parent and shown as its difference from it, such as a residue's "
         "charge changed.",
+        "WB-04",
     ),
 )
-"""Each term and its meaning, in the design document's order."""
+"""Each term, in alphabetical order; a term's id is unique."""
+
+
+def markdown_table() -> str:
+    """Return the glossary as the design document's table, each meaning with its sources."""
+    rows = ["| Term | Meaning |", "|---|---|"]
+    for term in GLOSSARY:
+        meaning = term.meaning.removesuffix(".")
+        sources = f" ({term.sources})" if term.sources else ""
+        rows.append(f"| {term.name} | {meaning}{sources} |")
+    return "\n".join(rows)

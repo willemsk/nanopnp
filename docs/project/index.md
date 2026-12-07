@@ -18,7 +18,7 @@ against a written specification. It is pre-alpha and single-maintainer.
 | [Decisions register](../_generated/project/decisions.md) | The decisions that bind now, one row each, with where each holds: generated from the tree |
 | [Decisions register, closed](../_generated/project/decisions-closed.md) | The decisions that bind nothing now: those of a delivered plan, and the fixed, spent, superseded, declined and closed ones |
 | [Plans](../_generated/project/plans.md), [code reviews](../_generated/project/code-reviews.md), [design reviews](../_generated/project/design-reviews.md) | The index of each record folder, one line per file with its own status line: generated from the tree |
-| [Workbench design](../design/workbench.md) | The design of the Phase 5 browser workbench, and the rulings behind it |
+| [Workbench design](../_generated/design/workbench.md) | The design of the Phase 5 browser workbench, and the rulings behind it |
 | [Citing](citing.md) | How to cite the software and the paper it implements |
 | [Release notes](../_generated/project/changelog.md) | Every tagged version, and what each work package delivered |
 | [Licence](licence.md) | BSD-3-Clause for the library; GPL-2+ for an installation that runs a case, and why |

@@ -53,6 +53,8 @@ export interface Field {
   refusal?: string | null;
   /** One sentence the field's help shows. */
   help?: string;
+  /** The ids of the glossary's terms the help uses: the first word of the help that starts with each is marked. */
+  terms?: string[];
   step?: number;
   digits?: number;
   set(value: Value): void | Promise<void>;
@@ -190,6 +192,11 @@ export interface WorkbenchApi {
    * one is given. A notice never holds the only copy of what it says: the log keeps it too.
    */
   notify(text: string, link?: { label: string; command: string; args?: Record<string, unknown> }): void;
+  /**
+   * A glossary marker for a view's own words: the term `id` as `text`, or as its name, underlined, its meaning on
+   * hover, opening the help's glossary at it. An id the glossary does not list fails the frame's test.
+   */
+  term(id: string, text?: string): HTMLElement;
   /** For the measures: say when a view's content has finished a draw. The host counts mounts itself. */
   drawn(viewId: string): void;
 }

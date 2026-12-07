@@ -1,11 +1,12 @@
 // Help: a page in sections, listed on the left: getting started, the keys, the glossary with its search,
 // and about, with the versions and the plugins; from F1 or the Help menu.
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Button, Dialog, Heading, Input, Modal, ModalOverlay, SearchField } from "react-aria-components";
 import { commands } from "../platform/commands";
 import { chordOf } from "./commands";
 import { store, useFrame } from "./store";
+import { Term } from "./Term";
 
 const SECTIONS: [string, string][] = [
   ["start", "Getting started"],
@@ -18,15 +19,23 @@ function Start() {
   return (
     <>
       <p>
-        A project holds the models you build and the studies that use them. The suites on the left go from a structure
-        to a result: Molecular, Meso, Continuum and Physics build the models; Study runs them; Analysis shows the
-        results.
+        A <Term id="project" /> holds the models you build and the <Term id="study">studies</Term> that use them. The{" "}
+        <Term id="suite">suites</Term> on the left go from a structure to a result: Molecular, Meso, Continuum and
+        Physics build the models; Study runs them; Analysis shows the results.
       </p>
       <ol className="np-Steps">
-        <li>Create a project, or one from a case file, from the start page or the File menu.</li>
+        <li>
+          Create a project, or one from a <Term id="case-file" />, from the start page or the File menu.
+        </li>
         <li>Pick an item in the project tree. Its values are in the properties.</li>
-        <li>A value changed from its default carries a diamond. The title bar counts them, and opens their list.</li>
-        <li>The queue, the log and the problems are in the bottom panel. A blocked build names the field to fix.</li>
+        <li>
+          A value changed from its default carries a <Term id="changed-mark">diamond</Term>. The title bar counts them,
+          and opens their list.
+        </li>
+        <li>
+          The <Term id="queue" />, the log and the problems are in the bottom panel. A <Term id="blocked" /> build names
+          the field to fix.
+        </li>
       </ol>
       <p>
         The user guide has the full walk-through:{" "}
@@ -63,13 +72,18 @@ function Keys() {
   );
 }
 
-function Glossary() {
+function Glossary({ at }: { at: string }) {
   const { glossary } = useFrame();
   const [text, setText] = useState("");
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const found = glossary.filter((each) =>
-    words.every((word) => `${each.term} ${each.text}`.toLowerCase().includes(word)),
+    words.every((word) => `${each.name} ${each.meaning}`.toLowerCase().includes(word)),
   );
+  useEffect(() => {
+    if (!at) return;
+    setText("");
+    document.getElementById(`np-glossary-${at}`)?.scrollIntoView({ block: "center" });
+  }, [at]);
   return (
     <>
       <SearchField aria-label="Search the glossary" value={text} onChange={setText}>
@@ -77,9 +91,14 @@ function Glossary() {
       </SearchField>
       <dl className="np-Glossary">
         {found.map((each) => (
-          <div key={each.term}>
-            <dt>{each.term}</dt>
-            <dd>{each.text}</dd>
+          <div
+            key={each.id}
+            id={`np-glossary-${each.id}`}
+            data-glossary={each.id}
+            className={each.id === at ? "np-At" : undefined}
+          >
+            <dt>{each.name}</dt>
+            <dd>{each.meaning}</dd>
           </div>
         ))}
       </dl>
@@ -109,12 +128,22 @@ function About() {
   );
 }
 
-const BODIES: Record<string, () => ReactNode> = { start: Start, keys: Keys, glossary: Glossary, about: About };
+const BODIES: Record<string, (props: { at: string }) => ReactNode> = {
+  start: Start,
+  keys: Keys,
+  glossary: Glossary,
+  about: About,
+};
 
 export function Help() {
-  const { dialog } = useFrame();
+  const { dialog, opening } = useFrame();
   const [section, setSection] = useState("start");
-  const close = (): void => store.set({ dialog: null });
+  // A marker opens the help at `glossary#<term>`; F1 and the menus open it where it was left.
+  const [opened, at = ""] = dialog === "help" ? opening.split("#") : [""];
+  useEffect(() => {
+    if (opened && SECTIONS.some(([id]) => id === opened)) setSection(opened);
+  }, [opened]);
+  const close = (): void => store.set({ dialog: null, opening: "" });
   const Body = BODIES[section];
   return (
     <ModalOverlay
@@ -153,7 +182,7 @@ export function Help() {
               <h3 className="np-SectionHead" id="np-help-section">
                 {SECTIONS.find(([id]) => id === section)?.[1]}
               </h3>
-              <Body />
+              <Body at={section === "glossary" ? at : ""} />
             </section>
           </div>
         </Dialog>

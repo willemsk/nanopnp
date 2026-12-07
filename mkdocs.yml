@@ -45,6 +45,7 @@ exclude_docs: |
   design/spike/
   design/trial/
   design/frame/
+  design/workbench.md
 
 theme:
   name: material
@@ -489,7 +490,7 @@ nav:
       - Plans: _generated/project/plans.md
       - Code reviews: _generated/project/code-reviews.md
       - Design reviews: _generated/project/design-reviews.md
-      - Workbench design: design/workbench.md
+      - Workbench design: _generated/design/workbench.md
       - Kernel design: design/kernel.md
       - Citing: project/citing.md
       - Release notes: _generated/project/changelog.md

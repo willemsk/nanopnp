@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button, Tab, TabList, TabPanel, Tabs, ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import { state } from "../platform/state";
 import { type ChangedItem, type FrameSizes, type Problem, store, useFrame } from "./store";
+import { Term } from "./Term";
 
 const TABS: [FrameSizes["bottom_tab"], string][] = [
   ["queue", "Queue"],
@@ -141,7 +142,12 @@ const plainMessage = (problem: Problem): string => {
 
 function Problems() {
   const { problems } = useFrame();
-  if (problems.length === 0) return <p className="np-Empty">No problems.</p>;
+  if (problems.length === 0)
+    return (
+      <p className="np-Empty">
+        No problems: nothing is <Term id="blocked" />.
+      </p>
+    );
   return (
     <ul className="np-Problems" data-problems={problems.length}>
       {problems.map((problem) => {

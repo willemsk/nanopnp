@@ -151,13 +151,15 @@ class SettingView(BaseModel):
     value: JsonValue
     source: str
     choices: dict[str, str] | None
+    terms: list[str]
 
 
 class Term(BaseModel):
-    """One term of the glossary."""
+    """One term of the glossary: its id, which a marker names, its name and its meaning."""
 
-    term: str
-    text: str
+    id: str
+    name: str
+    meaning: str
 
 
 class Folders(BaseModel):
@@ -314,6 +316,7 @@ class FrameSide:
                 value=held.value(each.id),
                 source=held.source(each.id),
                 choices=None if each.choices is None else dict(each.choices),
+                terms=list(each.terms),
             ).model_dump(mode="json")
             for each in settings.SETTINGS.values()
         ]
@@ -325,7 +328,9 @@ class FrameSide:
 
     def glossary(self, context: Context) -> object:
         """Return the terms of the glossary."""
-        return [Term(term=term, text=text).model_dump() for term, text in GLOSSARY]
+        return [
+            Term(id=term.id, name=term.name, meaning=term.meaning).model_dump() for term in GLOSSARY
+        ]
 
     def folders(self, context: Context, path: str = "") -> object:
         """Return a folder's folders and files; the home folder's where ``path`` is empty."""

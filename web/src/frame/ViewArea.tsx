@@ -10,6 +10,7 @@ import { workspace } from "../platform/workspace";
 import { chordOf, SUITES } from "./commands";
 import { RecentProject } from "./Recent";
 import { store, useFrame } from "./store";
+import { Term } from "./Term";
 
 const CLASSIC = "nanopnp gui --classic";
 
@@ -63,14 +64,18 @@ function StartPage() {
           </ul>
           <h2 className="np-SubHead">Guided route</h2>
           <p className="np-LaterPhase">
-            <strong>Later phase.</strong> A path from a structure to a current through the suites: designed, not built
-            yet.
+            <strong>
+              <Term id="later-phase">Later phase</Term>.
+            </strong>{" "}
+            A path from a structure to a current through the <Term id="suite">suites</Term>: designed, not built yet.
           </p>
         </div>
         <div>
           <h2 className="np-SubHead">Recent projects</h2>
           {recent.length === 0 ? (
-            <p className="np-Empty">None yet. A project you open or create is listed here.</p>
+            <p className="np-Empty">
+              None yet. A <Term id="project" /> you open or create is listed here.
+            </p>
           ) : (
             <ul className="np-StartList">
               {recent.map((path) => (
