@@ -293,7 +293,7 @@ def _ready_address(child: subprocess.Popen[str]) -> str:
 
 
 def _exercise_renderer(expected: Path) -> str:
-    command = [sys.executable, "-m", SERVER_MODULE, "--no-browser", "--state", "empty"]
+    command = [sys.executable, "-m", SERVER_MODULE, "--no-browser", "--classic", "--state", "empty"]
     with subprocess.Popen(
         command,
         stdin=subprocess.PIPE,

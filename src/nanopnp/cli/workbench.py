@@ -154,8 +154,9 @@ def _gui(args: argparse.Namespace) -> int:
                 name=package,
             )
     if args.selftest:
-        if args.state is not None or args.dev or args.project is not None or args.port or args.next:
-            _refuse(args, "--selftest takes no project, --state, --port, --dev or --next.")
+        given = (args.state, args.project) != (None, None)
+        if given or args.dev or args.port or args.classic:
+            _refuse(args, "--selftest takes no project, --state, --port, --dev or --classic.")
         # Named by string, as the server is.
         selftest = importlib.import_module("nanopnp.gui.web.selftest")
         exercised: dict[str, str] = selftest.exercise_payloads()
@@ -186,7 +187,7 @@ def _gui(args: argparse.Namespace) -> int:
         no_browser=args.no_browser,
         dev=args.dev,
         as_json=bool(getattr(args, "json", False)),
-        rebuilt=args.next,
+        classic=args.classic,
     )
     return served
 
@@ -383,10 +384,11 @@ def register(subparsers: Subparsers) -> None:
         "--dev", action="store_true", help="Reload on a change to the screens' source."
     )
     gui.add_argument(
-        "--next",
+        "--classic",
         action="store_true",
-        help="Open the rebuilt workbench, under construction: a window that lists its plugins. "
-        "It needs the front end built, `uv run just web`, which a release's wheel carries.",
+        help="Open today's workbench, with its six suites, in place of the rebuilt one. The "
+        "rebuilt one needs its front end built, which a release's wheel carries and "
+        "`uv run just web` builds in a clone.",
     )
     gui.add_argument(
         "--selftest",

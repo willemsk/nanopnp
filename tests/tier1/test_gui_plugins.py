@@ -134,7 +134,7 @@ def loaded(
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("PYTHONPATH", os.pathsep.join(paths))
         config = tmp_path_factory.mktemp("config")
-        process, found = _start("--next", "--state", "empty", entry=CLI, config=config)
+        process, found = _start("--state", "empty", entry=CLI, config=config)
     handle, browser = _launch()
     try:
         url = found.group(1)

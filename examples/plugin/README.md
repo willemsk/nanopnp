@@ -29,7 +29,7 @@ plugin's name, `example`, in each file. The guide's page on plugins explains eac
 In this folder, `npm ci` installs the two tools from the lock, and `npm run build` checks the source with
 TypeScript and writes `nanopnp_example_plugin/static/index.js`. Then `uv build --wheel` makes the wheel,
 which `pip install` or `uv pip install` puts into the environment that runs nanopnp. Start the workbench
-with `nanopnp gui --next`: its list of plugins names `example`, and the command opens its view.
+with `nanopnp gui`: its list of plugins names `example`, and the command opens its view.
 
 A mistake against the interface, such as a misspelt member or a wrong interface version, fails
 `npm run build` before anything is installed. A plugin that fails as the workbench loads it is refused by

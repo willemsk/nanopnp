@@ -1,4 +1,4 @@
-"""VER-78: every state loads every screen of the workbench, and its server keeps its contract."""
+"""VER-78: each state loads each screen of today's workbench, and its server keeps its contract."""
 
 from __future__ import annotations
 
@@ -129,7 +129,7 @@ def running(
     request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
 ) -> Iterator[tuple[str, str]]:
     config = tmp_path_factory.mktemp(f"config-{request.param}")
-    process, found = _start("--state", request.param, entry=CLI, config=config)
+    process, found = _start("--classic", "--state", request.param, entry=CLI, config=config)
     yield request.param, found.group(1)
     _stop(process)
 
@@ -168,7 +168,7 @@ def test_ver78_every_state_loads_every_screen_with_its_controls(
 def test_ver78_a_refused_item_is_in_the_problems_list_and_opens_its_suite(
     browser: Browser, tmp_path: Path
 ) -> None:
-    process, found = _start("--state", "refused", entry=CLI, config=tmp_path)
+    process, found = _start("--classic", "--state", "refused", entry=CLI, config=tmp_path)
     url = found.group(1)
     origin = url.split("/?")[0]
     page = browser.new_page(viewport={"width": 1000, "height": 640})
@@ -188,7 +188,7 @@ def test_ver78_a_refused_item_is_in_the_problems_list_and_opens_its_suite(
 
 @pytest.fixture
 def workbench(browser: Browser, tmp_path: Path) -> Iterator[tuple[Page, str, Path]]:
-    process, found = _start("--state", "empty", entry=CLI, config=tmp_path)
+    process, found = _start("--classic", "--state", "empty", entry=CLI, config=tmp_path)
     url = found.group(1)
     page = browser.new_page(viewport={"width": 1000, "height": 640})
     page.goto(url)
@@ -258,7 +258,7 @@ def test_ver78_l_a_setting_found_by_its_word_sets_the_page_and_writes_its_file(
 
 def test_ver78_l_a_project_value_writes_the_project_file(browser: Browser, tmp_path: Path) -> None:
     project = Project.create(tmp_path / "project")
-    process, found = _start(str(project.root), entry=CLI, config=tmp_path / "config")
+    process, found = _start("--classic", str(project.root), entry=CLI, config=tmp_path / "config")
     origin = found.group(1).split("/?")[0]
     page = browser.new_page(viewport={"width": 1000, "height": 640})
     try:
@@ -281,7 +281,7 @@ def test_ver78_l_a_project_value_writes_the_project_file(browser: Browser, tmp_p
 def test_ver78_m_the_charge_map_shows_both_views_each_built_once(
     browser: Browser, tmp_path: Path
 ) -> None:
-    process, found = _start("--state", "charged-tube", entry=CLI, config=tmp_path)
+    process, found = _start("--classic", "--state", "charged-tube", entry=CLI, config=tmp_path)
     url = found.group(1)
     origin = url.split("/?")[0]
     page = browser.new_page(viewport={"width": 1000, "height": 640})
@@ -312,7 +312,7 @@ def test_ver78_m_the_charge_map_shows_both_views_each_built_once(
 def test_ver78_m_a_tool_change_keeps_the_window_and_builds_the_molecule_once(
     browser: Browser, tmp_path: Path
 ) -> None:
-    process, found = _start("--state", "empty", entry=CLI, config=tmp_path)
+    process, found = _start("--classic", "--state", "empty", entry=CLI, config=tmp_path)
     url = found.group(1)
     origin = url.split("/?")[0]
     page = browser.new_page(viewport={"width": 1000, "height": 640})
@@ -341,7 +341,7 @@ def test_ver78_m_a_tool_change_keeps_the_window_and_builds_the_molecule_once(
 def test_ver78_m_two_continuum_tools_build_the_canvas_once_and_keep_the_molecule(
     browser: Browser, tmp_path: Path
 ) -> None:
-    process, found = _start("--state", "charged-tube", entry=CLI, config=tmp_path)
+    process, found = _start("--classic", "--state", "charged-tube", entry=CLI, config=tmp_path)
     url = found.group(1)
     origin = url.split("/?")[0]
     page = browser.new_page(viewport={"width": 1000, "height": 640})
@@ -373,7 +373,7 @@ def test_ver78_m_two_continuum_tools_build_the_canvas_once_and_keep_the_molecule
 def test_ver78_m_continuum_and_physics_tools_share_the_canvas_and_keep_the_molecule(
     browser: Browser, tmp_path: Path
 ) -> None:
-    process, found = _start("--state", "charged-tube", entry=CLI, config=tmp_path)
+    process, found = _start("--classic", "--state", "charged-tube", entry=CLI, config=tmp_path)
     url = found.group(1)
     origin = url.split("/?")[0]
     page = browser.new_page(viewport={"width": 1000, "height": 640})
@@ -415,7 +415,7 @@ def test_ver78_m_continuum_and_physics_tools_share_the_canvas_and_keep_the_molec
 def test_ver78_n_the_settings_open_as_a_window_over_the_open_tool(
     browser: Browser, tmp_path: Path
 ) -> None:
-    process, found = _start("--state", "empty", entry=CLI, config=tmp_path)
+    process, found = _start("--classic", "--state", "empty", entry=CLI, config=tmp_path)
     url = found.group(1)
     origin = url.split("/?")[0]
     page = browser.new_page(viewport={"width": 1000, "height": 640})
@@ -467,7 +467,7 @@ def _outside_address() -> str | None:
 
 
 def test_ver78_the_server_keeps_its_contract() -> None:
-    process, found = _start()
+    process, found = _start("--classic")
     url = found.group(1)
     token = url.split("token=")[1]
     port = int(re.search(r":(\d+)/", url).group(1))  # type: ignore[union-attr]
@@ -492,7 +492,7 @@ def test_ver78_the_server_keeps_its_contract() -> None:
         assert time.monotonic() - started < STOP_WITHIN_S
     finally:
         process.kill()
-    terminated, _ = _start()
+    terminated, _ = _start("--classic")
     try:
         terminated.send_signal(signal.SIGTERM)
         terminated.wait(STOP_WITHIN_S)
@@ -503,7 +503,9 @@ def test_ver78_the_server_keeps_its_contract() -> None:
 def test_ver78_the_command_line_entry_writes_its_ready_line_as_json(tmp_path: Path) -> None:
     # The settings and the last project are the user's, so a test server keeps its own.
     environment = {**os.environ, "NANOPNP_CONFIG": str(tmp_path)}
-    process, line = _launched([sys.executable, *CLI, "--no-browser", "--json"], environment)
+    process, line = _launched(
+        [sys.executable, *CLI, "--no-browser", "--classic", "--json"], environment
+    )
     try:
         assert process.stdin is not None
         record = json.loads(line)
@@ -515,7 +517,7 @@ def test_ver78_the_command_line_entry_writes_its_ready_line_as_json(tmp_path: Pa
 
 
 def test_ver78_the_reloading_server_prints_its_line_and_stops_with_its_input() -> None:
-    process, found = _start("--dev", "--port", "0")
+    process, found = _start("--classic", "--dev", "--port", "0")
     try:
         token = found.group(1).split("token=")[1]
         for _ in range(60):
@@ -567,7 +569,7 @@ def test_con09_the_vendored_libraries_are_unmodified(library: str) -> None:
 def solved(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     # The charged tube solved, swept over its bias and compared: a server shared by the (o) tests.
     process, found = _start(
-        "--state", "solved", entry=CLI, config=tmp_path_factory.mktemp("config-solved")
+        "--classic", "--state", "solved", entry=CLI, config=tmp_path_factory.mktemp("config-solved")
     )
     yield found.group(1)
     _stop(process)

@@ -203,7 +203,6 @@ def start(name: str, out: Path, site: Path) -> tuple[subprocess.Popen[str], str]
             "-m",
             "nanopnp.gui.web.server",
             "--no-browser",
-            "--next",
             "--state",
             state,
         ],

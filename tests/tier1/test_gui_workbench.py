@@ -1,4 +1,4 @@
-"""The rebuilt workbench's entry point: `gui --next` serves its page and its plugins' channel."""
+"""The rebuilt workbench's entry point: `gui` serves its page and its plugins' channel."""
 
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ def served(
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("PYTHONPATH", os.pathsep.join(paths))
         config = tmp_path_factory.mktemp("config")
-        process, found = _start("--next", "--state", "empty", entry=CLI, config=config)
+        process, found = _start("--state", "empty", entry=CLI, config=config)
     address = urlsplit(found.group(1))
     assert address.hostname is not None and address.port is not None
     yield address.hostname, address.port, address.query
