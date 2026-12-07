@@ -43,27 +43,13 @@ code {
   font-size: var(--text-sm);
 }
 
-/* The grid: the suites' bar down the left; the rail, the views and the properties across; the bottom panel
-   under the three. A separator is a column or a row of its own. */
+/* The grid (WB-65): the suites' bar down the left; the tree, the properties and the views side by side; the
+   bottom panel under the three. A separator is a column or a row of its own. */
 .np-Frame {
   height: 100%;
   display: grid;
-  grid-template-columns: 76px var(--np-rail) 4px minmax(0, 1fr) 4px var(--np-properties);
-  grid-template-rows: auto minmax(0, 1fr) 4px var(--np-bottom);
-  grid-template-areas:
-    "title title title title title title"
-    "suites rail rsep views psep properties"
-    "suites bsep bsep bsep bsep bsep"
-    "suites bottom bottom bottom bottom bottom";
-}
-
-.np-Frame[data-rail-folded] {
-  grid-template-columns: 76px var(--np-rail) 0 minmax(0, 1fr) 4px var(--np-properties);
-}
-
-/* Layout a: the tree, the properties and the views side by side. */
-.np-Frame[data-layout="a"] {
   grid-template-columns: 76px var(--np-rail) 4px var(--np-properties) 4px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) 4px var(--np-bottom);
   grid-template-areas:
     "title title title title title title"
     "suites rail rsep properties psep views"
@@ -71,22 +57,8 @@ code {
     "suites bottom bottom bottom bottom bottom";
 }
 
-.np-Frame[data-layout="a"][data-rail-folded] {
+.np-Frame[data-rail-folded] {
   grid-template-columns: 76px var(--np-rail) 0 var(--np-properties) 4px minmax(0, 1fr);
-}
-
-/* Layout c: one side bar, the tree or the properties, beside the views. */
-.np-Frame[data-layout="c"] {
-  grid-template-columns: 76px var(--np-rail) 4px minmax(0, 1fr);
-  grid-template-areas:
-    "title title title title"
-    "suites rail rsep views"
-    "suites bsep bsep bsep"
-    "suites bottom bottom bottom";
-}
-
-.np-Frame[data-layout="c"][data-rail-folded] {
-  grid-template-columns: 76px var(--np-rail) 0 minmax(0, 1fr);
 }
 
 .np-TitleBar {
@@ -713,37 +685,6 @@ code {
 
 .np-Glossary dd {
   margin: 0 0 0 12px;
-}
-
-/* Layout c's side bar. */
-.np-SideBar {
-  grid-area: rail;
-  min-width: 0;
-  min-height: 0;
-  background: var(--panel);
-  display: flex;
-  flex-direction: column;
-}
-
-.np-SideTabs {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  flex: 1;
-}
-
-.np-SidePanel {
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.np-SidePanel > .np-Rail,
-.np-SidePanel > .np-Properties {
-  flex: 1;
-  padding-top: 8px;
 }
 
 /* A suite's tool: its title above its form's sections, so that a section is not read as a second tool. */

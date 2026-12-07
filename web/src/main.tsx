@@ -6,8 +6,8 @@ import "./host.css";
 import "./frame/frame.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./frame/App";
-import { registerHostCommands } from "./frame/commands";
-import { FRAME_DEFAULTS, type FrameSizes, type Layout, store } from "./frame/store";
+import { layOutDefault, registerHostCommands } from "./frame/commands";
+import { FRAME_DEFAULTS, type FrameSizes, store } from "./frame/store";
 import { commands } from "./platform/commands";
 import type { SavedArea } from "./platform/dock";
 import { keys } from "./platform/keys";
@@ -17,7 +17,6 @@ import { server } from "./platform/server";
 import { state } from "./platform/state";
 import { mounts, revs, workspace } from "./platform/workspace";
 
-const FIRST_VIEW = "about:open";
 const SAVE_AFTER_MS = 300;
 
 interface Saved {
@@ -40,7 +39,6 @@ const nanopnp = {
       boxes: workspace.boxes(),
       workspace: { frame: frame.frame, dock: workspace.save() },
       suite: frame.suite,
-      layout: frame.layout,
       project: frame.project?.name ?? null,
       problems: frame.problems.length,
       mounts: { ...mounts },
@@ -94,14 +92,7 @@ function save(): void {
   }, SAVE_AFTER_MS);
 }
 
-// The design round's layout, from the page's address; `b` without one.
-function chosenLayout(): Layout {
-  const asked = new URLSearchParams(window.location.search).get("layout");
-  return asked === "a" || asked === "c" ? asked : "b";
-}
-
 async function start(): Promise<void> {
-  store.set({ layout: chosenLayout() });
   registerHostCommands();
   commands.listen();
   const root = document.getElementById("workbench");
@@ -121,7 +112,8 @@ async function start(): Promise<void> {
     store.set({ frame: restored.frame });
     if (restored.dock) workspace.restore(restored.dock);
   }
-  if (workspace.empty() && commands.has(FIRST_VIEW)) await commands.execute(FIRST_VIEW);
+  // A project with no saved arrangement opens on its suite's default views; the plugins' table is never first.
+  if (workspace.empty()) layOutDefault(store.get().suite);
   lastSaved = JSON.stringify({ frame: store.get().frame, dock: workspace.save() });
 
   workspace.onLayout(save);

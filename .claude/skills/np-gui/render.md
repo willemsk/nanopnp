@@ -76,8 +76,8 @@ most two seconds more. The longest chain, `extra`, takes about a minute alone.
 <group> ...] [--try <dir>] <r>`. It installs `boards/`, a plugin of plain JavaScript listing Analysis's two
 tools and opening two stand-in views, each a picture of the trial's map renders with a form, as a fixture
 distribution; starts the rebuilt server in `charged-tube`, `empty` and `refused`; and shoots each shot light
-and dark at `[1440, 900]`, once the body's `data-ready` is `true`. Two groups: `layouts`, the frame in each
-layout of the page's `layout` parameter with the boards' views split (`workbench-layout-<layout>-<scheme>`), and
+and dark at `[1440, 900]`, once the body's `data-ready` is `true`. Two groups: `layouts`, the frame in its
+layout, `a` (WB-65), with the boards' views split (`workbench-layout-a-<scheme>`), and
 `boards`, the settings, the palette, the changed values, the bottom panel's tabs, each dialog, the help page, the
 start with no project and a suite not yet moved (`workbench-<board>-<scheme>`). A step `{execute, args}` runs a
 command through `window.__nanopnp`, and `{press}` presses a key. With `--try <dir>` it also writes the page to try:

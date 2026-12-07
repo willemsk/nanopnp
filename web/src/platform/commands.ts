@@ -43,6 +43,14 @@ const MODIFIERS = new Set(["Accel", "Alt", "Cmd", "Ctrl", "Meta"]);
 const modified = (chord: string): boolean =>
   /^F([1-9]|1[0-9]|2[0-4])$/.test(chord.trim()) || chord.split(/\s+/).some((part) => MODIFIERS.has(part));
 
+/** Whether a key event's target takes typed text. */
+function typing(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable || target instanceof HTMLTextAreaElement) return true;
+  if (!(target instanceof HTMLInputElement)) return false;
+  return !["button", "checkbox", "radio", "range", "color", "file", "submit", "reset"].includes(target.type);
+}
+
 export const commands = {
   /**
    * Add a command of `owner`'s, with its keys; returns what removes both. A command of a view kind
@@ -117,10 +125,18 @@ export const commands = {
 
   /**
    * Listen at the capture phase: Lumino's tab bar stops the arrow keys whatever the modifiers, so a
-   * binding on them would never be seen in the bubble phase.
+   * binding on them would never be seen in the bubble phase. A Ctrl+Alt chord typed in a text field is
+   * left to the field: it is AltGr on many European keyboards, which types a character there (WB-70).
    */
   listen(): void {
-    document.addEventListener("keydown", (event) => registry.processKeydownEvent(event), true);
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.ctrlKey && event.altKey && typing(event.target)) return;
+        registry.processKeydownEvent(event);
+      },
+      true,
+    );
     document.addEventListener("keyup", (event) => registry.processKeyupEvent(event), true);
   },
 };
