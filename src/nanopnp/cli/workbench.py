@@ -6,7 +6,9 @@ import argparse
 import importlib.util
 import os
 import platform
+import webbrowser
 from pathlib import Path
+from types import ModuleType
 from typing import TYPE_CHECKING
 
 from nanopnp.cli.common import _common, _emit, _refuse
@@ -153,10 +155,14 @@ def _gui(args: argparse.Namespace) -> int:
                 "extras with `uv sync --all-extras`.",
                 name=package,
             )
+    given = (args.state, args.project) != (None, None)
     if args.selftest:
-        given = (args.state, args.project) != (None, None)
-        if given or args.dev or args.port or args.classic:
-            _refuse(args, "--selftest takes no project, --state, --port, --dev or --classic.")
+        if given or args.dev or args.port or args.classic or args.detach or args.stop:
+            _refuse(
+                args,
+                "--selftest takes no project, --state, --port, --dev, --classic, --detach or "
+                "--stop.",
+            )
         # Named by string, as the server is.
         selftest = importlib.import_module("nanopnp.gui.web.selftest")
         exercised: dict[str, str] = selftest.exercise_payloads()
@@ -169,6 +175,25 @@ def _gui(args: argparse.Namespace) -> int:
         )
         return EXIT_OK
     # Named by string: gui sits above cli in the layer order, so an import would point upward.
+    background = importlib.import_module("nanopnp.gui.web.background")
+    if args.stop:
+        if given or args.dev or args.port or args.classic or args.detach:
+            _refuse(args, "--stop takes no project, --state, --port, --dev, --classic or --detach.")
+        return _stop_background(args, background)
+    if args.detach and args.dev:
+        _refuse(args, "--detach takes no --dev: a background server does not reload.")
+    detached = os.environ.pop(background.DETACHED_VARIABLE, "") == "1"
+    if not detached:
+        running = background.find()
+        if running is not None:
+            if given or args.dev or args.port or args.classic:
+                _refuse(
+                    args,
+                    f"A background server runs at {running.url.partition('/?')[0]}: "
+                    "`nanopnp gui` opens it, and `nanopnp gui --stop` ends it before another "
+                    "starts.",
+                )
+            return _opened_background(args, running.url, running.pid, running.log, started=False)
     server = importlib.import_module("nanopnp.gui.web.server")
     # The solved state, the browser tests' alone, is admitted though not listed.
     if args.state is not None and args.state not in (*server.STATES, server.SOLVED):
@@ -180,6 +205,17 @@ def _gui(args: argparse.Namespace) -> int:
         if args.state is not None
         else _project_to_open(args, open_last=server.open_last_project())
     )
+    if args.detach:
+        if not args.classic:
+            importlib.import_module("nanopnp.gui.workbench.app").require_built()
+        arguments = [
+            *([] if project is None else [str(project)]),
+            *([] if args.state is None else ["--state", args.state]),
+            *(["--port", str(args.port)] if args.port else []),
+            *(["--classic"] if args.classic else []),
+        ]
+        launched = background.start(arguments, server.READY.match)
+        return _opened_background(args, launched.url, launched.pid, launched.log, started=True)
     served: int = server.serve(
         project=project,
         state=args.state,
@@ -188,8 +224,52 @@ def _gui(args: argparse.Namespace) -> int:
         dev=args.dev,
         as_json=bool(getattr(args, "json", False)),
         classic=args.classic,
+        detached=detached,
     )
     return served
+
+
+def _opened_background(
+    args: argparse.Namespace, url: str, pid: int, log: str, *, started: bool
+) -> int:
+    payload: dict[str, Canonicalisable] = {
+        "ready": url,
+        "pid": pid,
+        "log": log,
+        "background": "started" if started else "found",
+    }
+    told = (
+        f"started the background server, process {pid}; its log is {log}"
+        if started
+        else f"opened the background server already running, process {pid}"
+    )
+    lines = [
+        f"nanopnp-gui ready {url}",
+        f"{told}. `nanopnp gui` opens it again, and `nanopnp gui --stop` ends it.",
+    ]
+    _emit(payload, lines, as_json=_as_json(args))
+    if not args.no_browser:
+        webbrowser.open(url)
+    return EXIT_OK
+
+
+def _stop_background(args: argparse.Namespace, background: ModuleType) -> int:
+    running = background.find()
+    if running is None:
+        payload: dict[str, Canonicalisable] = {"stopped": None}
+        _emit(payload, ["no background server runs"], as_json=_as_json(args))
+        return EXIT_OK
+    address = running.url.partition("/?")[0]
+    stopped: bool = background.stop(running)
+    payload = {"stopped": address, "pid": running.pid, "of_itself": stopped}
+    line = (
+        f"stopped the background server at {address}, process {running.pid}, and its runs"
+        if stopped
+        else f"ended the background server at {address}, process {running.pid}, which did not "
+        f"stop within {background.STOP_WAIT_S:.0f} s: a run it started may still be running"
+    )
+    _emit(payload, [line], as_json=_as_json(args))
+    return EXIT_OK
 
 
 def _open_or_create(folder: Path) -> Project:
@@ -389,6 +469,19 @@ def register(subparsers: Subparsers) -> None:
         help="Open today's workbench, with its six suites, in place of the rebuilt one. The "
         "rebuilt one needs its front end built, which a release's wheel carries and "
         "`uv run just web` builds in a clone.",
+    )
+    gui.add_argument(
+        "--detach",
+        action="store_true",
+        help="Start the server in the background and return once it is ready. Closing the "
+        "terminal leaves it running. `nanopnp gui` then opens it, and `nanopnp gui --stop` ends "
+        "it. Another computer reaches it through a forwarded port, such as "
+        "`ssh -L <port>:localhost:<port>` to a server started with --port <port>.",
+    )
+    gui.add_argument(
+        "--stop",
+        action="store_true",
+        help="Stop the background server and its runs, as an interrupt does.",
     )
     gui.add_argument(
         "--selftest",

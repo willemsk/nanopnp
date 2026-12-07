@@ -323,7 +323,8 @@ function Quit() {
       </Heading>
       <p>
         The workbench's server stops, and this page stops answering.
-        {running.length > 0 && ` These stop before they finish: ${running.map(plainEntry).join("; ")}.`}
+        {running.length > 0 && ` These stop before they finish: ${running.map(plainEntry).join("; ")}.`} To leave the
+        server and its runs going, close this tab instead, and open its address again later.
       </p>
       <div className="np-DialogActions">
         <Button className="np-Button" onPress={close} autoFocus>

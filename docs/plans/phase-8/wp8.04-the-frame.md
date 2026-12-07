@@ -252,6 +252,22 @@ asserts each in `GLOSSARY`.
 > `Field` its help's (`Field.terms`); `WorkbenchApi.term(id, text?)` gives a plugin's view its marker. *Help ›
 > Glossary* is `app:glossary`. VER-102 gains (h).
 
+**The background server** (item 10; D13). `gui/web/background.py` keeps the record and starts and stops the server;
+`cli/workbench.py` and `server.py:serve(detached=)` use it.
+
+> **Outcome — the background server as built.** `nanopnp gui --detach` starts the command line's own entry, `gui
+> --no-browser` with the project, `--state`, `--port` and `--classic` as given, in a session of its own (a detached
+> process on Windows), with `NANOPNP_GUI_DETACHED` set and its output in `gui-server.log`; the server writes
+> `gui-server.json` (`url`, `port`, `token`, `pid`, `log`) as it binds, both files mode 600, and the command returns
+> once the log's ready line names the record's address. A server is found by its health answering the record's token;
+> a record that does not answer is dropped. `nanopnp gui` prints a found server's ready line and opens it; with a
+> project, `--state`, `--port`, `--dev` or `--classic` it refuses, naming `--stop`. `--stop` posts `/api/stop`, a
+> route of every server behind the guard, which ends serving as an interrupt does, and waits up to 30 s for the
+> process to end, then ends it. The server removes its record after its lifespan has stopped its runs, before a
+> SIGTERM's re-raise. *Quit* in a detached server's page stops it as `--stop` does (ADR-004's NOTE amended), and its
+> dialog says that closing the tab leaves the server and its runs going. `test_gui_detach.py` serves today's
+> workbench, as the nightly legs on macOS and Windows build no front end; the lifetime is the same for either.
+
 **The install pages** (item 13). `README.md`'s *Installation*, `docs/getting-started.md`'s *Install* and
 `docs/guide/workbench.md`'s *Install* open with the release's route:
 
