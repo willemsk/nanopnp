@@ -368,3 +368,82 @@ def test_ver102_h_each_glossary_marker_names_a_listed_term_and_opens_its_entry(
     assert [screen for screen, terms in found.items() if not terms] == []
     assert opened == pressed
     assert None not in pressed.values()
+
+
+STALE = "This tab shows another project; reload it."
+NOTICES = "() => [...document.querySelectorAll('.np-Notice')].map((e) => e.textContent ?? '')"
+
+
+def _listed(changes: list[dict[str, Any]], item: str, change: dict[str, Any]) -> bool:
+    return any(each["item"] == item and change in (each["changes"] or []) for each in changes)
+
+
+def test_ver102_i_a_reset_from_a_tab_that_still_shows_the_first_project_leaves_the_second_untouched(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    errors: list[str] = []
+    with _serve(site, "charged-tube", tmp_path_factory) as served:
+        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        api = context.request
+        first, stale = context.new_page(), context.new_page()
+        # The stale tab hears no event, so it does not reload when the first tab opens the copy.
+        stale.route("**/api/events*", lambda route: None)
+        stale.on("pageerror", lambda error: errors.append(str(error)))
+        stale.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        stale.goto(served.url)
+        _ready(stale)
+        first.goto(served.url)
+        _ready(first)
+        read = f"{served.origin}/api/read/frame"
+        write = f"{served.origin}/api/write/frame"
+        root = api.get(f"{read}/project").json()["value"]["root"]
+        item, change = next(
+            (group["item"], group["changes"][0])
+            for group in api.get(f"{read}/changes").json()["value"]
+            if group["changes"]
+        )
+        copy = tmp_path_factory.mktemp("copy") / "b"
+        exported = api.post(f"{write}/export", data={"path": str(copy), "root": root})
+        # The first tab opens the copy, and reloads on the event that says so.
+        first.evaluate(
+            "(path) => void fetch('api/write/frame/open-project', {method: 'POST', "
+            "headers: {'Content-Type': 'application/json'}, body: JSON.stringify({path})})",
+            str(copy),
+        )
+        first.wait_for_function(
+            "(root) => window.__nanopnp?.ready && window.__nanopnp.state().laidOut === root",
+            arg=str(copy),
+            timeout=READY_WAIT_MS,
+        )
+        first.wait_for_timeout(1000)
+        first.close()
+        held = api.get(f"{read}/project").json()["value"]["root"]
+        before = (copy / PROJECT_FILENAME).read_bytes()
+        _execute(stale, "app:show-changes")
+        stale.locator(f"[data-path='{change['path']}'] button", has_text="Reset").first.click()
+        stale.get_by_role("alertdialog").get_by_role("button", name="Reset", exact=True).click()
+        stale.wait_for_selector(f".np-Notice:has-text('{STALE}')", timeout=5000)
+        shown = stale.evaluate(NOTICES)
+        kept = [notice["text"] for notice in _state(stale)["notices"]]
+        link = stale.locator(".np-Notice .np-Link").first.text_content()
+        after = (copy / PROJECT_FILENAME).read_bytes()
+        untouched = _listed(api.get(f"{read}/changes").json()["value"], item, change)
+        # The same reset, naming the project held, acts: the refusal was the root's alone.
+        acted = api.post(
+            f"{write}/reset", data={"item": item, "path": change["path"], "root": held}
+        )
+        reset = not _listed(api.get(f"{read}/changes").json()["value"], item, change)
+        context.close()
+    assert exported.ok
+    assert held == str(copy)
+    assert any(STALE in text for text in shown)
+    assert kept
+    assert set(kept) == {STALE}
+    assert link == "Reload"
+    assert after == before
+    assert untouched
+    assert acted.ok
+    assert reset
+    # The browser logs each refused request, the reset's and a workspace's, and nothing else.
+    assert errors
+    assert [error for error in errors if "status of 422" not in error] == []

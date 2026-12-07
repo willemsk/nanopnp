@@ -187,10 +187,14 @@ class Folders(BaseModel):
     project: bool
 
 
-def _project(context: Context) -> Project:
-    if context.project is None:
+def _project(context: Context, root: str | None) -> Project:
+    current = context.project
+    if current is None:
         raise InvalidValueError("No project is open. Open or create one first.")
-    return context.project
+    # A write that names no project cannot be told from a stale tab's, so it is refused too.
+    if root != str(current.root):
+        raise InvalidValueError("This tab shows another project; reload it.")
+    return current
 
 
 def _problems(opened: Opened) -> tuple[ProblemView, ...]:
@@ -235,7 +239,9 @@ def _entry(opened: Opened, number: int) -> Entry:
 class FrameSide:
     """The frame's reads and writes, each over the project ``opened`` holds when it is called.
 
-    ``stop`` asks the server to stop as ``nanopnp gui --stop`` does.
+    Each write that acts on the project open takes ``root``, the folder of the project the page laid
+    out, and acts on nothing where it is not the folder of the project open: the server holds one
+    project for every tab. ``stop`` asks the server to stop as ``nanopnp gui --stop`` does.
     """
 
     def __init__(self, opened: Opened, stop: Callable[[], None]) -> None:
@@ -387,13 +393,20 @@ class FrameSide:
             project=(folder / PROJECT_FILENAME).is_file(),
         ).model_dump(mode="json")
 
-    def setting(self, context: Context, id: str, value: JsonValue, scope: str = "user") -> object:
+    def setting(
+        self,
+        context: Context,
+        id: str,
+        value: JsonValue,
+        scope: str = "user",
+        root: str | None = None,
+    ) -> object:
         """Set a setting in the user's file or the project's; ``None`` takes the value back."""
         declared = settings.SETTINGS.get(id)
         if declared is None:
             raise UnknownNameError(f"No setting {id!r} is declared.")
         if scope == "project":
-            current = _project(context)
+            current = _project(context, root)
             if not declared.per_project:
                 raise InvalidValueError(f"{declared.title} is the user's, not a project's.")
             try:
@@ -418,18 +431,10 @@ class FrameSide:
     def save_workspace(
         self, context: Context, workspace: JsonValue, root: str | None = None
     ) -> object:
-        """Save the project's workspace; with no project, save nothing and answer False.
-
-        ``root`` is the folder of the project the page laid out; a workspace of another project
-        than the one open is refused.
-        """
-        current = context.project
-        if current is None:
+        """Save the project's workspace; with no project, save nothing and answer False."""
+        if context.project is None:
             return False
-        if root is not None and root != str(current.root):
-            raise InvalidValueError(
-                f"The workspace is the project's at {root}; the workbench holds {current.root} now."
-            )
+        current = _project(context, root)
         try:
             saved = Workspace.model_validate(workspace)
         except ValidationError as error:
@@ -464,34 +469,39 @@ class FrameSide:
             self.opened.bench.queue.say(f"imported {Path(case).name} as study {study}")
         return self.switched(context, project)
 
-    def import_case(self, context: Context, path: str, link: bool = False) -> object:
+    def import_case(
+        self, context: Context, path: str, link: bool = False, root: str | None = None
+    ) -> object:
         """Import a case file into the project as a study; with ``link`` its inputs are linked."""
-        current = _project(context)
+        current = _project(context, root)
         name = current.import_case(Case.load(Path(path)), link=link)
         self.opened.bench.queue.say(f"imported {Path(path).name} as study {name}")
         for topic in (*_PROJECT_TOPICS, "frame:log"):
             context.changed(topic)
         return name
 
-    def export(self, context: Context, path: str, store: bool = False) -> object:
+    def export(
+        self, context: Context, path: str, store: bool = False, root: str | None = None
+    ) -> object:
         """Export the project to the empty or missing folder ``path``; ``store`` adds its store."""
-        written = _project(context).export(path, store=store)
+        written = _project(context, root).export(path, store=store)
         self.opened.bench.queue.say(f"exported the project to {written}")
         context.changed("frame:log")
         return str(written)
 
-    def reset(self, context: Context, item: str, path: str) -> object:
+    def reset(self, context: Context, item: str, path: str, root: str | None = None) -> object:
         """Take one value of an item back to its default."""
+        current = _project(context, root)
         kind, name = split_reference(item)
-        _project(context).reset(kind, name, path)
+        current.reset(kind, name, path)
         self.opened.bench.queue.say(f"reset {path} of {item}")
         for topic in ("frame:project", "frame:changes", "frame:problems", "frame:log"):
             context.changed(topic)
         return None
 
-    def open_item(self, context: Context, item: str) -> object:
+    def open_item(self, context: Context, item: str, root: str | None = None) -> object:
         """Make an item, ``<kind>/<name>``, the project's current one."""
-        _project(context).window.open_item(item)
+        _project(context, root).window.open_item(item)
         context.changed("frame:project")
         return item
 
