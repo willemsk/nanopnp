@@ -93,6 +93,9 @@ function showSuite(suite: string, trees?: Record<string, SavedArea>): void {
 
 let saving: number | undefined;
 let lastSaved = "";
+// The project this page laid out, by its folder: the server holds one project for every tab, and refuses a
+// workspace saved for another than the one it holds now.
+let opened: string | null = null;
 
 // Save the workspace: in the project's file where one is open, else in this tab.
 function save(): void {
@@ -103,7 +106,7 @@ function save(): void {
     if (text === lastSaved) return;
     lastSaved = text;
     if (store.get().project?.name != null) {
-      void store.write("workspace", { workspace: saved }).catch((error: unknown) => console.error(error));
+      void store.write("workspace", { workspace: saved, root: opened }).catch((error: unknown) => console.error(error));
     } else state.setWorkspace(saved);
   }, SAVE_AFTER_MS);
 }
@@ -122,7 +125,7 @@ async function start(): Promise<void> {
   const listing = await server.listing();
   await load(listing.plugins);
 
-  const opened = store.get().project?.root ?? null;
+  opened = store.get().project?.root ?? null;
   const restored = asSaved(opened === null ? state.workspace() : await server.read("frame", "workspace"));
   if (restored) store.set({ frame: restored.frame, suite: restored.suite });
   // A suite with no saved arrangement opens on its default views; the plugins' table is never first.
@@ -142,8 +145,11 @@ async function start(): Promise<void> {
       frame = now.frame;
       save();
     }
-    // Another project opened: the page starts again on its workspace.
-    if ((now.project?.root ?? null) !== opened) window.location.reload();
+    // Another project opened: the page starts again on its workspace, and saves nothing of this one into it.
+    if ((now.project?.root ?? null) !== opened) {
+      window.clearTimeout(saving);
+      window.location.reload();
+    }
   });
 
   nanopnp.ready = true;

@@ -56,7 +56,8 @@ returns once the log's ready line names the record's address (`gui/web/backgroun
 [tested: test_detached_server_returns_ready_and_its_record_names_its_address]
 
 A server is found by its health route answering the record's token, asked with no proxy, since one set in the
-environment would be asked for the loopback port; a record that does not answer is dropped.
+environment would be asked for the loopback port; a record that does not answer is dropped once its process has
+ended, and kept while it runs, so that a server too busy to answer stays reachable by `--stop`.
 [tested: test_a_record_whose_server_is_gone_is_dropped] `--stop` posts `/api/stop`, which ends serving as an
 interrupt does, and waits up to 30 s for the process before it ends it; on Linux a zombie counts as ended, read from
 `/proc/<pid>/stat`. [tested: test_stop_ends_the_detached_server_removes_its_record_and_leaves_no_process] The guard

@@ -214,7 +214,8 @@ def build_app(token: str, bench: Workbench, *, classic: bool = False) -> Guard:
         install(app, shell, token)
     else:
         assert opened is not None
-        rebuilt_app.install(app, opened, events)
+        # The guard is built below; Quit asks it at the time, as `/api/stop` does.
+        rebuilt_app.install(app, opened, events, stop=lambda: guard.exit())
     guard = Guard(app, token)
     if opened is not None:
         guard.stopping.append(events.close)
@@ -356,6 +357,8 @@ def dev_app() -> Guard:
     assert token is not None and work is not None
     bench = _boot(case, state, Path(work), project, walk=bool(walk))
     guard = build_app(token, bench, classic=bool(classic))
+    # A worker stops as the supervisor stops it: uvicorn's handler of SIGTERM ends its serving.
+    guard.exit = lambda: _thread.interrupt_main(signal.SIGTERM)
     threading.Thread(target=_watch_supervisor, args=(Path(work) / _DEV_STOP,), daemon=True).start()
     port = int(os.environ["NANOPNP_GUI_PORT"])
     guard.hosts = frozenset({f"{HOST}:{port}", f"localhost:{port}"})

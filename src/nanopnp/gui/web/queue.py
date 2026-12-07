@@ -57,6 +57,9 @@ class Entry:
         Why a failed entry ended; None for any other.
     item
         The project item the entry builds or runs, ``<kind>/<name>``; empty where it names none.
+    said
+        When the log last said something about the entry, in seconds since the epoch; None where
+        it never did.
     """
 
     number: int
@@ -72,6 +75,7 @@ class Entry:
     then: Callable[[], None] | None = field(default=None, repr=False)
     cause: Cause | None = None
     item: str = ""
+    said: float | None = None
 
     def state(self) -> str:
         """Return the entry's state as its glyph and word."""
@@ -150,15 +154,12 @@ class Queue:
 
     def say(self, line: str, entry: Entry | None = None) -> None:
         """Add a line to the log, about ``entry`` where one is given."""
+        now = time.time()
         self.log.append(line)
-        self.lines.append(Line(time.time(), None if entry is None else entry.number, line))
+        self.lines.append(Line(now, None if entry is None else entry.number, line))
+        if entry is not None:
+            entry.said = now
         self.moved += 1
-
-    def last_said(self, entry: Entry) -> float | None:
-        """Return when the log last said something about ``entry``; None where it never did."""
-        return next(
-            (line.time for line in reversed(self.lines) if line.entry == entry.number), None
-        )
 
     def running(self) -> int:
         """Return how many entries run now."""

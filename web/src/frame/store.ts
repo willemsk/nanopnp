@@ -190,9 +190,10 @@ export const store = {
     set({ queue: await read<QueueView>("queue") });
   },
   async log(): Promise<void> {
-    const after = current.log.length;
-    const { lines } = await read<{ lines: Line[]; next: number }>("log", { after });
-    if (lines.length > 0) set({ log: [...current.log, ...lines] });
+    const { lines } = await read<{ lines: Line[]; next: number }>("log", { after: current.log.length });
+    // Two reads may overlap, each from the same line: a line is kept once, by its number.
+    const fresh = lines.filter((line) => line.number >= current.log.length);
+    if (fresh.length > 0) set({ log: [...current.log, ...fresh] });
   },
   async settings(): Promise<void> {
     set({ settings: await read<SettingView[]>("settings") });

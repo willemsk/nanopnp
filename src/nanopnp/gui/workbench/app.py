@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 import json
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
@@ -128,8 +128,8 @@ def _missing(plugin: WorkbenchPlugin) -> str | None:
 
 
 def listing() -> Listing:
-    """Return every registered plugin with a front end as the page reads it."""
-    every = tuple(each for each in workbench_plugins() if each.module)
+    """Return every registered plugin as the page reads it, but an own one with no module."""
+    every = tuple(each for each in workbench_plugins() if each.module or each.package != PACKAGE)
     own = sorted((each for each in every if each.package == PACKAGE), key=lambda p: p.name)
     installed = sorted(
         (each for each in every if each.package != PACKAGE), key=lambda p: (p.package, p.name)
@@ -192,15 +192,22 @@ def _call(
         return JSONResponse({"error": type(error).__name__}, status_code=500)
 
 
-def install(app: FastAPI, opened: Opened, events: Events, static: Path = STATIC) -> None:
+def install(
+    app: FastAPI,
+    opened: Opened,
+    events: Events,
+    static: Path = STATIC,
+    *,
+    stop: Callable[[], None],
+) -> None:
     """Add the page, the plugins' listing and files, their reads and writes, and the events.
 
     Every address is relative to the page, so the host reaches each from wherever it is served.
     The server keeps no tab's state: a page keeps its own. Each read and write is handed the
-    project ``opened`` holds when it is called.
+    project ``opened`` holds when it is called. ``stop`` asks the server to stop, as *Quit* does.
     """
     register_own(static)
-    frame.register(opened, static / "plugins" / frame.NAME)
+    frame.register(opened, static / "plugins" / frame.NAME, stop)
 
     @app.get("/api/plugins")
     def plugins() -> Listing:

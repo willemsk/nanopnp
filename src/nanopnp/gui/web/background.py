@@ -141,14 +141,19 @@ def _answers(running: Running) -> bool:
 
 
 def find() -> Running | None:
-    """Return the running background server, dropping a record whose server no longer answers."""
+    """Return the running background server, dropping a record whose server has ended.
+
+    A record whose process lives but does not answer, a server too busy to, is kept, so that
+    ``--stop`` can still reach it once it answers.
+    """
     path = record_path()
     if not path.exists():
         return None
     running = _read(path)
     if running is not None and _answers(running):
         return running
-    path.unlink(missing_ok=True)
+    if running is None or not process_alive(running.pid):
+        path.unlink(missing_ok=True)
     return None
 
 

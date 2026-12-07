@@ -102,7 +102,7 @@ class FrameSizes(_Strict):
     """The rebuilt workbench's frame: each side's size in pixels, the folds, the bottom's tab."""
 
     rail_px: int = Field(default=240, ge=RAIL_PX_LIMITS[0], le=RAIL_PX_LIMITS[1])
-    bottom_px: int = Field(default=220, ge=BOTTOM_PX_LIMITS[0], le=BOTTOM_PX_LIMITS[1])
+    bottom_px: int = Field(default=280, ge=BOTTOM_PX_LIMITS[0], le=BOTTOM_PX_LIMITS[1])
     properties_px: int = Field(default=280, ge=PROPERTIES_PX_LIMITS[0], le=PROPERTIES_PX_LIMITS[1])
     rail_folded: bool = False
     bottom_folded: bool = True

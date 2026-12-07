@@ -198,7 +198,7 @@ docs/design/audit/wp8.04.json  wp8.04-criteria.md
 
 **The server** (item 2). `opened.py:Opened` holds the `Workbench`; `install(app, opened, events)` builds each
 `Context` from it. `frame.py:register(opened, events)` registers `WorkbenchPlugin("frame", package=PACKAGE,
-module="")`, and `listing` leaves out a plugin whose `module` is empty. Each read returns a Pydantic model's
+module="")`, and `listing` leaves out an own plugin whose `module` is empty. Each read returns a Pydantic model's
 JSON:
 
 | Read | Answer |
@@ -270,7 +270,8 @@ asserts each in `GLOSSARY`.
 > process on Windows), with `NANOPNP_GUI_DETACHED` set and its output in `gui-server.log`; the server writes
 > `gui-server.json` (`url`, `port`, `token`, `pid`, `log`) as it binds, both files mode 600, and the command returns
 > once the log's ready line names the record's address. A server is found by its health answering the record's token;
-> a record that does not answer is dropped. `nanopnp gui` prints a found server's ready line and opens it; with a
+> a record that does not answer is dropped once its process has ended ([the review](../../code_reviews/wp8.04.md),
+> finding 4). `nanopnp gui` prints a found server's ready line and opens it; with a
 > project, `--state`, `--port`, `--dev` or `--classic` it refuses, naming `--stop`. `--stop` posts `/api/stop`, a
 > route of every server behind the guard, which ends serving as an interrupt does, and waits up to 30 s for the
 > process to end, then ends it. The server removes its record after its lifespan has stopped its runs, before a

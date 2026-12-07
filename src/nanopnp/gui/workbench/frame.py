@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import _thread
-import signal
+from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
@@ -218,7 +217,6 @@ def _style(opened: Opened) -> tuple[int, Style]:
 
 
 def _result_of(entry: Entry, project: Project | None) -> str:
-    """Return a finished run's folder, relative to the project's where it lies within it."""
     folder = entry.run.directory if entry.run is not None and entry.status == "done" else None
     if folder is None:
         return ""
@@ -235,10 +233,14 @@ def _entry(opened: Opened, number: int) -> Entry:
 
 
 class FrameSide:
-    """The frame's reads and writes, each over the project ``opened`` holds when it is called."""
+    """The frame's reads and writes, each over the project ``opened`` holds when it is called.
 
-    def __init__(self, opened: Opened) -> None:
+    ``stop`` asks the server to stop as ``nanopnp gui --stop`` does.
+    """
+
+    def __init__(self, opened: Opened, stop: Callable[[], None]) -> None:
         self.opened = opened
+        self.stop = stop
 
     def project(self, context: Context) -> object:
         """Return the project open: its items by kind, the current item and the recent projects."""
@@ -312,7 +314,7 @@ class FrameSide:
                 suite=entry.suite,
                 study=entry.study,
                 progress=entry.run.progress_line() if entry.run is not None else "",
-                time=held.last_said(entry),
+                time=entry.said,
                 item=entry.item,
                 result=_result_of(entry, self.opened.bench.project),
             )
@@ -322,7 +324,11 @@ class FrameSide:
 
     def log(self, context: Context, after: str = "0") -> object:
         """Return the log's lines from the ``after``-th on."""
-        start = max(int(after), 0)
+        if not after.isdecimal():
+            raise InvalidValueError(
+                f"The log's lines are read after a line's number, not {after!r}."
+            )
+        start = int(after)
         lines = self.opened.bench.queue.lines
         shown_lines = [
             LineView(number=number, time=line.time, entry=line.entry, text=line.text)
@@ -409,11 +415,21 @@ class FrameSide:
         context.changed("frame:changes")
         return self.opened.settings.value(id)
 
-    def save_workspace(self, context: Context, workspace: JsonValue) -> object:
-        """Save the project's workspace; with no project, save nothing and answer False."""
+    def save_workspace(
+        self, context: Context, workspace: JsonValue, root: str | None = None
+    ) -> object:
+        """Save the project's workspace; with no project, save nothing and answer False.
+
+        ``root`` is the folder of the project the page laid out; a workspace of another project
+        than the one open is refused.
+        """
         current = context.project
         if current is None:
             return False
+        if root is not None and root != str(current.root):
+            raise InvalidValueError(
+                f"The workspace is the project's at {root}; the workbench holds {current.root} now."
+            )
         try:
             saved = Workspace.model_validate(workspace)
         except ValidationError as error:
@@ -439,7 +455,7 @@ class FrameSide:
     ) -> object:
         """Create a project in the empty or missing folder at ``path``, from the case file ``case``.
 
-        The case's inputs are copied into the project, or with ``link`` left where they lie (FR-32).
+        The case's inputs are copied into the project, or with ``link`` left where they lie.
         """
         loaded = Case.load(Path(case)) if case else None
         project = Project.create(path, name or None)
@@ -486,10 +502,8 @@ class FrameSide:
         return None
 
     def quit_workbench(self, context: Context) -> object:
-        """Stop the workbench, and its solves with it."""
-        # Delivered to the server's own handler, as a signal is: os.kill would end the process
-        # unstopped on Windows, its solves and the background server's record left behind.
-        _thread.interrupt_main(signal.SIGTERM)
+        """Stop the workbench, and its solves with it, as ``nanopnp gui --stop`` does."""
+        self.stop()
         return None
 
     def reads(self) -> dict[str, Handler]:
@@ -522,10 +536,11 @@ class FrameSide:
         }
 
 
-def register(opened: Opened, folder: Path) -> WorkbenchPlugin:
+def register(opened: Opened, folder: Path, stop: Callable[[], None]) -> WorkbenchPlugin:
     """Register the plugin ``frame``, its reads and writes over ``opened``; it has no module.
 
-    An installed plugin of a name in :data:`RESERVED` is refused.
+    ``stop`` asks the server to stop, which *Quit* calls. An installed plugin of a name in
+    :data:`RESERVED` is refused.
     """
     for name in sorted(RESERVED):
         found = WORKBENCH_PLUGINS.find(name)
@@ -536,7 +551,7 @@ def register(opened: Opened, folder: Path) -> WorkbenchPlugin:
             )
     if WORKBENCH_PLUGINS.find(NAME) is not None:
         WORKBENCH_PLUGINS.remove(NAME)
-    side = FrameSide(opened)
+    side = FrameSide(opened, stop)
     plugin = WorkbenchPlugin(
         name=NAME,
         package="nanopnp",
