@@ -303,7 +303,7 @@ and that `nanopnp gui --classic` opens today's six suites.
   from `test_gui_frame.py`, `test_gui_plugins.py` and `test_gui_workbench.py` (D8); done
   when `tests/tier1/test_gui_screens.py`, `test_gui_workbench.py` and `test_gui_plugins.py` pass.
   **Executor:** main
-- [ ] 10. The background server (D13): `nanopnp gui --detach`, the server `nanopnp gui` finds, `--stop`, *Quit* in
+- [x] 10. The background server (D13): `nanopnp gui --detach`, the server `nanopnp gui` finds, `--stop`, *Quit* in
   its page, and the forwarded port's `Host`; done when `tests/tier1/test_gui_detach.py` passes. **Executor:** main
 - [ ] 11. Compaction checkpoint. **Executor:** main
 - [ ] 12. The measures: `kit.cjs` over `frame.states.json`, each fault fixed, K4's walk (D10); done when
