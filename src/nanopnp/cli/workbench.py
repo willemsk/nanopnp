@@ -291,8 +291,8 @@ def _stop_background(args: argparse.Namespace, background: ModuleType) -> int:
         "ended": f"ended the background server at {address}, process {running.pid}, which did "
         f"not stop within {wait}: a run it started may still be running",
         "left": f"process {running.pid}, which the record of the background server at {address} "
-        f"names, did not stop within {wait}, and its start time does not show it to be the "
-        "server's: it was left running, and the record removed",
+        f"names, did not stop within {wait}, and neither its start time nor the record's token "
+        "shows it to be the server's: it was left running, and the record removed",
     }
     _emit(payload, [lines[outcome]], as_json=_as_json(args))
     return EXIT_OK

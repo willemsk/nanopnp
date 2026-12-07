@@ -371,6 +371,8 @@ def test_ver102_h_each_glossary_marker_names_a_listed_term_and_opens_its_entry(
 
 
 STALE = "This tab shows another project; reload it."
+OPENED_WAIT_S = 10.0
+SETTLE_S = 1.0
 NOTICES = "() => [...document.querySelectorAll('.np-Notice')].map((e) => e.textContent ?? '')"
 
 
@@ -404,19 +406,21 @@ def test_ver102_i_a_reset_from_a_tab_that_still_shows_the_first_project_leaves_t
         )
         copy = tmp_path_factory.mktemp("copy") / "b"
         exported = api.post(f"{write}/export", data={"path": str(copy), "root": root})
-        # The first tab opens the copy, and reloads on the event that says so.
+        # The first tab opens the copy. It is closed once the server holds the copy, not waited on
+        # as it reloads on the event that says so: Chromium 1243 at times ends the page with a
+        # SIGSEGV as a page reloads itself.
         first.evaluate(
             "(path) => void fetch('api/write/frame/open-project', {method: 'POST', "
             "headers: {'Content-Type': 'application/json'}, body: JSON.stringify({path})})",
             str(copy),
         )
-        first.wait_for_function(
-            "(root) => window.__nanopnp?.ready && window.__nanopnp.state().laidOut === root",
-            arg=str(copy),
-            timeout=READY_WAIT_MS,
-        )
-        first.wait_for_timeout(1000)
+        deadline = time.monotonic() + OPENED_WAIT_S
+        while api.get(f"{read}/project").json()["value"]["root"] != str(copy):
+            assert time.monotonic() < deadline, "the first tab's open-project did not act"
+            time.sleep(0.1)
         first.close()
+        # A write the first tab sent as it closed lands before the copy's file is read.
+        time.sleep(SETTLE_S)
         held = api.get(f"{read}/project").json()["value"]["root"]
         before = (copy / PROJECT_FILENAME).read_bytes()
         _execute(stale, "app:show-changes")
@@ -424,7 +428,9 @@ def test_ver102_i_a_reset_from_a_tab_that_still_shows_the_first_project_leaves_t
         stale.get_by_role("alertdialog").get_by_role("button", name="Reset", exact=True).click()
         stale.wait_for_selector(f".np-Notice:has-text('{STALE}')", timeout=5000)
         shown = stale.evaluate(NOTICES)
-        kept = [notice["text"] for notice in _state(stale)["notices"]]
+        listed = _state(stale)["notices"]
+        kept = [notice["text"] for notice in listed]
+        commands = [(notice.get("link") or {}).get("command") for notice in listed]
         link = stale.locator(".np-Notice .np-Link").first.text_content()
         after = (copy / PROJECT_FILENAME).read_bytes()
         untouched = _listed(api.get(f"{read}/changes").json()["value"], item, change)
@@ -440,6 +446,7 @@ def test_ver102_i_a_reset_from_a_tab_that_still_shows_the_first_project_leaves_t
     assert kept
     assert set(kept) == {STALE}
     assert link == "Reload"
+    assert set(commands) == {"app:reload"}
     assert after == before
     assert untouched
     assert acted.ok

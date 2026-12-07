@@ -72,7 +72,8 @@ project or an option, refuses with exit 2, naming the address and `nanopnp gui -
 server beside it; the record is kept, so `--stop` still ends it.
 [tested: test_a_silent_background_server_is_refused_not_doubled_and_stop_still_ends_it] A record of the format
 before the start time, or a process whose start time cannot be read, cannot be told apart: it is refused as the
-server's own, and `--stop` asks it to stop but does not end it by force, removing the record instead.
+server's own, and `--stop` asks it to stop and ends it by force only where it took the stop or answers the record's
+token, which the server alone holds; otherwise it removes the record and leaves the process.
 
 `--stop` posts `/api/stop`, which ends serving as an interrupt does, and waits up to 30 s for the process before it
 ends it, its start time checked again before the signal; on Linux a zombie counts as ended, read from
