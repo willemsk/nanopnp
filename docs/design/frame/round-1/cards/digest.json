@@ -1,0 +1,654 @@
+{
+ "title": "WP8.04 the frame, round 1, as cards",
+ "lede": "The frame's first design round, rebuilt in the new form as a worked example. Four whole screens give the feel of the three layouts; each change after them is one part of the screen, zoomed, beside the same part of the trial that came before. The views are stand-in pictures: judge the frame around them.",
+ "round": 1,
+ "label": "Round 1, the frame",
+ "earlier": {
+  "render": "docs/design/trial/renders/index.json",
+  "label": "the trial, WP8.01"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "workbench-not-moved-*",
+   "workbench-quit-*",
+   "workbench-help-*"
+  ],
+  "why": "Drawn as the round's reviews asked, with no question for you: a suite not yet moved, Quit and Help.",
+  "members": [
+   "workbench-help-glossary-light",
+   "workbench-not-moved-light",
+   "workbench-quit-light"
+  ]
+ },
+ "picks": [
+  {
+   "id": "feel-layout-a",
+   "kind": "feel",
+   "shot": "workbench-layout-a-light",
+   "title": "Layout A",
+   "question": "Tree, properties and views side by side: does this feel right for a day's work?",
+   "hint": "The plots are stand-in pictures; judge the frame around them.",
+   "verdicts": [
+    "prefer",
+    "borrow",
+    "reject"
+   ],
+   "stands_for": [
+    "workbench-layout-a-{light,dark}"
+   ],
+   "live": "try/index.html?layout=a",
+   "record": "Decisions D2, D5, D7. The trial's frame carried forward (REV-273 point 3). Was pick workbench-layout-a-light.",
+   "file": "shots/workbench-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "workbench-layout-a-light"
+   ]
+  },
+  {
+   "id": "feel-layout-b",
+   "kind": "feel",
+   "shot": "workbench-layout-b-light",
+   "title": "Layout B",
+   "question": "The properties at the right edge, past the views: does the form read better there than beside the tree?",
+   "hint": "The same state as layout A; only the properties moved.",
+   "verdicts": [
+    "prefer",
+    "borrow",
+    "reject"
+   ],
+   "stands_for": [
+    "workbench-layout-b-{light,dark}"
+   ],
+   "live": "try/index.html?layout=b",
+   "record": "Decisions D2, D5, D7. Was pick workbench-layout-b-light.",
+   "file": "shots/workbench-layout-b-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "workbench-layout-b-light"
+   ]
+  },
+  {
+   "id": "feel-layout-c",
+   "kind": "feel",
+   "shot": "workbench-layout-c-light",
+   "title": "Layout C",
+   "question": "One side bar that shows either the tree or the properties: is the room the views gain worth hiding one of them?",
+   "hint": "Its Properties tab is one click away on the page to try.",
+   "verdicts": [
+    "prefer",
+    "borrow",
+    "reject"
+   ],
+   "stands_for": [
+    "workbench-layout-c-{light,dark}",
+    "workbench-layout-c-properties-{light,dark}"
+   ],
+   "live": "try/index.html?layout=c",
+   "record": "Decisions D2, D5, D7; critique F3. Open: C hides the tree while a value is set, and its Properties tab shows no badge (REV-8.04-1 points 8 and 11). Was pick workbench-layout-c-light.",
+   "file": "shots/workbench-layout-c-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "workbench-layout-c-light"
+   ]
+  },
+  {
+   "id": "feel-wide",
+   "kind": "feel",
+   "shot": "workbench-layout-a-2560-light",
+   "title": "A wide screen",
+   "question": "At 2560 pixels the tree and the form keep their width and the views take all the gain: is that the right use of a wide screen?",
+   "hint": "The plots are the smaller render enlarged, hence soft; ignore that.",
+   "verdicts": [
+    "prefer",
+    "borrow",
+    "reject"
+   ],
+   "stands_for": [
+    "workbench-layout-*-2560-*"
+   ],
+   "record": "Decision D2; REV-273 point 4; critique F18, F19. Stands for B and C at 2560 too. Was picks workbench-layout-{a,b,c}-2560-light.",
+   "file": "shots/workbench-layout-a-2560-light.png",
+   "size": [
+    2560,
+    1440
+   ],
+   "members": [
+    "workbench-layout-a-2560-light",
+    "workbench-layout-b-2560-light",
+    "workbench-layout-c-2560-light"
+   ]
+  },
+  {
+   "id": "changed-count",
+   "kind": "detail",
+   "shot": "workbench-layout-a-light",
+   "region": [
+    960,
+    0,
+    480,
+    40
+   ],
+   "pad": 0,
+   "before": {
+    "shot": "trial-map-and-cut-in-two-groups-light",
+    "crop": [
+     960,
+     0,
+     480,
+     40
+    ],
+    "file": "cards/changed-count-before.png"
+   },
+   "diff": true,
+   "title": "The top right of the window",
+   "question": "Is the count of changed values easy to find?",
+   "hint": "The theme switch and the key list left this bar for Settings.",
+   "record": "Finding 1: the changed count as a button in the title bar. Decision D5.",
+   "file": "shots/workbench-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    960,
+    0,
+    480,
+    40
+   ],
+   "after": "cards/changed-count-after.png",
+   "where": "cards/changed-count-where.png",
+   "diff_file": "cards/changed-count-diff.png",
+   "diff_share": 0.1427,
+   "members": []
+  },
+  {
+   "id": "tree",
+   "kind": "detail",
+   "shot": "workbench-layout-a-light",
+   "region": [
+    76,
+    40,
+    244,
+    290
+   ],
+   "before": {
+    "shot": "trial-map-and-cut-in-two-groups-light",
+    "region": [
+     76,
+     40,
+     248,
+     350
+    ],
+    "crop": [
+     76,
+     40,
+     248,
+     350
+    ],
+    "file": "cards/tree-before.png"
+   },
+   "title": "The project tree",
+   "question": "Can you tell at a glance which item is open, and what kind each item is?",
+   "record": "Finding 7 and critique F1: a kind icon on each row, the open row bold with an accent edge. Decision D5.",
+   "pad": 0,
+   "file": "shots/workbench-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    76,
+    40,
+    244,
+    290
+   ],
+   "after": "cards/tree-after.png",
+   "where": "cards/tree-where.png",
+   "members": []
+  },
+  {
+   "id": "form",
+   "kind": "detail",
+   "shot": "workbench-layout-a-light",
+   "region": [
+    320,
+    40,
+    282,
+    400
+   ],
+   "before": {
+    "shot": "trial-map-and-cut-in-two-groups-light",
+    "region": [
+     324,
+     40,
+     258,
+     400
+    ],
+    "crop": [
+     324,
+     40,
+     258,
+     400
+    ],
+    "file": "cards/form-before.png"
+   },
+   "title": "The properties",
+   "question": "Is it clear which view these settings belong to?",
+   "hint": "Before, the form named the result; now it is titled with the active view.",
+   "record": "Finding 2: one form, titled with the active view. Open: should a row picked in the tree drive the form (REV-8.04-1 point 8)? Decisions D5, D7.",
+   "pad": 0,
+   "file": "shots/workbench-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    320,
+    40,
+    282,
+    400
+   ],
+   "after": "cards/form-after.png",
+   "where": "cards/form-where.png",
+   "members": []
+  },
+  {
+   "id": "view-frame",
+   "kind": "detail",
+   "shot": "workbench-layout-a-light",
+   "region": [
+    610,
+    44,
+    412,
+    816
+   ],
+   "pad": 0,
+   "before": {
+    "shot": "trial-map-and-cut-in-two-groups-light",
+    "region": [
+     590,
+     44,
+     420,
+     820
+    ],
+    "crop": [
+     590,
+     44,
+     420,
+     820
+    ],
+    "file": "cards/view-frame-before.png"
+   },
+   "title": "Around a view",
+   "question": "Do the tools above the view and the line below it tell you what you can do and where you are?",
+   "hint": "Look at the strip of tools on top and the line at the bottom, not the plot.",
+   "record": "Finding 5 (the active view outlined); critique F2 (modes edged, the pressed one filled, a divider before Reset view, the keys moved to the readout line) and F4 (the dashed Stand-in picture chip, the readout's dashes).",
+   "file": "shots/workbench-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    610,
+    44,
+    412,
+    816
+   ],
+   "after": "cards/view-frame-after.png",
+   "where": "cards/view-frame-where.png",
+   "members": []
+  },
+  {
+   "id": "status-line",
+   "kind": "detail",
+   "shot": "workbench-layout-a-light",
+   "region": [
+    0,
+    866,
+    760,
+    34
+   ],
+   "pad": 0,
+   "before": {
+    "shot": "trial-map-and-cut-in-two-groups-light",
+    "crop": [
+     0,
+     866,
+     760,
+     34
+    ],
+    "file": "cards/status-line-before.png"
+   },
+   "diff": true,
+   "title": "The bottom line",
+   "question": "From this line alone, can you tell whether anything needs you?",
+   "stands_for": [
+    "workbench-queue-*"
+   ],
+   "record": "Findings 13 and 14: the folded panel's queue and problems. Stands for the queue tab. Open: an entry has no time and no link to its result, and one refusal counts twice in the folded line (REV-8.04-1 point 9).",
+   "file": "shots/workbench-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    0,
+    866,
+    760,
+    34
+   ],
+   "after": "cards/status-line-after.png",
+   "where": "cards/status-line-where.png",
+   "diff_file": "cards/status-line-diff.png",
+   "diff_share": 0.1332,
+   "members": [
+    "workbench-queue-light"
+   ]
+  },
+  {
+   "id": "palette",
+   "kind": "detail",
+   "shot": "workbench-palette-query-dark",
+   "region": [
+    440,
+    72,
+    560,
+    140
+   ],
+   "before": {
+    "shot": "trial-the-palette-open-dark",
+    "region": [
+     440,
+     72,
+     560,
+     525
+    ],
+    "crop": [
+     438,
+     70,
+     564,
+     529
+    ],
+    "file": "cards/palette-before.png"
+   },
+   "title": "The command palette, in dark",
+   "question": "When you type, do the matching words stand out, and is the list short enough to scan?",
+   "hint": "The round's one dark shot: check the palette's edge against the dark frame too.",
+   "stands_for": [
+    "workbench-palette-*"
+   ],
+   "record": "Finding 19: groups, marked matches, no ids, the palette not listed in itself. Decision D6.",
+   "pad": 2,
+   "file": "shots/workbench-palette-query-dark.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    438,
+    70,
+    564,
+    144
+   ],
+   "after": "cards/palette-after.png",
+   "where": "cards/palette-where.png",
+   "members": [
+    "workbench-palette-query-dark"
+   ]
+  },
+  {
+   "id": "start",
+   "kind": "detail",
+   "shot": "workbench-start-first-light",
+   "region": [
+    320,
+    40,
+    838,
+    520
+   ],
+   "pad": 0,
+   "before": {
+    "shot": "trial-empty-light",
+    "region": [
+     584,
+     40,
+     856,
+     520
+    ],
+    "crop": [
+     584,
+     40,
+     856,
+     520
+    ],
+    "file": "cards/start-before.png"
+   },
+   "title": "The first start",
+   "question": "With no project yet, does a new user know what to do first?",
+   "stands_for": [
+    "workbench-start-*"
+   ],
+   "record": "Finding 16: the start in the view area. Open: the three actions have one weight, and the side panes stay open with nothing in them (REV-8.04-1 point 11). Decision D2.",
+   "file": "shots/workbench-start-first-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    320,
+    40,
+    838,
+    520
+   ],
+   "after": "cards/start-after.png",
+   "where": "cards/start-where.png",
+   "members": [
+    "workbench-start-first-light"
+   ]
+  },
+  {
+   "id": "changes",
+   "kind": "detail",
+   "shot": "workbench-changes-light",
+   "region": [
+    76,
+    616,
+    1364,
+    284
+   ],
+   "pad": 0,
+   "title": "The changed values",
+   "question": "Can you see every value you changed, and put one back, in one place?",
+   "hint": "New in this round: there is no earlier picture.",
+   "stands_for": [
+    "workbench-changes-*"
+   ],
+   "record": "Findings 1, 11 and 12: a list by default with a table beside it, grouped by item, each label a link. Open: the list does not filter the tree or the form, a link reaches the item and not the field, and labels come from the case path for now (REV-8.04-1 points 2 and 3). Decision D5.",
+   "file": "shots/workbench-changes-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    76,
+    616,
+    1364,
+    284
+   ],
+   "after": "cards/changes-after.png",
+   "where": "cards/changes-where.png",
+   "members": [
+    "workbench-changes-light"
+   ]
+  },
+  {
+   "id": "problems",
+   "kind": "detail",
+   "shot": "workbench-problems-light",
+   "region": [
+    76,
+    616,
+    1364,
+    124
+   ],
+   "pad": 0,
+   "title": "A refused value",
+   "question": "When a value is refused, does the message say where it is and what to do?",
+   "hint": "\"refused\" in the tree is the test project's folder name, not a state.",
+   "stands_for": [
+    "workbench-problems-*",
+    "workbench-log-*"
+   ],
+   "record": "Finding 13 and critique F11: one line, a cross, the linked label, the message clear of the cross. Open: the queue shows a refusal as Blocked (REV-8.04-1 point 4). Decision D7.",
+   "file": "shots/workbench-problems-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    76,
+    616,
+    1364,
+    124
+   ],
+   "after": "cards/problems-after.png",
+   "where": "cards/problems-where.png",
+   "members": [
+    "workbench-problems-light"
+   ]
+  },
+  {
+   "id": "keys",
+   "kind": "detail",
+   "shot": "workbench-settings-keys-light",
+   "region": [
+    240,
+    76,
+    960,
+    712
+   ],
+   "pad": 4,
+   "title": "Settings: keyboard shortcuts",
+   "question": "Is it obvious how to change a shortcut, or remove one?",
+   "stands_for": [
+    "workbench-settings-*"
+   ],
+   "record": "Finding 10 and critique F13: Change, Unbind and Reset edged and beside the chord; the settings' nav at 250 px. Stands for the settings' other sections. Open: Ctrl Alt 1 to 6 are AltGr on many European layouts (REV-8.04-1 point 5). Decision D6.",
+   "file": "shots/workbench-settings-keys-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    236,
+    72,
+    968,
+    720
+   ],
+   "after": "cards/keys-after.png",
+   "where": "cards/keys-where.png",
+   "members": [
+    "workbench-settings-keys-light",
+    "workbench-settings-light"
+   ]
+  },
+  {
+   "id": "paths",
+   "kind": "detail",
+   "shot": "workbench-new-from-case-light",
+   "region": [
+    460,
+    76,
+    520,
+    460
+   ],
+   "pad": 4,
+   "title": "Folders in the dialogs",
+   "question": "Can you tell which folder each field points to when the start of its path is cut off?",
+   "hint": "Open's recent projects cut the start with an ellipsis; these fields scroll to the end instead.",
+   "stands_for": [
+    "workbench-new-from-case-*",
+    "workbench-new-project-*",
+    "workbench-open-project-*",
+    "workbench-export-*",
+    "workbench-import-case-*"
+   ],
+   "record": "Finding 15; critique F5, F6, F7 and F15: copy or link as radios, the waiting action says what it waits for, a path keeps its tail. Stands for Open, New, Export and Import. Decision D5.",
+   "file": "shots/workbench-new-from-case-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    456,
+    72,
+    528,
+    468
+   ],
+   "after": "cards/paths-after.png",
+   "where": "cards/paths-where.png",
+   "members": [
+    "workbench-export-light",
+    "workbench-new-from-case-light",
+    "workbench-open-project-light"
+   ]
+  },
+  {
+   "id": "try-fold",
+   "kind": "try",
+   "shot": "workbench-rail-folded-light",
+   "region": [
+    0,
+    40,
+    330,
+    320
+   ],
+   "pad": 0,
+   "title": "Folding the tree",
+   "question": "Folded to a strip, does the tree still tell you where things stand?",
+   "steps": [
+    "Open the page to try; it starts in layout A.",
+    "Fold the tree: choose View, then Show or hide the project tree (or press Ctrl+B).",
+    "Read the strip's marks and counts: which branch holds a change, which a refusal?",
+    "Click a mark: the tree unfolds."
+   ],
+   "link": "try/index.html?layout=a",
+   "hint": "The page to try answers from a recorded walk: what needs the server does nothing.",
+   "stands_for": [
+    "workbench-rail-folded-*"
+   ],
+   "record": "Finding 8: the strip's kind icons with counts and states. Open: the marks have no word on hover, a count is drawn like a mark, Physics's glyph is near Analysis's (REV-8.04-1 point 10). Decision D5. Was pick workbench-rail-folded-light, a still.",
+   "file": "shots/workbench-rail-folded-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    0,
+    40,
+    330,
+    320
+   ],
+   "after": "cards/try-fold-after.png",
+   "where": "cards/try-fold-where.png",
+   "members": [
+    "workbench-rail-folded-light"
+   ]
+  }
+ ],
+ "total": 20
+}

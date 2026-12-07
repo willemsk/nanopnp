@@ -93,6 +93,13 @@ minutes, so a helper of `/np-carry` runs one mark or a few states at a time.
 `shoot.cjs` finds Playwright through `NODE_PATH`; `node .claude/scripts/gui/shoot.cjs --self-check
 <s>/selfcheck` checks the browser renders a WebGL page.
 
+Each shot's entry in `index.json` carries `boxes`, where its named parts are, `[x, y, w, h]` in the
+PNG's pixels: each visible `data-region` by its value, the open `dialog`, `menu` or `listbox`, and a
+manifest entry's own `boxes`, a name to a CSS selector each, the first visible match. A digest card
+crops a part by that name (`publish.md`). `render_workbench.py` names the frame's parts in `BOXES`:
+`menus`, `changed`, `commands`, `tree`, `folded`, `status`, `palette`, `start`, `banner` and
+`settings`; a part a card needs that has no name is added there, or the card gives its pixels.
+
 `redraw.cjs <address> [--continuum <name>]` times Meso's Charge map redraw after a pick on the (r, z) map (D11, the
 200 ms line; WB-23): median and p95 of the markers' paint and of the whole repaint over 20 picks. The author runs it on a
 machine with a GPU (`--headed`); headless here it measures software GL, where Mol* alone takes about 800 ms.
