@@ -63,9 +63,9 @@ one second's resolution suffices, as an id comes back only after the system has 
 compared, so the three forms need no common unit.
 
 A server is found by its health route answering the record's token, asked with no proxy, since one set in the
-environment would be asked for the loopback port. A record that does not answer is dropped where it does not read,
-its process has ended, or its process id is held by a process with another start time; that process is never
-signalled. [tested: test_a_record_whose_server_is_gone_is_dropped]
+environment would be asked for the loopback port. A record that does not answer is dropped where it does not read
+or its process has ended [tested: test_a_record_whose_server_is_gone_is_dropped], and where its process id is held
+by a process with another start time, a process that is never signalled.
 [tested: test_a_record_whose_process_id_another_process_took_is_dropped_and_that_process_spared] Where the
 record's own process lives but does not answer within 3 s, a server too busy to, `nanopnp gui`, with or without a
 project or an option, refuses with exit 2, naming the address and `nanopnp gui --stop`, rather than start a second
