@@ -20,7 +20,7 @@ from nanopnp.core.errors import (
 )
 from nanopnp.core.stages import describe
 from nanopnp.gui.solver import Cancelled, Failed, Finished, RunRequest, SolverProcess, Stage
-from nanopnp.gui.web.queue import Entry, Queue
+from nanopnp.gui.web.queue import Entry, Queue, cause_of
 from nanopnp.io.models import owner_of, read_model_file
 from nanopnp.io.project import ITEM_SUITES, STORE_FOLDER, SUITES, ItemKind, Suite
 from nanopnp.pipeline.case import resolve
@@ -275,10 +275,10 @@ class BuiltModel:
                 held.build = None
             elif isinstance(event, Failed):
                 held.refusal = (build.stage, relative(event.refusal, self.project.root))
-                self.queue.set(build.entry, "failed")
+                self.queue.set(build.entry, "failed", cause_of(event.exit_code))
                 held.build = None
             elif isinstance(event, Cancelled):
-                self.queue.set(build.entry, "failed")
+                self.queue.set(build.entry, "failed", "dropped")
                 self.queue.say(f"cancelled {build.entry.label}", build.entry)
                 held.build = None
         if held.build is None or ended:
@@ -367,6 +367,7 @@ class BuiltModel:
             poll=self.poll,
             cancel=process.cancel,
         )
+        entry.item = f"{self.kind}/{self.name}"
         held.refusal = None
         # Until the walk names its first stage, the build is at the first of the model's own that
         # it walks: a supplied outline or an idealised pore runs no density.

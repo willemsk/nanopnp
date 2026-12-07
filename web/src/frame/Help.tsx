@@ -152,7 +152,7 @@ export function Help() {
       isDismissable
       onOpenChange={(open) => !open && close()}
     >
-      <Modal className="np-Sheet np-SettingsSheet">
+      <Modal className="np-Sheet np-SettingsSheet np-HelpSheet">
         <Dialog className="np-Dialog np-SettingsDialog" aria-labelledby="np-help-title">
           <div className="np-DialogHead">
             <Heading slot="title" id="np-help-title" className="np-DialogTitle">

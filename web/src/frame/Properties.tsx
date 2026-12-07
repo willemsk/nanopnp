@@ -8,6 +8,7 @@ import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
 import type { Tool } from "../workbench-api";
+import { ChangedOnlyNote, changedFields } from "./ChangedOnly";
 import { SUITES } from "./commands";
 import { FormView } from "./Form";
 import { PaneHead } from "./PaneHead";
@@ -28,13 +29,23 @@ function useRedraw(): void {
 const hasFields = (form: ReturnType<typeof workspace.properties>): boolean =>
   form?.sections.some((section) => section.fields.length > 0) === true;
 
+// A form as the changed values' filter leaves it.
+function Shown({ form, empty }: { form: ReturnType<typeof workspace.properties>; empty: string }) {
+  const { changedOnly } = useFrame();
+  return changedOnly ? (
+    <FormView form={changedFields(form)} empty="No value here is changed." />
+  ) : (
+    <FormView form={form} empty={empty} />
+  );
+}
+
 function Tools({ tools }: { tools: Tool[] }) {
   return (
     <>
       {tools.map((tool) => (
         <section key={tool.id} className="np-Tool" aria-label={tool.title} data-tool={tool.id}>
           <h3 className="np-ToolHead">{tool.title}</h3>
-          <FormView form={tool.pane()} empty="This tool has no values." />
+          <Shown form={tool.pane()} empty="This tool has no values." />
         </section>
       ))}
     </>
@@ -47,7 +58,7 @@ function ViewForm({ view, form }: { view: string | null; form: ReturnType<typeof
       <p className="np-Follows">
         <span className="np-Muted">Active view</span> <strong>{view}</strong>
       </p>
-      <FormView form={form} empty="" />
+      <Shown form={form} empty="" />
     </section>
   );
 }
@@ -96,6 +107,7 @@ export function Properties({ head = true }: { head?: boolean }) {
   return (
     <aside className="np-Properties" data-region="properties" aria-label="Properties">
       {head && <PaneHead size="properties_px" title="Properties" />}
+      <ChangedOnlyNote />
       {body}
     </aside>
   );

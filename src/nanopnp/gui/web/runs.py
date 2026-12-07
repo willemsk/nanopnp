@@ -20,7 +20,7 @@ from nanopnp.gui.web.chart import Axis as ChartAxis
 from nanopnp.gui.web.chart import Band as ChartBand
 from nanopnp.gui.web.chart import Chart, Panel, Series
 from nanopnp.gui.web.plane import SERIES
-from nanopnp.gui.web.queue import Entry, Queue
+from nanopnp.gui.web.queue import Cause, Entry, Queue, cause_of
 from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import FOLDERS, RUNS_FOLDER, STORE_FOLDER, SWEEPS_FOLDER, ItemKind
@@ -97,9 +97,14 @@ def _queued(
     process = SolverProcess(request)
     control = RunControl(process=process)
     entry = queue.add(
-        label, start=process.start, cancel=process.cancel, run=control.model, after=after
+        label,
+        start=process.start,
+        cancel=process.cancel,
+        run=control.model,
+        after=after,
     )
     entry.study = study
+    entry.item = f"study/{study}"
     # Called by the queue as the entry ends, so a member dropped unstarted counts as one ended.
     entry.then = then
 
@@ -118,7 +123,11 @@ def _queued(
             queue.moved += 1
         if not model.settled or entry.ended:
             return
-        queue.set(entry, "done" if model.state == "finished" else "failed")
+        if model.state == "finished":
+            queue.set(entry, "done")
+        else:
+            cause: Cause = "dropped" if model.state == "cancelled" else cause_of(model.exit_code)
+            queue.set(entry, "failed", cause)
 
     entry.poll = poll
     return entry

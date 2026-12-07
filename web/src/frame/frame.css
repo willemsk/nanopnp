@@ -931,9 +931,23 @@ code {
   border-color: var(--accent);
 }
 
+.np-StartAction[data-primary] {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+  padding: 12px 14px;
+}
+
+.np-StartAction:not([data-primary]) {
+  background: transparent;
+}
+
 .np-StartTitle {
   font-weight: 600;
   color: var(--accent);
+}
+
+.np-StartAction:not([data-primary]) .np-StartTitle {
+  font-weight: 500;
 }
 
 .np-LaterPhase,
@@ -1195,6 +1209,12 @@ code {
   display: flex;
 }
 
+/* The help's height follows its section, up to the settings' height. */
+.np-HelpSheet {
+  height: auto;
+  max-height: min(720px, 86vh);
+}
+
 .np-SettingsDialog {
   flex: 1;
   min-height: 0;
@@ -1333,4 +1353,28 @@ code {
 .np-Glossary .np-At {
   border-left: 2px solid var(--accent);
   padding-left: 8px;
+}
+
+/* The changed values' filter: the line a filtered pane opens with, and the list's toggle, pressed while it holds. */
+.np-FilterNote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 12px;
+  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--control-edge);
+}
+
+.np-FilterNote > :last-child {
+  margin-left: auto;
+}
+
+.np-FilterToggle {
+  margin: 4px 0 4px 12px;
+}
+
+.np-FilterToggle[data-selected] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
