@@ -5,9 +5,10 @@ model is documented by [the specification and the knowledge base](../model/index
 verbatim, and the guide points into them by identifier (`PHY-`, `NUM-`, `FR-`) instead of restating
 an equation.
 
-The guide describes v0.5's features and the case file, and v0.7's extensions. It has a short page on the v0.6 workbench
-(`nanopnp gui`); projects and model files are in the generated references. The full workbench guide
-follows in v0.9.
+The guide describes v0.5's features and the case file, and v0.7's extensions. Its workbench page covers the
+rebuilt workbench, whose default, `nanopnp gui`, holds the frame alone while its suites move into it through v0.9,
+and today's six suites, which `nanopnp gui --classic` opens; projects and model files are in the generated
+references. The full workbench guide follows in v0.9.
 
 | Page | What it covers |
 |---|---|
@@ -26,4 +27,5 @@ follows in v0.9.
 | [The Python interface](python.md) | `Case`, `Session`, the result, its figures, sweeps, a stage of one's own, reopening a run |
 | [Extensions](extensions.md) | A package of two files that adds a term, the registrar's doors, the interface's version, the refusal and the record |
 | [Notebooks](notebooks.md) | The six interactive notebooks, what each shows and the two commands that run one |
-| [The workbench](workbench.md) | Install, start, the six suites, and the known gaps of the browser workbench |
+| [The workbench](workbench.md) | Install, start, a server left running and reached from another computer, the rebuilt frame, today's six suites, and their known gaps |
+| [Plugins](plugins.md) | A view and its commands added to the rebuilt workbench: the front end, the Python side, the form, the refusal |

@@ -83,16 +83,25 @@ release plan is in [`SPECIFICATION.md`](SPECIFICATION.md) §2.7 and §8.
 
 ## Installation
 
-`nanopnp` is not on PyPI yet; that comes with the validated release, v0.13. Install it from source with
-[uv](https://docs.astral.sh/uv/):
+`nanopnp` is not on PyPI yet; that comes with the validated release, v0.13. Install a release's package
+with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.9.0-alpha.2/nanopnp-0.9.0a2-py3-none-any.whl"
+```
+
+It carries the built workbench. Where that release's page lists no wheel, install from the source:
 
 ```bash
 git clone https://github.com/willemsk/nanopnp.git
 cd nanopnp
 uv sync --all-extras
+uv run just web
 ```
 
-Clone the full history rather than `--depth 1`: the version is read from the nearest git tag. The
+`uv run just web` builds the workbench's front end and needs [Node](https://nodejs.org) 22.12 or later;
+without it, the workbench opens with `nanopnp gui --classic` alone. Clone the full history rather than
+`--depth 1`: the version is read from the nearest git tag. The
 default install is the solver core and uses binary wheels only. The extras add:
 
 | Extra | Adds |

@@ -49,12 +49,25 @@ its `src/`. It is all a plugin may depend on besides its own libraries:
 | `state` | The plugin's own values for the browser tab, the theme and the selection |
 | `plugin` | Its name, and `asset(path)`, the address of a file of its folder |
 | `plugins()` | Every plugin the server listed, with why the page refused it |
+| `tools` | `register(tool)`: a tool listed in a suite, whose pane is a `Form` |
+| `notify(text, link)` | A notice that goes by itself, with a link that runs a command; the log keeps it too |
+| `term(id, text)` | A glossary marker for a view's own words, opening the help's glossary at the term |
 
 A view kind's `mount(element, context)` builds the view inside the element, once, with whatever tools
 its author likes, and returns a handle whose `dispose()` the workbench calls when the view is closed for
 good. A view is opened with a subject, a record of strings, and its id is its kind and its sorted
 subject, each key and value URI-encoded, `example:summary?study=a`: opening a view that is open shows
 it. A mount that throws or rejects shows its reason in the view's panel.
+
+### The form
+
+A view does not draw its settings: its handle's `properties()` returns a `Form`, which the workbench draws
+in the properties pane while the view is active, and a tool's `pane()` returns one for its suite. A form
+is sections of `Field`s, each a number with its unit, a text, a choice or a toggle, with its default and
+its changed mark. The workbench draws each field's reset where the field gives `reset`, and calls `set`
+with each value the user commits; a `set` that rejects with `{refusal}` shows the refusal at the field.
+After a value changes, `workbench.views.changed(id)` has the pane read the form again. A field's `terms`
+name the glossary's terms its help uses. The example's one toggle, *List the studies*, is such a field.
 
 A command's keys are chords in Lumino's notation, such as `Accel K`. A command that names its `view`
 binds them in that kind's panels alone; one that names none and binds a chord without Accel, Alt, Cmd,
@@ -131,7 +144,8 @@ nothing is refused on it.
 A plugin's two sides fail differently. Its Python side is an extension, and an entry point that fails
 to import, raises or registers a taken name is refused as every extension is: every command exits `3`,
 naming the package, until it is removed or updated ([Extensions](extensions.md)). A plugin that takes
-the name of one of the workbench's own, such as `about`, is found only as the workbench starts:
+the name of one of the workbench's own, such as `about`, or a name the frame keeps, `frame`, `app` or
+`workspace`, is found only as the workbench starts:
 `nanopnp gui` then exits `3`, naming the package, and other commands run.
 
 Its front end is refused by name, and the workbench and the other plugins carry on. The page refuses a
