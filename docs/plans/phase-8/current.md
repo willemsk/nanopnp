@@ -1,24 +1,28 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.03 delivered and merged, the
-ground as `v0.9.0-alpha.1`; the rebuild planned as WP8.03 to WP8.19; WP8.04, the frame, delivered on 7 December,
-reviewed and merged as `v0.9.0-alpha.2`.**
+**Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.04 delivered and merged, the
+frame as `v0.9.0-alpha.2`; the rebuild planned as WP8.03 to WP8.19; WP8.05, the shared views, planned on 7 December
+2026, its plan waiting for the author's merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The frame is built as you ruled it at its round, and is reviewed. From its merge the
-workbench command opens the new workbench, with no suite in it yet; today's complete one opens with the classic
-flag. The frame stacks in a narrow window, as you ruled, and a server left running in the background is reached from
-another computer through your own SSH. The install pages give the release's package first and the source beneath.
+**What changes.** The next step is planned: the four views every suite will open, which are the map of the
+pore in the radial plane, the plot, the molecule and the equations. No suite uses them yet, so the workbench
+looks the same after it; Physics, the step after, is the first to show them. You drag a cut's line across a
+map and its plot follows as you drag, as you ruled. The colour bar is drawn by the workbench itself, with
+nothing over its ends. Every number shown comes from the library. Other people's plugins can open the same
+views.
 
-**Cost.** The frame took one carried session, about 9 agent hours and 11 times you acted.
+**Cost.** One carried session, 11 to 15 agent hours and about seven times you act. The package to download
+grows by about 3.5 MB.
 
-**What could go wrong.** No release has published since 3 December, so the package's command fails until one
-does; the source route works meanwhile. A project saved by the new workbench is refused by version 0.8.
+**What could go wrong.** On a large solve the plot can trail a dragged cut; the speed checks report it. A
+field map's opening colour range can differ a little from today's map. The digest's moving pictures show
+one scripted gesture, not your own hand.
 
-**Your call.** A verdict on the built frame's pictures, then the merge. *Recommendation:* merge after the review.
+**Your call.** Will you merge the plan, so the step can be built? *Recommendation:* yes, after its review.
 
 ## Position
 
@@ -34,5 +38,10 @@ does; the source route works meanwhile. A project saved by the new workbench is 
   [RUL-8.04-1 to RUL-8.04-5](../../../specification/history/wp8.04-the-frame.md)): `nanopnp gui` opens the frame,
   today's workbench at `--classic`; `--detach` and `--stop`; VER-102 passes; K1 to K4 and K11 are met
   ([the record](../../design/audit/wp8.04.json)).
-- **Next:** WP8.05's plan, the shared views (`/np-plan wp 8.05`). Open items from the review: REV-8.04-6 to REV-8.04-9 (the last a chore on `/np-gui`'s digest).
-- **Waiting on the author:** the merge. The final digest's verdicts are collected: 20 of 20 `keep`.
+- **WP8.05, the shared views, is planned** ([its plan](wp8.05-the-shared-views.md);
+  [RUL-8.05-1 and RUL-8.05-2](../../../specification/history/wp8.05-the-shared-views.md)): the plugin `views`,
+  its four kinds over an opener's reads, VER-103, a build in two lanes. It depends on nothing unmerged.
+- **Next:** `/np-plan wp 8.05 review`, on Fable 5.2 at high effort; then the author merges the plan's pull
+  request, and `/np-carry wp 8.05` builds it. Open items from WP8.04's review: REV-8.04-6 to REV-8.04-9 (the
+  last a chore on `/np-gui`'s digest).
+- **Waiting on the author:** the plan's merge.

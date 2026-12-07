@@ -99,7 +99,7 @@ Each is carried (`/np-carry wp <n>`), takes `v0.9.0-alpha.N` in merge order and 
 
 ### The foundations
 
-- **WP8.05 — The shared views** (WB-57; RUL-8.02-3; REV-267's cut dragged, REV-275's point 4). The (r, z) view
+- **[WP8.05](wp8.05-the-shared-views.md) — The shared views** (WB-57; RUL-8.02-3; REV-267's cut dragged, REV-275's point 4). The (r, z) view
   on vtk.js with its layers, probes, cut and an outline's vertices; the plot on Plotly; the molecule on Mol*; equations on KaTeX: each a view kind that
   any plugin opens, every number the server's.
 
