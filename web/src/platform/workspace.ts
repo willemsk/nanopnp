@@ -440,6 +440,12 @@ export const workspace = {
     return true;
   },
 
+  /** Grow the active view's area by `delta` pixels, or shrink it by a negative one; false where it has no separator. */
+  growActive(delta: number): boolean {
+    const widget = views.get(active ?? "");
+    return widget !== undefined && inDock(widget) && dock.growArea(widget, delta);
+  },
+
   /** Each area's box, as the page lays it out: the tab bar and the panel shown under it. */
   boxes(): { views: string[]; left: number; top: number; width: number; height: number }[] {
     return [...dock.tabBars()].map((bar) => {

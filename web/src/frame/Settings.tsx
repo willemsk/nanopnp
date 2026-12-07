@@ -40,9 +40,11 @@ function asField(setting: SettingView): Field {
   };
 }
 
-// A key press as a chord in Lumino's notation, `Accel` for Ctrl or ⌘; null for a modifier alone.
+// A key press as a chord in Lumino's notation, `Accel` for Ctrl or ⌘; null for a modifier alone and for a key
+// that types text, with Shift or without, which a chord of the frame's may not take (`commands.register`).
 function chordOfEvent(event: KeyboardEvent): string | null {
   if (["Control", "Shift", "Alt", "Meta"].includes(event.key)) return null;
+  if (!event.ctrlKey && !event.altKey && !event.metaKey && !/^F([1-9]|1[0-9]|2[0-4])$/.test(event.key)) return null;
   const parts: string[] = [];
   if (event.ctrlKey || event.metaKey) parts.push("Accel");
   if (event.altKey) parts.push("Alt");
@@ -66,6 +68,11 @@ function KeyList({ words }: { words: string[] }) {
   useEffect(() => {
     if (listening === null) return;
     const take = (event: KeyboardEvent): void => {
+      // Tab leaves the listening and moves on, so that no key press can keep the focus where it is.
+      if (event.key === "Tab" && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        setListening(null);
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       if (event.key === "Escape") {
@@ -109,7 +116,7 @@ function KeyList({ words }: { words: string[] }) {
               </td>
               <td>
                 {listening === each.id ? (
-                  <span className="np-Muted">Press the keys, or Escape</span>
+                  <span className="np-Muted">Press the keys with Ctrl or Alt, or Escape</span>
                 ) : chord ? (
                   <kbd>{chord}</kbd>
                 ) : (
@@ -230,8 +237,8 @@ export function Settings() {
                     <>
                       <h4 className="np-SubHead np-Flush">Keyboard shortcuts</h4>
                       <p className="np-Help">
-                        {keysSetting?.description} Change takes the next keys pressed; {shownChord("Accel")} stands for
-                        Ctrl, or ⌘ on a Mac.
+                        {keysSetting?.description} Change takes the next keys pressed with Ctrl or Alt, or a function
+                        key; Tab leaves it. {shownChord("Accel")} stands for Ctrl, or ⌘ on a Mac.
                       </p>
                       <KeyList words={words} />
                     </>

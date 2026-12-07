@@ -773,6 +773,12 @@ code {
   background: var(--sel);
 }
 
+/* The tint alone is 1.2:1 on the menu; the keys' focus takes the ring every control has (WCAG 2.2 1.4.11). */
+.np-MenuItem[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
 .np-MenuItem[data-disabled] {
   color: var(--muted);
 }

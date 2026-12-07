@@ -28,7 +28,7 @@ const recent: string[] = [];
 function areaOf(id: string): string {
   if (/^app:(new-project|open-project|import-case|export|quit|settings)$/.test(id)) return "Project";
   if (/^app:suite-/.test(id)) return "Go to a suite";
-  if (/^(app:(toggle|show)-|workspace:)/.test(id)) return "View and layout";
+  if (/^(app:(toggle|show|bottom)-|workspace:)/.test(id)) return "View and layout";
   if (id.startsWith("app:")) return "Help";
   return "Plugins";
 }

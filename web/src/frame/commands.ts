@@ -6,6 +6,7 @@ import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
 import type { Command } from "../workbench-api";
 import { setChangedOnly } from "./ChangedOnly";
+import { LIMITS } from "./PaneHead";
 import { type Dialog, FRAME_DEFAULTS, store } from "./store";
 import { openGlossary } from "./Term";
 
@@ -34,6 +35,9 @@ export function layOutDefault(suite: string): void {
     }
   }
 }
+
+/** How far a command moves a panel's or an area's separator, in pixels: as far as a side pane's *Wider*. */
+const SIZE_STEP = 64;
 
 const open = (dialog: Dialog, opening = ""): void => store.set({ dialog, opening });
 const hasProject = (): boolean => store.get().project?.name != null;
@@ -78,6 +82,24 @@ const APP: Command[] = [
     keys: ["Accel J"],
     run: () => frame({ bottom_folded: !store.get().frame.bottom_folded }),
   },
+  // A drag's single-pointer path (WCAG 2.2 2.5.7), as the side panes' size menus are.
+  ...(
+    [
+      ["taller", 1],
+      ["shorter", -1],
+    ] as const
+  ).map(
+    ([word, sign]): Command => ({
+      id: `app:bottom-${word}`,
+      label: `Make the bottom panel ${word}`,
+      group: "app",
+      run: () => {
+        const [low, high] = LIMITS.bottom_px;
+        const to = store.get().frame.bottom_px + sign * SIZE_STEP;
+        frame({ bottom_folded: false, bottom_px: Math.min(high, Math.max(low, to)) });
+      },
+    }),
+  ),
   ...(["queue", "log", "problems", "changes"] as const).map(
     (tab): Command => ({
       id: `app:show-${tab}`,
@@ -124,6 +146,19 @@ const WORKSPACE: Command[] = [
     group: "workspace",
     run: () => refuse(workspace.moveToNext(), "the workspace has one area"),
   },
+  ...(
+    [
+      ["grow", 1],
+      ["shrink", -1],
+    ] as const
+  ).map(
+    ([word, sign]): Command => ({
+      id: `workspace:${word}-area`,
+      label: `${word === "grow" ? "Grow" : "Shrink"} the active view's area`,
+      group: "workspace",
+      run: () => refuse(workspace.growActive(sign * SIZE_STEP), "the active view's area fills the view area"),
+    }),
+  ),
   {
     id: "workspace:reset-layout",
     label: "Reset the layout",
