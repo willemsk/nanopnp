@@ -44,6 +44,7 @@ exclude_docs: |
   design/reviews/
   design/spike/
   design/trial/
+  design/frame/
 
 theme:
   name: material
