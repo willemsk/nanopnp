@@ -1,42 +1,35 @@
 # WP8.04 hand-off
 
-**Step.** Implement: items 9 to 11 done and ticked; item 12 not started.
+**Step.** Implement: item 12's measures K1 to K3 and K11 done and committed; K4's walk handed to `np-reviewer`
+(`WORKER`); item 12 not yet ticked.
 
 **Done.**
 
-- 555affc feat: nanopnp gui opens the rebuilt workbench, --classic today's (WP8.04 item 9)
-- 4cea3e2 docs: tick WP8.04 item 9
-- 5415eda feat: the background server, nanopnp gui --detach and --stop (WP8.04 item 10)
-- d3e0fc0 docs: tick WP8.04 item 10
-- a0da5b0 docs: tick WP8.04 item 11, the checkpoint
-- docs: WP8.04 hand-off, items 9 to 11 done (this commit)
+- d675ce7 feat: the frame measured, K1 to K3 and K11, six faults fixed (WP8.04 item 12)
+- docs: WP8.04 hand-off, item 12's measures done, K4's walk handed out (this commit)
 
 **Measured.**
 
-- `test_gui_screens.py` with `--classic`, `-n 4`: 153 passed in 136 s. `test_gui_frame.py`, `test_gui_workbench.py`,
-  `test_gui_plugins.py`, the CLI test and the selftest: 33 passed in 25 s.
-- `test_gui_detach.py`: 5 passed in 3.2 s. `nanopnp gui --detach` returns in 1.9 s on the empty workbench;
-  `--stop` in 0.6 s.
-- The gate's Tier 1 at the item 10 commit: passed (2005 passed in about 2 min, before its two VER-88 fixes).
+- `render_workbench.py --kit`, all four marks with shots: K1 0 of 46 runs with a violation, K2 0 of 92 with a
+  finding, K3 19 of 19 actions good in each theme, the six regions reached by Tab in 27 presses and by Shift+Tab in
+  28, K11 met; no page error. K3 with K11 alone takes about 70 s; K1 with K2 about 4 minutes.
+- `test_gui_frame.py` and `test_gui_plugins.py`: 20 passed in 25 s; `test_gui_workbench.py` and
+  `test_gui_detach.py`: 6 passed in 5 s, each with `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`
+  (the Python Playwright's own build, 1255, is not installed here, and without it the browser tests skip).
 
 **Decided.**
 
-- Item 9: the server's and `build_app`'s flag is `classic` (default off), `NANOPNP_GUI_CLASSIC` for `--dev`. The
-  selftest starts `--classic`, as only today's shell serves the mesh renderer it checks. `require_built`'s refusal
-  names `--classic` too. `docs/guide/plugins.md` and `examples/plugin/README.md` dropped `--next` (item 13 still
-  writes those pages).
-- Item 10, as the plan's new Outcome under *The background server* says: a server is found by its health answering
-  the record's token, and `/api/stop` is a guarded route of every server. *Quit* stops a detached server as `--stop`
-  does (ADR-004's NOTE and WB-69 amended); `frame.py:quit_workbench` now uses `_thread.interrupt_main(SIGTERM)`, so
-  Windows stops gracefully too. The detach test serves `--classic`, because the nightly macOS and Windows legs build
-  no front end. A start failure raises `background.ServerStartError`, exit 1.
-- With a background server running, `nanopnp gui` given a project, `--state`, `--port`, `--dev` or `--classic`
-  refuses, naming `--stop`.
+- The states file is `.claude/scripts/gui/frame.states.json`: servers, macros, 23 states (the boards' and
+  `layout-a`, `uncharged` added), `dock`, and `keys` (K3's actions as key steps: `press`, `type`, `wait`, `focus` =
+  Tab until a selector, `choose` = a list's option by typing). `kit.cjs` holds the checks, `FRAME_CHECKS`.
+- `kit.cjs`'s `focusOf` judges a visually hidden input (React Aria's switch) by the label that draws it.
+- The kit's shots, its JSON and the resolved states are kept at `.git/wp8.04/kit/` for the walk.
 
 **Open.** None.
 
-**Next.** Item 12 (`docs/plans/phase-8/wp8.04-the-frame.md`, *Work items*; D10; Verification): run `kit.cjs` over
-`frame.states.json` (`ls .claude/scripts/gui/` and the plan's *Implementation details* name them), fix each fault,
-write `docs/design/audit/wp8.04.json` with K1 to K3 and K11, and hand back `WORKER` for K4's walk by `np-reviewer`.
-Item 13's guide must give the detached server's route from another computer: `nanopnp gui --detach --port <port>`
-there, then `ssh -L <port>:localhost:<port>`, VS Code's port forwarding, WSL's `localhost`.
+**Next.** The reply of the K4 walk's worker is in your prompt. Run `git log --oneline -3` to see its commit; if it
+names a frame fix, run `NODE_PATH=$(npm root -g) uv run python .claude/scripts/gui/render_workbench.py --kit
+.git/wp8.04/kit --json --only k1,k3 > .git/wp8.04/kit/after.json` (about 3 minutes) and, where a mark misses, fix it.
+Then tick item 12 in `docs/plans/phase-8/wp8.04-the-frame.md` (`docs: tick WP8.04 item 12`) and start item 13. Item
+13's guide must give the detached server's route from another computer: `nanopnp gui --detach --port <port>` there,
+then `ssh -L <port>:localhost:<port>`, VS Code's port forwarding, WSL's `localhost`.
