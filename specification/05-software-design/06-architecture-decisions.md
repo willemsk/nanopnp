@@ -128,12 +128,14 @@ NOTE (the background server, v0.9; RUL-8.04-4; WB-69). From WP8.04, `nanopnp gui
 the server apart from its terminal, on the loopback interface, and return once the server is ready,
 printing its address; closing the terminal SHALL leave it running. While it runs, a file of the user's
 own, readable by the user alone, SHALL name its address and its per-launch token, and `nanopnp gui`
-SHALL open that address rather than start a second server. A stop command SHALL end it, stopping its
-builds and their child processes as an interrupt does. The loopback, `Host` and token rules of the
-desktop-wrapper NOTE bind it; the stop on a closed standard input binds a server not detached. A server
-on another machine, and several people on one, stay not precluded and not built: they need logins and
-encryption. This NOTE's architecture is held for the author's ruling (RUL-8.04-4, 7 December 2026), and
-nothing of the server is built before it.
+SHALL open that address rather than start a second server. `nanopnp gui --stop` SHALL end it, stopping
+its builds and their child processes as an interrupt does. The loopback, `Host` and token rules of the
+desktop-wrapper NOTE bind it; the stop on a closed standard input binds a server not detached. Another
+computer SHALL reach it only through a channel of the user's own that forwards its loopback port, such as
+`ssh -L <port>:localhost:<port>`, and the server SHALL accept the `Host` `localhost:<port>` that such a
+channel presents. A login, a relay or a listening interface beyond the loopback of the workbench's own,
+and several people on one server, stay not precluded and not built: they need a hosted service, logins
+and encryption.
 
 NOTE (the front end, v0.6; from Phase 8's rebuild, its (r, z) views and 3D views are drawn by vtk.js through WebGL and Plotly keeps every plot of y against x, WB-57 amended by RUL-8.02-3). The workbench's front end SHALL be written in Python with NiceGUI, on the
 FastAPI server of the desktop-wrapper NOTE; it has no build step, and NiceGUI's own Vue layer ships
