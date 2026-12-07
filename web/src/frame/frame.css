@@ -418,6 +418,13 @@ code {
   padding: 6px 12px;
 }
 
+.np-LogFilter .np-Select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+}
+
 .np-Recent,
 .np-Folders,
 .np-Problems,
@@ -1472,4 +1479,43 @@ code {
   .np-StatusLine {
     flex-wrap: wrap;
   }
+}
+
+/* The notices: at the foot of the view area, above the bottom panel, each with its link and its close */
+.np-Notices {
+  position: fixed;
+  right: 16px;
+  bottom: 48px;
+  z-index: 50;
+  max-width: min(420px, calc(100vw - 32px));
+}
+
+.np-Notices ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.np-Notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+  font-size: var(--text-sm);
+}
+
+.np-NoticeText {
+  flex: 1;
+}
+
+.np-NoticeClose {
+  min-width: 24px;
+  min-height: 24px;
 }

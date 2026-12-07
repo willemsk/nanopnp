@@ -29,6 +29,7 @@
     { "id": "changes-table", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:show-changes" }, ".np-Segment:has-text(\"Table\")"] },
     { "id": "queue", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:show-queue" }] },
     { "id": "log", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:show-log" }] },
+    { "id": "notice", "server": "charged-tube", "steps": ["@open-split", { "execute": "boards:notify" }, { "execute": "app:show-log" }] },
     { "id": "problems", "server": "refused", "steps": ["@open-split", { "execute": "app:show-problems" }] },
     { "id": "rail-folded", "server": "refused", "steps": ["@open-split", { "execute": "app:toggle-rail" }] },
     { "id": "open-project", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:open-project" }] },

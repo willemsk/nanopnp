@@ -4,6 +4,8 @@ export interface Notice {
   id: number;
   text: string;
   owner: string;
+  /** When it was sent, in seconds since the epoch, as the log's lines count it. */
+  time: number;
   link?: { label: string; command: string; args?: Record<string, unknown> };
 }
 
@@ -15,7 +17,7 @@ export const notices = {
   /** Send a notice of `owner`'s to whoever shows them. */
   notify(owner: string, text: string, link?: Notice["link"]): Notice {
     serial += 1;
-    const notice: Notice = { id: serial, text, owner, ...(link ? { link: { ...link } } : {}) };
+    const notice: Notice = { id: serial, text, owner, time: Date.now() / 1000, ...(link ? { link: { ...link } } : {}) };
     kept.push(notice);
     for (const listener of [...listeners]) {
       try {

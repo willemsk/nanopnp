@@ -7,6 +7,7 @@ import { ActivityBar } from "./ActivityBar";
 import { BottomPanel } from "./BottomPanel";
 import { Dialogs } from "./Dialogs";
 import { Help } from "./Help";
+import { Notices } from "./Notices";
 import { Palette } from "./Palette";
 import { LIMITS } from "./PaneHead";
 import { Properties } from "./Properties";
@@ -106,6 +107,7 @@ export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => vo
         <Separator size="bottom_px" label="Resize the bottom panel" vertical={false} sign={-1} />
       )}
       <BottomPanel />
+      <Notices />
       <Palette />
       <Settings />
       <Help />
