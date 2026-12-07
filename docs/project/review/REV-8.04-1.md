@@ -3,7 +3,7 @@ id: REV-8.04-1
 title: The design round's board findings that the boards cannot settle, carried to item 8
 area: interface
 severity: medium
-status: open
+status: fixed
 ruling: none; found by the gui-reviewer over the boards of 4ceba7e and the impeccable critique of e070aeb's boards at WP8.04's item 5; each is item 8's, built as the round rules
 ---
 
@@ -58,3 +58,12 @@ again: asked it, the author asked whether the glossary can be generated from mar
 `\gls` does. Ruled at the round's third call by WB-72: each meaning written once, in the program's list, from
 which the documentation renders the design document's glossary, and each term marked on screen, a marker naming
 no listed term failing the frame's test; item 8 builds it.
+
+**Fixed** (WP8.04's item 8): 1, each suite's own dock, saved by suite in the project file, *Reset the layout*
+resetting the shown suite's; 2, the changed list's toggle, and a command, filtering the tree to the changed items and
+the form to the changed fields; 4, a failed queue entry kept with its cause, *Blocked* for a case's or a gate's
+refusal, *Failed* for a fault, *Dropped* for one dropped or stopped; 9, each entry's last time, its item's link and a
+finished run's folder, and a blocked entry counted once, among the problems; 10, the folded strip's names on hover
+(WB-68) and Analysis's glyph, now a chart's axes; 11, the help's height following its section, the start's *New
+project* its one primary action, and a properties pane with nothing to set folded away. 6, 7 and 8 were built as
+ruled (WB-71, WB-72, WB-67), 5 by WB-70. 3, the jump to a field, stays with WP8.06's first suite.
