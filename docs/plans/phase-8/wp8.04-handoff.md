@@ -1,46 +1,48 @@
 # WP8.04 hand-off
 
-**Step.** Implement: item 8, its parts 1 (the glossary) and 2 (WB-67, WB-68) committed, the item unticked.
+**Step.** Implement: item 8 done and ticked; item 9 not started.
 
 **Done.**
 
-- a6fa27a feat: the glossary's one list and its markers (WB-72) (WP8.04 item 8)
-- 6a66f42 feat: the tree's selection drives the form, linked to the views (WB-67, WB-68) (WP8.04 item 8)
-- docs: WP8.04 hand-off, item 8's second part (this commit)
+- a9c95b4 feat: each suite keeps its own dock (WB-13) (WP8.04 item 8)
+- 451c2e9 feat: the changed filter, the queue's causes and times, the help's height (WP8.04 item 8)
+- 054e541 test: VER-102 (d) to (g), the refusal listed, theme and chords kept, the server's contract (WP8.04 item 8)
+- 3c92ac2 feat: an empty properties pane folds away, Analysis's own glyph; REV-8.04-1 fixed (WP8.04 item 8)
+- 87eedf0 docs: tick WP8.04 item 8
+- docs: WP8.04 hand-off, item 8 done (this commit)
 
 **Measured.**
 
-- The earlier windows' figures stand in the main session's prompt; this window's are the main session's to add.
-- `tests/tier1/test_gui_frame.py` (a to c, h) and `test_gui_plugins.py`: 16 passed in 23 s with `-n 4`;
-  `test_gui_settings.py` and `test_gui_workbench.py`: 16 passed; `uv run just docs` passes on a6fa27a's tree.
-- `render_workbench.py --only boards`: 3 min 45 s, near the 4-minute limit; `--only layouts`: 16 s.
+- `NANOPNP_REQUIRE_BROWSER=1 NANOPNP_CHROMIUM=/usr/bin/google-chrome uv run pytest tests/tier1/test_gui_frame.py
+  tests/tier1/test_gui_plugins.py -n 4`: 20 passed in 24 s; `test_gui_frame.py` alone, (a) to (h): 11 passed in 25 s.
+- `test_study_runs.py`, `test_project.py`, `test_gui_workbench.py`: 15 passed in 45 s with `-n 4`.
+- `render_workbench.py --only layouts`: 17 s, no finding. `--only boards`: about 3 min 40 s, 84 shots, run in the
+  background; its only findings are target sizes of the glossary's markers (`button.np-Term`, 16 to 18 px tall, inside
+  sentences), from a6fa27a: `shoot.cjs` takes only an `<a>` as inline, so it reports them `inline: false`. WCAG 2.5.8
+  excepts a target in a sentence; item 12's audit decides them.
 
 **Decided.**
 
-- The glossary as built is the plan's Outcome under *The glossary*. The design document is served from its copy,
-  `_generated/design/workbench.md` (`mkdocs.yml` excludes the source; `docs/project/index.md` links the copy).
-- WB-67 as built: a view whose subject has `item` (`<kind>/<name>`) is tied to that row
-  (`workspace.showItem`, `workspace.activeItem`; `setActive` selects the row). With a row selected the pane shows
-  the item's suite's tools under the item's name, then the active view's form where the view is that item's or
-  no item's; with none, as before. The interface's `views.open` says so.
-- WB-68 as built: a tooltip names each folded branch; `.np-FoldedCount` is a muted figure.
+- The project file's `Workspace` is `{frame, suite, dock}`, `dock` a tree per suite id (§5.3.5's clause amended, the
+  plan's Outcome under *The project file*). The workspace keeps one dock and swaps the suites' trees in it; a view is
+  never mounted again on a switch, and one opened in a second suite joins that suite's tree too.
+- The changed filter is `store.changedOnly`, set by the changed list's toggle or `app:changed-only`; each filtered
+  pane opens with a line and *Show all*.
+- A failed queue entry carries `cause`: `refused` (exit 3 or 4) is *Blocked*, any other failure (convergence
+  included) *Failed*, a dropped or stopped one *Dropped*. The folded status line leaves blocked entries to the
+  problems' count. An entry's row shows when the log last spoke of it, links to its item and names a finished run's
+  folder; there is no results view to link yet.
+- A properties pane with nothing to set gets `data-empty` and its grid column goes to 0 (`:has`); the region stays
+  in the page, so VER-102 (a) holds.
+- REV-8.04-1 is `fixed`; its point 3 is carried on WP8.06's line of the phase plan.
 
 **Open.** None.
 
-**Next.** Read REV-8.04-1 (`docs/project/review/REV-8.04-1.md`) and VER-102
-(`uv run .claude/scripts/clause.py VER-102`). Item 8 still needs, one commit each where it helps:
-
-1. REV-8.04-1's point 1: each suite's own dock. `io/project.py:Workspace.dock` becomes one tree per suite (a dict
-   by suite id); `web/src/main.tsx`'s save and restore and `web/src/platform/workspace.ts` keep one tree per suite,
-   save the shown suite's on a switch, restore the next one's, and call `frame/commands.ts:layOutDefault` on a
-   suite's first show; *Reset the layout* resets the shown suite's alone. VER-102 (c)'s last assertion reads the
-   shown suite's tree. Then points 2 (the changed list filters the tree and the form), 4 (a refusal told from a
-   fault in the queue), 9 (a queue entry's time and its result's link; one refusal counted once in the status
-   line) and 11 (the help dialog's height follows its section; the start's three actions weighted, *New project*
-   first).
-2. VER-102 (d) to (g) in `tests/tier1/test_gui_frame.py`, as VER-102's definition states them.
-
-Then run `NANOPNP_REQUIRE_BROWSER=1 NANOPNP_CHROMIUM=/usr/bin/google-chrome uv run pytest
-tests/tier1/test_gui_frame.py -n 4`, render (`render_workbench.py --only layouts`, then `--only boards` in the
-background), tick item 8 in its own commit, set REV-8.04-1's `status` to `fixed` where all its points but 3 are
-built (3 is WP8.06's), and go on to item 9.
+**Next.** Item 9 (`docs/plans/phase-8/wp8.04-the-frame.md`, *Work items*; D8 under *Decisions*): make the rebuilt
+workbench `nanopnp gui`'s default and today's `--classic`, in `src/nanopnp/cli/workbench.py` and
+`src/nanopnp/gui/web/server.py`; add `--classic` to today's tests and kept scripts (`grep -rn '"--state"\|"gui"'
+tests .claude/scripts`); drop `--next` from `tests/tier1/test_gui_frame.py` (`_serve` and VER-102 (g)),
+`test_gui_plugins.py` and `test_gui_workbench.py`, and from `.claude/scripts/gui/render_workbench.py`. Then run
+`NANOPNP_REQUIRE_BROWSER=1 NANOPNP_CHROMIUM=/usr/bin/google-chrome uv run pytest tests/tier1/test_gui_screens.py
+tests/tier1/test_gui_workbench.py tests/tier1/test_gui_plugins.py -n 4` (the screens file may near 4 minutes: split
+it by file if so), commit, tick item 9 in its own commit, and go on to item 10.
