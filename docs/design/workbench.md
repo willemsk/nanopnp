@@ -199,8 +199,9 @@ link the user pins (WB-06). A linked view carries a chip naming the link, with *
    are one value; the contour's vertices in the table and on the editor are one selection.
 3. **A field and its probes and cuts**: a click on the map places the axial cut or a probe, to 0.01 nm, and typed
    values move them; the cut's chart and the probes' rows follow, on both runs' maps in a comparison. Probes and
-   cuts are nodes of the tree, shared by every plot group that draws their data (WB-54). Dragging the cut's line is
-   WP8.05's, Phase 8's shared views (WP5.26 before §8.2.47 AW1; the polish pass's until RUL-P8.3-4; REV-267).
+   cuts are nodes of the tree, shared by every plot group that draws their data (WB-54). In the rebuilt workbench
+   the cut's line is dragged, and its plot and its values follow while it moves (WB-74; RUL-8.05-1), from WP8.05,
+   Phase 8's shared views (WP5.26 before §8.2.47 AW1; the polish pass's until RUL-P8.3-4; REV-267).
 4. **A run and its result**: a done run's *Result* in the queue, and a recorded run in Study › Runs, opens it in
    Analysis as *Data › Shown run*, as does a point of its I–V; every plot group following it redraws, and the view
    names the run and opens it in Runs (WP5.21; WB-61).
@@ -362,7 +363,7 @@ author's verdicts on WP5.16's Molecular drafts, collected on 11 November 2026. W
 boards in `docs/design/concepts/tree/`, drawn on 2WCD's solved fields; each was played back and confirmed. WB-64 is the author's, given with
 `/np-plan wp 8.04` on 6 December 2026, before the frame's design round. WB-65 to WB-72 come from the frame's design
 round, WP8.04's, on 7 December 2026 (`docs/design/reviews/2026-12-07-wp8.04-frame.md`); each was played back, and the
-author raised nothing on any but WB-69, whose architecture they ruled in the round's fourth call, after a survey of the options. WB-73 comes from K4's walk of the built frame against WCAG 2.2, on the same day (RUL-8.04-5).
+author raised nothing on any but WB-69, whose architecture they ruled in the round's fourth call, after a survey of the options. WB-73 comes from K4's walk of the built frame against WCAG 2.2, on the same day (RUL-8.04-5). WB-74 is the author's answer at `/np-plan wp 8.05`, on 7 December 2026 (RUL-8.05-1).
 
 | # | Question | Ruling (author's words) | Consequence |
 |---|---|---|---|
@@ -439,6 +440,7 @@ author raised nothing on any but WB-69, whose architecture they ruled in the rou
 | WB-71 | The first view of a project with none saved | Asked what the view area shows first when a project has no saved arrangement of views: "The suite's own default (Recommended)" | The suite opens on its own default views, those *Reset the layout* lays out for it (WB-13); with no project open, the start page. The plugins' table is a view opened from the menus or the palette, never the first. Settles REV-8.04-1's point 6 |
 | WB-72 | Where the glossary's meanings are written | Asked whether the glossary can be generated from markers in the prose, as LaTeX's `\gls` does, and where each meaning is written once: "One list, terms marked on screen (Recommended)" | Each meaning is written once, in the program's list (`gui/web/glossary.py`), which the workbench serves and from which the documentation build renders this document's *Glossary*, the mesh sizes read from the code. Each technical term in the workbench's own words carries a marker, as `\gls` marks a use: it shows the term and links to its entry, and a marker naming no listed term fails the frame's test. The frame marks its own words; a suite marks its words when it moves (WP8.06 to WP8.10), through the plugin interface's marker. Settles REV-8.04-1's point 7 and REV-236's glossary |
 | WB-73 | The frame in a narrow window | Asked, after the frame failed WCAG 2.2's 1.4.10 Reflow at 320 px (REV-8.04-4), how the workbench lays out in a narrow window: "Stack the frame below 960 px (Recommended)" | RUL-8.04-5. Under 960 CSS px the frame is one column: the title bar, wrapping; the suites' bar as a row; the project tree, folded or not; the properties; the view area at a height of its own; the bottom panel. The page scrolls down and nothing lies past its right edge; the side-by-side columns' separators are hidden there, the bottom panel's stays. At 960 px and over, WB-65's layout A holds |
+| WB-74 | The cut's line dragged | Asked when a dragged cut's plot and its table of values redraw, during the drag or after it: "Follow while dragging (Recommended)" | RUL-8.05-1. In the rebuilt workbench a cut's line follows the pointer, and each plot and table that draws the cut redraws as it moves, one read of the server in flight at a time, about ten times a second without a graphics card; the position is saved when the pointer is released. The arrow keys and a typed value move the cut the same way, each step saved. Amends live link 3 (REV-267) |
 
 ## Glossary
 

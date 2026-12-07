@@ -89,7 +89,7 @@ NGSolve's `webgui` leave with today's shell, at WP8.13 (RUL-P8.3-1); until then 
 
 NOTE (§2.6, the front end rebuilt, v0.9; RUL-P8.2-10). From Phase 8's rebuild the workbench's front end
 is prebuilt from React (MIT), React Aria Components (Apache-2.0), Lumino's `@lumino/widgets` and
-`@lumino/commands` (BSD-3), plotly.js (MIT), vtk.js (BSD-3) and Mol* (MIT), each at a pinned release and shipped inside
+`@lumino/commands` (BSD-3), plotly.js (MIT), vtk.js (BSD-3), Mol* (MIT) and KaTeX (MIT), each at a pinned release and shipped inside
 the wheel with its licence text (CON-07; CON-09; ADR-004's NOTE on the front end rebuilt). Plotly then
 comes from its own release and no longer as NiceGUI ships it, keeping every plot of y against x, while vtk.js draws the (r, z) views and the 3D views (WB-57; RUL-8.02-3), and NiceGUI leaves the `gui` extra with the
 last screen of today's shell. Each package is vetted and its release pinned by the package that first

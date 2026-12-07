@@ -184,7 +184,11 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   others load; what a refused plugin registered before it failed SHALL be removed. The page reaches the
   server by five routes and no other: the plugins' listing, a plugin's files, a named read, a named
   write, and one stream of events that names what a write changed. A plugin's Python side is its named
-  reads and writes, and it adds no route (WP8.03). The workbench SHALL name each view's panel from the
+  reads and writes, and it adds no route (WP8.03). The workbench's own plugin `views` SHALL offer the map
+  of the (r, z) plane, the plot, the molecule and the equations as view kinds that any plugin opens over a
+  read of its own, named in the view's subject; the read returns a scene, whose layouts the guide states
+  and the interface's version covers, and what a user moves in a view is written through the opening
+  plugin's named writes (WP8.05). The workbench SHALL name each view's panel from the
   title its kind returns and describe it from the keys its kind states; the guide states a view's
   accessibility duty, a keyboard path for each action a pointer takes and a name and a role for each
   control, and no plugin is refused on it (RUL-8.03-2). From v0.9 the interface is documented for
@@ -194,11 +198,13 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   migration in `CHANGELOG.md` (§8.2.6 F4; RUL-P8.3-6). Keeping a version of it stable is not built
   before the author asks.
 - **Renderers.** Plotly draws every plot of y against x, vtk.js through WebGL every (r, z) view and every 3D
-  view (WB-57; RUL-8.02-3), Mol* the molecule; each lives inside a plugin, at a pinned release. The dock
+  view (WB-57; RUL-8.02-3), Mol* the molecule and KaTeX the equations; each lives inside a plugin, at a
+  pinned release, and is loaded when the first view that draws with it opens (WP8.05). The dock
   keeps a view's picture through a move, a split and a hidden tab, which the trial's probes test on Mol*
   and on a 3D view; a view whose picture it cannot keep takes a fixed pane (RUL-P8.2-12). A 3D picture
   is computed in the browser, behind a seam that another renderer can take. The shell and its plugins
-  SHALL compute no physical number (QR-13).
+  SHALL compute no physical number (QR-13): a view shows a number as the text the server wrote, colours by
+  the table and the range the server sent, and computes positions on the screen alone (WP8.05).
 - **Dependencies.** A dependency of the front end SHALL meet CON-09. A gap in one, an accessibility gap
   among them, is closed through its own options first, and else by a contribution upstream or a patch
   the project keeps as a file and sends upstream; a file under the LGPL or the MPL stays unmodified.
