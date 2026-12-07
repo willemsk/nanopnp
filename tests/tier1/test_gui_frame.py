@@ -14,10 +14,11 @@ from urllib.parse import urlsplit
 
 import pytest
 import yaml
-from test_gui_screens import CLI, _launch, _start, _stop
+from test_gui_screens import CLI, STOP_WITHIN_S, _launch, _start, _status, _stop
 from test_gui_workbench import require_front_end
 
 from nanopnp.gui.web.glossary import GLOSSARY
+from nanopnp.gui.web.settings import SETTINGS_FILENAME
 from nanopnp.gui.web.states import STATES
 from nanopnp.io.project import PROJECT_FILENAME
 
@@ -64,6 +65,7 @@ PANES_MODULE = """export default {
 class Served:
     url: str
     origin: str
+    config: Path
 
 
 @pytest.fixture(scope="module")
@@ -88,7 +90,7 @@ def _serve(site: Path, state: str, tmp_path_factory: pytest.TempPathFactory) -> 
         process, found = _start("--next", "--state", state, entry=CLI, config=config)
     parts = urlsplit(found.group(1))
     try:
-        yield Served(found.group(1), f"{parts.scheme}://{parts.netloc}")
+        yield Served(found.group(1), f"{parts.scheme}://{parts.netloc}", config)
     finally:
         _stop(process)
 
@@ -208,6 +210,119 @@ def test_ver102_c_splits_a_moved_tab_and_a_moved_separator_come_back_and_stand_i
     assert after["groups"] == before["groups"]
     shown = json.loads(json.dumps(before["shownDock"]))
     assert saved["workspace"]["dock"][before["suite"]] == shown
+
+
+def test_ver102_d_the_refused_state_lists_its_refusal_among_the_problems(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    with _serve(site, "refused", tmp_path_factory) as served:
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.goto(served.url)
+        _ready(page)
+        listed = page.evaluate(
+            "async () => (await (await fetch('api/read/frame/problems')).json()).value"
+        )
+        _execute(page, "app:show-problems")
+        page.wait_for_selector("[data-problems]", timeout=5000)
+        shown = page.locator("[data-problems] > li").count()
+        page.close()
+    assert len(listed) >= 1
+    assert shown == len(listed)
+
+
+def _open_settings_section(page: Page, title: str) -> None:
+    _execute(page, "app:settings")
+    page.get_by_role("button", name=title, exact=True).click()
+
+
+def _theme(page: Page) -> str | None:
+    found: str | None = page.evaluate("() => document.documentElement.dataset.theme ?? null")
+    return found
+
+
+def test_ver102_e_a_theme_chosen_in_the_settings_holds_after_a_reload_and_is_written(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    with _serve(site, "empty", tmp_path_factory) as served:
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.goto(served.url)
+        _ready(page)
+        _open_settings_section(page, "Appearance and accessibility")
+        page.locator("[data-field='theme'] button").first.click()
+        page.get_by_role("option", name="Dark", exact=True).click()
+        page.wait_for_function("() => document.documentElement.dataset.theme === 'dark'")
+        chosen = _theme(page)
+        time.sleep(SAVED_WAIT_S)
+        page.reload()
+        _ready(page)
+        kept = _theme(page)
+        page.close()
+        written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
+    assert chosen == "dark"
+    assert kept == "dark"
+    assert written["theme"] == "dark"
+
+
+OPEN_DIALOG = "() => document.querySelectorAll('[role=dialog]').length"
+
+
+def _opens(page: Page, chord: str) -> int:
+    page.locator("body").click(position={"x": 1, "y": 1})
+    page.keyboard.press(chord)
+    page.wait_for_timeout(400)
+    count: int = page.evaluate(OPEN_DIALOG)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+    return count
+
+
+def test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound_run_nothing(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    with _serve(site, "empty", tmp_path_factory) as served:
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.goto(served.url)
+        _ready(page)
+        _open_settings_section(page, "Keyboard and editing guards")
+        page.get_by_role("button", name="Change the keys of Help", exact=True).click()
+        page.keyboard.press("Control+Alt+Y")
+        page.get_by_role("button", name="Unbind Command palette", exact=True).click()
+        time.sleep(SAVED_WAIT_S)
+        page.reload()
+        _ready(page)
+        rebound = _opens(page, "Control+Alt+Y")
+        old = _opens(page, "F1")
+        unbound = _opens(page, "Control+K")
+        page.close()
+        written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
+    assert written["keys"] == {"app:help": "Accel Alt Y", "app:palette": ""}
+    assert rebound == 1
+    assert old == 0
+    assert unbound == 0
+
+
+def test_ver102_g_the_server_says_ready_first_refuses_a_foreign_host_or_token_and_stops(
+    tmp_path: Path,
+) -> None:
+    process, found = _start("--next", entry=CLI, config=tmp_path)
+    url = found.group(1)
+    token = url.split("token=")[1]
+    try:
+        foreign = _status(url, f"/?token={token}", host="evil.example")[0]
+        none = _status(url, "/api/health")[0]
+        wrong = _status(url, "/api/health?token=wrong")[0]
+        right = _status(url, f"/api/health?token={token}")[0]
+        assert process.stdin is not None
+        started = time.monotonic()
+        process.stdin.close()
+        code = process.wait(STOP_WITHIN_S)
+        took = time.monotonic() - started
+    finally:
+        process.kill()
+    assert found.string == f"nanopnp-gui ready {url}"
+    assert (foreign, none, wrong, right) == (403, 403, 403, 200)
+    assert code == 0
+    assert took < IDLE_S
 
 
 TERMS = "() => [...document.querySelectorAll('[data-term]')].map((e) => e.dataset.term)"
