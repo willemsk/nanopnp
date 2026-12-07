@@ -1,14 +1,13 @@
 # WP8.04 hand-off
 
-**Step.** Implement: items 6 and 7 ticked; the round's fourth call, the background server's architecture, handed
-back. Item 8 can start whatever the answer; item 10 waits on it.
+**Step.** Implement: item 7's last amendment, the background server's architecture, done; item 8 started, its
+first part committed, the item unticked.
 
 **Done.**
 
-- b8edc7f docs: the frame's round, the third call recorded (WP8.04 item 7)
-- 046f68d docs: tick WP8.04 item 6, the round's calls answered
-- 98962b6 docs: tick WP8.04 item 7, the rulings recorded
-- docs: WP8.04 hand-off, the fourth call (this commit)
+- 6c82069 docs: the background server's architecture ruled (WP8.04 item 7)
+- cde8ffe feat: the frame's one layout, the suites' keys and the first view (WP8.04 item 8)
+- docs: WP8.04 hand-off, item 8's first part (this commit)
 
 **Measured.**
 
@@ -20,33 +19,40 @@ back. Item 8 can start whatever the answer; item 10 waits on it.
   out, 10 M cached, claude-opus-5-5 0.27 M out, 46 M cached, claude-sonnet-5-5 0.03 M out, 3 M cached.
 - Implement, item 5's tick: 1 session, 1 sub-agent, 0.0 agent hours, 0 touches; claude-opus-5-5 0.01 M out, 1 M
   cached.
-- Implement, the third call recorded and the fourth put: 1 session, 0 sub-agents, about 0.4 agent hours, 1 touch.
+- Implement, items 6 and 7, the round's calls: 1 session, 4 sub-agents, 0.9 agent hours, 5 touches;
+  claude-opus-5-5 0.13 M out, 13 M cached.
 - Reading, the first implement window: 10,962 words of project text before the first edit (instructions 3,636;
   records 5,370; CLAUDE.md 1,956); code 0; commands 2,851.
-- Verdicts: 20 picks, 104 shots; 15 prefer, 1 borrow, 4 reject.
-- `uv run just docs`: passes on b8edc7f's tree.
+- `uv run just docs` passes on 6c82069's tree; `tests/tier1/test_gui_frame.py`, `test_gui_plugins.py` and
+  `test_gui_workbench.py` pass on cde8ffe's (with `NANOPNP_CHROMIUM=/usr/bin/google-chrome`, as Playwright's own
+  Chromium is not installed here).
 
 **Decided.**
 
-- The glossary: WB-72 and the plan's D14, item 8's scope and *The glossary* in *Implementation details*.
-- WB-65 to WB-68, WB-70, WB-71 stand. RUL-8.04-4, WB-69, ADR-004's NOTE, D13 and item 10 carry a *held* note; the
-  survey is in the round's record (`docs/design/reviews/2026-12-07-wp8.04-frame.md`, *The background server's
-  options, surveyed*). The survey was this helper's own, from four fetched pages, no worker.
-- Untested claim the first option rests on: the guard accepts `localhost:<port>`, so a port forwarded to the same
-  number reaches the server.
+- The fourth call's answers are in the round's record; RUL-8.04-4, WB-69, ADR-004's NOTE and the plan's D12, D13,
+  items 10 and 13, Verification and In brief carry them. The guide's page from another computer is item 13's.
+- WB-71 as built: `frame/commands.ts:layOutDefault(suite)` opens the kinds of the suite's tools' `views`, at the
+  start where the dock is empty and after *Reset the layout*; no project, no views. VER-101's test runs
+  `workspace:show-plugins` before reading the table; VER-102 (c) opens four panes, so it no longer leans on a
+  first view.
+- WB-70 as built: `platform/commands.ts:listen` passes a Ctrl+Alt keydown whose target takes text to the field.
+- `render_workbench.py`'s `LAYOUTS` is `("a",)`; its `start-c` and `layout-c-properties` shots are gone.
 
-**Open.** The fourth call, as handed back (labels; the previews in the hand-back):
+**Open.** None.
 
-1. "You asked to agree the background server's design first. …" "Local server, your SSH for others (Recommended)" /
-   "An engine every tool attaches to" / "Reach from anywhere, via a relay" / "Nothing new; document what works".
-2. "If you choose the local server or nothing new, where is the work done? …" "In this package (Recommended)" /
-   "A package of its own, next".
+**Next.** Read the plan's item 8, D14 and *The glossary*, WB-65 to WB-72 in `docs/design/workbench.md`, and
+REV-8.04-1. Item 8 still needs, then one commit each where it helps, the last ticking nothing:
 
-**Next.** With the answers in the prompt: add them, in the author's words, to the round's record after the survey's
-paragraphs, as the fourth call's. Then amend as the pick says, in one commit `docs: the background server's
-architecture ruled (WP8.04 item 7)` after `uv run just docs` passes: RUL-8.04-4's row (its *Held* note answered, the
-consequence rewritten), its holds line, WB-69, ADR-004's NOTE (drop the held sentence), the plan's D12, D13, item
-10, Verification row and In brief. Where the work leaves this package, delete item 10 and D13's row, and open
-`docs/project/review/REV-8.04-2.md` placing it, for `/np-plan amend 8` after the merge. Then start item 8 by the
-plan's *Implementation details* (*The boards*, *The glossary*); where an answer is again a question, answer it in
-the record and put it again.
+1. The glossary (D14, WB-72): `gui/web/glossary.py:GLOSSARY` as a tuple of `Term(id, name, meaning)`; its readers
+   `gui/workbench/frame.py:glossary` and today's `gui/web/frame.py`; `docs/scripts/generate.py` rendering the
+   table at `<!-- glossary: nanopnp.gui.web.glossary -->` in its copy of `docs/design/workbench.md`, whose
+   *Glossary* table goes; `web/src/frame/Term.tsx`, the frame's words marked, *Help › Glossary* opened at a term.
+2. WB-67: the tree's selection drives the form, linked both ways with the views. WB-68: each folded mark named on
+   hover, its count drawn unlike its state's mark.
+3. REV-8.04-1's points 1 (each suite's own dock; `layOutDefault` on a suite's first show), 2, 4, 9 and 11.
+4. VER-102 (d) to (g) in `tests/tier1/test_gui_frame.py`, and the glossary's check as (h), which VER-102's
+   definition (`specification/07-verification/02-tier-1.md`) gains in the same commit.
+
+Then run `NANOPNP_REQUIRE_BROWSER=1 NANOPNP_CHROMIUM=/usr/bin/google-chrome uv run pytest
+tests/tier1/test_gui_frame.py`, tick item 8 in its own commit, set REV-8.04-1's `status` to `fixed` where all
+its points but 3 are built (3 is WP8.06's), and go on to item 9.
