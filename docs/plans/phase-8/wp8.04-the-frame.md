@@ -342,7 +342,7 @@ and that `nanopnp gui --classic` opens today's six suites.
 - [x] 13. The pages (*The install pages*): `README.md`, `docs/getting-started.md`, `docs/guide/workbench.md` with the
   background server's use from another computer (D13), `docs/guide/index.md`, `docs/guide/plugins.md` and
   `examples/plugin/` (D7, D9, D13); done when `uv run just docs` passes. **Executor:** main
-- [ ] 14. The records: the changelog with each break, a knowledge note, the review items, the final render's
+- [x] 14. The records: the changelog with each break, a knowledge note, the review items, the final render's
   digest; done when the land's push gate passes. **Executor:** main
 
 ### Verification
