@@ -204,7 +204,8 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   and on a 3D view; a view whose picture it cannot keep takes a fixed pane (RUL-P8.2-12). A 3D picture
   is computed in the browser, behind a seam that another renderer can take. The shell and its plugins
   SHALL compute no physical number (QR-13): a view shows a number as the text the server wrote, colours by
-  the table and the range the server sent, and computes positions on the screen alone (WP8.05).
+  the table and the range the server sent, and computes alone the positions on the screen and the ticks of
+  an axis (WP8.05).
 - **Dependencies.** A dependency of the front end SHALL meet CON-09. A gap in one, an accessibility gap
   among them, is closed through its own options first, and else by a contribution upstream or a patch
   the project keeps as a file and sends upstream; a file under the LGPL or the MPL stays unmodified.

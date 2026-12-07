@@ -1,8 +1,8 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.04 delivered and merged, the
-frame as `v0.9.0-alpha.2`; the rebuild planned as WP8.03 to WP8.19; WP8.05, the shared views, planned on 7 December
-2026, its plan waiting for the author's merge.**
+frame as `v0.9.0-alpha.2`; the rebuild planned as WP8.03 to WP8.19; WP8.05, the shared views, planned and reviewed on
+7 December 2026, its plan waiting for the author's merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -22,7 +22,7 @@ grows by about 3.5 MB.
 field map's opening colour range can differ a little from today's map. The digest's moving pictures show
 one scripted gesture, not your own hand.
 
-**Your call.** Will you merge the plan, so the step can be built? *Recommendation:* yes, after its review.
+**Your call.** Will you merge the plan, so the step can be built? *Recommendation:* yes; its review is done.
 
 ## Position
 
@@ -38,10 +38,11 @@ one scripted gesture, not your own hand.
   [RUL-8.04-1 to RUL-8.04-5](../../../specification/history/wp8.04-the-frame.md)): `nanopnp gui` opens the frame,
   today's workbench at `--classic`; `--detach` and `--stop`; VER-102 passes; K1 to K4 and K11 are met
   ([the record](../../design/audit/wp8.04.json)).
-- **WP8.05, the shared views, is planned** ([its plan](wp8.05-the-shared-views.md);
-  [RUL-8.05-1 and RUL-8.05-2](../../../specification/history/wp8.05-the-shared-views.md)): the plugin `views`,
-  its four kinds over an opener's reads, VER-103, a build in two lanes. It depends on nothing unmerged.
-- **Next:** `/np-plan wp 8.05 review`, on Fable 5.2 at high effort; then the author merges the plan's pull
-  request, and `/np-carry wp 8.05` builds it. Open items from WP8.04's review: REV-8.04-6 to REV-8.04-9 (the
+- **WP8.05, the shared views, is planned and reviewed** ([its plan](wp8.05-the-shared-views.md);
+  [RUL-8.05-1 and RUL-8.05-2](../../../specification/history/wp8.05-the-shared-views.md);
+  [the review](../../code_reviews/wp8.05.md)): the plugin `views`, its four kinds over an opener's reads,
+  VER-103, a build in two lanes. It depends on nothing unmerged.
+- **Next:** the author merges the plan's pull request; then `/np-carry wp 8.05` builds it, its main session on
+  Sonnet 5.5 at medium effort. Open items from WP8.04's review: REV-8.04-6 to REV-8.04-9 (the
   last a chore on `/np-gui`'s digest).
 - **Waiting on the author:** the plan's merge.

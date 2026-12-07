@@ -1,6 +1,7 @@
 # WP8.05 — The shared views
 
-**Status: planned, not started.** Written on 7 December 2026 by Fable 5.2 at high effort, on the code at `331dc64`.
+**Status: planned, not started.** Written on 7 December 2026 by Fable 5.2 at high effort, on the code at `331dc64`;
+reviewed by Opus 5.5 at xhigh.
 Inherits the Phase 8 plan's entry and criteria 4, 6 and 8, [WP8.03's ground](wp8.03-the-ground.md),
 [WP8.04's frame](wp8.04-the-frame.md), [the map's report](../../design/trial/map-report.md) and
 [the design document](../../design/workbench.md).
@@ -10,16 +11,16 @@ identifiers here are pointers.
 
 ## In brief
 
-**What changes.** This step builds the four views every suite will open: the map of the pore in the radial
-plane, the plot of one quantity against another, the molecule, and the equations. No suite uses them yet, so
-the workbench looks the same after this step; the next step, Physics, is the first to show them. The map
-draws every picture today's screens draw there, and a field's values straight from the solve's own points.
-You drag a cut's line across a map and its plot follows as you drag, as you ruled. The colour bar is drawn
-by the workbench itself, outlined, with nothing over its ends. Every number shown comes from the library,
-never from the page. Other people's plugins can open the same views, from a guide page.
+**What changes.** This step builds the four views every suite will open: the map of the pore's radial
+plane, a plot of one quantity against another, the molecule and the equations. No suite uses them yet, so
+the workbench looks the same after this step; Physics, the next step, first shows them. The map draws every
+picture today's screens draw there, and a field's values straight from the solve's own points. You drag a
+cut's line across a map and its plot follows as you drag, as you ruled. The colour bar is drawn by the
+workbench itself, outlined, with nothing over its ends. Every value shown comes from the library, in your
+number and colour settings. Other people's plugins can open the views too.
 
-**Cost.** One carried session, 11 to 15 agent hours, and about seven times you act: this plan, the two
-questions you answered, the digest and the merges. The package to download grows by about 3.5 MB.
+**Cost.** One carried session, 11 to 15 agent hours, and about seven times you act: two questions, this
+plan, the digest and the merges. The package to download grows by about 3.5 MB.
 
 **What could go wrong.** On a large solve the plot can trail a dragged cut by a tenth of a second or more;
 the speed checks report it. A field map's opening colour range is taken from the solve's points, so it can
@@ -41,16 +42,16 @@ to P3). **Rulings:** [RUL-8.05-1 and RUL-8.05-2](../../../specification/history/
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. One plugin | `views`, the project's own, registers `views:map`, `views:plot`, `views:molecule` and `views:equations`. Its module is small; each renderer is a chunk imported at a kind's first mount | ADR-004's *Renderers*; measured, *Grounding*; decided by the plan |
+| D1. One plugin | `views`, the project's own, registers `views:map`, `views:plot`, `views:molecule` and `views:equations`. Each renderer is a chunk imported at a kind's first mount | ADR-004's *Renderers*; measured, *Grounding*; decided by the plan |
 | D2. The contract | A view's subject names `source`, a read `<plugin>/<name>`; its other keys are that read's parameters. The read returns a scene, built by `gui/workbench/scenes.py` and typed in `web/src/scenes.d.ts`, both of the plugin interface, version 0 | ADR-004's *Plugins*; RUL-P8.3-6; decided by the plan |
-| D3. The numbers | The page draws from float32 arrays in display units and shows only text the server wrote, at the user's figures. A probe's and a table's value, the colour tables, the ranges and the contour levels are the server's. The page computes positions alone | QR-13; criterion 8; decided by the plan |
-| D4. The map's layers | Every kind `plane.Plane` holds, and a field's nodal surface with its contours: `surface`, `cells`, `grid`, `lines`, `regions`, `points`, `labels`. A raster is a `grid` of values, never a PNG. A field's range is `map_scale` over its nodes | ADR-004: every (r, z) view; RUL-8.04-1; decided by the plan |
+| D3. The numbers | The page draws float32 arrays in display units and shows only the server's text, in the user's figures and number style. A probe's and a table's value, the colour tables, the ranges and the contour levels are the server's. The page computes positions and axis ticks alone | QR-13; criterion 8; decided by the plan |
+| D4. The map's layers | Every kind `plane.Plane` holds, and a field's nodal surface with its contours: `surface`, `cells`, `grid`, `lines`, `regions`, `points`, `labels`. A raster is a `grid` of values, never a PNG. A field's range is `map_scale` over its nodes; a signed one's map follows the user's charge colours | ADR-004: every (r, z) view; RUL-8.04-1; decided by the plan |
 | D5. The marks | Probes, cuts, an outline's vertices and a pick are the opener's: a light read lists them, a named write moves one, a topic redraws. A click places a probe or a cut, as the strip says; the write rounds to 0.01 nm | The design's live link 3; K5; decided by the plan |
 | D6. The cut's drag | The line follows the pointer. While it moves, a plot that follows the cut reads again at the pointer's place, one read in flight; the release writes. Arrow keys and a typed value write each step | Ruled by the author, RUL-8.05-1; REV-267 |
-| D7. A view's chrome | Each view draws its strip of tools and its readout line; a map draws its axes and colour bar as HTML over the canvas, the bar outlined at 3:1. What is saved stands in `properties()`. Every pointer action has a key | WB-65; WB-26; REV-275's point 4; QR-16; decided by the plan |
+| D7. A view's chrome | Each view draws its tools' strip and readout line; a map draws its axes and colour bar as HTML over the canvas, the bar outlined at 3:1. What is saved stands in `properties()`. Every pointer action has a key | WB-65; WB-26; REV-275's point 4; QR-16; decided by the plan |
 | D8. Plot, molecule, equations | Plotly draws `chart.Chart` as it is, toolbar and hover label off, with a table of its values. Mol* draws a MolViewSpec document whose files arrive in the scene. KaTeX draws the LaTeX of `physics/terms.py` with MathML | WB-57; WB-44; decided by the plan |
 | D9. The build | vtk.js 38.2.13 and plotly.js-dist-min 4.3.1 pinned in `web/`. Mol* and KaTeX are the vendored files, copied unmodified. The licence guard reads what a build bundled, not what npm installed | CON-09; §2.6; decided by the plan |
-| D10. Verification | VER-103, a kept browser test on the state `solved`; a Tier 1 test of the scenes; the kept scripts measure the marks on the views, and `np-reviewer` walks K4 | Criteria 4, 6, 8; §8.2.13 N1; decided by the plan |
+| D10. Verification | VER-103, a kept browser test on the state `solved`; a Tier 1 test of the scenes; kept scripts measure the marks; `np-reviewer` walks K4 | Criteria 4, 6, 8; §8.2.13 N1; decided by the plan |
 | D11. The digest | About eight cards: a still of each view, one dark, and four moving pictures, each card one plain question | Ruled by the author, RUL-8.05-2 |
 | D12. Lanes | Lanes A (items 2, 3) and B (items 4 to 6), joined A then B: serial 762 minutes, lanes 551 | RUL-p722-1, RUL-p722-2; decided by the plan |
 
@@ -71,9 +72,10 @@ Facts at `331dc64`.
   `d3-color`, `d3-format`, `d3-interpolate`, `d3-scale` (ISC), `fast-deep-equal`, `gl-matrix`, `seedrandom`
   (MIT) and `spark-md5` (`(WTFPL OR MIT)`). `web/licences/index.json` allows neither an `OR` nor WTFPL.
 - `src/nanopnp/gui/web/assets/molstar/` holds `molstar.js` (5.27 MB), `molstar.css`, `LICENSE.molstar`;
-  `assets/katex/` holds `katex.min.js`, `katex.min.css`, 20 `.woff2` fonts, `LICENSE.katex`. Each `NOTICE.md`
-  records their SHA-256, which `test_gui_screens.py:test_con09_the_vendored_libraries_are_unmodified` checks.
-  Importing KaTeX's CSS through Vite inlines 60 fonts, 1.46 MB.
+  `assets/katex/` holds `katex.min.js`, `katex.min.css`, `LICENSE.katex` and `fonts/`, 20 `.woff2` the sheet
+  names as `url(fonts/…)`. Each `NOTICE.md` records their SHA-256, which
+  `test_gui_screens.py:test_con09_the_vendored_libraries_are_unmodified` checks. Importing KaTeX's CSS through
+  Vite inlines 60 fonts, 1.46 MB.
 - `gui/workbench/app.py:plugin_file` serves any file of a plugin's folder, its type by its extension; no
   content-security header is set. `loader.ts` links a listed plugin's `styles`.
 
@@ -82,13 +84,17 @@ Facts at `331dc64`.
 - `workbench-api.d.ts`: `server.read` and `server.arrays` take `<plugin>/<name>`; `views.open(kind, subject)`
   makes the id `kind?key=value…`, which the workspace saves and restores.
 - `gui/workbench/interface.py:Arrays` sends named arrays and a JSON head that refuses NaN; `Context` holds
-  `project` and `topics`, no setting. `frame.py:_style` reads `significant_figures` from `opened.settings`.
+  `project` and `topics`, no setting; `app.py:install`'s read and write make it. `frame.py:_style` reads
+  `significant_figures` and `number_style` from `opened.settings`, the two that
+  `gui/web/numbers.py:shown(value, unit, figures=, style=)` writes a number with.
 - `post/fields.py`: `field_values(fields, quantity)` returns `(points_m, cells, values)`, six or ten nodes a
   cell; `subdivided(cells)` returns linear triangles over the same points; `field_at` returns float64, NaN
-  outside. `field_unit` and `core/quantities.py:shown` give a field's display unit and factor.
+  outside. `field_unit` gives a field's SI unit, `core/quantities.py:shown` its display unit and factor.
 - `plot/data.py`: `map_scale(values, nodal)`, `fluid_outline_nm`, `axial_cutline` (400 points),
-  `fields_lumen_nm`; `gui/web/analysis.py:pore_window`. `gui/geometry.py:lookup_table(palette)` returns RGBA
-  rows, and `analysis.py:_palette` and `dark_palette` choose the map.
+  `fields_lumen_nm`; `gui/web/analysis.py:pore_window`. `gui/geometry.py:lookup_table(palette)` returns uint8
+  RGBA rows, 256, or 255 for the diverging maps. `analysis.py:field_map` picks a map by `_palette`, a signed
+  scale's by `positive`, which `tools.py:charge_colours` reads from the user's `charge_colours`;
+  `dark_palette` gives its dark pair.
 
 **D4, D5.**
 
@@ -101,8 +107,8 @@ Facts at `331dc64`.
 - The trial's map (`093fcad4:spikes/wp8.02/plugins/fields/src/`, a reference, not code to copy): `vtk-route.ts`
   builds one `vtkPolyData` with point scalars, a 256-entry `vtkLookupTable`, line actors for mesh, isolines
   and outline, a parallel camera set from the window, its interactor unbound; `furniture.ts` draws axes,
-  ticks and the bar as HTML and SVG with margins of 200 px; `gestures.ts` pans from the first move and zooms
-  about the pointer. Its cut had no handler.
+  ticks and the bar as HTML and SVG, in margins of 64, 16, 12 and 48 px beside a 120 px column for the bar;
+  `gestures.ts` pans from the first move and zooms about the pointer. Its cut had no handler.
 
 **D7, D8.**
 
@@ -123,6 +129,8 @@ Facts at `331dc64`.
   draws WebGL in software; `test_gui_frame.py:_serve` starts a state with a fixture distribution written by
   `tests/conftest.py:write_extension_distribution`. `test_analysis.py:_populated` fills a model's state on a
   meshed pore with no solve.
+- A state's project lies in a temporary folder the server makes.
+  `analysis.py:AnalysisModel(project).choices(study)` lists a study's runs, newest first.
 - `kit.cjs --phase frame --states <file>` measures K1 to K3 and K11 over a states file, its checks naming
   `boards:` commands; `frames.cjs` (C1, C2, K7, P2) and `kit.cjs`'s P1, P3 and C3 name the trial's commands
   and view ids. `exact.py check` compares a page's probes with `field_at` at 10⁻¹².
@@ -133,8 +141,8 @@ Facts at `331dc64`.
 
 ```text
 web/plugins/views/plugin.json  index.ts  marks.ts  chrome.ts  views.css
-web/plugins/views/map/view.ts  scene.ts  draw.ts  furniture.ts  gestures.ts
-web/plugins/views/plot/view.ts   molecule/view.ts   equations/view.ts
+web/plugins/views/map/view.ts  scene.ts  draw.ts  furniture.ts  gestures.ts  map.css
+web/plugins/views/plot/view.ts  plot.css   molecule/view.ts   equations/view.ts
 web/src/scenes.d.ts            src/nanopnp/gui/workbench/scenes.py
 .claude/scripts/gui/gallery/gallery.py  index.js    views.states.json  clips.py
 tests/tier1/gui_views.py
@@ -149,18 +157,19 @@ Every other file is item 1's or the join's.
 
 **The build** (item 1). `web/plugins/<name>/plugin.json` may hold `styles` and `copy`, a list of `{from, to}`
 from the repository's root; `build.mjs` copies each, refuses a missing one, and writes the built
-`plugin.json` with `styles`. Plugin builds set `rolldownOptions.output.minify`. `licences()` takes the
-packages whose modules a build rendered (`renderedLength > 0`, by the last `node_modules/<package>` of each
-id) and takes an SPDX `OR` when one side is allowed. `views` copies the two Mol* files, KaTeX's two and its
-fonts to `katex/`, and both licences to `static/licences/`.
+`plugin.json` with `styles`; `views`' are `views.css`, `map/map.css` and `plot/plot.css`. Plugin builds set
+`rolldownOptions.output.minify`. `licences()` takes the packages whose modules a build rendered
+(`renderedLength > 0`, by the last `node_modules/<package>` of each id) and takes an SPDX `OR` when one side is
+allowed. `views` copies the two Mol* files, KaTeX's two to `katex/` and its fonts to `katex/fonts/`, and both
+licences to `static/licences/`.
 
 **The scenes** (item 1). `scenes.py` holds Pydantic heads that mirror `scenes.d.ts`, and:
 
 ```python
-def field(fields, quantity, *, figures, window_nm=None, typed=None, palette=None, marks="", topics=()) -> Arrays
-def from_plane(plane, *, figures, grids=None, marks="", topics=()) -> Arrays
+def field(fields, quantity, *, look, window_nm=None, typed=None, palette=None, marks="", topics=()) -> Arrays
+def from_plane(plane, *, look, grids=None, marks="", topics=()) -> Arrays
 def marks(*, probes=(), cuts=(), vertices=None, writes) -> dict
-def plot(chart, *, figures, topics=(), follows=None) -> dict
+def plot(chart, *, look, topics=(), follows=None) -> dict
 def molecule(document, files, *, background, topics=()) -> dict
 def equations(written, *, topics=()) -> dict
 ```
@@ -171,7 +180,7 @@ A map's head:
 interface MapHead { title: string; axes: [string, string]; window_nm: [number, number, number, number];
   layers: Layer[]; bars: Record<string, Bar>; marks?: string; topics: string[]; notes: string[] }
 interface Bar { quantity: string; unit: string; low: number; high: number; low_text: string;
-  high_text: string; clipped: boolean; light: string; dark: string }   // names of uint8 [256, 4] arrays
+  high_text: string; clipped: boolean; light: string; dark: string }   // names of uint8 [n, 4] arrays
 type Layer = { id: string; title: string; shown: boolean } & (
   | { kind: "surface"; points: string; triangles: string; values: string; bar: string;
       contours: { levels: number[]; texts: string[] } }
@@ -189,68 +198,70 @@ interface Marks { probes: { r_nm: number; z_nm: number; value: number | null; te
 ```
 
 Points are float32 pairs (r, z) in nm, triangles uint32, values float32 in the display unit, NaN drawn clear.
-`field` takes `field_values` and `subdivided` as they are, the window from `pore_window`, the range from
-`map_scale` over the nodes, twelve levels at `low + (i + 0.5)(high − low)/12`, the outline from
-`fluid_outline_nm`, the mesh's edges as a `lines` layer not shown, and both tables from `lookup_table`.
+`field` takes `field_values` and `subdivided` as they are, the window from `pore_window`, twelve levels at
+`low + (i + 0.5)(high − low)/12`, the outline from `fluid_outline_nm`, the mesh's edges as a `lines` layer not
+shown, and both tables from `lookup_table`: `palette`, else as `field_map` picks for `look`.
 `from_plane` maps `line` and `polygon` to `lines`, `domain` to `regions`, `mesh` to `cells`, `points` and
 `label` to theirs, and an `image` to the `grid` its id names in `grids`, or refuses. A plot's scene is
 `Chart.json()` with `topics`, `follows: { cut, parameter } | null` and `table: { columns, rows }`, each cell
-`{ value, text }`. `Context` gains `figures: int = 4`, filled by `app.py:install` from `opened.settings`.
+`{ value, text }`. `Context` gains `look`, the user's figures, number style and charge colours, filled by
+`app.py:install` from `opened.settings`; each text is `numbers.shown`'s in it.
 
 **The plugin** (item 1). `index.ts` registers the four kinds; each `mount` awaits `import("./<kind>/view")`,
-a stub in item 1. A view reads `source` with its other subject keys as
-parameters, shows a refusal through `views.refused`, listens on the scene's `topics`, and calls
-`workbench.drawn` after each draw. `marks.ts` is one store for the plugin: `moving(cutId, at_nm | null)` and
-`onMoving`. `chrome.ts` builds the strip, a `toolbar` of the view's commands, and the readout, a polite live line.
+a stub in item 1. A view reads its `source` (D2), shows a refusal through `views.refused`, listens on the
+scene's `topics`, and calls `workbench.drawn` after each draw. `marks.ts` is one store for the plugin:
+`moving(cutId, at_nm | null)` and `onMoving`. `chrome.ts` builds the strip, a `toolbar` of the view's
+commands, and the readout, a polite live line.
 
 **The map** (items 2, 3). `draw.ts` holds vtk.js: one poly data and mapper per coloured layer through one
 lookup table per bar, point scalars interpolated before mapping for a `surface`, cell scalars
 (`ScalarMode.USE_CELL_DATA`) for `cells` and a `grid`'s quads; line actors for `lines`, contours and
 regions' rings; a parallel camera set from the window, one nm equal on both axes; no interactor of vtk's.
-The theme picks the table and the plot's tokens of `tokens.css`. Marks,
-labels, axes and the bar are `furniture.ts`'s, HTML and SVG over the canvas; under 320 px wide the bar stands
-below the map. Keys, on the map's `application` element: arrows pan a tenth of the window, `+` and `-`
-zoom, `0` fits, `p` and `c` start a probe or a cut at the centre, arrows then move it by 0.01 nm (Shift, 0.1),
-Enter places it, Escape leaves; `[` and `]` choose a vertex or a cut, arrows move it. `properties()` gives each
-layer's toggle, each bar's map and typed range, and each cut's position; the tab keeps them by view.
+The theme picks the table and `tokens.css`'s colours. Marks, labels, axes and the bar are `furniture.ts`'s;
+under 320 px wide the bar stands below the map. Keys, on the map's `application` element: arrows pan a tenth
+of the window, `+` and `-` zoom, `0` fits, `p` and `c` start a probe or a cut at the centre, arrows then move
+it by 0.01 nm (Shift, 0.1), Enter places it, Escape leaves; `[` and `]` choose a vertex or a cut, arrows move
+it. `properties()` gives each layer's toggle, each bar's map and typed range, and each cut's position; the tab
+keeps them by view.
 `probe()` reports `{ layers, triangles, range, probes, cuts, vertices, pixels, frames, canvasCreated,
 contextLost }`.
 
 **The others** (items 4, 5). The plot: one Plotly subplot per panel, `displayModeBar: false`,
 `hoverinfo: "none"`; a `sqrt` axis plots the root with `tickvals` at the roots and `ticktext` in the axis's
 units; bands and rules are layout shapes; the readout names the hovered or key-chosen point; *Table* shows the
-scene's `table`. While `marks.onMoving` names its cut it reads `source` again with `parameter` set, one read
-in flight, the newest waiting. The molecule: `molstar.js` by one script element from `plugin.asset`, the
-viewer with `bridge.js`'s options, each `files` name in the document swapped for a blob address, then
-`loadMvsData`, its background the scene's; arrows turn 10°, Shift pans, `+` and `-` zoom; `probe()` reports `{ builds, canvases,
-canvasCreated, contextLost, draws }`. The equations: `katex.min.js` and its sheet from `katex/`, each block
+scene's `table`. While `marks.onMoving` names its cut it reads `source` again with `parameter` set (D6). The
+molecule: `molstar.js` by one script element from `plugin.asset`, the viewer with `bridge.js`'s options, each
+`files` name in the document swapped for a blob address, then `loadMvsData`, its background the scene's;
+arrows turn 10°, Shift pans, `+` and `-` zoom; `probe()` reports `{ builds, canvases, canvasCreated,
+contextLost, draws }`. The equations: `katex.min.js` and its sheet from `katex/`, each block
 rendered with `output: "htmlAndMathml"`, `throwOnError: false`.
 
 **The gallery** (item 1). A fixture distribution in plain JavaScript, installed by `gui_views.py` and
-`render_workbench.py`. Its commands open each view; its reads are `field`, `marks`, `cut`, `plane`
-(`physics_plane`), `outline`, `chart` (`electrolyte`, `iv`), `molecule` and `equations`; its writes `place`,
-`move-cut`, `move-vertex` and `clear` keep the marks in memory and name `gallery:marks`. A run is the open
-project's newest, or under `NANOPNP_GALLERY_FIXTURE` the fixture's `run`, outline and prepared structure.
+`render_workbench.py`. Its commands open each view; its reads are `run`, the run's folder, `field`, `marks`,
+`cut`, `plane` (`physics_plane`), `outline`, `chart` (`electrolyte`, `iv`), `molecule` and `equations`; its
+writes `place`, `move-cut`, `move-vertex` and `clear` keep the marks in memory and name `gallery:marks`. A
+run is the open project's newest, or under `NANOPNP_GALLERY_FIXTURE` the fixture's `run`, outline and prepared
+structure.
 
 **The measures** (item 8). `kit.cjs` and `frames.cjs` take their commands, view ids and probe names from
-`views.states.json`; `exact.py check` also compares a cut's and a table's
-values with `axial_cutline`. `clips.py` plays a state's gesture in Playwright, shoots a frame each 100 ms and
-writes an animated PNG with Pillow. Start `fixture.sh` first. The join (item 7) writes
-`test_gui_views_linked.py`: VER-103 (d)'s following plot.
+`views.states.json`; `exact.py check` also compares a cut's and a table's values with `axial_cutline`.
+`clips.py` plays a state's gesture in Playwright, shoots a frame each 100 ms and writes an animated PNG with
+Pillow. Start `fixture.sh` first.
 
 ### Work items
 
-- [ ] 1. The seam: the pins and licence texts, `build.mjs`, `scenes.py` with `Context.figures`, `scenes.d.ts`,
+- [ ] 1. The seam: the pins and licence texts, `build.mjs`, `scenes.py` with `Context.look`, `scenes.d.ts`,
   the plugin's shell with four stubs, the gallery, `gui_views.py` (D1 to D5, D9); done when `uv run just web`
   and `tests/tier1/test_gui_scenes.py` pass. **Executor:** main
-- [ ] 2. The map drawn: every layer kind, the bars, the furniture, the theme, the resize (D3, D4, D7); done
-  when VER-103 (a), (b) and (i) pass in `tests/tier1/test_gui_views_map.py`. **Executor:** np-builder, lane A
-- [ ] 3. The map's actions: gestures, keys, marks, the cut's drag, vertices, the strip and the form (D5 to
-  D7); done when `tests/tier1/test_gui_views_map.py` passes. **Executor:** np-builder, lane A
-- [ ] 4. The plot, with its table and the cut it follows (D6, D8); done when VER-103 (f) passes in
+- [ ] 2. The map drawn, in `map/`: every layer kind, the bars, the furniture, the theme, the resize (D3, D4,
+  D7); done when VER-103 (a), (b) and (i) pass in `tests/tier1/test_gui_views_map.py`. **Executor:**
+  np-builder, lane A
+- [ ] 3. The map's actions, in `map/`: gestures, keys, marks, the cut's drag, vertices, the strip and the form
+  (D5 to D7); done when `tests/tier1/test_gui_views_map.py` passes. **Executor:** np-builder, lane A
+- [ ] 4. The plot, `plot/`, with its table and the cut it follows (D6, D8); done when VER-103 (f) passes in
   `tests/tier1/test_gui_views_others.py`. **Executor:** np-builder, lane B
-- [ ] 5. The molecule and the equations (D8); done when `tests/tier1/test_gui_views_others.py` passes.
-  **Executor:** np-builder, lane B
+- [ ] 5. The molecule and the equations, `molecule/` and `equations/` (D8); done when
+  `tests/tier1/test_gui_views_others.py` passes. **Executor:** np-builder, lane B
 - [ ] 6. The guide: `docs/guide/plugins.md`'s section on the shared views, and `examples/plugin/` opening
   `views:plot` over a read of its own (D2); done when `tests/tier1/test_gui_plugins.py` and `uv run just
   docs` pass. **Executor:** np-builder, lane B
@@ -267,8 +278,8 @@ writes an animated PNG with Pillow. Start `fixture.sh` first. The join (item 7) 
 
 | Test file | Tier | Identifiers | Oracle | Tolerance | Command |
 |---|---|---|---|---|---|
-| `tests/tier1/test_gui_scenes.py`, new | 1 | None: QR-13's page, a core mechanism | On fields made without a solve, as `test_analysis.py:runs` makes them (`_populated`, then `post.export.fields_of`): `field`'s points, triangles and values equal `field_values` and `subdivided` in nm and the display unit, as float32; its range equals `map_scale` over the nodes; a head with NaN is refused; `from_plane` on a `Plane` with one layer of each kind keeps each layer's points, and refuses an `image` with no grid given | Exact | `uv run pytest tests/tier1/test_gui_scenes.py` |
-| `tests/tier1/test_gui_views_map.py`, `test_gui_views_others.py` and `test_gui_views_linked.py`, new | 1 | VER-103, new | As VER-103 states, (a) to (i), each a separate assertion, (d)'s following plot in the linked file, on `gui_views.py:served`, which starts `--state solved` by `test_gui_screens.py:_start` with the gallery installed, and `_launch`'s browser; the library's values by `RunData.open(<run>).fields()` in the test | Exact; 10⁻¹² relative for (c) and (f), C3's | `uv run pytest tests/tier1/test_gui_views_map.py tests/tier1/test_gui_views_others.py tests/tier1/test_gui_views_linked.py` |
+| `tests/tier1/test_gui_scenes.py`, new | 1 | None: QR-13's page, a core mechanism | On fields made without a solve, as `test_analysis.py:runs` makes them (`_populated`, then `post.export.fields_of`): `field`'s points, triangles and values equal `field_values` and `subdivided` in nm and the display unit, as float32; its range equals `map_scale` over the nodes; a signed field's tables follow `look`'s charge colours; a head with NaN is refused; `from_plane` on a `Plane` with one layer of each kind keeps each layer's points, and refuses an `image` with no grid given | Exact | `uv run pytest tests/tier1/test_gui_scenes.py` |
+| `tests/tier1/test_gui_views_map.py`, `test_gui_views_others.py` and `test_gui_views_linked.py`, new | 1 | VER-103, new | As VER-103 states, (a) to (i), each a separate assertion, (d)'s following plot in the linked file, on `gui_views.py:served`, which starts `--state solved` by `test_gui_screens.py:_start` with the gallery installed, and `_launch`'s browser; the library's values by `RunData.open(<run>).fields()`, `<run>` the gallery's read `run` | Exact; 10⁻¹² relative for (c) and (f), C3's | `uv run pytest tests/tier1/test_gui_views_map.py tests/tier1/test_gui_views_others.py tests/tier1/test_gui_views_linked.py` |
 
 The kept scripts, not tests (N1), measure the marks into `docs/design/audit/wp8.05.json`: C1 within 5 s, C2
 within 100 ms, K7 within 200 ms, P2 within 100 ms, P1 and P3 built once, C3 at 20 points, a cut and a table
