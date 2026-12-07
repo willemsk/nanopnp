@@ -129,7 +129,8 @@ the server apart from its terminal, on the loopback interface, and return once t
 printing its address; closing the terminal SHALL leave it running. While it runs, a file of the user's
 own, readable by the user alone, SHALL name its address and its per-launch token, and `nanopnp gui`
 SHALL open that address rather than start a second server. `nanopnp gui --stop` SHALL end it, stopping
-its builds and their child processes as an interrupt does. The loopback, `Host` and token rules of the
+its builds and their child processes as an interrupt does, and *Quit* in its page SHALL do the same; closing the
+page SHALL leave it running. The loopback, `Host` and token rules of the
 desktop-wrapper NOTE bind it; the stop on a closed standard input binds a server not detached. Another
 computer SHALL reach it only through a channel of the user's own that forwards its loopback port, such as
 `ssh -L <port>:localhost:<port>`, and the server SHALL accept the `Host` `localhost:<port>` that such a

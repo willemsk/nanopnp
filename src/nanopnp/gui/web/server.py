@@ -31,7 +31,7 @@ from fastapi import FastAPI
 
 from nanopnp.api.project import Project
 from nanopnp.core.public import __version__
-from nanopnp.gui.web import settings
+from nanopnp.gui.web import background, settings
 from nanopnp.gui.web.builds import cancel_builds
 from nanopnp.gui.web.pages import install
 from nanopnp.gui.web.shell import Shell
@@ -117,6 +117,8 @@ class Guard:
         self.hosts: frozenset[str] = frozenset()
         self.stopping: list[Callable[[], None]] = []
         """Called as the server begins to stop, before it waits on the open responses."""
+        self.exit: Callable[[], None] = lambda: None
+        """Asks the server to stop as an interrupt does; the server that runs the app sets it."""
 
     def _is_token(self, candidate: str) -> bool:
         # Bytes, because compare_digest refuses a str outside ASCII, and a request may send any.
@@ -202,26 +204,46 @@ def build_app(token: str, bench: Workbench, *, classic: bool = False) -> Guard:
         """Say that the server is up, and which version of nanopnp runs it."""
         return {"status": "ok", "version": __version__}
 
+    @app.post("/api/stop")
+    def stop() -> dict[str, str]:
+        """Stop the server, its runs with it, as an interrupt does: `nanopnp gui --stop`."""
+        guard.exit()
+        return {"status": "stopping"}
+
     if shell is not None:
         install(app, shell, token)
-        return Guard(app, token)
-    assert opened is not None
-    rebuilt_app.install(app, opened, events)
+    else:
+        assert opened is not None
+        rebuilt_app.install(app, opened, events)
     guard = Guard(app, token)
-    guard.stopping.append(events.close)
+    if opened is not None:
+        guard.stopping.append(events.close)
     return guard
 
 
-# A uvicorn server that announces the address it bound, once, on standard output.
+# A uvicorn server that announces the address it bound, once, on standard output. A detached
+# one writes its record first and removes it once its runs have stopped.
 class _Server(uvicorn.Server):
     def __init__(
-        self, config: uvicorn.Config, guard: Guard, token: str, *, browser: bool, as_json: bool
+        self,
+        config: uvicorn.Config,
+        guard: Guard,
+        token: str,
+        *,
+        browser: bool,
+        as_json: bool,
+        detached: bool = False,
     ) -> None:
         super().__init__(config)
         self._json = as_json
         self._guard = guard
         self._token = token
         self._browser = browser
+        self._detached = detached
+        guard.exit = self._exit
+
+    def _exit(self) -> None:
+        self.should_exit = True
 
     # Bind, then name the address (ADR-004's NOTE describes the wrapper that reads it).
     async def startup(self, sockets: list[socket.socket] | None = None) -> None:
@@ -231,6 +253,8 @@ class _Server(uvicorn.Server):
         port = self.servers[0].sockets[0].getsockname()[1]
         self._guard.hosts = frozenset({f"{HOST}:{port}", f"localhost:{port}"})
         url = f"http://{HOST}:{port}/?token={self._token}"
+        if self._detached:
+            background.remember(url, port, self._token)
         print(_ready_line(url, as_json=self._json), flush=True)
         if self._browser:
             webbrowser.open(url)
@@ -240,6 +264,8 @@ class _Server(uvicorn.Server):
         for stop in self._guard.stopping:
             stop()
         await super().shutdown(sockets)
+        if self._detached:
+            background.forget(os.getpid())
 
 
 ANNOUNCE_WAIT_S = 60.0
@@ -427,6 +453,7 @@ def serve(  # noqa: PLR0913
     dev: bool = False,
     as_json: bool = False,
     classic: bool = False,
+    detached: bool = False,
 ) -> int:
     """Serve the workbench on the loopback interface until standard input closes or a signal.
 
@@ -435,7 +462,9 @@ def serve(  # noqa: PLR0913
     ``no_browser`` and port 0, reads that line, loads its address, and closes the standard input
     to stop the server. A ``project`` opens as it is, with nothing walked, unless ``walk`` takes
     its first study to the charge stage, as a fixture state does. The rebuilt workbench needs
-    its built front end; ``classic`` serves today's workbench, which does not.
+    its built front end; ``classic`` serves today's workbench, which does not. A ``detached``
+    server reads no input: it writes its record once bound, and stops on ``--stop``, *Quit* or
+    a signal.
     """
     if not classic:
         rebuilt_app.require_built()
@@ -463,9 +492,16 @@ def serve(  # noqa: PLR0913
         bench = _boot(str(case or ""), state, Path(work), opened, walk=walk)
         guard = build_app(token, bench, classic=classic)
         config = uvicorn.Config(guard, host=HOST, port=port, log_level="warning")
-        server = _Server(config, guard, token, browser=not no_browser, as_json=as_json)
-        threading.Thread(target=_watch_input, args=(server,), daemon=True).start()
-        server.run()
+        server = _Server(
+            config, guard, token, browser=not no_browser, as_json=as_json, detached=detached
+        )
+        if not detached:
+            threading.Thread(target=_watch_input, args=(server,), daemon=True).start()
+        try:
+            server.run()
+        finally:
+            if detached:
+                background.forget(os.getpid())
     return 0
 
 

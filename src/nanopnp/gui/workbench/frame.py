@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import os
+import _thread
 import signal
 from pathlib import Path
 from typing import Literal
@@ -487,7 +487,9 @@ class FrameSide:
 
     def quit_workbench(self, context: Context) -> object:
         """Stop the workbench, and its solves with it."""
-        os.kill(os.getpid(), signal.SIGTERM)
+        # Delivered to the server's own handler, as a signal is: os.kill would end the process
+        # unstopped on Windows, its solves and the background server's record left behind.
+        _thread.interrupt_main(signal.SIGTERM)
         return None
 
     def reads(self) -> dict[str, Handler]:
