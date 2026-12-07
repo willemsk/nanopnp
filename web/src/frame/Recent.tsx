@@ -27,6 +27,7 @@ export function RecentProject({
     <Button
       className="np-StartAction np-RecentProject"
       data-chosen={chosen || undefined}
+      aria-current={chosen || undefined}
       onPress={onPress}
       autoFocus={autoFocus}
     >

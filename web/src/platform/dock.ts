@@ -88,6 +88,55 @@ export class Dock extends DockPanel {
     this.syncHandles();
   }
 
+  /**
+   * Grow the area that shows `widget` by `delta` pixels, or shrink it by a negative one, through its separator on
+   * the right or below, else on the left or above: a drag's single-pointer path. False where it has none.
+   */
+  growArea(widget: Widget, delta: number): boolean {
+    const bar = [...this.tabBars()].find((each) => each.titles.includes(widget.title));
+    if (!bar) return false;
+    const head = bar.node.getBoundingClientRect();
+    const area = {
+      left: head.left,
+      right: head.right,
+      top: head.top,
+      bottom: widget.node.getBoundingClientRect().bottom,
+    };
+    const near = (a: number, b: number): boolean => Math.abs(a - b) <= 8;
+    const sides = [
+      ["right", 1],
+      ["bottom", 1],
+      ["left", -1],
+      ["top", -1],
+    ] as const;
+    for (const [side, sign] of sides) {
+      const handle = this.separators().find((each) => {
+        const at = each.getBoundingClientRect();
+        if (side === "right" || side === "left") {
+          const edge = side === "right" ? at.left : at.right;
+          return (
+            each.dataset.orientation === "horizontal" &&
+            at.top < area.bottom &&
+            at.bottom > area.top &&
+            near(edge, area[side])
+          );
+        }
+        const edge = side === "bottom" ? at.top : at.bottom;
+        return (
+          each.dataset.orientation === "vertical" &&
+          at.left < area.right &&
+          at.right > area.left &&
+          near(edge, area[side])
+        );
+      });
+      if (handle) {
+        this.moveHandle(handle, sign * delta);
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** The separators, each with its orientation and position read back into ARIA. */
   separators(): HTMLDivElement[] {
     return [...this.handles()].filter((handle) => !handle.classList.contains("lm-mod-hidden"));
