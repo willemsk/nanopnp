@@ -3,8 +3,8 @@ id: REV-8.04-5
 title: Reset and Reset the layout write at once, though the settings say they ask first (WCAG 2.2 3.3.4)
 area: interface
 severity: medium
-status: open
-ruling: none; found by K4's walk of WP8.04's frame (item 12), at 1e38b4c
+status: fixed
+ruling: 'none; found by K4''s walk of WP8.04''s frame (item 12), at 1e38b4c; fixed in WP8.04 (item 12) at 3d9b802: a value''s Reset and Reset the layout ask first, Cancel focused, unless the setting `confirm` is off; Quit follows it too'
 ---
 
 # REV-8.04-5: Reset and Reset the layout write at once, though the settings say they ask first

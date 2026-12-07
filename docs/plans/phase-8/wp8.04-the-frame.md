@@ -268,12 +268,16 @@ asserts each in `GLOSSARY`.
 > dialog says that closing the tab leaves the server and its runs going. `test_gui_detach.py` serves today's
 > workbench, as the nightly legs on macOS and Windows build no front end; the lifetime is the same for either.
 
-> **Outcome — the measures (item 12; D10).** `frame.states.json` holds the frame's 23 states, their five servers,
+> **Outcome — the measures (item 12; D10).** `frame.states.json` holds the frame's 24 states, their five servers,
 > the dock's state and K3's 19 actions by keys alone; `render_workbench.py` takes its boards from it, and with `--kit`
 > starts the servers and runs `kit.cjs --phase frame`. K1, K2, K3 and K11 hold ([the record](../../design/audit/wp8.04.json)),
 > after six faults fixed: the palette is an `Autocomplete` whose Enter runs the first match, the palette and the
 > settings open with their own search, the Open project and Export dialogs focus a control, the changed values'
 > name starts with its text, the palette scrolls whole, and a glossary marker is a 24 px target.
+> `np-reviewer`'s walk of K4 ([the walk](../../design/audit/wp8.04-criteria.md)) found ten faults and fixed six; after
+> it, Tab follows a split dock's layout, a tab and a tree row act on the release, and a reset asks first
+> (REV-8.04-2, REV-8.04-3, REV-8.04-5). K4 misses on 1.4.10 alone, the frame at 320 px (REV-8.04-4), put to the author.
+> Measured again after the fixes: K1 0 of 48 runs, K2 0 of 96, K3 and K11 met.
 
 **The install pages** (item 13). `README.md`'s *Installation*, `docs/getting-started.md`'s *Install* and
 `docs/guide/workbench.md`'s *Install* open with the release's route:

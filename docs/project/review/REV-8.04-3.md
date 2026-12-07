@@ -3,8 +3,8 @@ id: REV-8.04-3
 title: A press on a dock tab, a bottom panel tab or a tree row acts before the release (WCAG 2.2 2.5.2)
 area: interface
 severity: medium
-status: open
-ruling: none; found by K4's walk of WP8.04's frame (item 12), at 1e38b4c
+status: fixed
+ruling: 'none; found by K4''s walk of WP8.04''s frame (item 12), at 1e38b4c; fixed in WP8.04 (item 12) at 3d9b802: a dock tab becomes current on a release over it, the trial''s fifth repair, and the bottom panel''s tabs and the tree''s rows select on the release'
 ---
 
 # REV-8.04-3: A press acts before the release on the dock's tabs, the bottom panel's tabs and the project tree
