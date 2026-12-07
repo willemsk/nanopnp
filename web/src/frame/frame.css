@@ -61,6 +61,20 @@ code {
   grid-template-columns: 76px var(--np-rail) 0 var(--np-properties) 4px minmax(0, 1fr);
 }
 
+/* A properties pane with nothing to set folds away; the views take its width. */
+.np-Frame:has(> [data-region="properties"][data-empty]) {
+  grid-template-columns: 76px var(--np-rail) 4px 0 0 minmax(0, 1fr);
+}
+
+.np-Frame[data-rail-folded]:has(> [data-region="properties"][data-empty]) {
+  grid-template-columns: 76px var(--np-rail) 0 0 0 minmax(0, 1fr);
+}
+
+.np-Frame > [data-region="properties"][data-empty],
+.np-Frame:has(> [data-region="properties"][data-empty]) > [data-separator="properties_px"] {
+  display: none;
+}
+
 .np-TitleBar {
   grid-area: title;
   display: flex;

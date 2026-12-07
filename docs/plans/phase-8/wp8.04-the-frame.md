@@ -207,6 +207,11 @@ every 0.25 s and publishes when `Queue.moved` moves. `Queue.say` also keeps `(ti
 bottom_folded, bottom_tab}` and `dock`, null or a tree of `{tabs: [view id], current}` and `{split: "horizontal"
 | "vertical", children, sizes}`. `read_project` reads `v0.6` as `v0.9` with no `workspace`.
 
+> **Outcome — one dock per suite (WB-13; REV-8.04-1's point 1).** `Workspace` is `{frame, suite, dock}`: `suite` the
+> one shown, `dock` a tree per suite id, a suite with no view absent. A suite switch keeps the shown suite's tree and
+> lays out the next one's, its views unparented and never mounted again; a suite shown the first time lays out its
+> default views (WB-71); *Reset the layout* resets the shown suite's alone.
+
 **The interface** (items 2 and 3).
 
 ```ts

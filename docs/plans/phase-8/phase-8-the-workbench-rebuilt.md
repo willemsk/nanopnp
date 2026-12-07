@@ -116,7 +116,8 @@ today's is no fault of the move for that alone, and a poorly designed part of to
 (RUL-8.04-1). A design wish from a digest is a review item for WP8.16. Until
 WP8.13 a library change that moves a screen is made in both shells.
 
-- **WP8.06 — Physics** (REV-255; REV-262, whose two questions its plan puts to the author).
+- **WP8.06 — Physics** (REV-255; REV-262, whose two questions its plan puts to the author; REV-8.04-1's point 3,
+  a changed value's or a problem's link reaching its field through the suite's tools, and its label the suite's own).
   **WP8.07 — Continuum** (REV-245, its handles by the keyboard).
 - **WP8.08 — Molecular** (REV-241's polish points). **WP8.09 — Meso** (REV-266, a vertex picked by the keyboard;
   REV-274's points 2 and 4).

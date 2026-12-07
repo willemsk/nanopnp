@@ -1,7 +1,8 @@
 // The properties pane: one form, titled with what it belongs to (WB-67). With an item selected in the tree, its
 // suite's tools for that item, and the active view's form where the view is that item's or no item's; with none,
 // the active view's form where it gives one, else the shown suite's tools. A suite no plugin has moved yet shows
-// its notice in the view area, not here.
+// its notice in the view area, not here. With nothing to set, as before a project opens or in a suite with no tools,
+// the pane folds away and the views take its width.
 
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { state } from "../platform/state";
@@ -74,10 +75,12 @@ export function Properties({ head = true }: { head?: boolean }) {
   const [kind, name] = selection?.split("/") ?? [];
   const item = name !== undefined && project?.items[kind]?.some((each) => each.name === name) ? selection : null;
   let body: ReactNode;
+  let empty = false;
   if (item !== null) {
     const tools = toolbox.of(kind);
     const suiteTitle = SUITES.find((each) => each.id === kind)?.title ?? kind;
     const viewShown = following && (viewItem === null || viewItem === item);
+    empty = tools.length === 0 && !viewShown;
     body = (
       <div data-follows="item" data-item={item}>
         <p className="np-Follows np-ItemHead">
@@ -97,6 +100,7 @@ export function Properties({ head = true }: { head?: boolean }) {
   } else {
     const tools = toolbox.of(suite);
     const title = SUITES.find((each) => each.id === suite)?.title ?? suite;
+    empty = tools.length === 0;
     body =
       tools.length === 0 ? (
         <p className="np-Empty">{view ? `${view} has no values to set.` : `${title} has no tools yet.`}</p>
@@ -105,7 +109,7 @@ export function Properties({ head = true }: { head?: boolean }) {
       );
   }
   return (
-    <aside className="np-Properties" data-region="properties" aria-label="Properties">
+    <aside className="np-Properties" data-region="properties" data-empty={empty || undefined} aria-label="Properties">
       {head && <PaneHead size="properties_px" title="Properties" />}
       <ChangedOnlyNote />
       {body}

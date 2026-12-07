@@ -11,7 +11,7 @@ const ICONS: Record<string, string> = {
   continuum: "M12 4l8 15H4z",
   physics: "M4 12c3-7 5-7 8 0s5 7 8 0",
   study: "M5 5h10v10H5zM9 9h10v10H9z",
-  analysis: "M3 13c3 0 3-7 6-7s3 12 6 12 3-7 6-7",
+  analysis: "M4 4v16h16M8 15l3-4 3 2 5-6",
 };
 
 export function ActivityBar() {
