@@ -100,7 +100,19 @@ export type Dialog =
   | "new-project"
   | "import-case"
   | "export"
-  | "quit";
+  | "quit"
+  | "confirm";
+
+/** The question a `confirm` dialog puts before an action that changes the project on disk (WCAG 2.2 3.3.4). */
+export interface Asking {
+  title: string;
+  text: string;
+  /** The confirming button's word, as `Reset`. */
+  action: string;
+  run: () => void | Promise<void>;
+  /** Whether the caller asked already, so that the action runs at once. */
+  asked?: boolean;
+}
 
 export interface FrameState {
   project: ProjectView | null;
@@ -115,6 +127,8 @@ export interface FrameState {
   /** Whether the tree and the form show the changed values alone (WB-36). */
   changedOnly: boolean;
   dialog: Dialog;
+  /** The question the `confirm` dialog shows. */
+  asking: Asking | null;
   /** The settings' search, the palette's text, or the help's section and term (`glossary#<id>`), a dialog opens with. */
   opening: string;
 }
@@ -142,6 +156,7 @@ let current: FrameState = {
   suite: "molecular",
   changedOnly: false,
   dialog: null,
+  asking: null,
   opening: "",
 };
 const listeners = new Set<() => void>();
@@ -208,6 +223,15 @@ export const store = {
   /** A setting's value, or its default where the settings are not read yet. */
   setting(id: string): unknown {
     return current.settings.find((each) => each.id === id)?.value;
+  },
+
+  /**
+   * Run an action that changes the project or the layout, first asking where the setting *Ask before resetting or
+   * quitting* (`confirm`) is on, as it is by default and before the settings are read.
+   */
+  askFirst(asking: Asking): void {
+    if (asking.asked || store.setting("confirm") === false) void Promise.resolve(asking.run()).catch(() => undefined);
+    else set({ dialog: "confirm", asking });
   },
 };
 

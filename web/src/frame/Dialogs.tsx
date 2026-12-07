@@ -32,7 +32,7 @@ interface Folders {
 
 const join = (folder: string, name: string): string => `${folder.replace(/[\\/]$/, "")}/${name}`;
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-const close = (): void => store.set({ dialog: null });
+const close = (): void => store.set({ dialog: null, asking: null });
 
 /** A path field with the server's listing of its folder under it; `files` lists the case files too. */
 function Browse({
@@ -346,12 +346,43 @@ function Quit() {
   );
 }
 
+/** The question before a reset, Cancel focused (WCAG 2.2 3.3.4); the setting `confirm` turns it off. */
+function Confirm() {
+  const { asking } = useFrame();
+  if (asking === null) return null;
+  const confirm = (): void => {
+    store.set({ dialog: null, asking: null });
+    void Promise.resolve(asking.run()).catch(() => undefined);
+  };
+  return (
+    <Dialog className="np-Dialog" role="alertdialog" aria-labelledby="np-confirm-title">
+      <Heading slot="title" id="np-confirm-title" className="np-DialogTitle">
+        {asking.title}
+      </Heading>
+      <p>{asking.text}</p>
+      <p className="np-Muted">
+        The setting <em>Ask before resetting or quitting</em>, under Keyboard and editing guards, turns this question
+        off.
+      </p>
+      <div className="np-DialogActions">
+        <Button className="np-Button" onPress={close} autoFocus>
+          Cancel
+        </Button>
+        <Button className="np-Button np-Primary" onPress={confirm}>
+          {asking.action}
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
 const DIALOGS: Partial<Record<Exclude<Which, null>, () => ReactNode>> = {
   "open-project": OpenProject,
   "new-project": NewProject,
   "import-case": ImportCase,
   export: Export,
   quit: Quit,
+  confirm: Confirm,
 };
 
 export function Dialogs() {

@@ -98,6 +98,8 @@ export function Rail({ head = true }: { head?: boolean }) {
           aria-label="Project items"
           className="np-Tree"
           selectionMode="single"
+          // A pointer opens a row on its release over it, not on the press (WCAG 2.5.2).
+          shouldSelectOnPressUp
           selectedKeys={selection ? [selection] : []}
           defaultExpandedKeys={KINDS.map(([kind]) => kind)}
           onSelectionChange={(keys) => {
