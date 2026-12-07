@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import signal
 import socket
 import subprocess
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
@@ -41,6 +44,31 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 print(server.server_address[1], flush=True)
 server.serve_forever()
 """
+
+# A run the server starts before it serves: a SolverProcess, spawned and tracked as the queue's runs
+# are, whose stage sleeps until it is cancelled. Its child's process id goes to the file named.
+RUN = """
+import time
+from pathlib import Path
+
+
+def sleep_until_cancelled(request, events, cancel):
+    while not cancel.is_set():
+        time.sleep(0.05)
+
+
+def start(told):
+    from nanopnp.gui import solver
+    from nanopnp.gui.web import server
+
+    solver._worker = sleep_until_cancelled
+    process = solver.SolverProcess(solver.RunRequest(case="run.case.yaml"))
+    process.start()
+    server.track(process)
+    Path(told).write_text(str(process._process.pid), encoding="utf-8")
+"""
+
+CHILD_END_WAIT_S = 10.0
 
 
 def _run(config: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -123,16 +151,55 @@ def test_a_second_command_opens_the_detached_server_and_starts_none(
     assert now["pid"] == record["pid"]
 
 
-def test_stop_ends_the_detached_server_removes_its_record_and_leaves_no_process(
-    detached: tuple[Path, str, dict[str, Any]],
+def _children(pid: int) -> set[int] | None:
+    if sys.platform == "win32" or shutil.which("ps") is None:
+        return None
+    listed = subprocess.run(
+        ["ps", "-A", "-o", "pid=", "-o", "ppid="], capture_output=True, text=True, check=True
+    )
+    pairs = (line.split() for line in listed.stdout.splitlines() if line.strip())
+    return {int(child) for child, parent in pairs if int(parent) == pid}
+
+
+def test_stop_ends_the_detached_server_and_its_runs_children_and_removes_its_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    config, _, record = detached
-    stopped = _run(config, "--stop")
-    assert stopped.returncode == 0, stopped.stdout + stopped.stderr
-    assert stopped.stdout.startswith("stopped the background server"), stopped.stdout
-    assert not (config / background.RECORD_FILENAME).exists()
-    assert not background.process_alive(int(record["pid"]))
-    assert _run(config, "--stop").stdout.strip() == "no background server runs"
+    config = tmp_path / "config"
+    (tmp_path / "stub_run.py").write_text(RUN, encoding="utf-8")
+    told = tmp_path / "run.pid"
+    monkeypatch.setenv("NANOPNP_CONFIG", str(config))
+    monkeypatch.setenv(
+        "PYTHONPATH", os.pathsep.join(filter(None, (str(tmp_path), os.environ.get("PYTHONPATH"))))
+    )
+    monkeypatch.delenv(background.DETACHED_VARIABLE, raising=False)
+    # The command line's own entry, which first starts the run in the server's process.
+    monkeypatch.setattr(
+        background, "_ENTRY", f"import stub_run; stub_run.start({str(told)!r}); {background._ENTRY}"
+    )
+    running = background.start(["--classic", "--state", "empty"], server.READY.match)
+    run = int(told.read_text(encoding="utf-8"))
+    try:
+        assert background.process_alive(run)
+        children = _children(running.pid)
+        if children is not None:
+            assert run in children, children
+        stopped = _run(config, "--stop")
+        assert stopped.returncode == 0, stopped.stdout + stopped.stderr
+        assert stopped.stdout.startswith("stopped the background server"), stopped.stdout
+        assert not (config / background.RECORD_FILENAME).exists()
+        assert not background.process_alive(running.pid)
+        # An orphan is reaped by its new parent, a moment after the server ends.
+        left = {run, *(children or ())}
+        deadline = time.monotonic() + CHILD_END_WAIT_S
+        while left and time.monotonic() < deadline:
+            left = {pid for pid in left if background.process_alive(pid)}
+            time.sleep(0.1)
+        assert not left, f"the stop left the server's children {sorted(left)} running"
+        assert _run(config, "--stop").stdout.strip() == "no background server runs"
+    finally:
+        for pid in (running.pid, run):
+            if background.process_alive(pid):
+                os.kill(pid, signal.SIGKILL if sys.platform != "win32" else signal.SIGTERM)
 
 
 def _write_record(config: Path, port: int, pid: int, started: str | None) -> Path:
