@@ -34,5 +34,5 @@ does; the source route works meanwhile. A project saved by the new workbench is 
   [RUL-8.04-1 to RUL-8.04-5](../../../specification/history/wp8.04-the-frame.md)): `nanopnp gui` opens the frame,
   today's workbench at `--classic`; `--detach` and `--stop`; VER-102 passes; K1 to K4 and K11 are met
   ([the record](../../design/audit/wp8.04.json)).
-- **Next:** WP8.05's plan, the shared views (`/np-plan wp 8.05`). Open items from the review: REV-8.04-6 to REV-8.04-8.
-- **Waiting on the author:** the verdict on the frame's final digest, and the merge.
+- **Next:** WP8.05's plan, the shared views (`/np-plan wp 8.05`). Open items from the review: REV-8.04-6 to REV-8.04-9 (the last a chore on `/np-gui`'s digest).
+- **Waiting on the author:** the merge. The final digest's verdicts are collected: 20 of 20 `keep`.
