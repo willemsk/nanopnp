@@ -26,6 +26,12 @@ the line says "not measured" and the exit status is 0.
 
 Run it as ``uv run .claude/scripts/usage.py [--label <level>] [--since <time|commit> | --all]``.
 
+``--log`` appends one JSON line to ``.claude/measures/<branch>.jsonl``: the time, the branch, the
+head, the session, the whole session's measure and each window's reading. ``just land`` runs it
+before the push gate and commits the line, so no session reports its cost (RUL-p772-1).
+``--summary [<branch>]`` sums a branch's log, taking each session's last line as its total, and
+names each first window over the reading limit: the ship's line for the pull request and the plan.
+
 ``--reading`` measures instead what each window that an ``/np-`` command opens read before its first
 ``Edit``, ``Write`` or ``NotebookEdit`` (§8.2.50 AZ9): the words of project text (instructions,
 records and the tree's ``CLAUDE.md``), of code and of command output, the tokens at the window's
@@ -55,13 +61,14 @@ import re
 import shlex
 import subprocess
 from collections import Counter
-from datetime import datetime
+from datetime import UTC, datetime
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 AWAY_S = 30 * 60
+READING_LIMIT = 10_000
 NOT_TYPED = (
     "<local-command-stdout>",
     "<local-command-caveat>",
@@ -511,7 +518,14 @@ def main() -> int:
     parser.add_argument(
         "--pages", type=Path, nargs="+", help="transcripts of agents that paged sessions"
     )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--log", action="store_true", help="append the session's line to the log")
+    mode.add_argument("--summary", nargs="?", const="", help="sum a branch's log (default: this)")
     args = parser.parse_args()
+    if args.log:
+        return _main_log()
+    if args.summary is not None:
+        return _main_summary(args.summary or None)
     if (args.transcript or args.pages) and not args.reading:
         parser.error("--transcript and --pages need --reading")
     if args.transcript and args.pages:
@@ -528,20 +542,37 @@ def main() -> int:
     if args.json:
         print(json.dumps(result, indent=2))
         return 0
+    print(_line(args.label, result))
+    return 0
+
+
+def _line(label: str, result: dict[str, Any]) -> str:
     spend = ", ".join(
         f"{model} {use['out'] / 1e6:.2f} M out, {use['cached'] / 1e6:.0f} M cached"
         for model, use in result["tokens"].items()
     )
     helpers = f"{_count(result['helpers'], 'sub-agent')}, " if result["helpers"] else ""
-    print(
-        f"Measured ({args.label}): {_count(result['sessions'], 'session')}, {helpers}"
+    return (
+        f"Measured ({label}): {_count(result['sessions'], 'session')}, {helpers}"
         f"{result['agent_hours']} agent hours, {_count(result['touches'], 'touch')}; "
         f"{spend or 'no tokens'}"
     )
-    return 0
 
 
 def _main_reading(transcript: Path | None, pages: list[Path] | None, as_json: bool) -> int:
+    windows = _windows(transcript, pages)
+    if windows is None:
+        print("Reading: not measured, no Claude Code transcript on this host.")
+        return 0
+    if as_json:
+        print(json.dumps(windows, indent=2))
+    else:
+        print("\n".join(_reading_line(window) for window in windows) or "Reading: no /np- window")
+    return 0
+
+
+def _windows(transcript: Path | None, pages: list[Path] | None) -> list[dict[str, Any]] | None:
+    """Return the reading of each window, or None where there is no transcript."""
     claude_md = len((ROOT / "CLAUDE.md").read_text(encoding="utf-8").split())
     sessions: dict[str, list[dict[str, Any]]] = {}
     if pages:
@@ -555,8 +586,7 @@ def _main_reading(transcript: Path | None, pages: list[Path] | None, as_json: bo
     else:
         found = transcript or _transcript()
         if found is None:
-            print("Reading: not measured, no Claude Code transcript on this host.")
-            return 0
+            return None
         sessions[found.stem] = [{**event, "session": found.stem} for event in _events(found)]
         if transcript is None:
             # A helper's prompt names its command, so its transcript opens a window of its own.
@@ -566,11 +596,83 @@ def _main_reading(transcript: Path | None, pages: list[Path] | None, as_json: bo
             ]
             for run in sorted((run for run in runs if run), key=lambda run: run[0]["_t"]):
                 sessions[run[0]["session"]] = run
-    windows = [window for events in sessions.values() for window in reading(events, claude_md)]
-    if as_json:
-        print(json.dumps(windows, indent=2))
-    else:
-        print("\n".join(_reading_line(window) for window in windows) or "Reading: no /np- window")
+    return [window for events in sessions.values() for window in reading(events, claude_md)]
+
+
+def _log_path(branch: str) -> Path:
+    return ROOT / ".claude" / "measures" / f"{re.sub(r'[^A-Za-z0-9._-]', '-', branch)}.jsonl"
+
+
+def _git(*args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def _main_log() -> int:
+    path = _transcript()
+    if path is None:
+        print("usage: not logged, no Claude Code transcript on this host")
+        return 0
+    branch = _git("branch", "--show-current") or "detached"
+    windows = _windows(None, None) or []
+    entry = {
+        "time": datetime.now(UTC).isoformat(timespec="seconds"),
+        "branch": branch,
+        "head": _git("rev-parse", "--short", "HEAD"),
+        "session": path.stem,
+        **measure(path, _start(_events(path), None, True)),
+        "reading": [
+            {key: window[key] for key in ("session", "window", "first", "edit", "project")}
+            for window in windows
+        ],
+    }
+    log = _log_path(branch)
+    log.parent.mkdir(exist_ok=True)
+    with log.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(entry, separators=(",", ":")) + "\n")
+    print(f"usage: logged to {log.relative_to(ROOT)}")
+    return 0
+
+
+def _main_summary(branch: str | None) -> int:
+    log = _log_path(branch or _git("branch", "--show-current"))
+    if not log.is_file():
+        print(f"Measured: not measured, no log at {log.relative_to(ROOT)}")
+        return 0
+    # Each line holds its session's whole cost so far: the last line of a session is its total.
+    last: dict[str, dict[str, Any]] = {}
+    windows: dict[tuple[str, str], dict[str, Any]] = {}
+    for line in log.read_text(encoding="utf-8").splitlines():
+        entry = json.loads(line)
+        last[entry["session"]] = entry
+        for window in entry.get("reading", []):
+            windows[window["session"], window["window"]] = window
+    tokens: Counter[tuple[str, str]] = Counter()
+    for entry in last.values():
+        for model, use in entry["tokens"].items():
+            tokens[model, "out"] += use["out"]
+            tokens[model, "cached"] += use["cached"]
+    total = {
+        key: sum(entry[key] for entry in last.values())
+        for key in ("sessions", "helpers", "touches")
+    }
+    total["agent_hours"] = round(sum(entry["agent_hours"] for entry in last.values()), 1)
+    total["tokens"] = {
+        model: {kind: tokens[model, kind] for kind in ("out", "cached")}
+        for model in sorted({model for model, _ in tokens})
+    }
+    print(_line(log.stem, total))
+    over = [w for w in windows.values() if w["first"] and w["project"] > READING_LIMIT]
+    print(
+        "Reading: "
+        + (
+            "; ".join(f"{w['session']}, {w['window']}: {w['project']:,} words" for w in over)
+            + f" over the {READING_LIMIT:,}-word limit"
+            if over
+            else f"no first window over the {READING_LIMIT:,}-word limit"
+        )
+    )
     return 0
 
 

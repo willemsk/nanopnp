@@ -126,8 +126,8 @@ report it. Then, in this session:
    item left unticked stays unticked.
 4. Commit the rows, the deletion, the plan's Outcome and those records as
    `docs: WP<n> review recorded`, with the identifiers in the body. The Outcome takes the package's
-   measured cost: the PR's **Measured** lines and this session's so far, summed, beside the In
-   brief's estimate (§8.4.5). Gate and push (the core); `np-shipper` gives its `WAIT` of §5
+   measured cost, `uv run .claude/scripts/usage.py --summary`'s lines, beside the In brief's
+   estimate, and the PR's **Measured** the same lines (§8.4.5). Gate and push (the core); `np-shipper` gives its `WAIT` of §5
    `land: yes`, which pushes the reviewer's commits with this one.
 
 Then record the pass under **Verification**: the reviewer's report, how many findings it fixed and how
@@ -158,7 +158,7 @@ When CI is green and the PR is mergeable, tell the user in one message:
 
 - the PR link and the checks that passed;
 - what the review changed, and each review item it left, which they may pull in before the merge;
-- the package's measured cost beside its estimate, and this session's `usage.py` line;
+- the package's measured cost beside its estimate, from `usage.py --summary`;
 - the tag the repository gives the merge, or that it gives none (`CONTRIBUTING.md`, *Versions and
   releases*): the next alpha of the open series where the package adds its note, `changelog.d/wp<n>.md`,
   and the release where it is a phase's close. The alpha is counted at the merge, so a package of another

@@ -35,7 +35,4 @@ review item for the author (§8.2.33 AI4; §8.2.56 BF5; §8.2.58 BH1). A level o
 and `/np-plan <level> [n] review` then reviews the plan and summarises it for approval
 (`np-plan/review.md`).
 
-Each report, and each pause for a compaction, ends with the line that
-`uv run .claude/scripts/usage.py --label <level>` prints: the session's cost since the level's command,
-in §8.3's units, with its tokens by model. The PR's **Measured** section gains the line (§8.4.5;
-§8.2.37 AM11).
+No report or pause names the session's cost: `just land` logs it (RUL-p772-1).

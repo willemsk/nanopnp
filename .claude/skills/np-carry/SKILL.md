@@ -1,6 +1,6 @@
 ---
 name: np-carry
-description: Carry one nanopnp work package from its plan to the merge in one session that hands each step to a fresh helper and serves what a helper cannot do — the author's questions, agents, the review, the PR's wakes and the measures. Use on /np-carry, or when asked to carry or orchestrate a work package.
+description: Carry one nanopnp work package from its plan to the merge in one session that hands each step to a fresh helper and serves what a helper cannot do — the author's questions, agents, the review and the PR's wakes. Use on /np-carry, or when asked to carry or orchestrate a work package.
 argument-hint: "wp n"
 ---
 
@@ -8,9 +8,9 @@ argument-hint: "wp n"
 
 This session is the package's main session (§8.4.4). The author starts it on Sonnet 5.5 at medium
 effort (`/model sonnet`, `/effort medium`; §8.2.56 BF1). It asks the author, starts the helpers, the
-`/code-review` hunt, the review and the workers, lands what they commit, holds the PR's subscription and check-in, and
-measures. A helper keeps the task list. This session edits nothing and commits nothing; `just land`
-commits nothing either. Each step runs in a helper:
+`/code-review` hunt, the review and the workers, lands what they commit, and holds the PR's subscription and check-in. A helper keeps the task
+list. This session edits nothing and commits nothing; `just land` commits only its measures line
+(RUL-p772-1). Each step runs in a helper:
 `.claude/workflow/helper.md` says what a helper hands back. The three commands stay the way back.
 
 ## 1. The package
@@ -130,8 +130,7 @@ first; a second failure at the same step is `BLOCKED`.
   hunt (BK3). Then start `np-reviewer` in the foreground with the prompt otherwise unchanged, at
   `effort: "medium"` where the block asks for it (§8.2.56 BF8). Pass the reviewer's reply, the hunt's
   findings as the reviewer got them, against which the helper checks the reply and which a second
-  start of the reviewer takes unchanged, and `usage.py --label carry`'s line taken with no
-  `--since`: the package's cost so far, which the plan's Outcome takes whole, not summed (§8.3).
+  start of the reviewer takes unchanged,.
 - `WAIT`: subscribe to the PR once (`subscribe_pr_activity`), schedule a check-in at the delay it
   gives in place of an earlier one, and end the turn. Start a fresh `np-shipper` with §3's first
   prompt and the event that wakes you, unchanged: a `WAIT` leaves no note. Only a CI result, a
@@ -160,16 +159,7 @@ first; a second failure at the same step is `BLOCKED`.
   - **ship**: print its report, cancel the check-in and stay subscribed. On the merge, or on the
     author's word, start a fresh `np-shipper`, whose `np-ship/wp.md` §0 goes to *7. After the merge*.
 
-## 5. The measures
-
-After each `DONE` or `BLOCKED`, and the land before it, run
-`uv run .claude/scripts/usage.py --label <stage> --since <the noted time>`; the session's first
-measure takes no `--since`, so that the `/np-carry` prompt counts. After an implement helper's, also
-run `uv run .claude/scripts/usage.py --reading` and take the line named `agent-<its id>`. Pass the
-lines to the next helper, for the PR's **Measured**, where the ship reads them. Tell the author of an
-implement helper that read over 10,000 words of project text before its first edit (§8.4.4).
-
-## 6. The rules
+## 5. The rules
 
 - One helper at a time, but a `LANES` hand-back's two workers, which run together.
 - A helper, a worker or the reviewer may run on after `Agent` returns: end the turn and wait for its

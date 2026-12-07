@@ -11,10 +11,8 @@
 | wait for CI, schedule a check-in | hands back `WAIT` |
 | gate and push, run `just land` | commits, and hands back with `land: yes` |
 | run a command that takes over about 4 minutes and that the push gate does not run: the nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, a `slow` test the plan names | hands back `RUN` |
-| run `usage.py` or `checkpoint.sh`, subscribe to a PR or unsubscribe, cancel a check-in, use a task tool it lacks | skips it |
+| run `checkpoint.sh`, subscribe to a PR or unsubscribe, cancel a check-in, use a task tool it lacks | skips it |
 | print a prompt, pause, report, end the turn | hands back `DONE` |
-
-Make your first change with an edit tool, not a shell command (§8.2.50 AZ17).
 
 **Every hand-back ends you.** No helper is resumed: the answer starts a fresh helper of your agent,
 which reads your hand-off note and goes on (§8.2.56 BF2). Write the note so that it needs nothing
@@ -45,7 +43,8 @@ sections:
 
 - **Step**: plan, implement or ship, and where in it.
 - **Done**: the commits of this step, by short sha and subject.
-- **Measured**: numbers only, each with what it measures.
+- **Measured**: numbers only, each with what it measures; no cost or reading, which the land logs
+  (RUL-p772-1).
 - **Decided**: what this step settled that no plan or record holds yet, the author's answers
   included.
 - **Open**: the questions handed back, verbatim.
