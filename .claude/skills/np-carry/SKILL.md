@@ -10,7 +10,7 @@ This session is the package's main session (§8.4.4). The author starts it on So
 effort (`/model sonnet`, `/effort medium`; §8.2.56 BF1). It asks the author, starts the helpers, the
 `/code-review` hunt, the review and the workers, lands what they commit, and holds the PR's subscription and check-in. A helper keeps the task
 list. This session edits nothing and commits nothing; `just land` commits only its measures line
-(RUL-p772-1). Each step runs in a helper:
+(RUL-p771-1). Each step runs in a helper:
 `.claude/workflow/helper.md` says what a helper hands back. The three commands stay the way back.
 
 ## 1. The package

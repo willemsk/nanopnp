@@ -44,7 +44,7 @@ sections:
 - **Step**: plan, implement or ship, and where in it.
 - **Done**: the commits of this step, by short sha and subject.
 - **Measured**: numbers only, each with what it measures; no cost or reading, which the land logs
-  (RUL-p772-1).
+  (RUL-p771-1).
 - **Decided**: what this step settled that no plan or record holds yet, the author's answers
   included.
 - **Open**: the questions handed back, verbatim.

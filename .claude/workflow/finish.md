@@ -35,4 +35,4 @@ review item for the author (§8.2.33 AI4; §8.2.56 BF5; §8.2.58 BH1). A level o
 and `/np-plan <level> [n] review` then reviews the plan and summarises it for approval
 (`np-plan/review.md`).
 
-No report or pause names the session's cost: `just land` logs it (RUL-p772-1).
+No report or pause names the session's cost: `just land` logs it (RUL-p771-1).

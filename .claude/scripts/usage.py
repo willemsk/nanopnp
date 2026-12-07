@@ -28,7 +28,7 @@ Run it as ``uv run .claude/scripts/usage.py [--label <level>] [--since <time|com
 
 ``--log`` appends one JSON line to ``.claude/measures/<branch>.jsonl``: the time, the branch, the
 head, the session, the whole session's measure and each window's reading. ``just land`` runs it
-before the push gate and commits the line, so no session reports its cost (RUL-p772-1).
+before the push gate and commits the line, so no session reports its cost (RUL-p771-1).
 ``--summary [<branch>]`` sums a branch's log, taking each session's last line as its total, and
 names each first window over the reading limit: the ship's line for the pull request and the plan.
 

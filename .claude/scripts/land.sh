@@ -11,7 +11,7 @@
 #    ignored `mkdocs.generated.yml` (§8.2.67 BQ9).
 # 4. Rebases on `origin/<branch>` where it exists. Then logs the session's cost and reading
 #    (`usage.py --log`) and commits the line, unless the head is already such a commit
-#    (RUL-p772-1). 5. Runs the push gate. 6. Pushes, retrying after 2, 4, 8 and 16 s.
+#    (RUL-p771-1). 5. Runs the push gate. 6. Pushes, retrying after 2, 4, 8 and 16 s.
 #
 # `--lease <sha>` is for a branch rewritten on `main` (the core, step 7): it skips the rebase and
 # pushes with `--force-with-lease=<branch>:<sha>`.
@@ -143,7 +143,7 @@ if [[ -z $onto && -z $lease ]] && git rev-parse -q --verify "origin/$branch" >/d
     fi
 fi
 
-# The measures: one line per land, which only the ship reads (RUL-p772-1). A head that is itself
+# The measures: one line per land, which only the ship reads (RUL-p771-1). A head that is itself
 # the last measures commit, as on a land run again after a failure, is not logged twice.
 if [[ $(git log -1 --format=%s) != "chore: log the measures" ]]; then
     echo "land: the measures"
