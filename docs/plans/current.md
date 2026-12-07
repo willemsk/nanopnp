@@ -11,7 +11,7 @@ Up to three streams are open, one phase each, built one package at a time (§8.4
 
 ## Not to be re-decided
 
-- **Process rules** are §8.4: the reading limit is 10,000 words (RUL-P7.1-6); the author picks the
+- **Process rules** are §8.4: the reading limit is 10,000 words, logged and not policed (RUL-P7.1-6; RUL-p771-1); the author picks the
   planning model at each plan (BF1, BF9). **A gate asks three platforms at a phase's close, its pull request a draft
   until they pass; a pull request tests Linux** (AY4; AZ8; RUL-P7.1-5). **No touches target** (BL10).
 - **The repository enforces a rule where it can** (BQ1). **Two doors: the author's sessions run the workflow, any

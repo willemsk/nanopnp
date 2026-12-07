@@ -9,8 +9,11 @@
 #    tree is clean. 3. Runs the strict documentation build when a documentation source changed
 #    since the last push, and checks that it left the tree clean: the navigation goes to the
 #    ignored `mkdocs.generated.yml` (§8.2.67 BQ9).
-# 4. Rebases on `origin/<branch>` where it exists. 5. Runs the push gate. 6. Pushes, retrying
-#    after 2, 4, 8 and 16 s.
+# 4. Rebases on `origin/<branch>` where it exists. Then logs the session's cost and reading
+#    (`usage.py --log`) to its own file, `.claude/measures/<branch>/<session>.jsonl`, and commits
+#    the line as `chore: log the measures`, amending a head that is such a commit not yet pushed;
+#    a failure of the log is named and the land goes on (RUL-p771-1). 5. Runs the push gate.
+#    6. Pushes, retrying after 2, 4, 8 and 16 s.
 #
 # `--lease <sha>` is for a branch rewritten on `main` (the core, step 7): it skips the rebase and
 # pushes with `--force-with-lease=<branch>:<sha>`.
@@ -140,6 +143,24 @@ if [[ -z $onto && -z $lease ]] && git rev-parse -q --verify "origin/$branch" >/d
             fail "the rebase on origin/$branch: resolve it by hand"
         }
     fi
+fi
+
+# The measures: one line per land, which only the ship reads (RUL-p771-1). A land run again
+# before its push, after a failure, amends the measures commit it made rather than adding one.
+echo "land: the measures"
+if uv run .claude/scripts/usage.py --log; then
+    if [[ -n $(git status --porcelain -- .claude/measures) ]]; then
+        amend=()
+        if [[ $(git log -1 --format=%s) == "chore: log the measures" ]] &&
+            ! git merge-base --is-ancestor HEAD "origin/$branch" 2>/dev/null; then
+            amend=(--amend)
+        fi
+        git add .claude/measures &&
+            git commit -q "${amend[@]}" -m "chore: log the measures" -m "RUL-p771-1" \
+                -- .claude/measures || fail "the measures' commit"
+    fi
+else
+    echo "land: the measures were not logged (usage.py --log failed); the land goes on"
 fi
 
 # 5. The push gate.
