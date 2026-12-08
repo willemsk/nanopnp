@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 
 from nanopnp import __version__
 from nanopnp.core.scaling import debye_length_nm
-from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.workbench import scenes
+from nanopnp.gui.workbench.scenes import Axis, Chart, Panel, Series
 
 if TYPE_CHECKING:
     from nanopnp import Registrar

@@ -1,6 +1,7 @@
 // The map's drawing in vtk.js (D4): one poly data and mapper per coloured layer through its bar's
-// lookup table, line actors for lines, contours and regions' rings, and a parallel camera that keeps
-// one nanometre equal on both axes. No interactor of vtk's: the view moves the camera itself.
+// lookup table or its own cells' colours, line actors for lines, contours and regions' rings over
+// their fills, and a parallel camera that keeps one nanometre equal on both axes. No interactor of
+// vtk's: the view moves the camera itself.
 
 import "@kitware/vtk.js/Rendering/Profiles/Geometry";
 import vtkCellArray from "@kitware/vtk.js/Common/Core/CellArray";
@@ -40,9 +41,17 @@ interface Drawn {
   /** The bar whose tables colour it, and the lookup table it maps through. */
   bar: string | null;
   table: vtkLookupTable | null;
-  /** A category's cells, coloured by the theme's canvas where a value lies outside the palette. */
-  categories?: vtkPolyData;
+  /**
+   * Cells coloured each by its own colour, which `restyle` sets: a category's, or a bar's where a
+   * picked material or a band recolours the rest.
+   */
+  direct?: vtkPolyData;
+  /** A region's fill, under its rings. */
+  fill?: vtkActor;
 }
+
+/** A layer of cells. */
+type CellsLayer = Extract<Layer, { kind: "cells" }>;
 
 // Each layer is drawn this far above the one before it, in nm, so lines stand over surfaces.
 const STEP_Z = 0.01;
@@ -52,6 +61,22 @@ const CONTOUR_OPACITY = 0.6;
 // software renderer's on a large mesh. Two frames at 60 Hz.
 const SLOW_FRAME_MS = 34;
 const CELL_EDGE_WIDTH = 0.5;
+/** What is not picked recedes in a grey that reads on either theme's canvas, as the classic view's. */
+export const RECEDING: Record<Look["theme"], Colour> = {
+  light: [0xd8 / 255, 0xd8 / 255, 0xd8 / 255],
+  dark: [0x4a / 255, 0x4d / 255, 0x55 / 255],
+};
+// The share of the canvas's colour that washes the cells outside a band.
+const WASH = 0.7;
+// A region's fill over the canvas, and a picked one's.
+const FILL_SHARE = 0.55;
+const PICKED_FILL_SHARE = 0.9;
+
+/** A filled region's colour as the canvas shows it: its fill laid over the canvas's colour. */
+export function fillOf(layer: Extract<Layer, { kind: "regions" }>, look: Look): Colour | null {
+  if (!layer.fill) return null;
+  return over(look.parse(layer.fill), look.background, layer.role === "picked" ? PICKED_FILL_SHARE : FILL_SHARE);
+}
 
 /** Points `[n, 2]` (r, z) as vtk's `[n, 3]` at the height `z`. */
 function lifted(points: Float32Array, z: number): Float32Array {
@@ -210,18 +235,20 @@ export class Drawing {
         const { colour: roleColour, width } = look.role(layer.role);
         const colour = layer.kind === "lines" && layer.colour ? look.parse(layer.colour) : roleColour;
         for (const actor of each.actors) {
+          if (actor === each.fill) continue;
           actor.getProperty().setColor(...colour);
           actor.getProperty().setLineWidth(width * devicePixelRatio);
         }
+        const fill = layer.kind === "regions" ? fillOf(layer, look) : null;
+        if (fill !== null) each.fill?.getProperty().setColor(...fill);
       } else if (layer.kind === "surface") {
         const contours = each.actors[1];
         contours?.getProperty().setColor(...look.ink);
       } else if (layer.kind === "cells") {
         each.actors[0]?.getProperty().setEdgeColor(...look.role("mesh").colour);
-        if (each.categories !== undefined) {
-          const colours = categories(scene.values(layer.values), layer.palette ?? [], look);
-          each.categories.getCellData().setScalars(scalars(colours, 4));
-          each.categories.modified();
+        if (each.direct !== undefined) {
+          each.direct.getCellData().setScalars(scalars(cellColours(scene, layer, look), 4));
+          each.direct.modified();
         }
       }
     }
@@ -334,11 +361,12 @@ export class Drawing {
         let mapper: vtkMapper;
         let table: vtkLookupTable | null = null;
         const category = !(layer.bar && barOf(scene, layer));
-        if (layer.bar && !category) {
+        const direct = category || Boolean(layer.focus) || Boolean(layer.outlined);
+        if (layer.bar && !direct) {
           data.getCellData().setScalars(scalars(values));
           ({ mapper, table } = coloured(data, scene, layer.bar));
         } else {
-          // The category's colours are set by `restyle`, which follows the theme.
+          // The cells' colours are set by `restyle`, which follows the theme.
           mapper = vtkMapper.newInstance();
           mapper.setInputData(data);
           mapper.setColorModeToDirectScalars();
@@ -352,7 +380,7 @@ export class Drawing {
           actors: [actor],
           bar: layer.bar ?? null,
           table,
-          ...(category ? { categories: data } : {}),
+          ...(direct ? { direct: data } : {}),
         };
       }
       case "grid": {
@@ -393,7 +421,15 @@ export class Drawing {
           const points = scene.points(ring);
           return linesActor(lifted(points, z), lineCells(points.length / 2, false, true));
         });
-        return { id: layer.id, actors, bar: null, table: null };
+        if (!(layer.fill && layer.points && layer.triangles)) return { id: layer.id, actors, bar: null, table: null };
+        const data = vtkPolyData.newInstance();
+        data.getPoints().setData(lifted(scene.points(layer.points), z - STEP_Z / 2), 3);
+        data.setPolys(cellArray(scene.triangles(layer.triangles), 3));
+        const mapper = vtkMapper.newInstance();
+        mapper.setInputData(data);
+        mapper.setScalarVisibility(false);
+        const fill = actorOf(mapper);
+        return { id: layer.id, actors: [fill, ...actors], bar: null, table: null, fill };
       }
       default:
         // Points and labels are the furniture's.
@@ -439,6 +475,56 @@ function fillTable(table: vtkLookupTable, rows: Uint8Array, background: Colour):
   table.setNanColor([...background, 1]);
   table.setTable(vtkDataArray.newInstance({ values: Uint8Array.from(rows), numberOfComponents: 4 }));
   table.modified();
+}
+
+/** A colour laid at `share` over another, as the canvas blends a translucent fill. */
+function over(colour: Colour, under: Colour, share: number): Colour {
+  return colour.map((channel, k) => share * channel + (1 - share) * under[k]) as Colour;
+}
+
+/** Each cell's RGBA through a bar's table over `[low, high]`; a value that is not finite takes `blank`. */
+function mapped(values: Float32Array, table: Uint8Array, low: number, high: number, blank: Colour): Uint8Array {
+  const rows = table.length / 4;
+  const span = high === low ? 1 : high - low;
+  const out = new Uint8Array(values.length * 4);
+  for (let k = 0; k < values.length; k += 1) {
+    if (!Number.isFinite(values[k]) || rows < 1) {
+      out.set([...blank.map((channel) => Math.round(channel * 255)), 255], 4 * k);
+      continue;
+    }
+    const row = Math.min(rows - 1, Math.max(0, Math.floor(((values[k] - low) / span) * rows)));
+    out.set([table[4 * row], table[4 * row + 1], table[4 * row + 2], 255], 4 * k);
+  }
+  return out;
+}
+
+/**
+ * Each cell's RGBA, by its category or its bar: where the layer has a focus, the cells outside it
+ * recede in grey; where it has a band, the cells outside it are washed by the canvas's colour.
+ */
+function cellColours(scene: MapScene, layer: CellsLayer, look: Look): Uint8Array {
+  const values = scene.values(layer.values);
+  const bar = barOf(scene, layer);
+  const out = bar
+    ? mapped(values, scene.table(look.theme === "dark" ? bar.dark : bar.light), bar.low, bar.high, look.background)
+    : categories(values, layer.palette ?? [], look);
+  const cells = values.length;
+  if (layer.focus) {
+    const kept = new Uint8Array(cells);
+    for (const index of scene.indices(layer.focus)) if (index < cells) kept[index] = 1;
+    const grey = RECEDING[look.theme].map((channel) => Math.round(channel * 255));
+    for (let k = 0; k < cells; k += 1) if (!kept[k]) out.set([grey[0], grey[1], grey[2], 255], 4 * k);
+  }
+  if (layer.outlined) {
+    const band = new Uint8Array(cells);
+    for (const index of scene.indices(layer.outlined)) if (index < cells) band[index] = 1;
+    const canvas = look.background.map((channel) => channel * 255);
+    for (let k = 0; k < cells; k += 1) {
+      if (band[k]) continue;
+      for (let c = 0; c < 3; c += 1) out[4 * k + c] = Math.round(WASH * canvas[c] + (1 - WASH) * out[4 * k + c]);
+    }
+  }
+  return out;
 }
 
 /** Each cell's RGBA by its category's colour; a value outside the palette takes the canvas's colour. */

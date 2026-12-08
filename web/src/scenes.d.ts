@@ -61,6 +61,10 @@ export type Layer = { id: string; title: string; shown: boolean } & (
       bar?: string;
       palette?: string[];
       legend?: string[];
+      /** Triangles' indices, uint32: those it holds keep their colours, the rest recede in grey. */
+      focus?: string | null;
+      /** Triangles' indices, uint32: those it holds stand edged over the rest, washed by the canvas. */
+      outlined?: string | null;
     }
   | {
       /** One value per quad: `r` and `z` the quads' edges, n + 1 each; `values` `[nz, nr]`, a row per z. */
@@ -73,20 +77,29 @@ export type Layer = { id: string; title: string; shown: boolean } & (
   | {
       /**
        * A polyline, or with `segments` each pair of points a segment of its own, drawn in `colour`,
-       * `#rrggbb`, where given and in its role's colour otherwise.
+       * `#rrggbb`, where given and in its role's colour otherwise; `keyed` names it by its title, in
+       * that colour, in the map's key.
        */
       kind: "lines";
       points: string;
       segments: boolean;
       role: string;
       colour?: string | null;
+      keyed?: boolean;
     }
   | {
-      /** A region's rings, each an outline or a hole, filled even-odd; `pick` names it to a pick. */
+      /**
+       * A region's rings, each an outline or a hole; `pick` names it to a pick. Where `fill`, `#rrggbb`,
+       * is given, the region is filled in it under its rings and named in the map's key: `points` and
+       * `triangles` are the triangles of its area, even-odd.
+       */
       kind: "regions";
       rings: string[];
       role: string;
-      pick?: string;
+      pick?: string | null;
+      fill?: string | null;
+      points?: string | null;
+      triangles?: string | null;
     }
   | { kind: "points"; points: string; role: string; colours?: string[] }
   | { kind: "labels"; labels: Label[] }

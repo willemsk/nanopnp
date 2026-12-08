@@ -21,6 +21,7 @@ from nanopnp.core.quantities import quantity as catalogue_quantity
 from nanopnp.core.quantities import shown as display_unit
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.analysis import dark_palette, map_palette, pore_window
+from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.workbench.interface import Arrays, Look
 from nanopnp.plot.data import MAP_PERCENTILE, fluid_outline_nm, map_scale
 from nanopnp.post.fields import field_values, quantity_name, subdivided
@@ -28,7 +29,6 @@ from nanopnp.post.fields import field_values, quantity_name, subdivided
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
-    from nanopnp.gui.web.chart import Chart
     from nanopnp.gui.web.plane import Plane
     from nanopnp.physics.terms import Written
     from nanopnp.post.fields import SolutionFields, Window
@@ -36,9 +36,12 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "AXES",
     "CONTOUR_LEVELS",
+    "Axis",
+    "Band",
     "Bar",
     "Cell",
     "CellsLayer",
+    "Chart",
     "Contours",
     "CutMark",
     "EquationBlock",
@@ -51,10 +54,13 @@ __all__ = [
     "MapHead",
     "Marks",
     "MoleculeScene",
+    "Panel",
     "PlotScene",
     "PointsLayer",
     "ProbeMark",
     "RegionsLayer",
+    "Rule",
+    "Series",
     "SurfaceLayer",
     "Vertices",
     "Writes",
@@ -127,7 +133,12 @@ class SurfaceLayer(_Layer):
 
 
 class CellsLayer(_Layer):
-    """One value per triangle, by a bar's table or, as a category, by ``palette``'s colours."""
+    """One value per triangle, by a bar's table or, as a category, by ``palette``'s colours.
+
+    ``focus`` and ``outlined`` each name an array of triangles' indices: the triangles ``focus``
+    holds keep their colours and the rest recede in grey, as a picked material's do; those
+    ``outlined`` holds stand edged over the rest, washed by the canvas, as a quality band's do.
+    """
 
     kind: Literal["cells"] = "cells"
     points: str
@@ -136,6 +147,8 @@ class CellsLayer(_Layer):
     bar: str | None = None
     palette: list[str] | None = None
     legend: list[str] | None = None
+    focus: str | None = None
+    outlined: str | None = None
 
 
 class GridLayer(_Layer):
@@ -151,7 +164,8 @@ class GridLayer(_Layer):
 class LinesLayer(_Layer):
     """A polyline, or with ``segments`` each pair of points a segment of its own.
 
-    It is drawn in ``colour``, ``#rrggbb``, where given, and in its role's colour otherwise.
+    It is drawn in ``colour``, ``#rrggbb``, where given, and in its role's colour otherwise;
+    ``keyed`` names it by its title, in that colour, in the map's key.
     """
 
     kind: Literal["lines"] = "lines"
@@ -159,15 +173,23 @@ class LinesLayer(_Layer):
     segments: bool = False
     role: str
     colour: str | None = None
+    keyed: bool = False
 
 
 class RegionsLayer(_Layer):
-    """A region's rings, filled even-odd; ``pick`` names it to a pick."""
+    """A region's rings, each an outline or a hole; ``pick`` names it to a pick.
+
+    Where ``fill``, ``#rrggbb``, is given, the region is filled in it under its rings and named
+    in the map's key: ``points`` and ``triangles`` are the triangles of its area, even-odd.
+    """
 
     kind: Literal["regions"] = "regions"
     rings: list[str]
     role: str
     pick: str | None = None
+    fill: str | None = None
+    points: str | None = None
+    triangles: str | None = None
 
 
 class PointsLayer(_Layer):
@@ -507,6 +529,22 @@ def _closed(points: Sequence[float]) -> list[float]:
     return flat
 
 
+def _area(rings: Sequence[Sequence[float]]) -> tuple[np.ndarray, np.ndarray]:
+    """Return the triangles of the area rings bound, even-odd: their corners and their indices."""
+    import numpy as np
+    import shapely
+
+    shapes = [shapely.make_valid(shapely.Polygon(_pairs(ring))) for ring in rings if len(ring) >= 6]
+    area = shapely.GeometryCollection()
+    for shape in shapes:
+        area = area.symmetric_difference(shape)
+    found = shapely.constrained_delaunay_triangles(area)
+    triangles = list(getattr(found, "geoms", []))
+    # Each triangle's ring closes on its first corner, which the drawing does not repeat.
+    corners = shapely.get_coordinates(np.asarray(triangles, dtype=object)).reshape(-1, 4, 2)
+    return _pairs(corners[:, :3]), np.arange(3 * len(triangles), dtype=np.uint32).reshape(-1, 3)
+
+
 def _plane_layer(
     layer: Mapping[str, Any],
     *,
@@ -533,13 +571,28 @@ def _plane_layer(
             segments=bool(layer.get("segments")),
             role=layer["role"],
             colour=layer.get("colour"),
+            keyed=bool(layer.get("title")),
         )
     if kind == "domain":
         rings = []
         for k, ring in enumerate(layer["rings"]):
             arrays[f"{identifier}.ring.{k}"] = _pairs(ring)
             rings.append(f"{identifier}.ring.{k}")
-        return RegionsLayer(**common, rings=rings, role=layer["role"], pick=layer.get("domain"))
+        filled: dict[str, Any] = {}
+        if layer.get("filled") and layer.get("fill"):
+            arrays[named], arrays[f"{identifier}.triangles"] = _area(layer["rings"])
+            filled = {
+                "fill": layer["fill"],
+                "points": named,
+                "triangles": f"{identifier}.triangles",
+            }
+        return RegionsLayer(
+            **common,
+            rings=rings,
+            role="picked" if layer.get("picked") else layer["role"],
+            pick=layer.get("domain"),
+            **filled,
+        )
     if kind == "points":
         arrays[named] = _pairs(layer["points_nm"])
         return PointsLayer(
@@ -571,6 +624,16 @@ def _plane_layer(
             -1, 3
         )
         arrays[f"{identifier}.values"] = np.asarray(layer["values"], dtype=np.float32)
+        focus = outlined = None
+        if layer.get("focus") is not None:
+            material = np.asarray(layer["material"], dtype=np.int64)
+            arrays[f"{identifier}.focus"] = np.flatnonzero(material == int(layer["focus"])).astype(
+                np.uint32
+            )
+            focus = f"{identifier}.focus"
+        if len(layer.get("outlined", [])):
+            arrays[f"{identifier}.outlined"] = np.asarray(layer["outlined"], dtype=np.uint32)
+            outlined = f"{identifier}.outlined"
         if layer.get("categorical"):
             return CellsLayer(
                 **common,
@@ -579,6 +642,8 @@ def _plane_layer(
                 values=f"{identifier}.values",
                 palette=list(layer["palette"]),
                 legend=list(layer.get("legend", [])),
+                focus=focus,
+                outlined=outlined,
             )
         described = layer.get("bar", {})
         low, high = (float(end) for end in layer["scale"])
@@ -599,6 +664,8 @@ def _plane_layer(
             triangles=f"{identifier}.triangles",
             values=f"{identifier}.values",
             bar=identifier,
+            focus=focus,
+            outlined=outlined,
         )
     if kind == "image":
         grid = grids.get(identifier)
@@ -642,9 +709,11 @@ def from_plane(
 ) -> Arrays:
     """Return a drawing of the (r, z) view as a map's scene, each of its layers as a map draws it.
 
-    A line and a polygon are lines; a domain a region; a mesh cells, by its palette as a category or
-    else by a bar through its stops; points as theirs; a label and names as labels. A picture is
-    the grid of its id in ``grids``, drawn from its values, and is refused where none is given.
+    A line and a polygon are lines, a titled one named in the key; a domain a region, filled where
+    the view fills it and drawn as picked where it is; a mesh cells, by its palette as a category
+    or else by a bar through its stops, with its picked material and its quality band; points as
+    theirs; a label and names as labels. A picture is the grid of its id in ``grids``, drawn from
+    its values, and is refused where none is given.
     """
     arrays: dict[str, Any] = {}
     bars: dict[str, Bar] = {}

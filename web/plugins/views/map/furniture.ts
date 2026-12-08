@@ -1,10 +1,10 @@
 // The map's furniture, drawn as HTML and SVG over its canvas (D7): the axes and their ticks, the
-// colour bars outlined at 3:1 with their ends' texts beside them, a category's legend, the scene's
-// points and labels. Every number but a tick's is the server's text. Under 320 px wide the bars
-// stand below the map.
+// colour bars outlined at 3:1 with their ends' texts beside them, a category's legend, the key of its
+// lines and filled regions, the scene's points and labels. Every number but a tick's is the server's
+// text. Under 320 px wide the bars stand below the map.
 
 import type { Marks } from "../../../src/scenes";
-import type { Camera, Colour, Look } from "./draw";
+import { type Camera, type Colour, fillOf, type Look, RECEDING } from "./draw";
 import type { MapScene } from "./scene";
 
 /** A mark the keys or a click chose, to move by the arrows. */
@@ -106,6 +106,16 @@ export function tickText(value: number, digits: number): string {
 }
 
 const css = (colour: Colour): string => `rgb(${colour.map((channel) => Math.round(channel * 255)).join(" ")})`;
+
+/** The categories of the cells `focus` holds: those a picked material keeps in colour. */
+function focused(scene: MapScene, values: string, focus: string): Set<number> {
+  const categories = scene.values(values);
+  const found = new Set<number>();
+  for (const index of scene.indices(focus)) {
+    if (index < categories.length) found.add(Math.round(categories[index]));
+  }
+  return found;
+}
 
 /** A colour table as a CSS gradient towards `towards`. */
 export function gradient(table: Uint8Array, towards: "top" | "right"): string {
@@ -241,6 +251,9 @@ export class Furniture {
     this.column.classList.toggle("np-map-column-below", at.below);
     const parts: HTMLElement[] = [];
     const drawnBars = new Set<string>();
+    // The key names each keyed line and each filled region in its colour, a title in one colour once.
+    const key: HTMLElement[] = [];
+    const keyed = new Set<string>();
     for (const layer of scene.head.layers) {
       if (!shown(layer.id)) continue;
       if ((layer.kind === "surface" || layer.kind === "cells" || layer.kind === "grid") && layer.bar) {
@@ -253,18 +266,48 @@ export class Furniture {
       } else if (layer.kind === "cells" && layer.palette && layer.legend?.length) {
         const legend = made("ul", "np-map-legend");
         legend.setAttribute("aria-label", layer.title);
+        // With a material picked, the others' rows recede as their cells do.
+        const kept = layer.focus ? focused(scene, layer.values, layer.focus) : null;
         layer.legend.forEach((name, k) => {
           const row = made("li", "np-map-legend-row");
           const swatch = made("span", "np-map-swatch");
-          swatch.style.background = layer.palette?.[k] ?? "transparent";
+          const recedes = kept !== null && !kept.has(k);
+          swatch.style.background = recedes ? css(RECEDING[look.theme]) : (layer.palette?.[k] ?? "transparent");
           row.append(swatch, made("span", "", name));
           legend.append(row);
         });
         parts.push(legend);
+      } else if (layer.kind === "lines" && layer.keyed) {
+        const colour = layer.colour ? look.parse(layer.colour) : look.role(layer.role).colour;
+        const named = `${layer.title} ${css(colour)}`;
+        if (keyed.has(named)) continue;
+        keyed.add(named);
+        const swatch = made("span", "np-map-key-line");
+        swatch.style.borderTopColor = css(colour);
+        swatch.style.borderTopWidth = `${Math.max(2, look.role(layer.role).width)}px`;
+        key.push(this.keyRow(swatch, layer.title));
+      } else if (layer.kind === "regions") {
+        const fill = fillOf(layer, look);
+        if (fill === null) continue;
+        const swatch = made("span", "np-map-swatch");
+        swatch.style.background = css(fill);
+        key.push(this.keyRow(swatch, layer.title));
       }
+    }
+    if (key.length) {
+      const list = made("ul", "np-map-legend np-map-key");
+      list.setAttribute("aria-label", "Key");
+      list.append(...key);
+      parts.push(list);
     }
     for (const note of scene.head.notes) parts.push(made("p", "np-map-note", note));
     this.column.replaceChildren(...parts);
+  }
+
+  private keyRow(swatch: HTMLElement, title: string): HTMLElement {
+    const row = made("li", "np-map-legend-row");
+    row.append(swatch, made("span", "", title));
+    return row;
   }
 
   private bar(
