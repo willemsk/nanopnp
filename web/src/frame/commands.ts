@@ -26,11 +26,11 @@ export const SUITES = [
 export function layOutDefault(suite: string): void {
   if (store.get().project?.name == null) return;
   for (const tool of toolbox.of(suite)) {
-    for (const kind of tool.views ?? []) {
+    for (const view of tool.views?.(null) ?? []) {
       try {
-        workspace.open(kind);
+        workspace.open(view.kind, Object.keys(view.subject).length > 0 ? view.subject : undefined);
       } catch (error) {
-        console.warn(`the default view ${kind} of ${tool.id} did not open`, error);
+        console.warn(`the default view ${view.kind} of ${tool.id} did not open`, error);
       }
     }
   }

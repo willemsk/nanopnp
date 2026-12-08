@@ -22,6 +22,7 @@ from nanopnp.core.public import __version__
 from nanopnp.gui.workbench import frame
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context
+from nanopnp.gui.workbench.suites import SIDES
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.opened import Opened
@@ -88,8 +89,12 @@ def require_built(static: Path = STATIC) -> None:
         )
 
 
-def register_own(static: Path = STATIC) -> None:
-    """Register the project's own plugins, one per folder of ``static/plugins`` with a manifest."""
+def register_own(static: Path = STATIC, opened: Opened | None = None) -> None:
+    """Register the project's own plugins, one per folder of ``static/plugins`` with a manifest.
+
+    A folder named in :data:`~nanopnp.gui.workbench.suites.SIDES` gets its Python side over
+    ``opened``, built again at each call; with no ``opened`` it gets none.
+    """
     workbench_plugins()
     folder = static / "plugins"
     for each in sorted(folder.iterdir()) if folder.is_dir() else ():
@@ -97,14 +102,18 @@ def register_own(static: Path = STATIC) -> None:
         if not manifest.is_file():
             continue
         found = WORKBENCH_PLUGINS.find(each.name)
+        side = SIDES.get(each.name)
         if found is not None and found.package == PACKAGE:
-            continue
-        if found is not None:
+            if side is None or opened is None:
+                continue
+            WORKBENCH_PLUGINS.remove(each.name)
+        elif found is not None:
             raise InvalidValueError(
                 f"The workbench plugin {each.name!r} of {found.package} {found.version} takes the "
                 "name of one of the workbench's own."
             )
         described = json.loads(manifest.read_text(encoding="utf-8"))
+        served = None if side is None or opened is None else side(opened)
         WORKBENCH_PLUGINS.register(
             each.name,
             WorkbenchPlugin(
@@ -115,6 +124,8 @@ def register_own(static: Path = STATIC) -> None:
                 api=int(described["api"]),
                 module=str(described.get("module", "index.js")),
                 styles=tuple(str(sheet) for sheet in described.get("styles", ())),
+                reads={} if served is None else served.reads(),
+                writes={} if served is None else served.writes(),
             ),
         )
 
@@ -206,7 +217,7 @@ def install(
     The server keeps no tab's state: a page keeps its own. Each read and write is handed the
     project ``opened`` holds when it is called. ``stop`` asks the server to stop, as *Quit* does.
     """
-    register_own(static)
+    register_own(static, opened)
     frame.register(opened, static / "plugins" / frame.NAME, stop)
 
     @app.get("/api/plugins")

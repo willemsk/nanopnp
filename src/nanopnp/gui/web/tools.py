@@ -8,9 +8,8 @@ import tempfile
 import typing
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager, nullcontext
-from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
+from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from nicegui import events, run, ui
 from nicegui.elements.mixins.text_element import TextElement
@@ -21,6 +20,7 @@ from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.web import numbers, settings
 from nanopnp.gui.web.builds import REFUSED, BuiltModel
+from nanopnp.gui.web.fields import FIELDS, Field
 from nanopnp.gui.web.frame import Views, heading
 from nanopnp.gui.web.molecular import MolecularModel
 from nanopnp.gui.web.molview import (
@@ -33,7 +33,6 @@ from nanopnp.gui.web.molview import (
     titration_states,
 )
 from nanopnp.gui.web.screens import (
-    CORRECTED,
     STAGE_RUNNING,
     SUITES,
     Suite,
@@ -64,9 +63,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.models import Kind, ModelKind
 
 __all__ = [
-    "FIELDS",
     "OVERLAY_MOST",
-    "Field",
     "charge_colours",
     "current_model",
     "current_name",
@@ -85,115 +82,6 @@ _MINUS = re.compile(r"(?<![\w.)/\\-])-(?=\d)")
 _RAISED = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
 STRUCTURE_SUFFIXES = (".pdb", ".ent", ".cif", ".mmcif", ".gz")
 
-
-@dataclass(frozen=True)
-class Field:
-    """How a tool's pane shows one case value.
-
-    Parameters
-    ----------
-    kind
-        ``text``, ``number``, ``choice`` among the values the schema accepts at the path,
-        ``chains``, a pick among the structure file's chains that also takes a typed group,
-        ``list``, which the pane shows and a tool of its own edits, ``switch``, on or off,
-        ``materials``, a number per material the pane's ``solids`` names, or ``several``, any
-        of the values the schema accepts at the path.
-    """
-
-    label: str
-    kind: Literal[
-        "text", "number", "choice", "chains", "list", "switch", "materials", "several"
-    ] = "text"
-    unit: str = ""
-    hint: str = ""
-
-
-FIELDS: dict[str, Field] = {
-    "structure.source.path": Field("Structure file", hint="A PDB or mmCIF file"),
-    "structure.source.chains": Field("Chains", "chains", hint="all"),
-    "structure.symmetry.point_group": Field("Point group", hint="C1, or Cn of the ring"),
-    "structure.symmetry.axis": Field("Axis", "choice"),
-    "structure.ensemble.trajectory": Field("Trajectory", hint="None: the file's models"),
-    "structure.ensemble.frames.count": Field("Frames kept", "number"),
-    "structure.ensemble.frames.last_ns": Field("Time window", "number", unit="ns"),
-    "charge.ph": Field("pH", "number"),
-    "charge.forcefield": Field("Force field", "choice"),
-    "charge.titration": Field("Titration", "choice"),
-    "charge.edits": Field("Residue edits", "list"),
-    "geometry.density.grid_spacing_nm": Field("Grid spacing", "number", unit="nm"),
-    "geometry.density.sharpness": Field("Kernel sharpness", "number"),
-    "geometry.density.atoms": Field("Atoms smeared", "choice"),
-    "geometry.contour.isolevel": Field("Isolevel", "number"),
-    "geometry.contour.smoothing": Field("Smoothing", "choice"),
-    "geometry.contour.simplify_tol_nm": Field("Simplification", "number", unit="nm"),
-    "geometry.membrane.thickness_nm": Field("Membrane thickness", "number", unit="nm"),
-    "geometry.membrane.centre_z_nm": Field("Membrane centre, z", "number", unit="nm"),
-    "geometry.reservoir.radius_nm": Field("Reservoir radius", "number", unit="nm"),
-    "charge.exclusion_offset_nm": Field("Ion-exclusion offset", "number", unit="nm"),
-    "geometry.pore.radius_nm": Field("Pore radius", "number", unit="nm"),
-    "numerics.mesh.backend": Field("Mesher", "choice"),
-    "numerics.mesh.size_scale": Field("Size scale", "number"),
-    "numerics.mesh.maxh_nm": Field("Global size", "number", unit="nm", hint="the table's"),
-    "numerics.mesh.sizes.protein_nm": Field("Protein", "number", unit="nm", hint="the table's"),
-    "numerics.mesh.sizes.electrolyte_nm": Field(
-        "Electrolyte", "number", unit="nm", hint="the table's"
-    ),
-    "numerics.mesh.sizes.arc_nm": Field("Outer boundary", "number", unit="nm", hint="the table's"),
-    "numerics.mesh.sizes.axis_in_pore_nm": Field(
-        "Axis in the pore", "number", unit="nm", hint="the table's"
-    ),
-    "numerics.mesh.wall_h_nm": Field("Wall", "number", unit="nm", hint="auto"),
-    "physics.model": Field("Model", "choice"),
-    "physics.flow": Field("Flow", "switch"),
-    "physics.variable_density": Field("Variable density", "switch"),
-    "physics.inertia": Field("Inertia", "switch"),
-    "physics.density_continuity": Field("Density continuity", "switch"),
-    "physics.dielectric_gradient_forces": Field("Dielectric forces", "switch"),
-    "numerics.log_variables": Field("Log concentrations", "switch"),
-    "numerics.elements.phi": Field("Potential, φ", "choice"),
-    "numerics.elements.c": Field("Concentrations, c", "choice"),
-    "numerics.elements.u": Field("Velocity, u", "choice"),
-    "numerics.elements.p": Field("Pressure, p", "choice"),
-    "numerics.stabilisation": Field("Stabilisation", "choice"),
-    "electrolyte.parameters": Field("Parameter set", "choice"),
-    "electrolyte.species": Field("Ions", "list"),
-    "electrolyte.concentration_M": Field("Concentration", "number", unit="M"),
-    "electrolyte.trans_concentration_M": Field(
-        "Trans concentration", "number", unit="M", hint="the cis value"
-    ),
-    "electrolyte.temperature_K": Field("Temperature", "number", unit="K"),
-    "electrolyte.driver": Field("Driver", "choice"),
-    **{
-        f"electrolyte.corrections.{name}.{part}": Field(
-            f"{name.capitalize()}{'' if part == 'model' else ', ' + part}",
-            "choice" if part == "model" else "switch",
-        )
-        for name in CORRECTED
-        for part in ("model", "concentration", "wall")
-    },
-    "electrolyte.corrections.steric.model": Field("Steric flux", "choice"),
-    "electrolyte.corrections.steric.a_ion_nm": Field(
-        "Ion diameter", "number", unit="nm", hint="default"
-    ),
-    "electrolyte.corrections.steric.a_water_nm": Field(
-        "Water diameter", "number", unit="nm", hint="default"
-    ),
-    "numerics.wall_distance.sources": Field("Wall boundaries", hint="wall, or names joined by |"),
-    "numerics.wall_distance.max_distance_nm": Field("Distance cap", "number", unit="nm"),
-    "boundary_conditions.bias_V": Field("Bias", "number", unit="V"),
-    "boundary_conditions.ground": Field("Grounded side", "choice"),
-    "boundary_conditions.walls.ion_flux": Field("Ion flux at walls", "choice"),
-    "boundary_conditions.walls.slip": Field("Flow at walls", "choice"),
-    "boundary_conditions.wall_charge_C_m2": Field("Wall charge", "number", unit="C m⁻²"),
-    "physics.solid_permittivities": Field("Solid permittivities", "materials"),
-    "physics.names": Field("Variable names", "list"),
-    "models.molecular": Field("Molecular model", "choice"),
-    "models.continuum": Field("Continuum model", "choice"),
-    "models.physics": Field("Physics model", "choice"),
-    "outputs": Field("Outputs", "several"),
-    "numerics.continuation": Field("Continuation", "choice"),
-}
-"""Every value a suite's tool sets, by case path."""
 
 # The stage each tool's build walks to, the build's name and the colouring its view opens with;
 # a tool with no stage builds nothing.

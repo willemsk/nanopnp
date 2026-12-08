@@ -15,6 +15,7 @@ from nanopnp.core.paths import correction_source, names_a_path
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.chart import Chart
+from nanopnp.gui.web.fields import FIELDS
 from nanopnp.gui.web.frame import Views, heading
 from nanopnp.gui.web.physics import PhysicsModel
 from nanopnp.gui.web.plane import (
@@ -27,7 +28,7 @@ from nanopnp.gui.web.plane import (
 )
 from nanopnp.gui.web.screens import CORRECTED, Tool, field_control
 from nanopnp.gui.web.shell import Shell
-from nanopnp.gui.web.tools import FIELDS, _Pane, _value_of, _view_table, current_name
+from nanopnp.gui.web.tools import _Pane, _value_of, _view_table, current_name
 from nanopnp.io.models import Kind, owner_of
 from nanopnp.io.switches import SWITCHES, Conflict, Switch, conflicts, governing, switch, switch_at
 from nanopnp.materials.corrections import load_corrections

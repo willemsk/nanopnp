@@ -119,7 +119,7 @@ export function FieldRow({ field, inline = false }: { field: FieldSpec; inline?:
   );
   const control = (
     <div className="np-FieldControl">
-      <Control field={field} commit={(value) => run(() => field.set(value))} />
+      <Control field={field} commit={(value) => run(() => field.set?.(value))} />
       {field.reset && field.changed && (
         <Button
           className="np-Button np-Quiet"

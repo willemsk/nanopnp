@@ -20,6 +20,7 @@ from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.chart_view import ChartView
+from nanopnp.gui.web.fields import FIELDS
 from nanopnp.gui.web.frame import Views, heading
 from nanopnp.gui.web.physics_tools import _field_tex, _mtext, _tex
 from nanopnp.gui.web.plane import ROLE_TITLES
@@ -39,7 +40,6 @@ from nanopnp.gui.web.screens import Tool, field_control
 from nanopnp.gui.web.shell import Shell
 from nanopnp.gui.web.study import StudyModel, reached
 from nanopnp.gui.web.tools import (
-    FIELDS,
     STAGE_TITLES,
     UNITS,
     _Pane,

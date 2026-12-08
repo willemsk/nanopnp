@@ -27,7 +27,7 @@ function asField(setting: SettingView): Field {
     label: setting.title,
     kind,
     value: setting.value as Field["value"],
-    default: setting.default as Field["value"],
+    default: setting.default as Field["default"],
     choices: setting.choices ? Object.entries(setting.choices).map(([value, label]) => ({ value, label })) : undefined,
     changed: setting.source === "default" ? undefined : "value",
     help: `${setting.description}${setting.source === "project" ? " Set by the project." : ""}`,
