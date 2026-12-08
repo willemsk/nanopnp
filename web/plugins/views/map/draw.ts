@@ -1,0 +1,402 @@
+// The map's drawing in vtk.js (D4): one poly data and mapper per coloured layer through its bar's
+// lookup table, line actors for lines, contours and regions' rings, and a parallel camera that keeps
+// one nanometre equal on both axes. No interactor of vtk's: the view moves the camera itself.
+
+import "@kitware/vtk.js/Rendering/Profiles/Geometry";
+import vtkCellArray from "@kitware/vtk.js/Common/Core/CellArray";
+import vtkDataArray from "@kitware/vtk.js/Common/Core/DataArray";
+import vtkLookupTable from "@kitware/vtk.js/Common/Core/LookupTable";
+import vtkPolyData from "@kitware/vtk.js/Common/DataModel/PolyData";
+import vtkActor from "@kitware/vtk.js/Rendering/Core/Actor";
+import vtkMapper from "@kitware/vtk.js/Rendering/Core/Mapper";
+import vtkRenderer from "@kitware/vtk.js/Rendering/Core/Renderer";
+import vtkRenderWindow from "@kitware/vtk.js/Rendering/Core/RenderWindow";
+import vtkOpenGLRenderWindow from "@kitware/vtk.js/Rendering/OpenGL/RenderWindow";
+import { barOf, type Layer, type MapScene } from "./scene";
+
+/** An RGB colour, each channel in [0, 1]. */
+export type Colour = [number, number, number];
+
+/** What the drawing takes from the theme: its tables' side and the tokens' colours. */
+export interface Look {
+  theme: "light" | "dark";
+  background: Colour;
+  ink: Colour;
+  /** A role's line: its colour and width in CSS pixels. */
+  role(role: string): { colour: Colour; width: number };
+  /** A colour named in a scene, `#rrggbb`. */
+  parse(text: string): Colour;
+}
+
+/** Where the camera looks: the point at the plot's centre in nm, and the CSS pixels per nm. */
+export interface Camera {
+  centre: [number, number];
+  scale: number;
+}
+
+interface Drawn {
+  id: string;
+  actors: vtkActor[];
+  /** The bar whose tables colour it, and the lookup table it maps through. */
+  bar: string | null;
+  table: vtkLookupTable | null;
+}
+
+// Each layer is drawn this far above the one before it, in nm, so lines stand over surfaces.
+const STEP_Z = 0.01;
+const CAMERA_Z = 1000;
+const CONTOUR_OPACITY = 0.6;
+const CELL_EDGE_WIDTH = 0.5;
+
+/** Points `[n, 2]` (r, z) as vtk's `[n, 3]` at the height `z`. */
+function lifted(points: Float32Array, z: number): Float32Array {
+  const n = points.length / 2;
+  const out = new Float32Array(n * 3);
+  for (let k = 0; k < n; k += 1) {
+    out[3 * k] = points[2 * k];
+    out[3 * k + 1] = points[2 * k + 1];
+    out[3 * k + 2] = z;
+  }
+  return out;
+}
+
+/** Cells of a fixed size as vtk's cell array: each cell's size, then its point indices. */
+function cellArray(indices: Uint32Array, size: number): vtkCellArray {
+  const m = indices.length / size;
+  const out = new Uint32Array(m * (size + 1));
+  for (let k = 0; k < m; k += 1) {
+    out[k * (size + 1)] = size;
+    for (let j = 0; j < size; j += 1) out[k * (size + 1) + 1 + j] = indices[k * size + j];
+  }
+  return vtkCellArray.newInstance({ values: out });
+}
+
+/** A polyline through `n` points, or with `segments` each pair of points a line of its own. */
+function lineCells(n: number, segments: boolean, closed = false): vtkCellArray {
+  if (segments) {
+    const pairs = Math.floor(n / 2);
+    const out = new Uint32Array(pairs * 3);
+    for (let k = 0; k < pairs; k += 1) out.set([2, 2 * k, 2 * k + 1], 3 * k);
+    return vtkCellArray.newInstance({ values: out });
+  }
+  const count = closed ? n + 1 : n;
+  const out = new Uint32Array(count + 1);
+  out[0] = count;
+  for (let k = 0; k < n; k += 1) out[k + 1] = k;
+  if (closed) out[count] = 0;
+  return vtkCellArray.newInstance({ values: out });
+}
+
+function scalars(values: Float32Array | Uint8Array, components = 1): vtkDataArray {
+  return vtkDataArray.newInstance({ name: "values", values, numberOfComponents: components });
+}
+
+/** The isolines of nodal values on linear triangles, at each level: segments as point pairs. */
+export function isolines(
+  points: Float32Array,
+  triangles: Uint32Array,
+  values: Float32Array,
+  levels: number[],
+): Float32Array {
+  const out: number[] = [];
+  const cross = (a: number, b: number, level: number): void => {
+    const t = (level - values[a]) / (values[b] - values[a]);
+    out.push(
+      points[2 * a] + t * (points[2 * b] - points[2 * a]),
+      points[2 * a + 1] + t * (points[2 * b + 1] - points[2 * a + 1]),
+    );
+  };
+  for (let k = 0; k < triangles.length; k += 3) {
+    const [a, b, c] = [triangles[k], triangles[k + 1], triangles[k + 2]];
+    const va = values[a];
+    const vb = values[b];
+    const vc = values[c];
+    if (!(Number.isFinite(va) && Number.isFinite(vb) && Number.isFinite(vc))) continue;
+    const low = Math.min(va, vb, vc);
+    const high = Math.max(va, vb, vc);
+    for (const level of levels) {
+      if (level < low || level >= high) continue;
+      const before = out.length;
+      for (const [p, q] of [
+        [a, b],
+        [b, c],
+        [c, a],
+      ]) {
+        const vp = values[p];
+        const vq = values[q];
+        if ((vp <= level && vq > level) || (vq <= level && vp > level)) cross(p, q, level);
+      }
+      // A level through a vertex can cross one edge alone; such a point draws no segment.
+      if (out.length - before !== 4) out.length = before;
+    }
+  }
+  return new Float32Array(out);
+}
+
+/** The drawing of one map: its canvas, held for the view's life, and the actors of its scene. */
+export class Drawing {
+  readonly window = vtkRenderWindow.newInstance();
+  readonly renderer = vtkRenderer.newInstance();
+  readonly gl = vtkOpenGLRenderWindow.newInstance();
+  readonly canvas: HTMLCanvasElement;
+  frames = 0;
+  contextLost = 0;
+  private drawn: Drawn[] = [];
+  private scene: MapScene | null = null;
+  private size: [number, number] = [0, 0];
+
+  constructor(container: HTMLElement) {
+    this.window.addRenderer(this.renderer);
+    this.window.addView(this.gl);
+    this.gl.setContainer(container);
+    const canvas = this.gl.getCanvas();
+    if (canvas === null) throw new Error("vtk.js made no canvas for the map.");
+    this.canvas = canvas;
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.style.display = "block";
+    canvas.addEventListener("webglcontextlost", () => {
+      this.contextLost += 1;
+    });
+    const camera = this.renderer.getActiveCamera();
+    camera.setParallelProjection(true);
+    camera.setViewUp(0, 1, 0);
+  }
+
+  /** Build the actors of a scene, each layer shown or not as `shown` says. */
+  setScene(scene: MapScene, look: Look, shown: (id: string) => boolean): void {
+    for (const each of this.drawn) for (const actor of each.actors) this.renderer.removeActor(actor);
+    this.drawn = [];
+    this.scene = scene;
+    scene.head.layers.forEach((layer, index) => {
+      const made = this.layer(scene, layer, look, (index + 1) * STEP_Z);
+      if (made === null) return;
+      for (const actor of made.actors) {
+        actor.setVisibility(shown(layer.id));
+        this.renderer.addActor(actor);
+      }
+      this.drawn.push(made);
+    });
+    this.restyle(look);
+  }
+
+  /** Colour the drawing by the theme: its tables' side, its background and its lines. */
+  restyle(look: Look): void {
+    const [r, g, b] = look.background;
+    this.renderer.setBackground(r, g, b, 1);
+    const scene = this.scene;
+    if (scene === null) return;
+    for (const each of this.drawn) {
+      if (each.table === null || each.bar === null) continue;
+      const bar = scene.head.bars[each.bar];
+      if (bar === undefined) continue;
+      fillTable(each.table, scene.table(look.theme === "dark" ? bar.dark : bar.light), look.background);
+    }
+    for (const layer of scene.head.layers) {
+      const each = this.drawn.find((drawn) => drawn.id === layer.id);
+      if (each === undefined) continue;
+      if (layer.kind === "lines" || layer.kind === "regions") {
+        const { colour, width } = look.role(layer.role);
+        for (const actor of each.actors) {
+          actor.getProperty().setColor(...colour);
+          actor.getProperty().setLineWidth(width * devicePixelRatio);
+        }
+      } else if (layer.kind === "surface") {
+        const contours = each.actors[1];
+        contours?.getProperty().setColor(...look.ink);
+      } else if (layer.kind === "cells") {
+        each.actors[0]?.getProperty().setEdgeColor(...look.role("mesh").colour);
+      }
+    }
+  }
+
+  /** Show or hide a layer. */
+  show(id: string, shown: boolean): void {
+    for (const actor of this.drawn.find((each) => each.id === id)?.actors ?? []) actor.setVisibility(shown);
+  }
+
+  /** The canvas's size in CSS pixels; the camera keeps its scale. */
+  resize(width: number, height: number): void {
+    this.size = [width, height];
+    this.gl.setSize(
+      Math.max(1, Math.floor(width * devicePixelRatio)),
+      Math.max(1, Math.floor(height * devicePixelRatio)),
+    );
+  }
+
+  /** Point the camera: `centre` at the canvas's centre, `scale` CSS pixels per nm. */
+  look(camera: Camera): void {
+    const [r, z] = camera.centre;
+    const view = this.renderer.getActiveCamera();
+    view.setFocalPoint(r, z, 0);
+    view.setPosition(r, z, CAMERA_Z);
+    view.setViewUp(0, 1, 0);
+    view.setParallelScale(this.size[1] / 2 / camera.scale);
+    view.setClippingRange(1, 2 * CAMERA_Z);
+  }
+
+  /** Draw; nothing where the canvas has no area. */
+  render(): boolean {
+    if (this.size[0] <= 0 || this.size[1] <= 0) return false;
+    this.window.render();
+    this.frames += 1;
+    return true;
+  }
+
+  /** The number of triangles the coloured layers draw. */
+  triangles(): number {
+    const scene = this.scene;
+    if (scene === null) return 0;
+    let total = 0;
+    for (const layer of scene.head.layers) {
+      if (layer.kind === "surface" || layer.kind === "cells") total += scene.triangles(layer.triangles).length / 3;
+    }
+    return total;
+  }
+
+  dispose(): void {
+    this.gl.setContainer(null);
+    this.window.delete();
+    this.renderer.delete();
+    this.gl.delete();
+  }
+
+  private layer(scene: MapScene, layer: Layer, look: Look, z: number): Drawn | null {
+    switch (layer.kind) {
+      case "surface": {
+        const points = scene.points(layer.points);
+        const triangles = scene.triangles(layer.triangles);
+        const values = scene.values(layer.values);
+        const data = vtkPolyData.newInstance();
+        data.getPoints().setData(lifted(points, z), 3);
+        data.setPolys(cellArray(triangles, 3));
+        data.getPointData().setScalars(scalars(values));
+        const { mapper, table } = coloured(data, scene, layer.bar);
+        mapper.setInterpolateScalarsBeforeMapping(true);
+        const surface = actorOf(mapper);
+        const lines = isolines(points, triangles, values, layer.contours.levels);
+        const contour = linesActor(lifted(lines, z + STEP_Z / 2), lineCells(lines.length / 2, true));
+        contour.getProperty().setOpacity(CONTOUR_OPACITY);
+        contour.getProperty().setLineWidth(devicePixelRatio);
+        return { id: layer.id, actors: [surface, contour], bar: layer.bar, table };
+      }
+      case "cells": {
+        const points = scene.points(layer.points);
+        const data = vtkPolyData.newInstance();
+        data.getPoints().setData(lifted(points, z), 3);
+        data.setPolys(cellArray(scene.triangles(layer.triangles), 3));
+        const values = scene.values(layer.values);
+        let mapper: vtkMapper;
+        let table: vtkLookupTable | null = null;
+        if (layer.bar && barOf(scene, layer)) {
+          data.getCellData().setScalars(scalars(values));
+          ({ mapper, table } = coloured(data, scene, layer.bar));
+        } else {
+          data.getCellData().setScalars(scalars(categories(values, layer.palette ?? [], look), 4));
+          mapper = vtkMapper.newInstance();
+          mapper.setInputData(data);
+          mapper.setColorModeToDirectScalars();
+        }
+        mapper.setScalarModeToUseCellData();
+        const actor = actorOf(mapper);
+        actor.getProperty().setEdgeVisibility(true);
+        actor.getProperty().setLineWidth(CELL_EDGE_WIDTH * devicePixelRatio);
+        return { id: layer.id, actors: [actor], bar: layer.bar ?? null, table };
+      }
+      case "grid": {
+        const r = scene.values(layer.r);
+        const zs = scene.values(layer.z);
+        const values = scene.values(layer.values);
+        const nr = r.length - 1;
+        const nz = zs.length - 1;
+        if (nr < 1 || nz < 1 || values.length !== nr * nz) {
+          throw new Error(`The map's grid ${layer.id} holds ${values.length} values for ${nr} by ${nz} quads.`);
+        }
+        const corners = new Float32Array((nr + 1) * (nz + 1) * 2);
+        for (let j = 0; j <= nz; j += 1) {
+          for (let i = 0; i <= nr; i += 1) corners.set([r[i], zs[j]], 2 * (j * (nr + 1) + i));
+        }
+        const quads = new Uint32Array(nr * nz * 4);
+        for (let j = 0; j < nz; j += 1) {
+          for (let i = 0; i < nr; i += 1) {
+            const at = j * (nr + 1) + i;
+            quads.set([at, at + 1, at + nr + 2, at + nr + 1], 4 * (j * nr + i));
+          }
+        }
+        const data = vtkPolyData.newInstance();
+        data.getPoints().setData(lifted(corners, z), 3);
+        data.setPolys(cellArray(quads, 4));
+        data.getCellData().setScalars(scalars(values));
+        const { mapper, table } = coloured(data, scene, layer.bar);
+        mapper.setScalarModeToUseCellData();
+        return { id: layer.id, actors: [actorOf(mapper)], bar: layer.bar, table };
+      }
+      case "lines": {
+        const points = scene.points(layer.points);
+        const actor = linesActor(lifted(points, z), lineCells(points.length / 2, layer.segments));
+        return { id: layer.id, actors: [actor], bar: null, table: null };
+      }
+      case "regions": {
+        const actors = layer.rings.map((ring) => {
+          const points = scene.points(ring);
+          return linesActor(lifted(points, z), lineCells(points.length / 2, false, true));
+        });
+        return { id: layer.id, actors, bar: null, table: null };
+      }
+      default:
+        // Points and labels are the furniture's.
+        return null;
+    }
+  }
+}
+
+function actorOf(mapper: vtkMapper): vtkActor {
+  const actor = vtkActor.newInstance();
+  actor.setMapper(mapper);
+  actor.getProperty().setLighting(false);
+  actor.setForceOpaque(true);
+  return actor;
+}
+
+function linesActor(points: Float32Array, cells: vtkCellArray): vtkActor {
+  const data = vtkPolyData.newInstance();
+  data.getPoints().setData(points, 3);
+  data.setLines(cells);
+  const mapper = vtkMapper.newInstance();
+  mapper.setInputData(data);
+  mapper.setScalarVisibility(false);
+  return actorOf(mapper);
+}
+
+/** A mapper through its bar's lookup table, over the bar's range. */
+function coloured(data: vtkPolyData, scene: MapScene, barName: string): { mapper: vtkMapper; table: vtkLookupTable } {
+  const bar = scene.head.bars[barName];
+  if (bar === undefined) throw new Error(`The map's layer names a bar it does not hold: ${barName}.`);
+  const table = vtkLookupTable.newInstance();
+  const mapper = vtkMapper.newInstance();
+  mapper.setInputData(data);
+  mapper.setLookupTable(table);
+  mapper.setUseLookupTableScalarRange(false);
+  mapper.setScalarRange(bar.low, bar.high === bar.low ? bar.low + 1 : bar.high);
+  mapper.setColorModeToMapScalars();
+  return { mapper, table };
+}
+
+/** Load a colour table into a lookup table; a value that is not finite takes the canvas's colour. */
+function fillTable(table: vtkLookupTable, rows: Uint8Array, background: Colour): void {
+  table.setNanColor([...background, 1]);
+  table.setTable(vtkDataArray.newInstance({ values: Uint8Array.from(rows), numberOfComponents: 4 }));
+  table.modified();
+}
+
+/** Each cell's RGBA by its category's colour; a value outside the palette takes the canvas's colour. */
+function categories(values: Float32Array, palette: string[], look: Look): Uint8Array {
+  const colours = palette.map((text) => look.parse(text).map((channel) => Math.round(channel * 255)));
+  const blank = look.background.map((channel) => Math.round(channel * 255));
+  const out = new Uint8Array(values.length * 4);
+  for (let k = 0; k < values.length; k += 1) {
+    const colour = colours[Math.round(values[k])] ?? blank;
+    out.set([colour[0], colour[1], colour[2], 255], 4 * k);
+  }
+  return out;
+}
