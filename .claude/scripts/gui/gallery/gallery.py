@@ -267,11 +267,13 @@ class Gallery:
 
         fixture = os.environ.get(FIXTURE)
         if fixture:
+            # The run's record names its structure as the case beside it did: the fixture's own.
             case, store, title = (
                 Case.load(Path(fixture) / "run" / "case.yaml"),
                 Store(Path(fixture) / "store"),
                 "Conditions of the trial",
             )
+            base = Path(fixture)
         else:
             project = context.project
             if project is None:
@@ -279,7 +281,8 @@ class Gallery:
             study = project.items("study")[0]
             case, store = project.studies.case(study), project.session().store
             title = f"Conditions of {study}"
-        resolved = resolve(case, base=case.source.base)
+            base = case.source.base
+        resolved = resolve(case, base=base)
         with self.lock:
             picked = self.picked
         drawn = physics_plane(

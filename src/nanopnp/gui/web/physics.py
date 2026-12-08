@@ -653,9 +653,9 @@ class PhysicsModel(BuiltModel):
             if path == MODEL:
                 continue
             label = FIELDS[path].label if path in FIELDS else path
-            was = "unset" if before is None else before
+            was = _said(before)
             lines.append(
-                f"{label}: {was} → {self.shown(path)}"
+                f"{label}: {was} → {_said(self.shown(path))}"
                 if path in FIELDS
                 else f"{label}: {was} removed"
             )
@@ -776,3 +776,11 @@ def _read(location: Path) -> dict[str, Any]:
     except (OSError, yaml.YAMLError):
         return {}
     return raw if isinstance(raw, dict) else {}
+
+
+def _said(value: object) -> str:
+    if value is None:
+        return "unset"
+    if isinstance(value, bool):
+        return "on" if value else "off"
+    return str(value)

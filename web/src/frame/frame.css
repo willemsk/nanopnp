@@ -489,6 +489,8 @@ code {
 }
 
 .np-Switch {
+  /* The hidden input is placed in the label, so that focusing it scrolls the pane, never the page. */
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1658,6 +1660,16 @@ code {
 
 .np-TableCell {
   min-width: 0;
+}
+
+/* A field in a table's cell keeps room for its value: its reset wraps under the box. */
+.np-TableCell .np-FieldControl {
+  flex-wrap: wrap;
+}
+
+.np-TableCell .np-Number,
+.np-TableCell .np-Text {
+  min-width: 5em;
 }
 
 .np-TableLabel {

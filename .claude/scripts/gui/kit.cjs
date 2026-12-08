@@ -544,8 +544,9 @@ async function plugins(browser, expect) {
 const frameSpec = () => JSON.parse(fs.readFileSync(flag("--states"), "utf8"));
 const picked = flag("--state-ids") ? new Set(flag("--state-ids").split(",")) : null;
 
-async function framePage(browser, address, scheme) {
-  const ctx = await context(browser, { colorScheme: scheme });
+// A state may name its own `viewport`, [width, height], in place of 1440 x 900.
+async function framePage(browser, address, scheme, viewport = null) {
+  const ctx = await context(browser, { colorScheme: scheme, ...(viewport ? { viewport: { width: viewport[0], height: viewport[1] } } : {}) });
   const p = await open(ctx, address, errors);
   return { ctx, page: p };
 }
@@ -581,13 +582,13 @@ async function frameLooks(browser, spec) {
     for (const s of spec.states) {
       if (picked && !picked.has(s.id)) continue;
       shotErrors = errors.length;
-      const { ctx, page: p } = await framePage(browser, s.url, theme);
+      const { ctx, page: p } = await framePage(browser, s.url, theme, s.viewport);
       try {
         await frameSteps(p, s.steps);
         if (shots) {
           const id = `frame-${s.id}-${theme}`;
           await p.screenshot({ path: path.join(shots, `${id}.png`) });
-          shot.push({ id, file: `${id}.png`, url: s.url, viewport: [VIEWPORT.width, VIEWPORT.height], scheme: theme, page_errors: errors.slice(shotErrors) });
+          shot.push({ id, file: `${id}.png`, url: s.url, viewport: s.viewport ?? [VIEWPORT.width, VIEWPORT.height], scheme: theme, page_errors: errors.slice(shotErrors) });
         }
         if (wants("k1")) audits.push({ theme, state: s.id, violations: await audit(p) });
         if (wants("k2")) {
@@ -616,7 +617,9 @@ async function frameLooks(browser, spec) {
   return judged;
 }
 
-// What a frame check reads: the page's state, the open dialog's name, the chord shown for a command.
+// What a frame check reads: the page's state, the open dialog's name, the chord shown for a command,
+// and a served form's marks: the tree's selected tool rows, the focused field, the count of changed
+// values, the form's notes and its tables' rows as `<table>/<row>`.
 function frameSnap() {
   const s = window.__nanopnp.state();
   const dialog = document.querySelector('[role="dialog"], [role="alertdialog"]');
@@ -626,7 +629,13 @@ function frameSnap() {
     name = dialog.getAttribute("aria-label") || (by && document.getElementById(by)?.textContent?.trim()) || "";
   }
   const shown = document.documentElement.dataset.theme || null;
-  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views) };
+  const form = '[data-region="properties"]';
+  const rows = [...document.querySelectorAll('[role="row"][aria-selected="true"] [data-tool-row]')].map((e) => e.dataset.toolRow);
+  const field = document.activeElement?.closest("[data-field]")?.dataset.field ?? null;
+  const changed = Number(document.querySelector("[data-changed-count]")?.dataset.changedCount ?? NaN);
+  const notes = [...document.querySelectorAll(`${form} [data-note]`)].map((e) => e.dataset.note);
+  const listed = [...document.querySelectorAll(`${form} [data-table] [data-row]`)].map((e) => `${e.closest("[data-table]").dataset.table}/${e.dataset.row}`);
+  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, changed, notes, listed };
 }
 
 // A states file's own checks, each a function `(s, b) => boolean` over `V`, the file's views.

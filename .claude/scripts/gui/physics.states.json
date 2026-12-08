@@ -1,0 +1,403 @@
+{
+  "about": "Physics' states, keys and measures (WP8.06's item 9), over the charged tube: kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11), and frames.cjs --states C1 and C2 on the fixture's plane with its mesh (render_workbench.py --frames <out> --states <this file> --marks c1,c2). A step is shoot.cjs's: a selector clicked, {fill, value}, {press}, {execute, args}, {drawn: <view id>}, {wait: ms} or {write: <name>, values}, a value \"@root\" standing for the open project's folder; \"@<macro>\" stands for the macro's steps. kit.cjs runs each state in both themes, on its server, so each state that writes has a server of its own and writes alike in each: what Physics shows is the server's (D6). A state's `viewport` replaces 1440 x 900. The keys' server is put back as it booted before each theme's run (`as-booted`). A key action's check is a function of the page's state after it and before it, `s` and `b`, which kit.cjs's frameSnap gives with the tree's selected tool rows (`rows`), the count of changed values (`changed`), the form's notes (`notes`) and its tables' rows (`listed`).",
+  "servers": {
+    "charged-tube": {"state": "charged-tube", "recent": true},
+    "picked": {"state": "charged-tube", "recent": true},
+    "switches": {"state": "charged-tube", "recent": true},
+    "chosen": {"state": "charged-tube", "recent": true},
+    "keys": {"state": "charged-tube", "recent": true},
+    "fixture": {"state": "solved", "recent": true, "fixture": true}
+  },
+  "views": {
+    "equations": "views:equations?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fequations&title=Equations%2C%20charged-tube",
+    "electrolyte": "views:plot?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Felectrolyte&title=Electrolyte%2C%20charged-tube",
+    "conditions": "views:map?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fconditions&title=Conditions%2C%20charged-tube",
+    "names": "views:table?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fnames&title=Variable%20names%2C%20charged-tube",
+    "exposed": "views:table?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fexposed&title=Exposed%20values%2C%20charged-tube",
+    "map": "views:map?mesh=true&source=gallery%2Fplane"
+  },
+  "macros": {
+    "reset": [
+      {"execute": "workspace:reset-layout", "args": {"asked": true}},
+      {"execute": "app:suite-physics"},
+      {"wait": 500}
+    ],
+    "equations": [
+      "[data-tool-row=\"physics/charged-tube#physics:equations\"]",
+      {
+        "drawn": "views:equations?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fequations&title=Equations%2C%20charged-tube"
+      },
+      {"wait": 500}
+    ],
+    "electrolyte": [
+      "[data-tool-row=\"physics/charged-tube#physics:electrolyte\"]",
+      {
+        "drawn": "views:plot?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Felectrolyte&title=Electrolyte%2C%20charged-tube"
+      },
+      {"wait": 500}
+    ],
+    "conditions": [
+      "[data-tool-row=\"physics/charged-tube#physics:conditions\"]",
+      {
+        "drawn": "views:map?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fconditions&title=Conditions%2C%20charged-tube"
+      },
+      {"wait": 500}
+    ],
+    "names": [
+      "[data-tool-row=\"physics/charged-tube#physics:names\"]",
+      {
+        "drawn": "views:table?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fnames&title=Variable%20names%2C%20charged-tube"
+      },
+      {"wait": 500}
+    ],
+    "exposed": [
+      "[data-tool-row=\"physics/charged-tube#physics:exposed\"]",
+      {
+        "drawn": "views:table?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fexposed&title=Exposed%20values%2C%20charged-tube"
+      },
+      {"wait": 500}
+    ],
+    "refused-pair": [
+      {
+        "write": "physics/set",
+        "values": {
+          "root": "@root",
+          "item": "physics/charged-tube",
+          "tool": "physics:equations",
+          "field": "numerics.log_variables",
+          "value": true
+        }
+      },
+      {
+        "write": "physics/set",
+        "values": {
+          "root": "@root",
+          "item": "physics/charged-tube",
+          "tool": "physics:equations",
+          "field": "physics.dielectric_gradient_forces",
+          "value": true
+        }
+      },
+      {"wait": 1500}
+    ],
+    "as-booted": [
+      {
+        "write": "physics/set",
+        "values": {
+          "root": "@root",
+          "item": "physics/charged-tube",
+          "tool": "physics:conditions",
+          "field": "boundary_conditions.ground",
+          "reset": true
+        }
+      },
+      {
+        "write": "physics/set",
+        "values": {
+          "root": "@root",
+          "item": "physics/charged-tube",
+          "tool": "physics:equations",
+          "field": "numerics.log_variables",
+          "reset": true
+        }
+      },
+      {
+        "write": "physics/set",
+        "values": {
+          "root": "@root",
+          "item": "physics/charged-tube",
+          "tool": "physics:electrolyte",
+          "field": "electrolyte.temperature_K",
+          "reset": true
+        }
+      },
+      {
+        "write": "physics/set",
+        "values": {
+          "root": "@root",
+          "item": "physics/charged-tube",
+          "tool": "physics:conditions",
+          "field": "mesh",
+          "value": false
+        }
+      },
+      {"write": "physics/pick", "values": {"root": "@root", "model": "charged-tube", "id": null}},
+      {
+        "write": "physics/set",
+        "values": {"root": "@root", "item": "physics/charged-tube", "tool": "physics:equations", "action": "dismiss"}
+      }
+    ]
+  },
+  "states": [
+    {"id": "equations", "server": "charged-tube", "steps": ["@reset", "@equations"]},
+    {"id": "electrolyte", "server": "charged-tube", "steps": ["@reset", "@electrolyte"]},
+    {"id": "conditions", "server": "charged-tube", "steps": ["@reset", "@conditions"]},
+    {"id": "names", "server": "charged-tube", "steps": ["@reset", "@names"]},
+    {"id": "exposed", "server": "charged-tube", "steps": ["@reset", "@exposed"]},
+    {
+      "id": "conditions-picked",
+      "server": "picked",
+      "steps": [
+        "@reset",
+        "@conditions",
+        {"write": "physics/pick", "values": {"root": "@root", "model": "charged-tube", "id": null}},
+        {"write": "physics/pick", "values": {"root": "@root", "model": "charged-tube", "id": "wall"}},
+        {
+          "write": "physics/set",
+          "values": {
+            "root": "@root",
+            "item": "physics/charged-tube",
+            "tool": "physics:conditions",
+            "field": "mesh",
+            "value": true
+          }
+        },
+        {"wait": 3000}
+      ]
+    },
+    {"id": "switches-refused", "server": "switches", "steps": ["@reset", "@equations", "@refused-pair"]},
+    {
+      "id": "link-followed",
+      "server": "switches",
+      "steps": [
+        "@reset",
+        "@equations",
+        "@refused-pair",
+        {"execute": "app:suite-study"},
+        {"execute": "app:show-problems"},
+        ".np-Problems li .np-Link",
+        {"wait": 1500}
+      ]
+    },
+    {
+      "id": "model-chosen",
+      "server": "chosen",
+      "steps": [
+        "@reset",
+        "@equations",
+        {
+          "write": "physics/set",
+          "values": {
+            "root": "@root",
+            "item": "physics/charged-tube",
+            "tool": "physics:equations",
+            "field": "physics.model",
+            "value": "pnp-ns"
+          }
+        },
+        {
+          "write": "physics/set",
+          "values": {
+            "root": "@root",
+            "item": "physics/charged-tube",
+            "tool": "physics:equations",
+            "action": "dismiss"
+          }
+        },
+        "[data-region=\"properties\"] [data-field=\"physics.model\"] button.np-SelectButton",
+        "[role=\"option\"][data-key=\"pnp\"]",
+        {"wait": 1500}
+      ]
+    },
+    {
+      "id": "value-refused",
+      "server": "charged-tube",
+      "steps": [
+        "@reset",
+        "@conditions",
+        {
+          "fill": "[data-region=\"properties\"] [data-field=\"physics.solid_permittivities.protein\"] input",
+          "value": "-2"
+        },
+        {"press": "Enter"},
+        {"wait": 1500}
+      ]
+    },
+    {"id": "conditions-2560", "server": "charged-tube", "viewport": [2560, 1440], "steps": ["@reset", "@conditions"]}
+  ],
+  "dock": {
+    "server": "charged-tube",
+    "steps": ["@reset", "@electrolyte", "@conditions", {"execute": "workspace:split-right"}, {"wait": 500}]
+  },
+  "keys": {
+    "server": "keys",
+    "steps": [
+      "@as-booted",
+      {"execute": "workspace:reset-layout", "args": {"asked": true}},
+      {"execute": "app:suite-analysis"},
+      {"wait": 500}
+    ],
+    "regions": ["title", "suites", "rail", "views", "properties", "bottom"],
+    "walk": [
+      {"press": "Control+k"},
+      {"wait": 200},
+      {"type": "Go to Physics"},
+      {"wait": 200},
+      {"press": "Enter"},
+      {"wait": 500}
+    ],
+    "order": [
+      "show-physics",
+      "electrolyte-row",
+      "type-value",
+      "reset-value",
+      "conditions-row",
+      "choose",
+      "pick-on-map",
+      "pick-in-form",
+      "mesh",
+      "equations-row",
+      "choose-model",
+      "undo",
+      "exposed-row",
+      "expose",
+      "unexpose",
+      "equations-again",
+      "switch",
+      "show-problems",
+      "follow-link",
+      "physics-back"
+    ],
+    "actions": {
+      "show-physics": [
+        {"press": "Control+k"},
+        {"wait": 200},
+        {"type": "Go to Physics"},
+        {"wait": 200},
+        {"press": "Enter"}
+      ],
+      "electrolyte-row": [
+        {"focus": "[data-region=\"rail\"] [role=\"row\"]"},
+        {"press": "ArrowDown"},
+        {"press": "ArrowDown"},
+        {"press": "Enter"}
+      ],
+      "type-value": [
+        {"focus": "[data-region=\"properties\"] [data-field=\"electrolyte.temperature_K\"] input"},
+        {"press": "Control+a"},
+        {"type": "301.5"},
+        {"press": "Enter"}
+      ],
+      "reset-value": [
+        {"focus": "[data-region=\"properties\"] [data-field=\"electrolyte.temperature_K\"] button.np-Quiet"},
+        {"press": "Enter"},
+        {"wait": 300},
+        {"focus": "[role=\"alertdialog\"] .np-Primary"},
+        {"press": "Enter"}
+      ],
+      "conditions-row": [
+        {"focus": "[data-region=\"rail\"] [role=\"row\"]", "back": true},
+        {"press": "ArrowDown"},
+        {"press": "Enter"}
+      ],
+      "choose": [
+        {"focus": "[data-region=\"properties\"] [data-field=\"boundary_conditions.ground\"] button.np-SelectButton"},
+        {"choose": "trans"}
+      ],
+      "pick-on-map": [
+        {
+          "focus": "[data-view-id=\"views:map?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fconditions&title=Conditions%2C%20charged-tube\"] .np-map"
+        },
+        {"press": "]"},
+        {"press": "Enter"}
+      ],
+      "pick-in-form": [
+        {"focus": "[data-region=\"properties\"] [data-table=\"roles\"] [data-row=\"trans\"] button", "back": true},
+        {"press": "Enter"}
+      ],
+      "mesh": [
+        {"focus": "[data-region=\"properties\"] [data-field=\"mesh\"] input[role=\"switch\"]"},
+        {"press": "Space"}
+      ],
+      "equations-row": [
+        {"focus": "[data-region=\"rail\"] [role=\"row\"]", "back": true},
+        {"press": "ArrowUp"},
+        {"press": "ArrowUp"},
+        {"press": "Enter"}
+      ],
+      "choose-model": [
+        {"focus": "[data-region=\"properties\"] [data-field=\"physics.model\"] button.np-SelectButton"},
+        {"choose": "pnp"}
+      ],
+      "undo": [
+        {"focus": "[data-region=\"properties\"] [data-note=\"chosen\"] [data-action=\"undo\"]"},
+        {"press": "Enter"}
+      ],
+      "exposed-row": [
+        {"focus": "[data-region=\"rail\"] [role=\"row\"]", "back": true},
+        {"press": "ArrowDown"},
+        {"press": "ArrowDown"},
+        {"press": "ArrowDown"},
+        {"press": "ArrowDown"},
+        {"press": "Enter"}
+      ],
+      "expose": [
+        {"focus": "[data-region=\"properties\"] [data-field=\"expose\"] button.np-SelectButton"},
+        {"choose": "Temperature"}
+      ],
+      "unexpose": [
+        {"focus": "[data-region=\"properties\"] [data-action=\"unexpose:electrolyte.temperature_K\"]"},
+        {"press": "Enter"}
+      ],
+      "equations-again": [
+        {"focus": "[data-region=\"rail\"] [role=\"row\"]", "back": true},
+        {"press": "ArrowUp"},
+        {"press": "ArrowUp"},
+        {"press": "ArrowUp"},
+        {"press": "ArrowUp"},
+        {"press": "Enter"}
+      ],
+      "switch": [
+        {"focus": "[data-region=\"properties\"] [data-field=\"numerics.log_variables\"] input[role=\"switch\"]"},
+        {"press": "Space"}
+      ],
+      "show-problems": [
+        {"press": "Control+k"},
+        {"wait": 200},
+        {"type": "Show the problems"},
+        {"wait": 200},
+        {"press": "Enter"}
+      ],
+      "follow-link": [{"focus": "[data-region=\"bottom\"] .np-Problems li .np-Link"}, {"press": "Enter"}],
+      "physics-back": [
+        {"press": "Control+k"},
+        {"wait": 200},
+        {"type": "Go to Physics"},
+        {"wait": 200},
+        {"press": "Enter"}
+      ]
+    },
+    "checks": {
+      "show-physics": "(s) => s.suite === 'physics' && s.views.includes(V.equations)",
+      "electrolyte-row": "(s) => JSON.stringify(s.rows) === '[\"physics/charged-tube#physics:electrolyte\"]' && s.views.includes(V.electrolyte)",
+      "type-value": "(s, b) => s.changed === b.changed + 1",
+      "reset-value": "(s, b) => s.changed === b.changed - 1",
+      "conditions-row": "(s) => JSON.stringify(s.rows) === '[\"physics/charged-tube#physics:conditions\"]' && (s.revs[V.conditions] || 0) >= 1",
+      "choose": "(s, b) => s.changed === b.changed + 1",
+      "pick-on-map": "(s) => (s.probes[V.conditions]?.picked || []).length === 1",
+      "pick-in-form": "(s) => JSON.stringify(s.probes[V.conditions]?.picked) === '[\"role-trans\"]'",
+      "mesh": "(s) => (s.probes[V.conditions]?.triangles || 0) > 0",
+      "equations-row": "(s) => JSON.stringify(s.rows) === '[\"physics/charged-tube#physics:equations\"]'",
+      "choose-model": "(s) => s.notes.includes('chosen')",
+      "undo": "(s) => !s.notes.includes('chosen')",
+      "exposed-row": "(s) => JSON.stringify(s.rows) === '[\"physics/charged-tube#physics:exposed\"]' && (s.revs[V.exposed] || 0) >= 1",
+      "expose": "(s) => s.listed.includes('exposed/electrolyte.temperature_K')",
+      "unexpose": "(s) => !s.listed.includes('exposed/electrolyte.temperature_K')",
+      "equations-again": "(s) => JSON.stringify(s.rows) === '[\"physics/charged-tube#physics:equations\"]'",
+      "switch": "(s, b) => s.problems === b.problems + 1",
+      "show-problems": "(s) => s.workspace.frame.bottom_folded === false && s.workspace.frame.bottom_tab === 'problems'",
+      "follow-link": "(s, b) => s.selection !== b.selection",
+      "physics-back": "(s) => s.suite === 'physics'"
+    }
+  },
+  "measures": {
+    "server": "fixture",
+    "steps": [
+      {"execute": "workspace:reset-layout", "args": {"asked": true}},
+      {"execute": "app:suite-analysis"},
+      {"execute": "gallery:clear"}
+    ],
+    "open": {"map": "gallery:mesh"},
+    "layers": ["mesh"]
+  }
+}

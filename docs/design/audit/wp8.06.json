@@ -1,0 +1,103 @@
+{
+  "about": "WP8.06's Physics measured against the Phase 8 plan's criteria 4, 6 and 8 (D12), over .claude/scripts/gui/physics.states.json, on 8 December 2026, at 1440 x 900 (one state at 2560 x 1440) in Playwright's Chromium 158.0.8127.88 on SwiftShader. K1 axe-core in each of its 11 states in both themes; K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 20 key actions over the five tools, keys alone, in both themes, then 200 presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock with the equations, the electrolyte's plot and the Conditions map in two areas: `render_workbench.py --kit <out> --states .claude/scripts/gui/physics.states.json --only k1,k2,k3,k11 --json --shots <out>/shots`. C1 and C2 on the gallery's Conditions map with its mesh, the trial's fixture (fixture.sh, 109,694 triangles): `render_workbench.py --frames <out> --states <the same> --marks c1,c2 --json`. C3 is VER-104's (e), test_ver104_e_the_electrolyte_plots_table_holds_the_librarys_chart_in_the_servers_text: each cell of the electrolyte plot's table equals electrolyte_chart within 1e-12 relative, each text the server's. K4 is np-reviewer's walk of WCAG 2.2's A and AA criteria, wp8.06-criteria.md. The marks are the run after the fixes in faults_fixed; the first run's misses are there.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 22,
+      "failing": 0
+    },
+    "K2": {
+      "met": true,
+      "runs": 44,
+      "failing": 0
+    },
+    "K3": {
+      "met": true,
+      "actions": 20,
+      "good": {
+        "light": 20,
+        "dark": 20
+      },
+      "tab_presses_to_every_region": {
+        "light": [
+          31,
+          31
+        ],
+        "dark": [
+          31,
+          31
+        ]
+      }
+    },
+    "K4": {
+      "met": null,
+      "walk": "wp8.06-criteria.md",
+      "pending": "np-reviewer's walk"
+    },
+    "K11": {
+      "met": true,
+      "dock": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 1,
+        "separatorsGood": 1,
+        "closes": 0,
+        "closesGood": 0,
+        "tabsWithNestedControl": 0
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "58"
+      }
+    },
+    "C1": {
+      "met": true,
+      "line_ms": 5000,
+      "pages_ms": [
+        1042.9,
+        400.3,
+        404,
+        381.8,
+        363.8
+      ],
+      "triangles": 109694
+    },
+    "C2": {
+      "met": true,
+      "line_ms": 100,
+      "median_ms": 30.4,
+      "p95_ms": 46.9,
+      "unchanged": 0,
+      "drag": {
+        "count": 57,
+        "median_ms": 30,
+        "p95_ms": 31.1,
+        "met": true
+      },
+      "zoom": {
+        "count": 37,
+        "median_ms": 46.3,
+        "p95_ms": 47.4,
+        "met": true
+      }
+    },
+    "C3": {
+      "met": true,
+      "tolerance": 1e-12,
+      "test": "tests/tier1/test_gui_physics.py::test_ver104_e_the_electrolyte_plots_table_holds_the_librarys_chart_in_the_servers_text",
+      "texts_equal": true
+    }
+  },
+  "faults_fixed": [
+    "K3: a switch's hidden input, absolutely placed, escaped its label to the frame, so a switch focused low in the properties scrolled the page itself, the frame lifted 440 px over a blank band; the switch is its input's containing block (frame.css .np-Switch).",
+    "K3: a write that adds a note above the focused field, as the study's problem a switch raises, pushed the field below the pane's edge, and the bottom panel opened under the pane hid it, focus given back without a scroll; the pane keeps its focused control in view as a served form is read again, on focus, and as the pane is resized (Properties.tsx).",
+    "K2 (2.5.8): the Solid permittivities' number boxes were 18 px wide, their values hidden (with the next, 24 of 44 runs with a finding); a field in a table's cell keeps 5em, its Reset wrapping under it (frame.css).",
+    "K2, the measure: checkPage measured React Aria's native select, hidden in a box clipped to nothing, an edge of 1.45:1 beside each held correction's choice; checkPage's visible() leaves out what a box clipped to nothing holds (shoot.cjs).",
+    "C1, C2: the gallery's plane under the fixture resolved run/case.yaml against run/, where its structure is not, and drew no layer; it resolves against the fixture's folder (gallery/gallery.py).",
+    "Words: a change of model's note said 'unset → False'; a switch reads on or off (gui/web/physics.py)."
+  ],
+  "page_errors": 0
+}
