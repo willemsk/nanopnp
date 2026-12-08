@@ -4,7 +4,15 @@
 // suite's tools. A suite no plugin has moved yet shows its notice in the view area, not here. With nothing to set, as
 // before a project opens or in a suite with no tools, the pane folds away and the views take its width.
 
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
@@ -28,6 +36,26 @@ function useRedraw(): void {
   }, []);
 }
 
+// The pane's focused control in view: a focus given back without a scroll, as a closed palette or dialog gives
+// it, lands in view, and the bottom panel opened under the pane leaves the focus in view.
+const inView = (target: EventTarget | null): void => {
+  if (target instanceof HTMLElement) (target.closest("label") ?? target).scrollIntoView({ block: "nearest" });
+};
+
+function useFocusInView(): RefObject<HTMLElement | null> {
+  const pane = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const element = pane.current;
+    if (element === null) return;
+    const kept = new ResizeObserver(() => {
+      if (element.contains(document.activeElement)) inView(document.activeElement);
+    });
+    kept.observe(element);
+    return () => kept.disconnect();
+  }, []);
+  return pane;
+}
+
 const hasFields = (form: ReturnType<typeof workspace.properties>): boolean =>
   form?.sections.some((section) => section.fields.length > 0) === true;
 
@@ -44,6 +72,12 @@ function Shown({ form, empty }: { form: ReturnType<typeof workspace.properties>;
 // A tool's form: its pane's, or what its plugin serves, with why a read was refused.
 function ToolBody({ tool, item }: { tool: Tool; item: string | null }) {
   const found = useToolForm(tool, item);
+  // A form read again may grow above the focused field, as a note its write adds: the field stays in view.
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (found === null || !(focused instanceof HTMLElement) || !focused.closest('[data-region="properties"]')) return;
+    (focused.closest("label") ?? focused).scrollIntoView({ block: "nearest" });
+  }, [found]);
   if (found === null) return <p className="np-Empty">Reading {tool.title}…</p>;
   if (found.refusal !== null) {
     return (
@@ -81,6 +115,7 @@ function ViewForm({ view, form }: { view: string | null; form: ReturnType<typeof
 
 export function Properties({ head = true }: { head?: boolean }) {
   useRedraw();
+  const pane = useFocusInView();
   const { suite, project } = useFrame();
   const selection = useSyncExternalStore((listener) => state.on("selection", listener), state.selection);
   const form = workspace.properties();
@@ -132,7 +167,14 @@ export function Properties({ head = true }: { head?: boolean }) {
       );
   }
   return (
-    <aside className="np-Properties" data-region="properties" data-empty={empty || undefined} aria-label="Properties">
+    <aside
+      ref={pane}
+      className="np-Properties"
+      data-region="properties"
+      data-empty={empty || undefined}
+      aria-label="Properties"
+      onFocus={(event) => inView(event.target)}
+    >
       {head && <PaneHead size="properties_px" title="Properties" />}
       <ChangedOnlyNote />
       {body}

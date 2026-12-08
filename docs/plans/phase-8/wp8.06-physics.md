@@ -310,6 +310,16 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
   > opened it; it runs last, as no call removes an item.
 - [ ] 9. Compaction checkpoint; then the measures over `physics.states.json`, each fault fixed, K4's walk
   (D12); done when `docs/design/audit/wp8.06.json` holds each mark. **Executor:** main, the walk `np-reviewer`
+
+  > **Outcome — the measures.** `physics.states.json` holds eleven states, each that writes on a server of its
+  > own, as what Physics shows is the server's (D6), and twenty key actions over the five tools; a step may write
+  > through the server (`{write, values}`, `"@root"` the open project), a state may name its viewport, and the
+  > kit's checks read the tree's tool rows, the changed count, a form's notes and its tables' rows. K1 0 of 22
+  > runs failing, K2 0 of 44, K3 20 of 20 in each theme and the six regions in 31 presses each way, K11 met, C1
+  > 0.36 to 1.04 s over 109,694 triangles, C2 median 30.4 ms and p95 46.9 ms, C3 VER-104's (e)
+  > ([the record](../../design/audit/wp8.06.json)). Fixed: a switch's hidden input scrolled the page itself; a
+  > note added above the focused field, or the bottom panel opened, hid it; the permittivities' boxes were 18 px
+  > wide; the gallery's fixture plane drew nothing; a change of model's note said `False`.
 - [ ] 10. The records: the design document's Physics rows, the guide's first page and its scenes, the
   changelog with each break, a knowledge note, REV-255, REV-262 and REV-8.05-3, and D13's digest published;
   done when the land's push gate passes. **Executor:** main

@@ -95,7 +95,14 @@ function checkPage() {
     const rect = element.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return false;
     const style = getComputedStyle(element);
-    return style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity) > 0;
+    if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0) return false;
+    // Inside a box clipped to nothing, as React Aria hides a select's native twin and as `sr-only` text
+    // is hidden, nothing is drawn.
+    for (let node = element; node && node.nodeType === 1; node = node.parentElement) {
+      const own = node === element ? style : getComputedStyle(node);
+      if (own.clipPath === "inset(50%)" || own.clip === "rect(0px, 0px, 0px, 0px)") return false;
+    }
+    return true;
   };
   // The canvas behind a page that paints no background of its own.
   const root = () => {
@@ -417,6 +424,19 @@ async function act(page, step) {
     await page.waitForFunction((id) => (window.__nanopnp.state().revs[id] || 0) >= 1, step.drawn, { timeout: 60000 });
   } else if (step.wait !== undefined) {
     await page.waitForTimeout(step.wait);
+  } else if (step.write !== undefined) {
+    // A write through the server, as a plugin's form sends it; a value "@root" is the open project's
+    // folder, which a served write names.
+    await page.evaluate(
+      async ([name, values]) => {
+        const at = (tail) => new URL(tail, document.baseURI);
+        const root = Object.values(values).includes("@root") ? (await (await fetch(at("api/read/frame/project"))).json()).value.root : null;
+        const body = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === "@root" ? root : value]));
+        const answer = await fetch(at(`api/write/${name}`), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (!answer.ok) throw new Error(`the write ${name} was refused: ${await answer.text()}`);
+      },
+      [step.write, step.values || {}],
+    );
   } else if (step.plane_vertex !== undefined) {
     // The view is fitted again as the pane beside it grows, which moves the vertex: it is found
     // and clicked again until the view has picked it.
@@ -441,7 +461,7 @@ async function act(page, step) {
     }
   } else {
     throw new Error(
-      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {execute, args}, {drawn} or {wait}: ${JSON.stringify(step)}`,
+      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {execute, args}, {drawn}, {wait} or {write, values}: ${JSON.stringify(step)}`,
     );
   }
 }
