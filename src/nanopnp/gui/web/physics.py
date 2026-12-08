@@ -57,6 +57,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = [
     "CONCENTRATION",
+    "ELEMENTS",
     "MODEL",
     "NAMES",
     "ORDERS",
@@ -64,6 +65,7 @@ __all__ = [
     "Card",
     "Chosen",
     "PhysicsModel",
+    "corrections_in_force",
     "field_tex",
 ]
 
@@ -696,6 +698,26 @@ class PhysicsModel(BuiltModel):
     def states(self) -> dict[str, StageState]:
         """Return no stage's state: the suite builds nothing."""
         return {}
+
+
+ELEMENTS = {"h1": "Lagrange, scalar", "vector_h1": "Lagrange, vector"}
+"""The words for each finite-element family a field takes."""
+
+
+def corrections_in_force(resolved: ResolvedCase) -> list[str]:
+    """Return each correction a resolved case applies, in words: its model and its parts."""
+    corrections = resolved.document.electrolyte.corrections
+    held = []
+    for prop in CORRECTED:
+        choice = getattr(corrections, prop)
+        if choice.model != "none":
+            parts = [
+                part for part, on in (("bulk", choice.concentration), ("wall", choice.wall)) if on
+            ]
+            held.append(f"{prop.capitalize()}: {choice.model}, {' and '.join(parts) or 'no part'}")
+    if corrections.steric.model != "none":
+        held.append(f"Steric flux: {corrections.steric.model}")
+    return held
 
 
 def field_tex(name: str) -> str:

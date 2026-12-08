@@ -16,11 +16,13 @@ from nanopnp.gui.web.fields import FIELDS
 from nanopnp.gui.web.frame import Views, heading
 from nanopnp.gui.web.physics import (
     CONCENTRATION,
+    ELEMENTS,
     MODEL,
     NAMES,
     ORDERS,
     STERIC,
     PhysicsModel,
+    corrections_in_force,
     field_tex,
 )
 from nanopnp.gui.web.plane import ROLE_TITLES, mesh_stored, physics_chart
@@ -809,22 +811,8 @@ class _PhysicsPane(_Pane[PhysicsModel]):
         await self.show()
 
 
-ELEMENTS = {"h1": "Lagrange, scalar", "vector_h1": "Lagrange, vector"}
-"""The words for each finite-element family a field takes."""
-
-
 def _corrections_in_force(resolved: ResolvedCase) -> None:
-    corrections = resolved.document.electrolyte.corrections
-    held = []
-    for prop in CORRECTED:
-        choice = getattr(corrections, prop)
-        if choice.model != "none":
-            parts = [
-                part for part, on in (("bulk", choice.concentration), ("wall", choice.wall)) if on
-            ]
-            held.append(f"{prop.capitalize()}: {choice.model}, {' and '.join(parts) or 'no part'}")
-    if corrections.steric.model != "none":
-        held.append(f"Steric flux: {corrections.steric.model}")
+    held = corrections_in_force(resolved)
     if held:
         with ui.element("ul").classes("terms-off"):
             for line in held:
