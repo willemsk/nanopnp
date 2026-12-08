@@ -137,12 +137,20 @@ function figure(
 ): { data: Data[]; layout: Partial<Layout> } {
   const { background, ink, grid, font } = colours();
   const panels = scene.panels;
+  // A series drawn in two panels, as a correction against the concentration and against the distance, is
+  // keyed once: the key named each twice.
+  const keyed = new Set<string>();
   const data = scene.series.map((each) => {
     const panel = panels[each.panel];
+    const key = `${each.label}\u0000${each.colour}\u0000${each.dash.join(",")}`;
+    const first = !keyed.has(key);
+    keyed.add(key);
     return {
       type: "scatter",
       mode: each.marks ? "lines+markers" : "lines",
       name: each.label,
+      legendgroup: key,
+      showlegend: first,
       x: each.x.map((value) => placed(value, panel.x.scale)),
       y: each.y.map((value) => placed(value, panel.y.scale)),
       xaxis: `x${suffix(each.panel)}`,
@@ -226,7 +234,7 @@ function figure(
     paper_bgcolor: background,
     plot_bgcolor: background,
     font: { color: ink, family: font },
-    showlegend: scene.series.length > 1,
+    showlegend: keyed.size > 1,
     legend: { itemclick: false, itemdoubleclick: false },
     dragmode: false,
     hovermode: "closest",
