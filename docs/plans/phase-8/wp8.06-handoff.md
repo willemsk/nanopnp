@@ -2,32 +2,39 @@
 
 ## Step
 
-plan, finished. The plan is committed and its PR, #794 (`docs: plan WP8.06: Physics`), is open; it waits for the
-author's merge. The build follows from `main`.
+implement, at the fan-out: item 1 is done and ticked; lanes A (items 2, 3) and B (items 4 to 6) are handed back as
+`LANES`, their base this note's commit.
 
 ## Done
 
-- `d41cdf4` docs: WP8.06 plan draft
-- `13df905` docs: WP8.06 implementation plan
+- `cdcf741` feat: the served tool's seam (WP8.06 item 1)
+- `70bf6f4` docs: tick WP8.06 item 1
 
 ## Measured
 
-- The plan's words: 3,460 (cap 3,850); outside *Grounding* and the details 1,649 (cap 1,650); *Implementation
-  details* 1,099 (cap 1,100); *In brief* 249 (cap 275).
-- The stream's page: 499 words (cap 500).
-- Lanes, from the draft: serial 940 minutes, lanes 704; saved 236, 25.1% of serial.
+- Item 1's checks: `uv run just web` passes; `test_gui_plugins.py` and `test_gui_viewmodels.py`, 12 passed in 9.5 s;
+  `test_gui_frame.py`, `test_gui_scenes.py`, `test_gui_views_map.py` and `test_gui_views_others.py`, 30 passed in
+  59 s with `-n 4`.
 
 ## Decided
 
-- The author took the three recommendations: RUL-8.06-1 (tools as rows under the item in the tree, WB-75),
-  RUL-8.06-2 (the short name kept, the label shown first, WB-76), RUL-8.06-3 (a table in the view, the list as
-  one box, WB-77). The plan's text was drafted as recommended, so no item moved.
-- VER-104 names its states in the clause: `charged-tube`, `uncharged` and `refused`. `gui_physics.py:served`
-  is `gui_views.py:serve` without the gallery.
-- The self-check found nothing beyond the helper's states, now named. Close calls for the report: the lanes
-  pass RUL-p722-2 by 0.1 of a point; C1 and C2 are measured on the gallery's plane under the fixture; D6's look
-  is shared by a browser's tabs; D2 widens the interface's version 0 nine ways; item 9 holds its compaction
-  checkpoint with the measures.
+- The browser tests here need `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium` (Playwright asks for build 1255, the
+  container holds 1243); `gate.sh run` sets it itself.
+- Item 1 left these for the lanes to replace. Lane A: `platform/workbench.ts:source` draws `workbench.math` as its
+  source until item 2 sets KaTeX; `Properties.tsx:paneOf` draws a tool's `pane` only where it returns at once, and
+  no served form; `commands.ts:layOutDefault` opens `tool.views(null)`, which item 3 makes per item. Lane B:
+  `suites/physics.py:PhysicsSide` lists its tools for real (`tools`), and each other read and both writes refuse
+  with "Physics' … is not served yet."; no `web/plugins/physics/` folder exists, so nothing reaches them.
+- `forms.py` names its models `FormField`, `Choice`, `Action`, `FormNote`, `TableRow`, `FormTable`, `FormSection`,
+  `ServedForm`, `ViewRef` and `ToolEntry`; a form is dumped with `model_dump(mode="json")` and never with
+  `exclude_none`, since an unset value reaches the page as `null`. `FormNote.list` is annotated with
+  `builtins.list`, the field shadowing the name.
+- `gui/web/fields.py` holds `Field`, `FIELDS` and a new `label_of(path)`, the label item 3's `ProblemView.label`
+  falls back to; `tools.py`, `physics_tools.py` and `study_tools.py` import them from it.
+- `register_own(static, opened)` builds a side from `suites.SIDES` again at each call, and with no `opened` registers
+  the folder with none.
+- `scenes.marks` takes `context`; `Marks.context` defaults to `{}`, optional in `scenes.d.ts`.
+- `.claude/scripts/gui/boards/index.js` gives its tools' `views` as a function.
 
 ## Open
 
@@ -35,6 +42,7 @@ None.
 
 ## Next
 
-After the author merges #794: the build, `/np-implement wp 8.06`, from `main`, as the core's *The package's PR
-and branch* step 1 says (the branch still holds the plan's commits: restart it from `origin/main`). First
-command: `git fetch origin main && git log --oneline -3 origin/main`, to confirm the plan's merge.
+The join (`.claude/workflow/lanes.md`, *The join*), with the two lanes' replies the main session passes: in
+`/home/user/nanopnp`, `git cherry-pick <base>..<lane A's branch>`, then lane B's, then the lanes' test files once,
+then `docs: join lanes A and B (WP8.06 item 7)` ticking items 2 to 7. Without both replies, or with one that is
+neither `LANE` nor `NO WORKTREE`, run *The fan-out* again from step 1: `git worktree list`.
