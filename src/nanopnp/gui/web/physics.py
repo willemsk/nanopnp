@@ -1,29 +1,114 @@
-"""A physics model in the workbench: the study it is shown in, and the case it runs there."""
+"""A physics model in the workbench: the study it is shown in, its case there, and its words.
+
+What both shells decide of a physics model without drawing it stands here: the values it shows,
+why a field is held or hinted, a refusal's lead, the status, a change of model and its *Undo*, and
+the drawings of its views. Today's pane and the rebuilt workbench's Physics side draw the same.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 import yaml
 from pydantic import ValidationError
 
-from nanopnp.core.errors import Refusal, refusal_of
+from nanopnp.core.errors import (
+    InvalidValueError,
+    NanopnpError,
+    Refusal,
+    UnknownNameError,
+    refusal_of,
+)
+from nanopnp.core.paths import correction_source, names_a_path
 from nanopnp.gui.web.builds import REFUSED, BuiltModel, StageState, relative
+from nanopnp.gui.web.fields import FIELDS, label_of
+from nanopnp.gui.web.plane import (
+    Plane,
+    Stored,
+    electrolyte_chart,
+    ion_text,
+    physics_chart,
+    physics_plane,
+    shown_solids,
+    stored_stages,
+)
+from nanopnp.gui.web.screens import CORRECTED
 from nanopnp.io import case as schema
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import ModelKind, leaves, owner_of
+from nanopnp.io.switches import SWITCHES, Conflict, Switch, conflicts, governing, switch, switch_at
+from nanopnp.materials.corrections import load_corrections
+from nanopnp.mesh.ingest import SOLID_MATERIALS
+from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
+from nanopnp.physics.registry import case_model, declaration
+from nanopnp.physics.terms import Term, held_by
 from nanopnp.pipeline.case import block_electrolyte, resolve
 from nanopnp.pipeline.run import keyed_walk
+from nanopnp.post.export import attribute_name, current_density_name, field_keys
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.case import Case
+    from nanopnp.gui.web.chart import Chart
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.materials.electrolyte import Electrolyte
 
-__all__ = ["PhysicsModel"]
+__all__ = [
+    "CONCENTRATION",
+    "MODEL",
+    "NAMES",
+    "ORDERS",
+    "PERMITTIVITIES",
+    "Card",
+    "Chosen",
+    "PhysicsModel",
+    "field_tex",
+]
+
+MODEL = "physics.model"
+ORDERS = ("numerics.elements.phi", "numerics.elements.c")
+"""The two element orders that must be equal: setting one sets the other."""
+CONCENTRATION = "electrolyte.concentration_M"
+SPECIES = "electrolyte.species"
+PERMITTIVITIES = "physics.solid_permittivities"
+VARIABLE_DENSITY = "physics.variable_density"
+DENSITY_CORRECTION = "electrolyte.corrections.density.model"
+NAMES = "physics.names"
+STERIC = (
+    "electrolyte.corrections.steric.model",
+    "electrolyte.corrections.steric.a_ion_nm",
+    "electrolyte.corrections.steric.a_water_nm",
+)
+UNSET_CONCENTRATION = "Type the concentration. It has no default. "
+FIELD_WORDS = {
+    "potential": "Electric potential",
+    "velocity": "Flow velocity",
+    "pressure": "Pressure",
+}
+"""What each field a model solves is, in words; an ion's concentration and current say their ion."""
+
+# The change of model last made and the values it changed, by project and model, which Undo
+# writes back; kept across the pages that show the change.
+_CHOSEN: dict[tuple[Path, str], tuple[str, dict[str, Any]]] = {}
+
+
+@dataclass(frozen=True)
+class Card:
+    """What a refusal of the shown case says: its tone, its title and the field it names."""
+
+    tone: Literal["error", "warning"]
+    title: str
+    path: str | None
+
+
+@dataclass(frozen=True)
+class Chosen:
+    """A change of model just made: its title, and each value it changed, in words."""
+
+    title: str
+    lines: tuple[str, ...]
 
 
 @dataclass
@@ -40,6 +125,8 @@ class PhysicsModel(BuiltModel):
 
     kind: ClassVar[ModelKind] = "physics"
     stages: ClassVar[tuple[str, ...]] = ()
+
+    # -- the study it is shown in, and the case ---------------------------------------------
 
     def within(self) -> str | None:
         """Return the study the model is shown in, or None where the project holds no study.
@@ -58,41 +145,124 @@ class PhysicsModel(BuiltModel):
 
     def names_this(self, study: str) -> bool:
         """Return whether a study's own physics model is this one, so it runs with it."""
+        return self._named(study, "physics") == self.project.path(self.kind, self.name).resolve()
+
+    def _named(self, study: str, kind: ModelKind) -> Path | None:
         location = self.project.path("study", study)
         named = _read(location).get("models")
-        physics = named.get("physics") if isinstance(named, dict) else None
-        target = self.project.path(self.kind, self.name).resolve()
-        return isinstance(physics, str) and (location.parent / physics).resolve() == target
+        found = named.get(kind) if isinstance(named, dict) else None
+        return (location.parent / found).resolve() if isinstance(found, str) else None
+
+    def _placed(self, error: Exception) -> Refusal:
+        # The case's own label, such as "<study S with physics model P>", names what the
+        # study's place says.
+        study = self.within()
+        said = relative(refusal_of(error), self.project.root)
+        file = None if said.file is not None and said.file.startswith("<") else said.file
+        place = None if study is None else f"In study {study}"
+        return replace(said, file=": ".join(part for part in (place, file) if part) or None)
+
+    def _shown(self) -> Case | Refusal:
+        try:
+            return self.project.models.physics_case(self.name, self.within())
+        except REFUSED as error:
+            return self._placed(error)
+
+    def _resolving(self) -> ResolvedCase | Refusal:
+        case = self._once("shown", self._shown)
+        if isinstance(case, Refusal):
+            return case
+        try:
+            return resolve(case, base=case.source.base)
+        except REFUSED as error:
+            return self._placed(error)
 
     def _built_case(self) -> Case | Refusal:
-        study = self.within()
+        # A study refuses a model its own values cannot run with once it resolves, and its
+        # stages' checks, such as a mesh's solids against the permittivities, once it keys.
+        found = self._once("resolving", self._resolving)
+        if isinstance(found, Refusal):
+            return found
         try:
-            case = self.project.models.physics_case(self.name, study)
-            # A study refuses a model its own values cannot run with once it resolves, and its
-            # stages' checks, such as a mesh's solids against the permittivities, once it keys.
-            resolved = resolve(case, base=case.source.base)
-            keyed_walk(resolved, store=self.project.session().store, planned=set())
+            keyed_walk(found, store=self.project.session().store, planned=set())
         except REFUSED as error:
-            # The case's own label, such as "<study S with physics model P>", names what the
-            # study's place says.
-            said = relative(refusal_of(error), self.project.root)
-            file = None if said.file is not None and said.file.startswith("<") else said.file
-            place = None if study is None else f"In study {study}"
-            return replace(said, file=": ".join(part for part in (place, file) if part) or None)
+            return self._placed(error)
+        case = self.shown_case()
+        assert case is not None  # it resolved
         return case
 
-    def resolved(self) -> ResolvedCase | None:
-        """Return the shown case resolved, or None where it does not resolve."""
-        return self._once("resolved", self._resolved)
+    def shown_case(self) -> Case | None:
+        """Return the shown case as the views draw it: formed, though the study may refuse it."""
+        found = self._once("shown", self._shown)
+        return None if isinstance(found, Refusal) else found
 
-    def _resolved(self) -> ResolvedCase | None:
-        # The shown case as it resolves, though a later stage's check, such as the mesh's
-        # solids, refuses it: what it holds is shown beside the refusal.
+    def resolved(self) -> ResolvedCase | None:
+        """Return the shown case resolved, or None where it does not resolve.
+
+        The case as it resolves, though a later stage's check, such as the mesh's solids,
+        refuses it: what it holds is shown beside the refusal.
+        """
+        found = self._once("resolving", self._resolving)
+        return None if isinstance(found, Refusal) else found
+
+    def stored(self) -> Stored | None:
+        """Return the region and the mesh the store holds for the shown case, or None."""
+        return self._once("stored", self._stored)
+
+    def _stored(self) -> Stored | None:
+        resolved = self.resolved()
+        if resolved is None:
+            return None
+        return stored_stages(resolved, self.project.session().store)
+
+    def region_case(self) -> ResolvedCase | None:
+        """Return the shown study's continuum model built alone, resolved, or None.
+
+        It is the study's own continuum model, else the project's first: the region a study
+        that refuses the model is drawn over.
+        """
+        return self._once("region", self._region)
+
+    def _region(self) -> ResolvedCase | None:
+        study = self.within()
+        continua = self.project.items("continuum")
+        target = None if study is None else self._named(study, "continuum")
+        name = next(
+            (each for each in continua if self.project.path("continuum", each).resolve() == target),
+            continua[0] if continua else None,
+        )
+        if name is None:
+            return None
         try:
-            case = self.project.models.physics_case(self.name, self.within())
+            case = self.project.models.build_case("continuum", name)
             return resolve(case, base=case.source.base)
         except REFUSED:
             return None
+
+    def plane(self, *, pick: str | None = None, mesh_held: str = "", mesh: bool = False) -> Plane:
+        """Return the Conditions view's drawing of the shown case, else of its region alone."""
+        resolved = self.resolved()
+        region = None
+        if resolved is None:
+            found = self.region_case()
+            if found is not None:
+                region = (found, stored_stages(found, self.project.session().store))
+        return physics_plane(
+            resolved, self.stored(), pick=pick, mesh_held=mesh_held, mesh=mesh, region=region
+        )
+
+    def chart(self) -> Chart:
+        """Return Electrolyte's graphs of the model inside the study shown.
+
+        A model that forms no case, as one with no salt, still draws its own block's curves
+        against the driver, which read no salt.
+        """
+        if self.shown_case() is None:
+            electrolyte = self.own_electrolyte()
+            if electrolyte is not None:
+                return electrolyte_chart(electrolyte, None)
+        # A case the study refuses still loads: the chart says it does not resolve.
+        return physics_chart(self.resolved())
 
     def own_electrolyte(self) -> Electrolyte | None:
         """Return the electrolyte the model's own block gives, its salt aside, or None.
@@ -116,9 +286,18 @@ class PhysicsModel(BuiltModel):
         # A refusal of the model's switch names the model and the switch: the switch is the
         # field to change, as Undo or another model is the other way out. A value of another
         # model is named where it is held.
-        return next((path for path in own if path != "physics.model"), None) or next(
+        return next((path for path in own if path != MODEL), None) or next(
             iter((*own, *refusal.case_paths)), None
         )
+
+    def problem_path(self, problem: Refusal) -> str | None:
+        """Return the field a shown case's refusal is about, its solid's row or another suite's."""
+        path = self.refused_path(problem)
+        if path is not None and path.startswith(f"{PERMITTIVITIES}."):
+            # A permittivity names its solid: its row takes the mark where the model shows one.
+            solid = path.removeprefix(f"{PERMITTIVITIES}.")
+            return path if solid in self.solids() else PERMITTIVITIES
+        return path
 
     def study_values(self) -> dict[str, Any]:
         """Return the shown study's own values of the model's keys, which the shown case leaves out.
@@ -134,21 +313,377 @@ class PhysicsModel(BuiltModel):
         body = _read(self.project.path("study", study))
         return {path: value for path, value in leaves(body) if owner_of(path) == self.kind}
 
-    def shown(self, path: str) -> Any:  # noqa: ANN401 - whatever the field holds
-        """Return the value the model gives a path: its own, else the schema's default, or None."""
+    def own(self, path: str) -> Any:  # noqa: ANN401 - whatever the file holds
+        """Return the value the model's own file sets at a path, or None where it sets none."""
         cursor: Any = self._once("body", self.body)
         for part in path.split("."):
             if not isinstance(cursor, dict) or part not in cursor:
-                cursor = None
-                break
+                return None
             cursor = cursor[part]
-        if cursor is not None:
-            return cursor
+        return cursor
+
+    def shown(self, path: str) -> Any:  # noqa: ANN401 - whatever the field holds
+        """Return the value the model gives a path: its own, else the schema's default, or None."""
+        found = self.own(path)
+        if found is not None:
+            return found
+        return _default(path)
+
+    # -- what a field says ------------------------------------------------------------------
+
+    def declared_unread(self) -> frozenset[str]:
+        """Return the leaves the model's registered declaration does not read."""
         try:
-            has_default, default = schema_default(path)
-        except UnknownCasePathError:
+            return declaration(str(self.shown(MODEL))).unread
+        except UnknownNameError:
+            return frozenset()
+
+    def aside(self, path: str) -> str | None:
+        """Return what the shown study sets in place of a field's value, or None."""
+        held = {
+            key: value
+            for key, value in self.study_values().items()
+            if key == path or key.startswith(f"{path}.")
+        }
+        if not held:
             return None
-        return default if has_default else None
+        unit = FIELDS[path].unit if path in FIELDS else ""
+        # A value per material is one leaf: each material is said with its own number.
+        flat = {
+            f"{key}.{name}" if isinstance(value, dict) else key: number
+            for key, value in held.items()
+            for name, number in (value.items() if isinstance(value, dict) else [(None, value)])
+        }
+        said = ", ".join(
+            f"{value} {unit or ''}".strip()
+            if key == path
+            else f"{key.removeprefix(path + '.')} {value}"
+            for key, value in flat.items()
+        )
+        return (
+            f"Study {self.within()} sets its own value, {said}. This field shows the model's value."
+        )
+
+    def held(self, path: str, *, where: str = "in Equations") -> str | None:
+        """Return why a field cannot be changed now, or None where it can.
+
+        A switch the model holds at the value shown cannot change; one the other switches refuse
+        on is held off; a value the model does not read is held. ``where`` says where another
+        model is chosen.
+        """
+        name = str(self.shown(MODEL))
+        try:
+            declared = declaration(name)
+        except UnknownNameError:
+            return None
+        record = switch_at(path)
+        if record is not None:
+            honoured = declared.switches[record.name]
+            # A switch held at a value the model runs with is held; one the model cannot run
+            # with stays free, so the refusal's remedy can be made.
+            state = "on" if honoured[0] else "off"
+            if len(honoured) == 1 and bool(self.shown(path)) == honoured[0]:
+                if path == VARIABLE_DENSITY and any(
+                    DENSITY_CORRECTION.startswith(leaf) for leaf in declared.unread
+                ):
+                    # A density no correction moves is constant, whatever the switch says.
+                    return f"{name} reads no density correction, so the density is constant."
+                return f"{name} keeps {_label(path).lower()} {state}. It cannot change."
+            if len(honoured) > 1 and not self.shown(path):
+                conflict = _conflict_on(record, self)
+                if conflict is not None:
+                    return _conflict_text(record, conflict)
+            return None
+        if any(path == leaf or leaf.startswith(f"{path}.") for leaf in declared.unread):
+            return f"{name} does not read this value. Choose another model {where}."
+        return None
+
+    def hint(self, path: str) -> str | None:
+        """Return the sentence a field says under its box, or None.
+
+        A switch the model needs at another value says so, and one on beside switches that
+        refuse it says why; the concentration says its range of fit, and a steric diameter
+        left unset the parameter set's.
+        """
+        record = switch_at(path)
+        if record is not None:
+            name = str(self.shown(MODEL))
+            try:
+                honoured = declaration(name).switches[record.name]
+            except (UnknownNameError, KeyError):
+                return None
+            if len(honoured) == 1 and bool(self.shown(path)) != honoured[0]:
+                state = "on" if honoured[0] else "off"
+                return f"{name} needs {_label(path).lower()} {state}."
+            if len(honoured) > 1 and self.shown(path):
+                conflict = _conflict_on(record, self)
+                if conflict is not None:
+                    return _conflict_text(record, conflict)
+            return None
+        if path == CONCENTRATION:
+            said = UNSET_CONCENTRATION if self.own(path) is None else ""
+            fitted = self.fitted()
+            if fitted is not None:
+                said += f"Fitted from {fitted[0]:g} to {fitted[1]:g} M."
+            return said.strip() or None
+        if path in STERIC[1:] and self.own(path) is None:
+            given = self.set_diameters()
+            return f"{given[path]} in the set" if path in given else None
+        return None
+
+    def lead(self, path: str | None) -> str | None:
+        """Return one plain line for a refusal at a field: what to do there, or None."""
+        record = None if path is None else switch_at(path)
+        if path is not None and record is not None:
+            name = str(self.shown(MODEL))
+            try:
+                declared = declaration(name)
+                honoured = declared.switches[record.name]
+            except (UnknownNameError, KeyError):
+                return self._unset(path)
+            if len(honoured) == 1:
+                # Each switch the model cannot run with, in one line: each is its own refusal.
+                wrong = [
+                    (_label(each.path).lower(), held[0])
+                    for each in SWITCHES
+                    if len(held := declared.switches[each.name]) == 1
+                    and bool(self.shown(each.path)) != held[0]
+                ]
+                turns = [
+                    f"{_listed([label for label, on in wrong if on is state])} "
+                    f"{'on' if state else 'off'}"
+                    for state in (True, False)
+                    if any(on is state for _, on in wrong)
+                ]
+                if turns:
+                    return f"Turn {' and '.join(turns)}. {name} cannot run otherwise."
+            conflict = _conflict_on(record, self)
+            if conflict is not None:
+                other = _other(record, conflict)
+                state = "on" if conflict.kind == "requires" else "off"
+                return (
+                    f"Turn {_label(record.path).lower()} off, or turn "
+                    f"{_label(other.path).lower()} {state}."
+                )
+        if path is not None and path.startswith(f"{PERMITTIVITIES}."):
+            solid = path.rpartition(".")[2]
+            return f"Type the relative permittivity of the {solid}. It has no default."
+        return None if path is None else self._unset(path)
+
+    def _unset(self, path: str) -> str | None:
+        if path not in FIELDS or self.own(path) is not None or _default(path) is not None:
+            return None
+        return f"Type the {label_of(path).lower()}. It has no default."
+
+    def status(self) -> str:
+        """Return what the shown study makes of the model, in one sentence."""
+        study = self.within()
+        if study is None:
+            return "The project has no study. The model is shown over its continuum model."
+        if self.names_this(study):
+            return "The study uses this model."
+        return "A preview in place of the study's own model. Nothing in the study changes."
+
+    def card(self, problem: Refusal) -> Card:
+        """Return the tone, the title and the field of the shown case's refusal.
+
+        Saved and shown, not refused: the study's own values may be what is wrong. It blocks the
+        study's run where the study runs with this model; elsewhere it is a preview, which
+        blocks nothing.
+        """
+        study = self.within()
+        own = study is not None and self.names_this(study)
+        path = self.problem_path(problem)
+        tone: Literal["error", "warning"] = "error" if own or study is None else "warning"
+        # A value the physics model does not hold is named where it is held.
+        owner = None if path is None else owner_of(path)
+        if study is not None and owner in ("molecular", "continuum"):
+            title = f"Study {study} cannot run. Its {owner} model has a problem."
+        elif study is not None and owner == "study":
+            title = f"Study {study} cannot run. One of its own values has a problem."
+        elif study is None:
+            title = "No case forms"
+        elif own:
+            title = f"Study {study} cannot run with this model"
+        else:
+            title = f"Preview: study {study} cannot run with this model"
+        return Card(tone, title, path)
+
+    # -- the electrolyte ----------------------------------------------------------------------
+
+    def ions(self) -> str:
+        """Return the ions the shown case, else the model's file, names, as the page writes them."""
+        resolved = self.resolved()
+        if resolved is not None:
+            return ", ".join(ion_text(ion.name) for ion in resolved.electrolyte.species)
+        held = self.shown(SPECIES)
+        return (
+            ", ".join(ion_text(str(ion.get("name"))) for ion in held if isinstance(ion, dict))
+            if isinstance(held, list)
+            else ""
+        )
+
+    def parameter_set(self) -> str:
+        """Return the model's parameter set: a shipped name, or a file found as a case finds it."""
+        named = str(self.shown("electrolyte.parameters"))
+        if not names_a_path(named):
+            return named
+        base = self.project.path("physics", self.name).parent
+        return str(correction_source(named, base=base))
+
+    def set_diameters(self) -> dict[str, str]:
+        """Return the steric diameters the parameter set gives, by the field they fill."""
+        try:
+            document = load_corrections(self.parameter_set())
+        except (InvalidValueError, ValueError, OSError):
+            return {}
+        ions = sorted({f"{ion.steric_diameter_nm:g}" for ion in document.species.values()})
+        return {
+            STERIC[1]: f"{' or '.join(ions)} nm",
+            STERIC[2]: f"{document.solvent.water_steric_diameter_nm:g} nm",
+        }
+
+    def fitted(self) -> tuple[float, float] | None:
+        """Return the concentrations the parameter set's corrections are fitted over, in M."""
+        try:
+            return load_corrections(self.parameter_set()).concentration_validity_M
+        except (InvalidValueError, ValueError, OSError):
+            return None
+
+    # -- the conditions -----------------------------------------------------------------------
+
+    def solids(self) -> tuple[str, ...]:
+        """Return the solids the permittivities have a row for: the stored mesh's, else all."""
+        # The case as shown, though the study refuses it: its stored mesh names its solids.
+        stored = shown_solids(self.resolved(), self.stored())
+        if stored is not None:
+            return stored
+        # No mesh to read: every solid a pore may hold, so a refused one can be given its value.
+        held = self.shown(PERMITTIVITIES)
+        named = set(held) if isinstance(held, dict) else set()
+        return tuple(sorted(named | (SOLID_MATERIALS - PERMITTIVITY_EXEMPT)))
+
+    # -- the equations ------------------------------------------------------------------------
+
+    def term_state(self, term: Term) -> str | None:
+        """Return why a term is not in force, or None where it is."""
+        for record in governing(term.name):
+            if not self.shown(record.path):
+                return f"{_label(record.path)} is off."
+        if term.correction is not None and self.shown(term.correction) == "none":
+            return f"{FIELDS[term.correction].label} is none."
+        held = held_by(term.name, self.constant())
+        if held is not None:
+            return f"{FIELDS[_correction_leaf(held)].label} is none, so the term adds nothing."
+        return None
+
+    def constant(self) -> frozenset[str]:
+        """Return the corrected properties the shown model holds at their reference values."""
+        unread = self.declared_unread()
+        return frozenset(
+            name
+            for name in CORRECTED
+            if _correction_leaf(name) in unread or self.shown(_correction_leaf(name)) == "none"
+        )
+
+    # -- the names ----------------------------------------------------------------------------
+
+    def names_table(self) -> dict[str, str]:
+        """Return the model's own ``physics.names``: each field's library name to the model's."""
+        held = self.own(NAMES)
+        if not isinstance(held, dict):
+            return {}
+        return {str(key): str(value) for key, value in held.items()}
+
+    def named_fields(self) -> tuple[ResolvedCase | None, dict[str, int], dict[str, str]]:
+        """Return the shown case resolved, each field it stores with its components, and its words.
+
+        A table that clashes refuses the case: the fields are then read with no table, so that
+        the clash can be corrected.
+        """
+        resolved = self.resolved()
+        source = resolved
+        if source is None:
+            case = self.shown_case()
+            if case is None:
+                return None, {}, {}
+            unnamed = case.physics.model_copy(update={"names": {}})
+            plain = case.model_copy(update={"physics": unnamed})
+            try:
+                source = resolve(plain, base=case.source.base)
+            except REFUSED:
+                return None, {}, {}
+        built = case_model(source)
+        words = {current_density_name(ion): f"Current density of {ion}" for ion in built.species}
+        for field in built.fields:
+            ion = field.name.removeprefix("c_")
+            said = f"Concentration of {ion}" if ion != field.name else field.name.capitalize()
+            words[attribute_name(field.name)] = FIELD_WORDS.get(field.name, said)
+        return resolved, field_keys(built), words
+
+    # -- a change of model --------------------------------------------------------------------
+
+    def choose(self, model: str) -> dict[str, Any]:
+        """Set the registered model, and every value that changes with it; return the earlier.
+
+        The change is kept for :meth:`undo` and :meth:`chosen`, and the last build's refusal
+        is forgotten.
+
+        Raises
+        ------
+        NanopnpError
+            If the model is not registered or the edited file is refused.
+        """
+        earlier = self.project.models.choose_physics(self.name, model)
+        if earlier:
+            _CHOSEN[(self.project.root, self.name)] = (model, earlier)
+        self.dismiss()
+        return earlier
+
+    def chosen(self) -> Chosen | None:
+        """Return the change of model last made and not undone or dismissed, or None."""
+        held = _CHOSEN.get((self.project.root, self.name))
+        if held is None:
+            return None
+        model, earlier = held
+        lines = []
+        for path, before in earlier.items():
+            if path == MODEL:
+                continue
+            label = FIELDS[path].label if path in FIELDS else path
+            was = "unset" if before is None else before
+            lines.append(
+                f"{label}: {was} → {self.shown(path)}"
+                if path in FIELDS
+                else f"{label}: {was} removed"
+            )
+        return Chosen(f"Model set to {model}", tuple(lines))
+
+    def undo(self) -> tuple[str, ...]:
+        """Write back the values the last change of model changed; return each refusal's words.
+
+        A value unset since the change is already as it was; each other is written back, so one
+        refused leaves the rest restored.
+        """
+        held = _CHOSEN.pop((self.project.root, self.name), None)
+        if held is None:
+            return ()
+        refused = []
+        for path, value in held[1].items():
+            if value is None and self.own(path) is None:
+                continue
+            try:
+                self.project.models.set_value("physics", self.name, path, value)
+            except (NanopnpError, ValueError) as error:
+                refused.append(str(error).replace(f"{self.project.root}/", ""))
+        self.dismiss()
+        return tuple(refused)
+
+    def forget(self) -> None:
+        """Forget the last change of model: its note is dismissed."""
+        _CHOSEN.pop((self.project.root, self.name), None)
+
+    # -- what a physics model builds: nothing -------------------------------------------------
 
     def walked(self) -> tuple[str, ...]:
         """Return no stage: a physics model is built by the studies that name it."""
@@ -161,6 +696,56 @@ class PhysicsModel(BuiltModel):
     def states(self) -> dict[str, StageState]:
         """Return no stage's state: the suite builds nothing."""
         return {}
+
+
+def field_tex(name: str) -> str:
+    """Return a solved field's symbol in LaTeX: an ion's concentration takes its charge raised."""
+    if name.startswith("c_"):
+        ion = name.removeprefix("c_")
+        base = ion.rstrip("+-")
+        charge = ion[len(base) :]
+        return rf"c_{{\mathrm{{{base}}}^{{{charge}}}}}" if charge else rf"c_{{\mathrm{{{base}}}}}"
+    return {"potential": r"\phi", "velocity": r"\mathbf{u}", "pressure": "p"}.get(name, name)
+
+
+def _default(path: str) -> Any:  # noqa: ANN401 - whatever the schema declares
+    try:
+        has_default, default = schema_default(path)
+    except UnknownCasePathError:
+        return None
+    return default if has_default else None
+
+
+def _correction_leaf(name: str) -> str:
+    return f"electrolyte.corrections.{name}.model"
+
+
+def _label(path: str) -> str:
+    return FIELDS[path].label if path in FIELDS else path
+
+
+def _conflict_on(record: Switch, model: PhysicsModel) -> Conflict | None:
+    # The first relation of the records that refuses the switch on beside the others as shown.
+    values = {each.name: bool(model.shown(each.path)) for each in SWITCHES}
+    values[record.name] = True
+    return next(
+        (found for found in conflicts(values) if record.name in (found.switch, found.other)),
+        None,
+    )
+
+
+def _other(record: Switch, conflict: Conflict) -> Switch:
+    return switch(conflict.other if conflict.switch == record.name else conflict.switch)
+
+
+def _conflict_text(record: Switch, conflict: Conflict) -> str:
+    other = _other(record, conflict)
+    state = "off" if conflict.kind == "requires" else "on"
+    return f"With {_label(other.path).lower()} {state}, {_label(record.path).lower()} cannot be on."
+
+
+def _listed(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
 
 
 def _read(location: Path) -> dict[str, Any]:
