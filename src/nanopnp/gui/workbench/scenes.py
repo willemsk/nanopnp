@@ -538,6 +538,12 @@ def _plane_layer(
         return LabelsLayer(
             **common, labels=[Label(text=text, at_nm=(float(anchor[0]), float(anchor[1])))]
         )
+    if kind == "names":
+        labels = [
+            Label(text=str(name["text"]), at_nm=(float(name["at_nm"][0]), float(name["at_nm"][1])))
+            for name in layer["names"]
+        ]
+        return LabelsLayer(**common, labels=labels)
     if kind == "mesh":
         if "vertices_nm" not in layer:
             raise InvalidValueError(
@@ -621,8 +627,8 @@ def from_plane(
     """Return a drawing of the (r, z) view as a map's scene, each of its layers as a map draws it.
 
     A line and a polygon are lines; a domain a region; a mesh cells, by its palette as a category or
-    else by a bar through its stops; points, labels as theirs. A picture is the grid of its id in
-    ``grids``, drawn from its values, and is refused where none is given.
+    else by a bar through its stops; points as theirs; a label and names as labels. A picture is
+    the grid of its id in ``grids``, drawn from its values, and is refused where none is given.
     """
     arrays: dict[str, Any] = {}
     bars: dict[str, Bar] = {}

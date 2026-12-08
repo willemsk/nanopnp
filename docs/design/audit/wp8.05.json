@@ -30,14 +30,14 @@
       }
     },
     "K4": {
-      "met": false,
+      "met": true,
       "criteria": 55,
-      "pass": 39,
-      "fail": 1,
+      "pass": 40,
+      "fail": 0,
       "not_applicable": 15,
       "level_A": {
-        "pass": 22,
-        "fail": 1,
+        "pass": 23,
+        "fail": 0,
         "not_applicable": 8
       },
       "level_AA": {
@@ -45,11 +45,12 @@
         "fail": 0,
         "not_applicable": 7
       },
-      "failing": [
-        "1.4.1 Use of Color: the mesh map tells its materials apart by colour alone, REV-8.05-1"
-      ],
+      "failing": [],
       "faults_fixed": 11,
-      "walk": "wp8.05-criteria.md"
+      "walk": "wp8.05-criteria.md",
+      "fixed_on_ruling": [
+        "1.4.1 Use of Color: the mesh map names each material, a layer its toggle hides, REV-8.05-1"
+      ]
     },
     "K11": {
       "met": true,

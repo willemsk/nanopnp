@@ -76,6 +76,7 @@ __all__ = [
     "electrolyte_chart",
     "image_png",
     "ion_text",
+    "material_names",
     "mesh_quality",
     "mesh_stored",
     "palette_stops",
@@ -633,6 +634,8 @@ _MESHES: dict[str, MeshElements] = {}
 _DEPLOYED: dict[str, tuple[str, MeshElements, dict[str, np.ndarray]]] = {}
 # A region's named boundaries, by its stage-5 artefact's hash.
 _REGION_EDGES: dict[str, dict[str, np.ndarray]] = {}
+# Each material's name and where the map writes it, by the mesh's hash and the extent.
+_NAMES: dict[str, list[dict[str, Any]]] = {}
 # A drawing request runs in the server's thread pool, beside the window's own reads.
 _MESHES_LOCK = threading.Lock()
 
@@ -724,6 +727,43 @@ def _mesh_layer(
         "outlined": outlined,
         **({} if focus is None else {"focus": focus}),
     }
+
+
+def material_names(
+    elements: MeshElements, extent: tuple[float, float, float, float]
+) -> list[dict[str, Any]]:
+    """Return each material's name at a point inside it, so its colour is not all that tells it.
+
+    The point is the centre of one of the material's elements within ``extent``, in nm: the one
+    farthest from every other material's elements and from the extent's edges. A material with
+    no element there is not named.
+    """
+    import numpy as np
+    from scipy.spatial import KDTree
+
+    centres = (elements.vertices_m * 1e9)[elements.triangles].mean(axis=1)
+    r, z = centres[:, 0], centres[:, 1]
+    r_low, r_high, z_low, z_high = extent
+    clear = np.minimum.reduce([r - r_low, r_high - r, z - z_low, z_high - z])
+    names = []
+    for index, name in enumerate(elements.materials):
+        own = (elements.material == index) & (clear > 0.0)
+        if not own.any():
+            continue
+        room = clear[own]
+        others = elements.material != index
+        if others.any():
+            room = np.minimum(room, KDTree(centres[others]).query(centres[own])[0])
+        at = centres[own][int(np.argmax(room))]
+        names.append({"text": name, "at_nm": [round(float(v), ROUND_NM) for v in at]})
+    return names
+
+
+def _names_layer(
+    elements: MeshElements, key: str, extent: tuple[float, float, float, float]
+) -> dict[str, Any]:
+    names = _kept(_NAMES, f"{key}-{extent}", lambda: material_names(elements, extent))
+    return {"id": "names", "kind": "names", "title": "Material names", "names": names}
 
 
 def deployed_layer(
@@ -1287,9 +1327,10 @@ def _conditions_plane(
         unread = (f"The mesh does not read: {error}",)
         return Plane("model", axes, extent, (*domains, *lines), unread)
     drawn = _mesh_layer(elements, mesh_hash, "material", None, mesh_held=mesh_held)
+    names = _names_layer(elements, mesh_hash, extent)
     # The mesh takes the domains' place; the region's outlines and the roles stay as they were.
     outlines = [layer for layer in domains if layer["kind"] != "domain"]
-    return Plane("model", axes, extent, (drawn, *outlines, *lines))
+    return Plane("model", axes, extent, (drawn, *outlines, *lines, names))
 
 
 def _supplied_conditions(
@@ -1309,7 +1350,7 @@ def _supplied_conditions(
     extent = _extent([], (0.0, r_window, -z_window, z_window))
     drawn = _mesh_layer(elements, mesh_hash, "material", None, mesh_held=mesh_held)
     lines = _role_lines(roles, edges, ground=resolved.ground, pick=pick)
-    return Plane("model", axes, extent, (drawn, *lines))
+    return Plane("model", axes, extent, (drawn, *lines, _names_layer(elements, mesh_hash, extent)))
 
 
 def mesh_stored(case: Case | None, store: Store) -> bool:
