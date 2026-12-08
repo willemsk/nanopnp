@@ -27,7 +27,7 @@ export function FormNoteView({ note }: { note: Note }) {
         {note.lines.map((line, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a note's sentences are its own, in their order
           <p key={index} className="np-FormNoteLine">
-            <Sentence text={line} />
+            <Sentence text={line} terms={note.terms} />
           </p>
         ))}
         {note.list && note.list.length > 0 && (

@@ -94,13 +94,21 @@ class Action(_Part):
 
 
 class FormNote(_Part):
-    """A note shown above a section's fields: its tone, title, sentences, list and actions."""
+    """A note shown above a section's fields: its tone, title, sentences, list and actions.
+
+    Parameters
+    ----------
+    terms
+        The ids of the glossary's terms its sentences use: the host marks the first word of a
+        sentence that starts with each.
+    """
 
     id: str
     tone: Literal["info", "warning", "error"]
     title: str | None = None
     lines: builtins.list[str] = Field(default_factory=builtins.list)
     list: builtins.list[str] | None = None
+    terms: builtins.list[str] | None = None
     actions: builtins.list[Action] = Field(default_factory=builtins.list)
 
 

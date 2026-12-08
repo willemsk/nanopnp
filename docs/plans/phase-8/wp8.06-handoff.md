@@ -2,39 +2,33 @@
 
 ## Step
 
-implement, at the fan-out: item 1 is done and ticked; lanes A (items 2, 3) and B (items 4 to 6) are handed back as
-`LANES`, their base this note's commit.
+implement, after the join: items 1 to 7 are done and ticked; item 8 is next.
 
 ## Done
 
-- `cdcf741` feat: the served tool's seam (WP8.06 item 1)
-- `70bf6f4` docs: tick WP8.06 item 1
+- `01fb20f` feat: the served form drawn, and the host's mathematics (WP8.06 item 2), lane A
+- `c125128` feat: a suite's tools in the tree, their views, links to a field and Lucide's icons (WP8.06 item 3), lane A
+- `cb96d18` refactor: Physics' logic moved out of the pane, the plane's four (WP8.06 item 4), lane B
+- `06fc5ad` feat: the scenes' additions and the table view (WP8.06 item 6), lane B
+- `eb05f2b` feat: Physics' side and its front end (WP8.06 item 5), lane B
+- this commit: docs: join lanes A and B (WP8.06 item 7)
 
 ## Measured
 
-- Item 1's checks: `uv run just web` passes; `test_gui_plugins.py` and `test_gui_viewmodels.py`, 12 passed in 9.5 s;
-  `test_gui_frame.py`, `test_gui_scenes.py`, `test_gui_views_map.py` and `test_gui_views_others.py`, 30 passed in
-  59 s with `-n 4`.
+- The joined tree, with the browser (`NANOPNP_CHROMIUM=/opt/pw-browsers/chromium NANOPNP_REQUIRE_BROWSER=1`):
+  `test_gui_frame`, `test_gui_plugins`, `test_gui_physics_side`, `test_gui_scenes`, `test_gui_views_map`,
+  `test_gui_views_others`, `test_gui_viewmodels`, `test_gui_workbench` and `test_physics_model`, 54 passed in
+  66 s with `-n 4 --dist loadfile`; `test_gui_screens.py`, 153 passed in 195 s with `-n 4`.
+- The lanes' build times were not reported by the workers.
 
 ## Decided
 
-- The browser tests here need `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium` (Playwright asks for build 1255, the
-  container holds 1243); `gate.sh run` sets it itself.
-- Item 1 left these for the lanes to replace. Lane A: `platform/workbench.ts:source` draws `workbench.math` as its
-  source until item 2 sets KaTeX; `Properties.tsx:paneOf` draws a tool's `pane` only where it returns at once, and
-  no served form; `commands.ts:layOutDefault` opens `tool.views(null)`, which item 3 makes per item. Lane B:
-  `suites/physics.py:PhysicsSide` lists its tools for real (`tools`), and each other read and both writes refuse
-  with "Physics' … is not served yet."; no `web/plugins/physics/` folder exists, so nothing reaches them.
-- `forms.py` names its models `FormField`, `Choice`, `Action`, `FormNote`, `TableRow`, `FormTable`, `FormSection`,
-  `ServedForm`, `ViewRef` and `ToolEntry`; a form is dumped with `model_dump(mode="json")` and never with
-  `exclude_none`, since an unset value reaches the page as `null`. `FormNote.list` is annotated with
-  `builtins.list`, the field shadowing the name.
-- `gui/web/fields.py` holds `Field`, `FIELDS` and a new `label_of(path)`, the label item 3's `ProblemView.label`
-  falls back to; `tools.py`, `physics_tools.py` and `study_tools.py` import them from it.
-- `register_own(static, opened)` builds a side from `suites.SIDES` again at each call, and with no `opened` registers
-  the folder with none.
-- `scenes.marks` takes `context`; `Marks.context` defaults to `{}`, optional in `scenes.d.ts`.
-- `.claude/scripts/gui/boards/index.js` gives its tools' `views` as a function.
+- The lanes' records are in the plan's *Outcome — the lanes, items 2 to 7*; item 10's changelog writes from it.
+- The join added `FormNote.terms` (`Note.terms` in `workbench-api.d.ts` and the example's copy); `Sentence` in
+  `web/src/frame/Math.tsx` takes `terms` and marks them in a sentence's words; Physics' composer note gives
+  `terms=["later-phase"]`. It closes lane B's record that the note could not carry the plan's term.
+- `test_gui_plugins.py`'s VER-101 test lists `physics` among the own plugins.
+- Run together, the lanes' test files take over 4 minutes: split `test_gui_screens.py` from the rest.
 
 ## Open
 
@@ -42,7 +36,9 @@ None.
 
 ## Next
 
-The join (`.claude/workflow/lanes.md`, *The join*), with the two lanes' replies the main session passes: in
-`/home/user/nanopnp`, `git cherry-pick <base>..<lane A's branch>`, then lane B's, then the lanes' test files once,
-then `docs: join lanes A and B (WP8.06 item 7)` ticking items 2 to 7. Without both replies, or with one that is
-neither `LANE` nor `NO WORKTREE`, run *The fan-out* again from step 1: `git worktree list`.
+Item 8 of `docs/plans/phase-8/wp8.06-physics.md`: read VER-104 (`uv run .claude/scripts/clause.py VER-104`) and
+the plan's *Verification* row for `tests/tier1/test_gui_physics.py`, write that test with its helper
+`tests/tier1/gui_physics.py:served` on `gui_views.py:serve`, move `web/plugins/views/equations/` to
+`workbench.math` and drop the plugin's own KaTeX copy, then run `uv run just web` and
+`uv run pytest tests/tier1/test_gui_physics.py tests/tier1/test_gui_views_others.py` with the browser variables
+above.

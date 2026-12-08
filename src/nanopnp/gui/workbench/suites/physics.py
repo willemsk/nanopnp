@@ -602,7 +602,11 @@ class _Form:
             FormSection(
                 title="Elements and stabilisation", fields=[self.field(path) for path in rest]
             ),
-            FormSection(notes=[FormNote(id="composer", tone="info", lines=[COMPOSER])]),
+            FormSection(
+                notes=[
+                    FormNote(id="composer", tone="info", lines=[COMPOSER], terms=["later-phase"])
+                ]
+            ),
         ]
 
     def _electrolyte(self) -> list[FormSection]:
