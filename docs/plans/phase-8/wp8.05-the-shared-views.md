@@ -283,8 +283,8 @@ Pillow. Start `fixture.sh` first.
 > walk ([wp8.05-criteria.md](../../design/audit/wp8.05-criteria.md)) passes 40 of WCAG 2.2's 55 A and AA
 > criteria and finds 15 not applicable. It failed 1.4.1, the mesh map's materials told apart by colour alone
 > ([REV-8.05-1](../../project/review/REV-8.05-1.md)), which went to the author (RUL-P7.1-8): the map now writes
-> each material's name inside it, a layer its toggle hides. It fixed eleven other faults. C2 first missed, median 110 ms and p95 141 ms: a full drawing of that map takes about 87 ms in
-> software. While the pointer pans or zooms a map whose full frame takes over 34 ms, each frame moves the last
+> each material's name inside it, a layer its toggle hides. It fixed eleven other faults. C2 first missed,
+> median 110 ms and p95 141 ms: a full drawing of that map takes about 87 ms in software. While the pointer pans or zooms a map whose full frame takes over 34 ms, each frame moves the last
 > drawing by CSS, the furniture drawn at the new camera, and the map is drawn again 150 ms after the gesture
 > rests. Three faults of K1 to K3 were fixed: the table's scroll region, the strip's 21 px buttons, and the
 > kit's reading of a ring drawn on `::after`.
