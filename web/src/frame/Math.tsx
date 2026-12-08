@@ -3,6 +3,7 @@
 // between `$` signs; a sentence with none loads nothing.
 
 import { useEffect, useRef } from "react";
+import { Marked } from "./Term";
 
 interface Katex {
   render(latex: string, element: HTMLElement, options: Record<string, unknown>): void;
@@ -84,9 +85,13 @@ function Formula({ latex }: { latex: string }) {
   return <span ref={at} className="np-Formula" data-latex={latex} />;
 }
 
-/** A sentence: its words, and its mathematics between `$` signs set by KaTeX. An odd `$` is kept as it is. */
-export function Sentence({ text }: { text: string }) {
-  if (!hasMath(text)) return <>{text}</>;
+/**
+ * A sentence: its words, with the glossary's `terms` marked, and its mathematics between `$` signs set by KaTeX. An
+ * odd `$` is kept as it is.
+ */
+export function Sentence({ text, terms = [] }: { text: string; terms?: readonly string[] }) {
+  const words = (part: string) => (terms.length > 0 ? <Marked text={part} ids={terms} /> : part);
+  if (!hasMath(text)) return <>{words(text)}</>;
   const parts = text.split("$");
   // An unpaired last `$` is a sign, not the start of a formula.
   const paired = parts.length % 2 === 1 ? parts : [...parts.slice(0, -2), `${parts.at(-2)}$${parts.at(-1)}`];
@@ -95,7 +100,7 @@ export function Sentence({ text }: { text: string }) {
       {paired.map((part, index) =>
         index % 2 === 0 ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: a sentence's parts are its own, in their order
-          <span key={index}>{part}</span>
+          <span key={index}>{words(part)}</span>
         ) : (
           // biome-ignore lint/suspicious/noArrayIndexKey: a sentence's parts are its own, in their order
           <Formula key={index} latex={part} />

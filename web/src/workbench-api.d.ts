@@ -89,6 +89,8 @@ export interface Note {
   /** Sentences, each with its mathematics between `$` signs. */
   lines: string[];
   list?: string[];
+  /** The ids of the glossary's terms its sentences use: the first word of a sentence that starts with each is marked. */
+  terms?: string[];
   actions?: Action[];
 }
 

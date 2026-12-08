@@ -243,25 +243,52 @@ with the mesh and a role picked; a refused pair of switches; a model just change
 followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` under the fixture.
 `render_shell.py` shoots the same states of `--classic`, the digest's `earlier`.
 
+> **Outcome — the lanes, items 2 to 7.** The lanes joined, A then B, with no conflict. For item 10's changelog:
+> the host's form draws an unset number empty, a `hint`, a `held` field or choice with its reason, an `aside`, and
+> a `preview` refusal in the warning colour with ●; a section holds notes, tables and actions; a served tool's
+> form is its plugin's read, called with `item` and `tool`, and its write takes `{root, item, tool}` and one of
+> `{field, value}`, `{field, reset: true}` or `{action}`. `workbench.math` sets KaTeX as HTML and MathML; the
+> build copies KaTeX to `static/katex/` and its licence to `static/licences/`. The tree lists a row per tool
+> under each item of the shown suite's kind, keyed `<kind>/<name>#<tool>`; the properties pane shows one tool's
+> form, the selected or the first, where it stacked every tool, and with no item selected says "Select an item
+> in the project tree to set its <Suite> values." without reading a served tool. A suite shown the first time
+> opens its first tool's views for the open item of its kind; `views(null)` gives none for Physics. New command
+> `app:show-field {item, path}`; `ProblemView` and `ChangeView` gain `label` and `target`. The rail and the
+> suites' bar draw Lucide's Atom, Layers, Triangle, Sigma, FlaskConical and ChartLine. New view kind
+> `views:table` with `scenes.table` and `TableScene`; `LinesLayer.pick`; `EquationBlock` gains `clause`,
+> `verified`, `unverified`, and `EquationsScene` gains `lists`, `tables`. The map sends its marks' `context`
+> with each write; a map with no layer says its first note and disables its strip. `plane.py`'s
+> `physics_plane`, `mesh_stored` and `shown_solids` take the resolved case and `Stored`; `stored_stages`
+> replaces `_stored_stages`; `ELEMENTS` and `corrections_in_force` move to `gui/web/physics.py`. Physics gains
+> `web/plugins/physics` and its served side. A break for the PR: `TableRow.pressed` is `bool | None = None`, and
+> a row is a toggle only where it is given, its label a `ToggleButton` running its first action; only
+> Conditions' *Boundaries* rows give it. The join added `FormNote.terms` (and `Note.terms`), marked in the note's
+> sentences by `Sentence`, so the composer's note marks `later-phase`, and lists `physics` among the own plugins
+> in VER-101's test. Lane B's own calls: an exposed value's range typed at one end is held until the other is
+> typed, then written whole; the mesh toggle and the pick are kept in memory per project and model (D6); a
+> pick of the role already picked unpicks it. A field's `changed` mark comes from `Project.changes`, so a value
+> with no default, such as Bias, is never marked. VER-102 (j) and (k) run on the fixture plugin `panes`, which
+> gains a Python side and two served `study` tools.
+
 ### Work items
 
 - [x] 1. The seam: `workbench-api.d.ts` and the example's copy, `scenes.d.ts`, `forms.py`, `fields.py`,
   `register_own` with `suites.SIDES`, `suites/physics.py` with its reads' and writes' names (D1, D2, D4); done
   when `uv run just web`, `tests/tier1/test_gui_plugins.py` and `tests/tier1/test_gui_viewmodels.py` pass.
   **Executor:** main
-- [ ] 2. The form drawn and served, and the host's mathematics (D1, D2); done when VER-102 (j) passes in
+- [x] 2. The form drawn and served, and the host's mathematics (D1, D2); done when VER-102 (j) passes in
   `tests/tier1/test_gui_frame.py`. **Executor:** np-builder, lane A
-- [ ] 3. The tree's tool rows, a tool's views, the link to a field with its label, Lucide's icons, the guide's
+- [x] 3. The tree's tool rows, a tool's views, the link to a field with its label, Lucide's icons, the guide's
   page and the example (D3, D4, D7, D11); done when `tests/tier1/test_gui_frame.py`,
   `tests/tier1/test_gui_plugins.py` and `uv run just docs` pass. **Executor:** np-builder, lane A
-- [ ] 4. The logic moved and the plane's four (D5, D8); done when `tests/tier1/test_gui_viewmodels.py` and
+- [x] 4. The logic moved and the plane's four (D5, D8); done when `tests/tier1/test_gui_viewmodels.py` and
   `tests/tier1/test_gui_screens.py` pass. **Executor:** np-builder, lane B
-- [ ] 5. Physics' side and its front end (D1, D5, D6, D8 to D10); done when
+- [x] 5. Physics' side and its front end (D1, D5, D6, D8 to D10); done when
   `tests/tier1/test_gui_physics_side.py` and `uv run just web` pass. **Executor:** np-builder, lane B
-- [ ] 6. The scenes' additions and `views:table` (D4, D8); done when `tests/tier1/test_gui_scenes.py`,
+- [x] 6. The scenes' additions and `views:table` (D4, D8); done when `tests/tier1/test_gui_scenes.py`,
   `tests/tier1/test_gui_views_map.py` and `tests/tier1/test_gui_views_others.py` pass. **Executor:**
   np-builder, lane B
-- [ ] 7. Join lanes A and B (D14); done when both lanes' commits are on the branch and it lands.
+- [x] 7. Join lanes A and B (D14); done when both lanes' commits are on the branch and it lands.
   **Executor:** main
 - [ ] 8. VER-104's test; `views:equations` written through `workbench.math`, KaTeX's copy in `views` dropped
   (D2, D12); done when `tests/tier1/test_gui_physics.py` and `tests/tier1/test_gui_views_others.py` pass.
