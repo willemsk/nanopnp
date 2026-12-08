@@ -1,4 +1,4 @@
-"""VER-103's server: the rebuilt workbench in the state ``solved``, with the gallery installed.
+"""The shared views' server: the rebuilt workbench in the state ``solved``, with the gallery.
 
 A test file of the shared views imports ``served`` and ``browser`` from here as its fixtures. The
 gallery, ``.claude/scripts/gui/gallery/``, is a fixture plugin whose reads build each scene with
