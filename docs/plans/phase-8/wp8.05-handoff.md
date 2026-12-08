@@ -2,31 +2,34 @@
 
 ## Step
 
-Implement: item 1 done and ticked; the fan-out of lanes A (items 2, 3) and B (items 4 to 6) is handed back as
-`LANES`. The base is the commit of this note, `docs: WP8.05 hand-off, implement (lanes)`.
+Implement: the lanes joined, items 2 to 7 done and ticked; item 8 is next.
 
 ## Done
 
-- `336bdba` feat: the shared views' seam, their scenes and the gallery (WP8.05 item 1)
-- This note's commit: item 1's tick and this note.
+- `0b05da2` feat: the shared map drawn, its layers, bars and furniture (WP8.05 item 2)
+- `2b4eb49` feat: the shared map's actions, its marks, the cut's drag and its form (WP8.05 item 3)
+- `4f5a924` feat: the plot view, its table and the cut it follows (WP8.05 item 4)
+- `688a161` feat: the molecule and the equations views (WP8.05 item 5)
+- `1a2067b` docs: the guide's shared views, and the example's plot (WP8.05 item 6)
+- This note's commit, `docs: join lanes A and B (WP8.05 item 7)`: `tests/tier1/test_gui_views_linked.py`, the
+  `palette`, `low` and `high` contract in `web/src/scenes.d.ts` and `docs/guide/plugins.md`, the ticks, the
+  lanes' Outcome in the plan, and this note.
 
 ## Measured
 
-- The `views` plugin's chunks with the trial's vtk.js imports and Plotly bundled, a trial build not kept: vtk.js
-  chunk 0.66 MB, Plotly's 4.64 MB, minified; the entry module 550 bytes. The guard then listed 34 bundled
-  packages, vtk.js's eleven as the plan's grounding names them, each with its text now in `web/licences/`.
-- The gallery over `--state solved`: the server ready and every view mounted once in 31 s, one thread.
-- Item 1's commit gate: 190 s.
+- The lanes' estimates (D12): serial 762 minutes, lanes 551. The lanes' own test runs: lane A's
+  `test_gui_views_map.py` 7 tests in 33 s; lane B's three files 20 tests in 30 s.
+- The five view files together on the joined tree (`test_gui_views_map.py`, `_others.py`, `_linked.py`,
+  `test_gui_plugins.py`, `test_gui_scenes.py`): 28 passed in 72 s; `test_gui_views_linked.py` alone 20 s.
+- The join: no conflict in the cherry-picks.
 
 ## Decided
 
-- `source.ts` holds the shared `Source` (read, refusal, topics, one read in flight); each kind's chunk exports
-  `mount(element, context, workbench)`. The plan's Outcome under *Implementation details* states the seam's
-  contract: `Marks.topics`, `MarkWrites`, the marks read with the view's own parameters.
-- The commit hook's Playwright finds no headless shell on this host, so the browser tests skip there; run a
-  lane's browser tests with `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`, which the
-  push gate sets itself.
-- `test_gui_plugins.py` now lists `views` among the plugins (item 1's change; lane B's file from the base on).
+- The lanes' base was `69b0e76c`; the main session's prompt named `69b0e765…`, which is no object, and both
+  workers reset to `69b0e76c`.
+- The linked test reads the run's fields only after the plot's first read: the gallery writes the fields file
+  at its first read of a field.
+- The lanes' records stand in the plan's second Outcome; the example's changelog line is item 9's.
 
 ## Open
 
@@ -34,8 +37,9 @@ None.
 
 ## Next
 
-Join the lanes, `.claude/workflow/lanes.md`, *The join*, with the two workers' replies the main session passes:
-cherry-pick lane A's commits, then lane B's, onto this branch; then item 7's `tests/tier1/test_gui_views_linked.py`
-(VER-103 (d)'s following plot, on `gui_views.py:served`), run the three VER-103 files with the Chromium variable
-above, tick items 2 to 7 in one commit, remove the worktrees, and hand back `DONE` with `land: yes`. Where the
-replies are missing, run *The fan-out* again from its step 1.
+Item 8 of `docs/plans/phase-8/wp8.05-the-shared-views.md`: skip the compaction checkpoint (`helper.md`), then
+start the measures with the fixture: `.claude/scripts/gui/fixture.sh` fetches or solves 2WCD's `trial` run into
+`<git common dir>/wp8.01/fixture`, absent on this host; a solve takes 36 minutes, so hand back `RUN` for it.
+Then write `.claude/scripts/gui/gallery/views.states.json` and `clips.py` and make `kit.cjs`, `frames.cjs` and
+`exact.py check` read it (the plan's *The measures*); run the browser tests with
+`NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` after `uv run just web`.

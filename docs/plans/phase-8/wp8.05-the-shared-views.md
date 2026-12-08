@@ -206,6 +206,22 @@ interface Marks { probes: { r_nm: number; z_nm: number; value: number | null; te
 > `Grid`'s `r_nm` and `z_nm` are the quads' edges. The gallery's reads write a run's fields file where it is
 > missing, and its cut's plot is in the display unit, as the map is.
 
+> **Outcome — the lanes, items 2 to 7.** A field's map sends a `surface` bar's colour map and typed range as its
+> read's parameters `palette`, `low` and `high` (`scenes.d.ts`, the guide). A dragged cut calls `marks.moving(id,
+> at)` at 0.01 nm, and `moving(id, null)` once the release's write has returned and the marks are read again;
+> the plot reads with `follows.parameter` set meanwhile. The map's `probe()` adds to the plan's names `shown`,
+> `chosen`, `pending`, `tool`, `theme`, `camera`, `plot` (a page box) and `frames`; its element is `.np-map`, role
+> `application`; its SVG marks carry `data-cut`, `data-probe`, `data-vertex`; its form's ids are `layer:<id>`,
+> `bar:<bar>:palette|low|high` and `cut:<id>`, for item 8's `views.states.json`. The plot's `probe()` is `{draws,
+> series, points, follows, table}`. The map draws every line solid, roles told apart by colour and width: vtk.js
+> lines have no dash. The molecule and the equations add their rules in a `<style data-np-views=…>` at their
+> first mount, not in `views.css`. The gallery keeps one set of marks for every map, so the potential's map
+> lists the outline's vertices once the outline's map has read them. VER-103 (h) is split: the map's half in
+> `test_gui_views_map.py`, the molecule's in `test_gui_views_others.py`; (d)'s following plot is in
+> `test_gui_views_linked.py`. The example plugin gains the read `debye` and the command `example:plot`, for
+> item 9's changelog; it imports `nanopnp.core.scaling.debye_length_nm` and `nanopnp.gui.web.chart`, which are
+> not public: the ship's review judges whether an outside plugin should. The lanes joined with no conflict.
+
 Points are float32 pairs (r, z) in nm, triangles uint32, values float32 in the display unit, NaN drawn clear.
 `field` takes `field_values` and `subdivided` as they are, the window from `pore_window`, twelve levels at
 `low + (i + 0.5)(high − low)/12`, the outline from `fluid_outline_nm`, the mesh's edges as a `lines` layer not
@@ -262,19 +278,19 @@ Pillow. Start `fixture.sh` first.
 - [x] 1. The seam: the pins and licence texts, `build.mjs`, `scenes.py` with `Context.look`, `scenes.d.ts`,
   the plugin's shell with four stubs, the gallery, `gui_views.py` (D1 to D5, D9); done when `uv run just web`
   and `tests/tier1/test_gui_scenes.py` pass. **Executor:** main
-- [ ] 2. The map drawn, in `map/`: every layer kind, the bars, the furniture, the theme, the resize (D3, D4,
+- [x] 2. The map drawn, in `map/`: every layer kind, the bars, the furniture, the theme, the resize (D3, D4,
   D7); done when VER-103 (a), (b) and (i) pass in `tests/tier1/test_gui_views_map.py`. **Executor:**
   np-builder, lane A
-- [ ] 3. The map's actions, in `map/`: gestures, keys, marks, the cut's drag, vertices, the strip and the form
+- [x] 3. The map's actions, in `map/`: gestures, keys, marks, the cut's drag, vertices, the strip and the form
   (D5 to D7); done when `tests/tier1/test_gui_views_map.py` passes. **Executor:** np-builder, lane A
-- [ ] 4. The plot, `plot/`, with its table and the cut it follows (D6, D8); done when VER-103 (f) passes in
+- [x] 4. The plot, `plot/`, with its table and the cut it follows (D6, D8); done when VER-103 (f) passes in
   `tests/tier1/test_gui_views_others.py`. **Executor:** np-builder, lane B
-- [ ] 5. The molecule and the equations, `molecule/` and `equations/` (D8); done when
+- [x] 5. The molecule and the equations, `molecule/` and `equations/` (D8); done when
   `tests/tier1/test_gui_views_others.py` passes. **Executor:** np-builder, lane B
-- [ ] 6. The guide: `docs/guide/plugins.md`'s section on the shared views, and `examples/plugin/` opening
+- [x] 6. The guide: `docs/guide/plugins.md`'s section on the shared views, and `examples/plugin/` opening
   `views:plot` over a read of its own (D2); done when `tests/tier1/test_gui_plugins.py` and `uv run just
   docs` pass. **Executor:** np-builder, lane B
-- [ ] 7. Join lanes A and B (D12); done when both lanes' commits are on the branch,
+- [x] 7. Join lanes A and B (D12); done when both lanes' commits are on the branch,
   `tests/tier1/test_gui_views_linked.py` passes and it lands. **Executor:** main
 - [ ] 8. Compaction checkpoint; then the measures over `views.states.json`, each fault fixed, K4's walk
   (D10); done when `docs/design/audit/wp8.05.json` holds each mark. **Executor:** main, the walk `np-reviewer`
