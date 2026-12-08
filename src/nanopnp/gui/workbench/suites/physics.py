@@ -41,6 +41,7 @@ from nanopnp.gui.workbench.forms import (
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import exposable_paths, read_model_file
 from nanopnp.io.switches import SWITCHES
+from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY
 from nanopnp.physics.registry import case_model, declaration, role_conditions
 from nanopnp.physics.terms import CONDITIONS, symbols_in, written
 from nanopnp.pipeline.checks import APPLIED_WALLS, options_at
@@ -260,7 +261,10 @@ class PhysicsSide:
         return True
 
     def pick(self, context: Context, root: str, model: str, id: str | None = None) -> object:
-        """Pick the boundary ``id`` on ``model``'s map, or none; the one picked again unpicks."""
+        """Pick the boundary ``id`` on ``model``'s map, or none; the one picked again unpicks.
+
+        An ``id`` that names no boundary, as a click inside a region sends, picks none.
+        """
         _project(context, root)
         shown = self.model(context, model)
         return self._pick(context, shown, id)
@@ -268,7 +272,7 @@ class PhysicsSide:
     def _pick(self, context: Context, model: PhysicsModel, role: str | None) -> str | None:
         key = self._key(model)
         with self.lock:
-            if role is None or self.picked.get(key) == role:
+            if role is None or role not in BOUNDARY_VOCABULARY or self.picked.get(key) == role:
                 self.picked.pop(key, None)
             else:
                 self.picked[key] = role
@@ -793,7 +797,7 @@ class _Form:
         names = FormTable(
             id="names",
             title=FIELDS[NAMES].label,
-            columns=["Field", "Library", "Name"],
+            columns=["Field", "Name"],
             rows=rows,
             empty="No field is listed.",
         )

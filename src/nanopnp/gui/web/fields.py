@@ -119,11 +119,19 @@ FIELDS: dict[str, Field] = {
 }
 """Every value a suite's tool sets, by case path."""
 
+ION_LEAVES = {"z": "charge number"}
+"""An ion's values as words, by their leaf under ``electrolyte.species.<k>``."""
+
 
 def label_of(path: str) -> str:
     """Return the label a case path is shown under: its field's, else its last part in words."""
     found = FIELDS.get(path)
     if found is not None:
         return found.label
-    leaf = path.rsplit(".", 1)[-1].replace("_", " ")
+    parent, _, last = path.rpartition(".")
+    group, _, index = parent.rpartition(".")
+    if group == "electrolyte.species" and index.isdigit():
+        words = ION_LEAVES.get(last, last.replace("_", " "))
+        return f"{words[:1].upper()}{words[1:]} of ion {int(index) + 1}"
+    leaf = last.replace("_", " ")
     return leaf[:1].upper() + leaf[1:]

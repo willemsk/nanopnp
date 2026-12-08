@@ -56,6 +56,32 @@ function useFocusInView(): RefObject<HTMLElement | null> {
   return pane;
 }
 
+// The last control focused in the pane, with the field and the section it stood in. An action that removes its own
+// control, as a note's *Undo* or a row's *Stop exposing*, or a *Reset* that hides itself, gives the focus to the
+// field's control, else to the section's first, never to the page.
+let lastFocus: { element: Element; field: string | null; section: Element | null; tool: Element | null } | null = null;
+
+const FOCUSABLE = "input:not([disabled]), button:not([disabled]), [tabindex='0']";
+
+const remember = (target: EventTarget | null): void => {
+  if (!(target instanceof HTMLElement)) return;
+  lastFocus = {
+    element: target,
+    field: target.closest<HTMLElement>("[data-field]")?.dataset.field ?? null,
+    section: target.closest(".np-FormSection"),
+    tool: target.closest(".np-Tool"),
+  };
+};
+
+function focusKept(pane: Element): void {
+  const lost = document.activeElement === null || document.activeElement === document.body;
+  if (!lost || lastFocus === null || lastFocus.element.isConnected) return;
+  const { field, section, tool } = lastFocus;
+  const inField = field === null ? null : pane.querySelector(`[data-field="${CSS.escape(field)}"]`);
+  const place = [inField, section, tool].find((each) => each?.isConnected && each.querySelector(FOCUSABLE));
+  place?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+}
+
 const hasFields = (form: ReturnType<typeof workspace.properties>): boolean =>
   form?.sections.some((section) => section.fields.length > 0) === true;
 
@@ -74,6 +100,8 @@ function ToolBody({ tool, item }: { tool: Tool; item: string | null }) {
   const found = useToolForm(tool, item);
   // A form read again may grow above the focused field, as a note its write adds: the field stays in view.
   useLayoutEffect(() => {
+    const pane = document.querySelector('[data-region="properties"]');
+    if (found !== null && pane !== null) focusKept(pane);
     const focused = document.activeElement;
     if (found === null || !(focused instanceof HTMLElement) || !focused.closest('[data-region="properties"]')) return;
     (focused.closest("label") ?? focused).scrollIntoView({ block: "nearest" });
@@ -173,7 +201,10 @@ export function Properties({ head = true }: { head?: boolean }) {
       data-region="properties"
       data-empty={empty || undefined}
       aria-label="Properties"
-      onFocus={(event) => inView(event.target)}
+      onFocus={(event) => {
+        remember(event.target);
+        inView(event.target);
+      }}
     >
       {head && <PaneHead size="properties_px" title="Properties" />}
       <ChangedOnlyNote />

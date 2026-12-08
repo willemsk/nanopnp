@@ -1,7 +1,7 @@
 // The bottom panel: the queue, the log, the problems and the changed values, as tabs; folded, its one
 // status line stays, each state with its glyph, its word and its colour (WB-20, WB-42).
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Button,
   ListBox,
@@ -464,13 +464,38 @@ function QueueSummary({ stage = false }: { stage?: boolean }) {
 
 export function BottomPanel() {
   const { frame, problems } = useFrame();
+  // A button that folds or opens the panel is drawn anew in its other state: the focus follows it there, or to
+  // the problems' tab the folded line's count opens, never to the page.
+  const refocus = useRef<"fold" | "tab" | null>(null);
+  const foldButton = useRef<HTMLButtonElement>(null);
+  const section = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the focus follows a fold or an opening alone
+  useEffect(() => {
+    const where = refocus.current;
+    refocus.current = null;
+    if (where === "fold") foldButton.current?.focus();
+    else if (where === "tab") {
+      // The tabs' collection draws its tabs a frame after the panel opens.
+      let frames = 10;
+      const focusTab = (): void => {
+        const tab = section.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+        if (tab) tab.focus();
+        else if (--frames > 0) requestAnimationFrame(focusTab);
+      };
+      focusTab();
+    }
+  }, [frame.bottom_folded]);
   const show = (tab: FrameSizes["bottom_tab"]): void =>
     store.set({ frame: { ...frame, bottom_folded: false, bottom_tab: tab } });
   const fold = (
     <Button
+      ref={foldButton}
       className="np-Button np-Quiet"
       aria-expanded={!frame.bottom_folded}
-      onPress={() => store.set({ frame: { ...frame, bottom_folded: !frame.bottom_folded } })}
+      onPress={() => {
+        refocus.current = "fold";
+        store.set({ frame: { ...frame, bottom_folded: !frame.bottom_folded } });
+      }}
     >
       <span aria-hidden="true">{frame.bottom_folded ? "▴" : "▾"}</span>
       {frame.bottom_folded ? "Show the panel" : "Hide the panel"}
@@ -478,6 +503,7 @@ export function BottomPanel() {
   );
   return (
     <section
+      ref={section}
       className="np-Bottom"
       data-region="bottom"
       data-folded={frame.bottom_folded || undefined}
@@ -491,7 +517,13 @@ export function BottomPanel() {
         <div className="np-StatusLine">
           {fold}
           <QueueSummary stage />
-          <Button className="np-Button np-Quiet" onPress={() => show("problems")}>
+          <Button
+            className="np-Button np-Quiet"
+            onPress={() => {
+              refocus.current = "tab";
+              show("problems");
+            }}
+          >
             {problems.length > 0 && (
               <span className="np-Refused" aria-hidden="true">
                 ✕

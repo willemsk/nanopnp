@@ -49,7 +49,15 @@ function Mark({ field }: { field: FieldSpec }) {
   );
 }
 
-function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) => void }) {
+function Control({
+  field,
+  commit,
+  described,
+}: {
+  field: FieldSpec;
+  commit: (value: Value) => void;
+  described?: string;
+}) {
   const unit = field.unit ? <span className="np-Unit">{field.unit}</span> : null;
   const held = Boolean(field.held);
   switch (field.kind) {
@@ -65,6 +73,7 @@ function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) =
           formatOptions={field.digits === undefined ? undefined : { maximumFractionDigits: field.digits }}
           onChange={(value) => Number.isFinite(value) && commit(value)}
           aria-label={field.label}
+          aria-describedby={described}
         >
           <Input className="np-Input np-Num" />
           {unit}
@@ -78,6 +87,7 @@ function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) =
           isDisabled={held}
           onChange={commit}
           aria-label={field.label}
+          aria-describedby={described}
         >
           <span className="np-Switch-track" aria-hidden="true" />
           {field.value ? "On" : "Off"}
@@ -92,6 +102,7 @@ function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) =
           isDisabled={held}
           disabledKeys={(field.choices ?? []).filter((choice) => choice.held).map((choice) => choice.value)}
           aria-label={field.label}
+          aria-describedby={described}
         >
           <Button className="np-Button np-SelectButton">
             <SelectValue />
@@ -127,6 +138,7 @@ function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) =
           isDisabled={held}
           onChange={commit}
           aria-label={field.label}
+          aria-describedby={described}
         >
           <Input className="np-Input" />
           {unit}
@@ -136,17 +148,17 @@ function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) =
 }
 
 /** A refusal at its field: one that stops a build as an alert, one that only warns in the warning colour with ●. */
-function Refusal({ text, tone }: { text: string; tone: FieldSpec["tone"] }) {
+function Refusal({ text, tone, id }: { text: string; tone: FieldSpec["tone"]; id: string }) {
   if (tone === "preview") {
     return (
-      <p className="np-Refusal" data-tone="preview" role="status">
+      <p className="np-Refusal" data-tone="preview" role="status" id={id}>
         <span aria-hidden="true">●</span> <span className="sr-only">Warning: </span>
         {text}
       </p>
     );
   }
   return (
-    <p className="np-Refusal" data-tone="blocks" role="alert">
+    <p className="np-Refusal" data-tone="blocks" role="alert" id={id}>
       {text}
     </p>
   );
@@ -184,8 +196,25 @@ export function FieldRow({
         setTone("blocks");
       });
   };
-  const shownDefault =
-    field.default === undefined ? null : `${String(field.default)}${field.unit ? ` ${field.unit}` : ""}`;
+  // A switch's default in the switch's own words.
+  const defaultText =
+    field.kind === "toggle" && typeof field.default === "boolean"
+      ? field.default
+        ? "on"
+        : "off"
+      : String(field.default);
+  const shownDefault = field.default === undefined ? null : `${defaultText}${field.unit ? ` ${field.unit}` : ""}`;
+  // The words under a control describe it: its hint, why it is held, a value set aside, its help and its refusal.
+  const described =
+    [
+      field.hint && `${id}-hint`,
+      field.held && `${id}-held`,
+      field.aside && `${id}-aside`,
+      field.help && `${id}-help`,
+      refusal && `${id}-refusal`,
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
   const label = (
     <Label className={compact ? "np-Label sr-only" : "np-Label"} id={`${id}-label`}>
       {field.label}
@@ -195,7 +224,7 @@ export function FieldRow({
   const control = (
     <div className="np-FieldControl">
       {compact && <Mark field={field} />}
-      <Control field={field} commit={(value) => run(() => field.set?.(value))} />
+      <Control field={field} commit={(value) => run(() => field.set?.(value))} described={described} />
       {field.reset && field.changed && !field.held && (
         <Button
           className="np-Button np-Quiet"
@@ -216,24 +245,24 @@ export function FieldRow({
   const notes = (
     <>
       {field.hint && (
-        <p className="np-Hint" data-hint>
+        <p className="np-Hint" data-hint id={`${id}-hint`}>
           <Sentence text={field.hint} />
         </p>
       )}
       {field.held && (
-        <p className="np-Held" data-held>
+        <p className="np-Held" data-held id={`${id}-held`}>
           {field.held}
         </p>
       )}
       {field.aside && (
-        <p className="np-Aside" data-aside>
+        <p className="np-Aside" data-aside id={`${id}-aside`}>
           <span aria-hidden="true">◇</span> <span className="sr-only">Set aside: </span>
           <Sentence text={field.aside} />
         </p>
       )}
       {shownDefault !== null && field.changed && <p className="np-Default">Default {shownDefault}</p>}
       {field.help && (
-        <p className="np-Help">
+        <p className="np-Help" id={`${id}-help`}>
           <Marked text={field.help} ids={field.terms ?? []} />
         </p>
       )}
@@ -261,7 +290,7 @@ export function FieldRow({
           {notes}
         </>
       )}
-      {refusal && <Refusal text={refusal} tone={tone} />}
+      {refusal && <Refusal text={refusal} tone={tone} id={`${id}-refusal`} />}
     </div>
   );
 }
