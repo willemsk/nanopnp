@@ -319,7 +319,14 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
   > 0.36 to 1.04 s over 109,694 triangles, C2 median 30.4 ms and p95 46.9 ms, C3 VER-104's (e)
   > ([the record](../../design/audit/wp8.06.json)). Fixed: a switch's hidden input scrolled the page itself; a
   > note added above the focused field, or the bottom panel opened, hid it; the permittivities' boxes were 18 px
-  > wide; the gallery's fixture plane drew nothing; a change of model's note said `False`.
+  > wide; the gallery's fixture plane drew nothing; a change of model's note said `False`. K4, `np-reviewer`'s
+  > walk of WCAG 2.2 ([the walk](../../design/audit/wp8.06-criteria.md)): 40 pass and 15 not applicable, A 23
+  > and 8, AA 17 and 7, no fail; it fixed eleven faults at `159b4e4`, K1 to K3 and K11 measured again after them
+  > with the same counts. For item 10's changelog: a form table's fields stay in their cells; the plot's
+  > operating line names itself inside the plot; Undo, Dismiss, Stop exposing, Reset and the bottom panel's fold
+  > leave the focus on a control; a control is described by the words under it; Variable names' heads are
+  > *Field* and *Name*, an ion's value *Charge number of ion 1*; the Conditions map's hint and keys follow its
+  > writes, and it says a pick; a click inside a region picks nothing; a switch's default reads on or off.
 - [ ] 10. The records: the design document's Physics rows, the guide's first page and its scenes, the
   changelog with each break, a knowledge note, REV-255, REV-262 and REV-8.05-3, and D13's digest published;
   done when the land's push gate passes. **Executor:** main
