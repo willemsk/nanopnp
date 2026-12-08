@@ -5,7 +5,8 @@
 Each clip of ``views.states.json``'s ``clips`` starts on its server, with the gallery and the
 boards installed as ``render_workbench.py`` installs them, runs its ``steps``, then plays its
 ``gesture`` at 1440 x 900 in Playwright's Chromium (``NANOPNP_CHROMIUM`` names another
-executable): the pointer moved to a view's plane point or an outline's vertex in steps, pressed and
+executable): the pointer moved to a view's plane point, an outline's vertex or a fraction of an
+element's box (a tab, to drag it) in steps, pressed and
 released, a selector clicked, the wheel turned, a hold. A frame of the view area is shot after each
 step and at least every 100 ms of a hold; the frames are written as one animated PNG by Pillow,
 ``<out>/clip-<id>-<scheme>.png``, each frame shown as long as it took, identical frames merged.
@@ -91,9 +92,16 @@ def probe(page: Page, view: str) -> dict[str, Any]:
     return found
 
 
-def pixel(page: Page, view: str, target: dict[str, Any]) -> tuple[float, float]:
-    """Return the page's pixel of a plane point or an outline's vertex, displaced as asked."""
-    found = probe(page, view)
+def pixel(page: Page, views: dict[str, str], target: dict[str, Any]) -> tuple[float, float]:
+    """Return the page's pixel of an element's point, a plane point or an outline's vertex."""
+    if "selector" in target:
+        box = page.locator(target["selector"]).first.bounding_box()
+        assert box is not None, f"the page shows no {target['selector']}"
+        return (
+            box["x"] + box["width"] * target.get("x", 0.5),
+            box["y"] + box["height"] * target.get("y", 0.5),
+        )
+    found = probe(page, views[target["view"]])
     if "vertex" in target:
         r, z = found["vertices"][int(target["vertex"])]
     else:
@@ -149,7 +157,7 @@ def play(page: Page, gesture: list[dict[str, Any]], views: dict[str, str], shots
     for each in gesture:
         if "move" in each:
             target = each["move"]
-            to = pixel(page, views[target["view"]], target)
+            to = pixel(page, views, target)
             count = int(each.get("steps", 1))
             for k in range(1, count + 1):
                 page.mouse.move(
