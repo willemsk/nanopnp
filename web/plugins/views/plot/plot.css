@@ -1,4 +1,47 @@
-/* The plot's own styles: its chart and its table (lane B). */
+/* The plot's own styles: its chart above, its notes, and its table below where it is shown (D8). */
 .np-views-plot .np-views-body {
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas-plot);
+}
+.np-views-chart {
+  flex: 1 1 60%;
+  min-height: 160px;
+}
+.np-views-chart:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width, 2px));
+}
+.np-views-notes {
+  flex: none;
+  margin: 0;
+  padding: var(--gap) var(--pad);
+  color: var(--muted);
+}
+.np-views-tableholder {
+  flex: 1 1 40%;
+  min-height: 0;
   overflow: auto;
+  border-top: 1px solid var(--line);
+}
+.np-views-table {
+  border-collapse: collapse;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.np-views-table caption {
+  padding: var(--gap) var(--pad);
+  text-align: start;
+  color: var(--muted);
+}
+.np-views-table th,
+.np-views-table td {
+  padding: 2px var(--pad);
+  text-align: end;
+  border-bottom: 1px solid var(--line);
+}
+.np-views-table th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
 }
