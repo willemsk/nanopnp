@@ -1,8 +1,8 @@
-// The properties pane: one form, titled with what it belongs to (WB-67). With an item selected in the tree, its
-// suite's tools for that item, and the active view's form where the view is that item's or no item's; with none,
-// the active view's form where it gives one, else the shown suite's tools. A suite no plugin has moved yet shows
-// its notice in the view area, not here. With nothing to set, as before a project opens or in a suite with no tools,
-// the pane folds away and the views take its width.
+// The properties pane: one form, titled with what it belongs to (WB-67). With an item selected in the tree, the form
+// of the tool selected under it, or of its suite's first, titled by item and tool (WB-75), and the active view's form
+// where the view is that item's or no item's; with none, the active view's form where it gives one, else the shown
+// suite's tools. A suite no plugin has moved yet shows its notice in the view area, not here. With nothing to set, as
+// before a project opens or in a suite with no tools, the pane folds away and the views take its width.
 
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { state } from "../platform/state";
@@ -10,7 +10,7 @@ import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
 import type { Tool } from "../workbench-api";
 import { ChangedOnlyNote, changedFields } from "./ChangedOnly";
-import { SUITES } from "./commands";
+import { SUITE_KINDS, SUITES, shownTool, suiteFor } from "./commands";
 import { FormView } from "./Form";
 import { PaneHead } from "./PaneHead";
 import { KindIcon } from "./Rail";
@@ -92,18 +92,19 @@ export function Properties({ head = true }: { head?: boolean }) {
   let body: ReactNode;
   let empty = false;
   if (item !== null) {
-    const tools = toolbox.of(kind);
-    const suiteTitle = SUITES.find((each) => each.id === kind)?.title ?? kind;
+    const toolSuite = suiteFor(item);
+    const tool = shownTool(item);
+    const suiteTitle = SUITES.find((each) => each.id === toolSuite)?.title ?? toolSuite;
     const viewShown = following && (viewItem === null || viewItem === item);
-    empty = tools.length === 0 && !viewShown;
+    empty = tool === undefined && !viewShown;
     body = (
       <div data-follows="item" data-item={item}>
         <p className="np-Follows np-ItemHead">
           <KindIcon kind={kind} />
           <strong>{name}</strong>
         </p>
-        {tools.length > 0 ? (
-          <Tools tools={tools} item={item} />
+        {tool !== undefined ? (
+          <Tools tools={[tool]} item={item} />
         ) : (
           !viewShown && <p className="np-Empty">{`${suiteTitle} has no tools yet.`}</p>
         )}
@@ -113,14 +114,21 @@ export function Properties({ head = true }: { head?: boolean }) {
   } else if (following) {
     body = <ViewForm view={view} form={form} />;
   } else {
-    const tools = toolbox.of(suite);
+    const every = toolbox.of(suite);
+    // A served tool's form is an item's: with none selected, the pane says where to find one.
+    const tools = every.filter((each) => each.served === undefined || SUITE_KINDS[suite] === undefined);
     const title = SUITES.find((each) => each.id === suite)?.title ?? suite;
-    empty = tools.length === 0;
+    empty = every.length === 0;
     body =
-      tools.length === 0 ? (
+      every.length === 0 ? (
         <p className="np-Empty">{view ? `${view} has no values to set.` : `${title} has no tools yet.`}</p>
       ) : (
-        <Tools tools={tools} item={null} />
+        <>
+          {tools.length > 0 && <Tools tools={tools} item={null} />}
+          {tools.length < every.length && (
+            <p className="np-Empty">{`Select an item in the project tree to set its ${title} values.`}</p>
+          )}
+        </>
       );
   }
   return (

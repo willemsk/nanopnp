@@ -1,12 +1,15 @@
 // The project rail: the project's items by kind as a tree, each with its kind's icon, its changed and
-// blocked marks, and the open item marked. Folded, it is a strip of the kinds' icons with their counts and
-// states (WB-39). A comparison is a Data node of Analysis's tree of results, not a project item (WB-54).
+// blocked marks, and the open item marked; under each item of the shown suite's kind, a row per tool of the
+// suite (WB-75). Folded, it is a strip of the kinds' icons with their counts and states (WB-39). A comparison
+// is a Data node of Analysis's tree of results, not a project item (WB-54).
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button, Tooltip, TooltipTrigger, Tree, TreeItem, TreeItemContent } from "react-aria-components";
 import { state } from "../platform/state";
-import { workspace } from "../platform/workspace";
+import { toolbox } from "../platform/tools";
 import { ChangedOnlyNote } from "./ChangedOnly";
+import { SUITE_KINDS, selectItem } from "./commands";
+import { Icon } from "./icons";
 import { PaneHead } from "./PaneHead";
 import { store, useFrame } from "./store";
 
@@ -17,20 +20,8 @@ export const KINDS: [string, string][] = [
   ["study", "Studies"],
 ];
 
-// Each kind's icon: its suite's, drawn on a 24-unit square.
-export const KIND_ICONS: Record<string, string> = {
-  molecular: "M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z",
-  continuum: "M12 4l8 15H4z",
-  physics: "M4 12c3-7 5-7 8 0s5 7 8 0",
-  study: "M5 5h10v10H5zM9 9h10v10H9z",
-};
-
 export function KindIcon({ kind, size = 14 }: { kind: string; size?: number }) {
-  return (
-    <svg className="np-KindIcon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
-      <path d={KIND_ICONS[kind]} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-    </svg>
-  );
+  return <Icon name={kind} size={size} className="np-KindIcon" />;
 }
 
 /**
@@ -82,11 +73,35 @@ export function FoldedRail() {
   );
 }
 
+// The tools listed: the tree draws again as a plugin lists or removes one.
+function useTools(): void {
+  const [, tick] = useState(0);
+  useEffect(() => toolbox.on(() => tick((n) => n + 1)), []);
+}
+
+/** A tool row's key: its item's, then `#` and the tool's id. */
+const toolKey = (item: string, tool: string): string => `${item}#${tool}`;
+
 export function Rail({ head = true }: { head?: boolean }) {
-  const { project, changedOnly } = useFrame();
+  useTools();
+  const { project, changedOnly, suite, tool } = useFrame();
   // The changed values' filter keeps the items with a changed value (WB-36).
   const itemsOf = (kind: string) => (project?.items[kind] ?? []).filter((item) => !changedOnly || item.changed);
   const selection = useSyncExternalStore((listener) => state.on("selection", listener), state.selection);
+  const toolKind = SUITE_KINDS[suite];
+  const tools = toolKind === undefined ? [] : toolbox.of(suite);
+  // Every branch and item is open but those the user closed.
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const keys = [
+    ...KINDS.map(([kind]) => kind),
+    ...KINDS.flatMap(([kind]) => itemsOf(kind).map((item) => `${kind}/${item.name}`)),
+  ];
+  const selected =
+    selection === null
+      ? []
+      : tool !== null && selection.startsWith(`${toolKind}/`) && tools.some((each) => each.id === tool)
+        ? [toolKey(selection, tool)]
+        : [selection];
   return (
     <aside className="np-Rail" data-region="rail" aria-label="Project">
       {head && <PaneHead size="rail_px" title={project?.name ?? "Project"} />}
@@ -100,15 +115,15 @@ export function Rail({ head = true }: { head?: boolean }) {
           selectionMode="single"
           // A pointer opens a row on its release over it, not on the press (WCAG 2.5.2).
           shouldSelectOnPressUp
-          selectedKeys={selection ? [selection] : []}
-          defaultExpandedKeys={KINDS.map(([kind]) => kind)}
-          onSelectionChange={(keys) => {
-            const [key] = [...keys];
+          selectedKeys={selected}
+          expandedKeys={keys.filter((key) => !closed.has(key))}
+          onExpandedChange={(open) => setClosed(new Set(keys.filter((key) => !open.has(key))))}
+          onSelectionChange={(chosen) => {
+            const [key] = [...chosen];
             const id = key === undefined ? null : String(key);
             if (id === null || !id.includes("/")) return;
-            state.select(id);
-            workspace.showItem(id);
-            void store.write("open-item", { item: id }).catch(() => undefined);
+            const [item, toolId = null] = id.split("#", 2);
+            selectItem(item, toolId);
           }}
         >
           {KINDS.map(([kind, title]) => (
@@ -125,10 +140,20 @@ export function Rail({ head = true }: { head?: boolean }) {
               {itemsOf(kind).map((item) => {
                 const id = `${kind}/${item.name}`;
                 const open = project.current === id;
+                const rows = kind === toolKind ? tools : [];
                 return (
                   <TreeItem key={id} id={id} textValue={item.name}>
                     <TreeItemContent>
                       <span className="np-Row" data-item={id} data-open={open || undefined}>
+                        {rows.length > 0 && (
+                          <Button
+                            slot="chevron"
+                            className="np-Chevron"
+                            aria-label={`Show or hide the tools of ${item.name}`}
+                          >
+                            <span aria-hidden="true">›</span>
+                          </Button>
+                        )}
                         <KindIcon kind={kind} />
                         <span className="np-RowLabel">{item.name}</span>
                         {open && <span className="sr-only">, open</span>}
@@ -146,6 +171,19 @@ export function Rail({ head = true }: { head?: boolean }) {
                         )}
                       </span>
                     </TreeItemContent>
+                    {rows.map((each) => (
+                      <TreeItem
+                        key={toolKey(id, each.id)}
+                        id={toolKey(id, each.id)}
+                        textValue={`${each.title}, ${item.name}`}
+                      >
+                        <TreeItemContent>
+                          <span className="np-Row np-ToolRow" data-tool-row={toolKey(id, each.id)}>
+                            <span className="np-RowLabel">{each.title}</span>
+                          </span>
+                        </TreeItemContent>
+                      </TreeItem>
+                    ))}
                   </TreeItem>
                 );
               })}

@@ -1,7 +1,7 @@
 # Plugins
 
-A plugin adds a view and the commands that open and drive it to the rebuilt workbench, which
-`nanopnp gui` opens. A plugin has two sides: a front end, one ES
+A plugin adds views, the commands that open and drive them, and a suite's tools to the rebuilt
+workbench, which `nanopnp gui` opens. A plugin has two sides: a front end, one ES
 module that the page imports and that builds inside the element it is given, and a Python side, named
 functions that the page reads and writes through. An installed Python package registers both through
 the extension door `workbench_plugin` ([Extensions](extensions.md)). The workbench's own views are
@@ -9,7 +9,8 @@ plugins of the same interface, and the window lists every plugin it loaded and e
 
 [The example plugin](../_generated/examples/plugin.md) is a whole package to copy: a view, *Example
 summary*, that shows what its Python side returns, a command that opens it, and a second that opens
-the workbench's shared plot over a read of its own, written in TypeScript.
+the workbench's shared plot over a read of its own, and a served tool under each study, written in
+TypeScript.
 The project's checks build it and load its wheel at every change.
 
 ## A plugin's parts
@@ -50,9 +51,10 @@ its `src/`. It is all a plugin may depend on besides its own libraries:
 | `state` | The plugin's own values for the browser tab, the theme and the selection |
 | `plugin` | Its name, and `asset(path)`, the address of a file of its folder |
 | `plugins()` | Every plugin the server listed, with why the page refused it |
-| `tools` | `register(tool)`: a tool listed in a suite, whose pane is a `Form` |
+| `tools` | `register(tool)`: a tool of a suite, a row under each item of the suite's kind, whose form is a `Form` |
 | `notify(text, link)` | A notice that goes by itself, with a link that runs a command; the log keeps it too |
 | `term(id, text)` | A glossary marker for a view's own words, opening the help's glossary at the term |
+| `math(latex, display)` | An element with `latex` set by the workbench's KaTeX, as HTML and MathML, inline or as a block |
 
 A view kind's `mount(element, context)` builds the view inside the element, once, with whatever tools
 its author likes, and returns a handle whose `dispose()` the workbench calls when the view is closed for
@@ -69,6 +71,52 @@ its changed mark. The workbench draws each field's reset where the field gives `
 with each value the user commits; a `set` that rejects with `{refusal}` shows the refusal at the field.
 After a value changes, `workbench.views.changed(id)` has the pane read the form again. A field's `terms`
 name the glossary's terms its help uses. The example's one toggle, *List the studies*, is such a field.
+
+A field's value is null where it is unset, and an unset number is drawn empty. A field may give a `hint`,
+one sentence under its box, such as what an empty value stands for; `held`, why it cannot be changed
+now, which draws it disabled with the reason under it; and `aside`, a sentence set aside beside it with
+the outlined diamond, as a value the model does not apply. A choice's option may be `held` with its
+reason too. A refusal's `tone` is `blocks`, drawn as an error, where it stops a build, and `preview`,
+drawn in the warning colour with ●, where it only warns. A section holds, in order, its `notes`, each
+with its tone, its title, its sentences, a list and its actions; its fields; its `tables`, each one box
+of rows under its columns' heads, each row with its label, its sentences, its own fields and its actions;
+and its `actions`. A row that gives `pressed` is a toggle: its label is a button, pressed where the row
+stands for what is picked, that runs its first action. A label, a hint, a note's sentence and a row's
+sentence write their mathematics between `$` signs, which the workbench sets with KaTeX, loaded at the
+first formula a page shows.
+
+### A suite's tools
+
+A tool is listed in its suite by `workbench.tools.register(tool)`: its id, `<plugin>:<noun>`, its suite and
+its title. While its suite is shown, the project tree lists a row per tool under each item of the suite's
+kind, a molecular model's under Molecular, a continuum model's under Meso and Continuum, a physics model's
+under Physics and a study's under Study; an item's own row stands for the suite's first tool. The
+properties pane shows the selected tool's form, titled by the item and the tool. A tool's `views(item)`
+names the views it opens for the item, each a kind and a subject: selecting its row opens each that is
+not open and brings the first forward, and a suite shown the first time opens its first tool's for the
+open item of its kind. A tool's `paths` are the case paths its form holds: a link in the problems or the
+changed values, or the command `app:show-field` with `{item, path}`, selects the row of the tool whose
+paths hold the path and focuses its field.
+
+A tool's form is its `pane(item)`, or, where it is `served`, what a read of its plugin's Python side
+returns: `served: {read: "form", write: "set"}` names the two. The workbench calls the read with `item`
+and `tool`, and builds the form from the plain data it returns, which
+`nanopnp.gui.workbench.forms.ServedForm` and its parts model; a field's `resets` offers its reset. It calls
+the write with `root`, the folder of the project the page laid out, `item` and `tool`, and one of
+`{field, value}`, `{field, reset: true}` and `{action}`. A write that refuses shows its refusal at the
+field, or for an action in a notice. The workbench reads the form again after its own write and on each
+of the tool's `topics`, which the write names by `context.changed(topic)`. A write acts on the project it
+names alone: one whose `root` is not the folder of the project open is refused, as a tab that shows
+another project sends. The example's tool *Debye length* is served:
+
+```python
+def set_value(context, root, item, tool, field=None, value=None, reset=False, action=None):
+    project = context.project
+    if project is None or str(project.root) != root:
+        raise InvalidValueError("This tab shows another project; reload it.")
+    ...
+    context.changed(TOPIC)
+```
 
 A command's keys are chords in Lumino's notation, such as `Accel K`. A command that names its `view`
 binds them in that kind's panels alone; one that names none and binds a chord without Accel, Alt, Cmd,

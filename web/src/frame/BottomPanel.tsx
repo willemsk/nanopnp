@@ -16,9 +16,10 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from "react-aria-components";
+import { commands } from "../platform/commands";
 import type { Notice } from "../platform/notices";
-import { state } from "../platform/state";
 import { setChangedOnly } from "./ChangedOnly";
+import { selectItem } from "./commands";
 import { NoticeLink, useNotices } from "./Notices";
 import { type ChangedItem, type Entry, type FrameSizes, type Line, type Problem, store, useFrame } from "./store";
 import { Term } from "./Term";
@@ -73,6 +74,10 @@ export function fieldLabel(path: string): string {
   return shown.charAt(0).toUpperCase() + shown.slice(1);
 }
 
+/** A value's label as the server gives it, else as its path makes it. */
+const labelOf = (value: { path: string | null; label?: string | null }): string =>
+  value.label ?? (value.path ? fieldLabel(value.path) : "");
+
 /** An item's reference as its name and kind: `charged-tube, continuum model`. */
 const itemName = (reference: string): { name: string; kind: string } => {
   const [kind, name] = reference.split("/", 2);
@@ -87,10 +92,11 @@ export function plainEntry(label: string): string {
   return run ? `Run ${run[1]}` : label;
 }
 
-function openField(item: string | null): void {
+/** Go to a value: its field in the form of the item that holds it, or the item where it names no path (D7). */
+function openField(item: string | null, path: string | null = null): void {
   if (!item) return;
-  state.select(item);
-  void store.write("open-item", { item }).catch(() => undefined);
+  if (path) void commands.execute("app:show-field", { item, path }).catch(() => undefined);
+  else selectItem(item);
 }
 
 const time = (seconds: number): string =>
@@ -267,10 +273,10 @@ function Problems() {
               {problem.item && (
                 <Button
                   className="np-Link"
-                  onPress={() => openField(problem.item)}
-                  aria-label={`Go to ${problem.path ? fieldLabel(problem.path) : ""} in ${item?.name}`}
+                  onPress={() => openField(problem.target ?? problem.item, problem.path)}
+                  aria-label={`Go to ${problem.path ? labelOf(problem) : ""} in ${item?.name}`}
                 >
-                  {problem.path ? fieldLabel(problem.path) : item?.name}
+                  {problem.path ? labelOf(problem) : item?.name}
                 </Button>
               )}
               {item && <span className="np-Muted">{` ${item.name}, ${item.kind}`}</span>}
@@ -302,8 +308,8 @@ function ChangeList({ changes }: { changes: ChangedItem[] }) {
                     <span className="np-Mark" data-changed={change.kind} aria-hidden="true">
                       {change.kind === "override" ? "◇" : "◆"}
                     </span>
-                    <Button className="np-Link" onPress={() => openField(group.item)}>
-                      {fieldLabel(change.path)}
+                    <Button className="np-Link" onPress={() => openField(change.target, change.path)}>
+                      {labelOf(change)}
                     </Button>
                     <span className="np-Num">{change.value}</span>
                     <span className="np-Muted">
@@ -311,7 +317,7 @@ function ChangeList({ changes }: { changes: ChangedItem[] }) {
                       <span className="np-Num">{change.default}</span>
                     </span>
                     <Button className="np-Button np-Quiet" onPress={() => askReset(group.item, change)}>
-                      Reset<span className="sr-only"> {fieldLabel(change.path)}</span>
+                      Reset<span className="sr-only"> {labelOf(change)}</span>
                     </Button>
                   </li>
                 ))}
@@ -353,8 +359,8 @@ function ChangeTable({ changes }: { changes: ChangedItem[] }) {
                   <span className="np-Mark" aria-hidden="true">
                     {change.kind === "override" ? "◇ " : "◆ "}
                   </span>
-                  <Button className="np-Link" onPress={() => openField(group.item)}>
-                    {fieldLabel(change.path)}
+                  <Button className="np-Link" onPress={() => openField(change.target, change.path)}>
+                    {labelOf(change)}
                   </Button>
                 </td>
                 <td>
@@ -367,7 +373,7 @@ function ChangeTable({ changes }: { changes: ChangedItem[] }) {
                 </td>
                 <td>
                   <Button className="np-Button np-Quiet" onPress={() => askReset(group.item, change)}>
-                    Reset<span className="sr-only"> {fieldLabel(change.path)}</span>
+                    Reset<span className="sr-only"> {labelOf(change)}</span>
                   </Button>
                 </td>
               </tr>
@@ -418,8 +424,8 @@ function Changes() {
 /** Reset a changed value to its default or its model's, asking first where the setting says so. */
 const askReset = (item: string, change: NonNullable<ChangedItem["changes"]>[number]): void =>
   store.askFirst({
-    title: `Reset ${fieldLabel(change.path)}?`,
-    text: `${fieldLabel(change.path)} of ${itemName(item).name} goes back to ${change.default}, and ${change.value} is lost.`,
+    title: `Reset ${labelOf(change)}?`,
+    text: `${labelOf(change)} of ${itemName(item).name} goes back to ${change.default}, and ${change.value} is lost.`,
     action: "Reset",
     run: () => store.write("reset", { item, path: change.path }),
   });

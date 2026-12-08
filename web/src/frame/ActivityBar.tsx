@@ -1,18 +1,10 @@
-// The suites' bar: Build's four suites and Use's two, the one shown marked. A suite no plugin has moved
-// yet shows the frame's notice in its tools.
+// The suites' bar: Build's four suites and Use's two, each with its Lucide icon, the one shown marked. A suite
+// no plugin has moved yet shows the frame's notice in its tools.
 
 import { Button, Group, Toolbar } from "react-aria-components";
 import { SUITES } from "./commands";
+import { Icon } from "./icons";
 import { store, useFrame } from "./store";
-
-const ICONS: Record<string, string> = {
-  molecular: "M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z",
-  meso: "M5 19V9l7-5 7 5v10M9 19v-6h6v6",
-  continuum: "M12 4l8 15H4z",
-  physics: "M4 12c3-7 5-7 8 0s5 7 8 0",
-  study: "M5 5h10v10H5zM9 9h10v10H9z",
-  analysis: "M4 4v16h16M8 15l3-4 3 2 5-6",
-};
 
 export function ActivityBar() {
   const { suite } = useFrame();
@@ -32,9 +24,7 @@ export function ActivityBar() {
                 aria-current={each.id === suite ? "page" : undefined}
                 onPress={() => store.set({ suite: each.id })}
               >
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-                  <path d={ICONS[each.id]} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-                </svg>
+                <Icon name={each.id} size={20} />
                 <span>{each.title}</span>
               </Button>
             ))}
