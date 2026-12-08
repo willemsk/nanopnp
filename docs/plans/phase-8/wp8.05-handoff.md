@@ -2,59 +2,49 @@
 
 ## Step
 
-Implement, item 10: the verdicts are collected and recorded; the one `change` card's three asks are put to the author
-as the round's first call. Item 10 stays unticked until each ask is acted on.
+Implement, finished: item 10 built and ticked, both Status lines and `docs/plans/phase-8/current.md` written, the
+package's PR opened. The ship is next.
 
 ## Done
 
-- `c0be031` docs: the digest's page of WP8.05, round 1 (WP8.05 item 9). Item 9 ticked, the URL in its Outcome; the
-  URL also in `/home/user/nanopnp/.git/wp8.05/gallery/views/url` (publish.md step 8).
-- This note's commit, `docs: WP8.05 hand-off, item 10's first call`, with the record
-  `docs/design/reviews/2026-12-08-views.md`.
+- `ea0423a` feat: the digest's answers: edges follow a dragged corner, icon strips, one pan mode (WP8.05 item 10).
+- This note's commit, `docs: WP8.05 hand-off, implement done`.
+- PR #787, `feat: WP8.05 — the shared views`, opened against `main` from `ccr-bfe4a044-auusoh` at `f1e12ac`; the
+  land brings it to these commits.
 
 ## Measured
 
-- Verdicts, round 1: 10 of 10 cards marked, standing for 29 of 29 shots; 9 `keep` with no note, 1 `change`
-  (`clip-vertex`), 0 pins, 0 comment threads.
-- `@salusoft89/planegcs` 1.3.0, 5 October 2026, LGPL-2.0-or-later, 865,993 bytes unpacked (npm registry).
-  `lucide-static` 1.89.0, ISC; `@tabler/icons` 3.56.0, MIT (npm registry, 8 December 2026).
+- K1 0 of 24 runs with a violation, K2 0 of 48 with a finding, K3 19 of 19 good in light and in dark, K11 and P1
+  pass: `render_workbench.py --kit .git/wp8.05/kit3 --states .claude/scripts/gui/gallery/views.states.json`, after
+  item 10.
+- Clips shot again at item 10: `vertex-dragged` 23 frames, `map-panned` 39, 0 page errors (`.git/wp8.05/clips3`).
+- Tests run at item 10, serially: `test_gui_views_map.py` 7 passed, `test_gui_views_others.py`,
+  `test_gui_views_linked.py` and `test_gui_scenes.py` 12 passed. Under `-n 4` without `--dist loadfile`, the map
+  file's module fixture `run_fields` failed once (the gallery's fields file written by another worker's server);
+  serial and per-file it passes.
 
 ## Decided
 
-- The rubber band needs no solver: the gallery's outline (`gallery.py:outline`, a `polygon` layer over
-  `self.vertices`) moves each corner alone. Today `furniture.ts:drawMarks` moves only the handle square while
-  dragging; the edges are the vtk-drawn `edited` layer, redrawn after the write. `Vertices` in `scenes.py` and
-  `scenes.d.ts` carries no order or closure; the edges' preview needs one (as `closed: bool = True`, the points in
-  order), an addition to the interface, version 0, for `CHANGELOG.md`.
-- The four pan buttons stand for WCAG 2.2 2.5.7 (`view.ts:273`); a one-button design keeps a single-click way.
-- The strip is `chrome.ts:strip`, shared by the four views; labels in `map/view.ts:269-281`,
-  `molecule/view.ts:272-278`, `plot/view.ts:341`. Buttons name themselves by `title` today.
+- The author's answers, recorded in `docs/design/reviews/2026-12-08-views.md`: edges follow now, solver later
+  (REV-8.05-2, deferred to WP8.07); Lucide's icons; a Pan mode where a click centres the map.
+- The map's modes are none (the default, `tool` `"select"` in `probe()`), *Pan*, *Probe* and *Cut*. With none
+  pressed a drag on the plane pans, one on a mark moves it, and a click picks or moves a chosen mark, as before. In
+  *Pan* a drag pans wherever it starts and a click centres; Escape leaves a mode. The pan buttons' ids `pan-left`
+  to `pan-down` are gone; `pan` is new.
+- `Marks.vertices` gains `closed` (default true) and `layer` (`scenes.marks(..., closed=, outline=)`); the gallery
+  passes `outline="edited"`. The scene's layer stays hidden after the release until the next scene draw, or at once
+  where one was drawn after the write began; `probe().outline` says whether the marks draw it.
+- The tooltip is one element on `document.body`, `aria-hidden`; each tool's name is its `aria-label`, its key its
+  `aria-keyshortcuts`.
+- REV-8.05-3, open: the frame's hand-drawn icons against WB-22's one set.
 
 ## Open
 
-The round's first call, verbatim as handed back:
-
-1. Edges drag: "You asked that an outline's lines follow its corner while you drag it. …" Options: "Edges follow now,
-   solver later (Recommended)", "Edges follow, and a solver now", "Leave as it is".
-2. Strip icons: "You asked for the buttons above each view to be icons, …" Options: "Lucide's icons
-   (Recommended)", "Tabler's icons", "Drawn by hand, as the frame's".
-3. Pan mode: "You asked to reduce the four pan buttons to one pan mode. …" Options: "Pan mode; a click centres
-   there (Recommended)", "One Pan button opening four arrows", "Keep four, as small arrows".
+None.
 
 ## Next
 
-With the answers in the prompt:
-
-1. Record them in `docs/design/reviews/2026-12-08-views.md`, in the author's words, as
-   `2026-12-07-wp8.04-frame.md` does, and write `clip-vertex`'s disposition. A solver deferred, or any ask that
-   outlives the session, is a `docs/project/review/REV-8.05-<k>.md` item with the package named.
-2. Build each answer in `web/plugins/views/` (`chrome.ts`, `map/view.ts`, `map/furniture.ts`, `map/map.css`,
-   the molecule's and the plot's strips), `scenes.py` and `scenes.d.ts` where `Vertices` changes, `CHANGELOG.md`;
-   the gallery's states and checks in `.claude/scripts/gui/gallery/views.states.json` where a button's id changes.
-   Run `uv run just web` and `uv run pytest tests/tier1/test_gui_views_map.py tests/tier1/test_gui_views_others.py
-   tests/tier1/test_gui_views_linked.py`.
-3. Render again and look (collect.md step 4): `clips.py` for `vertex-dragged` and `map-panned`, and the stills of
-   the strips; K1 to K3 on the strip (`render_workbench.py --kit`), as item 8's Outcome names.
-4. Tick item 10, commit with the record, then `.claude/skills/np-implement/finish.md`: Status lines,
-   `docs/plans/phase-8/current.md`, and the PR, `feat: WP8.05 — the shared views`, by
-   `gh api repos/willemsk/nanopnp/pulls`.
+`/np-ship wp 8.05` on PR #787: `.claude/skills/np-ship/wp.md` §0 finds the PR. The review's hunt
+covers the whole package. Item 10's diff, `git diff f1e12ac ea0423a`, holds `web/plugins/views/chrome.ts`,
+`icons.ts`, `map/view.ts`, `map/furniture.ts`, `scenes.py` and the gallery. The PR body's Verification boxes for
+the gate and the docs build are ticked once the land passes.
