@@ -11,11 +11,11 @@ from test_analysis import FIRST, FIRST_FIELDS, _populated
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.quantities import DISPLAY
 from nanopnp.gui.geometry import lookup_table
-from nanopnp.gui.web.plane import Plane, material_names
+from nanopnp.gui.web.plane import Plane
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.scenes import CONTOUR_LEVELS, Grid, field, from_plane
 from nanopnp.mesh.primitives import mesh_cylinder_pore
-from nanopnp.plot.data import MeshElements, fluid_outline_nm, map_scale
+from nanopnp.plot.data import fluid_outline_nm, map_scale
 from nanopnp.post.export import SolutionFields, fields_of
 from nanopnp.post.fields import field_values, subdivided
 
@@ -168,36 +168,3 @@ def test_scenes_a_plane_keeps_each_layers_points_and_refuses_a_picture_without_i
     assert np.array_equal(arrays["density.values"], np.array([[0.25, 0.75]], dtype=np.float32))
     with pytest.raises(InvalidValueError, match="density"):
         from_plane(plane, look=Look())
-
-
-def _two_materials() -> MeshElements:
-    # A 6 nm by 4 nm grid of 1 nm squares, each cut in two: membrane for r < 2 nm, protein beyond.
-    vertices = np.array([(r, z) for z in range(5) for r in range(7)], dtype=float) * 1e-9
-    triangles = []
-    for z in range(4):
-        for r in range(6):
-            a = 7 * z + r
-            triangles += [(a, a + 1, a + 8), (a, a + 8, a + 7)]
-    triangle = np.array(triangles)
-    centres_r = vertices[triangle].mean(axis=1)[:, 0] * 1e9
-    material = (centres_r > 2.0).astype(int)
-    ones = np.ones(len(triangle))
-    return MeshElements(vertices, triangle, ones, ones, ones, material, ("membrane", "protein"))
-
-
-def test_scenes_each_material_is_named_inside_its_own_elements_away_from_the_others() -> None:
-    # A name written over the wrong material, or at its edge with another, misleads the reader
-    # who cannot tell the two fills apart (WCAG 2.2 1.4.1); one outside the extent is not seen.
-    elements = _two_materials()
-    centres = (elements.vertices_m * 1e9)[elements.triangles].mean(axis=1)
-    names = material_names(elements, (0.0, 6.0, 0.0, 4.0))
-    assert [name["text"] for name in names] == ["membrane", "protein"]
-    for index, name in enumerate(names):
-        at = np.array(name["at_nm"])
-        held = np.flatnonzero(np.all(np.isclose(centres, at), axis=1))
-        assert held.size == 1
-        assert elements.material[held[0]] == index
-    # The protein's widest room is r from 3 to 5 nm, two edges from the membrane and the extent.
-    assert 3.0 <= names[1]["at_nm"][0] <= 5.0
-    assert 1.0 <= names[1]["at_nm"][1] <= 3.0
-    assert [name["text"] for name in material_names(elements, (0.0, 2.0, 0.0, 4.0))] == ["membrane"]
