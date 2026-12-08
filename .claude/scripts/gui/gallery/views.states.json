@@ -192,6 +192,21 @@
         { "pointer": "up" },
         { "hold": 1200 }
       ]
+    },
+    {
+      "id": "view-moved",
+      "about": "The plot's tab dragged from the map's pane to a pane of its own at the right; the map keeps its drawing.",
+      "server": "fixture",
+      "steps": ["@map", { "execute": "gallery:cut" }, { "drawn": "views:plot?cut=c1&quantity=potential&source=gallery%2Fcut" }, { "wait": 800 }],
+      "gesture": [
+        { "move": { "selector": ".lm-TabBar-tab.lm-mod-current" }, "steps": 6 },
+        { "hold": 300 },
+        { "pointer": "down" },
+        { "move": { "selector": "[data-region=\"views\"]", "x": 0.85, "y": 0.5 }, "steps": 24 },
+        { "hold": 400 },
+        { "pointer": "up" },
+        { "hold": 1500 }
+      ]
     }
   ],
   "measures": {
