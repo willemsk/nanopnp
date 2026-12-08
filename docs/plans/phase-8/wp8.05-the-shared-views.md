@@ -277,9 +277,13 @@ Pillow. Start `fixture.sh` first.
 > measures K1 to K3, K11, C3, P1 and P3, and `--frames` C1, C2, K7 and P2, on the fixture's map of 438,776 linear
 > triangles; a server marked `fixture` has the gallery read the trial's run. The states file names its key
 > actions' checks itself, and its four clips are `clips.py`'s. Every mark but K4 is met
-> ([the record](../../design/audit/wp8.05.json)): C1 1.0 to 1.6 s, C2 median 29.7 ms and p95 47.2 ms, K7 97 and
-> 128 ms, P2 30 and 31 ms, C3 a difference of 0 at 20 probes and along three cuts, each table row the server's
-> text. C2 first missed, median 110 ms and p95 141 ms: a full drawing of that map takes about 87 ms in
+> ([the record](../../design/audit/wp8.05.json)), measured again after the walk's fixes: C1 1.1 to 2.3 s, C2
+> median 29.4 ms and p95 46.8 ms, K7 94 and 124 ms, P2 30 and 30 ms, C3 a difference of 0 at 20 probes and along
+> three cuts, each table row the server's text, the six regions in 16 presses of Tab and 18 of Shift+Tab. K4's
+> walk ([wp8.05-criteria.md](../../design/audit/wp8.05-criteria.md)) passes 39 of WCAG 2.2's 55 A and AA
+> criteria, finds 15 not applicable and fails one, 1.4.1, the mesh map's materials told apart by colour alone
+> ([REV-8.05-1](../../project/review/REV-8.05-1.md)), which goes to the author (RUL-P7.1-8); it fixed eleven
+> other faults. C2 first missed, median 110 ms and p95 141 ms: a full drawing of that map takes about 87 ms in
 > software. While the pointer pans or zooms a map whose full frame takes over 34 ms, each frame moves the last
 > drawing by CSS, the furniture drawn at the new camera, and the map is drawn again 150 ms after the gesture
 > rests. Three faults of K1 to K3 were fixed: the table's scroll region, the strip's 21 px buttons, and the
