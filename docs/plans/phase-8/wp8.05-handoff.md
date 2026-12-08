@@ -44,7 +44,8 @@ None.
 
 ## Next
 
-`/np-ship wp 8.05` on PR #787: `.claude/skills/np-ship/wp.md` §0 finds the PR. The review's hunt
-covers the whole package. Item 10's diff, `git diff f1e12ac ea0423a`, holds `web/plugins/views/chrome.ts`,
-`icons.ts`, `map/view.ts`, `map/furniture.ts`, `scenes.py` and the gallery. The PR body's Verification boxes for
-the gate and the docs build are ticked once the land passes.
+Ship, step 4 done to the hunt: the hunt ran on none yet; `REVIEW` was handed back at head 3182eca, base a42e41a.
+The helper that follows takes the reviewer's reply, applies `wp.md` §4 items 1 to 4 (delete this note, write
+`docs: WP8.05 review recorded`), then hands back `WAIT` with `land: yes`. The PR body could not be edited by the
+GitHub tool (403): write the Verification's reviewed SHAs and the review's record with `gh pr edit 787 --body-file`
+if `gh` works, else report it.
