@@ -1,6 +1,6 @@
 # WP8.06 — Physics
 
-**Status: in progress: items 1 to 8 done, item 9 next.** Drafted and grounded at `d020a6d` on 8 December 2026 by Fable 5.2 at high
+**Status: in progress: items 1 to 9 done, item 10 next.** Drafted and grounded at `d020a6d` on 8 December 2026 by Fable 5.2 at high
 effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. Lanes where they pay, by the
 author. Inherits the Phase 8 plan's entry and criteria 3, 4, 6 and 8, [WP8.04's frame](wp8.04-the-frame.md),
 [WP8.05's views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
@@ -308,7 +308,7 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
   > the form can set is the ladder's problem on the study, labelled *Continuation*. (h) adds a physics model
   > and a study beside the charged tube's and opens the project again, as the server holds its index as it
   > opened it; it runs last, as no call removes an item.
-- [ ] 9. Compaction checkpoint; then the measures over `physics.states.json`, each fault fixed, K4's walk
+- [x] 9. Compaction checkpoint; then the measures over `physics.states.json`, each fault fixed, K4's walk
   (D12); done when `docs/design/audit/wp8.06.json` holds each mark. **Executor:** main, the walk `np-reviewer`
 
   > **Outcome — the measures.** `physics.states.json` holds eleven states, each that writes on a server of its
