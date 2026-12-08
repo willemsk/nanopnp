@@ -1,6 +1,7 @@
 // The object a plugin is handed: WorkbenchApi, made of the host's parts. Each plugin gets its own, so
 // what it registers is kept by its owner, and a refused plugin's registrations go with it.
 
+import { typeset } from "../frame/Math";
 import { termElement } from "../frame/Term";
 import type { PluginEntry, WorkbenchApi } from "../workbench-api";
 import { commands } from "./commands";
@@ -18,15 +19,6 @@ export interface Handed {
 }
 
 // Every member, however reached and whenever kept, throws once its plugin is refused.
-// A formula drawn as its source, until the host sets it with KaTeX.
-function source(latex: string, display: boolean): HTMLElement {
-  const element = document.createElement(display ? "div" : "span");
-  element.className = "np-Math";
-  element.dataset.latex = latex;
-  element.textContent = latex;
-  return element;
-}
-
 function guarded<T extends object>(target: T, refusal: () => string | null): T {
   return new Proxy(target, {
     get(object, key) {
@@ -102,7 +94,7 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
     drawn(viewId) {
       revs[viewId] = (revs[viewId] ?? 0) + 1;
     },
-    math: (latex, display) => Promise.resolve(source(latex, display === true)),
+    math: (latex, display) => typeset(latex, display === true),
   };
 
   return {

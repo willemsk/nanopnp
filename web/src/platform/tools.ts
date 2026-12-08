@@ -1,4 +1,5 @@
-// The suites' tools the plugins list: each with its suite, its title and its pane, a form the host draws.
+// The suites' tools the plugins list: each with its suite, its title, its case paths and its form, a pane the host
+// draws or one its plugin serves.
 
 import type { Tool } from "../workbench-api";
 
@@ -35,6 +36,9 @@ export const toolbox = {
   of: (suite: string): Tool[] => [...tools.values()].filter(({ tool }) => tool.suite === suite).map(({ tool }) => tool),
 
   get: (id: string): Tool | undefined => tools.get(id)?.tool,
+
+  /** The plugin that listed the tool, whose reads and writes a served tool's are by default. */
+  owner: (id: string): string | undefined => tools.get(id)?.owner,
 
   on(listener: () => void): () => void {
     listeners.add(listener);

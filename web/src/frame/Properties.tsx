@@ -8,12 +8,13 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react
 import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
-import type { Form, Tool } from "../workbench-api";
+import type { Tool } from "../workbench-api";
 import { ChangedOnlyNote, changedFields } from "./ChangedOnly";
 import { SUITES } from "./commands";
 import { FormView } from "./Form";
 import { PaneHead } from "./PaneHead";
 import { KindIcon } from "./Rail";
+import { useToolForm } from "./served";
 import { useFrame } from "./store";
 
 function useRedraw(): void {
@@ -40,10 +41,18 @@ function Shown({ form, empty }: { form: ReturnType<typeof workspace.properties>;
   );
 }
 
-// A tool's own form, where its pane gives one at once.
-function paneOf(tool: Tool, item: string | null): Form | null {
-  const form = tool.pane?.(item);
-  return form === undefined || form instanceof Promise ? null : form;
+// A tool's form: its pane's, or what its plugin serves, with why a read was refused.
+function ToolBody({ tool, item }: { tool: Tool; item: string | null }) {
+  const found = useToolForm(tool, item);
+  if (found === null) return <p className="np-Empty">Reading {tool.title}…</p>;
+  if (found.refusal !== null) {
+    return (
+      <p className="np-Refusal" role="alert">
+        {found.refusal}
+      </p>
+    );
+  }
+  return <Shown form={found.form} empty="This tool has no values." />;
 }
 
 function Tools({ tools, item }: { tools: Tool[]; item: string | null }) {
@@ -52,7 +61,7 @@ function Tools({ tools, item }: { tools: Tool[]; item: string | null }) {
       {tools.map((tool) => (
         <section key={tool.id} className="np-Tool" aria-label={tool.title} data-tool={tool.id}>
           <h3 className="np-ToolHead">{tool.title}</h3>
-          <Shown form={paneOf(tool, item)} empty="This tool has no values." />
+          <ToolBody tool={tool} item={item} />
         </section>
       ))}
     </>

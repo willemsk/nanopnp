@@ -1519,3 +1519,184 @@ code {
   min-width: 24px;
   min-height: 24px;
 }
+
+/* A served form's parts (WB-42, WB-47): a field held with its reason, a hint under its box, a value set aside,
+   a refusal that only warns, a note, and a table of rows in one box. */
+.np-Hint,
+.np-Held,
+.np-Aside {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+.np-Held {
+  font-style: italic;
+}
+
+.np-Field[data-held] .np-Label {
+  color: var(--muted);
+}
+
+.np-OptionHeld {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.np-Option[data-disabled] {
+  color: var(--muted);
+}
+
+.np-Refusal[data-tone="preview"] {
+  color: var(--warn);
+}
+
+.np-Math[data-error] {
+  color: var(--err);
+  font-family: var(--font-num);
+}
+
+.np-FormNote {
+  display: flex;
+  gap: 8px;
+  margin: 6px 12px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--info);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+
+.np-FormNote[data-tone="warning"] {
+  border-left-color: var(--warn);
+}
+
+.np-FormNote[data-tone="error"] {
+  border-left-color: var(--err);
+}
+
+.np-FormNoteMark {
+  color: var(--info);
+}
+
+.np-FormNote[data-tone="warning"] .np-FormNoteMark {
+  color: var(--warn);
+}
+
+.np-FormNote[data-tone="error"] .np-FormNoteMark {
+  color: var(--err);
+}
+
+.np-FormNoteBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.np-FormNoteTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.np-FormNoteLine {
+  margin: 2px 0 0;
+}
+
+.np-FormNoteList {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+
+.np-FormNote .np-Actions {
+  padding: 6px 0 0;
+}
+
+.np-FormTable {
+  margin: 6px 12px;
+}
+
+.np-TableTitle {
+  margin: 0 0 4px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.np-TableBox {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.np-TableHeads,
+.np-TableRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(calc(var(--np-columns, 1) - 1), minmax(0, 1fr));
+  gap: 6px;
+  align-items: start;
+  padding: 4px 6px;
+}
+
+.np-TableHeads {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  border-bottom: 1px solid var(--line);
+}
+
+.np-TableRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.np-TableRow:nth-child(even) {
+  background: var(--bg);
+}
+
+.np-TableRow[data-pressed] {
+  background: var(--sel);
+}
+
+.np-TableCell {
+  min-width: 0;
+}
+
+.np-TableLabel {
+  overflow-wrap: anywhere;
+}
+
+.np-TableToggle {
+  display: block;
+  width: 100%;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 2px 4px;
+  min-height: var(--target-min, 24px);
+}
+
+.np-TableToggle[data-selected] {
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.np-TableToggle[data-focus-visible] {
+  outline: var(--focus-width, 2px) solid var(--focus);
+  outline-offset: var(--focus-offset, 1px);
+}
+
+.np-TableLine {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.np-TableActions .np-Actions {
+  padding: 0;
+}
+
+.np-Field-compact {
+  padding: 0;
+}

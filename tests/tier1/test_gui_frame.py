@@ -31,13 +31,83 @@ IDLE_S = 10
 SAVED_WAIT_S = 2.0
 
 PANES_PACKAGE = "nanopnp-fixture-panes"
-PANES_SOURCE = """
+PANES_SOURCE = r"""
 from pathlib import Path
+
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.gui.workbench.forms import (
+    Action, Choice, FormField, FormNote, FormSection, FormTable, ServedForm, TableRow,
+)
+
+VALUES = {}
+WRITES = []
+
+
+def form(context, item, tool):
+    if tool == "panes:other":
+        label = FormField(id="panes.label", label="Label", kind="text", value="a")
+        return ServedForm(sections=[FormSection(fields=[label])]).model_dump(mode="json")
+    count = VALUES.get("panes.count")
+    fields = [
+        FormField(
+            id="panes.count", label="Count", kind="number", value=count, unit="nm",
+            hint=r"Empty: as $\lambda_D$.", resets=True,
+            changed=None if count is None else "value",
+        ),
+        FormField(
+            id="panes.held", label="Held", kind="toggle", value=True, held="The model holds it.",
+        ),
+        FormField(
+            id="panes.mode", label="Mode", kind="choice", value="a",
+            choices=[
+                Choice(value="a", label="A"), Choice(value="b", label="B", held="B needs flow."),
+            ],
+        ),
+        FormField(
+            id="panes.aside", label="Aside", kind="text", value="x", aside="Not applied here.",
+        ),
+        FormField(id="panes.blocks", label="Blocks", kind="number", value=1, refusal="It blocks.",
+                  tone="blocks"),
+        FormField(id="panes.preview", label="Preview", kind="number", value=2, refusal="It warns.",
+                  tone="preview"),
+    ]
+    note = FormNote(
+        id="status", tone="warning", title="Changed", lines=["The value warns."],
+        actions=[Action(id="undo", label="Undo"), Action(id="dismiss", label="Dismiss")],
+    )
+    rows = [
+        TableRow(id="one", label="One", lines=["first"], pressed=True,
+                 actions=[Action(id="pick:one", label="Pick")]),
+        TableRow(id="two", label="Two", pressed=False,
+                 actions=[Action(id="pick:two", label="Pick")]),
+    ]
+    table = FormTable(id="rows", title="Rows", columns=["Row"], rows=rows)
+    section = FormSection(title="Values", notes=[note], fields=fields, tables=[table])
+    return ServedForm(sections=[section]).model_dump(mode="json")
+
+
+def set_value(context, root, item, tool, field=None, value=None, reset=False, action=None):
+    WRITES.append({"root": root, "item": item, "tool": tool, "field": field, "value": value,
+                   "reset": reset, "action": action})
+    if field == "panes.count" and reset:
+        VALUES.pop(field, None)
+    elif field == "panes.count":
+        if value < 0:
+            raise InvalidValueError("A count is not negative.")
+        VALUES[field] = value
+    context.changed("panes:form")
+
+
+def writes(context):
+    return WRITES
 
 
 def register(registrar):
     registrar.written_for(0)
-    registrar.workbench_plugin("panes", Path(__file__).parent / "panes_front", api=0)
+    registrar.workbench_plugin(
+        "panes", Path(__file__).parent / "panes_front", api=0,
+        reads={"form": form, "writes": writes}, writes={"set": set_value},
+    )
 """
 PANES_MODULE = """export default {
   name: "panes",
@@ -56,6 +126,20 @@ PANES_MODULE = """export default {
       label: "Open a pane",
       run: (args) => workbench.views.open("panes:pane", { n: String(args.n) }),
     });
+    for (const [noun, title, paths] of [
+      ["served", "Served", ["panes.count", "panes.held", "panes.mode"]],
+      ["other", "Other", ["panes.label"]],
+    ]) {
+      workbench.tools.register({
+        id: `panes:${noun}`,
+        suite: "study",
+        title,
+        paths,
+        topics: ["panes:form"],
+        served: { read: "form", write: "set" },
+        views: (item) => [{ kind: "panes:pane", subject: { n: `${noun} ${item}` } }],
+      });
+    }
   },
 };
 """
@@ -455,3 +539,112 @@ def test_ver102_i_a_reset_from_a_tab_that_still_shows_the_first_project_leaves_t
     # The browser logs each refused request, the reset's and a workspace's, and nothing else.
     assert errors
     assert [error for error in errors if "status of 422" not in error] == []
+
+
+SERVED = "[data-tool='panes:served']"
+STUDY = "study/charged-tube"
+WRITTEN_WAIT_S = 10.0
+
+
+def _served(page: Page, url: str) -> None:
+    page.goto(url)
+    _ready(page)
+    page.locator(f"[data-item='{STUDY}']").click()
+    page.wait_for_selector(f"{SERVED} [data-field='panes.count']", timeout=10_000)
+
+
+def _field(path: str) -> str:
+    return f"{SERVED} [data-field='{path}']"
+
+
+def test_ver102_j_a_served_form_draws_each_of_its_parts(charged: Served, browser: Browser) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _served(page, charged.url)
+    unset = page.locator(f"{_field('panes.count')} input").input_value()
+    hint = page.locator(f"{_field('panes.count')} [data-hint]").text_content()
+    page.wait_for_selector(f"{_field('panes.count')} [data-hint] math", timeout=10_000)
+    mathml = page.locator(f"{_field('panes.count')} [data-hint] math").count()
+    held = page.locator(f"{_field('panes.held')} [data-held]").text_content()
+    held_disabled = page.locator(f"{_field('panes.held')} input").is_disabled()
+    aside = page.locator(f"{_field('panes.aside')} [data-aside]").text_content()
+    blocks = page.locator(f"{_field('panes.blocks')} .np-Refusal").get_attribute("data-tone")
+    preview = page.locator(f"{_field('panes.preview')} .np-Refusal")
+    preview_tone, preview_text = preview.get_attribute("data-tone"), preview.text_content()
+    rows = page.locator(f"{SERVED} [data-table='rows'] [data-row]").count()
+    pressed = page.locator(f"{SERVED} [data-table='rows'] [aria-pressed='true']")
+    pressed_rows = pressed.all_text_contents()
+    actions = page.locator(f"{SERVED} [data-note='status'] [data-action]").evaluate_all(
+        "(each) => each.map((e) => e.dataset.action)"
+    )
+    page.locator(f"{_field('panes.mode')} button").first.click()
+    option = page.locator("[role='option'][data-key='b']")
+    option_disabled = option.get_attribute("aria-disabled")
+    option_text = option.text_content()
+    page.keyboard.press("Escape")
+    page.close()
+    assert unset == ""
+    assert hint is not None
+    assert hint.startswith("Empty: as")
+    assert mathml == 1
+    assert held == "The model holds it."
+    assert held_disabled
+    assert aside is not None
+    assert "Not applied here." in aside
+    assert blocks == "blocks"
+    assert preview_tone == "preview"
+    assert preview_text is not None
+    assert "●" in preview_text
+    assert "It warns." in preview_text
+    assert rows == 2
+    assert pressed_rows == ["One"]
+    assert actions == ["undo", "dismiss"]
+    assert option_disabled == "true"
+    assert option_text is not None
+    assert "B needs flow." in option_text
+
+
+def _writes(page: Page, count: int) -> list[dict[str, Any]]:
+    deadline = time.monotonic() + WRITTEN_WAIT_S
+    while True:
+        found: list[dict[str, Any]] = page.evaluate(
+            "async () => (await (await fetch('api/read/panes/writes')).json()).value"
+        )
+        if len(found) >= count or time.monotonic() > deadline:
+            return found
+        time.sleep(0.1)
+
+
+def test_ver102_j_a_served_forms_value_reset_and_action_reach_its_write_naming_the_project(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _served(page, charged.url)
+    root = page.evaluate(
+        "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
+    )
+    before = len(_writes(page, 0))
+    count = page.locator(f"{_field('panes.count')} input")
+    count.fill("3")
+    count.press("Enter")
+    reset = page.locator(f"{_field('panes.count')} button", has_text="Reset")
+    reset.wait_for(timeout=10_000)
+    reset.click()
+    page.get_by_role("alertdialog").get_by_role("button", name="Reset", exact=True).click()
+    _writes(page, before + 2)
+    page.locator(f"{SERVED} [data-note='status'] [data-action='undo']").click()
+    _writes(page, before + 3)
+    count.fill("-5")
+    count.press("Enter")
+    refusal = page.locator(f"{_field('panes.count')} .np-Refusal")
+    refusal.wait_for(timeout=10_000)
+    refused = refusal.text_content()
+    written = _writes(page, before + 4)[before:]
+    page.close()
+    sent = [{k: v for k, v in each.items() if v not in (None, False)} for each in written]
+    common = {"root": root, "item": STUDY, "tool": "panes:served"}
+    assert len(sent) == 4
+    assert sent[0] == {**common, "field": "panes.count", "value": 3}
+    assert sent[1] == {**common, "field": "panes.count", "reset": True}
+    assert sent[2] == {**common, "action": "undo"}
+    assert sent[3] == {**common, "field": "panes.count", "value": -5}
+    assert refused == "A count is not negative."
