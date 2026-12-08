@@ -10,7 +10,11 @@
 // Every number a view shows as text is the server's, in the user's figures and number style: the
 // page computes positions and axis ticks alone.
 
-/** What a map's colour bar shows: its quantity, its ends and their texts, and its two tables. */
+/**
+ * What a map's colour bar shows: its quantity, its ends and their texts, and its two tables. A
+ * `surface` layer's bar offers the user its colour map and range, which the map sends as its source
+ * read's parameters `palette`, `low` and `high`.
+ */
 export interface Bar {
   quantity: string;
   unit: string;
