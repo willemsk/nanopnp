@@ -1,0 +1,287 @@
+// The map's furniture, drawn as HTML and SVG over its canvas (D7): the axes and their ticks, the
+// colour bars outlined at 3:1 with their ends' texts beside them, a category's legend, the scene's
+// points and labels. Every number but a tick's is the server's text. Under 320 px wide the bars
+// stand below the map.
+
+import type { Camera, Colour, Look } from "./draw";
+import type { MapScene } from "./scene";
+
+/** A box in CSS pixels within the map's element. */
+export interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Where the plot, its canvas, and the column of bars stand. */
+export interface Layout {
+  plot: Box;
+  column: Box | null;
+  below: boolean;
+}
+
+const MARGIN = { left: 64, right: 16, top: 12, bottom: 48 };
+const COLUMN = 120;
+const NARROW = 320;
+const BELOW = 72;
+const TICK_PX = 5;
+const TICK_GAP_PX = 72;
+const POINT_R = 5;
+const SVG = "http://www.w3.org/2000/svg";
+
+/** Lay out a map of `width` by `height` CSS pixels, with a column where it has bars or a legend. */
+export function layout(width: number, height: number, column: boolean): Layout {
+  const below = column && width < NARROW;
+  const right = column && !below ? COLUMN : 0;
+  const bottom = MARGIN.bottom + (below ? BELOW : 0);
+  const plot = {
+    left: MARGIN.left,
+    top: MARGIN.top,
+    width: Math.max(0, width - MARGIN.left - MARGIN.right - right),
+    height: Math.max(0, height - MARGIN.top - bottom),
+  };
+  if (!column) return { plot, column: null, below };
+  const box = below
+    ? { left: MARGIN.left, top: height - BELOW, width: plot.width, height: BELOW }
+    : { left: width - COLUMN, top: MARGIN.top, width: COLUMN - MARGIN.right / 2, height: plot.height };
+  return { plot, column: box, below };
+}
+
+/** The pixel of a point of the plane, within the plot's box. */
+export function toPixel(camera: Camera, plot: Box, r: number, z: number): [number, number] {
+  return [
+    (r - camera.centre[0]) * camera.scale + plot.width / 2,
+    plot.height / 2 - (z - camera.centre[1]) * camera.scale,
+  ];
+}
+
+/** The point of the plane at a pixel of the plot's box. */
+export function toPlane(camera: Camera, plot: Box, x: number, y: number): [number, number] {
+  return [
+    camera.centre[0] + (x - plot.width / 2) / camera.scale,
+    camera.centre[1] - (y - plot.height / 2) / camera.scale,
+  ];
+}
+
+/** Ticks over `[low, high]` about every `count`th of it, at 1, 2 or 5 times a power of ten. */
+export function ticks(low: number, high: number, count: number): { values: number[]; digits: number } {
+  const span = high - low;
+  if (!(span > 0) || !(count >= 1)) return { values: [], digits: 0 };
+  const raw = span / count;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const ratio = raw / power;
+  const step = (ratio < 1.5 ? 1 : ratio < 3 ? 2 : ratio < 7 ? 5 : 10) * power;
+  const values: number[] = [];
+  for (let k = Math.ceil(low / step); k * step <= high + step * 1e-9; k += 1) values.push(k * step);
+  return { values, digits: Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) };
+}
+
+/** A tick's text: its digits, the minus sign U+2212. */
+export function tickText(value: number, digits: number): string {
+  const text = (Math.abs(value) < 10 ** -(digits + 3) ? 0 : value).toFixed(digits);
+  return text.replace("-", "−");
+}
+
+const css = (colour: Colour): string => `rgb(${colour.map((channel) => Math.round(channel * 255)).join(" ")})`;
+
+/** A colour table as a CSS gradient towards `towards`. */
+export function gradient(table: Uint8Array, towards: "top" | "right"): string {
+  const n = table.length / 4;
+  const stops: string[] = [];
+  for (let k = 0; k < n; k += 1) {
+    const at = n === 1 ? 0 : (100 * k) / (n - 1);
+    stops.push(`rgb(${table[4 * k]} ${table[4 * k + 1]} ${table[4 * k + 2]}) ${at.toFixed(3)}%`);
+  }
+  return `linear-gradient(to ${towards}, ${stops.join(", ")})`;
+}
+
+function made<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+/** The furniture of one map, built once into its element and drawn again on each change. */
+export class Furniture {
+  readonly axes = made("div", "np-map-axes");
+  readonly column = made("div", "np-map-column");
+  readonly overlay = document.createElementNS(SVG, "svg");
+  readonly labels = made("div", "np-map-labels");
+  readonly marks = document.createElementNS(SVG, "g");
+
+  constructor(root: HTMLElement) {
+    this.axes.setAttribute("aria-hidden", "true");
+    this.overlay.classList.add("np-map-overlay");
+    this.overlay.setAttribute("aria-hidden", "true");
+    this.labels.setAttribute("aria-hidden", "true");
+    root.append(this.axes, this.overlay, this.labels, this.column);
+  }
+
+  /** Draw the axes, the points, the labels and the column for `camera` over `box`. */
+  draw(scene: MapScene, look: Look, at: Layout, camera: Camera, shown: (id: string) => boolean): void {
+    this.drawAxes(scene, at.plot, camera);
+    this.drawPoints(scene, look, at.plot, camera, shown);
+    this.drawColumn(scene, look, at, shown);
+  }
+
+  /** Place a box's element in CSS pixels. */
+  static place(element: HTMLElement | SVGElement, box: Box): void {
+    Object.assign(element.style, {
+      left: `${box.left}px`,
+      top: `${box.top}px`,
+      width: `${box.width}px`,
+      height: `${box.height}px`,
+    });
+  }
+
+  private drawAxes(scene: MapScene, plot: Box, camera: Camera): void {
+    const [r0, z1] = toPlane(camera, plot, 0, 0);
+    const [r1, z0] = toPlane(camera, plot, plot.width, plot.height);
+    const parts: Node[] = [];
+    const frame = made("div", "np-map-frame");
+    Furniture.place(frame, plot);
+    parts.push(frame);
+    const along = ticks(r0, r1, Math.max(2, plot.width / TICK_GAP_PX));
+    for (const value of along.values) {
+      const x = plot.left + (value - camera.centre[0]) * camera.scale + plot.width / 2;
+      const tick = made("div", "np-map-tick np-map-tick-r");
+      Object.assign(tick.style, { left: `${x}px`, top: `${plot.top + plot.height}px`, height: `${TICK_PX}px` });
+      const text = made("div", "np-map-tick-text np-map-tick-text-r", tickText(value, along.digits));
+      Object.assign(text.style, { left: `${x}px`, top: `${plot.top + plot.height + TICK_PX + 2}px` });
+      parts.push(tick, text);
+    }
+    const up = ticks(z0, z1, Math.max(2, plot.height / TICK_GAP_PX));
+    for (const value of up.values) {
+      const y = plot.top + plot.height / 2 - (value - camera.centre[1]) * camera.scale;
+      const tick = made("div", "np-map-tick np-map-tick-z");
+      Object.assign(tick.style, { left: `${plot.left - TICK_PX}px`, top: `${y}px`, width: `${TICK_PX}px` });
+      const text = made("div", "np-map-tick-text np-map-tick-text-z", tickText(value, up.digits));
+      Object.assign(text.style, { right: `calc(100% - ${plot.left - TICK_PX - 3}px)`, top: `${y}px` });
+      parts.push(tick, text);
+    }
+    const [rTitle, zTitle] = scene.head.axes;
+    const below = made("div", "np-map-axis-title np-map-axis-title-r", rTitle);
+    Object.assign(below.style, { left: `${plot.left + plot.width / 2}px`, top: `${plot.top + plot.height + 24}px` });
+    const beside = made("div", "np-map-axis-title np-map-axis-title-z", zTitle);
+    Object.assign(beside.style, { left: "4px", top: `${plot.top + plot.height / 2}px` });
+    parts.push(below, beside);
+    this.axes.replaceChildren(...parts);
+  }
+
+  private drawPoints(scene: MapScene, look: Look, plot: Box, camera: Camera, shown: (id: string) => boolean): void {
+    Furniture.place(this.overlay, plot);
+    Furniture.place(this.labels, plot);
+    this.overlay.setAttribute("viewBox", `0 0 ${plot.width} ${plot.height}`);
+    const circles: SVGElement[] = [];
+    const texts: HTMLElement[] = [];
+    for (const layer of scene.head.layers) {
+      if (!shown(layer.id)) continue;
+      if (layer.kind === "points") {
+        const points = scene.points(layer.points);
+        const { colour, width } = look.role(layer.role);
+        for (let k = 0; k < points.length / 2; k += 1) {
+          const [x, y] = toPixel(camera, plot, points[2 * k], points[2 * k + 1]);
+          const circle = document.createElementNS(SVG, "circle");
+          circle.setAttribute("cx", String(x));
+          circle.setAttribute("cy", String(y));
+          circle.setAttribute("r", String(POINT_R));
+          circle.setAttribute("class", "np-map-point");
+          circle.setAttribute("stroke", layer.colours?.[k] ?? css(colour));
+          circle.setAttribute("stroke-width", String(Math.max(2, width)));
+          circles.push(circle);
+        }
+      } else if (layer.kind === "labels") {
+        for (const label of layer.labels) {
+          const [x, y] = toPixel(camera, plot, label.at_nm[0], label.at_nm[1]);
+          const text = made("div", "np-map-label", label.text);
+          Object.assign(text.style, { left: `${x}px`, top: `${y}px` });
+          texts.push(text);
+        }
+      }
+    }
+    this.overlay.replaceChildren(...circles, this.marks);
+    this.labels.replaceChildren(...texts);
+  }
+
+  private drawColumn(scene: MapScene, look: Look, at: Layout, shown: (id: string) => boolean): void {
+    if (at.column === null) {
+      this.column.hidden = true;
+      return;
+    }
+    this.column.hidden = false;
+    Furniture.place(this.column, at.column);
+    this.column.classList.toggle("np-map-column-below", at.below);
+    const parts: HTMLElement[] = [];
+    const drawnBars = new Set<string>();
+    for (const layer of scene.head.layers) {
+      if (!shown(layer.id)) continue;
+      if ((layer.kind === "surface" || layer.kind === "cells" || layer.kind === "grid") && layer.bar) {
+        if (drawnBars.has(layer.bar)) continue;
+        drawnBars.add(layer.bar);
+        const bar = scene.head.bars[layer.bar];
+        if (bar === undefined) continue;
+        const levels = layer.kind === "surface" ? layer.contours.levels : [];
+        parts.push(this.bar(scene, bar, look, at.below, levels, layer.bar));
+      } else if (layer.kind === "cells" && layer.palette && layer.legend?.length) {
+        const legend = made("ul", "np-map-legend");
+        legend.setAttribute("aria-label", layer.title);
+        layer.legend.forEach((name, k) => {
+          const row = made("li", "np-map-legend-row");
+          const swatch = made("span", "np-map-swatch");
+          swatch.style.background = layer.palette?.[k] ?? "transparent";
+          row.append(swatch, made("span", "", name));
+          legend.append(row);
+        });
+        parts.push(legend);
+      }
+    }
+    for (const note of scene.head.notes) parts.push(made("p", "np-map-note", note));
+    this.column.replaceChildren(...parts);
+  }
+
+  private bar(
+    scene: MapScene,
+    bar: MapScene["head"]["bars"][string],
+    look: Look,
+    below: boolean,
+    levels: number[],
+    name: string,
+  ): HTMLElement {
+    const figure = made("figure", "np-map-bar");
+    figure.dataset.bar = name;
+    const title = bar.unit ? `${bar.quantity} (${bar.unit})` : bar.quantity;
+    figure.append(made("figcaption", "np-map-bar-title", title));
+    const strip = made("div", "np-map-bar-strip");
+    const table = scene.table(look.theme === "dark" ? bar.dark : bar.light);
+    strip.style.background = gradient(table, below ? "right" : "top");
+    strip.dataset.table = look.theme === "dark" ? bar.dark : bar.light;
+    const span = bar.high - bar.low;
+    for (const level of levels) {
+      if (!(span > 0)) break;
+      const mark = made("span", "np-map-bar-level");
+      const at = (100 * (level - bar.low)) / span;
+      if (below) mark.style.left = `${at}%`;
+      else mark.style.bottom = `${at}%`;
+      strip.append(mark);
+    }
+    const high = made("span", "np-map-bar-end np-map-bar-high");
+    const low = made("span", "np-map-bar-end np-map-bar-low");
+    if (bar.clipped) {
+      high.append(made("span", "np-map-bar-beyond", "≥ "));
+      low.append(made("span", "np-map-bar-beyond", "≤ "));
+    }
+    high.append(made("span", "np-map-bar-text", bar.high_text));
+    low.append(made("span", "np-map-bar-text", bar.low_text));
+    const body = made("div", "np-map-bar-body");
+    body.append(strip, high, low);
+    figure.append(body);
+    figure.setAttribute("aria-label", `${title}: from ${bar.low_text} to ${bar.high_text}`);
+    return figure;
+  }
+}

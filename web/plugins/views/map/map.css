@@ -1,4 +1,226 @@
-/* The map's own styles: its canvas, its axes and its colour bar (lane A). */
+/* The map's own styles: its canvas, its axes, its colour bars and its marks (D7). */
 .np-views-map .np-views-body {
+  background: var(--canvas-plot);
+}
+.np-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--canvas-plot-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
   cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.np-map:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+.np-map-plot,
+.np-map-overlay,
+.np-map-labels,
+.np-map-frame {
+  position: absolute;
+}
+.np-map-overlay,
+.np-map-labels {
+  overflow: visible;
+  pointer-events: none;
+}
+.np-map-frame {
+  box-sizing: border-box;
+  border: 1px solid var(--canvas-plot-ink);
+  pointer-events: none;
+}
+.np-map-axes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.np-map-tick {
+  position: absolute;
+  background: var(--canvas-plot-ink);
+}
+.np-map-tick-r {
+  width: 1px;
+}
+.np-map-tick-z {
+  height: 1px;
+}
+.np-map-tick-text {
+  position: absolute;
+  font-family: var(--font-num);
+  white-space: nowrap;
+}
+.np-map-tick-text-r {
+  transform: translateX(-50%);
+}
+.np-map-tick-text-z {
+  transform: translateY(-50%);
+}
+.np-map-axis-title {
+  position: absolute;
+  white-space: nowrap;
+  color: var(--canvas-plot-ink);
+}
+.np-map-axis-title-r {
+  transform: translateX(-50%);
+}
+.np-map-axis-title-z {
+  transform: translate(0, -50%) rotate(-90deg) translate(0, 50%);
+  transform-origin: 0 50%;
+  translate: 0.75em 0;
+}
+.np-map-point {
+  fill: none;
+}
+.np-map-label {
+  position: absolute;
+  padding: 0 0.25em;
+  transform: translate(0.5em, -50%);
+  background: var(--canvas-plot);
+  white-space: nowrap;
+}
+
+/* The column of bars, legends and notes; below the map where it is narrow. */
+.np-map-column {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  overflow: hidden;
+  pointer-events: none;
+}
+.np-map-column-below {
+  flex-direction: row;
+}
+.np-map-bar {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+}
+.np-map-bar-title {
+  margin-bottom: var(--gap);
+  overflow-wrap: anywhere;
+}
+.np-map-bar-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 3rem;
+  /* The ends' texts stand beside the strip, never over it. */
+  margin: 0.6em 0;
+}
+.np-map-bar-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--colourbar-outline);
+}
+.np-map-bar-level {
+  position: absolute;
+  left: 0;
+  width: 4px;
+  height: 1px;
+  background: var(--colourbar-outline);
+}
+.np-map-bar-end {
+  position: absolute;
+  left: 20px;
+  font-family: var(--font-num);
+  white-space: nowrap;
+}
+.np-map-bar-high {
+  top: 0;
+  transform: translateY(-50%);
+}
+.np-map-bar-low {
+  bottom: 0;
+  transform: translateY(50%);
+}
+.np-map-column-below .np-map-bar-body {
+  min-height: 2.5rem;
+  margin: 0 0.5em;
+}
+.np-map-column-below .np-map-bar-strip {
+  top: 0;
+  right: 0;
+  bottom: auto;
+  width: auto;
+  height: 14px;
+}
+.np-map-column-below .np-map-bar-level {
+  top: 0;
+  width: 1px;
+  height: 4px;
+}
+.np-map-column-below .np-map-bar-end {
+  top: 18px;
+  bottom: auto;
+}
+.np-map-column-below .np-map-bar-low {
+  left: 0;
+  transform: none;
+}
+.np-map-column-below .np-map-bar-high {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+.np-map-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.np-map-legend-row {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+}
+.np-map-swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--colourbar-outline);
+}
+.np-map-note {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* The marks: probes, cuts, an outline's vertices, and one being placed or moved. */
+.np-map-mark {
+  fill: none;
+  stroke: var(--canvas-plot-ink);
+  stroke-width: 1.5;
+}
+.np-map-mark-halo {
+  fill: none;
+  stroke: var(--canvas-plot);
+  stroke-width: 4;
+}
+.np-map-mark-chosen {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.np-map-mark-pending {
+  stroke: var(--accent);
+  stroke-dasharray: 4 3;
+}
+.np-map-mark-text {
+  fill: var(--canvas-plot-ink);
+  stroke: var(--canvas-plot);
+  stroke-width: 3;
+  paint-order: stroke;
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+}
+.np-map-vertex {
+  fill: var(--canvas-plot);
+  stroke: var(--accent);
+  stroke-width: 1.5;
 }
