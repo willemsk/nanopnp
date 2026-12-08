@@ -3,8 +3,8 @@ id: REV-8.04-9
 title: "The design digest is hard to judge: whole screens alike, cards cryptic"
 area: tooling
 severity: medium
-status: open
-ruling: none; the author's feedback on /np-gui's procedure at WP8.04's collect, for a chore
+status: fixed
+ruling: 'RUL-p782-1; fixed by the chore of pull request 782: feel, detail and try cards, the earlier round''s crop beside the new one, one plain question per card with its identifiers folded, the note first with pins, at most 4 feel and 12 change cards (items 1 to 4, 5a and 6); the recorded clip, 5b, is REV-p782-1'
 ---
 
 # REV-8.04-9: `/np-gui`'s digest asks the author to judge changes from whole, near-identical screens

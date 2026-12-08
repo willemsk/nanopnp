@@ -70,6 +70,21 @@ LAYOUTS = ("a",)
 GROUPS = ("layouts", "boards")
 STOP_WITHIN_S = 30
 
+# The frame's parts a digest card crops by name, beside its `data-region`s and the open dialog,
+# menu or list box, which `shoot.cjs` boxes on every shot.
+BOXES = {
+    "menus": ".np-Menus",
+    "changed": ".np-Changed",
+    "commands": ".np-PaletteButton",
+    "tree": ".np-Tree",
+    "folded": ".np-FoldedRail",
+    "status": ".np-StatusLine",
+    "palette": ".np-Palette",
+    "start": ".np-StartPage",
+    "banner": ".np-Banner",
+    "settings": ".np-Sheet",
+}
+
 # The views' inner boxes in the trial's 1440 x 900 shot of its map and cut, each cropped to a
 # picture without the area's edge.
 CROPS = {"map": (592, 236, 1008, 848), "cut": (1016, 136, 1433, 863)}
@@ -216,6 +231,7 @@ def entry(
         "viewport": SIZES[size],
         "scheme": scheme,
         "wait_ms": 500,
+        "boxes": BOXES,
     }
     if click:
         shot["click"] = click

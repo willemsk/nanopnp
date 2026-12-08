@@ -38,6 +38,15 @@
         ],
         "createdAt": "2026-11-21T10:02:01.725Z",
         "reason": "WB-18 and WB-31: the workbench's dense tool chrome, headings near body size by the ruled density; a closed design round's boards, published as shots"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          ".claude/scripts/gui/digest.tpl.html"
+        ],
+        "createdAt": "2026-12-07T22:56:18.488Z",
+        "reason": "the workbench's own UI face, --font-ui in docs/design/tokens.css; the digest wears the workbench's tokens so its cards read as the screens they judge"
       }
     ]
   }

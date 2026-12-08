@@ -4,7 +4,7 @@
 //   node .claude/scripts/gui/shoot.cjs --self-check <out-dir>
 //
 // The manifest is a JSON list of {id, url, viewport: [w, h], scheme: "light"|"dark", wait_ms,
-// expand, via, ready, click}. With `expand`, a CSS selector, the page is shot once per matching element's
+// expand, via, ready, click, boxes}. With `expand`, a CSS selector, the page is shot once per matching element's
 // `data-screen` value, after setting `location.hash` to it, as `<id>-<screen>`. `via` lists
 // addresses to load first, so that a server's token cookie is set; `ready` is a selector awaited
 // (90 s) after the load, as the workbench's `body[data-screen-ready="1"]`. `click` lists selectors
@@ -19,7 +19,10 @@
 // wait). `index.json` keeps the manifest's order. Writes
 // `<out>/<id>.png` and `<out>/index.json`; a shot's `viewer` is the shell's host-document flag, or
 // null on another page, and `unmeasured` lists the text the contrast check could not measure.
-// Exits 0, or 2 if a page failed to load.
+// A shot's `boxes` names where its parts are, `[x, y, w, h]` in the PNG's pixels, so that the
+// digest can crop a part by name (publish.md): each visible `[data-region]` by its value, the open
+// dialog, menu or list box, and the entry's own `boxes`, a name to a CSS selector each, the first
+// visible match. Exits 0, or 2 if a page failed to load.
 //
 // CommonJS: Playwright is installed globally and found through NODE_PATH, which serves
 // `require` and not `import`.
@@ -438,6 +441,49 @@ async function act(page, step) {
   }
 }
 
+// The parts a digest card can name without a selector of its own.
+const OVERLAY_BOXES = {
+  dialog: '[role="dialog"], [role="alertdialog"], dialog[open]',
+  menu: '[role="menu"]',
+  listbox: '[role="listbox"]',
+};
+
+// Run inside the page: each named part's box, in the screenshot's pixels.
+function boxesOf(named) {
+  const scale = window.devicePixelRatio || 1;
+  const shown = (element) => {
+    const rect = element.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    const style = getComputedStyle(element);
+    // An element under a modal is marked aria-hidden or inert and is still drawn: it is shown.
+    const drawn = style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity) > 0;
+    return drawn ? rect : null;
+  };
+  const box = (rect) => [rect.x, rect.y, rect.width, rect.height].map((v) => Math.round(v * scale));
+  const boxes = {};
+  for (const element of document.querySelectorAll("[data-region]")) {
+    const name = element.getAttribute("data-region");
+    const rect = name && !(name in boxes) ? shown(element) : null;
+    if (rect) boxes[name] = box(rect);
+  }
+  for (const [name, selector] of Object.entries(named)) {
+    let elements = [];
+    try {
+      elements = [...document.querySelectorAll(selector)];
+    } catch (error) {
+      // A selector Playwright reads but the page does not (`:has-text`) names no box.
+    }
+    for (const element of elements) {
+      const rect = shown(element);
+      if (rect) {
+        boxes[name] = box(rect);
+        break;
+      }
+    }
+  }
+  return boxes;
+}
+
 async function shootOne(seat, entry, out) {
   const [width, height] = entry.viewport || [1280, 800];
   const { context, page, consoleErrors, pageErrors } = await seat.open(entry);
@@ -480,6 +526,7 @@ async function shootOne(seat, entry, out) {
       nontext: [],
       targets: [],
       unmeasured: [],
+      boxes: {},
     };
     seenConsole = consoleErrors.length;
     seenPage = pageErrors.length;
@@ -507,10 +554,12 @@ async function shootOne(seat, entry, out) {
       await page.waitForTimeout(SCREEN_SETTLE_MS);
     }
     await page.screenshot({ path: path.join(out, `${id}.png`) });
+    // Measured before the checks, which focus each control in turn and could close a menu.
+    const boxes = await page.evaluate(boxesOf, { ...OVERLAY_BOXES, ...(entry.boxes || {}) });
     const checks = await page.evaluate(checkPage);
     const viewer = await page.evaluate(viewerState);
     const url = screen ? `${entry.url.split("#")[0]}#${screen}` : entry.url;
-    records.push({ ...record(id, url), viewer, ...checks });
+    records.push({ ...record(id, url), viewer, ...checks, boxes });
   }
   return { records, loaded };
 }
@@ -541,6 +590,7 @@ async function shootSafely(seat, entry, out) {
         nontext: [],
         targets: [],
         unmeasured: [],
+        boxes: {},
       },
     ];
     return { records, loaded: false };
