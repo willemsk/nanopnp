@@ -1,7 +1,18 @@
 # WP8.05 — The shared views
 
-**Status: planned, not started.** Written on 7 December 2026 by Fable 5.2 at high effort, on the code at `331dc64`;
-reviewed by Opus 5.5 at xhigh.
+**Status: delivered, 8 December 2026.** Written on 7 December 2026 by Fable 5.2 at high effort, on the code at
+`331dc64`; reviewed by Opus 5.5 at xhigh.
+
+**Delivered.** The workbench's own plugin `views` and its four kinds, `views:map`, `views:plot`, `views:molecule`
+and `views:equations`, each opened by any plugin over a read that returns a scene of `gui/workbench/scenes.py`,
+typed in `scenes.d.ts` (ADR-004's *Plugins* and *Renderers*; IF-09; QR-13, QR-16; CON-07, CON-09; WB-26, WB-57,
+WB-65, WB-74; RUL-8.05-1, RUL-8.05-2). VER-103 passes in `tests/tier1/test_gui_views_map.py`,
+`test_gui_views_others.py` and `test_gui_views_linked.py`; the scenes in `test_gui_scenes.py`. Every mark is met
+([the record](../../design/audit/wp8.05.json); [the walk](../../design/audit/wp8.05-criteria.md)). The digest's
+verdicts are in [its record](../../design/reviews/2026-12-08-views.md): the edges follow a dragged corner, the
+strips are Lucide's icons with tooltips, one *Pan* mode. REV-8.05-1, REV-267 and REV-275's point 4 are fixed;
+REV-8.05-2 (a constraint solver, WP8.07) and REV-8.05-3 (the frame's icons) stay open. Live: the scene types and
+`Marks` are the plugin interface, version 0; `views.states.json` is the measures' contract.
 Inherits the Phase 8 plan's entry and criteria 4, 6 and 8, [WP8.03's ground](wp8.03-the-ground.md),
 [WP8.04's frame](wp8.04-the-frame.md), [the map's report](../../design/trial/map-report.md) and
 [the design document](../../design/workbench.md).
@@ -321,7 +332,16 @@ Pillow. Start `fixture.sh` first.
 - [x] 9. The records: the design document's renderer rows, the changelog with the interface's additions, a
   knowledge note, REV-267, REV-275, and D11's digest published; done when the land's push gate passes.
   **Executor:** main
-- [ ] 10. The digest's verdicts collected; done when each card has its verdict. **Executor:** main
+- [x] 10. The digest's verdicts collected; done when each card has its verdict. **Executor:** main
+
+> **Outcome — the verdicts, item 10.** Nine cards `keep` and one `change`, `clip-vertex`, whose three asks the
+> author answered in the round's first call ([the record](../../design/reviews/2026-12-08-views.md)). Built: the
+> marks' `vertices` carry `closed` and the outline's `layer`, and while a corner is dragged the map hides that layer
+> and draws the outline from the marks, its two edges at the pointer, until the scene is read again; the strips'
+> tools are Lucide's icons (`lucide-static` 1.89.0, ISC, `chrome.ts`, `icons.ts`), each with a tooltip on hover
+> and focus; the map's four pan buttons are one *Pan* mode, a click centring the map there. K1 to K3 pass again
+> over `views.states.json` (24, 48 and 19 of 19 runs); `vertex-dragged` and `map-panned` were shot again with no
+> page error. The constraint solver is REV-8.05-2, the frame's hand-drawn icons REV-8.05-3.
 
 ### Verification
 

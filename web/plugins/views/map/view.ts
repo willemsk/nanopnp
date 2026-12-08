@@ -55,6 +55,17 @@ const SCALE_LIMITS = [1e-3, 1e7];
 // How long a pan or a zoom by the pointer rests, in ms, before a slow map is drawn again.
 const REST_MS = 150;
 const HINT = "Arrows pan, + and − zoom, 0 fits. P places a probe, C a cut; [ and ] choose a mark to move.";
+// What a click and a drag do with each of the strip's modes; with none pressed, a drag on the plane
+// pans and one on a mark moves it, and a click picks.
+const SAID: Record<Tool, string> = {
+  select: "A drag pans or moves a mark; a click picks.",
+  pan: "A drag moves the map; a click centres it there.",
+  probe: "A click places a probe.",
+  cut: "A click places a cut along z.",
+};
+
+/** The strip's mode: none pressed, the pan's, the probe's or the cut's. */
+type Tool = "select" | "pan" | "probe" | "cut";
 
 /** A position written to 0.01 nm, as the writes keep it. */
 const hundredths = (value: number): number => Math.round(value * 100) / 100;
@@ -175,10 +186,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let marks: Marks | null = null;
   let marksAsked = 0;
   let marksListening: { key: string; stop: (() => void)[] } = { key: "", stop: [] };
-  let tool: "pan" | "probe" | "cut" = "pan";
+  let tool: Tool = "select";
   let pending: MarksDrawn["pending"] = null;
   let chosen: Chosen | null = null;
   let dragged: MarksDrawn["dragged"] = null;
+  // While a vertex is dragged, and until the scene is read again after its write, the marks draw the
+  // outline's edges and the scene's layer that draws it is hidden.
+  let reshaping: { layer: string | null; settling: boolean } | null = null;
+  // How many scenes the map has drawn: a scene drawn after a corner's write began holds the corner.
+  let sceneDraws = 0;
   // Where the arrows have moved the chosen mark to: each step is written from here.
   let target: { chosen: Chosen; at: [number, number] } | null = null;
   // A probe or a cut just written, said in the readout once the marks read back hold it.
@@ -213,7 +229,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   const drawMarks = (): void => {
     if (camera === null) return;
-    furniture.drawMarks({ marks, pending, chosen, dragged }, camera, at.plot);
+    const outline = reshaping !== null && (reshaping.layer === null || shown(reshaping.layer));
+    furniture.drawMarks({ marks, pending, chosen, dragged, outline }, camera, at.plot);
   };
 
   // While a pointer pans or zooms a map whose drawing is slow, each frame moves the last drawing and
@@ -251,34 +268,59 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // The strip: the probe's and the cut's tools where the marks take them, and the fit.
   let stripKey = "";
   let tools: ReturnType<typeof strip> | null = null;
-  const setTool = (next: typeof tool): void => {
-    tool = tool === next ? "pan" : next;
-    tools?.set("probe", tool === "probe");
-    tools?.set("cut", tool === "cut");
-    line.set(
-      tool === "probe" ? "A click places a probe." : tool === "cut" ? "A click places a cut along z." : "A drag pans.",
-    );
+  const setTool = (next: Tool): void => {
+    tool = tool === next ? "select" : next;
+    for (const each of ["pan", "probe", "cut"] as const) tools?.set(each, tool === each);
+    line.set(SAID[tool]);
   };
   const refreshStrip = (): void => {
     const writes = marks?.writes ?? {};
     const key = `${Boolean(writes.probe)}${Boolean(writes.cut)}`;
     if (key === stripKey && tools !== null) return;
     stripKey = key;
-    const listed: StripTool[] = [];
+    // The pan's mode moves the map by a click as well as a drag, and the zoom's buttons by single
+    // presses: a pointer that cannot drag or wheel still pans and zooms (WCAG 2.2 2.5.7).
+    const listed: StripTool[] = [
+      {
+        id: "pan",
+        icon: "pan",
+        label: "Pan",
+        hint: "a drag moves the map, a click centres it there",
+        pressed: tool === "pan",
+        run: () => setTool("pan"),
+      },
+    ];
     if (writes.probe)
-      listed.push({ id: "probe", label: "Probe", keys: "P", pressed: tool === "probe", run: () => setTool("probe") });
+      listed.push({
+        id: "probe",
+        icon: "probe",
+        label: "Probe",
+        keys: "P",
+        hint: "a click places one",
+        pressed: tool === "probe",
+        run: () => setTool("probe"),
+      });
     if (writes.cut)
-      listed.push({ id: "cut", label: "Cut", keys: "C", pressed: tool === "cut", run: () => setTool("cut") });
-    listed.push({ id: "fit", label: "Fit", keys: "0", run: () => act({ kind: "fit" }) });
-    // A pan and a zoom by single presses, for a pointer that cannot drag or wheel (WCAG 2.2 2.5.7).
+      listed.push({
+        id: "cut",
+        icon: "cut",
+        label: "Cut",
+        keys: "C",
+        hint: "a click places one along z",
+        pressed: tool === "cut",
+        run: () => setTool("cut"),
+      });
     const centre = (): [number, number] => [at.plot.width / 2, at.plot.height / 2];
     listed.push(
-      { id: "zoom-in", label: "Zoom in", keys: "+", run: () => zoomAbout(ZOOM_STEP, ...centre()) },
-      { id: "zoom-out", label: "Zoom out", keys: "−", run: () => zoomAbout(1 / ZOOM_STEP, ...centre()) },
-      { id: "pan-left", label: "Pan left", run: () => panShare(-1, 0) },
-      { id: "pan-right", label: "Pan right", run: () => panShare(1, 0) },
-      { id: "pan-up", label: "Pan up", run: () => panShare(0, 1) },
-      { id: "pan-down", label: "Pan down", run: () => panShare(0, -1) },
+      { id: "zoom-in", icon: "zoom-in", label: "Zoom in", keys: "+", run: () => zoomAbout(ZOOM_STEP, ...centre()) },
+      {
+        id: "zoom-out",
+        icon: "zoom-out",
+        label: "Zoom out",
+        keys: "−",
+        run: () => zoomAbout(1 / ZOOM_STEP, ...centre()),
+      },
+      { id: "fit", icon: "fit", label: "Fit", keys: "0", run: () => act({ kind: "fit" }) },
     );
     tools = strip("Map tools", listed);
     top.replaceChildren(tools.element);
@@ -470,7 +512,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         return true;
       }
       case "leave": {
-        if (pending === null && chosen === null) return false;
+        if (pending === null && chosen === null) {
+          if (tool === "select") return false;
+          setTool(tool);
+          return true;
+        }
         pending = null;
         chosen = null;
         target = null;
@@ -523,7 +569,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   };
 
   const hitAt = (x: number, y: number): Hit => {
-    if (camera === null) return { kind: "plane" };
+    // In the pan's mode a drag moves the map wherever it starts.
+    if (camera === null || tool === "pan") return { kind: "plane" };
     if (marks?.writes.vertex) {
       const points = marks.vertices?.points ?? [];
       for (let index = points.length - 1; index >= 0; index -= 1) {
@@ -556,9 +603,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (camera === null || scene === null) return;
       const [r, z] = toPlane(camera, at.plot, x, y);
       const [rh, zh] = [hundredths(r), hundredths(z)];
-      // With the pan's tool, a click moves the cut or vertex a click chose: a single-pointer way
+      if (tool === "pan") {
+        camera = { centre: [r, z], scale: camera.scale };
+        fitted = false;
+        line.set(`Centred at r = ${nm(r)}, z = ${nm(z)}.`);
+        schedule();
+        return;
+      }
+      // With no mode pressed, a click moves the cut or vertex a click chose: a single-pointer way
       // to move a mark that is otherwise dragged (WCAG 2.2 2.5.7).
-      if (tool === "pan" && chosen !== null) {
+      if (tool === "select" && chosen !== null) {
         const mark = chosen;
         if (mark.kind === "cut") {
           const cut = marks?.cuts.find((each) => each.id === mark.id);
@@ -569,7 +623,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       }
       chosen = null;
       pending = null;
-      if (tool !== "pan") placed = { mark: tool, at: [rh, zh] };
+      if (tool === "probe" || tool === "cut") placed = { mark: tool, at: [rh, zh] };
       if (tool === "probe") void write("probe", { r_nm: rh, z_nm: zh });
       else if (tool === "cut") void write("cut", { axis: "r", at_nm: rh });
       else if (marks?.writes.pick) {
@@ -626,16 +680,30 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           line.set(describe(hit));
         } else if (phase === "move") {
           dragged = { kind: "vertex", index: hit.index, at: position };
+          if (reshaping === null) reshape();
           line.set(`Vertex ${hit.index + 1}: r = ${nm(position[0])}, z = ${nm(position[1])}`);
         } else if (phase === "end") {
           dragged = { kind: "vertex", index: hit.index, at: position };
+          if (reshaping === null) reshape();
+          const asked = reshaping;
+          const drawnBefore = sceneDraws;
           void write("vertex", { index: hit.index, r_nm: position[0], z_nm: position[1] })
             .then(() => readMarks())
             .finally(() => {
               dragged = null;
+              // The scene's outline returns once the scene is read again with the corner written, at
+              // once where it was read meanwhile or the scene has no such layer.
+              if (reshaping !== null && reshaping === asked) {
+                const { layer } = reshaping;
+                if (layer === null || !hasLayer(layer) || sceneDraws > drawnBefore) reshaped();
+                else reshaping.settling = true;
+              }
               drawMarks();
             });
-        } else dragged = null;
+        } else {
+          dragged = null;
+          reshaped();
+        }
       }
       drawMarks();
     },
@@ -643,13 +711,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (camera === null) return;
       const hit = hitAt(x, y);
       root.style.cursor =
-        hit.kind === "vertex"
-          ? "move"
-          : hit.kind === "cut"
-            ? marks?.cuts.find((each) => each.id === hit.id)?.axis === "z"
-              ? "ns-resize"
-              : "ew-resize"
-            : "";
+        tool === "pan"
+          ? "grab"
+          : hit.kind === "vertex"
+            ? "move"
+            : hit.kind === "cut"
+              ? marks?.cuts.find((each) => each.id === hit.id)?.axis === "z"
+                ? "ns-resize"
+                : "ew-resize"
+              : "";
       if (pending !== null || chosen !== null || dragged !== null) return;
       const [r, z] = toPlane(camera, at.plot, x, y);
       const probe = nearestProbe(x, y);
@@ -666,11 +736,32 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   };
   element.addEventListener("pointerleave", leftView);
 
+  // The vertices' outline drawn by the marks in place of the scene's layer, and given back.
+  const hasLayer = (id: string): boolean => scene?.head.layers.some((each) => each.id === id) ?? false;
+  function reshape(): void {
+    const layer = marks?.vertices?.layer ?? null;
+    reshaping = { layer: layer !== null && hasLayer(layer) ? layer : null, settling: false };
+    if (reshaping.layer !== null && shown(reshaping.layer)) {
+      drawing.show(reshaping.layer, false);
+      schedule();
+    }
+  }
+  function reshaped(): void {
+    if (reshaping === null) return;
+    const { layer } = reshaping;
+    reshaping = null;
+    if (layer !== null && hasLayer(layer)) {
+      drawing.show(layer, shown(layer));
+      schedule();
+    }
+    drawMarks();
+  }
+
   // The properties: each layer's toggle, a field's colour map and range, and each cut's position.
   const setShown = (id: string, value: boolean): void => {
     kept.layers = { ...(kept.layers ?? {}), [id]: value };
     keep();
-    drawing.show(id, value);
+    drawing.show(id, value && reshaping?.layer !== id);
     if (scene) {
       place();
       schedule();
@@ -792,7 +883,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const marksBefore = scene?.head.marks;
       scene = found;
       root.setAttribute("aria-label", `Map of ${found.head.title || "the (r, z) plane"}`);
-      drawing.setScene(found, look, shown);
+      // A scene read after a dragged corner's write draws the outline again; one read during the drag
+      // keeps it hidden.
+      sceneDraws += 1;
+      if (reshaping?.settling === true) reshaping = null;
+      const hidden = reshaping?.layer ?? null;
+      drawing.setScene(found, look, (id) => shown(id) && id !== hidden);
       place();
       if (first) fit();
       schedule();
@@ -835,6 +931,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         chosen,
         pending,
         tool,
+        outline: reshaping !== null,
         theme: look.theme,
         camera,
         plot: { left: box.left, top: box.top, width: box.width, height: box.height },

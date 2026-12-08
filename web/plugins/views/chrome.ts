@@ -1,13 +1,85 @@
 // A view's chrome (D7; WB-65): the strip of its tools, a toolbar the arrow keys move along, and its
-// readout, one polite live line of what the pointer or the keys point at.
+// readout, one polite live line of what the pointer or the keys point at. Each tool is an icon named
+// by its label, which a tooltip shows on hover and on the keyboard's focus.
 
-/** One tool of a view's strip. `pressed` makes it a toggle; `keys` is the key named in its title. */
+import { ICONS, type IconName } from "./icons";
+
+/** One tool of a view's strip. `pressed` makes it a toggle; `keys` is the key named in its tooltip. */
 export interface StripTool {
   id: string;
   label: string;
+  icon: IconName;
   keys?: string;
+  /** What the tool does, beyond its label, said in its tooltip. */
+  hint?: string;
   pressed?: boolean;
   run(): void;
+}
+
+// The tooltip: one for the page, shown after a rest on a tool or at once on the keyboard's focus,
+// kept while the pointer is over it and hidden by Escape (WCAG 2.2 1.4.13). The tool's label is its
+// accessible name, so the tooltip is hidden from assistive technology.
+const SHOW_MS = 300;
+const HIDE_MS = 120;
+let tip: HTMLElement | null = null;
+let showing = 0;
+let hiding = 0;
+
+function tooltip(): HTMLElement {
+  if (tip?.isConnected) return tip;
+  tip = document.createElement("div");
+  tip.className = "np-views-tooltip";
+  tip.setAttribute("aria-hidden", "true");
+  tip.hidden = true;
+  tip.addEventListener("pointerenter", () => window.clearTimeout(hiding));
+  tip.addEventListener("pointerleave", () => hideTip());
+  document.body.append(tip);
+  return tip;
+}
+
+function showTip(button: HTMLElement, text: string, delay: number): void {
+  window.clearTimeout(showing);
+  window.clearTimeout(hiding);
+  showing = window.setTimeout(() => {
+    if (!button.isConnected) return;
+    const element = tooltip();
+    element.textContent = text;
+    element.hidden = false;
+    const box = button.getBoundingClientRect();
+    const width = element.offsetWidth;
+    const left = Math.max(4, Math.min(box.left + box.width / 2 - width / 2, window.innerWidth - width - 4));
+    Object.assign(element.style, { left: `${left}px`, top: `${box.bottom + 4}px` });
+  }, delay);
+}
+
+function hideTip(now = false): void {
+  window.clearTimeout(showing);
+  window.clearTimeout(hiding);
+  const hide = (): void => {
+    if (tip !== null) tip.hidden = true;
+  };
+  if (now) hide();
+  else hiding = window.setTimeout(hide, HIDE_MS);
+}
+
+// A key as the tooltip writes it, and as `aria-keyshortcuts` names it.
+const KEY_NAMES: Record<string, string> = {
+  "←": "ArrowLeft",
+  "→": "ArrowRight",
+  "↑": "ArrowUp",
+  "↓": "ArrowDown",
+  "−": "-",
+};
+
+/** An icon's SVG, drawn in the text's colour and hidden from assistive technology. */
+function iconOf(name: IconName): SVGElement {
+  const parsed = new DOMParser().parseFromString(ICONS[name], "image/svg+xml").documentElement;
+  const svg = document.importNode(parsed, true) as unknown as SVGElement;
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  return svg;
 }
 
 /** The strip: a toolbar of the view's tools, the focus moved by the arrow keys, Home and End. */
@@ -23,15 +95,30 @@ export function strip(
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.tool = tool.id;
-    button.textContent = tool.label;
-    button.title = tool.keys ? `${tool.label} (${tool.keys})` : tool.label;
+    button.setAttribute("aria-label", tool.label);
+    if (tool.keys) button.setAttribute("aria-keyshortcuts", KEY_NAMES[tool.keys] ?? tool.keys);
+    button.append(iconOf(tool.icon));
+    const said = `${tool.label}${tool.keys ? ` (${tool.keys})` : ""}${tool.hint ? `: ${tool.hint}` : ""}`;
+    button.dataset.tip = said;
     if (tool.pressed !== undefined) button.setAttribute("aria-pressed", String(tool.pressed));
     button.tabIndex = index === 0 ? 0 : -1;
     button.addEventListener("click", () => tool.run());
+    button.addEventListener("pointerenter", () => showTip(button, said, SHOW_MS));
+    button.addEventListener("pointerleave", () => hideTip());
+    button.addEventListener("focus", () => {
+      if (button.matches(":focus-visible")) showTip(button, said, 0);
+    });
+    button.addEventListener("blur", () => hideTip(true));
     element.append(button);
     return button;
   });
   element.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && tip !== null && !tip.hidden) {
+      hideTip(true);
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
     if (at < 0) return;
     const to =

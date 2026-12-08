@@ -350,6 +350,9 @@ def test_ver103_e_an_outlines_vertex_moved_by_an_arrow_and_a_drag_is_written_and
         assert all(_hundredths(value) for value in dragged)
         assert dragged == pytest.approx(list(_plane(probe, *end)), abs=HUNDREDTH)
         drawn(1, dragged)
+        # The marks' outline, drawn while the corner moved, gives way to the scene's once read.
+        _wait_probe(page, view, "probe.outline === argument", False)
+        assert page.locator(f"[data-view-id='{view}'] [data-outline]").count() == 0
         assert errors == []
     finally:
         page.close()

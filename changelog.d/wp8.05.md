@@ -19,11 +19,19 @@ the views against WCAG 2.2.
   the cut redraws as it moves (RUL-8.05-1); the arrow keys and a typed value move it too. A layer is hidden by
   its toggle, a field's colour map chosen and its range typed. The mesh's map names each material inside it, a
   layer of its own.
+- **Added** (the plugin interface): a map's `marks` give an outline's `vertices` in their order, `closed`
+  where the last joins the first, and `layer`, the scene's layer that draws the outline; while a corner is
+  dragged, its two edges follow it, drawn from the marks, until the scene is read again with the corner
+  written (`scenes.marks(..., closed=, outline=)`).
+- **Added**: each view's tools above it are Lucide's icons, each named in a tooltip with its key on hover and
+  on the keyboard's focus. The map's four pan buttons are one *Pan* mode, in which a drag moves the map
+  wherever it starts and a click centres it there; Escape leaves it.
 - **Added**: the example plugin opens `views:plot` over a read of its own, *Plot the Debye length*.
 - **Changed** (development): vtk.js 38.2.13 and `plotly.js-dist-min` 4.3.1 are pinned in `web/`, each a chunk
-  the `views` plugin loads at its view's first mount; the build's licence guard reads the packages a build
-  bundled, not those npm installed, and accepts an SPDX `OR` when one side is allowed. The wheel grows by
-  about 3.5 MB. `render_workbench.py --kit` measures the views over `views.states.json`, and
-  `gallery/clips.py` shoots their moving pictures.
+  the `views` plugin loads at its view's first mount, and `lucide-static` 1.89.0 (ISC), whose strip icons
+  alone are bundled; the build's licence guard reads the packages a build bundled, not those npm installed,
+  and accepts an SPDX `OR` when one side is allowed. The wheel grows by about 3.5 MB.
+  `render_workbench.py --kit` measures the views over `views.states.json`, and `gallery/clips.py` shoots
+  their moving pictures.
 - **Changed**: today's Conditions view leaves out the mesh's material names, so `nanopnp gui --classic`
   looks as it did.

@@ -112,7 +112,12 @@ export interface Marks {
   probes: { r_nm: number; z_nm: number; value: number | null; text: string }[];
   /** A cut is the line at `axis` = `at_nm`. */
   cuts: { id: string; axis: "r" | "z"; at_nm: number; text: string }[];
-  vertices?: { points: [number, number][] };
+  /**
+   * An outline's vertices in their order along it; `closed` joins the last to the first. `layer` names
+   * the scene's layer that draws the outline: the map hides it while a vertex is dragged and draws the
+   * outline's edges from these points, following the pointer, until the scene is read again.
+   */
+  vertices?: { points: [number, number][]; closed?: boolean; layer?: string | null };
   /** The writes, `<plugin>/<name>`, that place a probe, move a cut or a vertex, pick and clear. */
   writes: { probe?: string; cut?: string; vertex?: string; pick?: string; clear?: string };
   /** The topics whose writes make the view read its marks again. */

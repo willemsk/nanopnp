@@ -156,7 +156,10 @@ first view of its kind, so a page that opens none loads none.
 
 A map's head may name a second read, `marks`, called with the map's own parameters, which lists its
 probes, its cuts and an outline's vertices with the writes that move each; a write rounds a position to
-0.01 nm and names a topic of the marks, and the map draws what it reads back. A plot that draws along a
+0.01 nm and names a topic of the marks, and the map draws what it reads back. An outline's vertices come
+in their order along it, joined last to first unless `closed=False`; `outline=` names the scene's layer
+that draws them, which the map hides while a corner is dragged, drawing the two edges at it from the
+pointer, until the scene is read again with the corner written. A plot that draws along a
 cut says so by `follows=(cut, parameter)`: while the cut is dragged across a map, the plot reads its
 source again with `parameter` set to where the cut is, one read at a time, and the release writes the
 cut. A field's map lets the user choose a `surface` layer's colour map and type its range: it reads its
