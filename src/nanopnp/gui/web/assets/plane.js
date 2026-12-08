@@ -659,7 +659,7 @@
       const entries = [];
       const titles = new Set();
       for (const layer of this.drawing.layers) {
-        if (layer.hidden) continue;
+        if (layer.hidden || layer.kind === 'names') continue;
         if (layer.kind === 'image' && layer.bar) {
           entries.push({ kind: 'bar', ...layer.bar });
         } else if (layer.kind === 'mesh' && layer.categorical) {
