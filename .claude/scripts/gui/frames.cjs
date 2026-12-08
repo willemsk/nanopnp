@@ -3,6 +3,7 @@
 //
 //   node .claude/scripts/gui/frames.cjs <url> [--marks c1,c2,k7,p2] [--routes heatmap,contour,mesh3d,canvas,vtk]
 //        [--route <route>] [--pages 5] [--json]
+//   node .claude/scripts/gui/frames.cjs --states <resolved states.json> [--marks c1,c2,k7,p2] [--pages 5] [--json]
 //
 // C1: per route, five fresh pages; from `fields:open-map` with the route to the first frame after the
 // map's first `drawn` whose probe lists four layers.
@@ -23,6 +24,13 @@
 // executable NANOPNP_CHROMIUM names with the flags NANOPNP_CHROMIUM_ARGS lists, space-separated, in
 // their place. Viewport 1440 x 900. Exits 0 once measured, whether or not a line is met; 1 if a page
 // never readies.
+//
+// With `--states <resolved states.json>` in place of <url> (render_workbench.py --frames), the marks
+// are measured on the shared views over the file's `measures` and `views` (WP8.05): C1 from the map's
+// open command, on a fresh page each, to the frame after its first draw that lists the file's layers;
+// C2 the same drag and wheel on that map, a step changed when the map's camera differs; K7 the cut
+// typed in the map's form, its plot beside it, from the Enter to the frame after the plot's next draw;
+// P2 the outline map's first vertex dragged, its square within 1 px of the pointer. No route is chosen.
 //
 // CommonJS: Playwright is installed globally and found through NODE_PATH.
 
@@ -272,6 +280,192 @@ async function p2(browser, url, route, errors) {
   return { route, vertex: nearest, steps: 30, missed, at_after: s.probes[OUTLINE]?.at ?? null, ...lined(counted(times), LINES.p2_ms), met: lined(counted(times), LINES.p2_ms).met && missed === 0, times_ms: times.map(tenth) };
 }
 
+// --- The shared views (WP8.05) -------------------------------------------------------------------
+
+const fs = require("fs");
+
+async function viewsPage(browser, spec, errors) {
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  const page = await open(context, spec.measures.url, errors);
+  for (const step of spec.measures.steps) {
+    if (step.execute !== undefined) await run(page, step.execute, step.args);
+    else if (step.wait !== undefined) await page.waitForTimeout(step.wait);
+    else throw new Error(`frames: a measures step is {execute} or {wait}: ${JSON.stringify(step)}`);
+  }
+  await page.waitForTimeout(300);
+  return { context, page };
+}
+
+async function viewsOpenMap(page, spec) {
+  const V = spec.views, m = spec.measures;
+  await run(page, m.open.map);
+  return until(page, (s) => (s.revs[V.map] || 0) >= 1 && m.layers.every((l) => (s.probes[V.map]?.layers || []).includes(l)), 60000);
+}
+
+async function viewsC1(browser, spec, pages, errors) {
+  const V = spec.views, m = spec.measures;
+  const times = [];
+  for (let k = 0; k < pages; k++) {
+    const { context, page } = await viewsPage(browser, spec, errors);
+    const ms = await page.evaluate(
+      ([command, id, layers, limit, frameAfterText]) => {
+        const after = eval(`(${frameAfterText})`);
+        const t0 = performance.now();
+        window.__nanopnp.execute(command);
+        const drawn = () => {
+          const s = window.__nanopnp.state();
+          return (s.revs[id] || 0) >= 1 && layers.every((l) => (s.probes[id]?.layers || []).includes(l)) && (s.probes[id]?.frames || 0) >= 1;
+        };
+        return after(drawn, t0, limit);
+      },
+      [m.open.map, V.map, m.layers, 60000, frameAfter.toString()],
+    );
+    const triangles = (await state(page)).probes[V.map]?.triangles ?? null;
+    times.push({ ms: tenth(ms), triangles });
+    await context.close();
+  }
+  const good = times.filter((t) => t.ms !== null);
+  return { pages_ms: times.map((t) => t.ms), triangles: times[0]?.triangles ?? null, met: good.length === pages && good.every((t) => t.ms <= LINES.c1_ms) };
+}
+
+async function viewsC2(browser, spec, errors) {
+  const V = spec.views;
+  const { context, page } = await viewsPage(browser, spec, errors);
+  await page.evaluate(noteInputs);
+  if (!(await viewsOpenMap(page, spec))) {
+    await context.close();
+    return { drew: false, met: false };
+  }
+  await page.waitForTimeout(500);
+  const box = (await state(page)).probes[V.map].plot;
+  const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+  const cameraOf = () => page.evaluate((id) => JSON.stringify(window.__nanopnp.state().probes[id]?.camera ?? null), V.map);
+  const changed = `(before) => JSON.stringify(window.__nanopnp.state().probes[${JSON.stringify(V.map)}]?.camera ?? null) !== before`;
+  const drag = [], zoom = [];
+  let unchanged = 0;
+  await page.mouse.move(cx - 120, cy);
+  await page.mouse.down();
+  for (let i = 1; i <= 60; i++) {
+    const before = await cameraOf();
+    const ms = await step(page, () => page.mouse.move(cx - 120 + 4 * i, cy), changed, before);
+    if (ms === null) unchanged++;
+    else drag.push(ms);
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  await page.mouse.move(cx, cy);
+  for (let i = 0; i < 40; i++) {
+    const before = await cameraOf();
+    const ms = await step(page, () => page.mouse.wheel(0, i % 2 ? 120 : -120), changed, before);
+    if (ms === null) unchanged++;
+    else zoom.push(ms);
+  }
+  const gpu = await gpuOf(page);
+  await context.close();
+  const pooled = [...counted(drag), ...counted(zoom)];
+  const onCard = Boolean(gpu.renderer && /NVIDIA/.test(gpu.renderer) && !/SwiftShader/.test(gpu.renderer));
+  const line = onCard ? LINES.c2_gpu_ms : LINES.c2_ms;
+  const result = lined(pooled, line);
+  return {
+    drew: true, line_ms: line, unchanged, ...result, met: result.met && unchanged === 0,
+    drag: lined(counted(drag), line), zoom: lined(counted(zoom), line), drag_ms: drag.map(tenth), zoom_ms: zoom.map(tenth),
+  };
+}
+
+async function viewsK7(browser, spec, errors) {
+  const V = spec.views, m = spec.measures;
+  const { context, page } = await viewsPage(browser, spec, errors);
+  await page.evaluate(noteInputs);
+  await run(page, m.open.cut);
+  await until(page, (s) => (s.revs[V.cut] || 0) >= 1, 60000);
+  await viewsOpenMap(page, spec);
+  await run(page, "workspace:split-right");
+  await until(page, (s) => s.groups.length === 2, 20000);
+  const field = page.locator(`[data-region="properties"] [data-field="${m.cut_field}"] input`);
+  await field.waitFor({ timeout: 10000 });
+  const times = [];
+  let lost = 0;
+  for (let i = 0; i < 23; i++) {
+    const r = (((i * 37) % 50) / 10 + 0.05).toFixed(2);
+    await field.fill(r);
+    const before = (await state(page)).revs[V.cut] || 0;
+    const ms = await step(page, () => field.press("Enter"), `(before) => (window.__nanopnp.state().revs[${JSON.stringify(V.cut)}] || 0) > before`, before);
+    if (ms === null) lost++;
+    else times.push(ms);
+    await page.waitForTimeout(250);
+  }
+  const s = await state(page);
+  await context.close();
+  return { typed: 23, lost, cut_after: s.probes[V.map]?.cuts ?? null, ...lined(counted(times), LINES.k7_ms), times_ms: times.map(tenth) };
+}
+
+async function viewsP2(browser, spec, errors) {
+  const V = spec.views, m = spec.measures;
+  const { context, page } = await viewsPage(browser, spec, errors);
+  await page.evaluate(noteInputs);
+  await run(page, m.open.outline);
+  const drawn = await until(page, (s) => (s.revs[V.outline] || 0) >= 1 && (s.probes[V.outline]?.vertices || []).length > 0, 60000);
+  if (!drawn) {
+    await context.close();
+    return { drew: false, met: false };
+  }
+  await page.waitForTimeout(500);
+  const square = page.locator(`[data-view-id="${V.outline}"] [data-vertex="0"]`);
+  const box = await square.boundingBox();
+  const x0 = box.x + box.width / 2, y0 = box.y + box.height / 2;
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  const times = [];
+  let missed = 0;
+  for (let i = 1; i <= 30; i++) {
+    const target = [x0 + 4 * i, y0];
+    const near = `() => { const panel = [...document.querySelectorAll("[data-view-id]")].find((n) => n.dataset.viewId === ${JSON.stringify(V.outline)}); const q = panel?.querySelector('[data-vertex="0"]')?.getBoundingClientRect(); return Boolean(q) && Math.hypot(q.left + q.width / 2 - ${target[0]}, q.top + q.height / 2 - ${target[1]}) <= 1; }`;
+    const ms = await step(page, () => page.mouse.move(target[0], target[1]), near, null);
+    if (ms === null) missed++;
+    else times.push(ms);
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(1000);
+  const s = await state(page);
+  await context.close();
+  const result = lined(counted(times), LINES.p2_ms);
+  return { steps: 30, missed, at_after: s.probes[V.outline]?.vertices?.[0] ?? null, ...result, met: result.met && missed === 0, times_ms: times.map(tenth) };
+}
+
+async function viewsMain(argv) {
+  const flag = (name, fallback) => (argv.includes(name) ? argv[argv.lastIndexOf(name) + 1] : fallback);
+  const spec = JSON.parse(fs.readFileSync(flag("--states"), "utf8"));
+  const marks = flag("--marks", "c1,c2,k7,p2").split(",");
+  const pages = Number(flag("--pages", "5"));
+  const browser = await launch();
+  const errors = [];
+  const result = { script: "frames.cjs", states: flag("--states"), when: new Date().toISOString(), lines_ms: LINES };
+  try {
+    const context = await browser.newContext({ viewport: VIEWPORT });
+    Object.assign(result, await machine(browser, await open(context, spec.measures.url, errors)));
+    await context.close();
+    if (marks.includes("c1")) result.c1 = await viewsC1(browser, spec, pages, errors);
+    if (marks.includes("c2")) result.c2 = await viewsC2(browser, spec, errors);
+    if (marks.includes("k7")) result.k7 = await viewsK7(browser, spec, errors);
+    if (marks.includes("p2")) result.p2 = await viewsP2(browser, spec, errors);
+  } catch (error) {
+    console.error(`frames: ${error.stack || error.message}`);
+    await browser.close();
+    process.exit(1);
+  }
+  await browser.close();
+  result.page_errors = errors;
+  if (argv.includes("--json")) return console.log(JSON.stringify(result));
+  const say = (label, value) => console.log(`${label.padEnd(28)} ${value}`);
+  say("renderer", result.gpu.renderer);
+  if (result.c1) say("C1", `${result.c1.pages_ms.join(", ")} ms over ${result.c1.triangles} triangles${result.c1.met ? "" : "  MISS"}`);
+  for (const mark of ["c2", "k7", "p2"]) {
+    const r = result[mark];
+    if (r) say(mark.toUpperCase(), `median ${r.median_ms} ms, p95 ${r.p95_ms} ms, ${JSON.stringify({ unchanged: r.unchanged, lost: r.lost, missed: r.missed })}${r.met ? "" : "  MISS"}`);
+  }
+  if (errors.length) say("page errors", `${errors.length}: ${errors[0]}`);
+}
+
 function parse(argv) {
   const flag = (name, fallback) => (argv.includes(name) ? argv[argv.lastIndexOf(name) + 1] : fallback);
   const options = {
@@ -347,7 +541,7 @@ async function main() {
 module.exports = { BROWSER_ARGS, launch, open, state, run, until, machine, openMap, tenth, percentile };
 
 if (require.main === module) {
-  main().catch((error) => {
+  (process.argv.includes("--states") ? viewsMain(process.argv.slice(2)) : main()).catch((error) => {
     console.error(error);
     process.exit(1);
   });

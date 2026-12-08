@@ -23,6 +23,10 @@
 .np-map-frame {
   position: absolute;
 }
+/* A gesture moves the last drawing by CSS: the plot's box clips it. */
+.np-map-plot {
+  overflow: hidden;
+}
 .np-map-overlay,
 .np-map-labels {
   overflow: visible;

@@ -11,7 +11,8 @@
 // clicked in order once the page is ready, each awaited (30 s) and followed by a short settle, so
 // that a menu, a dialog or a folded rail is open when the page is shot; a step may instead type
 // into a field, `{fill, value}`, click a vertex of the plane's edited outline, `{plane_vertex}`,
-// press a key, `{press}`, or run a command of the rebuilt workbench, `{execute, args}` (`act`).
+// press a key, `{press}`, run a command of the rebuilt workbench, `{execute, args}`, wait for a view's
+// first draw, `{drawn: <view id>}`, or wait, `{wait: ms}` (`act`).
 // Entries that share a server
 // (the first address of `via`) run in order, since a server's state carries from one shot to the
 // next; the servers' entries run side by side, `NANOPNP_SHOOT_JOBS` at a time (default: one fewer
@@ -412,6 +413,10 @@ async function act(page, step) {
     await page.keyboard.press(step.press);
   } else if (step.execute !== undefined) {
     await page.evaluate(([id, args]) => window.__nanopnp.execute(id, args), [step.execute, step.args || {}]);
+  } else if (step.drawn !== undefined) {
+    await page.waitForFunction((id) => (window.__nanopnp.state().revs[id] || 0) >= 1, step.drawn, { timeout: 60000 });
+  } else if (step.wait !== undefined) {
+    await page.waitForTimeout(step.wait);
   } else if (step.plane_vertex !== undefined) {
     // The view is fitted again as the pane beside it grows, which moves the vertex: it is found
     // and clicked again until the view has picked it.
@@ -436,7 +441,7 @@ async function act(page, step) {
     }
   } else {
     throw new Error(
-      `a click step is a selector, {fill, value}, {plane_vertex}, {press} or {execute, args}: ${JSON.stringify(step)}`,
+      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {execute, args}, {drawn} or {wait}: ${JSON.stringify(step)}`,
     );
   }
 }

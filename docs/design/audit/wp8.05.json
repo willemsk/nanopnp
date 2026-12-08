@@ -1,0 +1,170 @@
+{
+  "about": "WP8.05's shared views measured against the Phase 8 plan's criteria 4, 6 and 8 (D10), over .claude/scripts/gui/gallery/views.states.json, on 8 December 2026, at 1440 x 900 in Playwright's Chromium 158.0.8127.88 on SwiftShader, four cores. K1 axe-core in each of its 12 states in both themes; K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 19 key actions, keys alone, in both themes, then 200 presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock with the map and the cut's plot side by side: `render_workbench.py --kit <out> --states .claude/scripts/gui/gallery/views.states.json --json --shots <out>/shots --points <points> --c3 <c3>`, which also measures C3, P1 and P3 on the trial's 2WCD fixture (fixture.sh, 109,694 cells, the map 438,776 linear triangles). C1, C2, K7 and P2 by `render_workbench.py --frames <out> --states <the same> --json`. C3 by `exact.py check <fixture>/run <c3>`. K4 is the walk, wp8.05-criteria.md. The marks are the run after the faults below were fixed; the first run's misses are in faults_fixed.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 24,
+      "failing": 0
+    },
+    "K2": {
+      "met": true,
+      "runs": 48,
+      "failing": 0
+    },
+    "K3": {
+      "met": true,
+      "actions": 19,
+      "good": {
+        "light": 19,
+        "dark": 19
+      },
+      "tab_presses_to_every_region": {
+        "light": [
+          18,
+          20
+        ],
+        "dark": [
+          18,
+          20
+        ]
+      }
+    },
+    "K4": {
+      "met": null,
+      "pending": "np-reviewer's walk"
+    },
+    "K11": {
+      "met": true,
+      "dock": {
+        "tabs": 4,
+        "tabsWired": 4,
+        "separators": 1,
+        "separatorsGood": 1,
+        "closes": 0,
+        "closesGood": 0,
+        "tabsWithNestedControl": 0
+      }
+    },
+    "C1": {
+      "met": true,
+      "line_ms": 5000,
+      "pages_ms": [
+        1011.9,
+        1537.5,
+        1576.8,
+        1588.9,
+        1555.9
+      ],
+      "triangles": 438776
+    },
+    "C2": {
+      "met": true,
+      "line_ms": 100,
+      "median_ms": 29.7,
+      "p95_ms": 47.2,
+      "unchanged": 0,
+      "drag": {
+        "count": 57,
+        "median_ms": 29.2,
+        "p95_ms": 30,
+        "met": true
+      },
+      "zoom": {
+        "count": 37,
+        "median_ms": 46.4,
+        "p95_ms": 47.5,
+        "met": true
+      }
+    },
+    "K7": {
+      "met": true,
+      "line_ms": 200,
+      "typed": 23,
+      "counted": 20,
+      "median_ms": 96.8,
+      "p95_ms": 127.5,
+      "lost": 0
+    },
+    "P2": {
+      "met": true,
+      "line_ms": 100,
+      "steps": 30,
+      "median_ms": 29.9,
+      "p95_ms": 30.7,
+      "missed": 0
+    },
+    "C3": {
+      "met": true,
+      "probes": 20,
+      "max_relative": 0,
+      "texts_equal": true,
+      "tolerance": 1e-12,
+      "largest_nodal_mV": 430.4710179960451,
+      "cuts": [
+        {
+          "r_nm": 0,
+          "points": 400,
+          "z_max_abs_nm": 0,
+          "max_relative": 0,
+          "table_rows": 400,
+          "rows_equal": true,
+          "met": true
+        },
+        {
+          "r_nm": 0.5,
+          "points": 400,
+          "z_max_abs_nm": 0,
+          "max_relative": 0,
+          "table_rows": 400,
+          "rows_equal": true,
+          "met": true
+        },
+        {
+          "r_nm": 1.3,
+          "points": 400,
+          "z_max_abs_nm": 0,
+          "max_relative": 0,
+          "table_rows": 400,
+          "rows_equal": true,
+          "met": true
+        }
+      ]
+    },
+    "P1": {
+      "drew": true,
+      "split": true,
+      "moved": true,
+      "mounts": 1,
+      "builds": 1,
+      "canvases": 1,
+      "sameCanvas": true,
+      "contextLost": false,
+      "drawsHidden": 27,
+      "drawsShown": 37,
+      "met": true
+    },
+    "P3": {
+      "drew": true,
+      "split": true,
+      "moved": true,
+      "mounts": 1,
+      "sameCanvas": true,
+      "contextLost": false,
+      "framesHidden": 5,
+      "framesShown": 7,
+      "webglContexts": {
+        "made": 1,
+        "live": 1
+      },
+      "met": true
+    }
+  },
+  "faults_fixed": [
+    "C2: the first run missed, median 110.4 ms and p95 140.9 ms over 94 steps: a full drawing of the 438,776 triangles takes about 87 ms a frame in software (a key's pan, which draws again: median 87 ms, the most 105 ms over 20). While the pointer pans or zooms a map whose last full frame took over 34 ms, each frame moves the last drawing by a CSS transform, the axes, bar and marks drawn at the new camera, and the map is drawn again 150 ms after the gesture rests (map/draw.ts shift(), map/view.ts gestured()). Measured again: median 29.7 ms, p95 47.2 ms. A map whose full frame is fast draws each frame in full, as before.",
+    "K1 (scrollable-region-focusable): the plot's table scrolled with no focusable element; its holder is a named region in the tab order, ringed on focus (plot/view.ts, plot/plot.css).",
+    "K2 (target size, 2.5.8): the views' strip buttons were the browser's, 21 px tall, in 40 of 48 runs; they are 24 px at least, with a 3:1 edge (views.css).",
+    "K3: the kit's focus check read only the element's own outline; the molecule draws its ring on ::after over its canvas, which the check now reads (kit.cjs focusOf). The typed cut is reached by Shift+Tab from the map, the properties coming before the view area: Tab passes through the cut's plot first, which then becomes the active view (views.states.json).",
+    "P3: the first run counted the map's mount by the page's restore of the project's views before the reset; P1 and P3 count mounts from the view's first draw (kit.cjs)."
+  ],
+  "page_errors": 0
+}

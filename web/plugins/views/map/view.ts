@@ -52,6 +52,8 @@ const FINE_NM = 0.01;
 const COARSE_NM = 0.1;
 const PAN_SHARE = 0.1;
 const SCALE_LIMITS = [1e-3, 1e7];
+// How long a pan or a zoom by the pointer rests, in ms, before a slow map is drawn again.
+const REST_MS = 150;
 const HINT = "Arrows pan, + and − zoom, 0 fits. P places a probe, C a cut; [ and ] choose a mark to move.";
 
 /** A position written to 0.01 nm, as the writes keep it. */
@@ -212,9 +214,18 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     furniture.drawMarks({ marks, pending, chosen, dragged }, camera, at.plot);
   };
 
+  // While a pointer pans or zooms a map whose drawing is slow, each frame moves the last drawing and
+  // the furniture follows; the map is drawn again once the gesture rests.
+  let gesturing = false;
+  let resting = 0;
   const render = (): void => {
     frameAsked = 0;
     if (scene === null || camera === null) return;
+    if (gesturing && drawing.slow() && drawing.shift(camera)) {
+      furniture.draw(scene, look, at, camera, shown);
+      drawMarks();
+      return;
+    }
     drawing.look(camera);
     if (!drawing.render()) return;
     furniture.draw(scene, look, at, camera, shown);
@@ -224,6 +235,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   const schedule = (): void => {
     if (frameAsked === 0) frameAsked = requestAnimationFrame(render);
+  };
+
+  const gestured = (): void => {
+    gesturing = true;
+    window.clearTimeout(resting);
+    resting = window.setTimeout(() => {
+      gesturing = false;
+      schedule();
+    }, REST_MS);
   };
 
   // The strip: the probe's and the cut's tools where the marks take them, and the fit.
@@ -490,9 +510,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     plot: () => plot.getBoundingClientRect(),
     hit: hitAt,
     pan(dx, dy) {
-      if (camera !== null) panBy(-dx / camera.scale, dy / camera.scale);
+      if (camera === null) return;
+      gestured();
+      panBy(-dx / camera.scale, dy / camera.scale);
     },
-    zoom: zoomAbout,
+    zoom(factor, x, y) {
+      gestured();
+      zoomAbout(factor, x, y);
+    },
     click(x, y) {
       if (camera === null || scene === null) return;
       const [r, z] = toPlane(camera, at.plot, x, y);
@@ -763,12 +788,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         plot: { left: box.left, top: box.top, width: box.width, height: box.height },
         pixels: [drawing.canvas.width, drawing.canvas.height],
         frames: drawing.frames,
+        shifted: drawing.shifted,
+        frameMs: Math.round(drawing.frameMs * 10) / 10,
         canvasCreated,
         contextLost: drawing.contextLost,
       };
     },
     dispose() {
       disposed = true;
+      window.clearTimeout(resting);
       if (frameAsked) cancelAnimationFrame(frameAsked);
       if (dragged?.kind === "cut") moving(dragged.id, null);
       observer.disconnect();

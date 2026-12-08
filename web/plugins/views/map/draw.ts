@@ -46,6 +46,9 @@ interface Drawn {
 const STEP_Z = 0.01;
 const CAMERA_Z = 1000;
 const CONTOUR_OPACITY = 0.6;
+// A full drawing whose frame takes longer than this, in ms, is too slow to follow a gesture: the
+// software renderer's on a large mesh. Two frames at 60 Hz.
+const SLOW_FRAME_MS = 34;
 const CELL_EDGE_WIDTH = 0.5;
 
 /** Points `[n, 2]` (r, z) as vtk's `[n, 3]` at the height `z`. */
@@ -141,9 +144,15 @@ export class Drawing {
   readonly canvas: HTMLCanvasElement;
   frames = 0;
   contextLost = 0;
+  /** How long the last full drawing's frame took, from its start to the next frame, in ms. */
+  frameMs = 0;
+  /** The frames a gesture showed by moving the last drawing, not drawing again. */
+  shifted = 0;
   private drawn: Drawn[] = [];
   private scene: MapScene | null = null;
   private size: [number, number] = [0, 0];
+  private pointed: Camera | null = null;
+  private drawnWith: Camera | null = null;
 
   constructor(container: HTMLElement) {
     this.window.addRenderer(this.renderer);
@@ -226,6 +235,7 @@ export class Drawing {
 
   /** Point the camera: `centre` at the canvas's centre, `scale` CSS pixels per nm. */
   look(camera: Camera): void {
+    this.pointed = camera;
     const [r, z] = camera.centre;
     const view = this.renderer.getActiveCamera();
     view.setFocalPoint(r, z, 0);
@@ -238,8 +248,35 @@ export class Drawing {
   /** Draw; nothing where the canvas has no area. */
   render(): boolean {
     if (this.size[0] <= 0 || this.size[1] <= 0) return false;
+    const began = performance.now();
+    this.canvas.style.transform = "";
     this.window.render();
+    this.drawnWith = this.pointed;
     this.frames += 1;
+    requestAnimationFrame(() => {
+      this.frameMs = performance.now() - began;
+    });
+    return true;
+  }
+
+  /** Whether a full drawing takes longer than a gesture's frame may: a gesture then moves the last one. */
+  slow(): boolean {
+    return this.frameMs > SLOW_FRAME_MS;
+  }
+
+  /**
+   * Show the last drawing as `camera` sees it, moved and scaled by CSS, without drawing again;
+   * false where nothing is drawn yet. The page's compositor moves it in a fraction of a frame.
+   */
+  shift(camera: Camera): boolean {
+    const from = this.drawnWith;
+    if (from === null || this.size[0] <= 0) return false;
+    const k = camera.scale / from.scale;
+    const dx = (from.centre[0] - camera.centre[0]) * camera.scale;
+    const dy = (camera.centre[1] - from.centre[1]) * camera.scale;
+    this.canvas.style.transformOrigin = "50% 50%";
+    this.canvas.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
+    this.shifted += 1;
     return true;
   }
 

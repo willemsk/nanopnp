@@ -284,6 +284,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   notes.className = "np-views-notes";
   const holder = document.createElement("div");
   holder.className = "np-views-tableholder";
+  // The table scrolls: a named region the keys reach and scroll (WCAG 2.2 2.1.1).
+  holder.tabIndex = 0;
+  holder.setAttribute("role", "region");
+  holder.setAttribute("aria-label", "Table of values");
   const saved = `table:${context.id}`;
   let tableShown = workbench.state.get(saved) === true;
   holder.hidden = !tableShown;

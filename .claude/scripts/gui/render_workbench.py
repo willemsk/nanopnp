@@ -35,8 +35,11 @@ answers the page's reads from them and each write with nothing, since the page h
 With ``--kit <out>``, every server of ``frame.states.json`` starts, the states file is written
 to ``<out>/states.json`` with each state's address, and ``kit.cjs --phase frame`` measures K1, K2,
 K3 and K11 over it, given the options that follow (``--json``, ``--only``, ``--state-ids``,
-``--shots``). Exits with `shoot.cjs`'s status (2 if a page did not load), or 1 if a server did not
-start.
+``--shots``). ``--states <file>`` after ``<out>`` names another states file, as the shared views'
+``gallery/views.states.json``, whose ``measures`` add C3, P1 and P3 to kit.cjs's marks. A server
+marked ``fixture`` has the gallery read the trial's fixture run (``fixture.sh``). With ``--frames
+<out>`` in place of ``--kit``, ``frames.cjs --states`` measures C1, C2, K7 and P2 over the states
+file's ``measures``. Exits with the script's status, or 1 if a server did not start.
 """
 
 from __future__ import annotations
@@ -182,9 +185,32 @@ def make_home(out: Path) -> Path:
     return home
 
 
-def start(name: str, out: Path, site: Path) -> tuple[subprocess.Popen[str], str]:
+FIXTURE_VARIABLE = "NANOPNP_GALLERY_FIXTURE"
+
+
+def fixture_folder() -> Path:
+    """Return the trial's fixture folder, which ``fixture.sh`` fills."""
+    common = subprocess.run(
+        ["git", "-C", str(HERE), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    return Path(common) / "wp8.01" / "fixture"
+
+
+def start(
+    name: str, out: Path, site: Path, servers: dict[str, Any] | None = None
+) -> tuple[subprocess.Popen[str], str]:
     """Start the server ``name`` of the rebuilt workbench with the boards; return it, its URL."""
-    state, recent = SERVERS[name]
+    listed = SPEC["servers"] if servers is None else servers
+    state, recent = listed[name]["state"], listed[name]["recent"]
+    extra: dict[str, str] = {}
+    if listed[name].get("fixture"):
+        folder = fixture_folder()
+        if not (folder / "run" / "fields.npz").is_file():
+            raise SystemExit(f"no fixture run at {folder}: run .claude/scripts/gui/fixture.sh")
+        extra[FIXTURE_VARIABLE] = str(folder)
     config = out / "config" / name
     if config.exists():
         shutil.rmtree(config)
@@ -199,6 +225,7 @@ def start(name: str, out: Path, site: Path) -> tuple[subprocess.Popen[str], str]
         "HOME": str(home),
         "NANOPNP_CONFIG": str(config),
         "PYTHONPATH": os.pathsep.join(paths),
+        **extra,
     }
     process = subprocess.Popen(
         [
@@ -351,41 +378,77 @@ def write_try(address: str, folder: Path, site: Path) -> None:
     )
 
 
-def resolve(addresses: dict[str, str]) -> dict[str, Any]:
+def resolve(addresses: dict[str, str], spec: dict[str, Any] | None = None) -> dict[str, Any]:
     """Return the states file with each state's address and its macros expanded, for ``kit.cjs``."""
+    spec = SPEC if spec is None else spec
+
+    def expanded(steps: list[Any]) -> list[Any]:
+        out: list[Any] = []
+        for step in steps:
+            if isinstance(step, str) and step.startswith("@"):
+                out += expanded(spec["macros"][step[1:]])
+            else:
+                out.append(step)
+        return out
 
     def placed(entry: dict[str, Any]) -> dict[str, Any]:
         return {
             **entry,
             "url": with_layout(addresses[entry["server"]], LAYOUTS[0]),
-            "steps": expand(entry["steps"]),
+            "steps": expanded(entry["steps"]),
         }
 
-    return {
-        "states": [placed(state) for state in SPEC["states"]],
-        "dock": placed(SPEC["dock"]),
-        "keys": placed(SPEC["keys"]),
+    resolved: dict[str, Any] = {
+        "states": [placed(state) for state in spec["states"]],
+        "dock": placed(spec["dock"]),
+        "keys": {**placed(spec["keys"]), "walk": expanded(spec["keys"].get("walk", []))},
     }
+    if "views" in spec:
+        resolved["views"] = spec["views"]
+    if "measures" in spec:
+        resolved["measures"] = placed(spec["measures"])
+        resolved["fixture"] = str(fixture_folder())
+    return resolved
 
 
-def measure(out: Path, kit_args: list[str]) -> int:
-    """Run ``kit.cjs --phase frame`` over every state, its servers started; return its status."""
+def measure(out: Path, script_args: list[str], frames: bool = False) -> int:
+    """Run ``kit.cjs --phase frame``, or ``frames.cjs``, over a states file; return its status."""
+    spec = SPEC
+    if script_args[:1] == ["--states"] and len(script_args) > 1:
+        spec = json.loads(Path(script_args[1]).read_text(encoding="utf-8"))
+        script_args = script_args[2:]
     out.mkdir(parents=True, exist_ok=True)
     site = out / "site"
     install_boards(site)
     make_home(out)
-    names = list(SERVERS)
+    used = {state["server"] for state in spec["states"]} | {
+        spec[part]["server"] for part in ("dock", "keys", "measures") if part in spec
+    }
+    if frames:
+        used = {spec["measures"]["server"]}
+    names = [name for name in spec["servers"] if name in used]
     servers: list[subprocess.Popen[str]] = []
     try:
         with ThreadPoolExecutor(len(names)) as pool:
-            started = list(pool.map(lambda name: start(name, out, site), names))
+            started = list(pool.map(lambda name: start(name, out, site, spec["servers"]), names))
         servers = [process for process, _ in started]
         addresses = {name: address for name, (_, address) in zip(names, started, strict=True)}
+        if frames:
+            # Only the measures' server runs: the states, the dock and the keys are not measured.
+            spec = {
+                **spec,
+                "states": [],
+                "dock": {**spec["dock"], "server": names[0]},
+                "keys": {**spec["keys"], "server": names[0]},
+            }
         resolved = out / "states.json"
-        resolved.write_text(json.dumps(resolve(addresses), indent=2) + "\n", encoding="utf-8")
-        return subprocess.run(
-            ["node", str(KIT), "--phase", "frame", "--states", str(resolved), *kit_args]
-        ).returncode
+        resolved.write_text(json.dumps(resolve(addresses, spec), indent=2) + "\n", encoding="utf-8")
+        command = (
+            ["node", str(HERE / "frames.cjs"), "--states", str(resolved)]
+            if frames
+            else ["node", str(KIT), "--phase", "frame", "--states", str(resolved)]
+        )
+        return subprocess.run([*command, *script_args]).returncode
     finally:
         stop(servers)
 
@@ -406,6 +469,8 @@ def main(argv: list[str]) -> int:
     """Shoot the frame into the directory named last in ``argv``, or measure it with ``--kit``."""
     if argv[:1] == ["--kit"] and len(argv) > 1:
         return measure(Path(argv[1]), argv[2:])
+    if argv[:1] == ["--frames"] and len(argv) > 1:
+        return measure(Path(argv[1]), argv[2:], frames=True)
     groups = list(GROUPS)
     try_folder: Path | None = None
     if argv[:1] == ["--only"]:

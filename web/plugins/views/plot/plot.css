@@ -24,6 +24,10 @@
   overflow: auto;
   border-top: 1px solid var(--line);
 }
+.np-views-tableholder:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width, 2px));
+}
 .np-views-table {
   border-collapse: collapse;
   font-family: var(--font-num);
