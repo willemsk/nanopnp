@@ -175,10 +175,10 @@ and the page gets only its type's name. `read("summary")` calls the plugin's own
 
 ## The shared views
 
-The workbench's own plugin `views` draws four kinds of view that any plugin may open: `views:map`, a map
+The workbench's own plugin `views` draws five kinds of view that any plugin may open: `views:map`, a map
 of the pore's (r, z) plane; `views:plot`, a plot of one quantity against another, with a table of its
-values; `views:molecule`, a structure as Mol* draws it; and `views:equations`, a model's equations as
-KaTeX writes them. A plugin draws none of them itself: it opens one with a subject whose `source` names a
+values; `views:molecule`, a structure as Mol* draws it; `views:equations`, a model's equations as
+KaTeX writes them; and `views:table`, a table alone. A plugin draws none of them itself: it opens one with a subject whose `source` names a
 read, `<plugin>/<name>`, and the read returns the view's scene. The subject's other keys are that read's
 parameters, but `title`, which titles the view, and `item`, which ties it to a row of the project tree:
 
@@ -194,7 +194,8 @@ beside its page as `scenes.d.ts`:
 | `views:map` | `Arrays`: a `MapHead` and its arrays, points in nm and values in the display unit | `scenes.field(fields, quantity, look=...)`, or `scenes.from_plane(plane, look=...)` for a drawing of the plane |
 | `views:plot` | A `PlotScene`: a `scenes.Chart` with its table of values | `scenes.plot(chart, look=..., follows=...)` |
 | `views:molecule` | A `MoleculeScene`: a MolViewSpec document and the files it names | `scenes.molecule(document, files, background=...)` |
-| `views:equations` | An `EquationsScene`: a block of LaTeX per equation | `scenes.equations(written)` |
+| `views:equations` | An `EquationsScene`: a block of LaTeX per equation, each with its clause and the cases that verify it, then titled lists and tables of sentences | `scenes.equations(written, lists=..., tables=...)` |
+| `views:table` | A `TableScene`: a title, the columns' heads, rows of sentences and notes | `scenes.table(title, columns, rows, notes=...)` |
 
 Every number a shared view shows as text is the server's: the page places points and ticks its axes, and
 writes nothing else. A scene's texts follow the user's figures and number style through `context.look`,
@@ -215,6 +216,14 @@ source again with the parameters `palette`, `low` and `high`, so a read that bui
 them and passes them to `scenes.field` as `palette=` and `typed=(low, high)`. A molecule's `files` maps
 each name its document reads to an address relative to the page, such as the plugin's own
 `plugins/<name>/structure.pdb`.
+
+A map's `lines` or `regions` layer that names a `pick` can be picked, where its marks give the write
+`pick`: a click within 6 px of the line, or `[` and `]` to choose a line and Enter, writes `pick` with
+`{id}`, the layer's `pick`, and the map says what is picked. Each write of a map also carries the marks'
+`context`, values its read put there, such as the project's folder and the model the map shows, so that
+the write knows which it acts on. A map whose scene has no layer writes its first note in its body and
+disables its tools. A sentence of an equations scene's lists and tables, and a cell of a table scene,
+write their mathematics between `$` signs; a table with no row shows its first note in its place.
 
 A plot's chart is built of `Chart`, `Panel`, `Axis`, `Series`, `Band` and `Rule`, which a plugin
 imports from `nanopnp.gui.workbench.scenes`: those six names are the plugin interface's import surface

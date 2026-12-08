@@ -49,9 +49,9 @@ To work on an existing case file, turn it into a project:
 $ nanopnp project import case.yaml <project folder>
 ```
 
-`nanopnp gui` opens the rebuilt workbench. Its suites move into it one by one through v0.9; until a
-suite has moved, its view area says so and names the command that opens today's workbench, which
-still has all six:
+`nanopnp gui` opens the rebuilt workbench. Its suites move into it one by one through v0.9, Physics
+first; until a suite has moved, its view area says so and names the command that opens today's
+workbench, which still has all six:
 
 ```console
 $ nanopnp gui --classic
@@ -95,8 +95,9 @@ The title bar holds the menus, the project, the count of changed values and the 
 (Ctrl+K), which lists every command. Under it, from the left:
 
 - the suites' bar: Molecular, Meso, Continuum and Physics build the models, Study and Analysis use them;
-- the project tree, its models and studies; Ctrl+B folds it to one mark per branch;
-- the properties: the form of the item selected in the tree, or of the active view, each changed value
+- the project tree, its models and studies, and under each item of the shown suite's kind a row per tool
+  of that suite; Ctrl+B folds it to one mark per branch;
+- the properties: the form of the tool selected in the tree, or of the active view, each changed value
   marked, with its reset;
 - the view area: views in tabs, split either way (`Ctrl+\` splits to the right), the active one outlined;
   selecting a row brings its view forward, and making a view active selects its row;
@@ -105,6 +106,19 @@ The title bar holds the menus, the project, the count of changed values and the 
 
 Settings opens with Ctrl+Alt+S, where each chord can be changed or unbound, and Help with F1, its glossary
 searchable. In a window under 960 px wide the regions stand in one column and the page scrolls down.
+
+### Physics
+
+Under each physics model the tree lists Physics' five tools: Equations, Electrolyte, Conditions, Variable
+names and Exposed values. Selecting one shows its form and brings its view forward: the model's equations
+set as mathematics, the electrolyte's two plots with a table of their values, the boundaries drawn on the
+pore's (r, z) plane, or a table. Each form opens with *Shown in*, the study the model is shown in. A value
+that study cannot run with is marked at its field, and a field the model holds is greyed with the reason.
+In Conditions, pick a boundary in its list or on the map, by a click or by `[`, `]` and Enter; *Show mesh*
+draws the stored mesh over the region. Exposed values lists each value under its field's label, with its
+name, *From* and *To*. A link in the problems or the changed values selects the tool that holds the field
+and puts the cursor in it. The study shown, the boundary picked and *Show mesh* are kept while the server
+runs, shared by every tab, and forgotten when it stops.
 
 ## Today's suites
 
