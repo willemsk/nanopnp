@@ -1,0 +1,128 @@
+"""VER-103's server: the rebuilt workbench in the state ``solved``, with the gallery installed.
+
+A test file of the shared views imports ``served`` and ``browser`` from here as its fixtures. The
+gallery, ``.claude/scripts/gui/gallery/``, is a fixture plugin whose reads build each scene with
+``nanopnp.gui.workbench.scenes`` over the solved run, and whose commands open each view.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from types import ModuleType
+from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
+
+import pytest
+from test_gui_screens import CLI, _launch, _start, _stop
+from test_gui_workbench import require_front_end
+
+from nanopnp.gui.workbench.app import STATIC
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Browser, Page
+
+ROOT = Path(__file__).resolve().parents[2]
+GALLERY = ROOT / ".claude" / "scripts" / "gui" / "gallery" / "gallery.py"
+
+READY = "() => document.body.dataset.ready === 'true' || document.body.dataset.ready === 'failed'"
+READY_WAIT_MS = 90_000
+
+
+def gallery() -> ModuleType:
+    """Return the gallery's module, loaded from its file."""
+    spec = importlib.util.spec_from_file_location("gallery_fixture", GALLERY)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def require_views() -> None:
+    """Skip, or fail under ``NANOPNP_REQUIRE_BROWSER=1``, where the plugin views is not built."""
+    require_front_end()
+    if (STATIC / "plugins" / "views" / "plugin.json").is_file():
+        return
+    message = "the plugin views is not built: run `uv run just web`"
+    if os.environ.get("NANOPNP_REQUIRE_BROWSER") == "1":
+        pytest.fail(f"NANOPNP_REQUIRE_BROWSER=1 and {message}")
+    pytest.skip(message)
+
+
+@dataclass(frozen=True)
+class Served:
+    """A running server: its page's address, its origin and its configuration folder."""
+
+    url: str
+    origin: str
+    config: Path
+
+
+@contextmanager
+def serve(tmp_path_factory: pytest.TempPathFactory, state: str = "solved") -> Iterator[Served]:
+    """Start the workbench in ``state`` with the gallery on its path; stop it on leaving."""
+    require_views()
+    site = gallery().install(tmp_path_factory.mktemp("gallery-site"))
+    paths = [str(site), *filter(None, [os.environ.get("PYTHONPATH")])]
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("PYTHONPATH", os.pathsep.join(paths))
+        config = tmp_path_factory.mktemp(f"config-{state}")
+        process, found = _start("--state", state, entry=CLI, config=config)
+    parts = urlsplit(found.group(1))
+    try:
+        yield Served(found.group(1), f"{parts.scheme}://{parts.netloc}", config)
+    finally:
+        _stop(process)
+
+
+@pytest.fixture(scope="module")
+def served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
+    with serve(tmp_path_factory) as found:
+        yield found
+
+
+@pytest.fixture(scope="module")
+def browser() -> Iterator[Browser]:
+    handle, chromium = _launch()
+    yield chromium
+    chromium.close()
+    handle.stop()
+
+
+def opened(browser: Browser, served: Served) -> tuple[Page, list[str], list[str]]:
+    """Open the page; return it, its console errors and page errors, and the addresses it asked."""
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    errors: list[str] = []
+    asked: list[str] = []
+    page.on(
+        "console", lambda message: errors.append(message.text) if message.type == "error" else None
+    )
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda request: asked.append(request.url))
+    page.goto(served.url)
+    page.wait_for_function(READY, timeout=READY_WAIT_MS)
+    assert page.evaluate("() => document.body.dataset.ready") == "true", page.evaluate(
+        "() => window.__nanopnp.error"
+    )
+    return page, errors, asked
+
+
+def execute(page: Page, command: str, args: dict[str, Any] | None = None) -> None:
+    """Run a command of the page, as the palette does."""
+    page.evaluate("([id, args]) => window.__nanopnp.execute(id, args)", [command, args or {}])
+
+
+def read(page: Page, name: str, parameters: dict[str, Any] | None = None) -> Any:  # noqa: ANN401
+    """Call a read of the server from the page, as a plugin does, and return its value."""
+    return page.evaluate(
+        """async ([name, parameters]) => {
+          const query = new URLSearchParams(parameters).toString();
+          const answer = await fetch(`api/read/${name}${query ? `?${query}` : ""}`);
+          return (await answer.json()).value;
+        }""",
+        [name, parameters or {}],
+    )

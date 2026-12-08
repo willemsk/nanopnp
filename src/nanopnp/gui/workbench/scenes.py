@@ -1,0 +1,759 @@
+"""The scenes the shared views draw: what a read hands the map, plot, molecule and equations.
+
+Each builder returns what the page's ``web/src/scenes.d.ts`` declares, the plugin interface's
+version 0: a map's scene as :class:`~nanopnp.gui.workbench.interface.Arrays`, the others as JSON.
+Every number the page shows as text is written here, in the user's :class:`Look`.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Annotated, Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.quantities import DISPLAY
+from nanopnp.core.quantities import quantity as catalogue_quantity
+from nanopnp.core.quantities import shown as display_unit
+from nanopnp.gui.geometry import lookup_table
+from nanopnp.gui.web.analysis import dark_palette, map_palette, pore_window
+from nanopnp.gui.workbench.interface import Arrays, Look
+from nanopnp.plot.data import MAP_PERCENTILE, fluid_outline_nm, map_scale
+from nanopnp.post.fields import field_values, quantity_name, subdivided
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    import numpy as np
+
+    from nanopnp.gui.web.chart import Chart
+    from nanopnp.gui.web.plane import Plane
+    from nanopnp.physics.terms import Written
+    from nanopnp.post.fields import SolutionFields, Window
+
+__all__ = [
+    "AXES",
+    "CONTOUR_LEVELS",
+    "Bar",
+    "Cell",
+    "CellsLayer",
+    "Contours",
+    "CutMark",
+    "EquationBlock",
+    "EquationsScene",
+    "Grid",
+    "GridLayer",
+    "Label",
+    "LabelsLayer",
+    "LinesLayer",
+    "MapHead",
+    "Marks",
+    "MoleculeScene",
+    "PlotScene",
+    "PointsLayer",
+    "ProbeMark",
+    "RegionsLayer",
+    "SurfaceLayer",
+    "Vertices",
+    "Writes",
+    "display_of",
+    "equations",
+    "field",
+    "from_plane",
+    "marks",
+    "molecule",
+    "plot",
+]
+
+AXES = ("r (nm)", "z (nm)")
+"""The axes' titles of a map of the (r, z) plane."""
+
+CONTOUR_LEVELS = 12
+"""How many contour lines a field's map draws, at the middles of as many equal bands of its bar."""
+
+_NM = DISPLAY["length"].per_SI
+
+
+class _Head(BaseModel):
+    # A number that is not finite is the read's failure, not a value the page draws.
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, frozen=True)
+
+
+class Bar(_Head):
+    """A colour bar: its quantity, its ends and their texts, and its two tables' arrays."""
+
+    quantity: str
+    unit: str
+    low: float
+    high: float
+    low_text: str
+    high_text: str
+    clipped: bool
+    light: str
+    dark: str
+
+
+class Contours(_Head):
+    """A field's contour lines: each level in the display unit, and its text."""
+
+    levels: list[float]
+    texts: list[str]
+
+
+class Label(_Head):
+    """A label at a point of the plane, in nm."""
+
+    text: str
+    at_nm: tuple[float, float]
+
+
+class _Layer(_Head):
+    id: str
+    title: str
+    shown: bool = True
+
+
+class SurfaceLayer(_Layer):
+    """A field's nodal values on linear triangles, with its contour lines."""
+
+    kind: Literal["surface"] = "surface"
+    points: str
+    triangles: str
+    values: str
+    bar: str
+    contours: Contours
+
+
+class CellsLayer(_Layer):
+    """One value per triangle, by a bar's table or, as a category, by ``palette``'s colours."""
+
+    kind: Literal["cells"] = "cells"
+    points: str
+    triangles: str
+    values: str
+    bar: str | None = None
+    palette: list[str] | None = None
+    legend: list[str] | None = None
+
+
+class GridLayer(_Layer):
+    """One value per quad of a grid: ``r`` and ``z`` its edges, ``values`` a row per z."""
+
+    kind: Literal["grid"] = "grid"
+    r: str
+    z: str
+    values: str
+    bar: str
+
+
+class LinesLayer(_Layer):
+    """A polyline, or with ``segments`` each pair of points a segment of its own."""
+
+    kind: Literal["lines"] = "lines"
+    points: str
+    segments: bool = False
+    role: str
+
+
+class RegionsLayer(_Layer):
+    """A region's rings, filled even-odd; ``pick`` names it to a pick."""
+
+    kind: Literal["regions"] = "regions"
+    rings: list[str]
+    role: str
+    pick: str | None = None
+
+
+class PointsLayer(_Layer):
+    """Points, each in its colour where ``colours`` is given."""
+
+    kind: Literal["points"] = "points"
+    points: str
+    role: str
+    colours: list[str] | None = None
+
+
+class LabelsLayer(_Layer):
+    """Labels at points of the plane."""
+
+    kind: Literal["labels"] = "labels"
+    labels: list[Label]
+
+
+Layer = Annotated[
+    SurfaceLayer | CellsLayer | GridLayer | LinesLayer | RegionsLayer | PointsLayer | LabelsLayer,
+    Field(discriminator="kind"),
+]
+
+
+class MapHead(_Head):
+    """The head of a map's scene; its strings name the read's arrays."""
+
+    title: str
+    axes: tuple[str, str]
+    window_nm: tuple[float, float, float, float]
+    layers: list[Layer]
+    bars: dict[str, Bar]
+    marks: str | None = None
+    topics: list[str]
+    notes: list[str]
+
+
+class ProbeMark(_Head):
+    """A probe and the server's value there in the display unit; None outside the field."""
+
+    r_nm: float
+    z_nm: float
+    value: float | None
+    text: str
+
+
+class CutMark(_Head):
+    """A cut: the line at ``axis`` = ``at_nm``."""
+
+    id: str
+    axis: Literal["r", "z"]
+    at_nm: float
+    text: str
+
+
+class Vertices(_Head):
+    """An outline's vertices, in nm."""
+
+    points: list[tuple[float, float]]
+
+
+class Writes(_Head):
+    """The writes, ``<plugin>/<name>``, that place a probe, move a cut or vertex, pick and clear."""
+
+    probe: str | None = None
+    cut: str | None = None
+    vertex: str | None = None
+    pick: str | None = None
+    clear: str | None = None
+
+
+class Marks(_Head):
+    """A map's probes, cuts and outline's vertices, and the writes that move them."""
+
+    probes: list[ProbeMark]
+    cuts: list[CutMark]
+    vertices: Vertices | None = None
+    writes: Writes
+    topics: list[str] = Field(default_factory=list)
+
+
+class Cell(_Head):
+    """One cell of a table: its value, and the server's text of it."""
+
+    value: float | None
+    text: str
+
+
+class PlotScene(BaseModel):
+    """A plot's scene: the chart's JSON, its topics, the cut it follows and its table."""
+
+    model_config = ConfigDict(extra="allow", allow_inf_nan=False, frozen=True)
+
+    topics: list[str]
+    follows: dict[str, str] | None
+    table: dict[str, Any]
+
+
+class MoleculeScene(_Head):
+    """A molecule's MolViewSpec document, the addresses of the files it names, its background."""
+
+    document: dict[str, Any]
+    files: dict[str, str]
+    background: str
+    topics: list[str]
+
+
+class EquationBlock(_Head):
+    """One equation's LaTeX, the symbols it defines and the notes under it."""
+
+    id: str
+    title: str
+    latex: str
+    defines: list[str]
+    notes: list[str]
+
+
+class EquationsScene(_Head):
+    """The equations' blocks."""
+
+    blocks: list[EquationBlock]
+    topics: list[str]
+
+
+@dataclass(frozen=True)
+class Grid:
+    """A picture's values on a grid, for the plane's ``image`` layer of the same id.
+
+    Parameters
+    ----------
+    r_nm, z_nm
+        The quads' edges, one more than the values along each axis.
+    values
+        ``[nz, nr]`` in the bar's unit; NaN drawn clear.
+    palette
+        The light theme's colour map, and ``dark`` the dark theme's; the light one where absent.
+    """
+
+    r_nm: np.ndarray
+    z_nm: np.ndarray
+    values: np.ndarray
+    palette: str = "viridis"
+    dark: str | None = None
+
+
+def _checked[T: BaseModel](model: type[T], **values: object) -> T:
+    try:
+        return model(**values)
+    except ValidationError as error:
+        first = error.errors()[0]
+        where = ".".join(str(part) for part in first["loc"])
+        raise InvalidValueError(f"The scene's {where or 'head'}: {first['msg']}.") from None
+
+
+def _pairs(points: Any) -> np.ndarray:  # noqa: ANN401 - any array-like of (r, z) pairs
+    import numpy as np
+
+    found = np.asarray(points, dtype=np.float64).reshape(-1, 2)
+    return np.ascontiguousarray(found, dtype=np.float32)
+
+
+def display_of(quantity: str) -> tuple[str, float]:
+    """Return the unit a quantity is shown in, "" for none, and the factor from its SI values."""
+    unit = catalogue_quantity(quantity).unit
+    if unit is None:
+        return "", 1.0
+    symbol, factor = display_unit(unit)
+    return ("" if symbol == "1" else symbol), factor
+
+
+def _bar(
+    name: str,
+    quantity: str,
+    unit: str,
+    ends: tuple[float, float],
+    *,
+    clipped: bool,
+    tables: tuple[np.ndarray, np.ndarray],
+    look: Look,
+    arrays: dict[str, Any],
+) -> Bar:
+    arrays[f"bar.{name}.light"], arrays[f"bar.{name}.dark"] = tables
+    return _checked(
+        Bar,
+        quantity=quantity,
+        unit=unit,
+        low=ends[0],
+        high=ends[1],
+        low_text=look.text(ends[0], unit),
+        high_text=look.text(ends[1], unit),
+        clipped=clipped,
+        light=f"bar.{name}.light",
+        dark=f"bar.{name}.dark",
+    )
+
+
+def _edges(cells: np.ndarray) -> np.ndarray:
+    """Return each edge of the cells' corner triangles once, as point indices ``[e, 2]``."""
+    import numpy as np
+
+    corners = np.asarray(cells, dtype=np.int64)[:, :3]
+    edges = np.sort(
+        np.concatenate([corners[:, [0, 1]], corners[:, [1, 2]], corners[:, [2, 0]]]), axis=1
+    )
+    found: np.ndarray = np.unique(edges, axis=0)
+    return found
+
+
+def field(
+    fields: SolutionFields,
+    quantity: str,
+    *,
+    look: Look,
+    window_nm: Window | None = None,
+    typed: tuple[float, float] | None = None,
+    palette: str | None = None,
+    marks: str = "",
+    topics: Sequence[str] = (),
+) -> Arrays:
+    """Return the map of one field: its nodal surface and contours, the fluid's outline, the mesh.
+
+    The values are the field's own nodes on the linear triangles of its cells, in the display unit.
+    The bar spans :func:`~nanopnp.plot.data.map_scale` over the nodes, or ``typed``, in the
+    display unit; its colour map is ``palette``, else a signed one's by ``look``'s charge colours.
+
+    Parameters
+    ----------
+    window_nm
+        ``(r_low, r_high, z_low, z_high)`` the map opens on; the pore's close-up by default.
+    marks
+        The read that lists the map's marks, ``<plugin>/<name>``; none where empty.
+    topics
+        The topics whose writes make the view read the scene again.
+    """
+    import numpy as np
+
+    points_m, cells, values_si = field_values(fields, quantity)
+    unit, factor = display_of(quantity)
+    values = np.asarray(values_si, dtype=np.float64) * factor
+    finite = values[np.isfinite(values)]
+    nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
+    scale = map_scale(values, nodal, typed=typed)
+    light = map_palette(scale.signed, palette, look.positive)
+    name = quantity_name(quantity)
+    arrays: dict[str, Any] = {
+        "field.points": _pairs(np.asarray(points_m, dtype=np.float64)[:, :2] * _NM),
+        "field.triangles": np.ascontiguousarray(subdivided(np.asarray(cells)), dtype=np.uint32),
+        "field.values": np.ascontiguousarray(values, dtype=np.float32),
+        "outline.points": _pairs(fluid_outline_nm(fields)),
+        "mesh.points": _pairs(
+            np.asarray(points_m, dtype=np.float64)[_edges(np.asarray(cells)).ravel(), :2] * _NM
+        ),
+    }
+    bar = _bar(
+        "field",
+        name,
+        unit,
+        scale.ends,
+        clipped=scale.clipped,
+        tables=(lookup_table(light), lookup_table(dark_palette(light))),
+        look=look,
+        arrays=arrays,
+    )
+    low, high = scale.ends
+    levels = [low + (i + 0.5) * (high - low) / CONTOUR_LEVELS for i in range(CONTOUR_LEVELS)]
+    layers: list[Any] = [
+        SurfaceLayer(
+            id="field",
+            title=name,
+            points="field.points",
+            triangles="field.triangles",
+            values="field.values",
+            bar="field",
+            contours=_checked(Contours, levels=levels, texts=[look.text(v, unit) for v in levels]),
+        ),
+        LinesLayer(
+            id="outline",
+            title="Fluid's boundary",
+            points="outline.points",
+            segments=True,
+            role="outline",
+        ),
+        LinesLayer(
+            id="mesh", title="Mesh", shown=False, points="mesh.points", segments=True, role="mesh"
+        ),
+    ]
+    reach = f"±{bar.high_text}" if scale.signed else bar.high_text
+    notes = (
+        [
+            f"Colours to {reach}, the {MAP_PERCENTILE:g}th percentile of |values|; "
+            "beyond, the end colours."
+        ]
+        if scale.clipped
+        else []
+    )
+    head = _checked(
+        MapHead,
+        title=name,
+        axes=AXES,
+        window_nm=window_nm if window_nm is not None else pore_window(fields),
+        layers=layers,
+        bars={"field": bar},
+        marks=marks or None,
+        topics=list(topics),
+        notes=notes,
+    )
+    return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
+
+
+def _stops_table(stops: Sequence[str]) -> np.ndarray:
+    """Return a colour table of 256 entries through a colour map's stops, each ``#rrggbb``."""
+    import numpy as np
+
+    anchors = np.asarray(
+        [[int(stop[k : k + 2], 16) for k in (1, 3, 5)] for stop in stops], dtype=np.float64
+    )
+    positions = np.linspace(0.0, 1.0, len(anchors))
+    samples = np.linspace(0.0, 1.0, 256)
+    table = np.empty((256, 4), dtype=np.uint8)
+    for channel in range(3):
+        table[:, channel] = np.round(np.interp(samples, positions, anchors[:, channel]))
+    table[:, 3] = 255
+    return table
+
+
+def _closed(points: Sequence[float]) -> list[float]:
+    flat = list(points)
+    if len(flat) >= 4 and flat[:2] != flat[-2:]:
+        flat += flat[:2]
+    return flat
+
+
+def _plane_layer(
+    layer: Mapping[str, Any],
+    *,
+    look: Look,
+    grids: Mapping[str, Grid],
+    arrays: dict[str, Any],
+    bars: dict[str, Bar],
+) -> Any:  # noqa: ANN401 - one of the layers' models
+    import numpy as np
+
+    kind, identifier = layer["kind"], str(layer["id"])
+    common: dict[str, Any] = {
+        "id": identifier,
+        "title": str(layer.get("title") or identifier),
+        "shown": not layer.get("hidden", False),
+    }
+    named = f"{identifier}.points"
+    if kind in ("line", "polygon"):
+        points = layer["points_nm"]
+        arrays[named] = _pairs(_closed(points) if kind == "polygon" else points)
+        return LinesLayer(
+            **common, points=named, segments=bool(layer.get("segments")), role=layer["role"]
+        )
+    if kind == "domain":
+        rings = []
+        for k, ring in enumerate(layer["rings"]):
+            arrays[f"{identifier}.ring.{k}"] = _pairs(ring)
+            rings.append(f"{identifier}.ring.{k}")
+        return RegionsLayer(**common, rings=rings, role=layer["role"], pick=layer.get("domain"))
+    if kind == "points":
+        arrays[named] = _pairs(layer["points_nm"])
+        return PointsLayer(
+            **common,
+            points=named,
+            role=str(layer.get("role", "points")),
+            colours=layer.get("colours"),
+        )
+    if kind == "label":
+        text = f"{layer['name']}: {look.text(layer['value'], layer['unit'])}"
+        anchor = layer["anchor_nm"]
+        return LabelsLayer(
+            **common, labels=[Label(text=text, at_nm=(float(anchor[0]), float(anchor[1])))]
+        )
+    if kind == "mesh":
+        if "vertices_nm" not in layer:
+            raise InvalidValueError(
+                f"The plane's mesh layer {identifier!r} holds no vertices: draw it with "
+                "no mesh held."
+            )
+        arrays[named] = _pairs(layer["vertices_nm"])
+        arrays[f"{identifier}.triangles"] = np.asarray(layer["triangles"], dtype=np.uint32).reshape(
+            -1, 3
+        )
+        arrays[f"{identifier}.values"] = np.asarray(layer["values"], dtype=np.float32)
+        if layer.get("categorical"):
+            return CellsLayer(
+                **common,
+                points=named,
+                triangles=f"{identifier}.triangles",
+                values=f"{identifier}.values",
+                palette=list(layer["palette"]),
+                legend=list(layer.get("legend", [])),
+            )
+        described = layer.get("bar", {})
+        low, high = (float(end) for end in layer["scale"])
+        dark = layer.get("dark", {}).get("palette", layer["palette"])
+        bars[identifier] = _bar(
+            identifier,
+            str(described.get("quantity", layer.get("colour", identifier))),
+            str(described.get("unit", "")),
+            (low, high),
+            clipped=bool(described.get("clipped", False)),
+            tables=(_stops_table(layer["palette"]), _stops_table(dark)),
+            look=look,
+            arrays=arrays,
+        )
+        return CellsLayer(
+            **common,
+            points=named,
+            triangles=f"{identifier}.triangles",
+            values=f"{identifier}.values",
+            bar=identifier,
+        )
+    if kind == "image":
+        grid = grids.get(identifier)
+        if grid is None:
+            raise InvalidValueError(
+                f"The plane's picture {identifier!r} is drawn from its values: give its grid."
+            )
+        described = layer.get("bar", {})
+        arrays[f"{identifier}.r"] = np.asarray(grid.r_nm, dtype=np.float32)
+        arrays[f"{identifier}.z"] = np.asarray(grid.z_nm, dtype=np.float32)
+        arrays[f"{identifier}.values"] = np.ascontiguousarray(grid.values, dtype=np.float32)
+        low, high = (float(end) for end in layer["scale"])
+        bars[identifier] = _bar(
+            identifier,
+            str(described.get("quantity", common["title"])),
+            str(described.get("unit", "")),
+            (low, high),
+            clipped=bool(described.get("clipped", False)),
+            tables=(lookup_table(grid.palette), lookup_table(grid.dark or grid.palette)),
+            look=look,
+            arrays=arrays,
+        )
+        return GridLayer(
+            **common,
+            r=f"{identifier}.r",
+            z=f"{identifier}.z",
+            values=f"{identifier}.values",
+            bar=identifier,
+        )
+    raise InvalidValueError(f"The plane's layer {identifier!r} is of a kind no map draws: {kind}.")
+
+
+def from_plane(
+    plane: Plane,
+    *,
+    look: Look,
+    grids: Mapping[str, Grid] | None = None,
+    title: str = "",
+    marks: str = "",
+    topics: Sequence[str] = (),
+) -> Arrays:
+    """Return a drawing of the (r, z) view as a map's scene, each of its layers as a map draws it.
+
+    A line and a polygon are lines; a domain a region; a mesh cells, by its palette as a category or
+    else by a bar through its stops; points, labels as theirs. A picture is the grid of its id in
+    ``grids``, drawn from its values, and is refused where none is given.
+    """
+    arrays: dict[str, Any] = {}
+    bars: dict[str, Bar] = {}
+    layers = [
+        _plane_layer(layer, look=look, grids=grids or {}, arrays=arrays, bars=bars)
+        for layer in plane.layers
+    ]
+    head = _checked(
+        MapHead,
+        title=title,
+        axes=plane.axes,
+        window_nm=plane.extent_nm,
+        layers=layers,
+        bars=bars,
+        marks=marks or None,
+        topics=list(topics),
+        notes=list(plane.notes),
+    )
+    return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
+
+
+def marks(
+    *,
+    probes: Iterable[Mapping[str, object]] = (),
+    cuts: Iterable[Mapping[str, object]] = (),
+    vertices: Sequence[tuple[float, float]] | None = None,
+    writes: Mapping[str, str],
+    topics: Sequence[str] = (),
+) -> dict[str, Any]:
+    """Return a map's marks as the page reads them, each value and text the caller's.
+
+    Each probe is ``{r_nm, z_nm, value, text}``, its value None outside the field; each cut
+    ``{id, axis, at_nm, text}``. ``topics`` are those whose writes make the map read its marks
+    again.
+    """
+
+    def _probe(probe: Mapping[str, object]) -> dict[str, object]:
+        value = probe.get("value")
+        finite = isinstance(value, int | float) and math.isfinite(value)
+        return {**probe, "value": value if finite else None}
+
+    found = _checked(
+        Marks,
+        probes=[_probe(probe) for probe in probes],
+        cuts=list(cuts),
+        vertices=None if vertices is None else {"points": [tuple(p) for p in vertices]},
+        writes=dict(writes),
+        topics=list(topics),
+    )
+    return found.model_dump(mode="json")
+
+
+def _rows(chart: Chart, look: Look) -> tuple[list[str], list[list[Cell]]]:
+    def cell(value: float | None) -> Cell:
+        if value is None or not math.isfinite(value):
+            return Cell(value=None, text="")
+        return Cell(value=value, text=look.text(value, ""))
+
+    series = chart.series
+    shared = bool(series) and all(each.x == series[0].x for each in series)
+    if shared:
+        columns = [chart.panels[series[0].panel].x.label, *(each.label for each in series)]
+        rows = [[cell(x), *(cell(each.y[k]) for each in series)] for k, x in enumerate(series[0].x)]
+        return columns, rows
+    columns = ["Series", "x", "y"]
+    rows = [
+        [Cell(value=None, text=each.label), cell(x), cell(y)]
+        for each in series
+        for x, y in zip(each.x, each.y, strict=True)
+    ]
+    return columns, rows
+
+
+def plot(
+    chart: Chart,
+    *,
+    look: Look,
+    topics: Sequence[str] = (),
+    follows: tuple[str, str] | None = None,
+) -> dict[str, Any]:
+    """Return a chart as the plot's scene, with its table of values in the server's text.
+
+    The table has a column per series beside the shared x where every series shares one x, and
+    otherwise a row per sample. ``follows`` is ``(cut, parameter)``: the cut the plot draws along,
+    and the parameter of its read that places it.
+    """
+    columns, rows = _rows(chart, look)
+    scene = _checked(
+        PlotScene,
+        **chart.json(),
+        topics=list(topics),
+        follows=None if follows is None else {"cut": follows[0], "parameter": follows[1]},
+        table={
+            "columns": columns,
+            "rows": [[each.model_dump(mode="json") for each in row] for row in rows],
+        },
+    )
+    return scene.model_dump(mode="json")
+
+
+def molecule(
+    document: Mapping[str, Any],
+    files: Mapping[str, str],
+    *,
+    background: str,
+    topics: Sequence[str] = (),
+) -> dict[str, Any]:
+    """Return a MolViewSpec document as the molecule's scene.
+
+    ``files`` gives each address the document names by the address, relative to the page, the
+    view reads it from; the view swaps each for the file it read.
+    """
+    return _checked(
+        MoleculeScene,
+        document=dict(document),
+        files=dict(files),
+        background=background,
+        topics=list(topics),
+    ).model_dump(mode="json")
+
+
+def equations(written: Iterable[Written], *, topics: Sequence[str] = ()) -> dict[str, Any]:
+    """Return a model's equations as its terms in force write them, one block each."""
+    blocks = [
+        EquationBlock(
+            id=each.term.name,
+            title=each.declared.name,
+            latex=each.equation,
+            defines=list(each.defines),
+            notes=list(each.notes),
+        )
+        for each in written
+    ]
+    return _checked(EquationsScene, blocks=blocks, topics=list(topics)).model_dump(mode="json")

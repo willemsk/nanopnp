@@ -17,6 +17,20 @@
     "csstype": "csstype.txt",
     "aria-hidden": "aria-hidden.txt",
     "clsx": "clsx.txt",
-    "tslib": "tslib.txt"
+    "tslib": "tslib.txt",
+    "@kitware/vtk.js": "vtk.txt",
+    "fast-deep-equal": "fast-deep-equal.txt",
+    "gl-matrix": "gl-matrix.txt",
+    "plotly.js-dist-min": "plotly.txt",
+    "seedrandom": "seedrandom.txt",
+    "spark-md5": "spark-md5.txt",
+    "d3-array": "d3.txt",
+    "d3-color": "d3.txt",
+    "d3-format": "d3.txt",
+    "d3-interpolate": "d3.txt",
+    "d3-scale": "d3.txt",
+    "d3-time": "d3.txt",
+    "d3-time-format": "d3.txt",
+    "internmap": "d3.txt"
   }
 }

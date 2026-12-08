@@ -1,0 +1,35 @@
+/* The shared views' chrome: the strip above, the body, the readout below (D7). */
+.np-views {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--ink);
+  background: var(--panel);
+}
+.np-views-top,
+.np-views-bottom {
+  flex: none;
+}
+.np-views-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.np-views-strip {
+  display: flex;
+  gap: var(--gap);
+  padding: var(--gap) var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+.np-views-strip button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+}
+.np-views-readout {
+  min-height: 1.5em;
+  padding: var(--gap) var(--pad);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-num);
+}

@@ -1,0 +1,4 @@
+/* The map's own styles: its canvas, its axes and its colour bar (lane A). */
+.np-views-map .np-views-body {
+  cursor: crosshair;
+}
