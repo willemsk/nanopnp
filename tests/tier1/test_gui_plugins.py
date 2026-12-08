@@ -67,6 +67,8 @@ class Loaded:
     requests: list[str]
     before: dict[str, str]
     after: dict[str, str]
+    plotted: dict[str, Any]
+    plot_read: dict[str, Any]
 
 
 def _hashes() -> dict[str, str]:
@@ -117,6 +119,13 @@ PANEL = """(kind) => {
   };
 }"""
 SHOWN = "[data-view-kind='example:summary'] [data-field]"
+DRAWN = "(id) => id !== null && (window.__nanopnp.state().revs[id] ?? 0) >= 1"
+PLOTTED = """(id) => {
+  const panel = [...document.querySelectorAll("[data-view-id]")]
+    .find((node) => node.dataset.viewId === id);
+  const graph = panel.querySelector(".js-plotly-plot");
+  return { id, x: graph.data[0].x, y: graph.data[0].y };
+}"""
 
 
 @pytest.fixture(scope="module")
@@ -169,12 +178,21 @@ def loaded(
             "async () => (await (await fetch('api/read/example/summary')).json()).value"
         )
         panels = {kind: page.evaluate(PANEL, kind) for kind in ("about:plugins", "example:summary")}
+        page.evaluate("() => window.__nanopnp.execute('example:plot')")
+        plot_id = page.evaluate("() => window.__nanopnp.state().activeView")
+        page.wait_for_function(DRAWN, arg=plot_id, timeout=READY_WAIT_MS)
+        plotted = page.evaluate(PLOTTED, plot_id)
+        plot_read = page.evaluate(
+            "async () => (await (await fetch('api/read/example/debye?valence=1')).json()).value"
+        )
         page.close()
     finally:
         browser.close()
         handle.stop()
         _stop(process)
-    return Loaded(origin, state, rows, panels, summary, shown, requests, before, _hashes())
+    return Loaded(
+        origin, state, rows, panels, summary, shown, requests, before, _hashes(), plotted, plot_read
+    )
 
 
 def _plugin(loaded: Loaded, name: str) -> dict[str, Any]:
@@ -213,6 +231,15 @@ def test_ver101_b_the_examples_panel_is_named_by_its_title_and_described_by_its_
     source = (EXAMPLE / "src" / "index.ts").read_text(encoding="utf-8")
     assert panel["role"] == "tabpanel" and panel["label"] == "Example summary"
     assert panel["description"] and f'keys: "{panel["description"]}"' in source
+
+
+def test_ver101_the_examples_command_opens_the_shared_plot_over_its_own_read(
+    loaded: Loaded,
+) -> None:
+    series = loaded.plot_read["series"][0]
+    assert loaded.plotted["id"].startswith("views:plot?")
+    assert series["x"] and loaded.plotted["x"] == series["x"]
+    assert loaded.plotted["y"] == series["y"]
 
 
 def test_ver101_c_the_built_front_end_is_the_same_with_plugins_installed(loaded: Loaded) -> None:

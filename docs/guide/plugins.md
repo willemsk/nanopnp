@@ -8,7 +8,8 @@ the extension door `workbench_plugin` ([Extensions](extensions.md)). The workben
 plugins of the same interface, and the window lists every plugin it loaded and every one it refused.
 
 [The example plugin](../_generated/examples/plugin.md) is a whole package to copy: a view, *Example
-summary*, that shows what its Python side returns, and a command that opens it, written in TypeScript.
+summary*, that shows what its Python side returns, a command that opens it, and a second that opens
+the workbench's shared plot over a read of its own, written in TypeScript.
 The project's checks build it and load its wheel at every change.
 
 ## A plugin's parts
@@ -123,6 +124,57 @@ it raises is a refusal, whose message the page's promise rejects with as `{refus
 its panel by `workbench.views.refused(id, reason)`. Any other exception is logged with its traceback,
 and the page gets only its type's name. `read("summary")` calls the plugin's own read, and
 `read("other/name")` another plugin's.
+
+## The shared views
+
+The workbench's own plugin `views` draws four kinds of view that any plugin may open: `views:map`, a map
+of the pore's (r, z) plane; `views:plot`, a plot of one quantity against another, with a table of its
+values; `views:molecule`, a structure as Mol* draws it; and `views:equations`, a model's equations as
+KaTeX writes them. A plugin draws none of them itself: it opens one with a subject whose `source` names a
+read, `<plugin>/<name>`, and the read returns the view's scene. The subject's other keys are that read's
+parameters, but `title`, which titles the view, and `item`, which ties it to a row of the project tree:
+
+```js
+workbench.views.open("views:plot", { source: "example/debye", valence: "1", title: "Debye length" });
+```
+
+The read builds its scene with `nanopnp.gui.workbench.scenes`, whose types the built workbench carries
+beside its page as `scenes.d.ts`:
+
+| View | The read returns | Built by |
+|---|---|---|
+| `views:map` | `Arrays`: a `MapHead` and its arrays, points in nm and values in the display unit | `scenes.field(fields, quantity, look=...)`, or `scenes.from_plane(plane, look=...)` for a drawing of the plane |
+| `views:plot` | A `PlotScene`: a `nanopnp.gui.web.chart.Chart` with its table of values | `scenes.plot(chart, look=..., follows=...)` |
+| `views:molecule` | A `MoleculeScene`: a MolViewSpec document and the files it names | `scenes.molecule(document, files, background=...)` |
+| `views:equations` | An `EquationsScene`: a block of LaTeX per equation | `scenes.equations(written)` |
+
+Every number a shared view shows as text is the server's: the page places points and ticks its axes, and
+writes nothing else. A scene's texts follow the user's figures and number style through `context.look`,
+whose `text(value, unit)` writes a number as the workbench shows it; `scenes.plot` writes its table so.
+A scene's `topics` name the writes that make the view read it again, and its renderer is loaded at the
+first view of its kind, so a page that opens none loads none.
+
+A map's head may name a second read, `marks`, called with the map's own parameters, which lists its
+probes, its cuts and an outline's vertices with the writes that move each; a write rounds a position to
+0.01 nm and names a topic of the marks, and the map draws what it reads back. A plot that draws along a
+cut says so by `follows=(cut, parameter)`: while the cut is dragged across a map, the plot reads its
+source again with `parameter` set to where the cut is, one read at a time, and the release writes the
+cut. A molecule's `files` maps each name its document reads to an address relative to the page, such as
+the plugin's own `plugins/<name>/structure.pdb`.
+
+The example's second command, *Plot the Debye length*, opens `views:plot` over its read `debye`:
+
+```python
+def debye(context, valence="1"):
+    z = int(valence)
+    lengths = tuple(debye_length_nm(c, valence=z) for c in CONCENTRATIONS_M)
+    chart = Chart(
+        (Panel(Axis("concentration (M)", "log"), Axis("Debye length (nm)", "log")),),
+        (Series("debye", f"{z}:{z} electrolyte", CONCENTRATIONS_M, lengths, "#2a78d6"),),
+        label=f"The Debye length of a {z}:{z} electrolyte against its concentration",
+    )
+    return scenes.plot(chart, look=context.look)
+```
 
 ## A view's accessibility duty
 
