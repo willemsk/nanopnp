@@ -2,34 +2,42 @@
 
 ## Step
 
-implement, item 9: the measures are done and committed, every mark but K4 met; K4's walk is handed to
-`np-reviewer`. Item 9 stays unticked until the walk's reply is read.
+implement, item 10: the records are committed and the digest is built, not published. This helper has no artifact
+tool. Item 10 stays unticked until the digest's URL exists; then item 11.
 
 ## Done
 
-- `c937f2a` feat: measure Physics, and keep a focused field in view (WP8.06 item 9)
-- this commit: docs: WP8.06 hand-off, item 9's walk
+- `159b4e4`, `dc0b51d`: the K4 walk's fixes and its criteria file (np-reviewer).
+- `fba07a9` docs: K4 met, the walk's counts recorded (WP8.06 item 9)
+- `07795e0` docs: tick WP8.06 item 9
+- `b63e825` docs: the records of WP8.06: Physics rows, guide, changelog, knowledge, review items (WP8.06 item 10)
+- `8e81207` fix: key a series drawn in two panels once (WP8.06 item 10)
+- `ddcb561` docs: the digest of WP8.06, round 1 (WP8.06 item 10)
+- this note's commit, `docs: WP8.06 hand-off, item 10's digest to publish`
 
 ## Measured
 
-- K1 0 of 22 runs failing; K2 0 of 44; K3 20 of 20 actions in each theme, the six regions in 31 Tabs and 31
-  Shift+Tabs; K11 met (3 tabs wired, 1 separator, 50 to 58 by the arrows); no page error.
-- C1 1042.9, 400.3, 404, 381.8, 363.8 ms over 109,694 triangles; C2 median 30.4 ms, p95 46.9 ms over 94 steps.
-- First run's misses, now fixed: K2 24 of 44; K3 18 of 20; C1 and C2 not drawn.
-- `test_gui_physics.py`, `test_gui_frame.py`, `test_gui_physics_side.py`, `test_gui_viewmodels.py`, `-n 4`:
-  35 passed in 59 s.
+- K4: 55 criteria, 40 pass, 15 not applicable, 0 fail (A 23/8, AA 17/7); 11 faults fixed at `159b4e4`.
+- After `159b4e4` (`.git/wp8.06/kit-walk.json`): K1 0 of 22 failing, K2 0 of 44, K3 20 of 20 each theme, 31 Tabs
+  each way, K11 met, 0 page errors. C3's test passes after it.
+- `render_shell.py --only physics .git/wp8.06/classic`: 32 shots, 0 page errors, 82 s.
+- The digest state `electrolyte-corrected`, after the key fix: K1 0 of 2 failing, 0 page errors.
+- `test_gui_views_others.py`, `test_gui_physics.py`, `-n 4`: 17 passed in 28 s. `uv run just docs` passes;
+  `decisions.py --check` passes.
+- `digest.py build`: 13 cards (2 feel, 11 detail) cover 12 of 24 shots, the 12 dark unjudged.
 
 ## Decided
 
-- C3 is recorded from VER-104's (e), whose oracle is the plan's C3 on the plot's table; no `exact.py` run.
-- The plan's "one dark" is each state's dark run (the kit measures both themes); "one at 2560" is the state
-  `conditions-2560`.
-- The measures' outputs are under `.git/wp8.06/`: `kit.json`, `frames.json`, the 22 shots in `kit/shots/`
-  (`frame-<state>-<light|dark>.png`). Not committed; item 10's digest may take its *after* from them.
-- Seen, left to the digest's verdicts (item 11), not faults of the move: a choice lists a model's id as its label
-  (`pnp-ns`), as today's pane does; a section's title is repeated as its table's (*Solid permittivities*,
-  *Boundaries*, *Exposed values*); the exposed table's Name box clips a long name in a 270 px pane; the mesh
-  map's legend names materials in lower case, the region map's capitalised.
+- C1 and C2 not measured again: the walk's map fixes change its readout, hint and keys, not its drawing.
+- The digest's states, `.git/wp8.06/digest/states.json`, are `physics.states.json` plus `electrolyte-corrected`;
+  its shots are in `.git/wp8.06/digest/kit/shots/`. The *before* render is `.git/wp8.06/classic/index.json`.
+- The built page is `/home/user/nanopnp/.git/wp8.06/digest/out/` (`index.html`, `digest.json`, `shots/`,
+  `cards/`); the picks `/home/user/nanopnp/.git/wp8.06/digest/picks.json`; the round committed under
+  `docs/design/physics/round-1/`.
+- Left to the verdicts (cards `corrections`, `exposed`, `refusal`): the corrections' model choice wraps over four
+  lines in the 270 px pane; Exposed values' label wraps mid-word and its Name box is cut; a refused value shows the
+  library's raw message (not ASD-STE100) in a narrow column. Today's *Modified only* box is not in the new form.
+- The package has no PR yet; `finish.md` opens it after item 11.
 
 ## Open
 
@@ -37,10 +45,12 @@ None.
 
 ## Next
 
-The main session starts `np-reviewer` on K4's walk (this hand-back's `WORKER`). The helper after it reads the
-walk's reply; sets `marks.K4` in `docs/design/audit/wp8.06.json` from `docs/design/audit/wp8.06-criteria.md`
-(drop `pending`); measures again any mark a fix of the walk touched, with `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium
-NANOPNP_REQUIRE_BROWSER=1 uv run python .claude/scripts/gui/render_workbench.py --kit .git/wp8.06/kit --states
-.claude/scripts/gui/physics.states.json --only <marks> --json`; adds K4 to item 9's Outcome in
-`docs/plans/phase-8/wp8.06-physics.md`; ticks item 9 in its own commit; then item 10. A fail the walk leaves open
-is put to the author (`ASK`) before the tick.
+The main session publishes `/home/user/nanopnp/.git/wp8.06/digest/out/index.html` with its `shots/` and `cards/`,
+following `.claude/skills/np-gui/publish.md` steps 7 and 8 (topic `physics`, round 1, a new page; the URL into
+`/home/user/nanopnp/.git/wp8.06/gallery/physics/url`), and gives the URL to the author for marks. The next helper
+starts with the URL in its prompt:
+
+1. Add the URL to item 10's Outcome in `docs/plans/phase-8/wp8.06-physics.md` and tick item 10 in its own commit.
+2. Once the marks are collected (`.claude/skills/np-gui/collect.md`, the `verdicts` collection), item 11: record
+   each card's verdict, fix a fault of the move, make each wish a review item for WP8.16. Then
+   `.claude/skills/np-implement/finish.md`.
