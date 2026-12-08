@@ -11,7 +11,7 @@ import { moving } from "../marks";
 import { Source, sourceOf } from "../source";
 import { type Camera, type Colour, Drawing, type Look } from "./draw";
 import { type Chosen, Furniture, type Layout, layout, type MarksDrawn, toPixel, toPlane } from "./furniture";
-import { gestures, type Hit, type KeyAction, keyAction } from "./gestures";
+import { gestures, type Hit, type KeyAction, keyAction, ZOOM_STEP } from "./gestures";
 import { type MapScene, sceneOf } from "./scene";
 
 // A role's line: its token and its width in CSS pixels, as the Conditions view drew them.
@@ -181,6 +181,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let dragged: MarksDrawn["dragged"] = null;
   // Where the arrows have moved the chosen mark to: each step is written from here.
   let target: { chosen: Chosen; at: [number, number] } | null = null;
+  // A probe or a cut just written, said in the readout once the marks read back hold it.
+  let placed: { mark: "probe" | "cut"; at: [number, number] } | null = null;
   let writing: Promise<unknown> = Promise.resolve();
 
   const shown = (id: string): boolean =>
@@ -268,6 +270,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (writes.cut)
       listed.push({ id: "cut", label: "Cut", keys: "C", pressed: tool === "cut", run: () => setTool("cut") });
     listed.push({ id: "fit", label: "Fit", keys: "0", run: () => act({ kind: "fit" }) });
+    // A pan and a zoom by single presses, for a pointer that cannot drag or wheel (WCAG 2.2 2.5.7).
+    const centre = (): [number, number] => [at.plot.width / 2, at.plot.height / 2];
+    listed.push(
+      { id: "zoom-in", label: "Zoom in", keys: "+", run: () => zoomAbout(ZOOM_STEP, ...centre()) },
+      { id: "zoom-out", label: "Zoom out", keys: "−", run: () => zoomAbout(1 / ZOOM_STEP, ...centre()) },
+      { id: "pan-left", label: "Pan left", run: () => panShare(-1, 0) },
+      { id: "pan-right", label: "Pan right", run: () => panShare(1, 0) },
+      { id: "pan-up", label: "Pan up", run: () => panShare(0, 1) },
+      { id: "pan-down", label: "Pan down", run: () => panShare(0, -1) },
+    );
     tools = strip("Map tools", listed);
     top.replaceChildren(tools.element);
   };
@@ -309,6 +321,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       marks = found;
       listenMarks(found.topics ?? []);
       refreshStrip();
+      announce(found);
       drawMarks();
       workbench.views.changed(context.id);
       workbench.drawn(context.id);
@@ -339,17 +352,40 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const describe = (mark: Chosen): string => {
     if (mark.kind === "cut") {
       const cut = marks?.cuts.find((each) => each.id === mark.id);
-      return `Cut ${mark.id}${cut ? `, ${cut.text}` : ""}: arrows move it, Escape leaves.`;
+      return `Cut ${mark.id}${cut ? `, ${cut.text}` : ""}: arrows or a click move it, Escape leaves.`;
     }
     const point = marks?.vertices?.points[mark.index];
-    return `Vertex ${mark.index + 1}${point ? ` at r = ${nm(point[0])}, z = ${nm(point[1])}` : ""}: arrows move it, Escape leaves.`;
+    return `Vertex ${mark.index + 1}${point ? ` at r = ${nm(point[0])}, z = ${nm(point[1])}` : ""}: arrows or a click move it, Escape leaves.`;
   };
+  // The readout says where a moved mark now stands, and the value at a placed probe, which the
+  // map's marks show only in its picture (WCAG 2.2 4.1.3).
+  const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
+  function announce(found: Marks): void {
+    if (chosen !== null) {
+      line.set(describe(chosen));
+      return;
+    }
+    if (placed === null) return;
+    const [r, z] = placed.at;
+    if (placed.mark === "probe") {
+      const probe = found.probes.find((each) => near(each.r_nm, r) && near(each.z_nm, z));
+      if (probe) line.set(`Probe placed: ${probe.text} at r = ${nm(r)}, z = ${nm(z)}.`);
+    } else {
+      const cut = found.cuts.find((each) => each.axis === "r" && near(each.at_nm, r));
+      if (cut) line.set(`Cut ${cut.id} placed, ${cut.text}.`);
+    }
+    placed = null;
+  }
 
   const panBy = (dr: number, dz: number): void => {
     if (camera === null) return;
     camera = { centre: [camera.centre[0] + dr, camera.centre[1] + dz], scale: camera.scale };
     fitted = false;
     schedule();
+  };
+  const panShare = (dr: number, dz: number): void => {
+    if (camera === null) return;
+    panBy((dr * PAN_SHARE * at.plot.width) / camera.scale, (dz * PAN_SHARE * at.plot.height) / camera.scale);
   };
   const zoomAbout = (factor: number, x: number, y: number): void => {
     if (camera === null) return;
@@ -400,10 +436,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           }
           return true;
         }
-        panBy(
-          (action.dr * PAN_SHARE * at.plot.width) / camera.scale,
-          (action.dz * PAN_SHARE * at.plot.height) / camera.scale,
-        );
+        panShare(action.dr, action.dz);
         return true;
       }
       case "zoom":
@@ -429,6 +462,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       case "place": {
         if (pending === null) return false;
         const [r, z] = pending.at;
+        placed = { mark: pending.mark, at: [r, z] };
         if (pending.mark === "probe") void write("probe", { r_nm: r, z_nm: z });
         else void write("cut", { axis: "r", at_nm: r });
         pending = null;
@@ -521,10 +555,23 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     click(x, y) {
       if (camera === null || scene === null) return;
       const [r, z] = toPlane(camera, at.plot, x, y);
+      const [rh, zh] = [hundredths(r), hundredths(z)];
+      // With the pan's tool, a click moves the cut or vertex a click chose: a single-pointer way
+      // to move a mark that is otherwise dragged (WCAG 2.2 2.5.7).
+      if (tool === "pan" && chosen !== null) {
+        const mark = chosen;
+        if (mark.kind === "cut") {
+          const cut = marks?.cuts.find((each) => each.id === mark.id);
+          if (cut) void write("cut", { id: cut.id, axis: cut.axis, at_nm: cut.axis === "r" ? rh : zh });
+        } else void write("vertex", { index: mark.index, r_nm: rh, z_nm: zh });
+        target = null;
+        return;
+      }
       chosen = null;
       pending = null;
-      if (tool === "probe") void write("probe", { r_nm: hundredths(r), z_nm: hundredths(z) });
-      else if (tool === "cut") void write("cut", { axis: "r", at_nm: hundredths(r) });
+      if (tool !== "pan") placed = { mark: tool, at: [rh, zh] };
+      if (tool === "probe") void write("probe", { r_nm: rh, z_nm: zh });
+      else if (tool === "cut") void write("cut", { axis: "r", at_nm: rh });
       else if (marks?.writes.pick) {
         let picked: string | null = null;
         for (const layer of scene.head.layers) {
@@ -610,9 +657,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     },
     leave() {
       root.style.cursor = "";
-      if (pending === null && chosen === null && dragged === null) line.set("");
     },
   });
+  // The pointer's readout stays while the pointer moves onto it, and clears once it leaves the view
+  // (WCAG 2.2 1.4.13).
+  const leftView = (): void => {
+    if (pending === null && chosen === null && dragged === null) line.set("");
+  };
+  element.addEventListener("pointerleave", leftView);
 
   // The properties: each layer's toggle, a field's colour map and range, and each cut's position.
   const setShown = (id: string, value: boolean): void => {
@@ -801,6 +853,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (dragged?.kind === "cut") moving(dragged.id, null);
       observer.disconnect();
       stopGestures();
+      element.removeEventListener("pointerleave", leftView);
       stopTheme();
       for (const stop of marksListening.stop) stop();
       root.removeEventListener("keydown", onKey);

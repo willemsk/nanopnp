@@ -96,15 +96,16 @@
   overflow: hidden;
   pointer-events: none;
 }
-.np-map-column-below {
-  flex-direction: row;
-}
 .np-map-bar {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
   margin: 0;
+}
+/* Below a narrow map the bar spans the plot's width, the notes under it. */
+.np-map-column-below .np-map-bar {
+  flex: none;
 }
 .np-map-bar-title {
   margin-bottom: var(--gap);

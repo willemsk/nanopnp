@@ -36,7 +36,9 @@ export interface Layout {
 const MARGIN = { left: 64, right: 16, top: 12, bottom: 48 };
 const COLUMN = 120;
 const NARROW = 320;
-const BELOW = 72;
+// The room below a narrow map for its bars, legends and notes, stacked: the bar's title, strip and
+// ends' texts, then a note of three lines.
+const BELOW = 128;
 const TICK_PX = 5;
 const TICK_GAP_PX = 72;
 const POINT_R = 5;

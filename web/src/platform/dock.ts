@@ -98,10 +98,14 @@ const FOCUSABLE =
   "a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), " +
   "textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
-/** The elements Tab stops at under `root`, in document order: rendered, visible and not in an inert subtree. */
+/**
+ * The elements Tab stops at under `root`, in document order: rendered, visible, not in an inert subtree
+ * and not taken out of the order by a negative `tabindex`, as a toolbar's other buttons are.
+ */
 const tabbables = (root: ParentNode): HTMLElement[] =>
   [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (element) => element.checkVisibility({ visibilityProperty: true }) && !element.closest("[inert]"),
+    (element) =>
+      element.tabIndex >= 0 && element.checkVisibility({ visibilityProperty: true }) && !element.closest("[inert]"),
   );
 
 type Box = { left: number; right: number; top: number; bottom: number };

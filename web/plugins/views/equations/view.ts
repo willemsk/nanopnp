@@ -16,9 +16,11 @@ const OPTIONS = { output: "htmlAndMathml", throwOnError: false };
 
 const RULES = `
 .np-views-equations-body { overflow: auto; }
+.np-views-equations-body:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
+}
 .np-views-equation { padding: var(--gap) var(--pad); border-bottom: 1px solid var(--line); }
 .np-views-equation h3 { margin: 0; font-size: var(--text-md); }
-.np-views-equation-math, .np-views-equation-define { overflow-x: auto; overflow-y: hidden; }
 .np-views-equation-note { margin: var(--gap) 0 0; color: var(--muted); }
 `;
 
@@ -64,6 +66,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const line = readout();
   bottom.append(line.element);
   body.classList.add("np-views-equations-body");
+  // The list scrolls, and an equation wider than the view scrolls with it: a named region the keys
+  // reach and scroll (WCAG 2.2 2.1.1).
+  body.tabIndex = 0;
+  body.setAttribute("role", "region");
+  body.setAttribute("aria-label", "Equations");
   const list = document.createElement("div");
   list.className = "np-views-equations";
   body.append(list);

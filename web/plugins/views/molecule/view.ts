@@ -1,11 +1,11 @@
 // The molecule: the vendored Mol* draws the scene's MolViewSpec document (D8; WB-44). Mol* is loaded by
 // one script element at the first mount and the viewer is built once per view; each file the document
 // names is read from the address the scene gives and handed to Mol* as a blob. Arrows turn the molecule
-// 10°, Shift and the arrows pan, + and - zoom.
+// 10°, Shift and the arrows pan, + and - zoom, 0 fits; the strip's buttons do the same.
 
 import type { MoleculeScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { frame, readout } from "../chrome";
+import { frame, readout, strip } from "../chrome";
 import { Source } from "../source";
 import { rules, script, sheet } from "./assets";
 
@@ -27,6 +27,7 @@ interface Canvas3D {
   didDraw: Stream<unknown>;
   setProps(props: Record<string, unknown>): void;
   requestDraw(force?: boolean): void;
+  requestCameraReset(options?: { durationMs?: number }): void;
   handleResize(): void;
 }
 
@@ -44,7 +45,11 @@ interface Molstar {
   Viewer: { create(element: HTMLElement, options: Record<string, unknown>): Promise<Viewer> };
 }
 
-/** The viewer's panels, all off: the view is the canvas alone, as the charge screen's (`bridge.js`). */
+/**
+ * The viewer's panels and its viewport's buttons, all off: the view is the canvas alone, its tools the
+ * strip's. Mol*'s buttons showed no focus and no pressed state, and its controls panel is Mol*'s whole
+ * interface (WCAG 2.2 2.4.7, 4.1.2).
+ */
 const OPTIONS = {
   layoutIsExpanded: false,
   layoutShowControls: false,
@@ -55,6 +60,12 @@ const OPTIONS = {
   viewportShowExpand: false,
   viewportShowSelectionMode: false,
   viewportShowAnimation: false,
+  viewportShowControls: false,
+  viewportShowSettings: false,
+  viewportShowScreenshotControls: false,
+  viewportShowToggleFullscreen: false,
+  viewportShowReset: false,
+  viewportShowTrajectoryControls: false,
 };
 
 /** Software GL draws a cartoon slowly enough that the ambient occlusion, outline and shadow stay off. */
@@ -78,6 +89,7 @@ const RULES = `
   content: ""; position: absolute; inset: 0; z-index: 10; pointer-events: none;
   outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
 }
+.np-views-molecule-viewer .msp-viewport-controls,
 .np-views-molecule-viewer .msp-state-snapshot-viewport-controls,
 .np-views-molecule-viewer .msp-logo,
 .np-views-molecule-viewer .msp-logo-link { display: none; }
@@ -126,7 +138,7 @@ const once = <T>(stream: Stream<T>, test: (value: T) => boolean): Promise<void> 
   });
 
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
-  const { body, bottom } = frame(element, "molecule");
+  const { body, top, bottom } = frame(element, "molecule");
   const line = readout();
   bottom.append(line.element);
   const holder = document.createElement("div");
@@ -134,7 +146,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   holder.tabIndex = 0;
   holder.setAttribute("role", "application");
   holder.setAttribute("aria-roledescription", "molecule");
-  holder.title = "Arrows turn the molecule 10°, Shift and the arrows pan it, + and - zoom";
+  holder.title = "Arrows turn the molecule 10°, Shift and the arrows pan it, + and - zoom, 0 fits";
   const host = document.createElement("div");
   host.className = "np-views-molecule-viewer";
   holder.append(host);
@@ -243,6 +255,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       position = scale(away, ZOOM);
     } else if (key === "-" || key === "_") {
       position = scale(away, 1 / ZOOM);
+    } else if (key === "0") {
+      viewer?.plugin.canvas3d?.requestCameraReset({ durationMs: MOVE_MS });
+      viewer?.plugin.canvas3d?.requestDraw(true);
+      return true;
     } else {
       return false;
     }
@@ -250,6 +266,18 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     viewer?.plugin.canvas3d?.requestDraw(true);
     return true;
   };
+
+  // The keys' moves by single presses, for a pointer that cannot drag (WCAG 2.2 2.5.7).
+  const tools = strip("Molecule tools", [
+    { id: "turn-left", label: "Turn left", keys: "←", run: () => move("ArrowLeft", false) },
+    { id: "turn-right", label: "Turn right", keys: "→", run: () => move("ArrowRight", false) },
+    { id: "turn-up", label: "Turn up", keys: "↑", run: () => move("ArrowUp", false) },
+    { id: "turn-down", label: "Turn down", keys: "↓", run: () => move("ArrowDown", false) },
+    { id: "zoom-in", label: "Zoom in", keys: "+", run: () => move("+", false) },
+    { id: "zoom-out", label: "Zoom out", keys: "−", run: () => move("-", false) },
+    { id: "fit", label: "Fit", keys: "0", run: () => move("0", false) },
+  ]);
+  top.append(tools.element);
 
   holder.addEventListener("keydown", (event) => {
     if (move(event.key, event.shiftKey)) event.preventDefault();
