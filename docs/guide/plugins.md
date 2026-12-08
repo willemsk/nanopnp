@@ -161,8 +161,9 @@ cut says so by `follows=(cut, parameter)`: while the cut is dragged across a map
 source again with `parameter` set to where the cut is, one read at a time, and the release writes the
 cut. A field's map lets the user choose a `surface` layer's colour map and type its range: it reads its
 source again with the parameters `palette`, `low` and `high`, so a read that builds a field's map takes
-them and passes them to `scenes.field` as `palette=` and `typed=(low, high)`. A molecule's `files` maps each name its document reads to an address relative to the page, such as
-the plugin's own `plugins/<name>/structure.pdb`.
+them and passes them to `scenes.field` as `palette=` and `typed=(low, high)`. A molecule's `files` maps
+each name its document reads to an address relative to the page, such as the plugin's own
+`plugins/<name>/structure.pdb`.
 
 The example's second command, *Plot the Debye length*, opens `views:plot` over its read `debye`:
 

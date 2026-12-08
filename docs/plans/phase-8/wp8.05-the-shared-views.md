@@ -289,6 +289,13 @@ Pillow. Start `fixture.sh` first.
 > rests. Three faults of K1 to K3 were fixed: the table's scroll region, the strip's 21 px buttons, and the
 > kit's reading of a ring drawn on `::after`.
 
+> **Outcome — the records and the digest, item 9.** RUL-8.05-2's fourth moving picture, a view moved between panes,
+> was not among item 8's clips: `clips.py` now moves the pointer to a fraction of an element's box, and the clip
+> `view-moved` drags the plot's tab to a pane of its own. The five clips were shot again at the head, with no page
+> error. The digest ([round 1](../../design/views/round-1/picks.json)) holds ten cards: the four clips, and stills
+> of the map with its marks, the plot along a cut, the materials' names, the molecule, the equations and the dark
+> map; the probe's clip stands under the map's card. REV-267 and REV-275 record their parts fixed here.
+
 ### Work items
 
 - [x] 1. The seam: the pins and licence texts, `build.mjs`, `scenes.py` with `Context.look`, `scenes.d.ts`,
