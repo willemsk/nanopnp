@@ -994,6 +994,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         layers: scene?.head.layers.map((layer) => layer.id) ?? [],
         shown: scene?.head.layers.filter((layer) => shown(layer.id)).map((layer) => layer.id) ?? [],
         triangles: drawing.triangles(),
+        picked:
+          scene?.head.layers
+            .filter((layer) => layer.kind === "lines" && layer.role === "picked")
+            .map((layer) => layer.id) ?? [],
         range: scene ? Object.values(scene.head.bars).map((bar) => [bar.low, bar.high]) : [],
         probes: marks?.probes ?? [],
         cuts: marks?.cuts.map(({ id, axis, at_nm }) => ({ id, axis, at_nm })) ?? [],

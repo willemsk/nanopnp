@@ -212,11 +212,12 @@ class PhysicsSide:
         return scenes.table("Variable names", columns, rows, topics=SCENE_TOPICS)
 
     def exposed(self, context: Context, model: str, **_view: str) -> object:
-        """Return the table of the values ``model`` exposes, as a study names them."""
+        """Return the table of the values ``model`` exposes: each field's label, then its name."""
         shown = self.model(context, model)
         listed = _exposed(shown)
         rows = [
             (
+                label_of(entry.path),
                 entry.name,
                 _value_text(context, entry.default),
                 UNITS.get(entry.unit, entry.unit),
@@ -226,7 +227,7 @@ class PhysicsSide:
         ]
         return scenes.table(
             "Exposed values",
-            ("Name", "Model's value", "Unit", "Range"),
+            ("Value", "Name", "Model's value", "Unit", "Range"),
             rows,
             notes=[] if rows else [_none_exposed(listed)],
             topics=SCENE_TOPICS,

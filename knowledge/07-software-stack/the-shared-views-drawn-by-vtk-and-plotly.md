@@ -35,9 +35,10 @@ first view of its kind (ADR-004's *Renderers*; WP8.05's D1, D8, D9).
   one of them `spark-md5` under `(WTFPL OR MIT)`. The licence guard therefore reads the modules a build rendered
   (`renderedLength > 0`, by the last `node_modules/<package>` of each id), and takes an SPDX `OR` where one side is
   allowed (CON-09).[^plan] [verified]
-- **KaTeX's sheet through Vite.** Importing `katex.min.css` through Vite inlines its 60 fonts, 1.46 MB; the plugin
-  copies the sheet and its 20 `.woff2` files beside its module instead, as the sheet's `url(fonts/…)` names
-  them.[^plan] [verified]
+- **KaTeX's sheet through Vite.** Importing `katex.min.css` through Vite inlines its 60 fonts, 1.46 MB; the build
+  copies the sheet and its 20 `.woff2` files instead, as the sheet's `url(fonts/…)` names them: beside the plugin's
+  module in WP8.05, and from WP8.06 beside the host's page, where `workbench.math` sets every formula.[^plan]
+  [verified]
 
 ### The drawing
 

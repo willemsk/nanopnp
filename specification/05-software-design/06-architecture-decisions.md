@@ -205,8 +205,9 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   migration in `CHANGELOG.md` (§8.2.6 F4; RUL-P8.3-6). Keeping a version of it stable is not built
   before the author asks.
 - **Renderers.** Plotly draws every plot of y against x, vtk.js through WebGL every (r, z) view and every 3D
-  view (WB-57; RUL-8.02-3), Mol* the molecule and KaTeX the equations; each lives inside a plugin, at a
-  pinned release, and is loaded when the first view that draws with it opens (WP8.05). The dock
+  view (WB-57; RUL-8.02-3) and Mol* the molecule, each inside a plugin, at a pinned release, and loaded
+  when the first view that draws with it opens (WP8.05). KaTeX sets every formula, the equations' among
+  them, and is the host's, loaded at the first formula a page shows (WP8.06). The dock
   keeps a view's picture through a move, a split and a hidden tab, which the trial's probes test on Mol*
   and on a 3D view; a view whose picture it cannot keep takes a fixed pane (RUL-P8.2-12). A 3D picture
   is computed in the browser, behind a seam that another renderer can take. The shell and its plugins

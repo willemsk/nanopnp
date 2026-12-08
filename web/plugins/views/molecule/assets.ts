@@ -1,6 +1,6 @@
 // A vendored library's files, loaded once for the page at a view's first mount: its script by one
-// script element, its style sheet by one link. The molecule's Mol* and the equations' KaTeX use it, so
-// a page that opens neither view asks for neither.
+// script element, its style sheet by one link. The molecule's Mol* uses it, so a page that opens
+// no molecule asks for none.
 
 const scripts = new Map<string, Promise<void>>();
 

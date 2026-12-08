@@ -63,11 +63,13 @@ class Served:
 
 
 @contextmanager
-def serve(tmp_path_factory: pytest.TempPathFactory, state: str = "solved") -> Iterator[Served]:
-    """Start the workbench in ``state`` with the gallery on its path; stop it on leaving."""
+def serve(
+    tmp_path_factory: pytest.TempPathFactory, state: str = "solved", *, with_gallery: bool = True
+) -> Iterator[Served]:
+    """Start the workbench in ``state``, with the gallery on its path where asked; stop it after."""
     require_views()
-    site = gallery().install(tmp_path_factory.mktemp("gallery-site"))
-    paths = [str(site), *filter(None, [os.environ.get("PYTHONPATH")])]
+    sites = [gallery().install(tmp_path_factory.mktemp("gallery-site"))] if with_gallery else []
+    paths = [*map(str, sites), *filter(None, [os.environ.get("PYTHONPATH")])]
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("PYTHONPATH", os.pathsep.join(paths))
         config = tmp_path_factory.mktemp(f"config-{state}")
