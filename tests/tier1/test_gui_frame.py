@@ -304,6 +304,7 @@ def test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound
 def test_ver102_g_the_server_says_ready_first_refuses_a_foreign_host_or_token_and_stops(
     tmp_path: Path,
 ) -> None:
+    require_front_end()
     process, found = _start(entry=CLI, config=tmp_path)
     url = found.group(1)
     token = url.split("token=")[1]
