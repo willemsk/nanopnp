@@ -1,6 +1,6 @@
 # WP8.06 — Physics
 
-**Status: in progress: item 1 done, lanes A and B next.** Drafted and grounded at `d020a6d` on 8 December 2026 by Fable 5.2 at high
+**Status: in progress: items 1 to 8 done, item 9 next.** Drafted and grounded at `d020a6d` on 8 December 2026 by Fable 5.2 at high
 effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. Lanes where they pay, by the
 author. Inherits the Phase 8 plan's entry and criteria 3, 4, 6 and 8, [WP8.04's frame](wp8.04-the-frame.md),
 [WP8.05's views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
@@ -290,9 +290,24 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
   np-builder, lane B
 - [x] 7. Join lanes A and B (D14); done when both lanes' commits are on the branch and it lands.
   **Executor:** main
-- [ ] 8. VER-104's test; `views:equations` written through `workbench.math`, KaTeX's copy in `views` dropped
+- [x] 8. VER-104's test; `views:equations` written through `workbench.math`, KaTeX's copy in `views` dropped
   (D2, D12); done when `tests/tier1/test_gui_physics.py` and `tests/tier1/test_gui_views_others.py` pass.
   **Executor:** main
+
+  > **Outcome — VER-104's test and the host's KaTeX.** `test_gui_physics.py` runs (a) to (i), 11 tests in 30 s,
+  > on `gui_physics.py:served`, which is `gui_views.py:serve(..., with_gallery=False)`. The equations view sets
+  > each block, define, note, list and table cell through `workbench.math`, a scene read while one is set waiting
+  > its turn; `views/plugin.json` copies Mol* alone, and ADR-004's *Renderers* says KaTeX is the host's. What the
+  > test found, fixed here: the Exposed values view listed the name alone, against WB-76, and now lists the
+  > field's label first, its columns *Value*, *Name*, *Model's value*, *Unit*, *Range*; and `.np-map-empty`,
+  > `display: flex`, overrode its `hidden` and covered every map, so `[hidden]` now hides it. The map's
+  > `probe()` gains `picked`, the lines drawn in the picked role. What the test does where the form cannot:
+  > the charged tube's PNP-NS reads no correction, so (e) chooses ePNP-NS and the diffusivity's
+  > `willems2020_nacl` before it reads the plot; and the form holds the second of a refused pair once the first
+  > is on, so (d) writes the pair through the served write, as a file edited elsewhere would hold it. Every pair
+  > the form can set is the ladder's problem on the study, labelled *Continuation*. (h) adds a physics model
+  > and a study beside the charged tube's and opens the project again, as the server holds its index as it
+  > opened it; it runs last, as no call removes an item.
 - [ ] 9. Compaction checkpoint; then the measures over `physics.states.json`, each fault fixed, K4's walk
   (D12); done when `docs/design/audit/wp8.06.json` holds each mark. **Executor:** main, the walk `np-reviewer`
 - [ ] 10. The records: the design document's Physics rows, the guide's first page and its scenes, the

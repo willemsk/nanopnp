@@ -215,6 +215,9 @@
   font-size: var(--text-md);
   text-align: center;
 }
+.np-map-empty[hidden] {
+  display: none;
+}
 
 /* The marks: probes, cuts, an outline's vertices, and one being placed or moved. */
 .np-map-mark {

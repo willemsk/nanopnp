@@ -1,18 +1,13 @@
-// The equations: the vendored KaTeX writes each block of the scene, the LaTeX of the model's terms in
-// force, as HTML with MathML beside it for a reader that cannot see it (D8). A block's notes are
-// sentences whose mathematics stands between `$` signs.
+// The equations: the workbench's mathematics writes each block of the scene, the LaTeX of the model's terms in
+// force, as HTML with MathML beside it for a reader that cannot see it (D8). A block's notes are sentences whose
+// mathematics stands between `$` signs.
 
 import type { EquationBlock, EquationsScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { frame, readout } from "../chrome";
-import { rules, script, sheet } from "../molecule/assets";
+import { rules } from "../molecule/assets";
+import { sentence } from "../sentence";
 import { Source } from "../source";
-
-interface Katex {
-  render(latex: string, element: HTMLElement, options: Record<string, unknown>): void;
-}
-
-const OPTIONS = { output: "htmlAndMathml", throwOnError: false };
 
 const RULES = `
 .np-views-equations-body { overflow: auto; }
@@ -31,70 +26,60 @@ const RULES = `
 }
 `;
 
-/** A block's sentence: its text, and its mathematics between `$` signs written inline. */
-function sentence(katex: Katex, text: string, className: string): HTMLElement {
-  const element = document.createElement("p");
+/** A sentence in a new element of `tag`, its mathematics set inline. */
+function said(workbench: WorkbenchApi, text: string, className: string, tag = "p"): Promise<HTMLElement> {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  return sentence(workbench, element, text);
+}
+
+/** A display formula in a new element of `className`. */
+async function formula(workbench: WorkbenchApi, latex: string, className: string): Promise<HTMLElement> {
+  const element = document.createElement("div");
   element.className = className;
-  text.split("$").forEach((part, index) => {
-    if (index % 2 === 0) {
-      if (part) element.append(part);
-      return;
-    }
-    const math = document.createElement("span");
-    katex.render(part, math, { ...OPTIONS, displayMode: false });
-    element.append(math);
-  });
+  element.append(await workbench.math(latex, true));
   return element;
 }
 
 /** One block: its title, its equation, what it defines, and its notes. */
-function block(katex: Katex, each: EquationBlock): HTMLElement {
+async function block(workbench: WorkbenchApi, each: EquationBlock): Promise<HTMLElement> {
   const section = document.createElement("section");
   section.className = "np-views-equation";
   section.dataset.block = each.id;
   const title = document.createElement("h3");
   title.textContent = each.title;
   // The clauses the terms state, the cases that verify them, and the terms none verifies.
-  const said = [
+  const stated = [
     each.clause,
     each.verified.length ? `verified by ${each.verified.join(", ")}` : "",
     each.unverified.length ? `unverified: ${each.unverified.join(", ")}` : "",
   ].filter(Boolean);
   const meta = document.createElement("p");
   meta.className = "np-views-equation-meta";
-  meta.textContent = said.join(" · ");
-  const equation = document.createElement("div");
-  equation.className = "np-views-equation-math";
-  katex.render(each.latex, equation, { ...OPTIONS, displayMode: true });
-  section.append(title, ...(said.length ? [meta] : []), equation);
-  for (const define of each.defines) {
-    const defined = document.createElement("div");
-    defined.className = "np-views-equation-define";
-    katex.render(define, defined, { ...OPTIONS, displayMode: true });
-    section.append(defined);
-  }
-  for (const note of each.notes) section.append(sentence(katex, note, "np-views-equation-note"));
+  meta.textContent = stated.join(" · ");
+  const [equation, defined, notes] = await Promise.all([
+    formula(workbench, each.latex, "np-views-equation-math"),
+    Promise.all(each.defines.map((define) => formula(workbench, define, "np-views-equation-define"))),
+    Promise.all(each.notes.map((note) => said(workbench, note, "np-views-equation-note"))),
+  ]);
+  section.append(title, ...(stated.length ? [meta] : []), equation, ...defined, ...notes);
   return section;
 }
 
 /** A titled list of sentences after the blocks, such as the terms not in force. */
-function listed(katex: Katex, title: string, items: string[]): HTMLElement {
+async function listed(workbench: WorkbenchApi, title: string, items: string[]): Promise<HTMLElement> {
   const section = document.createElement("section");
   section.className = "np-views-equations-part np-views-equation-list";
   const head = document.createElement("h3");
   head.textContent = title;
   const list = document.createElement("ul");
-  for (const item of items) {
-    const entry = document.createElement("li");
-    entry.append(...sentence(katex, item, "np-views-equation-item").childNodes);
-    list.append(entry);
-  }
+  list.append(...(await Promise.all(items.map((item) => said(workbench, item, "", "li")))));
   section.append(head, list);
   return section;
 }
 
 /** A titled table of sentences after the lists, such as the symbols. */
-function tabled(katex: Katex, each: EquationsScene["tables"][number]): HTMLElement {
+async function tabled(workbench: WorkbenchApi, each: EquationsScene["tables"][number]): Promise<HTMLElement> {
   const section = document.createElement("section");
   section.className = "np-views-equations-part np-views-equation-table";
   section.dataset.table = each.id;
@@ -109,15 +94,14 @@ function tabled(katex: Katex, each: EquationsScene["tables"][number]): HTMLEleme
     head.append(cell);
   }
   const body = document.createElement("tbody");
-  for (const row of each.rows) {
-    const line = document.createElement("tr");
-    for (const text of row) {
-      const cell = document.createElement("td");
-      cell.append(...sentence(katex, text, "").childNodes);
-      line.append(cell);
-    }
-    body.append(line);
-  }
+  const rows = await Promise.all(
+    each.rows.map(async (row) => {
+      const line = document.createElement("tr");
+      line.append(...(await Promise.all(row.map((text) => said(workbench, text, "", "td")))));
+      return line;
+    }),
+  );
+  body.append(...rows);
   const thead = document.createElement("thead");
   thead.append(head);
   table.append(caption, thead, body);
@@ -140,21 +124,25 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   body.append(list);
 
   rules("equations", RULES);
-  sheet(workbench.plugin.asset("katex/katex.min.css"));
-  await script(workbench.plugin.asset("katex/katex.min.js"));
-  const katex = (window as unknown as { katex?: Katex }).katex;
-  if (!katex) throw new Error("KaTeX loaded but did not start: the view cannot write the equations.");
 
   let blocks = 0;
-  const source = new Source<"read", EquationsScene>(workbench, context, "read", (scene) => {
-    list.replaceChildren(
-      ...scene.blocks.map((each) => block(katex, each)),
-      ...(scene.lists ?? []).map((each) => listed(katex, each.title, each.items)),
-      ...(scene.tables ?? []).map((each) => tabled(katex, each)),
-    );
+  // A scene read while an earlier one is still being set waits its turn, so the last read is the one drawn.
+  let drawing = Promise.resolve();
+  const draw = async (scene: EquationsScene): Promise<void> => {
+    const parts = await Promise.all([
+      ...scene.blocks.map((each) => block(workbench, each)),
+      ...(scene.lists ?? []).map((each) => listed(workbench, each.title, each.items)),
+      ...(scene.tables ?? []).map((each) => tabled(workbench, each)),
+    ]);
+    list.replaceChildren(...parts);
     blocks = scene.blocks.length;
     line.set(`${blocks} ${blocks === 1 ? "equation" : "equations"}`);
     workbench.drawn(context.id);
+  };
+  const source = new Source<"read", EquationsScene>(workbench, context, "read", (scene) => {
+    drawing = drawing
+      .then(() => draw(scene))
+      .catch((error: unknown) => workbench.views.refused(context.id, `The equations could not be set: ${error}`));
   });
   await source.read();
 

@@ -167,7 +167,7 @@ def test_ver103_g_the_equations_view_draws_each_block_with_mathml(page: Page) ->
         """(selector) => [...document.querySelectorAll(selector)].map((block) => ({
           id: block.dataset.block,
           mathml: block.querySelectorAll(":scope > .np-views-equation-math math").length,
-          errors: block.querySelectorAll(".katex-error").length,
+          errors: block.querySelectorAll(".katex-error, [data-error]").length,
         }))""",
         f"{_panel(EQUATIONS)} .np-views-equation",
     )
