@@ -661,7 +661,7 @@
       for (const layer of this.drawing.layers) {
         if (layer.hidden || layer.kind === 'names') continue;
         if (layer.kind === 'image' && layer.bar) {
-          entries.push({ kind: 'bar', ...layer.bar });
+          entries.push({ kind: 'bar', ...layer.bar, unit: layer.bar.unit || 'no unit' });
         } else if (layer.kind === 'mesh' && layer.categorical) {
           // One entry per colour: materials drawn alike, as the fluid's parts, are told apart in
           // the tree, not in the drawing.

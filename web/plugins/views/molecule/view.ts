@@ -1,4 +1,4 @@
-// The molecule: the vendored Mol* draws the scene's MolViewSpec document (D8; WB-44). Mol* is loaded by
+// The molecule: the vendored Mol* draws the scene's MolViewSpec document (D8). Mol* is loaded by
 // one script element at the first mount and the viewer is built once per view; each file the document
 // names is read from the address the scene gives and handed to Mol* as a blob. Arrows turn the molecule
 // 10°, Shift and the arrows pan, + and - zoom, 0 fits; the strip's buttons do the same.
@@ -167,11 +167,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let shownKey: string | null = null;
   let blobs: string[] = [];
   let loading: Promise<void> = Promise.resolve();
+  let disposed = false;
 
   const build = async (): Promise<Viewer> => {
     if (viewer) return viewer;
     builds += 1;
     const made = await molstar.Viewer.create(host, OPTIONS);
+    if (disposed) {
+      made.dispose();
+      throw new Error("The molecule's view was closed while its viewer was built.");
+    }
     viewer = made;
     made.plugin.canvas3d?.didDraw.subscribe(() => {
       draws += 1;
@@ -188,25 +193,35 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   };
 
   const show = async (scene: MoleculeScene): Promise<void> => {
+    if (disposed) return;
     const made = await build();
-    const read = await Promise.all(
-      Object.entries(scene.files).map(async ([name, address]) => {
-        const answer = await fetch(address, { credentials: "same-origin" });
-        if (!answer.ok) throw new Error(`The molecule's file ${address} was refused: ${answer.status}.`);
-        return [name, URL.createObjectURL(await answer.blob())] as const;
-      }),
-    );
-    const addresses = new Map(read);
-    const key = JSON.stringify([scene.document, Object.keys(scene.files).sort()]);
+    const addresses = new Map<string, string>();
+    try {
+      // Every read settles before a failure is thrown, so each address made is revoked below.
+      const read = await Promise.allSettled(
+        Object.entries(scene.files).map(async ([name, address]) => {
+          const answer = await fetch(address, { credentials: "same-origin" });
+          if (!answer.ok) throw new Error(`The molecule's file ${address} was refused: ${answer.status}.`);
+          addresses.set(name, URL.createObjectURL(await answer.blob()));
+        }),
+      );
+      const failed = read.find((each): each is PromiseRejectedResult => each.status === "rejected");
+      if (failed) throw failed.reason;
+      if (disposed) throw new Error("The molecule's view was closed while its files were read.");
+      const key = JSON.stringify([scene.document, Object.keys(scene.files).sort()]);
+      await made.loadMvsData(JSON.stringify(swapped(scene.document, addresses)), "mvsj", {
+        replaceExisting: true,
+        keepCamera: key === shownKey,
+      });
+      await once(made.plugin.behaviors.state.isBusy, (busy) => !busy);
+      shownKey = key;
+    } catch (error) {
+      for (const address of addresses.values()) URL.revokeObjectURL(address);
+      throw error;
+    }
     const canvas3d = made.plugin.canvas3d;
-    await made.loadMvsData(JSON.stringify(swapped(scene.document, addresses)), "mvsj", {
-      replaceExisting: true,
-      keepCamera: key === shownKey,
-    });
-    await once(made.plugin.behaviors.state.isBusy, (busy) => !busy);
     for (const old of blobs) URL.revokeObjectURL(old);
     blobs = [...addresses.values()];
-    shownKey = key;
     if (canvas3d) {
       canvas3d.setProps(POSTPROCESSING);
       const colour = /^#([0-9a-f]{6})$/i.exec(scene.background);
@@ -225,7 +240,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     loading = loading
       .then(() => show(scene))
       .catch((error: unknown) => {
-        workbench.views.refused(context.id, error instanceof Error ? error.message : String(error));
+        if (!disposed) workbench.views.refused(context.id, error instanceof Error ? error.message : String(error));
       });
   });
 
@@ -303,6 +318,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       };
     },
     dispose() {
+      disposed = true;
       source.dispose();
       viewer?.dispose();
       viewer = null;

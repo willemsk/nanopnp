@@ -8,6 +8,7 @@ Every number the page shows as text is written here, in the user's :class:`Look`
 from __future__ import annotations
 
 import math
+import numbers
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, Any, Literal
@@ -148,12 +149,16 @@ class GridLayer(_Layer):
 
 
 class LinesLayer(_Layer):
-    """A polyline, or with ``segments`` each pair of points a segment of its own."""
+    """A polyline, or with ``segments`` each pair of points a segment of its own.
+
+    It is drawn in ``colour``, ``#rrggbb``, where given, and in its role's colour otherwise.
+    """
 
     kind: Literal["lines"] = "lines"
     points: str
     segments: bool = False
     role: str
+    colour: str | None = None
 
 
 class RegionsLayer(_Layer):
@@ -523,7 +528,11 @@ def _plane_layer(
         points = layer["points_nm"]
         arrays[named] = _pairs(_closed(points) if kind == "polygon" else points)
         return LinesLayer(
-            **common, points=named, segments=bool(layer.get("segments")), role=layer["role"]
+            **common,
+            points=named,
+            segments=bool(layer.get("segments")),
+            role=layer["role"],
+            colour=layer.get("colour"),
         )
     if kind == "domain":
         rings = []
@@ -677,8 +686,10 @@ def marks(
 
     def _probe(probe: Mapping[str, object]) -> dict[str, object]:
         value = probe.get("value")
-        finite = isinstance(value, int | float) and math.isfinite(value)
-        return {**probe, "value": value if finite else None}
+        number = math.nan
+        if not isinstance(value, bool) and isinstance(value, numbers.Real):
+            number = float(value)
+        return {**probe, "value": number if math.isfinite(number) else None}
 
     found = _checked(
         Marks,
@@ -691,6 +702,19 @@ def marks(
         topics=list(topics),
     )
     return found.model_dump(mode="json")
+
+
+def _finite(value: object, where: str) -> None:
+    # The chart's own fields pass through the scene unchecked: a number in them that is not
+    # finite is refused here, as a head's is.
+    if isinstance(value, float) and not math.isfinite(value):
+        raise InvalidValueError(f"The scene's {where}: Input should be a finite number.")
+    if isinstance(value, Mapping):
+        for key, each in value.items():
+            _finite(each, f"{where}.{key}")
+    elif isinstance(value, list | tuple):
+        for index, each in enumerate(value):
+            _finite(each, f"{where}.{index}")
 
 
 def _rows(chart: Chart, look: Look) -> tuple[list[str], list[list[Cell]]]:
@@ -728,9 +752,12 @@ def plot(
     and the parameter of its read that places it.
     """
     columns, rows = _rows(chart, look)
+    drawn = chart.json()
+    for key, value in drawn.items():
+        _finite(value, key)
     scene = _checked(
         PlotScene,
-        **chart.json(),
+        **drawn,
         topics=list(topics),
         follows=None if follows is None else {"cut": follows[0], "parameter": follows[1]},
         table={

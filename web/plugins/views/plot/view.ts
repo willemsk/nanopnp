@@ -1,6 +1,6 @@
 // The plot: Plotly draws the scene's chart as it is, one subplot per panel, its toolbar and hover label
 // off, with the scene's table of values beside it (D8). A plot that follows a cut reads its source again
-// while the cut is dragged, at the pointer's place (D6; RUL-8.05-1). Every number shown as text is the
+// while the cut is dragged, at the pointer's place (D6). Every number shown as text is the
 // server's; the page computes the positions and the axis ticks alone (D3).
 
 import type { Data, Layout } from "plotly.js-dist-min";
@@ -85,14 +85,16 @@ function axisLayout(axis: PlotAxis, values: (number | null)[], ink: string, grid
   }
   if (axis.scale === "sqrt") {
     const span = axis.range ?? extent(values) ?? [0, 1];
-    const ticks = axis.ticks.length ? axis.ticks : sqrtTicks(span[0], span[1]);
+    const given = axis.ticks.length > 0;
+    const ticks = given ? axis.ticks : sqrtTicks(span[0], span[1]);
     return {
       ...base,
       type: "linear",
       ...(axis.range ? { range: axis.range.map((value) => placed(value, "sqrt")) } : {}),
       tickmode: "array",
       tickvals: ticks.map((value) => placed(value, "sqrt")),
-      ticktext: ticks.map(tickText),
+      // A tick the scene gives is written as it is, so its text names the value it stands at.
+      ticktext: ticks.map((value) => (given ? String(value).replace("-", "−") : tickText(value))),
     };
   }
   return {
@@ -332,6 +334,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         hook();
         draws += 1;
         workbench.drawn(context.id);
+      })
+      .catch((error: unknown) => {
+        // A drawing Plotly refused is said in the panel; the next draw starts afresh.
+        workbench.views.refused(context.id, error instanceof Error ? error.message : String(error));
       });
   };
 
@@ -408,11 +414,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     draw();
   });
 
-  // While the cut this plot follows is dragged, read the plot again where it is (D6).
+  // While the cut this plot follows is dragged, read the plot again where it is (D6); once the drag
+  // is over, written or not, read it where the cut stands.
   const stopMoving = onMoving((cut, at_nm) => {
     const follows = scene?.follows;
-    if (!follows || cut !== follows.cut || at_nm === null) return;
-    void source.read({ [follows.parameter]: at_nm });
+    if (!follows || cut !== follows.cut) return;
+    void source.read(at_nm === null ? {} : { [follows.parameter]: at_nm });
   });
   const stopTheme = workbench.state.on("theme", () => draw());
 

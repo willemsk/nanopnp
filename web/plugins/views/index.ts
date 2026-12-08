@@ -1,5 +1,5 @@
 // The workbench's own plugin `views`: the four views every suite opens, the map of the (r, z) plane,
-// the plot, the molecule and the equations (ADR-004's *Renderers*; D1). Each draws the scene its
+// the plot, the molecule and the equations (D1). Each draws the scene its
 // subject's `source` reads (D2, `scenes.d.ts`). A kind's renderer is a chunk of its own, imported at
 // its first mount, so a page that opens none loads this module and the style sheets alone.
 

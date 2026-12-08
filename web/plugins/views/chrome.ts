@@ -1,4 +1,4 @@
-// A view's chrome (D7; WB-65): the strip of its tools, a toolbar the arrow keys move along, and its
+// A view's chrome (D7): the strip of its tools, a toolbar the arrow keys move along, and its
 // readout, one polite live line of what the pointer or the keys point at. Each tool is an icon named
 // by its label, which a tooltip shows on hover and on the keyboard's focus.
 
