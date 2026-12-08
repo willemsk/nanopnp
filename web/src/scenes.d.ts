@@ -169,7 +169,7 @@ export interface Cell {
   text: string;
 }
 
-/** A plot's scene: `nanopnp.gui.web.chart.Chart`'s JSON with its topics, its cut and its table. */
+/** A plot's scene: `nanopnp.gui.workbench.scenes.Chart`'s JSON with its topics, its cut and its table. */
 export interface PlotScene {
   panels: { x: PlotAxis; y: PlotAxis }[];
   series: {
