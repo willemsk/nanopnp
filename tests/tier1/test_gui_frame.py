@@ -648,3 +648,31 @@ def test_ver102_j_a_served_forms_value_reset_and_action_reach_its_write_naming_t
     assert sent[2] == {**common, "action": "undo"}
     assert sent[3] == {**common, "field": "panes.count", "value": -5}
     assert refused == "A count is not negative."
+
+
+FOCUSED = "() => document.activeElement?.closest('[data-field]')?.dataset.field ?? null"
+SELECTED_ROWS = (
+    "() => [...document.querySelectorAll('[role=row][aria-selected=true] [data-tool-row]')]"
+    ".map((e) => e.dataset.toolRow)"
+)
+
+
+def test_ver102_k_show_field_selects_the_row_of_the_tool_that_holds_the_path_and_focuses_it(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(charged.url)
+    _ready(page)
+    _execute(page, "app:show-field", {"item": STUDY, "path": "panes.label"})
+    page.wait_for_function(f"() => ({FOCUSED})() === 'panes.label'", timeout=10_000)
+    suite = _state(page)["suite"]
+    selected = page.evaluate(SELECTED_ROWS)
+    shown = page.locator("[data-region='properties'] [data-tool]").evaluate_all(
+        "(each) => each.map((e) => e.dataset.tool)"
+    )
+    focused = page.evaluate(FOCUSED)
+    page.close()
+    assert suite == "study"
+    assert selected == [f"{STUDY}#panes:other"]
+    assert shown == ["panes:other"]
+    assert focused == "panes.label"

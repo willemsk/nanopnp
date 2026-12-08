@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
+import yaml
 from pydantic import BaseModel, JsonValue, ValidationError
 
 from nanopnp.api.case import Case
@@ -17,11 +18,13 @@ from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.builds import refusals
 from nanopnp.gui.web.changes import KINDS, listed_changes, unit_of
+from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.numbers import Style, shown
 from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.io.models import MODEL_KINDS, ModelKind, owner_of
 from nanopnp.io.project import PROJECT_FILENAME, Workspace, split_reference
 
 __all__ = [
@@ -78,22 +81,43 @@ class ProjectView(BaseModel):
 
 
 class ProblemView(BaseModel):
-    """One problem: the item, the case path, what is wrong and the suite whose tool fixes it."""
+    """One problem: the item, the case path, what is wrong and the suite whose tool fixes it.
+
+    Parameters
+    ----------
+    label
+        The path's field as the forms label it; None where the problem names no path.
+    target
+        The item whose form holds the path: for a study's problem on a model's path, that
+        model; the item itself otherwise.
+    """
 
     item: str | None
     path: str | None
     message: str
     suite: str | None
+    label: str | None = None
+    target: str | None = None
 
 
 class ChangeView(BaseModel):
-    """One value away from its default, or a study's override, shown with its unit."""
+    """One value away from its default, or a study's override, shown with its unit.
+
+    Parameters
+    ----------
+    label
+        The path's field as the forms label it.
+    target
+        The item whose form holds the value: for a study's value its model sets, that model.
+    """
 
     path: str
     kind: Literal["value", "override"]
     owner: str
     value: str
     default: str
+    label: str
+    target: str
 
 
 class ChangedItem(BaseModel):
@@ -198,13 +222,49 @@ def _project(context: Context, root: str | None) -> Project:
     return current
 
 
+# The model a study names for a kind, read from the study's own file, as a study refused for
+# its values still names its models; None where it names none the project holds.
+def _named_model(project: Project, study: str, kind: ModelKind) -> str | None:
+    try:
+        body = yaml.safe_load(project.path("study", study).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return None
+    named = body.get("models") if isinstance(body, dict) else None
+    file = named.get(kind) if isinstance(named, dict) else None
+    if not isinstance(file, str):
+        return None
+    name = Path(file).stem
+    return name if name in project.items(kind) else None
+
+
+# The item whose form holds a path of an item: for a study's own value of a model's path, the
+# model the study names; an override is the study's own.
+def _target(project: Project, item: str, path: str | None, *, override: bool = False) -> str:
+    kind, _, name = item.partition("/")
+    owner = None if path is None else owner_of(path)
+    model_kind = next((each for each in MODEL_KINDS if each == owner), None)
+    if kind != "study" or override or model_kind is None:
+        return item
+    model = _named_model(project, name, model_kind)
+    return item if model is None else f"{model_kind}/{model}"
+
+
 def _problems(opened: Opened) -> tuple[ProblemView, ...]:
     bench = opened.bench
     found: list[ProblemView] = []
     if bench.project is not None:
-        every: tuple[Problem, ...] = (*bench.project.problems(), *refusals(bench.project))
+        project = bench.project
+        every: tuple[Problem, ...] = (*project.problems(), *refusals(project))
         found += [
-            ProblemView(item=p.item, path=p.path, message=p.message, suite=p.suite) for p in every
+            ProblemView(
+                item=p.item,
+                path=p.path,
+                message=p.message,
+                suite=p.suite,
+                label=None if p.path is None else label_of(p.path),
+                target=_target(project, p.item, p.path),
+            )
+            for p in every
         ]
     if bench.refusal is not None and not any(p.message == bench.refusal for p in found):
         found.append(ProblemView(item=None, path=None, message=bench.refusal, suite=None))
@@ -313,6 +373,10 @@ class FrameSide:
                         owner=change.owner,
                         value=shown(change.value, unit, figures=figures, style=style),
                         default=shown(was, unit, figures=figures, style=style),
+                        label=label_of(change.path),
+                        target=_target(
+                            current, item, change.path, override=change.kind == "override"
+                        ),
                     )
                 )
             listed.append(ChangedItem(item=item, changes=rows))

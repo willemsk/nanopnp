@@ -290,7 +290,7 @@ const filled = (section: Section): boolean =>
 
 /** A form's sections, each with its title, then its notes, its fields, its tables and its actions. */
 export function FormView({ form, empty }: { form: FormSpec | null; empty: string }) {
-  if (!form || !form.sections.some(filled)) {
+  if (!form?.sections.some(filled)) {
     return <p className="np-Empty">{empty}</p>;
   }
   return (

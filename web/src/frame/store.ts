@@ -25,11 +25,27 @@ export interface Problem {
   path: string | null;
   message: string;
   suite: string | null;
+  /** The path's field as the forms label it; null where the problem names no path. */
+  label: string | null;
+  /** The item whose form holds the path: for a study's problem on a model's path, that model. */
+  target: string | null;
+}
+
+export interface Change {
+  path: string;
+  kind: "value" | "override";
+  owner: string;
+  value: string;
+  default: string;
+  /** The path's field as the forms label it. */
+  label: string;
+  /** The item whose form holds the value: for a study's value its model sets, that model. */
+  target: string;
 }
 
 export interface ChangedItem {
   item: string;
-  changes: { path: string; kind: "value" | "override"; owner: string; value: string; default: string }[] | null;
+  changes: Change[] | null;
 }
 
 export interface Entry {
@@ -125,6 +141,8 @@ export interface FrameState {
   glossary: GlossaryTerm[];
   frame: FrameSizes;
   suite: string;
+  /** The tool selected in the tree under the selected item, by its id; null for the item's first tool. */
+  tool: string | null;
   /** Whether the tree and the form show the changed values alone (WB-36). */
   changedOnly: boolean;
   dialog: Dialog;
@@ -162,6 +180,7 @@ let current: FrameState = {
   glossary: [],
   frame: { ...FRAME_DEFAULTS },
   suite: "molecular",
+  tool: null,
   changedOnly: false,
   dialog: null,
   asking: null,

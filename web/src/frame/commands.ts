@@ -2,9 +2,10 @@
 // dock's moves. Each is in the palette, and a chord the user may rebind in the settings.
 
 import { commands } from "../platform/commands";
+import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
-import { workspace } from "../platform/workspace";
-import type { Command } from "../workbench-api";
+import { viewId, workspace } from "../platform/workspace";
+import type { Command, Tool } from "../workbench-api";
 import { setChangedOnly } from "./ChangedOnly";
 import { LIMITS } from "./PaneHead";
 import { type Dialog, FRAME_DEFAULTS, store } from "./store";
@@ -19,12 +20,110 @@ export const SUITES = [
   { id: "analysis", title: "Analysis", group: "Use" },
 ] as const;
 
+/** The kind of item each suite's tools edit: Meso's a continuum model; Analysis edits none. */
+export const SUITE_KINDS: Record<string, string> = {
+  molecular: "molecular",
+  meso: "continuum",
+  continuum: "continuum",
+  physics: "physics",
+  study: "study",
+};
+
+/** The suite whose tools an item's form shows: the shown suite's where it edits the item's kind, else the kind's. */
+export function suiteFor(item: string): string {
+  const [kind] = item.split("/");
+  const suite = store.get().suite;
+  return SUITE_KINDS[suite] === kind ? suite : kind;
+}
+
+/** The tool an item's form shows: the one selected in the tree where it is among the item's, else the first. */
+export function shownTool(item: string): Tool | undefined {
+  const tools = toolbox.of(suiteFor(item));
+  const chosen = store.get().tool;
+  return tools.find((tool) => tool.id === chosen) ?? tools[0];
+}
+
+/** Open each view a tool names for an item that is not open, then bring its first forward; false where it names none. */
+export function openViews(tool: Tool, item: string | null): boolean {
+  const views = tool.views?.(item) ?? [];
+  if (views.length === 0) return false;
+  const open = new Set(workspace.groups().flatMap((group) => group.views));
+  for (const view of [...views.filter((each) => !open.has(viewId(each.kind, each.subject))), views[0]]) {
+    try {
+      workspace.open(view.kind, view.subject);
+    } catch (error) {
+      console.warn(`the view ${view.kind} of ${tool.id} did not open`, error);
+    }
+  }
+  return true;
+}
+
 /**
- * Lay out a suite's default views: those its tools open beside their panes, in the tools' order (WB-71). A
- * kind no plugin registered is skipped. With no project open the view area shows the start instead.
+ * Select an item, and the tool `tool` under it, or its first where null (WB-75): its form shows that tool's, and
+ * where the shown suite edits its kind, the tool's views open, the first brought forward; else the item's views.
+ */
+export function selectItem(item: string, tool: string | null = null): void {
+  const before = state.selection();
+  store.set({ tool });
+  state.select(item);
+  if (before !== item) void store.write("open-item", { item }).catch(() => undefined);
+  const [kind] = item.split("/");
+  const shown = SUITE_KINDS[store.get().suite] === kind ? shownTool(item) : undefined;
+  if (shown === undefined || !openViews(shown, item)) workspace.showItem(item);
+}
+
+// How long a link waits for the field's form to be read before it gives up focusing it.
+const FIELD_WAIT_MS = 10_000;
+
+/** Focus the field of a case path in the properties pane once its form is drawn; false where it never is. */
+async function focusField(path: string): Promise<boolean> {
+  const selector = `[data-region="properties"] [data-field="${CSS.escape(path)}"]`;
+  const until = performance.now() + FIELD_WAIT_MS;
+  while (performance.now() < until) {
+    const field = document.querySelector<HTMLElement>(selector);
+    const control = field?.querySelector<HTMLElement>("input:not([disabled]), button:not([disabled]), [tabindex='0']");
+    if (field) {
+      field.scrollIntoView({ block: "nearest" });
+      (control ?? field).focus();
+      return true;
+    }
+    await new Promise((done) => requestAnimationFrame(done));
+  }
+  return false;
+}
+
+/**
+ * Show a case path's field (D7): its item's suite, the row of the tool whose paths hold it, and the field focused;
+ * the item alone where no tool holds the path.
+ */
+export function showField(item: string, path: string): void {
+  const [kind] = item.split("/");
+  const suite = SUITE_KINDS[store.get().suite] === kind ? store.get().suite : kind;
+  if (SUITES.some((each) => each.id === suite) && store.get().suite !== suite) store.set({ suite });
+  const holds = (tool: Tool): boolean =>
+    (tool.paths ?? []).some((held) => path === held || path.startsWith(`${held}.`));
+  const tool = toolbox.of(suite).find(holds);
+  selectItem(item, tool?.id ?? null);
+  if (tool !== undefined) void focusField(path);
+}
+
+/**
+ * Lay out a suite's default views (WB-71): those its first tool opens for the open item of the suite's kind, else
+ * for its first item; for a suite that edits no kind, those each tool opens for none, in the tools' order. A kind
+ * no plugin registered is skipped. With no project open the view area shows the start instead.
  */
 export function layOutDefault(suite: string): void {
-  if (store.get().project?.name == null) return;
+  const project = store.get().project;
+  if (project?.name == null) return;
+  const kind = SUITE_KINDS[suite];
+  if (kind !== undefined) {
+    const [first] = toolbox.of(suite);
+    const current = project.current?.startsWith(`${kind}/`) ? project.current : null;
+    const firstItem = project.items[kind]?.[0];
+    const item = current ?? (firstItem ? `${kind}/${firstItem.name}` : null);
+    if (first !== undefined && item !== null) openViews(first, item);
+    return;
+  }
   for (const tool of toolbox.of(suite)) {
     for (const view of tool.views?.(null) ?? []) {
       try {
@@ -57,6 +156,17 @@ const APP: Command[] = [
     label: "Glossary",
     group: "app",
     run: (args) => openGlossary(typeof args?.term === "string" ? args.term : ""),
+  },
+  {
+    id: "app:show-field",
+    label: "Show a field in its form",
+    group: "app",
+    run: (args) => {
+      const item = typeof args?.item === "string" ? args.item : "";
+      const path = typeof args?.path === "string" ? args.path : "";
+      if (!item.includes("/") || path === "") throw new Error("app:show-field takes an item and a case path");
+      showField(item, path);
+    },
   },
   { id: "app:new-project", label: "New project…", group: "app", run: () => open("new-project") },
   { id: "app:open-project", label: "Open project…", group: "app", keys: ["Accel O"], run: () => open("open-project") },

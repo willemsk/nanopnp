@@ -1700,3 +1700,20 @@ code {
 .np-Field-compact {
   padding: 0;
 }
+
+/* Lucide's icons, set as inline SVG in the text's colour. */
+.np-Icon,
+.np-KindIcon {
+  display: inline-flex;
+  flex: none;
+}
+
+/* A tool's row under its item in the tree (WB-75): lighter than the item's, its title alone. */
+.np-ToolRow {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.np-Tree [role="row"][data-selected] .np-ToolRow {
+  color: var(--ink);
+}

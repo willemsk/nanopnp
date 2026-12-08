@@ -2,7 +2,8 @@
 // returns: nanopnp's version, the open project and its studies. Its command opens the view, and its one
 // value, whether the studies are listed, is drawn by the workbench's form in the properties pane. A second
 // command opens the workbench's shared plot, `views:plot`, over a read of its own, `debye`, whose scene
-// the Python side builds with `nanopnp.gui.workbench.scenes`.
+// the Python side builds with `nanopnp.gui.workbench.scenes`. Its served tool, *Debye length*, stands as a row
+// under each study: the Python side builds its form, and the plot for the study opens beside it.
 //
 // It imports only the types of the interface, from its own copy of the file the workbench ships, so
 // nothing of the workbench is bundled into it.
@@ -114,6 +115,25 @@ const plugin: Plugin = {
       label: "Plot the Debye length",
       group: "app",
       run: () => workbench.views.open("views:plot", { source: "example/debye", valence: "1", title: "Debye length" }),
+    });
+    // A served tool: a row under each study in the project tree, whose form the Python side's read `form` returns
+    // and whose write `set` takes each value and reset. Its view is the plot for the study, tied to its row.
+    workbench.tools.register({
+      id: "example:debye",
+      suite: "study",
+      title: "Debye length",
+      paths: ["example.valence"],
+      topics: ["example:valence"],
+      served: { read: "form", write: "set" },
+      views: (item) =>
+        item === null
+          ? []
+          : [
+              {
+                kind: "views:plot",
+                subject: { source: "example/debye", study: item.split("/")[1], item, title: `Debye length, ${item}` },
+              },
+            ],
     });
   },
 };
