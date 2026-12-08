@@ -343,6 +343,15 @@ Pillow. Start `fixture.sh` first.
 > over `views.states.json` (24, 48 and 19 of 19 runs); `vertex-dragged` and `map-panned` were shot again with no
 > page error. The constraint solver is REV-8.05-2, the frame's hand-drawn icons REV-8.05-3.
 
+> **Outcome — the review.** [The report](../../code_reviews/wp8.05-2.md): 16 findings, 14 fixed (the hunt's 13 and a
+> square-root axis's given tick), 3 in part, 2 dropped tests. The map no longer moves a mark on the click after a
+> drag, the plot reads again where a cut stands when its drag is cancelled, one refused Plotly draw no longer freezes
+> the plot, a refused licence leaves no bundle in `static/`, and a lines layer carries its own colour. Left to the
+> author: [REV-8.05-4](../../project/review/REV-8.05-4.md) (what `from_plane` still drops, WP8.06) and
+> [REV-8.05-5](../../project/review/REV-8.05-5.md) (the plugin's import names for a plot). Measured cost, the
+> carried session so far: 1 session, 16 sub-agents, 6.1 agent hours; claude-opus-5-5 0.84 M out, 182 M cached,
+> claude-sonnet-5-5 0.01 M out.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance | Command |

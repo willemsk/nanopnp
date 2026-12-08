@@ -2,7 +2,7 @@
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.04 delivered and merged, the
 frame as `v0.9.0-alpha.2`; the rebuild planned as WP8.03 to WP8.19; WP8.05, the shared views, delivered on
-8 December; its PR awaits its review.**
+8 December, reviewed; CI and the merge follow.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -38,8 +38,9 @@ while it is dragged, such as a corner held on the axis, needs a solver, left to 
 - **WP8.05, the shared views, is delivered** ([its plan](wp8.05-the-shared-views.md);
   [RUL-8.05-1 and RUL-8.05-2](../../../specification/history/wp8.05-the-shared-views.md);
   [the digest's verdicts](../../design/reviews/2026-12-08-views.md)): the plugin `views`, its four kinds over an
-  opener's reads; VER-103 passes; every mark is met ([the record](../../design/audit/wp8.05.json)). Open:
-  REV-8.05-2 (a constraint solver, WP8.07) and REV-8.05-3 (the frame's icons).
-- **Next:** `/np-ship wp 8.05` under `/np-carry`, then WP8.06's plan, Physics. Open items from WP8.04's review:
+  opener's reads; VER-103 passes; every mark is met ([the record](../../design/audit/wp8.05.json)); reviewed
+  ([the report](../../code_reviews/wp8.05-2.md)). Open: REV-8.05-2 (a constraint solver, WP8.07), REV-8.05-3
+  (the frame's icons), REV-8.05-4 (what `from_plane` drops, WP8.06) and REV-8.05-5 (the plot's import names).
+- **Next:** WP8.06's plan, Physics, `/np-plan wp 8.06`. Open items from WP8.04's review:
   REV-8.04-6 to REV-8.04-9 (the last a chore on `/np-gui`'s digest).
 - **Waiting on the author:** the merge, after the review.
