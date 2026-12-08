@@ -1,5 +1,6 @@
 // The one form: every value a plugin or the frame shows, drawn by the host with its label, its unit, its
-// default, its changed mark, its reset and its refusal.
+// default, its changed mark, its reset and its refusal; a field held with its reason, a hint under its box and
+// a value set aside; a section's notes, tables of rows and actions.
 
 import { useEffect, useId, useState } from "react";
 import {
@@ -15,16 +16,27 @@ import {
   Switch,
   TextField,
 } from "react-aria-components";
-import type { Field as FieldSpec, Form as FormSpec, Value } from "../workbench-api";
+import { notices } from "../platform/notices";
+import type { Action, Field as FieldSpec, Form as FormSpec, Section, Value } from "../workbench-api";
+import { FormNoteView } from "./FormNote";
+import { FormTableView } from "./FormTable";
+import { Sentence } from "./Math";
 import { store } from "./store";
 import { Marked } from "./Term";
 
-const refusalOf = (error: unknown): string =>
+export const refusalOf = (error: unknown): string =>
   error && typeof error === "object" && "refusal" in error
     ? String((error as { refusal: unknown }).refusal)
     : error instanceof Error
       ? error.message
       : String(error);
+
+/** Run an action of a form, a note or a row; a refusal is told in a notice, which the log keeps too. */
+export function runAction(action: Action): void {
+  void Promise.resolve()
+    .then(() => action.run?.())
+    .catch((error: unknown) => notices.notify("frame", `${action.label}: ${refusalOf(error)}`));
+}
 
 function Mark({ field }: { field: FieldSpec }) {
   if (!field.changed) return null;
@@ -39,14 +51,17 @@ function Mark({ field }: { field: FieldSpec }) {
 
 function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) => void }) {
   const unit = field.unit ? <span className="np-Unit">{field.unit}</span> : null;
+  const held = Boolean(field.held);
   switch (field.kind) {
     case "number":
       return (
         <NumberField
           className="np-Number"
-          value={Number(field.value)}
+          // An unset number is drawn empty, never as 0.
+          value={field.value === null || field.value === "" ? Number.NaN : Number(field.value)}
           step={field.step}
           isWheelDisabled
+          isDisabled={held}
           formatOptions={field.digits === undefined ? undefined : { maximumFractionDigits: field.digits }}
           onChange={(value) => Number.isFinite(value) && commit(value)}
           aria-label={field.label}
@@ -57,7 +72,13 @@ function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) =
       );
     case "toggle":
       return (
-        <Switch className="np-Switch" isSelected={Boolean(field.value)} onChange={commit} aria-label={field.label}>
+        <Switch
+          className="np-Switch"
+          isSelected={Boolean(field.value)}
+          isDisabled={held}
+          onChange={commit}
+          aria-label={field.label}
+        >
           <span className="np-Switch-track" aria-hidden="true" />
           {field.value ? "On" : "Off"}
         </Switch>
@@ -66,8 +87,10 @@ function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) =
       return (
         <Select
           className="np-Select"
-          selectedKey={String(field.value)}
+          selectedKey={field.value === null ? null : String(field.value)}
           onSelectionChange={(key) => key !== null && commit(String(key))}
+          isDisabled={held}
+          disabledKeys={(field.choices ?? []).filter((choice) => choice.held).map((choice) => choice.value)}
           aria-label={field.label}
         >
           <Button className="np-Button np-SelectButton">
@@ -77,8 +100,19 @@ function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) =
           <Popover className="np-Popover">
             <ListBox className="np-ListBox">
               {(field.choices ?? []).map((choice) => (
-                <ListBoxItem key={choice.value} id={choice.value} className="np-Option">
+                <ListBoxItem
+                  key={choice.value}
+                  id={choice.value}
+                  className="np-Option"
+                  textValue={choice.held ? `${choice.label}, ${choice.held}` : choice.label}
+                >
                   {choice.label}
+                  {choice.held && (
+                    <>
+                      <span className="sr-only">, </span>
+                      <span className="np-OptionHeld">{choice.held}</span>
+                    </>
+                  )}
                 </ListBoxItem>
               ))}
             </ListBox>
@@ -87,7 +121,13 @@ function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) =
       );
     default:
       return (
-        <TextField className="np-Text" value={String(field.value)} onChange={commit} aria-label={field.label}>
+        <TextField
+          className="np-Text"
+          value={field.value === null ? "" : String(field.value)}
+          isDisabled={held}
+          onChange={commit}
+          aria-label={field.label}
+        >
           <Input className="np-Input" />
           {unit}
         </TextField>
@@ -95,32 +135,68 @@ function Control({ field, commit }: { field: FieldSpec; commit: (value: Value) =
   }
 }
 
+/** A refusal at its field: one that stops a build as an alert, one that only warns in the warning colour with ●. */
+function Refusal({ text, tone }: { text: string; tone: FieldSpec["tone"] }) {
+  if (tone === "preview") {
+    return (
+      <p className="np-Refusal" data-tone="preview" role="status">
+        <span aria-hidden="true">●</span> <span className="sr-only">Warning: </span>
+        {text}
+      </p>
+    );
+  }
+  return (
+    <p className="np-Refusal" data-tone="blocks" role="alert">
+      {text}
+    </p>
+  );
+}
+
 /**
  * One field: its label, its control, its default and reset, and its refusal at it. `inline` puts the
- * label and the help on the left and the control on the right, as the settings show them.
+ * label and the help on the left and the control on the right, as the settings show them; `compact`, as a
+ * table's row holds it, keeps the label for a reader alone, the column's head naming it.
  */
-export function FieldRow({ field, inline = false }: { field: FieldSpec; inline?: boolean }) {
+export function FieldRow({
+  field,
+  inline = false,
+  compact = false,
+}: {
+  field: FieldSpec;
+  inline?: boolean;
+  compact?: boolean;
+}) {
   const [refusal, setRefusal] = useState<string | null>(field.refusal ?? null);
+  const [tone, setTone] = useState<FieldSpec["tone"]>(field.tone);
   const id = useId();
-  useEffect(() => setRefusal(field.refusal ?? null), [field.refusal]);
+  // A value read again brings its own refusal; a commit refused keeps its refusal shown until then.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new value is a new reading, whose refusal is shown
+  useEffect(() => {
+    setRefusal(field.refusal ?? null);
+    setTone(field.tone);
+  }, [field.refusal, field.tone, field.value]);
   const run = (work: () => void | Promise<void>): void => {
     Promise.resolve()
       .then(work)
       .then(() => setRefusal(null))
-      .catch((error: unknown) => setRefusal(refusalOf(error)));
+      .catch((error: unknown) => {
+        setRefusal(refusalOf(error));
+        setTone("blocks");
+      });
   };
   const shownDefault =
     field.default === undefined ? null : `${String(field.default)}${field.unit ? ` ${field.unit}` : ""}`;
   const label = (
-    <Label className="np-Label" id={`${id}-label`}>
+    <Label className={compact ? "np-Label sr-only" : "np-Label"} id={`${id}-label`}>
       {field.label}
-      <Mark field={field} />
+      {!compact && <Mark field={field} />}
     </Label>
   );
   const control = (
     <div className="np-FieldControl">
+      {compact && <Mark field={field} />}
       <Control field={field} commit={(value) => run(() => field.set?.(value))} />
-      {field.reset && field.changed && (
+      {field.reset && field.changed && !field.held && (
         <Button
           className="np-Button np-Quiet"
           onPress={() =>
@@ -139,6 +215,22 @@ export function FieldRow({ field, inline = false }: { field: FieldSpec; inline?:
   );
   const notes = (
     <>
+      {field.hint && (
+        <p className="np-Hint" data-hint>
+          <Sentence text={field.hint} />
+        </p>
+      )}
+      {field.held && (
+        <p className="np-Held" data-held>
+          {field.held}
+        </p>
+      )}
+      {field.aside && (
+        <p className="np-Aside" data-aside>
+          <span aria-hidden="true">◇</span> <span className="sr-only">Set aside: </span>
+          <Sentence text={field.aside} />
+        </p>
+      )}
       {shownDefault !== null && field.changed && <p className="np-Default">Default {shownDefault}</p>}
       {field.help && (
         <p className="np-Help">
@@ -149,9 +241,10 @@ export function FieldRow({ field, inline = false }: { field: FieldSpec; inline?:
   );
   return (
     <div
-      className={inline ? "np-Field np-Field-inline" : "np-Field"}
+      className={inline ? "np-Field np-Field-inline" : compact ? "np-Field np-Field-compact" : "np-Field"}
       data-field={field.id}
-      data-refused={refusal ? true : undefined}
+      data-refused={refusal ? (tone ?? "blocks") : undefined}
+      data-held={field.held ? true : undefined}
     >
       {inline ? (
         <>
@@ -168,28 +261,53 @@ export function FieldRow({ field, inline = false }: { field: FieldSpec; inline?:
           {notes}
         </>
       )}
-      {refusal && (
-        <p className="np-Refusal" role="alert">
-          {refusal}
-        </p>
-      )}
+      {refusal && <Refusal text={refusal} tone={tone} />}
     </div>
   );
 }
 
-/** A form's sections, each with its title, then its fields. */
+/** Buttons that run a form's actions; `label` names what they act on for a reader. */
+export function Actions({ actions, label }: { actions: Action[]; label?: string }) {
+  if (actions.length === 0) return null;
+  return (
+    <div className="np-Actions" data-actions>
+      {actions.map((action) => (
+        <Button key={action.id} className="np-Button" data-action={action.id} onPress={() => runAction(action)}>
+          {action.label}
+          {label && <span className="sr-only"> {label}</span>}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/** Whether a section holds anything to draw. */
+const filled = (section: Section): boolean =>
+  section.fields.length > 0 ||
+  (section.notes?.length ?? 0) > 0 ||
+  (section.tables?.length ?? 0) > 0 ||
+  (section.actions?.length ?? 0) > 0;
+
+/** A form's sections, each with its title, then its notes, its fields, its tables and its actions. */
 export function FormView({ form, empty }: { form: FormSpec | null; empty: string }) {
-  if (!form || form.sections.every((section) => section.fields.length === 0)) {
+  if (!form || !form.sections.some(filled)) {
     return <p className="np-Empty">{empty}</p>;
   }
   return (
     <div className="np-Form">
-      {form.sections.map((section, index) => (
+      {form.sections.filter(filled).map((section, index) => (
         <section key={section.title ?? index} className="np-FormSection" aria-label={section.title}>
           {section.title && <h3 className="np-SubHead">{section.title}</h3>}
+          {(section.notes ?? []).map((note) => (
+            <FormNoteView key={note.id} note={note} />
+          ))}
           {section.fields.map((field) => (
             <FieldRow key={field.id} field={field} />
           ))}
+          {(section.tables ?? []).map((table) => (
+            <FormTableView key={table.id} table={table} />
+          ))}
+          <Actions actions={section.actions ?? []} />
         </section>
       ))}
     </div>

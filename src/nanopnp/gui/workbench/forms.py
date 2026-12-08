@@ -105,13 +105,20 @@ class FormNote(_Part):
 
 
 class TableRow(_Part):
-    """One row of a table: its label and lines, its fields, whether it is pressed, its actions."""
+    """One row of a table: its label and lines, its fields, whether it is pressed, its actions.
+
+    Parameters
+    ----------
+    pressed
+        Where given, the row is a toggle: the host draws its label as a button, pressed where
+        True, that runs its first action. None where the row is no toggle.
+    """
 
     id: str
     label: str
     lines: list[str] = Field(default_factory=list)
     fields: list[FormField] = Field(default_factory=list)
-    pressed: bool = False
+    pressed: bool | None = None
     actions: list[Action] = Field(default_factory=list)
 
 

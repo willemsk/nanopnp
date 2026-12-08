@@ -99,7 +99,10 @@ export interface Row {
   label: string;
   lines?: string[];
   fields: Field[];
-  /** The row stands for what is picked, drawn pressed. */
+  /**
+   * Where given, the row is a toggle: the host draws its label as a button, pressed where true, that runs its first
+   * action, as a row that stands for what is picked.
+   */
   pressed?: boolean;
   actions?: Action[];
 }

@@ -3,7 +3,7 @@
 //
 // In order: build the host; build each folder of plugins/ as one ES module, its dynamic imports as
 // chunks beside it, then copy what its plugin.json names and write the built plugin.json; copy the
-// design's tokens, the plugin interface's files and the licence texts. Last, refuse a package the
+// design's tokens, KaTeX, the plugin interface's files and the licence texts. Last, refuse a package the
 // builds bundled whose licence is off licences/index.json's list or whose text licences/ lacks, and
 // remove what they built: a package npm installed and no build rendered ships nothing. `npm run
 // build` type-checks first.
@@ -142,6 +142,11 @@ try {
   throw error;
 }
 copied(join("docs", "design", "tokens.css"), join(out, "tokens.css"), "host");
+// The host's mathematics, `workbench.math`, which the page loads at its first formula.
+const katex = join("src", "nanopnp", "gui", "web", "assets", "katex");
+for (const file of ["katex.min.js", "katex.min.css", "fonts"])
+  copied(join(katex, file), join(out, "katex", file), "host");
+copied(join(katex, "LICENSE.katex"), join(out, "licences", "LICENSE.katex"), "host");
 copied(join("web", "src", "workbench-api.d.ts"), join(out, "workbench-api.d.ts"), "host");
 copied(join("web", "src", "scenes.d.ts"), join(out, "scenes.d.ts"), "host");
 mkdirSync(join(out, "licences"), { recursive: true });
