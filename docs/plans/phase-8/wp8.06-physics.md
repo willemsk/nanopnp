@@ -330,6 +330,19 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
 - [ ] 10. The records: the design document's Physics rows, the guide's first page and its scenes, the
   changelog with each break, a knowledge note, REV-255, REV-262 and REV-8.05-3, and D13's digest published;
   done when the land's push gate passes. **Executor:** main
+
+  > **Outcome — the records and the digest.** The design document's Physics rows say what the rebuilt workbench
+  > draws, and that the server keeps what is shown; the guide's first page and its workbench page name Physics in
+  > `nanopnp gui`, and *Plugins*' shared views gain `views:table`, a layer's `pick` and the marks' `context`.
+  > `changelog.d/wp8.06.md` lists the interface's additions and each break of version 0. A knowledge concept, *The
+  > Physics suite served to the rebuilt workbench*, holds the served form and the browser's faults. REV-255 and
+  > REV-8.05-3 are fixed, REV-262 fixed in part (WP8.07, WP8.08 and WP8.10 keep the rest). Choosing the cards found
+  > the electrolyte's plot keying each property twice, one per panel; a series of one label, colour and dash is now
+  > keyed once. The physics states have no state with a correction drawn, so the digest's states add one,
+  > `electrolyte-corrected` (ePNP-NS, each correction `willems2020_nacl`), shot by `--state-ids`; its *before* is
+  > `render_shell.py --only physics`, today's pane on example 01's `quickstart`, the nearest state it shoots. The
+  > digest ([round 1](../../design/physics/round-1/picks.json)) holds 13 cards: two feel, the layout and the screen
+  > at 2560, and eleven details, ten with today's screen beside them; the 12 dark shots are unjudged.
 - [ ] 11. The digest's verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done
   when each card has its verdict. **Executor:** main
 
