@@ -1,0 +1,580 @@
+{
+ "title": "WP8.06 Physics",
+ "lede": "Physics is the first suite in the rebuilt workbench. Each card shows a new screen of the charged tube, and most show today's screen beside it. Write a note first if you have one, then mark each card.",
+ "round": 1,
+ "label": "Round 1, Physics",
+ "earlier": {
+  "render": ".git/wp8.06/classic/index.json",
+  "label": "Today's workbench, nanopnp gui --classic"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark"
+  ],
+  "why": "Dark is not this round's question: each dark screen was measured for contrast and targets.",
+  "members": [
+   "frame-conditions-2560-dark",
+   "frame-conditions-dark",
+   "frame-conditions-picked-dark",
+   "frame-electrolyte-corrected-dark",
+   "frame-electrolyte-dark",
+   "frame-equations-dark",
+   "frame-exposed-dark",
+   "frame-link-followed-dark",
+   "frame-model-chosen-dark",
+   "frame-names-dark",
+   "frame-switches-refused-dark",
+   "frame-value-refused-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "physics",
+   "kind": "feel",
+   "shot": "frame-equations-light",
+   "title": "Physics in the rebuilt workbench",
+   "question": "The tree with Physics' tools, one tool's form and its view: does the layout read well?",
+   "hint": "The other suites are not moved yet.",
+   "stands_for": [
+    "frame-equations-light"
+   ],
+   "record": "D3, D4, D11; WB-75; the Phase 8 plan's criterion 3.",
+   "file": "shots/frame-equations-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-equations-light"
+   ]
+  },
+  {
+   "id": "physics-2560",
+   "kind": "feel",
+   "shot": "frame-conditions-2560-light",
+   "title": "Physics on a large screen",
+   "question": "At 2560 by 1440, does Physics use the room well?",
+   "stands_for": [
+    "frame-conditions-2560-light"
+   ],
+   "record": "D13; the plan's one state at 2560.",
+   "file": "shots/frame-conditions-2560-light.png",
+   "size": [
+    2560,
+    1440
+   ],
+   "members": [
+    "frame-conditions-2560-light"
+   ]
+  },
+  {
+   "id": "tool-rows",
+   "kind": "detail",
+   "shot": "frame-equations-light",
+   "region": [
+    76,
+    40,
+    244,
+    440
+   ],
+   "before": {
+    "shot": "shell-physics-equations-light",
+    "region": [
+     88,
+     37,
+     400,
+     400
+    ],
+    "crop": [
+     76,
+     25,
+     424,
+     424
+    ],
+    "file": "cards/tool-rows-before.png"
+   },
+   "title": "A suite's tools in the tree",
+   "question": "Physics' five tools are now rows under the model in the tree, where they were a list beside it: is that clear?",
+   "record": "D3; WB-75; RUL-8.06-1.",
+   "file": "shots/frame-equations-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    64,
+    28,
+    268,
+    464
+   ],
+   "after": "cards/tool-rows-after.png",
+   "where": "cards/tool-rows-where.png",
+   "members": [
+    "frame-equations-light"
+   ]
+  },
+  {
+   "id": "icons",
+   "kind": "detail",
+   "shot": "frame-equations-light",
+   "region": [
+    0,
+    40,
+    76,
+    380
+   ],
+   "before": {
+    "shot": "shell-physics-equations-light",
+    "region": [
+     0,
+     37,
+     88,
+     400
+    ],
+    "crop": [
+     0,
+     25,
+     100,
+     424
+    ],
+    "file": "cards/icons-before.png"
+   },
+   "title": "The suites' icons",
+   "question": "The suites' icons now come from one set: does each read as its suite?",
+   "hint": "Atom, layers, triangle, sigma, flask and a line chart.",
+   "record": "D11; REV-8.05-3; WB-22.",
+   "file": "shots/frame-equations-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    0,
+    28,
+    88,
+    404
+   ],
+   "after": "cards/icons-after.png",
+   "where": "cards/icons-where.png",
+   "members": [
+    "frame-equations-light"
+   ]
+  },
+  {
+   "id": "equations",
+   "kind": "detail",
+   "shot": "frame-equations-light",
+   "region": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "pad": 0,
+   "before": {
+    "shot": "shell-physics-equations-light",
+    "region": [
+     840,
+     44,
+     432,
+     680
+    ],
+    "crop": [
+     840,
+     44,
+     432,
+     680
+    ],
+    "file": "cards/equations-before.png"
+   },
+   "title": "The equations",
+   "question": "Each equation set as mathematics, with the rule it states and the cases that check it: does it read clearly?",
+   "hint": "This model reads no correction, so the earlier picture's corrected terms are absent here.",
+   "record": "D2, D4; WB-42; VER-104.",
+   "file": "shots/frame-equations-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "after": "cards/equations-after.png",
+   "where": "cards/equations-where.png",
+   "members": [
+    "frame-equations-light"
+   ]
+  },
+  {
+   "id": "electrolyte",
+   "kind": "detail",
+   "shot": "frame-electrolyte-corrected-light",
+   "region": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "pad": 0,
+   "before": {
+    "shot": "shell-physics-electrolyte-light",
+    "region": [
+     840,
+     44,
+     432,
+     630
+    ],
+    "crop": [
+     840,
+     44,
+     432,
+     630
+    ],
+    "file": "cards/electrolyte-before.png"
+   },
+   "title": "The electrolyte's plot",
+   "question": "The corrections against the concentration and against the distance to the wall, with one key: does the plot read clearly?",
+   "hint": "The table button lists the same values. With no correction chosen, the plot is empty and says why.",
+   "stands_for": [
+    "frame-electrolyte-light",
+    "frame-electrolyte-corrected-light"
+   ],
+   "record": "D4; WB-42; C3; the key named each property twice, fixed while choosing the cards.",
+   "file": "shots/frame-electrolyte-corrected-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "after": "cards/electrolyte-after.png",
+   "where": "cards/electrolyte-where.png",
+   "members": [
+    "frame-electrolyte-corrected-light",
+    "frame-electrolyte-light"
+   ]
+  },
+  {
+   "id": "corrections",
+   "kind": "detail",
+   "shot": "frame-electrolyte-corrected-light",
+   "region": [
+    318,
+    700,
+    286,
+    168
+   ],
+   "before": {
+    "shot": "shell-physics-electrolyte-light",
+    "region": [
+     490,
+     440,
+     350,
+     290
+    ],
+    "crop": [
+     478,
+     428,
+     374,
+     314
+    ],
+    "file": "cards/corrections-before.png"
+   },
+   "title": "The corrections table",
+   "question": "Is the corrections table readable at the pane's width?",
+   "hint": "The model's name wraps inside its box.",
+   "record": "D2, WB-47; the walk's 1.4.12 fix keeps a field inside its cell.",
+   "file": "shots/frame-electrolyte-corrected-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    306,
+    688,
+    310,
+    192
+   ],
+   "after": "cards/corrections-after.png",
+   "where": "cards/corrections-where.png",
+   "members": [
+    "frame-electrolyte-corrected-light"
+   ]
+  },
+  {
+   "id": "conditions",
+   "kind": "detail",
+   "shot": "frame-conditions-picked-light",
+   "region": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "pad": 0,
+   "before": {
+    "shot": "shell-physics-conditions-picked-light",
+    "region": [
+     840,
+     44,
+     432,
+     670
+    ],
+    "crop": [
+     840,
+     44,
+     432,
+     670
+    ],
+    "file": "cards/conditions-before.png"
+   },
+   "title": "Conditions on the whole region",
+   "question": "Conditions opens on the whole region, its key beside the drawing: is each boundary easy to find and pick?",
+   "hint": "The pore wall is picked and the mesh is shown.",
+   "stands_for": [
+    "frame-conditions-light",
+    "frame-conditions-picked-light"
+   ],
+   "record": "D8; REV-255 (the view and the region); WB-42.",
+   "file": "shots/frame-conditions-picked-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "after": "cards/conditions-after.png",
+   "where": "cards/conditions-where.png",
+   "members": [
+    "frame-conditions-light",
+    "frame-conditions-picked-light"
+   ]
+  },
+  {
+   "id": "exposed",
+   "kind": "detail",
+   "shot": "frame-exposed-light",
+   "region": [
+    318,
+    44,
+    1122,
+    660
+   ],
+   "before": {
+    "shot": "shell-physics-exposed-light",
+    "region": [
+     488,
+     37,
+     792,
+     370
+    ],
+    "crop": [
+     476,
+     25,
+     804,
+     394
+    ],
+    "file": "cards/exposed-before.png"
+   },
+   "title": "Exposed values",
+   "question": "Each value is listed under its field's label, its short name beside it, and the view is a table: does that read well?",
+   "hint": "The label wraps and the name box is cut short in the narrow pane.",
+   "record": "D9, D10; WB-76, WB-77; RUL-8.06-2, RUL-8.06-3; REV-262.",
+   "file": "shots/frame-exposed-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    306,
+    32,
+    1134,
+    684
+   ],
+   "after": "cards/exposed-after.png",
+   "where": "cards/exposed-where.png",
+   "members": [
+    "frame-exposed-light"
+   ]
+  },
+  {
+   "id": "names",
+   "kind": "detail",
+   "shot": "frame-names-light",
+   "region": [
+    318,
+    44,
+    1122,
+    710
+   ],
+   "before": {
+    "shot": "shell-physics-names-light",
+    "region": [
+     488,
+     37,
+     792,
+     460
+    ],
+    "crop": [
+     476,
+     25,
+     804,
+     484
+    ],
+    "file": "cards/names-before.png"
+   },
+   "title": "Variable names",
+   "question": "Each field with its library name under it and a box for a name of your own, and a table in the view: is it clear?",
+   "record": "WB-42; RUL-7.05-4; the walk's 2.4.6 heads.",
+   "file": "shots/frame-names-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    306,
+    32,
+    1134,
+    734
+   ],
+   "after": "cards/names-after.png",
+   "where": "cards/names-where.png",
+   "members": [
+    "frame-names-light"
+   ]
+  },
+  {
+   "id": "model-note",
+   "kind": "detail",
+   "shot": "frame-model-chosen-light",
+   "region": [
+    318,
+    270,
+    286,
+    420
+   ],
+   "before": {
+    "shot": "shell-physics-equations-chosen-light",
+    "region": [
+     488,
+     180,
+     352,
+     440
+    ],
+    "crop": [
+     476,
+     168,
+     376,
+     464
+    ],
+    "file": "cards/model-note-before.png"
+   },
+   "title": "A change of model",
+   "question": "After a change of model, the study's problem and the note with Undo stand above the Model box: is that order right?",
+   "stands_for": [
+    "frame-model-chosen-light"
+   ],
+   "record": "D2; §8.2.41 AQ2; REV-255's layout.",
+   "file": "shots/frame-model-chosen-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    306,
+    258,
+    310,
+    444
+   ],
+   "after": "cards/model-note-after.png",
+   "where": "cards/model-note-where.png",
+   "members": [
+    "frame-model-chosen-light"
+   ]
+  },
+  {
+   "id": "refusal",
+   "kind": "detail",
+   "shot": "frame-value-refused-light",
+   "region": [
+    318,
+    540,
+    286,
+    325
+   ],
+   "title": "A refused value",
+   "question": "A refused value is said under its box: can you read it there?",
+   "record": "D2; WB-42's colours and plain words.",
+   "file": "shots/frame-value-refused-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    306,
+    528,
+    310,
+    349
+   ],
+   "after": "cards/refusal-after.png",
+   "where": "cards/refusal-where.png",
+   "members": [
+    "frame-value-refused-light"
+   ]
+  },
+  {
+   "id": "link",
+   "kind": "detail",
+   "shot": "frame-link-followed-light",
+   "region": [
+    76,
+    380,
+    1364,
+    330
+   ],
+   "pad": 0,
+   "title": "From a problem to its field",
+   "question": "A problem names its field, and its link opens the tool with the field: is the way from the problem to its field clear?",
+   "hint": "The two switches together are the study's problem here.",
+   "stands_for": [
+    "frame-link-followed-light",
+    "frame-switches-refused-light"
+   ],
+   "record": "D7; WB-12; REV-8.04-1 point 3.",
+   "file": "shots/frame-link-followed-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    76,
+    380,
+    1364,
+    330
+   ],
+   "after": "cards/link-after.png",
+   "where": "cards/link-where.png",
+   "members": [
+    "frame-link-followed-light",
+    "frame-switches-refused-light"
+   ]
+  }
+ ],
+ "total": 24
+}
