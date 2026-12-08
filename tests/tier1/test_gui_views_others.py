@@ -143,3 +143,58 @@ def test_ver103_f_a_square_root_axis_is_ticked_in_its_own_units(page: Page) -> N
         )
         assert graph["ticks"][name]
         assert set(graph["ticks"][name]) <= set(layout["ticktext"])
+
+
+def _probe(page: Page, view: str) -> dict[str, Any]:
+    found: dict[str, Any] = _state(page)["probes"][view]
+    return found
+
+
+def test_ver103_g_the_molecule_view_builds_its_viewer_once(page: Page) -> None:
+    execute(page, "gallery:molecule")
+    _drawn(page, MOLECULE, wait_ms=BUILT_WAIT_MS)
+    probe = _probe(page, MOLECULE)
+    assert probe["builds"] == 1
+    assert probe["canvases"] == 1
+    assert probe["draws"] >= 1
+
+
+def test_ver103_g_the_equations_view_draws_each_block_with_mathml(page: Page) -> None:
+    execute(page, "gallery:equations")
+    _drawn(page, EQUATIONS)
+    scene = read(page, "gallery/equations")
+    shown = page.evaluate(
+        """(selector) => [...document.querySelectorAll(selector)].map((block) => ({
+          id: block.dataset.block,
+          mathml: block.querySelectorAll(":scope > .np-views-equation-math math").length,
+          errors: block.querySelectorAll(".katex-error").length,
+        }))""",
+        f"{_panel(EQUATIONS)} .np-views-equation",
+    )
+    assert scene["blocks"]
+    assert [each["id"] for each in shown] == [each["id"] for each in scene["blocks"]]
+    assert all(each["mathml"] == 1 and each["errors"] == 0 for each in shown)
+
+
+def test_ver103_h_a_molecule_moved_hidden_and_shown_keeps_its_one_mount_and_canvas(
+    page: Page,
+) -> None:
+    execute(page, "gallery:molecule")
+    _drawn(page, MOLECULE, wait_ms=BUILT_WAIT_MS)
+    before = _probe(page, MOLECULE)
+    execute(page, "workspace:split-right")
+    execute(page, "workspace:move-to-next")
+    execute(page, "gallery:equations")
+    hidden = _state(page)
+    execute(page, "gallery:molecule")
+    page.wait_for_timeout(1000)
+    after = _state(page)
+    assert any(
+        MOLECULE in group["views"] and group["active"] != MOLECULE for group in hidden["groups"]
+    )
+    assert after["activeView"] == MOLECULE
+    assert after["mounts"][MOLECULE] == 1
+    probe = after["probes"][MOLECULE]
+    assert probe["canvasCreated"] == before["canvasCreated"]
+    assert probe["builds"] == 1 and probe["canvases"] == 1
+    assert probe["contextLost"] == 0
