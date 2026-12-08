@@ -259,7 +259,7 @@ Pillow. Start `fixture.sh` first.
 
 ### Work items
 
-- [ ] 1. The seam: the pins and licence texts, `build.mjs`, `scenes.py` with `Context.look`, `scenes.d.ts`,
+- [x] 1. The seam: the pins and licence texts, `build.mjs`, `scenes.py` with `Context.look`, `scenes.d.ts`,
   the plugin's shell with four stubs, the gallery, `gui_views.py` (D1 to D5, D9); done when `uv run just web`
   and `tests/tier1/test_gui_scenes.py` pass. **Executor:** main
 - [ ] 2. The map drawn, in `map/`: every layer kind, the bars, the furniture, the theme, the resize (D3, D4,
