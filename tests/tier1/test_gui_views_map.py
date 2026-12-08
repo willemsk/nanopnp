@@ -14,8 +14,8 @@ from PIL import Image
 
 from nanopnp.api.results import RunData
 from nanopnp.gui.workbench.interface import Look
-from nanopnp.gui.workbench.scenes import field
-from nanopnp.post.fields import field_values, subdivided
+from nanopnp.gui.workbench.scenes import display_of, field
+from nanopnp.post.fields import field_at, field_values, subdivided
 
 if TYPE_CHECKING:
     from playwright.sync_api import Browser, Page
@@ -42,20 +42,16 @@ def run_fields(browser: Browser, served: Served) -> SolutionFields:
     return found
 
 
-def _view(page: Page, prefix: str) -> str:
+# The gallery's maps by their view ids; the project's workspace keeps them open across pages.
+POTENTIAL = "views:map?quantity=potential&source=gallery%2Ffield"
+OUTLINE = "views:map?source=gallery%2Foutline"
+
+
+def _view(page: Page, view: str) -> str:
     page.wait_for_function(
-        """(prefix) => Object.keys(window.__nanopnp.state().revs)
-             .some((id) => id.startsWith(prefix))""",
-        arg=prefix,
-        timeout=DRAWN_WAIT_MS,
+        "(id) => (window.__nanopnp.state().revs[id] ?? 0) > 0", arg=view, timeout=DRAWN_WAIT_MS
     )
-    ids = [
-        each
-        for each in page.evaluate("() => Object.keys(window.__nanopnp.state().revs)")
-        if each.startswith(prefix)
-    ]
-    assert len(ids) == 1, ids
-    return str(ids[0])
+    return view
 
 
 def _probe(page: Page, view: str) -> dict[str, Any]:
@@ -63,9 +59,9 @@ def _probe(page: Page, view: str) -> dict[str, Any]:
     return found
 
 
-def _opened_map(page: Page, command: str = "gallery:map") -> str:
+def _opened_map(page: Page, command: str = "gallery:map", view: str = POTENTIAL) -> str:
     execute(page, command)
-    return _view(page, "views:map?")
+    return _view(page, view)
 
 
 def test_ver103_a_before_a_view_opens_the_page_asks_only_the_plugins_module_and_styles(
@@ -154,3 +150,248 @@ def test_ver103_i_in_the_dark_theme_the_map_colours_by_the_scenes_dark_table(
     assert by_dark > 20 * max(by_light, 1), shares
     by_dark, by_light = shares["light"]
     assert by_light > 20 * max(by_dark, 1), shares
+
+
+# A point inside the pore's lumen, in nm, where the potential is defined.
+LUMEN_NM = (1.0, 0.5)
+# Each of the map's marks is written to 0.01 nm.
+HUNDREDTH = 0.01
+WRITTEN_WAIT_MS = 20_000
+
+
+def _hundredths(value: float) -> bool:
+    return abs(value / HUNDREDTH - round(value / HUNDREDTH)) < 1e-9
+
+
+def _focus(page: Page, view: str) -> None:
+    page.locator(f"[data-view-id='{view}'] .np-map").focus()
+
+
+def _press_towards(page: Page, start: float, end: float, more: str, less: str) -> None:
+    """Press the arrows that move a mark from ``start`` to ``end``: 0.1 nm with Shift, else 0.01."""
+    steps = round((end - start) / HUNDREDTH)
+    key = more if steps > 0 else less
+    tenths, hundredths = divmod(abs(steps), 10)
+    for _ in range(tenths):
+        page.keyboard.press(f"Shift+{key}")
+    for _ in range(hundredths):
+        page.keyboard.press(key)
+
+
+def _wait_probe(page: Page, view: str, test: str, argument: Any = None) -> None:  # noqa: ANN401
+    page.wait_for_function(
+        "([id, argument]) => { const probe = window.__nanopnp.state().probes[id]; "
+        f"return {test}; }}",
+        arg=[view, argument],
+        timeout=WRITTEN_WAIT_MS,
+    )
+
+
+def _pixel(probe: dict[str, Any], r: float, z: float) -> tuple[float, float]:
+    """Return the page's pixel of a point of the plane, from the map's camera and plot box."""
+    camera, plot = probe["camera"], probe["plot"]
+    (centre_r, centre_z), scale = camera["centre"], camera["scale"]
+    return (
+        plot["left"] + plot["width"] / 2 + (r - centre_r) * scale,
+        plot["top"] + plot["height"] / 2 - (z - centre_z) * scale,
+    )
+
+
+def _plane(probe: dict[str, Any], x: float, y: float) -> tuple[float, float]:
+    camera, plot = probe["camera"], probe["plot"]
+    (centre_r, centre_z), scale = camera["centre"], camera["scale"]
+    return (
+        centre_r + (x - plot["left"] - plot["width"] / 2) / scale,
+        centre_z - (y - plot["top"] - plot["height"] / 2) / scale,
+    )
+
+
+def _drag(page: Page, start: tuple[float, float], end: tuple[float, float]) -> None:
+    page.mouse.move(*start)
+    page.mouse.down()
+    for k in range(1, 11):
+        page.mouse.move(
+            start[0] + (end[0] - start[0]) * k / 10, start[1] + (end[1] - start[1]) * k / 10
+        )
+    page.mouse.up()
+
+
+def test_ver103_c_a_probe_placed_by_keys_alone_holds_field_at_and_shows_the_servers_text(
+    browser: Browser, served: Served, run_fields: SolutionFields
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        execute(page, "gallery:clear")
+        view = _opened_map(page)
+        centre = _probe(page, view)["camera"]["centre"]
+        _focus(page, view)
+        page.keyboard.press("p")
+        _press_towards(page, round(centre[0], 2), LUMEN_NM[0], "ArrowRight", "ArrowLeft")
+        _press_towards(page, round(centre[1], 2), LUMEN_NM[1], "ArrowUp", "ArrowDown")
+        page.keyboard.press("Enter")
+        _wait_probe(page, view, "probe.probes.length === 1")
+        (placed,) = _probe(page, view)["probes"]
+        stored = read(page, "gallery/marks", {"quantity": "potential"})["probes"]
+        assert stored == [placed]
+        assert (placed["r_nm"], placed["z_nm"]) == pytest.approx(LUMEN_NM, abs=1e-9)
+        assert _hundredths(placed["r_nm"]) and _hundredths(placed["z_nm"])
+        _, factor = display_of("potential")
+        nodal = np.abs(field_values(run_fields, "potential")[2]).max() * factor
+        expected = field_at(
+            run_fields, "potential", np.array([placed["r_nm"]]), np.array([placed["z_nm"]])
+        )[0]
+        assert abs(placed["value"] - expected * factor) <= 1e-12 * nodal
+        shown = page.locator(f"[data-view-id='{view}'] .np-map-probe text").all_text_contents()
+        assert shown == [placed["text"]]
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_d_a_cut_moved_by_a_typed_value_an_arrow_and_a_drag_stands_where_it_was_written(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        execute(page, "gallery:clear")
+        view = _opened_map(page)
+        _focus(page, view)
+
+        def stored() -> float:
+            (cut,) = read(page, "gallery/marks", {"quantity": "potential"})["cuts"]
+            return float(cut["at_nm"])
+
+        def stands(at: float) -> None:
+            _wait_probe(page, view, "probe.cuts[0].at_nm === argument", at)
+            assert stored() == at
+            assert _hundredths(at)
+
+        typed = page.locator("[data-region='properties'] [data-field='cut:c1'] input")
+        typed.fill("1.23")
+        typed.press("Enter")
+        stands(1.23)
+
+        _focus(page, view)
+        page.keyboard.press("]")
+        assert _probe(page, view)["chosen"] == {"kind": "cut", "id": "c1"}
+        page.keyboard.press("ArrowRight")
+        page.keyboard.press("Shift+ArrowRight")
+        stands(1.34)
+        page.keyboard.press("Escape")
+
+        probe = _probe(page, view)
+        x, y = _pixel(probe, 1.34, LUMEN_NM[1])
+        # While it is dragged the line follows the pointer, and nothing is written till the release.
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + 20, y, steps=4)
+        line = page.locator(f"[data-view-id='{view}'] [data-cut='c1'] line.np-map-mark")
+        left = page.locator(f"[data-view-id='{view}'] .np-map-plot").bounding_box()
+        assert left is not None
+        assert float(line.get_attribute("x1") or "nan") + left["x"] == pytest.approx(
+            x + 20, abs=0.5
+        )
+        assert stored() == 1.34
+        page.mouse.up()
+        _wait_probe(page, view, "probe.cuts[0].at_nm !== 1.34")
+        stands(_probe(page, view)["cuts"][0]["at_nm"])
+        probe = _probe(page, view)
+        x, y = _pixel(probe, probe["cuts"][0]["at_nm"], LUMEN_NM[1])
+        _drag(page, (x, y), (x + 57, y + 3))
+        _wait_probe(page, view, "probe.cuts[0].at_nm !== argument", probe["cuts"][0]["at_nm"])
+        at = _probe(page, view)["cuts"][0]["at_nm"]
+        stands(at)
+        assert at == pytest.approx(_plane(probe, x + 57, y)[0], abs=HUNDREDTH)
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_e_an_outlines_vertex_moved_by_an_arrow_and_a_drag_is_written_and_drawn_there(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        execute(page, "gallery:clear")
+        execute(page, "gallery:outline")
+        view = _view(page, OUTLINE)
+        _wait_probe(page, view, "probe.vertices !== null")
+
+        def stored() -> list[list[float]]:
+            found: list[list[float]] = read(page, "gallery/marks")["vertices"]["points"]
+            return found
+
+        def drawn(index: int, point: list[float]) -> None:
+            probe = _probe(page, view)
+            assert probe["vertices"] == stored()
+            box = page.locator(f"[data-view-id='{view}'] [data-vertex='{index}']").bounding_box()
+            assert box is not None
+            centre = (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            assert centre == pytest.approx(_pixel(probe, *point), abs=0.5)
+
+        before = stored()
+        _focus(page, view)
+        page.keyboard.press("]")
+        page.keyboard.press("]")
+        assert _probe(page, view)["chosen"] == {"kind": "vertex", "index": 0}
+        page.keyboard.press("ArrowRight")
+        moved = [round(before[0][0] + HUNDREDTH, 2), before[0][1]]
+        _wait_probe(page, view, "probe.vertices[0][0] === argument", moved[0])
+        assert stored()[0] == moved
+        drawn(0, moved)
+        page.keyboard.press("Escape")
+
+        probe = _probe(page, view)
+        start = _pixel(probe, *before[1])
+        end = (start[0] - 40, start[1] + 25)
+        _drag(page, start, end)
+        _wait_probe(page, view, "probe.vertices[1][0] !== argument", before[1][0])
+        dragged = stored()[1]
+        assert all(_hundredths(value) for value in dragged)
+        assert dragged == pytest.approx(list(_plane(probe, *end)), abs=HUNDREDTH)
+        drawn(1, dragged)
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_h_a_map_moved_hidden_and_shown_again_is_mounted_once_and_keeps_its_canvas(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        view = _opened_map(page)
+        canvas = "(id) => document.querySelector(`[data-view-id='${CSS.escape(id)}'] canvas`)"
+        page.evaluate(f"(id) => {{ window.__kept = ({canvas})(id); }}", view)
+
+        def area() -> dict[str, Any]:
+            groups = page.evaluate("() => window.__nanopnp.state().groups")
+            (found,) = [group for group in groups if view in group["views"]]
+            return dict(found)
+
+        # Moved to an area of its own, then hidden behind a view opened there.
+        execute(page, "gallery:plane")
+        execute(page, "gallery:map")
+        before = area()["views"]
+        execute(page, "workspace:split-right")
+        assert area()["views"] != before
+        execute(page, "gallery:map-sodium")
+        assert area()["active"] != view
+        frames = _probe(page, view)["frames"]
+        execute(page, "gallery:map")
+        _wait_probe(page, view, "probe.frames > argument", frames)
+        state = page.evaluate(
+            f"""(id) => {{
+              const kept = ({canvas})(id);
+              return {{ same: kept === window.__kept,
+                        lost: kept.getContext('webgl2').isContextLost() }};
+            }}""",
+            view,
+        )
+        assert state == {"same": True, "lost": False}
+        assert page.evaluate("(id) => window.__nanopnp.state().mounts[id]", view) == 1
+        probe = _probe(page, view)
+        assert (probe["canvasCreated"], probe["contextLost"]) == (1, 0)
+        assert errors == []
+    finally:
+        page.close()
