@@ -7,8 +7,9 @@
 A plugin of the rebuilt workbench, written in TypeScript and built as the workbench's own plugins are.
 It adds one view, *Example summary*, which shows what the plugin's Python side returns: nanopnp's version,
 the open project and its studies, and one value, *List the studies*, which the workbench's form draws in the
-properties pane while the view is active. It adds one command, *Open the example summary*, which opens the
-view.
+properties pane while the view is active. Its command *Open the example summary* opens the view, and its
+command *Plot the Debye length* opens the workbench's shared plot, `views:plot`, over the plugin's read
+`debye`, whose scene the Python side builds with `nanopnp.gui.workbench.scenes`.
 The project's checks build this folder and load its wheel at every change, so it works with the
 workbench it ships beside.
 
@@ -19,9 +20,9 @@ plugin's name, `example`, in each file. The guide's page on plugins explains eac
 
 | File | What it holds |
 |---|---|
-| `src/index.ts` | The front end: a `Plugin`, whose `activate` registers the view kind `example:summary`, its `Form` of one toggle, and the command `example:open` |
+| `src/index.ts` | The front end: a `Plugin`, whose `activate` registers the view kind `example:summary`, its `Form` of one toggle, the command `example:open`, and the command `example:plot`, which opens `views:plot` |
 | `src/workbench-api.d.ts` | A copy of the interface the workbench hands a plugin, version 0. The build checks the source against it |
-| `nanopnp_example_plugin/__init__.py` | The Python side: the read `summary`, and `register`, which hands the plugin to the workbench through `Registrar.workbench_plugin` |
+| `nanopnp_example_plugin/__init__.py` | The Python side: the reads `summary` and `debye`, the plot's scene, and `register`, which hands the plugin to the workbench through `Registrar.workbench_plugin` |
 | `pyproject.toml` | The Python package, with its `nanopnp.extensions` entry point and the built front end in its wheel |
 | `package.json`, `package-lock.json` | TypeScript and Vite, the two tools the build uses, at the versions the workbench builds with |
 | `vite.config.ts` | One ES module, `index.js`, written into `nanopnp_example_plugin/static/` |

@@ -1,6 +1,8 @@
 // An example plugin of the nanopnp workbench. Its view shows what its Python side's read `summary`
 // returns: nanopnp's version, the open project and its studies. Its command opens the view, and its one
-// value, whether the studies are listed, is drawn by the workbench's form in the properties pane.
+// value, whether the studies are listed, is drawn by the workbench's form in the properties pane. A second
+// command opens the workbench's shared plot, `views:plot`, over a read of its own, `debye`, whose scene
+// the Python side builds with `nanopnp.gui.workbench.scenes`.
 //
 // It imports only the types of the interface, from its own copy of the file the workbench ships, so
 // nothing of the workbench is bundled into it.
@@ -104,6 +106,14 @@ const plugin: Plugin = {
       label: "Open the example summary",
       group: "app",
       run: () => workbench.views.open(KIND),
+    });
+    // A shared view's subject names the read that returns its scene; its other keys are the read's
+    // parameters, and `title` the view's title.
+    workbench.commands.register({
+      id: "example:plot",
+      label: "Plot the Debye length",
+      group: "app",
+      run: () => workbench.views.open("views:plot", { source: "example/debye", valence: "1", title: "Debye length" }),
     });
   },
 };
