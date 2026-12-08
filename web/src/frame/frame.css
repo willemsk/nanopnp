@@ -1658,8 +1658,10 @@ code {
   background: var(--sel);
 }
 
+/* A cell's words, boxes and choices stay inside it, never under the next cell or past the table's edge. */
 .np-TableCell {
   min-width: 0;
+  overflow-wrap: break-word;
 }
 
 /* A field in a table's cell keeps room for its value: its reset wraps under the box. */
@@ -1669,7 +1671,19 @@ code {
 
 .np-TableCell .np-Number,
 .np-TableCell .np-Text {
-  min-width: 5em;
+  min-width: min(5em, 100%);
+}
+
+.np-TableCell .np-Select,
+.np-TableCell .np-SelectButton {
+  max-width: 100%;
+}
+
+.np-TableCell .np-SelectButton {
+  overflow-wrap: anywhere;
+  text-align: start;
+  gap: 2px;
+  padding: 0 4px;
 }
 
 .np-TableLabel {
@@ -1710,6 +1724,7 @@ code {
 }
 
 .np-Field-compact {
+  grid-template-columns: minmax(0, 1fr);
   padding: 0;
 }
 

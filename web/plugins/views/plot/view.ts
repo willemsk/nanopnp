@@ -185,7 +185,16 @@ function figure(
       y0: 0,
       y1: 1,
       line: { color: ink, width: 1, dash: "dash" },
-      label: { text: rule.title, textposition: "end", font: { color: ink } },
+      // Level, beside the line's foot, inside the plot: along the line at its head the words ran past the
+      // plot's top.
+      label: {
+        text: rule.title,
+        textposition: "start",
+        textangle: 0,
+        xanchor: "left",
+        yanchor: "bottom",
+        font: { color: ink },
+      },
     });
   }
   if (chosen) {

@@ -55,7 +55,39 @@ const PAN_SHARE = 0.1;
 const SCALE_LIMITS = [1e-3, 1e7];
 // How long a pan or a zoom by the pointer rests, in ms, before a slow map is drawn again.
 const REST_MS = 150;
-const HINT = "Arrows pan, + and − zoom, 0 fits. P places a probe, C a cut; [ and ] choose a mark to move.";
+/** The map's keys in words, those its marks' writes take alone. */
+function hintOf(writes: Marks["writes"]): string {
+  const placing =
+    writes.probe && writes.cut
+      ? "P places a probe, C a cut"
+      : writes.probe
+        ? "P places a probe"
+        : writes.cut
+          ? "C places a cut"
+          : "";
+  const moving = Boolean(writes.cut || writes.vertex);
+  const choosing =
+    moving && writes.pick
+      ? "[ and ] choose a mark to move or a line to pick"
+      : moving
+        ? "[ and ] choose a mark to move"
+        : writes.pick
+          ? "[ and ] choose a line, Enter picks it"
+          : "";
+  const marks = [placing, choosing].filter(Boolean).join("; ");
+  return `Arrows pan, + and − zoom, 0 fits.${marks ? ` ${marks}.` : ""}`;
+}
+
+/** The keys the map takes, for `aria-keyshortcuts`, those its marks' writes take alone. */
+function keysOf(writes: Marks["writes"]): string {
+  const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "-", "0"];
+  if (writes.probe) keys.push("P");
+  if (writes.cut) keys.push("C");
+  if (writes.probe || writes.cut || writes.pick) keys.push("Enter");
+  keys.push("Escape");
+  if (writes.cut || writes.vertex || writes.pick) keys.push("[", "]");
+  return keys.join(" ");
+}
 // What a click and a drag do with each of the strip's modes; with none pressed, a drag on the plane
 // pans and one on a mark moves it, and a click picks.
 const SAID: Record<Tool, string> = {
@@ -167,7 +199,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   root.setAttribute("role", "application");
   root.setAttribute("aria-roledescription", "map");
   root.setAttribute("aria-label", "Map of the (r, z) plane");
-  root.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown + - 0 P C Enter Escape [ ]");
+  root.setAttribute("aria-keyshortcuts", keysOf({}));
   const plot = document.createElement("div");
   plot.className = "np-map-plot";
   root.append(plot);
@@ -214,6 +246,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let target: { chosen: Chosen; at: [number, number] } | null = null;
   // A probe or a cut just written, said in the readout once the marks read back hold it.
   let placed: { mark: "probe" | "cut"; at: [number, number] } | null = null;
+  // A pick just written, said in the readout once the scene read back draws it (WCAG 2.2 4.1.3).
+  let pickSaid = false;
   let writing: Promise<unknown> = Promise.resolve();
 
   const shown = (id: string): boolean =>
@@ -372,6 +406,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const name = scene?.head.marks;
     if (!name) {
       marks = null;
+      root.setAttribute("aria-keyshortcuts", keysOf({}));
       refreshStrip();
       return;
     }
@@ -381,6 +416,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const found = await workbench.server.read<Marks>(name, own);
       if (disposed || asked !== marksAsked) return;
       marks = found;
+      root.setAttribute("aria-keyshortcuts", keysOf(found.writes));
       listenMarks(found.topics ?? []);
       refreshStrip();
       announce(found);
@@ -392,6 +428,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     }
   }
 
+  // Whether the scene draws the line or region `id` names as picked; the titles of those it draws so.
+  const isPicked = (id: string): boolean =>
+    scene?.head.layers.some((layer) => "pick" in layer && layer.pick === id && layer.role === "picked") ?? false;
+  const pickedTitles = (): string[] => [
+    ...new Set(
+      (scene?.head.layers ?? [])
+        .filter((layer) => "role" in layer && layer.role === "picked" && shown(layer.id))
+        .map((layer) => layer.title),
+    ),
+  ];
   // The lines a pick names, each once, in the scene's order: the boundaries `[` and `]` choose among.
   const pickable = (): { id: string; title: string }[] => {
     const found = new Map<string, string>();
@@ -444,7 +490,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const describe = (mark: Chosen): string => {
     if (mark.kind === "pick") {
       const title = pickable().find((each) => each.id === mark.id)?.title ?? mark.id;
-      return `${title}: Enter picks it, Escape leaves.`;
+      return isPicked(mark.id)
+        ? `${title}, picked: Enter unpicks it, Escape leaves.`
+        : `${title}: Enter picks it, Escape leaves.`;
     }
     if (mark.kind === "cut") {
       const cut = marks?.cuts.find((each) => each.id === mark.id);
@@ -557,6 +605,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       }
       case "place": {
         if (pending === null && chosen?.kind === "pick") {
+          pickSaid = true;
           void write("pick", { id: chosen.id });
           return true;
         }
@@ -578,7 +627,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         pending = null;
         chosen = null;
         target = null;
-        line.set(HINT);
+        line.set(hintOf(marks?.writes ?? {}));
         drawMarks();
         return true;
       }
@@ -611,7 +660,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   };
   root.addEventListener("keydown", onKey);
   root.addEventListener("focus", () => {
-    if (pending === null && chosen === null) line.set(HINT);
+    if (pending === null && chosen === null) line.set(hintOf(marks?.writes ?? {}));
   });
 
   const nearestProbe = (x: number, y: number): Marks["probes"][number] | null => {
@@ -700,6 +749,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           )
             picked = layer.pick;
         }
+        pickSaid = true;
         void write("pick", { id: picked });
       }
       drawMarks();
@@ -963,6 +1013,17 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (first) fit();
       schedule();
       if (first || found.head.marks !== marksBefore || (marks === null && found.head.marks)) void readMarks();
+      if (pickSaid) {
+        pickSaid = false;
+        const titles = pickedTitles();
+        line.set(
+          chosen?.kind === "pick"
+            ? describe(chosen)
+            : titles.length > 0
+              ? `${titles.join(", ")} picked.`
+              : "Nothing picked.",
+        );
+      }
       workbench.views.changed(context.id);
     },
     over,
