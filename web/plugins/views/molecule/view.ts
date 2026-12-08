@@ -269,13 +269,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   // The keys' moves by single presses, for a pointer that cannot drag (WCAG 2.2 2.5.7).
   const tools = strip("Molecule tools", [
-    { id: "turn-left", label: "Turn left", keys: "←", run: () => move("ArrowLeft", false) },
-    { id: "turn-right", label: "Turn right", keys: "→", run: () => move("ArrowRight", false) },
-    { id: "turn-up", label: "Turn up", keys: "↑", run: () => move("ArrowUp", false) },
-    { id: "turn-down", label: "Turn down", keys: "↓", run: () => move("ArrowDown", false) },
-    { id: "zoom-in", label: "Zoom in", keys: "+", run: () => move("+", false) },
-    { id: "zoom-out", label: "Zoom out", keys: "−", run: () => move("-", false) },
-    { id: "fit", label: "Fit", keys: "0", run: () => move("0", false) },
+    { id: "turn-left", icon: "turn-left", label: "Turn left", keys: "←", run: () => move("ArrowLeft", false) },
+    { id: "turn-right", icon: "turn-right", label: "Turn right", keys: "→", run: () => move("ArrowRight", false) },
+    { id: "turn-up", icon: "turn-up", label: "Turn up", keys: "↑", run: () => move("ArrowUp", false) },
+    { id: "turn-down", icon: "turn-down", label: "Turn down", keys: "↓", run: () => move("ArrowDown", false) },
+    { id: "zoom-in", icon: "zoom-in", label: "Zoom in", keys: "+", run: () => move("+", false) },
+    { id: "zoom-out", icon: "zoom-out", label: "Zoom out", keys: "−", run: () => move("-", false) },
+    { id: "fit", icon: "fit", label: "Fit", keys: "0", run: () => move("0", false) },
   ]);
   top.append(tools.element);
 

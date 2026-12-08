@@ -338,6 +338,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const tools = strip("Plot tools", [
     {
       id: "table",
+      icon: "table",
       label: "Table",
       pressed: tableShown,
       run: () => toggleTable(!tableShown),

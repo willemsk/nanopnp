@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01 to WP8.04. Amended on 6 December 2026 to plan the rebuild, after
+**Status: in progress. Delivered: WP8.01 to WP8.05. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release (RUL-8.04-3). Written by Fable 5.2 at high effort
 (RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
@@ -96,12 +96,7 @@ Each is carried (`/np-carry wp <n>`), takes `v0.9.0-alpha.N` in merge order and 
 | [WP8.02](wp8.02-the-alternative-measured.md), the alternative measured, 6 December 2026 | [The report](../../design/trial/map-report.md): vtk.js meets every mark in software; on the T4 the drag meets 33 ms and the zoom takes 47 ms on every route, floor or cost unknown. Its *What none of it shows*: the keyboard's map actions ran on Plotly, and a map 320 px wide draws nothing |
 | [WP8.03](wp8.03-the-ground.md), the ground, 6 December 2026 | `nanopnp gui --next` opens the host; `WorkbenchApi` version 0 until v1.0, a plugin's kinds and ids `<plugin>:`; `Registrar.workbench_plugin`; `uv run just web` and Node 22.12 in the gate and CI; `window.__nanopnp`, the scripts' contract; the state's `layout` kept, not saved, for WP8.04. [The guide's page](../../guide/plugins.md) and `examples/plugin/` |
 | [WP8.04](wp8.04-the-frame.md), the frame, 7 December 2026 | `nanopnp gui` opens the frame and `--classic` today's workbench; `--detach` and `--stop`, reached from another computer by the user's own SSH (RUL-8.04-4). The project file `v0.9` and its `workspace`, a dock per suite; the one `Form`, `tools`, `notify` and `term` in `WorkbenchApi`; `frame`, `app` and `workspace` reserved; the glossary's one list. The frame stacks below 960 px (RUL-8.04-5). A package that changes the frame runs `render_workbench.py --kit` over `frame.states.json` and keeps the result in `docs/design/audit/` |
-
-### The foundations
-
-- **[WP8.05](wp8.05-the-shared-views.md) — The shared views** (WB-57; RUL-8.02-3; REV-267's cut dragged, REV-275's point 4). The (r, z) view
-  on vtk.js with its layers, probes, cut and an outline's vertices; the plot on Plotly; the molecule on Mol*; equations on KaTeX: each a view kind that
-  any plugin opens, every number the server's.
+| [WP8.05](wp8.05-the-shared-views.md), the shared views, 8 December 2026 | The plugin `views`: `views:map`, `views:plot`, `views:molecule` and `views:equations`, opened by any plugin over a read that returns a scene of `gui/workbench/scenes.py`, typed in `scenes.d.ts`, the plugin interface version 0; every number the server's. A map's `marks` (probes, cuts, an outline's ordered vertices with `closed` and `layer`) are its opener's reads and writes. The strips are Lucide's icons with tooltips, the map's pan one *Pan* mode. `views.states.json` is the measures' contract: a package that shows a view runs `render_workbench.py --kit` over it. REV-8.05-2 (a constraint solver) waits for WP8.07 |
 
 ### The suites moved
 

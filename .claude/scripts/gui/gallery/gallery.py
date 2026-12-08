@@ -208,6 +208,7 @@ class Gallery:
                 for key, (axis, at) in cuts.items()
             ],
             vertices=vertices,
+            outline="edited",
             writes={
                 "probe": f"{NAME}/place",
                 "cut": f"{NAME}/move-cut",

@@ -229,3 +229,10 @@
   stroke: var(--accent);
   stroke-width: 1.5;
 }
+/* The outline drawn from the marks while a corner is dragged: the `edited` role's line, which it hides. */
+.np-map-outline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}

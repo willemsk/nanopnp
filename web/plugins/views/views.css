@@ -26,14 +26,39 @@
 }
 /* Each tool is a target of at least 24 px (WCAG 2.2 2.5.8), its edge 3:1 on the panel (1.4.11). */
 .np-views-strip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: var(--target-min, 24px);
   min-height: var(--target-min, 24px);
-  padding: 0 var(--pad);
+  padding: 3px;
   border: 1px solid var(--control-edge);
   border-radius: var(--radius);
   background: var(--panel);
   color: var(--ink);
   font: inherit;
+}
+.np-views-strip button svg {
+  display: block;
+  flex: none;
+  pointer-events: none;
+}
+/* The molecule turns up and down about the horizontal: the turn's icons stood on their side. */
+.np-views-strip button[data-tool="turn-up"] svg,
+.np-views-strip button[data-tool="turn-down"] svg {
+  transform: rotate(90deg);
+}
+/* A tool's tooltip, as the frame's (`np-Tooltip`): ink on the panel, above every pane. */
+.np-views-tooltip {
+  position: fixed;
+  z-index: 1000;
+  max-width: 240px;
+  padding: 3px 8px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--panel);
+  font-size: var(--text-xs);
+  pointer-events: auto;
 }
 /* A pressed tool is filled and edged below in the accent, 5.6:1 on its fill; the ring is the focus's
    alone (2.4.7). */

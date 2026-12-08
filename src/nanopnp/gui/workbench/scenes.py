@@ -219,9 +219,16 @@ class CutMark(_Head):
 
 
 class Vertices(_Head):
-    """An outline's vertices, in nm."""
+    """An outline's vertices in nm, in their order along it.
+
+    ``closed`` joins the last to the first. ``layer`` names the scene's layer that draws the
+    outline: the map hides it while a vertex is dragged and draws the outline's edges from the
+    marks, following the pointer, until the scene is read again.
+    """
 
     points: list[tuple[float, float]]
+    closed: bool = True
+    layer: str | None = None
 
 
 class Writes(_Head):
@@ -655,14 +662,17 @@ def marks(
     probes: Iterable[Mapping[str, object]] = (),
     cuts: Iterable[Mapping[str, object]] = (),
     vertices: Sequence[tuple[float, float]] | None = None,
+    closed: bool = True,
+    outline: str | None = None,
     writes: Mapping[str, str],
     topics: Sequence[str] = (),
 ) -> dict[str, Any]:
     """Return a map's marks as the page reads them, each value and text the caller's.
 
     Each probe is ``{r_nm, z_nm, value, text}``, its value None outside the field; each cut
-    ``{id, axis, at_nm, text}``. ``topics`` are those whose writes make the map read its marks
-    again.
+    ``{id, axis, at_nm, text}``. ``vertices`` are an outline's in their order, ``closed`` where
+    the last joins the first, and ``outline`` the scene's layer that draws them (`Vertices`).
+    ``topics`` are those whose writes make the map read its marks again.
     """
 
     def _probe(probe: Mapping[str, object]) -> dict[str, object]:
@@ -674,7 +684,9 @@ def marks(
         Marks,
         probes=[_probe(probe) for probe in probes],
         cuts=list(cuts),
-        vertices=None if vertices is None else {"points": [tuple(p) for p in vertices]},
+        vertices=None
+        if vertices is None
+        else {"points": [tuple(p) for p in vertices], "closed": closed, "layer": outline},
         writes=dict(writes),
         topics=list(topics),
     )

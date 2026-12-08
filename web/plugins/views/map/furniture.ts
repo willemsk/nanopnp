@@ -10,9 +10,13 @@ import type { MapScene } from "./scene";
 /** A mark the keys or a click chose, to move by the arrows. */
 export type Chosen = { kind: "cut"; id: string } | { kind: "vertex"; index: number };
 
-/** The marks as the map draws them: the server's, one being placed, and one being dragged. */
+/**
+ * The marks as the map draws them: the server's, one being placed, and one being dragged. `outline`
+ * draws the vertices' edges, the dragged one at the pointer, while the scene's own outline is hidden.
+ */
 export interface MarksDrawn {
   marks: Marks | null;
+  outline?: boolean;
   pending: { mark: "probe" | "cut"; at: [number, number] } | null;
   chosen: Chosen | null;
   dragged: { kind: "cut"; id: string; at: number } | { kind: "vertex"; index: number; at: [number, number] } | null;
@@ -356,6 +360,16 @@ export class Furniture {
       parts.push(group);
     }
     const vertices = marks?.vertices?.points ?? [];
+    if (drawn.outline && vertices.length >= 2) {
+      // The edges follow the dragged corner: each corner is a point of its own, so the two edges at
+      // it are drawn from their neighbours to the pointer, and no other corner moves.
+      const corners = vertices.map(([r, z], index) =>
+        dragged?.kind === "vertex" && dragged.index === index ? pixel(...dragged.at) : pixel(r, z),
+      );
+      const points = corners.map(([x, y]) => `${x},${y}`).join(" ");
+      const tag = marks?.vertices?.closed === false ? "polyline" : "polygon";
+      parts.push(shape(tag, { points, "data-outline": "moving" }, "np-map-outline"));
+    }
     vertices.forEach(([r, z], index) => {
       const moving = dragged?.kind === "vertex" && dragged.index === index;
       const [x, y] = dragged?.kind === "vertex" && moving ? pixel(...dragged.at) : pixel(r, z);
