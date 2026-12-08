@@ -1,12 +1,17 @@
-// The map of the (r, z) plane (ADR-004's *Renderers*; D3, D4, D7): it reads its scene from its
-// subject's source, draws it on one WebGL canvas, and draws its axes, bars, points and labels over
-// it. The canvas is made once and kept while the view is moved, hidden and shown again.
+// The map of the (r, z) plane (ADR-004's *Renderers*; D3 to D7): it reads its scene from its
+// subject's source, draws it on one WebGL canvas, and draws its axes, bars, points, labels and marks
+// over it. The canvas is made once and kept while the view is moved, hidden and shown again. The
+// marks are the opener's: a light read lists them, a named write moves one, and the view draws what it
+// reads back. A dragged cut tells the plugin where it is as it moves (RUL-8.05-1).
 
-import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { frame, readout } from "../chrome";
-import { Source } from "../source";
+import type { Marks, MarkWrites } from "../../../src/scenes";
+import type { Field, Form, Parameters, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
+import { frame, readout, type StripTool, strip } from "../chrome";
+import { moving } from "../marks";
+import { Source, sourceOf } from "../source";
 import { type Camera, type Colour, Drawing, type Look } from "./draw";
-import { Furniture, type Layout, layout } from "./furniture";
+import { type Chosen, Furniture, type Layout, layout, type MarksDrawn, toPixel, toPlane } from "./furniture";
+import { gestures, type Hit, type KeyAction, keyAction } from "./gestures";
 import { type MapScene, sceneOf } from "./scene";
 
 // A role's line: its token and its width in CSS pixels, as the Conditions view drew them.
@@ -28,6 +33,30 @@ const ROLES: Record<string, [string, number]> = {
   edited: ["--accent", 2],
   mesh: ["--muted", 0.5],
 };
+
+/** The colour maps a field's bar offers, the server's choice first. */
+const PALETTES: { value: string; label: string }[] = [
+  { value: "", label: "The field's own" },
+  { value: "viridis", label: "Viridis" },
+  { value: "cividis", label: "Cividis" },
+  { value: "diverging", label: "Diverging" },
+  { value: "diverging_r", label: "Diverging, reversed" },
+  { value: "magma", label: "Magma" },
+];
+
+const HIT_CUT_PX = 6;
+const HIT_VERTEX_PX = 8;
+const HIT_PROBE_PX = 8;
+// An arrow moves a mark by 0.01 nm, with Shift by 0.1 nm: the writes keep 0.01 nm.
+const FINE_NM = 0.01;
+const COARSE_NM = 0.1;
+const PAN_SHARE = 0.1;
+const SCALE_LIMITS = [1e-3, 1e7];
+const HINT = "Arrows pan, + and − zoom, 0 fits. P places a probe, C a cut; [ and ] choose a mark to move.";
+
+/** A position written to 0.01 nm, as the writes keep it. */
+const hundredths = (value: number): number => Math.round(value * 100) / 100;
+const nm = (value: number): string => `${hundredths(value).toFixed(2).replace("-", "−")} nm`;
 
 /** A CSS colour, `#rgb`, `#rrggbb` or `rgb()`, as channels in [0, 1]; black where it is none. */
 export function parseColour(text: string): Colour {
@@ -66,13 +95,48 @@ export function lookOf(element: HTMLElement, theme: "light" | "dark"): Look {
   };
 }
 
-/** The map's kept settings in the tab: each layer's shown state by its id. */
+/** Whether a point lies inside rings filled even-odd. */
+function within(rings: Float32Array[], r: number, z: number): boolean {
+  let inside = false;
+  for (const ring of rings) {
+    const n = ring.length / 2;
+    for (let i = 0, j = n - 1; i < n; j = i, i += 1) {
+      const [ri, zi, rj, zj] = [ring[2 * i], ring[2 * i + 1], ring[2 * j], ring[2 * j + 1]];
+      if (zi > z !== zj > z && r < ((rj - ri) * (z - zi)) / (zj - zi) + ri) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+const reasonOf = (error: unknown): string => {
+  if (error && typeof error === "object" && "refusal" in error) return String((error as { refusal: unknown }).refusal);
+  return error instanceof Error ? error.message : String(error);
+};
+
+/** The map's kept settings in the tab: each layer's shown state, and a field's colour map and range. */
 interface Kept {
   layers?: Record<string, boolean>;
+  read?: { palette?: string; low?: number; high?: number };
+}
+
+/** A map's source: its subject's read, with the colour map and range the user set over it. */
+class MapSource extends Source<"arrays"> {
+  constructor(
+    workbench: WorkbenchApi,
+    context: ViewContext,
+    draw: ConstructorParameters<typeof Source<"arrays">>[3],
+    private readonly over: () => Parameters,
+  ) {
+    super(workbench, context, "arrays", draw);
+  }
+
+  override read(extra: Parameters = {}): Promise<void> {
+    return super.read({ ...this.over(), ...extra });
+  }
 }
 
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
-  const { body, bottom } = frame(element, "map");
+  const { body, top, bottom } = frame(element, "map");
   const line = readout();
   bottom.append(line.element);
   const root = document.createElement("div");
@@ -81,6 +145,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   root.setAttribute("role", "application");
   root.setAttribute("aria-roledescription", "map");
   root.setAttribute("aria-label", "Map of the (r, z) plane");
+  root.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown + - 0 P C Enter Escape [ ]");
   const plot = document.createElement("div");
   plot.className = "np-map-plot";
   root.append(plot);
@@ -91,9 +156,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const furniture = new Furniture(root);
 
   const keptKey = `map:${context.id}`;
-  const kept = (workbench.state.get(keptKey) as Kept | undefined) ?? {};
-  const shown = (id: string): boolean =>
-    kept.layers?.[id] ?? scene?.head.layers.find((each) => each.id === id)?.shown ?? true;
+  const kept: Kept = structuredClone((workbench.state.get(keptKey) as Kept | undefined) ?? {});
+  const keep = (): void => workbench.state.set(keptKey, kept);
+  const { parameters: own } = sourceOf(context.subject);
 
   let scene: MapScene | null = null;
   let look = lookOf(root, workbench.state.theme());
@@ -102,6 +167,22 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let fitted = true;
   let at: Layout = layout(0, 0, false);
   let frameAsked = 0;
+  let disposed = false;
+
+  // The marks: the server's, and what the keys and the pointer are doing with them.
+  let marks: Marks | null = null;
+  let marksAsked = 0;
+  let marksListening: { key: string; stop: (() => void)[] } = { key: "", stop: [] };
+  let tool: "pan" | "probe" | "cut" = "pan";
+  let pending: MarksDrawn["pending"] = null;
+  let chosen: Chosen | null = null;
+  let dragged: MarksDrawn["dragged"] = null;
+  // Where the arrows have moved the chosen mark to: each step is written from here.
+  let target: { chosen: Chosen; at: [number, number] } | null = null;
+  let writing: Promise<unknown> = Promise.resolve();
+
+  const shown = (id: string): boolean =>
+    kept.layers?.[id] ?? scene?.head.layers.find((each) => each.id === id)?.shown ?? true;
 
   const hasColumn = (found: MapScene): boolean =>
     found.head.layers.some(
@@ -126,12 +207,18 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (fitted || camera === null) fit();
   };
 
+  const drawMarks = (): void => {
+    if (camera === null) return;
+    furniture.drawMarks({ marks, pending, chosen, dragged }, camera, at.plot);
+  };
+
   const render = (): void => {
     frameAsked = 0;
     if (scene === null || camera === null) return;
     drawing.look(camera);
     if (!drawing.render()) return;
     furniture.draw(scene, look, at, camera, shown);
+    drawMarks();
     workbench.drawn(context.id);
   };
 
@@ -139,16 +226,504 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (frameAsked === 0) frameAsked = requestAnimationFrame(render);
   };
 
-  const source = new Source(workbench, context, "arrays", (read) => {
-    const found = sceneOf(read);
-    const first = scene === null;
-    scene = found;
-    root.setAttribute("aria-label", `Map of ${found.head.title || "the (r, z) plane"}`);
-    drawing.setScene(found, look, shown);
-    place();
-    if (first) fit();
+  // The strip: the probe's and the cut's tools where the marks take them, and the fit.
+  let stripKey = "";
+  let tools: ReturnType<typeof strip> | null = null;
+  const setTool = (next: typeof tool): void => {
+    tool = tool === next ? "pan" : next;
+    tools?.set("probe", tool === "probe");
+    tools?.set("cut", tool === "cut");
+    line.set(
+      tool === "probe" ? "A click places a probe." : tool === "cut" ? "A click places a cut along z." : "A drag pans.",
+    );
+  };
+  const refreshStrip = (): void => {
+    const writes = marks?.writes ?? {};
+    const key = `${Boolean(writes.probe)}${Boolean(writes.cut)}`;
+    if (key === stripKey && tools !== null) return;
+    stripKey = key;
+    const listed: StripTool[] = [];
+    if (writes.probe)
+      listed.push({ id: "probe", label: "Probe", keys: "P", pressed: tool === "probe", run: () => setTool("probe") });
+    if (writes.cut)
+      listed.push({ id: "cut", label: "Cut", keys: "C", pressed: tool === "cut", run: () => setTool("cut") });
+    listed.push({ id: "fit", label: "Fit", keys: "0", run: () => act({ kind: "fit" }) });
+    tools = strip("Map tools", listed);
+    top.replaceChildren(tools.element);
+  };
+
+  const write = <K extends keyof MarkWrites>(kind: K, values: MarkWrites[K]): Promise<unknown> => {
+    const name = marks?.writes[kind];
+    if (!name) {
+      line.set(`This map takes no ${kind}.`);
+      return Promise.resolve(null);
+    }
+    writing = writing
+      .then(() => workbench.server.write(name, values as Record<string, unknown>))
+      .catch((error: unknown) => {
+        line.set(`Refused: ${reasonOf(error)}`);
+        return null;
+      });
+    return writing;
+  };
+
+  const listenMarks = (topics: string[]): void => {
+    const key = [...topics].sort().join("\n");
+    if (key === marksListening.key) return;
+    for (const stop of marksListening.stop) stop();
+    marksListening = { key, stop: topics.map((topic) => workbench.server.on(topic, () => void readMarks())) };
+  };
+
+  async function readMarks(): Promise<void> {
+    const name = scene?.head.marks;
+    if (!name) {
+      marks = null;
+      refreshStrip();
+      return;
+    }
+    marksAsked += 1;
+    const asked = marksAsked;
+    try {
+      const found = await workbench.server.read<Marks>(name, own);
+      if (disposed || asked !== marksAsked) return;
+      marks = found;
+      listenMarks(found.topics ?? []);
+      refreshStrip();
+      drawMarks();
+      workbench.views.changed(context.id);
+      workbench.drawn(context.id);
+    } catch (error) {
+      if (!disposed) line.set(`The marks were refused: ${reasonOf(error)}`);
+    }
+  }
+
+  const choices = (): Chosen[] => [
+    ...(marks?.writes.cut ? (marks?.cuts ?? []).map((cut): Chosen => ({ kind: "cut", id: cut.id })) : []),
+    ...(marks?.writes.vertex
+      ? (marks?.vertices?.points ?? []).map((_, index): Chosen => ({ kind: "vertex", index }))
+      : []),
+  ];
+  const same = (a: Chosen | null, b: Chosen | null): boolean =>
+    a !== null &&
+    b !== null &&
+    ((a.kind === "cut" && b.kind === "cut" && a.id === b.id) ||
+      (a.kind === "vertex" && b.kind === "vertex" && a.index === b.index));
+  const positionOf = (mark: Chosen): [number, number] | null => {
+    if (mark.kind === "cut") {
+      const cut = marks?.cuts.find((each) => each.id === mark.id);
+      return cut ? (cut.axis === "r" ? [cut.at_nm, 0] : [0, cut.at_nm]) : null;
+    }
+    const point = marks?.vertices?.points[mark.index];
+    return point ? [point[0], point[1]] : null;
+  };
+  const describe = (mark: Chosen): string => {
+    if (mark.kind === "cut") {
+      const cut = marks?.cuts.find((each) => each.id === mark.id);
+      return `Cut ${mark.id}${cut ? `, ${cut.text}` : ""}: arrows move it, Escape leaves.`;
+    }
+    const point = marks?.vertices?.points[mark.index];
+    return `Vertex ${mark.index + 1}${point ? ` at r = ${nm(point[0])}, z = ${nm(point[1])}` : ""}: arrows move it, Escape leaves.`;
+  };
+
+  const panBy = (dr: number, dz: number): void => {
+    if (camera === null) return;
+    camera = { centre: [camera.centre[0] + dr, camera.centre[1] + dz], scale: camera.scale };
+    fitted = false;
     schedule();
+  };
+  const zoomAbout = (factor: number, x: number, y: number): void => {
+    if (camera === null) return;
+    const [r, z] = toPlane(camera, at.plot, x, y);
+    const scale = Math.min(SCALE_LIMITS[1], Math.max(SCALE_LIMITS[0], camera.scale * factor));
+    const applied = scale / camera.scale;
+    camera = { centre: [r - (r - camera.centre[0]) / applied, z - (z - camera.centre[1]) / applied], scale };
+    fitted = false;
+    schedule();
+  };
+
+  function act(action: KeyAction): boolean {
+    if (camera === null) return false;
+    switch (action.kind) {
+      case "arrow": {
+        const step = action.fine ? FINE_NM : COARSE_NM;
+        if (pending !== null) {
+          const [r, z] = pending.at;
+          const dr = pending.mark === "cut" ? action.dr || action.dz : action.dr;
+          const dz = pending.mark === "cut" ? 0 : action.dz;
+          pending = { mark: pending.mark, at: [hundredths(r + dr * step), hundredths(z + dz * step)] };
+          line.set(
+            `${pending.mark === "probe" ? "Probe" : "Cut"} at r = ${nm(pending.at[0])}${pending.mark === "probe" ? `, z = ${nm(pending.at[1])}` : ""}: Enter places it.`,
+          );
+          drawMarks();
+          return true;
+        }
+        if (chosen !== null) {
+          const start = target !== null && same(target.chosen, chosen) ? target.at : positionOf(chosen);
+          if (start === null) return true;
+          if (chosen.kind === "cut") {
+            const id = chosen.id;
+            const cut = marks?.cuts.find((each) => each.id === id);
+            if (!cut) return true;
+            const delta = cut.axis === "r" ? action.dr || action.dz : action.dz || action.dr;
+            const index = cut.axis === "r" ? 0 : 1;
+            const next: [number, number] = [...start];
+            next[index] = hundredths(start[index] + delta * step);
+            target = { chosen, at: next };
+            void write("cut", { id, axis: cut.axis, at_nm: next[index] });
+          } else {
+            const next: [number, number] = [
+              hundredths(start[0] + action.dr * step),
+              hundredths(start[1] + action.dz * step),
+            ];
+            target = { chosen, at: next };
+            void write("vertex", { index: chosen.index, r_nm: next[0], z_nm: next[1] });
+          }
+          return true;
+        }
+        panBy(
+          (action.dr * PAN_SHARE * at.plot.width) / camera.scale,
+          (action.dz * PAN_SHARE * at.plot.height) / camera.scale,
+        );
+        return true;
+      }
+      case "zoom":
+        zoomAbout(action.factor, at.plot.width / 2, at.plot.height / 2);
+        return true;
+      case "fit":
+        fit();
+        schedule();
+        return true;
+      case "start": {
+        if (!marks?.writes[action.mark]) {
+          line.set(`This map takes no ${action.mark}.`);
+          return true;
+        }
+        chosen = null;
+        pending = { mark: action.mark, at: [hundredths(camera.centre[0]), hundredths(camera.centre[1])] };
+        line.set(
+          `${action.mark === "probe" ? "Probe" : "Cut"} at the centre: arrows move it, Enter places it, Escape leaves.`,
+        );
+        drawMarks();
+        return true;
+      }
+      case "place": {
+        if (pending === null) return false;
+        const [r, z] = pending.at;
+        if (pending.mark === "probe") void write("probe", { r_nm: r, z_nm: z });
+        else void write("cut", { axis: "r", at_nm: r });
+        pending = null;
+        drawMarks();
+        return true;
+      }
+      case "leave": {
+        if (pending === null && chosen === null) return false;
+        pending = null;
+        chosen = null;
+        target = null;
+        line.set(HINT);
+        drawMarks();
+        return true;
+      }
+      case "choose": {
+        const listed = choices();
+        if (listed.length === 0) {
+          line.set("This map has no mark to move.");
+          return true;
+        }
+        pending = null;
+        const now = listed.findIndex((each) => same(each, chosen));
+        const next =
+          now < 0 ? (action.step > 0 ? 0 : listed.length - 1) : (now + action.step + listed.length) % listed.length;
+        chosen = listed[next];
+        target = null;
+        line.set(describe(chosen));
+        drawMarks();
+        return true;
+      }
+    }
+  }
+
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.target !== root) return;
+    const action = keyAction(event);
+    if (action !== null && act(action)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  root.addEventListener("keydown", onKey);
+  root.addEventListener("focus", () => {
+    if (pending === null && chosen === null) line.set(HINT);
   });
+
+  const nearestProbe = (x: number, y: number): Marks["probes"][number] | null => {
+    if (camera === null) return null;
+    let best: Marks["probes"][number] | null = null;
+    let bestPx = HIT_PROBE_PX;
+    for (const each of marks?.probes ?? []) {
+      const [px, py] = toPixel(camera, at.plot, each.r_nm, each.z_nm);
+      const distance = Math.hypot(px - x, py - y);
+      if (distance <= bestPx) [best, bestPx] = [each, distance];
+    }
+    return best;
+  };
+
+  const hitAt = (x: number, y: number): Hit => {
+    if (camera === null) return { kind: "plane" };
+    if (marks?.writes.vertex) {
+      const points = marks.vertices?.points ?? [];
+      for (let index = points.length - 1; index >= 0; index -= 1) {
+        const [px, py] = toPixel(camera, at.plot, points[index][0], points[index][1]);
+        if (Math.hypot(px - x, py - y) <= HIT_VERTEX_PX) return { kind: "vertex", index };
+      }
+    }
+    if (marks?.writes.cut) {
+      for (const cut of marks.cuts) {
+        const [px, py] = toPixel(camera, at.plot, cut.at_nm, cut.at_nm);
+        if (Math.abs(cut.axis === "r" ? px - x : py - y) <= HIT_CUT_PX) return { kind: "cut", id: cut.id };
+      }
+    }
+    return { kind: "plane" };
+  };
+
+  const stopGestures = gestures(root, {
+    plot: () => plot.getBoundingClientRect(),
+    hit: hitAt,
+    pan(dx, dy) {
+      if (camera !== null) panBy(-dx / camera.scale, dy / camera.scale);
+    },
+    zoom: zoomAbout,
+    click(x, y) {
+      if (camera === null || scene === null) return;
+      const [r, z] = toPlane(camera, at.plot, x, y);
+      chosen = null;
+      pending = null;
+      if (tool === "probe") void write("probe", { r_nm: hundredths(r), z_nm: hundredths(z) });
+      else if (tool === "cut") void write("cut", { axis: "r", at_nm: hundredths(r) });
+      else if (marks?.writes.pick) {
+        let picked: string | null = null;
+        for (const layer of scene.head.layers) {
+          if (layer.kind !== "regions" || !layer.pick || !shown(layer.id)) continue;
+          if (
+            within(
+              layer.rings.map((ring) => scene?.points(ring) ?? new Float32Array()),
+              r,
+              z,
+            )
+          )
+            picked = layer.pick;
+        }
+        void write("pick", { id: picked });
+      }
+      drawMarks();
+    },
+    drag(hit, x, y, phase) {
+      if (camera === null || hit.kind === "plane") return;
+      const [r, z] = toPlane(camera, at.plot, x, y);
+      if (hit.kind === "cut") {
+        const cut = marks?.cuts.find((each) => each.id === hit.id);
+        if (!cut) return;
+        const position = hundredths(cut.axis === "r" ? r : z);
+        if (phase === "start") {
+          chosen = hit;
+          target = null;
+          dragged = { kind: "cut", id: cut.id, at: cut.at_nm };
+          line.set(describe(hit));
+        } else if (phase === "move") {
+          dragged = { kind: "cut", id: cut.id, at: position };
+          moving(cut.id, position);
+          line.set(`Cut ${cut.id}: ${cut.axis} = ${nm(position)}`);
+        } else if (phase === "end") {
+          dragged = { kind: "cut", id: cut.id, at: position };
+          void write("cut", { id: cut.id, axis: cut.axis, at_nm: position })
+            .then(() => readMarks())
+            .finally(() => {
+              dragged = null;
+              moving(cut.id, null);
+              drawMarks();
+            });
+        } else {
+          dragged = null;
+          moving(cut.id, null);
+        }
+      } else {
+        const position: [number, number] = [hundredths(r), hundredths(z)];
+        if (phase === "start") {
+          chosen = hit;
+          target = null;
+          line.set(describe(hit));
+        } else if (phase === "move") {
+          dragged = { kind: "vertex", index: hit.index, at: position };
+          line.set(`Vertex ${hit.index + 1}: r = ${nm(position[0])}, z = ${nm(position[1])}`);
+        } else if (phase === "end") {
+          dragged = { kind: "vertex", index: hit.index, at: position };
+          void write("vertex", { index: hit.index, r_nm: position[0], z_nm: position[1] })
+            .then(() => readMarks())
+            .finally(() => {
+              dragged = null;
+              drawMarks();
+            });
+        } else dragged = null;
+      }
+      drawMarks();
+    },
+    hover(x, y) {
+      if (camera === null) return;
+      const hit = hitAt(x, y);
+      root.style.cursor =
+        hit.kind === "vertex"
+          ? "move"
+          : hit.kind === "cut"
+            ? marks?.cuts.find((each) => each.id === hit.id)?.axis === "z"
+              ? "ns-resize"
+              : "ew-resize"
+            : "";
+      if (pending !== null || chosen !== null || dragged !== null) return;
+      const [r, z] = toPlane(camera, at.plot, x, y);
+      const probe = nearestProbe(x, y);
+      line.set(probe ? `${probe.text} at r = ${nm(probe.r_nm)}, z = ${nm(probe.z_nm)}` : `r = ${nm(r)}, z = ${nm(z)}`);
+    },
+    leave() {
+      root.style.cursor = "";
+      if (pending === null && chosen === null && dragged === null) line.set("");
+    },
+  });
+
+  // The properties: each layer's toggle, a field's colour map and range, and each cut's position.
+  const setShown = (id: string, value: boolean): void => {
+    kept.layers = { ...(kept.layers ?? {}), [id]: value };
+    keep();
+    drawing.show(id, value);
+    if (scene) {
+      place();
+      schedule();
+    }
+    workbench.views.changed(context.id);
+  };
+  const reread = (): void => {
+    keep();
+    workbench.views.changed(context.id);
+    void source.read();
+  };
+  const properties = (): Form => {
+    const sections: Form["sections"] = [];
+    if (scene === null) return { sections };
+    sections.push({
+      title: "Layers",
+      fields: scene.head.layers.map(
+        (layer): Field => ({
+          id: `layer:${layer.id}`,
+          label: layer.title,
+          kind: "toggle",
+          value: shown(layer.id),
+          default: layer.shown,
+          changed: shown(layer.id) !== layer.shown ? "value" : undefined,
+          set: (value) => setShown(layer.id, Boolean(value)),
+          reset: () => setShown(layer.id, layer.shown),
+        }),
+      ),
+    });
+    // A field's bar takes a colour map and a typed range: its read's `palette`, `low` and `high`.
+    for (const layer of scene.head.layers) {
+      if (layer.kind !== "surface") continue;
+      const bar = scene.head.bars[layer.bar];
+      if (bar === undefined) continue;
+      const read = kept.read ?? {};
+      const typed = read.low !== undefined && read.high !== undefined;
+      const setRange = (end: "low" | "high", value: number): void => {
+        kept.read = { ...read, low: bar.low, high: bar.high, [end]: value };
+        reread();
+      };
+      const resetRange = (): void => {
+        const { low: _low, high: _high, ...rest } = read;
+        kept.read = rest;
+        reread();
+      };
+      sections.push({
+        title: `Colours of ${bar.quantity}`,
+        fields: [
+          {
+            id: `bar:${layer.bar}:palette`,
+            label: "Colour map",
+            kind: "choice",
+            value: read.palette ?? "",
+            choices: PALETTES,
+            default: "",
+            changed: read.palette ? "value" : undefined,
+            set: (value) => {
+              kept.read = { ...read, palette: String(value) || undefined };
+              reread();
+            },
+            reset: () => {
+              kept.read = { ...read, palette: undefined };
+              reread();
+            },
+          },
+          ...(["low", "high"] as const).map(
+            (end): Field => ({
+              id: `bar:${layer.bar}:${end}`,
+              label: end === "low" ? "Colours from" : "Colours to",
+              kind: "number",
+              unit: bar.unit || undefined,
+              value: end === "low" ? bar.low : bar.high,
+              changed: typed ? "value" : undefined,
+              help: "Values beyond the range take its end's colour.",
+              set: (value) => setRange(end, Number(value)),
+              reset: resetRange,
+            }),
+          ),
+        ],
+      });
+    }
+    if (marks?.writes.cut && marks.cuts.length > 0) {
+      sections.push({
+        title: "Cuts",
+        fields: marks.cuts.map(
+          (cut): Field => ({
+            id: `cut:${cut.id}`,
+            label: `Cut ${cut.id} at ${cut.axis}`,
+            kind: "number",
+            unit: "nm",
+            step: FINE_NM,
+            digits: 2,
+            value: cut.at_nm,
+            set: (value) => void write("cut", { id: cut.id, axis: cut.axis, at_nm: hundredths(Number(value)) }),
+          }),
+        ),
+      });
+    }
+    return { sections };
+  };
+
+  const over = (): Parameters => {
+    const read = kept.read ?? {};
+    const found: Parameters = {};
+    if (read.palette) found.palette = read.palette;
+    if (read.low !== undefined && read.high !== undefined) {
+      found.low = read.low;
+      found.high = read.high;
+    }
+    return found;
+  };
+
+  const source = new MapSource(
+    workbench,
+    context,
+    (read) => {
+      const found = sceneOf(read);
+      const first = scene === null;
+      const marksBefore = scene?.head.marks;
+      scene = found;
+      root.setAttribute("aria-label", `Map of ${found.head.title || "the (r, z) plane"}`);
+      drawing.setScene(found, look, shown);
+      place();
+      if (first) fit();
+      schedule();
+      if (first || found.head.marks !== marksBefore || (marks === null && found.head.marks)) void readMarks();
+      workbench.views.changed(context.id);
+    },
+    over,
+  );
 
   const stopTheme = workbench.state.on("theme", () => {
     look = lookOf(root, workbench.state.theme());
@@ -160,6 +735,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     schedule();
   });
   observer.observe(root);
+  refreshStrip();
 
   await source.read();
 
@@ -168,15 +744,23 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       place();
       schedule();
     },
+    properties,
     probe() {
+      const box = plot.getBoundingClientRect();
       return {
         layers: scene?.head.layers.map((layer) => layer.id) ?? [],
         shown: scene?.head.layers.filter((layer) => shown(layer.id)).map((layer) => layer.id) ?? [],
         triangles: drawing.triangles(),
         range: scene ? Object.values(scene.head.bars).map((bar) => [bar.low, bar.high]) : [],
+        probes: marks?.probes ?? [],
+        cuts: marks?.cuts.map(({ id, axis, at_nm }) => ({ id, axis, at_nm })) ?? [],
+        vertices: marks?.vertices?.points ?? null,
+        chosen,
+        pending,
+        tool,
         theme: look.theme,
         camera,
-        plot: at.plot,
+        plot: { left: box.left, top: box.top, width: box.width, height: box.height },
         pixels: [drawing.canvas.width, drawing.canvas.height],
         frames: drawing.frames,
         canvasCreated,
@@ -184,9 +768,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       };
     },
     dispose() {
+      disposed = true;
       if (frameAsked) cancelAnimationFrame(frameAsked);
+      if (dragged?.kind === "cut") moving(dragged.id, null);
       observer.disconnect();
+      stopGestures();
       stopTheme();
+      for (const stop of marksListening.stop) stop();
+      root.removeEventListener("keydown", onKey);
       source.dispose();
       drawing.dispose();
     },

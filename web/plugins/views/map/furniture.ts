@@ -3,8 +3,20 @@
 // points and labels. Every number but a tick's is the server's text. Under 320 px wide the bars
 // stand below the map.
 
+import type { Marks } from "../../../src/scenes";
 import type { Camera, Colour, Look } from "./draw";
 import type { MapScene } from "./scene";
+
+/** A mark the keys or a click chose, to move by the arrows. */
+export type Chosen = { kind: "cut"; id: string } | { kind: "vertex"; index: number };
+
+/** The marks as the map draws them: the server's, one being placed, and one being dragged. */
+export interface MarksDrawn {
+  marks: Marks | null;
+  pending: { mark: "probe" | "cut"; at: [number, number] } | null;
+  chosen: Chosen | null;
+  dragged: { kind: "cut"; id: string; at: number } | { kind: "vertex"; index: number; at: [number, number] } | null;
+}
 
 /** A box in CSS pixels within the map's element. */
 export interface Box {
@@ -28,6 +40,10 @@ const BELOW = 72;
 const TICK_PX = 5;
 const TICK_GAP_PX = 72;
 const POINT_R = 5;
+const PROBE_R = 4;
+const CROSS_PX = 8;
+const VERTEX_PX = 5;
+const TEXT_GAP_PX = 8;
 const SVG = "http://www.w3.org/2000/svg";
 
 /** Lay out a map of `width` by `height` CSS pixels, with a column where it has bars or a legend. */
@@ -283,5 +299,78 @@ export class Furniture {
     figure.append(body);
     figure.setAttribute("aria-label", `${title}: from ${bar.low_text} to ${bar.high_text}`);
     return figure;
+  }
+
+  /** Draw the probes with the server's texts, the cuts, an outline's vertices, and a mark in motion. */
+  drawMarks(drawn: MarksDrawn, camera: Camera, plot: Box): void {
+    const parts: SVGElement[] = [];
+    const { marks, pending, chosen, dragged } = drawn;
+    const pixel = (r: number, z: number): [number, number] => toPixel(camera, plot, r, z);
+    const shape = (tag: string, attributes: Record<string, string | number>, className: string): SVGElement => {
+      const element = document.createElementNS(SVG, tag);
+      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
+      element.setAttribute("class", className);
+      return element;
+    };
+    const text = (x: number, y: number, words: string): SVGElement => {
+      const element = shape("text", { x, y, "dominant-baseline": "middle" }, "np-map-mark-text");
+      element.textContent = words;
+      return element;
+    };
+    const line = (axis: "r" | "z", at: number, className: string): SVGElement[] => {
+      const [x, y] = pixel(axis === "r" ? at : 0, axis === "z" ? at : 0);
+      const ends = axis === "r" ? { x1: x, x2: x, y1: 0, y2: plot.height } : { x1: 0, x2: plot.width, y1: y, y2: y };
+      return [shape("line", ends, "np-map-mark-halo"), shape("line", ends, `np-map-mark ${className}`)];
+    };
+    const probe = (r: number, z: number, className: string): SVGElement[] => {
+      const [x, y] = pixel(r, z);
+      return [
+        shape("circle", { cx: x, cy: y, r: PROBE_R }, "np-map-mark-halo"),
+        shape("circle", { cx: x, cy: y, r: PROBE_R }, `np-map-mark ${className}`),
+        shape("line", { x1: x - CROSS_PX, x2: x + CROSS_PX, y1: y, y2: y }, `np-map-mark ${className}`),
+        shape("line", { x1: x, x2: x, y1: y - CROSS_PX, y2: y + CROSS_PX }, `np-map-mark ${className}`),
+      ];
+    };
+    for (const cut of marks?.cuts ?? []) {
+      const moving = dragged?.kind === "cut" && dragged.id === cut.id;
+      const isChosen = chosen?.kind === "cut" && chosen.id === cut.id;
+      const at = dragged?.kind === "cut" && moving ? dragged.at : cut.at_nm;
+      const group = shape("g", { "data-cut": cut.id }, "np-map-cut");
+      group.append(...line(cut.axis, at, isChosen || moving ? "np-map-mark-chosen" : ""));
+      if (!moving) {
+        const [x, y] = pixel(cut.axis === "r" ? at : 0, cut.axis === "z" ? at : 0);
+        group.append(
+          cut.axis === "r"
+            ? text(x + TEXT_GAP_PX / 2, TEXT_GAP_PX * 1.5, cut.text)
+            : text(TEXT_GAP_PX, y - TEXT_GAP_PX, cut.text),
+        );
+      }
+      parts.push(group);
+    }
+    for (const each of marks?.probes ?? []) {
+      const group = shape("g", { "data-probe": `${each.r_nm},${each.z_nm}` }, "np-map-probe");
+      const [x, y] = pixel(each.r_nm, each.z_nm);
+      group.append(...probe(each.r_nm, each.z_nm, ""), text(x + CROSS_PX + TEXT_GAP_PX / 2, y, each.text));
+      parts.push(group);
+    }
+    const vertices = marks?.vertices?.points ?? [];
+    vertices.forEach(([r, z], index) => {
+      const moving = dragged?.kind === "vertex" && dragged.index === index;
+      const [x, y] = dragged?.kind === "vertex" && moving ? pixel(...dragged.at) : pixel(r, z);
+      const isChosen = (chosen?.kind === "vertex" && chosen.index === index) || moving;
+      const square = shape(
+        "rect",
+        { x: x - VERTEX_PX, y: y - VERTEX_PX, width: 2 * VERTEX_PX, height: 2 * VERTEX_PX, "data-vertex": index },
+        `np-map-vertex${isChosen ? " np-map-mark-chosen" : ""}`,
+      );
+      parts.push(square);
+    });
+    if (pending !== null) {
+      const [r, z] = pending.at;
+      parts.push(
+        ...(pending.mark === "probe" ? probe(r, z, "np-map-mark-pending") : line("r", r, "np-map-mark-pending")),
+      );
+    }
+    this.marks.replaceChildren(...parts);
   }
 }

@@ -1,0 +1,156 @@
+// The map's gestures (D5 to D7): a drag pans from its first move, the wheel zooms about the pointer, a
+// press on a cut's line or a vertex drags it, a click places or picks. Every pointer action has a key:
+// `keyAction` reads the map's keys as the actions the view takes.
+
+/** What a press landed on: a cut's line, a vertex, or the plane. */
+export type Hit = { kind: "cut"; id: string } | { kind: "vertex"; index: number } | { kind: "plane" };
+
+/** The view's side of the gestures; points are in CSS pixels of the plot's box. */
+export interface Gestured {
+  /** The plot's box on the page. */
+  plot(): DOMRect;
+  /** What lies under a pixel of the plot. */
+  hit(x: number, y: number): Hit;
+  pan(dx: number, dy: number): void;
+  /** Zoom by `factor` about a pixel of the plot. */
+  zoom(factor: number, x: number, y: number): void;
+  click(x: number, y: number): void;
+  /** A drag of a cut or a vertex: started, moved to a pixel, released there, or cancelled. */
+  drag(hit: Hit, x: number, y: number, phase: "start" | "move" | "end" | "cancel"): void;
+  hover(x: number, y: number): void;
+  leave(): void;
+}
+
+// A press that moves less than this, in CSS pixels, is a click.
+const CLICK_PX = 3;
+const WHEEL_PER_PX = 0.0015;
+
+/** Listen for the map's pointer gestures on `element`; returns the function that stops. */
+export function gestures(element: HTMLElement, view: Gestured): () => void {
+  let pressed: { id: number; x: number; y: number; hit: Hit; moved: boolean; last: [number, number] } | null = null;
+  const local = (event: PointerEvent | WheelEvent): [number, number] => {
+    const box = view.plot();
+    return [event.clientX - box.left, event.clientY - box.top];
+  };
+  const inside = (x: number, y: number): boolean => {
+    const box = view.plot();
+    return x >= 0 && y >= 0 && x <= box.width && y <= box.height;
+  };
+
+  const down = (event: PointerEvent): void => {
+    if (event.button !== 0 || pressed !== null) return;
+    const [x, y] = local(event);
+    if (!inside(x, y)) return;
+    element.focus({ preventScroll: true });
+    element.setPointerCapture(event.pointerId);
+    const hit = view.hit(x, y);
+    pressed = { id: event.pointerId, x, y, hit, moved: false, last: [x, y] };
+    if (hit.kind !== "plane") view.drag(hit, x, y, "start");
+    event.preventDefault();
+  };
+  const move = (event: PointerEvent): void => {
+    const [x, y] = local(event);
+    if (pressed === null || event.pointerId !== pressed.id) {
+      if (inside(x, y)) view.hover(x, y);
+      else view.leave();
+      return;
+    }
+    if (!pressed.moved && Math.hypot(x - pressed.x, y - pressed.y) < CLICK_PX) return;
+    pressed.moved = true;
+    if (pressed.hit.kind === "plane") view.pan(x - pressed.last[0], y - pressed.last[1]);
+    else view.drag(pressed.hit, x, y, "move");
+    pressed.last = [x, y];
+  };
+  const up = (event: PointerEvent): void => {
+    if (pressed === null || event.pointerId !== pressed.id) return;
+    const [x, y] = local(event);
+    const { hit, moved } = pressed;
+    pressed = null;
+    if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+    if (hit.kind !== "plane") view.drag(hit, x, y, moved ? "end" : "cancel");
+    if (!moved && hit.kind === "plane") view.click(x, y);
+  };
+  const cancel = (event: PointerEvent): void => {
+    if (pressed === null || event.pointerId !== pressed.id) return;
+    if (pressed.hit.kind !== "plane") view.drag(pressed.hit, pressed.x, pressed.y, "cancel");
+    pressed = null;
+  };
+  const wheel = (event: WheelEvent): void => {
+    const [x, y] = local(event);
+    if (!inside(x, y)) return;
+    event.preventDefault();
+    const pixels = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+    view.zoom(Math.exp(-pixels * WHEEL_PER_PX), x, y);
+  };
+  const left = (): void => {
+    if (pressed === null) view.leave();
+  };
+
+  element.addEventListener("pointerdown", down);
+  element.addEventListener("pointermove", move);
+  element.addEventListener("pointerup", up);
+  element.addEventListener("pointercancel", cancel);
+  element.addEventListener("pointerleave", left);
+  element.addEventListener("wheel", wheel, { passive: false });
+  return () => {
+    element.removeEventListener("pointerdown", down);
+    element.removeEventListener("pointermove", move);
+    element.removeEventListener("pointerup", up);
+    element.removeEventListener("pointercancel", cancel);
+    element.removeEventListener("pointerleave", left);
+    element.removeEventListener("wheel", wheel);
+  };
+}
+
+/** What a key asks of the map. */
+export type KeyAction =
+  | { kind: "arrow"; dr: number; dz: number; fine: boolean }
+  | { kind: "zoom"; factor: number }
+  | { kind: "fit" }
+  | { kind: "start"; mark: "probe" | "cut" }
+  | { kind: "place" }
+  | { kind: "leave" }
+  | { kind: "choose"; step: 1 | -1 };
+
+/** How much `+` and `-` zoom. */
+const ZOOM_STEP = 1.25;
+
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
+
+/** Read a key as the map's action, or null where the map leaves it to the page. */
+export function keyAction(event: KeyboardEvent): KeyAction | null {
+  if (event.ctrlKey || event.metaKey || event.altKey) return null;
+  const arrow = ARROWS[event.key];
+  if (arrow) return { kind: "arrow", dr: arrow[0], dz: arrow[1], fine: !event.shiftKey };
+  switch (event.key) {
+    case "+":
+    case "=":
+      return { kind: "zoom", factor: ZOOM_STEP };
+    case "-":
+    case "_":
+      return { kind: "zoom", factor: 1 / ZOOM_STEP };
+    case "0":
+      return { kind: "fit" };
+    case "p":
+    case "P":
+      return { kind: "start", mark: "probe" };
+    case "c":
+    case "C":
+      return { kind: "start", mark: "cut" };
+    case "Enter":
+      return { kind: "place" };
+    case "Escape":
+      return { kind: "leave" };
+    case "[":
+      return { kind: "choose", step: -1 };
+    case "]":
+      return { kind: "choose", step: 1 };
+    default:
+      return null;
+  }
+}
