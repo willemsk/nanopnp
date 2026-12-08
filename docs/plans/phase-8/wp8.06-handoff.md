@@ -2,26 +2,34 @@
 
 ## Step
 
-implement: items 1 to 8 are done and ticked; item 9 is next. This hand-back is item 9's compaction checkpoint:
-the next helper starts fresh, at item 9's measures.
+implement, item 9: the measures are done and committed, every mark but K4 met; K4's walk is handed to
+`np-reviewer`. Item 9 stays unticked until the walk's reply is read.
 
 ## Done
 
-- `49d7473` test: VER-104's browser test, and the equations set by the host's KaTeX (WP8.06 item 8)
-- this commit: docs: WP8.06 hand-off, implement item 8
+- `c937f2a` feat: measure Physics, and keep a focused field in view (WP8.06 item 9)
+- this commit: docs: WP8.06 hand-off, item 9's walk
 
 ## Measured
 
-- `tests/tier1/test_gui_physics.py`, with the browser: 11 passed in 30 s, alone.
-- `test_gui_views_map.py`, `test_gui_views_others.py`, `test_gui_physics_side.py` and `test_gui_physics.py`
-  together, `-n 4 --dist loadfile`: 30 passed in 36 s.
+- K1 0 of 22 runs failing; K2 0 of 44; K3 20 of 20 actions in each theme, the six regions in 31 Tabs and 31
+  Shift+Tabs; K11 met (3 tabs wired, 1 separator, 50 to 58 by the arrows); no page error.
+- C1 1042.9, 400.3, 404, 381.8, 363.8 ms over 109,694 triangles; C2 median 30.4 ms, p95 46.9 ms over 94 steps.
+- First run's misses, now fixed: K2 24 of 44; K3 18 of 20; C1 and C2 not drawn.
+- `test_gui_physics.py`, `test_gui_frame.py`, `test_gui_physics_side.py`, `test_gui_viewmodels.py`, `-n 4`:
+  35 passed in 59 s.
 
 ## Decided
 
-- The plan's item 8 Outcome holds what the test found and fixed, and what it does where the form cannot.
-- `.claude/scripts/gui/physics.states.json` does not exist yet: item 9 writes it, as the plan's *The measures
-  and the digest* lists its states.
-- `current.md` of Phase 8 still says the plan waits for its merge; the finish updates it.
+- C3 is recorded from VER-104's (e), whose oracle is the plan's C3 on the plot's table; no `exact.py` run.
+- The plan's "one dark" is each state's dark run (the kit measures both themes); "one at 2560" is the state
+  `conditions-2560`.
+- The measures' outputs are under `.git/wp8.06/`: `kit.json`, `frames.json`, the 22 shots in `kit/shots/`
+  (`frame-<state>-<light|dark>.png`). Not committed; item 10's digest may take its *after* from them.
+- Seen, left to the digest's verdicts (item 11), not faults of the move: a choice lists a model's id as its label
+  (`pnp-ns`), as today's pane does; a section's title is repeated as its table's (*Solid permittivities*,
+  *Boundaries*, *Exposed values*); the exposed table's Name box clips a long name in a 270 px pane; the mesh
+  map's legend names materials in lower case, the region map's capitalised.
 
 ## Open
 
@@ -29,9 +37,10 @@ None.
 
 ## Next
 
-Item 9 of `docs/plans/phase-8/wp8.06-physics.md`: read `.claude/skills/np-implement/finish.md`, *The
-compaction checkpoint*, whose step 1 this hand-back took; then write `.claude/scripts/gui/physics.states.json`
-after `frame.states.json` with the states the plan's *The measures and the digest* names, and measure K1 to
-K3 and K11 with `uv run python .claude/scripts/gui/render_workbench.py --kit <out> --states
-.claude/scripts/gui/physics.states.json`, as `docs/design/audit/wp8.05-criteria.md` records its run, the
-browser variables `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium NANOPNP_REQUIRE_BROWSER=1`.
+The main session starts `np-reviewer` on K4's walk (this hand-back's `WORKER`). The helper after it reads the
+walk's reply; sets `marks.K4` in `docs/design/audit/wp8.06.json` from `docs/design/audit/wp8.06-criteria.md`
+(drop `pending`); measures again any mark a fix of the walk touched, with `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium
+NANOPNP_REQUIRE_BROWSER=1 uv run python .claude/scripts/gui/render_workbench.py --kit .git/wp8.06/kit --states
+.claude/scripts/gui/physics.states.json --only <marks> --json`; adds K4 to item 9's Outcome in
+`docs/plans/phase-8/wp8.06-physics.md`; ticks item 9 in its own commit; then item 10. A fail the walk leaves open
+is put to the author (`ASK`) before the tick.
