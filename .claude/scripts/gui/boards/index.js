@@ -210,14 +210,14 @@ const plugin = {
       id: "boards:map",
       suite: "analysis",
       title: "Field map",
-      views: ["boards:map"],
+      views: () => [{ kind: "boards:map", subject: {} }],
       pane: () => mapForm(workbench, redraw),
     });
     workbench.tools.register({
       id: "boards:cut",
       suite: "analysis",
       title: "Cut",
-      views: ["boards:cut"],
+      views: () => [{ kind: "boards:cut", subject: {} }],
       pane: () => cutForm(workbench, redraw),
     });
     workbench.commands.register({

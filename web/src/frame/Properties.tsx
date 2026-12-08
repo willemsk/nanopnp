@@ -8,7 +8,7 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react
 import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
-import type { Tool } from "../workbench-api";
+import type { Form, Tool } from "../workbench-api";
 import { ChangedOnlyNote, changedFields } from "./ChangedOnly";
 import { SUITES } from "./commands";
 import { FormView } from "./Form";
@@ -40,13 +40,19 @@ function Shown({ form, empty }: { form: ReturnType<typeof workspace.properties>;
   );
 }
 
-function Tools({ tools }: { tools: Tool[] }) {
+// A tool's own form, where its pane gives one at once.
+function paneOf(tool: Tool, item: string | null): Form | null {
+  const form = tool.pane?.(item);
+  return form === undefined || form instanceof Promise ? null : form;
+}
+
+function Tools({ tools, item }: { tools: Tool[]; item: string | null }) {
   return (
     <>
       {tools.map((tool) => (
         <section key={tool.id} className="np-Tool" aria-label={tool.title} data-tool={tool.id}>
           <h3 className="np-ToolHead">{tool.title}</h3>
-          <Shown form={tool.pane()} empty="This tool has no values." />
+          <Shown form={paneOf(tool, item)} empty="This tool has no values." />
         </section>
       ))}
     </>
@@ -88,7 +94,7 @@ export function Properties({ head = true }: { head?: boolean }) {
           <strong>{name}</strong>
         </p>
         {tools.length > 0 ? (
-          <Tools tools={tools} />
+          <Tools tools={tools} item={item} />
         ) : (
           !viewShown && <p className="np-Empty">{`${suiteTitle} has no tools yet.`}</p>
         )}
@@ -105,7 +111,7 @@ export function Properties({ head = true }: { head?: boolean }) {
       tools.length === 0 ? (
         <p className="np-Empty">{view ? `${view} has no values to set.` : `${title} has no tools yet.`}</p>
       ) : (
-        <Tools tools={tools} />
+        <Tools tools={tools} item={null} />
       );
   }
   return (

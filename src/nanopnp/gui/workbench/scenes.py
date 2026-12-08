@@ -269,13 +269,18 @@ class Writes(_Head):
 
 
 class Marks(_Head):
-    """A map's probes, cuts and outline's vertices, and the writes that move them."""
+    """A map's probes, cuts and outline's vertices, the writes that move them and their context.
+
+    ``context`` holds the values the map sends back with each write, as the project's folder and
+    the model the map shows, so that a write can tell which of them it acts on.
+    """
 
     probes: list[ProbeMark]
     cuts: list[CutMark]
     vertices: Vertices | None = None
     writes: Writes
     topics: list[str] = Field(default_factory=list)
+    context: dict[str, str] = Field(default_factory=dict)
 
 
 class Cell(_Head):
@@ -744,13 +749,15 @@ def marks(
     outline: str | None = None,
     writes: Mapping[str, str],
     topics: Sequence[str] = (),
+    context: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Return a map's marks as the page reads them, each value and text the caller's.
 
     Each probe is ``{r_nm, z_nm, value, text}``, its value None outside the field; each cut
     ``{id, axis, at_nm, text}``. ``vertices`` are an outline's in their order, ``closed`` where
     the last joins the first, and ``outline`` the scene's layer that draws them (`Vertices`).
-    ``topics`` are those whose writes make the map read its marks again.
+    ``topics`` are those whose writes make the map read its marks again, and ``context`` the
+    values the map sends back with each write.
     """
 
     def _probe(probe: Mapping[str, object]) -> dict[str, object]:
@@ -769,6 +776,7 @@ def marks(
         else {"points": [tuple(p) for p in vertices], "closed": closed, "layer": outline},
         writes=dict(writes),
         topics=list(topics),
+        context=dict(context or {}),
     )
     return found.model_dump(mode="json")
 

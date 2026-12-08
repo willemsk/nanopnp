@@ -35,51 +35,130 @@ export type Value = number | string | boolean;
 /**
  * One value the host's form draws: a number with its unit, a text, a choice or a toggle, with its
  * default, its changed mark, its reset and its refusal. `set` gets the value the user committed; a
- * `set` that rejects with `{ refusal }` shows the refusal at the field.
+ * `set` that rejects with `{ refusal }` shows the refusal at the field. A served tool's fields come
+ * from its read, with no functions: the host sends each value and reset through the tool's write.
  */
 export interface Field {
+  /** The field's id; a served tool's is its case path, which `app:show-field` focuses. */
   id: string;
   label: string;
   kind: "number" | "text" | "choice" | "toggle";
-  value: Value;
+  /** The value, or null where it is unset: an unset number is drawn empty. */
+  value: Value | null;
   /** The unit a number is in, drawn beside it, for example `nm` or `mol/L`. */
   unit?: string;
-  /** A choice's values, each with its label. */
-  choices?: { value: string; label: string }[];
+  /** A choice's values, each with its label, and with why it cannot be chosen where it cannot. */
+  choices?: { value: string; label: string; held?: string }[];
   default?: Value;
   /** `value` where it is away from its default, `override` where it overrides a model's. */
   changed?: "value" | "override";
   /** Why the value is refused, shown at the field; null or absent where it is not. */
   refusal?: string | null;
+  /** `blocks` where the refusal stops a build, `preview` where it only warns; `blocks` where absent. */
+  tone?: "blocks" | "preview";
   /** One sentence the field's help shows. */
   help?: string;
   /** The ids of the glossary's terms the help uses: the first word of the help that starts with each is marked. */
   terms?: string[];
+  /** One sentence under the box, as what an empty value stands for; its mathematics between `$` signs. */
+  hint?: string;
+  /** Why the field cannot be changed now: the host draws it disabled, with the reason under it. */
+  held?: string;
+  /** One sentence beside the field, set aside with the outlined diamond, as a value not applied. */
+  aside?: string;
   step?: number;
   digits?: number;
-  set(value: Value): void | Promise<void>;
+  /** Take the value the user committed; a served tool's field has none, and its write takes it. */
+  set?(value: Value): void | Promise<void>;
   /** Take the value back to its default; the host offers a reset where it is given. */
   reset?(): void | Promise<void>;
 }
 
-/** The host's one form: sections of fields, each section with its title. */
+/** A button of a note, a row or a section. A served tool's action has no `run`: its write takes `{action: id}`. */
+export interface Action {
+  id: string;
+  label: string;
+  run?(): void | Promise<void>;
+}
+
+/** A note the form shows above its fields: its tone, its title, its sentences, a list and its actions. */
+export interface Note {
+  id: string;
+  tone: "info" | "warning" | "error";
+  title?: string;
+  /** Sentences, each with its mathematics between `$` signs. */
+  lines: string[];
+  list?: string[];
+  actions?: Action[];
+}
+
+/** One row of a table: its label and lines, its own fields, whether it is pressed, and its actions. */
+export interface Row {
+  id: string;
+  /** A sentence, its mathematics between `$` signs. */
+  label: string;
+  lines?: string[];
+  fields: Field[];
+  /** The row stands for what is picked, drawn pressed. */
+  pressed?: boolean;
+  actions?: Action[];
+}
+
+/** A table the form draws as one box of rows, its columns' heads above them. */
+export interface Table {
+  id: string;
+  title?: string;
+  columns: string[];
+  rows: Row[];
+  /** What the table says where it has no rows. */
+  empty?: string;
+}
+
+/** One section of a form: its title, its notes, its fields, its tables and its actions, in that order. */
+export interface Section {
+  title?: string;
+  notes?: Note[];
+  fields: Field[];
+  tables?: Table[];
+  actions?: Action[];
+}
+
+/** The host's one form: sections, each with its title. */
 export interface Form {
-  sections: { title?: string; fields: Field[] }[];
+  sections: Section[];
+}
+
+/** A view a tool opens: its kind and its subject. */
+export interface ViewRef {
+  kind: string;
+  subject: Record<string, string>;
 }
 
 /** A suite's id, as the suites' bar lists them: `molecular`, `meso`, `continuum`, `physics`, `study`, `analysis`. */
 export type Suite = string;
 
-/** A tool of a suite: the host lists it in the suite's tools and draws its pane as a form. */
+/**
+ * A tool of a suite: the host lists it as a row under each item of its suite's kind in the project tree, and draws
+ * its form in the properties pane. A tool's form is its `pane`, or, where it is `served`, what its plugin's read
+ * returns: the host calls the read with `item` and `tool`, and the write with `{root, item, tool}` and one of
+ * `{field, value}`, `{field, reset: true}` and `{action}`; a refusal shows at the field, or for an action in a
+ * notice. The host reads a served form again after its own write and on each of `topics`.
+ */
 export interface Tool {
   /** `<plugin>:<noun>`, for example `example:settings`. */
   id: string;
   suite: Suite;
   title: string;
-  /** The tool's values; the host calls it again after `views.changed` of a view it opens. */
-  pane(): Form;
-  /** The view kinds the tool opens beside its pane. */
-  views?: string[];
+  /** The case paths the tool's form holds, which a link to a field selects it by. */
+  paths?: string[];
+  /** The topics whose writes make the host read a served form again. */
+  topics?: string[];
+  /** The tool's form for the item, `<kind>/<name>`, or for none; the host calls it again after `views.changed`. */
+  pane?(item: string | null): Form | Promise<Form>;
+  /** The reads and writes of the plugin's Python side, `<plugin>/<name>`, that serve the form. */
+  served?: { read: string; write: string };
+  /** The views the tool opens for the item, with their subjects; the first is brought forward. */
+  views?(item: string | null): ViewRef[];
 }
 
 /** What a mounted view gives back. The host calls these; each is optional but `dispose`. */
@@ -202,6 +281,11 @@ export interface WorkbenchApi {
   term(id: string, text?: string): HTMLElement;
   /** For the measures: say when a view's content has finished a draw. The host counts mounts itself. */
   drawn(viewId: string): void;
+  /**
+   * Set `latex` with the host's KaTeX, as HTML and MathML, inline or as a `display` block; KaTeX loads at the
+   * first call. A formula KaTeX cannot read is drawn as its source, marked as an error.
+   */
+  math(latex: string, display?: boolean): Promise<HTMLElement>;
 }
 
 export interface Plugin {

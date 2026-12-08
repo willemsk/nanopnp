@@ -1,0 +1,129 @@
+"""Each case value a suite's tool sets, by path: its label, its kind, its unit and its hint."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from nanopnp.gui.web.screens import CORRECTED
+
+__all__ = ["FIELDS", "Field", "label_of"]
+
+
+@dataclass(frozen=True)
+class Field:
+    """How a tool's pane shows one case value.
+
+    Parameters
+    ----------
+    kind
+        ``text``, ``number``, ``choice`` among the values the schema accepts at the path,
+        ``chains``, a pick among the structure file's chains that also takes a typed group,
+        ``list``, which the pane shows and a tool of its own edits, ``switch``, on or off,
+        ``materials``, a number per material the pane's ``solids`` names, or ``several``, any
+        of the values the schema accepts at the path.
+    """
+
+    label: str
+    kind: Literal[
+        "text", "number", "choice", "chains", "list", "switch", "materials", "several"
+    ] = "text"
+    unit: str = ""
+    hint: str = ""
+
+
+FIELDS: dict[str, Field] = {
+    "structure.source.path": Field("Structure file", hint="A PDB or mmCIF file"),
+    "structure.source.chains": Field("Chains", "chains", hint="all"),
+    "structure.symmetry.point_group": Field("Point group", hint="C1, or Cn of the ring"),
+    "structure.symmetry.axis": Field("Axis", "choice"),
+    "structure.ensemble.trajectory": Field("Trajectory", hint="None: the file's models"),
+    "structure.ensemble.frames.count": Field("Frames kept", "number"),
+    "structure.ensemble.frames.last_ns": Field("Time window", "number", unit="ns"),
+    "charge.ph": Field("pH", "number"),
+    "charge.forcefield": Field("Force field", "choice"),
+    "charge.titration": Field("Titration", "choice"),
+    "charge.edits": Field("Residue edits", "list"),
+    "geometry.density.grid_spacing_nm": Field("Grid spacing", "number", unit="nm"),
+    "geometry.density.sharpness": Field("Kernel sharpness", "number"),
+    "geometry.density.atoms": Field("Atoms smeared", "choice"),
+    "geometry.contour.isolevel": Field("Isolevel", "number"),
+    "geometry.contour.smoothing": Field("Smoothing", "choice"),
+    "geometry.contour.simplify_tol_nm": Field("Simplification", "number", unit="nm"),
+    "geometry.membrane.thickness_nm": Field("Membrane thickness", "number", unit="nm"),
+    "geometry.membrane.centre_z_nm": Field("Membrane centre, z", "number", unit="nm"),
+    "geometry.reservoir.radius_nm": Field("Reservoir radius", "number", unit="nm"),
+    "charge.exclusion_offset_nm": Field("Ion-exclusion offset", "number", unit="nm"),
+    "geometry.pore.radius_nm": Field("Pore radius", "number", unit="nm"),
+    "numerics.mesh.backend": Field("Mesher", "choice"),
+    "numerics.mesh.size_scale": Field("Size scale", "number"),
+    "numerics.mesh.maxh_nm": Field("Global size", "number", unit="nm", hint="the table's"),
+    "numerics.mesh.sizes.protein_nm": Field("Protein", "number", unit="nm", hint="the table's"),
+    "numerics.mesh.sizes.electrolyte_nm": Field(
+        "Electrolyte", "number", unit="nm", hint="the table's"
+    ),
+    "numerics.mesh.sizes.arc_nm": Field("Outer boundary", "number", unit="nm", hint="the table's"),
+    "numerics.mesh.sizes.axis_in_pore_nm": Field(
+        "Axis in the pore", "number", unit="nm", hint="the table's"
+    ),
+    "numerics.mesh.wall_h_nm": Field("Wall", "number", unit="nm", hint="auto"),
+    "physics.model": Field("Model", "choice"),
+    "physics.flow": Field("Flow", "switch"),
+    "physics.variable_density": Field("Variable density", "switch"),
+    "physics.inertia": Field("Inertia", "switch"),
+    "physics.density_continuity": Field("Density continuity", "switch"),
+    "physics.dielectric_gradient_forces": Field("Dielectric forces", "switch"),
+    "numerics.log_variables": Field("Log concentrations", "switch"),
+    "numerics.elements.phi": Field("Potential, φ", "choice"),
+    "numerics.elements.c": Field("Concentrations, c", "choice"),
+    "numerics.elements.u": Field("Velocity, u", "choice"),
+    "numerics.elements.p": Field("Pressure, p", "choice"),
+    "numerics.stabilisation": Field("Stabilisation", "choice"),
+    "electrolyte.parameters": Field("Parameter set", "choice"),
+    "electrolyte.species": Field("Ions", "list"),
+    "electrolyte.concentration_M": Field("Concentration", "number", unit="M"),
+    "electrolyte.trans_concentration_M": Field(
+        "Trans concentration", "number", unit="M", hint="the cis value"
+    ),
+    "electrolyte.temperature_K": Field("Temperature", "number", unit="K"),
+    "electrolyte.driver": Field("Driver", "choice"),
+    **{
+        f"electrolyte.corrections.{name}.{part}": Field(
+            f"{name.capitalize()}{'' if part == 'model' else ', ' + part}",
+            "choice" if part == "model" else "switch",
+        )
+        for name in CORRECTED
+        for part in ("model", "concentration", "wall")
+    },
+    "electrolyte.corrections.steric.model": Field("Steric flux", "choice"),
+    "electrolyte.corrections.steric.a_ion_nm": Field(
+        "Ion diameter", "number", unit="nm", hint="default"
+    ),
+    "electrolyte.corrections.steric.a_water_nm": Field(
+        "Water diameter", "number", unit="nm", hint="default"
+    ),
+    "numerics.wall_distance.sources": Field("Wall boundaries", hint="wall, or names joined by |"),
+    "numerics.wall_distance.max_distance_nm": Field("Distance cap", "number", unit="nm"),
+    "boundary_conditions.bias_V": Field("Bias", "number", unit="V"),
+    "boundary_conditions.ground": Field("Grounded side", "choice"),
+    "boundary_conditions.walls.ion_flux": Field("Ion flux at walls", "choice"),
+    "boundary_conditions.walls.slip": Field("Flow at walls", "choice"),
+    "boundary_conditions.wall_charge_C_m2": Field("Wall charge", "number", unit="C m⁻²"),
+    "physics.solid_permittivities": Field("Solid permittivities", "materials"),
+    "physics.names": Field("Variable names", "list"),
+    "models.molecular": Field("Molecular model", "choice"),
+    "models.continuum": Field("Continuum model", "choice"),
+    "models.physics": Field("Physics model", "choice"),
+    "outputs": Field("Outputs", "several"),
+    "numerics.continuation": Field("Continuation", "choice"),
+}
+"""Every value a suite's tool sets, by case path."""
+
+
+def label_of(path: str) -> str:
+    """Return the label a case path is shown under: its field's, else its last part in words."""
+    found = FIELDS.get(path)
+    if found is not None:
+        return found.label
+    leaf = path.rsplit(".", 1)[-1].replace("_", " ")
+    return leaf[:1].upper() + leaf[1:]

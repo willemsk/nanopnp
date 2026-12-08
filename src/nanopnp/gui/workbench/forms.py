@@ -1,0 +1,167 @@
+"""A served tool's form as its plugin's read returns it: the host's one form, with no functions.
+
+Each model is what the page's ``web/src/workbench-api.d.ts`` declares of a form, the plugin
+interface's version 0, less the functions: the host sends a served form's values, resets and
+actions through the tool's write. A sentence a field, a row or a note holds writes its mathematics
+between ``$`` signs, which the host sets with KaTeX.
+"""
+
+from __future__ import annotations
+
+import builtins
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+__all__ = [
+    "Action",
+    "Choice",
+    "FormField",
+    "FormNote",
+    "FormSection",
+    "FormTable",
+    "ServedForm",
+    "TableRow",
+    "ToolEntry",
+    "ViewRef",
+]
+
+Value = float | int | str | bool
+
+
+class _Part(BaseModel):
+    # A number that is not finite is the read's failure, not a value the page draws.
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, frozen=True)
+
+
+class Choice(_Part):
+    """One value of a choice, with its label, and why it cannot be chosen where it cannot."""
+
+    value: str
+    label: str
+    held: str | None = None
+
+
+class FormField(_Part):
+    """One value the host's form draws.
+
+    Parameters
+    ----------
+    id
+        The field's id; a served tool's is the case path, which a link to the field focuses.
+    value
+        The value, or None where it is unset: an unset number is drawn empty.
+    changed
+        ``value`` where it is away from its default, ``override`` where it overrides a model's.
+    refusal, tone
+        Why the value is refused, shown at the field; ``blocks`` where the refusal stops a
+        build, ``preview`` where it only warns.
+    hint
+        One sentence under the box, as what an empty value stands for.
+    held
+        Why the field cannot be changed now: the host draws it disabled with the reason.
+    aside
+        One sentence set aside beside the field, as a value not applied.
+    resets
+        Whether the host offers a reset, which it sends through the tool's write.
+    """
+
+    id: str
+    label: str
+    kind: Literal["number", "text", "choice", "toggle"]
+    value: Value | None
+    unit: str | None = None
+    choices: list[Choice] | None = None
+    default: Value | None = None
+    changed: Literal["value", "override"] | None = None
+    refusal: str | None = None
+    tone: Literal["blocks", "preview"] | None = None
+    help: str | None = None
+    terms: list[str] | None = None
+    hint: str | None = None
+    held: str | None = None
+    aside: str | None = None
+    step: float | None = None
+    digits: int | None = None
+    resets: bool = False
+
+
+class Action(_Part):
+    """A button of a note, a row or a section; the tool's write takes ``{action: id}``."""
+
+    id: str
+    label: str
+
+
+class FormNote(_Part):
+    """A note shown above a section's fields: its tone, title, sentences, list and actions."""
+
+    id: str
+    tone: Literal["info", "warning", "error"]
+    title: str | None = None
+    lines: builtins.list[str] = Field(default_factory=builtins.list)
+    list: builtins.list[str] | None = None
+    actions: builtins.list[Action] = Field(default_factory=builtins.list)
+
+
+class TableRow(_Part):
+    """One row of a table: its label and lines, its fields, whether it is pressed, its actions."""
+
+    id: str
+    label: str
+    lines: list[str] = Field(default_factory=list)
+    fields: list[FormField] = Field(default_factory=list)
+    pressed: bool = False
+    actions: list[Action] = Field(default_factory=list)
+
+
+class FormTable(_Part):
+    """A table the host draws as one box of rows, its columns' heads above them."""
+
+    id: str
+    title: str | None = None
+    columns: list[str] = Field(default_factory=list)
+    rows: list[TableRow] = Field(default_factory=list)
+    empty: str | None = None
+
+
+class FormSection(_Part):
+    """One section: its title, notes, fields, tables and actions, drawn in that order."""
+
+    title: str | None = None
+    notes: list[FormNote] = Field(default_factory=list)
+    fields: list[FormField] = Field(default_factory=list)
+    tables: list[FormTable] = Field(default_factory=list)
+    actions: list[Action] = Field(default_factory=list)
+
+
+class ServedForm(_Part):
+    """A served tool's form for one item: its sections."""
+
+    sections: list[FormSection]
+
+
+class ViewRef(_Part):
+    """A view a tool opens: its kind and its subject."""
+
+    kind: str
+    subject: dict[str, str] = Field(default_factory=dict)
+
+
+class ToolEntry(_Part):
+    """A suite's tool as its plugin's side lists it: its id, title, case paths and topics.
+
+    Parameters
+    ----------
+    id
+        ``<plugin>:<noun>``, the id the front end registers it under.
+    paths
+        The case paths its form holds, which a link to a field selects it by.
+    topics
+        The topics whose writes make the host read its form again.
+    """
+
+    id: str
+    title: str
+    paths: list[str] = Field(default_factory=list)
+    topics: list[str] = Field(default_factory=list)

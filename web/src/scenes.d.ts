@@ -139,6 +139,11 @@ export interface Marks {
   writes: { probe?: string; cut?: string; vertex?: string; pick?: string; clear?: string };
   /** The topics whose writes make the view read its marks again. */
   topics: string[];
+  /**
+   * Values the map sends back with each write, beside the write's own, such as `root`, the project's folder,
+   * and the model the map shows; none where absent.
+   */
+  context?: Record<string, string>;
 }
 
 /**
