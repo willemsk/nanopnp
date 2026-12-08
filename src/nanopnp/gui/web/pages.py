@@ -26,7 +26,6 @@ from nanopnp.gui.render import (
 from nanopnp.gui.web.analysis import AnalysisModel, FieldMap, cut_chart, dark_palette
 from nanopnp.gui.web.analysis_tools import Scales, analysis_page, comparison_maps, map_of
 from nanopnp.gui.web.assets import ASSETS, TOKENS
-from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.continuum_tools import continuum_page
 from nanopnp.gui.web.frame import Route, Views, current_suite, frame, heading
@@ -59,7 +58,6 @@ from nanopnp.gui.web.plane import (
     charge_ends,
     charge_plane,
     image_png,
-    physics_plane,
     plane,
     png,
 )
@@ -73,8 +71,6 @@ from nanopnp.plot.data import ColourScale
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from fastapi import FastAPI
-
-    from nanopnp.api.case import Case
 
 __all__ = ["ROUTES", "install"]
 
@@ -167,21 +163,13 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
         project = shell.bench.project
         if project is None or name not in project.items("physics"):
             raise HTTPException(404, f"no physics model {name!r}")
+        if tool != "conditions":
+            raise HTTPException(422, f"tool {tool!r} is not a Physics tool the (r, z) view draws")
         model = PhysicsModel(project, name, shell.queue, shown_in=within or None)
         try:
-            # A case the study refuses still loads: the view resolves it, and says it does not.
-            case: Case | None = project.models.physics_case(name, model.within())
-        except REFUSED:
-            case = None
-        try:
-            drawn = physics_plane(
-                case,
-                project.session().store,
-                tool,
-                pick=pick or None,
-                mesh_held=held,
-                mesh=bool(mesh),
-            )
+            # The shown case is resolved once; one the study refuses draws its region alone.
+            with model.keyed_once():
+                drawn = model.plane(pick=pick or None, mesh_held=held, mesh=bool(mesh))
         except (NanopnpError, ValueError) as error:
             raise HTTPException(422, str(error)) from None
         return JSONResponse(drawn.json())

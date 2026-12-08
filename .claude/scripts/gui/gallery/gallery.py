@@ -251,22 +251,35 @@ class Gallery:
         return scenes.plot(chart, look=context.look, topics=[TOPIC], follows=(cut, "r_nm"))
 
     def plane(self, context: Context, mesh: str = "") -> Arrays:
-        """Return the Conditions view's drawing of the project's first study as a map."""
-        from nanopnp.core.errors import InvalidValueError
-        from nanopnp.gui.web.plane import physics_plane
-        from nanopnp.gui.workbench import scenes
+        """Return the Conditions view's drawing as a map: the fixture's run, else the first study.
 
-        project = context.project
-        if project is None:
-            raise InvalidValueError("The gallery's plane is the open project's: open one.")
-        study = project.items("study")[0]
-        drawn = physics_plane(
-            project.studies.case(study),
-            project.session().store,
-            "conditions",
-            mesh=mesh in ("1", "true"),
-        )
-        return scenes.from_plane(drawn, look=context.look, title=f"Conditions of {study}")
+        Under the trial's fixture it draws the run's ``case.yaml`` over the fixture's store, the
+        trial's 110,000 triangles; else the open project's first study over its store.
+        """
+        from nanopnp.api.case import Case
+        from nanopnp.core.errors import InvalidValueError
+        from nanopnp.gui.web.plane import physics_plane, stored_stages
+        from nanopnp.gui.workbench import scenes
+        from nanopnp.io.store import Store
+        from nanopnp.pipeline.case import resolve
+
+        fixture = os.environ.get(FIXTURE)
+        if fixture:
+            case, store, title = (
+                Case.load(Path(fixture) / "run" / "case.yaml"),
+                Store(Path(fixture) / "store"),
+                "Conditions of the trial",
+            )
+        else:
+            project = context.project
+            if project is None:
+                raise InvalidValueError("The gallery's plane is the open project's: open one.")
+            study = project.items("study")[0]
+            case, store = project.studies.case(study), project.session().store
+            title = f"Conditions of {study}"
+        resolved = resolve(case, base=case.source.base)
+        drawn = physics_plane(resolved, stored_stages(resolved, store), mesh=mesh in ("1", "true"))
+        return scenes.from_plane(drawn, look=context.look, title=title)
 
     def outline(self, context: Context) -> Arrays:
         """Return an outline whose vertices the marks move, over the fluid's boundary."""

@@ -28,7 +28,6 @@ from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY, FLUID_MATERIALS, apply_grou
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
 from nanopnp.mesh.quality import in_band
 from nanopnp.physics.registry import case_model, role_conditions
-from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk
 from nanopnp.plot.data import (
     ColourScale,
@@ -52,7 +51,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
     from shapely.geometry.base import BaseGeometry
 
-    from nanopnp.api.case import Case
     from nanopnp.geometry.outlines import Stage5Region
     from nanopnp.gui.charge import ChargeMap, ConservationView
     from nanopnp.io.artefact import Artefact
@@ -70,6 +68,7 @@ __all__ = [
     "ROLE_TITLES",
     "SERIES",
     "Plane",
+    "Stored",
     "charge_ends",
     "charge_plane",
     "deployed_layer",
@@ -85,6 +84,7 @@ __all__ = [
     "plane",
     "png",
     "shown_solids",
+    "stored_stages",
     "unit_text",
 ]
 
@@ -206,6 +206,11 @@ UNMESHED = "The mesh of the shown study is not built. Build it in Continuum \u20
 """What the Conditions view says where *Show mesh* is on and no mesh is stored."""
 REFUSED_SHOWN = "The shown study cannot run. The pane tells why."
 """What a Physics view says where the shown case does not resolve."""
+NO_ROLES = (
+    "The shown study cannot run with the model, so no boundary is shown. The region is its "
+    "continuum model's."
+)
+"""What the Conditions view says over the region of a study that refuses the model."""
 
 
 @dataclass(frozen=True)
@@ -1215,15 +1220,10 @@ def electrolyte_chart(electrolyte: Electrolyte, concentration_M: float | None) -
     )
 
 
-def physics_chart(case: Case | None, note: str = REFUSED_SHOWN) -> Chart:
-    """Return Electrolyte's graphs for the shown case; without one that resolves, the note."""
-    if case is not None:
-        try:
-            resolved = resolve(case, base=case.source.base)
-        except REFUSED:
-            pass
-        else:
-            return electrolyte_chart(resolved.electrolyte, resolved.concentration_M)
+def physics_chart(resolved: ResolvedCase | None, note: str = REFUSED_SHOWN) -> Chart:
+    """Return Electrolyte's graphs for the shown case resolved; without one, the note."""
+    if resolved is not None:
+        return electrolyte_chart(resolved.electrolyte, resolved.concentration_M)
     empty = Panel(
         Axis("concentration driver (M)", "sqrt", (0.0, 1.0)),
         Axis("correction factor", range=(0.0, 2.0)),
@@ -1231,20 +1231,43 @@ def physics_chart(case: Case | None, note: str = REFUSED_SHOWN) -> Chart:
     return Chart((empty,), notes=(note,), label="Electrolyte's graphs: nothing drawn")
 
 
-def _stored_stages(
-    resolved: ResolvedCase, store: Store, upto: str | None = None
-) -> tuple[dict[str, Artefact], str | None]:
-    identities = keyed_walk(resolved, store=store, planned=set(), upto=upto)
+@dataclass(frozen=True)
+class Stored:
+    """The region and the mesh the store holds for a resolved case, and the mesh's key.
+
+    Parameters
+    ----------
+    artefacts
+        The stored ``region`` and ``mesh``, each where the store holds it.
+    mesh_key
+        The mesh stage's content hash, which keeps its deployed mesh read; None without a mesh
+        stage.
+    """
+
+    artefacts: dict[str, Artefact]
+    mesh_key: str | None
+
+
+def stored_stages(resolved: ResolvedCase, store: Store) -> Stored | None:
+    """Return the region and the mesh the store holds for a resolved case, or None if refused.
+
+    The walk is keyed to the mesh alone, so a later stage's check, such as a solid with no
+    permittivity, does not hide them.
+    """
+    try:
+        identities = keyed_walk(resolved, store=store, planned=set(), upto="mesh")
+    except REFUSED:
+        return None
     found: dict[str, Artefact] = {}
     for stage in ("region", "mesh"):
         identity = identities.get(stage)
         if identity is None or identity.built:
             continue
-        stored = store.get(describe(stage).artefact_schema, identity.hash)
-        if stored is not None:
-            found[stage] = stored
+        held = store.get(describe(stage).artefact_schema, identity.hash)
+        if held is not None:
+            found[stage] = held
     mesh = identities.get("mesh")
-    return found, None if mesh is None else mesh.hash
+    return Stored(found, None if mesh is None else mesh.hash)
 
 
 def _region_boundaries(artefact: Artefact, record: Stage5Region) -> dict[str, np.ndarray]:
@@ -1284,6 +1307,8 @@ def _role_lines(
             "segments": True,
             "points_nm": np.round(edges[name], ROUND_NM).ravel().tolist(),
             "title": f"{title}, grounded" if name == ground else title,
+            # A click on the line, or the keys, pick its role.
+            "pick": name,
         }
         if name != pick:
             line["colour"] = ROLE_COLOURS.get(name, SERIES[-1])
@@ -1291,9 +1316,20 @@ def _role_lines(
     return lines
 
 
+def _lines_extent(
+    lines: Sequence[dict[str, Any]], blank: tuple[float, float, float, float]
+) -> tuple[float, float, float, float]:
+    """Return the extent that frames every role's line: the whole region the roles bound."""
+    rs = [value for line in lines for value in line["points_nm"][0::2]]
+    zs = [value for line in lines for value in line["points_nm"][1::2]]
+    if not rs:
+        return _extent([], blank)
+    return _extent([], (min(rs), max(rs), min(zs), max(zs)))
+
+
 def _conditions_plane(
     resolved: ResolvedCase,
-    store: Store,
+    stored: Stored | None,
     pick: str,
     mesh_held: str,
     blank: tuple[float, float, float, float],
@@ -1304,19 +1340,17 @@ def _conditions_plane(
     roles = role_conditions(case_model(resolved), resolved.ground)
     if resolved.mesh is not None:
         # A supplied mesh has no region: its own boundaries are drawn.
-        return _supplied_conditions(resolved, store, roles, pick, mesh_held, blank)
-    try:
-        # The region and the mesh are keyed alone, so a later stage's check does not hide them.
-        held, key = _stored_stages(resolved, store, upto="mesh")
-    except REFUSED:
+        return _supplied_conditions(resolved, roles, pick, mesh_held, blank)
+    if stored is None:
         return Plane("model", axes, _extent([], blank), (), (REFUSED_SHOWN,))
+    held, key = stored.artefacts, stored.mesh_key
     domains, drawing = _region_layers(held, filled=True)
     if drawing is None:
         return Plane("model", axes, _extent([], blank), (), (UNBUILT_REGION,))
-    framing = [layer for layer in domains if layer["id"] == "pore"]
-    extent = _extent(framing, blank)
     edges = _region_boundaries(held["region"], drawing.record)
     lines = _role_lines(roles, edges, ground=resolved.ground, pick=pick)
+    # The whole region opens, so that every boundary is in view.
+    extent = _lines_extent(lines, blank)
     if not mesh:
         return Plane("model", axes, extent, (*domains, *lines))
     if "mesh" not in held:
@@ -1335,7 +1369,6 @@ def _conditions_plane(
 
 def _supplied_conditions(
     resolved: ResolvedCase,
-    store: Store,
     roles: dict[str, dict[str, str]],
     pick: str,
     mesh_held: str,
@@ -1353,40 +1386,46 @@ def _supplied_conditions(
     return Plane("model", axes, extent, (drawn, *lines, _names_layer(elements, mesh_hash, extent)))
 
 
-def mesh_stored(case: Case | None, store: Store) -> bool:
+def _region_alone(
+    region: ResolvedCase, stored: Stored | None, blank: tuple[float, float, float, float]
+) -> Plane:
+    """Return the region a refused case's continuum model draws, with no boundary's role."""
+    axes = ("r (nm)", "z (nm)")
+    held = {} if stored is None else stored.artefacts
+    domains, drawing = _region_layers(held, filled=True)
+    if drawing is None:
+        return Plane("model", axes, _extent([], blank), (), (REFUSED_SHOWN,))
+    radius = drawing.reservoir_radius_m * 1e9
+    extent = _extent([], (0.0, radius, -radius, radius))
+    return Plane("model", axes, extent, tuple(domains), (NO_ROLES,))
+
+
+def mesh_stored(resolved: ResolvedCase | None, stored: Stored | None) -> bool:
     """Return whether a shown case's mesh is supplied or stored, which *Show mesh* draws."""
-    if case is None:
+    if resolved is None:
         return False
-    try:
-        resolved = resolve(case, base=case.source.base)
-        if resolved.mesh is not None:
-            return True
-        held, _ = _stored_stages(resolved, store, upto="mesh")
-    except REFUSED:
-        return False
-    return "mesh" in held
+    if resolved.mesh is not None:
+        return True
+    return stored is not None and "mesh" in stored.artefacts
 
 
-def shown_solids(case: Case | None, store: Store) -> tuple[str, ...] | None:
+def shown_solids(resolved: ResolvedCase | None, stored: Stored | None) -> tuple[str, ...] | None:
     """Return the solids of the mesh the store holds for a shown case, or None where it holds none.
 
     The fluids are left out, and so is the ion-exclusion shell, which takes the fluid's
     permittivity.
     """
-    if case is None:
+    if resolved is None:
         return None
+    supplied = resolved.mesh
     try:
-        resolved = resolve(case, base=case.source.base)
-        supplied = resolved.mesh
         if supplied is not None and supplied.path is not None:
             # A supplied mesh is read for its names alone, mapped as a run maps them.
             path = Path(supplied.path)
             read_in = read(path, format=detect_format(path, supplied.format))
             materials: object = list(apply_groups(read_in, dict(supplied.groups))[0].materials)
         else:
-            # Keyed to the mesh alone, so a later stage's check, such as a solid with no
-            # permittivity, does not hide the solids it names.
-            held, _ = _stored_stages(resolved, store, upto="mesh")
+            held = {} if stored is None else stored.artefacts
             materials = held["mesh"].summary.get("materials") if "mesh" in held else None
     except REFUSED:
         return None
@@ -1400,22 +1439,24 @@ def shown_solids(case: Case | None, store: Store) -> tuple[str, ...] | None:
 
 
 def physics_plane(
-    case: Case | None,
-    store: Store,
-    tool: str,
+    resolved: ResolvedCase | None,
+    stored: Stored | None,
+    tool: str = "conditions",
     *,
     pick: str | None = None,
     mesh_held: str = "",
     mesh: bool = False,
+    region: tuple[ResolvedCase, Stored | None] | None = None,
 ) -> Plane:
     """Return what the view draws for one Physics tool of the shown case.
 
     Parameters
     ----------
-    case
-        The shown case: a study's file with the model's physics, or None where it forms none.
-    store
-        The project's store, read for the stages the case's keys name.
+    resolved
+        The shown case resolved: a study's file with the model's physics, or None where it
+        does not resolve.
+    stored
+        The region and the mesh the store holds for it, :func:`stored_stages`'s.
     tool
         ``conditions``, the boundaries; Electrolyte draws a chart (:func:`physics_chart`).
     pick
@@ -1425,6 +1466,9 @@ def physics_plane(
         which the drawing then leaves out.
     mesh
         Whether the Conditions view draws the stored mesh in place of the region's domains.
+    region
+        Where the shown case does not resolve, its continuum model built alone, resolved, and
+        what the store holds of it: its region is drawn, and no role.
 
     Raises
     ------
@@ -1437,10 +1481,8 @@ def physics_plane(
         raise InvalidValueError(f"pick {pick!r} is not one of {', '.join(BOUNDARY_VOCABULARY)}")
     blank = (0.0, 10.0, -10.0, 10.0)
     axes, empty = ("r (nm)", "z (nm)"), _extent([], blank)
-    if case is None:
+    if resolved is None:
+        if region is not None:
+            return _region_alone(*region, blank)
         return Plane("model", axes, empty, (), (REFUSED_SHOWN,))
-    try:
-        resolved = resolve(case, base=case.source.base)
-    except REFUSED:
-        return Plane("model", axes, empty, (), (REFUSED_SHOWN,))
-    return _conditions_plane(resolved, store, pick or "", mesh_held, blank, mesh=mesh)
+    return _conditions_plane(resolved, stored, pick or "", mesh_held, blank, mesh=mesh)
