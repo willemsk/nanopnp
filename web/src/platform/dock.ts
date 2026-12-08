@@ -6,6 +6,7 @@
 //   - Tab follows the areas as the layout nests them, each tab before its panel and the separator between two
 //     neighbours, whatever the document order Lumino gives them (WCAG 2.4.3).
 
+import { ConflatableMessage, MessageLoop } from "@lumino/messaging";
 import { type DockLayout, DockPanel, TabBar, type Title, type Widget } from "@lumino/widgets";
 
 /** A tab area of the saved tree: its views' ids in order, and the index of the one shown. */
@@ -252,10 +253,14 @@ export class Dock extends DockPanel {
     }
   }
 
-  /** Move a separator by `delta` pixels along its split. */
+  /**
+   * Move a separator by `delta` pixels along its split, and report the layout modified, as Lumino's own drag does on
+   * release and its layout's `moveHandle` does not: the workspace is saved on that report.
+   */
   moveHandle(handle: HTMLDivElement, delta: number): void {
     (this.layout as DockLayout).moveHandle(handle, handle.offsetLeft + delta, handle.offsetTop + delta);
     this.syncHandles();
+    MessageLoop.postMessage(this, new ConflatableMessage("layout-modified"));
   }
 
   /**

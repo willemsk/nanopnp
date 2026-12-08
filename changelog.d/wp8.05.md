@@ -36,3 +36,5 @@ the views against WCAG 2.2.
   their moving pictures.
 - **Changed**: today's Conditions view leaves out the mesh's material names, so `nanopnp gui --classic`
   looks as it did.
+- **Fixed**: a separator moved by the arrow keys is saved in the project's file; the save missed a move made
+  more than 0.3 s after the last change of the layout.
