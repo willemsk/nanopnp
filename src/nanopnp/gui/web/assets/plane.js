@@ -329,7 +329,8 @@
       ctx.clip();
       const layers = this.drawing.layers;
       // A picked line is drawn over the rest, which keep the key's order.
-      const drawn = layers.filter((l) => l.kind !== 'label' && !l.hidden);
+      // The materials' names are the shared map's, which this view's legend serves in their place.
+      const drawn = layers.filter((l) => l.kind !== 'label' && l.kind !== 'names' && !l.hidden);
       for (const layer of drawn) if (layer.role !== 'picked') this.layer(ctx, layer, ratio);
       for (const layer of drawn) if (layer.role === 'picked') this.layer(ctx, layer, ratio);
       for (const layer of layers) {

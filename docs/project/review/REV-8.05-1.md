@@ -3,8 +3,8 @@ id: REV-8.05-1
 title: The mesh map tells its materials apart by colour alone (WCAG 2.2 1.4.1)
 area: interface
 severity: medium
-status: open
-ruling: 'none; found by K4''s walk of WP8.05''s shared views (item 8); the fix is the scene''s or a hit test in the map, more than a small edit, so left to the package''s author'
+status: fixed
+ruling: 'the author, 8 December 2026: "Recommended option, but you should be able to hide the label." The map names each material inside it, a layer the Layers toggle hides; fixed in WP8.05 item 8'
 ---
 
 # REV-8.05-1: The mesh map tells its materials apart by colour alone
@@ -26,3 +26,9 @@ draws; or the map's readout names the material under the pointer and under a key
 that holds the point (a search over the `cells` layer's triangles, `map/view.ts`'s `hover`). The first serves a
 reader without a pointer as well and touches one server function; the second is about 25 lines in the map. Either is
 more than a small edit to the views, so it is left to the package's author.
+
+*Resolution.* The author chose the first, with the names hideable. `physics_plane`'s Conditions plane with its mesh,
+generated or supplied, adds a layer *Material names* (`gui/web/plane.py`, `material_names`): each material's name at
+the centre of its element farthest from the other materials' elements and from the view's edges. The map draws it as
+labels, and the Layers section of the properties pane turns it off like any other layer. Today's Conditions view
+(`assets/plane.js`) leaves the layer out and keeps its legend.
