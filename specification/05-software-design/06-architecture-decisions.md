@@ -178,7 +178,14 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   is handed a panel and one interface, for data, commands, the selection, the theme, its tools and notices,
   and MAY be written with any framework or none. The workbench draws a plugin's values in its one form, each
   field with its unit, default, changed mark, reset and refusal, and the names `frame`, `app` and `workspace`
-  are its own: a plugin installed under one is refused (WP8.04). The interface SHALL carry a version, which is 0 and stays 0 until
+  are its own: a plugin installed under one is refused (WP8.04). A suite's tool MAY be served: it names a
+  read and a write of its plugin's Python side, the read builds the tool's form for an item, the workbench
+  draws it and sends each value, reset and action through the write, naming the project's folder. The form
+  holds fields, which may be unset, held with a reason, hinted or set aside, tables of rows, notes with their
+  actions, and sentences whose mathematics the workbench sets with KaTeX. A tool names its item paths and
+  its views with their subjects; each tool of the shown suite is a row under each item of its kind in the
+  tree, and selecting it brings its views forward (WB-75; RUL-8.06-1). The view kind `table` draws a scene's
+  table, and a map's marks carry a context its writes send back (WP8.06). The interface SHALL carry a version, which is 0 and stays 0 until
   v1.0 (§2.7's Versioning NOTE; RUL-7.07-3), and a plugin that fails to
   load, throws when it starts or was written for another version SHALL be refused and named while the
   others load; what a refused plugin registered before it failed SHALL be removed. The page reaches the

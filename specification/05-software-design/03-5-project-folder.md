@@ -95,5 +95,7 @@ the rebuilt workbench's `frame` that acts on the project open, its workspace, a 
 import, an export or the open item, SHALL name the folder of the project its page laid out, and the server
 SHALL refuse one that names another or none, telling the tab to reload, and act on nothing; opening or
 creating a project, a user's setting, dropping a queued entry and *Quit* are not checked (REV-8.04-7). From
+WP8.06 a served tool's write, which the host sends for a plugin's form, and a write a view sends with its scene's
+context name that folder too, and a plugin's side that changes the project refuses one that names another. From
 WP8.04 `keys` also binds the rebuilt workbench's commands by their ids, `<owner>:<name>`, which today's shell
 leaves unread, and `""` unbinds a command.

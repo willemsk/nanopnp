@@ -1,7 +1,7 @@
 # WP8.06 — Physics
 
-**Status: a draft, not yet a plan.** Drafted and grounded at `d020a6d` on 8 December 2026 by Fable 5.2 at high
-effort; D3, D9 and D10 wait for the author's answers, and are drafted as recommended. Lanes where they pay, by the
+**Status: planned, not started.** Drafted and grounded at `d020a6d` on 8 December 2026 by Fable 5.2 at high
+effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. Lanes where they pay, by the
 author. Inherits the Phase 8 plan's entry and criteria 3, 4, 6 and 8, [WP8.04's frame](wp8.04-the-frame.md),
 [WP8.05's views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
 
@@ -13,12 +13,13 @@ identifiers here are pointers.
 **What changes.** Physics is the first suite in the new workbench. You select a physics model in the project
 tree, and its five tools stand as rows under it: Equations, Electrolyte, Conditions, Variable names and Exposed
 values. Each has its form and its view: the equations as mathematics, the two plots of the corrections, the
-boundaries drawn on the pore's radial plane, and two tables. A link in the problems list or the changed list
+boundaries drawn on the pore's radial plane, and two tables. An exposed value keeps its short name, its label
+shown first. A link in the problems list or the changed list
 takes you to the field itself. Conditions opens on the whole region, so every boundary is in view. Today's
 workbench keeps Physics as it is, one flag away. The step ends with cards that show each new screen beside
 today's, for your verdict.
 
-**Cost.** One carried session, 12 to 16 agent hours, and about eight times you act: three questions now, this
+**Cost.** One carried session, 12 to 16 agent hours, and about eight times you act: three questions, this
 plan, the cards and the merges. Nothing new to download.
 
 **What could go wrong.** The form built here serves every later suite, so a fault in it shows in each. The study
@@ -26,19 +27,18 @@ a model is shown in, the picked boundary and the mesh's switch are shared by two
 when the workbench restarts. The speed checks on a large mesh run on the trial's pore, not on a project of
 yours.
 
-**Your call.** Where do a suite's tools stand in the frame? What is an exposed value first called? How does
-Exposed values preview its list? *Recommendation:* rows in the tree, as the frame you chose works; the short name
-kept, with the label shown first, which changes no file; a table in the view, so that every tool has one.
+**Your call.** Will you merge the plan, so the step can be built? *Recommendation:* yes: you ruled its three
+questions, and its self-check is done.
 
 ## Execution brief
 
 **Scope.** The Phase 8 plan's WP8.06 entry, and REV-8.05-3. **Depends on** nothing unmerged. **Pointers:**
 ADR-004's *Plugins*; IF-09, FR-31, FR-34, FR-35; QR-13, QR-16; §5.3.1; §5.3.5; WB-12, WB-28, WB-34, WB-35,
 WB-42, WB-47, WB-52, WB-64 to WB-67, WB-71, WB-72; RUL-P8.3-1, RUL-P8.3-4 to RUL-P8.3-6, RUL-8.04-1,
-RUL-p782-1; REV-255, REV-262, REV-8.04-1; criteria 3, 4, 6 and 8 (K1 to K4, K11, C1 to C3). **To amend with
+RUL-p782-1; REV-255, REV-262, REV-8.04-1; criteria 3, 4, 6 and 8 (K1 to K4, K11, C1 to C3). **Amended with
 the plan:** VER-104, new, and Appendix A; VER-102's (j) and (k); §5.3.5's NOTE, a served write naming its
-project; ADR-004's *Plugins*; §7.6's NOTE; a WB row for each ruling; the phase's open decisions 5 and 6;
-`specification/history/wp8.06-physics.md`.
+project; ADR-004's *Plugins*; §7.6's NOTE; WB-75 to WB-77; the phase's open decisions 5 and 6;
+[RUL-8.06-1 to RUL-8.06-3](../../../specification/history/wp8.06-physics.md).
 
 ### Decisions
 
@@ -46,14 +46,14 @@ project; ADR-004's *Plugins*; §7.6's NOTE; a WB row for each ruling; the phase'
 |---|---|---|
 | D1. The seam | A tool is served: it names a read and a write of its plugin's Python side. The server builds the form; the host draws it and sends each value, reset and action through the write. Physics' front end only registers | ADR-004's *Plugins*; QR-13; decided by the plan |
 | D2. The form's reach | Version 0, each break listed: an unset value, a hint, a held field or option with its reason, an aside, a refusal's tone, tables of rows, notes with actions, and mathematics by the host's KaTeX | RUL-P8.3-6; WB-42, WB-47; WP8.05's deferral; decided by the plan |
-| D3. A suite's tools in the frame | **The author's.** Drafted: the shown suite's tools are rows under each item of its kind in the tree; a row shows its tool's form alone and brings its views forward | WB-65 and WB-67 leave it open; to be ruled |
+| D3. A suite's tools in the frame | The shown suite's tools are rows under each item of its kind in the tree; a row shows its tool's form alone and brings its views forward | WB-75; ruled by the author, RUL-8.06-1 |
 | D4. A tool's views | A tool names its views, with subjects, for an item: `views:equations`, `views:plot`, `views:map`, and a new `views:table` for Variable names and Exposed values. A suite's default is its first tool's | WB-71; decided by the plan |
 | D5. One logic, two shells | What today's pane decides without NiceGUI moves to `gui/web/physics.py`, which both shells call; the labels move to `gui/web/fields.py` | RUL-P8.3-1's overlap; decided by the plan |
 | D6. What is shown | *Shown in*, the picked boundary and *Show mesh* are the server's, by project and model, in memory: shared by tabs, forgotten at a restart | WP8.05's D5; decided by the plan |
 | D7. A link reaches its field | The server gives a problem's and a changed value's label and the item whose form holds it; `app:show-field` selects the tool that lists the path and focuses the field | REV-8.04-1's point 3; WB-12; decided by the plan |
 | D8. REV-255's four | Conditions opens on the whole region. An empty map says why, its tools disabled. A study its model refuses draws its continuum model's region. Each read resolves the shown case once. A plot's keys name no nm already | REV-255; decided by the plan |
-| D9. An exposed value's first name | **The author's.** Drafted: the name stays its leaf, an identifier; each list shows the field's label first | REV-262's first question; to be ruled |
-| D10. Exposed values' view | **The author's.** Drafted: the list is one box of rows; the view is a table of name, the model's value, unit and range | REV-262's second; WB-47; to be ruled |
+| D9. An exposed value's first name | The name stays its leaf, an identifier; each list shows the field's label first | WB-76; REV-262's first question; ruled by the author, RUL-8.06-2 |
+| D10. Exposed values' view | The list is one box of rows; the view is a table of name, the model's value, unit and range | WB-77; REV-262's second; WB-47; ruled by the author, RUL-8.06-3 |
 | D11. Words, terms, icons | WB-52's five rules; Physics' glossary terms marked; the frame's icons Lucide's, judged on the digest | WB-52; WB-72; REV-8.05-3; decided by the plan |
 | D12. Verification | VER-104, new, a kept browser test; VER-102 gains (j) and (k); a Tier 1 test of the side; kept scripts measure the marks; `np-reviewer` walks K4 | Criteria 3, 4, 6, 8; §8.2.13 N1; decided by the plan |
 | D13. The digest | At most 4 feel and 12 change cards; a detail card's *before* is today's screen in the same state, from `render_shell.py` | RUL-P8.3-5; RUL-8.04-1; RUL-p782-1; decided by the plan |
@@ -134,8 +134,9 @@ Facts at `d020a6d`.
   `web/package.json`, and `views/icons.ts` imports each icon by name. `glossary.py:GLOSSARY` has 31 terms;
   `test_gui_frame.py`'s (h) refuses a marker of none.
 - `states.py:STATES` are `empty`, `charged-tube`, `uncharged` and `refused`, whose refusal is Continuum's.
-  `gui_views.py:serve` starts a state with the gallery; `test_gui_frame.py:_serve` with a fixture distribution
-  whose source the file holds.
+  `gui_views.py:serve` starts a state with the gallery on `PYTHONPATH`, through `test_gui_screens.py:_start`;
+  `opened` returns the page, its errors and the addresses it asked. `test_gui_frame.py:_serve` starts one with a
+  fixture distribution whose source the file holds.
 - `render_workbench.py --kit <out> --states <file>` measures a states file, `--frames` C1 and C2, `exact.py
   check` C3. The gallery's read `plane` draws `physics_plane` of the project's first study; under
   `NANOPNP_GALLERY_FIXTURE` its `run` is the trial's, 110,000 triangles, beside the fixture's store.
@@ -278,8 +279,8 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
 | Test file | Tier | Identifiers | Oracle | Tolerance | Command |
 |---|---|---|---|---|---|
 | `tests/tier1/test_gui_physics_side.py`, new | 1 | None: QR-13's page, a core mechanism | On the project `states.boot("charged-tube", work)` makes, with no browser: every path of `screens.SUITES`' Physics tools is a field of `pane`, once, and its value is `PhysicsModel.shown`'s; `set` leaves the value in the model's file, a reset removes it, and `choose` then *Undo* leaves the file's body as it was; with `pnp` each switch it holds is `held`; a refused pair of switches is the note's problem and the file keeps it; `conditions` of a study its model refuses holds the region's layers and no role line; `pipeline.case.resolve` runs once in each read | Exact | `uv run pytest tests/tier1/test_gui_physics_side.py` |
-| `tests/tier1/test_gui_frame.py` | 1 | VER-102 (j), (k), new | On the file's fixture plugin, a served tool: (j) each part of D2 is drawn, a committed value reaches the write with the project's folder, and a refusal shows at its field; (k) `app:show-field` selects the tool's row and focuses the field | Exact | `uv run pytest tests/tier1/test_gui_frame.py` |
-| `tests/tier1/test_gui_physics.py`, new | 1 | VER-104, new | In a headless Chromium, on `gui_physics.py:served`, each a separate assertion: (a) each state loads Physics with no banner, each tool selected shows its form and draws its view, with no console error, page error or request off the origin; (b) a typed value is in the model's file, its mark and the changed count follow, and a refused one shows at its field, the file unchanged; (c) another model chosen changes what `choose_physics` returns, and *Undo* restores the file; (d) a refused pair of switches is a problem under its field's label, and its link shows Physics, selects Equations and focuses the field; (e) the plot's table holds `plane.electrolyte_chart`'s values, each text the server's; (f) a role picked by keys and by a click is drawn picked and its row pressed, and *Show mesh* draws as many triangles as the stored mesh holds; (g) each block `terms.written` gives is drawn with MathML, and so is each boundary condition in the form; (h) another study in *Shown in* changes the note, and each view reads again; (i) a value exposed stands in the file's `exposes:` and in the table | Exact; 10⁻¹² relative for (e) | `uv run pytest tests/tier1/test_gui_physics.py` |
+| `tests/tier1/test_gui_frame.py` | 1 | VER-102 (j), (k), new | As VER-102 (j) and (k) state, on the file's fixture plugin | Exact | `uv run pytest tests/tier1/test_gui_frame.py` |
+| `tests/tier1/test_gui_physics.py`, new | 1 | VER-104, new | As VER-104 states, on `gui_physics.py:served`, `gui_views.py:serve` without the gallery | Exact; 10⁻¹² relative for (e) | `uv run pytest tests/tier1/test_gui_physics.py` |
 
 The kept scripts, not tests (N1), measure into `docs/design/audit/wp8.06.json`: K1 to K3 and K11 on each state
 of `physics.states.json`, K4 by the walk, C3 on the plot's table, C1 within 5 s and C2 within 100 ms on the
@@ -294,4 +295,4 @@ fixture's Conditions map. A miss is fixed or put to the author (RUL-P7.1-8).
 
 ### Open questions
 
-D3, D9 and D10, put to the author with this draft.
+None.

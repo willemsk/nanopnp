@@ -151,8 +151,8 @@ report, folds the notes and sets the release; its pull request is a draft until 
 | 2 | The rebuild's seven decisions, as *Design decisions* has them | **Settled by the author, 6 December 2026** (RUL-P8.3-1 to RUL-P8.3-7) |
 | 3 | REV-273's points 2 to 6; REV-235's and REV-237's questions | The author, at WP8.04's design round |
 | 4 | REV-273's point 1, every run in Data | The author, at WP8.12's design round |
-| 5 | The server's interface to the page, its transport and its names; the build's tools, each vetted and pinned; the release the install pages name before `v0.9.0`; how a digest pairs today's screen with the new | WP8.03's plan; the release **settled by the author** at WP8.04's plan, the release's package first and the source beneath it (RUL-8.04-3); WP8.06's, for the digest |
-| 6 | REV-262's two questions | The author, at WP8.06's plan |
+| 5 | The server's interface to the page, its transport and its names; the build's tools, each vetted and pinned; the release the install pages name before `v0.9.0`; how a digest pairs today's screen with the new | WP8.03's plan; the release **settled by the author** at WP8.04's plan, the release's package first and the source beneath it (RUL-8.04-3); the digest **settled by WP8.06's plan**: a detail card's *before* is today's screen in the same state |
+| 6 | REV-262's two questions | **Settled by the author, 8 December 2026** (RUL-8.06-2, RUL-8.06-3) |
 | 7 | The composer's tool, its screens and what it may compose | The author, at WP8.18's design round |
 | 8 | Whether a version of the plugin interface is kept stable | The author, when asked for; not before (RUL-P8.3-6) |
 
