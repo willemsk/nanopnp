@@ -71,11 +71,15 @@ export type Layer = { id: string; title: string; shown: boolean } & (
       bar: string;
     }
   | {
-      /** A polyline, or with `segments` each pair of points a segment of its own. */
+      /**
+       * A polyline, or with `segments` each pair of points a segment of its own, drawn in `colour`,
+       * `#rrggbb`, where given and in its role's colour otherwise.
+       */
       kind: "lines";
       points: string;
       segments: boolean;
       role: string;
+      colour?: string | null;
     }
   | {
       /** A region's rings, each an outline or a hole, filled even-odd; `pick` names it to a pick. */

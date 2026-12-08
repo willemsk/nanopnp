@@ -522,7 +522,7 @@ def map_drawing(
             "title": shown.quantity,
             "bar": {
                 "quantity": shown.quantity,
-                "unit": shown.unit or "no unit",
+                "unit": shown.unit,
                 "low": shown.scale[0],
                 "high": shown.scale[1],
                 "palette": stops,

@@ -1,4 +1,4 @@
-"""The shared views' scenes carry the library's numbers as they are (QR-13's page)."""
+"""The shared views' scenes carry the library's numbers as they are."""
 
 from __future__ import annotations
 

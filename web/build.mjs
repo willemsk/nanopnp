@@ -4,14 +4,15 @@
 // In order: build the host; build each folder of plugins/ as one ES module, its dynamic imports as
 // chunks beside it, then copy what its plugin.json names and write the built plugin.json; copy the
 // design's tokens, the plugin interface's files and the licence texts. Last, refuse a package the
-// builds bundled whose licence is off licences/index.json's list or whose text licences/ lacks: a
-// package npm installed and no build rendered ships nothing. `npm run build` type-checks first.
+// builds bundled whose licence is off licences/index.json's list or whose text licences/ lacks, and
+// remove what they built: a package npm installed and no build rendered ships nothing. `npm run
+// build` type-checks first.
 //
 // A plugin's source plugin.json may hold `styles`, its style sheets relative to its folder, which are
 // copied as they are, and `copy`, a list of `{ from, to }`: `from` relative to the repository's root,
 // a file or a folder; `to` relative to the plugin's built folder, or to the built front end's own
 // folder where it starts with `/`. A missing `from` refuses the build.
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
@@ -30,16 +31,22 @@ function packageOf(id) {
   return parts.slice(0, at + (scoped ? 3 : 2)).join(sep);
 }
 
-/** The folders of the packages whose modules a build rendered into its chunks. */
+/** The folders of the packages whose modules, style sheets or files a build put into its output. */
 function rendered(results) {
   const found = new Set();
+  const add = (id) => {
+    const folder = packageOf(id);
+    if (folder !== undefined) found.add(folder);
+  };
   for (const result of [results].flat()) {
     for (const item of result.output ?? []) {
-      if (item.type !== "chunk") continue;
+      if (item.type === "asset") {
+        for (const file of item.originalFileNames ?? []) add(file);
+        continue;
+      }
       for (const [id, module] of Object.entries(item.modules)) {
-        if (module.renderedLength <= 0) continue;
-        const folder = packageOf(id);
-        if (folder !== undefined) found.add(folder);
+        // A style sheet's module renders no script, but the sheet ships in the build's CSS.
+        if (module.renderedLength > 0 || /\.css$/.test(id.split("?")[0])) add(id);
       }
     }
   }
@@ -126,7 +133,14 @@ for (const name of plugins) {
   writeFileSync(join(dir, "plugin.json"), `${JSON.stringify({ api: API, module: "index.js", styles }, null, 2)}\n`);
 }
 
-const packages = licences(folders);
+let packages;
+try {
+  packages = licences(folders);
+} catch (error) {
+  // A refused build leaves nothing for the package to carry.
+  rmSync(out, { recursive: true, force: true });
+  throw error;
+}
 copied(join("docs", "design", "tokens.css"), join(out, "tokens.css"), "host");
 copied(join("web", "src", "workbench-api.d.ts"), join(out, "workbench-api.d.ts"), "host");
 copied(join("web", "src", "scenes.d.ts"), join(out, "scenes.d.ts"), "host");

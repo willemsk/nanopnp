@@ -1,8 +1,8 @@
-// The map of the (r, z) plane (ADR-004's *Renderers*; D3 to D7): it reads its scene from its
+// The map of the (r, z) plane (D3 to D7): it reads its scene from its
 // subject's source, draws it on one WebGL canvas, and draws its axes, bars, points, labels and marks
 // over it. The canvas is made once and kept while the view is moved, hidden and shown again. The
 // marks are the opener's: a light read lists them, a named write moves one, and the view draws what it
-// reads back. A dragged cut tells the plugin where it is as it moves (RUL-8.05-1).
+// reads back. A dragged cut tells the plugin where it is as it moves (D6).
 
 import type { Marks, MarkWrites } from "../../../src/scenes";
 import type { Field, Form, Parameters, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
@@ -569,8 +569,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   };
 
   const hitAt = (x: number, y: number): Hit => {
-    // In the pan's mode a drag moves the map wherever it starts.
-    if (camera === null || tool === "pan") return { kind: "plane" };
+    // In the pan's mode a drag moves the map wherever it starts; in the probe's and the cut's, a
+    // click on a mark places one there.
+    if (camera === null || tool !== "select") return { kind: "plane" };
     if (marks?.writes.vertex) {
       const points = marks.vertices?.points ?? [];
       for (let index = points.length - 1; index >= 0; index -= 1) {
@@ -660,6 +661,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           moving(cut.id, position);
           line.set(`Cut ${cut.id}: ${cut.axis} = ${nm(position)}`);
         } else if (phase === "end") {
+          // A drag leaves no mark chosen: only a click chooses one for the next click to move.
+          chosen = null;
+          target = null;
           dragged = { kind: "cut", id: cut.id, at: position };
           void write("cut", { id: cut.id, axis: cut.axis, at_nm: position })
             .then(() => readMarks())
@@ -683,6 +687,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           if (reshaping === null) reshape();
           line.set(`Vertex ${hit.index + 1}: r = ${nm(position[0])}, z = ${nm(position[1])}`);
         } else if (phase === "end") {
+          chosen = null;
+          target = null;
           dragged = { kind: "vertex", index: hit.index, at: position };
           if (reshaping === null) reshape();
           const asked = reshaping;
@@ -799,7 +805,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const read = kept.read ?? {};
       const typed = read.low !== undefined && read.high !== undefined;
       const setRange = (end: "low" | "high", value: number): void => {
-        kept.read = { ...read, low: bar.low, high: bar.high, [end]: value };
+        kept.read = { ...read, low: read.low ?? bar.low, high: read.high ?? bar.high, [end]: value };
         reread();
       };
       const resetRange = (): void => {

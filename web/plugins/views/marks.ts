@@ -1,5 +1,5 @@
 // The plugin's one store of a mark in motion: while a cut's line is dragged, a map says where it is,
-// and a plot that follows the cut reads its source again there (D6; RUL-8.05-1). The release writes
+// and a plot that follows the cut reads its source again there (D6). The release writes
 // the position, whose topic redraws every view; `moving(cut, null)` says the drag is over.
 
 type Listener = (cut: string, at_nm: number | null) => void;

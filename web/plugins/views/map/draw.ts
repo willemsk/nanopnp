@@ -40,6 +40,8 @@ interface Drawn {
   /** The bar whose tables colour it, and the lookup table it maps through. */
   bar: string | null;
   table: vtkLookupTable | null;
+  /** A category's cells, coloured by the theme's canvas where a value lies outside the palette. */
+  categories?: vtkPolyData;
 }
 
 // Each layer is drawn this far above the one before it, in nm, so lines stand over surfaces.
@@ -178,7 +180,7 @@ export class Drawing {
     this.drawn = [];
     this.scene = scene;
     scene.head.layers.forEach((layer, index) => {
-      const made = this.layer(scene, layer, look, (index + 1) * STEP_Z);
+      const made = this.layer(scene, layer, (index + 1) * STEP_Z);
       if (made === null) return;
       for (const actor of made.actors) {
         actor.setVisibility(shown(layer.id));
@@ -205,7 +207,8 @@ export class Drawing {
       const each = this.drawn.find((drawn) => drawn.id === layer.id);
       if (each === undefined) continue;
       if (layer.kind === "lines" || layer.kind === "regions") {
-        const { colour, width } = look.role(layer.role);
+        const { colour: roleColour, width } = look.role(layer.role);
+        const colour = layer.kind === "lines" && layer.colour ? look.parse(layer.colour) : roleColour;
         for (const actor of each.actors) {
           actor.getProperty().setColor(...colour);
           actor.getProperty().setLineWidth(width * devicePixelRatio);
@@ -215,6 +218,11 @@ export class Drawing {
         contours?.getProperty().setColor(...look.ink);
       } else if (layer.kind === "cells") {
         each.actors[0]?.getProperty().setEdgeColor(...look.role("mesh").colour);
+        if (each.categories !== undefined) {
+          const colours = categories(scene.values(layer.values), layer.palette ?? [], look);
+          each.categories.getCellData().setScalars(scalars(colours, 4));
+          each.categories.modified();
+        }
       }
     }
   }
@@ -298,7 +306,7 @@ export class Drawing {
     this.gl.delete();
   }
 
-  private layer(scene: MapScene, layer: Layer, look: Look, z: number): Drawn | null {
+  private layer(scene: MapScene, layer: Layer, z: number): Drawn | null {
     switch (layer.kind) {
       case "surface": {
         const points = scene.points(layer.points);
@@ -325,11 +333,12 @@ export class Drawing {
         const values = scene.values(layer.values);
         let mapper: vtkMapper;
         let table: vtkLookupTable | null = null;
-        if (layer.bar && barOf(scene, layer)) {
+        const category = !(layer.bar && barOf(scene, layer));
+        if (layer.bar && !category) {
           data.getCellData().setScalars(scalars(values));
           ({ mapper, table } = coloured(data, scene, layer.bar));
         } else {
-          data.getCellData().setScalars(scalars(categories(values, layer.palette ?? [], look), 4));
+          // The category's colours are set by `restyle`, which follows the theme.
           mapper = vtkMapper.newInstance();
           mapper.setInputData(data);
           mapper.setColorModeToDirectScalars();
@@ -338,7 +347,13 @@ export class Drawing {
         const actor = actorOf(mapper);
         actor.getProperty().setEdgeVisibility(true);
         actor.getProperty().setLineWidth(CELL_EDGE_WIDTH * devicePixelRatio);
-        return { id: layer.id, actors: [actor], bar: layer.bar ?? null, table };
+        return {
+          id: layer.id,
+          actors: [actor],
+          bar: layer.bar ?? null,
+          table,
+          ...(category ? { categories: data } : {}),
+        };
       }
       case "grid": {
         const r = scene.values(layer.r);
