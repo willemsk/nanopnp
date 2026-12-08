@@ -246,6 +246,7 @@ export class Drawing {
         contours?.getProperty().setColor(...look.ink);
       } else if (layer.kind === "cells") {
         each.actors[0]?.getProperty().setEdgeColor(...look.role("mesh").colour);
+        each.actors[1]?.getProperty().setColor(...look.role("mesh").colour);
         if (each.direct !== undefined) {
           each.direct.getCellData().setScalars(scalars(cellColours(scene, layer, look), 4));
           each.direct.modified();
@@ -373,11 +374,29 @@ export class Drawing {
         }
         mapper.setScalarModeToUseCellData();
         const actor = actorOf(mapper);
-        actor.getProperty().setEdgeVisibility(true);
+        actor.getProperty().setEdgeVisibility(!layer.outlined);
         actor.getProperty().setLineWidth(CELL_EDGE_WIDTH * devicePixelRatio);
+        const actors = [actor];
+        if (layer.outlined) {
+          // A band's cells alone are edged, over the wash, as the classic view strokes the band.
+          const all = scene.triangles(layer.triangles);
+          const band = Array.from(scene.indices(layer.outlined)).filter((index) => 3 * index < all.length);
+          const edged = vtkPolyData.newInstance();
+          edged.getPoints().setData(lifted(points, z + STEP_Z / 2), 3);
+          edged.setPolys(
+            cellArray(Uint32Array.from(band.flatMap((index) => [...all.subarray(3 * index, 3 * index + 3)])), 3),
+          );
+          const edges = vtkMapper.newInstance();
+          edges.setInputData(edged);
+          edges.setScalarVisibility(false);
+          const outline = actorOf(edges);
+          outline.getProperty().setRepresentationToWireframe();
+          outline.getProperty().setLineWidth(CELL_EDGE_WIDTH * devicePixelRatio);
+          actors.push(outline);
+        }
         return {
           id: layer.id,
-          actors: [actor],
+          actors,
           bar: layer.bar ?? null,
           table,
           ...(direct ? { direct: data } : {}),
@@ -500,7 +519,8 @@ function mapped(values: Float32Array, table: Uint8Array, low: number, high: numb
 
 /**
  * Each cell's RGBA, by its category or its bar: where the layer has a focus, the cells outside it
- * recede in grey; where it has a band, the cells outside it are washed by the canvas's colour.
+ * recede in grey; where it has a band, the cells outside it are washed by the canvas's colour and
+ * those inside it keep their own colours.
  */
 function cellColours(scene: MapScene, layer: CellsLayer, look: Look): Uint8Array {
   const values = scene.values(layer.values);
@@ -508,6 +528,8 @@ function cellColours(scene: MapScene, layer: CellsLayer, look: Look): Uint8Array
   const out = bar
     ? mapped(values, scene.table(look.theme === "dark" ? bar.dark : bar.light), bar.low, bar.high, look.background)
     : categories(values, layer.palette ?? [], look);
+  // A band's cells keep their own colours over a focus, as the classic view fills them again.
+  const own = out.slice();
   const cells = values.length;
   if (layer.focus) {
     const kept = new Uint8Array(cells);
@@ -520,7 +542,10 @@ function cellColours(scene: MapScene, layer: CellsLayer, look: Look): Uint8Array
     for (const index of scene.indices(layer.outlined)) if (index < cells) band[index] = 1;
     const canvas = look.background.map((channel) => channel * 255);
     for (let k = 0; k < cells; k += 1) {
-      if (band[k]) continue;
+      if (band[k]) {
+        out.set(own.subarray(4 * k, 4 * k + 4), 4 * k);
+        continue;
+      }
       for (let c = 0; c < 3; c += 1) out[4 * k + c] = Math.round(WASH * canvas[c] + (1 - WASH) * out[4 * k + c]);
     }
   }
