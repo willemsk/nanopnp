@@ -144,7 +144,7 @@ beside its page as `scenes.d.ts`:
 | View | The read returns | Built by |
 |---|---|---|
 | `views:map` | `Arrays`: a `MapHead` and its arrays, points in nm and values in the display unit | `scenes.field(fields, quantity, look=...)`, or `scenes.from_plane(plane, look=...)` for a drawing of the plane |
-| `views:plot` | A `PlotScene`: a `nanopnp.gui.web.chart.Chart` with its table of values | `scenes.plot(chart, look=..., follows=...)` |
+| `views:plot` | A `PlotScene`: a `scenes.Chart` with its table of values | `scenes.plot(chart, look=..., follows=...)` |
 | `views:molecule` | A `MoleculeScene`: a MolViewSpec document and the files it names | `scenes.molecule(document, files, background=...)` |
 | `views:equations` | An `EquationsScene`: a block of LaTeX per equation | `scenes.equations(written)` |
 
@@ -168,9 +168,17 @@ them and passes them to `scenes.field` as `palette=` and `typed=(low, high)`. A 
 each name its document reads to an address relative to the page, such as the plugin's own
 `plugins/<name>/structure.pdb`.
 
-The example's second command, *Plot the Debye length*, opens `views:plot` over its read `debye`:
+A plot's chart is built of `Chart`, `Panel`, `Axis`, `Series`, `Band` and `Rule`, which a plugin
+imports from `nanopnp.gui.workbench.scenes`: those six names are the plugin interface's import surface
+for a plot, version 0, and a plugin imports them from nowhere else. The example's second command,
+*Plot the Debye length*, opens `views:plot` over its read `debye`:
 
 ```python
+from nanopnp.core.scaling import debye_length_nm
+from nanopnp.gui.workbench import scenes
+from nanopnp.gui.workbench.scenes import Axis, Chart, Panel, Series
+
+
 def debye(context, valence="1"):
     z = int(valence)
     lengths = tuple(debye_length_nm(c, valence=z) for c in CONCENTRATIONS_M)

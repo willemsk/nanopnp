@@ -9,8 +9,12 @@ the views against WCAG 2.2.
   `source` names a read: `views:map`, the pore's (r, z) plane; `views:plot`, a plot with a table of its
   values; `views:molecule`, a structure as Mol* draws it; `views:equations`, a model's equations as KaTeX
   writes them. The read returns a scene built by `nanopnp.gui.workbench.scenes` (`field`, `from_plane`,
-  `marks`, `plot`, `molecule`, `equations`), whose types the built workbench carries as `scenes.d.ts`. A map's
-  `lines` layer is drawn in its own `colour` where the scene gives one, else in its role's.
+  `marks`, `plot`, `molecule`, `equations`), whose types the built workbench carries as `scenes.d.ts`; a plot's
+  `Chart`, `Panel`, `Axis`, `Series`, `Band` and `Rule` are imported from it too. A map's `lines` layer is
+  drawn in its own `colour` where the scene gives one, else in its role's, and named in the map's key where it
+  is `keyed`; a `regions` layer is filled in its `fill`, and a `cells` layer recedes but for its `focus`, a
+  picked material, or is washed but for its `outlined` cells, a quality band, so that `from_plane` draws each
+  of a plane's layers as the classic view does.
 - **Added** (the plugin interface): `Context.look`, the user's significant figures, number style and charge
   colours, in which a scene writes each number it shows. A plugin's `plugin.json` may list `styles` and
   `copy`, files the build copies into the plugin's folder.

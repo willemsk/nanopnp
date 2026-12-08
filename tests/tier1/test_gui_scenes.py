@@ -168,3 +168,74 @@ def test_scenes_a_plane_keeps_each_layers_points_and_refuses_a_picture_without_i
     assert np.array_equal(arrays["density.values"], np.array([[0.25, 0.75]], dtype=np.float32))
     with pytest.raises(InvalidValueError, match="density"):
         from_plane(plane, look=Look())
+
+
+def test_scenes_a_plane_keeps_a_regions_fill_a_meshs_picked_material_and_band_and_the_key() -> None:
+    # A map that drops a domain's fill, the mesh's picked material or its quality band, or the
+    # names of the lines in their colours, draws less than the view's own drawing of the plane.
+    hole = [1.0, 1.0, 2.0, 1.0, 2.0, 2.0, 1.0, 2.0, 1.0, 1.0]
+    outer = [0.0, 0.0, 4.0, 0.0, 4.0, 4.0, 0.0, 4.0, 0.0, 0.0]
+    layers = (
+        {
+            "id": "role-cis",
+            "kind": "line",
+            "role": "boundary",
+            "segments": True,
+            "points_nm": [0.0, 4.0, 4.0, 4.0],
+            "title": "Cis boundary",
+            "colour": "#2a78d6",
+        },
+        {"id": "pore", "kind": "polygon", "role": "pore", "points_nm": [0.0, 0.0, 1.0, 0.0]},
+        {
+            "id": "domain-membrane",
+            "kind": "domain",
+            "role": "domain",
+            "domain": "membrane",
+            "title": "Membrane",
+            "fill": "#9a9a9a",
+            "filled": True,
+            "picked": True,
+            "rings": [outer, hole],
+        },
+        {
+            "id": "domain-protein",
+            "kind": "domain",
+            "role": "domain",
+            "domain": "protein",
+            "fill": "#e0b0a0",
+            "filled": False,
+            "rings": [hole],
+        },
+        {
+            "id": "mesh",
+            "kind": "mesh",
+            "vertices_nm": [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0],
+            "triangles": [0, 1, 2, 1, 3, 2, 0, 3, 2],
+            "material": [0, 1, 1],
+            "values": [0.2, 0.5, 0.9],
+            "palette": ["#440154", "#fde725"],
+            "scale": [0.0, 1.0],
+            "colour": "sicn",
+            "outlined": [0, 2],
+            "focus": 1,
+        },
+    )
+    plane = Plane("model", ("r (nm)", "z (nm)"), (0.0, 4.0, 0.0, 4.0), layers)
+    scene = from_plane(plane, look=Look())
+    head, arrays = scene.head, scene.arrays
+    cis, pore, membrane, protein, mesh = head["layers"]
+    assert (cis["colour"], cis["keyed"], cis["title"]) == ("#2a78d6", True, "Cis boundary")
+    assert pore["keyed"] is False
+    assert (membrane["fill"], membrane["role"]) == ("#9a9a9a", "picked")
+    corners = arrays[membrane["points"]].astype(np.float64)[arrays[membrane["triangles"]]]
+    (ar, az), (br, bz), (cr, cz) = corners[:, 0].T, corners[:, 1].T, corners[:, 2].T
+    areas = 0.5 * np.abs((br - ar) * (cz - az) - (cr - ar) * (bz - az))
+    # Filled even-odd: the outline's 16 nm² less the hole's 1 nm², nothing inside the hole.
+    assert math.isclose(float(areas.sum()), 15.0, rel_tol=1e-6)
+    centres = corners.mean(axis=1)
+    assert not np.any((centres > 1.0).all(axis=1) & (centres < 2.0).all(axis=1))
+    assert (protein.get("fill"), protein["role"]) == (None, "domain")
+    assert np.array_equal(arrays[mesh["focus"]], np.array([1, 2], dtype=np.uint32))
+    assert np.array_equal(arrays[mesh["outlined"]], np.array([0, 2], dtype=np.uint32))
+    assert mesh["bar"] == "mesh"
+    assert scene.encode()

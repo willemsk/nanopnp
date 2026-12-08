@@ -192,6 +192,12 @@
   height: 12px;
   border: 1px solid var(--colourbar-outline);
 }
+/* A keyed line: a stroke of its colour and width, as the map draws it. */
+.np-map-key-line {
+  width: 16px;
+  height: 0;
+  border-top-style: solid;
+}
 .np-map-note {
   margin: 0;
   color: var(--muted);

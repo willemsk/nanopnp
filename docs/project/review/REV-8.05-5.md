@@ -3,7 +3,7 @@ id: REV-8.05-5
 title: Which names an outside plugin may import to build a plot scene
 area: interface
 severity: low
-status: open
+status: fixed
 ruling: ''
 ---
 
@@ -18,3 +18,7 @@ WP8.13 may move. Which names join the plugin interface, version 0, is the author
 *Recommendation:* `nanopnp.gui.workbench.scenes` re-exports `Axis`, `Band`, `Chart`, `Panel`, `Rule` and `Series`,
 and the guide and the example import from it; the example keeps `debye_length_nm`, a library function any Python
 caller may use before v1.0.
+
+**Fixed** (WP8.05's ship, the author's pull-in, as recommended): `nanopnp.gui.workbench.scenes` re-exports `Axis`,
+`Band`, `Chart`, `Panel`, `Rule` and `Series`, the plugin interface's import surface for a plot, version 0, as the
+plugin guide says; the guide and the example plugin import them from it, and the example keeps `debye_length_nm`.

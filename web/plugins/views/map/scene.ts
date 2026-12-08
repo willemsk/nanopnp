@@ -15,6 +15,8 @@ export interface MapScene {
   triangles(name: string): Uint32Array;
   /** Values, float32 in the display unit, NaN drawn clear. */
   values(name: string): Float32Array;
+  /** Indices of triangles, uint32. */
+  indices(name: string): Uint32Array;
   /** A colour table `[n, 4]`, uint8 RGBA. */
   table(name: string): Uint8Array;
 }
@@ -54,6 +56,9 @@ export function sceneOf(read: Arrays): MapScene {
     },
     values(name) {
       return named(arrays, name, "float32").values as Float32Array;
+    },
+    indices(name) {
+      return named(arrays, name, "uint32").values as Uint32Array;
     },
     table(name) {
       const found = named(arrays, name, "uint8");

@@ -208,7 +208,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     found.head.layers.some(
       (layer) =>
         ((layer.kind === "surface" || layer.kind === "grid") && Boolean(layer.bar)) ||
-        (layer.kind === "cells" && (Boolean(layer.bar) || Boolean(layer.legend?.length))),
+        (layer.kind === "cells" && (Boolean(layer.bar) || Boolean(layer.legend?.length))) ||
+        (layer.kind === "lines" && Boolean(layer.keyed)) ||
+        (layer.kind === "regions" && Boolean(layer.fill)),
     ) || found.head.notes.length > 0;
 
   const fit = (): void => {
