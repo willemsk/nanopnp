@@ -171,8 +171,9 @@ def test_scenes_a_plane_keeps_each_layers_points_and_refuses_a_picture_without_i
 
 
 def test_scenes_a_plane_keeps_a_regions_fill_a_meshs_picked_material_and_band_and_the_key() -> None:
-    # A map that drops a domain's fill, the mesh's picked material or its quality band, or the
-    # names of the lines in their colours, draws less than the view's own drawing of the plane.
+    # A map that drops a domain's fill, the mesh's picked material or its quality band, the
+    # names of the lines in their colours, or a boundary's pick, draws less than the view's own
+    # drawing of the plane and cannot pick what it draws.
     hole = [1.0, 1.0, 2.0, 1.0, 2.0, 2.0, 1.0, 2.0, 1.0, 1.0]
     outer = [0.0, 0.0, 4.0, 0.0, 4.0, 4.0, 0.0, 4.0, 0.0, 0.0]
     layers = (
@@ -184,6 +185,7 @@ def test_scenes_a_plane_keeps_a_regions_fill_a_meshs_picked_material_and_band_an
             "points_nm": [0.0, 4.0, 4.0, 4.0],
             "title": "Cis boundary",
             "colour": "#2a78d6",
+            "pick": "cis",
         },
         {"id": "pore", "kind": "polygon", "role": "pore", "points_nm": [0.0, 0.0, 1.0, 0.0]},
         {
@@ -225,6 +227,7 @@ def test_scenes_a_plane_keeps_a_regions_fill_a_meshs_picked_material_and_band_an
     head, arrays = scene.head, scene.arrays
     cis, pore, membrane, protein, mesh = head["layers"]
     assert (cis["colour"], cis["keyed"], cis["title"]) == ("#2a78d6", True, "Cis boundary")
+    assert (cis["pick"], pore["pick"]) == ("cis", None)
     assert pore["keyed"] is False
     assert (membrane["fill"], membrane["role"]) == ("#9a9a9a", "picked")
     corners = arrays[membrane["points"]].astype(np.float64)[arrays[membrane["triangles"]]]

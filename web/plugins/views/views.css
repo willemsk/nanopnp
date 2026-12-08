@@ -66,6 +66,9 @@
   background: var(--sel);
   box-shadow: inset 0 -2px 0 var(--accent);
 }
+.np-views-strip button:disabled {
+  opacity: 0.45;
+}
 .np-views-strip button:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus);
   outline-offset: 1px;

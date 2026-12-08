@@ -82,11 +82,14 @@ function iconOf(name: IconName): SVGElement {
   return svg;
 }
 
-/** The strip: a toolbar of the view's tools, the focus moved by the arrow keys, Home and End. */
+/**
+ * The strip: a toolbar of the view's tools, the focus moved by the arrow keys, Home and End. `enable`
+ * disables every tool, as a view with nothing to act on does, and enables them again.
+ */
 export function strip(
   title: string,
   tools: StripTool[],
-): { element: HTMLElement; set(id: string, pressed: boolean): void } {
+): { element: HTMLElement; set(id: string, pressed: boolean): void; enable(on: boolean): void } {
   const element = document.createElement("div");
   element.className = "np-views-strip";
   element.setAttribute("role", "toolbar");
@@ -142,6 +145,9 @@ export function strip(
     set(id, pressed) {
       const button = buttons.find((each) => each.dataset.tool === id);
       button?.setAttribute("aria-pressed", String(pressed));
+    },
+    enable(on) {
+      for (const button of buttons) button.disabled = !on;
     },
   };
 }

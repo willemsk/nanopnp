@@ -9,10 +9,11 @@ The front end's commands open each view; this module's reads build each scene wi
 ``NANOPNP_GALLERY_FIXTURE`` names the trial's fixture folder (``fixture.sh``), over its ``run``.
 
 Reads: ``run``, the run's folder; ``field``, a field's map; ``marks``, the map's marks; ``cut``, the
-plot along a cut; ``plane``, the Conditions view's drawing; ``outline``, an outline whose vertices
-move; ``chart``, ``electrolyte`` or ``iv``; ``molecule``; ``equations``. Writes: ``place``, a probe;
-``move-cut``; ``move-vertex``; ``clear``. The writes keep the marks in memory, rounded to 0.01 nm,
-and each names ``gallery:marks``.
+plot along a cut; ``plane``, the Conditions view's drawing, and ``plane-marks``, its pick;
+``outline``, an outline whose vertices move; ``chart``, ``electrolyte`` or ``iv``; ``molecule``;
+``equations``; ``table``, a table alone. Writes: ``place``, a probe; ``move-cut``; ``move-vertex``;
+``clear``; ``pick``, a boundary of the plane. The writes keep the marks in memory, rounded to
+0.01 nm, and each names ``gallery:marks``.
 """
 
 from __future__ import annotations
@@ -100,6 +101,7 @@ class Gallery:
         self.cuts: dict[str, tuple[str, float]] = {"c1": ("r", 0.0)}
         self.vertices: list[tuple[float, float]] | None = None
         self.held: dict[Path, SolutionFields] = {}
+        self.picked: str | None = None
 
     # The run and its fields.
 
@@ -278,8 +280,14 @@ class Gallery:
             case, store = project.studies.case(study), project.session().store
             title = f"Conditions of {study}"
         resolved = resolve(case, base=case.source.base)
-        drawn = physics_plane(resolved, stored_stages(resolved, store), mesh=mesh in ("1", "true"))
-        return scenes.from_plane(drawn, look=context.look, title=title)
+        with self.lock:
+            picked = self.picked
+        drawn = physics_plane(
+            resolved, stored_stages(resolved, store), pick=picked, mesh=mesh in ("1", "true")
+        )
+        return scenes.from_plane(
+            drawn, look=context.look, title=title, marks=f"{NAME}/plane-marks", topics=[TOPIC]
+        )
 
     def outline(self, context: Context) -> Arrays:
         """Return an outline whose vertices the marks move, over the fluid's boundary."""
@@ -368,9 +376,62 @@ class Gallery:
             raise InvalidValueError("The gallery's equations are the open project's: open one.")
         case = project.studies.case(project.items("study")[0])
         resolved = resolve(case, base=case.source.base)
-        return scenes.equations(written(declaration(resolved.model).terms, lambda _term: True))
+        declared = declaration(resolved.model)
+        shown = written(declared.terms, lambda _term: True)
+        cases = {
+            term.display.name: term.verified_by
+            for term in declared.kernel_terms
+            if term.display is not None
+        }
+        texts = [each.equation for each in shown]
+        return scenes.equations(
+            shown,
+            verified_by=cases,
+            lists=[("Terms", [f"{each.term.name} ({each.term.clause})" for each in shown])],
+            tables=[("symbols", "Symbols", ("Symbol", "Meaning", "Unit"), self.symbols(texts))],
+        )
+
+    @staticmethod
+    def symbols(texts: list[str]) -> list[tuple[str, str, str]]:
+        """Return the rows of the symbols ``texts`` use: each symbol's LaTeX, meaning and unit."""
+        from nanopnp.physics.terms import symbols_in
+
+        return [(f"${each.tex}$", each.meaning, each.unit) for each in symbols_in(texts)]
+
+    def table(self, context: Context) -> object:
+        """Return a table alone: the symbols of the project's first study's equations."""
+        from nanopnp.gui.workbench import scenes
+
+        blocks = self.equations(context)
+        assert isinstance(blocks, dict)
+        texts = [each["latex"] for each in blocks["blocks"]]
+        return scenes.table(
+            "Symbols",
+            ("Symbol", "Meaning", "Unit"),
+            self.symbols(texts),
+            notes=["Each symbol the equations use."],
+        )
+
+    def plane_marks(self, context: Context, **_view: str) -> object:
+        """Return the Conditions map's marks: the boundary picked, and the write that picks."""
+        from nanopnp.gui.workbench import scenes
+
+        return scenes.marks(
+            writes={"pick": f"{NAME}/pick"}, topics=[TOPIC], context={"source": NAME}
+        )
 
     # The writes.
+
+    def pick(self, context: Context, id: str | None = None, source: str = "") -> object:
+        """Pick a boundary of the Conditions map, or none; ``source`` is the marks' context."""
+        from nanopnp.core.errors import InvalidValueError
+
+        if source != NAME:
+            raise InvalidValueError("A pick names the gallery's map in its context.")
+        with self.lock:
+            self.picked = id or None
+        context.changed(TOPIC)
+        return self.picked
 
     def place(self, context: Context, r_nm: float, z_nm: float) -> object:
         """Place a probe at ``(r_nm, z_nm)``, rounded to 0.01 nm."""
@@ -406,10 +467,11 @@ class Gallery:
         return list(point)
 
     def clear(self, context: Context) -> object:
-        """Remove the probes, and take the cuts back to the one at r = 0."""
+        """Remove the probes and the pick, and take the cuts back to the one at r = 0."""
         with self.lock:
             self.probes.clear()
             self.cuts = {"c1": ("r", 0.0)}
+            self.picked = None
         context.changed(TOPIC)
         return None
 
@@ -463,6 +525,21 @@ def equations(context: Context) -> object:
     return HELD.equations(context)
 
 
+def table(context: Context) -> object:
+    """Return a table alone."""
+    return HELD.table(context)
+
+
+def plane_marks(context: Context, **parameters: str) -> object:
+    """Return the Conditions map's marks."""
+    return HELD.plane_marks(context, **parameters)
+
+
+def pick(context: Context, id: str | None = None, source: str = "") -> object:
+    """Pick a boundary of the Conditions map."""
+    return HELD.pick(context, id, source)
+
+
 def place(context: Context, r_nm: float, z_nm: float) -> object:
     """Place a probe."""
     return HELD.place(context, r_nm, z_nm)
@@ -500,6 +577,14 @@ def register(registrar: Registrar) -> None:
             "chart": chart,
             "molecule": molecule,
             "equations": equations,
+            "table": table,
+            "plane-marks": plane_marks,
         },
-        writes={"place": place, "move-cut": move_cut, "move-vertex": move_vertex, "clear": clear},
+        writes={
+            "place": place,
+            "move-cut": move_cut,
+            "move-vertex": move_vertex,
+            "clear": clear,
+            "pick": pick,
+        },
     )
