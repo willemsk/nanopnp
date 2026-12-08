@@ -15,6 +15,14 @@ largest nodal magnitude of ``potential``, the largest of them, and ``met`` where
 10⁻¹², a point outside the domain is null on both sides, and at least one value is compared. A page
 that shows fewer values than it was given points is not met, with both counts. It exits 0 once
 compared, met or not.
+
+A page of the shared views (WP8.05) names its ``quantity`` and shows values in its display unit
+(``gui.workbench.scenes.display_of``), and may hold ``cuts``: each ``{"r_nm", "x", "y", "rows"}``,
+the plot's first curve along ``r = r_nm`` and its table's rows of text. A cut is compared with
+``plot.data.axial_cutline`` the same way, its z exactly and its values within 10⁻¹², a gap on both
+sides; each row's texts must equal the workbench's text of the library's z and value
+(``interface.Look``'s, at the settings' defaults, which the measured server keeps). The probes'
+texts are compared so too.
 """
 
 from __future__ import annotations
@@ -46,6 +54,63 @@ def points(count: int) -> list[dict[str, float]]:
     return [{"r": float(a), "z": float(b)} for a, b in zip(r, z, strict=True)]
 
 
+def default_look() -> Any:  # noqa: ANN401
+    """Return the look of the settings' defaults: the measured server's."""
+    from nanopnp.gui.web.settings import SETTINGS
+    from nanopnp.gui.workbench.interface import Look
+
+    return Look(
+        figures=int(str(SETTINGS["significant_figures"].default)),
+        style="powers" if SETTINGS["number_style"].default == "powers" else "prefixes",
+    )
+
+
+def cut_check(
+    fields: Any,  # noqa: ANN401
+    quantity: str,
+    factor: float,
+    largest: float,
+    cut: dict[str, Any],
+) -> dict[str, object]:
+    """Compare one cut's curve and table with ``axial_cutline``'s, as ``check`` says."""
+    import numpy as np
+
+    from nanopnp.plot.data import axial_cutline
+
+    z_nm, values = axial_cutline(fields, quantity, r_nm=float(cut["r_nm"]))
+    want = np.where(np.isfinite(values), values * factor, np.nan)
+    x = np.array(cut["x"], dtype=np.float64)
+    y = np.array([math.nan if v is None else v for v in cut["y"]], dtype=np.float64)
+    same_shape = x.shape == z_nm.shape and y.shape == want.shape
+    gaps = same_shape and bool(np.array_equal(np.isnan(y), np.isnan(want)))
+    z_worst = float(np.max(np.abs(x - z_nm))) if same_shape else None
+    y_worst = float(np.nanmax(np.abs(y - want)) / largest) if gaps else None
+    look = default_look()
+    texts = [
+        [look.text(float(a), ""), look.text(float(b), "")] for a, b in zip(z_nm, want, strict=True)
+    ]
+    rows = cut.get("rows") or []
+    rows_equal = len(rows) == len(texts) and all(
+        list(row) == text for row, text in zip(rows, texts, strict=True)
+    )
+    return {
+        "r_nm": cut["r_nm"],
+        "points": int(x.size),
+        "z_max_abs_nm": z_worst,
+        "max_relative": y_worst,
+        "rows": len(rows),
+        "rows_equal": rows_equal,
+        "met": bool(
+            gaps
+            and z_worst is not None
+            and z_worst <= TOLERANCE * float(np.max(np.abs(z_nm)))
+            and y_worst is not None
+            and y_worst <= TOLERANCE
+            and rows_equal
+        ),
+    }
+
+
 def check(run_dir: Path, page: dict[str, Any]) -> dict[str, object]:
     """Compare the page's values with ``field_at``'s, relative to the largest nodal magnitude."""
     import numpy as np
@@ -62,10 +127,16 @@ def check(run_dir: Path, page: dict[str, Any]) -> dict[str, object]:
             "tolerance": TOLERANCE,
             "met": False,
         }
+    quantity = page.get("quantity", QUANTITY)
+    unit, factor = "", 1.0
+    if "quantity" in page:
+        from nanopnp.gui.workbench.scenes import display_of
+
+        unit, factor = display_of(quantity)
     r = np.array([p["r"] for p in page["points"]], dtype=np.float64)
     z = np.array([p["z"] for p in page["points"]], dtype=np.float64)
-    exact = field_at(fields, QUANTITY, r, z)
-    largest = float(np.max(np.abs(field_values(fields, QUANTITY)[2])))
+    exact = field_at(fields, quantity, r, z) * factor
+    largest = float(np.max(np.abs(field_values(fields, quantity)[2]))) * factor
     relative: list[float | None] = []
     agree = True
     for value, want in zip(shown, exact, strict=True):
@@ -75,8 +146,8 @@ def check(run_dir: Path, page: dict[str, Any]) -> dict[str, object]:
         else:
             relative.append(abs(float(value) - float(want)) / largest)
     worst = max((d for d in relative if d is not None), default=None)
-    return {
-        "quantity": QUANTITY,
+    found: dict[str, object] = {
+        "quantity": quantity,
         "count": len(shown),
         "largest_nodal": largest,
         "exact": [None if math.isnan(v) else float(v) for v in exact],
@@ -85,6 +156,19 @@ def check(run_dir: Path, page: dict[str, Any]) -> dict[str, object]:
         "tolerance": TOLERANCE,
         "met": agree and worst is not None and worst <= TOLERANCE,
     }
+    if "texts" in page:
+        look = default_look()
+        wanted = [look.text(float(v), unit) if not math.isnan(v) else None for v in exact]
+        texts_equal = all(
+            want is None or text == want for text, want in zip(page["texts"], wanted, strict=True)
+        )
+        found["texts_equal"] = texts_equal
+        found["met"] = bool(found["met"]) and texts_equal
+    if "cuts" in page:
+        cuts = [cut_check(fields, quantity, factor, largest, cut) for cut in page["cuts"]]
+        found["cuts"] = cuts
+        found["met"] = bool(found["met"]) and bool(cuts) and all(c["met"] for c in cuts)
+    return found
 
 
 def main(argv: list[str]) -> int:

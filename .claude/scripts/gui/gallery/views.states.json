@@ -1,0 +1,208 @@
+{
+  "about": "The shared views' states, keys and measures (WP8.05's item 8), over the gallery's commands: kit.cjs --phase frame measures K1, K2, K3 and K11 and, from `measures`, C3, P1 and P3; frames.cjs --states measures C1, C2, K7 and P2; exact.py check compares C3's probes and the cut's plot and table. render_workbench.py --kit <out> --states <this file> starts the servers and resolves it. A step is shoot.cjs's: a selector clicked, {fill, value}, {press}, {execute, args}, {drawn: <view id>} or {wait: ms}; \"@<macro>\" stands for the macro's steps. A server is a fixture state, whether its configuration lists two recent projects, and whether the gallery reads the trial's fixture run (fixture.sh) in place of the project's newest. A clip (clips.py) is its server's steps, then a gesture shot each 100 ms: a pointer moved to a view's plane point (`r_nm`, `z_nm`) or to an outline's vertex, displaced by `dr_nm`, `dz_nm`, in `steps`; the pointer down or up; a click on a selector; wheel steps; a hold. A key action's check is a function of the page's state after it and before it, `s` and `b`, each with `views`, the open views' ids, and `dialog`, the open dialog's name.",
+  "servers": {
+    "solved": { "state": "solved", "recent": true },
+    "fixture": { "state": "solved", "recent": true, "fixture": true }
+  },
+  "views": {
+    "map": "views:map?quantity=potential&source=gallery%2Ffield",
+    "sodium": "views:map?quantity=c_Na%2B_mol_m3&source=gallery%2Ffield",
+    "cut": "views:plot?cut=c1&quantity=potential&source=gallery%2Fcut",
+    "plane": "views:map?source=gallery%2Fplane",
+    "mesh": "views:map?mesh=true&source=gallery%2Fplane",
+    "outline": "views:map?source=gallery%2Foutline",
+    "electrolyte": "views:plot?source=gallery%2Fchart&which=electrolyte",
+    "iv": "views:plot?source=gallery%2Fchart&which=iv",
+    "molecule": "views:molecule?source=gallery%2Fmolecule",
+    "equations": "views:equations?source=gallery%2Fequations"
+  },
+  "macros": {
+    "reset": [
+      { "execute": "workspace:reset-layout", "args": { "asked": true } },
+      { "execute": "app:suite-analysis" },
+      { "execute": "gallery:clear" }
+    ],
+    "map": ["@reset", { "execute": "gallery:map" }, { "drawn": "views:map?quantity=potential&source=gallery%2Ffield" }],
+    "map-and-cut": [
+      "@map",
+      { "execute": "gallery:cut" },
+      { "drawn": "views:plot?cut=c1&quantity=potential&source=gallery%2Fcut" },
+      { "execute": "workspace:split-right" },
+      { "wait": 500 }
+    ],
+    "focus-map": ["[data-view-id=\"views:map?quantity=potential&source=gallery%2Ffield\"] .np-map"]
+  },
+  "states": [
+    { "id": "map", "server": "solved", "steps": ["@map"] },
+    {
+      "id": "map-marks",
+      "server": "solved",
+      "steps": ["@map", "@focus-map", { "press": "p" }, { "press": "Shift+ArrowRight" }, { "press": "Enter" }, { "wait": 300 }, { "press": "c" }, { "press": "Shift+ArrowLeft" }, { "press": "Enter" }, { "wait": 300 }, { "press": "]" }]
+    },
+    { "id": "map-sodium", "server": "solved", "steps": ["@reset", { "execute": "gallery:map-sodium" }, { "drawn": "views:map?quantity=c_Na%2B_mol_m3&source=gallery%2Ffield" }] },
+    { "id": "map-and-cut", "server": "solved", "steps": ["@map-and-cut"] },
+    {
+      "id": "cut-table",
+      "server": "solved",
+      "steps": ["@map-and-cut", "[data-view-id=\"views:plot?cut=c1&quantity=potential&source=gallery%2Fcut\"] button[data-tool=\"table\"]", { "wait": 300 }]
+    },
+    { "id": "plane", "server": "solved", "steps": ["@reset", { "execute": "gallery:plane" }, { "drawn": "views:map?source=gallery%2Fplane" }] },
+    { "id": "mesh", "server": "solved", "steps": ["@reset", { "execute": "gallery:mesh" }, { "drawn": "views:map?mesh=true&source=gallery%2Fplane" }] },
+    {
+      "id": "outline",
+      "server": "solved",
+      "steps": ["@reset", { "execute": "gallery:outline" }, { "drawn": "views:map?source=gallery%2Foutline" }, "[data-view-id=\"views:map?source=gallery%2Foutline\"] .np-map", { "press": "[" }]
+    },
+    { "id": "electrolyte", "server": "solved", "steps": ["@reset", { "execute": "gallery:electrolyte" }, { "drawn": "views:plot?source=gallery%2Fchart&which=electrolyte" }] },
+    { "id": "iv", "server": "solved", "steps": ["@reset", { "execute": "gallery:iv" }, { "drawn": "views:plot?source=gallery%2Fchart&which=iv" }] },
+    { "id": "molecule", "server": "solved", "steps": ["@reset", { "execute": "gallery:molecule" }, { "drawn": "views:molecule?source=gallery%2Fmolecule" }] },
+    { "id": "equations", "server": "solved", "steps": ["@reset", { "execute": "gallery:equations" }, { "drawn": "views:equations?source=gallery%2Fequations" }] }
+  ],
+  "dock": { "server": "solved", "steps": ["@map-and-cut"] },
+  "keys": {
+    "server": "solved",
+    "steps": ["@reset"],
+    "regions": ["title", "suites", "rail", "views", "properties", "bottom"],
+    "walk": [{ "press": "Control+k" }, { "type": "Open the potential's map" }, { "wait": 200 }, { "press": "Enter" }, { "wait": 500 }],
+    "order": [
+      "open-map",
+      "pan",
+      "zoom",
+      "fit",
+      "probe",
+      "cut",
+      "move-cut",
+      "leave",
+      "open-cut",
+      "split-right",
+      "resize",
+      "typed-cut",
+      "table",
+      "open-outline",
+      "vertex",
+      "move-tab",
+      "open-molecule",
+      "turn-molecule",
+      "close-view"
+    ],
+    "actions": {
+      "open-map": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the potential's map" }, { "wait": 200 }, { "press": "Enter" }],
+      "pan": [{ "focus": "[data-view-id=\"views:map?quantity=potential&source=gallery%2Ffield\"] .np-map" }, { "press": "ArrowRight" }],
+      "zoom": [{ "press": "+" }],
+      "fit": [{ "press": "0" }],
+      "probe": [{ "press": "p" }, { "press": "Shift+ArrowRight" }, { "press": "Enter" }],
+      "cut": [{ "press": "c" }, { "press": "Shift+ArrowLeft" }, { "press": "Enter" }],
+      "move-cut": [{ "press": "]" }, { "press": "Shift+ArrowRight" }],
+      "leave": [{ "press": "Escape" }],
+      "open-cut": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the plot along the cut" }, { "wait": 200 }, { "press": "Enter" }],
+      "split-right": [{ "press": "Control+\\" }],
+      "resize": [{ "focus": "[data-region=\"views\"] [role=\"separator\"]" }, { "press": "ArrowRight" }, { "press": "ArrowRight" }, { "press": "ArrowRight" }],
+      "typed-cut": [
+        { "focus": "[data-view-id=\"views:map?quantity=potential&source=gallery%2Ffield\"] .np-map" },
+        { "focus": "[data-region=\"properties\"] [data-field=\"cut:c1\"] input", "back": true },
+        { "press": "Control+a" },
+        { "type": "0.5" },
+        { "press": "Enter" }
+      ],
+      "table": [{ "focus": "[data-view-id=\"views:plot?cut=c1&quantity=potential&source=gallery%2Fcut\"] button[data-tool=\"table\"]" }, { "press": "Enter" }],
+      "open-outline": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the outline's map" }, { "wait": 200 }, { "press": "Enter" }],
+      "vertex": [{ "focus": "[data-view-id=\"views:map?source=gallery%2Foutline\"] .np-map" }, { "press": "[" }, { "press": "ArrowUp" }],
+      "move-tab": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Move the view to the next area" }, { "wait": 200 }, { "press": "Enter" }],
+      "open-molecule": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the molecule" }, { "wait": 200 }, { "press": "Enter" }],
+      "turn-molecule": [{ "focus": "[data-view-id=\"views:molecule?source=gallery%2Fmolecule\"] .np-views-molecule-holder" }, { "press": "ArrowRight" }],
+      "close-view": [{ "focus": "[data-region=\"views\"] [role=\"tab\"][aria-selected=\"true\"]" }, { "press": "Delete" }]
+    },
+    "checks": {
+      "open-map": "(s) => s.views.includes(V.map) && (s.revs[V.map] || 0) >= 1",
+      "pan": "(s, b) => s.probes[V.map].camera.centre[0] > b.probes[V.map].camera.centre[0]",
+      "zoom": "(s, b) => s.probes[V.map].camera.scale > b.probes[V.map].camera.scale",
+      "fit": "(s, b) => s.probes[V.map].camera.scale < b.probes[V.map].camera.scale",
+      "probe": "(s, b) => s.probes[V.map].probes.length === b.probes[V.map].probes.length + 1",
+      "cut": "(s, b) => s.probes[V.map].cuts.length === b.probes[V.map].cuts.length + 1",
+      "move-cut": "(s, b) => s.probes[V.map].chosen?.kind === 'cut' && Math.abs(s.probes[V.map].cuts.find((c) => c.id === s.probes[V.map].chosen.id).at_nm - b.probes[V.map].cuts.find((c) => c.id === s.probes[V.map].chosen.id).at_nm - 0.1) < 1e-9",
+      "leave": "(s) => s.probes[V.map].chosen === null && s.probes[V.map].pending === null",
+      "open-cut": "(s) => s.views.includes(V.cut) && (s.revs[V.cut] || 0) >= 1",
+      "split-right": "(s) => s.groups.length === 2",
+      "resize": "(s, b) => s.boxes.some((x, i) => b.boxes[i] && Math.abs(x.width - b.boxes[i].width) >= 16)",
+      "typed-cut": "(s, b) => s.probes[V.map].cuts.find((c) => c.id === 'c1').at_nm === 0.5 && s.revs[V.cut] > b.revs[V.cut]",
+      "table": "(s) => s.probes[V.cut].table === true",
+      "open-outline": "(s) => s.views.includes(V.outline) && (s.revs[V.outline] || 0) >= 1",
+      "vertex": "(s, b) => s.probes[V.outline].chosen?.kind === 'vertex' && JSON.stringify(s.probes[V.outline].vertices) !== JSON.stringify(b.probes[V.outline].vertices)",
+      "move-tab": "(s, b) => JSON.stringify(s.groups.map((g) => g.views)) !== JSON.stringify(b.groups.map((g) => g.views))",
+      "open-molecule": "(s) => s.views.includes(V.molecule) && (s.probes[V.molecule]?.draws || 0) >= 1",
+      "turn-molecule": "(s, b) => s.probes[V.molecule].draws > b.probes[V.molecule].draws",
+      "close-view": "(s, b) => s.views.length === b.views.length - 1"
+    }
+  },
+  "clips": [
+    {
+      "id": "cut-dragged",
+      "about": "The cut dragged across the map towards the axis; the plot beside it follows.",
+      "server": "fixture",
+      "steps": ["@map-and-cut", { "write": "gallery/move-cut", "values": { "id": "c1", "axis": "r", "at_nm": 1.5 } }, { "wait": 1500 }],
+      "gesture": [
+        { "move": { "view": "map", "r_nm": 1.5, "z_nm": 0.0 } },
+        { "hold": 400 },
+        { "pointer": "down" },
+        { "move": { "view": "map", "r_nm": 0.3, "z_nm": 0.0 }, "steps": 24 },
+        { "hold": 600 },
+        { "pointer": "up" },
+        { "hold": 1200 }
+      ]
+    },
+    {
+      "id": "map-panned",
+      "about": "The map panned by a drag, then zoomed in and out by the wheel.",
+      "server": "fixture",
+      "steps": ["@map"],
+      "gesture": [
+        { "move": { "view": "map", "r_nm": 2.0, "z_nm": 0.0 } },
+        { "pointer": "down" },
+        { "move": { "view": "map", "r_nm": 4.0, "z_nm": 2.0 }, "steps": 20 },
+        { "pointer": "up" },
+        { "wheel": -120, "times": 6 },
+        { "wheel": 120, "times": 6 },
+        { "hold": 600 }
+      ]
+    },
+    {
+      "id": "probe-placed",
+      "about": "The probe's tool chosen and a probe placed by a click; its value is the library's.",
+      "server": "fixture",
+      "steps": ["@map", { "wait": 800 }],
+      "gesture": [
+        { "click": "[data-view-id=\"views:map?quantity=potential&source=gallery%2Ffield\"] button[data-tool=\"probe\"]" },
+        { "hold": 300 },
+        { "move": { "view": "map", "r_nm": 1.0, "z_nm": 2.0 }, "steps": 10 },
+        { "pointer": "down" },
+        { "pointer": "up" },
+        { "hold": 1500 }
+      ]
+    },
+    {
+      "id": "vertex-dragged",
+      "about": "A vertex of the outline dragged; it follows the pointer and is written on release.",
+      "server": "fixture",
+      "steps": ["@reset", { "execute": "gallery:outline" }, { "drawn": "views:map?source=gallery%2Foutline" }, { "wait": 1000 }],
+      "gesture": [
+        { "move": { "view": "outline", "vertex": 1 } },
+        { "hold": 300 },
+        { "pointer": "down" },
+        { "move": { "view": "outline", "vertex": 1, "dr_nm": 1.5, "dz_nm": 1.0 }, "steps": 20 },
+        { "pointer": "up" },
+        { "hold": 1200 }
+      ]
+    }
+  ],
+  "measures": {
+    "server": "fixture",
+    "steps": ["@reset"],
+    "open": { "map": "gallery:map", "cut": "gallery:cut", "outline": "gallery:outline", "molecule": "gallery:molecule" },
+    "layers": ["field", "outline", "mesh"],
+    "cut_field": "cut:c1",
+    "cuts_nm": [0, 0.5, 1.3],
+    "probe_write": "gallery/place",
+    "run_read": "gallery/run",
+    "quantity": "potential"
+  }
+}

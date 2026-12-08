@@ -273,6 +273,18 @@ structure.
 `clips.py` plays a state's gesture in Playwright, shoots a frame each 100 ms and writes an animated PNG with
 Pillow. Start `fixture.sh` first.
 
+> **Outcome — the measures, item 8.** `render_workbench.py --kit <out> --states gallery/views.states.json`
+> measures K1 to K3, K11, C3, P1 and P3, and `--frames` C1, C2, K7 and P2, on the fixture's map of 438,776 linear
+> triangles; a server marked `fixture` has the gallery read the trial's run. The states file names its key
+> actions' checks itself, and its four clips are `clips.py`'s. Every mark but K4 is met
+> ([the record](../../design/audit/wp8.05.json)): C1 1.0 to 1.6 s, C2 median 29.7 ms and p95 47.2 ms, K7 97 and
+> 128 ms, P2 30 and 31 ms, C3 a difference of 0 at 20 probes and along three cuts, each table row the server's
+> text. C2 first missed, median 110 ms and p95 141 ms: a full drawing of that map takes about 87 ms in
+> software. While the pointer pans or zooms a map whose full frame takes over 34 ms, each frame moves the last
+> drawing by CSS, the furniture drawn at the new camera, and the map is drawn again 150 ms after the gesture
+> rests. Three faults of K1 to K3 were fixed: the table's scroll region, the strip's 21 px buttons, and the
+> kit's reading of a ring drawn on `::after`.
+
 ### Work items
 
 - [x] 1. The seam: the pins and licence texts, `build.mjs`, `scenes.py` with `Context.look`, `scenes.d.ts`,

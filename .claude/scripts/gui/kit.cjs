@@ -26,7 +26,12 @@
 // resolves from frame.states.json. K1 and K2 in each of its states, a page a state, both themes by the
 // browser's scheme, K2 in both densities; K3 its keys' actions, keys alone (Tab to an element, never a
 // click), then 200 presses of Tab and of Shift+Tab, each focus ringed and topmost, reaching its regions;
-// K11 the dock's structure on its dock state. `--state-ids` measures some states alone.
+// K11 the dock's structure on its dock state. `--state-ids` measures some states alone. A states file
+// with `views` and `measures`, the shared views' (gallery/views.states.json), names its key actions'
+// checks itself, a function of the state after and before over `V`, its views' ids, and adds C3, a
+// probe at each of exact.py's points written to the map and the cut's plot and table at three places,
+// which `--c3 <file>` writes for exact.py check; P1, the molecule moved, hidden and shown; and P3, the
+// map so, both built once and keeping their canvas.
 // Every request's origin is kept (K9). Prints one JSON object with --json; exits 0 once measured,
 // whether or not a mark passes, and 1 if a page never readies.
 //
@@ -60,7 +65,7 @@ const only = flag("--only") ? new Set(flag("--only").split(",")) : null;
 // The page under measure supplies K3's keys: kit.sh passes its trial's keyboard.json.
 if (phase === "frame" ? !flag("--states") : !url || url.startsWith("--") || !["base", "full", "failcheck"].includes(phase) || (phase === "full" && (!only || only.has("k3")) && !flag("--keys"))) {
   console.error("usage: kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>, needed by K3] [--route <route>] [--points <points.json>] [--only k1,...] [--shots <dir>] [--json]");
-  console.error("       kit.cjs --phase frame --states <resolved states.json> [--state-ids a,b] [--only k1,k2,k3,k11] [--shots <dir>] [--json]");
+  console.error("       kit.cjs --phase frame --states <resolved states.json> [--state-ids a,b] [--only k1,k2,k3,k11,c3,p1,p3] [--points <points.json> --c3 <out.json>] [--shots <dir>] [--json]");
   process.exit(64);
 }
 const route = flag("--route") ?? "heatmap";
@@ -232,7 +237,9 @@ function focusOf() {
   const hidden = focused.tagName === "INPUT" && focused.parentElement.getBoundingClientRect().width <= 1 && focused.closest("label");
   const el = hidden || focused;
   const style = getComputedStyle(el);
-  const ring = (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== "none";
+  // A view whose canvas covers it draws its ring on its `::after`, over the canvas.
+  const after = getComputedStyle(el, "::after");
+  const ring = (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== "none" || (after.content !== "none" && after.outlineStyle !== "none" && parseFloat(after.outlineWidth) > 0);
   const box = el.getBoundingClientRect();
   const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
   const topmost = Boolean(hit && (hit === el || el.contains(hit)));
@@ -622,6 +629,15 @@ function frameSnap() {
   return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views) };
 }
 
+// A states file's own checks, each a function `(s, b) => boolean` over `V`, the file's views.
+function ownChecks(spec) {
+  const made = {};
+  for (const [action, text] of Object.entries(spec.keys.checks || {})) {
+    made[action] = new Function("V", `return (${text});`)(spec.views || {});
+  }
+  return made;
+}
+
 const frameOf = (s) => s.workspace?.frame ?? {};
 const boxOf = (s, view) => s.boxes.find((b) => b.views.includes(view));
 const MAP_VIEW = "boards:map";
@@ -647,16 +663,18 @@ const FRAME_CHECKS = {
 };
 
 // A frame step by keys alone: a key pressed, text typed, a wait, Tab pressed until the focused element
-// matches `focus` (at most 80 presses), or a choice made in an open list by typing its label.
+// matches `focus` (at most 80 presses; Shift+Tab with `back`), or a choice made in an open list by
+// typing its label.
 async function frameKey(p, step) {
   if (step.press !== undefined) await p.keyboard.press(step.press);
   else if (step.type !== undefined) await p.keyboard.type(String(step.type));
   else if (step.wait !== undefined) await p.waitForTimeout(step.wait);
   else if (step.focus !== undefined) {
+    const key = step.back ? "Shift+Tab" : "Tab";
     for (let i = 0; ; i++) {
       if (await p.evaluate((selector) => Boolean(document.activeElement?.matches(selector)), step.focus)) break;
-      if (i === 80) throw new Error(`Tab did not reach ${step.focus}`);
-      await p.keyboard.press("Tab");
+      if (i === 80) throw new Error(`${key} did not reach ${step.focus}`);
+      await p.keyboard.press(key);
     }
   } else if (step.choose !== undefined) {
     await p.keyboard.press("Enter");
@@ -667,7 +685,7 @@ async function frameKey(p, step) {
   } else throw new Error(`a key step is press, type, wait, focus or choose: ${JSON.stringify(step)}`);
 }
 
-async function frameAct(p, keys, action) {
+async function frameAct(p, keys, action, checks = FRAME_CHECKS) {
   const before = await p.evaluate(frameSnap);
   let error = null;
   try {
@@ -675,10 +693,11 @@ async function frameAct(p, keys, action) {
   } catch (e) {
     error = String(e.message || e);
   }
-  const holds = FRAME_CHECKS[action];
+  const holds = checks[action];
+  const wait = /^open-/.test(action) ? DRAW_MS : 4000;
   let after = null;
   if (!error) {
-    const deadline = Date.now() + 4000;
+    const deadline = Date.now() + wait;
     for (;;) {
       const s = await p.evaluate(frameSnap);
       try {
@@ -721,13 +740,13 @@ async function frameK3(browser, spec, theme) {
   const { ctx, page: p } = await framePage(browser, keys.url, theme);
   await frameSteps(p, keys.steps);
   // The views open first, so that the walk below meets every region.
+  const checks = spec.keys.checks ? ownChecks(spec) : FRAME_CHECKS;
   const actions = [];
-  for (const action of keys.order) actions.push(await frameAct(p, keys, action));
-  await frameKey(p, { press: "Control+k" });
-  await frameKey(p, { type: "Open the field map and the cut" });
-  await p.waitForTimeout(200);
-  await frameKey(p, { press: "Enter" });
-  await p.waitForTimeout(500);
+  for (const action of keys.order) actions.push(await frameAct(p, keys, action, checks));
+  const walk = keys.walk?.length
+    ? keys.walk
+    : [{ press: "Control+k" }, { type: "Open the field map and the cut" }, { wait: 200 }, { press: "Enter" }, { wait: 500 }];
+  for (const step of walk) await frameKey(p, step);
   await p.evaluate(() => document.activeElement?.blur());
   const walked = await frameRegions(p, keys.regions);
   // The theme set by keys is the user's: put it back for the pages after.
@@ -764,6 +783,142 @@ async function frameK11(browser, spec) {
   return { dock, keys, met };
 }
 
+// --- The shared views' C3, P1 and P3 (WP8.05) --------------------------------------------------------
+
+async function measuresPage(browser, spec) {
+  const m = spec.measures;
+  const ctx = await context(browser);
+  const p = await open(ctx, m.url, errors);
+  await frameSteps(p, m.steps);
+  return { ctx, page: p };
+}
+
+// Write through the server as a view does, by the read's or write's name.
+async function written(p, name, values) {
+  await p.evaluate(
+    async ([name, values]) => {
+      const answer = await fetch(new URL(`api/write/${name}`, document.baseURI), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+      if (!answer.ok) throw new Error(`the write ${name} was refused: ${await answer.text()}`);
+    },
+    [name, values],
+  );
+}
+
+// The plot's first curve and its table's rows, as the page holds and shows them.
+function plotted(id) {
+  const panel = [...document.querySelectorAll("[data-view-id]")].find((node) => node.dataset.viewId === id);
+  const trace = panel?.querySelector(".js-plotly-plot")?.data?.[0];
+  const rows = [...(panel?.querySelectorAll(".np-views-table tbody tr") ?? [])].map((row) => [...row.cells].map((cell) => cell.textContent));
+  return { x: trace ? [...trace.x] : [], y: trace ? [...trace.y] : [], rows };
+}
+
+async function viewsC3(browser, spec, points) {
+  const V = spec.views, m = spec.measures;
+  const { ctx, page: p } = await measuresPage(browser, spec);
+  await run(p, m.open.map);
+  await until(p, (s) => (s.revs[V.map] || 0) >= 1, 60000);
+  for (const point of points) await written(p, m.probe_write, { r_nm: point.r, z_nm: point.z });
+  const s = await until(p, (s) => (s.probes[V.map]?.probes || []).length === points.length, 20000);
+  const shown = s ? s.probes[V.map].probes : [];
+  // The cut's plot and table at three places, typed in the map's form.
+  await run(p, m.open.cut);
+  await until(p, (s) => (s.revs[V.cut] || 0) >= 1, 60000);
+  await run(p, "workspace:split-right");
+  await until(p, (s) => s.groups.length === 2);
+  await p.click(`[data-view-id="${V.cut}"] button[data-tool="table"]`);
+  await until(p, (s) => s.probes[V.cut]?.table === true);
+  const cuts = [];
+  for (const at of m.cuts_nm) {
+    await run(p, m.open.map);
+    await p.waitForSelector(`[data-region="properties"] [data-field="${m.cut_field}"] input`, { timeout: 10000 });
+    const before = (await state(p)).revs[V.cut] || 0;
+    const field = p.locator(`[data-region="properties"] [data-field="${m.cut_field}"] input`);
+    await field.fill(String(at));
+    await field.press("Enter");
+    await until(p, (s) => (s.revs[V.cut] || 0) > before && s.probes[V.map].cuts.some((c) => c.at_nm === at), 20000);
+    await p.waitForTimeout(500);
+    const cut = (await state(p)).probes[V.map].cuts.find((c) => `cut:${c.id}` === m.cut_field);
+    cuts.push({ r_nm: cut?.at_nm ?? null, ...(await p.evaluate(plotted, V.cut)) });
+  }
+  await ctx.close();
+  return { quantity: m.quantity, points: shown.map((q) => ({ r: q.r_nm, z: q.z_nm })), values: shown.map((q) => q.value), texts: shown.map((q) => q.text), placed: shown.length, cuts };
+}
+
+async function viewsP1(browser, spec) {
+  const V = spec.views, m = spec.measures;
+  const { ctx, page: p } = await measuresPage(browser, spec);
+  await run(p, m.open.map);
+  await until(p, (s) => (s.revs[V.map] || 0) >= 1, 60000);
+  await run(p, m.open.molecule);
+  const first = await until(p, (s) => (s.probes[V.molecule]?.draws || 0) >= 1, DRAW_MS);
+  if (!first) {
+    await ctx.close();
+    return { drew: false, met: false };
+  }
+  const created = first.probes[V.molecule].canvasCreated;
+  // A page that restored the project's views before its reset has mounted them once already.
+  const mountedAtFirst = first.mounts[V.molecule];
+  await run(p, "workspace:split-right");
+  const split = await until(p, (s) => s.groups.length === 2);
+  await run(p, "workspace:move-to-next");
+  const joined = await until(p, (s) => s.groups.length === 1);
+  await p.waitForTimeout(700);
+  await run(p, m.open.map);
+  await p.waitForTimeout(700);
+  const hidden = await state(p);
+  await run(p, m.open.molecule);
+  await p.waitForTimeout(1500);
+  const shown = await state(p);
+  await ctx.close();
+  const q = shown.probes[V.molecule];
+  const result = {
+    drew: true, split: Boolean(split), moved: Boolean(joined), mounts: shown.mounts[V.molecule] - mountedAtFirst + 1, builds: q.builds, canvases: q.canvases,
+    sameCanvas: q.canvasCreated === created, contextLost: Boolean(q.contextLost), drawsHidden: hidden.probes[V.molecule].draws, drawsShown: q.draws,
+  };
+  result.met = result.split && result.moved && result.mounts === 1 && result.builds === 1 && result.canvases === 1 && result.sameCanvas && !result.contextLost && result.drawsShown > result.drawsHidden;
+  return result;
+}
+
+async function viewsP3(browser, spec) {
+  const V = spec.views, m = spec.measures;
+  const { ctx, page: p } = await measuresPage(browser, spec);
+  await run(p, m.open.cut);
+  await until(p, (s) => (s.revs[V.cut] || 0) >= 1, 60000);
+  await run(p, m.open.map);
+  const first = await until(p, (s) => (s.probes[V.map]?.frames || 0) >= 1, 60000);
+  if (!first) {
+    await ctx.close();
+    return { drew: false, met: false };
+  }
+  const created = first.probes[V.map].canvasCreated;
+  // A page that restored the project's views before its reset has mounted them once already.
+  const mountedAtFirst = first.mounts[V.map];
+  await run(p, "workspace:split-right");
+  const split = await until(p, (s) => s.groups.length === 2);
+  await run(p, "workspace:move-to-next");
+  const joined = await until(p, (s) => s.groups.length === 1);
+  await p.waitForTimeout(700);
+  await run(p, m.open.cut);
+  await p.waitForTimeout(700);
+  const hidden = await state(p);
+  await run(p, m.open.map);
+  await p.waitForTimeout(1500);
+  const shown = await state(p);
+  const webgl = await p.evaluate(() => window.__webgl());
+  await ctx.close();
+  const q = shown.probes[V.map];
+  const result = {
+    drew: true, split: Boolean(split), moved: Boolean(joined), mounts: shown.mounts[V.map] - mountedAtFirst + 1, sameCanvas: q.canvasCreated === created,
+    contextLost: Boolean(q.contextLost), framesHidden: hidden.probes[V.map].frames, framesShown: q.frames, webglContexts: webgl,
+  };
+  result.met = result.split && result.moved && result.mounts === 1 && result.sameCanvas && !result.contextLost && result.framesShown > result.framesHidden && webgl.made === 1 && webgl.live === 1;
+  return result;
+}
+
 async function frameMain() {
   const spec = frameSpec();
   if (shots) fs.mkdirSync(shots, { recursive: true });
@@ -776,6 +931,14 @@ async function frameMain() {
     if (wants("k1") || wants("k2")) Object.assign(result, await frameLooks(browser, spec));
     if (wants("k3")) result.k3 = { light: await attempt(() => frameK3(browser, spec, "light")), dark: await attempt(() => frameK3(browser, spec, "dark")) };
     if (wants("k11")) result.k11 = await attempt(() => frameK11(browser, spec));
+    if (spec.measures) {
+      if (wants("c3") && flag("--points")) {
+        result.c3 = await attempt(() => viewsC3(browser, spec, JSON.parse(fs.readFileSync(flag("--points"), "utf8"))));
+        if (flag("--c3")) fs.writeFileSync(flag("--c3"), JSON.stringify(result.c3));
+      }
+      if (wants("p1")) result.p1 = await attempt(() => viewsP1(browser, spec));
+      if (wants("p3")) result.p3 = await attempt(() => viewsP3(browser, spec));
+    }
   } finally {
     await browser.close();
   }
@@ -793,6 +956,8 @@ async function frameMain() {
     else if (r) say(`K3 keyboard (${theme})`, `${r.actions.filter((a) => a.good).length} of ${r.actions.length} good${r.actions.filter((a) => !a.good).map((a) => ` x${a.action}`).join("")}: ${mark(r.met)}`);
   }
   if (result.k11) say("K11", `${mark(result.k11.met)} ${JSON.stringify({ ...result.k11, met: undefined })}`);
+  if (result.c3) say("C3 probes placed", `${result.c3.placed} of ${JSON.parse(fs.readFileSync(flag("--points"), "utf8")).length}; ${result.c3.cuts?.length ?? 0} cuts`);
+  for (const m of ["p1", "p3"]) if (result[m]) say(m.toUpperCase(), `${mark(result[m].met)} ${JSON.stringify({ ...result[m], met: undefined })}`);
   say("origins", result.origins.join(", "));
   if (errors.length) say("page errors", `${errors.length}: ${errors[0]}`);
 }

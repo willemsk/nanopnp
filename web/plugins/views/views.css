@@ -23,6 +23,21 @@
   padding: var(--gap) var(--pad);
   border-bottom: 1px solid var(--line);
 }
+/* Each tool is a target of at least 24 px (WCAG 2.2 2.5.8), its edge 3:1 on the panel (1.4.11). */
+.np-views-strip button {
+  min-width: var(--target-min, 24px);
+  min-height: var(--target-min, 24px);
+  padding: 0 var(--pad);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+.np-views-strip button:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus);
+  outline-offset: 1px;
+}
 .np-views-strip button[aria-pressed="true"] {
   outline: 2px solid var(--accent);
 }
