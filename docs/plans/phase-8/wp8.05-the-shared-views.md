@@ -294,7 +294,8 @@ Pillow. Start `fixture.sh` first.
 > `view-moved` drags the plot's tab to a pane of its own. The five clips were shot again at the head, with no page
 > error. The digest ([round 1](../../design/views/round-1/picks.json)) holds ten cards: the four clips, and stills
 > of the map with its marks, the plot along a cut, the materials' names, the molecule, the equations and the dark
-> map; the probe's clip stands under the map's card. REV-267 and REV-275 record their parts fixed here.
+> map; the probe's clip stands under the map's card. REV-267 and REV-275 record their parts fixed here. The digest
+> is published as one private page, topic `views`, round 1: `https://claude.ai/artifact/NTbr4tA5KFtyiVPGhUjtmw`.
 
 ### Work items
 
@@ -317,7 +318,7 @@ Pillow. Start `fixture.sh` first.
   `tests/tier1/test_gui_views_linked.py` passes and it lands. **Executor:** main
 - [x] 8. Compaction checkpoint; then the measures over `views.states.json`, each fault fixed, K4's walk
   (D10); done when `docs/design/audit/wp8.05.json` holds each mark. **Executor:** main, the walk `np-reviewer`
-- [ ] 9. The records: the design document's renderer rows, the changelog with the interface's additions, a
+- [x] 9. The records: the design document's renderer rows, the changelog with the interface's additions, a
   knowledge note, REV-267, REV-275, and D11's digest published; done when the land's push gate passes.
   **Executor:** main
 - [ ] 10. The digest's verdicts collected; done when each card has its verdict. **Executor:** main
