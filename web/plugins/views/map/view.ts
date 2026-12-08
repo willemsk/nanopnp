@@ -45,6 +45,7 @@ const PALETTES: { value: string; label: string }[] = [
 ];
 
 const HIT_CUT_PX = 6;
+const HIT_LINE_PX = 6;
 const HIT_VERTEX_PX = 8;
 const HIT_PROBE_PX = 8;
 // An arrow moves a mark by 0.01 nm, with Shift by 0.1 nm: the writes keep 0.01 nm.
@@ -121,6 +122,14 @@ function within(rings: Float32Array[], r: number, z: number): boolean {
   return inside;
 }
 
+/** The distance in pixels from a point to a segment. */
+function toSegment(x: number, y: number, ax: number, ay: number, bx: number, by: number): number {
+  const [dx, dy] = [bx - ax, by - ay];
+  const length = dx * dx + dy * dy;
+  const t = length > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length)) : 0;
+  return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
+}
+
 const reasonOf = (error: unknown): string => {
   if (error && typeof error === "object" && "refusal" in error) return String((error as { refusal: unknown }).refusal);
   return error instanceof Error ? error.message : String(error);
@@ -167,6 +176,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // How many canvases this view made: one, kept while it is moved, hidden and shown again.
   const canvasCreated = 1;
   const furniture = new Furniture(root);
+  // A scene with no layer says why where the drawing would stand, and its tools are disabled.
+  const empty = document.createElement("p");
+  empty.className = "np-map-empty";
+  empty.hidden = true;
+  root.append(empty);
+  let blank = false;
 
   const keptKey = `map:${context.id}`;
   const kept: Kept = structuredClone((workbench.state.get(keptKey) as Kept | undefined) ?? {});
@@ -211,7 +226,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         (layer.kind === "cells" && (Boolean(layer.bar) || Boolean(layer.legend?.length))) ||
         (layer.kind === "lines" && Boolean(layer.keyed)) ||
         (layer.kind === "regions" && Boolean(layer.fill)),
-    ) || found.head.notes.length > 0;
+    ) || found.head.notes.length > (found.head.layers.length === 0 ? 1 : 0);
 
   const fit = (): void => {
     if (scene === null || at.plot.width <= 0 || at.plot.height <= 0) return;
@@ -325,17 +340,20 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       { id: "fit", icon: "fit", label: "Fit", keys: "0", run: () => act({ kind: "fit" }) },
     );
     tools = strip("Map tools", listed);
+    tools.enable(!blank);
     top.replaceChildren(tools.element);
   };
 
+  // Each write carries the marks' context, such as the project and the model the map shows.
   const write = <K extends keyof MarkWrites>(kind: K, values: MarkWrites[K]): Promise<unknown> => {
     const name = marks?.writes[kind];
     if (!name) {
       line.set(`This map takes no ${kind}.`);
       return Promise.resolve(null);
     }
+    const sent = { ...(marks?.context ?? {}), ...(values as Record<string, unknown>) };
     writing = writing
-      .then(() => workbench.server.write(name, values as Record<string, unknown>))
+      .then(() => workbench.server.write(name, sent))
       .catch((error: unknown) => {
         line.set(`Refused: ${reasonOf(error)}`);
         return null;
@@ -374,18 +392,48 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     }
   }
 
+  // The lines a pick names, each once, in the scene's order: the boundaries `[` and `]` choose among.
+  const pickable = (): { id: string; title: string }[] => {
+    const found = new Map<string, string>();
+    for (const layer of scene?.head.layers ?? []) {
+      if (layer.kind === "lines" && layer.pick && shown(layer.id) && !found.has(layer.pick))
+        found.set(layer.pick, layer.title);
+    }
+    return [...found].map(([id, title]) => ({ id, title }));
+  };
+  /** The pickable line within `HIT_LINE_PX` of a pixel, the nearest, or null. */
+  const lineAt = (x: number, y: number): string | null => {
+    if (camera === null || scene === null) return null;
+    let best: string | null = null;
+    let bestPx = HIT_LINE_PX;
+    for (const layer of scene.head.layers) {
+      if (layer.kind !== "lines" || !layer.pick || !shown(layer.id)) continue;
+      const points = scene.points(layer.points);
+      const step = layer.segments ? 4 : 2;
+      for (let k = 0; k + 3 < points.length; k += step) {
+        const [ax, ay] = toPixel(camera, at.plot, points[k], points[k + 1]);
+        const [bx, by] = toPixel(camera, at.plot, points[k + 2], points[k + 3]);
+        const distance = toSegment(x, y, ax, ay, bx, by);
+        if (distance <= bestPx) [best, bestPx] = [layer.pick, distance];
+      }
+    }
+    return best;
+  };
   const choices = (): Chosen[] => [
     ...(marks?.writes.cut ? (marks?.cuts ?? []).map((cut): Chosen => ({ kind: "cut", id: cut.id })) : []),
     ...(marks?.writes.vertex
       ? (marks?.vertices?.points ?? []).map((_, index): Chosen => ({ kind: "vertex", index }))
       : []),
+    ...(marks?.writes.pick ? pickable().map(({ id }): Chosen => ({ kind: "pick", id })) : []),
   ];
   const same = (a: Chosen | null, b: Chosen | null): boolean =>
     a !== null &&
     b !== null &&
     ((a.kind === "cut" && b.kind === "cut" && a.id === b.id) ||
-      (a.kind === "vertex" && b.kind === "vertex" && a.index === b.index));
+      (a.kind === "vertex" && b.kind === "vertex" && a.index === b.index) ||
+      (a.kind === "pick" && b.kind === "pick" && a.id === b.id));
   const positionOf = (mark: Chosen): [number, number] | null => {
+    if (mark.kind === "pick") return null;
     if (mark.kind === "cut") {
       const cut = marks?.cuts.find((each) => each.id === mark.id);
       return cut ? (cut.axis === "r" ? [cut.at_nm, 0] : [0, cut.at_nm]) : null;
@@ -394,6 +442,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return point ? [point[0], point[1]] : null;
   };
   const describe = (mark: Chosen): string => {
+    if (mark.kind === "pick") {
+      const title = pickable().find((each) => each.id === mark.id)?.title ?? mark.id;
+      return `${title}: Enter picks it, Escape leaves.`;
+    }
     if (mark.kind === "cut") {
       const cut = marks?.cuts.find((each) => each.id === mark.id);
       return `Cut ${mark.id}${cut ? `, ${cut.text}` : ""}: arrows or a click move it, Escape leaves.`;
@@ -457,7 +509,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           drawMarks();
           return true;
         }
-        if (chosen !== null) {
+        if (chosen !== null && chosen.kind !== "pick") {
           const start = target !== null && same(target.chosen, chosen) ? target.at : positionOf(chosen);
           if (start === null) return true;
           if (chosen.kind === "cut") {
@@ -504,6 +556,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         return true;
       }
       case "place": {
+        if (pending === null && chosen?.kind === "pick") {
+          void write("pick", { id: chosen.id });
+          return true;
+        }
         if (pending === null) return false;
         const [r, z] = pending.at;
         placed = { mark: pending.mark, at: [r, z] };
@@ -615,7 +671,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       }
       // With no mode pressed, a click moves the cut or vertex a click chose: a single-pointer way
       // to move a mark that is otherwise dragged (WCAG 2.2 2.5.7).
-      if (tool === "select" && chosen !== null) {
+      if (tool === "select" && chosen !== null && chosen.kind !== "pick") {
         const mark = chosen;
         if (mark.kind === "cut") {
           const cut = marks?.cuts.find((each) => each.id === mark.id);
@@ -630,8 +686,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (tool === "probe") void write("probe", { r_nm: rh, z_nm: zh });
       else if (tool === "cut") void write("cut", { axis: "r", at_nm: rh });
       else if (marks?.writes.pick) {
-        let picked: string | null = null;
-        for (const layer of scene.head.layers) {
+        // A line within reach is picked before the region under the pointer.
+        const near = lineAt(x, y);
+        let picked: string | null = near;
+        for (const layer of near === null ? scene.head.layers : []) {
           if (layer.kind !== "regions" || !layer.pick || !shown(layer.id)) continue;
           if (
             within(
@@ -891,6 +949,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const marksBefore = scene?.head.marks;
       scene = found;
       root.setAttribute("aria-label", `Map of ${found.head.title || "the (r, z) plane"}`);
+      blank = found.head.layers.length === 0;
+      empty.hidden = !blank;
+      empty.textContent = blank ? (found.head.notes[0] ?? "Nothing to draw.") : "";
+      tools?.enable(!blank);
       // A scene read after a dragged corner's write draws the outline again; one read during the drag
       // keeps it hidden.
       sceneDraws += 1;

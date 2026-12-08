@@ -12,6 +12,7 @@ const OPENS = [
   ["iv", "Open the I-V chart", "views:plot", { source: "gallery/chart", which: "iv" }],
   ["molecule", "Open the molecule", "views:molecule", { source: "gallery/molecule" }],
   ["equations", "Open the equations", "views:equations", { source: "gallery/equations" }],
+  ["table", "Open the table of symbols", "views:table", { source: "gallery/table" }],
 ];
 
 export default {

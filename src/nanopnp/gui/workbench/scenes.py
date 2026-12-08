@@ -60,8 +60,11 @@ __all__ = [
     "ProbeMark",
     "RegionsLayer",
     "Rule",
+    "SentenceList",
+    "SentenceTable",
     "Series",
     "SurfaceLayer",
+    "TableScene",
     "Vertices",
     "Writes",
     "display_of",
@@ -71,6 +74,7 @@ __all__ = [
     "marks",
     "molecule",
     "plot",
+    "table",
 ]
 
 AXES = ("r (nm)", "z (nm)")
@@ -165,7 +169,8 @@ class LinesLayer(_Layer):
     """A polyline, or with ``segments`` each pair of points a segment of its own.
 
     It is drawn in ``colour``, ``#rrggbb``, where given, and in its role's colour otherwise;
-    ``keyed`` names it by its title, in that colour, in the map's key.
+    ``keyed`` names it by its title, in that colour, in the map's key. ``pick`` names it to a
+    pick: a click near it, or the keys, write the marks' ``pick`` with it.
     """
 
     kind: Literal["lines"] = "lines"
@@ -174,6 +179,7 @@ class LinesLayer(_Layer):
     role: str
     colour: str | None = None
     keyed: bool = False
+    pick: str | None = None
 
 
 class RegionsLayer(_Layer):
@@ -310,19 +316,54 @@ class MoleculeScene(_Head):
 
 
 class EquationBlock(_Head):
-    """One equation's LaTeX, the symbols it defines and the notes under it."""
+    """One equation's LaTeX, the symbols it defines and the notes under it.
+
+    ``clause`` names the specification's clauses its terms state; ``verified`` the cases that
+    verify them, and ``unverified`` the terms no case verifies.
+    """
 
     id: str
     title: str
     latex: str
     defines: list[str]
     notes: list[str]
+    clause: str = ""
+    verified: list[str] = Field(default_factory=list)
+    unverified: list[str] = Field(default_factory=list)
+
+
+class SentenceList(_Head):
+    """A titled list of sentences, each with its mathematics between ``$`` signs."""
+
+    title: str
+    items: list[str]
+
+
+class SentenceTable(_Head):
+    """A titled table whose cells are sentences, each with its mathematics between ``$`` signs."""
+
+    id: str
+    title: str
+    columns: list[str]
+    rows: list[list[str]]
 
 
 class EquationsScene(_Head):
-    """The equations' blocks."""
+    """The equations' blocks, then their lists and tables."""
 
     blocks: list[EquationBlock]
+    topics: list[str]
+    lists: list[SentenceList] = Field(default_factory=list)
+    tables: list[SentenceTable] = Field(default_factory=list)
+
+
+class TableScene(_Head):
+    """A table alone: its title, its columns' heads, its rows of sentences and its notes."""
+
+    title: str
+    columns: list[str]
+    rows: list[list[str]]
+    notes: list[str]
     topics: list[str]
 
 
@@ -577,6 +618,7 @@ def _plane_layer(
             role=layer["role"],
             colour=layer.get("colour"),
             keyed=bool(layer.get("title")),
+            pick=layer.get("pick"),
         )
     if kind == "domain":
         rings = []
@@ -866,16 +908,86 @@ def molecule(
     ).model_dump(mode="json")
 
 
-def equations(written: Iterable[Written], *, topics: Sequence[str] = ()) -> dict[str, Any]:
-    """Return a model's equations as its terms in force write them, one block each."""
-    blocks = [
-        EquationBlock(
-            id=each.term.name,
-            title=each.declared.name,
-            latex=each.equation,
-            defines=list(each.defines),
-            notes=list(each.notes),
+def equations(
+    written: Iterable[Written],
+    *,
+    topics: Sequence[str] = (),
+    verified_by: Mapping[str, str] | None = None,
+    lists: Sequence[tuple[str, Sequence[str]]] = (),
+    tables: Sequence[tuple[str, str, Sequence[str], Sequence[Sequence[str]]]] = (),
+) -> dict[str, Any]:
+    """Return a model's equations as its terms in force write them, one block each.
+
+    Parameters
+    ----------
+    verified_by
+        Each kernel term's verifying case by its display name, "" for none: a block names its
+        terms' cases, and each term with none as unverified. None names neither.
+    lists
+        ``(title, sentences)`` written after the blocks, such as the terms not in force.
+    tables
+        ``(id, title, columns, rows)`` of sentences written after the lists, such as the symbols.
+    """
+    blocks = []
+    for each in written:
+        parts = (each.term, *each.joined)
+        names = (each.declared.name, *(term.name for term in each.joined))
+        cases = verified_by or {}
+        # Without the cases, a block names none, verified or not.
+        named = names if verified_by is not None else ()
+        blocks.append(
+            EquationBlock(
+                id=each.term.name,
+                title=each.declared.name,
+                latex=each.equation,
+                defines=list(each.defines),
+                notes=list(each.notes),
+                clause=", ".join(dict.fromkeys(term.clause for term in parts)),
+                verified=[case for case in dict.fromkeys(cases.get(n, "") for n in named) if case],
+                unverified=[name for name in named if not cases.get(name)],
+            )
         )
-        for each in written
-    ]
-    return _checked(EquationsScene, blocks=blocks, topics=list(topics)).model_dump(mode="json")
+    return _checked(
+        EquationsScene,
+        blocks=blocks,
+        topics=list(topics),
+        lists=[{"title": title, "items": list(items)} for title, items in lists],
+        tables=[
+            {
+                "id": key,
+                "title": title,
+                "columns": list(columns),
+                "rows": [list(row) for row in rows],
+            }
+            for key, title, columns, rows in tables
+        ],
+    ).model_dump(mode="json")
+
+
+def table(
+    title: str,
+    columns: Sequence[str],
+    rows: Iterable[Sequence[str]],
+    *,
+    notes: Sequence[str] = (),
+    topics: Sequence[str] = (),
+) -> dict[str, Any]:
+    """Return a table alone as ``views:table`` draws it: its cells sentences, every number text.
+
+    A row holds a cell per column. A table with no row draws its first note in its place.
+    """
+    listed = [list(map(str, row)) for row in rows]
+    ragged = next((k for k, row in enumerate(listed) if len(row) != len(columns)), None)
+    if ragged is not None:
+        raise InvalidValueError(
+            f"The table's row {ragged} holds {len(listed[ragged])} cells for "
+            f"{len(columns)} columns."
+        )
+    return _checked(
+        TableScene,
+        title=title,
+        columns=list(columns),
+        rows=listed,
+        notes=list(notes),
+        topics=list(topics),
+    ).model_dump(mode="json")

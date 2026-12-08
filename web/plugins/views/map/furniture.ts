@@ -8,7 +8,7 @@ import { type Camera, type Colour, fillOf, type Look, RECEDING } from "./draw";
 import type { MapScene } from "./scene";
 
 /** A mark the keys or a click chose, to move by the arrows. */
-export type Chosen = { kind: "cut"; id: string } | { kind: "vertex"; index: number };
+export type Chosen = { kind: "cut"; id: string } | { kind: "vertex"; index: number } | { kind: "pick"; id: string };
 
 /**
  * The marks as the map draws them: the server's, one being placed, and one being dragged. `outline`
@@ -300,7 +300,9 @@ export class Furniture {
       list.append(...key);
       parts.push(list);
     }
-    for (const note of scene.head.notes) parts.push(made("p", "np-map-note", note));
+    // A scene with no layer says its first note in the map's body.
+    const notes = scene.head.layers.length === 0 ? scene.head.notes.slice(1) : scene.head.notes;
+    for (const note of notes) parts.push(made("p", "np-map-note", note));
     this.column.replaceChildren(...parts);
   }
 

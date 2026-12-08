@@ -5,7 +5,8 @@
 // A map's scene is a binary read (`Arrays`): its head is a `MapHead`, and every string a layer or a
 // bar holds where an array is meant names one of the read's arrays. Points are float32 pairs (r, z) in
 // nm, `[n, 2]`; triangles uint32 `[m, 3]`; values float32 in the display unit, NaN drawn clear; a
-// colour table uint8 `[n, 4]`, RGBA. The plot's, the molecule's and the equations' scenes are JSON.
+// colour table uint8 `[n, 4]`, RGBA. The plot's, the molecule's, the equations' and the table's scenes
+// are JSON.
 //
 // Every number a view shows as text is the server's, in the user's figures and number style: the
 // page computes positions and axis ticks alone.
@@ -78,7 +79,8 @@ export type Layer = { id: string; title: string; shown: boolean } & (
       /**
        * A polyline, or with `segments` each pair of points a segment of its own, drawn in `colour`,
        * `#rrggbb`, where given and in its role's colour otherwise; `keyed` names it by its title, in
-       * that colour, in the map's key.
+       * that colour, in the map's key. `pick` names it to a pick: a click within 6 px of it, or `[`,
+       * `]` and Enter by keys, write `Marks.writes.pick` with it.
        */
       kind: "lines";
       points: string;
@@ -86,6 +88,7 @@ export type Layer = { id: string; title: string; shown: boolean } & (
       role: string;
       colour?: string | null;
       keyed?: boolean;
+      pick?: string | null;
     }
   | {
       /**
@@ -216,16 +219,38 @@ export interface MoleculeScene {
   topics: string[];
 }
 
-/** One equation: its LaTeX, the symbols it defines and the notes under it. */
+/**
+ * One equation: its LaTeX, the symbols it defines and the notes under it; the clauses its terms state,
+ * the cases that verify them and the terms no case verifies.
+ */
 export interface EquationBlock {
   id: string;
   title: string;
   latex: string;
   defines: string[];
+  /** Sentences, each with its mathematics between `$` signs. */
   notes: string[];
+  clause: string;
+  verified: string[];
+  unverified: string[];
 }
 
+/** The equations' blocks, then their lists and tables, each cell a sentence with its mathematics between `$` signs. */
 export interface EquationsScene {
   blocks: EquationBlock[];
+  topics: string[];
+  lists: { title: string; items: string[] }[];
+  tables: { id: string; title: string; columns: string[]; rows: string[][] }[];
+}
+
+/**
+ * A table alone, which `views:table` draws in a named, scrolling region: each cell a sentence with its
+ * mathematics between `$` signs, every number the server's text. A table with no row shows its first note.
+ */
+export interface TableScene {
+  title: string;
+  columns: string[];
+  rows: string[][];
+  notes: string[];
   topics: string[];
 }
