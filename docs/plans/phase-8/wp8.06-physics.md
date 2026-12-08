@@ -1,6 +1,6 @@
 # WP8.06 — Physics
 
-**Status: planned, not started.** Drafted and grounded at `d020a6d` on 8 December 2026 by Fable 5.2 at high
+**Status: in progress: item 1 done, lanes A and B next.** Drafted and grounded at `d020a6d` on 8 December 2026 by Fable 5.2 at high
 effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. Lanes where they pay, by the
 author. Inherits the Phase 8 plan's entry and criteria 3, 4, 6 and 8, [WP8.04's frame](wp8.04-the-frame.md),
 [WP8.05's views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
@@ -245,7 +245,7 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
 
 ### Work items
 
-- [ ] 1. The seam: `workbench-api.d.ts` and the example's copy, `scenes.d.ts`, `forms.py`, `fields.py`,
+- [x] 1. The seam: `workbench-api.d.ts` and the example's copy, `scenes.d.ts`, `forms.py`, `fields.py`,
   `register_own` with `suites.SIDES`, `suites/physics.py` with its reads' and writes' names (D1, D2, D4); done
   when `uv run just web`, `tests/tier1/test_gui_plugins.py` and `tests/tier1/test_gui_viewmodels.py` pass.
   **Executor:** main
