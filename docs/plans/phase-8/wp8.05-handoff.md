@@ -2,33 +2,35 @@
 
 ## Step
 
-Implement, item 8 done and ticked: K4 met after the author's ruling on 1.4.1. Handed back `REVIEW` at medium effort on
-the fix (§8.2.58 BH1).
+Implement, item 9: the records are committed and the digest is built, not published. This helper has no artifact
+tool. Item 9 stays unticked until the digest's URL exists; then item 10.
 
 ## Done
 
-- `69c7a8d` fix: name the mesh map's materials (WP8.05 item 8): `material_names` and a `names` layer in
-  `gui/web/plane.py` (both Conditions paths with a mesh), its conversion to `labels` in `gui/workbench/scenes.py`,
-  `assets/plane.js` leaving it out, two assertions in `tests/tier1/test_gui_scenes.py`; REV-8.05-1 `fixed`, row 1.4.1
-  pass, `marks.K4.met` true, the plan's Outcome and tick.
-- This note's commit, `docs: WP8.05 hand-off, item 8's fix to review`.
+- `42ceac9`, `cc2e729`: the reviewer's two fixes for item 8 (the names layer kept out of `plane.js`'s key, the plan
+  rewrapped). Its other findings needed no change, and it raised no REV item.
+- `02f674b` feat: the clip of a view moved between panes (WP8.05 item 9)
+- `682439e` docs: the records of WP8.05: renderers, changelog, knowledge, review items, digest (WP8.05 item 9)
+- This note's commit, `docs: WP8.05 hand-off, item 9's digest to publish`.
 
 ## Measured
 
-- K4: 40 pass, 0 fail, 15 not applicable of 55 (A 23, 0, 8; AA 17, 0, 7).
-- `render_workbench.py --kit .git/wp8.05/names --states .claude/scripts/gui/gallery/views.states.json --only k1,k2
-  --state-ids mesh`: K1 0 of 2 runs failing, K2 0 of 4, no page error; shots in `.git/wp8.05/names/shots/`.
-- `tests/tier1/test_gui_scenes.py` 5 passed; `tests/tier1/test_gui_views_map.py` 7 passed in 32 s.
+- `clips.py .git/wp8.05/clips2`, all five clips at the head: cut-dragged 49 frames, map-panned 39, probe-placed 31,
+  vertex-dragged 38, view-moved 54. No clip had a page error.
+- `digest.py build`: 10 cards cover 29 of 29 shots (4 feel, 6 detail).
+- `uv run just docs` passes. `decisions.py --check` passes.
 
 ## Decided
 
-- The author's answer to "Mesh colours", verbatim: "Recommended option, but you should be able to hide the label."
-  The names are a layer of their own, *Material names*, which the map's Layers toggle hides like any layer.
-- Each name stands at the centre of its material's element farthest from the other materials' elements and from the
-  plane's extent; a material with no element in the extent is not named. The text is the legend's own word.
-- Today's Conditions view (`assets/plane.js`) skips the `names` layer, so the workbench looks the same (the plan's
-  *In brief*); its legend stays.
-- Playwright's Chromium was installed in this session (`/opt/pw-browsers`); the map's tests skipped without it.
+- RUL-8.05-2 names a view moved between panes as the fourth moving picture, and item 8 had shot the probe instead.
+  The clip `view-moved` is added, and the probe's clip stands under the map's card (the plan's Outcome of item 9).
+- The ten cards are the four clips (feel), and stills of the map with marks, the plot along a cut, the mesh's
+  material names (the author's ruling on REV-8.05-1), the molecule, the equations and the dark map (detail). Each
+  detail card shows the view area, `[604, 44, 836, 825]`.
+- The built page lies in the git dir, `/home/user/nanopnp/.git/wp8.05/digest/out/`, with `index.html`, `digest.json`,
+  `shots/` and `cards/`. The picks are `/home/user/nanopnp/.git/wp8.05/digest/picks.json`, and the round's picks,
+  digest and shots are committed in `docs/design/views/round-1/`.
+- The package has no PR yet. `finish.md` opens it after item 10.
 
 ## Open
 
@@ -36,8 +38,13 @@ None.
 
 ## Next
 
-Read the reviewer's findings in your prompt. Fix each small finding on `69c7a8d`'s diff, run `uv run pytest
-tests/tier1/test_gui_scenes.py`, and commit as `fix: <finding> (WP8.05 item 8)`; a finding more than a small edit is
-an item `docs/project/review/REV-8.05-<k>.md`. Then go on to item 9 of `docs/plans/phase-8/wp8.05-the-shared-views.md`
-by `.claude/skills/np-implement/wp.md`; its clips (`clips.py`) and the digest's `mesh` card are shot again, since the
-mesh map now shows the names.
+The main session publishes `/home/user/nanopnp/.git/wp8.05/digest/out/index.html` with its `shots/` and `cards/`,
+following `.claude/skills/np-gui/publish.md` steps 7 and 8 (topic `views`, round 1, a new page). It then gives the
+URL to the author for marks. The next helper starts with the URL in its prompt:
+
+1. Add the URL to item 9's Outcome in `docs/plans/phase-8/wp8.05-the-shared-views.md` and tick item 9 in its own
+   commit.
+2. Once the author's marks are collected (`.claude/skills/np-gui/collect.md`, from the `verdicts` collection),
+   record each card's verdict and act on each `change` (item 10). Then follow
+   `.claude/skills/np-implement/finish.md`: Status lines, `docs/plans/phase-8/current.md`, and the PR,
+   `feat: WP8.05 — the shared views`, opened by `gh api repos/willemsk/nanopnp/pulls`.
