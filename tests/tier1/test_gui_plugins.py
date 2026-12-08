@@ -188,7 +188,7 @@ def test_ver101_the_workbenchs_own_plugin_lists_every_plugin_in_its_named_panel(
 ) -> None:
     assert _plugin(loaded, "about")["error"] is None
     assert loaded.state["activeView"] == "about:plugins"
-    assert set(loaded.rows) == {"about", "example", *FIXTURES}
+    assert set(loaded.rows) == {"about", "views", "example", *FIXTURES}
     assert loaded.panels["about:plugins"] == {
         "role": "tabpanel",
         "label": "Plugins",

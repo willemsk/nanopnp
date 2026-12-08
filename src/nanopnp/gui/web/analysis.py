@@ -57,6 +57,7 @@ __all__ = [
     "field_map",
     "iv_chart",
     "map_drawing",
+    "map_palette",
     "mirrored_map",
     "pair_maps",
     "pore_window",
@@ -348,7 +349,8 @@ def _diverging(positive: Positive) -> str:
     return "diverging_r" if positive == "blue" else "diverging"
 
 
-def _palette(signed: bool, palette: str | None, positive: Positive) -> str:
+def map_palette(signed: bool, palette: str | None, positive: Positive) -> str:
+    """Return a field map's colour map: the one named, else by its scale and ``positive``."""
     if palette:
         return palette
     return _diverging(positive) if signed else "viridis"
@@ -396,7 +398,7 @@ def field_map(
         z_nm,
         values,
         scale,
-        _palette(signed, palette, positive),
+        map_palette(signed, palette, positive),
         note,
     )
 
@@ -449,7 +451,7 @@ def pair_maps(
         typed=colour_range,
     )
     scale, signed = joint.ends, joint.signed
-    shown, name = _palette(signed, palette, positive), quantity_name(quantity)
+    shown, name = map_palette(signed, palette, positive), quantity_name(quantity)
     return (
         FieldMap(name, found.unit, found.r_nm, found.z_nm, found.first, scale, shown),
         FieldMap(name, found.unit, found.r_nm, found.z_nm, found.second, scale, shown),

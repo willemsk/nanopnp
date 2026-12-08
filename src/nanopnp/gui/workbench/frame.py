@@ -20,7 +20,7 @@ from nanopnp.gui.web.changes import KINDS, listed_changes, unit_of
 from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.numbers import Style, shown
 from nanopnp.gui.web.queue import Entry
-from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.io.project import PROJECT_FILENAME, Workspace, split_reference
 
@@ -35,6 +35,7 @@ __all__ = [
     "ProjectView",
     "QueueView",
     "SettingView",
+    "look",
     "register",
 ]
 
@@ -218,6 +219,15 @@ def _style(opened: Opened) -> tuple[int, Style]:
     figures = int(str(opened.settings.value("significant_figures")))
     style: Style = "powers" if opened.settings.value("number_style") == "powers" else "prefixes"
     return figures, style
+
+
+def look(opened: Opened) -> Look:
+    """Return the user's figures, number style and charge colours, as the settings hold them."""
+    figures, style = _style(opened)
+    positive: Literal["blue", "red"] = (
+        "red" if opened.settings.value("charge_colours") == "red-positive" else "blue"
+    )
+    return Look(figures=figures, style=style, positive=positive)
 
 
 def _result_of(entry: Entry, project: Project | None) -> str:

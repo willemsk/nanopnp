@@ -1,0 +1,12 @@
+{
+  "styles": ["views.css", "map/map.css", "plot/plot.css"],
+  "copy": [
+    { "from": "src/nanopnp/gui/web/assets/molstar/molstar.js", "to": "molstar/molstar.js" },
+    { "from": "src/nanopnp/gui/web/assets/molstar/molstar.css", "to": "molstar/molstar.css" },
+    { "from": "src/nanopnp/gui/web/assets/katex/katex.min.js", "to": "katex/katex.min.js" },
+    { "from": "src/nanopnp/gui/web/assets/katex/katex.min.css", "to": "katex/katex.min.css" },
+    { "from": "src/nanopnp/gui/web/assets/katex/fonts", "to": "katex/fonts" },
+    { "from": "src/nanopnp/gui/web/assets/molstar/LICENSE.molstar", "to": "/licences/LICENSE.molstar" },
+    { "from": "src/nanopnp/gui/web/assets/katex/LICENSE.katex", "to": "/licences/LICENSE.katex" }
+  ]
+}

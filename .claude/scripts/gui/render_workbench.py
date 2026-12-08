@@ -19,7 +19,8 @@ servers' home is ``<out>/home``, with two project folders, which the configurati
 and a case file, so that the dialogs and the start list something.
 
 The ``boards`` plugin (``boards/index.js``) is installed as a fixture distribution into
-``<out>/site`` with two pictures cropped from the trial's map renders, and put on the servers'
+``<out>/site`` with two pictures cropped from the trial's map renders, beside the gallery
+(``gallery/gallery.py``), whose commands open the shared views, and put on the servers'
 ``PYTHONPATH``: it lists Analysis's two tools and opens two stand-in views, each a picture with a
 form. One server runs per state, each with a configuration folder of its own, all at once;
 ``manifest.json`` is written and `shoot.cjs` run over it, and the servers are stopped by closing
@@ -40,6 +41,7 @@ start.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
@@ -155,6 +157,18 @@ def install_boards(site: Path) -> None:
         with Image.open(MAP_RENDERS / TRIAL_SHOT.format(scheme=scheme)) as shot:
             for noun, box in CROPS.items():
                 shot.crop(box).save(front / f"{noun}-{scheme}.png")
+    install_gallery(site)
+
+
+def install_gallery(site: Path) -> None:
+    """Write the gallery's fixture distribution into ``site``, beside the boards'."""
+    spec = importlib.util.spec_from_file_location(
+        "gallery_fixture", HERE / "gallery" / "gallery.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.install(site)
 
 
 def make_home(out: Path) -> Path:

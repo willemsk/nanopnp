@@ -140,7 +140,7 @@ Facts at `331dc64`.
 ### Implementation details
 
 ```text
-web/plugins/views/plugin.json  index.ts  marks.ts  chrome.ts  views.css
+web/plugins/views/plugin.json  index.ts  source.ts  marks.ts  chrome.ts  views.css
 web/plugins/views/map/view.ts  scene.ts  draw.ts  furniture.ts  gestures.ts  map.css
 web/plugins/views/plot/view.ts  plot.css   molecule/view.ts   equations/view.ts
 web/src/scenes.d.ts            src/nanopnp/gui/workbench/scenes.py
@@ -194,8 +194,17 @@ type Layer = { id: string; title: string; shown: boolean } & (
 interface Marks { probes: { r_nm: number; z_nm: number; value: number | null; text: string }[];
   cuts: { id: string; axis: "r" | "z"; at_nm: number; text: string }[];
   vertices?: { points: [number, number][] };
-  writes: { probe?: string; cut?: string; vertex?: string; pick?: string; clear?: string } }
+  writes: { probe?: string; cut?: string; vertex?: string; pick?: string; clear?: string };
+  topics: string[] }
 ```
+
+> **Outcome — the seam's contract, item 1.** A map reads its `marks` with its own parameters and again on the
+> marks' own `topics`; `scenes.d.ts`'s `MarkWrites` gives each write's values (`probe {r_nm, z_nm}`, `cut {id?,
+> axis, at_nm}`, `vertex {index, r_nm, z_nm}`, `pick {id}`, `clear {}`). `source.ts`'s `Source` reads a view's
+> scene, shows a refusal, listens on the scene's topics and keeps one read in flight, the newest waiting (D6);
+> each kind's `mount(element, context, workbench)` is its chunk's export. `from_plane` takes a `title`, and a
+> `Grid`'s `r_nm` and `z_nm` are the quads' edges. The gallery's reads write a run's fields file where it is
+> missing, and its cut's plot is in the display unit, as the map is.
 
 Points are float32 pairs (r, z) in nm, triangles uint32, values float32 in the display unit, NaN drawn clear.
 `field` takes `field_values` and `subdivided` as they are, the window from `pore_window`, twelve levels at

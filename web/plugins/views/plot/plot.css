@@ -1,0 +1,4 @@
+/* The plot's own styles: its chart and its table (lane B). */
+.np-views-plot .np-views-body {
+  overflow: auto;
+}

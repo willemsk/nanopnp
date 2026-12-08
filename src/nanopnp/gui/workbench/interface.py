@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import json
+import math
 import struct
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.gui.web.numbers import Style, shown
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
 
-__all__ = ["ARRAYS_MEDIA_TYPE", "DTYPES", "Arrays", "Context"]
+__all__ = ["ARRAYS_MEDIA_TYPE", "DTYPES", "Arrays", "Context", "Look"]
 
 ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays"
 """The media type of a read that returns :class:`Arrays`."""
@@ -22,6 +24,34 @@ DTYPES: frozenset[str] = frozenset({"float64", "float32", "int64", "int32", "uin
 """The dtypes an array may have: each has a typed array in the page."""
 
 _ALIGN = 8
+
+
+@dataclass(frozen=True)
+class Look:
+    """How the user has numbers and charges shown: the settings a scene's texts and colours follow.
+
+    Parameters
+    ----------
+    figures
+        The significant figures a number is shown with.
+    style
+        ``prefixes`` writes a unit's prefix, ``powers`` a power of ten.
+    positive
+        The colour a positive charge takes, ``blue`` or ``red``; a negative one takes the other.
+    """
+
+    figures: int = 3
+    style: Style = "prefixes"
+    positive: Literal["blue", "red"] = "blue"
+
+    def text(self, value: float | None, unit: str) -> str:
+        """Return a number as the workbench shows it, ``unit`` a symbol after it; "" for none.
+
+        A value that is not finite is shown as "" too: a scene that holds one is refused.
+        """
+        if value is None or not math.isfinite(value):
+            return ""
+        return shown(float(value), unit, figures=self.figures, style=self.style)
 
 
 @dataclass(frozen=True)
@@ -35,10 +65,13 @@ class Context:
     topics
         The topics a write named by :meth:`changed`, in order; the server sends them in one
         ``changed`` event once the write returns.
+    look
+        The user's figures, number style and charge colours, which a scene's texts follow.
     """
 
     project: Project | None = None
     topics: list[str] = field(default_factory=list)
+    look: Look = field(default_factory=Look)
 
     def changed(self, topic: str) -> None:
         """Name a topic the write changed, which every page listening on it reads again."""

@@ -230,7 +230,7 @@ def install(
         """Call a plugin's read with the query's parameters."""
         parameters: dict[str, object] = dict(request.query_params)
         parameters.pop("token", None)
-        context = Context(opened.project)
+        context = Context(opened.project, look=frame.look(opened))
         return await run_in_threadpool(_call, "reads", plugin, name, context, parameters)
 
     @app.post("/api/write/{plugin}/{name}")
@@ -243,7 +243,7 @@ def install(
             return _refusal("A write's body is one JSON object of its values.", 422)
         if not isinstance(values, dict):
             return _refusal("A write's body is one JSON object of its values.", 422)
-        context = Context(opened.project)
+        context = Context(opened.project, look=frame.look(opened))
         answer = await run_in_threadpool(_call, "writes", plugin, name, context, values)
         if answer.status_code == 200 and context.topics:
             events.publish(context.topics)

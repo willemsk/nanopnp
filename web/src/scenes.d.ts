@@ -1,0 +1,200 @@
+// The scenes the shared views draw, part of the plugin interface, version 0 until nanopnp's v1.0. A
+// read that a view's subject names by `source` returns one; `nanopnp.gui.workbench.scenes` builds each
+// on the Python side, whose Pydantic heads mirror these declarations.
+//
+// A map's scene is a binary read (`Arrays`): its head is a `MapHead`, and every string a layer or a
+// bar holds where an array is meant names one of the read's arrays. Points are float32 pairs (r, z) in
+// nm, `[n, 2]`; triangles uint32 `[m, 3]`; values float32 in the display unit, NaN drawn clear; a
+// colour table uint8 `[n, 4]`, RGBA. The plot's, the molecule's and the equations' scenes are JSON.
+//
+// Every number a view shows as text is the server's, in the user's figures and number style: the
+// page computes positions and axis ticks alone.
+
+/** What a map's colour bar shows: its quantity, its ends and their texts, and its two tables. */
+export interface Bar {
+  quantity: string;
+  unit: string;
+  low: number;
+  high: number;
+  low_text: string;
+  high_text: string;
+  /** Values beyond an end take the end's colour. */
+  clipped: boolean;
+  /** The arrays of its light and its dark theme's colour table. */
+  light: string;
+  dark: string;
+}
+
+/** A field's contour lines: each level in the display unit, and its text. */
+export interface Contours {
+  levels: number[];
+  texts: string[];
+}
+
+/** One label at a point of the plane. */
+export interface Label {
+  text: string;
+  at_nm: [number, number];
+}
+
+/** One layer of a map; `shown` is whether it is drawn as the map opens. */
+export type Layer = { id: string; title: string; shown: boolean } & (
+  | {
+      /** A field's nodal values on linear triangles, interpolated before they are coloured. */
+      kind: "surface";
+      points: string;
+      triangles: string;
+      values: string;
+      bar: string;
+      contours: Contours;
+    }
+  | {
+      /** One value per triangle: by `bar`'s table, or by `palette`'s colours where it is a category. */
+      kind: "cells";
+      points: string;
+      triangles: string;
+      values: string;
+      bar?: string;
+      palette?: string[];
+      legend?: string[];
+    }
+  | {
+      /** One value per quad: `r` and `z` the quads' edges, n + 1 each; `values` `[nz, nr]`, a row per z. */
+      kind: "grid";
+      r: string;
+      z: string;
+      values: string;
+      bar: string;
+    }
+  | {
+      /** A polyline, or with `segments` each pair of points a segment of its own. */
+      kind: "lines";
+      points: string;
+      segments: boolean;
+      role: string;
+    }
+  | {
+      /** A region's rings, each an outline or a hole, filled even-odd; `pick` names it to a pick. */
+      kind: "regions";
+      rings: string[];
+      role: string;
+      pick?: string;
+    }
+  | { kind: "points"; points: string; role: string; colours?: string[] }
+  | { kind: "labels"; labels: Label[] }
+);
+
+/** The head of a map's scene. */
+export interface MapHead {
+  title: string;
+  axes: [string, string];
+  /** `[r_low, r_high, z_low, z_high]` the map opens on, in nm. */
+  window_nm: [number, number, number, number];
+  layers: Layer[];
+  bars: Record<string, Bar>;
+  /**
+   * The read, `<plugin>/<name>`, that lists the map's `Marks`, called with the view's own parameters;
+   * absent where the map has none.
+   */
+  marks?: string;
+  /** The topics whose writes make the view read its scene again. */
+  topics: string[];
+  notes: string[];
+}
+
+/** The probes, cuts and an outline's vertices of a map, and the writes that move them. */
+export interface Marks {
+  /** Each probe and the server's value there, null outside the field. */
+  probes: { r_nm: number; z_nm: number; value: number | null; text: string }[];
+  /** A cut is the line at `axis` = `at_nm`. */
+  cuts: { id: string; axis: "r" | "z"; at_nm: number; text: string }[];
+  vertices?: { points: [number, number][] };
+  /** The writes, `<plugin>/<name>`, that place a probe, move a cut or a vertex, pick and clear. */
+  writes: { probe?: string; cut?: string; vertex?: string; pick?: string; clear?: string };
+  /** The topics whose writes make the view read its marks again. */
+  topics: string[];
+}
+
+/**
+ * The values each of `Marks.writes` takes. The server rounds a position to 0.01 nm and names a topic
+ * of `Marks.topics`; the view draws what it reads back, never what it sent.
+ */
+export interface MarkWrites {
+  probe: { r_nm: number; z_nm: number };
+  /** A cut moved, or with no `id` a new one placed. */
+  cut: { id?: string; axis: "r" | "z"; at_nm: number };
+  vertex: { index: number; r_nm: number; z_nm: number };
+  /** A region picked by its `pick`, or null for none. */
+  pick: { id: string | null };
+  clear: Record<string, never>;
+}
+
+/** One axis of a plot's panel. */
+export interface PlotAxis {
+  label: string;
+  scale: "linear" | "log" | "sqrt";
+  range: [number, number] | null;
+  ticks: number[];
+}
+
+/** One cell of a plot's table: the value, and the server's text of it. */
+export interface Cell {
+  value: number | null;
+  text: string;
+}
+
+/** A plot's scene: `nanopnp.gui.web.chart.Chart`'s JSON with its topics, its cut and its table. */
+export interface PlotScene {
+  panels: { x: PlotAxis; y: PlotAxis }[];
+  series: {
+    id: string;
+    label: string;
+    x: number[];
+    y: (number | null)[];
+    colour: string;
+    dash: number[];
+    marks: boolean;
+    panel: number;
+  }[];
+  bands: {
+    id: string;
+    x: [number, number];
+    label: string;
+    short: string;
+    note: string;
+    title: string;
+    shaded: boolean;
+    panel: number;
+  }[];
+  rules: { id: string; x: number; title: string; panel: number }[];
+  notes: string[];
+  omitted: number;
+  label: string;
+  topics: string[];
+  /** The cut the plot draws along: while it moves, the view reads its source again with `parameter` set. */
+  follows: { cut: string; parameter: string } | null;
+  table: { columns: string[]; rows: Cell[][] };
+}
+
+/** A molecule's scene: a MolViewSpec document, the addresses of the files it names, its background. */
+export interface MoleculeScene {
+  document: Record<string, unknown>;
+  /** Each name the document holds, by the address, relative to the page, the view reads it from. */
+  files: Record<string, string>;
+  background: string;
+  topics: string[];
+}
+
+/** One equation: its LaTeX, the symbols it defines and the notes under it. */
+export interface EquationBlock {
+  id: string;
+  title: string;
+  latex: string;
+  defines: string[];
+  notes: string[];
+}
+
+export interface EquationsScene {
+  blocks: EquationBlock[];
+  topics: string[];
+}
