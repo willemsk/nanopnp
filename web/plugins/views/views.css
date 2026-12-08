@@ -19,6 +19,7 @@
 }
 .np-views-strip {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--gap);
   padding: var(--gap) var(--pad);
   border-bottom: 1px solid var(--line);
@@ -34,12 +35,15 @@
   color: var(--ink);
   font: inherit;
 }
+/* A pressed tool is filled and edged below in the accent, 5.6:1 on its fill; the ring is the focus's
+   alone (2.4.7). */
+.np-views-strip button[aria-pressed="true"] {
+  background: var(--sel);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
 .np-views-strip button:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus);
   outline-offset: 1px;
-}
-.np-views-strip button[aria-pressed="true"] {
-  outline: 2px solid var(--accent);
 }
 .np-views-readout {
   min-height: 1.5em;

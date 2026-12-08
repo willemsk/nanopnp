@@ -113,7 +113,7 @@ export type KeyAction =
   | { kind: "choose"; step: 1 | -1 };
 
 /** How much `+` and `-` zoom. */
-const ZOOM_STEP = 1.25;
+export const ZOOM_STEP = 1.25;
 
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
