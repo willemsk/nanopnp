@@ -44,4 +44,5 @@ Physics against WCAG 2.2.
   in view as a note is added above it or the bottom panel opens; a field in a form's table keeps its cell's width;
   Undo, Dismiss, Stop exposing, Reset and the bottom panel's fold leave the focus on a control; a control is
   described by its hint, held reason, aside, help and refusal; the electrolyte plot's operating line names itself
-  inside the plot; a map's hint and its keys name only the keys it takes; a switch's default reads on or off.
+  inside the plot; a map's hint and its keys name only the keys it takes; a switch's default reads on or off; a plot of
+  two panels keys each series once, where it named each twice.
