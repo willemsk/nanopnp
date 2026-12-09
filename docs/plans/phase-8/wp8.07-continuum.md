@@ -263,7 +263,7 @@ WP8.09.
 - [x] 2. The tree's tool states, a form's primary and held actions, the guide's page and the example (D1); done
   when `tests/tier1/test_gui_frame.py`, `tests/tier1/test_gui_plugins.py` and `uv run just docs` pass.
   **Executor:** main
-- [ ] 3. The map's handles, a region chosen by keys, a stepped series, the gallery's reads (D4, D8); done when
+- [x] 3. The map's handles, a region chosen by keys, a stepped series, the gallery's reads (D4, D8); done when
   `tests/tier1/test_gui_views_map.py` and `tests/tier1/test_gui_views_others.py` pass. **Executor:** main
 - [ ] 4. `region_faces`, and the plane drawing it (D6); done when `tests/tier1/test_region_faces.py` and
   `tests/tier1/test_gui_screens.py` pass. **Executor:** main
