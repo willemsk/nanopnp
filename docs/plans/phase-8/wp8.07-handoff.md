@@ -2,18 +2,18 @@
 
 ## Step
 
-plan, the first helper's half: the draft is committed, and two questions go to the author. The rulings, the
-specification's clauses, the stream's page, the self-check and the plan's PR are the next helper's.
+plan, the first helper's half: the draft is committed, and two questions go to the author. The rest is the
+next helper's.
 
 ## Done
 
-- `docs: WP8.07 plan draft`, this commit: `docs/plans/phase-8/wp8.07-continuum.md` and this note.
+- `7d03107` docs: WP8.07 plan draft
 
 ## Measured
 
-- The draft's words, less its temporary *Drafted clauses*: 3,580 (cap 3,850); outside *Grounding* and the
+- The draft's words, less its temporary *Drafted clauses*: 3,582 (cap 3,850); outside *Grounding* and the
   details 1,671 (cap 1,650; the finish drops the two "The author's. Drafted:" marks and the open question,
-  about 20 words); *Implementation details* 1,021 (cap 1,100); *In brief* 274 (cap 275).
+  about 20 words); *Implementation details* 1,024 (cap 1,100); *In brief* 274 (cap 275).
 - Lanes: serial 370 minutes, lanes 340; 30 saved, 8 % of serial.
 - On `states.boot("charged-tube")`: *Build region* 2.1 s, *Build mesh* 2.1 s; the membrane drawn by
   `plane.py:domain_shapes` 75.32 nm², recorded 71.37 nm².
