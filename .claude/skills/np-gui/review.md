@@ -8,7 +8,8 @@
    - the job or the screens in question, by shot id;
    - for a change, the diff's path (`git diff origin/main...HEAD > <r>/change.diff`).
 
-   Ask for its findings only.
+   Ask for its findings only, the standing rules of its checklist (WB-80 to WB-86) among them, so
+   that a breach is caught before the author sees the screen.
 2. Write its reply to `<r>/review.md` unedited.
 3. Decide each finding here, as the caller. Fix it in this item, answer it in the gallery card, or,
    where it outlives the session, leave it open as a review item; a small finding is fixed here

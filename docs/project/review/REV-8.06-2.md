@@ -20,3 +20,7 @@ new design wish.
 
 **Deferred** to WP8.16: put the strip's zoom, pan and fit for `views:plot` to the author with a drawn board, and
 build what is chosen; the plot's table and its keys stay as they are.
+
+The chore of pull request 801 made it a standing rule, on the author's answer "Rule now, build in WP8.16"
+(RUL-p801-4; the design document's WB-85): every interactive plot gets zoom, pan and a reset to the whole range.
+Until WP8.16 builds them, a review names a plot without them against this item.

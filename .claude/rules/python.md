@@ -20,7 +20,15 @@ paths:
   leading underscore; a dunder method is public): a summary line, with NumPy-style parameters only where the name and type do not say, and no derivation or history.
   A one-line docstring on every module. No docstring on a test or on private code. A comment only where the
   code cannot say why it is so. Requirement identifiers live in the names of in-scope tests and
-  commit messages, not in prose.
+  commit messages, not in prose, with one exception: the clause of a message a user reads.
+- **Messages a user reads (RUL-p801-1, RUL-p801-2; WB-80, WB-81).** A refusal, a warning, a log
+  record's message, a help text, an exit code's meaning and every text the workbench shows name no
+  requirement, ruling or finding identifier and no section number. The clause moves beside the text:
+  to the error's `rule` (`raise InvalidValueError("…", rule=("NUM-21",))`, or a class's own `rule`),
+  else to a comment at the line that builds the text. VER-88 (e) counts it. A message is plain
+  words: no `{…}`, `[…]` or `!r` of a list, a tuple or a mapping, and no quoted key; join a list's
+  items in words and state a constraint as a short formula, as `Value > 0.` or `0 < r ≤ R.` It still
+  names the rule, the value, the case path and the remedy, in ASD-STE100 (FR-35's NOTE).
 - SI internally; units in the name at the boundary (`radius_nm`, `bias_V`). No bare floats in interfaces.
 - British spelling in prose and identifiers (`normalise`, `analyse`).
 - `pathlib.Path`, never `os.path`. f-strings, never `%`/`.format()` (exceptions: one `%` over a whole
