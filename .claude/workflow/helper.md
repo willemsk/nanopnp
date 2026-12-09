@@ -19,9 +19,9 @@
 
 **Every hand-back ends you.** No helper is resumed: the answer starts a fresh helper of your agent,
 which reads your hand-off note and goes on (§8.2.56 BF2). Write the note so that it needs nothing
-else of this session. An `np-planner`'s `ASK` alone may be answered by resuming it, where the author
-answers within 4 minutes (RUL-p808-2): then go on at the note's **Next** with the answers, in this
-context.
+else of this session. An `np-planner`'s `ASK` alone may be answered by resuming it, where the answers
+are in and its land has pushed within 4 minutes of its hand-back (RUL-p808-2): then go on at the
+note's **Next** with the answers, in this context, as `np-planner` says.
 
 **You never wait on the push gate** (§8.2.56 BF11). A helper runs on the 5-minute prompt cache and
 the main session on the 1-hour one, and the push gate takes about 8 minutes: a helper that waits on

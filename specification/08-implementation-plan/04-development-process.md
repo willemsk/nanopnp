@@ -87,9 +87,9 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   grounds and asks and one that writes, checks and commits it; each stretch of the implementation
   up to a checkpoint; and the ship. A helper ends with one `HANDBACK` block, and the hand-back ends
   it: it first commits a hand-off note of at most 600 words, and the answer starts a fresh helper of
-  the same agent that reads the note; no helper is resumed but a plan helper whose questions the
-  author answers within 4 minutes of its hand-back, while its prompt cache is warm, which the main
-  session resumes with the answers (RUL-p808-2; `.claude/workflow/helper.md`). The main
+  the same agent that reads the note; no helper is resumed but a plan helper whose questions are
+  answered, and whose commits are landed, within 4 minutes of its hand-back, while its prompt cache
+  is warm, which the main session resumes with the answers (RUL-p808-2; `.claude/workflow/helper.md`). The main
   session asks the author, passing the questions and the answers on unchanged, starts the review and
   the agents a helper asks for, publishes by default a digest that a helper built and handed back
   as `PUBLISH`, since a helper has no artifact tool (RUL-8.06-4), reads by default a digest's marks

@@ -27,8 +27,9 @@ loaded with `ToolSearch` where they are deferred.
    session's memory, say what is done. The session-start hook reminds you after a compaction.
 3. Start at the first unticked item.
 
-Under `/np-carry` the main session keeps this list (RUL-p808-1): a helper skips steps 1 and 2, sets
-its own items' tasks as *How the work lands* says, and adds a task only for a step of its stretch.
+Under `/np-carry` the main session keeps this list (RUL-p808-1): a helper skips this list's steps 1
+and 2, sets its own items' tasks `in_progress` and `completed` as *How the work lands* says, deletes
+no task, a deferred item's included, and adds a task only for a step of its stretch.
 
 **`finish.md`**, beside this file, holds the compaction checkpoint, *Keeping the record straight* and
 *Finishing*. Read it when each checkpoint comes, or when the last item is done, and not before then.

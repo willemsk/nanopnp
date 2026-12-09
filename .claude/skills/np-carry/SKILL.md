@@ -102,17 +102,17 @@ of the same agent with the answer, as §3 says. Resume no helper with `SendMessa
 `TaskUpdate` and `TaskList`, loaded with `ToolSearch`. At the start and on resuming, call `TaskList`
 and bring it to the stage: one task each for the plan, the plan's merge, each work item once the plan
 is on `main` (`Item <k>: <what it delivers>`, checkpoints included), the review, CI and the merge;
-a ticked item or a passed stage is `completed`. After each hand-back, set the tasks from its stage
-and the plan's ticks. A helper sets its own items' tasks and may add tasks for steps of its stretch;
-it creates and deletes no item's task.
+a ticked item or a passed stage is `completed`, a deferred item's task `deleted`. After each
+hand-back, set the tasks from its stage and the plan's ticks. A helper sets its own items' tasks and
+may add tasks for steps of its stretch; it creates and deletes no item's task.
 
 **A wake** (RUL-p808-3). While this session waits on a PR, the plan's or the package's, an event
 starts work only where it is the merge, a new comment or review by the repository's owner, or, after
-a `WAIT`, a CI result or the check-in. Any other event, `subscription.created`, an edited comment, a
-bot's comment such as a documentation preview's, or a CI result on the plan's PR, ends the turn at
-once: print nothing, read nothing, load no skill. A new comment or review by another person is told
-to the author in one line with its link and starts nothing (§8.2.67 BQ2); a comment of
-`conflicts.yml` is told to the author with the command it names.
+a `WAIT`, a CI result or the check-in. A new comment or review by another person is told to the
+author in one line with its link and starts nothing (§8.2.67 BQ2), and a new comment of
+`conflicts.yml` is told to the author with the command it names. Any other event,
+`subscription.created`, an edited comment, another bot's comment such as a documentation preview's,
+or a CI result on the plan's PR, ends the turn at once: print nothing, read nothing, load no skill.
 
 **Land first** (§8.2.56 BF11). A hand-back whose `land:` is not `no`, an `np-builder` worker's
 included, is landed before it is served, but an `np-planner`'s `ASK`, landed while the author
