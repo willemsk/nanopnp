@@ -48,7 +48,7 @@ A PR that changes a screen runs `/np-gui review` and `/np-gui publish`, links th
 **Verification**, and runs `/np-gui collect` before the merge.
 
 **The hunt** (§8.2.61 BK1, BK2): on the recorded head, checked out, call the skill from this session
-itself, as it starts agents of its own:
+itself, never inside an `Agent`: the skill starts agents of its own, which an agent cannot.
 
 ```
 Skill(skill="code-review", args="high --max-findings all <head branch> -- Report only: edit, commit and write nothing. Static review: run no tests, benchmark, sweep, gate.sh or pytest --nightly.")
@@ -98,8 +98,8 @@ theirs. A restructure that changes no behaviour is neither.
 
 Follow `.claude/skills/steward/SKILL.md`, on this and every later wake. Of a red CI, fix format and
 lint (`uv run ruff format .`, `uv run ruff check --fix .`) and rerun a flaky runner's job once. Every
-other failure goes to `np-builder` with the log `ci-log-classifier` classed (§8.2.56 BF1); its fix is
-landed before CI is read again.
+other failure, a lint that `--fix` leaves among them, goes to `np-builder` with the log
+`ci-log-classifier` classed (§8.2.56 BF1); its fix is landed before CI is read again.
 
 The author's word is a comment or review by the repository's owner, or the owner's edit of their
 own. Another person's new comment is told to the author with its link and acted on in nothing

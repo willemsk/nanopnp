@@ -19,10 +19,10 @@ note's **Decided**.
 ## After the draft
 
 Before each fresh `np-planner` after the draft's commit, once the answers it carries are in, ask one
-question with these three options, your recommendation first with `(Recommended)` and a one-line
-reason each (RUL-p683-1). Judge from the hand-back, the note, the answers or the author's words on
-the plan's PR alone. Where Fable's quota is spent, recommend Opus in its place. A planner resumed
-after its `ASK` keeps its model, and nothing is asked.
+question with `AskUserQuestion`, with these three options, your recommendation first with
+`(Recommended)` and a one-line reason each (RUL-p683-1). Judge from the hand-back, the note, the
+answers or the author's words on the plan's PR alone. Where Fable's quota is spent, recommend Opus
+in its place. A planner resumed after its `ASK` keeps its model, and nothing is asked.
 
 | Option | Pass | Recommend it for |
 |---|---|---|
