@@ -82,6 +82,8 @@ is hard to read: the author's words, WP8.04's collect, 7 December 2026 (REV-8.04
    page to try under `try/` where a card links it, and the `db` capability. Each mark saves at once to
    the `verdicts` collection, keyed by the card's id, with the fields `verdict`, `note`, `pins` and
    `round`; a pin is `{x, y, note}`, `x` and `y` in the card's shot's pixels.
+   A helper of `/np-carry` has no artifact tool: it does step 9, commits, and hands back `PUBLISH`
+   here, and the main session does steps 7 and 8 (`.claude/workflow/helper.md`; RUL-8.06-4).
 8. The first time, record the URL in `<s>/gallery/<topic>/url`; a later round passes it as `url`
    and bumps `round`. Print the URL. `/np-ship` puts it under the PR's **Verification**.
 9. Commit the round's `picks.json`, `digest.json` and the shots its cards show under

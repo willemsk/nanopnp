@@ -11,6 +11,7 @@
 | wait for CI, schedule a check-in | hands back `WAIT` |
 | gate and push, run `just land` | commits, and hands back with `land: yes` |
 | run a command that takes over about 4 minutes and that the push gate does not run: the nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, a `slow` test the plan names | hands back `RUN` |
+| publish a digest, `/np-gui publish` steps 7 and 8 | builds and checks it (steps 1 to 6 and 9), commits, and hands back `PUBLISH` (RUL-8.06-4) |
 | run `checkpoint.sh`, subscribe to a PR or unsubscribe, cancel a check-in, use a task tool it lacks | skips it |
 | print a prompt, pause, report, end the turn | hands back `DONE` |
 
@@ -85,6 +86,10 @@ pushed at that sha, its `HEAD`.
 - `WAIT`: `pr: <number>` and the steward's check-in delay.
 - `RUN`: the command, with its output sent to a log under `<git dir>`; it writes no tracked file.
   The main session runs it in the background, waits, and gives the next helper the log's path.
+- `PUBLISH`: `folder:` the built page's folder, `<s>/digest/<topic>/out/` or where `digest.py build`
+  wrote it, with `index.html`, `shots/`, `cards/` and any `try/`; `topic:`; `round:`; `url-file:`
+  `<s>/gallery/<topic>/url`; and `url:` the page's URL for a later round, read from that file, or
+  `none` for a new page. The main session publishes it and starts the next helper with the URL.
 - `DONE`: the PR, the head's sha and what no record holds, in 200 words; the manager's summary and
   the ship's report whole.
 - `BLOCKED`: the reason, whether the tree is clean, and the command that continues.
