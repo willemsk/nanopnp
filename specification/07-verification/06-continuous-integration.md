@@ -63,7 +63,7 @@ rebuilt workbench's front end and the example plugin with Node, 22.12 or later, 
 it first runs Biome, pinned in `web/`, as `biome ci` over `web/` and `examples/plugin/`, which writes nothing
 and fails on a format, lint or import-order finding. `gate.sh run` and CI's Tier 1 leg run it before pytest,
 and the commit hook runs it only for a change under `web/` or `examples/plugin/`. The built files and the
-tools' folders are ignored by git, so the build leaves the tree as it was. VER-101 to VER-104 skip where the
+tools' folders are ignored by git, so the build leaves the tree as it was. VER-101 to VER-105 skip where the
 front end is not built, and fail there under `NANOPNP_REQUIRE_BROWSER=1`. A release's workflow builds the
 front end before the package and fails where the wheel lacks it.
 
