@@ -194,9 +194,20 @@ def listed(items: Iterable[object], conjunction: str = "and") -> str:
 
 
 def worded(value: object) -> str:
-    """Return a value in words: a list's items joined, a mapping's pairs as *name = value*."""
+    """Return a value in words: a list's items joined, a mapping's pairs as *name = value*.
+
+    An empty container is ``none``; a container of two items or more inside another stands in
+    parentheses, so that ``[[1, 2], [3, 4]]`` reads ``(1, 2), (3, 4)`` and keeps its grouping.
+    """
+    if isinstance(value, Mapping | list | tuple | set | frozenset) and not value:
+        return "none"
     if isinstance(value, Mapping):
-        return ", ".join(f"{key} = {worded(item)}" for key, item in value.items())
+        return ", ".join(f"{key} = {_inner(item)}" for key, item in value.items())
     if isinstance(value, list | tuple | set | frozenset):
-        return ", ".join(worded(item) for item in value)
+        return ", ".join(_inner(item) for item in value)
     return str(value)
+
+
+def _inner(value: object) -> str:
+    nested = isinstance(value, Mapping | list | tuple | set | frozenset) and len(value) > 1
+    return f"({worded(value)})" if nested else worded(value)

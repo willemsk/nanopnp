@@ -78,8 +78,9 @@ export function CopyButton({ text, name }: { text: string; name: string }) {
       name={copied ? "Copied" : name}
       className="np-CopyButton"
       onPress={() =>
-        void navigator.clipboard
-          ?.writeText(text)
+        // A page served without a secure context has no clipboard: the throw reaches the notice too.
+        void Promise.resolve()
+          .then(() => navigator.clipboard.writeText(text))
           .then(() => setCopied(true))
           .catch(() => notices.notify("frame", "The browser did not let the page copy. Select the text and copy it."))
       }

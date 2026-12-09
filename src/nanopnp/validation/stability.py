@@ -14,7 +14,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
+from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError, listed
 
 SCHEMA = "nanopnp/golden/stability/v0.5"
 
@@ -205,7 +205,8 @@ def compare(
             mode,
             tolerance,
             {},
-            f"{walk}: the walk computes {sorted(values)}, the golden holds {sorted(reference)}",
+            f"{walk}: the walk computes {listed(sorted(values))}, the golden holds "
+            f"{listed(sorted(reference))}",
         )
     drifts = {name: relative_drift(values[name], reference[name]) for name in sorted(values)}
     misses = [
@@ -275,7 +276,8 @@ def pin_drift(golden: StabilityGolden, record: Mapping[str, object]) -> tuple[fl
     values = _record_floats(record)
     if set(values) != set(reference):
         raise FoldError(
-            f"{walk}: the record holds {sorted(values)}, the reference mesh {sorted(reference)}."
+            f"{walk}: the record holds {listed(sorted(values))}, the reference mesh "
+            f"{listed(sorted(reference))}."
         )
     return max(
         ((relative_drift(values[name], reference[name]), name) for name in sorted(values)),

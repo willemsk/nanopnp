@@ -148,9 +148,9 @@ class DensityMap:
             raise GridFormatError(
                 f"{path.name!r} is not a canonical stage-2 grid. Its spacing is "
                 f"{worded(delta.tolist())} nm, its origin {worded(origin.tolist())} nm and its "
-                "shape "
-                f"{tuple(array.shape)}. A stage 2 grid is square in (x, y) and symmetric about "
-                "the axis, with one spacing, and its nodes are integer multiples of it."
+                f"shape {' by '.join(str(n) for n in array.shape)}. A stage 2 grid is square in "
+                "(x, y) and symmetric about the axis, with one spacing, and its nodes are integer "
+                "multiples of it."
             )
         grid = DensityGrid(spacing_nm=h, half_width=half_width, z_first=int(nodes[2]), nz=nz)
         # gridData indexes [x, y, z]; this container indexes [z, y, x].

@@ -21,6 +21,7 @@ from typing import cast
 
 from threadpoolctl import threadpool_limits
 
+from nanopnp.core.errors import listed
 from nanopnp.io.case import CaseDocument, FieldValue, dump_case
 from nanopnp.io.case_paths import substitute
 from nanopnp.io.models import read_case
@@ -369,7 +370,7 @@ def _largest_difference(left: Mapping[str, float], right: Mapping[str, float]) -
     shared = set(left) & set(right)
     if set(left) != set(right):
         raise CostStudyError(
-            f"Two runs report different quantities: {sorted(set(left) ^ set(right))}."
+            f"Two runs report different quantities: {listed(sorted(set(left) ^ set(right)))}."
         )
     largest = 0.0
     for key in shared:
@@ -520,7 +521,9 @@ def measure_whole(  # pragma: no cover - runs the large solve; the script, not C
     Under ``pardiso`` the child registers PARDISO and the case names it; QR-07 stays UMFPACK's.
     """
     if variant not in WHOLE_VARIANTS:
-        raise CostStudyError(f"The whole solve has no variant {variant!r}: {list(WHOLE_VARIANTS)}.")
+        raise CostStudyError(
+            f"The whole solve has no variant {variant!r}. It has {listed(WHOLE_VARIANTS, 'or')}."
+        )
     pardiso = variant == "pardiso"
     with tempfile.TemporaryDirectory(prefix="speedup-whole-") as scratch:
         root = Path(scratch)
@@ -647,7 +650,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         record["pardiso"] = pardiso
         environments["pardiso"] = _solve_environment(repository)
     else:
-        raise CostStudyError(f"The whole leg takes one variant of {list(WHOLE_VARIANTS)}.")
+        raise CostStudyError(f"The whole leg takes one variant of {listed(WHOLE_VARIANTS)}.")
     record["environment"] = environments
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")

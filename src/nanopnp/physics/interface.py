@@ -179,7 +179,7 @@ class ModelDeclaration:
         if sorted(self.switches) != sorted(names) or not all(self.switches.values()):
             raise InvalidValueError(
                 f"A model declaration states the honoured values of every switch of "
-                f"{listed(names)}. This one states {worded(dict(self.switches)) or 'none'}."
+                f"{listed(names)}. This one states {worded(dict(self.switches))}."
             )
         for term in self.terms:
             if term.correction is not None and term.correction in self.unread:

@@ -1045,7 +1045,7 @@ def asked(problem: ErrorDetails) -> str | None:
         key, relation = _ASKS[kind]
         bound = context[key]
         number = isinstance(bound, int | float) and not isinstance(bound, bool)
-        shown = f"{bound:g}" if number else str(bound).replace("'", "")
+        shown = f"{bound:.12g}" if number else str(bound).replace("'", "")
         return f"Value {relation} {shown}"
     return _KINDS.get(kind)
 

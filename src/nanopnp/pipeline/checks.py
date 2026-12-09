@@ -937,9 +937,10 @@ def _check_physics_switches(document: CaseDocument) -> None:
         raise CaseValidationError(
             f"physics.model {model!r} takes no fixed-charge source. The protonation of "
             "inputs.pqr makes a charge that stage 7 does not deposit. The solve does not read "
-            "it (WP28 D8). Remove inputs.pqr, or use a model that accepts it: "
+            "it. Remove inputs.pqr, or use a model that accepts it: "
             f"{_accepting('fixed_charge')}.",
             case_paths=("physics.model", "inputs.pqr"),
+            rule=("WP28 D8",),
         )
     for supplied, coefficient, what in (
         ("charge", "fixed_charge", "a fixed-charge source"),

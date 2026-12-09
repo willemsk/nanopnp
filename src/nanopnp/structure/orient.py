@@ -180,8 +180,8 @@ def _channel_line(
     if best is None:
         raise ComputedValueError(
             "The C-alpha covariance has the eigenvalues "
-            f"{np.round(values / 100.0, 3).tolist()} nm², and none stands apart from the other "
-            "two. The channel's axis found from each of the three covariance axes fails the "
+            f"{worded(np.round(values / 100.0, 3).tolist())} nm², and none stands apart from the "
+            "other two. The channel's axis found from each of the three covariance axes fails the "
             f"convergence or the coverage gate ({', '.join(tried)}). Give the axis."
         )
     return (

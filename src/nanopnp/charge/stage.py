@@ -447,8 +447,9 @@ def _missing_derived(resolved: ResolvedCase) -> UnknownNameError:
         f"case {resolved.name!r} derives its solid fraction in stage 7 ('charge') from "
         "charge.dielectric_transition_nm, and this stage was handed no stage-7 artefact holding "
         "it; run the pipeline through 'charge' first. A consumer reads the derived chi and never "
-        "solves with a sharp permittivity in its place (WP30 D5)",
+        "solves with a sharp permittivity in its place",
         case_paths=("charge.dielectric_transition_nm",),
+        rule=("WP30 D5",),
     )
 
 
@@ -584,7 +585,8 @@ def _missing_stage(resolved: ResolvedCase) -> UnknownNameError:
         f"case {resolved.name!r} deposits its fixed charge in stage 7 ('charge'), and this stage "
         "was handed no stage-7 artefact to read it from; run the pipeline through 'charge' "
         "first. A consumer reads the deposited charge and never solves a producer case "
-        "uncharged (WP28 D9)"
+        "uncharged",
+        rule=("WP28 D9",),
     )
 
 
