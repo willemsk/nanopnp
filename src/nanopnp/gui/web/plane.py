@@ -43,13 +43,13 @@ from nanopnp.plot.data import (
     reduced_map,
     region_drawing,
     region_edges,
+    region_faces,
 )
 from nanopnp.post.deployed import ElementMeans
 from nanopnp.post.export import FIXED_CHARGE_ATTRIBUTE
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
-    from shapely.geometry.base import BaseGeometry
 
     from nanopnp.geometry.outlines import Stage5Region
     from nanopnp.gui.charge import ChargeMap, ConservationView
@@ -287,20 +287,6 @@ def _polygon(
     return {**drawn, "title": title} if title else drawn
 
 
-def _rings(shape: BaseGeometry) -> list[list[float]]:
-    """Return a shape's rings as the canvas fills them, even-odd: each outline, then its holes."""
-    from shapely import Polygon
-
-    polygons = getattr(shape, "geoms", [shape])
-    rings: list[list[float]] = []
-    for polygon in polygons:
-        if polygon.is_empty or not isinstance(polygon, Polygon):
-            continue
-        rings.append(_flat(polygon.exterior.coords))
-        rings += [_flat(hole.coords) for hole in polygon.interiors]
-    return rings
-
-
 def _label(
     path: str, name: str, value: float, unit: str, anchor_nm: tuple[float, float]
 ) -> dict[str, Any]:
@@ -514,49 +500,29 @@ def _arc(radius_nm: float) -> list[tuple[float, float]]:
     ]
 
 
-def domain_shapes(drawing: RegionDrawing) -> dict[str, BaseGeometry]:
-    """Return stage 5's domains in nm, each as the meshed region holds it, by :data:`DOMAINS`.
-
-    The membrane stops at the protein, and the electrolyte is the reservoir's half disc less
-    every solid. An idealised pore's ``pore`` outline is its lumen, so it has no protein.
-    """
-    from shapely import Polygon, unary_union
-
-    pore = Polygon(drawing.pore_m * 1e9).buffer(0)
-    slab = Polygon(drawing.membrane_m * 1e9).buffer(0)
-    radius = drawing.reservoir_radius_m * 1e9
-    disc = Polygon([(0.0, -radius), *_arc(radius), (0.0, radius)])
-    found: dict[str, BaseGeometry] = {}
-    if drawing.record.is_idealised:
-        found["membrane"] = slab
-    else:
-        found["protein"] = pore
-        if drawing.exclusion_m is not None:
-            found["exclusion"] = Polygon(drawing.exclusion_m * 1e9).buffer(0).difference(pore)
-        found["membrane"] = slab.difference(pore)
-    found["electrolyte"] = disc.difference(unary_union(list(found.values())))
-    return {name: found[name] for name in DOMAINS if name in found}
-
-
 def _region_layers(
     held: dict[str, Artefact], *, filled: bool, picked: str = ""
 ) -> tuple[list[dict[str, Any]], RegionDrawing | None]:
     drawing = region_drawing(held["region"]) if "region" in held else None
     if drawing is None:
         return [], None
+    record = drawing.record
+    # The domains are the region record's own faces, which the mesher meshes.
+    faces = _kept(_REGION_FACES, held["region"].hash, lambda: region_faces(record))
+    order = list(DOMAINS)
     layers: list[dict[str, Any]] = []
-    for name, shape in domain_shapes(drawing).items():
+    for name in sorted(faces, key=lambda each: order.index(each) if each in order else len(order)):
         layers.append(
             {
                 "id": f"domain-{name}",
                 "kind": "domain",
                 "role": "domain",
                 "domain": name,
-                "title": DOMAINS[name],
-                "fill": MATERIAL_COLOURS[name],
+                "title": DOMAINS.get(name, name.capitalize()),
+                "fill": MATERIAL_COLOURS.get(name),
                 "filled": filled,
                 "picked": name == picked,
-                "rings": _rings(shape),
+                "rings": [_flat(ring) for ring in faces[name]],
             }
         )
     # The pore's outline frames the first view, drawn by its domains.
@@ -639,6 +605,8 @@ _MESHES: dict[str, MeshElements] = {}
 _DEPLOYED: dict[str, tuple[str, MeshElements, dict[str, np.ndarray]]] = {}
 # A region's named boundaries, by its stage-5 artefact's hash.
 _REGION_EDGES: dict[str, dict[str, np.ndarray]] = {}
+# A region's faces as closed rings, by its stage-5 artefact's hash.
+_REGION_FACES: dict[str, dict[str, list[np.ndarray]]] = {}
 # Each material's name and where the map writes it, by the mesh's hash and the extent.
 _NAMES: dict[str, list[dict[str, Any]]] = {}
 # A drawing request runs in the server's thread pool, beside the window's own reads.
