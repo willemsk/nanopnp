@@ -215,6 +215,15 @@ the outline shifted into the model frame; `region_handles(model)`; and
 
 Each value is rounded to 0.01 nm. A path that is held, and a model that supplies its mesh, get no handle.
 
+> **Outcome — the names item 5 gave.** `supplied()` is `own_outline()`, read once under `keyed_once`; `own_walk()`
+> drops stages 2 to 4 for it. `readout(tool)` gives `(name, value, unit)`, the unit None for a count, and `gate()`
+> `(least SICN, least gamma, floor)` or None: each shell writes the numbers. `BuiltModel` gains `unbuilt`,
+> `build_held` and `progress()`, and keys `resolve` once a read; `tool_states(model, tools, states=None)` maps
+> `refused` to `blocked` and a stage the model does not walk to `none` with its reason. `region_handles` returns
+> `plane.Handle(id, label, axis, at_nm, span_nm, path)`, the side writing each text; `region_preview` returns a
+> `Plane`. Measured on the charged tube: the cis face spans 5.2 to 30 nm, the trans 3.8 to 30; *Build region*
+> through the queue reads "stage 2 of 2, Region" and ends in 0.7 s.
+
 **The side** (item 6). `suites/continuum.py:ContinuumSide(opened)`, each read inside `keyed_once`:
 
 ```text
