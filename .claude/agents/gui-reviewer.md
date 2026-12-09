@@ -33,10 +33,12 @@ Report findings, each with the shot id, the region of the screen, a severity (`b
      the panel's width (WB-82);
   4. a tree's child row set in under its parent with a guide line, never reading as its sibling
      (WB-83);
-  5. a long name in a table on one line, cut with an ellipsis, the whole in a tooltip (WB-84);
+  5. a long name in a table on one line, cut with an ellipsis, the whole in a tooltip, and the
+     table's other words in the UI font (WB-84);
   6. a key on every plot of more than one series, in each panel; a plot without zoom, pan and reset
      is named against REV-8.06-2 until WP8.16 builds them (WB-85);
-  7. a section's title on the same left edge as its content (WB-86).
+  7. a section's title on its content's own edge, a box's border over boxes; a group's items a level
+     in under its heading with a guide line is not a breach (WB-86).
 
 Separate a confirmed finding from a doubt, and say what you could not check. Never edit a file, and
 never soften a finding to be agreeable.
