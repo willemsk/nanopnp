@@ -24,3 +24,9 @@ reference pages share.
 **Deferred** to WP8.16, *the wording*, with REV-269's sweep: each message a user reads in ASD-STE100, a case path
 named by its field's label where the workbench shows it, and a check that no string a screen shows holds a
 requirement identifier (WB-78), on every suite as it moves.
+
+The chore of pull request 801 made part of it a standing rule and did that part (RUL-p801-1, RUL-p801-2): no message
+of the library, the command line or the workbench names an identifier, the clause moving to the error's `rule`, and no
+message prints a Python list or mapping; a refused value is said as what the schema asks. What stays for WP8.16 is the
+wording: a case path named by its field's label where the workbench shows it, each message read again in ASD-STE100,
+and the schema's descriptions (REV-p801-1).
