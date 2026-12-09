@@ -107,11 +107,11 @@ hand-back, set the tasks from its stage and the plan's ticks. A helper sets its 
 may add tasks for steps of its stretch; it creates and deletes no item's task.
 
 **A wake** (RUL-p808-3). While this session waits on a PR, the plan's or the package's, an event
-starts work only where it is the merge, a new or edited comment or review by the repository's owner,
-or, after a ship's `WAIT`, a CI result or the check-in (RUL-p808-4). A new comment or review by another person is told to the
+starts work only where it is the merge, a new comment or review by the repository's owner
+or the owner's edit of their own, or, after a ship's `WAIT`, a CI result or the check-in (RUL-p808-4). A new comment or review by another person is told to the
 author in one line with its link and starts nothing (§8.2.67 BQ2), and a new comment of
 `conflicts.yml` is told to the author with the command it names. Any other event,
-`subscription.created`, an edit of a comment not the owner's, another bot's comment such as a
+`subscription.created`, any other edit of a comment, another bot's comment such as a
 documentation preview's, or a CI result with no ship's `WAIT` standing, ends the turn at once: print nothing, read nothing, load no skill.
 
 **Land first** (§8.2.56 BF11). A hand-back whose `land:` is not `no`, an `np-builder` worker's
@@ -178,8 +178,8 @@ first; a second failure at the same step is `BLOCKED`.
 - `DONE`: go on by its stage:
   - **plan**: print the manager's summary it carries, and hand the author the plan's PR,
     `docs: plan WP<n>: <title>`: the author approves the plan by merging it, or names the decision to
-    change (§8.4.4). Subscribe to that PR and end the turn; only the merge or the owner's new or edited comment
-    or review wakes work (*A wake*). A change goes to a fresh `np-planner`, on the follow-up's model the author picks (§3), in the author's words. On the merge, note the branch's pushed sha, restart
+    change (§8.4.4). Subscribe to that PR and end the turn; only the merge, the owner's new comment
+    or review or their edit of their own wakes work (*A wake*). A change goes to a fresh `np-planner`, on the follow-up's model the author picks (§3), in the author's words. On the merge, note the branch's pushed sha, restart
     the branch from `origin/main` (`git fetch origin main`, `git checkout -B <branch> origin/main`),
     unsubscribe from the plan's PR and start implement; the first `np-builder`'s prompt ends
     `The branch restarted from origin/main; its first hand-back lands with lease <the noted sha>.`
