@@ -1,9 +1,13 @@
 // The map's gestures (D5 to D7): a drag pans from its first move, the wheel zooms about the pointer, a
-// press on a cut's line or a vertex drags it, a click places or picks. Every pointer action has a key:
+// press on a cut's line, a vertex or a handle drags it, a click places or picks. Every pointer action has a key:
 // `keyAction` reads the map's keys as the actions the view takes.
 
-/** What a press landed on: a cut's line, a vertex, or the plane. */
-export type Hit = { kind: "cut"; id: string } | { kind: "vertex"; index: number } | { kind: "plane" };
+/** What a press landed on: a cut's line, a vertex, a handle, or the plane. */
+export type Hit =
+  | { kind: "cut"; id: string }
+  | { kind: "vertex"; index: number }
+  | { kind: "handle"; id: string }
+  | { kind: "plane" };
 
 /** The view's side of the gestures; points are in CSS pixels of the plot's box. */
 export interface Gestured {
@@ -15,7 +19,7 @@ export interface Gestured {
   /** Zoom by `factor` about a pixel of the plot. */
   zoom(factor: number, x: number, y: number): void;
   click(x: number, y: number): void;
-  /** A drag of a cut or a vertex: started, moved to a pixel, released there, or cancelled. */
+  /** A drag of a cut, a vertex or a handle: started, moved to a pixel, released there, or cancelled. */
   drag(hit: Hit, x: number, y: number, phase: "start" | "move" | "end" | "cancel"): void;
   hover(x: number, y: number): void;
   leave(): void;

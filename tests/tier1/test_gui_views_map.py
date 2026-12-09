@@ -398,3 +398,87 @@ def test_ver103_h_a_map_moved_hidden_and_shown_again_is_mounted_once_and_keeps_i
         assert errors == []
     finally:
         page.close()
+
+
+HANDLES = "views:map?source=gallery%2Fregions"
+
+
+def test_ver103_j_a_handle_moved_by_an_arrow_a_click_and_a_drag_is_written_along_its_axis(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        execute(page, "gallery:clear")
+        execute(page, "gallery:handles")
+        view = _view(page, HANDLES)
+        _wait_probe(page, view, "probe.handles.length === 2")
+
+        def stored() -> dict[str, dict[str, Any]]:
+            listed = read(page, "gallery/handle-marks")["handles"]
+            return {each["id"]: each for each in listed}
+
+        def grip(handle: str) -> tuple[float, float]:
+            box = page.locator(f"[data-view-id='{view}'] [data-handle='{handle}'] rect")
+            found = box.bounding_box()
+            assert found is not None
+            return found["x"] + found["width"] / 2, found["y"] + found["height"] / 2
+
+        before = stored()
+        _focus(page, view)
+        page.keyboard.press("]")
+        assert _probe(page, view)["chosen"] == {"kind": "handle", "id": "face"}
+        page.keyboard.press("ArrowUp")
+        page.keyboard.press("Shift+ArrowUp")
+        moved = round(before["face"]["at_nm"] + 0.11, 2)
+        _wait_probe(page, view, "probe.handles[0].at_nm === argument", moved)
+        assert stored()["face"]["at_nm"] == moved
+        assert stored()["face"]["span_nm"] == before["face"]["span_nm"]
+        probe = _probe(page, view)
+        assert grip("face")[1] == pytest.approx(_pixel(probe, 0.0, moved)[1], abs=0.5)
+
+        # A click moves the chosen handle to it, along its axis alone.
+        x, y = _pixel(probe, 1.0, -1.0)
+        page.mouse.click(x, y)
+        _wait_probe(page, view, "probe.handles[0].at_nm !== argument", moved)
+        clicked = stored()["face"]["at_nm"]
+        assert _hundredths(clicked)
+        assert clicked == pytest.approx(_plane(probe, x, y)[1], abs=HUNDREDTH)
+        page.keyboard.press("Escape")
+
+        probe = _probe(page, view)
+        start = grip("edge")
+        end = (start[0] - 30, start[1] + 20)
+        _drag(page, start, end)
+        _wait_probe(page, view, "probe.handles[1].at_nm !== argument", before["edge"]["at_nm"])
+        edge = stored()["edge"]
+        assert _hundredths(edge["at_nm"])
+        assert edge["at_nm"] == pytest.approx(_plane(probe, *end)[0], abs=HUNDREDTH)
+        assert edge["span_nm"] == before["edge"]["span_nm"]
+        drawn = _probe(page, view)
+        assert grip("edge")[0] == pytest.approx(_pixel(drawn, edge["at_nm"], 0.0)[0], abs=0.5)
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_j_a_region_chosen_by_keys_is_picked(browser: Browser, served: Served) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        execute(page, "gallery:clear")
+        execute(page, "gallery:handles")
+        view = _view(page, HANDLES)
+        _wait_probe(page, view, "probe.handles.length === 2")
+        _focus(page, view)
+        chosen = None
+        for _ in range(4):
+            page.keyboard.press("]")
+            chosen = _probe(page, view)["chosen"]
+            if chosen == {"kind": "pick", "id": "right"}:
+                break
+        assert chosen == {"kind": "pick", "id": "right"}
+        page.keyboard.press("Enter")
+        _wait_probe(page, view, "probe.picked.includes('region-right')")
+        assert _probe(page, view)["picked"] == ["region-right"]
+        assert errors == []
+    finally:
+        page.close()

@@ -118,15 +118,26 @@ function faded(colour: string, alpha: number): string {
 
 const suffix = (panel: number) => (panel === 0 ? "" : String(panel + 1));
 
+type Drawn = PlotScene["series"][number];
+
+/** A series' samples the table holds: a stepped one's last x only closes its last interval. */
+const samplesOf = (each: Drawn): number => (each.steps ? each.x.length - 1 : each.x.length);
+
 /** The texts of one sample, `[x, y]`, from the scene's table, the server's. */
 function textsOf(scene: PlotScene, series: number, sample: number): [string, string] {
   const rows = scene.table.rows;
   const text = (cell: Cell | undefined) => cell?.text ?? "";
-  const first = scene.series[0]?.x ?? [];
-  const shared = scene.series.every((each) => each.x.length === first.length && each.x.every((x, k) => x === first[k]));
+  const head = scene.series[0];
+  const first = head?.x ?? [];
+  const shared = scene.series.every(
+    (each) =>
+      each.x.length === first.length &&
+      Boolean(each.steps) === Boolean(head?.steps) &&
+      each.x.every((x, k) => x === first[k]),
+  );
   if (shared) return [text(rows[sample]?.[0]), text(rows[sample]?.[series + 1])];
   let offset = 0;
-  for (let s = 0; s < series; s += 1) offset += scene.series[s].x.length;
+  for (let s = 0; s < series; s += 1) offset += samplesOf(scene.series[s]);
   const row = rows[offset + sample];
   return [text(row?.[1]), text(row?.[2])];
 }
@@ -155,12 +166,17 @@ function figure(
       legendgroup: `${each.panel}\u0000${key}`,
       showlegend: first,
       x: each.x.map((value) => placed(value, panel.x.scale)),
-      y: each.y.map((value) => placed(value, panel.y.scale)),
+      // A stepped series is drawn flat from each x to the next: its last interval's value stands at its
+      // closing x, which the scene leaves null.
+      y: (each.steps ? [...each.y.slice(0, -1), each.y[each.y.length - 2] ?? null] : each.y).map((value) =>
+        placed(value, panel.y.scale),
+      ),
       xaxis: `x${suffix(each.panel)}`,
       yaxis: `y${suffix(each.panel)}`,
       line: {
         color: each.colour,
         width: CURVE_WIDTH,
+        shape: each.steps ? "hv" : "linear",
         dash: each.dash.length ? each.dash.map((step) => `${step}px`).join(",") : "solid",
       },
       marker: { color: each.colour },
@@ -407,7 +423,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     chart.setAttribute("aria-label", read.label);
     notes.textContent = read.notes.join(" ");
     notes.hidden = read.notes.length === 0;
-    if (chosen && (chosen.series >= read.series.length || chosen.sample >= read.series[chosen.series].x.length)) {
+    if (chosen && (chosen.series >= read.series.length || chosen.sample >= samplesOf(read.series[chosen.series]))) {
       chosen = null;
     }
     draw();
@@ -430,7 +446,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   chart.addEventListener("keydown", (event) => {
     if (!scene || scene.series.length === 0) return;
     const at = chosen ?? { series: 0, sample: 0 };
-    const count = scene.series[at.series].x.length;
+    const count = samplesOf(scene.series[at.series]);
     const step = event.shiftKey ? 10 : 1;
     let next: { series: number; sample: number } | null = null;
     if (event.key === "ArrowRight") next = { ...at, sample: Math.min(count - 1, at.sample + (chosen ? step : 0)) };
@@ -439,7 +455,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     else if (event.key === "End") next = { ...at, sample: count - 1 };
     else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       const series = (at.series + (event.key === "ArrowDown" ? 1 : -1) + scene.series.length) % scene.series.length;
-      next = { series, sample: Math.min(at.sample, scene.series[series].x.length - 1) };
+      next = { series, sample: Math.min(at.sample, samplesOf(scene.series[series]) - 1) };
     } else if (event.key === "Escape") {
       chosen = null;
       line.set("");
