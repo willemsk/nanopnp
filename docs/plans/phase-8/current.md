@@ -2,31 +2,29 @@
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.05 delivered and merged, the
 frame as `v0.9.0-alpha.2` and the shared views as `v0.9.0-alpha.3`; the rebuild planned as WP8.03 to WP8.19;
-WP8.06, Physics, planned on 8 December 2026, its plan waiting for the author's merge.**
+WP8.06, Physics, built on 9 December 2026, its pull request #796 waiting for the review.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** Physics is the first suite in the new workbench. You select a physics model in the project
-tree, and its five tools stand as rows under it: Equations, Electrolyte, Conditions, Variable names and Exposed
-values. Each has its form and its view: the equations as mathematics, the two plots of the corrections, the
-boundaries drawn on the pore's radial plane, and two tables. An exposed value keeps its short name, its label
-shown first. A link in the problems list or the changed list
-takes you to the field itself. Conditions opens on the whole region, so every boundary is in view. Today's
-workbench keeps Physics as it is, one flag away. The step ends with cards that show each new screen beside
-today's, for your verdict.
+**What changes.** Physics is the first suite in the new workbench. Select a physics model in the project tree and its
+five tools stand as rows under it: Equations, Electrolyte, Conditions, Variable names and Exposed values. Each shows
+its form alone and brings its views forward: the equations as mathematics, the electrolyte's plot with a table of its
+values, the boundaries on the pore's radial plane, where you pick one with a click or the keys, and two tables. A
+link in the problems or the changed values takes you to the field itself. As you asked on the cards, a label stands
+beside its box, a reset is an icon, and a refused value says what it asks. Today's Physics stays behind one flag.
 
-**Cost.** One carried session, 12 to 16 agent hours, and about eight times you act: three questions, this
-plan, the cards and the merges. Nothing new to download.
+**Cost.** One carried session. Nothing to install.
 
-**What could go wrong.** The form built here serves every later suite, so a fault in it shows in each. The study
-a model is shown in, the picked boundary and the mesh's switch are shared by two browser tabs, and forgotten
-when the workbench restarts. The speed checks on a large mesh run on the trial's pore, not on a project of
-yours.
+**What could go wrong.** The form built here serves every later suite, so a fault in it shows in each. The study a
+model is shown in, the picked boundary and the mesh's switch are shared by every browser tab and forgotten when the
+workbench restarts. The speed checks ran on the trial's pore, not on a project of yours. Three wishes from the cards
+wait for a later step: the library's messages in plain words, a plot's zoom and pan, and a value in SI units beside
+its box.
 
-**Your call.** Will you merge the plan, so the step can be built? *Recommendation:* yes: you ruled its three
-questions, and its self-check is done.
+**Your call.** The merge, after the review. *Recommendation:* merge once the review's findings are fixed; your
+verdicts on the cards are in and every check passes.
 
 ## Position
 
@@ -43,9 +41,10 @@ questions, and its self-check is done.
 - **WP8.05, the shared views, is merged as `v0.9.0-alpha.3`** ([its plan](wp8.05-the-shared-views.md);
   [RUL-8.05-1 and RUL-8.05-2](../../../specification/history/wp8.05-the-shared-views.md)): VER-103 passes; every
   mark is met ([the record](../../design/audit/wp8.05.json)); reviewed ([the report](../../code_reviews/wp8.05-2.md)).
-  Open: REV-8.05-2 (a constraint solver, WP8.07), REV-8.05-3 (WP8.06).
-- **WP8.06, Physics, is planned** ([its plan](wp8.06-physics.md);
-  [RUL-8.06-1 to RUL-8.06-3](../../../specification/history/wp8.06-physics.md)): a suite's tools as rows under
-  its items in the tree, each form served by its plugin's Python side; VER-104, new.
-- **Next:** the author merges the plan's pull request, #794; then its build, `/np-implement wp 8.06`, from `main`.
-- **Waiting on the author:** the plan's merge.
+  Open: REV-8.05-2 (a constraint solver, WP8.07).
+- **WP8.06, Physics, is built** ([its plan](wp8.06-physics.md);
+  [RUL-8.06-1 to RUL-8.06-5](../../../specification/history/wp8.06-physics.md)): VER-104 passes; every mark is met
+  ([the record](../../design/audit/wp8.06.json)); its digest ruled
+  ([the record](../../design/reviews/2026-12-09-physics.md)). Open: REV-8.06-1 to REV-8.06-3 (WP8.16).
+- **Next:** the review, `/np-ship wp 8.06`, on pull request #796.
+- **Waiting on the author:** the merge of #796, after the review.

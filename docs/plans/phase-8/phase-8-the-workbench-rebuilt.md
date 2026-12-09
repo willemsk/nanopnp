@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01 to WP8.05. Amended on 6 December 2026 to plan the rebuild, after
+**Status: in progress. Delivered: WP8.01 to WP8.06. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release (RUL-8.04-3). Written by Fable 5.2 at high effort
 (RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
@@ -97,6 +97,7 @@ Each is carried (`/np-carry wp <n>`), takes `v0.9.0-alpha.N` in merge order and 
 | [WP8.03](wp8.03-the-ground.md), the ground, 6 December 2026 | `nanopnp gui --next` opens the host; `WorkbenchApi` version 0 until v1.0, a plugin's kinds and ids `<plugin>:`; `Registrar.workbench_plugin`; `uv run just web` and Node 22.12 in the gate and CI; `window.__nanopnp`, the scripts' contract; the state's `layout` kept, not saved, for WP8.04. [The guide's page](../../guide/plugins.md) and `examples/plugin/` |
 | [WP8.04](wp8.04-the-frame.md), the frame, 7 December 2026 | `nanopnp gui` opens the frame and `--classic` today's workbench; `--detach` and `--stop`, reached from another computer by the user's own SSH (RUL-8.04-4). The project file `v0.9` and its `workspace`, a dock per suite; the one `Form`, `tools`, `notify` and `term` in `WorkbenchApi`; `frame`, `app` and `workspace` reserved; the glossary's one list. The frame stacks below 960 px (RUL-8.04-5). A package that changes the frame runs `render_workbench.py --kit` over `frame.states.json` and keeps the result in `docs/design/audit/` |
 | [WP8.05](wp8.05-the-shared-views.md), the shared views, 8 December 2026 | The plugin `views`: `views:map`, `views:plot`, `views:molecule` and `views:equations`, opened by any plugin over a read that returns a scene of `gui/workbench/scenes.py`, typed in `scenes.d.ts`, the plugin interface version 0; every number the server's. A map's `marks` (probes, cuts, an outline's ordered vertices with `closed` and `layer`) are its opener's reads and writes. The strips are Lucide's icons with tooltips, the map's pan one *Pan* mode. `views.states.json` is the measures' contract: a package that shows a view runs `render_workbench.py --kit` over it. REV-8.05-2 (a constraint solver) waits for WP8.07 |
+| [WP8.06](wp8.06-physics.md), Physics, 9 December 2026 | `nanopnp gui` shows Physics: a suite's tools are rows under its items in the tree, each form served by its plugin's Python side (a tool's `served: {read, write}`, `ServedForm`, its `paths` and `topics`); `views:table`; a map's `pick`; `app:show-field` takes a problem's or a changed value's link to its field, named by its label. No message the workbench shows names a requirement identifier (WB-78); the form's layout is WB-79. `physics.states.json` is the measures' contract. REV-8.06-1 to REV-8.06-3 wait for WP8.16 |
 
 ### The suites moved
 
@@ -106,9 +107,7 @@ today's is no fault of the move for that alone, and a poorly designed part of to
 (RUL-8.04-1). A design wish from a digest is a review item for WP8.16. Until
 WP8.13 a library change that moves a screen is made in both shells.
 
-- **WP8.06 — Physics** (REV-255; REV-262, whose two questions its plan puts to the author; REV-8.04-1's point 3,
-  a changed value's or a problem's link reaching its field through the suite's tools, and its label the suite's own).
-  **WP8.07 — Continuum** (REV-245, its handles by the keyboard).
+- **WP8.07 — Continuum** (REV-245, its handles by the keyboard).
 - **WP8.08 — Molecular** (REV-241's polish points). **WP8.09 — Meso** (REV-266, a vertex picked by the keyboard;
   REV-274's points 2 and 4).
 - **WP8.10 — Study and the runs** (REV-261 to REV-263; REV-275's points 5 and 6).
