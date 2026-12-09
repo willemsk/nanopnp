@@ -346,8 +346,11 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
   > The main session published it as a new page, round 1 with the `db` capability, at
   > <https://claude.ai/artifact/9W55yjH71pksyD7mX3goLe>.
   > Its publish brought a ruling of process, RUL-8.06-4: under `/np-carry` a helper hands back `PUBLISH` and the
-  > main session publishes by default. The package's PR names its commit as a change outside the package's scope:
-  > `42f0265` chore: the main session of /np-carry publishes a helper's digest (RUL-8.06-4).
+  > main session publishes by default; and the marks a second, RUL-8.06-5: a helper hands back `MARKS` and the
+  > main session reads the round's rows by default and passes them on as JSON. The package's PR names both commits
+  > as changes outside the package's scope:
+  > `42f0265` chore: the main session of /np-carry publishes a helper's digest (RUL-8.06-4);
+  > the commit `chore: the main session of /np-carry reads a digest's marks for a helper (RUL-8.06-5)`.
 - [ ] 11. The digest's verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done
   when each card has its verdict. **Executor:** main
 
