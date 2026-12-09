@@ -8,6 +8,7 @@ import { commands } from "../platform/commands";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
 import { chordOf, SUITES } from "./commands";
+import { CopyButton } from "./Form";
 import { RecentProject } from "./Recent";
 import { store, useFrame } from "./store";
 import { Term } from "./Term";
@@ -15,22 +16,10 @@ import { Term } from "./Term";
 const CLASSIC = "nanopnp gui --classic";
 
 function Copy({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
   return (
     <span className="np-Copy">
       <code>{text}</code>
-      <Button
-        className="np-Button"
-        onPress={() =>
-          void navigator.clipboard
-            ?.writeText(text)
-            .then(() => setCopied(true))
-            .catch(() => undefined)
-        }
-      >
-        {copied ? "Copied" : "Copy"}
-        <span className="sr-only"> the command {text}</span>
-      </Button>
+      <CopyButton text={text} name={`Copy the command ${text}`} />
     </span>
   );
 }

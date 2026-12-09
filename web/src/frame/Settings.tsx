@@ -9,7 +9,7 @@ import { commands } from "../platform/commands";
 import { keys } from "../platform/keys";
 import type { Field } from "../workbench-api";
 import { chordOf, shownChord } from "./commands";
-import { FieldRow } from "./Form";
+import { FieldRow, IconButton } from "./Form";
 import { type SettingView, store, useFrame } from "./store";
 
 function asField(setting: SettingView): Field {
@@ -132,24 +132,31 @@ function KeyList({ words }: { words: string[] }) {
                 )}
               </td>
               <td className="np-KeyActions">
-                <Button className="np-Button" onPress={() => setListening(each.id)}>
-                  Change<span className="sr-only"> the keys of {each.label}</span>
-                </Button>
-                {chord && (
-                  <Button className="np-Button" onPress={() => writeKeys({ ...chosen, [each.id]: "" })}>
-                    Unbind<span className="sr-only"> {each.label}</span>
-                  </Button>
+                <IconButton
+                  icon="keys"
+                  name={`Change the keys of ${each.label}`}
+                  onPress={() => setListening(each.id)}
+                />
+                {chord ? (
+                  <IconButton
+                    icon="unbind"
+                    name={`Unbind ${each.label}`}
+                    onPress={() => writeKeys({ ...chosen, [each.id]: "" })}
+                  />
+                ) : (
+                  <span className="np-ResetSlot" aria-hidden="true" />
                 )}
-                {own && (
-                  <Button
-                    className="np-Button"
+                {own ? (
+                  <IconButton
+                    icon="reset"
+                    name={`Reset the keys of ${each.label}`}
                     onPress={() => {
                       const { [each.id]: _, ...rest } = chosen;
                       writeKeys(rest);
                     }}
-                  >
-                    Reset<span className="sr-only"> the keys of {each.label}</span>
-                  </Button>
+                  />
+                ) : (
+                  <span className="np-ResetSlot" aria-hidden="true" />
                 )}
               </td>
             </tr>
@@ -245,8 +252,8 @@ export function Settings() {
                     <>
                       <h4 className="np-SubHead np-Flush">Keyboard shortcuts</h4>
                       <p className="np-Help">
-                        {keysSetting?.description} Change takes the next keys pressed with Ctrl or Alt, or a function
-                        key; Tab leaves it. {shownChord("Accel")} stands for Ctrl, or ⌘ on a Mac.
+                        {keysSetting?.description} The keyboard button takes the next keys pressed with Ctrl or Alt, or
+                        a function key; Tab leaves it. {shownChord("Accel")} stands for Ctrl, or ⌘ on a Mac.
                       </p>
                       <KeyList words={words} />
                     </>

@@ -20,6 +20,8 @@ import { commands } from "../platform/commands";
 import type { Notice } from "../platform/notices";
 import { setChangedOnly } from "./ChangedOnly";
 import { selectItem } from "./commands";
+import { CopyButton, IconButton } from "./Form";
+import { Icon } from "./icons";
 import { NoticeLink, useNotices } from "./Notices";
 import { type ChangedItem, type Entry, type FrameSizes, type Line, type Problem, store, useFrame } from "./store";
 import { Term } from "./Term";
@@ -157,13 +159,11 @@ function Queue() {
             <td className="np-Num np-Muted">{entry.time === null ? "" : <time>{time(entry.time)}</time>}</td>
             <td>
               {(entry.status === "waiting" || entry.status === "running") && (
-                <Button
-                  className="np-Button np-Quiet"
+                <IconButton
+                  icon={entry.status === "waiting" ? "remove" : "stop"}
+                  name={`${entry.status === "waiting" ? "Drop" : "Stop"} ${plainEntry(entry.label)}`}
                   onPress={() => void store.write("drop", { entry: entry.number }).catch(() => undefined)}
-                >
-                  {entry.status === "waiting" ? "Drop" : "Stop"}
-                  <span className="sr-only"> {plainEntry(entry.label)}</span>
-                </Button>
+                />
               )}
             </td>
           </tr>
@@ -316,9 +316,11 @@ function ChangeList({ changes }: { changes: ChangedItem[] }) {
                       {change.kind === "override" ? "From model" : "Default"}{" "}
                       <span className="np-Num">{change.default}</span>
                     </span>
-                    <Button className="np-Button np-Quiet" onPress={() => askReset(group.item, change)}>
-                      Reset<span className="sr-only"> {labelOf(change)}</span>
-                    </Button>
+                    <IconButton
+                      icon="reset"
+                      name={`Reset ${labelOf(change)}`}
+                      onPress={() => askReset(group.item, change)}
+                    />
                   </li>
                 ))}
               </ul>
@@ -332,7 +334,7 @@ function ChangeList({ changes }: { changes: ChangedItem[] }) {
 
 function ChangeTable({ changes }: { changes: ChangedItem[] }) {
   return (
-    <table className="np-Table">
+    <table className="np-Table np-ChangeTable">
       <thead>
         <tr>
           <th scope="col">Field</th>
@@ -363,8 +365,13 @@ function ChangeTable({ changes }: { changes: ChangedItem[] }) {
                     {labelOf(change)}
                   </Button>
                 </td>
-                <td>
-                  <code>{change.path}</code>
+                <td className="np-NameCell">
+                  <span className="np-NameLine">
+                    <code className="np-Name" title={change.path}>
+                      {change.path}
+                    </code>
+                    <CopyButton text={change.path} name={`Copy the case path ${change.path}`} />
+                  </span>
                 </td>
                 <td className="np-Num">{change.value}</td>
                 <td className="np-Num np-Muted">
@@ -372,9 +379,11 @@ function ChangeTable({ changes }: { changes: ChangedItem[] }) {
                   {change.default}
                 </td>
                 <td>
-                  <Button className="np-Button np-Quiet" onPress={() => askReset(group.item, change)}>
-                    Reset<span className="sr-only"> {labelOf(change)}</span>
-                  </Button>
+                  <IconButton
+                    icon="reset"
+                    name={`Reset ${labelOf(change)}`}
+                    onPress={() => askReset(group.item, change)}
+                  />
                 </td>
               </tr>
             ))}
@@ -497,7 +506,7 @@ export function BottomPanel() {
         store.set({ frame: { ...frame, bottom_folded: !frame.bottom_folded } });
       }}
     >
-      <span aria-hidden="true">{frame.bottom_folded ? "▴" : "▾"}</span>
+      <Icon name={frame.bottom_folded ? "up" : "down"} size={14} />
       {frame.bottom_folded ? "Show the panel" : "Hide the panel"}
     </Button>
   );

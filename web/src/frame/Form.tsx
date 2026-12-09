@@ -61,6 +61,35 @@ export function IconButton({
   );
 }
 
+/**
+ * Copy `text`, a name a user types elsewhere, as a case path or a command: an icon button named `name`, whose
+ * icon and tooltip say *Copied* for a while once it has copied.
+ */
+export function CopyButton({ text, name }: { text: string; name: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), COPIED_MS);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  return (
+    <IconButton
+      icon={copied ? "copied" : "copy"}
+      name={copied ? "Copied" : name}
+      className="np-CopyButton"
+      onPress={() =>
+        void navigator.clipboard
+          ?.writeText(text)
+          .then(() => setCopied(true))
+          .catch(() => notices.notify("frame", "The browser did not let the page copy. Select the text and copy it."))
+      }
+    />
+  );
+}
+
+/** How long a copy button says *Copied*, in milliseconds. */
+const COPIED_MS = 2000;
+
 /** Run an action of a form, a note or a row; a refusal is told in a notice, which the log keeps too. */
 export function runAction(action: Action): void {
   void Promise.resolve()

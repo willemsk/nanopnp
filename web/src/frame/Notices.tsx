@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "react-aria-components";
 import { commands } from "../platform/commands";
 import { type Notice, notices } from "../platform/notices";
+import { IconButton } from "./Form";
 
 /** How long a notice stays, in milliseconds, unless a pointer or the focus is on it. */
 const SHOWN_MS = 8000;
@@ -59,13 +60,12 @@ export function Notices() {
             <li key={notice.id} className="np-Notice" data-notice={notice.id}>
               <span className="np-NoticeText">{notice.text}</span>
               {notice.link && <NoticeLink link={notice.link} />}
-              <Button
-                className="np-Button np-Quiet np-NoticeClose"
-                aria-label="Close the notice"
+              <IconButton
+                icon="close"
+                name="Close the notice"
+                className="np-NoticeClose"
                 onPress={() => close(notice.id)}
-              >
-                <span aria-hidden="true">✕</span>
-              </Button>
+              />
             </li>
           ))}
         </ul>

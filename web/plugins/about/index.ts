@@ -1,6 +1,7 @@
 // The workbench's own plugin `about`: a view that lists the plugins the server found, each loaded or
 // refused with its reason, and the command that opens it.
 
+import { Check, Copy } from "lucide-static";
 import type { Plugin, PluginEntry, WorkbenchApi } from "../../src/workbench-api";
 
 const KIND = "about:plugins";
@@ -11,6 +12,54 @@ function cell(row: HTMLTableRowElement, text: string, header = false): HTMLTable
   element.style.cssText = "padding: var(--gap) var(--pad); text-align: left; vertical-align: top;";
   row.append(element);
   return element;
+}
+
+/** An icon's SVG, 16 px, hidden from assistive technology: its button is named by its label. */
+function icon(source: string): Element {
+  const tight = source.replace(/>\s+</g, "><").trim();
+  const svg = document.importNode(new DOMParser().parseFromString(tight, "image/svg+xml").documentElement, true);
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  return svg;
+}
+
+/**
+ * A package's cell: its name on one line, cut with an ellipsis, whole in its tooltip, and a button that copies it,
+ * the name a user types to add or remove the package (WB-84).
+ */
+function packageCell(row: HTMLTableRowElement, name: string): void {
+  const element = cell(row, "");
+  element.style.maxWidth = "16em";
+  const line = document.createElement("span");
+  line.style.cssText = "display: flex; align-items: center; gap: 4px; min-width: 0;";
+  const text = document.createElement("span");
+  text.textContent = name;
+  text.title = name;
+  text.style.cssText = "min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;";
+  const copy = document.createElement("button");
+  copy.type = "button";
+  const named = `Copy the package name ${name}`;
+  copy.setAttribute("aria-label", named);
+  copy.title = named;
+  copy.style.cssText =
+    "display: inline-grid; place-items: center; flex: none; width: var(--icon-button, 24px); " +
+    "height: var(--icon-button, 24px); padding: 0; border: 0; border-radius: var(--radius); " +
+    "background: transparent; color: var(--muted);";
+  copy.append(icon(Copy));
+  copy.addEventListener("click", () => {
+    void navigator.clipboard?.writeText(name).then(() => {
+      copy.replaceChildren(icon(Check));
+      copy.title = "Copied";
+      window.setTimeout(() => {
+        copy.replaceChildren(icon(Copy));
+        copy.title = named;
+      }, 2000);
+    });
+  });
+  line.append(text, copy);
+  element.append(line);
 }
 
 function status(row: HTMLTableRowElement, entry: PluginEntry): void {
@@ -39,7 +88,7 @@ function draw(element: HTMLElement, workbench: WorkbenchApi): void {
     row.dataset.plugin = entry.name;
     row.style.borderTop = "1px solid var(--line)";
     cell(row, entry.name, true).setAttribute("scope", "row");
-    cell(row, entry.package);
+    packageCell(row, entry.package);
     cell(row, entry.version).style.fontFamily = "var(--font-num)";
     status(row, entry);
   }

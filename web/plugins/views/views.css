@@ -73,6 +73,28 @@
   outline: var(--focus-width, 2px) solid var(--focus);
   outline-offset: 1px;
 }
+/* An icon alone as a button in a view's body, as a name's copy: a target of --icon-button, no edge (WB-82). */
+.np-views-icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--icon-button, 24px);
+  height: var(--icon-button, 24px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+}
+.np-views-icon-button:hover,
+.np-views-icon-button:focus-visible {
+  color: var(--ink);
+  background: var(--bg);
+}
+.np-views-icon-button:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus);
+  outline-offset: 1px;
+}
 .np-views-readout {
   min-height: 1.5em;
   padding: var(--gap) var(--pad);
