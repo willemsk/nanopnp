@@ -2,7 +2,7 @@
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.05 delivered and merged, the
 frame as `v0.9.0-alpha.2` and the shared views as `v0.9.0-alpha.3`; the rebuild planned as WP8.03 to WP8.19;
-WP8.06, Physics, built on 9 December 2026, its pull request #796 waiting for the review.**
+WP8.06, Physics, built and reviewed on 9 December 2026, its pull request #796 waiting for the merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -23,8 +23,8 @@ workbench restarts. The speed checks ran on the trial's pore, not on a project o
 wait for a later step: the library's messages in plain words, a plot's zoom and pan, and a value in SI units beside
 its box.
 
-**Your call.** The merge, after the review. *Recommendation:* merge once the review's findings are fixed; your
-verdicts on the cards are in and every check passes.
+**Your call.** The merge. *Recommendation:* merge; the review's findings are fixed, your verdicts on the cards are
+in and every check passes.
 
 ## Position
 
@@ -42,9 +42,9 @@ verdicts on the cards are in and every check passes.
   [RUL-8.05-1 and RUL-8.05-2](../../../specification/history/wp8.05-the-shared-views.md)): VER-103 passes; every
   mark is met ([the record](../../design/audit/wp8.05.json)); reviewed ([the report](../../code_reviews/wp8.05-2.md)).
   Open: REV-8.05-2 (a constraint solver, WP8.07).
-- **WP8.06, Physics, is built** ([its plan](wp8.06-physics.md);
+- **WP8.06, Physics, is built and reviewed** ([its plan](wp8.06-physics.md);
   [RUL-8.06-1 to RUL-8.06-5](../../../specification/history/wp8.06-physics.md)): VER-104 passes; every mark is met
   ([the record](../../design/audit/wp8.06.json)); its digest ruled
   ([the record](../../design/reviews/2026-12-09-physics.md)). Open: REV-8.06-1 to REV-8.06-3 (WP8.16).
-- **Next:** the review, `/np-ship wp 8.06`, on pull request #796.
-- **Waiting on the author:** the merge of #796, after the review.
+- **Next:** the merge of #796, which the repository tags `v0.9.0-alpha.4` unless another stream merges first; then the next package of the rebuild.
+- **Waiting on the author:** the merge of #796.
