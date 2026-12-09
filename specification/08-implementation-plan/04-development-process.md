@@ -89,15 +89,17 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   it: it first commits a hand-off note of at most 600 words, and the answer starts a fresh helper of
   the same agent that reads the note; no helper is resumed (`.claude/workflow/helper.md`). The main
   session asks the author, passing the questions and the answers on unchanged, starts the review and
-  the agents a helper asks for, holds the pull request's subscription and check-in, and measures. A
-  helper keeps the task list, which the two share, and commits under the commit hook. A helper
+  the agents a helper asks for, publishes by default a digest that a helper built and handed back
+  as `PUBLISH`, since a helper has no artifact tool (RUL-8.06-4), holds the pull request's subscription
+  and check-in, and measures. A helper keeps the task list, which the two share, and commits under
+  the commit hook. A helper
   runs on the 5-minute prompt cache and the main session on the 1-hour one, so a helper waits in the
   foreground on nothing longer than about four minutes: it hands back, the main session lands each
   hand-back's commits with `just land` before it serves it, and runs a longer command a helper hands
   back; a failed land goes to a fresh `np-builder` with its log. The main session edits nothing and
   commits only what `just land` commits itself. The stage is read from the branch's commit subjects,
   the plan's ticks and the note, so the three commands stay the way back. A phase, an amendment or a
-  ruling round is not carried. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1, BF2, BF11;
+  ruling round is not carried. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1, BF2, BF11; RUL-8.06-4;
   `.claude/skills/np-carry/`)
 * Beside them, `/np-chore <what>` makes one change that no package owns: a branch from `origin/main`, the
   change, a review, `just land` and a `chore:` pull request that the author merges, and that nothing tags.
@@ -345,8 +347,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   standards, the specification and the physics and numerics, which fixes and commits what it
   confirms, the `/code-review` hunt's findings among them, and reviews a pulled-in finding's diff at
   medium; at `/np-adopt` it reads an outside pull request's diff read-only and replies with its
-  review alone (§8.2.67 BQ2). A helper can start no agent and ask the author nothing, so the main session does both for
-  it, and runs the hunt, a skill that starts its own agents; the helper keeps the task list and
+  review alone (§8.2.67 BQ2). A helper can start no agent, ask the author nothing and publish no page, so the main session
+  does these for it (RUL-8.06-4), and runs the hunt, a skill that starts its own agents; the helper keeps the task list and
   commits under the commit gate, and the main session, on the longer prompt cache, runs the push gate and pushes
   (§8.4.4). An agent file is loaded when a session starts. The note
   `knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md` holds what was measured, and

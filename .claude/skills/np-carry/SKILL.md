@@ -144,6 +144,12 @@ first; a second failure at the same step is `BLOCKED`.
   core waits on a land. Decide on the log's `exit` line, never on a partial log. A command the limit
   stops writes none, and Bash says it stopped: give the next helper the log and that it was stopped
   at 2 hours. Start a fresh helper with §3's prompt after a hand-back and the log's path.
+- `PUBLISH`: publish the digest the helper built, by default, as `.claude/skills/np-gui/publish.md`
+  steps 7 and 8 say (RUL-8.06-4): load the `artifact-capabilities` skill and the page guidance, and
+  publish the block's `folder` from its files, `index.html` with `shots/`, `cards/` and any `try/`,
+  with the `db` capability declared. A new page's URL goes into the block's `url-file`; a later round
+  passes the block's `url` and republishes to it. Give the author the URL for marks, then start a
+  fresh helper with §3's prompt after a hand-back, the answer being the URL and the round.
 - `BLOCKED`: tell the author the reason and the command that continues, and stop.
 - `DONE`: go on by its stage:
   - **plan**: print the manager's summary it carries, and hand the author the plan's PR,
