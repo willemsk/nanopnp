@@ -4,15 +4,12 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Iterator
-from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, Literal
-
-from pydantic import ValidationError
 
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.builds import REFUSED
-from nanopnp.gui.web.fields import FIELDS, label_of, plain
+from nanopnp.gui.web.fields import FIELDS, plain
 from nanopnp.gui.web.physics import (
     CONCENTRATION,
     ELEMENTS,
@@ -40,9 +37,17 @@ from nanopnp.gui.workbench.forms import (
     TableRow,
     ToolEntry,
 )
-from nanopnp.io.case import asked
-from nanopnp.io.case_paths import UnknownCasePathError, schema_default
-from nanopnp.io.models import exposable_paths, read_model_file
+from nanopnp.gui.workbench.suites.served import (
+    EXPOSE,
+    UNLOADED,
+    Exposing,
+    default,
+    file_changed,
+    project_of,
+    refused,
+    shown_default,
+    typed,
+)
 from nanopnp.io.switches import SWITCHES
 from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY
 from nanopnp.physics.registry import case_model, declaration, role_conditions
@@ -51,7 +56,6 @@ from nanopnp.pipeline.checks import APPLIED_WALLS, options_at
 from nanopnp.post.definitions import DefinitionError, field_names
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.api.project import Project
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context
@@ -66,28 +70,21 @@ NAME = "physics"
 TOPIC = "physics:model"
 """The topic a write of a physics model names; Physics' forms and views read again on it."""
 
-FILE_TOPICS = ("frame:project", "frame:changes", "frame:problems")
-"""The frame's topics a write of a model's file names beside :data:`TOPIC`."""
-
 SCENE_TOPICS = (TOPIC, "frame:queue")
 """The topics on which Physics' views read their scenes again."""
 
 SHOWN_IN = "shown-in"
 MESH = "mesh"
-EXPOSE = "expose"
 WALL_CHARGE = "boundary_conditions.wall_charge_C_m2"
 WALL_DISTANCE = ("numerics.wall_distance.sources", "numerics.wall_distance.max_distance_nm")
 UNLISTED = "Not listed while the study cannot run"
 STRAY = "Not a field of this model"
 NOT_APPLIED = "Not applied in this release."
-UNLOADED = "The model's file does not load. Correct it, and its values can be set here."
 COMPOSER = (
     "Later: the composer builds a model from registered terms. It comes in a later phase. Until "
     "then, choose a registered model."
 )
 CANNOT_RUN = "The shown study cannot run with the model"
-UNITS = {"molar": "M", "volt": "V", "kelvin": "K", "nanometre": "nm", "dimensionless": ""}
-"""The symbol each unit an exposed value names in words is written with; none for a ratio."""
 TERMS = {
     MODEL: ["physics-model"],
     SHOWN_IN: ["study"],
@@ -112,8 +109,7 @@ class PhysicsSide:
         self.shown_in: dict[tuple[str, str], str] = {}
         self.picked: dict[tuple[str, str], str] = {}
         self.meshed: set[tuple[str, str]] = set()
-        # An exposed value's range typed at one end, held until the other end is typed.
-        self.ends: dict[tuple[str, str, str], tuple[float | None, float | None]] = {}
+        self.exposing = Exposing("physics")
 
     # -- the model a call names ------------------------------------------------------------
 
@@ -217,25 +213,7 @@ class PhysicsSide:
 
     def exposed(self, context: Context, model: str, **_view: str) -> object:
         """Return the table of the values ``model`` exposes: each field's label, then its name."""
-        shown = self.model(context, model)
-        listed = _exposed(shown)
-        rows = [
-            (
-                label_of(entry.path),
-                entry.name,
-                _value_text(context, entry.default),
-                UNITS.get(entry.unit, entry.unit),
-                _range(entry.low, entry.high),
-            )
-            for entry in listed or ()
-        ]
-        return scenes.table(
-            "Exposed values",
-            ("Value", "Name", "Model's value", "Unit", "Range"),
-            rows,
-            notes=[] if rows else [_none_exposed(listed)],
-            topics=SCENE_TOPICS,
-        )
+        return self.exposing.table(context, self.model(context, model), SCENE_TOPICS)
 
     # -- the writes --------------------------------------------------------------------------
 
@@ -251,10 +229,10 @@ class PhysicsSide:
         action: str | None = None,
     ) -> object:
         """Set ``field``, reset it, or run ``action``, in ``tool``'s form of ``item``."""
-        project = _project(context, root)
+        project = project_of(context, root)
         _tool(tool)
         model = self.model(context, item)
-        with _refused(project, field):
+        with refused(project, field):
             if action is not None:
                 self._act(context, model, action)
             elif field is None:
@@ -268,7 +246,7 @@ class PhysicsSide:
 
         An ``id`` that names no boundary, as a click inside a region sends, picks none.
         """
-        _project(context, root)
+        project_of(context, root)
         shown = self.model(context, model)
         return self._pick(context, shown, id)
 
@@ -287,7 +265,7 @@ class PhysicsSide:
         verb, _, what = action.partition(":")
         if verb == "undo":
             refused = model.undo()
-            _file_changed(context)
+            file_changed(context, TOPIC)
             if refused:
                 raise InvalidValueError("; ".join(refused))
         elif verb == "dismiss":
@@ -298,10 +276,8 @@ class PhysicsSide:
         elif verb == "remove" and what:
             self._rename(context, model, what, "")
         elif verb == "unexpose" and what:
-            model.project.models.set_exposed("physics", model.name, what, False)
-            with self.lock:
-                self.ends.pop((*self._key(model), what), None)
-            _file_changed(context)
+            self.exposing.unexpose(model, what)
+            file_changed(context, TOPIC)
         else:
             raise InvalidValueError(f"Physics' forms have no action {action!r}.")
 
@@ -328,13 +304,11 @@ class PhysicsSide:
             context.changed(TOPIC)
             return
         if field == EXPOSE:
-            if not isinstance(value, str) or value not in exposable_paths("physics"):
-                raise InvalidValueError(f"A physics model cannot expose {value!r}.")
-            model.project.models.set_exposed("physics", model.name, value, True)
+            self.exposing.expose(model, value)
         elif field.startswith("exposed:"):
-            self._expose(model, field, value)
+            self.exposing.write(model, field, value)
         elif field == MODEL:
-            model.choose(str(_default(MODEL) if value is None else value))
+            model.choose(str(default(MODEL) if value is None else value))
         elif field in ORDERS:
             self._orders(model, field, value)
         elif field.startswith(f"{PERMITTIVITIES}."):
@@ -345,11 +319,11 @@ class PhysicsSide:
         elif field in _paths():
             if value is None and model.own(field) is None:
                 return
-            model.project.models.set_value("physics", model.name, field, _typed(field, value))
+            model.project.models.set_value("physics", model.name, field, typed(field, value))
         else:
             raise InvalidValueError(f"Physics' forms have no field {field!r}.")
         model.dismiss()
-        _file_changed(context)
+        file_changed(context, TOPIC)
 
     def _orders(self, model: PhysicsModel, field: str, value: object) -> None:
         # The two orders are equal or the study refuses them: the other follows, once written.
@@ -387,39 +361,7 @@ class PhysicsSide:
             return
         model.project.models.set_value("physics", model.name, NAMES, kept or None)
         model.dismiss()
-        _file_changed(context)
-
-    def _expose(self, model: PhysicsModel, field: str, value: object) -> None:
-        _, path, part = field.split(":", 2) if field.count(":") == 2 else ("", "", "")
-        entry = next((each for each in _exposed(model) or () if each.path == path), None)
-        if entry is None:
-            raise InvalidValueError(f"The model does not expose {path!r}.")
-        held = (*self._key(model), path)
-        if part == "name":
-            label = None if value is None else str(value).strip()
-            if label == "":
-                raise InvalidValueError("An exposed value's name cannot be blank.")
-            span = None if entry.low is None or entry.high is None else (entry.low, entry.high)
-            model.project.models.set_exposed(
-                "physics", model.name, path, True, label=label, span=span
-            )
-            return
-        if part not in ("low", "high"):
-            raise InvalidValueError(f"An exposed value has no {part!r}.")
-        if value is not None and (not isinstance(value, int | float) or isinstance(value, bool)):
-            raise InvalidValueError(f"An end of a range is a number, not {value!r}.")
-        with self.lock:
-            low, high = self.ends.get(held, (entry.low, entry.high))
-            low, high = (value, high) if part == "low" else (low, value)
-            if (low is None) != (high is None):
-                # A range is written whole: the end typed waits for the other.
-                self.ends[held] = (low, high)
-                return
-            self.ends.pop(held, None)
-        span = None if low is None or high is None else (float(low), float(high))
-        model.project.models.set_exposed(
-            "physics", model.name, path, True, label=entry.name, span=span
-        )
+        file_changed(context, TOPIC)
 
     def reads(self) -> dict[str, Handler]:
         """Return the reads by the names the page calls them by."""
@@ -554,7 +496,7 @@ class _Form:
             value=value,
             unit=spec.unit or None,
             choices=choices,
-            default=_shown_default(path),
+            default=shown_default(path),
             changed=self.changes.get(path),
             terms=TERMS.get(path),
             hint=hint,
@@ -575,7 +517,7 @@ class _Form:
         """Return the field's refusal and its tone where the shown study's problem names it."""
         if self.card is None or self.card.path != path:
             return {}
-        unset = self.model.own(path) is None and _default(path) is None
+        unset = self.model.own(path) is None and default(path) is None
         return {
             "refusal": "Type a value." if unset else "Change this value.",
             "tone": "blocks" if self.card.tone == "error" else "preview",
@@ -831,82 +773,17 @@ class _Form:
 
     def _exposed(self) -> list[FormSection]:
         model = self.model
-        listed = _exposed(model)
-        taken = {entry.path for entry in listed or ()}
-        offered = [path for path in exposable_paths("physics") if path not in taken]
-        usable = self.loads and listed is not None
-        expose = FormField(
-            id=EXPOSE,
-            label="Expose",
-            kind="choice",
-            value=None,
-            choices=[Choice(value=path, label=label_of(path)) for path in offered],
-            terms=TERMS[EXPOSE],
-            held=None
-            if usable and offered
-            else UNLOADED
-            if not usable
-            else "Every value the model can expose is listed.",
-            help="A value to list first for the studies that use the model.",
-        )
         fitted = model.fitted()
-        rows = []
-        for entry in listed or ():
-            label = label_of(entry.path)
-            unit = UNITS.get(entry.unit, entry.unit)
-            with self.side.lock:
-                low, high = self.side.ends.get(
-                    (*self.side._key(model), entry.path), (entry.low, entry.high)
-                )
-            lines = []
+
+        def lines(entry: ExposedValue, unit: str) -> list[str]:
             if entry.path == CONCENTRATION and fitted is not None:
-                lines.append(
-                    f"The corrections are fitted from {fitted[0]:g} to {fitted[1]:g} {unit}."
-                )
-            rows.append(
-                TableRow(
-                    id=entry.path,
-                    label=label,
-                    lines=lines,
-                    fields=[
-                        FormField(
-                            id=f"exposed:{entry.path}:name",
-                            label=f"Name of {label}",
-                            kind="text",
-                            value=entry.name,
-                            resets=entry.name != entry.path.rpartition(".")[2],
-                        ),
-                        FormField(
-                            id=f"exposed:{entry.path}:low",
-                            label=f"Lowest {label}",
-                            kind="number",
-                            value=low,
-                            hint="any",
-                            resets=low is not None,
-                        ),
-                        FormField(
-                            id=f"exposed:{entry.path}:high",
-                            label=f"Highest {label}",
-                            kind="number",
-                            value=high,
-                            unit=unit or None,
-                            hint="any",
-                            resets=high is not None,
-                        ),
-                    ],
-                    actions=[
-                        Action(id=f"unexpose:{entry.path}", label="Stop exposing", icon="remove")
-                    ],
-                )
-            )
-        values = FormTable(
-            id="exposed",
-            title="Exposed values",
-            columns=["Value", "Name", "From", "To"],
-            rows=rows,
-            empty=_none_exposed(listed),
+                return [f"The corrections are fitted from {fitted[0]:g} to {fitted[1]:g} {unit}."]
+            return []
+
+        section = self.side.exposing.section(
+            model, loads=self.loads, terms=TERMS[EXPOSE], lines=lines
         )
-        return [FormSection(fields=[expose], tables=[values])]
+        return [section]
 
 
 # Return the equations' scene: the blocks in force, then what is not, symbols and fields.
@@ -1010,121 +887,6 @@ def _paths() -> frozenset[str]:
     )
 
 
-def _project(context: Context, root: str | None) -> Project:
-    current = context.project
-    if current is None:
-        raise InvalidValueError("No project is open. Open or create one first.")
-    # A write that names no project cannot be told from a stale tab's, so it is refused too.
-    if root != str(current.root):
-        raise InvalidValueError("This tab shows another project; reload it.")
-    return current
-
-
-# Refuse a write's failure as a value refused, in short words, free of the project's folder.
-#
-# A value the schema refuses at the written ``field`` says what the schema asks, as
-# ``Value > 0.``; any other refusal keeps its words, the specification's identifiers left out.
-@contextmanager
-def _refused(project: Project, field: str | None = None) -> Iterator[None]:
-    try:
-        yield
-    except (NanopnpError, ValueError, KeyError) as error:
-        asked = _asked(error) if _at(error, field) else None
-        said = str(error.args[0] if isinstance(error, KeyError) and error.args else error)
-        raise InvalidValueError(asked or plain(said.replace(f"{project.root}/", ""))) from None
-
-
-# Return whether a refusal names the written field alone, not another value of the file.
-def _at(error: BaseException, field: str | None) -> bool:
-    paths = getattr(error, "case_paths", ())
-    return (
-        field is not None
-        and bool(paths)
-        and all(field == path or field.startswith(f"{path}.") for path in paths)
-    )
-
-
-# Return what the schema asks of a value it refused, as ``Value > 0.``, or None.
-#
-# A refusal of the case's schema keeps pydantic's own error as its context, its words a
-# developer's: its types are read here.
-def _asked(error: BaseException) -> str | None:
-    found = error.__context__
-    if not isinstance(found, ValidationError):
-        return None
-    said = []
-    for problem in found.errors():
-        each = asked(problem)
-        if each is None:
-            return None
-        said.append(f"{each}.")
-    return " ".join(dict.fromkeys(said)) or None
-
-
 # Return a symbol's row: the symbol, its meaning, and its unit where it has one.
 def _symbol_line(tex: str, meaning: str, unit: str) -> str:
     return f"${tex}$ {meaning}" if unit in ("", "1") else f"${tex}$ {meaning}, {unit}"
-
-
-def _file_changed(context: Context) -> None:
-    for topic in (TOPIC, *FILE_TOPICS):
-        context.changed(topic)
-
-
-def _default(path: str) -> Any:  # noqa: ANN401 - whatever the schema declares
-    try:
-        has_default, default = schema_default(path)
-    except UnknownCasePathError:
-        return None
-    return default if has_default else None
-
-
-def _shown_default(path: str) -> float | int | str | bool | None:
-    found = _default(path)
-    return found if isinstance(found, float | int | str | bool) else None
-
-
-# Return a value as its field takes it: a switch's as a boolean, a choice's as its word.
-def _typed(path: str, value: object) -> Any:  # noqa: ANN401 - a field's value
-    spec = FIELDS[path]
-    if value is None:
-        return None
-    if spec.kind == "switch":
-        if not isinstance(value, bool):
-            raise InvalidValueError(f"{spec.label} is on or off, not {value!r}.")
-        return value
-    if spec.kind == "number":
-        if not isinstance(value, int | float) or isinstance(value, bool):
-            raise InvalidValueError(f"{spec.label} is a number, not {value!r}.")
-        return value
-    return str(value)
-
-
-# Return the values the model exposes, as its file lists them, or None where it is not read.
-def _exposed(model: PhysicsModel) -> tuple[ExposedValue, ...] | None:
-    try:
-        return read_model_file("physics", model.project.path("physics", model.name)).exposed
-    except REFUSED:
-        return None
-
-
-def _none_exposed(listed: tuple[ExposedValue, ...] | None) -> str:
-    if listed is None:
-        return "The model's file forms no case, so its list is not read."
-    return "The model exposes no value."
-
-
-def _value_text(context: Context, value: object) -> str:
-    if value is None:
-        return "unset"
-    if isinstance(value, int | float) and not isinstance(value, bool):
-        return context.look.text(float(value), "")
-    return str(value)
-
-
-def _range(low: float | None, high: float | None) -> str:
-    if low is None and high is None:
-        return "any"
-    if high is None:
-        return f"from {low:g}"
-    return f"up to {high:g}" if low is None else f"{low:g} to {high:g}"

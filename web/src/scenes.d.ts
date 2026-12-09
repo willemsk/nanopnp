@@ -126,7 +126,7 @@ export interface MapHead {
   notes: string[];
 }
 
-/** The probes, cuts and an outline's vertices of a map, and the writes that move them. */
+/** The probes, cuts, an outline's vertices and the handles of a map, and the writes that move them. */
 export interface Marks {
   /** Each probe and the server's value there, null outside the field. */
   probes: { r_nm: number; z_nm: number; value: number | null; text: string }[];
@@ -138,8 +138,14 @@ export interface Marks {
    * outline's edges from these points, following the pointer, until the scene is read again.
    */
   vertices?: { points: [number, number][]; closed?: boolean; layer?: string | null };
-  /** The writes, `<plugin>/<name>`, that place a probe, move a cut or a vertex, pick and clear. */
-  writes: { probe?: string; cut?: string; vertex?: string; pick?: string; clear?: string };
+  /**
+   * A handle is the segment at `axis` = `at_nm` over `span_nm` of the other axis, which moves along its axis
+   * alone: dragged, stepped by the arrow keys once `[` or `]` chose it, or moved by a click. `text` says its
+   * label and position.
+   */
+  handles?: { id: string; label: string; axis: "r" | "z"; at_nm: number; span_nm: [number, number]; text: string }[];
+  /** The writes, `<plugin>/<name>`, that place a probe, move a cut, a vertex or a handle, pick and clear. */
+  writes: { probe?: string; cut?: string; vertex?: string; handle?: string; pick?: string; clear?: string };
   /** The topics whose writes make the view read its marks again. */
   topics: string[];
   /**
@@ -158,6 +164,8 @@ export interface MarkWrites {
   /** A cut moved, or with no `id` a new one placed. */
   cut: { id?: string; axis: "r" | "z"; at_nm: number };
   vertex: { index: number; r_nm: number; z_nm: number };
+  /** A handle moved to `at_nm` along its axis. */
+  handle: { id: string; at_nm: number };
   /** A region picked by its `pick`, or null for none. */
   pick: { id: string | null };
   clear: Record<string, never>;
@@ -189,6 +197,8 @@ export interface PlotScene {
     dash: number[];
     marks: boolean;
     panel: number;
+    /** Drawn flat from each x to the next: its last x closes the last interval, its y there null. */
+    steps?: boolean;
   }[];
   bands: {
     id: string;
