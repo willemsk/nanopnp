@@ -1316,10 +1316,10 @@ def _role_lines(
     return lines
 
 
+# Return the extent that frames every role's line: the whole region the roles bound.
 def _lines_extent(
     lines: Sequence[dict[str, Any]], blank: tuple[float, float, float, float]
 ) -> tuple[float, float, float, float]:
-    """Return the extent that frames every role's line: the whole region the roles bound."""
     rs = [value for line in lines for value in line["points_nm"][0::2]]
     zs = [value for line in lines for value in line["points_nm"][1::2]]
     if not rs:
@@ -1337,7 +1337,10 @@ def _conditions_plane(
     mesh: bool,
 ) -> Plane:
     axes = ("r (nm)", "z (nm)")
-    roles = role_conditions(case_model(resolved), resolved.ground)
+    try:
+        roles = role_conditions(case_model(resolved), resolved.ground)
+    except REFUSED as error:
+        return Plane("model", axes, _extent([], blank), (), (f"The roles cannot be read: {error}",))
     if resolved.mesh is not None:
         # A supplied mesh has no region: its own boundaries are drawn.
         return _supplied_conditions(resolved, roles, pick, mesh_held, blank)
@@ -1386,10 +1389,10 @@ def _supplied_conditions(
     return Plane("model", axes, extent, (drawn, *lines, _names_layer(elements, mesh_hash, extent)))
 
 
+# Return the region a refused case's continuum model draws, with no boundary's role.
 def _region_alone(
     region: ResolvedCase, stored: Stored | None, blank: tuple[float, float, float, float]
 ) -> Plane:
-    """Return the region a refused case's continuum model draws, with no boundary's role."""
     axes = ("r (nm)", "z (nm)")
     held = {} if stored is None else stored.artefacts
     domains, drawing = _region_layers(held, filled=True)

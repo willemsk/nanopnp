@@ -130,6 +130,12 @@ def label_of(path: str) -> str:
     if found is not None:
         return found.label
     parent, _, last = path.rpartition(".")
+    # A row of a table the forms set by key is labelled as its row's box is.
+    if parent == "physics.names":
+        return f"Name of {last}"
+    held = FIELDS.get(parent)
+    if held is not None and held.kind == "materials":
+        return f"{held.label}, {last}"
     group, _, index = parent.rpartition(".")
     if group == "electrolyte.species" and index.isdigit():
         words = ION_LEAVES.get(last, last.replace("_", " "))
@@ -138,9 +144,12 @@ def label_of(path: str) -> str:
     return leaf[:1].upper() + leaf[1:]
 
 
+# The prefixes of the specification's identifiers and its records' alone: a plugin's own words,
+# such as (ISO-8601) or (UTF-8), keep their brackets.
+_PREFIXES = "ADR|AUD|CON|FR|GU|IF|MOD|NUM|OPN|PHY|QR|REV|RSK|RUL|VAL|VER|WB"
 # One identifier of the specification or its records, as PHY-23, NUM-18, RUL-8.06-1 or §5.3.1,
 # with a step, as PHY-16 step 3.
-_IDENTIFIER = r"(?:[A-Z]{2,4}-(?:[A-Za-z0-9.]+-)?\d+[a-z]?(?: step \d+)?|§\s?[\d.]*\d)"
+_IDENTIFIER = rf"(?:(?:{_PREFIXES})-(?:[A-Za-z0-9.]+-)?\d+[a-z]?(?: step \d+)?|§\s?[\d.]*\d)"
 # A bracket that holds identifiers alone, as " (PHY-23, NUM-02)", or a section's, as
 # " (section 5.3.1 NOTE on numerics.mesh)".
 _CITED = re.compile(

@@ -2,7 +2,7 @@
 // default, its changed mark, its reset and its refusal; a field held with its reason, a hint under its box and
 // a value set aside; a section's notes, tables of rows and actions.
 
-import { useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import {
   Button,
   Input,
@@ -164,20 +164,47 @@ function Control({
         </Select>
       );
     default:
-      return (
-        <TextField
-          className="np-Text"
-          value={field.value === null ? "" : String(field.value)}
-          isDisabled={held}
-          onChange={commit}
-          aria-label={field.label}
-          aria-describedby={described}
-        >
-          <Input className="np-Input" />
-          {unit}
-        </TextField>
-      );
+      return <TextControl field={field} commit={commit} described={described} unit={unit} />;
   }
+}
+
+// A text box keeps what is typed and commits it on Enter or on leaving the box, as a number's does: a served
+// write lands only once the form is read again, so a commit per key would lose the keys typed meanwhile.
+function TextControl({
+  field,
+  commit,
+  described,
+  unit,
+}: {
+  field: FieldSpec;
+  commit: (value: Value) => void;
+  described?: string;
+  unit: ReactNode;
+}) {
+  const given = field.value === null ? "" : String(field.value);
+  const [typed, setTyped] = useState(given);
+  useEffect(() => setTyped(given), [given]);
+  const done = (): void => {
+    if (typed !== given) commit(typed);
+  };
+  return (
+    <TextField
+      className="np-Text"
+      value={typed}
+      isDisabled={Boolean(field.held)}
+      onChange={setTyped}
+      onBlur={done}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") done();
+        else event.continuePropagation();
+      }}
+      aria-label={field.label}
+      aria-describedby={described}
+    >
+      <Input className="np-Input" />
+      {unit}
+    </TextField>
+  );
 }
 
 /** A refusal at its field: one that stops a build as an alert, one that only warns in the warning colour with ●. */

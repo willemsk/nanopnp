@@ -32,7 +32,7 @@ Physics against WCAG 2.2.
 - **Changed** (a break of the plugin interface, version 0): `Tool.pane()` becomes `pane?(item)`, which may return
   a promise, and `Tool.views`, a list of view kinds, becomes `views?(item)`, a list of `ViewRef`s, each a kind and a
   subject. `Field.value` may be `null`, an unset value drawn empty, and `Field.set` is optional, a served tool's
-  field written through its write. `Form.sections` are `Section`s. The properties pane shows the selected tool's
+  field written through its write, a text box's on Enter or on leaving the box, no longer at each key. `Form.sections` are `Section`s. The properties pane shows the selected tool's
   form alone, where it stacked every tool of the item's kind. `ProblemView` and `ChangeView` gain `label` and
   `target`, the item whose form holds the path.
 - **Changed**: the frame's icons, the suites' bar's and the tree's, are Lucide's (`lucide-static` 1.89.0, ISC):

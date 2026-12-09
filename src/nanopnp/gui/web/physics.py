@@ -615,7 +615,10 @@ class PhysicsModel(BuiltModel):
                 source = resolve(plain, base=case.source.base)
             except REFUSED:
                 return None, {}, {}
-        built = case_model(source)
+        try:
+            built = case_model(source)
+        except REFUSED:
+            return None, {}, {}
         words = {current_density_name(ion): f"Current density of {ion}" for ion in built.species}
         for field in built.fields:
             ion = field.name.removeprefix("c_")
