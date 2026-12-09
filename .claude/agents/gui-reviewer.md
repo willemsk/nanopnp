@@ -40,5 +40,5 @@ Report findings, each with the shot id, the region of the screen, a severity (`b
   7. a section's title on its content's own edge, a box's border over boxes; a group's items a level
      in under its heading with a guide line is not a breach (WB-86).
 
-Separate a confirmed finding from a doubt, and say what you could not check. Never edit a file, and
-never soften a finding to be agreeable.
+Separate a confirmed finding from a doubt, and say what you could not check. Never soften a finding
+to be agreeable.

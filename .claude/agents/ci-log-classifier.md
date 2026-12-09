@@ -9,5 +9,4 @@ You are given a log file path. Return three things: the failing step; the first 
 verbatim with its line number; and the failure class, quoted from `.claude/skills/steward/SKILL.md`
 under *Failure classes*, with its line number. The caller confirms the class on your quoted lines
 before it stands down on a failure. A Tier 2 failure you label only "physics evidence: main session" and do
-not explain. If no class fits, say so and quote the nearest. Never edit a file, propose a fix or
-make a failing check pass.
+not explain. If no class fits, say so and quote the nearest. Propose no fix.

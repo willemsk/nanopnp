@@ -20,8 +20,7 @@ matters. The plan is a commit under `docs/plans/`, not a chat message.
    constrains this package. If the brief is absent or stale, repair it from the phase and WP headings.
 5. Survey the code that the package builds on (the core, *Models and executors*). Find what exists,
    which empty package reserves a slot, and which seams take the argument you need.
-6. Do not search the web for the model equations or their parameters (`CLAUDE.md`). Check each library
-   API that the plan names against its current documentation (Context7).
+6. Check each library API that the plan names against its current documentation (Context7).
 
 ## Grounding the plan
 
