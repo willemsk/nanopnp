@@ -253,7 +253,7 @@ class PhysicsSide:
         project = _project(context, root)
         _tool(tool)
         model = self.model(context, item)
-        with _refused(project):
+        with _refused(project, field):
             if action is not None:
                 self._act(context, model, action)
             elif field is None:
@@ -438,9 +438,8 @@ class PhysicsSide:
         return {"set": self.set, "pick": self.pick}
 
 
+# One tool's form of one model, read once: the sections the host draws.
 class _Form:
-    """One tool's form of one model, read once: the sections the host draws."""
-
     def __init__(
         self,
         side: PhysicsSide,
@@ -909,8 +908,8 @@ class _Form:
         return [FormSection(fields=[expose], tables=[values])]
 
 
+# Return the equations' scene: the blocks in force, then what is not, symbols and fields.
 def _equations(model: PhysicsModel) -> dict[str, Any]:
-    """Return the equations' scene: the blocks in force, then what is not, symbols and fields."""
     name = str(model.shown(MODEL))
     try:
         declared = declaration(name)
@@ -1020,19 +1019,28 @@ def _project(context: Context, root: str | None) -> Project:
     return current
 
 
+# Refuse a write's failure as a value refused, in short words, free of the project's folder.
+#
+# A value the schema refuses at the written ``field`` says what the schema asks, as
+# ``Value > 0.``; any other refusal keeps its words, the specification's identifiers left out.
 @contextmanager
-def _refused(project: Project) -> Iterator[None]:
-    """Refuse a write's failure as a value refused, in short words, free of the project's folder.
-
-    A value the schema refuses says what the schema asks, as ``Value > 0.``; any other refusal
-    keeps its words, the specification's identifiers left out.
-    """
+def _refused(project: Project, field: str | None = None) -> Iterator[None]:
     try:
         yield
     except (NanopnpError, ValueError, KeyError) as error:
-        asked = _asked(error)
+        asked = _asked(error) if _at(error, field) else None
         said = str(error.args[0] if isinstance(error, KeyError) and error.args else error)
         raise InvalidValueError(asked or plain(said.replace(f"{project.root}/", ""))) from None
+
+
+# Return whether a refusal names the written field alone, not another value of the file.
+def _at(error: BaseException, field: str | None) -> bool:
+    paths = getattr(error, "case_paths", ())
+    return (
+        field is not None
+        and bool(paths)
+        and all(field == path or field.startswith(f"{path}.") for path in paths)
+    )
 
 
 # What the schema asks of a value, by pydantic's error type: the bound's key and the relation.
@@ -1058,12 +1066,11 @@ _KINDS = {
 }
 
 
+# Return what the schema asks of a value it refused, as ``Value > 0.``, or None.
+#
+# A refusal of the case's schema keeps pydantic's own error as its context, its words a
+# developer's: its types are read here.
 def _asked(error: BaseException) -> str | None:
-    """Return what the schema asks of a value it refused, as ``Value > 0.``, or None.
-
-    A refusal of the case's schema keeps pydantic's own error as its context, its words a
-    developer's: its types are read here.
-    """
     found = error.__context__
     if not isinstance(found, ValidationError):
         return None
@@ -1084,8 +1091,8 @@ def _asked(error: BaseException) -> str | None:
     return f"{'; '.join(dict.fromkeys(said))}." if said else None
 
 
+# Return a symbol's row: the symbol, its meaning, and its unit where it has one.
 def _symbol_line(tex: str, meaning: str, unit: str) -> str:
-    """Return a symbol's row: the symbol, its meaning, and its unit where it has one."""
     return f"${tex}$ {meaning}" if unit in ("", "1") else f"${tex}$ {meaning}, {unit}"
 
 
@@ -1107,8 +1114,8 @@ def _shown_default(path: str) -> float | int | str | bool | None:
     return found if isinstance(found, float | int | str | bool) else None
 
 
+# Return a value as its field takes it: a switch's as a boolean, a choice's as its word.
 def _typed(path: str, value: object) -> Any:  # noqa: ANN401 - a field's value
-    """Return a value as its field takes it: a switch's as a boolean, a choice's as its word."""
     spec = FIELDS[path]
     if value is None:
         return None
@@ -1123,8 +1130,8 @@ def _typed(path: str, value: object) -> Any:  # noqa: ANN401 - a field's value
     return str(value)
 
 
+# Return the values the model exposes, as its file lists them, or None where it is not read.
 def _exposed(model: PhysicsModel) -> tuple[ExposedValue, ...] | None:
-    """Return the values the model exposes, as its file lists them, or None where it is not read."""
     try:
         return read_model_file("physics", model.project.path("physics", model.name)).exposed
     except REFUSED:

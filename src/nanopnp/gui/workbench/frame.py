@@ -225,16 +225,21 @@ def _project(context: Context, root: str | None) -> Project:
 # The model a study names for a kind, read from the study's own file, as a study refused for
 # its values still names its models; None where it names none the project holds.
 def _named_model(project: Project, study: str, kind: ModelKind) -> str | None:
+    location = project.path("study", study)
     try:
-        body = yaml.safe_load(project.path("study", study).read_text(encoding="utf-8"))
+        body = yaml.safe_load(location.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError):
         return None
     named = body.get("models") if isinstance(body, dict) else None
     file = named.get(kind) if isinstance(named, dict) else None
     if not isinstance(file, str):
         return None
-    name = Path(file).stem
-    return name if name in project.items(kind) else None
+    # The file the study names, not the project's item that happens to share its stem.
+    target = (location.parent / file).resolve()
+    return next(
+        (name for name in project.items(kind) if project.path(kind, name).resolve() == target),
+        None,
+    )
 
 
 # The item whose form holds a path of an item: for a study's own value of a model's path, the
