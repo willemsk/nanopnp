@@ -254,11 +254,12 @@ def idealised_recipe(resolved: ResolvedCase) -> tuple[WallSize, float, dict[str,
 def _warn_if_coarse(wall: WallSize) -> None:
     if wall.coarser_than_num30:
         logger.warning(
-            # NUM-30, §5.3.1
+            # §5.3.1
             "The wall size %.4f nm is coarser than lambda_D/5 = %.4f nm. The run "
             "records it and goes on.",
             wall.wall_h_nm,
             wall.debye_target_nm,
+            extra={"rule": ("NUM-30",)},
         )
 
 

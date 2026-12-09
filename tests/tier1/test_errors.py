@@ -6,7 +6,7 @@ import importlib
 import pickle
 
 import pytest
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ValidationError, field_validator
 
 from nanopnp.charge.fields import ChargeFieldError
 from nanopnp.core.errors import (
@@ -19,6 +19,7 @@ from nanopnp.core.errors import (
     MissingFileError,
     NanopnpError,
     Refusal,
+    RuledValueError,
     UnknownNameError,
     classify,
     refusal_of,
@@ -26,7 +27,7 @@ from nanopnp.core.errors import (
 from nanopnp.geometry.contour import ContourGateError
 from nanopnp.geometry.region import RegionGateError
 from nanopnp.gui.web.selftest import PayloadError
-from nanopnp.io.case import CaseValidationError
+from nanopnp.io.case import CaseValidationError, case_refusal
 from nanopnp.io.store import StoreBusy
 from nanopnp.mesh.generate import WallSizeGateError
 from nanopnp.mesh.quality import MeshQualityError
@@ -96,6 +97,30 @@ def test_ver32_a_refusals_clause_rides_in_its_rule_field_never_in_its_words() ->
     assert "NUM-21" not in str(refusal_of(error))
     assert pickle.loads(pickle.dumps(error)).rule == ("NUM-21",)
     assert InvalidValueError("x").rule == ()
+
+
+class _Ruled(BaseModel):
+    ph: float
+    edits: int
+
+    @field_validator("ph", "edits")
+    @classmethod
+    def _positive(cls, value: float) -> float:
+        if value <= 0:
+            raise RuledValueError("Value > 0.", rule=("PHY-16", "NUM-21"))
+        return value
+
+
+def test_ver32_a_validators_clause_is_not_lost_on_the_way_to_the_case_refusal() -> None:
+    try:
+        _Ruled(ph=-1.0, edits=0)
+    except ValidationError as error:
+        refusal = case_refusal("case.yaml", error)
+    else:
+        raise AssertionError("the model accepted a negative value")
+    assert refusal.rule == refusal_of(refusal).rule == ("PHY-16", "NUM-21")
+    assert "PHY-16" not in str(refusal)
+    assert refusal.case_paths == ("ph", "edits")
 
 
 RULED = {"rule": ("NUM-17",), **PLACE}

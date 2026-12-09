@@ -12,7 +12,13 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from nanopnp.core.constants import ELEMENTARY_CHARGE
-from nanopnp.core.errors import EXIT_GATE, MissingFileError, NanopnpError
+from nanopnp.core.errors import (
+    EXIT_GATE,
+    MissingFileError,
+    NanopnpError,
+    RuledValueError,
+    rules_in,
+)
 from nanopnp.core.registry import Registry
 from nanopnp.core.typing import Expression, Mesh
 from nanopnp.density.grid import (
@@ -66,7 +72,7 @@ CANONICAL_UNITS: dict[str, str] = {
 
 REFUSED_QUANTITIES: dict[str, str] = {
     name: (
-        # PHY-11, PHY-12, PHY-20, §4.4
+        # §4.4
         "an absolute relative-permittivity field cannot carry the permittivity's dependence on "
         "concentration: "
         "eps_w = eps_r,f0 * eps_r,f^c(<c>) and <c> is solved for, so a static field would silently "
@@ -82,6 +88,9 @@ An absolute ``eps_r`` field is the mistake §4.4's NOTE exists to prevent, and
 "not one of the three accepted names" would be a true diagnostic that teaches a
 reader nothing about why.
 """
+
+REFUSED_RULE: tuple[str, ...] = ("PHY-11", "PHY-12", "PHY-20")
+"""The clauses the refusal of a quantity in ``REFUSED_QUANTITIES`` enforces."""
 
 CHARGE_QUANTITIES: frozenset[str] = frozenset({"areal_charge_density", "volume_charge_density"})
 """The quantities :class:`ChargeField` accepts; the third is the dielectric's."""
@@ -321,7 +330,9 @@ class FieldDocument(_Strict):
             problems.append(f"schema is {self.schema_id!r} and must be {FIELD_SCHEMA!r}")
         refusal = REFUSED_QUANTITIES.get(self.quantity)
         if refusal is not None:
-            raise ValueError(f"The quantity {self.quantity!r} is refused: {refusal}")
+            raise RuledValueError(
+                f"The quantity {self.quantity!r} is refused: {refusal}", rule=REFUSED_RULE
+            )
         accepted = QUANTITIES.get(self.quantity)
         if accepted is None:
             raise ValueError(
@@ -417,7 +428,9 @@ def load_document(path: str | Path) -> FieldDocument:
     try:
         document = FieldDocument.model_validate(payload)
     except ValidationError as error:
-        raise FieldDocumentError(f"{source.name}: {_problems(error)}") from error
+        raise FieldDocumentError(
+            f"{source.name}: {_problems(error)}", rule=rules_in(error.errors())
+        ) from error
     installed = None if document.form is None else CHARGE_FORMS.used(document.form.name)
     if installed is not None:
         raise FieldDocumentError(
@@ -718,7 +731,9 @@ def case_field(form: ChargeForm) -> ChargeField:
         document = FieldDocument.model_validate(payload)
     except ValidationError as error:
         raise FieldDocumentError(
-            f"inputs.charge.form: {_problems(error)}", case_paths=("inputs.charge.form",)
+            f"inputs.charge.form: {_problems(error)}",
+            case_paths=("inputs.charge.form",),
+            rule=rules_in(error.errors()),
         ) from error
     return ChargeField(document=document, grid=load_grid(document, base=Path()), source=None)
 

@@ -57,11 +57,11 @@ def relative_permittivity_field(
     )
     if unassigned:
         logger.warning(
-            # PHY-03
             "%r has no solid_permittivities entry for %s, so Poisson carries the "
             "ion-free water permittivity eps_r,f^0 there.",
             model_name,
             ", ".join(unassigned),
+            extra={"rule": ("PHY-03",)},
         )
     named = {material: value / permittivity_0 for material, value in solid_permittivities.items()}
     # Every off-fluid material that is not a named solid is ion-free water.

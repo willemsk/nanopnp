@@ -12,7 +12,14 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from nanopnp.charge.stage import charge_grid_key, derived_parameters, read_fields
-from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError, UnknownNameError, listed
+from nanopnp.core.errors import (
+    EXIT_GATE,
+    InvalidValueError,
+    NanopnpError,
+    RuledValueError,
+    UnknownNameError,
+    listed,
+)
 from nanopnp.core.hashing import Canonicalisable, canonical, content_hash, decode_floats
 from nanopnp.core.quantities import UNITS, plain
 from nanopnp.core.stages import create
@@ -325,17 +332,17 @@ class GoldenManifest(_Strict):
                 f"required declaration(s) blank: {listed}."
             )
         if not self.fields:
-            raise ValueError(
-                # VAL-01
+            raise RuledValueError(
                 f"The golden manifest for the case {self.case!r} declares no fields, so it "
-                "archives nothing the comparison can read."
+                "archives nothing the comparison can read.",
+                rule=("VAL-01",),
             )
         if "potential" not in self.fields:
-            raise ValueError(
-                # VAL-01
+            raise RuledValueError(
                 f"The golden manifest for the case {self.case!r} declares no 'potential' "
                 "field. The potential is solved over the whole of Omega. Every configuration of "
-                "the model carries it, so a golden without it discharges nothing."
+                "the model carries it, so a golden without it discharges nothing.",
+                rule=("VAL-01",),
             )
         for name, declaration in sorted(self.fields.items()):
             try:
