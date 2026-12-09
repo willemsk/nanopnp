@@ -173,14 +173,16 @@ def _read_line(line: str, number: int, source: str) -> _Atom:
         raise PQRError(
             f"{source} line {number}: neither the PDB columns nor whitespace-separated fields "
             f"read the {line[:6].strip()} record as an atom. An atom has coordinates, a charge "
-            "and a radius (section 5.3.1 NOTE on inputs:)."
+            "and a radius.",
+            rule=("§5.3.1",),
         )
     if by_columns is not None and by_fields is not None and by_columns != by_fields:
         raise PQRError(
             f"{source} line {number} reads differently by the PDB columns "
             f"({_describe(by_columns)}) "
             f"and as whitespace-separated fields ({_describe(by_fields)}). One of them is "
-            "wrong, and the file does not say which (section 5.3.1 NOTE on inputs:)."
+            "wrong, and the file does not say which.",
+            rule=("§5.3.1",),
         )
     atom = by_columns if by_columns is not None else by_fields
     assert atom is not None
@@ -333,8 +335,8 @@ def check_same_residues(frames: Sequence[PQRFrame], *, source: str) -> None:
             else "it holds them in another order"
         )
         raise PQRError(
-            f"{source} frame {index} does not hold the residues of frame 0: {detail} (section "
-            "5.3.1 NOTE on inputs:)."
+            f"{source} frame {index} does not hold the residues of frame 0: {detail}.",
+            rule=("§5.3.1",),
         )
 
 

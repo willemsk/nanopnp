@@ -271,9 +271,10 @@ def gate_axis(record: AxisRecord) -> AxisRecord:
         raise SymmetryGateError(
             f"Orientation gate: the detected axis is {record.tilt_deg:.2f} degrees from the "
             f"file's z, against a limit of {ORIENTATION_LIMIT_DEG:g}. The file's +z signs the "
-            "axis and must point from trans to cis. A frame this far from it names no end "
-            "(SPECIFICATION.md section 5.2 NOTE on stage 1). Orient the file's +z from trans "
-            "to cis."
+            "axis and must point from trans to cis. A frame this far from it names no end. Orient "
+            "the file's +z from trans "
+            "to cis.",
+            rule=("§5.2",),
         )
     return record
 

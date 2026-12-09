@@ -580,12 +580,13 @@ def _warnings(
             if path == entry or path.startswith(f"{entry}.")
         )
         found.append(
-            f"axis {axis.name!r} varies {', '.join(repr(path) for path in crossed)}, which a warm "
-            "start cannot cross (section 5.3.2): a coefficient vector is a function only relative "
+            # §5.3.2; NUM-18 for the ladder
+            f"axis {axis.name!r} varies {', '.join(crossed)}, which a warm "
+            "start cannot cross: a coefficient vector is a function only relative "
             "to its space and its operator, and reading one onto another either raises on a "
             "length mismatch or silently seeds Newton with a meaningless state. Each value of "
             f"this axis is therefore its own warm-start component, rooted and cold, so "
-            f"{len(axis.points())} members of this sweep climb the full NUM-18 ladder"
+            f"{len(axis.points())} members of this sweep climb the full continuation ladder"
         )
     record = base.variables_record
     for axis in document.axes:
@@ -920,8 +921,8 @@ def _gate_meshes(plan: SweepPlan, members: Sequence[ResolvedCase]) -> SweepPlan:
             resolved, ingested.mesh, distance, coordinates=measures.coordinate_names
         )
         if found is not None:
-            logger.info(
-                "NUM-34: mesh %s reads d with min %.3g nm (point %d)",
+            logger.info(  # NUM-34
+                "Mesh %s reads the wall distance d with a minimum of %.3g nm at point %d.",
                 short(ingested.content_hash),
                 found.minimum_nm,
                 point.index,

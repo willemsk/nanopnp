@@ -75,6 +75,7 @@ class MeshQualityError(NanopnpError):
         *,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
         self.gate = gate
         self.quantity = quantity
@@ -82,7 +83,10 @@ class MeshQualityError(NanopnpError):
         self.detail = detail
         message = f"The mesh quality gate {gate!r} fails: {quantity} at {location}."
         super().__init__(
-            f"{message} {detail}" if detail else message, case_paths=case_paths, file=file
+            f"{message} {detail}" if detail else message,
+            case_paths=case_paths,
+            file=file,
+            rule=rule,
         )
 
 
@@ -208,8 +212,9 @@ def check_quality(
         floor=floor,
         where=where,
         axes="r, z",
+        # NUM-01
         inverted_detail="An element wound clockwise contributes negative area under the r weight "
-        "of the axisymmetric forms, and nothing downstream complains (NUM-01).",
+        "of the axisymmetric forms, and nothing downstream complains.",
     )
 
 
@@ -301,8 +306,9 @@ def check_tetrahedra(
         floor=floor,
         where=where,
         axes="x, y, z",
+        # §5.2.2
         inverted_detail="A tetrahedron with SICN <= 0 is flat or wound against the mesher's "
-        "vertex order, and the gate fails it on its own (section 5.2.2).",
+        "vertex order, and the gate fails it on its own.",
     )
 
 
@@ -364,7 +370,8 @@ def _gate(
                 quantity=f"{value:.6g}, at or below the floor of {floor:g}",
                 location=located(worst),
                 detail=f"The gate requires minimum element quality above {floor:g} on both SICN "
-                "and gamma (section 5.2.2). Refine or re-mesh around that location.",
+                "and gamma. Refine or re-mesh around that location.",
+                rule=("§5.2.2",),
             )
     return report
 
@@ -389,5 +396,6 @@ def check_radii(data: MeshData, *, where: str = "this mesh") -> None:
         location=f"vertex {worst} of {where}, (r, z) = "
         f"({float(data.vertices[worst, 0]):.6g}, {float(data.vertices[worst, 1]):.6g}) nm",
         detail="nanopnp solves the half-plane r >= 0. A mesh mirrored about the axis integrates "
-        "to negative volume under the r weight (CON-01, NUM-01).",
+        "to negative volume under the r weight.",
+        rule=("CON-01", "NUM-01"),
     )

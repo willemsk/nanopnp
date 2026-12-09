@@ -20,6 +20,8 @@ class RegionGateError(NanopnpError):
 
     exit_code = EXIT_GATE
 
+    rule = ("FR-09", "§5.2.1")
+
     def __init__(
         self,
         criterion: str,
@@ -29,6 +31,7 @@ class RegionGateError(NanopnpError):
         *,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
         self.criterion = criterion
         self.measured = measured
@@ -36,9 +39,10 @@ class RegionGateError(NanopnpError):
         self.where = where
         super().__init__(
             f"Stage 5 junction gate, {criterion}: {measured}, {where}. The gate asks for "
-            f"{threshold} (section 5.2.1 NOTE on the membrane junction on any profile, FR-09).",
+            f"{threshold}.",
             case_paths=case_paths,
             file=file,
+            rule=rule,
         )
 
 

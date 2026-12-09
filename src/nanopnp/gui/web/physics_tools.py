@@ -709,15 +709,11 @@ class _PhysicsPane(_Pane[PhysicsModel]):
                 with ui.element("section").classes("term"):
                     with ui.row().classes("term-head items-baseline no-wrap"):
                         ui.label(item.term.name).classes("term-name")
-                        parts = (item.term, *item.joined)
-                        clauses = dict.fromkeys(term.clause for term in parts)
-                        ui.label(", ".join(clauses)).classes("term-clause")
+                        # The clauses and the verifying cases stay off the screen (WB-78, WB-80).
                         # The case is the model's own term's, where a record stands in for it.
                         names = (item.declared.name, *(term.name for term in item.joined))
-                        verified = dict.fromkeys(cases[name] for name in names)
-                        verified.pop("", None)
-                        if verified:
-                            ui.label(f"verified by {', '.join(verified)}").classes("term-case")
+                        if any(cases[name] for name in names):
+                            ui.label("verified").classes("term-case")
                         blank = [name for name in names if not cases[name]]
                         if blank:
                             alone = blank == [item.declared.name]
@@ -735,7 +731,7 @@ class _PhysicsPane(_Pane[PhysicsModel]):
             with ui.element("ul").classes("terms-off").props("data-control=equations-off"):
                 for term, why in off:
                     if why:
-                        TextElement(tag="li", text=f"{term.name} ({term.clause}). {why}")
+                        TextElement(tag="li", text=f"{term.name}. {why}")
         heading("Symbols", 3).props("id=equations-symbols")
         texts = [item.equation for item in shown]
         texts += [each for item in shown for each in (*item.defines, *item.notes)]

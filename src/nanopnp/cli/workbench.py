@@ -399,7 +399,9 @@ def _as_json(args: argparse.Namespace) -> bool:
 
 def _register_project(subparsers: Subparsers) -> None:
     project = subparsers.add_parser(
-        "project", help="Create, fill, copy out or pack a project folder (FR-32)."
+        # FR-32
+        "project",
+        help="Create, fill, copy out or pack a project folder.",
     )
     actions = project.add_subparsers(dest="project_command", required=True, metavar="action")
 

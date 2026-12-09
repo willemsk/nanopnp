@@ -248,7 +248,11 @@ def test_ver54_backend_gmsh_resolves_on_any_install() -> None:
 @pytest.mark.parametrize(
     ("extra", "error", "fragment"),
     [
-        ("numerics: {mesh: {boundary_layer: true}}\n", UnsupportedCaseSection, "FR-11"),
+        (
+            "numerics: {mesh: {boundary_layer: true}}\n",
+            UnsupportedCaseSection,
+            "A boundary layer comes after v1.0",
+        ),
         (
             "geometry: {analyte: {shape: sphere, a_nm: 1.0}}\n",
             UnsupportedCaseSection,
@@ -292,6 +296,8 @@ def test_ver53_a_generated_mesh_s_refusals_name_the_key(
     with pytest.raises(error) as caught:
         resolve(loads_case(case(extra=extra)))
     assert fragment in str(caught.value)
+    if "boundary_layer" in extra:
+        assert getattr(caught.value, "rule", ()) == ("FR-11", "§5.2.2")
 
 
 @pytest.mark.parametrize(

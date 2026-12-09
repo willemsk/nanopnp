@@ -111,6 +111,8 @@ class ContourGateError(NanopnpError):
 
     exit_code = EXIT_GATE
 
+    rule = ("FR-08", "§5.2.1")
+
     def __init__(
         self,
         criterion: str,
@@ -121,6 +123,7 @@ class ContourGateError(NanopnpError):
         location_nm: tuple[float, float] | None = None,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
         self.criterion = criterion
         self.measured = measured
@@ -129,9 +132,10 @@ class ContourGateError(NanopnpError):
         self.location_nm = location_nm
         super().__init__(
             f"Stage 4 contour gate, {criterion}: {measured}, {where}. "
-            f"The gate asks for {threshold} (section 5.2.1, FR-08).",
+            f"The gate asks for {threshold}.",
             case_paths=case_paths,
             file=file,
+            rule=rule,
         )
 
 

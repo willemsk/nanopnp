@@ -129,8 +129,9 @@ class DensityMap:
         if not low <= h <= high:
             raise GridFormatError(
                 f"{path.name!r} has a spacing of {h:g} nm, outside {low:g}-{high:g} nm, which "
-                "is 0.25-0.5 A (FR-04). A density map is written in angstroms (IF-05). A file "
-                "written in nm reads ten times too small."
+                "is 0.25-0.5 A. A density map is written in angstroms. A file "
+                "written in nm reads ten times too small.",
+                rule=("FR-04", "IF-05"),
             )
         nx, ny, nz = (int(size) for size in array.shape)
         # An origin off the lattice would shift every value by up to h/2 if rounded.

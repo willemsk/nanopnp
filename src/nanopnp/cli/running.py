@@ -552,7 +552,8 @@ def _register_reproduce(subparsers: Subparsers) -> None:
     check = _common(
         subparsers.add_parser(
             "reproduce",
-            help="Run an archived run again (QR-08).",
+            # QR-08
+            help="Run an archived run again.",
             description="Run an archived run again in a fresh store and compare its quantities "
             "with the recorded ones. A run fails to reproduce when an input file changed. It "
             "also fails when the libraries or the platform moved the numbers past the "

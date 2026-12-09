@@ -124,7 +124,8 @@ class Band:
         if self.minimum_damping < 1.0:
             parts.append(f"damping down to {self.minimum_damping:.3g}")
         if self.forced_steps:
-            parts.append(f"{self.forced_steps} forced (NUM-16)")
+            # NUM-16
+            parts.append(f"{self.forced_steps} forced")
         return ", ".join(parts)
 
 

@@ -168,8 +168,9 @@ def extension_shell(data: MeshData, *, material: str = ANALYTE_DOMAIN) -> tuple[
         known = ", ".join(data.materials) or "none"
         raise SelectionError(
             "The list outputs: asks for analyte_force, which requires the mesh to carry an "
-            f"{material!r} material. This mesh has {known}. The force is a force *on a body* "
-            "(NUM-28). There is none in this domain to take it on."
+            f"{material!r} material. This mesh has {known}. The force is a force *on a body*. "
+            "There is none in this domain to take it on.",
+            rule=("NUM-28",),
         )
     index = data.materials.index(material)
     selected = data.triangles[data.triangle_material == index]
@@ -257,8 +258,9 @@ OUTPUTS.register(
     Output(
         name="rectification",
         needs=frozenset({"transport"}),
+        # FR-24
         refusal="The list outputs: asks for rectification, the two-point ratio I(+V)/I(-V). This "
-        "run has one operating point. The second bias can only come from a sweep (FR-24). An "
+        "run has one operating point. The second bias can only come from a sweep. An "
         "invented one reports a ratio that the run did not measure.",
     ),
 )
@@ -286,9 +288,10 @@ OUTPUTS.register(
     Output(
         name="reversal_crossing",
         needs=frozenset({"transport"}),
+        # FR-24
         refusal="The list outputs: asks for reversal_crossing. It is the bias at which the "
         "current changes sign between two sweep members that differ only in bias. This run has "
-        "one operating point. Ask a sweep over the bias for it (FR-24), or ask this run for "
+        "one operating point. Ask a sweep over the bias for it, or ask this run for "
         "reversal_potential, which searches for it.",
     ),
 )
@@ -297,9 +300,10 @@ OUTPUTS.register(
     Output(
         name="mesh_error",
         needs=frozenset(),
+        # FR-46
         refusal="The list outputs: asks for mesh_error, the estimate of each quantity's mesh "
         "error from a ladder of finer meshes. This run has one mesh. Run nanopnp mesh-error on "
-        "the case, or ask a sweep over numerics.mesh.size_scale for it (FR-46).",
+        "the case, or ask a sweep over numerics.mesh.size_scale for it.",
     ),
 )
 OUTPUTS.register(

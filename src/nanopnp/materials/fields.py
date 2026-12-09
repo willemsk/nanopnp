@@ -152,9 +152,10 @@ def _nearest_solid_branch(mesh: Mesh, permittivities: Mapping[str, float]) -> _S
     if not bool(solid.any()):
         raise InvalidValueError(
             f"No material of this mesh ({', '.join(sorted(set(names)))}) has a solid "
-            "permittivity, so a solid fraction has no eps_p to blend towards (§4.4). Set one "
+            "permittivity, so a solid fraction has no eps_p to blend towards. Set one "
             "in physics.solid_permittivities.",
             case_paths=("physics.solid_permittivities",),
+            rule=("§4.4",),
         )
     solids = {name: permittivities[name] for name in dict.fromkeys(names) if name in permittivities}
     others = [name for name in dict.fromkeys(names) if name not in permittivities]

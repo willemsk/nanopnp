@@ -311,7 +311,8 @@ def field_error(
     if not bool(np.any(keep)):
         raise ProbeGridError(
             f"For the field {field!r}, the mask retains no probe point, so there is nothing to "
-            "compare. A norm over no points is 0 and reads as exact agreement (QR-12)."
+            "compare. A norm over no points is 0 and reads as exact agreement.",
+            rule=("QR-12",),
         )
     points = np.asarray(grid.points_nm, dtype=np.float64)[keep]
     radial = np.asarray(grid.weights_nm2, dtype=np.float64)[keep] * points[:, 0]

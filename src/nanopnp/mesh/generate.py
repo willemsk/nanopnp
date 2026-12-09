@@ -51,6 +51,8 @@ class WallSizeGateError(NanopnpError):
 
     exit_code = EXIT_GATE
 
+    rule = ("FR-10", "§5.3.1")
+
     def __init__(
         self,
         criterion: str,
@@ -60,6 +62,7 @@ class WallSizeGateError(NanopnpError):
         *,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
         self.criterion = criterion
         self.measured = measured
@@ -67,10 +70,10 @@ class WallSizeGateError(NanopnpError):
         self.where = where
         super().__init__(
             f"Stage 6 wall-size gate, {criterion}: {measured}, {where}. The gate asks for "
-            f"{threshold}. The wall segments must keep within their size bounds "
-            "(section 5.3.1 NOTE on numerics.mesh, FR-10).",
+            f"{threshold}. The wall segments must keep within their size bounds.",
             case_paths=case_paths,
             file=file,
+            rule=rule,
         )
 
 
@@ -251,8 +254,9 @@ def idealised_recipe(resolved: ResolvedCase) -> tuple[WallSize, float, dict[str,
 def _warn_if_coarse(wall: WallSize) -> None:
     if wall.coarser_than_num30:
         logger.warning(
-            "The wall size %.4f nm is coarser than lambda_D/5 = %.4f nm (NUM-30). The run "
-            "records it and goes on (section 5.3.1 NOTE on numerics.mesh).",
+            # NUM-30, §5.3.1
+            "The wall size %.4f nm is coarser than lambda_D/5 = %.4f nm. The run "
+            "records it and goes on.",
             wall.wall_h_nm,
             wall.debye_target_nm,
         )

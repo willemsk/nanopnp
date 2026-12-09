@@ -285,14 +285,16 @@ def materials_group(
             raise MissingFileError(
                 f"The manifest cannot record a hash for correction file {each!r}: {error}. "
                 "Name it by an absolute path, or by a path beside the case file. Then the run "
-                "and its record read one file (FR-25)."
+                "and its record read one file.",
+                rule=("FR-25",),
             ) from None
         files[each] = file_hash(path)
     provenance["parameter_file_hashes"] = files
     provenance["clamp_activations"] = (
         clamp_activations
         if clamp_activations is not None
-        else not_run("no solution was sampled for clamp activations (PHY-13)")
+        # PHY-13
+        else not_run("no solution was sampled for clamp activations")
     )
     return provenance
 

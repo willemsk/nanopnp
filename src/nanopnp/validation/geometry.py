@@ -59,6 +59,8 @@ class GeometryComparisonError(NanopnpError):
 
     exit_code = EXIT_GATE
 
+    rule = ("VAL-05",)
+
 
 class MissingPlaneError(GeometryComparisonError):
     """Raised when the generated polygon does not cross a comparison plane outside the tip band."""
@@ -77,14 +79,16 @@ class GeometryToleranceError(GeometryComparisonError):
         *,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
         self.leg = leg
         self.quantity = quantity
         super().__init__(
             f"Geometry comparison, {leg} leg: {quantity} is {value}, above the tolerance "
-            f"{threshold}, {location} (VAL-05).",
+            f"{threshold}, {location}.",
             case_paths=case_paths,
             file=file,
+            rule=rule,
         )
 
 

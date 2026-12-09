@@ -57,8 +57,9 @@ def relative_permittivity_field(
     )
     if unassigned:
         logger.warning(
+            # PHY-03
             "%r has no solid_permittivities entry for %s, so Poisson carries the "
-            "ion-free water permittivity eps_r,f^0 there (PHY-03).",
+            "ion-free water permittivity eps_r,f^0 there.",
             model_name,
             ", ".join(unassigned),
         )
@@ -108,9 +109,10 @@ def solid_blend(
     if gradient is None:
         raise InvalidValueError(
             "A solid fraction was supplied without its gradient. The dielectric-gradient terms "
-            "and the force split differentiate the blend chi eps_p + (1 - chi) eps_r,f "
-            "(PHY-23, NUM-28). NGSolve differentiates a gridded chi to zero without an error. "
-            "Pass solid_fraction_gradient beside solid_fraction."
+            "and the force split differentiate the blend chi eps_p + (1 - chi) eps_r,f. NGSolve "
+            "differentiates a gridded chi to zero without an error. "
+            "Pass solid_fraction_gradient beside solid_fraction.",
+            rule=("PHY-23", "NUM-28"),
         )
     return SolidBlend(
         chi=solid_fraction,

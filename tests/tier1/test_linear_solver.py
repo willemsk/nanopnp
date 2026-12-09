@@ -62,8 +62,9 @@ def test_num21_register_solver_rejects_sparsecholesky() -> None:
         def solve(self, matrix: object, rhs: object, correction: object, freedofs: object) -> None:
             pass
 
-    with pytest.raises(InvalidValueError, match="NUM-21") as caught:
+    with pytest.raises(InvalidValueError, match="SPD-only") as caught:
         SOLVERS.register("sparsecholesky", Dummy)
+    assert caught.value.rule == ("NUM-21",)
     assert "cannot be registered" in str(caught.value)
     assert "sparsecholesky" in str(caught.value)
 

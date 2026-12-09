@@ -74,7 +74,8 @@ def boundary_reaction_flux(
         raise InvalidValueError(
             f"{still_free.NumSet()} of the {on_boundary.NumSet()} degrees of freedom on "
             f"{boundary!r} are free, so the residual there is not the boundary flux. The "
-            "reaction flux needs a boundary that the solve constrained (NUM-25)."
+            "reaction flux needs a boundary that the solve constrained.",
+            rule=("NUM-25",),
         )
 
     residual = solution.vec.CreateVector()

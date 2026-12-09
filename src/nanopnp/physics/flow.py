@@ -139,8 +139,9 @@ def permittivity_gradient(
         total = None
     elif variables.logarithmic:
         raise UnsupportedCaseSection(
-            "The dielectric-gradient body force is not implemented for the log branch (NUM-02). "
-            "There, d(eps~_r)/d(c~_i) comes back as the derivative in w_i."
+            "The dielectric-gradient body force is not implemented for the log branch. "
+            "There, d(eps~_r)/d(c~_i) comes back as the derivative in w_i.",
+            rule=("NUM-02",),
         )
     else:
         total = state_gradient(ops, fluid, coefficients, variables)

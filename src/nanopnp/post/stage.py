@@ -85,10 +85,11 @@ def membrane_band(
     if material not in data.materials:
         known = ", ".join(data.materials) or "none"
         raise SelectionError(
-            f"The indicator band is taken from the {material!r} material's axial extent "
-            f"(NUM-24). This mesh carries no such material. It has {known}. A band across the "
+            f"The indicator band is taken from the {material!r} material's axial extent. This mesh "
+            f"carries no such material. It has {known}. A band across the "
             "whole domain puts grad(psi) on the reservoir caps. There, the indicator's identity "
-            "with the cap flux no longer holds."
+            "with the cap flux no longer holds.",
+            rule=("NUM-24",),
         )
     index = data.materials.index(material)
     selected = data.triangles[data.triangle_material == index]
@@ -231,7 +232,8 @@ class QoIStage:
                 f"The solve artefact carries no {STATE_KEY!r} payload (the {STATE_FILENAME} "
                 f"record). It carries {carried}. "
                 "Stage 11 restores the state to reassemble the residual and cannot extract "
-                "from a summary alone (NUM-25)."
+                "from a summary alone.",
+                rule=("NUM-25",),
             )
         solution, rung = restore_rung(
             Path(state_path),
@@ -243,7 +245,7 @@ class QoIStage:
         measures = AXISYMMETRIC.at_order(order)
         mesh = solution.space.mesh
 
-        report(progress, 0.4, "building the NUM-24 indicator")
+        report(progress, 0.4, "building the domain indicator")  # NUM-24
         check_cancelled(cancel, "the indicator")
         lower, upper = band
         indicator = axial_indicator(mesh, lower_nm=lower, upper_nm=upper, order=order)

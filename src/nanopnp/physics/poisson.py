@@ -160,6 +160,7 @@ def surface_charge_region(mesh: Mesh, boundary: str) -> Expression:
         raise InvalidValueError(
             f"surface_charge_boundary={boundary!r} matches no boundary of the mesh. The mesh "
             f"carries {carried}. A charge applied to nothing leaves the wall uncharged, and the "
-            "solve converges (NUM-06, QR-12)."
+            "solve converges.",
+            rule=("NUM-06", "QR-12"),
         )
     return region

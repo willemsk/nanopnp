@@ -77,8 +77,8 @@ def _check_indicator_matches(
         raise InvalidValueError(
             f"The indicator is order {order}, but {model.name!r} solves at order {model.order}. "
             "grad(psi) is then represented in a coarser space than the flux it is integrated "
-            "against. The two current routes then no longer test the same discretisation "
-            "(NUM-26)."
+            "against. The two current routes then no longer test the same discretisation.",
+            rule=("NUM-26",),
         )
 
 
@@ -293,7 +293,8 @@ def reaction_flux_currents(
     if solution.residual is None:
         raise InvalidValueError(
             "This solution carries no residual form, so the reaction flux cannot be taken "
-            "from it (NUM-25). Solve through the model's own solve, which records it."
+            "from it. Solve through the model's own solve, which records it.",
+            rule=("NUM-25",),
         )
     names = [field.name for field in model.fields]
     scale = measures.azimuthal_factor * model.scales.current_A
@@ -425,18 +426,20 @@ class RouteAgreement:
         if not difference <= tolerance:
             # Referencing the reaction flux to trans negates it exactly.
             opposite = (
+                # NUM-25
                 " They are opposite in sign and close in magnitude. That is what a reaction "
-                "flux referenced to the *other* electrode looks like (NUM-25). psi is 1 on cis, "
+                "flux referenced to the *other* electrode looks like. psi is 1 on cis, "
                 "so take the reaction flux on cis too."
                 if self.indicator_A * self.reaction_A < 0.0
                 else ""
             )
             raise RouteDisagreementError(
                 f"The indicator current is {self.indicator_A:.6e} A, and the reaction flux is "
-                f"{self.reaction_A:.6e} A (NUM-24, NUM-25). Their relative difference is "
+                f"{self.reaction_A:.6e} A. Their relative difference is "
                 f"{difference:.3e}, against a declared tolerance of {tolerance:.3e}. One of the "
                 f"two is wrong.{opposite} A difference of this size can manufacture or erase the "
-                "rectification signal (NUM-23, RSK-03)."
+                "rectification signal.",
+                rule=("NUM-24", "NUM-25", "NUM-23", "RSK-03"),
             )
         logger.debug("current routes agree to %.3e", difference)
 
@@ -469,12 +472,12 @@ def _check_species_routes(
         if not difference <= tolerance:
             raise RouteDisagreementError(
                 f"The two current routes disagree on {species!r}. The indicator gives "
-                f"{value:.6e} A and the reaction flux {other:.6e} A (NUM-24, NUM-25). The "
+                f"{value:.6e} A and the reaction flux {other:.6e} A. The "
                 f"difference is {difference:.3e} of "
                 f"{'the total' if scale_A is None else 'the scale'} current, against a declared "
                 f"tolerance of {tolerance:.3e}. The totals can still agree. Two per-species "
-                "errors that cancel leave the current right and the transport number wrong "
-                "(NUM-27)."
+                "errors that cancel leave the current right and the transport number wrong.",
+                rule=("NUM-24", "NUM-25", "NUM-27"),
             )
 
 
@@ -573,9 +576,10 @@ def extract(  # noqa: PLR0913
     )
     agreement: RouteAgreement | None = None
     if check_routes and equilibrium:
+        # NUM-26 for the route check, NUM-24 for the indicator
         logger.info(
-            "zero bias: the NUM-26 route check is not applied, both currents being round-off "
-            "(%.3e A by the NUM-24 indicator)",
+            "Zero bias: the route check is not applied, both currents being round-off "
+            "(%.3e A by the domain indicator).",
             current,
         )
     elif check_routes:

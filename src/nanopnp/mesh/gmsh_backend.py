@@ -336,7 +336,8 @@ def _to_mesh_data() -> MeshData:
                         raise GmshMeshingError(
                             f"Gmsh wrote the element type {kind} in {names[-1]!r}, where only "
                             f"type {expected} is meshed. The mesh holds first-order triangles "
-                            "alone (section 5.2.2)."
+                            "alone.",
+                            rule=("§5.2.2",),
                         )
                     found.append(position[np.asarray(block, dtype=np.int64)].reshape(-1, width))
             connectivity.append(np.concatenate(found) if found else np.empty((0, width), int))

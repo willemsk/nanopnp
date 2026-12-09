@@ -64,8 +64,9 @@ def _mesh(args: argparse.Namespace) -> int:
         for flag, value in (("--maxh-nm", args.maxh_nm), ("--wall-h-nm", args.wall_h_nm)):
             if value is not None:
                 args.parser.error(
+                    # §5.2.2
                     f"{flag} sizes an idealised pore's mesh. The reference geometry is meshed "
-                    "at its preset, which these flags do not move (section 5.2.2)."
+                    "at its preset, which these flags do not move."
                 )
         from nanopnp.mesh.reference import ReferenceGeometry
 

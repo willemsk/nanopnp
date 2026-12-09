@@ -147,7 +147,8 @@ def test_num26_disagreeing_routes_name_both_currents_and_the_difference() -> Non
     message = str(raised.value)
     assert "1.000000e-09" in message
     assert "1.010000e-09" in message
-    assert "NUM-23" in message
+    assert "rectification signal" in message
+    assert raised.value.rule == ("NUM-24", "NUM-25", "NUM-23", "RSK-03")
 
 
 # QR-04

@@ -447,10 +447,10 @@ def _missing_shapely(error: ImportError) -> MissingExtraError:
     return MissingExtraError(
         f"charge.exclusion_offset_nm builds the ion-exclusion shell by offsetting the profile "
         f"with Shapely, which is in the 'structure' extra: importing {missing!r} failed. Install "
-        "the extras with `uv sync --all-extras`, or set charge.exclusion_offset_nm: 0 (section "
-        "5.2.1 NOTE on the ion-exclusion shell)",
+        "the extras with `uv sync --all-extras`, or set charge.exclusion_offset_nm: 0.",
         name=missing,
         case_paths=("charge.exclusion_offset_nm",),
+        rule=("§5.2.1",),
     )
 
 

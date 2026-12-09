@@ -210,7 +210,8 @@ class MeshStage:
             raise MeshVocabularyError(
                 f"The generated mesh carries the domains {sorted(found[0])} and the boundaries "
                 f"{sorted(found[1])}. Its region named {sorted(wanted[0])} and "
-                f"{sorted(wanted[1])}. The mesher lost or invented a name (VER-27)."
+                f"{sorted(wanted[1])}. The mesher lost or invented a name.",
+                rule=("VER-27",),
             )
         report(
             progress,

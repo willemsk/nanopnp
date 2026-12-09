@@ -151,8 +151,9 @@ def smoothed_dielectric_deviations(*, smoothed: bool) -> tuple[ContributedDeviat
         ContributedDeviation(
             source="inputs.eps_r",
             description=(
-                "a smoothed dielectric field, where PHY-20's validated model assigns "
-                "eps_r per domain as a constant (section 4.4 NOTE). No case-file switch "
+                # PHY-20, §4.4
+                "a smoothed dielectric field, where the validated model assigns "
+                "eps_r per domain as a constant. No case-file switch "
                 "selects it: a switch that could disagree with the presence of the input "
                 "would be a second source of truth"
             ),
@@ -309,9 +310,10 @@ def _check_frames(
             raise FieldDocumentError(
                 f"inputs.{key} declares model_frame_centre_z_nm {declared:g} nm, and {frame} "
                 f"{centre:g} nm. The field was written in another model frame than {mesh}. "
-                f"Every feature then sits {offset:+g} nm along z from where it was written "
-                f"(section 5.3.1 NOTE on inputs.charge, inputs.eps_r). {remedy}",
+                f"Every feature then sits {offset:+g} nm along z from where it was written. "
+                f"{remedy}",
                 case_paths=(f"inputs.{key}",),
+                rule=("§5.3.1",),
             )
 
 
@@ -475,7 +477,8 @@ def check_water_facing(record: RegionRecord, segments: np.ndarray) -> None:
         raise ChargeFieldError(
             gate="the water-facing profile is not the region's protein-to-water boundary",
             quantity=f"W is {found:.9g} nm long, and the region's protein-to-water edges "
-            f"{expected:.9g} nm (section 4.4 NOTE on the derived solid fraction).",
+            f"{expected:.9g} nm.",
+            rule=("§4.4",),
         )
     if not segments.size:
         return
@@ -486,11 +489,11 @@ def check_water_facing(record: RegionRecord, segments: np.ndarray) -> None:
         raise ChargeFieldError(
             gate="the water-facing profile is not the region's protein-to-water boundary",
             quantity=f"A piece of W has its midpoint {float(off[worst]):.3e} nm off every protein "
-            "edge facing the electrolyte or the shell. W must lie on those edges (section 4.4 "
-            "NOTE on the derived solid fraction).",
+            "edge facing the electrolyte or the shell. W must lie on those edges.",
             location=(
                 f"(r, z) = ({float(midpoints[worst, 0]):.4f}, {float(midpoints[worst, 1]):.4f}) nm"
             ),
+            rule=("§4.4",),
         )
 
 
@@ -1256,8 +1259,9 @@ class FieldStage:
                 f"The case {resolved.name!r} supplies neither inputs.charge nor inputs.eps_r, "
                 "deposits no charge and derives no solid fraction. It carries no structure: "
                 "section and no inputs.pqr, and charge.dielectric_transition_nm is 0. Stage 7 "
-                "has nothing to read (FR-12 to FR-15).",
+                "has nothing to read.",
                 case_paths=("inputs.charge", "inputs.eps_r", "charge.dielectric_transition_nm"),
+                rule=("FR-12", "FR-13", "FR-14", "FR-15"),
             )
         mesh = inputs.require("mesh")
         ingested = deployed_mesh(resolved, mesh) if ingest_mesh else None

@@ -9,7 +9,8 @@ from nanopnp.cli import building, running, sweeping, validating, workbench
 from nanopnp.core.public import __version__
 
 _DESCRIPTION = (
-    "The nanopnp command runs, sweeps and validates cases, and opens the workbench (IF-02)."
+    # IF-02
+    "The nanopnp command runs, sweeps and validates cases, and opens the workbench."
 )
 
 
@@ -41,8 +42,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--traceback",
         action="store_true",
         default=False,
+        # QR-12
         help="Print the traceback of a failure. It is suppressed by default, because a gate "
-        "abort's diagnostic is the message (QR-12).",
+        "abort's diagnostic is the message.",
     )
     subparsers = parser.add_subparsers(dest="command")
 

@@ -63,7 +63,8 @@ def _velocity_index(space: FESpace) -> int | None:
     raise InvalidValueError(
         f"Component {position} is {found} in the layout {kinds}. The split preconditioner "
         "takes scalar H1 fields, then optionally a VectorH1 velocity, an H1 pressure and a "
-        "NumberSpace multiplier (NUM-22)."
+        "NumberSpace multiplier.",
+        rule=("NUM-22",),
     )
 
 
@@ -89,7 +90,8 @@ def _layout(space: FESpace, lo: int, hi: int) -> _Layout:
     if not np.array_equal(numbered, expected):
         raise ComputedValueError(
             f"The smoothing blocks number {numbered.size} unknowns, not the {expected.size} free "
-            "unknowns of the potential, the ions and the velocity once each (NUM-22)."
+            "unknowns of the potential, the ions and the velocity once each.",
+            rule=("NUM-22",),
         )
     if lo == space.ndof:
         # No velocity: every block is the first stage's, and the smoother takes the table.
@@ -159,8 +161,8 @@ class SplitGmres:
         else:
             if measures is None:
                 raise InvalidValueError(
-                    "A space with a velocity needs the measures of its pressure mass matrix "
-                    "(NUM-22)."
+                    "A space with a velocity needs the measures of its pressure mass matrix.",
+                    rule=("NUM-22",),
                 )
             span = space.Range(velocity)
             self._lo, self._hi = span.start, span.stop
@@ -192,7 +194,8 @@ class SplitGmres:
 
         if not freedofs == self._free:
             raise InvalidValueError(
-                "The split preconditioner solves on its space's own free unknowns (NUM-22)."
+                "The split preconditioner solves on its space's own free unknowns.",
+                rule=("NUM-22",),
             )
         projector = ngs.Projector(self._free, True)
         correction[:] = 0.0
@@ -228,7 +231,8 @@ class SplitGmres:
             raise IterativeSolveError(
                 f"The {gate} gate fails: GMRES stopped after {gmres.iterations} iterations at a "
                 f"preconditioned residual reduced by {reached:.3e}, against "
-                f"{RESIDUAL_REDUCTION:.0e} (NUM-22)."
+                f"{RESIDUAL_REDUCTION:.0e}.",
+                rule=("NUM-22",),
             )
         residual = rhs.CreateVector()
         residual.data = right - matrix * correction
@@ -238,7 +242,8 @@ class SplitGmres:
             raise IterativeSolveError(
                 f"The true residual gate fails: after {gmres.iterations} iterations the residual "
                 f"on the free unknowns is reduced by {true:.3e}, against "
-                f"{TRUE_RESIDUAL_REDUCTION:.0e} (NUM-22)."
+                f"{TRUE_RESIDUAL_REDUCTION:.0e}.",
+                rule=("NUM-22",),
             )
 
     def _cycle(self, matrix: Expression) -> Expression:
@@ -253,7 +258,8 @@ class SplitGmres:
             if mass.nze != matrix.nze:
                 raise IterativeSolveError(
                     f"The pressure mass matrix has {mass.nze} entries and the Jacobian "
-                    f"{matrix.nze}. The Schur approximation needs one pattern (NUM-22)."
+                    f"{matrix.nze}. The Schur approximation needs one pattern.",
+                    rule=("NUM-22",),
                 )
             shifted = matrix.CreateMatrix()
             shifted.AsVector().data = matrix.AsVector() - mass.AsVector()

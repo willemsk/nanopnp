@@ -142,8 +142,9 @@ def apbs_available() -> str | None:
         )
         if not covered:
             return (
+                # WP29 D11, VAL-06
                 f"apbs-binary publishes no wheel for {sys.platform} {platform.machine()}, so APBS "
-                "cannot run here (WP29 D11); VAL-06 runs on Linux x86_64 and macOS"
+                "cannot run here. The comparison runs on Linux x86_64 and macOS"
             )
         return (
             f"apbs-binary does not import; install the {APBS_GROUP!r} dependency group "
@@ -260,8 +261,9 @@ def check_box(
         if not inside >= margin_nm - 1e-9:
             raise BoxError(
                 f"The APBS box's {face} face at {wall:.4f} nm lies {inside:.4f} nm from the "
-                f"charge at {charge:.4f} nm. The comparison needs a margin of {margin_nm} nm "
-                "(VAL-06, WP29 D3). Enlarge dime or move the centre rather than cut the charge."
+                f"charge at {charge:.4f} nm. The comparison needs a margin of {margin_nm} nm. "
+                "Enlarge dime or move the centre rather than cut the charge.",
+                rule=("VAL-06", "WP29 D3"),
             )
 
 
@@ -708,7 +710,8 @@ def read_dx(path: Path) -> tuple[np.ndarray, tuple[float, float, float], float]:
     delta = np.asarray(grid.delta, dtype=np.float64)
     if not np.allclose(delta, delta[0], rtol=1e-9):
         raise InvalidValueError(
-            f"{path} has the spacings {delta} Å. The map of the comparison is cubic (VAL-06)."
+            f"{path} has the spacings {delta} Å. The map of the comparison is cubic.",
+            rule=("VAL-06",),
         )
     origin = tuple(float(value) / NM_TO_ANGSTROM for value in grid.origin)
     return (
@@ -1150,7 +1153,8 @@ def check_report(report: Val06Report, *, tolerance: Norms = TOLERANCE) -> None:
     half = tolerance.scaled(0.5)
     if report.budget is None:
         raise Val06Error(
-            "The comparison needs the refinement budget, and this report carries none (VAL-06)."
+            "The comparison needs the refinement budget, and this report carries none.",
+            rule=("VAL-06",),
         )
     over = report.budget.exceeding(half)
     if over:
@@ -1160,7 +1164,8 @@ def check_report(report: Val06Report, *, tolerance: Norms = TOLERANCE) -> None:
             f"{getattr(report.budget, name):.4%} (APBS {getattr(report.apbs_refinement, name):.4%}"
             f", ours {getattr(report.ours_refinement, name, float('nan')):.4%}) against half the "
             f"tolerance, {getattr(half, name):.4%}. Use a finer APBS grid, never a wider "
-            "tolerance (section 7.4 NOTE on VAL-06)."
+            "tolerance.",
+            rule=("§7.4", "VAL-06"),
         )
     floor = VISIBILITY * tolerance.rms
     # Written so that a visibility that is not a number fails, as Norms.exceeding does.
@@ -1168,7 +1173,8 @@ def check_report(report: Val06Report, *, tolerance: Norms = TOLERANCE) -> None:
         raise Val06Error(
             f"The charge moves the probes by {report.charge_visibility:.4%} rms, under "
             f"{VISIBILITY:g} tau_rms = {floor:.2%}. The box faces, not the charge, carry the "
-            "comparison (VAL-06, WP29 D8)."
+            "comparison.",
+            rule=("VAL-06", "WP29 D8"),
         )
     over = report.agreement.exceeding(tolerance)
     if over:
@@ -1177,7 +1183,8 @@ def check_report(report: Val06Report, *, tolerance: Norms = TOLERANCE) -> None:
             f"The agreement fails in the {name} norm: APBS against ours is "
             f"{getattr(report.agreement, name):.4%}, against the tolerance "
             f"{getattr(tolerance, name):.4%}, with the refinement budget at "
-            f"{getattr(report.budget, name):.4%} (VAL-06)."
+            f"{getattr(report.budget, name):.4%}.",
+            rule=("VAL-06",),
         )
 
 

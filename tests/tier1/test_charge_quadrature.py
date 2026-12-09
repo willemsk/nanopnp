@@ -107,10 +107,12 @@ def test_qr03_an_explicit_rule_below_num07_s_floor_is_refused() -> None:
 
     mesh = mesh_cylinder_pore(PORE, maxh_nm=4.0)
     test = ngs.H1(mesh, order=2).TestFunction()
-    with pytest.raises(InvalidValueError, match="NUM-07"):
+    with pytest.raises(InvalidValueError, match="at least the minimum of 3") as caught:
         AXISYMMETRIC.volume(test, rule_order=2)
-    with pytest.raises(InvalidValueError, match="NUM-07"):
+    assert caught.value.rule == ("NUM-07",)
+    with pytest.raises(InvalidValueError, match="at least the minimum of 3") as caught:
         AXISYMMETRIC.integrate(ngs.CoefficientFunction(1.0), mesh, rule_order=2)
+    assert caught.value.rule == ("NUM-07",)
     with pytest.raises(InvalidValueError, match="rule_order"):
         AXISYMMETRIC.volume(test, rule_order=8, singular=True)
     with pytest.raises(InvalidValueError, match="rule_order"):

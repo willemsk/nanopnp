@@ -177,8 +177,9 @@ class SolidFractionField(_SolidFractionChecks):
             raise FieldDocumentError(
                 f"inputs.eps_r names the quantity {self.document.quantity!r}. A dielectric "
                 f"field supplies {SOLID_FRACTION!r}, a fraction in [0, 1]. The solver blends "
-                "eps_r = chi * eps_p + (1 - chi) * eps_r,f(<c>) (§4.4 NOTE).",
+                "eps_r = chi * eps_p + (1 - chi) * eps_r,f(<c>).",
                 case_paths=("inputs.eps_r",),
+                rule=("§4.4",),
             )
 
     def chi(self) -> Expression:
@@ -208,8 +209,9 @@ def check_range(grid: RadialGrid, *, what: str) -> None:
         gate=f"{what} leaves [0, 1]",
         quantity=f"The worst of {int(outside.sum())} samples has chi = "
         f"{float(values[i_z, i_r]):.6g}. A solid fraction is a blend weight, so a value "
-        "outside [0, 1] extrapolates the permittivity beyond both branches (§4.4 NOTE).",
+        "outside [0, 1] extrapolates the permittivity beyond both branches.",
         location=f"(r, z) = ({float(grid.r_nm[i_r]):.4g}, {float(grid.z_nm[i_z]):.4g}) nm",
+        rule=("§4.4",),
     )
 
 

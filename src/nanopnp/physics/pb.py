@@ -124,8 +124,9 @@ def solve_pb_recorded(  # noqa: PLR0913
     if measures.element_order != order:
         raise InvalidValueError(
             f"measures.element_order is {measures.element_order}, but the space is order {order}. "
-            "The quadrature bonus is computed from the element order (NUM-07). A mismatch "
-            "under-integrates the forms that the bonus protects."
+            "The quadrature bonus is computed from the element order. A mismatch "
+            "under-integrates the forms that the bonus protects.",
+            rule=("NUM-07",),
         )
 
     if not nonlinear and terms is not None and tuple(terms) != PB_LINEAR:
