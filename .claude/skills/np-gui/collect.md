@@ -7,6 +7,9 @@
    rows stay in the store, recorded by its own collect, and the page does not show them. A row holds
    `verdict`, `note`, `pins` and `round`; a pin is `{x, y, note}`, `x` and `y` in the pixels of the
    card's `shot`, which `digest.json` beside the page names.
+   A helper of `/np-carry` has no artifact tool: it hands back `MARKS` here, naming the page and the
+   round, and the main session reads the rows once the author says the marks are in and starts the
+   next helper with them as JSON, which goes on at step 2 (`.claude/workflow/helper.md`; RUL-8.06-5).
 2. Write `docs/design/reviews/<yyyy-mm-dd>-<topic>.md`: one line on the topic, the render and the
    URL, then a paragraph that counts the verdicts and the pins, then the table.
    - A digest of cards: `| Card | Question | Stands for | Verdict | Direction | Pins | For the record

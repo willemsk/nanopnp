@@ -12,6 +12,7 @@
 | gate and push, run `just land` | commits, and hands back with `land: yes` |
 | run a command that takes over about 4 minutes and that the push gate does not run: the nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, a `slow` test the plan names | hands back `RUN` |
 | publish a digest, `/np-gui publish` steps 7 and 8 | builds and checks it (steps 1 to 6 and 9), commits, and hands back `PUBLISH` (RUL-8.06-4) |
+| read a digest's marks, `/np-gui collect` step 1 | hands back `MARKS`, and goes on at step 2 with the rows the next prompt gives (RUL-8.06-5) |
 | run `checkpoint.sh`, subscribe to a PR or unsubscribe, cancel a check-in, use a task tool it lacks | skips it |
 | print a prompt, pause, report, end the turn | hands back `DONE` |
 
@@ -90,6 +91,10 @@ pushed at that sha, its `HEAD`.
   wrote it, with `index.html`, `shots/`, `cards/` and any `try/`; `topic:`; `round:`; `url-file:`
   `<s>/gallery/<topic>/url`; and `url:` the page's URL for a later round, read from that file, or
   `none` for a new page. The main session publishes it and starts the next helper with the URL.
+- `MARKS`: `url:` the page's URL; `topic:`; `round:` the round whose marks the next step collects;
+  and `digest:` the path of the round's `digest.json`. The main session, once the author says the
+  marks are in, reads the page's `verdicts` collection, keeps the round's rows, and starts the next
+  helper with them unchanged, as JSON.
 - `DONE`: the PR, the head's sha and what no record holds, in 200 words; the manager's summary and
   the ship's report whole.
 - `BLOCKED`: the reason, whether the tree is clean, and the command that continues.
