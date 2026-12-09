@@ -80,6 +80,10 @@ export interface Action {
   label: string;
   /** The button drawn as one of the host's icons, `label` its name and its tooltip: a cross or a bin. */
   icon?: "remove" | "delete";
+  /** The form's main action, drawn in the accent. */
+  primary?: boolean;
+  /** Why the action cannot run now: the host draws it disabled, with the reason under it. */
+  held?: string;
   run?(): void | Promise<void>;
 }
 
@@ -141,6 +145,16 @@ export interface ViewRef {
   subject: Record<string, string>;
 }
 
+/**
+ * What a tool's row in the project tree says of the part the tool builds for the item: `none` where it builds
+ * nothing, else its state, which the host draws as a glyph, with a bar along the row's foot while it builds; `word`
+ * says it in the row's name and tooltip.
+ */
+export interface ToolState {
+  state: "none" | "empty" | "building" | "built" | "blocked";
+  word: string;
+}
+
 /** A suite's id, as the suites' bar lists them: `molecular`, `meso`, `continuum`, `physics`, `study`, `analysis`. */
 export type Suite = string;
 
@@ -162,8 +176,11 @@ export interface Tool {
   topics?: string[];
   /** The tool's form for the item, `<kind>/<name>`, or for none; the host calls it again after `views.changed`. */
   pane?(item: string | null): Form | Promise<Form>;
-  /** The reads and writes of the plugin's Python side, `<plugin>/<name>`, that serve the form. */
-  served?: { read: string; write: string };
+  /**
+   * The reads and writes of the plugin's Python side, `<plugin>/<name>`, that serve the form. `states`, where
+   * given, is called with `item` and returns a `ToolState` by tool id; the host reads it again on `topics`.
+   */
+  served?: { read: string; write: string; states?: string };
   /** The views the tool opens for the item, with their subjects; the first is brought forward. */
   views?(item: string | null): ViewRef[];
 }

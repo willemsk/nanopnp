@@ -23,6 +23,7 @@ __all__ = [
     "ServedForm",
     "TableRow",
     "ToolEntry",
+    "ToolState",
     "ViewRef",
 ]
 
@@ -94,11 +95,17 @@ class Action(_Part):
     icon
         Draws the button as one of the host's icons, its label its name and its tooltip:
         ``remove``, a cross, or ``delete``, a bin. None draws the label.
+    primary
+        Draws the button as the form's main action, in the accent.
+    held
+        Why the action cannot run now: the host draws it disabled, with the reason under it.
     """
 
     id: str
     label: str
     icon: Literal["remove", "delete"] | None = None
+    primary: bool = False
+    held: str | None = None
 
 
 class FormNote(_Part):
@@ -188,3 +195,19 @@ class ToolEntry(_Part):
     title: str
     paths: list[str] = Field(default_factory=list)
     topics: list[str] = Field(default_factory=list)
+
+
+class ToolState(_Part):
+    """What a tool's row in the project tree says of its part: a state and its word.
+
+    Parameters
+    ----------
+    state
+        ``none`` where the tool builds nothing, else whether its part is ``empty``, ``building``,
+        ``built`` or ``blocked``; the host draws its glyph, and a bar while it builds.
+    word
+        The state in words, as the row's name and tooltip say it.
+    """
+
+    state: Literal["none", "empty", "building", "built", "blocked"]
+    word: str
