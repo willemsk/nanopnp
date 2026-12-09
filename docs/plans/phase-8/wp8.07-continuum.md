@@ -1,6 +1,6 @@
 # WP8.07 — Continuum
 
-**Status: planned, not started.** Drafted and grounded at `f4f5807` on 9 December 2026 by Fable 5.2 at high effort;
+**Status: in progress.** Drafted and grounded at `f4f5807` on 9 December 2026 by Fable 5.2 at high effort;
 finished on the author's rulings at `488d675` the same day by Opus 5.5 at high effort. Lanes where they pay, by the
 author. Inherits the Phase 8 plan's entry, [WP8.06's served form](wp8.06-physics.md), [WP8.05's
 views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
@@ -257,7 +257,7 @@ WP8.09.
 
 ### Work items
 
-- [ ] 1. The seam: the interface's additions, `served.py` under Physics' side, `suites/continuum.py`'s names,
+- [x] 1. The seam: the interface's additions, `served.py` under Physics' side, `suites/continuum.py`'s names,
   `SIDES` (D1, D2, D4); done when `uv run just web`, `tests/tier1/test_gui_plugins.py`,
   `tests/tier1/test_gui_scenes.py` and `tests/tier1/test_gui_physics_side.py` pass. **Executor:** main
 - [ ] 2. The tree's tool states, a form's primary and held actions, the guide's page and the example (D1); done
