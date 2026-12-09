@@ -287,7 +287,7 @@ WP8.09.
   `tests/tier1/test_gui_screens.py` pass. **Executor:** main
 - [x] 5. The logic moved, the preview, the handles' values (D1, D2, D5); done when
   `tests/tier1/test_gui_viewmodels.py` and `tests/tier1/test_gui_screens.py` pass. **Executor:** main
-- [ ] 6. Continuum's side and front end, `opened.py`'s timer (D3, D5, D7 to D10); done when
+- [x] 6. Continuum's side and front end, `opened.py`'s timer (D3, D5, D7 to D10); done when
   `tests/tier1/test_gui_continuum_side.py` and `uv run just web` pass. **Executor:** main
 - [ ] 7. Compaction checkpoint. **Executor:** main
 - [ ] 8. VER-105's test (D12); done when `tests/tier1/test_gui_continuum.py` passes. **Executor:** main
