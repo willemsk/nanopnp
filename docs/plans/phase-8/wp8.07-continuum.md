@@ -289,7 +289,7 @@ WP8.09.
   `tests/tier1/test_gui_viewmodels.py` and `tests/tier1/test_gui_screens.py` pass. **Executor:** main
 - [x] 6. Continuum's side and front end, `opened.py`'s timer (D3, D5, D7 to D10); done when
   `tests/tier1/test_gui_continuum_side.py` and `uv run just web` pass. **Executor:** main
-- [ ] 7. Compaction checkpoint. **Executor:** main
+- [x] 7. Compaction checkpoint. **Executor:** main
 - [ ] 8. VER-105's test (D12); done when `tests/tier1/test_gui_continuum.py` passes. **Executor:** main
 - [ ] 9. The measures over `continuum.states.json`, each fault fixed, K4's walk (D12); done when
   `docs/design/audit/wp8.07.json` holds each mark. **Executor:** main, the walk `np-reviewer`
