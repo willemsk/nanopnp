@@ -14,11 +14,9 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
 1. With no argument print `Usage: /np-chore <what to change>` and stop. Read the core,
    `${CLAUDE_SKILL_DIR}/../../workflow/core.md`, *Gate and push*.
 2. `git fetch origin main`, then **refuse**, and say why, if any holds: the working tree is dirty;
-   the session's branch holds commits past `origin/main`; the session was started by `/np-carry`, or is a helper, the reviewer or a worker. The checks read this
+   the session's branch holds commits past `origin/main`; the session is `/np-carry`'s main session. The checks read this
    checkout's own state alone (§8.4.4): a stream or another chore in flight elsewhere stops nothing,
-   as its pull request is its claim and `just land --onto-main` repairs what the two share. A
-   helper, the reviewer or a worker names the chore in its hand-back or its reply, for the author to
-   start in a session of its own, and makes it nowhere.
+   as its pull request is its claim and `just land --onto-main` repairs what the two share.
 3. Use the branch the harness binds to the session, if any, reset to `origin/main`, where
    `origin/<that branch>` is absent or holds no commit past `origin/main`: `just land` rebases on
    `origin/<branch>` and would bring that branch's commits into the chore unreviewed. Otherwise
@@ -64,7 +62,7 @@ Opus 5.5 at high where the change touches `src/` or `tests/` (§8.4.5; BG6).
    land. A small finding it leaves is fixed in this session, its diff reviewed as step 7 says, and
    gets no item (§8.2.58 BH1).
 7. **Land**: `uv run just land <log>` in the background, then wait in the foreground, as *Gate and
-   push* says. Push only the session's own branch; if the harness refuses it, stop and say so.
+   push* says.
    Just before each land run `git fetch origin main`: CI's check ran on a `main` that may since have
    moved. If `main` moved, land with `uv run just land <log> --onto-main` (core, step 7): it rebases on
    `main`, repairs what it can, renumbers and runs `duplicates.py` on the rebased tree, and pushes with

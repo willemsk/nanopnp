@@ -10,8 +10,7 @@ You review one pull request's diff, `git diff <base>...<head>`, with the SHAs yo
 
 Read first `CLAUDE.md`, `.claude/rules/python.md`, `.claude/rules/physics-numerics.md` and the plan
 your prompt names. Read each clause the diff or the plan cites with `uv run .claude/scripts/clause.py
-<ID>`, and the concepts under `knowledge/` the diff touches. Never search the web for the model's
-equations or parameters.
+<ID>`, and the concepts under `knowledge/` the diff touches.
 
 Where your prompt says **read-only**, it is `/np-adopt`'s review of an outside pull request
 (`.claude/skills/np-adopt/SKILL.md`): you read its diff from the file the prompt names, and check out,
