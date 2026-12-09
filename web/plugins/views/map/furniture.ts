@@ -8,7 +8,11 @@ import { type Camera, type Colour, fillOf, type Look, RECEDING } from "./draw";
 import type { MapScene } from "./scene";
 
 /** A mark the keys or a click chose, to move by the arrows. */
-export type Chosen = { kind: "cut"; id: string } | { kind: "vertex"; index: number } | { kind: "pick"; id: string };
+export type Chosen =
+  | { kind: "cut"; id: string }
+  | { kind: "vertex"; index: number }
+  | { kind: "handle"; id: string }
+  | { kind: "pick"; id: string };
 
 /**
  * The marks as the map draws them: the server's, one being placed, and one being dragged. `outline`
@@ -19,7 +23,34 @@ export interface MarksDrawn {
   outline?: boolean;
   pending: { mark: "probe" | "cut"; at: [number, number] } | null;
   chosen: Chosen | null;
-  dragged: { kind: "cut"; id: string; at: number } | { kind: "vertex"; index: number; at: [number, number] } | null;
+  dragged:
+    | { kind: "cut"; id: string; at: number }
+    | { kind: "handle"; id: string; at: number }
+    | { kind: "vertex"; index: number; at: [number, number] }
+    | null;
+}
+
+/** A handle's ends in pixels and its grip, at the middle of its part within the plot; null where none is in it. */
+export function handleOf(
+  handle: { axis: "r" | "z"; at_nm: number; span_nm: [number, number] },
+  at: number,
+  camera: Camera,
+  plot: Box,
+): { ends: [number, number, number, number]; grip: [number, number] | null } {
+  const [low, high] = handle.span_nm;
+  const [ax, ay] = handle.axis === "r" ? toPixel(camera, plot, at, low) : toPixel(camera, plot, low, at);
+  const [bx, by] = handle.axis === "r" ? toPixel(camera, plot, at, high) : toPixel(camera, plot, high, at);
+  // The grip stands at the middle of the segment's part the plot shows.
+  const along =
+    handle.axis === "r"
+      ? [Math.max(0, Math.min(ay, by)), Math.min(plot.height, Math.max(ay, by))]
+      : [Math.max(0, Math.min(ax, bx)), Math.min(plot.width, Math.max(ax, bx))];
+  const across = handle.axis === "r" ? ax : ay;
+  const extent = handle.axis === "r" ? plot.width : plot.height;
+  const seen = along[0] <= along[1] && across >= 0 && across <= extent;
+  const middle = (along[0] + along[1]) / 2;
+  const grip: [number, number] | null = seen ? (handle.axis === "r" ? [across, middle] : [middle, across]) : null;
+  return { ends: [ax, ay, bx, by], grip };
 }
 
 /** A box in CSS pixels within the map's element. */
@@ -49,6 +80,9 @@ const POINT_R = 5;
 const PROBE_R = 4;
 const CROSS_PX = 8;
 const VERTEX_PX = 5;
+// A handle's grip: a bar across the segment, long along it.
+const GRIP_LONG_PX = 14;
+const GRIP_WIDE_PX = 8;
 const TEXT_GAP_PX = 8;
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -395,6 +429,25 @@ export class Furniture {
             ? text(x + TEXT_GAP_PX / 2, TEXT_GAP_PX * 1.5, cut.text)
             : text(TEXT_GAP_PX, y - TEXT_GAP_PX, cut.text),
         );
+      }
+      parts.push(group);
+    }
+    for (const handle of marks?.handles ?? []) {
+      const moving = dragged?.kind === "handle" && dragged.id === handle.id;
+      const isChosen = (chosen?.kind === "handle" && chosen.id === handle.id) || moving;
+      const at = dragged?.kind === "handle" && moving ? dragged.at : handle.at_nm;
+      const { ends, grip } = handleOf(handle, at, camera, plot);
+      const segment = { x1: ends[0], y1: ends[1], x2: ends[2], y2: ends[3] };
+      const group = shape("g", { "data-handle": handle.id }, "np-map-handle");
+      const chosenClass = isChosen ? " np-map-mark-chosen" : "";
+      group.append(shape("line", segment, "np-map-mark-halo"), shape("line", segment, `np-map-mark${chosenClass}`));
+      if (grip !== null) {
+        const [x, y] = grip;
+        const [w, h] = handle.axis === "r" ? [GRIP_WIDE_PX, GRIP_LONG_PX] : [GRIP_LONG_PX, GRIP_WIDE_PX];
+        group.append(
+          shape("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 2 }, `np-map-grip${chosenClass}`),
+        );
+        if (isChosen) group.append(text(x + GRIP_LONG_PX, y - GRIP_LONG_PX, handle.text));
       }
       parts.push(group);
     }

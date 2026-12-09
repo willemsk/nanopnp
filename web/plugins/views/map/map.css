@@ -251,6 +251,16 @@
   stroke: var(--accent);
   stroke-width: 1.5;
 }
+/* A handle's grip: filled with the canvas, edged in ink, in the accent once chosen. */
+.np-map-grip {
+  fill: var(--canvas-plot);
+  stroke: var(--canvas-plot-ink);
+  stroke-width: 1.5;
+}
+.np-map-grip.np-map-mark-chosen {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
 /* The outline drawn from the marks while a corner is dragged: the `edited` role's line, which it hides. */
 .np-map-outline {
   fill: none;

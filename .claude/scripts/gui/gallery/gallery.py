@@ -73,6 +73,23 @@ SOURCE_LINES = f"""\
 """
 
 
+HANDLES = {
+    "face": ("Face", "z", 2.0, (0.0, 6.0)),
+    "edge": ("Edge", "r", 6.0, (-2.0, 2.0)),
+}
+"""The handles' map's handles at the start: each label, axis, position and span, in nm."""
+
+REGIONS = (
+    ("left", "Left", [0.0, -2.0, 3.0, -2.0, 3.0, 2.0, 0.0, 2.0], "#9ecae1"),
+    ("right", "Right", [3.0, -2.0, 6.0, -2.0, 6.0, 2.0, 3.0, 2.0], "#fdd0a2"),
+)
+"""The handles' map's regions: each pick, title, ring and fill."""
+
+STEP_EDGES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
+STEP_COUNTS = (1.0, 4.0, 9.0, 6.0, 2.0, None)
+"""A histogram's edges and counts, the last edge closing the last bin."""
+
+
 def install(site: Path) -> Path:
     """Write the gallery's fixture distribution into ``site`` and return it."""
     site.mkdir(parents=True, exist_ok=True)
@@ -102,6 +119,8 @@ class Gallery:
         self.vertices: list[tuple[float, float]] | None = None
         self.held: dict[Path, SolutionFields] = {}
         self.picked: str | None = None
+        self.handles: dict[str, tuple[str, str, float, tuple[float, float]]] = dict(HANDLES)
+        self.region: str | None = None
 
     # The run and its fields.
 
@@ -332,6 +351,94 @@ class Gallery:
             plane, look=context.look, title="Outline", marks=f"{NAME}/marks", topics=[TOPIC]
         )
 
+    # The handles' map: two regions, a handle along each axis.
+
+    def regions(self, context: Context) -> Arrays:
+        """Return two filled regions, each picked by a click or by keys, and the handles' marks."""
+        from nanopnp.gui.web.plane import Plane
+        from nanopnp.gui.workbench import scenes
+
+        with self.lock:
+            region = self.region
+        layers = tuple(
+            {
+                "id": f"region-{name}",
+                "kind": "domain",
+                "role": "domain",
+                "title": title,
+                "rings": [ring],
+                "domain": name,
+                "picked": region == name,
+                "fill": fill,
+                "filled": True,
+            }
+            for name, title, ring, fill in REGIONS
+        )
+        plane = Plane("model", scenes.AXES, (0.0, 8.0, -4.0, 4.0), layers)
+        return scenes.from_plane(
+            plane,
+            look=context.look,
+            title="Handles",
+            marks=f"{NAME}/handle-marks",
+            topics=[TOPIC],
+        )
+
+    def handle_marks(self, context: Context, **_view: str) -> object:
+        """Return the handles, each with its label and position, and the writes that move them."""
+        from nanopnp.gui.workbench import scenes
+
+        with self.lock:
+            handles = dict(self.handles)
+        return scenes.marks(
+            handles=[
+                {
+                    "id": key,
+                    "label": label,
+                    "axis": axis,
+                    "at_nm": at,
+                    "span_nm": span,
+                    "text": f"{label}, {axis} = {context.look.text(at, 'nm')}",
+                }
+                for key, (label, axis, at, span) in handles.items()
+            ],
+            writes={"handle": f"{NAME}/move-handle", "pick": f"{NAME}/pick-region"},
+            topics=[TOPIC],
+            context={"source": NAME},
+        )
+
+    def move_handle(self, context: Context, id: str, at_nm: float, source: str = "") -> object:
+        """Move the handle ``id`` along its axis to ``at_nm``, rounded to 0.01 nm."""
+        from nanopnp.core.errors import InvalidValueError
+
+        at = round(float(at_nm), ROUND)
+        with self.lock:
+            if id not in self.handles:
+                raise InvalidValueError(f"The gallery has no handle {id!r}.")
+            label, axis, _, span = self.handles[id]
+            self.handles[id] = (label, axis, at, span)
+        context.changed(TOPIC)
+        return at
+
+    def pick_region(self, context: Context, id: str | None = None, source: str = "") -> object:
+        """Pick a region of the handles' map, or none."""
+        with self.lock:
+            self.region = id or None
+        context.changed(TOPIC)
+        return self.region
+
+    def steps(self, context: Context) -> object:
+        """Return a histogram as a stepped series, its last edge closing its last bin."""
+        from nanopnp.gui.web.chart import Axis, Chart, Panel, Rule, Series
+        from nanopnp.gui.workbench import scenes
+
+        chart = Chart(
+            (Panel(Axis("quality"), Axis("elements")),),
+            (Series("counts", "Elements", STEP_EDGES, STEP_COUNTS, "#2a78d6", steps=True),),
+            rules=(Rule("floor", 0.3, "Floor"),),
+            label="Elements by quality",
+        )
+        return scenes.plot(chart, look=context.look)
+
     # The others.
 
     def chart(self, context: Context, which: str = "electrolyte") -> object:
@@ -464,11 +571,13 @@ class Gallery:
         return list(point)
 
     def clear(self, context: Context) -> object:
-        """Remove the probes and the pick, and take the cuts back to the one at r = 0."""
+        """Remove the probes and the picks, and take the cuts and the handles back."""
         with self.lock:
             self.probes.clear()
             self.cuts = {"c1": ("r", 0.0)}
             self.picked = None
+            self.handles = dict(HANDLES)
+            self.region = None
         context.changed(TOPIC)
         return None
 
@@ -557,6 +666,31 @@ def clear(context: Context) -> object:
     return HELD.clear(context)
 
 
+def regions(context: Context) -> Arrays:
+    """Return the handles' map."""
+    return HELD.regions(context)
+
+
+def handle_marks(context: Context, **parameters: str) -> object:
+    """Return the handles' marks."""
+    return HELD.handle_marks(context, **parameters)
+
+
+def move_handle(context: Context, id: str, at_nm: float, source: str = "") -> object:
+    """Move a handle."""
+    return HELD.move_handle(context, id, at_nm, source)
+
+
+def pick_region(context: Context, id: str | None = None, source: str = "") -> object:
+    """Pick a region of the handles' map."""
+    return HELD.pick_region(context, id, source)
+
+
+def steps(context: Context) -> object:
+    """Return the stepped series' chart."""
+    return HELD.steps(context)
+
+
 def register(registrar: Registrar) -> None:
     """Register the gallery through the workbench plugins' door."""
     registrar.written_for(0)
@@ -576,6 +710,9 @@ def register(registrar: Registrar) -> None:
             "equations": equations,
             "table": table,
             "plane-marks": plane_marks,
+            "regions": regions,
+            "handle-marks": handle_marks,
+            "steps": steps,
         },
         writes={
             "place": place,
@@ -583,5 +720,7 @@ def register(registrar: Registrar) -> None:
             "move-vertex": move_vertex,
             "clear": clear,
             "pick": pick,
+            "move-handle": move_handle,
+            "pick-region": pick_region,
         },
     )
