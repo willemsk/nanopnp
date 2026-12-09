@@ -255,6 +255,15 @@ writes through `Project.models`, `pair` for `built-over`, `build` and `cancel` o
 `frame:queue`. A probe's text is "Element k: SICN s, gamma g" of the element that holds the point. `index.ts`
 registers as Physics' does, each tool with `served.states`.
 
+> **Outcome — the side as built.** `ContinuumSide` holds the shown look by project and model (`domain`, `part`,
+> `colour`, `band`, `probes`); `marks`, `pick`, `handle`, `probe` and `clear` take the map's context `tool` as
+> well. `plane.py` gains `quality_chart(model, colour)`, the stepped histogram with the floor's rule, and
+> `mesh_element_at(model, r_nm, z_nm)`, the lowest element holding the point. `handle_value` refuses a grip that
+> gives 0 nm or less, `Value > 0.`: no schema bound refuses a radius or a thickness of 0 or below when it is set.
+> The form's domain choice writes `all` for *All domains*; a part's row holds its size and source, its field, and
+> the membrane's none, as it takes the global size. A first `continuum.states.json` holds Region, Mesh and Exposed
+> values: K1 passes in the 6 runs, and item 9 adds the rest.
+
 **The measures and the digest** (items 9, 10). `continuum.states.json`: each tool on `charged-tube`; Region
 with a domain picked, with a grip chosen, and not built after a typed value; Mesh by SICN with a band, and
 with a part picked; a blocked build; `refused`; one dark; one at 2560. C1 and C2 on the fixture's mesh map as
