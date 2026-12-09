@@ -412,10 +412,24 @@ export function Actions({ actions, label }: { actions: Action[]; label?: string 
             data={{ "data-action": action.id }}
           />
         ) : (
-          <Button key={action.id} className="np-Button" data-action={action.id} onPress={() => runAction(action)}>
-            {action.label}
-            {label && <span className="sr-only"> {label}</span>}
-          </Button>
+          <span key={action.id} className="np-ActionSlot">
+            <Button
+              className={action.primary ? "np-Button np-Primary" : "np-Button"}
+              data-action={action.id}
+              data-primary={action.primary || undefined}
+              isDisabled={Boolean(action.held)}
+              aria-describedby={action.held ? `${action.id}-held` : undefined}
+              onPress={() => runAction(action)}
+            >
+              {action.label}
+              {label && <span className="sr-only"> {label}</span>}
+            </Button>
+            {action.held && (
+              <p className="np-Held" data-held id={`${action.id}-held`}>
+                {action.held}
+              </p>
+            )}
+          </span>
         ),
       )}
     </div>

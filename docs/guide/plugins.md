@@ -111,7 +111,16 @@ the write with `root`, the folder of the project the page laid out, `item` and `
 field, or for an action in a notice. The workbench reads the form again after its own write and on each
 of the tool's `topics`, which the write names by `context.changed(topic)`. A write acts on the project it
 names alone: one whose `root` is not the folder of the project open is refused, as a tab that shows
-another project sends. The example's tool *Debye length* is served:
+another project sends. An action of a section may be `primary`, which the workbench draws as the form's main
+action, in the accent, or `held` with the reason it cannot run now, which it draws disabled with the reason
+under it.
+
+A served tool that builds a part of its item may also name a read `states`: `served: {read: "form", write:
+"set", states: "states"}`. The workbench calls it with `item` and gets each tool's `ToolState` by tool id,
+`nanopnp.gui.workbench.forms.ToolState`: a `state`, `none`, `empty`, `building`, `built` or `blocked`, and its
+`word`. The tool's row in the project tree shows the state's glyph, the word in its name and its tooltip,
+and a bar along its foot while it builds; the workbench reads the states again on the tools' `topics`.
+The example's tool *Debye length* is served, and names the valence on its row:
 
 ```python
 def set_value(context, root, item, tool, field=None, value=None, reset=False, action=None):

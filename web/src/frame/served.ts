@@ -30,7 +30,15 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
   const action = (each: Raw): Action => {
     const id = String(each.id);
     const icon = each.icon === "remove" || each.icon === "delete" ? each.icon : undefined;
-    return { id, label: String(each.label), ...(icon && { icon }), run: () => write({ action: id }) };
+    const held = typeof each.held === "string" ? each.held : undefined;
+    return {
+      id,
+      label: String(each.label),
+      ...(icon && { icon }),
+      ...(each.primary === true && { primary: true }),
+      ...(held && { held }),
+      run: () => write({ action: id }),
+    };
   };
   const field = (each: Raw): Field => {
     const { resets, choices, ...rest } = present(each, ["value"]);
