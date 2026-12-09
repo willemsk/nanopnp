@@ -19,3 +19,6 @@ its unit at its right (WB-79). The value turned into SI units, in grey beside th
 in SI units shows none) and room in a 280 px pane.
 
 **Deferred** to WP8.16: draw it on a board beside today's form, with the rule, for the author's verdict.
+
+The chore of pull request 801 wrote the wish into the form's rule, "where useful" (RUL-p801-3; the design
+document's WB-82): the board settles which fields show the value, in `--muted` after the unit.

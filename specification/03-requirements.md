@@ -355,9 +355,12 @@ messages SHALL follow the writing rules of ASD-STE100, Issue 9: an instruction i
 most 20 words, a description of at most 25, one topic to a sentence, the active voice and the simple
 tenses, *must* for an obligation and *can* for an ability, and no noun cluster of more than three
 words. The rule, the value, the case path and the remedy that FR-35 and QR-12 ask for stay in the text,
-each case path and value as the case writes it. The rule is stated in words; a clause's identifier or a
-section number follows it only in brackets at the end of the sentence it supports, and no sentence uses one
-as a word (RUL-7.14-2). The same rules hold the library's and its tools' warnings, the command line's own
+each case path and value as the case writes it. The rule is stated in words, and no text a user reads names a
+requirement, ruling or finding identifier or a section number: the identifier moves to the error's `rule`
+field, a comment at the line that builds the text or the documentation, so a test and an agent still match a
+refusal to its clause (RUL-p801-1). A text is plain words, never a value as Python writes it: no braces,
+brackets or quoted keys; a constraint is a short formula where that is clearer, as *Value > 0.*
+(RUL-p801-2). The same rules hold the library's and its tools' warnings, the command line's own
 refusals, its help text and the exit codes' meanings, each in whole sentences (RUL-7.14-1); VER-88 (e) counts
 what can be counted (RUL-7.14-3). The workbench's own words follow it with Phase 8's polish pass
 (§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8.2.53 BC7).

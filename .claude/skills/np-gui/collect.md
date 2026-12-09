@@ -26,5 +26,8 @@
    add a review item and name it there; a small one is fixed here (§8.4.6; §8.2.58 BH1). Answer a
    note's or a pin's question in its disposition; put a question that is the author's to decide with
    `AskUserQuestion` first. A `keep`, `fine` or `prefer` with no note and no pin needs no disposition.
-4. After a fix, render again and look at the shots it touches before you commit.
+4. After a fix, render again and look at the shots it touches before you commit. Where a note or a pin
+   states a general rule, beyond the screen it marks, fix that screen here and name, in the record and
+   the package's report, the chore that folds it into the design document and the GUI reviewer's
+   checklist after the merge (RUL-p801-5).
 5. Commit the record with the item it serves.
