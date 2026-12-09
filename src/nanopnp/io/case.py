@@ -142,12 +142,13 @@ class ChargeForm(_Strict):
             "integral is used."
         ),
     )
+    # PHY-18.
     axis_cutoff_nm: float | None = Field(
         default=None,
         ge=0.0,
         allow_inf_nan=False,
         description=(
-            "Axis cutoff (PHY-18) in nm: an areal charge density is set to zero for r below it. "
+            "Axis cutoff in nm: an areal charge density is set to zero for r below it. "
             "Unset: a field document's default."
         ),
     )
@@ -217,20 +218,22 @@ class StructureSource(_Strict):
             "side, and every selected atom SHALL carry its element in the file"
         )
     )
+    # OPN-04.
     variant: str | None = Field(
         default=None,
         description=(
-            "A label for the prepared structure (OPN-04). It is recorded in the manifest through "
+            "A label for the prepared structure. It is recorded in the manifest through "
             "the case and keys no stage: relabelling does not re-run anything"
         ),
     )
+    # FR-03.
     chains: str = Field(
         default="all",
         description=(
             "`all`, or a comma-separated list of chain identifiers, or of groups of them joined "
             "by `+`, such as `A+B,C+D`, each group one repeating unit of the ring. A chain is its "
             "chain identifier, or its segment identifier where the chain column is blank. The "
-            "selected chains, or groups, SHALL number the point group's n (FR-03)"
+            "selected chains, or groups, SHALL number the point group's n"
         ),
     )
     selection: str = Field(
@@ -261,12 +264,13 @@ class Frames(_Strict):
 class Ensemble(_Strict):
     """The trajectory and its frame selection."""
 
+    # FR-01.
     trajectory: Path | None = Field(
         default=None,
         description=(
             "A DCD, XTC, TRR or NetCDF trajectory whose frames are the ensemble; without one, "
             "the models of the source file are. Every frame is superposed on the C-alpha of the "
-            "earliest selected frame (FR-01)"
+            "earliest selected frame"
         ),
     )
     frames: Frames = Field(default_factory=Frames)
@@ -275,13 +279,15 @@ class Ensemble(_Strict):
 class Symmetry(_Strict):
     """The expected point group and how the axis is found."""
 
-    point_group: str = Field(description="C<n> with n >= 1, e.g. C12 for ClyA (FR-03)")
+    # FR-03.
+    point_group: str = Field(description="C<n> with n >= 1, e.g. C12 for ClyA")
+    # FR-02, on auto's limit from the file's z.
     axis: Literal["auto", "z", "cavity"] = Field(
         default="auto",
         description=(
             "`auto`: under C2 and above, the Cn axis by superposing the ring of chains, or of "
             "chain groups, on its cyclic permutation, gated on the spacing, the rotation angle "
-            "and a 10 degree limit from the file's z (FR-02); under C1, the channel's axis. "
+            "and a 10 degree limit from the file's z; under C1, the channel's axis. "
             "`cavity`: the channel's axis on any pore, the line through the widest enclosed "
             "space of each plane across it, with no rule matching the chains. `z`: the file's z "
             "axis through its origin, refused where it strays from the axis that applies by "
@@ -304,13 +310,14 @@ class Density(_Strict):
     grid_spacing_nm: float = 0.05
     kernel: Literal["gaussian_vdw"] = "gaussian_vdw"
     sharpness: float = 0.93
+    # Section 5.3.1's NOTE on geometry.density.
     atoms: Literal["protonated", "as_loaded"] = Field(
         default="protonated",
         description=(
             "`protonated`: smear the atoms of the protonation stage, hydrogens included, each "
             "with its CHARMM radius, so a protonation state moves the density, the contour and "
             "the mesh. `as_loaded`: smear the structure's atoms as stage 1 holds them, as the "
-            "published reference did (section 5.3.1 NOTE on geometry.density)"
+            "published reference did"
         ),
     )
 
@@ -318,28 +325,30 @@ class Density(_Strict):
 class Contour(_Strict):
     """Stage 4: contour extraction and conditioning."""
 
+    # Section 5.3.1's NOTE on geometry.contour.
     isolevel: float = Field(
         default=0.25,
         description=(
             "The density isolevel whose contour is the pore wall, finite and in (0, 1). The "
-            "source work used 0.25 without a sensitivity study (section 5.3.1 NOTE on "
-            "geometry.contour)"
+            "source work used 0.25 without a sensitivity study"
         ),
     )
+    # Section 5.2.1.
     smoothing: Literal["taubin", "none"] = Field(
         default="taubin",
         description=(
             "`taubin`: resample at arc length h/2, then ten Taubin passes of lambda 0.5 and mu "
             "-0.53, which keep the enclosed area where Laplacian smoothing shrinks it. `none` "
-            "skips both (section 5.2.1)"
+            "skips both"
         ),
     )
+    # Section 5.2.1's NOTE.
     simplify_tol_nm: float = Field(
         default=0.02,
         description=(
             "The Douglas-Peucker tolerance, finite, positive and below the density grid "
             "spacing h: a larger one discards resolved geometry and breaks the margin of the "
-            "closing of radius 2h that the feature-size gate relies on (section 5.2.1 NOTE)"
+            "closing of radius 2h that the feature-size gate relies on"
         ),
     )
 
@@ -504,23 +513,24 @@ class ChargeEdit(_Strict):
 class Charge(_Strict):
     """Stage 7: charge assembly; the offsets are switches whose validated default is 0."""
 
+    # PHY-16 step 3.
     ph: float = Field(
         default=7.5,
         ge=0.0,
         le=14.0,
         allow_inf_nan=False,
         description=(
-            "The pH PROPKA assigns protonation states at, in [0, 14] (PHY-16 step 3). A condition "
+            "The pH PROPKA assigns protonation states at, in [0, 14]. A condition "
             "of the experiment, not a deviation; refused away from its default beside "
             "titration: none, where it reaches no calculation"
         ),
     )
+    # Section 5.3.1's NOTE on the protonation keys.
     forcefield: Literal["CHARMM", "PEOEPB", "SWANSON"] = Field(
         default="CHARMM",
         description=(
             "The PDB2PQR force field, passed as both --ff and --ffout. AMBER, PARSE and TYL06 give "
-            "charged atoms a zero radius and are refused (section 5.3.1 NOTE on the protonation "
-            "keys)"
+            "charged atoms a zero radius and are refused"
         ),
     )
     titration: Literal["propka", "none"] = Field(
@@ -530,14 +540,16 @@ class Charge(_Strict):
             "standard state"
         ),
     )
+    # Section 5.3.1's NOTE on charge.edits.
     edits: list[ChargeEdit] = Field(
         default_factory=list,
         description=(
             "Edits of single residues, saved as a variant of the molecular model beside its "
-            "parent and never as a deviation (section 5.3.1 NOTE on charge.edits)"
+            "parent and never as a deviation"
         ),
     )
     smearing: Smearing = Field(default_factory=Smearing)
+    # Section 5.2.1's NOTE on the ion-exclusion shell.
     exclusion_offset_nm: float = Field(
         default=0.0,
         ge=0.0,
@@ -546,9 +558,10 @@ class Charge(_Strict):
             "The ion-exclusion shell's width a, in nm: stage 5 offsets the profile by a and "
             "meshes the shell as material exclusion, with wall on its outer surface. 0, the "
             "validated default, builds none; refused at or below twice the density grid spacing, "
-            "and beside inputs.mesh (section 5.2.1 NOTE on the ion-exclusion shell)"
+            "and beside inputs.mesh"
         ),
     )
+    # PHY-20's sharp split; section 4.4's NOTE on the derived solid fraction.
     dielectric_transition_nm: float = Field(
         default=0.0,
         ge=0.0,
@@ -556,8 +569,8 @@ class Charge(_Strict):
         description=(
             "The width delta, in nm, of the protein's dielectric transition to water: stage 7 "
             "derives chi from the profile as a C1 step of width delta. 0, the validated default, "
-            "keeps PHY-20's sharp split; refused below the density grid spacing, beside "
-            "inputs.eps_r and beside inputs.mesh (section 4.4 NOTE on the derived solid fraction)"
+            "keeps the sharp split of the permittivity between protein and water; refused "
+            "below the density grid spacing, beside inputs.eps_r and beside inputs.mesh"
         ),
     )
 
@@ -601,13 +614,14 @@ class Electrolyte(_Strict):
 
     species: list[Species]
     concentration_M: float
+    # FR-48.
     trans_concentration_M: Annotated[float | None, KEYED_WHEN_SET] = Field(
         default=None,
         gt=0.0,
         allow_inf_nan=False,
         description=(
             "The trans reservoir's bulk concentration, in mol/L; none holds both reservoirs at "
-            "concentration_M, which stays cis's (FR-48)."
+            "concentration_M, which stays cis's."
         ),
     )
     temperature_K: float = 298.15
@@ -666,12 +680,13 @@ class Physics(_Strict):
     flow: bool = True
     variable_density: bool = True
     inertia: bool = True
+    # PHY-07's density continuity; the ladder is NUM-18's.
     density_continuity: Annotated[bool, KEYED_WHEN_SET] = Field(
         default=False,
         description=(
-            "Add PHY-07's density continuity, u . grad(rho), to the flow's continuity row, so "
+            "Add the flow's density continuity, u . grad(rho), to its continuity row, so "
             "that it reads div(rho u) = 0: off by default and a deviation when on. It requires "
-            "physics.flow and physics.variable_density, and the NUM-18 ladder refuses it."
+            "physics.flow and physics.variable_density, and the continuation ladder refuses it."
         ),
     )
     dielectric_gradient_forces: bool = False
@@ -696,28 +711,29 @@ class Elements(_Strict):
     p: str = "P1"
 
 
+# Section 5.2.2's table gives each default size.
 class MeshSizes(_Strict):
-    """Section 5.2.2's sizes besides the global and the wall's, in nm; none takes the table's."""
+    """The element sizes besides the global and the wall's, in nm; none takes the default."""
 
     protein_nm: float | None = Field(
         default=None,
         gt=0.0,
         allow_inf_nan=False,
-        description="The pore domain's element size, in nm; none takes section 5.2.2's 0.1.",
+        description="The pore domain's element size, in nm; none takes the default, 0.1.",
     )
     electrolyte_nm: float | None = Field(
         default=None,
         gt=0.0,
         allow_inf_nan=False,
-        description="The reservoir domain's element size, in nm; none takes section 5.2.2's 2.8.",
+        description="The reservoir domain's element size, in nm; none takes the default, 2.8.",
     )
     arc_nm: float | None = Field(
         default=None,
         gt=0.0,
         allow_inf_nan=False,
         description=(
-            "The element size on the reservoir's outer boundary, in nm; none takes section "
-            "5.2.2's 5 nm."
+            "The element size on the reservoir's outer boundary, in nm; none takes the "
+            "default, 5 nm."
         ),
     )
     axis_in_pore_nm: float | None = Field(
@@ -725,8 +741,7 @@ class MeshSizes(_Strict):
         gt=0.0,
         allow_inf_nan=False,
         description=(
-            "The element size on the axis inside the pore, in nm; none takes section 5.2.2's "
-            "0.075 nm."
+            "The element size on the axis inside the pore, in nm; none takes the default, 0.075 nm."
         ),
     )
 
@@ -734,9 +749,10 @@ class MeshSizes(_Strict):
 class Mesh(_Strict):
     """Stage 6: the mesher and its size field."""
 
+    # Section 5.5.
     backend: str = Field(
         default="netgen",
-        description="The mesher backend, checked against the mesher registry (section 5.5).",
+        description="The mesher backend, checked against the mesher registry.",
     )
     wall_h_nm: float | Literal["auto"] = "auto"
     wall_for_concentration_M: float | None = Field(
@@ -748,12 +764,13 @@ class Mesh(_Strict):
             "none sizes it at the case's own."
         ),
     )
+    # Section 5.2.2's table gives the default.
     maxh_nm: float | None = Field(
         default=None,
         gt=0.0,
         allow_inf_nan=False,
         description=(
-            "The global element size of a generated mesh, in nm; none takes section 5.2.2's 10 nm."
+            "The global element size of a generated mesh, in nm; none takes the default, 10 nm."
         ),
     )
     sizes: Annotated[MeshSizes, KEYED_WHEN_SET] = Field(default_factory=MeshSizes)
@@ -773,9 +790,10 @@ class Nonlinear(_Strict):
 class Linear(_Strict):
     """The direct linear solver."""
 
+    # Section 5.5.
     solver: str = Field(
         default="umfpack",
-        description="Direct linear solver, checked against the solver registry (section 5.5).",
+        description="Direct linear solver, checked against the solver registry.",
     )
 
 
@@ -793,20 +811,20 @@ class Numerics(_Strict):
     mesh: Mesh = Field(default_factory=Mesh)
     nonlinear: Nonlinear = Field(default_factory=Nonlinear)
     continuation: Literal["default_ladder", "none"] = "default_ladder"
+    # Section 5.5.
     stabilisation: str = Field(
         default="none",
-        description=(
-            "Residual stabilisation mode, checked against the stabilisation registry (section 5.5)."
-        ),
+        description="Residual stabilisation mode, checked against the stabilisation registry.",
     )
     wall_distance: WallDistance = Field(default_factory=WallDistance)
     linear: Linear = Field(default_factory=Linear)
+    # NUM-02; the ladder is NUM-18's.
     log_variables: Annotated[bool, KEYED_WHEN_SET] = Field(
         default=False,
         description=(
-            "Solve for w_i = ln(c~_i) in place of each concentration (NUM-02): a numerical "
+            "Solve for w_i = ln(c~_i) in place of each concentration: a numerical "
             "fallback, off by default and a deviation when on. It excludes "
-            "physics.dielectric_gradient_forces, and the NUM-18 ladder refuses it."
+            "physics.dielectric_gradient_forces, and the continuation ladder refuses it."
         ),
     )
 
