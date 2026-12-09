@@ -97,8 +97,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   rows on unchanged (RUL-8.06-5), holds the pull request's subscription
   and check-in, and measures. It keeps the task list, which the two share, a task per stage and per
   work item; a helper sets its own items' tasks and may add tasks for steps of its stretch
-  (RUL-p808-1). While it waits on a pull request, only the merge, the owner's new or edited comment or
-  review, and after a ship's `WAIT` a CI result or the check-in start work; any other event ends its
+  (RUL-p808-1). While it waits on a pull request, only the merge, the owner's new comment or
+  review or their edit of their own, and after a ship's `WAIT` a CI result or the check-in start work; any other event ends its
   turn without a word (RUL-p808-3, RUL-p808-4). A helper commits under the commit hook. A helper
   runs on the 5-minute prompt cache and the main session on the 1-hour one, so a helper waits in the
   foreground on nothing longer than about four minutes: it hands back, the main session lands each
@@ -107,7 +107,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   commits only what `just land` commits itself. The stage is read from the branch's commit subjects,
   the plan's ticks and the note, so the three commands stay the way back. A phase, an amendment or a
   ruling round is not carried. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1, BF2, BF11; RUL-8.06-4, RUL-8.06-5;
-  RUL-p808-1 to RUL-p808-3; `.claude/skills/np-carry/`)
+  RUL-p808-1 to RUL-p808-4; `.claude/skills/np-carry/`)
 * Beside them, `/np-chore <what>` makes one change that no package owns: a branch from `origin/main`, the
   change, a review, `just land` and a `chore:` pull request that the author merges, and that nothing tags.
   Its content has no limit and it is no stream; a change that is not Markdown alone is reviewed once by
@@ -139,8 +139,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   the reviewed commits, their authors kept, onto a chore's branch from `main`, never where a protected
   path is changed, and the chore adds the records and its review fixes what it confirms. Only the
   owner's comments and reviews are the author's word to a session; another person's new comment or
-  review is reported and never acted on, and a bot's comment, but `conflicts.yml`'s, or an edit of a
-  comment not the owner's starts nothing and goes unreported (RUL-p808-3, RUL-p808-4). (§8.2.49 AY5; §8.2.67 BQ2; the concurrent-development plan, D11, D12;
+  review is reported and never acted on, and a bot's comment, but `conflicts.yml`'s, or any other edit of a
+  comment starts nothing and goes unreported (RUL-p808-3, RUL-p808-4). (§8.2.49 AY5; §8.2.67 BQ2; the concurrent-development plan, D11, D12;
   `.claude/skills/np-adopt/`; `CONTRIBUTING.md`)
 * A pull request's CI tests on Linux, and a package's `/np-ship` reads no platform leg. `/np-ship phase`
   dispatches `ci.yml` on the close's head and stops while a `platforms` leg on ubuntu, macOS or Windows is
