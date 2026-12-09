@@ -227,7 +227,9 @@ def render_case_reference() -> str:
         sections.setdefault(head, []).append(row)
         description = field_description(reference.path)
         if description:
-            notes.setdefault(head, []).append(f"- `{reference.path}`: {description}.")
+            notes.setdefault(head, []).append(
+                f"- `{reference.path}`: {description.removesuffix('.')}."
+            )
 
     for head, rows in sections.items():
         lines += [f"## `{head}`" if head != "document" else "## Top level", ""]
