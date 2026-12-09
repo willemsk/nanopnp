@@ -4,7 +4,7 @@
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { frame, readout } from "../chrome";
+import { copyButton, frame, readout } from "../chrome";
 import { rules } from "../molecule/assets";
 import { sentence } from "../sentence";
 import { Source } from "../source";
@@ -15,7 +15,11 @@ const RULES = `
   outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
 }
 .np-views-sheet { border-collapse: collapse; margin: var(--gap) var(--pad); }
-.np-views-sheet caption { padding: var(--gap) 0; text-align: start; font-weight: 600; }
+.np-views-sheet caption { padding: var(--gap) var(--pad); text-align: start; font-weight: 600; }
+.np-views-sheet .np-views-name { white-space: nowrap; max-width: 16em; }
+.np-views-name-line { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.np-views-sheet tr:not(:hover, :focus-within) .np-views-icon-button { opacity: 0; }
+.np-views-name-line > code { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-num); }
 .np-views-sheet th, .np-views-sheet td {
   padding: 2px var(--pad); text-align: start; vertical-align: baseline; border-bottom: 1px solid var(--line);
 }
@@ -23,6 +27,38 @@ const RULES = `
 .np-views-sheet tbody tr:nth-child(even) { background: var(--bg); }
 .np-views-sheet-note { margin: var(--gap) var(--pad); color: var(--muted); }
 `;
+
+/** A name the program defines, as a field's library name: one word of letters, figures, `_` and `.`, no `$`. */
+const NAME = /^[A-Za-z_][\w.]*$/;
+
+/**
+ * The columns that hold names: each of whose cells is a name or empty, one at least with an `_` or a `.`, which
+ * a word of a sentence never has. Each is drawn on one line (WB-84).
+ */
+function nameColumns(scene: TableScene): Set<number> {
+  const found = new Set<number>();
+  scene.columns.forEach((_column, index) => {
+    const cells = scene.rows.map((row) => row[index] ?? "");
+    if (cells.every((text) => text === "" || NAME.test(text)) && cells.some((text) => /[_.]/.test(text))) {
+      found.add(index);
+    }
+  });
+  return found;
+}
+
+/** A name's cell: the name on one line, cut with an ellipsis, whole in its tooltip, and its copy beside it. */
+function nameCell(cell: HTMLElement, text: string, column: string): HTMLElement {
+  cell.classList.add("np-views-name");
+  if (text === "") return cell;
+  const line = document.createElement("span");
+  line.className = "np-views-name-line";
+  const name = document.createElement("code");
+  name.textContent = text;
+  name.title = text;
+  line.append(name, copyButton(text, `Copy the ${column.toLowerCase()} ${text}`));
+  cell.append(line);
+  return cell;
+}
 
 /** Draw the scene: its table, or its first note where it has no row, then its other notes. */
 async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLElement[]> {
@@ -47,6 +83,7 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
     }
     head.append(headRow);
     const body = document.createElement("tbody");
+    const named = nameColumns(scene);
     const rows = await Promise.all(
       scene.rows.map(async (row) => {
         const element = document.createElement("tr");
@@ -54,6 +91,7 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
           row.map((text, index) => {
             const cell = document.createElement(index === 0 ? "th" : "td");
             if (index === 0) cell.setAttribute("scope", "row");
+            if (named.has(index)) return Promise.resolve(nameCell(cell, text, scene.columns[index] ?? "name"));
             return sentence(workbench, cell, text);
           }),
         );

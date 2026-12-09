@@ -34,9 +34,14 @@ export function FoldedRail() {
   const unfold = (): void => store.set({ frame: { ...frame, rail_folded: false } });
   return (
     <nav className="np-FoldedRail" data-region="rail" aria-label="Project, folded">
-      <Button className="np-FoldedButton" aria-label="Unfold the project tree" onPress={unfold}>
-        <span aria-hidden="true">»</span>
-      </Button>
+      <TooltipTrigger delay={300}>
+        <Button className="np-FoldedButton" aria-label="Unfold the project tree" onPress={unfold}>
+          <Icon name="unfold" size={16} />
+        </Button>
+        <Tooltip className="np-Tooltip" placement="end" offset={6}>
+          Unfold the project tree
+        </Tooltip>
+      </TooltipTrigger>
       {project?.name != null &&
         KINDS.map(([kind, title]) => {
           const items = project.items[kind] ?? [];
@@ -131,7 +136,7 @@ export function Rail({ head = true }: { head?: boolean }) {
               <TreeItemContent>
                 <span className="np-Row np-RowHead">
                   <Button slot="chevron" className="np-Chevron" aria-label={`Show or hide ${title}`}>
-                    <span aria-hidden="true">›</span>
+                    <Icon name="chevron" size={14} />
                   </Button>
                   {title}
                   <span className="np-Count">{itemsOf(kind).length}</span>
@@ -145,14 +150,18 @@ export function Rail({ head = true }: { head?: boolean }) {
                   <TreeItem key={id} id={id} textValue={item.name}>
                     <TreeItemContent>
                       <span className="np-Row" data-item={id} data-open={open || undefined}>
-                        {rows.length > 0 && (
+                        {rows.length > 0 ? (
                           <Button
                             slot="chevron"
                             className="np-Chevron"
                             aria-label={`Show or hide the tools of ${item.name}`}
                           >
-                            <span aria-hidden="true">›</span>
+                            <Icon name="chevron" size={14} />
                           </Button>
+                        ) : (
+                          // A row with nothing under it keeps the chevron's place, so that each level's icons
+                          // stand in one column and the guide line hangs from them.
+                          <span className="np-ChevronSlot" aria-hidden="true" />
                         )}
                         <KindIcon kind={kind} />
                         <span className="np-RowLabel">{item.name}</span>
@@ -179,6 +188,7 @@ export function Rail({ head = true }: { head?: boolean }) {
                       >
                         <TreeItemContent>
                           <span className="np-Row np-ToolRow" data-tool-row={toolKey(id, each.id)}>
+                            <span className="np-ChevronSlot" aria-hidden="true" />
                             <span className="np-RowLabel">{each.title}</span>
                           </span>
                         </TreeItemContent>

@@ -2,7 +2,8 @@
 // what dragging its separator does (WCAG 2.2, 2.5.7).
 
 import type { ReactNode } from "react";
-import { Button, Menu, MenuItem, MenuTrigger, Popover } from "react-aria-components";
+import { Button, Menu, MenuItem, MenuTrigger, Popover, Tooltip, TooltipTrigger } from "react-aria-components";
+import { Icon } from "./icons";
 import { FRAME_DEFAULTS, type FrameSizes, store } from "./store";
 
 type Sized = "rail_px" | "properties_px";
@@ -29,9 +30,14 @@ export function PaneHead({ size, title, children }: { size: Sized; title: ReactN
       <h2 className="np-PaneHead">{title}</h2>
       {children}
       <MenuTrigger>
-        <Button className="np-Button np-Quiet np-IconButton" aria-label={`Size or hide the ${name}`}>
-          <span aria-hidden="true">⋯</span>
-        </Button>
+        <TooltipTrigger delay={300}>
+          <Button className="np-Button np-Quiet np-IconButton" aria-label={`Size or hide the ${name}`}>
+            <Icon name="more" size={16} />
+          </Button>
+          <Tooltip className="np-Tooltip" offset={4}>
+            {`Size or hide the ${name}`}
+          </Tooltip>
+        </TooltipTrigger>
         <Popover className="np-Popover" placement="bottom end">
           <Menu
             className="np-Menu"

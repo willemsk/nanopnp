@@ -237,7 +237,8 @@ function figure(
     paper_bgcolor: background,
     plot_bgcolor: background,
     font: { color: ink, family: font },
-    showlegend: keyed.some((each) => each.size > 1),
+    // A plot of two series or more keys them in each of its panels, a panel of one series too (WB-85).
+    showlegend: keyed.reduce((count, each) => count + each.size, 0) > 1,
     dragmode: false,
     hovermode: "closest",
     shapes,

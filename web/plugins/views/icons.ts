@@ -2,6 +2,8 @@
 // text's colour. Only the icons named here are bundled.
 
 import {
+  Check,
+  Copy,
   Crosshair,
   Hand,
   Maximize,
@@ -26,6 +28,8 @@ export const ICONS = {
   "turn-up": RotateCcw,
   "turn-down": RotateCw,
   table: Table,
+  copy: Copy,
+  copied: Check,
 } as const;
 
 export type IconName = keyof typeof ICONS;

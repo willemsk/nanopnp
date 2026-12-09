@@ -73,7 +73,9 @@ const KEY_NAMES: Record<string, string> = {
 
 /** An icon's SVG, drawn in the text's colour and hidden from assistive technology. */
 function iconOf(name: IconName): SVGElement {
-  const parsed = new DOMParser().parseFromString(ICONS[name], "image/svg+xml").documentElement;
+  // Lucide's source is laid out on lines: the spaces between its tags would join the text of a cell that holds one.
+  const source = ICONS[name].replace(/>\s+</g, "><").trim();
+  const parsed = new DOMParser().parseFromString(source, "image/svg+xml").documentElement;
   const svg = document.importNode(parsed, true) as unknown as SVGElement;
   svg.setAttribute("width", "16");
   svg.setAttribute("height", "16");
@@ -150,6 +152,47 @@ export function strip(
       for (const button of buttons) button.disabled = !on;
     },
   };
+}
+
+/** How long a copy button says *Copied*, in milliseconds. */
+const COPIED_MS = 2000;
+
+/**
+ * A button that copies `text`, a name a user types elsewhere: its icon alone, `name` its accessible name and
+ * its tooltip, which say *Copied* for a while once it has copied (WB-84).
+ */
+export function copyButton(text: string, name: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "np-views-icon-button";
+  const say = (said: string, icon: IconName): void => {
+    button.setAttribute("aria-label", said);
+    button.dataset.tip = said;
+    button.replaceChildren(iconOf(icon));
+  };
+  say(name, "copy");
+  let timer = 0;
+  button.addEventListener("click", () => {
+    void navigator.clipboard?.writeText(text).then(() => {
+      say("Copied", "copied");
+      showTip(button, "Copied", 0);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => say(name, "copy"), COPIED_MS);
+    });
+  });
+  button.addEventListener("pointerenter", () => showTip(button, button.dataset.tip ?? name, SHOW_MS));
+  button.addEventListener("pointerleave", () => hideTip());
+  button.addEventListener("focus", () => {
+    if (button.matches(":focus-visible")) showTip(button, button.dataset.tip ?? name, 0);
+  });
+  button.addEventListener("blur", () => hideTip(true));
+  button.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && tip !== null && !tip.hidden) {
+      hideTip(true);
+      event.stopPropagation();
+    }
+  });
+  return button;
 }
 
 /** The readout: one line, announced politely, that says what is pointed at. */
