@@ -24,13 +24,15 @@ BUILTIN_EXCEPTIONS: frozenset[str] = frozenset(
     and issubclass(getattr(builtins, name), BaseException)
 )
 
-BUILTIN_BASES: dict[str, str] = {
-    f"{core_errors.__name__}:{core_errors.RuledValueError.__name__}": "Pydantic turns a "
-    "ValueError alone, raised in a validator, into a problem of the document, so a validator's "
-    "refusal that carries its clauses must be one",
+BUILTIN_BASES: dict[str, tuple[str, str]] = {
+    f"{core_errors.__name__}:{core_errors.RuledValueError.__name__}": (
+        "ValueError",
+        "Pydantic turns a ValueError alone, raised in a validator, into a problem of the "
+        "document, so a validator's refusal that carries its clauses must be one",
+    ),
 }
-"""The classes on the base that may also descend from a built-in, keyed ``module:Class``, with
-why."""
+"""The classes on the base that may also descend from one built-in, keyed ``module:Class``, with
+that built-in and why."""
 
 EXIT_CONSTANTS: Mapping[str, int] = {
     name: value
@@ -458,7 +460,8 @@ def class_findings(
             return ErrorFinding(error.path, error.line, f"class {error.name}", what)
 
         for parent in error.bases:
-            if parent in BUILTIN_EXCEPTIONS and error.key not in BUILTIN_BASES:
+            allowed = BUILTIN_BASES.get(error.key, ("", ""))[0]
+            if parent in BUILTIN_EXCEPTIONS and parent != allowed:
                 found.append(finding(f"descends from the built-in {parent}"))
         if not descends(error):
             found.append(finding(f"does not descend from {BASE[1]}"))
