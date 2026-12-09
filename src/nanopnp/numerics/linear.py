@@ -17,11 +17,14 @@ DEFAULT_SOLVER = "umfpack"
 
 _REJECTED = {
     "sparsecholesky": (
-        "sparsecholesky is SPD-only and cannot factorise the unsymmetric coupled system (NUM-21)."
+        # NUM-21
+        "sparsecholesky is SPD-only and cannot factorise the unsymmetric coupled system."
     ),
+    # NUM-21
     "pardiso": "PARDISO is absent from the NGSolve wheel, so the reference model's solver is "
-    "unavailable on the default path (NUM-21).",
-    "mumps": "MUMPS is absent from the NGSolve wheel and needs a source build with MPI (NUM-21).",
+    "unavailable on the default path.",
+    # NUM-21
+    "mumps": "MUMPS is absent from the NGSolve wheel and needs a source build with MPI.",
 }
 
 
@@ -100,7 +103,8 @@ def _admit(name: str, builder: SolverBuilder) -> None:
     if name == "sparsecholesky":
         raise InvalidValueError(
             "The linear solver 'sparsecholesky' cannot be registered: "
-            f"{_REJECTED['sparsecholesky']}"
+            f"{_REJECTED['sparsecholesky']}",
+            rule=("NUM-21",),
         )
 
 

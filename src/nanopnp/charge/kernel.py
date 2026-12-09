@@ -170,8 +170,9 @@ def check_charged(atoms: SourceAtoms) -> None:
     """Refuse a protonation artefact with no charged atom."""
     if atoms.count == 0:
         raise ChargeFieldError(
-            gate="the protonation artefact carries no charged atom (PHY-16 step 4)",
+            gate="the protonation artefact carries no charged atom",
             quantity="Every atom has q_i = 0, so there is no fixed charge to deposit.",
+            rule=("PHY-16",),
         )
 
 
@@ -191,13 +192,15 @@ def check_spacing(atoms: SourceAtoms, spacing_nm: float) -> None:
     width = float(atoms.width_nm[narrowest])
     if not width > 0.0:
         raise ChargeFieldError(
-            gate="a charged atom has no kernel width (PHY-16 step 4)",
+            gate="a charged atom has no kernel width",
             quantity=f"{atoms.label(narrowest)} has w = {width} nm. Its radius must be positive.",
+            rule=("PHY-16",),
         )
     if not spacing_nm <= 0.5 * width:
         raise ChargeFieldError(
             gate="the export lattice does not resolve the narrowest kernel "
-            "(charge.smearing.grid_spacing_nm, PHY-16 NOTE on the deposition)",
+            "(charge.smearing.grid_spacing_nm)",
+            rule=("PHY-16",),
             quantity=f"The spacing is {spacing_nm:g} nm, and {atoms.label(narrowest)} has "
             f"w = {width:.6g} nm. Set the spacing to at most w/2 = {0.5 * width:.6g} nm.",
             case_paths=("charge.smearing.grid_spacing_nm",),

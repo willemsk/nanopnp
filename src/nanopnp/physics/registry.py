@@ -74,9 +74,10 @@ def _admit(name: str, entry: Model) -> None:
     if LADDER_STRATEGY in entry.declaration.strategies and name not in LADDER_TARGETS:
         raise InvalidValueError(
             f"The physics model {name!r} declares numerics.continuation {LADDER_STRATEGY!r}. "
-            "The continuation ladder is a path through named models (NUM-18). It ends at "
-            f"{' or '.join(LADDER_TARGETS)} only (section 6.5). Declare strategies=('none',).",
+            "The continuation ladder is a path through named models. It ends at "
+            f"{' or '.join(LADDER_TARGETS)} only. Declare strategies=('none',).",
             case_paths=("numerics.continuation",),
+            rule=("NUM-18", "§6.5"),
         )
 
 
@@ -98,8 +99,8 @@ def create(name: str, **kwargs: Option) -> PhysicsModel:
     if model.name != name:
         raise InvalidValueError(
             f"The builder registered as {name!r} built a model named {model.name!r}. The "
-            "declaration is found by the built model's own name, so the two must agree "
-            "(section 5.4.3)."
+            "declaration is found by the built model's own name, so the two must agree.",
+            rule=("§5.4.3",),
         )
     declared = registration.declaration.kernel_terms
     if tuple(model.terms) != declared:
@@ -107,7 +108,8 @@ def create(name: str, **kwargs: Option) -> PhysicsModel:
             f"The builder registered as {name!r} built a model whose terms are "
             f"{', '.join(term.name for term in model.terms)}. Its declaration lists "
             f"{', '.join(term.name for term in declared)}. The declared terms are the ones "
-            "assembled (section 5.4.4)."
+            "assembled.",
+            rule=("§5.4.4",),
         )
     return model
 
@@ -158,8 +160,8 @@ def transport_model(subject: PhysicsModel | ModelSolution) -> TransportModel:
     if not solves_transport(model):
         raise InvalidValueError(
             f"{model.name!r} solves no ionic transport, so it has no species, no flux and no "
-            "current. The quantities are defined for a model that declares transport "
-            "(NUM-27, NUM-28)."
+            "current. The quantities are defined for a model that declares transport.",
+            rule=("NUM-27", "NUM-28"),
         )
     return cast(TransportModel, model)
 

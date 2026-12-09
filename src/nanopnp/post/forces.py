@@ -355,7 +355,7 @@ class ForceAgreement:
             reaction = f"{self.reaction_hd_N * 1e12:+.4f}"
         raise ForceDisagreementError(
             "The force routes disagree beyond the tolerance of "
-            f"{tolerance_N * 1e12:.4f} pN (NUM-28, NUM-29). Domain (A): F^em = "
+            f"{tolerance_N * 1e12:.4f} pN. Domain (A): F^em = "
             f"{self.domain.em_N * 1e12:+.4f} pN, F^hd = {self.domain.hd_N * 1e12:+.4f} pN, "
             f"total {self.domain.total_N * 1e12:+.4f} pN. Surface (B): F^em = "
             f"{self.surface.em_N * 1e12:+.4f} pN, F^hd = {self.surface.hd_N * 1e12:+.4f} pN, "
@@ -364,7 +364,8 @@ class ForceAgreement:
             f"{hydrodynamic * 1e12:.4f} pN on the hydrodynamic split. A disagreement on the "
             "split alone points at a missing or mis-signed body-force consistency term. The "
             "net force is a small difference of two large ones. An error in either flips "
-            "the trapping landscape (RSK-04)."
+            "the trapping landscape.",
+            rule=("NUM-28", "NUM-29", "RSK-04"),
         )
 
     def summary(self) -> dict[str, Option]:
@@ -413,9 +414,10 @@ def _coupled(solution: ModelSolution) -> TransportModel:
     if not model.flow:
         raise InvalidValueError(
             f"{model.name!r} solves no flow block, so it has no hydrodynamic force to report. "
-            "The force splits into an electromagnetic and a hydrodynamic half (NUM-28). A "
+            "The force splits into an electromagnetic and a hydrodynamic half. A "
             "second half reported as zero claims a computed result.",
             case_paths=("physics.model",),
+            rule=("NUM-28",),
         )
     return model
 
@@ -465,8 +467,9 @@ def _require_axisymmetric(measures: Measures) -> None:
     if not measures.is_axisymmetric:
         raise InvalidValueError(
             f"The forces are built under the axisymmetric measure alone, and this is the "
-            f"{measures.symmetry} measure. The factor 2π then goes on its integral (NUM-27). "
-            "They are axisymmetric-only until they are built in 3D (CON-01)."
+            f"{measures.symmetry} measure. The factor 2π then goes on its integral. "
+            "They are axisymmetric-only until they are built in 3D.",
+            rule=("NUM-27", "CON-01"),
         )
 
 
@@ -818,7 +821,8 @@ def reaction_force(
     if solution.residual is None:
         raise InvalidValueError(
             "This solution carries no residual form, so the reaction force cannot be taken "
-            "from it (NUM-28). Solve through the model's own solve, which records it."
+            "from it. Solve through the model's own solve, which records it.",
+            rule=("NUM-28",),
         )
     measures.require_dimension(solution.space.mesh)
     block = [field.name for field in model.fields].index(VELOCITY)

@@ -405,7 +405,8 @@ def _read_meshio(path: Path) -> MeshData:
     if points.shape[1] > 2 and not bool(np.all(np.abs(points[:, 2]) <= TOL_NM)):
         raise MeshFormatError(
             f"{path} is a three-dimensional mesh. nanopnp solves the (r, z) half-plane and "
-            "reads a mesh whose third coordinate is zero throughout (CON-01)."
+            "reads a mesh whose third coordinate is zero throughout.",
+            rule=("CON-01",),
         )
     vertices = np.ascontiguousarray(points[:, :2])
 
@@ -420,9 +421,10 @@ def _read_meshio(path: Path) -> MeshData:
             # A dropped row of quads would leave a hole whose edge takes the free condition.
             raise MeshFormatError(
                 f"{path} carries {len(block.data)} {block.type!r} cells. nanopnp solves on "
-                "straight-sided triangles bounded by line segments (section 5.2.2). Without "
+                "straight-sided triangles bounded by line segments. Without "
                 "these cells the mesh has a hole whose edge carries no boundary condition. "
-                "Mesh the region with linear triangles."
+                "Mesh the region with linear triangles.",
+                rule=("§5.2.2",),
             )
         connectivity = np.asarray(block.data, dtype=np.int64)
         tags = (
@@ -458,7 +460,8 @@ def _read_meshio(path: Path) -> MeshData:
     if not boundaries:
         raise MeshFormatError(
             f"{path} holds no boundary segments. The weak forms have no name to select on. "
-            "Each boundary condition is imposed by name (section 5.3.1)."
+            "Each boundary condition is imposed by name.",
+            rule=("§5.3.1",),
         )
     return MeshData(
         vertices=vertices,
@@ -491,7 +494,8 @@ def from_ngsolve(mesh: Mesh) -> MeshData:
         np.all(np.abs(points[:, 2]) <= TOL_NM)
     ):  # pragma: no cover - 3D mesh in ngsolve adapter
         raise MeshFormatError(
-            "This is a three-dimensional mesh. nanopnp solves the (r, z) half-plane (CON-01)."
+            "This is a three-dimensional mesh. nanopnp solves the (r, z) half-plane.",
+            rule=("CON-01",),
         )
     vertices = np.ascontiguousarray(points[:, :2])
 
@@ -500,7 +504,7 @@ def from_ngsolve(mesh: Mesh) -> MeshData:
         [[vertex.nr - 1 for vertex in element.vertices] for element in elements], dtype=np.int64
     )
     if triangles.size and triangles.shape[1] != 3:
-        raise MeshFormatError("Only straight-sided triangles are supported (section 5.2.2).")
+        raise MeshFormatError("Only straight-sided triangles are supported.", rule=("§5.2.2",))
     material_names = [ngmesh.GetMaterial(element.index) for element in elements]
     segments = list(ngmesh.Elements1D())
     edges = np.array(

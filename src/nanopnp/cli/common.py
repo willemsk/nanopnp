@@ -46,8 +46,9 @@ def _common(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
         "--traceback",
         action="store_true",
         default=argparse.SUPPRESS,
+        # QR-12
         help="Print the traceback of a failure. It is suppressed by default, because a gate "
-        "abort's diagnostic is the message (QR-12).",
+        "abort's diagnostic is the message.",
     )
     return parser
 

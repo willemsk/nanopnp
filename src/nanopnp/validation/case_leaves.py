@@ -87,7 +87,10 @@ LEAVES: dict[str, Leaf] = {
         "solve", "solve", "stabilisation method for advection-dominated transport"
     ),
     "numerics.log_variables": Leaf(
-        "solve", "solve", "solves for the logarithm of each ion concentration (NUM-02)"
+        # NUM-02
+        "solve",
+        "solve",
+        "solves for the logarithm of each ion concentration",
     ),
     "numerics.wall_distance.sources": Leaf(
         "solve", "solve", "boundary tags used as sources for the wall distance field"

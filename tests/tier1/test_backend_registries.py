@@ -277,7 +277,7 @@ numerics:
     with pytest.raises(CaseValidationError) as caught:
         loads_case(case_text)
     assert expected in str(caught.value)
-    assert "NUM-21" in str(caught.value)
+    assert "needs a source build with MPI" in str(caught.value)
     case_file = tmp_path / "case.yaml"
     case_file.write_text(case_text, encoding="utf-8")
     assert main(["validate", "case", str(case_file)]) == EXIT_CASE

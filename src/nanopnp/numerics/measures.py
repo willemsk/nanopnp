@@ -45,8 +45,8 @@ def require_boundary(
 def _check_rule_order(rule_order: int, *, singular: bool, extra_order: int) -> None:
     if rule_order < SINGULAR_MIN_ORDER:
         raise InvalidValueError(
-            f"rule_order is {rule_order}. It must be at least the minimum of "
-            f"{SINGULAR_MIN_ORDER} (NUM-07)."
+            f"rule_order is {rule_order}. It must be at least the minimum of {SINGULAR_MIN_ORDER}.",
+            rule=("NUM-07",),
         )
     if singular:
         raise InvalidValueError("rule_order cannot be combined with singular=True.")
@@ -74,7 +74,8 @@ class Measures:
         if self.weight_extra_order < 0:
             raise InvalidValueError(
                 f"weight_extra_order is {self.weight_extra_order}. It adds orders for the r "
-                "weight and cannot remove any (NUM-07 NOTE on the r weight)."
+                "weight and cannot remove any.",
+                rule=("NUM-07",),
             )
 
     def at_order(self, order: int) -> Measures:
@@ -121,8 +122,9 @@ class Measures:
             return 1.0
         raise InvalidValueError(
             f"The {self.symmetry} measure's integral is per unit depth, so it has no "
-            "three-dimensional quantity to report (NUM-27). Extract under the axisymmetric or "
-            "the planar 3D measure."
+            "three-dimensional quantity to report. Extract under the axisymmetric or "
+            "the planar 3D measure.",
+            rule=("NUM-27",),
         )
 
     @property
@@ -240,7 +242,8 @@ class Measures:
             raise ComputedValueError(
                 f"{what} evaluated to {value} at integration order {order}"
                 f"{' (singular form)' if singular else ''}. A 1/r factor sampled on the axis is "
-                "the usual cause (NUM-07)."
+                "the usual cause.",
+                rule=("NUM-07",),
             )
         return value
 

@@ -114,9 +114,8 @@ def _validate_ingest_golden(args: argparse.Namespace) -> int:
         f"fields      {', '.join(sorted(golden.values))}",
         "sign        "
         + (
-            "flipped to the section 6.7 convention"
-            if golden.current_sign_flipped
-            else "as exported (cis)"
+            # §6.7
+            "flipped to the cis reference" if golden.current_sign_flipped else "as exported (cis)"
         ),
     ]
     _emit(payload, lines, as_json=args.json)
@@ -144,7 +143,8 @@ def _validate_export_golden(args: argparse.Namespace) -> int:
             "model_file": str(resolved.directory),
             "export_date": args.export_date,
             "fields": {name: {"expression": name, "unit": _unit(name)} for name in sorted(sampled)},
-            "current_boundary": "the NUM-24 domain indicator, not a boundary",
+            # NUM-24
+            "current_boundary": "the domain indicator, not a boundary",
             "current_sign_reference": "cis",
             "quantities": _self_quantities(resolved.quantities),
         }
@@ -384,7 +384,8 @@ def register(subparsers: Subparsers) -> None:
     """Add the validate subcommand with its actions."""
     validate = subparsers.add_parser(
         "validate",
-        help="Check a case file, or run the Tier-3 COMSOL comparison harness (section 7.4).",
+        # §7.4
+        help="Check a case file, or run the Tier-3 COMSOL comparison harness.",
     )
     steps = validate.add_subparsers(dest="action", required=True)
 
@@ -440,7 +441,8 @@ def register(subparsers: Subparsers) -> None:
         "--refinement",
         default="published",
         choices=("published", "refined_1"),
-        help="The refinement level of the golden (VAL-04).",
+        # VAL-04
+        help="The refinement level of the golden.",
     )
     # Required, not defaulted: a blank export_date is refused by the manifest and would exit
     # 1; argparse's exit 2 is right.
@@ -471,7 +473,8 @@ def register(subparsers: Subparsers) -> None:
         "--refined",
         type=Path,
         default=None,
-        help="The refined golden, for the refinement's Delta_ref (VAL-04).",
+        # VAL-04
+        help="The refined golden, for the refinement's Delta_ref.",
     )
     ladder.add_argument("--store", type=Path, default=None, help="The root of the artefact store.")
     ladder.add_argument("--output", type=Path, default=None, help="Where to write the report.")

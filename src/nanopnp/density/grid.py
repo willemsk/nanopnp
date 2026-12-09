@@ -456,8 +456,9 @@ def _grid_data_module() -> object:
     except ImportError as error:  # pragma: no cover - exercised by the skip in Tier 1
         raise GridFormatError(
             "Reading or writing OpenDX and CCP4 grids needs GridDataFormats, which the "
-            "'structure' extra installs (IF-05, CON-10). Install it with `uv sync --all-extras`, "
-            f"or use the {NATIVE_FORMAT!r} format, which is on the default path."
+            "'structure' extra installs. Install it with `uv sync --all-extras`, "
+            f"or use the {NATIVE_FORMAT!r} format, which is on the default path.",
+            rule=("IF-05", "CON-10"),
         ) from error
     return gridData
 

@@ -70,7 +70,8 @@ def test_ver44_the_unfolded_run_names_each_silence_and_what_closed_each_rung() -
         "0.0625",
     )
     assert forced["last"] == "5.00e-07 > 1e-08"
-    assert "1 forced (NUM-16)" in forced["note"]
+    assert "1 forced" in forced["note"]
+    assert "NUM-" not in forced["note"]
     assert (update["closed_on"], update["forced"], update["damping"]) == ("update test", "0", "1")
     assert update["last"] == "2.00e-09 ≤ 1e-08"
 

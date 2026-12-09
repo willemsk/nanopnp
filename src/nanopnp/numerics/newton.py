@@ -182,7 +182,8 @@ def damped_newton(  # noqa: C901, PLR0913
     if increment_gates and increment is None:
         raise InvalidValueError(
             "increment_gates were given without an increment. The gates then inspect a grid "
-            "function this loop never writes, and the cap passes unconditionally (NUM-17)."
+            "function this loop never writes, and the cap passes unconditionally.",
+            rule=("NUM-17",),
         )
     space = solution.space
     linear = build_solver(solver, space)
@@ -226,7 +227,8 @@ def damped_newton(  # noqa: C901, PLR0913
         if not math.isfinite(float(ngs.Norm(direction))):
             raise NewtonDivergenceError(
                 f"At damped Newton step {iteration}, the linear solve returned a non-finite "
-                f"direction. The state is unchanged at residual {current:.3e} (NUM-16)."
+                f"direction. The state is unchanged at residual {current:.3e}.",
+                rule=("NUM-16",),
             )
         previous.data = solution.vec
 
@@ -274,8 +276,8 @@ def damped_newton(  # noqa: C901, PLR0913
                     raise NewtonDivergenceError(
                         f"Damped Newton step {iteration} reached a non-finite trial residual "
                         f"({trial_residual}) at the minimum damping {damping:.3g}. The state is "
-                        f"restored to the iterate the step started from, residual {current:.3e} "
-                        "(NUM-16)."
+                        f"restored to the iterate the step started from, residual {current:.3e}.",
+                        rule=("NUM-16",),
                     )
                 damping = cut(damping)
                 continue
@@ -286,9 +288,9 @@ def damped_newton(  # noqa: C901, PLR0913
 
         if forced:
             logger.warning(
+                # NUM-16
                 "Newton step %d is accepted at minimum damping %.3g without reducing the "
-                "residual (%.3e -> %.3e). The damped Newton method prefers this to aborting "
-                "(NUM-16).",
+                "residual (%.3e -> %.3e). The damped Newton method prefers this to aborting.",
                 iteration,
                 damping,
                 current,

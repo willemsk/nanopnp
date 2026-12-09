@@ -488,25 +488,31 @@ def _top_rung(resolved: ResolvedCase) -> Rung:
     return ladder(resolved, mesh, measures, distance, fields)[-1]
 
 
-def _refused(document: dict[str, Any]) -> str:
+def _refusal(document: dict[str, Any]) -> Exception:
     from nanopnp.io.case import CaseValidationError
     from nanopnp.pipeline.case import loads_case, resolve
 
     with pytest.raises(CaseValidationError) as raised:
         resolve(loads_case(yaml.safe_dump(document)))
-    return str(raised.value)
+    return raised.value
+
+
+def _refused(document: dict[str, Any]) -> str:
+    return str(_refusal(document))
 
 
 @pytest.mark.parametrize("model", ["epnp-ns", "pnp"])
 def test_ver71_the_ionic_strength_driver_of_a_one_one_salt_is_refused(
     model: str, meshes: dict[str, Path]
 ) -> None:
-    assert _refused(put(base(model, meshes), "electrolyte.driver", "ionic_strength")) == (
+    refusal = _refusal(put(base(model, meshes), "electrolyte.driver", "ionic_strength"))
+    assert str(refusal) == (
         "electrolyte.driver: ionic_strength drives the corrections with I = 1/2 sum z_i^2 c_i. "
         "For two species of unit valence, this equals the average concentration "
         "(c_1 + c_2)/2. The manifest records the setting as a deviation and it changes no "
-        "number (PHY-22). Set it to its default, average."
+        "number. Set it to its default, average."
     )
+    assert getattr(refusal, "rule", ()) == ("PHY-22",)
 
 
 def test_ver71_a_provenance_leaf_moves_no_solve_key(meshes: dict[str, Path]) -> None:

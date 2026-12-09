@@ -65,11 +65,13 @@ CANONICAL_UNITS: dict[str, str] = {
 
 REFUSED_QUANTITIES: dict[str, str] = {
     name: (
-        "an absolute relative-permittivity field cannot carry PHY-11's concentration dependence: "
+        # PHY-11, PHY-12, PHY-20, §4.4
+        "an absolute relative-permittivity field cannot carry the permittivity's dependence on "
+        "concentration: "
         "eps_w = eps_r,f0 * eps_r,f^c(<c>) and <c> is solved for, so a static field would silently "
         "disable the permittivity correction while the run continued to report ePNP-NS. Supply a "
         "solid fraction chi in [0, 1] instead and the solver blends "
-        "eps_r = chi * eps_p + (1 - chi) * eps_r,f(<c>) (§4.4 NOTE, PHY-12, PHY-20)"
+        "eps_r = chi * eps_p + (1 - chi) * eps_r,f(<c>)"
     )
     for name in ("relative_permittivity", "permittivity", "eps_r", "epsilon_r", "dielectric")
 }
@@ -172,10 +174,11 @@ class ChargeFieldError(NanopnpError):
         *,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
         where = f" at {location}" if location is not None else ""
         super().__init__(
-            f"Charge gate{where}: {gate}. {quantity}", case_paths=case_paths, file=file
+            f"Charge gate{where}: {gate}. {quantity}", case_paths=case_paths, file=file, rule=rule
         )
         self.gate = gate
         self.quantity = quantity
@@ -287,7 +290,8 @@ class FieldDocument(_Strict):
         default=DEFAULT_AXIS_CUTOFF_NM,
         allow_inf_nan=False,
         description=(
-            "Axis cutoff (PHY-18) in nm: an areal charge density is set to zero for r below "
+            # PHY-18
+            "Axis cutoff in nm: an areal charge density is set to zero for r below "
             "it. Not negative."
         ),
     )
@@ -578,8 +582,9 @@ class ChargeField:
             raise FieldDocumentError(
                 f"inputs.charge names the quantity {self.document.quantity!r}. A fixed-charge "
                 f"field is one of {', '.join(sorted(CHARGE_QUANTITIES))}. A solid fraction is "
-                "the dielectric field (§4.4). Put it under inputs.eps_r.",
+                "the dielectric field. Put it under inputs.eps_r.",
                 case_paths=("inputs.charge",),
+                rule=("§4.4",),
             )
 
     @property
@@ -1014,15 +1019,16 @@ def check_deposit_conservation(report: DepositConservation) -> DepositConservati
             gate="the protonation artefact carries no net charge",
             quantity=f"|Q_net| is {report.reference_C / ELEMENTARY_CHARGE:.3g} e, a "
             f"net-neutral structure to within {NEUTRAL_Q_NET_E:g} e. Every leg of this check is "
-            "relative to it, so no tolerance means anything (QR-03).",
+            "relative to it, so no tolerance means anything.",
+            rule=("QR-03",),
         )
     if not report.ring_ratio <= RING_TOL:
         raise ChargeFieldError(
             gate="the export lattice is truncated",
             quantity=f"Its boundary ring reaches {report.ring_ratio:.3g} of its interior maximum, "
-            f"against {RING_TOL:g}. The lattice must extend 6 w beyond every atom (PHY-16 step "
-            "6).",
+            f"against {RING_TOL:g}. The lattice must extend 6 w beyond every atom.",
             location=f"(r, z) = ({report.ring.r_nm:.4g}, {report.ring.z_nm:.4g}) nm",
+            rule=("PHY-16",),
         )
     if not report.quadrature_error <= QUADRATURE_TOL:
         raise ChargeFieldError(
@@ -1032,33 +1038,35 @@ def check_deposit_conservation(report: DepositConservation) -> DepositConservati
         )
     if not abs(report.producer_error) <= CONSERVATION_TOL:
         raise ChargeFieldError(
-            gate="the export lattice does not carry Q_net (producer leg, QR-03)",
+            gate="the export lattice does not carry Q_net (producer leg)",
             quantity=f"It integrates to {report.q_grid_C / ELEMENTARY_CHARGE:.9g} e against Q_net "
             f"{report.q_net_C / ELEMENTARY_CHARGE:.9g} e, a relative error of "
             f"{report.producer_error:.3g} against {CONSERVATION_TOL:g}. This leg is the "
             "kernel's: its per-atom renormalisation and its patches.",
+            rule=("QR-03",),
         )
     if not abs(report.consumer_error) <= CONSERVATION_TOL:
         raise ChargeFieldError(
-            gate="the deposited charge is not conserved on the deployed mesh (consumer leg, QR-03)",
+            gate="the deposited charge is not conserved on the deployed mesh (consumer leg)",
             quantity=f"The mesh carries {report.q_mesh_C / ELEMENTARY_CHARGE:.9g} e against the "
             f"lattice's {report.q_grid_C / ELEMENTARY_CHARGE:.9g} e, a relative error of "
             f"{report.consumer_error:.3g} against {CONSERVATION_TOL:g}. This leg is the "
             "projection's: its r weight and the mesh's coverage of the lattice.",
+            rule=("QR-03",),
         )
     for side, what in (("grid", "the export lattice"), ("mesh", "the deployed field")):
         plane, error = report.worst_plane(side)
         if not error <= CONSERVATION_TOL:
             raise ChargeFieldError(
                 gate=(
-                    f"the cumulative charge of {what} disagrees with the source atoms at a z "
-                    "plane (PHY-19)"
+                    f"the cumulative charge of {what} disagrees with the source atoms at a z plane"
                 ),
                 quantity=f"{what[:1].upper()}{what[1:]} carries {error:.3g} of |Q_net| more or "
                 "less than the atoms below this plane, under 1/2 erfc((z - p)/"
                 f"{report.smoothing_nm:g} nm), against {CONSERVATION_TOL:g}. A globally conserved "
                 "charge can hide a compensating Jacobian error, and this check finds it.",
                 location=f"z = {plane:.4g} nm",
+                rule=("PHY-19",),
             )
     return report
 
@@ -1071,8 +1079,9 @@ def check_conservation(report: ConservationReport) -> ConservationReport:
             quantity="Every leg of this check is a relative error, and its reference "
             f"({'the declared q_net_e' if report.q_net_C is not None else 'the grid integral'}) "
             "is zero, so no tolerance means anything. A field with no net charge cannot be "
-            "gated against the relative budget (QR-03). Omit q_net_e if the producer declared "
+            "gated against the relative budget. Omit q_net_e if the producer declared "
             "it wrongly, or supply a field that carries charge.",
+            rule=("QR-03",),
         )
     if not report.ring_ratio <= RING_TOL:
         raise ChargeFieldError(
@@ -1081,8 +1090,9 @@ def check_conservation(report: ConservationReport) -> ConservationReport:
             f"maximum of {report.interior_maximum:.6g}, a ratio of {report.ring_ratio:.3g} "
             f"against the {RING_TOL:g} this gate allows. The interpolant is zero outside the "
             "grid box, so this charge is discarded in silence. Extend the grid at least 4 "
-            "sigma beyond the structure (PHY-16 step 4).",
+            "sigma beyond the structure.",
             location=f"(r, z) = ({report.ring.r_nm:.4g}, {report.ring.z_nm:.4g}) nm",
+            rule=("PHY-16",),
         )
     if not report.quadrature_error <= QUADRATURE_TOL:
         raise ChargeFieldError(
@@ -1096,7 +1106,8 @@ def check_conservation(report: ConservationReport) -> ConservationReport:
     declared_C = report.q_net_C
     if producer is not None and declared_C is not None and not abs(producer) <= CONSERVATION_TOL:
         raise ChargeFieldError(
-            gate="the supplied field does not carry the charge it declares (producer leg, QR-03)",
+            rule=("QR-03",),
+            gate="the supplied field does not carry the charge it declares (producer leg)",
             quantity=f"Its grid integrates to {report.q_grid_C / ELEMENTARY_CHARGE:.6g} e against "
             f"a declared q_net_e of {declared_C / ELEMENTARY_CHARGE:.6g}"
             f", a relative error of {producer:.3g} against {CONSERVATION_TOL:g}. This leg is the "
@@ -1112,7 +1123,8 @@ def check_conservation(report: ConservationReport) -> ConservationReport:
         )
     if not abs(report.consumer_error) <= CONSERVATION_TOL:
         raise ChargeFieldError(
-            gate="the assembled charge is not conserved on the deployed mesh (consumer leg, QR-03)",
+            rule=("QR-03",),
+            gate="the assembled charge is not conserved on the deployed mesh (consumer leg)",
             quantity=f"The mesh carries {report.q_mesh_C / ELEMENTARY_CHARGE:.6g} e against the "
             f"grid's {report.q_grid_C / ELEMENTARY_CHARGE:.6g} e, a relative error of "
             f"{report.consumer_error:.3g} against {CONSERVATION_TOL:g}. This leg is the "
@@ -1122,10 +1134,11 @@ def check_conservation(report: ConservationReport) -> ConservationReport:
     plane, plane_error = report.worst_plane
     if not plane_error <= CONSERVATION_TOL:
         raise ChargeFieldError(
-            gate="the cumulative charge disagrees with the source grid at a z plane (PHY-19)",
+            gate="the cumulative charge disagrees with the source grid at a z plane",
             quantity=f"The mesh carries {plane_error:.3g} of the reference charge more or less "
             f"than the grid below this plane, against {CONSERVATION_TOL:g}. A globally satisfied "
             "check can hide compensating local errors, and this one finds them.",
             location=f"z = {plane:.4g} nm",
+            rule=("PHY-19",),
         )
     return report

@@ -248,8 +248,9 @@ def _dielectric(summary: Mapping[str, object]) -> tuple[str, ...]:
     record = summary.get("eps_r")
     if not isinstance(record, dict):
         return (
+            # PHY-20
             "no solid fraction: the dielectric is the material split, each material at its "
-            "physics.solid_permittivities constant (PHY-20)",
+            "physics.solid_permittivities constant",
         )
     lines = [f"source: {record.get('source', 'supplied')}"]
     for key in ("transition_nm", "held_at_one", "name"):

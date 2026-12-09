@@ -145,8 +145,8 @@ class ModelSolution:
         if not isinstance(log_variables, bool):
             raise InvalidValueError(
                 f"{self.model.name!r} states no concentration branch, so it is no transport "
-                "model. The quantities are defined for a model that declares transport "
-                "(NUM-27, NUM-28)."
+                "model. The quantities are defined for a model that declares transport.",
+                rule=("NUM-27", "NUM-28"),
             )
         return ngs.exp(field) if log_variables else field
 

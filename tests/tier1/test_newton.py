@@ -316,7 +316,7 @@ def test_num16_minimally_damped_step_is_accepted_not_aborted(
 
     assert result.forced_steps >= 1
     assert not result.converged
-    assert "prefers this to aborting (NUM-16)" in caplog.text
+    assert "prefers this to aborting." in caplog.text
     assert result.minimum_damping_used == pytest.approx(0.5)
 
 

@@ -327,14 +327,13 @@ def deposit(
         uncovered = (ratio, (float(nodes[worst, 0]), float(nodes[worst, 1])))
         if not ratio <= UNCOVERED_TOL:
             raise ChargeFieldError(
-                gate=(
-                    "lattice charge falls on no element of the mesh (PHY-16 NOTE on the deposition)"
-                ),
+                gate=("lattice charge falls on no element of the mesh"),
                 quantity=f"{int(missing.sum())} lattice nodes carry charge outside every element, "
                 f"the largest {ratio:.3g} of the largest node's, against {UNCOVERED_TOL:g}. A mesh "
                 "that does not cover the structure, or a structure in another frame, moves "
                 "charge in silence.",
                 location=f"(r, z) = ({nodes[worst, 0]:.4g}, {nodes[worst, 1]:.4g}) nm",
+                rule=("PHY-16",),
             )
     check_cancelled(cancel, "the projection onto the mesh")
     report(progress, 0.4, f"projecting onto P{order} on {data.element_count} elements")
@@ -403,12 +402,12 @@ def check_solid_share(
     share = solid / total if total > 0.0 else 0.0
     if not share >= SOLID_SHARE_MIN:
         raise ChargeFieldError(
-            gate="the structure's charge is not centred in the mesh's solid materials "
-            "(PHY-16 NOTE on the deposition)",
+            gate="the structure's charge is not centred in the mesh's solid materials",
             quantity=f"{share:.3g} of sum |q_i| has its atom centres in "
             f"{', '.join(solids) or 'no solid'}, against the {SOLID_SHARE_MIN:g} this gate "
             f"requires. The atoms were shifted by z <- z - {atoms.shift_z_nm:g} nm into the "
             "model frame. A structure in another frame than its mesh shows exactly so.",
+            rule=("PHY-16",),
         )
     return SolidShare(share=share, by_material=by_material)
 

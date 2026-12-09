@@ -764,15 +764,16 @@ def _gate(frame: PQRFrame, index: int) -> float:
             f"In frame {index}, {bad.size} charged atoms have a radius that is not positive. "
             f"The first is {frame.name[atom]} of {residue}"
             f", charge {float(frame.charge_e[atom])} e and radius {float(frame.radius_A[atom])} Å. "
-            "Its kernel width w = 0.5 R is then not positive (PHY-16 step 4, section 5.3.1 NOTE "
-            "on the protonation keys)."
+            "Its kernel width w = 0.5 R is then not positive.",
+            rule=("PHY-16", "§5.3.1"),
         )
     q_net = math.fsum(frame.charge_e.tolist())
     if not abs(q_net - round(q_net)) <= Q_NET_TOLERANCE_E:
         raise ProtonationError(
             f"In frame {index}, Q_net = {q_net!r} e is {abs(q_net - round(q_net)):.3g} e from "
-            f"an integer, more than {Q_NET_TOLERANCE_E} e (PHY-16 step 3). An atom carries a "
-            "charge its force field does not give it."
+            f"an integer, more than {Q_NET_TOLERANCE_E} e. An atom carries a "
+            "charge its force field does not give it.",
+            rule=("PHY-16",),
         )
     return q_net
 
@@ -1327,7 +1328,8 @@ class ProtonationStage:
             if missing:
                 raise ProtonationError(
                     f"In frame {index}, PDB2PQR failed to parameterise {len(missing)} atoms and "
-                    f"left them out of the PQR. The first is {missing[0]} (PHY-16 step 3)."
+                    f"left them out of the PQR. The first is {missing[0]}.",
+                    rule=("PHY-16",),
                 )
             try:
                 (frame,) = parse_pqr(text, source=f"PDB2PQR's PQR of frame {index}")
@@ -1412,7 +1414,8 @@ def _check_pins(frames: Sequence[PQRFrame], pins: Sequence[ResolvedEdit]) -> Non
                     raise ProtonationError(
                         f"In frame {number}, {_residue_label(resname, resid, icode, chain)} was "
                         f"pinned {pin.value}, and PDB2PQR's PQR does not hold that state. The "
-                        "pin takes no effect in this PDB2PQR (FR-38)."
+                        "pin takes no effect in this PDB2PQR.",
+                        rule=("FR-38",),
                     )
 
 
@@ -1441,8 +1444,8 @@ def _supplied(
     if len(read) != ensemble.frames:
         raise PQRError(
             f"{path} holds {len(read)} frames, and the ensemble {ensemble.frames}. Beside "
-            "structure: the PQR holds exactly the ensemble's frames, in order (section 5.3.1 "
-            "NOTE on inputs:)."
+            "structure: the PQR holds exactly the ensemble's frames, in order.",
+            rule=("§5.3.1",),
         )
     reference = _reference(ensemble)
     keys = {letter: chain for chain, letter in chain_characters(ensemble.chain.tolist()).items()}
@@ -1457,14 +1460,16 @@ def _supplied(
         if mismatch is not None:
             raise PQRError(
                 f"{path} frame {index} does not hold the residues of stage 1's frame {index}: "
-                f"{mismatch} (section 5.3.1 NOTE on inputs:)."
+                f"{mismatch}.",
+                rule=("§5.3.1",),
             )
         target = np.asarray(ensemble.positions_nm[index], dtype=np.float64) * 10.0
         registration = _register(frame, target, reference, may_move=True)
         if registration.failure is not None:
             raise PQRError(
                 f"{path} frame {index} does not register to stage 1's frame {index}: "
-                f"{registration.failure} (section 5.3.1 NOTE on inputs:)."
+                f"{registration.failure}.",
+                rule=("§5.3.1",),
             )
         if registration.moved:
             moved.append(index)

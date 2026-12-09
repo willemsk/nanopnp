@@ -68,12 +68,14 @@ class PayloadError(NanopnpError):
         *,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
         self.payload = payload
         super().__init__(
             f"payload {payload!r} failed: {type(cause).__name__}: {cause}",
             case_paths=case_paths,
             file=file,
+            rule=rule,
         )
 
 

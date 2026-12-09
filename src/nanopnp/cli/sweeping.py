@@ -176,7 +176,8 @@ def _sweep_dataset(args: argparse.Namespace, plan: SweepPlan, directory: Path) -
 
 def register(subparsers: Subparsers) -> None:
     """Add the sweep subcommand with its plan, run and collect actions."""
-    sweep = subparsers.add_parser("sweep", help="Plan, run or collect a parameter sweep (FR-24).")
+    # FR-24
+    sweep = subparsers.add_parser("sweep", help="Plan, run or collect a parameter sweep.")
     actions = sweep.add_subparsers(dest="action", required=True)
 
     planner = _common(actions.add_parser("plan", help="Enumerate and check every point."))
@@ -185,7 +186,8 @@ def register(subparsers: Subparsers) -> None:
     planner.add_argument(
         "--no-mesh-check",
         action="store_true",
-        help="Skip the wall-distance gate on the meshes that the points solve on (NUM-34). "
+        # NUM-34
+        help="Skip the wall-distance gate on the meshes that the points solve on. "
         "The plan then checks the combinatorics alone, for a machine with no NGSolve.",
     )
     planner.add_argument(
@@ -241,8 +243,8 @@ def register(subparsers: Subparsers) -> None:
     estimator = _common(
         subparsers.add_parser(
             "mesh-error",
-            help="Estimate each quantity's mesh error on the case's mesh and three finer ones "
-            "(FR-46).",
+            # FR-46
+            help="Estimate each quantity's mesh error on the case's mesh and three finer ones.",
             description="Solve the case on its own mesh and on three finer ones, at "
             "numerics.mesh.size_scale divided by 1.5, 2.25 and 3.375. Report each quantity "
             "with its observed order, its error bar and a verdict. The value reported is the case "

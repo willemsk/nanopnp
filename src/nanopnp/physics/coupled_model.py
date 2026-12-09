@@ -121,8 +121,9 @@ class CoupledModel:
             raise InvalidValueError(
                 f"The stabilisation {self.stabilisation!r} is not a registered mode. The available "
                 f"modes are {known}. A recorded mode that the solver does not apply makes the "
-                "manifest describe a run that never happened (FR-25).",
+                "manifest describe a run that never happened.",
                 case_paths=("numerics.stabilisation",),
+                rule=("FR-25",),
             )
         if self.flow:
             problem = inf_sup_problem(
@@ -459,8 +460,9 @@ class CoupledModel:
         if measures.element_order != self.order:
             raise InvalidValueError(
                 f"measures.element_order is {measures.element_order}, but the model is order "
-                f"{self.order}. The quadrature bonus is computed from the element order (NUM-07). "
-                "A mismatch under-integrates the 1/r forms that the bonus protects."
+                f"{self.order}. The quadrature bonus is computed from the element order. "
+                "A mismatch under-integrates the 1/r forms that the bonus protects.",
+                rule=("NUM-07",),
             )
         trials = self._split(list(space.TrialFunction()))
         sources = dict(sources or {})
@@ -477,7 +479,8 @@ class CoupledModel:
                 f"{', '.join(stabilisation.terms)} and needs the solve state to evaluate its "
                 "parameters at the iterate. Built from the trial functions instead, they put "
                 "max(0, .) and 1/||grad c~|| into the Jacobian. The damping policy is not tuned "
-                "for that (NUM-16). Pass state=."
+                "for that. Pass state=.",
+                rule=("NUM-16",),
             )
         if fixed_charge is not None:
             _check_fixed_charge(fixed_charge)

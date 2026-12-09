@@ -94,8 +94,9 @@ SWITCHES: tuple[Switch, ...] = (
         requires=(
             Relation(
                 "flow",
+                # PHY-07
                 "density continuity is a term of the flow's continuity row, and a model with "
-                "no flow has no such row (PHY-07)",
+                "no flow has no such row",
             ),
             Relation(
                 "variable_density",
@@ -111,8 +112,9 @@ SWITCHES: tuple[Switch, ...] = (
         requires=(
             Relation(
                 "flow",
+                # PHY-23
                 "the force on the fluid and the term in each ion's flux come in together, and "
-                "a model with no flow has no force term (PHY-23)",
+                "a model with no flow has no force term",
             ),
         ),
     ),
@@ -123,8 +125,9 @@ SWITCHES: tuple[Switch, ...] = (
         excludes=(
             Relation(
                 "dielectric_gradient_forces",
+                # PHY-23, NUM-02
                 "the dielectric-gradient terms read the permittivity sensitivity "
-                "d(eps~_r)/d(c~_i), which the log branch differentiates in w_i (PHY-23, NUM-02)",
+                "d(eps~_r)/d(c~_i), which the log branch differentiates in w_i",
             ),
         ),
     ),

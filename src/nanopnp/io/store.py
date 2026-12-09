@@ -244,8 +244,9 @@ class Store:
             ) from error
         if artefact.recorded_hash != artefact.hash:
             logger.warning(
+                # FR-27
                 "Artefact %s records hash %s, but its parameters hash to %s. It is read as a "
-                "hand substitution (FR-27).",
+                "hand substitution.",
                 meta_path,
                 artefact.recorded_hash,
                 artefact.hash,

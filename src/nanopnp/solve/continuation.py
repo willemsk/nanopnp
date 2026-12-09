@@ -85,13 +85,14 @@ def _read_stabilisation_entry(model: object, key: str, *, expect_mapping: bool =
         raise InvalidValueError(
             f"The model {name!r} records no {key} in its provenance. Every model names its "
             "stabilisation mode, that mode's parameters and their provenance. The mode is "
-            "'none' where it assembles no transport term (NUM-13, section 5.3.3)."
+            "'none' where it assembles no transport term.",
+            rule=("NUM-13", "§5.3.3"),
         )
     value = provenance[key]
     if expect_mapping and not isinstance(value, Mapping):
         raise InvalidValueError(
-            f"The model {name!r} records {key} as {type(value).__name__}, not a mapping "
-            "(NUM-13, section 5.3.3)."
+            f"The model {name!r} records {key} as {type(value).__name__}, not a mapping.",
+            rule=("NUM-13", "§5.3.3"),
         )
     return value
 
@@ -345,9 +346,10 @@ def transfer(
     if previous.space.mesh is not mesh:
         raise TransferError(
             "A transfer between rungs must stay on one mesh. The mesh can be adapted between "
-            "rungs (NUM-19). But a solution interpolated onto a different mesh is a point "
+            "rungs. But a solution interpolated onto a different mesh is a point "
             "evaluation. It returns a plausible number outside the source domain rather than "
-            "raising, so that path is not taken implicitly."
+            "raising, so that path is not taken implicitly.",
+            rule=("NUM-19",),
         )
 
     source = _fields_of(previous.model)
@@ -582,8 +584,8 @@ def default_ladder(  # noqa: C901, PLR0913
     if target is not None:
         if target not in targets:
             raise InvalidValueError(
-                f"The continuation ladder ends at {' or '.join(targets)}, not at {target!r} "
-                "(NUM-18)."
+                f"The continuation ladder ends at {' or '.join(targets)}, not at {target!r}.",
+                rule=("NUM-18",),
             )
         corrections_active = target == targets[0]
     if ground not in ELECTRODES:
@@ -602,8 +604,8 @@ def default_ladder(  # noqa: C901, PLR0913
         raise InvalidValueError(
             "default_ladder takes either fixed_charge_C_m3 (a uniform density) or "
             "fixed_charge_field (a gridded one), not both. With both, the ladder ramps their "
-            "sum. The manifest then records two charges, neither of which the solve carried "
-            "(FR-25)."
+            "sum. The manifest then records two charges, neither of which the solve carried.",
+            rule=("FR-25",),
         )
     if wall_potential_V != 0.0 and surface_charge_C_m2 != 0.0:
         raise InvalidValueError(
@@ -611,7 +613,8 @@ def default_ladder(  # noqa: C901, PLR0913
             f"surface_charge_C_m2 ({surface_charge_C_m2}) on {surface_charge_boundary!r}, not "
             "both. With both, the Poisson-Boltzmann rungs hold that boundary at a Dirichlet "
             "zeta while stage 4 ramps a surface charge onto it. That is two wall models for one "
-            "wall, and it converges on neither (NUM-18, QR-12)."
+            "wall, and it converges on neither.",
+            rule=("NUM-18", "QR-12"),
         )
 
     solids = dict(solid_permittivities or {})

@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from nanopnp.charge.edits import TitratableGroups, variant_parent
+from nanopnp.charge.edits import check_edits
 from nanopnp.charge.fields import CHARGE_FORMS, FIELD_FORMAT
 from nanopnp.core.paths import available_corrections
 from nanopnp.core.registry import Registry
@@ -184,9 +184,10 @@ def element_orders(document: CaseDocument) -> tuple[int, int, int]:
         raise CaseValidationError(
             f"numerics.elements.c is {elements.c!r} and numerics.elements.phi is "
             f"{elements.phi!r}. This release uses one order for phi and c_i, because the "
-            "log branch and the steric term both assume it (NUM-02, PHY-05). Set the two to the "
+            "log branch and the steric term both assume it. Set the two to the "
             "same order.",
             case_paths=("numerics.elements.c", "numerics.elements.phi"),
+            rule=("NUM-02", "PHY-05"),
         )
     # ``u`` is not folded into that equality. The reference mode of section 6.4
     # runs phi and c at P2 with u and p at P1, so the velocity order is a third
@@ -280,11 +281,12 @@ def check_species(document: CaseDocument, electrolyte: Electrolyte) -> None:
             if abs(ion.steric_diameter - given_m) > 1e-15:
                 paths.append("electrolyte.corrections.steric.a_ion_nm")
                 problems.append(
+                    # FR-16
                     f"electrolyte.corrections.steric.a_ion_nm is {steric.a_ion_nm} nm, but "
                     f"{document.electrolyte.parameters!r} gives "
                     f"{ion.steric_diameter * 1e9} nm for {ion.name!r} "
                     f"(species[{index}]). The diameters are fitted parameters of the correction "
-                    "file. The case file cannot override them (FR-16). Remove a_ion_nm."
+                    "file. The case file cannot override them. Remove a_ion_nm."
                 )
     if steric.a_water_nm is not None:
         given_m = steric.a_water_nm * 1e-9
@@ -322,36 +324,38 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
             continue
         if field.groups:
             raise CaseValidationError(
-                f"inputs.{supplied}.groups is the vocabulary mapping of the mesh (IF-06). It "
+                f"inputs.{supplied}.groups is the vocabulary mapping of the mesh. It "
                 f"means nothing for {what}. A header document names a field, and it holds the "
-                "quantity and the units (section 5.3.1 NOTE). "
+                "quantity and the units. "
                 f"Remove inputs.{supplied}.groups.",
                 case_paths=(f"inputs.{supplied}.groups",),
+                rule=("IF-06", "§5.3.1"),
             )
         if field.format not in (None, FIELD_FORMAT):
             raise CaseValidationError(
                 f"inputs.{supplied}.format is {field.format!r}. A header document names a "
                 f"supplied field, so the format must be {FIELD_FORMAT!r}. The program reads the "
-                "data format from the data.format key of the document (section 5.3.1 NOTE). "
+                "data format from the data.format key of the document. "
                 f"Set inputs.{supplied}.format to {FIELD_FORMAT!r}.",
                 case_paths=(f"inputs.{supplied}.format",),
+                rule=("§5.3.1",),
             )
     if document.structure is not None and document.inputs.mesh is not None:
         raise CaseValidationError(
             f"The case {document.name!r} has a structure: section and supplies inputs.mesh. A "
             "stage whose output is supplied does not run. Nothing upstream of it runs. The "
-            "structure is recorded as an input to a run that never read it "
-            "(section 5.3.1 NOTE on inputs:). Remove one of them.",
+            "structure is recorded as an input to a run that never read it. Remove one of them.",
             case_paths=("structure", "inputs.mesh"),
+            rule=("§5.3.1",),
         )
     _check_pore(document)
     if document.geometry is not None and document.inputs.mesh is not None:
         raise CaseValidationError(
             f"The case {document.name!r} has a geometry: section and supplies inputs.mesh. A "
             "stage whose output is supplied does not run. Nothing upstream of it runs. The "
-            "geometry is recorded as an input to a run that never read it "
-            "(section 5.3.1 NOTE on geometry.density). Remove one of them.",
+            "geometry is recorded as an input to a run that never read it. Remove one of them.",
             case_paths=("geometry", "inputs.mesh"),
+            rule=("§5.3.1",),
         )
     _check_profile(document)
     if (
@@ -363,9 +367,10 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
         raise CaseValidationError(
             f"The case {document.name!r} names no geometry. It supplies neither inputs.mesh nor "
             "inputs.profile. It declares no geometry.pore and has no structure: section. "
-            "There is nothing to mesh and no mesh to solve on (section 5.3.1 NOTE on inputs:). "
+            "There is nothing to mesh and no mesh to solve on. "
             "Add one of them.",
             case_paths=("inputs.mesh", "inputs.profile", "geometry.pore", "structure"),
+            rule=("§5.3.1",),
         )
     if document.inputs.mesh is None:
         _check_generation(document)
@@ -374,17 +379,19 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
     if nonlinear.strategy != "newton":
         raise UnsupportedCaseSection(
             f"numerics.nonlinear.strategy {nonlinear.strategy!r} selects the hybrid segregated "
-            "fallback (NUM-20). No release of SPECIFICATION.md schedules it. The monolithic "
-            "damped Newton method solves every rung (NUM-16). Set strategy: newton.",
+            "fallback. No release of SPECIFICATION.md schedules it. The monolithic "
+            "damped Newton method solves every rung. Set strategy: newton.",
             case_paths=("numerics.nonlinear.strategy",),
+            rule=("NUM-20", "NUM-16"),
         )
     if nonlinear.damping != "residual":
         raise UnsupportedCaseSection(
             f"numerics.nonlinear.damping {nonlinear.damping!r} selects the damped Newton method "
-            "with l2 backtracking (NUM-20). No release of SPECIFICATION.md schedules it. The "
-            "damping adapts on the reduction of the residual (NUM-16). The reference records "
+            "with l2 backtracking. No release of SPECIFICATION.md schedules it. The "
+            "damping adapts on the reduction of the residual. The reference records "
             "its recovery rule. Set damping: residual.",
             case_paths=("numerics.nonlinear.damping",),
+            rule=("NUM-20", "NUM-16"),
         )
     walls = document.boundary_conditions.walls
     if (walls.slip, walls.ion_flux) != (APPLIED_WALLS[_SLIP], APPLIED_WALLS[_ION_FLUX]):
@@ -394,9 +401,10 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
         raise UnsupportedCaseSection(
             f"boundary_conditions.walls asks for slip: {walls.slip} and ion_flux: "
             f"{walls.ion_flux}. This release applies slip: no_slip and ion_flux: no_flux only. "
-            "No release of SPECIFICATION.md schedules the others yet (section 3). Set slip: "
+            "No release of SPECIFICATION.md schedules the others yet. Set slip: "
             "no_slip and ion_flux: no_flux.",
             case_paths=("boundary_conditions.walls.slip", "boundary_conditions.walls.ion_flux"),
+            rule=("§3",),
         )
     # Read from the model's declaration, never from its name (section 5.4.3
     # NOTE): the switch check first, because a case the model cannot pose is a
@@ -417,15 +425,15 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
 def _check_pore(document: CaseDocument) -> None:
     geometry = document.geometry
     pore = geometry.pore if geometry is not None else None
-    note = "section 5.3.1 NOTE on geometry.pore"
     if pore is None:
         charge = document.boundary_conditions.wall_charge_C_m2
         if charge != 0.0:
             raise CaseValidationError(
                 f"boundary_conditions.wall_charge_C_m2 is {charge} with no geometry.pore. It is "
-                f"the surface charge of the wall of an idealised pore. Nothing else has one "
-                f"({note}). Remove it, or add geometry.pore.",
+                "the surface charge of the wall of an idealised pore. Nothing else has one. "
+                "Remove it, or add geometry.pore.",
                 case_paths=("boundary_conditions.wall_charge_C_m2", "geometry.pore"),
+                rule=("§5.3.1",),
             )
         return
     for name, present in (
@@ -436,8 +444,9 @@ def _check_pore(document: CaseDocument) -> None:
         if present:
             raise CaseValidationError(
                 f"geometry.pore and {name} are both given. An idealised pore is the geometry. "
-                f"{name} is a second geometry ({note}). Remove one of them.",
+                f"{name} is a second geometry. Remove one of them.",
                 case_paths=("geometry.pore", name.rstrip(":")),
+                rule=("§5.3.1",),
             )
     assert geometry is not None
     numbers_of(pore)
@@ -445,44 +454,50 @@ def _check_pore(document: CaseDocument) -> None:
         raise CaseValidationError(
             f"geometry.pore.radius_nm is {pore.radius_nm} nm. It is not below "
             f"geometry.reservoir.radius_nm {geometry.reservoir.radius_nm} nm. The lumen opens "
-            f"into a larger reservoir ({note}). Set a pore radius below the reservoir radius.",
+            f"into a larger reservoir. Set a pore radius below the reservoir radius.",
             case_paths=("geometry.pore.radius_nm", "geometry.reservoir.radius_nm"),
+            rule=("§5.3.1",),
         )
     if "membrane" not in document.physics.solid_permittivities:
         raise CaseValidationError(
             "physics.solid_permittivities.membrane is not set. The solid around an idealised "
             "pore is the membrane domain. The program takes an unlisted solid as ion-free "
-            f"water ({note}). Set its relative permittivity.",
+            "water. Set its relative permittivity.",
             case_paths=("physics.solid_permittivities.membrane",),
+            rule=("§5.3.1",),
         )
     if geometry.membrane.centre_z_nm != 0.0:
         raise CaseValidationError(
             f"geometry.membrane.centre_z_nm is {geometry.membrane.centre_z_nm} with "
-            "geometry.pore. It is a position in the frame of a structure. The pore sits at 0 "
-            f"({note}). Remove geometry.membrane.centre_z_nm.",
+            "geometry.pore. It is a position in the frame of a structure. The pore sits at 0. "
+            "Remove geometry.membrane.centre_z_nm.",
             case_paths=("geometry.membrane.centre_z_nm", "geometry.pore"),
+            rule=("§5.3.1",),
         )
     for key, default in (("density", Density()), ("contour", Contour())):
         if getattr(geometry, key) != default:
             raise CaseValidationError(
                 f"geometry.{key} is set beside geometry.pore. Stages 2 to 4 read it. An "
-                f"idealised pore skips these stages ({note}). Remove it.",
+                f"idealised pore skips these stages. Remove it.",
                 case_paths=(f"geometry.{key}", "geometry.pore"),
+                rule=("§5.3.1",),
             )
     backend = document.numerics.mesh.backend
     if backend != "netgen":
         raise CaseValidationError(
             f"numerics.mesh.backend is {backend!r} beside geometry.pore. The size field of an "
-            f"idealised pore works with netgen only ({note}). Set numerics.mesh.backend: netgen.",
+            f"idealised pore works with netgen only. Set numerics.mesh.backend: netgen.",
             case_paths=("numerics.mesh.backend", "geometry.pore"),
+            rule=("§5.3.1",),
         )
     for name, value in document.numerics.mesh.sizes.model_dump().items():
         if value is not None:
             raise CaseValidationError(
                 f"numerics.mesh.sizes.{name} is {value} beside geometry.pore. An idealised pore "
                 "is meshed at the global and wall sizes only. It has no such part, so the key "
-                f"changes nothing ({note}). Remove it.",
+                f"changes nothing. Remove it.",
                 case_paths=(f"numerics.mesh.sizes.{name}", "geometry.pore"),
+                rule=("§5.3.1",),
             )
 
 
@@ -493,27 +508,29 @@ def _check_charge(document: CaseDocument) -> None:
             raise CaseValidationError(
                 "inputs.pqr: artefact: names a protonation artefact in the store. A structure: "
                 "section reaches the artefact of the stage. A supplied PQR file is named by "
-                "inputs.pqr: path: (section 5.3.1 NOTE on inputs:). Set inputs.pqr: path: "
-                "instead.",
+                "inputs.pqr.path. Set inputs.pqr.path instead.",
                 case_paths=("inputs.pqr.artefact", "inputs.pqr.path"),
+                rule=("§5.3.1",),
             )
         if pqr.groups:
             raise CaseValidationError(
-                "inputs.pqr.groups is the vocabulary mapping of the mesh (IF-06). It means "
-                "nothing for a PQR file (section 5.3.1 NOTE on inputs:). Remove it.",
+                "inputs.pqr.groups is the vocabulary mapping of the mesh. It means "
+                "nothing for a PQR file. Remove it.",
                 case_paths=("inputs.pqr.groups",),
+                rule=("IF-06", "§5.3.1"),
             )
         if pqr.format not in (None, PQR_FORMAT):
             raise CaseValidationError(
                 f"inputs.pqr.format is {pqr.format!r}. A supplied PQR file of one frame, or of "
-                f"one MODEL per frame, has the format {PQR_FORMAT!r} (section 5.3.1 NOTE on "
-                f"inputs:). Set inputs.pqr.format to {PQR_FORMAT!r}.",
+                f"one MODEL per frame, has the format {PQR_FORMAT!r}. Set inputs.pqr.format to "
+                f"{PQR_FORMAT!r}.",
                 case_paths=("inputs.pqr.format",),
+                rule=("§5.3.1",),
             )
     charge = document.charge
     if charge is None:
         return
-    _check_edits(document, charge)
+    check_edits(document, charge)
     defaults = Charge()
     _check_profile_keys(document, charge)
     _check_smearing(document, charge.smearing, defaults.smearing)
@@ -521,8 +538,9 @@ def _check_charge(document: CaseDocument) -> None:
         raise CaseValidationError(
             f"charge.ph is {charge.ph} beside charge.titration: none. This setting runs PDB2PQR "
             "without a titration method, so the pH reaches no calculation. Remove charge.ph, "
-            "or set charge.titration: propka (section 5.3.1 NOTE on the protonation keys).",
+            "or set charge.titration: propka.",
             case_paths=("charge.ph", "charge.titration"),
+            rule=("§5.3.1",),
         )
     changed = [
         f"charge.{key}"
@@ -550,86 +568,10 @@ def _check_charge(document: CaseDocument) -> None:
         raise CaseValidationError(
             f"{', '.join(changed)} {'is' if len(changed) == 1 else 'are'} set {where}. The "
             "protonation stage that the keys configure does not run, so the keys have no "
-            "effect (section 5.3.1 NOTE on the protonation keys). Remove the keys.",
+            "effect. Remove the keys.",
             case_paths=tuple(changed),
+            rule=("§5.3.1",),
         )
-
-
-STATE_RESIDUES: frozenset[str] = frozenset({"ASP", "GLU", "HIS"})
-"""The parents whose protonation state a charge edit can fix (PDB2PQR's ASH, GLH and HIP)."""
-
-
-def _check_edits(document: CaseDocument, charge: Charge) -> None:
-    if not charge.edits:
-        return
-    groups = TitratableGroups.load()
-    note = "section 5.3.1 NOTE on charge.edits"
-    where = (
-        "beside inputs.charge. That input supplies the fixed charge that the edit changes"
-        if document.inputs.charge is not None
-        else "in a case with neither a structure: section nor inputs.pqr. There is no "
-        "protonation to edit"
-        if document.structure is None and document.inputs.pqr is None
-        else None
-    )
-    if where is not None:
-        raise CaseValidationError(
-            f"charge.edits is set {where} ({note}). Remove it.", case_paths=("charge.edits",)
-        )
-    # Keyed on the parsed residue, so 'ASP 021' is the residue 'ASP 21' names.
-    seen: dict[tuple[tuple[str, int, str], str], int] = {}
-    for index, edit in enumerate(charge.edits):
-        name = f"charge.edits[{index}] ({edit.residue})"
-        residue = edit.residue_parts
-        parent = residue[0]
-        named = variant_parent(parent)
-        if named is not None:
-            raise CaseValidationError(
-                f"{name}: {parent} is a protonation-variant name. An edit names the residue by "
-                f"its parent, {named} ({note}). Use {named} as the residue name.",
-                case_paths=(f"charge.edits.{index}.residue",),
-            )
-        if edit.state is not None:
-            reason = (
-                f"on {parent}. This residue has no ASH, GLH or HIP state to fix"
-                if parent not in STATE_RESIDUES
-                else "beside titration: none. That setting runs PDB2PQR without a titration method"
-                if charge.titration == "none"
-                else f"under the force field {charge.forcefield}. That force field has no "
-                "state to fix"
-                if charge.forcefield != "CHARMM"
-                else "beside inputs.pqr. That input supplies the states that PDB2PQR computes "
-                "otherwise"
-                if document.inputs.pqr is not None
-                else None
-            )
-            if reason is not None:
-                raise CaseValidationError(
-                    f"{name}: state is refused {reason} ({note}). Remove it.",
-                    case_paths=(f"charge.edits.{index}.state",),
-                )
-        if edit.charge_change_e is not None and not groups.has_group(parent):
-            raise CaseValidationError(
-                f"{name}: charge_change_e is refused. {parent} has no titratable group to place "
-                f"the change on. The groups are {', '.join(sorted(groups.groups))} ({note}). "
-                "Name a residue of one of these groups.",
-                case_paths=(f"charge.edits.{index}.charge_change_e",),
-            )
-        for kind in ("state", "charge", "radius"):
-            earlier = seen.get((residue, kind))
-            same = kind == edit.kind
-            clash = {edit.kind, kind} == {"state", "charge"}
-            if earlier is not None and (same or clash):
-                raise CaseValidationError(
-                    f"{name} clashes with charge.edits[{earlier}] ({note}). "
-                    + (
-                        f"Use one {kind} edit for each residue."
-                        if same
-                        else "Do not set state and charge_change_e on one residue."
-                    ),
-                    case_paths=(f"charge.edits.{index}", f"charge.edits.{earlier}"),
-                )
-        seen[(residue, edit.kind)] = index
 
 
 def _check_profile_keys(document: CaseDocument, charge: Charge) -> None:
@@ -640,24 +582,26 @@ def _check_profile_keys(document: CaseDocument, charge: Charge) -> None:
     if document.inputs.mesh is not None:
         raise CaseValidationError(
             f"{named} beside inputs.mesh. Both are built from the stage-4 profile. A supplied "
-            "mesh has no profile, so the keys have no effect (section 5.3.1 NOTE on the "
-            "v2 keys that change a number). Remove the keys.",
+            "mesh has no profile, so the keys have no effect. Remove the keys.",
             case_paths=(*changed, "inputs.mesh"),
+            rule=("§5.3.1",),
         )
     if document.structure is None and document.inputs.profile is None:
         raise CaseValidationError(
             f"{named} in a case with neither a structure: section nor inputs.profile. Both are "
-            "built from the stage-4 profile. The case has no profile (section 5.3.1 NOTE on "
-            "the v2 keys that change a number). Add a structure: section or inputs.profile, "
+            "built from the stage-4 profile. The case has no profile. Add a structure: section or "
+            "inputs.profile, "
             "or remove the keys.",
             case_paths=(*changed, "structure", "inputs.profile"),
+            rule=("§5.3.1",),
         )
     if charge.dielectric_transition_nm > 0.0 and document.inputs.eps_r is not None:
         raise CaseValidationError(
             f"charge.dielectric_transition_nm is {charge.dielectric_transition_nm} nm beside "
             "inputs.eps_r. Both supply the solid fraction chi, so the case names one quantity "
-            "twice (section 5.3.1 NOTE on the v2 keys that change a number). Remove one of them.",
+            "twice. Remove one of them.",
             case_paths=("charge.dielectric_transition_nm", "inputs.eps_r"),
+            rule=("§5.3.1",),
         )
     h_c = contour_spacing_nm(document)
     delta = charge.dielectric_transition_nm
@@ -665,9 +609,10 @@ def _check_profile_keys(document: CaseDocument, charge: Charge) -> None:
         raise CaseValidationError(
             f"charge.dielectric_transition_nm is {delta} nm, below "
             f"geometry.density.grid_spacing_nm = {h_c} nm. The transition is finer than the "
-            "grid that places the contour (section 4.4 NOTE on the derived solid fraction). "
+            "grid that places the contour. "
             f"Set it to {h_c} nm or more.",
             case_paths=("charge.dielectric_transition_nm", "geometry.density.grid_spacing_nm"),
+            rule=("§4.4",),
         )
 
 
@@ -693,10 +638,10 @@ def check_exclusion_offset(resolved: ResolvedCase) -> None:
         if recorded == h_c:
             source += "records"
         else:
-            bound, ruling = ("coarsest", "AR6") if h_c < recorded else ("finest", "AR9")
+            # §8.2.42 AR6 for the coarsest, AR9 for the finest
+            bound = "coarsest" if h_c < recorded else "finest"
             source += (
-                f"records, {recorded:g} nm, held at the {bound} "
-                f"geometry.density.grid_spacing_nm (section 8.2.42 {ruling})"
+                f"records, {recorded:g} nm, held at the {bound} geometry.density.grid_spacing_nm"
             )
     raise CaseValidationError(
         _offset_refusal(offset, h_c, source), case_paths=("charge.exclusion_offset_nm",)
@@ -705,9 +650,10 @@ def check_exclusion_offset(resolved: ResolvedCase) -> None:
 
 def _offset_refusal(offset: float, h_c: float, source: str) -> str:
     return (
+        # §5.2.1
         f"charge.exclusion_offset_nm is {offset} nm, at most twice {source}. The shell is a face "
         "of width a. The feature-size criterion admits nothing narrower than "
-        f"2 h_c = {2.0 * h_c:g} nm (section 5.2.1 NOTE on the ion-exclusion shell). "
+        f"2 h_c = {2.0 * h_c:g} nm. "
         f"Set it above {2.0 * h_c:g} nm."
     )
 
@@ -716,18 +662,19 @@ def _check_smearing(document: CaseDocument, smearing: Smearing, defaults: Smeari
     if smearing.axis_cutoff_nm != defaults.axis_cutoff_nm:
         raise CaseValidationError(
             f"charge.smearing.axis_cutoff_nm is {smearing.axis_cutoff_nm}. The program refuses "
-            f"every value other than its default {defaults.axis_cutoff_nm}, on every path "
-            "(PHY-18). The deposited kernel is regular on the axis and takes no guard. A "
+            f"every value other than its default {defaults.axis_cutoff_nm}, on every path. The "
+            "deposited kernel is regular on the axis and takes no guard. A "
             "supplied field declares its own axis_cutoff_nm in its header document. The key "
-            "changes nothing (section 5.3.1 NOTE on charge.smearing). Remove it.",
+            "changes nothing. Remove it.",
             case_paths=("charge.smearing.axis_cutoff_nm",),
+            rule=("PHY-18", "§5.3.1"),
         )
     for key in SMEARING_KEYS:
         value = getattr(smearing, key)
         if not 0.0 < value < math.inf:
             raise CaseValidationError(
-                f"charge.smearing.{key} is {value}. It must be finite and positive (PHY-16 "
-                "steps 4-6).",
+                f"charge.smearing.{key} is {value}. It must be finite and positive.",
+                rule=("PHY-16",),
                 case_paths=(f"charge.smearing.{key}",),
             )
     changed = [
@@ -750,8 +697,9 @@ def _check_smearing(document: CaseDocument, smearing: Smearing, defaults: Smeari
         raise CaseValidationError(
             f"{', '.join(changed)} {'is' if len(changed) == 1 else 'are'} set {where} "
             f"({other}). Stage 7 does not run the deposition that the keys configure, so the "
-            "keys have no effect (section 5.3.1 NOTE on charge.smearing). Remove the keys.",
+            "keys have no effect. Remove the keys.",
             case_paths=tuple(changed),
+            rule=("§5.3.1",),
         )
 
 
@@ -763,23 +711,24 @@ def _check_profile(document: CaseDocument) -> None:
         raise CaseValidationError(
             "inputs.profile: artefact: names a profile in the store. A structure: section "
             "reaches the artefact of stage 4. A supplied profile is named by "
-            "inputs.profile: path: (section 5.3.1 NOTE on inputs:). Set inputs.profile: path: "
-            "instead.",
+            "inputs.profile.path. Set inputs.profile.path instead.",
             case_paths=("inputs.profile.artefact", "inputs.profile.path"),
+            rule=("§5.3.1",),
         )
     if profile.groups:
         raise CaseValidationError(
-            "inputs.profile.groups is the vocabulary mapping of the mesh (IF-06). It means "
-            "nothing for a profile. Stage 5 names the one boundary of a profile itself "
-            "(section 5.3.1 NOTE on inputs:). Remove it.",
+            "inputs.profile.groups is the vocabulary mapping of the mesh. It means "
+            "nothing for a profile. Stage 5 names the one boundary of a profile itself. Remove it.",
             case_paths=("inputs.profile.groups",),
+            rule=("IF-06", "§5.3.1"),
         )
     if profile.format not in (None, PROFILE_FORMAT):
         raise CaseValidationError(
             f"inputs.profile.format is {profile.format!r}. A supplied profile is a "
-            f"nanopnp/profile/v0.5 document with the format {PROFILE_FORMAT!r} (section 5.3.1 "
-            f"NOTE on inputs:). Set inputs.profile.format to {PROFILE_FORMAT!r}.",
+            f"nanopnp/profile/v0.5 document with the format {PROFILE_FORMAT!r}. Set "
+            f"inputs.profile.format to {PROFILE_FORMAT!r}.",
             case_paths=("inputs.profile.format",),
+            rule=("§5.3.1",),
         )
     geometry = document.geometry
     if geometry is None:
@@ -788,9 +737,10 @@ def _check_profile(document: CaseDocument) -> None:
         if getattr(geometry, key) != default:
             raise CaseValidationError(
                 f"geometry.{key} is set beside inputs.profile. Stages 2 to 4 read it. A "
-                "supplied profile means that these stages do not run, so the key has no effect "
-                "(section 5.3.1 NOTE on inputs:). Remove it.",
+                "supplied profile means that these stages do not run, so the key has no effect. "
+                "Remove it.",
                 case_paths=(f"geometry.{key}", "inputs.profile"),
+                rule=("§5.3.1",),
             )
 
 
@@ -798,18 +748,19 @@ def _check_generation(document: CaseDocument) -> None:
     mesh = document.numerics.mesh
     if mesh.boundary_layer:
         raise UnsupportedCaseSection(
-            "numerics.mesh.boundary_layer is true. A boundary layer comes after v1.0 (FR-11). "
-            "The reference mesh used none. It used isotropic grading to the wall "
-            "(section 5.2.2). Set it to false.",
+            "numerics.mesh.boundary_layer is true. A boundary layer comes after v1.0. "
+            "The reference mesh used none. It used isotropic grading to the wall. Set it to false.",
             case_paths=("numerics.mesh.boundary_layer",),
+            rule=("FR-11", "§5.2.2"),
         )
     geometry = document.geometry
     if geometry is not None and geometry.analyte is not None:
         raise UnsupportedCaseSection(
             f"geometry.analyte is a {geometry.analyte.shape}. An analyte in a generated region "
-            "comes with v0.12 (FR-21). The benchmark geometries embed one (PHY-11). "
+            "comes with v0.12. The benchmark geometries embed one. "
             "Remove geometry.analyte.",
             case_paths=("geometry.analyte",),
+            rule=("FR-21", "PHY-11"),
         )
     membrane = geometry.membrane if geometry is not None else Membrane()
     reservoir = geometry.reservoir if geometry is not None else Reservoir()
@@ -819,9 +770,9 @@ def _check_generation(document: CaseDocument) -> None:
     ):
         if not (math.isfinite(value) and value > 0.0):
             raise CaseValidationError(
-                f"{key} is {value}. It is a length. It must be finite and positive "
-                "(section 5.3.1 NOTE on numerics.mesh).",
+                f"{key} is {value}. It is a length. It must be finite and positive.",
                 case_paths=(key,),
+                rule=("§5.3.1",),
             )
     if not math.isfinite(membrane.centre_z_nm):
         raise CaseValidationError(
@@ -832,16 +783,17 @@ def _check_generation(document: CaseDocument) -> None:
     if mesh.wall_h_nm != "auto" and not (math.isfinite(mesh.wall_h_nm) and mesh.wall_h_nm > 0.0):
         raise CaseValidationError(
             f"numerics.mesh.wall_h_nm is {mesh.wall_h_nm}. It must be `auto`, or an element "
-            "size in nm that is finite and positive (section 5.3.1 NOTE on numerics.mesh).",
+            "size in nm that is finite and positive.",
             case_paths=("numerics.mesh.wall_h_nm",),
+            rule=("§5.3.1",),
         )
     if mesh.wall_for_concentration_M is not None and mesh.wall_h_nm != "auto":
         raise CaseValidationError(
             f"numerics.mesh.wall_for_concentration_M is {mesh.wall_for_concentration_M} beside "
             f"numerics.mesh.wall_h_nm {mesh.wall_h_nm}. It sizes `auto`. The program uses an "
-            "explicit size as written, so the key changes nothing (section 5.3.1 NOTE on "
-            "numerics.mesh). Remove it.",
+            "explicit size as written, so the key changes nothing. Remove it.",
             case_paths=("numerics.mesh.wall_for_concentration_M", "numerics.mesh.wall_h_nm"),
+            rule=("§5.3.1",),
         )
 
 
@@ -858,11 +810,12 @@ def _check_ladder_can_honour(document: CaseDocument) -> None:
     named = ", ".join(record.path for record in mismatched)
     held = ", ".join(f"{record.path}: {str(record.default).lower()}" for record in SWITCHES)
     raise CaseValidationError(
-        f"The continuation ladder ignores {named} (NUM-18). The ladder fixes the path. It "
+        f"The continuation ladder ignores {named}. The ladder fixes the path. It "
         "does not read these keys from the case. It holds each switch at its validated default, "
         f"{held}, the flow on from stage 6. Set numerics.continuation: none to run a single "
         "rung with the switches as given. Or set the switches to match the ladder.",
         case_paths=("numerics.continuation", *(record.path for record in mismatched)),
+        rule=("NUM-18",),
     )
 
 
@@ -931,48 +884,53 @@ def _check_physics_switches(document: CaseDocument) -> None:
         if value not in honoured:
             admitted = " or ".join(str(choice).lower() for choice in honoured)
             raise CaseValidationError(
-                f"physics.model {model!r} accepts {record.path}: {admitted} only (PHY-21). "
+                f"physics.model {model!r} accepts {record.path}: {admitted} only. "
                 f"{record.path} must be {admitted}. The manifest records "
                 f"{str(value).lower()} and the run does not apply it. Models that accept "
                 f"{str(value).lower()}: {_honouring(record.name, value)}.",
                 case_paths=("physics.model", record.path),
+                rule=("PHY-21",),
             )
     transition = (document.charge or Charge()).dielectric_transition_nm
     if transition > 0.0 and "solid_fraction" not in declared.coefficients:
         raise CaseValidationError(
             f"physics.model {model!r} takes no material permittivity field. "
             f"charge.dielectric_transition_nm = {transition} nm derives a chi that stage 7 "
-            "gates and the solve ignores, as it refuses inputs.eps_r (PHY-24, section 5.4.3). "
+            "gates and the solve ignores, as it refuses inputs.eps_r. "
             "Set it to 0, or use a model that accepts it: "
             f"{_accepting('solid_fraction')}.",
             case_paths=("physics.model", "charge.dielectric_transition_nm"),
+            rule=("PHY-24", "§5.4.3"),
         )
     if physics.solid_permittivities and not declared.solids:
         raise CaseValidationError(
             f"physics.model {model!r} has no solid materials. It works on a mesh with no solid "
-            "domain (PHY-21 NOTE). The manifest records physics.solid_permittivities and the "
+            "domain. The manifest records physics.solid_permittivities and the "
             "run does not apply it. Remove it, or use a model that has solids: "
             f"{_admitting(lambda other: declaration(other).solids)}.",
             case_paths=("physics.model", "physics.solid_permittivities"),
+            rule=("PHY-21",),
         )
     if document.inputs.mesh is None and not declared.solids:
         # Every region stages 5 and 6 build carries a membrane and a protein, so
         # the stage-6 gate would refuse this case -- after meshing it.
         raise CaseValidationError(
             f"physics.model {model!r} has no solid materials. It works on a mesh with no solid "
-            "domain (PHY-21 NOTE). Every mesh that stages 5 and 6 generate has a membrane and "
+            "domain. Every mesh that stages 5 and 6 generate has a membrane and "
             "a protein. Supply inputs.mesh with no solid domain, or use a model that has "
             f"solids: {_admitting(lambda other: declaration(other).solids)}.",
             case_paths=("physics.model", "inputs.mesh"),
+            rule=("PHY-21",),
         )
     wall_charge = document.boundary_conditions.wall_charge_C_m2
     if wall_charge != 0.0 and "surface_charge" not in declared.coefficients:
         raise CaseValidationError(
             f"physics.model {model!r} takes no surface charge. The manifest records "
             f"boundary_conditions.wall_charge_C_m2 = {wall_charge} and the run does not apply "
-            "it (PHY-09). Set it to 0, or use a model that accepts it: "
+            "it. Set it to 0, or use a model that accepts it: "
             f"{_accepting('surface_charge')}.",
             case_paths=("physics.model", "boundary_conditions.wall_charge_C_m2"),
+            rule=("PHY-09",),
         )
     if document.inputs.pqr is not None and "fixed_charge" not in declared.coefficients:
         raise CaseValidationError(
@@ -991,10 +949,11 @@ def _check_physics_switches(document: CaseDocument) -> None:
         ):
             raise CaseValidationError(
                 f"physics.model {model!r} takes no {what}. Stage 7 gates inputs.{supplied} and "
-                "the manifest records it, but the solve ignores it (PHY-24). "
+                "the manifest records it, but the solve ignores it. "
                 f"Remove inputs.{supplied}, or use a model that accepts it: "
                 f"{_accepting(coefficient)}.",
                 case_paths=("physics.model", f"inputs.{supplied}"),
+                rule=("PHY-24",),
             )
 
 
@@ -1016,15 +975,17 @@ def _check_unread(document: CaseDocument) -> None:
     model_name = document.physics.model
     if n == 1:
         header = (
+            # PHY-21, §5.4.3
             f"physics.model '{model_name}' does not read 1 key that this case sets. The "
-            "manifest records the key and the run does not apply it (PHY-21, section 5.4.3). "
+            "manifest records the key and the run does not apply it. "
             "Set the key to its default:"
         )
     else:
         header = (
+            # PHY-21, §5.4.3
             f"physics.model '{model_name}' does not read {n} keys that this case sets. The "
-            "manifest records each key and the run does not apply any of them (PHY-21, "
-            "section 5.4.3). Set each key to its default:"
+            "manifest records each key and the run does not apply any of them. Set each key to "
+            "its default:"
         )
     lines = [header]
     for path, val, default in violations:
@@ -1068,14 +1029,16 @@ def _check_correction_parts(document: CaseDocument) -> None:
         return
     n = len(violations)
     header = (
+        # PHY-22
         "electrolyte.corrections switches off 1 part that no correction model applies. The "
-        "manifest records it as a deviation and the run does not apply it (PHY-22). Set it "
+        "manifest records it as a deviation and the run does not apply it. Set it "
         "to its default, true:"
         if n == 1
+        # PHY-22
         else (
             f"electrolyte.corrections switches off {n} parts that no correction model applies. "
-            "The manifest records each as a deviation and the run does not apply any of them "
-            "(PHY-22). Set each part to its default, true:"
+            "The manifest records each as a deviation and the run does not apply any of them. Set "
+            "each part to its default, true:"
         )
     )
     lines = [header]
@@ -1148,9 +1111,10 @@ def _check_switch_partners(document: CaseDocument) -> None:
     if lines:
         raise CaseValidationError(
             "A switch is set beside a leaf that leaves it nothing to switch. The manifest "
-            "records it as a deviation and the run does not apply it (PHY-22). Set each switch "
+            "records it as a deviation and the run does not apply it. Set each switch "
             "to its default, or restore its partner:\n" + "\n".join(lines),
             case_paths=tuple(paths),
+            rule=("PHY-22",),
         )
 
 
@@ -1165,8 +1129,9 @@ def _check_driver(document: CaseDocument) -> None:
                 "electrolyte.driver: ionic_strength drives the corrections with "
                 "I = 1/2 sum z_i^2 c_i. For two species of unit valence, this equals the "
                 "average concentration (c_1 + c_2)/2. The manifest records the setting as a "
-                "deviation and it changes no number (PHY-22). Set it to its default, average.",
+                "deviation and it changes no number. Set it to its default, average.",
                 case_paths=("electrolyte.driver",),
+                rule=("PHY-22",),
             )
 
 
@@ -1178,12 +1143,13 @@ def _check_strategy(document: CaseDocument) -> None:
         return
     raise CaseValidationError(
         f"physics.model {model!r} accepts numerics.continuation {', '.join(admitted)} only, "
-        f"not {value!r}. The continuation ladder is a path through named models (NUM-18). "
+        f"not {value!r}. The continuation ladder is a path through named models. "
         "Every rung from "
         "stage 6 carries the flow coupling and transport, and this model can lack them. Set "
         f"numerics.continuation: {' or '.join(admitted)}, or choose a model that accepts "
         f"{value!r}: {_admitting(lambda other: value in declaration(other).strategies)}.",
         case_paths=("numerics.continuation", "physics.model"),
+        rule=("NUM-18",),
     )
 
 
@@ -1205,10 +1171,11 @@ def _check_outputs(document: CaseDocument) -> None:
             "The list outputs: asks for analyte_force beside numerics.log_variables: true, and "
             f"permittivity model '{permittivity.model}' applies its fit at "
             f"{' and '.join(fitted)}. The force differentiates the permittivity that fit varies, "
-            "which the log branch does not give (NUM-02). Remove analyte_force, set "
+            "which the log branch does not give. Remove analyte_force, set "
             "numerics.log_variables: false, or "
             f"set {' and '.join(f'{path}: false' for path in fitted)}.",
             case_paths=("outputs", "numerics.log_variables", *fitted),
+            rule=("NUM-02",),
         )
     offered = provided(declared)
     unoffered = [
@@ -1218,9 +1185,10 @@ def _check_outputs(document: CaseDocument) -> None:
         return
     raise CaseValidationError(
         f"The list outputs: asks for {', '.join(unoffered)}. physics.model {model!r} does not "
-        f"provide these outputs. It provides {', '.join(offered)} (section 6.7). Remove "
+        f"provide these outputs. It provides {', '.join(offered)}. Remove "
         f"{', '.join(unoffered)} from outputs.",
         case_paths=("outputs", "physics.model"),
+        rule=("§6.7",),
     )
 
 
@@ -1254,7 +1222,8 @@ def check_operating_point(document: CaseDocument) -> None:
     if not (math.isfinite(cap) and cap > 0.0):
         raise CaseValidationError(
             f"numerics.wall_distance.max_distance_nm is {cap!r}. It is the saturation "
-            "distance, where the wall functions cap d (PHY-02). It must be finite and positive.",
+            "distance, where the wall functions cap d. It must be finite and positive.",
             case_paths=("numerics.wall_distance.max_distance_nm",),
+            rule=("PHY-02",),
         )
     check_reservoirs(document)

@@ -296,7 +296,8 @@ class PoissonModel(_SingleFieldModel):
         if measures.element_order != self.order:
             raise InvalidValueError(
                 f"measures.element_order is {measures.element_order}, but {self.name!r} is order "
-                f"{self.order}. The quadrature bonus is computed from the element order (NUM-07)."
+                f"{self.order}. The quadrature bonus is computed from the element order.",
+                rule=("NUM-07",),
             )
 
     def residual_form(

@@ -186,7 +186,8 @@ def test_ver27_a_boundary_the_run_selects_on_and_the_mesh_lacks_aborts(
         SolveStage().key(_inputs(loads_case(text), Store(tmp_path / "store")))
     message = str(raised.value)
     assert "wall" in message
-    assert "NUM-06" in message
+    assert "is silent" in message
+    assert raised.value.rule == ("NUM-06", "QR-12")
 
 
 def test_ver26_cancelling_mid_ladder_leaves_no_artefact_in_the_store(

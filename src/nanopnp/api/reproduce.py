@@ -223,7 +223,8 @@ def check_inputs(manifest: Mapping[str, Canonicalisable], *, where: Path) -> Non
             raise InputMovedError(
                 f"The {role!r} input '{path}' has moved. The manifest recorded sha256 "
                 f"{recorded}, and the file now hashes to {found}. A reproduction against it is "
-                "a different calculation reported as the same one (QR-08)."
+                "a different calculation reported as the same one.",
+                rule=("QR-08",),
             )
 
 
@@ -250,7 +251,8 @@ def check_mesh(manifest: Mapping[str, Canonicalisable], result: RunResult, *, wh
             f"The {origin} mesh has moved. {where / MANIFEST_FILENAME} recorded the content hash "
             f"{recorded}, and the reproduction's mesh hashes to {reproduced}. A mesher that "
             "places vertices differently on this platform makes a different calculation, "
-            "reported as the same one (QR-08, WP21 D13)."
+            "reported as the same one.",
+            rule=("QR-08", "WP21 D13"),
         )
 
 
@@ -508,13 +510,15 @@ def reproduce(
             raise ReproductionError(
                 f"The solve was served from the store at {target.root} rather than re-entered. "
                 "This reproduction then asserts only that a dictionary lookup is deterministic. "
-                "Reproduce into a store that does not hold the run (QR-08)."
+                "Reproduce into a store that does not hold the run.",
+                rule=("QR-08",),
             )
         if solve is None and result.stages and all(stage.cached for stage in result.stages):
             raise ReproductionError(
                 f"Every stage up to {result.stages[-1].name!r} was served from the store at "
                 f"{target.root} rather than re-entered. This reproduction then compares the "
-                "record with itself. Reproduce into a store that does not hold the run (QR-08)."
+                "record with itself. Reproduce into a store that does not hold the run.",
+                rule=("QR-08",),
             )
         check_mesh(manifest, result, where=where)
         walked = reached if last is None else reached[: reached.index(last) + 1]

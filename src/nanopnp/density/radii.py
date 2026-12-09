@@ -178,7 +178,8 @@ def resolve_radii(
             number = f"{int(resid[first])}{str(icode[first]).strip()}"
             raise DensityInputError(
                 f"Stage 2 cannot place the atom {name_!r} of residue {residue} {number} in "
-                f"chain {str(chain[first])!r} (section 5.2 NOTE on stage 2). {error.args[0]}"
+                f"chain {str(chain[first])!r}. {error.args[0]}",
+                rule=("§5.2",),
             ) from None
     return ResolvedRadii(
         radii_nm=radii_A[inverse.reshape(-1)] * ANGSTROM_TO_NM,
@@ -239,9 +240,9 @@ def resolve_protonated_radii(name: str, table: ProtonationTable) -> ResolvedRadi
                     number = f"{int(table.resid[first])}{str(table.icode[first]).strip()}"
                     raise DensityInputError(
                         f"Stage 2 cannot place the atom {atom!r} of residue {parent} {number} "
-                        f"in chain {str(table.chain[first])!r} of frame {frame} (section 5.3.1 "
-                        f"NOTE on geometry.density). {error.args[0]}",
+                        f"in chain {str(table.chain[first])!r} of frame {frame}. {error.args[0]}",
                         case_paths=("geometry.density",),
+                        rule=("§5.3.1",),
                     ) from None
             values[index] = known[key]
         radii_A[atoms] = values[inverse.reshape(-1)]

@@ -47,8 +47,9 @@ def test_num13_a_ladder_result_refuses_a_model_that_records_no_mode(key: str) ->
     assert str(raised.value) == (
         f"The model 'probe' records no {key} in its provenance. Every model names its "
         "stabilisation mode, that mode's parameters and their provenance. The mode is "
-        "'none' where it assembles no transport term (NUM-13, section 5.3.3)."
+        "'none' where it assembles no transport term."
     )
+    assert raised.value.rule == ("NUM-13", "§5.3.3")
 
 
 @pytest.mark.parametrize("key", STABILISATION_KEYS[1:])
@@ -65,6 +66,5 @@ def test_num13_a_ladder_result_refuses_a_mapping_recorded_as_something_else(key:
     result = LadderResult(solution=SimpleNamespace(model=model), rungs=(), mesh={})
     with pytest.raises(InvalidValueError) as raised:
         getattr(result, key)
-    assert str(raised.value) == (
-        f"The model 'probe' records {key} as str, not a mapping (NUM-13, section 5.3.3)."
-    )
+    assert str(raised.value) == (f"The model 'probe' records {key} as str, not a mapping.")
+    assert raised.value.rule == ("NUM-13", "§5.3.3")

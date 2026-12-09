@@ -93,7 +93,8 @@ LADDER: tuple[Rung, ...] = (
         stabilisation="none",
         velocity_element="P2",
         pressure_element="P1",
-        what="our production default: Taylor-Hood, unstabilised (NUM-11)",
+        # NUM-11
+        what="our production default: Taylor-Hood, unstabilised",
     ),
     Rung(
         index=1,

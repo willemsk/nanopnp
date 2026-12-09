@@ -180,8 +180,9 @@ def _resolve_structure(document: CaseDocument, base: Path) -> ResolvedStructure 
         raise CaseValidationError(
             f"structure.symmetry.point_group {group!r} is not a cyclic point group. Use the form "
             "C<n> with n >= 1. For example, use C12 for ClyA, C7 for alpha-hemolysin or C8 for "
-            "MspA (section 5.3.1 NOTE on structure:).",
+            "MspA.",
             case_paths=("structure.symmetry.point_group",),
+            rule=("§5.3.1",),
         )
     n = int(match.group(1))
     # The ring's rules hold where the ring gives the axis; the channel's axis takes any chains.
@@ -218,23 +219,26 @@ def _resolve_structure(document: CaseDocument, base: Path) -> ResolvedStructure 
                 f"structure.source.chains {spec.source.chains!r} has groups of unequal size. "
                 f"{'+'.join(groups[0])} holds {len(groups[0])} chains. "
                 f"{'+'.join(odd)} holds {len(odd)}. "
-                "Each group must be one repeating unit of the ring (FR-03).",
+                "Each group must be one repeating unit of the ring.",
                 case_paths=("structure.source.chains",),
+                rule=("FR-03",),
             )
         if ring and grouped and len(groups) != n:
             raise CaseValidationError(
                 f"structure.source.chains lists {len(groups)} groups "
                 f"({', '.join('+'.join(group) for group in groups)}). "
-                f"structure.symmetry.point_group {group} has {n} units (FR-03). "
+                f"structure.symmetry.point_group {group} has {n} units. "
                 "Make the two counts equal.",
                 case_paths=("structure.source.chains", "structure.symmetry.point_group"),
+                rule=("FR-03",),
             )
         if ring and not grouped and len(chains) != n:
             raise CaseValidationError(
                 f"structure.source.chains lists {len(chains)} chains ({', '.join(chains)}). "
-                f"structure.symmetry.point_group {group} has {n} units (FR-03). "
+                f"structure.symmetry.point_group {group} has {n} units. "
                 "Make the two counts equal.",
                 case_paths=("structure.source.chains", "structure.symmetry.point_group"),
+                rule=("FR-03",),
             )
     frames = spec.ensemble.frames
     if frames.last_ns is not None and not frames.last_ns > 0.0:
@@ -269,17 +273,18 @@ def _resolve_density(document: CaseDocument) -> Density | None:
     if not low <= spec.grid_spacing_nm <= high:
         raise CaseValidationError(
             f"geometry.density.grid_spacing_nm is {spec.grid_spacing_nm} nm. It must lie in "
-            f"{low}-{high} nm, 0.25-0.5 A (FR-04). The contour of the trans constriction moves "
-            "with the resolution (section 5.3.1 NOTE on geometry.density). Set a value in this "
+            f"{low}-{high} nm, 0.25-0.5 A. The contour of the trans constriction moves "
+            "with the resolution. Set a value in this "
             "range.",
             case_paths=("geometry.density.grid_spacing_nm",),
+            rule=("FR-04", "§5.3.1"),
         )
     if not 0.0 < spec.sharpness < math.inf:
         raise CaseValidationError(
             f"geometry.density.sharpness is {spec.sharpness}. It scales the radius of each atom "
-            "to its Gaussian width. It must be a positive number (section 5.3.1 NOTE on "
-            "geometry.density).",
+            "to its Gaussian width. It must be a positive number.",
             case_paths=("geometry.density.sharpness",),
+            rule=("§5.3.1",),
         )
     forcefield = document.charge.forcefield if document.charge is not None else "CHARMM"
     if spec.atoms == "protonated" and document.inputs.pqr is None and forcefield != "CHARMM":
@@ -287,8 +292,9 @@ def _resolve_density(document: CaseDocument) -> Density | None:
             f"geometry.density.atoms is 'protonated' beside charge.forcefield {forcefield!r}. "
             "Stage 2 takes the radius of each protonated atom from the CHARMM set. That set does "
             "not hold the hydrogen names of this force field. Use charge.forcefield: CHARMM, or "
-            "set geometry.density.atoms: as_loaded (section 5.3.1 NOTE on geometry.density).",
+            "set geometry.density.atoms: as_loaded.",
             case_paths=("geometry.density.atoms", "charge.forcefield"),
+            rule=("§5.3.1",),
         )
     return spec
 
@@ -300,8 +306,9 @@ def _resolve_contour(document: CaseDocument, density: Density | None) -> Contour
     if not (math.isfinite(spec.isolevel) and 0.0 < spec.isolevel < 1.0):
         raise CaseValidationError(
             f"geometry.contour.isolevel is {spec.isolevel}. It is a level of a density in "
-            "[0, 1]. It must lie in (0, 1) (section 5.3.1 NOTE on geometry.contour).",
+            "[0, 1]. It must lie in (0, 1).",
             case_paths=("geometry.contour.isolevel",),
+            rule=("§5.3.1",),
         )
     h = density.grid_spacing_nm
     if not (math.isfinite(spec.simplify_tol_nm) and 0.0 < spec.simplify_tol_nm < h):
@@ -309,8 +316,9 @@ def _resolve_contour(document: CaseDocument, density: Density | None) -> Contour
             f"geometry.contour.simplify_tol_nm is {spec.simplify_tol_nm} nm. It must be positive "
             f"and below the density grid spacing h = {h} nm. A larger tolerance discards "
             "resolved geometry. It also breaks the feature-size margin of the closing of "
-            "radius 2h (section 5.3.1 NOTE on geometry.contour, section 5.2.1).",
+            "radius 2h.",
             case_paths=("geometry.contour.simplify_tol_nm",),
+            rule=("§5.3.1", "§5.2.1"),
         )
     return spec
 
@@ -526,9 +534,10 @@ def _check_structure_beside_profile(resolved: ResolvedCase) -> None:
         f"The case {resolved.name!r} carries a structure: section beside inputs.profile, and "
         f"{reason}. No charge is deposited from the protonation of the structure. Stages 2 "
         "to 4 do not run beside a supplied profile. The structure is recorded as an "
-        "input to a run that never read it (section 5.3.1 NOTE on inputs.profile). Remove "
+        "input to a run that never read it. Remove "
         "structure: or inputs.profile.",
         case_paths=("structure.source.path", "inputs.profile.path"),
+        rule=("§5.3.1",),
     )
 
 

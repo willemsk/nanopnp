@@ -43,7 +43,7 @@ class GateViolationError(NanopnpError):
 
     exit_code = EXIT_GATE
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         gate: str,
         quantity: str,
@@ -54,6 +54,7 @@ class GateViolationError(NanopnpError):
         *,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
         self.gate = gate
         self.quantity = quantity
@@ -66,6 +67,7 @@ class GateViolationError(NanopnpError):
             f"The {gate} gate fails: {quantity} = {value:.6g}{where}.{clause}",
             case_paths=case_paths,
             file=file,
+            rule=rule,
         )
 
 
@@ -250,7 +252,8 @@ class PackingFractionGate:
         if not self.concentrations:
             raise InvalidValueError(
                 "The packing-fraction gate needs at least one species. With an empty mapping, "
-                "Phi is undefined and the assertion is vacuous (NUM-17)."
+                "Phi is undefined and the assertion is vacuous.",
+                rule=("NUM-17",),
             )
 
     def diameter_nm(self, species: str) -> float:
@@ -281,8 +284,9 @@ class PackingFractionGate:
             )
         if value >= PACKING_WARNING:
             logger.warning(
+                # PHY-06
                 "The packing fraction Phi = %.4g at %s is approaching the "
-                "singularity of the steric flux at Phi = 1 (PHY-06).",
+                "singularity of the steric flux at Phi = 1.",
                 value,
                 _where(self.sampler.coordinates, location),
             )
@@ -377,12 +381,13 @@ class WallDistanceGate:
                 self.sampler.coordinates,
                 detail=(
                     f"The distance field needs min d >= {self.minimum_nm:.6g} nm wherever a "
-                    f"wall correction is active (NUM-34). {found.negative_fraction:.3%} of the "
+                    f"wall correction is active. {found.negative_fraction:.3%} of the "
                     f"{found.samples} fluid samples are negative. The ion wall function's root "
                     "is at d = -0.01 nm. A field this far below zero reverses the sign of "
                     "the diffusivity and mobility rather than attenuating them. "
                     f"{self.remedy} Do not widen this gate."
                 ),
+                rule=("NUM-34",),
             )
         logger.debug(
             "wall-distance gate: min d = %.6g nm at %s over %d fluid samples",
@@ -447,8 +452,9 @@ class PecletDiagnostic:
         if not self.peclet:
             raise InvalidValueError(
                 "The Pe_h diagnostic has no species. It is evaluated on the advective velocity "
-                "of each ion (NUM-12). An empty mapping reports a maximum of zero from a "
-                "diagnostic that sampled nothing."
+                "of each ion. An empty mapping reports a maximum of zero from a "
+                "diagnostic that sampled nothing.",
+                rule=("NUM-12",),
             )
         best = -1.0
         best_species = ""
@@ -481,11 +487,12 @@ class PecletDiagnostic:
         found = self.measure()
         if found.maximum >= self.threshold:
             logger.warning(
+                # NUM-12, NUM-30, NUM-17
                 "%s diagnostic: Pe_K = %.4g for %s at %s, over "
-                "%d of %d fluid samples at or above %.4g (NUM-12). The mesh does not resolve "
-                "the double layer there at the rate of the wall size (NUM-30). The transport "
+                "%d of %d fluid samples at or above %.4g. The mesh does not resolve "
+                "the double layer there at the rate of the wall size. The transport "
                 "operator is under-resolved. The positivity gate fails if it has become "
-                "inadmissible (NUM-17). The diagnostic evaluates %s.",
+                "inadmissible. The diagnostic evaluates %s.",
                 self.name,
                 found.maximum,
                 found.species,

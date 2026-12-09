@@ -104,7 +104,7 @@ def test_ver27_the_required_names_come_from_the_case_and_not_from_a_list(
     required = required_names(resolved)
 
     purposes = " | ".join(r.purpose for r in (*required.materials, *required.boundaries))
-    assert "PHY-03" in purposes
+    assert "the fluid domains Nernst-Planck and the flow are solved on" in purposes
     # The bias is applied as BoundaryCF({ground: 0, driven: V}), so each
     # electrode is a requirement on its own and not merely an alternative.
     grounded = [r for r in required.boundaries if r.options == ("cis",)]
@@ -130,14 +130,16 @@ def test_ver27_a_flow_free_model_does_not_require_a_no_slip_boundary(mesh_file: 
     purposes = [r.purpose for r in required_names(resolved).boundaries]
     assert not any("no-slip" in purpose for purpose in purposes)
     assert not any("u_r = 0" in purpose for purpose in purposes)
-    assert any("PHY-02" in purpose for purpose in purposes)
+    assert any("wall-distance sources" in purpose for purpose in purposes)
 
 
 def test_ver27_the_distance_sources_are_required_even_with_every_wall_factor_off(
     mesh_file: Path,
 ) -> None:
     _, resolved = resolved_case(mesh_file)
-    sources = [r for r in required_names(resolved).boundaries if "PHY-02" in r.purpose]
+    sources = [
+        r for r in required_names(resolved).boundaries if "wall-distance sources" in r.purpose
+    ]
     assert len(sources) == 1
     assert sources[0].options == ("wall",)
 
@@ -198,7 +200,8 @@ def test_ver27_an_unclaimed_group_aborts_and_says_why_a_free_boundary_is_silent(
         apply_groups(exported_mesh(), {"Axis": "axis"})
     message = str(raised.value)
     assert "'Wall'" in message and "'PoreFluid'" in message
-    assert "NUM-06" in message
+    assert "silently free" in message
+    assert raised.value.rule == ("NUM-06",)
     assert "'wall'" in message and "'electrolyte'" in message
 
 
@@ -212,8 +215,9 @@ def test_ver27_a_name_the_run_selects_on_and_no_group_supplies_aborts(mesh_file:
         ingest(resolved.mesh, resolved)
     message = str(raised.value)
     assert "'wall'" in message
-    assert "PHY-02" in message or "no-slip" in message
-    assert "NUM-06" in message
+    assert "wall-distance sources" in message or "no-slip" in message
+    assert "is silent" in message
+    assert raised.value.rule == ("NUM-06", "QR-12")
 
 
 def test_phy03_a_solid_domain_with_no_permittivity_aborts_naming_phy20(

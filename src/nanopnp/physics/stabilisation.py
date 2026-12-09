@@ -602,10 +602,11 @@ def inf_sup_problem(*, velocity_order: int, pressure_order: int, stabilisation: 
     if stabilisation in STABILISATIONS.names() and create(stabilisation).permits_equal_order:
         return None
     permitting = ", ".join(equal_order_stabilisations()) or "no registered mode"
+    # NUM-03, §6.4.2
     return (
         f"Velocity order {velocity_order} with pressure order {pressure_order} is not inf-sup "
-        "stable. Equal order is allowed only together with the flow stabilisation "
-        f"(NUM-03, section 6.4.2). The {permitting} stabilisation supplies it, and "
+        "stable. Equal order is allowed only together with the flow stabilisation. "
+        f"The {permitting} stabilisation supplies it, and "
         f"{stabilisation!r} does not."
     )
 

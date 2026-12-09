@@ -179,9 +179,12 @@ def _options(pattern: str) -> tuple[str, ...]:
 # What the diagnostic says each essential set is for, keyed by field (the models' vocabulary),
 # not by model; a key missing here, such as a species' concentration, is described generically.
 _ESSENTIAL_PURPOSES: dict[str, str] = {
-    POTENTIAL: "the essential potential (PHY-09)",
-    VELOCITY: "no-slip (NUM-06)",
-    VELOCITY_AXIS: "the axis, carrying u_r = 0 and nothing else (NUM-06)",
+    # PHY-09
+    POTENTIAL: "the essential potential",
+    # NUM-06
+    VELOCITY: "no-slip",
+    # NUM-06
+    VELOCITY_AXIS: "the axis, carrying u_r = 0 and nothing else",
 }
 
 
@@ -189,7 +192,8 @@ def required_names(resolved: ResolvedCase) -> RequiredNames:
     """Return every name selection ``resolved`` makes on its mesh."""
     materials = (
         Requirement(
-            purpose="the fluid domains Nernst-Planck and the flow are solved on (PHY-03)",
+            # PHY-03
+            purpose="the fluid domains Nernst-Planck and the flow are solved on",
             pattern=ELECTROLYTE_DOMAINS,
             options=_options(ELECTROLYTE_DOMAINS),
         ),
@@ -221,7 +225,8 @@ def required_names(resolved: ResolvedCase) -> RequiredNames:
     for key, pattern in essential.items():
         boundaries.append(
             Requirement(
-                purpose=_ESSENTIAL_PURPOSES.get(key, f"the essential condition on {key} (PHY-09)"),
+                # PHY-09
+                purpose=_ESSENTIAL_PURPOSES.get(key, f"the essential condition on {key}"),
                 pattern=pattern,
                 options=_options(pattern),
             )
@@ -232,7 +237,8 @@ def required_names(resolved: ResolvedCase) -> RequiredNames:
     if resolved.declaration.wall_distance:
         boundaries.append(
             Requirement(
-                purpose="the PHY-02 wall-distance sources, numerics.wall_distance.sources",
+                # PHY-02
+                purpose="the wall-distance sources, numerics.wall_distance.sources",
                 pattern=resolved.wall_distance_sources,
                 options=_options(resolved.wall_distance_sources),
             )
@@ -324,8 +330,9 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
             f"This mesh carries {' and '.join(parts)} that inputs.mesh.groups does not claim and "
             "the solver does not speak. Each group must map onto one of the vocabulary names "
             f"{sorted(VOCABULARY)}. A boundary that nothing selects on carries the natural "
-            "condition and is silently free (NUM-06). Map each group in inputs.mesh.groups.",
+            "condition and is silently free. Map each group in inputs.mesh.groups.",
             case_paths=("inputs.mesh.groups",),
+            rule=("NUM-06",),
         )
 
     applied = {**material_map, **boundary_map}
@@ -350,7 +357,8 @@ def check_names(data: MeshData, required: RequiredNames, *, where: str) -> None:
         f"{where} supplies no group for {lines}. After mapping it carries the domains "
         f"{list(data.materials)} and the boundaries {list(data.boundaries)}. A selection that "
         "matches nothing applies its condition to nothing, and under the r-weighted forms that is "
-        "silent (NUM-06, QR-12)."
+        "silent.",
+        rule=("NUM-06", "QR-12"),
     )
 
 
@@ -360,10 +368,11 @@ def fluid_permittivity_refusal(names: Iterable[str]) -> str | None:
     if not fluid:
         return None
     return (
+        # PHY-03, PHY-20
         f"physics.solid_permittivities names the fluid {'domains' if len(fluid) > 1 else 'domain'} "
         f"{', '.join(repr(name) for name in fluid)}. "
         "A constant there replaces the concentration-dependent eps_r,f in the electrolyte "
-        "with nothing to say so (PHY-03, PHY-20)"
+        "with nothing to say so"
     )
 
 
@@ -408,8 +417,9 @@ def check_solid_permittivities(
                 f"{where} carries the solid {'domains' if len(present) > 1 else 'domain'} "
                 f"{', '.join(repr(name) for name in present)}. physics.model {model!r} cannot be "
                 "posed on a mesh with a solid domain. It carries no solid materials, and its "
-                "screening term treats the solid as electrolyte (PHY-21 NOTE).",
+                "screening term treats the solid as electrolyte.",
                 case_paths=("physics.model", "physics.solid_permittivities"),
+                rule=("PHY-21",),
             )
         return
     missing = sorted(
@@ -425,9 +435,10 @@ def check_solid_permittivities(
         f"{where} carries the solid {'domains' if len(missing) > 1 else 'domain'} "
         f"{', '.join(repr(name) for name in missing)} with no physics.solid_permittivities entry. "
         "Poisson is solved there too, so the electrolyte's eps_r stands in at about 24 times "
-        "the right value with nothing to say so (PHY-03). The membrane takes eps_r = 3.2, and "
-        "the protein and the analyte take 20 (PHY-20). Add an entry for each.",
+        "the right value with nothing to say so. The membrane takes eps_r = 3.2, and "
+        "the protein and the analyte take 20. Add an entry for each.",
         case_paths=tuple(f"physics.solid_permittivities.{name}" for name in missing),
+        rule=("PHY-03", "PHY-20"),
     )
 
 
@@ -439,11 +450,11 @@ def exclusion_deviations(materials: Iterable[str]) -> tuple[ContributedDeviation
         ContributedDeviation(
             source="mesh material 'exclusion'",
             description=(
-                "an ion-exclusion shell, where ePNP-NS carries no explicit Stern layer "
-                "(section 5.3.1 NOTE). The no-slip surface then sits at the outer edge of "
-                "the shell, which is the conventional hydrodynamic shear plane, and the "
-                "PHY-02 distance is measured from there rather than from the dielectric "
-                "contour"
+                # PHY-02, §5.3.1
+                "an ion-exclusion shell, where ePNP-NS carries no explicit Stern layer. The "
+                "no-slip surface then sits at the outer edge of the shell, which is the "
+                "conventional hydrodynamic shear plane, and the wall distance is measured from "
+                "there rather than from the dielectric contour"
             ),
         ),
     )

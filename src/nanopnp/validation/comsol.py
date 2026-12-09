@@ -308,8 +308,9 @@ class GoldenManifest(_Strict):
             "it a golden compared against a different case is undetectable",
             "probe_hash": "the content hash of the probe document the export was interpolated "
             "onto; without it an edited probe grid silently moves the sample points",
-            "comsol_version": "the version that produced the export (section 7.4 archives the "
-            "generating model)",
+            # §7.4
+            "comsol_version": "the version that produced the export, archived with the "
+            "generating model",
             "model_file": "the .mph archived beside this golden",
             "export_date": "when the export was taken",
             "current_boundary": "the boundary tds.ntflux_i was evaluated on. It is NOT IN REPORT "
@@ -325,14 +326,16 @@ class GoldenManifest(_Strict):
             )
         if not self.fields:
             raise ValueError(
+                # VAL-01
                 f"The golden manifest for the case {self.case!r} declares no fields, so it "
-                "archives nothing the comparison can read (VAL-01)."
+                "archives nothing the comparison can read."
             )
         if "potential" not in self.fields:
             raise ValueError(
+                # VAL-01
                 f"The golden manifest for the case {self.case!r} declares no 'potential' "
                 "field. The potential is solved over the whole of Omega. Every configuration of "
-                "the model carries it, so a golden without it discharges nothing (VAL-01)."
+                "the model carries it, so a golden without it discharges nothing."
             )
         for name, declaration in sorted(self.fields.items()):
             try:
@@ -549,8 +552,8 @@ def ingest_golden(
     if not manifest_path.is_file():
         raise GoldenError(
             f"{source} carries no {MANIFEST_NAME}. An export without its declaration is a pile "
-            "of numbers. The generating model is archived alongside, and the manifest names it "
-            "(section 7.4)."
+            "of numbers. The generating model is archived alongside, and the manifest names it.",
+            rule=("§7.4",),
         )
     manifest = loads_manifest(manifest_path.read_text(encoding="utf-8"), source=str(manifest_path))
     document = probe if isinstance(probe, ProbeDocument) else load_probe(probe)

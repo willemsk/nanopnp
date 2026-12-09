@@ -645,7 +645,7 @@ def test_num12_the_peclet_diagnostic_warns_naming_the_species_value_and_place(
     assert f"{found.maximum:.4g}" in message
     assert f"{found.location[0]:.4g}" in message
     assert f"{found.location[1]:.4g}" in message
-    assert "NUM-12" in message
+    assert "cell Peclet diagnostic" in message
     # Section 6.4.1's printed Pe_h assumes mu = D (Einstein); this one does not (PHY-14).
     assert "mu_i grad(phi~)" in message
 

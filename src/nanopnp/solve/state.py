@@ -400,8 +400,10 @@ def _descriptor(
     return record
 
 
-def _refusal(error: type[StateMismatchError], message: str) -> StateMismatchError:
-    return error(message)
+def _refusal(
+    error: type[StateMismatchError], message: str, *, rule: Sequence[str] = ()
+) -> StateMismatchError:
+    return error(message, rule=rule)
 
 
 def _check_descriptor_keys(
@@ -414,7 +416,8 @@ def _check_descriptor_keys(
             error,
             f"{path} carries a descriptor this version cannot gate: "
             f"missing {missing or 'nothing'}, unexpected {extra or 'nothing'}. "
-            "A changed payload contract is a changed artefact schema version (section 5.3.2).",
+            "A changed payload contract is a changed artefact schema version.",
+            rule=("§5.3.2",),
         )
 
 
@@ -465,8 +468,8 @@ def save(
             raise StateMismatchError(
                 f"{resolved.name!r} activates a wall correction that evaluates d, but the "
                 "solution carries no discrete distance field to store. A restored solution then "
-                "reassembles the residual against a saturated constant, a different operator "
-                "(section 5.3.2 NOTE)."
+                "reassembles the residual against a saturated constant, a different operator.",
+                rule=("§5.3.2",),
             )
         coefficients = np.asarray(vector.FV().NumPy(), dtype=np.float64)
         arrays[WALL_DISTANCE_ENTRY] = coefficients

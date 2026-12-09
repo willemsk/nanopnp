@@ -18,22 +18,25 @@ def check_reservoirs(document: CaseDocument) -> None:
             raise CaseValidationError(
                 f"The list outputs: asks for {', '.join(asked)}, the bias at which the current "
                 "vanishes. With equal reservoirs it is zero by symmetry, and no search finds it. "
-                "Set electrolyte.trans_concentration_M (FR-48).",
+                "Set electrolyte.trans_concentration_M.",
                 case_paths=("outputs", "electrolyte.trans_concentration_M"),
+                rule=("FR-48",),
             )
         return
     if trans == electrolyte.concentration_M:
         raise CaseValidationError(
             f"electrolyte.trans_concentration_M is {trans!r}, equal to "
             "electrolyte.concentration_M. Equal reservoirs leave it unset, so the case keys "
-            "as the validated model's (PHY-22).",
+            "as the validated model's.",
             case_paths=("electrolyte.trans_concentration_M", "electrolyte.concentration_M"),
+            rule=("PHY-22",),
         )
     names = [species.name for species in electrolyte.species]
     if "Cl-" not in names:
         raise CaseValidationError(
             f"electrolyte.trans_concentration_M is set beside species {names!r}, with no Cl-. "
             "The bias is applied between Ag/AgCl electrodes, whose potentials read the "
-            "chloride concentration of each reservoir (PHY-09).",
+            "chloride concentration of each reservoir.",
             case_paths=("electrolyte.trans_concentration_M", "electrolyte.species"),
+            rule=("PHY-09",),
         )

@@ -109,8 +109,9 @@ def _missing_gmsh(error: Exception, *, initialising: bool = False) -> MissingExt
     return MissingExtraError(
         f"numerics.mesh.backend is 'gmsh', which needs the {GMSH_EXTRA!r} extra: {step} gmsh "
         f"failed with {type(error).__name__}: {error}. {remedy}, or mesh with the default "
-        "backend, netgen (CON-10, ADR-002).",
+        "backend, netgen.",
         name="gmsh",
+        rule=("CON-10", "ADR-002"),
     )
 
 

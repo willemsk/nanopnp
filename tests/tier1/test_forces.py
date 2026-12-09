@@ -197,7 +197,8 @@ class TestForceAgreement:
             assert label in message
         for value in ("+11.0000", "+12.0000", "-10.0000"):
             assert value in message
-        assert "RSK-04" in message
+        assert "trapping landscape" in message
+        assert raised.value.rule == ("NUM-28", "NUM-29", "RSK-04")
 
     def test_num29_route_c_is_the_oracle_of_the_hydrodynamic_split(self) -> None:
         agreement = ForceAgreement(

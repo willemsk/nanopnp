@@ -105,14 +105,14 @@ def test_ver30_an_absolute_permittivity_field_is_refused_naming_the_reason(tmp_p
     with pytest.raises(FieldDocumentError) as raised:
         load_solid_fraction(header)
     message = str(raised.value)
-    assert "PHY-11" in message
+    assert "dependence on concentration" in message
     assert "solid fraction" in message
     assert "chi * eps_p + (1 - chi) * eps_r,f" in message
 
 
 @pytest.mark.parametrize("quantity", ["permittivity", "eps_r", "epsilon_r", "dielectric"])
 def test_ver30_every_spelling_of_an_absolute_permittivity_is_refused(quantity: str) -> None:
-    with pytest.raises(ValueError, match="PHY-11"):
+    with pytest.raises(ValueError, match="dependence on concentration"):
         _document(quantity=quantity)
 
 

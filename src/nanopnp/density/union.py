@@ -413,5 +413,6 @@ def gate_density(values: np.ndarray, grid: DensityGrid, *, first: int = 0) -> No
     raise DensityGateError(
         f"Density gate: the map is {value!r} at the voxel [z={first + k}, y={j}, x={i}], "
         f"(x, y, z) = ({x:.3f}, {y:.3f}, {z:.3f}) nm. A union density is finite and within "
-        "[0, 1] (QR-12, section 5.2 NOTE on stage 2)."
+        "[0, 1].",
+        rule=("QR-12", "§5.2"),
     )
