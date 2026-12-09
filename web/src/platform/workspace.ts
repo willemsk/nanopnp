@@ -8,6 +8,7 @@ import { type TabBar, Widget } from "@lumino/widgets";
 import type { Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
 import { Dock, restoreTree, type SavedArea, saveTree } from "./dock";
 import { state } from "./state";
+import { reasonOf } from "./words";
 
 /** How many times each view was mounted, and how many draws each reported, for the measures. */
 export const mounts: Record<string, number> = {};
@@ -26,7 +27,7 @@ let shownSuite: string | null = null;
 /** The other suites' arrangements, by suite id, as saved trees. */
 const kept = new Map<string, SavedArea>();
 
-const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+const message = reasonOf;
 
 /**
  * A view's id: its kind, then `?` and its subject as sorted `key=value` pairs joined by `&`, each key and

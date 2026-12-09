@@ -5,12 +5,13 @@
 
 import type { ListedPlugin } from "../wire";
 import type { Plugin, PluginEntry } from "../workbench-api";
+import { reasonOf } from "./words";
 import { handTo } from "./workbench";
 
 export const INTERFACE = 0;
 const ACTIVATE_WITHIN_MS = 10_000;
 
-const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+const message = reasonOf;
 
 function within<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
   let timer = 0;
@@ -32,6 +33,10 @@ function link(listed: ListedPlugin, base: URL): HTMLLinkElement[] {
   });
 }
 
+/** A value a module gives, where a number or a name belongs, in words. */
+const given = (value: unknown): string =>
+  typeof value === "number" || typeof value === "string" ? String(value) : "a value that is not a number or a name";
+
 async function imported(listed: ListedPlugin): Promise<Plugin> {
   if (listed.error !== null) throw new Error(listed.error);
   if (listed.api !== INTERFACE) {
@@ -42,9 +47,9 @@ async function imported(listed: ListedPlugin): Promise<Plugin> {
   const plugin = module.default;
   if (!plugin || typeof plugin.activate !== "function") throw new Error("its module exports no Plugin by default");
   if (plugin.api !== INTERFACE) {
-    throw new Error(`its module is written for interface ${String(plugin.api)}; this workbench serves ${INTERFACE}`);
+    throw new Error(`its module is written for interface ${given(plugin.api)}; this workbench serves ${INTERFACE}`);
   }
-  if (plugin.name !== listed.name) throw new Error(`its module calls itself ${String(plugin.name)}`);
+  if (plugin.name !== listed.name) throw new Error(`its module calls itself ${given(plugin.name)}`);
   return plugin;
 }
 

@@ -19,6 +19,7 @@ import {
   TooltipTrigger,
 } from "react-aria-components";
 import { notices } from "../platform/notices";
+import { reasonOf } from "../platform/words";
 import type { Action, Field as FieldSpec, Form as FormSpec, Section, Value } from "../workbench-api";
 import { FormNoteView } from "./FormNote";
 import { FormTableView } from "./FormTable";
@@ -27,12 +28,8 @@ import { Sentence } from "./Math";
 import { store } from "./store";
 import { Marked } from "./Term";
 
-export const refusalOf = (error: unknown): string =>
-  error && typeof error === "object" && "refusal" in error
-    ? String((error as { refusal: unknown }).refusal)
-    : error instanceof Error
-      ? error.message
-      : String(error);
+/** Why a write or an action failed, in words. */
+export const refusalOf = reasonOf;
 
 /**
  * A button drawn as an icon alone: `name` is its accessible name, in the button for a reader and in a

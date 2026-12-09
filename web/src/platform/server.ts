@@ -18,9 +18,10 @@ const address = (path: string): string => new URL(path, document.baseURI).href;
 
 async function answer(response: Response): Promise<Response> {
   if (response.ok) return response;
-  const body = (await response.json().catch(() => ({}))) as { refusal?: string; error?: string };
+  const body = (await response.json().catch(() => ({}))) as { refusal?: unknown; error?: unknown };
   if (typeof body.refusal === "string") throw new Refused(body.refusal);
-  throw new Error(`the server failed (${response.status}${body.error ? `, ${body.error}` : ""})`);
+  const said = typeof body.error === "string" && body.error !== "" ? `: ${body.error}` : "";
+  throw new Error(`The server failed with status ${response.status}${said}.`);
 }
 
 /** `name` is the plugin's own, or `<plugin>/<name>` for another's. */

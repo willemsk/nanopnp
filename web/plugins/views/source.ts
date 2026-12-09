@@ -4,6 +4,7 @@
 // those waiting is made.
 
 import type { Arrays, Parameters, ViewContext, WorkbenchApi } from "../../src/workbench-api";
+import { reasonOf } from "./words";
 
 /** The read a subject names, `<plugin>/<name>`, and its parameters: its keys but `item` and `title`. */
 export function sourceOf(subject: Record<string, string>): { source: string; parameters: Parameters } {
@@ -14,11 +15,6 @@ export function sourceOf(subject: Record<string, string>): { source: string; par
 
 type Kind = "read" | "arrays";
 type Scene<K extends Kind, T> = K extends "arrays" ? Arrays : T;
-
-const reasonOf = (error: unknown): string => {
-  if (error && typeof error === "object" && "refusal" in error) return String((error as { refusal: unknown }).refusal);
-  return error instanceof Error ? error.message : String(error);
-};
 
 /**
  * Read a view's scene from its source, and again on each of the scene's topics. `draw` gets each

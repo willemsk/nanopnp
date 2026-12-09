@@ -100,7 +100,7 @@ def set_value(
     if project is None or str(project.root) != root:
         raise InvalidValueError("This tab shows another project; reload it.")
     if field != VALENCE:
-        raise InvalidValueError(f"The example's tool has no field {field!r}.")
+        raise InvalidValueError(f"The example's tool has no field named {field}.")
     if reset:
         VALENCES.pop(item, None)
     elif isinstance(value, int | float) and value in (1, 2, 3):

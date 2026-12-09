@@ -135,8 +135,10 @@
       this.notes.textContent = drawing.notes.join(' ');
       this.notes.hidden = drawing.notes.length === 0;
       const named = `(r, z) view, ${drawing.axes.join(' against ')}`;
-      this.canvas.setAttribute('aria-label', `${named}`
-        + `: ${drawing.layers.map((l) => l.id).join(', ') || 'nothing drawn'}`);
+      const names = drawing.layers.map((l) => l.name || l.id);
+      const listed = names.length > 1
+        ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] || 'nothing drawn');
+      this.canvas.setAttribute('aria-label', `${named}: ${listed}`);
       // The host may have been shown in this same update: its size settles a frame later.
       await frames();
       this.resized();

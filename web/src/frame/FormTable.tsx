@@ -7,6 +7,7 @@
 
 import type { CSSProperties } from "react";
 import { ToggleButton } from "react-aria-components";
+import { inWords } from "../platform/words";
 import type { Row, Table } from "../workbench-api";
 import { Actions, FieldRow, runAction } from "./Form";
 import { Sentence } from "./Math";
@@ -147,7 +148,7 @@ export function FormTableView({ table, section }: { table: Table; section?: stri
               {acted && <span className="np-TableHead" />}
             </div>
           )}
-          <ul className="np-TableRows" aria-label={table.title ?? table.columns.join(", ")}>
+          <ul className="np-TableRows" aria-label={table.title ?? inWords(table.columns)}>
             {table.rows.map((row) => (
               <TableRowView key={row.id} row={row} columns={table.columns} stacked={stacked} acted={acted} />
             ))}
