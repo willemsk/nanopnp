@@ -22,6 +22,7 @@ from nanopnp.core.errors import (
     ComputedValueError,
     InvalidValueError,
     NanopnpError,
+    worded,
 )
 from nanopnp.io.vocabulary import POTENTIAL
 from nanopnp.post.export import sample_at
@@ -710,7 +711,8 @@ def read_dx(path: Path) -> tuple[np.ndarray, tuple[float, float, float], float]:
     delta = np.asarray(grid.delta, dtype=np.float64)
     if not np.allclose(delta, delta[0], rtol=1e-9):
         raise InvalidValueError(
-            f"{path} has the spacings {delta} Å. The map of the comparison is cubic.",
+            f"{path} has the spacings {worded(delta.tolist())} Å. The map of the comparison is "
+            "cubic.",
             rule=("VAL-06",),
         )
     origin = tuple(float(value) / NM_TO_ANGSTROM for value in grid.origin)

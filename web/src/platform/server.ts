@@ -20,7 +20,8 @@ async function answer(response: Response): Promise<Response> {
   if (response.ok) return response;
   const body = (await response.json().catch(() => ({}))) as { refusal?: unknown; error?: unknown };
   if (typeof body.refusal === "string") throw new Refused(body.refusal);
-  const said = typeof body.error === "string" && body.error !== "" ? `: ${body.error}` : "";
+  const words = typeof body.error === "string" ? body.error.trim().replace(/[.!?]+$/, "") : "";
+  const said = words !== "" ? `: ${words}` : "";
   throw new Error(`The server failed with status ${response.status}${said}.`);
 }
 

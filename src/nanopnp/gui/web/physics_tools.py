@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from nicegui import run, ui
 from nicegui.elements.mixins.text_element import TextElement
 
-from nanopnp.core.errors import NanopnpError, Refusal, UnknownNameError
+from nanopnp.core.errors import NanopnpError, Refusal, UnknownNameError, listed
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.chart import Chart
 from nanopnp.gui.web.fields import FIELDS
@@ -712,13 +712,13 @@ class _PhysicsPane(_Pane[PhysicsModel]):
                         # The clauses and the verifying cases stay off the screen (WB-78, WB-80).
                         # The case is the model's own term's, where a record stands in for it.
                         names = (item.declared.name, *(term.name for term in item.joined))
-                        if any(cases[name] for name in names):
-                            ui.label("verified").classes("term-case")
                         blank = [name for name in names if not cases[name]]
-                        if blank:
+                        if not blank:
+                            ui.label("verified").classes("term-case")
+                        else:
                             alone = blank == [item.declared.name]
                             ui.label(
-                                "unverified" if alone else f"unverified: {', '.join(blank)}"
+                                "unverified" if alone else f"unverified: {listed(blank)}"
                             ).classes("term-unverified")
                     _tex(item.equation, display=True, classes="term-equation")
                     for each in item.defines:

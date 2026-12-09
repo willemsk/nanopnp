@@ -48,15 +48,24 @@ function packageCell(row: HTMLTableRowElement, name: string): void {
     "height: var(--icon-button, 24px); padding: 0; border: 0; border-radius: var(--radius); " +
     "background: transparent; color: var(--muted);";
   copy.append(icon(Copy));
+  let timer = 0;
+  const awhile = (said: string, shown: string): void => {
+    copy.replaceChildren(icon(shown));
+    copy.title = said;
+    copy.setAttribute("aria-label", said);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      copy.replaceChildren(icon(Copy));
+      copy.title = named;
+      copy.setAttribute("aria-label", named);
+    }, 2000);
+  };
   copy.addEventListener("click", () => {
-    void navigator.clipboard?.writeText(name).then(() => {
-      copy.replaceChildren(icon(Check));
-      copy.title = "Copied";
-      window.setTimeout(() => {
-        copy.replaceChildren(icon(Copy));
-        copy.title = named;
-      }, 2000);
-    });
+    // A page served without a secure context has no clipboard: the throw is caught as a refusal.
+    void Promise.resolve()
+      .then(() => navigator.clipboard.writeText(name))
+      .then(() => awhile("Copied", Check))
+      .catch(() => awhile("The browser did not let the page copy. Select the name and copy it.", Copy));
   });
   line.append(text, copy);
   element.append(line);

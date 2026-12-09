@@ -690,7 +690,8 @@ _SENTENCE_END = re.compile(r"(?<=[.?!])\s+")
 _MODAL = re.compile(r"\b(may|might|should|shall|could|would)\b", re.IGNORECASE)
 
 _CODE = re.compile(
-    r"\b(?:FR|QR|CON|PHY|NUM|VER|VAL|IF|WB|ADR|RSK|OPN|REV|RUL)-[Pp]?\d+|\b[Ss]ection \d|§"
+    r"\b(?:FR|QR|CON|PHY|NUM|VER|VAL|IF|WB|ADR|RSK|OPN|REV|RUL|MOD)-[Pp]?\d+"
+    r"|\b[Ss]ection \d|§|\bWP\d+(?:\.\d+)? D\d+\b|\(D\d+\)"
 )
 
 _NAME_MARKS = frozenset("._/-`0123456789")

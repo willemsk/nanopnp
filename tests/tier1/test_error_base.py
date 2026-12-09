@@ -203,6 +203,14 @@ def sectioned():
     raise InvalidValueError("The value (section 4) is wrong.")
 
 
+def decided():
+    raise InvalidValueError("The mesh is refused (WP28 D5).")
+
+
+def found_mod():
+    raise InvalidValueError("The split is MOD-13's.")
+
+
 def logged(value):
     logger.warning("the clamp held at %s.", value)
 
@@ -427,6 +435,18 @@ def test_ver88_each_message_that_breaks_a_counted_style_rule_is_found(tmp_path: 
             "texts.py",
             _line(TEXTS, '    raise InvalidValueError("The value (section'),
             "sectioned",
+            "code",
+        ),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise InvalidValueError("The mesh is refused'),
+            "decided",
+            "code",
+        ),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise InvalidValueError("The split is MOD'),
+            "found_mod",
             "code",
         ),
         ("texts.py", _line(TEXTS, "    logger.warning"), "logged", "capital"),

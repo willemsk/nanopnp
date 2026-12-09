@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias
 
 import sympy as sp
 
-from nanopnp.core.errors import ComputedValueError, InvalidValueError
+from nanopnp.core.errors import ComputedValueError, InvalidValueError, listed
 from nanopnp.core.typing import Expression, Mesh, Option
 from nanopnp.io.vocabulary import (
     POTENTIAL,
@@ -796,7 +796,7 @@ def convergence_rates(errors: Sequence[float], sizes: Sequence[float]) -> list[f
         )
     if any(not error > 0.0 for error in errors):  # NaN fails too
         raise ComputedValueError(
-            f"A refinement level reported a non-positive error: {list(errors)}"
+            f"A refinement level reported a non-positive error. The errors are {listed(errors)}."
         )
     return [
         math.log(errors[index] / errors[index + 1]) / math.log(sizes[index] / sizes[index + 1])

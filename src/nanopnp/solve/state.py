@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from nanopnp.charge.stage import ResolvedFields, case_fields, read_fields
 from nanopnp.core.constants import thermal_voltage
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, NanopnpError, listed
 from nanopnp.core.hashing import Canonicalisable, content_hash
 from nanopnp.io.artefact import SOLUTION_SCHEMA, Artefact
 from nanopnp.mesh.ingest import deployed_mesh
@@ -415,7 +415,8 @@ def _check_descriptor_keys(
         raise _refusal(
             error,
             f"{path} carries a descriptor this version cannot gate: "
-            f"missing {missing or 'nothing'}, unexpected {extra or 'nothing'}. "
+            f"missing {listed(missing) if missing else 'nothing'}, unexpected "
+            f"{listed(extra) if extra else 'nothing'}. "
             "A changed payload contract is a changed artefact schema version.",
             rule=("§5.3.2",),
         )

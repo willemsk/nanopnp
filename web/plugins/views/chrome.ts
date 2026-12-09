@@ -22,6 +22,7 @@ export interface StripTool {
 const SHOW_MS = 300;
 const HIDE_MS = 120;
 let tip: HTMLElement | null = null;
+let tipOf: HTMLElement | null = null;
 let showing = 0;
 let hiding = 0;
 
@@ -43,6 +44,7 @@ function showTip(button: HTMLElement, text: string, delay: number): void {
   showing = window.setTimeout(() => {
     if (!button.isConnected) return;
     const element = tooltip();
+    tipOf = button;
     element.textContent = text;
     element.hidden = false;
     const box = button.getBoundingClientRect();
@@ -157,6 +159,9 @@ export function strip(
 /** How long a copy button says *Copied*, in milliseconds. */
 const COPIED_MS = 2000;
 
+/** What a copy button says where the browser does not let the page copy. */
+const NOT_COPIED = "The browser did not let the page copy. Select the text and copy it.";
+
 /**
  * A button that copies `text`, a name a user types elsewhere: its icon alone, `name` its accessible name and
  * its tooltip, which say *Copied* for a while once it has copied (WB-84).
@@ -172,13 +177,22 @@ export function copyButton(text: string, name: string): HTMLButtonElement {
   };
   say(name, "copy");
   let timer = 0;
+  // Say `said` for a while, in the tooltip too, then the button's name again, in a tooltip still shown.
+  const awhile = (said: string, icon: IconName): void => {
+    say(said, icon);
+    showTip(button, said, 0);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      say(name, "copy");
+      if (tip !== null && !tip.hidden && tipOf === button) showTip(button, name, 0);
+    }, COPIED_MS);
+  };
   button.addEventListener("click", () => {
-    void navigator.clipboard?.writeText(text).then(() => {
-      say("Copied", "copied");
-      showTip(button, "Copied", 0);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => say(name, "copy"), COPIED_MS);
-    });
+    // A page served without a secure context has no clipboard: the throw is caught as a refusal.
+    void Promise.resolve()
+      .then(() => navigator.clipboard.writeText(text))
+      .then(() => awhile("Copied", "copied"))
+      .catch(() => awhile(NOT_COPIED, "copy"));
   });
   button.addEventListener("pointerenter", () => showTip(button, button.dataset.tip ?? name, SHOW_MS));
   button.addEventListener("pointerleave", () => hideTip());

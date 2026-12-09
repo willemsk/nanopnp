@@ -419,17 +419,19 @@ def gridfunction(deposit: Deposit, mesh: Mesh) -> Expression:
     found = mesh_geometry_digest(mesh)
     if found != deposit.geometry_digest:
         raise ChargeFieldError(
-            gate="the deposited charge belongs to another mesh (D5)",
+            gate="the deposited charge belongs to another mesh",
             quantity=f"Its element geometry digest is {deposit.geometry_digest}, and this "
             f"mesh's is {found}. A deposit is read only on the mesh it was made on, in its "
             "element order.",
+            rule=("WP28 D5",),
         )
     constant = ngs.L2(mesh, order=0)
     if constant.ndof != deposit.coefficients.shape[0]:
         raise ChargeFieldError(
-            gate="the deposited charge belongs to another mesh (D5)",
+            gate="the deposited charge belongs to another mesh",
             quantity=f"It has {deposit.coefficients.shape[0]} elements, and this mesh "
             f"{constant.ndof}.",
+            rule=("WP28 D5",),
         )
 
     def per_element(values: np.ndarray) -> Expression:

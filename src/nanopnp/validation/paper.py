@@ -17,7 +17,7 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
-from nanopnp.core.errors import InvalidValueError, MissingFileError
+from nanopnp.core.errors import InvalidValueError, MissingFileError, listed
 from nanopnp.core.hashing import JSONValue, decode_floats
 from nanopnp.core.paths import REFERENCE_DATA_VARIABLE, profile_file, reference_file
 from nanopnp.core.stages import MissingExtraError
@@ -166,7 +166,8 @@ def _table(path: Path, header: Sequence[str]) -> list[dict[str, float]]:
     names = _fields_of(comments[-1].lstrip("% "))
     if tuple(names) != tuple(header):
         raise InvalidValueError(
-            f"{path}'s columns are {names}, and the comparison declares {list(header)}. A column "
+            f"{path}'s columns are {listed(names)}, and the comparison declares {listed(header)}. "
+            "A column "
             "read under another name gives another quantity's number."
         )
     rows = []
