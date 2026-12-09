@@ -4,7 +4,7 @@ title: An outline that keeps rules while a corner is dragged needs a 2D constrai
 area: interface
 severity: low
 status: deferred
-ruling: 'the author, 8 December 2026: "Edges follow now, solver later (Recommended)". The edges follow in WP8.05 item 10; the solver waits for the first suite whose outlines keep rules, WP8.07'
+ruling: 'the author, 8 December 2026: "Edges follow now, solver later (Recommended)". The edges follow in WP8.05 item 10; the solver waits for the first suite whose outlines keep rules: WP8.09, Meso, as WP8.07''s plan places it'
 ---
 
 # REV-8.05-2: An outline that keeps rules while a corner is dragged needs a 2D constraint solver
@@ -26,3 +26,7 @@ separate file.
 **Deferred** (the author, 8 December 2026): to the first package whose suite edits an outline that keeps
 rules, Continuum's, WP8.07, else Meso's, WP8.09. That package states its rules, measures the solver against
 them and decides whether it is bundled; the map's vertex write takes its result.
+
+**Placed** (WP8.07's plan, D11, 9 December 2026): WP8.09, Meso's move. Continuum's Region edits no outline in the
+rebuilt workbench: each grip is one number, a face's z, the reservoir's radius or a pore's radius, which the server sets
+exactly, so no rule binds an outline there and the solver is not bundled with WP8.07.

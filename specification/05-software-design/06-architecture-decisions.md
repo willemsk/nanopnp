@@ -185,7 +185,10 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   actions, and sentences whose mathematics the workbench sets with KaTeX. A tool names its item paths and
   its views with their subjects; each tool of the shown suite is a row under each item of its kind in the
   tree, and selecting it brings its views forward (WB-75; RUL-8.06-1). The view kind `table` draws a scene's
-  table, and a map's marks carry a context its writes send back (WP8.06). The interface SHALL carry a version, which is 0 and stays 0 until
+  table, and a map's marks carry a context its writes send back (WP8.06). A served tool MAY name a read of its
+  item's tools' states, each drawn on its row with a word and, while it builds, a bar, and a form's action MAY be
+  primary or held with its reason; a map's marks MAY hold handles, each a segment moved along its axis by the
+  pointer, the arrow keys or a click, whose position the opening plugin's write turns into a value (WP8.07). The interface SHALL carry a version, which is 0 and stays 0 until
   v1.0 (§2.7's Versioning NOTE; RUL-7.07-3), and a plugin that fails to
   load, throws when it starts or was written for another version SHALL be refused and named while the
   others load; what a refused plugin registered before it failed SHALL be removed. The page reaches the

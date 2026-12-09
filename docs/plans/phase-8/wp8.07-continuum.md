@@ -1,62 +1,59 @@
 # WP8.07 — Continuum
 
-**Status: draft, not started.** Drafted and grounded at `f4f5807` on 9 December 2026 by Fable 5.2 at high effort;
-D3 and D7 wait for the author, the rest drafted on their recommended options. Lanes where they pay, by the
-author. Inherits the Phase 8 plan's entry and criteria 3, 4, 6 and 8, [WP8.06's served form](wp8.06-physics.md),
-[WP8.05's views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
+**Status: planned, not started.** Drafted and grounded at `f4f5807` on 9 December 2026 by Fable 5.2 at high effort;
+finished on the author's rulings at `488d675` the same day by Opus 5.5 at high effort. Lanes where they pay, by the
+author. Inherits the Phase 8 plan's entry, [WP8.06's served form](wp8.06-physics.md), [WP8.05's
+views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
 identifiers here are pointers.
 
 ## In brief
 
-**What changes.** Continuum is the second suite in the new workbench. Select a continuum model in the project tree
-and its three tools stand under it: Region, Mesh and Exposed values. Each row shows whether its part is built,
-building or blocked, and a build names its stage. Region draws the membrane, the pore and the water. You drag a
-grip on the membrane's face, the reservoir's edge or a tube's wall, or step it with the arrow keys, and the value
-is saved as if typed: here the keyboard now does all the mouse does. Mesh draws the elements by material or
-quality, lists its parts with their sizes, and plots the quality's histogram. The domains are read from the built
-region itself; today's drawing lets the membrane run five per cent past the reservoir's edge on the test pore.
-Today's workbench keeps Continuum, one flag away. Cards for your verdict end the step.
+**What changes.** Continuum is the second suite in the new workbench. Select a continuum model in the project tree and
+its three tools stand under it: Region, Mesh and Exposed values. Each row shows whether its part is built, building or
+blocked, and a build names its stage. In Region you drag a grip on the membrane's face, the reservoir's edge or a
+tube's wall, or step it with the arrow keys; the value is saved as if typed and, as you chose, the region rebuilds
+itself. The keyboard does all the mouse does. Mesh draws the elements by material or quality, lists its parts each
+with its size box, and plots the quality's histogram. The domains are read from the built region, where today's
+drawing overshoots the reservoir's edge by five per cent. Today's workbench keeps Continuum, one flag away.
 
-**Cost.** One carried session, 7 to 10 agent hours, and about seven times you act: two questions, this plan, the
-cards and the merges. No new download.
+**Cost.** One carried session, 8 to 11 agent hours, and about five times you act: this plan, the cards and the
+merges. No new download.
 
-**What could go wrong.** A dragged value makes the region out of date, so its picture turns to plain lines until
-you build again; that may surprise. The grips and the rows' states are new and later suites reuse them, so a
-fault shows in each. The speed checks run on the trial's pore.
+**What could go wrong.** Each grip's move starts a build of about two seconds, which a further move cancels, so
+the picture stays plain lines while you keep moving. A value typed in the form still waits for *Build region*,
+which may seem uneven. The grips and the rows' states are new and later suites reuse them, so a fault shows in
+each. The speed checks run on the trial's pore.
 
-**Your call.** How should Region's grips behave? *Recommendation:* drag, save on release, and draw the outline
-until you build: no build starts unasked. Where does a mesh part's size box stand? *Recommendation:* in its row,
-all in sight.
+**Your call.** Merge the plan? *Recommendation:* yes; your two answers are recorded.
 
 ## Execution brief
 
-**Scope.** The Phase 8 plan's WP8.07 entry: Continuum's move, REV-245, its handles' keyboard path (QR-16's
-NOTE), and Continuum's part of REV-262. **Depends on** nothing unmerged. **Pointers:** ADR-004's *Plugins*;
-IF-09, FR-31, FR-34; QR-13, QR-16; §5.3.5; WB-64, WB-72, WB-75, WB-78, WB-79; RUL-P8.3-1, RUL-P8.3-4,
-RUL-P8.3-5; criteria 3, 4, 6 and 8 (K1 to K4, K11, C1 to C3, P2). **To amend with the plan:** VER-105, new, and
-Appendix A; VER-102's (l); VER-103's (j) and (k); ADR-004's *Plugins*; the design document's rows for D3 and
-D7; REV-8.05-2's placement; the record `specification/history/wp8.07-continuum.md`. QR-16's NOTE and its
-Appendix A row change with item 10.
+**Scope.** The Phase 8 plan's WP8.07 entry: Continuum's move with REV-245, its handles' keyboard path (QR-16's NOTE)
+and Continuum's part of REV-262. **Depends on** nothing unmerged. **Pointers:** ADR-004's *Plugins*; IF-09, FR-31,
+FR-34; QR-13, QR-16; §5.3.5; WB-64, WB-72, WB-75, WB-78, WB-79; RUL-P8.3-1, RUL-P8.3-4, RUL-P8.3-5; criteria 3, 4, 6
+and 8 (K1 to K4, K11, C1 to C3, P2). **Amended with the plan:** VER-105, new, and Appendix A; VER-102 (l); VER-103
+(j), (k); ADR-004's *Plugins*; WB-87, WB-88 and the design document's Continuum rows; REV-8.05-2's placement; the
+record `specification/history/wp8.07-continuum.md`. QR-16's NOTE and its Appendix A row change with item 10.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. Builds in the frame | *Build* and *Cancel* are a served section's actions, `primary` or `held` with a reason. A served tool may name a read `states`; the tree draws each tool's state on its row, glyph and word, with a bar while it builds. A build says "stage k of N", the stage and its start | WB-23, WB-40, WB-41; REV-245; decided by the plan |
+| D1. Builds in the frame | *Build* and *Cancel* are a served section's actions, `primary` or `held` with a reason. A served tool may name a read `states`; the tree draws each tool's state on its row, glyph and word, with a bar while it builds. A build says "stage k of N", its stage and start | WB-23, WB-40, WB-41; REV-245; decided by the plan |
 | D2. One logic, two shells | What `_ContinuumPane` decides without NiceGUI moves to `ContinuumModel`, the build's words and a tool's state to `builds.py`. What of Physics' side is no suite's own moves to `suites/served.py` | RUL-P8.3-1; WP8.06's D5; decided by the plan |
-| D3. Region's handles | **The author's.** Drafted: grips on the membrane's faces, the reservoir's edge and an idealised pore's wall follow the pointer and are saved on release, as a typed value; no build starts. The centre and the ion-exclusion offset stay typed | QR-16's NOTE; REV-245; to be ruled |
+| D3. Region's handles | Grips on the membrane's faces, the reservoir's edge and an idealised pore's wall, dragged, stepped or clicked, each saved as a typed value. Each release, click and 0.5 s pause in a run of steps starts *Build region*; a later move cancels the model's build. The centre and the ion-exclusion offset stay typed | QR-16's NOTE; REV-245; ruled by the author, RUL-8.07-1 |
 | D4. A map's handle | A new mark, a segment at `axis = at_nm` over `span_nm`: dragged along its axis, stepped by the arrows once `[` or `]` chose it, or moved by a click. The page sends a position; the server makes the value. A grip chosen out of view is brought in. `[` and `]` choose a region too | QR-16; QR-13; decided by the plan |
-| D5. A region not built | Region draws the outline, the membrane's faces and the reservoir's edge from the values, with a note and the grips | D3; decided by the plan |
+| D5. A region not built | Until a build ends, Region draws the outline, the membrane's faces and the reservoir's edge from the values, with a note and grips | D3; decided by the plan |
 | D6. Domains from the artefact | `plot.data.region_faces` reads each named face's rings from the region record's shape; `plane.py` draws them, and `domain_shapes` goes | REV-245; §8.2.46 AV2; decided by the plan |
-| D7. Mesh's parts | **The author's.** Drafted: a row per part, its name a toggle that draws the part, its size box in the row | WB-41; WB-79; to be ruled |
+| D7. Mesh's parts | A row per part, its name a toggle that draws the part, its size box in the row | WB-41; WB-79; ruled by the author, RUL-8.07-2 |
 | D8. Mesh's views | The map by material, SICN or gamma; a probe says its element's two qualities. The histogram is a `views:plot`, a stepped series with the floor's rule; each band is also a form row, a toggle that outlines its elements. What is shown is the server's, by project and model | WP8.06's D6; decided by the plan |
-| D9. Exposed values | As Physics': one box of rows, the field's label first, and a table | WB-48; ruled by the author, RUL-8.06-2, RUL-8.06-3 |
+| D9. Exposed values | As Physics': one box of rows, labels first, and a table | WB-48; ruled by the author, RUL-8.06-2, RUL-8.06-3 |
 | D10. REV-245's rest | The names in `DOMAINS`' order; the words by WB-52 and WB-78; SICN and gamma in the glossary; the "Later" notes stay; *Built over* heads each form | REV-245; decided by the plan |
-| D11. The solver | Not bundled: Region edits no outline, and each grip is one number the server sets exactly. REV-8.05-2 goes to WP8.09 | REV-8.05-2, "else Meso's"; ruled by the author, 8 December 2026 |
-| D12. Verification, the digest | VER-105, new; VER-102 (l); VER-103 (j), (k). The digest as WP8.06's D13 | Criteria 3, 4, 6, 8; RUL-P8.3-5; decided by the plan |
-| D13. Lanes | Serial: 370 minutes against 340 in lanes of items 2, 3 and 4 to 6, 8 % saved, under a quarter | RUL-p722-2; decided by the plan |
+| D11. The solver | Not bundled: Region edits no outline, each grip being one number the server sets exactly; REV-8.05-2 goes to WP8.09 | REV-8.05-2, "else Meso's"; ruled by the author, 8 December 2026 |
+| D12. Verification, the digest | The clauses amended above; the digest as WP8.06's D13 | Criteria 3, 4, 6, 8; RUL-P8.3-5; decided by the plan |
+| D13. Lanes | Serial: 430 minutes against 400 in lanes of items 2, 3 and 4 to 6, 7 % saved | RUL-p722-2; decided by the plan |
 
 ### Grounding
 
@@ -114,6 +111,10 @@ Facts at `f4f5807`.
   now. `_membrane` draws faces from a membrane's values and an outline; `_arc` the reservoir's edge;
   `ContinuumModel.outline()` gives stage 4's outline, else the supplied one, in the structure's frame.
 - `set_value("continuum", …)` validates the whole model and writes nothing when refused.
+- At `488d675`, for RUL-8.07-1: `builds.py:BuiltModel.build` returns while the model's build is held; `cancel()`
+  drops a waiting build at once and asks a running one to stop, held until `poll` reads its end. `opened.py:pump`
+  ticks the queue alone and publishes `frame:queue` when it moved; `app.py` runs each read and write in
+  `run_in_threadpool`, the pump on the server's loop. `Opened` holds no timer.
 
 **D6.**
 
@@ -150,13 +151,13 @@ Facts at `f4f5807`.
 - Context7 returned no page for plotly.js 4.3.1's stepped line; the plan names no attribute, and item 3 reads
   the library's documentation.
 - **D13.** WP8.06's commits, 8 December: its lanes took 40 and 50 minutes, its join 20, its browser test 32,
-  its measures and walk 110, its records 16. The estimate here: item 1, 40; items 2 and 3, 45; items 4 to 6, 60;
+  its measures and walk 110, its records 16. The estimate here: item 1, 40; items 2 and 3, 45; items 4 to 6, 120;
   item 8, 35; item 9, 110; items 10 and 11, 80.
 
 ### Implementation details
 
 ```text
-src/nanopnp/gui/workbench/suites/served.py  suites/continuum.py
+src/nanopnp/gui/workbench/suites/served.py  suites/continuum.py  opened.py
 web/plugins/continuum/plugin.json  index.ts    .claude/scripts/gui/continuum.states.json
 tests/tier1/gui_continuum.py  test_gui_continuum.py  test_gui_continuum_side.py  test_region_faces.py
 ```
@@ -227,7 +228,11 @@ writes  set(root, item, tool, field=None, value=None, reset=False, action=None)
 A view's subject is `{source: "continuum/<read>", item, model, tool, title}`: Region opens `views:map` on
 `region`; Mesh `views:map` on `mesh` and `views:plot` on `quality`; Exposed values `views:table`. `marks` gives
 Region `handles` with `writes.handle` and `writes.pick`, Mesh `probes` with `probe`, `pick` and `clear`, and
-`context: {root, model, tool}`. Each form opens with `built-over`, a choice of the molecular models, held with
+`context: {root, model, tool}`. `handle` writes the value, `dismiss()`es, `cancel()`s the model's build and calls
+`opened.later(("continuum", root, name), REBUILD_PAUSE_S, rebuild)`, 0.5 s; `rebuild` takes the model from
+`opened.project`, nothing where its root differs or `build_held()`, itself again at 0 s while `building`, else
+`build("region")`. `Opened.later(key, delay_s, call)` replaces a key's earlier call; `run_due(now=None)` pops the
+due calls under a `threading.Lock` and runs them, each failure logged; `pump` runs it after the tick. Each form opens with `built-over`, a choice of the molecular models, held with
 `SUPPLIED`'s sentence where the model draws its own pore; then the notes: the status, a build's progress, the
 gate's verdict in Mesh, the file's problem, the last refusal under "<Stage> blocked by <check>"; then *Build
 region* or *Build mesh*, `primary`, `held` by `build_held()` or while building, and *Cancel* while building.
@@ -264,7 +269,7 @@ WP8.09.
   `tests/tier1/test_gui_screens.py` pass. **Executor:** main
 - [ ] 5. The logic moved, the preview, the handles' values (D1, D2, D5); done when
   `tests/tier1/test_gui_viewmodels.py` and `tests/tier1/test_gui_screens.py` pass. **Executor:** main
-- [ ] 6. Continuum's side and front end (D3, D5, D7 to D10); done when
+- [ ] 6. Continuum's side and front end, `opened.py`'s timer (D3, D5, D7 to D10); done when
   `tests/tier1/test_gui_continuum_side.py` and `uv run just web` pass. **Executor:** main
 - [ ] 7. Compaction checkpoint. **Executor:** main
 - [ ] 8. VER-105's test (D12); done when `tests/tier1/test_gui_continuum.py` passes. **Executor:** main
@@ -279,51 +284,22 @@ WP8.09.
 | Test file | Tier | Identifiers | Oracle | Tolerance |
 |---|---|---|---|---|
 | `tests/tier1/test_region_faces.py`, new | 1 | None: QR-13's library side | On the charged tube's region record and an idealised pore's: the names are the record's, its fluid faces as `electrolyte`; each ring is closed; each name's even-odd area equals its faces' `face_areas_nm2` less the chord deficit of their curved edges, each R²/2·(θ − 32·sin(θ/32)), θ its length over R | 10⁻⁹ relative, `GRAPH_AREA_RTOL` |
-| `tests/tier1/test_gui_continuum_side.py`, new | 1 | None: a core mechanism | On `states.boot("charged-tube", work)`, no browser: each path of Continuum's tools is a field of `pane`, once, with the model's value; `set` leaves the value in the file and both states `empty`, a reset removes it; `handle` writes t = 2·\|at\| and R = at, multiples of 0.01 nm, and a refused position leaves the file; `build` and the queue's ticks give `building`, then `built`; `region` holds D5's lines and no region, then a region per face; a probe's qualities are its element's of `mesh_quality`; a band outlines `in_band`'s elements; `quality` holds `quality_histogram`'s counts; `pipeline.case.resolve` runs once a read | Exact |
+| `tests/tier1/test_gui_continuum_side.py`, new | 1 | None: a core mechanism | On `states.boot("charged-tube", work)`: each path of Continuum's tools is a field of `pane`, once, with its value; `set` leaves the value in the file and both states `empty`, a reset removes it; `handle` writes t = 2·\|at\| and R = at, multiples of 0.01 nm, and a refused position leaves the file; `build` and the queue's ticks give `building`, then `built`; after `handle`, `run_due` and the ticks give Region `building`, then `built`, and a second `handle` cancels that build, one following; `region` holds D5's lines and no region, then a region per face; a probe's qualities are its element's of `mesh_quality`; a band outlines `in_band`'s elements; `quality` holds `quality_histogram`'s counts; `pipeline.case.resolve` runs once a read | Exact |
 | `tests/tier1/test_gui_frame.py` | 1 | VER-102 (l), new | As VER-102 (l) states, on the file's fixture plugin | Exact |
 | `tests/tier1/test_gui_views_map.py`, `tests/tier1/test_gui_views_others.py` | 1 | VER-103 (j), (k), new | As VER-103 (j) and (k) state, on the gallery's reads | Exact |
 | `tests/tier1/test_gui_continuum.py`, new | 1 | VER-105, new | As VER-105 states, on `gui_continuum.py:served`, as `gui_physics.py:served` serves | Exact; 10⁻¹² relative for (g) |
 
-Each runs as `uv run pytest <its file>`. The kept scripts, not tests (N1), measure into
-`docs/design/audit/wp8.07.json`: K1 to K3 and K11 on each state of `continuum.states.json`, K4 by the walk, C3
-by (g), C1 and C2 on the fixture's mesh map, P2 on a grip's drag. A miss is fixed or put to the author
+Each runs as `uv run pytest <its file>`. Item 9's kept scripts, not tests (N1), measure K1 to K3, K11, C1, C2 and
+P2 as *Implementation details* says, K4 by the walk and C3 by (g); a miss is fixed or put to the author
 (RUL-P7.1-8).
 
 ### Out of scope
 
 - Molecular's Exposed values and Study setup's list: WP8.08, WP8.10. A constraint solver (REV-8.05-2) and an
   outline's vertex by the keyboard (REV-266): WP8.09.
-- CAD tooling and refinement regions (REV-244): Phase 10. The marks on a graphics card: WP8.15. The removal of
-  today's Continuum pane: WP8.13.
+- CAD tooling and refinement regions (REV-244): Phase 10. The marks on a graphics card: WP8.15. Today's Continuum pane
+  removed: WP8.13.
 
 ### Open questions
 
-D3 and D7, put to the author before the plan is finished.
-
-### Drafted clauses
-
-*Draft only: the plan's finish moves these into `specification/07-verification/02-tier-1.md` and Appendix A,
-adjusted to the rulings, and removes this section.*
-
-- **VER-102 (l)**, on the file's fixture plugin: a tool whose `served` names `states` shows on its row each
-  state's glyph and word, and the bar while building; a `held` action is disabled with its reason, and a
-  `primary` one is drawn as the form's main action.
-- **VER-103 (j)**: a handle moved by an arrow key, by a click and by a drag is written along its axis alone, a
-  multiple of 0.01 nm, and the map shows the stored position; a region chosen by keys is picked. **(k)**: a
-  stepped series is drawn flat over each interval, and its table has a row per interval.
-- **VER-105.** Continuum in the rebuilt workbench builds a continuum model's region and mesh through served
-  tools, its handles moved by keys alone, and every value it shows is the library's (ADR-004's *Plugins*;
-  QR-13; QR-16; K1 to K3, C3). In a headless Chromium, in `charged-tube`, `uncharged` and `refused`, as
-  VER-104 boots them: (a) each state loads Continuum with no banner, each tool's row shows its form and draws
-  its views, with no console error, no page error and no request off the origin; in `charged-tube`, (b) a
-  typed value stands in the model's file, both rows read *not built*, and Region draws D5's lines and no
-  domain; (c) *Build region* then *Build mesh* run through the queue, the rows end *built*, and the maps draw
-  a region per face of the record and as many triangles as the stored mesh holds; (d) a grip stepped by keys
-  alone, and one dragged, each write the value the form then shows, a multiple of 0.01 nm; (e) a domain
-  picked by keys and by a click is drawn picked, its values first in the form; (f) a part's row pressed draws
-  the part, a band's row outlines as many elements as `mesh.quality.in_band` gives, and the plot's table
-  holds `quality_histogram`'s counts; (g) a probe placed by keys shows its element's SICN and gamma, equal to
-  the stored mesh's within 10⁻¹² relative; (h) a value exposed stands in the file's `exposes:` under its
-  leaf, and in the form and the table under its field's label; in `refused`, (i) both rows read *blocked*,
-  and the problem's link shows Continuum and selects Region's row. Each assertion is separate; the skip rule
-  is VER-104's.
+None: D3 and D7 are ruled (RUL-8.07-1, RUL-8.07-2).
