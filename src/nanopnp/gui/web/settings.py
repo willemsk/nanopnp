@@ -14,6 +14,7 @@ from pydantic import Field, JsonValue, TypeAdapter, ValidationError
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import RECENT_PROJECTS_KEPT, config_root
 from nanopnp.gui.web.glossary import GLOSSARY
+from nanopnp.io.case import said
 from nanopnp.io.store import atomic_write_bytes
 
 __all__ = [
@@ -340,7 +341,7 @@ def _valid(values: Mapping[str, object], where: str, *, project: bool) -> dict[s
         try:
             kept[setting.id] = setting.validate(value)
         except ValidationError as error:
-            logger.warning("%s: ignoring %s: %s", where, setting.id, error.errors()[0]["msg"])
+            logger.warning("%s: ignoring %s: %s", where, setting.id, said(error.errors()[0]))
     return kept
 
 

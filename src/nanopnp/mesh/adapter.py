@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError, UnknownNameError
+from nanopnp.core.errors import EXIT_GATE, NanopnpError, UnknownNameError, listed
 from nanopnp.core.hashing import content_hash
 from nanopnp.core.typing import Mesh
 from nanopnp.io.artefact import MESH_ARTEFACT_SCHEMA
@@ -211,7 +211,7 @@ class MeshData:
             )
         for table, label in ((self.materials, "material"), (self.boundaries, "boundary")):
             if len(set(table)) != len(table):
-                raise MeshDataError(f"{label} names must be unique, got {list(table)}.")
+                raise MeshDataError(f"The {label} names must be unique. They are {listed(table)}.")
         n = self.vertices.shape[0]
         for index, label, limit in (
             (self.triangles, "triangle", n),
@@ -253,7 +253,7 @@ class MeshData:
         """Return the boolean mask of triangles carrying the material ``name``."""
         if name not in self.materials:
             raise UnknownNameError(
-                f"The mesh has no material {name!r}. It carries {list(self.materials)}."
+                f"The mesh has no material {name!r}. It carries {listed(self.materials)}."
             )
         mask: np.ndarray = self.triangle_material == self.materials.index(name)
         return mask
@@ -262,7 +262,7 @@ class MeshData:
         """Return the ``(k, 2)`` edges of the boundary group ``name``."""
         if name not in self.boundaries:
             raise UnknownNameError(
-                f"The mesh has no boundary group {name!r}. It carries {list(self.boundaries)}."
+                f"The mesh has no boundary group {name!r}. It carries {listed(self.boundaries)}."
             )
         rows: np.ndarray = self.edges[self.edge_group == self.boundaries.index(name)]
         return rows

@@ -12,7 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from nanopnp.charge.stage import charge_grid_key, derived_parameters, read_fields
-from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError, UnknownNameError
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.core.hashing import Canonicalisable, canonical, content_hash, decode_floats
 from nanopnp.core.quantities import UNITS, plain
 from nanopnp.core.stages import create
@@ -647,8 +647,9 @@ def load_golden(path: str | Path) -> Golden:
         values = {name: np.asarray(loaded[name], dtype=np.float64) for name in loaded.files}
     if sorted(values) != sorted(manifest.fields):
         raise GoldenError(
-            f"{archive} holds fields {sorted(values)} and {manifest_path.name} declares "
-            f"{sorted(manifest.fields)}. The two files are written together by ingest_golden, so "
+            f"{archive} holds the fields {listed(sorted(values))} and {manifest_path.name} "
+            f"declares {listed(sorted(manifest.fields))}. The two files are written together by "
+            "ingest_golden, so "
             "one of them was replaced on its own."
         )
     digest = _golden_hash(manifest, values)

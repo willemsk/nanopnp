@@ -15,6 +15,7 @@ from nanopnp.core.errors import (
     MissingFileError,
     NanopnpError,
     UnknownNameError,
+    listed,
 )
 from nanopnp.core.hashing import file_hash
 from nanopnp.io.case import SuppliedArtefact
@@ -301,8 +302,8 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
     if stale:
         raise MeshVocabularyError(
             f"inputs.mesh.groups names {', '.join(repr(name) for name in stale)}, which no group "
-            f"in this mesh is called. The mesh carries the domains {list(data.materials)} and the "
-            f"boundaries {list(data.boundaries)}.",
+            f"in this mesh is called. The mesh carries the domains {listed(data.materials)} "
+            f"and the boundaries {listed(data.boundaries)}.",
             case_paths=("inputs.mesh.groups",),
         )
 
@@ -315,9 +316,9 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
     if wrong_m or wrong_b:
         raise MeshVocabularyError(
             "inputs.mesh.groups maps a group into the wrong namespace: "
-            + "; ".join(wrong_m + wrong_b)
-            + f". The domain names are {list(MATERIAL_VOCABULARY)} and the boundary names are "
-            f"{list(BOUNDARY_VOCABULARY)}",
+            + ". ".join(wrong_m + wrong_b)
+            + f". The domain names are {listed(MATERIAL_VOCABULARY)}. The boundary names are "
+            f"{listed(BOUNDARY_VOCABULARY)}.",
             case_paths=("inputs.mesh.groups",),
         )
     if unclaimed_m or unclaimed_b:
@@ -329,7 +330,8 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
         raise MeshVocabularyError(
             f"This mesh carries {' and '.join(parts)} that inputs.mesh.groups does not claim and "
             "the solver does not speak. Each group must map onto one of the vocabulary names "
-            f"{sorted(VOCABULARY)}. A boundary that nothing selects on carries the natural "
+            f"{listed(sorted(VOCABULARY))}. A boundary that nothing selects on carries the "
+            "natural "
             "condition and is silently free. Map each group in inputs.mesh.groups.",
             case_paths=("inputs.mesh.groups",),
             rule=("NUM-06",),
@@ -355,7 +357,8 @@ def check_names(data: MeshData, required: RequiredNames, *, where: str) -> None:
     )
     raise MeshVocabularyError(
         f"{where} supplies no group for {lines}. After mapping it carries the domains "
-        f"{list(data.materials)} and the boundaries {list(data.boundaries)}. A selection that "
+        f"{listed(data.materials)} and the boundaries {listed(data.boundaries)}. A selection "
+        "that "
         "matches nothing applies its condition to nothing, and under the r-weighted forms that is "
         "silent.",
         rule=("NUM-06", "QR-12"),

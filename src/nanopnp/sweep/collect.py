@@ -9,7 +9,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from nanopnp.core.errors import EXIT_GATE, InvalidValueError, MissingFileError, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, MissingFileError, NanopnpError, listed
 from nanopnp.core.hashing import Canonicalisable, canonical, decode_floats
 from nanopnp.io.artefact import SWEEP_SCHEMA, SweepArtefact
 from nanopnp.io.store import atomic_write_bytes
@@ -137,7 +137,7 @@ def _crossings(
             else:
                 read.append((index, bias, current))
         if missing:
-            notes.append(f"no crossing on the line {list(line)}: " + ", ".join(missing))
+            notes.append(f"no crossing on the line of points {listed(line)}: " + listed(missing))
             continue
         found = False
         for position, ((a, bias_a, current_a), (b, bias_b, current_b)) in enumerate(
@@ -148,7 +148,8 @@ def _crossings(
             if current_a == current_b:
                 # Both zero: the line is flat there, and no one bias is its crossing.
                 notes.append(
-                    f"no crossing between points {a} and {b} on the line {list(line)}: both "
+                    f"no crossing between points {a} and {b} on the line of points "
+                    f"{listed(line)}: both "
                     "currents are exactly zero"
                 )
                 continue
@@ -164,7 +165,8 @@ def _crossings(
             produced.append({"line": list(line), "between": [a, b], "bias_V": bias})
         if not found:
             notes.append(
-                f"no crossing on the line {list(line)}: the current keeps its sign over its biases"
+                f"no crossing on the line of points {listed(line)}: the current keeps its sign "
+                "over its biases"
             )
     return produced, notes
 
@@ -177,7 +179,7 @@ def _mesh_errors(
     for ladder, rtol, order in zip(
         plan.ladders, plan.ladder_rtols, plan.ladder_element_orders, strict=True
     ):
-        where = f"no mesh error on the ladder {list(ladder)}"
+        where = f"no mesh error on the ladder of points {listed(ladder)}"
         members = [rows.get(index) for index in ladder]
         missing = [
             f"point {index} {_why_uncounted(member)}"
@@ -302,7 +304,7 @@ def collect(
     unknown = sorted(set(by_index) - {point.index for point in plan.points})
     if unknown:
         raise SweepCollectionError(
-            f"{directory} holds records for the points {unknown}, which this plan of "
+            f"{directory} holds records for the points {listed(unknown)}, which this plan of "
             f"{len(plan.points)} points does not enumerate. The directory belongs to another "
             "sweep."
         )

@@ -21,6 +21,7 @@ from nanopnp.density.grid import (
     coefficient,
     read_grid,
 )
+from nanopnp.io.case import said
 from nanopnp.numerics.measures import FixedCharge
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -428,9 +429,13 @@ def load_document(path: str | Path) -> FieldDocument:
     return document
 
 
+def _pair(values: Sequence[float]) -> str:
+    return f"({', '.join(f'{value:g}' for value in values)})"
+
+
 def _problems(error: ValidationError) -> str:
-    return "; ".join(
-        f"{'.'.join(str(part) for part in problem['loc']) or '<document>'}: {problem['msg']}"
+    return " ".join(
+        f"{'.'.join(str(part) for part in problem['loc']) or 'The document'}: {said(problem)}"
         for problem in error.errors()
     )
 
@@ -482,10 +487,10 @@ def load_grid(document: FieldDocument, *, base: Path) -> RadialGrid:
         )
         if found[2] != expected[2] or not np.allclose(found[:2], expected[:2], rtol=0.0, atol=1e-9):
             raise FieldDocumentError(
-                f"The document declares the grid origin {list(declared.origin_nm)} nm, spacing "
-                f"{list(declared.spacing_nm)} nm and shape {list(declared.shape)}. The data has "
-                f"the origin {list(grid.origin_nm)} nm, spacing {list(grid.spacing_nm)} nm and "
-                f"shape {list(grid.shape)}."
+                f"The document declares the grid origin {_pair(declared.origin_nm)} nm, "
+                f"spacing {_pair(declared.spacing_nm)} nm and shape {_pair(declared.shape)}. "
+                f"The data has the origin {_pair(grid.origin_nm)} nm, spacing "
+                f"{_pair(grid.spacing_nm)} nm and shape {_pair(grid.shape)}."
             )
     return grid
 

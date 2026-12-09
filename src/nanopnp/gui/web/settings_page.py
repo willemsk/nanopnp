@@ -12,6 +12,7 @@ from pydantic import JsonValue, ValidationError
 from nanopnp.gui.web import commands, settings, theme
 from nanopnp.gui.web.settings import SECTIONS, SETTINGS, Setting
 from nanopnp.gui.web.shell import Shell
+from nanopnp.io.case import said
 from nanopnp.io.store import StoreError
 
 __all__ = ["Frame", "SettingsPage", "size_text"]
@@ -110,7 +111,7 @@ class SettingsPage:
         try:
             checked = setting.validate(value)
         except ValidationError as error:
-            ui.notify(f"{setting.title}: {error.errors()[0]['msg']}", type="negative")
+            ui.notify(f"{setting.title}: {said(error.errors()[0])}", type="negative")
             return
         project = self.shell.bench.project
         if self.scope == "project" and project is not None and setting.per_project:

@@ -24,6 +24,7 @@ from nanopnp.gui.web.numbers import Style, shown
 from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.io.case import said
 from nanopnp.io.models import MODEL_KINDS, ModelKind, owner_of
 from nanopnp.io.project import PROJECT_FILENAME, Workspace, split_reference
 
@@ -492,14 +493,14 @@ class FrameSide:
             try:
                 checked = None if value is None else declared.validate(value)
             except ValidationError as error:
-                raise InvalidValueError(error.errors()[0]["msg"]) from None
+                raise InvalidValueError(said(error.errors()[0])) from None
             current.window.save_setting(id, checked)
         elif scope == "user":
             held = settings.load()
             try:
                 changed = held.without_user(id) if value is None else held.with_user(id, value)
             except ValidationError as error:
-                raise InvalidValueError(error.errors()[0]["msg"]) from None
+                raise InvalidValueError(said(error.errors()[0])) from None
             settings.save(changed)
         else:
             raise InvalidValueError(f"A setting's scope is user or project, not {scope!r}.")
@@ -520,7 +521,7 @@ class FrameSide:
         except ValidationError as error:
             first = error.errors()[0]
             where = ".".join(str(part) for part in first["loc"])
-            raise InvalidValueError(f"The workspace's {where}: {first['msg']}") from None
+            raise InvalidValueError(f"The workspace's {where}: {said(first)}") from None
         current.window.save_workspace(saved)
         return True
 

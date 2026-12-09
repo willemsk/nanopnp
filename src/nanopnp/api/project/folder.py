@@ -12,6 +12,7 @@ import yaml
 from pydantic import ValidationError
 
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
+from nanopnp.io.case import said
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import (
     FOLDERS,
@@ -157,7 +158,7 @@ def _first_error(error: Exception) -> str:
     if isinstance(error, ValidationError):
         first = error.errors()[0]
         where = ".".join(str(part) for part in first["loc"])
-        message = str(first["msg"]).removeprefix("Value error, ")
+        message = said(first)
         return f"{where}: {message}" if where else message
     return str(error)
 

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from nanopnp.core.errors import worded
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.defaults import DEFAULT_PORE_RADIUS_NM
 from nanopnp.geometry.gate import RegionGateError
@@ -233,7 +234,7 @@ class IdealisedRegionRecord(BaseModel):
                 criterion=f"pore shape {self.pore.shape!r} drawing",
                 measured=f"the areas of {', '.join(moved)}"
                 if moved
-                else f"the edge counts {dict(counts)}",
+                else f"the edge counts {worded(dict(counts))}",
                 threshold=f"the record's areas to {DRAWN_AREA_RTOL:g} relative and its edge counts",
                 where="in the whole region, whose drawing has changed since the record",
                 case_paths=("geometry.pore.shape",),

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from nanopnp.core.errors import listed
 from nanopnp.io.case import CaseDocument, CaseValidationError
 
 REVERSAL_OUTPUTS = ("reversal_potential", "reversal_crossing")
@@ -34,7 +35,8 @@ def check_reservoirs(document: CaseDocument) -> None:
     names = [species.name for species in electrolyte.species]
     if "Cl-" not in names:
         raise CaseValidationError(
-            f"electrolyte.trans_concentration_M is set beside species {names!r}, with no Cl-. "
+            f"electrolyte.trans_concentration_M is set beside the species {listed(names)}, "
+            "with no Cl-. "
             "The bias is applied between Ag/AgCl electrodes, whose potentials read the "
             "chloride concentration of each reservoir.",
             case_paths=("electrolyte.trans_concentration_M", "electrolyte.species"),

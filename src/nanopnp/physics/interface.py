@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol, TypeAlias
 
-from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed, worded
 from nanopnp.core.scaling import Scales
 from nanopnp.core.typing import (
     AssembledForm,
@@ -179,7 +179,7 @@ class ModelDeclaration:
         if sorted(self.switches) != sorted(names) or not all(self.switches.values()):
             raise InvalidValueError(
                 f"A model declaration states the honoured values of every switch of "
-                f"{', '.join(names)}. This one states {dict(self.switches)}."
+                f"{listed(names)}. This one states {worded(dict(self.switches)) or 'none'}."
             )
         for term in self.terms:
             if term.correction is not None and term.correction in self.unread:

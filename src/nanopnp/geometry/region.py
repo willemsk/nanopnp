@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, worded
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     CancelToken,
@@ -937,8 +937,8 @@ def region_graph(shape: Shape, record: RegionRecord) -> RegionGraph:
     if graph.edge_counts() != dict(sorted(record.edge_counts.items())):
         raise RegionGateError(
             criterion="graph edge counts",
-            measured=f"{graph.edge_counts()}",
-            threshold=f"the record's {dict(sorted(record.edge_counts.items()))}",
+            measured=worded(graph.edge_counts()),
+            threshold=f"the record's {worded(dict(sorted(record.edge_counts.items())))}",
             where="over the whole region",
         )
     for name, expected in sorted(record.face_areas_nm2.items()):
