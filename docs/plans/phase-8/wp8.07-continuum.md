@@ -265,7 +265,7 @@ WP8.09.
   **Executor:** main
 - [x] 3. The map's handles, a region chosen by keys, a stepped series, the gallery's reads (D4, D8); done when
   `tests/tier1/test_gui_views_map.py` and `tests/tier1/test_gui_views_others.py` pass. **Executor:** main
-- [ ] 4. `region_faces`, and the plane drawing it (D6); done when `tests/tier1/test_region_faces.py` and
+- [x] 4. `region_faces`, and the plane drawing it (D6); done when `tests/tier1/test_region_faces.py` and
   `tests/tier1/test_gui_screens.py` pass. **Executor:** main
 - [ ] 5. The logic moved, the preview, the handles' values (D1, D2, D5); done when
   `tests/tier1/test_gui_viewmodels.py` and `tests/tier1/test_gui_screens.py` pass. **Executor:** main
