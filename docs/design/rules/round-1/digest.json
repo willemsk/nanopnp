@@ -1,0 +1,521 @@
+{
+ "title": "The review marks as rules",
+ "lede": "Your marks on Physics are now rules for every screen. These cards show the frame's other screens after the sweep, most with the screen before it beside them. Write a note first if you have one, then mark each card.",
+ "round": 1,
+ "label": "Round 1, the rules swept",
+ "earlier": {
+  "render": "/tmp/claude-0/s/765872137591/scratchpad/r0/index.json",
+  "label": "Before the sweep"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "*-2560-*",
+   "workbench-*-light",
+   "frame-*-light"
+  ],
+  "why": "Dark and the wide window are not this round's questions, and each dark screen was measured for contrast and targets. The other light screens show no change this round asks about.",
+  "members": [
+   "frame-conditions-2560-dark",
+   "frame-conditions-2560-light",
+   "frame-conditions-dark",
+   "frame-conditions-light",
+   "frame-conditions-picked-dark",
+   "frame-conditions-picked-light",
+   "frame-electrolyte-dark",
+   "frame-electrolyte-light",
+   "frame-equations-dark",
+   "frame-exposed-dark",
+   "frame-link-followed-dark",
+   "frame-link-followed-light",
+   "frame-model-chosen-dark",
+   "frame-model-chosen-light",
+   "frame-names-dark",
+   "frame-switches-refused-dark",
+   "frame-switches-refused-light",
+   "frame-value-refused-dark",
+   "workbench-changes-2560-dark",
+   "workbench-changes-2560-light",
+   "workbench-changes-dark",
+   "workbench-changes-table-2560-dark",
+   "workbench-changes-table-2560-light",
+   "workbench-changes-table-dark",
+   "workbench-export-2560-dark",
+   "workbench-export-2560-light",
+   "workbench-export-dark",
+   "workbench-export-light",
+   "workbench-help-2560-dark",
+   "workbench-help-2560-light",
+   "workbench-help-dark",
+   "workbench-help-glossary-2560-dark",
+   "workbench-help-glossary-2560-light",
+   "workbench-help-glossary-dark",
+   "workbench-help-glossary-light",
+   "workbench-help-light",
+   "workbench-import-case-2560-dark",
+   "workbench-import-case-2560-light",
+   "workbench-import-case-dark",
+   "workbench-import-case-light",
+   "workbench-layout-a-2560-dark",
+   "workbench-layout-a-2560-light",
+   "workbench-layout-a-dark",
+   "workbench-log-2560-dark",
+   "workbench-log-2560-light",
+   "workbench-log-dark",
+   "workbench-log-light",
+   "workbench-new-from-case-2560-dark",
+   "workbench-new-from-case-2560-light",
+   "workbench-new-from-case-dark",
+   "workbench-new-from-case-light",
+   "workbench-new-project-2560-dark",
+   "workbench-new-project-2560-light",
+   "workbench-new-project-dark",
+   "workbench-new-project-light",
+   "workbench-not-moved-2560-dark",
+   "workbench-not-moved-2560-light",
+   "workbench-not-moved-dark",
+   "workbench-not-moved-light",
+   "workbench-notice-2560-dark",
+   "workbench-notice-2560-light",
+   "workbench-notice-dark",
+   "workbench-notice-light",
+   "workbench-open-project-2560-dark",
+   "workbench-open-project-2560-light",
+   "workbench-open-project-dark",
+   "workbench-open-project-light",
+   "workbench-palette-2560-dark",
+   "workbench-palette-2560-light",
+   "workbench-palette-dark",
+   "workbench-palette-query-2560-dark",
+   "workbench-palette-query-2560-light",
+   "workbench-palette-query-dark",
+   "workbench-palette-query-light",
+   "workbench-problems-2560-dark",
+   "workbench-problems-2560-light",
+   "workbench-problems-dark",
+   "workbench-problems-light",
+   "workbench-queue-2560-dark",
+   "workbench-queue-2560-light",
+   "workbench-queue-dark",
+   "workbench-queue-light",
+   "workbench-quit-2560-dark",
+   "workbench-quit-2560-light",
+   "workbench-quit-dark",
+   "workbench-quit-light",
+   "workbench-rail-folded-2560-dark",
+   "workbench-rail-folded-2560-light",
+   "workbench-rail-folded-dark",
+   "workbench-rail-folded-light",
+   "workbench-reset-layout-2560-dark",
+   "workbench-reset-layout-2560-light",
+   "workbench-reset-layout-dark",
+   "workbench-reset-layout-light",
+   "workbench-settings-2560-dark",
+   "workbench-settings-2560-light",
+   "workbench-settings-dark",
+   "workbench-settings-keys-2560-dark",
+   "workbench-settings-keys-2560-light",
+   "workbench-settings-keys-dark",
+   "workbench-settings-light",
+   "workbench-start-2560-dark",
+   "workbench-start-2560-light",
+   "workbench-start-dark",
+   "workbench-start-first-2560-dark",
+   "workbench-start-first-2560-light",
+   "workbench-start-first-dark",
+   "workbench-start-first-light",
+   "workbench-uncharged-2560-dark",
+   "workbench-uncharged-2560-light",
+   "workbench-uncharged-dark",
+   "workbench-uncharged-light"
+  ]
+ },
+ "picks": [
+  {
+   "id": "frame",
+   "kind": "feel",
+   "shot": "workbench-layout-a-light",
+   "title": "The frame after the sweep",
+   "question": "With the tree set in and its guide lines, does the frame read well?",
+   "record": "WB-83; RUL-p801-3.",
+   "file": "shots/workbench-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "workbench-layout-a-light"
+   ]
+  },
+  {
+   "id": "physics",
+   "kind": "feel",
+   "shot": "frame-equations-light",
+   "title": "Physics after the sweep",
+   "question": "Physics' tool rows now use the same step and line as the rest of the tree: does it read well?",
+   "record": "WB-83; RUL-p801-3; WB-75.",
+   "file": "shots/frame-equations-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-equations-light"
+   ]
+  },
+  {
+   "id": "tree",
+   "kind": "detail",
+   "shot": "workbench-layout-a-light",
+   "region": "tree",
+   "before": {
+    "shot": "workbench-layout-a-light",
+    "region": "tree",
+    "crop": [
+     64,
+     62,
+     264,
+     272
+    ],
+    "file": "cards/tree-before.png"
+   },
+   "title": "The project tree",
+   "question": "Each item now stands under its group with a line down from the group: is the nesting clear?",
+   "record": "WB-83; RUL-p801-3.",
+   "file": "shots/workbench-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    64,
+    62,
+    264,
+    272
+   ],
+   "after": "cards/tree-after.png",
+   "where": "cards/tree-where.png",
+   "members": [
+    "workbench-layout-a-light"
+   ]
+  },
+  {
+   "id": "tool-rows",
+   "kind": "detail",
+   "shot": "frame-equations-light",
+   "region": [
+    76,
+    40,
+    240,
+    440
+   ],
+   "title": "Physics' tool rows",
+   "question": "Do Equations and the other tools read as part of the physics model above them?",
+   "record": "WB-83; RUL-p801-3; WB-75.",
+   "file": "shots/frame-equations-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    64,
+    28,
+    264,
+    464
+   ],
+   "after": "cards/tool-rows-after.png",
+   "where": "cards/tool-rows-where.png",
+   "members": [
+    "frame-equations-light"
+   ]
+  },
+  {
+   "id": "changes-table",
+   "kind": "detail",
+   "shot": "workbench-changes-table-light",
+   "region": "bottom",
+   "before": {
+    "shot": "workbench-changes-table-light",
+    "region": "bottom",
+    "crop": [
+     64,
+     608,
+     1376,
+     292
+    ],
+    "file": "cards/changes-table-before.png"
+   },
+   "title": "The changed values as a table",
+   "question": "Each case path is on one line with a copy button, and each reset is an icon at the row's end: is that clear?",
+   "hint": "Hover a reset or a copy button in the workbench to see its tooltip.",
+   "record": "WB-82, WB-84; RUL-p801-3.",
+   "file": "shots/workbench-changes-table-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    64,
+    608,
+    1376,
+    292
+   ],
+   "after": "cards/changes-table-after.png",
+   "where": "cards/changes-table-where.png",
+   "members": [
+    "workbench-changes-table-light"
+   ]
+  },
+  {
+   "id": "changes-list",
+   "kind": "detail",
+   "shot": "workbench-changes-light",
+   "region": "bottom",
+   "before": {
+    "shot": "workbench-changes-light",
+    "region": "bottom",
+    "crop": [
+     64,
+     608,
+     1376,
+     292
+    ],
+    "file": "cards/changes-list-before.png"
+   },
+   "title": "The changed values as a list",
+   "question": "Is the reset icon beside each value easy to find?",
+   "record": "WB-82; RUL-p801-3.",
+   "file": "shots/workbench-changes-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    64,
+    608,
+    1376,
+    292
+   ],
+   "after": "cards/changes-list-after.png",
+   "where": "cards/changes-list-where.png",
+   "members": [
+    "workbench-changes-light"
+   ]
+  },
+  {
+   "id": "keys",
+   "kind": "detail",
+   "shot": "workbench-settings-keys-light",
+   "region": "settings",
+   "before": {
+    "shot": "workbench-settings-keys-light",
+    "region": "settings",
+    "crop": [
+     228,
+     60,
+     984,
+     744
+    ],
+    "file": "cards/keys-before.png"
+   },
+   "title": "The keyboard shortcuts",
+   "question": "Change and reset are now icons on each row, and the table starts at its title's edge: does it read well?",
+   "record": "WB-82, WB-86; RUL-p801-3.",
+   "file": "shots/workbench-settings-keys-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    228,
+    60,
+    984,
+    744
+   ],
+   "after": "cards/keys-after.png",
+   "where": "cards/keys-where.png",
+   "members": [
+    "workbench-settings-keys-light"
+   ]
+  },
+  {
+   "id": "start",
+   "kind": "detail",
+   "shot": "workbench-start-light",
+   "region": [
+    340,
+    70,
+    940,
+    400
+   ],
+   "before": {
+    "shot": "workbench-start-light",
+    "region": [
+     340,
+     70,
+     940,
+     400
+    ],
+    "crop": [
+     328,
+     58,
+     964,
+     424
+    ],
+    "file": "cards/start-before.png"
+   },
+   "title": "The start page",
+   "question": "Each section's title now starts where its cards' words start: does it look aligned?",
+   "record": "WB-86; RUL-p801-3.",
+   "file": "shots/workbench-start-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    328,
+    58,
+    964,
+    424
+   ],
+   "after": "cards/start-after.png",
+   "where": "cards/start-where.png",
+   "members": [
+    "workbench-start-light"
+   ]
+  },
+  {
+   "id": "palette",
+   "kind": "detail",
+   "shot": "workbench-palette-light",
+   "region": "palette",
+   "before": {
+    "shot": "workbench-palette-light",
+    "region": "palette",
+    "crop": [
+     428,
+     60,
+     584,
+     744
+    ],
+    "file": "cards/palette-before.png"
+   },
+   "title": "The command palette",
+   "question": "Each group's heading starts at its commands' edge: does it look aligned?",
+   "record": "WB-86; RUL-p801-3.",
+   "file": "shots/workbench-palette-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    428,
+    60,
+    584,
+    744
+   ],
+   "after": "cards/palette-after.png",
+   "where": "cards/palette-where.png",
+   "members": [
+    "workbench-palette-light"
+   ]
+  },
+  {
+   "id": "names-table",
+   "kind": "detail",
+   "shot": "frame-names-light",
+   "region": [
+    612,
+    80,
+    420,
+    280
+   ],
+   "title": "A table in the view",
+   "question": "The table's title stands at its rows' edge, and the whole table is set in the code font: should the field's words use the normal font?",
+   "record": "WB-84, WB-86; lane B's doubt on the table's font.",
+   "file": "shots/frame-names-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    600,
+    68,
+    444,
+    304
+   ],
+   "after": "cards/names-table-after.png",
+   "where": "cards/names-table-where.png",
+   "members": [
+    "frame-names-light"
+   ]
+  },
+  {
+   "id": "refusal",
+   "kind": "detail",
+   "shot": "frame-value-refused-light",
+   "region": [
+    330,
+    430,
+    262,
+    130
+   ],
+   "title": "A refused value",
+   "question": "The refusal says what the value must be, as a short formula: can you read it at a glance?",
+   "record": "WB-81; RUL-p801-2.",
+   "file": "shots/frame-value-refused-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    318,
+    418,
+    286,
+    154
+   ],
+   "after": "cards/refusal-after.png",
+   "where": "cards/refusal-where.png",
+   "members": [
+    "frame-value-refused-light"
+   ]
+  },
+  {
+   "id": "exposed",
+   "kind": "detail",
+   "shot": "frame-exposed-light",
+   "region": [
+    330,
+    330,
+    262,
+    230
+   ],
+   "title": "Exposed values",
+   "question": "The box's title stands at its border while the rows' words are set in a little, and a long name is cut in its box: which should change?",
+   "hint": "The name box is a known fault, to be fixed with the later polish.",
+   "record": "WB-86; REV-p801-4; lane B's doubt on a box's title.",
+   "file": "shots/frame-exposed-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    318,
+    318,
+    286,
+    254
+   ],
+   "after": "cards/exposed-after.png",
+   "where": "cards/exposed-where.png",
+   "members": [
+    "frame-exposed-light"
+   ]
+  }
+ ],
+ "total": 122
+}
