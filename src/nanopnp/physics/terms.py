@@ -288,7 +288,7 @@ SYMBOLS: tuple[Symbol, ...] = (
     Symbol(r"\varepsilon_r", "relative permittivity", "1"),
     Symbol(r"\varepsilon_{r,f}", "relative permittivity of the electrolyte", "1"),
     Symbol(r"\varepsilon_p", "relative permittivity of the solid the blend goes to", "1"),
-    Symbol(r"\chi", "solid fraction of PHY-20's dielectric blend", "1"),
+    Symbol(r"\chi", "solid fraction of the dielectric blend", "1"),
     Symbol(r"\rho_{\mathrm{pore}}", "fixed space charge of the protein", "C m⁻³"),
     Symbol(r"F", "Faraday constant", "C mol⁻¹"),
     Symbol(r"z_i", "valence of ion $i$", "1"),
@@ -332,7 +332,7 @@ SYMBOLS: tuple[Symbol, ...] = (
     Symbol(r"\mathbf{n}", "unit normal of a boundary", "1"),
     Symbol(
         r"\mathbf{D}",
-        r"electric displacement as PHY-09 writes it, $\varepsilon_0 \varepsilon_r \nabla \phi$",
+        r"electric displacement, written $\varepsilon_0 \varepsilon_r \nabla \phi$",
         "C m⁻²",
     ),
     Symbol(r"\mathbf{D}_s", r"$\mathbf{D}$ on the side of the solid", "C m⁻²"),
@@ -466,8 +466,8 @@ def _inertia(density: str) -> Term:
         # With the density held constant the two inertias are one, and nothing is said.
         note=""
         if density == r"\varrho^0"
-        else rf"PHY-07 writes $(\mathbf{{u}} \cdot \nabla)({density} \mathbf{{u}})$. "
-        "The two differ where the density changes along the flow.",
+        else rf"The full form is $(\mathbf{{u}} \cdot \nabla)({density} \mathbf{{u}})$. "
+        "The two are different where the density changes along the flow.",
     )
 
 

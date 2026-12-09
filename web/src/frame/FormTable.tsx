@@ -1,6 +1,9 @@
-// A form's table: one box of shaded rows under its columns' heads. A row holds its label and its sentences, its
-// own fields and its actions; a row that is a toggle draws its label as a button, pressed where the row stands
-// for what is picked, that runs its first action.
+// A form's table: one box of shaded rows. A row holds its label and its sentences, its own fields and its
+// actions; a row that is a toggle draws its label as a button, pressed where the row stands for what is picked,
+// that runs its first action. A row's sentences take the table's width. A table whose rows hold one field or
+// none stands under its columns' heads. In a table whose rows hold two fields or more, a row is a small form of
+// its own: its label beside its first field, then its other fields, each named by its column's head, and its
+// actions, on a line that wraps.
 
 import type { CSSProperties } from "react";
 import { ToggleButton } from "react-aria-components";
@@ -29,55 +32,124 @@ function RowLabel({ row }: { row: Row }) {
   );
 }
 
-function TableRowView({ row }: { row: Row }) {
-  const rest = row.pressed === undefined ? (row.actions ?? []) : (row.actions ?? []).slice(1);
+/** A row's actions, less the first where its label is a toggle that runs it. */
+const restOf = (row: Row) => (row.pressed === undefined ? (row.actions ?? []) : (row.actions ?? []).slice(1));
+
+function TableRowView({
+  row,
+  columns,
+  stacked,
+  acted,
+}: {
+  row: Row;
+  columns: string[];
+  stacked: boolean;
+  acted: boolean;
+}) {
+  const rest = restOf(row);
+  const named = row.label.replaceAll("$", "");
+  const lines = (row.lines ?? []).length > 0 && (
+    <div className="np-TableCell np-TableSpan np-TableLines">
+      {(row.lines ?? []).map((line, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a row's sentences are its own, in their order
+        <p key={index} className="np-TableLine">
+          <Sentence text={line} />
+        </p>
+      ))}
+    </div>
+  );
+  // Why the row's fields are held, each reason once, across the row's width.
+  const reasons = [...new Set(row.fields.map((field) => field.held).filter((held): held is string => Boolean(held)))];
+  const held = reasons.length > 0 && (
+    <div className="np-TableCell np-TableSpan" aria-hidden="true">
+      {reasons.map((reason) => (
+        <p key={reason} className="np-Held">
+          {reason}
+        </p>
+      ))}
+    </div>
+  );
+  const marks = { "data-row": row.id, "data-pressed": row.pressed === true || undefined };
+  if (stacked) {
+    const [first, ...others] = row.fields;
+    return (
+      <li className="np-TableRow np-TableStack" {...marks} data-toggle={row.pressed !== undefined || undefined}>
+        <div className="np-TableCell np-TableFirst">
+          <RowLabel row={row} />
+        </div>
+        <div className="np-TableCell">{first && <FieldRow field={first} compact />}</div>
+        {acted && (
+          <div className="np-TableCell np-TableActions">
+            <Actions actions={rest} label={named} />
+          </div>
+        )}
+        {lines}
+        {others.length > 0 && (
+          <div className="np-TableSpan np-TableMore">
+            {others.map((field, index) => (
+              <div key={field.id} className="np-TablePart">
+                <span className="np-TableKey" aria-hidden="true">
+                  {columns[index + 2] ?? ""}
+                </span>
+                <FieldRow field={field} compact />
+              </div>
+            ))}
+          </div>
+        )}
+        {held}
+      </li>
+    );
+  }
   return (
-    <li className="np-TableRow" data-row={row.id} data-pressed={row.pressed === true || undefined}>
+    <li className="np-TableRow" {...marks} data-toggle={row.pressed !== undefined || undefined}>
       <div className="np-TableCell np-TableFirst">
         <RowLabel row={row} />
-        {(row.lines ?? []).map((line, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a row's sentences are its own, in their order
-          <p key={index} className="np-TableLine">
-            <Sentence text={line} />
-          </p>
-        ))}
       </div>
       {row.fields.map((field) => (
         <div key={field.id} className="np-TableCell">
           <FieldRow field={field} compact />
         </div>
       ))}
-      {rest.length > 0 && (
+      {acted && (
         <div className="np-TableCell np-TableActions">
-          <Actions actions={rest} label={row.label.replaceAll("$", "")} />
+          <Actions actions={rest} label={named} />
         </div>
       )}
+      {held}
+      {lines}
     </li>
   );
 }
 
-/** One table of a form's section. */
-export function FormTableView({ table }: { table: Table }) {
-  const columns = Math.max(1, table.columns.length);
+/** One table of a form's section; its title is left out where the section's says the same. */
+export function FormTableView({ table, section }: { table: Table; section?: string }) {
+  const stacked = table.rows.some((row) => row.fields.length > 1);
+  const acted = table.rows.some((row) => restOf(row).length > 0);
+  // A row of several fields: its label, then its first field at that field's own width, then its actions.
+  const tracks = stacked ? ["minmax(4em, 1fr)", "auto"] : table.columns.map(() => "minmax(0, 1fr)");
+  if (tracks.length === 0) tracks.push("minmax(0, 1fr)");
+  if (acted) tracks.push("max-content");
+  const titled = table.title && table.title.toLowerCase() !== section?.toLowerCase();
   return (
-    <div className="np-FormTable" data-table={table.id}>
-      {table.title && <h4 className="np-TableTitle">{table.title}</h4>}
+    <div className="np-FormTable" data-table={table.id} data-stacked={stacked || undefined}>
+      {titled && <h4 className="np-TableTitle">{table.title}</h4>}
       {table.rows.length === 0 ? (
         <p className="np-Empty">{table.empty ?? "None."}</p>
       ) : (
-        <div className="np-TableBox" style={{ "--np-columns": columns } as CSSProperties}>
-          {table.columns.length > 0 && (
+        <div className="np-TableBox" style={{ "--np-tracks": tracks.join(" ") } as CSSProperties}>
+          {!stacked && table.columns.length > 0 && (
             <div className="np-TableHeads" aria-hidden="true">
               {table.columns.map((column) => (
                 <span key={column} className="np-TableHead">
                   {column}
                 </span>
               ))}
+              {acted && <span className="np-TableHead" />}
             </div>
           )}
           <ul className="np-TableRows" aria-label={table.title ?? table.columns.join(", ")}>
             {table.rows.map((row) => (
-              <TableRowView key={row.id} row={row} />
+              <TableRowView key={row.id} row={row} columns={table.columns} stacked={stacked} acted={acted} />
             ))}
           </ul>
         </div>

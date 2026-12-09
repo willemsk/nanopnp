@@ -21,14 +21,14 @@ Physics against WCAG 2.2.
   in a notice. A tool's `paths` are the case paths its form holds and its `topics` the writes that make it read
   again. A field gains `hint`, `held` with its reason, `aside`, a refusal's `tone` (`blocks` or `preview`, the
   warning colour with ●) and a `held` reason per choice; a section gains `notes` (`Note`, with `terms`, a `list`
-  and `actions`), `tables` (`Table` of `Row`s, a row `pressed` where it is a toggle) and `actions`. A sentence
+  and `actions`), `tables` (`Table` of `Row`s, a row `pressed` where it is a toggle) and `actions`; an `Action`
+  may name an `icon`, `remove` or `delete`, drawn as the icon alone with its label in a tooltip. A sentence
   writes its mathematics between `$` signs; `WorkbenchApi.math(latex, display)` sets LaTeX with the host's KaTeX,
   as HTML and MathML.
 - **Added** (the plugin interface; [Plugins](../docs/guide/plugins.md), *The shared views*): `views:table`, a table
   alone (`scenes.table`, `TableScene`); a map's `lines` and `regions` layers may name a `pick`, written by a click
   within 6 px or by the keys where the marks give `writes.pick`; `Marks.context`, values the map sends back with
-  each write; `EquationBlock` gains `clause`, `verified` and `unverified`, and `EquationsScene` gains `lists` and
-  `tables` of sentences. A map with no layer writes its first note in its body and disables its tools.
+  each write; `EquationsScene` gains `lists` and `tables` of sentences. A map with no layer writes its first note in its body and disables its tools.
 - **Changed** (a break of the plugin interface, version 0): `Tool.pane()` becomes `pane?(item)`, which may return
   a promise, and `Tool.views`, a list of view kinds, becomes `views?(item)`, a list of `ViewRef`s, each a kind and a
   subject. `Field.value` may be `null`, an unset value drawn empty, and `Field.set` is optional, a served tool's
@@ -45,4 +45,12 @@ Physics against WCAG 2.2.
   Undo, Dismiss, Stop exposing, Reset and the bottom panel's fold leave the focus on a control; a control is
   described by its hint, held reason, aside, help and refusal; the electrolyte plot's operating line names itself
   inside the plot; a map's hint and its keys name only the keys it takes; a switch's default reads on or off; a plot of
-  two panels keys each series once, where it named each twice.
+  two panels keys each series once in each panel's own key, beside the panel.
+- **Changed** (the author's verdicts on the digest, [the record](../docs/design/reviews/2026-12-09-physics.md)): a
+  form's label stands beside its control where the pane is 220 px wide or more, the words under them across its
+  width; a reset is an icon beside its box, named in a tooltip; a table whose rows hold two fields or more lays
+  each row out as a small form, its label beside its first field, its other fields after their heads; a row's
+  sentences and its held reason, said once, take the table's width; a table's title the same as its section's is
+  left out. The tree sets a tool's row in under its item's name, with a guide line. No message the workbench shows
+  names a requirement identifier, and the equations name no clause and no verifying case; a value the schema
+  refuses is said as what it asks, as `Value > 0.`

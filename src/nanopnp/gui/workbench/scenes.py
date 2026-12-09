@@ -318,8 +318,8 @@ class MoleculeScene(_Head):
 class EquationBlock(_Head):
     """One equation's LaTeX, the symbols it defines and the notes under it.
 
-    ``clause`` names the specification's clauses its terms state; ``verified`` the cases that
-    verify them, and ``unverified`` the terms no case verifies.
+    It names no clause and no verifying case: the specification's identifiers mean nothing to a
+    user, and the documentation's reference lists them.
     """
 
     id: str
@@ -327,9 +327,6 @@ class EquationBlock(_Head):
     latex: str
     defines: list[str]
     notes: list[str]
-    clause: str = ""
-    verified: list[str] = Field(default_factory=list)
-    unverified: list[str] = Field(default_factory=list)
 
 
 class SentenceList(_Head):
@@ -912,7 +909,6 @@ def equations(
     written: Iterable[Written],
     *,
     topics: Sequence[str] = (),
-    verified_by: Mapping[str, str] | None = None,
     lists: Sequence[tuple[str, Sequence[str]]] = (),
     tables: Sequence[tuple[str, str, Sequence[str], Sequence[Sequence[str]]]] = (),
 ) -> dict[str, Any]:
@@ -920,9 +916,6 @@ def equations(
 
     Parameters
     ----------
-    verified_by
-        Each kernel term's verifying case by its display name, "" for none: a block names its
-        terms' cases, and each term with none as unverified. None names neither.
     lists
         ``(title, sentences)`` written after the blocks, such as the terms not in force.
     tables
@@ -930,11 +923,6 @@ def equations(
     """
     blocks = []
     for each in written:
-        parts = (each.term, *each.joined)
-        names = (each.declared.name, *(term.name for term in each.joined))
-        cases = verified_by or {}
-        # Without the cases, a block names none, verified or not.
-        named = names if verified_by is not None else ()
         blocks.append(
             EquationBlock(
                 id=each.term.name,
@@ -942,9 +930,6 @@ def equations(
                 latex=each.equation,
                 defines=list(each.defines),
                 notes=list(each.notes),
-                clause=", ".join(dict.fromkeys(term.clause for term in parts)),
-                verified=[case for case in dict.fromkeys(cases.get(n, "") for n in named) if case],
-                unverified=[name for name in named if not cases.get(name)],
             )
         )
     return _checked(

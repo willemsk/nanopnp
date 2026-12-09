@@ -87,10 +87,18 @@ class FormField(_Part):
 
 
 class Action(_Part):
-    """A button of a note, a row or a section; the tool's write takes ``{action: id}``."""
+    """A button of a note, a row or a section; the tool's write takes ``{action: id}``.
+
+    Parameters
+    ----------
+    icon
+        Draws the button as one of the host's icons, its label its name and its tooltip:
+        ``remove``, a cross, or ``delete``, a bin. None draws the label.
+    """
 
     id: str
     label: str
+    icon: Literal["remove", "delete"] | None = None
 
 
 class FormNote(_Part):

@@ -1,6 +1,6 @@
 # WP8.06 — Physics
 
-**Status: in progress: items 1 to 9 done, item 10 next.** Drafted and grounded at `d020a6d` on 8 December 2026 by Fable 5.2 at high
+**Status: in progress: items 1 to 11 done; the measures taken again, then the PR.** Drafted and grounded at `d020a6d` on 8 December 2026 by Fable 5.2 at high
 effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. Lanes where they pay, by the
 author. Inherits the Phase 8 plan's entry and criteria 3, 4, 6 and 8, [WP8.04's frame](wp8.04-the-frame.md),
 [WP8.05's views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
@@ -351,8 +351,22 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
   > as changes outside the package's scope:
   > `42f0265` chore: the main session of /np-carry publishes a helper's digest (RUL-8.06-4);
   > `4175015` chore: the main session of /np-carry reads a digest's marks for a helper (RUL-8.06-5).
-- [ ] 11. The digest's verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done
+- [x] 11. The digest's verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done
   when each card has its verdict. **Executor:** main
+
+  > **Outcome — the verdicts.** Collected on 9 December 2026 ([the record](../../design/reviews/2026-12-09-physics.md)):
+  > 13 cards, two `keep`, eleven `change`, nine pins. Two design rows: WB-78, no requirement identifier in what a
+  > user reads, the words' sixth rule, and WB-79, the form's layout. Fixed: `fields.plain` leaves bracketed
+  > identifiers out of each problem, write refusal and note the workbench shows; the equations name no clause and
+  > no case, `EquationBlock` losing `clause`, `verified` and `unverified` and `scenes.equations` its
+  > `verified_by`; the equations' own words by WB-52; a value the schema refuses is said as what it asks, as
+  > *Value > 0.*; a label beside its control where the form is 220 px wide or more; a reset an icon on its box's
+  > line; a table of rows with two fields or more lays each row out as a small form, its sentences and held reason
+  > across it; `Action.icon`, `remove` or `delete`, *Stop exposing* a cross; a variable's name with its unit at
+  > the box's right and its library name once; a key beside each panel of a plot; a tool's row in the tree under
+  > its item's name with a guide line. Three wishes for WP8.16: REV-8.06-1, the library's messages in plain words;
+  > REV-8.06-2, a plot's zoom and pan; REV-8.06-3, a value in SI units beside its box. The measures over
+  > `physics.states.json` are taken again after these fixes, before the package's PR.
 
 ### Verification
 

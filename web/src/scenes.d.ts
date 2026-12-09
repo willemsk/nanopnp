@@ -219,10 +219,7 @@ export interface MoleculeScene {
   topics: string[];
 }
 
-/**
- * One equation: its LaTeX, the symbols it defines and the notes under it; the clauses its terms state,
- * the cases that verify them and the terms no case verifies.
- */
+/** One equation: its LaTeX, the symbols it defines and the notes under it. */
 export interface EquationBlock {
   id: string;
   title: string;
@@ -230,9 +227,6 @@ export interface EquationBlock {
   defines: string[];
   /** Sentences, each with its mathematics between `$` signs. */
   notes: string[];
-  clause: string;
-  verified: string[];
-  unverified: string[];
 }
 
 /** The equations' blocks, then their lists and tables, each cell a sentence with its mathematics between `$` signs. */

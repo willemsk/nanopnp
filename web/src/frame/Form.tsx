@@ -15,11 +15,14 @@ import {
   SelectValue,
   Switch,
   TextField,
+  Tooltip,
+  TooltipTrigger,
 } from "react-aria-components";
 import { notices } from "../platform/notices";
 import type { Action, Field as FieldSpec, Form as FormSpec, Section, Value } from "../workbench-api";
 import { FormNoteView } from "./FormNote";
 import { FormTableView } from "./FormTable";
+import { Icon } from "./icons";
 import { Sentence } from "./Math";
 import { store } from "./store";
 import { Marked } from "./Term";
@@ -30,6 +33,36 @@ export const refusalOf = (error: unknown): string =>
     : error instanceof Error
       ? error.message
       : String(error);
+
+/**
+ * A button drawn as an icon alone: `name` is its accessible name, in the button for a reader and in a
+ * tooltip on hover and on the keyboard's focus.
+ */
+export function IconButton({
+  icon,
+  name,
+  onPress,
+  className,
+  data,
+}: {
+  icon: string;
+  name: string;
+  onPress: () => void;
+  className?: string;
+  data?: Record<string, string>;
+}) {
+  return (
+    <TooltipTrigger delay={300}>
+      <Button className={`np-Button np-Quiet np-IconButton ${className ?? ""}`.trim()} onPress={onPress} {...data}>
+        <Icon name={icon} size={16} />
+        <span className="sr-only">{name}</span>
+      </Button>
+      <Tooltip className="np-Tooltip" offset={4}>
+        {name}
+      </Tooltip>
+    </TooltipTrigger>
+  );
+}
 
 /** Run an action of a form, a note or a row; a refusal is told in a notice, which the log keeps too. */
 export function runAction(action: Action): void {
@@ -90,7 +123,7 @@ function Control({
           aria-describedby={described}
         >
           <span className="np-Switch-track" aria-hidden="true" />
-          {field.value ? "On" : "Off"}
+          <span className="np-SwitchWord">{field.value ? "On" : "Off"}</span>
         </Switch>
       );
     case "choice":
@@ -165,9 +198,10 @@ function Refusal({ text, tone, id }: { text: string; tone: FieldSpec["tone"]; id
 }
 
 /**
- * One field: its label, its control, its default and reset, and its refusal at it. `inline` puts the
- * label and the help on the left and the control on the right, as the settings show them; `compact`, as a
- * table's row holds it, keeps the label for a reader alone, the column's head naming it.
+ * One field: its label, its control, its default and reset, and its refusal at it. The label stands beside
+ * its control where the form is wide enough, and the words under them take the form's width. `inline` puts
+ * the label and the help on the left and the control on the right, as the settings show them; `compact`, as
+ * a table's row holds it, keeps the label for a reader alone, the column's head naming it.
  */
 export function FieldRow({
   field,
@@ -225,9 +259,10 @@ export function FieldRow({
     <div className="np-FieldControl">
       {compact && <Mark field={field} />}
       <Control field={field} commit={(value) => run(() => field.set?.(value))} described={described} />
-      {field.reset && field.changed && !field.held && (
-        <Button
-          className="np-Button np-Quiet"
+      {field.reset && field.changed && !field.held ? (
+        <IconButton
+          icon="reset"
+          name={`Reset ${field.label}`}
           onPress={() =>
             store.askFirst({
               title: `Reset ${field.label}?`,
@@ -236,9 +271,12 @@ export function FieldRow({
               run: () => run(() => field.reset?.()),
             })
           }
-        >
-          Reset<span className="sr-only"> {field.label}</span>
-        </Button>
+        />
+      ) : (
+        // A box keeps the reset's place, so that the boxes of a form are of one width.
+        !inline &&
+        !compact &&
+        (field.kind === "number" || field.kind === "text") && <span className="np-ResetSlot" aria-hidden="true" />
       )}
     </div>
   );
@@ -250,7 +288,8 @@ export function FieldRow({
         </p>
       )}
       {field.held && (
-        <p className="np-Held" data-held id={`${id}-held`}>
+        // In a table's cell the reason is for a reader alone: the row says it once, under its fields.
+        <p className={compact ? "np-Held sr-only" : "np-Held"} data-held id={`${id}-held`}>
           {field.held}
         </p>
       )}
@@ -283,10 +322,18 @@ export function FieldRow({
           </div>
           {control}
         </>
-      ) : (
+      ) : compact ? (
         <>
           {label}
           {control}
+          {notes}
+        </>
+      ) : (
+        <>
+          <div className="np-FieldHead">
+            {label}
+            {control}
+          </div>
           {notes}
         </>
       )}
@@ -295,17 +342,28 @@ export function FieldRow({
   );
 }
 
-/** Buttons that run a form's actions; `label` names what they act on for a reader. */
+/** Buttons that run a form's actions; `label` names what they act on for a reader. An action with an icon is
+ * drawn as the icon alone, its label in a tooltip. */
 export function Actions({ actions, label }: { actions: Action[]; label?: string }) {
   if (actions.length === 0) return null;
   return (
     <div className="np-Actions" data-actions>
-      {actions.map((action) => (
-        <Button key={action.id} className="np-Button" data-action={action.id} onPress={() => runAction(action)}>
-          {action.label}
-          {label && <span className="sr-only"> {label}</span>}
-        </Button>
-      ))}
+      {actions.map((action) =>
+        action.icon ? (
+          <IconButton
+            key={action.id}
+            icon={action.icon}
+            name={label ? `${action.label}, ${label}` : action.label}
+            onPress={() => runAction(action)}
+            data={{ "data-action": action.id }}
+          />
+        ) : (
+          <Button key={action.id} className="np-Button" data-action={action.id} onPress={() => runAction(action)}>
+            {action.label}
+            {label && <span className="sr-only"> {label}</span>}
+          </Button>
+        ),
+      )}
     </div>
   );
 }
@@ -334,7 +392,7 @@ export function FormView({ form, empty }: { form: FormSpec | null; empty: string
             <FieldRow key={field.id} field={field} />
           ))}
           {(section.tables ?? []).map((table) => (
-            <FormTableView key={table.id} table={table} />
+            <FormTableView key={table.id} table={table} section={section.title} />
           ))}
           <Actions actions={section.actions ?? []} />
         </section>

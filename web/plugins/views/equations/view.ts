@@ -17,7 +17,6 @@ const RULES = `
 .np-views-equation, .np-views-equations-part { padding: var(--gap) var(--pad); border-bottom: 1px solid var(--line); }
 .np-views-equation h3, .np-views-equations-part h3 { margin: 0; font-size: var(--text-md); }
 .np-views-equation-note { margin: var(--gap) 0 0; color: var(--muted); }
-.np-views-equation-meta { margin: 2px 0 0; color: var(--muted); font-size: var(--text-xs); }
 .np-views-equation-list ul { margin: var(--gap) 0 0; padding-inline-start: 1.25em; }
 .np-views-equation-table table { border-collapse: collapse; }
 .np-views-equation-table caption { text-align: start; font-weight: 600; padding-bottom: var(--gap); }
@@ -48,21 +47,12 @@ async function block(workbench: WorkbenchApi, each: EquationBlock): Promise<HTML
   section.dataset.block = each.id;
   const title = document.createElement("h3");
   title.textContent = each.title;
-  // The clauses the terms state, the cases that verify them, and the terms none verifies.
-  const stated = [
-    each.clause,
-    each.verified.length ? `verified by ${each.verified.join(", ")}` : "",
-    each.unverified.length ? `unverified: ${each.unverified.join(", ")}` : "",
-  ].filter(Boolean);
-  const meta = document.createElement("p");
-  meta.className = "np-views-equation-meta";
-  meta.textContent = stated.join(" · ");
   const [equation, defined, notes] = await Promise.all([
     formula(workbench, each.latex, "np-views-equation-math"),
     Promise.all(each.defines.map((define) => formula(workbench, define, "np-views-equation-define"))),
     Promise.all(each.notes.map((note) => said(workbench, note, "np-views-equation-note"))),
   ]);
-  section.append(title, ...(stated.length ? [meta] : []), equation, ...defined, ...notes);
+  section.append(title, equation, ...defined, ...notes);
   return section;
 }
 

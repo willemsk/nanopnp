@@ -19,6 +19,7 @@ from starlette.concurrency import run_in_threadpool
 from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError
 from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin, workbench_plugins
 from nanopnp.core.public import __version__
+from nanopnp.gui.web.fields import plain
 from nanopnp.gui.workbench import frame
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context
@@ -197,7 +198,8 @@ def _call(
             return Response(value.encode(), media_type=ARRAYS_MEDIA_TYPE)
         return JSONResponse({"value": value})
     except NanopnpError as error:
-        return _refusal(str(error), 422)
+        # A refusal is read at its field: the specification's identifiers mean nothing there.
+        return _refusal(plain(str(error)), 422)
     except Exception as error:
         logger.exception("The %s %s/%s failed", kind[:-1], plugin, name)
         return JSONResponse({"error": type(error).__name__}, status_code=500)

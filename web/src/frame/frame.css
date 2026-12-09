@@ -474,6 +474,7 @@ code {
   color: var(--muted);
   font-size: var(--text-sm);
   min-width: 1.5em;
+  white-space: nowrap;
 }
 
 .np-Default,
@@ -1624,17 +1625,27 @@ code {
 }
 
 .np-TableBox {
+  display: grid;
+  grid-template-columns: var(--np-tracks, minmax(0, 1fr));
+  column-gap: 6px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
 }
 
+/* The heads and every row share the box's columns, so that a column's cells stand one under another. */
+.np-TableHeads,
+.np-TableRows,
+.np-TableRow {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
 .np-TableHeads,
 .np-TableRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) repeat(calc(var(--np-columns, 1) - 1), minmax(0, 1fr));
-  gap: 6px;
-  align-items: start;
+  row-gap: 2px;
   padding: 4px 6px;
 }
 
@@ -1664,26 +1675,106 @@ code {
   overflow-wrap: break-word;
 }
 
-/* A field in a table's cell keeps room for its value: its reset wraps under the box. */
-.np-TableCell .np-FieldControl {
+/* A row's label, in a table of several fields, and its sentences take the row's width. */
+.np-TableSpan {
+  grid-column: 1 / -1;
+}
+
+.np-TableFirst {
+  align-self: start;
+}
+
+/* A row of several fields is a small form: its label beside its first field, then the others, each after its
+   column's head, on a line that wraps, its actions at the line's end. */
+.np-TableRow.np-TableStack {
+  row-gap: 4px;
+}
+
+.np-TableStack .np-TableFirst {
+  align-self: center;
+}
+
+.np-TableMore {
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.np-TablePart {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.np-TableKey {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.np-TablePart .np-Number > .np-Input,
+.np-TablePart .np-Text > .np-Input {
+  flex: none;
+  width: 4.5em;
+}
+
+/* The first field of a row of several keeps its own width: its box 7em, its choice its value. */
+.np-TableStack .np-TableCell .np-Text > .np-Input,
+.np-TableStack .np-TableCell .np-Number > .np-Input {
+  flex: none;
+  width: 7em;
+}
+
+/* A row's label breaks inside a word only where the word alone is wider than its column. */
+.np-TableStack .np-TableLabel {
+  overflow-wrap: break-word;
+}
+
+/* A field in a table's cell keeps its box, its mark and its reset on one line. */
+.np-TableCell .np-FieldControl {
+  flex-wrap: nowrap;
+  gap: 4px;
 }
 
 .np-TableCell .np-Number,
 .np-TableCell .np-Text {
-  min-width: min(5em, 100%);
+  min-width: 0;
 }
 
-.np-TableCell .np-Select,
-.np-TableCell .np-SelectButton {
+.np-TableCell .np-Number > .np-Input,
+.np-TableCell .np-Text > .np-Input {
+  min-width: 2.5em;
+}
+
+.np-TableCell .np-Select {
+  min-width: 0;
   max-width: 100%;
 }
 
+/* A choice in a cell keeps its value on one line, cut short where the cell is narrower; its list shows it whole. */
 .np-TableCell .np-SelectButton {
-  overflow-wrap: anywhere;
+  max-width: 100%;
+  min-width: 0;
   text-align: start;
   gap: 2px;
   padding: 0 4px;
+}
+
+.np-TableCell .np-SelectButton > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A switch in a cell is the switch alone, its column's head naming it; its target keeps 24 px. */
+.np-Field-compact .np-SwitchWord {
+  display: none;
+}
+
+.np-Field-compact .np-Switch {
+  min-height: 24px;
+  min-width: 26px;
 }
 
 .np-TableLabel {
@@ -1713,8 +1804,13 @@ code {
   outline-offset: var(--focus-offset, 1px);
 }
 
+/* A toggle's sentences stand in line with its words, inside its border and padding. */
+.np-TableRow[data-toggle] .np-TableLines {
+  padding-inline-start: 5px;
+}
+
 .np-TableLine {
-  margin: 2px 0 0;
+  margin: 0;
   color: var(--muted);
   font-size: var(--text-xs);
 }
@@ -1728,6 +1824,66 @@ code {
   padding: 0;
 }
 
+/* A field's label beside its control where the form is wide enough; the words under them take its width. */
+.np-Form {
+  container-type: inline-size;
+}
+
+.np-FieldHead {
+  display: grid;
+  gap: 4px;
+}
+
+@container (min-width: 220px) {
+  .np-FieldHead {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: 8px;
+    align-items: center;
+  }
+}
+
+.np-FieldHead > .np-FieldControl {
+  min-width: 0;
+}
+
+.np-FieldHead .np-Select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.np-FieldHead .np-SelectButton {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.np-FieldHead .np-SelectButton > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An icon alone as a button, as a field's reset: a target of 24 px. */
+.np-IconButton {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  flex: none;
+  color: var(--muted);
+}
+
+.np-IconButton[data-hovered],
+.np-IconButton[data-focus-visible] {
+  color: var(--ink);
+}
+
+.np-ResetSlot {
+  width: 24px;
+  flex: none;
+}
+
 /* Lucide's icons, set as inline SVG in the text's colour. */
 .np-Icon,
 .np-KindIcon {
@@ -1735,10 +1891,23 @@ code {
   flex: none;
 }
 
-/* A tool's row under its item in the tree (WB-75): lighter than the item's, its title alone. */
+/* A tool's row under its item in the tree (WB-75): lighter than the item's, its title alone, set in under the
+   item's name, a guide line down from the item's icon tying the rows to it. */
 .np-ToolRow {
+  position: relative;
+  align-self: stretch;
   font-size: var(--text-sm);
   color: var(--muted);
+  padding-left: 38px;
+}
+
+.np-ToolRow::before {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--line);
 }
 
 .np-Tree [role="row"][data-selected] .np-ToolRow {

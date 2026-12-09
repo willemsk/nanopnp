@@ -143,13 +143,15 @@ accessibility target (WB-30, WB-31). In short, the default:
 - the Molecular 3D view near-black by default, a user setting (WB-26, WB-30); (r, z) views and plots on the
   theme, exported on white; every colour bar outlined at 3:1 (WB-26).
 
-**The words** follow five rules (WB-52):
+**The words** follow six rules (WB-52, WB-78):
 
 1. A title, heading or field label is a plain noun phrase: *Rungs*, *Values*, *Boundary conditions*.
 2. No "its" or "their" where the noun alone reads.
 3. No clause or question as a heading ("What…", "How…", "As a … lists it").
 4. A pointer to another place is a link, and the sentence says what to do there: "Start one in Study › Runs."
 5. Sentences stay short and active; messages and refusals follow ASD-STE100 (WB-42).
+6. No string a user reads names a requirement identifier (*PHY-03*, *NUM-18*, *VER-18*): no title, label, note,
+   message or refusal. Comments, docstrings and the documentation keep them (WB-78).
 
 **The accessibility target** is WCAG 2.2 AA with full keyboard operation (WB-24): text at 4.5:1, controls,
 focus rings and colour bars at 3:1, targets of at least 24 × 24 px, a keyboard path for every canvas action
@@ -363,7 +365,7 @@ author's verdicts on WP5.16's Molecular drafts, collected on 11 November 2026. W
 boards in `docs/design/concepts/tree/`, drawn on 2WCD's solved fields; each was played back and confirmed. WB-64 is the author's, given with
 `/np-plan wp 8.04` on 6 December 2026, before the frame's design round. WB-65 to WB-72 come from the frame's design
 round, WP8.04's, on 7 December 2026 (`docs/design/reviews/2026-12-07-wp8.04-frame.md`); each was played back, and the
-author raised nothing on any but WB-69, whose architecture they ruled in the round's fourth call, after a survey of the options. WB-73 comes from K4's walk of the built frame against WCAG 2.2, on the same day (RUL-8.04-5). WB-74 is the author's answer at `/np-plan wp 8.05`, on 7 December 2026 (RUL-8.05-1). WB-75 to WB-77 are the author's answers at `/np-plan wp 8.06`, on 8 December 2026 (RUL-8.06-1 to RUL-8.06-3).
+author raised nothing on any but WB-69, whose architecture they ruled in the round's fourth call, after a survey of the options. WB-73 comes from K4's walk of the built frame against WCAG 2.2, on the same day (RUL-8.04-5). WB-74 is the author's answer at `/np-plan wp 8.05`, on 7 December 2026 (RUL-8.05-1). WB-75 to WB-77 are the author's answers at `/np-plan wp 8.06`, on 8 December 2026 (RUL-8.06-1 to RUL-8.06-3). WB-78 and WB-79 come from the author's verdicts on WP8.06's digest, collected on 9 December 2026 (`docs/design/reviews/2026-12-09-physics.md`).
 
 | # | Question | Ruling (author's words) | Consequence |
 |---|---|---|---|
@@ -444,6 +446,8 @@ author raised nothing on any but WB-69, whose architecture they ruled in the rou
 | WB-75 | Where a suite's tools stand | Asked where a suite's tools stand in the rebuilt workbench: "Rows under the model in the tree (Recommended)" | RUL-8.06-1. Under each item of the shown suite's kind the tree has a row per tool of that suite; selecting one shows that tool's form alone and brings its views forward, and the item's own row stands for its first tool. A link to a field selects its tool's row. Refines WB-67: the pane shows the selected row's form |
 | WB-76 | An exposed value's first name | Asked what an exposed value is first called: "Short name kept, label shown first (Recommended)" | RUL-8.06-2. The name stays its leaf, an identifier (§5.3.1); each list of exposed values shows the field's label first and the name beside it. Settles REV-262's first question |
 | WB-77 | Exposed values' list and view | Asked how Exposed values shows its list: "Table in the view, list as one box (Recommended)" | RUL-8.06-3. The form lists the values as one box of shaded rows (WB-47), a row a value under its field's label with its name, *From*, *To* and *Stop exposing*; the view is a table of name, the model's value, unit and range. Settles REV-262's second question and WB-48's "the list as the Study suite shows it" |
+| WB-78 | No identifier in what a user reads | Of the Physics screen: "The PHY and VER don't mean anything to the user. They can be used internally for development and can be present in comments, docstrings, and docs, they should never be included in direct user-facing strings!"; of the equations, a change of model and a problem's link, the same of *NUM* | The words' sixth rule. The equations name no clause and no verifying case; a message the workbench shows has its bracketed identifiers left out (`fields.plain`); a value the schema refuses is said as what it asks, as *Value > 0.* The library's messages in plain words, a case path as its label, are WP8.16's sweep (REV-8.06-1) |
+| WB-79 | A form's layout | Of the Physics form: "Fill in fields, button etc should go next to their label (if possible)"; "Units should ideally move to the right hand side of the fill-in box."; "\"Reset\" should be a button (like a open circle with arrow symbol) in the same horizontal line as the text box."; "\"Stop exposing\" can be a symbol"; "The explanatory text should use the entire horizontal width, not just that of the label"; of the corrections, "The wrapping of the model name … makes the table use a lot of vertical whitespace."; of the tree's tool rows, "a shift to the right and/or the tree lines like before? Use your best judgement." | A field's label stands beside its control where the form is 220 px wide or more, its unit right of the box, its reset an icon (Lucide's RotateCcw) on the box's line, named in a tooltip; the words under them take the form's width. A table whose rows hold two fields or more lays each row out as a small form: its label beside its first field and its actions, its other fields after their columns' heads on a line that wraps; a row's sentences and its held reason, said once, take the table's width. A row's action may be an icon, a cross or a bin, named in a tooltip. A tool's row in the tree stands under its item's name, with a guide line from the item's icon |
 
 ## Glossary
 
