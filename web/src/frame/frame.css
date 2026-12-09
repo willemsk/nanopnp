@@ -1988,6 +1988,7 @@ code {
 /* A tool's row under its item in the tree (WB-75, WB-83): lighter than the item's, its title alone under the item's
    name, a level further in, the tree's guide line hanging from the item's icon. */
 .np-ToolRow {
+  position: relative;
   align-self: stretch;
   font-size: var(--text-sm);
   color: var(--muted);
@@ -1995,4 +1996,58 @@ code {
 
 .np-Tree [role="row"][data-selected] .np-ToolRow {
   color: var(--ink);
+}
+
+/* A served tool's state on its row (WB-41): its glyph right of the title, and a bar along the row's foot while it
+   builds, which stands still under reduced motion. */
+.np-ToolState {
+  margin-left: auto;
+  padding: 0 8px;
+  font-size: var(--text-xs);
+}
+
+.np-ToolState[data-state="built"] {
+  color: var(--ok);
+}
+
+.np-ToolState[data-state="blocked"] {
+  color: var(--err);
+}
+
+.np-ToolState[data-state="building"] {
+  color: var(--accent);
+}
+
+.np-ToolBar {
+  position: absolute;
+  left: 24px;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: np-tool-bar 1.2s linear infinite;
+}
+
+@keyframes np-tool-bar {
+  from {
+    background-position: -50% 0;
+  }
+  to {
+    background-position: 150% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-ToolBar {
+    animation: none;
+    background: var(--accent);
+  }
+}
+
+.np-ActionSlot {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
 }

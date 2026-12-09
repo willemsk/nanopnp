@@ -5,8 +5,10 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button, Tooltip, TooltipTrigger, Tree, TreeItem, TreeItemContent } from "react-aria-components";
+import { server } from "../platform/server";
 import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
+import type { Tool, ToolState } from "../workbench-api";
 import { ChangedOnlyNote } from "./ChangedOnly";
 import { SUITE_KINDS, selectItem } from "./commands";
 import { Icon } from "./icons";
@@ -84,6 +86,74 @@ function useTools(): void {
   useEffect(() => toolbox.on(() => tick((n) => n + 1)), []);
 }
 
+/** The glyph of each state a tool's row shows; a dash where the tool builds nothing. */
+const GLYPHS: Record<ToolState["state"], string> = { none: "–", empty: "○", building: "●", built: "✓", blocked: "✕" };
+
+/**
+ * Each served tool's state for each item, by item and tool id, read from the tools' `served.states` and read again
+ * on their topics; an item whose read is refused shows none.
+ */
+function useToolStates(tools: Tool[], items: string[]): Record<string, Record<string, ToolState>> {
+  const [found, setFound] = useState<Record<string, Record<string, ToolState>>>({});
+  const [revision, setRevision] = useState(0);
+  const reads = [
+    ...new Set(
+      tools.flatMap((tool) =>
+        tool.served?.states ? [`${toolbox.owner(tool.id) ?? tool.id.split(":")[0]}\n${tool.served.states}`] : [],
+      ),
+    ),
+  ];
+  const topics = [...new Set(tools.filter((tool) => tool.served?.states).flatMap((tool) => tool.topics ?? []))];
+  const key = `${reads.join("\t")}\v${items.join("\t")}`;
+  const heard = topics.join("\t");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the topics are listened to by their names alone
+  useEffect(() => {
+    const again = (): void => setRevision((n) => n + 1);
+    const stops = topics.map((topic) => server.on(topic, again));
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }, [heard]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the reads are named by their key alone
+  useEffect(() => {
+    let live = true;
+    const each = items.flatMap((item) =>
+      reads.map(async (read) => {
+        const [owner, name] = read.split("\n");
+        try {
+          return [item, await server.read<Record<string, ToolState>>(owner, name, { item })] as const;
+        } catch {
+          return [item, {}] as const;
+        }
+      }),
+    );
+    Promise.all(each).then((answers) => {
+      if (!live) return;
+      const next: Record<string, Record<string, ToolState>> = {};
+      for (const [item, states] of answers) next[item] = { ...next[item], ...states };
+      setFound(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, [key, revision]);
+  return found;
+}
+
+/** A tool's state on its row: the glyph, the word for a reader and in the tooltip, and a bar while it builds. */
+function StateMark({ found }: { found: ToolState | undefined }) {
+  if (found === undefined) return null;
+  return (
+    <>
+      <span className="np-ToolState" data-state={found.state} title={found.word} aria-hidden="true">
+        {GLYPHS[found.state]}
+      </span>
+      <span className="sr-only">, {found.word}</span>
+      {found.state === "building" && <span className="np-ToolBar" aria-hidden="true" />}
+    </>
+  );
+}
+
 /** A tool row's key: its item's, then `#` and the tool's id. */
 const toolKey = (item: string, tool: string): string => `${item}#${tool}`;
 
@@ -95,6 +165,10 @@ export function Rail({ head = true }: { head?: boolean }) {
   const selection = useSyncExternalStore((listener) => state.on("selection", listener), state.selection);
   const toolKind = SUITE_KINDS[suite];
   const tools = toolKind === undefined ? [] : toolbox.of(suite);
+  const toolStates = useToolStates(
+    tools,
+    toolKind === undefined ? [] : itemsOf(toolKind).map((item) => `${toolKind}/${item.name}`),
+  );
   // Every branch and item is open but those the user closed.
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const keys = [
@@ -180,20 +254,29 @@ export function Rail({ head = true }: { head?: boolean }) {
                         )}
                       </span>
                     </TreeItemContent>
-                    {rows.map((each) => (
-                      <TreeItem
-                        key={toolKey(id, each.id)}
-                        id={toolKey(id, each.id)}
-                        textValue={`${each.title}, ${item.name}`}
-                      >
-                        <TreeItemContent>
-                          <span className="np-Row np-ToolRow" data-tool-row={toolKey(id, each.id)}>
-                            <span className="np-ChevronSlot" aria-hidden="true" />
-                            <span className="np-RowLabel">{each.title}</span>
-                          </span>
-                        </TreeItemContent>
-                      </TreeItem>
-                    ))}
+                    {rows.map((each) => {
+                      const found = toolStates[id]?.[each.id];
+                      return (
+                        <TreeItem
+                          key={toolKey(id, each.id)}
+                          id={toolKey(id, each.id)}
+                          textValue={`${each.title}, ${item.name}${found ? `, ${found.word}` : ""}`}
+                        >
+                          <TreeItemContent>
+                            <span
+                              className="np-Row np-ToolRow"
+                              data-tool-row={toolKey(id, each.id)}
+                              data-state={found?.state}
+                              title={found ? `${each.title}: ${found.word}` : undefined}
+                            >
+                              <span className="np-ChevronSlot" aria-hidden="true" />
+                              <span className="np-RowLabel">{each.title}</span>
+                              <StateMark found={found} />
+                            </span>
+                          </TreeItemContent>
+                        </TreeItem>
+                      );
+                    })}
                   </TreeItem>
                 );
               })}

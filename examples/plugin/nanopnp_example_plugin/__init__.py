@@ -9,7 +9,7 @@ from nanopnp import __version__
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.scaling import debye_length_nm
 from nanopnp.gui.workbench import scenes
-from nanopnp.gui.workbench.forms import FormField, FormNote, FormSection, ServedForm
+from nanopnp.gui.workbench.forms import FormField, FormNote, FormSection, ServedForm, ToolState
 from nanopnp.gui.workbench.scenes import Axis, Chart, Panel, Series
 
 if TYPE_CHECKING:
@@ -81,6 +81,13 @@ def form(context: Context, item: str, tool: str) -> dict[str, object]:
     return ServedForm(sections=[FormSection(notes=[note], fields=[field])]).model_dump(mode="json")
 
 
+def states(context: Context, item: str) -> dict[str, object]:
+    """Return the served tool's state on its row under the study ``item``: it builds nothing."""
+    z = VALENCES.get(item, 1)
+    found = ToolState(state="none", word=f"a {z}:{z} electrolyte")
+    return {"example:debye": found.model_dump(mode="json")}
+
+
 def set_value(
     context: Context,
     root: str,
@@ -117,6 +124,6 @@ def register(registrar: Registrar) -> None:
         "example",
         STATIC,
         api=0,
-        reads={"summary": summary, "debye": debye, "form": form},
+        reads={"summary": summary, "debye": debye, "form": form, "states": states},
         writes={"set": set_value},
     )

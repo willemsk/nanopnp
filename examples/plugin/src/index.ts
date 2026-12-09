@@ -3,7 +3,8 @@
 // value, whether the studies are listed, is drawn by the workbench's form in the properties pane. A second
 // command opens the workbench's shared plot, `views:plot`, over a read of its own, `debye`, whose scene
 // the Python side builds with `nanopnp.gui.workbench.scenes`. Its served tool, *Debye length*, stands as a row
-// under each study: the Python side builds its form, and the plot for the study opens beside it.
+// under each study: the Python side builds its form and the word on its row, and the plot for the study opens
+// beside it.
 //
 // It imports only the types of the interface, from its own copy of the file the workbench ships, so
 // nothing of the workbench is bundled into it.
@@ -134,7 +135,7 @@ const plugin: Plugin = {
       title: "Debye length",
       paths: ["example.valence"],
       topics: ["example:valence"],
-      served: { read: "form", write: "set" },
+      served: { read: "form", write: "set", states: "states" },
       views: (item) =>
         item === null
           ? []

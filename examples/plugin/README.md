@@ -24,7 +24,7 @@ plugin's name, `example`, in each file. The guide's page on plugins explains eac
 |---|---|
 | `src/index.ts` | The front end: a `Plugin`, whose `activate` registers the view kind `example:summary`, its `Form` of one toggle, the command `example:open`, the command `example:plot`, which opens `views:plot`, and the served tool `example:debye` |
 | `src/workbench-api.d.ts` | A copy of the interface the workbench hands a plugin, version 0. The build checks the source against it |
-| `nanopnp_example_plugin/__init__.py` | The Python side: the reads `summary`, `debye` and `form`, the plot's scene, the tool's form, the write `set`, and `register`, which hands the plugin to the workbench through `Registrar.workbench_plugin` |
+| `nanopnp_example_plugin/__init__.py` | The Python side: the reads `summary`, `debye`, `form` and `states`, the plot's scene, the tool's form and the word on its row, the write `set`, and `register`, which hands the plugin to the workbench through `Registrar.workbench_plugin` |
 | `pyproject.toml` | The Python package, with its `nanopnp.extensions` entry point and the built front end in its wheel |
 | `package.json`, `package-lock.json` | TypeScript and Vite, the two tools the build uses, at the versions the workbench builds with |
 | `vite.config.ts` | One ES module, `index.js`, written into `nanopnp_example_plugin/static/` |
