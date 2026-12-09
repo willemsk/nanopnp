@@ -350,7 +350,7 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
   > main session reads the round's rows by default and passes them on as JSON. The package's PR names both commits
   > as changes outside the package's scope:
   > `42f0265` chore: the main session of /np-carry publishes a helper's digest (RUL-8.06-4);
-  > the commit `chore: the main session of /np-carry reads a digest's marks for a helper (RUL-8.06-5)`.
+  > `4175015` chore: the main session of /np-carry reads a digest's marks for a helper (RUL-8.06-5).
 - [ ] 11. The digest's verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done
   when each card has its verdict. **Executor:** main
 
