@@ -90,6 +90,14 @@ def test_ver32_a_refusal_carries_an_errors_fields_or_a_foreign_errors_words() ->
     assert foreign == Refusal("ZeroDivisionError", "division by zero", (), None, EXIT_UNEXPECTED)
 
 
+def test_ver32_a_refusals_clause_rides_in_its_rule_field_never_in_its_words() -> None:
+    error = InvalidValueError("Value > 0.", rule=("NUM-21",), **PLACE)
+    assert refusal_of(error).rule == ("NUM-21",)
+    assert "NUM-21" not in str(refusal_of(error))
+    assert pickle.loads(pickle.dumps(error)).rule == ("NUM-21",)
+    assert InvalidValueError("x").rule == ()
+
+
 @pytest.mark.parametrize(
     "error",
     [

@@ -237,7 +237,7 @@ def value_at(document: CaseDocument, path: str) -> SwitchValue:
         return case_value_at(document, path)
     except UnknownCasePathError as error:
         raise UnknownSwitchPathError(
-            error.message, case_paths=error.case_paths, file=error.file
+            error.message, case_paths=error.case_paths, file=error.file, rule=error.rule
         ) from None
 
 

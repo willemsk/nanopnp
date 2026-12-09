@@ -1012,7 +1012,11 @@ def _located(
     if context is not None:
         lines.insert(1 if len(lines) > 1 else len(lines), f"  ({context})")
     return CaseValidationError(
-        "\n".join(lines), error.errors, case_paths=error.case_paths, file=error.file
+        "\n".join(lines),
+        error.errors,
+        case_paths=error.case_paths,
+        file=error.file,
+        rule=error.rule,
     )
 
 

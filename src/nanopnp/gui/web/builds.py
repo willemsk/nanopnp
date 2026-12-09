@@ -354,7 +354,10 @@ class BuiltModel:
             if problem is None:
                 raise InvalidValueError(f"{self.kind} {self.name!r} forms no case")
             raise InvalidValueError(
-                problem.message, case_paths=problem.case_paths, file=problem.file
+                problem.message,
+                case_paths=problem.case_paths,
+                file=problem.file,
+                rule=problem.rule,
             )
         folder = Path(tempfile.mkdtemp(prefix="nanopnp-build-"))
         written = folder / f"{self.name}.case.yaml"
