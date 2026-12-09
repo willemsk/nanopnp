@@ -1,0 +1,143 @@
+{
+ "about": "Continuum's states, keys and measures (WP8.07's items 6 and 9), over the charged tube: kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11), as physics.states.json says of its own. Item 9 adds the rest of the plan's states, the keys' walk and the measures.",
+ "servers": {
+  "charged-tube": {
+   "state": "charged-tube",
+   "recent": true
+  },
+  "keys": {
+   "state": "charged-tube",
+   "recent": true
+  }
+ },
+ "views": {
+  "region": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fregion&title=Region%2C%20charged-tube&tool=region",
+  "mesh": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fmesh&title=Mesh%2C%20charged-tube&tool=mesh",
+  "quality": "views:plot?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fquality&title=Mesh%20quality%2C%20charged-tube&tool=mesh",
+  "exposed": "views:table?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fexposed&title=Exposed%20values%2C%20charged-tube&tool=exposed"
+ },
+ "macros": {
+  "reset": [
+   {
+    "execute": "workspace:reset-layout",
+    "args": {
+     "asked": true
+    }
+   },
+   {
+    "execute": "app:suite-continuum"
+   },
+   {
+    "wait": 500
+   }
+  ],
+  "region": [
+   "[data-tool-row=\"continuum/charged-tube#continuum:region\"]",
+   {
+    "drawn": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fregion&title=Region%2C%20charged-tube&tool=region"
+   },
+   {
+    "wait": 500
+   }
+  ],
+  "mesh": [
+   "[data-tool-row=\"continuum/charged-tube#continuum:mesh\"]",
+   {
+    "drawn": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fmesh&title=Mesh%2C%20charged-tube&tool=mesh"
+   },
+   {
+    "wait": 500
+   }
+  ],
+  "exposed": [
+   "[data-tool-row=\"continuum/charged-tube#continuum:exposed\"]",
+   {
+    "drawn": "views:table?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fexposed&title=Exposed%20values%2C%20charged-tube&tool=exposed"
+   },
+   {
+    "wait": 500
+   }
+  ],
+  "as-booted": [
+   {
+    "write": "continuum/set",
+    "values": {
+     "root": "@root",
+     "item": "continuum/charged-tube",
+     "tool": "continuum:region",
+     "field": "geometry.membrane.thickness_nm",
+     "reset": true
+    }
+   }
+  ]
+ },
+ "states": [
+  {
+   "id": "region",
+   "server": "charged-tube",
+   "steps": [
+    "@reset",
+    "@region"
+   ]
+  },
+  {
+   "id": "mesh",
+   "server": "charged-tube",
+   "steps": [
+    "@reset",
+    "@mesh"
+   ]
+  },
+  {
+   "id": "exposed",
+   "server": "charged-tube",
+   "steps": [
+    "@reset",
+    "@exposed"
+   ]
+  }
+ ],
+ "dock": {
+  "server": "charged-tube",
+  "steps": [
+   "@reset",
+   "@region",
+   "@mesh",
+   {
+    "execute": "workspace:split-right"
+   },
+   {
+    "wait": 500
+   }
+  ]
+ },
+ "keys": {
+  "server": "keys",
+  "steps": [
+   "@as-booted",
+   {
+    "execute": "workspace:reset-layout",
+    "args": {
+     "asked": true
+    }
+   },
+   {
+    "execute": "app:suite-analysis"
+   },
+   {
+    "wait": 500
+   }
+  ],
+  "regions": [
+   "title",
+   "suites",
+   "rail",
+   "views",
+   "properties",
+   "bottom"
+  ],
+  "walk": [],
+  "order": [],
+  "actions": {}
+ }
+}

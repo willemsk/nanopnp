@@ -25,8 +25,9 @@ from nanopnp.gui.web.continuum import PORE_RADIUS, ContinuumModel
 from nanopnp.io.case import Membrane, Reservoir
 from nanopnp.mesh.adapter import detect_format, read
 from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY, FLUID_MATERIALS, apply_groups, deployed_mesh
+from nanopnp.mesh.locate import BARYCENTRIC_TOL
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
-from nanopnp.mesh.quality import in_band
+from nanopnp.mesh.quality import QUALITY_FLOOR, in_band, quality_histogram
 from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.pipeline.run import keyed_walk
 from nanopnp.plot.data import (
@@ -65,6 +66,7 @@ __all__ = [
     "IMAGES",
     "MATERIAL_COLOURS",
     "PARTS",
+    "QUALITY_TITLES",
     "ROLE_COLOURS",
     "ROLE_TITLES",
     "SERIES",
@@ -79,6 +81,7 @@ __all__ = [
     "image_png",
     "ion_text",
     "material_names",
+    "mesh_element_at",
     "mesh_quality",
     "mesh_stored",
     "palette_stops",
@@ -86,6 +89,7 @@ __all__ = [
     "physics_plane",
     "plane",
     "png",
+    "quality_chart",
     "region_handles",
     "region_preview",
     "shown_solids",
@@ -711,15 +715,20 @@ def handle_value(model: ContinuumModel, handle: str, at_nm: float) -> tuple[str,
     UnknownNameError
         If the model has no such grip.
     InvalidValueError
-        If the position is not a finite number.
+        If the position is not a finite number, or gives a length of 0.01 nm or less.
     """
     found = next((each for each in region_handles(model) if each.id == handle), None)
     if found is None:
         raise UnknownNameError(f"Region has no grip named {handle} on model {model.name}.")
     if not math.isfinite(at_nm):
         raise InvalidValueError(f"The grip's position {at_nm} nm is not a finite number.")
-    value = 2.0 * abs(at_nm) if found.path == THICKNESS else at_nm
-    return found.path, round(value, HANDLE_DECIMALS)
+    value = round(2.0 * abs(at_nm) if found.path == THICKNESS else at_nm, HANDLE_DECIMALS)
+    if value <= 0.0:
+        # Each grip sets a length; a drag past the axis or the membrane's middle gives none.
+        raise InvalidValueError(
+            f"The grip gives {value:g} nm. Value > 0.", case_paths=(found.path,)
+        )
+    return found.path, value
 
 
 def region_preview(model: ContinuumModel | None) -> Plane:
@@ -798,6 +807,76 @@ def mesh_quality(model: ContinuumModel, colour: str) -> np.ndarray | None:
         return None
     elements = _elements(held["mesh"])
     return elements.sicn if colour == "sicn" else elements.gamma
+
+
+def mesh_element_at(model: ContinuumModel, r_nm: float, z_nm: float) -> int | None:
+    """Return the built mesh's element that holds the point (r, z), the lowest first, or None.
+
+    None where the mesh is not built or no element holds the point.
+    """
+    import numpy as np
+
+    held = model.artefacts()
+    if "mesh" not in held:
+        return None
+    elements = _elements(held["mesh"])
+    corners = elements.vertices_m[elements.triangles] * 1e9
+    a, b, c = corners[:, 0], corners[:, 1], corners[:, 2]
+    v0, v1 = b - a, c - a
+    v2 = np.array([r_nm, z_nm]) - a
+    determinant = v0[:, 0] * v1[:, 1] - v0[:, 1] * v1[:, 0]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        s = (v2[:, 0] * v1[:, 1] - v2[:, 1] * v1[:, 0]) / determinant
+        t = (v0[:, 0] * v2[:, 1] - v0[:, 1] * v2[:, 0]) / determinant
+    inside = (s >= -BARYCENTRIC_TOL) & (t >= -BARYCENTRIC_TOL) & (s + t <= 1.0 + BARYCENTRIC_TOL)
+    found = np.flatnonzero(inside)
+    return int(found[0]) if found.size else None
+
+
+QUALITY_TITLES = {"sicn": "SICN", "gamma": "Gamma"}
+"""Each quality's name, as the Mesh tool writes it."""
+
+
+def quality_chart(model: ContinuumModel, colour: str) -> Chart:
+    """Return the histogram of the built mesh's SICN or gamma: its counts in steps, the floor ruled.
+
+    The counts are :func:`~nanopnp.mesh.quality.quality_histogram`'s, a step per bar; a
+    colouring by material, or a mesh not built, draws none and says why.
+    """
+    title = QUALITY_TITLES.get(colour)
+    quality = None if title is None else mesh_quality(model, colour)
+    x_axis = Axis(title or "Quality", range=(0.0, 1.0))
+    if title is None or quality is None:
+        note = (
+            "Colour the elements by SICN or gamma to see their spread."
+            if title is None
+            else "The mesh is not built yet: build it to see its quality."
+        )
+        empty = Panel(x_axis, Axis("Elements", range=(0.0, 1.0)))
+        return Chart((empty,), notes=(note,), label="The elements' quality: nothing drawn")
+    histogram = quality_histogram(quality)
+    counts = tuple(float(count) for count in histogram.counts)
+    series = Series(
+        "counts",
+        f"Elements by {title}",
+        tuple(float(edge) for edge in histogram.edges),
+        (*counts, None),
+        SERIES[0],
+        steps=True,
+    )
+    floor = Rule("floor", QUALITY_FLOOR, f"Quality floor, {QUALITY_FLOOR:g}")
+    note = (
+        f"{title} of {len(quality)} elements; {histogram.at_or_under_floor} at or under the "
+        f"floor of {QUALITY_FLOOR:g}."
+    )
+    panel = Panel(x_axis, Axis("Elements", range=(0.0, max(max(counts), 1.0) * 1.05)))
+    return Chart(
+        (panel,),
+        (series,),
+        rules=(floor,),
+        notes=(note,),
+        label=f"The elements counted by {title}, in bars of {histogram.edges[1]:g}",
+    )
 
 
 def _mesh_layer(
