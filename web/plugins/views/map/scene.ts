@@ -31,7 +31,7 @@ function named(arrays: Record<string, NamedArray>, name: string, dtype: NamedArr
 function columns(found: NamedArray, name: string, width: number): void {
   const last = found.shape[found.shape.length - 1];
   if (found.values.length % width !== 0 || (found.shape.length > 1 && last !== width)) {
-    throw new Error(`The map's array ${name} is not of ${width} columns: its shape is [${found.shape.join(", ")}].`);
+    throw new Error(`The map's array ${name} is not of ${width} columns: its shape is ${found.shape.join(" × ")}.`);
   }
 }
 

@@ -1,0 +1,25 @@
+// A value said in plain words, as a text a user reads says it: a list joined in words, an error by its message,
+// never a value as JavaScript writes it, braces, brackets or `[object Object]` (the words' seventh rule, WB-81).
+
+/** A list joined in words: `a`, `a and b`, `a, b and c`; `none` where it is empty. */
+export function inWords(items: readonly string[], none = "none"): string {
+  if (items.length === 0) return none;
+  if (items.length === 1) return items[0];
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/**
+ * Why a read, a write or an action failed, in words: a refusal's text, an error's message, a text as it is. A
+ * value of another kind, which only a fault in a plugin throws, is not shown as JavaScript writes it.
+ */
+export function reasonOf(error: unknown): string {
+  if (typeof error === "string") return error;
+  if (error && typeof error === "object" && "refusal" in error) {
+    const refusal = (error as { refusal: unknown }).refusal;
+    if (typeof refusal === "string") return refusal;
+  }
+  if (error instanceof Error) return error.message;
+  if (typeof error === "number" || typeof error === "boolean" || typeof error === "bigint") return String(error);
+  console.warn("an error that is not an Error", error);
+  return "An unknown error occurred. The browser's console has its details.";
+}

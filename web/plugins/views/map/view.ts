@@ -9,6 +9,7 @@ import type { Field, Form, Parameters, ViewContext, ViewHandle, WorkbenchApi } f
 import { frame, readout, type StripTool, strip } from "../chrome";
 import { moving } from "../marks";
 import { Source, sourceOf } from "../source";
+import { inWords, reasonOf } from "../words";
 import { type Camera, type Colour, Drawing, type Look } from "./draw";
 import { type Chosen, Furniture, type Layout, layout, type MarksDrawn, toPixel, toPlane } from "./furniture";
 import { gestures, type Hit, type KeyAction, keyAction, ZOOM_STEP } from "./gestures";
@@ -161,11 +162,6 @@ function toSegment(x: number, y: number, ax: number, ay: number, bx: number, by:
   const t = length > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length)) : 0;
   return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
 }
-
-const reasonOf = (error: unknown): string => {
-  if (error && typeof error === "object" && "refusal" in error) return String((error as { refusal: unknown }).refusal);
-  return error instanceof Error ? error.message : String(error);
-};
 
 /** The map's kept settings in the tab: each layer's shown state, and a field's colour map and range. */
 interface Kept {
@@ -1020,7 +1016,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           chosen?.kind === "pick"
             ? describe(chosen)
             : titles.length > 0
-              ? `${titles.join(", ")} picked.`
+              ? `${inWords(titles)} picked.`
               : "Nothing picked.",
         );
       }

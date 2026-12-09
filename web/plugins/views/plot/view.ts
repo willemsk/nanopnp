@@ -10,6 +10,7 @@ import type { Form, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/w
 import { frame, readout, strip } from "../chrome";
 import { movingAt, onMoving } from "../marks";
 import { Source } from "../source";
+import { reasonOf } from "../words";
 
 const MARGIN = { l: 72, r: 16, t: 16, b: 52 };
 /** The gap between two panels, as a fraction of a panel's height. */
@@ -374,7 +375,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       })
       .catch((error: unknown) => {
         // A drawing Plotly refused is said in the panel; the next draw starts afresh.
-        workbench.views.refused(context.id, error instanceof Error ? error.message : String(error));
+        workbench.views.refused(context.id, reasonOf(error));
       });
   };
 

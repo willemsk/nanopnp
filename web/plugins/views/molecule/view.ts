@@ -7,6 +7,7 @@ import type { MoleculeScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { frame, readout, strip } from "../chrome";
 import { Source } from "../source";
+import { reasonOf } from "../words";
 import { rules, script, sheet } from "./assets";
 
 type Vec3 = [number, number, number];
@@ -240,7 +241,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     loading = loading
       .then(() => show(scene))
       .catch((error: unknown) => {
-        if (!disposed) workbench.views.refused(context.id, error instanceof Error ? error.message : String(error));
+        if (!disposed) workbench.views.refused(context.id, reasonOf(error));
       });
   });
 

@@ -17,6 +17,7 @@ import {
   TextField,
 } from "react-aria-components";
 import { server } from "../platform/server";
+import { reasonOf } from "../platform/words";
 import { plainEntry } from "./BottomPanel";
 import { RecentProject } from "./Recent";
 import { store, useFrame, type Dialog as Which } from "./store";
@@ -31,7 +32,7 @@ interface Folders {
 }
 
 const join = (folder: string, name: string): string => `${folder.replace(/[\\/]$/, "")}/${name}`;
-const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+const message = reasonOf;
 const close = (): void => store.set({ dialog: null, asking: null });
 
 /** A path field with the server's listing of its folder under it; `files` lists the case files too. */

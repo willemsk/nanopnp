@@ -8,6 +8,7 @@ import { frame, readout } from "../chrome";
 import { rules } from "../molecule/assets";
 import { sentence } from "../sentence";
 import { Source } from "../source";
+import { reasonOf } from "../words";
 
 const RULES = `
 .np-views-equations-body { overflow: auto; }
@@ -132,7 +133,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const source = new Source<"read", EquationsScene>(workbench, context, "read", (scene) => {
     drawing = drawing
       .then(() => draw(scene))
-      .catch((error: unknown) => workbench.views.refused(context.id, `The equations could not be set: ${error}`));
+      .catch((error: unknown) =>
+        workbench.views.refused(context.id, `The equations could not be set: ${reasonOf(error)}`),
+      );
   });
   await source.read();
 

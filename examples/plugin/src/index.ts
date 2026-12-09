@@ -22,6 +22,17 @@ const SHOW_STUDIES = "show-studies";
 // Whether the view lists the studies: the tab keeps it, the default is to list them.
 const showsStudies = (workbench: WorkbenchApi): boolean => workbench.state.get(SHOW_STUDIES) !== false;
 
+// A list in words, as a text a user reads says it: `a`, `a and b`, `a, b and c`.
+const inWords = (items: string[]): string =>
+  items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+// Why a read failed, in words: its refusal, an error's message, never a value as JavaScript writes it.
+function reasonOf(error: unknown): string {
+  const refusal = (error as { refusal?: unknown } | null)?.refusal;
+  if (typeof refusal === "string") return refusal;
+  return error instanceof Error ? error.message : "The summary could not be read.";
+}
+
 function field(list: HTMLDListElement, name: keyof Summary, term: string, value: string): void {
   const dt = document.createElement("dt");
   dt.textContent = term;
@@ -39,13 +50,12 @@ async function show(list: HTMLDListElement, workbench: WorkbenchApi, view: ViewC
     field(list, "nanopnp", "nanopnp", summary.nanopnp);
     field(list, "project", "Project", summary.project ?? "No project is open");
     if (showsStudies(workbench)) {
-      field(list, "studies", "Studies", summary.studies.length > 0 ? summary.studies.join(", ") : "None");
+      field(list, "studies", "Studies", summary.studies.length > 0 ? inWords(summary.studies) : "None");
     }
     workbench.drawn(view.id);
   } catch (error) {
     // A refusal of the read carries its reason; the workbench shows it in the view's panel.
-    const reason = (error as { refusal?: string }).refusal ?? String(error);
-    workbench.views.refused(view.id, reason);
+    workbench.views.refused(view.id, reasonOf(error));
   }
 }
 
