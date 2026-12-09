@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from nanopnp.core.errors import worded
 from nanopnp.core.hashing import Canonicalisable, content_hash
 from nanopnp.density.grid import GridFormatError, _grid_data_module
 from nanopnp.density.union import DensityGrid
@@ -146,7 +147,8 @@ class DensityMap:
         ):
             raise GridFormatError(
                 f"{path.name!r} is not a canonical stage-2 grid. Its spacing is "
-                f"{delta.tolist()} nm, its origin {origin.tolist()} nm and its shape "
+                f"{worded(delta.tolist())} nm, its origin {worded(origin.tolist())} nm and its "
+                "shape "
                 f"{tuple(array.shape)}. A stage 2 grid is square in (x, y) and symmetric about "
                 "the axis, with one spacing, and its nodes are integer multiples of it."
             )

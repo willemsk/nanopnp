@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, listed
 from nanopnp.core.hashing import Canonicalisable
 
 __all__ = [
@@ -135,7 +135,7 @@ def estimate(
         )
     if not all(math.isfinite(value) for value in found):
         raise InvalidValueError(
-            f"The ladder's values are {list(found)}. A mesh-error ladder's values must be finite."
+            f"The ladder's values are {listed(found)}. A mesh-error ladder's values must be finite."
         )
     if not (math.isfinite(floor) and floor >= 0.0):
         raise InvalidValueError(f"The floor is {floor}. It must be finite and not negative.")

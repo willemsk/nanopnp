@@ -18,7 +18,7 @@ from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import EXIT_CASE, ComputedValueError, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, ComputedValueError, NanopnpError, listed
 from nanopnp.core.paths import LICENCE_NOTICE, structure_file
 from nanopnp.gui.render import RENDERER_DIRECTORY, RENDERER_URL, host_page
 
@@ -222,7 +222,7 @@ def _exercise_protonation(scratch: Path) -> str:
             propka.__name__,
             ValueError(
                 f"Q_net is {next(iter(found.values())):+.6f} e at every pH of "
-                f"{sorted(found)}, so no titration state was computed"
+                f"{listed(sorted(found))}, so no titration state was computed"
             ),
         )
     for ph, expected in FRAGMENT_Q_NET_E.items():

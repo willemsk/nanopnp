@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
-from nanopnp.core.errors import EXIT_CONVERGENCE, InvalidValueError, NanopnpError
+from nanopnp.core.errors import EXIT_CONVERGENCE, InvalidValueError, NanopnpError, listed
 from nanopnp.core.scaling import debye_length_nm
 from nanopnp.core.stages import Cancelled
 from nanopnp.core.typing import Expression, GridFunction, Mesh, Option
@@ -360,7 +360,8 @@ def transfer(
     if not shared:
         raise TransferError(
             f"{previous.model.name!r} and {model.name!r} share no field at the same "
-            f"discretisation ({sorted(source)} against {sorted(target)}). There is nothing to "
+            f"discretisation ({listed(sorted(source))} against {listed(sorted(target))}). "
+            "There is nothing to "
             "warm-start from. Solve the next rung cold instead."
         )
 

@@ -13,7 +13,7 @@ from nanopnp.core.constants import (
     VACUUM_PERMITTIVITY,
     thermal_voltage,
 )
-from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
 
 NM_PER_M: Final = 1e9
 
@@ -187,7 +187,7 @@ class Scales:
         if quantity not in scales:
             raise UnknownNameError(
                 f"{quantity!r} is not a scaled quantity. The scaled quantities are "
-                f"{sorted(scales)}."
+                f"{listed(sorted(scales))}."
             )
         return scales[quantity]
 

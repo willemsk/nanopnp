@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from nanopnp.charge.edits import check_edits
 from nanopnp.charge.fields import CHARGE_FORMS, FIELD_FORMAT
+from nanopnp.core.errors import listed
 from nanopnp.core.paths import available_corrections
 from nanopnp.core.registry import Registry
 from nanopnp.geometry.shapes import PORE_SHAPES, numbers_of
@@ -844,7 +845,7 @@ def _check_solid_permittivity_keys(document: CaseDocument) -> None:
             hint = f" A close name is {close[0]!r}." if close else ""
             raise CaseValidationError(
                 f"physics.solid_permittivities names {name!r}. That name is not a material of "
-                f"the vocabulary. The solids are {solids}.{hint}",
+                f"the vocabulary. The solids are {listed(solids)}.{hint}",
                 case_paths=(f"physics.solid_permittivities.{name}",),
             )
 

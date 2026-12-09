@@ -11,7 +11,7 @@ from itertools import product
 from pathlib import Path
 from typing import cast
 
-from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError, worded
 from nanopnp.core.hashing import (
     Canonicalisable,
     canonical,
@@ -484,7 +484,8 @@ def _wall_size_barriers(
             ).wall_h_nm
         except (InvalidValueError, ValueError, FileNotFoundError) as error:
             raise SweepPlanError(
-                f"The point {dict(assignments)} generates its mesh with wall_h_nm: auto, and "
+                f"The point {worded(dict(assignments))} generates its mesh with wall_h_nm: auto, "
+                "and "
                 f"its wall size cannot be resolved: {error}"
             ) from None
     flags = list(barriers)

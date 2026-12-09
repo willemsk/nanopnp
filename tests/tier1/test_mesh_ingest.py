@@ -8,13 +8,14 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
-from nanopnp.core.errors import MissingFileError
+from nanopnp.core.errors import MissingFileError, listed
 from nanopnp.core.stages import CancelFlag, Cancelled
 from nanopnp.io.artefact import StageInputs
 from nanopnp.io.case import CaseDocument
 from nanopnp.io.store import Store
 from nanopnp.mesh.adapter import MeshData, read, write_msh41
 from nanopnp.mesh.ingest import (
+    VOCABULARY,
     MeshVocabularyError,
     apply_groups,
     deployed_mesh,
@@ -202,7 +203,7 @@ def test_ver27_an_unclaimed_group_aborts_and_says_why_a_free_boundary_is_silent(
     assert "'Wall'" in message and "'PoreFluid'" in message
     assert "silently free" in message
     assert raised.value.rule == ("NUM-06",)
-    assert "'wall'" in message and "'electrolyte'" in message
+    assert f"vocabulary names {listed(sorted(VOCABULARY))}." in message
 
 
 def test_ver27_a_name_the_run_selects_on_and_no_group_supplies_aborts(mesh_file: Path) -> None:

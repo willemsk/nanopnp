@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError, listed
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.pore import IdealisedRegionRecord
 from nanopnp.geometry.region import RegionRecord
@@ -111,7 +111,7 @@ def wall_statistics(data: MeshData, target_nm: float) -> WallStatistics:
             criterion="wall segments",
             measured="none",
             threshold="at least one",
-            where=f"as the mesh has no wall group among its groups {list(data.boundaries)}",
+            where=f"as the mesh has no wall group among its groups {listed(data.boundaries)}",
         )
     segments = data.edges_of("wall")
     ends = data.vertices[segments]

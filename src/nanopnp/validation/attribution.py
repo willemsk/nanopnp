@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, NanopnpError, listed
 from nanopnp.core.hashing import Canonicalisable, canonical, content_hash
 from nanopnp.validation.compare import (
     COMPARED_QUANTITIES,
@@ -305,7 +305,7 @@ class AttributionReport:
                     "delta_total + delta_transport + delta_flow + delta_pair - delta_resid = "
                     f"{residual:.3e}, against a tolerance of {tolerance:g}. The four deltas "
                     "telescope by construction. Either they were formed wrongly, or one of the "
-                    f"rung errors {list(entry.errors)} is not finite and its rung measured "
+                    f"rung errors {listed(entry.errors)} is not finite and its rung measured "
                     "nothing."
                 )
 

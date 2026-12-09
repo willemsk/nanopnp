@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from nanopnp.core.errors import ComputedValueError, InvalidValueError
+from nanopnp.core.errors import ComputedValueError, InvalidValueError, worded
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.io.resolved import parse_chains
 from nanopnp.structure import cavity
@@ -296,7 +296,7 @@ def orient_pore(
         length = float(np.linalg.norm(typed)) if typed.shape == (3,) else float("nan")
         if not 0.0 < length < float("inf"):
             raise InvalidValueError(
-                f"The axis is {axis!r}. Give three finite numbers, not all zero."
+                f"The axis is {worded(axis)}. Give three finite numbers, not all zero."
             )
         typed = typed / length
     universe = read.load_universe(Path(source))

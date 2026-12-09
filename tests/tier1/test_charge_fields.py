@@ -489,7 +489,7 @@ def test_ver29_a_declared_grid_descriptor_is_checked_against_the_data(tmp_path):
         "grid: {origin_nm: [0.0, 0.0], spacing_nm: [1.0, 1.0], shape: [3, 3]}\n",
         encoding="utf-8",
     )
-    with pytest.raises(FieldDocumentError, match=r"shape \[3, 3\]"):
+    with pytest.raises(FieldDocumentError, match=r"shape \(3, 3\)"):
         load_field(tmp_path / "field.yaml")
 
 

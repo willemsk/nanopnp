@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import ClassVar, Final, cast
 
@@ -23,7 +23,9 @@ __all__ = [
     "Refusal",
     "UnknownNameError",
     "classify",
+    "listed",
     "refusal_of",
+    "worded",
 ]
 
 EXIT_OK: Final = 0
@@ -181,3 +183,20 @@ def classify(error: BaseException) -> int:
         if code is not None:
             return code
     return EXIT_UNEXPECTED
+
+
+def listed(items: Iterable[object], conjunction: str = "and") -> str:
+    """Return items in words, as ``a, b and c``; ``conjunction`` joins the last two."""
+    words = [str(item) for item in items]
+    if len(words) < 2:
+        return "".join(words) or "none"
+    return f"{', '.join(words[:-1])} {conjunction} {words[-1]}"
+
+
+def worded(value: object) -> str:
+    """Return a value in words: a list's items joined, a mapping's pairs as *name = value*."""
+    if isinstance(value, Mapping):
+        return ", ".join(f"{key} = {worded(item)}" for key, item in value.items())
+    if isinstance(value, list | tuple | set | frozenset):
+        return ", ".join(worded(item) for item in value)
+    return str(value)

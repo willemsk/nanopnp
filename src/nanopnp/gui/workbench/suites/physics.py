@@ -40,6 +40,7 @@ from nanopnp.gui.workbench.forms import (
     TableRow,
     ToolEntry,
 )
+from nanopnp.io.case import asked
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import exposable_paths, read_model_file
 from nanopnp.io.switches import SWITCHES
@@ -1043,29 +1044,6 @@ def _at(error: BaseException, field: str | None) -> bool:
     )
 
 
-# What the schema asks of a value, by pydantic's error type: the bound's key and the relation.
-_ASKS = {
-    "greater_than": ("gt", ">"),
-    "greater_than_equal": ("ge", "≥"),
-    "less_than": ("lt", "<"),
-    "less_than_equal": ("le", "≤"),
-    "multiple_of": ("multiple_of", "is a multiple of"),
-    "literal_error": ("expected", "is one of"),
-    "enum": ("expected", "is one of"),
-}
-_KINDS = {
-    "float_parsing": "Value is a number",
-    "float_type": "Value is a number",
-    "int_parsing": "Value is a whole number",
-    "int_type": "Value is a whole number",
-    "int_from_float": "Value is a whole number",
-    "bool_parsing": "Value is on or off",
-    "bool_type": "Value is on or off",
-    "string_type": "Value is text",
-    "finite_number": "Value is a finite number",
-}
-
-
 # Return what the schema asks of a value it refused, as ``Value > 0.``, or None.
 #
 # A refusal of the case's schema keeps pydantic's own error as its context, its words a
@@ -1076,19 +1054,11 @@ def _asked(error: BaseException) -> str | None:
         return None
     said = []
     for problem in found.errors():
-        kind = problem["type"]
-        context = problem.get("ctx") or {}
-        if kind in _ASKS and _ASKS[kind][0] in context:
-            key, relation = _ASKS[kind]
-            bound = context[key]
-            number = isinstance(bound, int | float) and not isinstance(bound, bool)
-            shown = f"{bound:g}" if number else str(bound).replace("'", "")
-            said.append(f"Value {relation} {shown}")
-        elif kind in _KINDS:
-            said.append(_KINDS[kind])
-        else:
+        each = asked(problem)
+        if each is None:
             return None
-    return f"{'; '.join(dict.fromkeys(said))}." if said else None
+        said.append(f"{each}.")
+    return " ".join(dict.fromkeys(said)) or None
 
 
 # Return a symbol's row: the symbol, its meaning, and its unit where it has one.

@@ -5,7 +5,13 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from nanopnp.core.errors import EXIT_GATE, ComputedValueError, InvalidValueError, NanopnpError
+from nanopnp.core.errors import (
+    EXIT_GATE,
+    ComputedValueError,
+    InvalidValueError,
+    NanopnpError,
+    listed,
+)
 from nanopnp.core.typing import Expression, FESpace, Option
 from nanopnp.numerics.measures import Measures
 
@@ -61,7 +67,8 @@ def _velocity_index(space: FESpace) -> int | None:
     position = scalars + broken if scalars else 0
     found = type(components[position]).__name__ if position < len(components) else "missing"
     raise InvalidValueError(
-        f"Component {position} is {found} in the layout {kinds}. The split preconditioner "
+        f"Component {position} is {found} in the layout {listed(kinds)}. The split "
+        "preconditioner "
         "takes scalar H1 fields, then optionally a VectorH1 velocity, an H1 pressure and a "
         "NumberSpace multiplier.",
         rule=("NUM-22",),

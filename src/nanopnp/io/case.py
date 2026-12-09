@@ -29,6 +29,8 @@ from nanopnp.io.expressions import NAME
 from nanopnp.io.keying import KEYED_WHEN_SET
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from pydantic_core import ErrorDetails
+
     from nanopnp.io.models import ModelRecord, VariableRecord
 
 SCHEMA: str = CASE_SCHEMA
@@ -1010,6 +1012,51 @@ def _keys_of(model: type[BaseModel]) -> list[str]:
     return sorted(field.alias or name for name, field in model.model_fields.items())
 
 
+# What the schema asks of a value, by pydantic's error type: the bound's key and the relation.
+_ASKS = {
+    "greater_than": ("gt", ">"),
+    "greater_than_equal": ("ge", "≥"),
+    "less_than": ("lt", "<"),
+    "less_than_equal": ("le", "≤"),
+    "multiple_of": ("multiple_of", "is a multiple of"),
+    "literal_error": ("expected", "is one of"),
+    "enum": ("expected", "is one of"),
+}
+_KINDS = {
+    "float_parsing": "Value is a number",
+    "float_type": "Value is a number",
+    "int_parsing": "Value is a whole number",
+    "int_type": "Value is a whole number",
+    "int_from_float": "Value is a whole number",
+    "bool_parsing": "Value is on or off",
+    "bool_type": "Value is on or off",
+    "string_type": "Value is text",
+    "finite_number": "Value is a finite number",
+}
+
+_VALUE_ERROR = "Value error, "
+
+
+def asked(problem: ErrorDetails) -> str | None:
+    """Return what the schema asks of a value it refused, as ``Value > 0``, or None."""
+    kind = problem["type"]
+    context = problem.get("ctx") or {}
+    if kind in _ASKS and _ASKS[kind][0] in context:
+        key, relation = _ASKS[kind]
+        bound = context[key]
+        number = isinstance(bound, int | float) and not isinstance(bound, bool)
+        shown = f"{bound:g}" if number else str(bound).replace("'", "")
+        return f"Value {relation} {shown}"
+    return _KINDS.get(kind)
+
+
+def said(problem: ErrorDetails) -> str:
+    """Return a refused value's problem as a sentence: what the schema asks, else its message."""
+    found = asked(problem) or str(problem["msg"]).removeprefix(_VALUE_ERROR)
+    words = found.rstrip()
+    return words if words.endswith((".", "?", "!")) else f"{words}."
+
+
 def _problem_lines(error: ValidationError) -> list[str]:
     problems = error.errors()
     count = len(problems)
@@ -1027,7 +1074,7 @@ def _problem_lines(error: ValidationError) -> list[str]:
             )
             lines.append(f"  {dotted}: unknown key. {hint}")
         else:
-            lines.append(f"  {dotted}: {problem['msg']}")
+            lines.append(f"  {dotted}: {said(problem)}")
     return lines
 
 

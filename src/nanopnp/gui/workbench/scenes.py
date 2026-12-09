@@ -23,6 +23,7 @@ from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.analysis import dark_palette, map_palette, pore_window
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.workbench.interface import Arrays, Look
+from nanopnp.io.case import said
 from nanopnp.plot.data import MAP_PERCENTILE, fluid_outline_nm, map_scale
 from nanopnp.post.fields import field_values, quantity_name, subdivided
 
@@ -391,7 +392,7 @@ def _checked[T: BaseModel](model: type[T], **values: object) -> T:
     except ValidationError as error:
         first = error.errors()[0]
         where = ".".join(str(part) for part in first["loc"])
-        raise InvalidValueError(f"The scene's {where or 'head'}: {first['msg']}.") from None
+        raise InvalidValueError(f"The scene's {where or 'head'}: {said(first)}") from None
 
 
 def _pairs(points: Any) -> np.ndarray:  # noqa: ANN401 - any array-like of (r, z) pairs

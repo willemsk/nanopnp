@@ -12,7 +12,7 @@ from nanopnp.charge.protonation import PAYLOAD_NAME as PROTONATION_PAYLOAD
 from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.charge.stage import StoredLattice, stored_lattice
 from nanopnp.core.constants import ELEMENTARY_CHARGE
-from nanopnp.core.errors import ComputedValueError, InvalidValueError, UnknownNameError
+from nanopnp.core.errors import ComputedValueError, InvalidValueError, UnknownNameError, listed
 from nanopnp.gui.geometry import MODEL_FRAME, ImageModel, stored_artefact
 from nanopnp.plot.data import colour_scale
 from nanopnp.post.deployed import ChargeQuantity
@@ -363,7 +363,8 @@ class ProtonationView:
         if flagged != recorded:
             raise ComputedValueError(
                 "the protonation table's unapplied states are not the ones its record lists: "
-                f"the table flags {sorted(flagged)} and the record {sorted(recorded)}"
+                f"the table flags {listed(sorted(flagged))} and the record "
+                f"{listed(sorted(recorded))}"
             )
         return view
 

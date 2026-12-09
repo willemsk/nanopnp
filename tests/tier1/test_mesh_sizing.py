@@ -342,7 +342,7 @@ def test_ver53_a_salt_axis_is_a_barrier_only_where_it_moves_the_wall(tmp_path: P
 
 
 def test_ver53_a_salt_point_with_no_wall_size_is_refused_naming_it(tmp_path: Path) -> None:
-    with pytest.raises(SweepPlanError, match=r"electrolyte\.concentration_M': 0\.0.*positive"):
+    with pytest.raises(SweepPlanError, match=r"electrolyte\.concentration_M = 0\.0.*positive"):
         plan_from_document(_sweep(tmp_path, [1.0, 0.0]))
 
 

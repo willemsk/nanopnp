@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     import numpy as np
     from scipy.sparse import csr_matrix
 
-from nanopnp.core.errors import ComputedValueError, InvalidValueError
+from nanopnp.core.errors import ComputedValueError, InvalidValueError, listed
 from nanopnp.core.registry import Registry
 from nanopnp.core.typing import AssembledForm, Expression, FESpace, GridFunction, Option
 
@@ -140,7 +140,7 @@ def check_solver(name: str) -> str:
         )
     known = list(SOLVERS.names())
     raise InvalidValueError(
-        f"The linear solver {name!r} is unknown. This build offers {known}.",
+        f"The linear solver {name!r} is unknown. This build offers {listed(known)}.",
         case_paths=("numerics.linear.solver",),
     )
 

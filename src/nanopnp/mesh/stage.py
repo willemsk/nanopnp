@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import InvalidValueError, MissingFileError
+from nanopnp.core.errors import InvalidValueError, MissingFileError, listed
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     CancelToken,
@@ -208,9 +208,10 @@ class MeshStage:
         wanted = (set(record.face_areas_nm2), set(record.edge_counts))
         if found != wanted:
             raise MeshVocabularyError(
-                f"The generated mesh carries the domains {sorted(found[0])} and the boundaries "
-                f"{sorted(found[1])}. Its region named {sorted(wanted[0])} and "
-                f"{sorted(wanted[1])}. The mesher lost or invented a name.",
+                f"The generated mesh carries the domains {listed(sorted(found[0]))} and the "
+                f"boundaries {listed(sorted(found[1]))}. Its region named the domains "
+                f"{listed(sorted(wanted[0]))} and the boundaries {listed(sorted(wanted[1]))}. "
+                "The mesher lost or invented a name.",
                 rule=("VER-27",),
             )
         report(

@@ -11,6 +11,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, model_validator
 
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
+from nanopnp.io.case import said
 from nanopnp.io.store import atomic_write_bytes
 
 PROJECT_SCHEMA = "nanopnp/project/v0.9"
@@ -237,7 +238,8 @@ class ComparisonFile(_Strict):
             if Path(run).is_absolute() or ".." in Path(run).parts:
                 raise ValueError(f"A run is named relative to the project. {run!r} is not.")
         if self.range is not None and not self.range[0] < self.range[1]:
-            raise ValueError(f"A range runs from low to high. {list(self.range)} does not.")
+            low, high = self.range
+            raise ValueError(f"A range runs from low to high: low < high. It is {low} to {high}.")
         return self
 
 
@@ -274,7 +276,7 @@ def read_project(folder: str | Path) -> ProjectFile:
     except ValidationError as error:
         first = error.errors()[0]
         where = ".".join(str(part) for part in first["loc"])
-        raise ProjectFormatError(f"{where}: {first['msg']}", file=str(path)) from None
+        raise ProjectFormatError(f"{where}: {said(first)}", file=str(path)) from None
 
 
 def write_project(folder: str | Path, project: ProjectFile) -> Path:

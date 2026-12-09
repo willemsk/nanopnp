@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, m
 
 from nanopnp.core.errors import InvalidValueError, MissingFileError
 from nanopnp.core.hashing import canonical, decode_floats
+from nanopnp.io.case import said
 from nanopnp.io.store import atomic_write_bytes
 
 __all__ = [
@@ -160,7 +161,7 @@ def read_record(
         first = error.errors()[0]
         where = ".".join(str(part) for part in first["loc"])
         raise RunRecordError(
-            f"{where}: {first['msg']}. The file is not a run record as this version writes it.",
+            f"{where}: {said(first)} The file is not a run record as this version writes it.",
             file=str(path),
         ) from None
 

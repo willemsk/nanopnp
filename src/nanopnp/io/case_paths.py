@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal, get_args, get_origin
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from pydantic.fields import FieldInfo
 
-from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError, worded
 from nanopnp.core.paths import names_a_path
 from nanopnp.io.case import (
     CORRECTION_PROPERTIES,
@@ -27,6 +27,7 @@ from nanopnp.io.case import (
     _model_of,
     case_refusal,
     extra_annotation,
+    said,
 )
 
 
@@ -70,10 +71,10 @@ class FieldReference:
         try:
             return _adapter(declared).validate_python(value)
         except ValidationError as error:
-            reasons = "; ".join(problem["msg"] for problem in error.errors())
+            reasons = " ".join(dict.fromkeys(said(problem) for problem in error.errors()))
+            shown = repr(value) if isinstance(value, str) else worded(value)
             raise CaseValidationError(
-                f"{self.path}: {value!r} is not a value that this field accepts "
-                f"({_annotation_name(self.annotation)}): {reasons}",
+                f"{self.path}: the field does not accept {shown}. {reasons}",
                 case_paths=(self.path,),
             ) from None
 

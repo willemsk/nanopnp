@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.quantities import UNITS
-from nanopnp.io.case import CaseValidationError, FieldType, FieldValue
+from nanopnp.io.case import CaseValidationError, FieldType, FieldValue, said
 from nanopnp.io.case_paths import (
     SEQUENCE_INDEX,
     _declaration,
@@ -306,8 +306,8 @@ def _definitions(raw: FieldValue, source: str) -> dict[str, Variable]:
         try:
             found[name] = Variable.model_validate(dict(body))
         except ValidationError as error:
-            reasons = "; ".join(
-                f"{'.'.join(str(part) for part in problem['loc']) or 'it'}: {problem['msg']}"
+            reasons = " ".join(
+                f"{'.'.join(str(part) for part in problem['loc']) or 'It'}: {said(problem)}"
                 for problem in error.errors()
             )
             raise where.problem(reasons) from None
