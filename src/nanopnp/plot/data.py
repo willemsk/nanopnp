@@ -26,12 +26,12 @@ from nanopnp.geometry.profile import PAYLOAD_NAME as PROFILE_PAYLOAD
 from nanopnp.geometry.profile import load_profile
 from nanopnp.geometry.region import PAYLOAD_NAME as REGION_PAYLOAD
 from nanopnp.geometry.region import read_region
-from nanopnp.geometry.shapes import edge_points
+from nanopnp.geometry.shapes import CHAIN_TOL_NM, edge_points
 from nanopnp.io.artefact import SWEEP_SCHEMA, Artefact, StageInputs
 from nanopnp.materials.electrolyte import MOLAR_PER_SI
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.adapter import read as read_mesh
-from nanopnp.mesh.ingest import MESH_PAYLOAD, deployed_mesh
+from nanopnp.mesh.ingest import FLUID_MATERIALS, MESH_PAYLOAD, deployed_mesh
 from nanopnp.mesh.quality import QualityReport, element_quality
 from nanopnp.post.export import lumen_extent_nm
 from nanopnp.post.fields import FIELD_ALIASES, field_at, field_values, subdivided
@@ -44,6 +44,7 @@ from nanopnp.symmetry.reduce import ReducedMap
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
+    from nanopnp.core.typing import Shape
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.materials.electrolyte import Electrolyte
     from nanopnp.materials.models import CorrectionModel
@@ -53,6 +54,7 @@ __all__ = [
     "CLIP_PERCENTILE",
     "CUTLINE_POINTS",
     "DISPLAY",
+    "DOMAIN_ORDER",
     "FIELD_ALIASES",
     "LUMEN_NM",
     "MAP_PERCENTILE",
@@ -111,6 +113,7 @@ __all__ = [
     "reduced_map",
     "region_drawing",
     "region_edges",
+    "region_faces",
     "residue_key",
     "sampled",
     "structure_atoms",
@@ -228,6 +231,79 @@ def region_drawing(artefact: Artefact) -> RegionDrawing | None:
     )
 
 
+DOMAIN_ORDER = ("protein", "exclusion", "membrane", "electrolyte")
+"""The faces :func:`region_faces` names, in its order: the smallest first, as a pick finds them."""
+
+
+def _region_shape(record: Stage5Region) -> Shape:
+    from nanopnp.geometry.pore import IdealisedRegionRecord
+    from nanopnp.geometry.region import RegionRecord, build_region
+
+    if isinstance(record, IdealisedRegionRecord):
+        return record.shape(name_mouths=True)
+    if isinstance(record, RegionRecord):
+        return build_region(record)
+    raise InvalidValueError(f"A region record of the type {type(record).__name__} has no shape.")
+
+
+def region_faces(record: Stage5Region) -> dict[str, list[np.ndarray]]:
+    """Return each named face of a stage-5 region as its closed rings in nm, in the model frame.
+
+    The faces are the region's own shape's, as the mesher meshes them, so that a drawing of the
+    domains is the region the record measures. The fluid's faces, ``electrolyte``, ``cis`` and
+    ``trans``, are one, ``electrolyte``; the ion-exclusion shell is the face ``exclusion``. Each
+    ring is an ``(n, 2)`` array whose last point repeats its first, a curve sampled as
+    :func:`~nanopnp.geometry.shapes.edge_points` samples it; a face's rings fill it even-odd.
+    The names are in :data:`DOMAIN_ORDER`'s order, any other after them.
+
+    Raises
+    ------
+    InvalidValueError
+        If ``record`` is neither of the two region records, or a face's edges do not chain
+        into closed rings.
+    """
+    import numpy as np
+
+    found: dict[str, list[np.ndarray]] = {}
+    for face in _region_shape(record).faces:
+        name = "electrolyte" if face.name in FLUID_MATERIALS else str(face.name)
+        found.setdefault(name, []).extend(
+            np.asarray(ring, dtype=np.float64) for ring in _rings_of(face, name)
+        )
+    order = {name: k for k, name in enumerate(DOMAIN_ORDER)}
+    return dict(sorted(found.items(), key=lambda item: order.get(item[0], len(order))))
+
+
+def _rings_of(face: Shape, name: str) -> list[list[tuple[float, float]]]:
+    # A face's edges chained into closed loops, each closed by its first point repeated.
+    pieces = [edge_points(edge) for edge in face.edges]
+    rings = []
+    while pieces:
+        ring = pieces.pop(0)
+        while not _joined(ring[0], ring[-1]) or len(ring) < 3:
+            for index, piece in enumerate(pieces):
+                if _joined(piece[0], ring[-1]):
+                    ring += piece[1:]
+                elif _joined(piece[-1], ring[-1]):
+                    ring += piece[-2::-1]
+                else:
+                    continue
+                pieces.pop(index)
+                break
+            else:
+                raise InvalidValueError(
+                    f"The region's face {name} has edges that do not chain into closed rings. "
+                    "Build the region again."
+                )
+        ring[-1] = ring[0]
+        rings.append(ring)
+    return rings
+
+
+def _joined(a: tuple[float, float], b: tuple[float, float]) -> bool:
+    return math.dist(a, b) <= CHAIN_TOL_NM
+
+
 def region_edges(record: Stage5Region) -> dict[str, np.ndarray]:
     """Return each named boundary of a stage-5 region as ``(k, 2, 2)`` segments in nm.
 
@@ -241,17 +317,7 @@ def region_edges(record: Stage5Region) -> dict[str, np.ndarray]:
     """
     import numpy as np
 
-    from nanopnp.geometry.pore import IdealisedRegionRecord
-    from nanopnp.geometry.region import RegionRecord, build_region
-
-    if isinstance(record, IdealisedRegionRecord):
-        shape = record.shape(name_mouths=True)
-    elif isinstance(record, RegionRecord):
-        shape = build_region(record)
-    else:
-        raise InvalidValueError(
-            f"A region record of the type {type(record).__name__} has no shape."
-        )
+    shape = _region_shape(record)
     found: dict[str, list[np.ndarray]] = {}
     for edge in shape.edges:
         if edge.name is None:

@@ -19,6 +19,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.typing import Shape
 
 __all__ = [
+    "CHAIN_TOL_NM",
     "EDGE_SAMPLES",
     "FLUIDS",
     "MOUTH",
@@ -374,7 +375,8 @@ def outline_region(
 EDGE_SAMPLES = 33
 """The points a curved edge is sampled at, its two ends among them."""
 
-_CHAIN_TOL_NM = 1e-6
+CHAIN_TOL_NM = 1e-6
+"""How near two edges' ends lie, in nm, where they join."""
 
 
 def edge_points(edge: Shape) -> list[tuple[float, float]]:
@@ -391,7 +393,7 @@ def edge_points(edge: Shape) -> list[tuple[float, float]]:
 
 
 def _close(a: tuple[float, float], b: tuple[float, float]) -> bool:
-    return math.dist(a, b) <= _CHAIN_TOL_NM
+    return math.dist(a, b) <= CHAIN_TOL_NM
 
 
 def edge_lines(shape: Shape, name: str) -> list[list[tuple[float, float]]]:
