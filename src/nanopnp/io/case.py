@@ -22,7 +22,7 @@ from pydantic import (
 )
 
 from nanopnp.core import extensions
-from nanopnp.core.errors import EXIT_CASE, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, NanopnpError, rules_in
 from nanopnp.core.paths import available_corrections, names_a_path
 from nanopnp.io.artefact import CASE_SCHEMA
 from nanopnp.io.expressions import NAME
@@ -63,7 +63,10 @@ CORRECTION_PROPERTIES: tuple[str, ...] = (
 
 
 class CaseValidationError(NanopnpError):
-    """A case document failed validation; the message names every offending key by dotted path."""
+    """A case document failed validation; the message names every offending key by dotted path.
+
+    Where no ``rule`` is given, it is the clauses of the validators' refusals in ``errors``.
+    """
 
     exit_code = EXIT_CASE
 
@@ -76,7 +79,8 @@ class CaseValidationError(NanopnpError):
         file: str | None = None,
         rule: Sequence[str] = (),
     ) -> None:
-        super().__init__(message, case_paths=case_paths, file=file, rule=rule)
+        found = rules_in(errors.errors()) if errors is not None else ()
+        super().__init__(message, case_paths=case_paths, file=file, rule=rule or found)
         self.errors = errors
 
 

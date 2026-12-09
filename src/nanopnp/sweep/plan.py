@@ -922,11 +922,12 @@ def _gate_meshes(plan: SweepPlan, members: Sequence[ResolvedCase]) -> SweepPlan:
             resolved, ingested.mesh, distance, coordinates=measures.coordinate_names
         )
         if found is not None:
-            logger.info(  # NUM-34
+            logger.info(
                 "Mesh %s reads the wall distance d with a minimum of %.3g nm at point %d.",
                 short(ingested.content_hash),
                 found.minimum_nm,
                 point.index,
+                extra={"rule": ("NUM-34",)},
             )
             measured[ingested.content_hash] = found.summary()
     return replace(plan, wall_distance=measured)

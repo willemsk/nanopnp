@@ -288,13 +288,13 @@ def damped_newton(  # noqa: C901, PLR0913
 
         if forced:
             logger.warning(
-                # NUM-16
                 "Newton step %d is accepted at minimum damping %.3g without reducing the "
                 "residual (%.3e -> %.3e). The damped Newton method prefers this to aborting.",
                 iteration,
                 damping,
                 current,
                 trial_residual,
+                extra={"rule": ("NUM-16",)},
             )
         try:
             check_all(state_gates)

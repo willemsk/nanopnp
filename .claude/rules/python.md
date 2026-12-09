@@ -25,7 +25,9 @@ paths:
   record's message, a help text, an exit code's meaning and every text the workbench shows name no
   requirement, ruling or finding identifier and no section number. The clause moves beside the text:
   to the error's `rule` (`raise InvalidValueError("…", rule=("NUM-21",))`, or a class's own `rule`),
-  else to a comment at the line that builds the text. VER-88 (e) counts it. A message is plain
+  to a Pydantic validator's `raise RuledValueError("…", rule=…)`, which the schema's refusal
+  collects, to a log record's `extra={"rule": ("NUM-16",)}`, else to a comment at the line that
+  builds the text. VER-88 (e) counts it. A message is plain
   words: no `{…}`, `[…]` or `!r` of a list, a tuple or a mapping, and no quoted key; join a list's
   items in words and state a constraint as a short formula, as `Value > 0.` or `0 < r ≤ R.` It still
   names the rule, the value, the case path and the remedy, in ASD-STE100 (FR-35's NOTE).

@@ -284,11 +284,11 @@ class PackingFractionGate:
             )
         if value >= PACKING_WARNING:
             logger.warning(
-                # PHY-06
                 "The packing fraction Phi = %.4g at %s is approaching the "
                 "singularity of the steric flux at Phi = 1.",
                 value,
                 _where(self.sampler.coordinates, location),
+                extra={"rule": ("PHY-06",)},
             )
 
 
@@ -487,7 +487,6 @@ class PecletDiagnostic:
         found = self.measure()
         if found.maximum >= self.threshold:
             logger.warning(
-                # NUM-12, NUM-30, NUM-17
                 "%s diagnostic: Pe_K = %.4g for %s at %s, over "
                 "%d of %d fluid samples at or above %.4g. The mesh does not resolve "
                 "the double layer there at the rate of the wall size. The transport "
@@ -501,6 +500,7 @@ class PecletDiagnostic:
                 found.samples,
                 self.threshold,
                 found.expression,
+                extra={"rule": ("NUM-12", "NUM-30", "NUM-17")},
             )
         else:
             logger.info(

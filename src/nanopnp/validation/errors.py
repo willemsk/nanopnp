@@ -24,6 +24,14 @@ BUILTIN_EXCEPTIONS: frozenset[str] = frozenset(
     and issubclass(getattr(builtins, name), BaseException)
 )
 
+BUILTIN_BASES: dict[str, str] = {
+    f"{core_errors.__name__}:{core_errors.RuledValueError.__name__}": "Pydantic turns a "
+    "ValueError alone, raised in a validator, into a problem of the document, so a validator's "
+    "refusal that carries its clauses must be one",
+}
+"""The classes on the base that may also descend from a built-in, keyed ``module:Class``, with
+why."""
+
 EXIT_CONSTANTS: Mapping[str, int] = {
     name: value
     for name, value in vars(core_errors).items()
@@ -450,7 +458,7 @@ def class_findings(
             return ErrorFinding(error.path, error.line, f"class {error.name}", what)
 
         for parent in error.bases:
-            if parent in BUILTIN_EXCEPTIONS:
+            if parent in BUILTIN_EXCEPTIONS and error.key not in BUILTIN_BASES:
                 found.append(finding(f"descends from the built-in {parent}"))
         if not descends(error):
             found.append(finding(f"does not descend from {BASE[1]}"))

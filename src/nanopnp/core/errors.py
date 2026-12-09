@@ -21,10 +21,12 @@ __all__ = [
     "MissingFileError",
     "NanopnpError",
     "Refusal",
+    "RuledValueError",
     "UnknownNameError",
     "classify",
     "listed",
     "refusal_of",
+    "rules_in",
     "worded",
 ]
 
@@ -141,6 +143,25 @@ class ComputedValueError(NanopnpError):
     """A value the program computed is refused."""
 
     exit_code = EXIT_GATE
+
+
+class RuledValueError(InvalidValueError, ValueError):
+    """A validator's refusal of a value, with the clauses it enforces in its ``rule``.
+
+    Pydantic turns a ``ValueError`` alone into a problem of the document, and keeps the
+    exception, so that ``rules_in`` reads its ``rule``.
+    """
+
+
+def rules_in(problems: Iterable[Mapping[str, object]]) -> tuple[str, ...]:
+    """Return the clauses of the validators' refusals among a schema's problems, each once."""
+    found: dict[str, None] = {}
+    for problem in problems:
+        context = problem.get("ctx")
+        error = context.get("error") if isinstance(context, Mapping) else None
+        if isinstance(error, RuledValueError):
+            found.update(dict.fromkeys(error.rule))
+    return tuple(found)
 
 
 @dataclass(frozen=True)
