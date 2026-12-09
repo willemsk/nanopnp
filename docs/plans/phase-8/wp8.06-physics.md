@@ -1,8 +1,22 @@
 # WP8.06 — Physics
 
-**Status: in progress: items 1 to 11 done; the measures taken again, then the PR.** Drafted and grounded at `d020a6d` on 8 December 2026 by Fable 5.2 at high
+**Status: delivered, 9 December 2026.** Drafted and grounded at `d020a6d` on 8 December 2026 by Fable 5.2 at high
 effort; the rulings recorded and the plan finished the same day by Opus 5.5 at high effort. Lanes where they pay, by the
-author. Inherits the Phase 8 plan's entry and criteria 3, 4, 6 and 8, [WP8.04's frame](wp8.04-the-frame.md),
+author.
+
+**Delivered.** Physics in the new workbench, the plugin `physics` over `gui/workbench/suites/physics.py`: a
+suite's tools are rows under its items in the tree, each form served by its plugin's Python side (`forms.py`'s
+`ServedForm`, `served.ts`), the one `Form` drawn with notes, tables and actions, mathematics set by the host's KaTeX
+(`WorkbenchApi.math`), `views:table`, a map's `pick`, and `app:show-field` from a problem or a changed value
+(ADR-004's *Plugins*; IF-09; FR-31, FR-34, FR-35; QR-13, QR-16; WB-75 to WB-79; RUL-8.06-1 to RUL-8.06-3). VER-104
+passes in `tests/tier1/test_gui_physics.py`, VER-102 (j) and (k) in `test_gui_frame.py`, the side in
+`test_gui_physics_side.py`. Every mark is met ([the record](../../design/audit/wp8.06.json); [the
+walk](../../design/audit/wp8.06-criteria.md)), K1 to K3 and K11 measured again after the digest's fixes, whose
+verdicts are in [their record](../../design/reviews/2026-12-09-physics.md). REV-255, REV-8.04-1 and REV-8.05-3 are
+fixed; REV-8.06-1 to REV-8.06-3 wait for WP8.16. Live: a tool's `served` form, its `paths` and `topics` are the
+plugin interface, version 0; no message the workbench shows names a requirement identifier (WB-78);
+`physics.states.json` is the measures' contract.
+Inherits the Phase 8 plan's entry and criteria 3, 4, 6 and 8, [WP8.04's frame](wp8.04-the-frame.md),
 [WP8.05's views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
