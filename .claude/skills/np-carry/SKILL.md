@@ -23,7 +23,9 @@ it, or **Provisional**, needs `/np-plan amend <phase>` first: stop.
 
 ## 2. The stage
 
-Find the package's PR and branch as the core says. The stage:
+Find the package's PR and branch as the core says. Read the stage from `main`, the plan's PR, the
+branch's commit subjects, the plan's ticks and the hand-off note,
+`docs/plans/phase-<p>/wp<n>-handoff.md`:
 
 | The branch and `main` show | Stage |
 |---|---|
@@ -71,14 +73,15 @@ continue at its Next with: <the answer>
 Serve each `HANDBACK`, then start a fresh helper of the same agent with the answer (§8.2.56 BF2).
 Only an `np-planner` after its `ASK` is resumed instead, as `ASK` says.
 
-**Land first** (§8.2.56 BF11): a hand-back whose `land:` is not `no` is landed before it is served,
-but a planner's `ASK`, landed while the author answers. Run `uv run just land <log>`, adding
-`--lease <sha>` or `--onto-main` as `land:` says, and wait as the core's *Gate and push* says.
+**Land first** (§8.2.56 BF11): a hand-back whose `land:` is not `no`, an `np-builder` worker's
+included, is landed before it is served or passed on, but a planner's `ASK`, landed while the author
+answers. Run `uv run just land <log>`, adding `--lease <sha>` or `--onto-main` as `land:` says, and
+wait as the core's *Gate and push* says.
 
 - `land: pushed <sha>`: serve the hand-back, giving a `REVIEW` prompt that sha as its head.
 - `land: failed at <step>`: keep the hand-back; start a fresh `np-builder` with the prompt below,
-  land its commits, then serve the kept hand-back. A failed push is retried once first; a second
-  failure at the same step is `BLOCKED`.
+  land its commits, then serve the kept hand-back. A failure at `the push` itself, not at `the push
+  gate`, is retried once first; a second failure at the same step is `BLOCKED`.
 
   ```text
   Fix the failed land of WP<n>, at <step>; its log is <log>. Read .claude/workflow/helper.md, fix that
@@ -107,10 +110,10 @@ The kinds:
   both reply. Then a fresh `np-builder` gets the base and both replies unchanged, a `NO WORKTREE`
   included; it joins and hands back `DONE`.
 - `REVIEW`: where its prompt ends `The hunt's findings: <to be added>`, first run the hunt on the
-  landed head as `np-ship/wp.md` §4 says, from this session itself, and fill in that line (§8.2.61
-  BK1); a review at `effort: medium` has no hunt. Start `np-reviewer` in the foreground with the
-  prompt, at `effort: "medium"` where the block says so. Pass on its reply with the hunt's findings
-  as it got them.
+  landed head as `np-ship/wp.md` §4 says, from this session itself, never inside an `Agent`, and
+  fill in that line (§8.2.61 BK1); a review at `effort: medium` has no hunt. Start `np-reviewer` in
+  the foreground with the prompt, at `effort: "medium"` where the block says so. Pass on its reply
+  with the hunt's findings as it got them.
 - `WAIT`: subscribe to the PR once (`subscribe_pr_activity`), schedule a check-in at its delay in
   place of an earlier one, and end the turn. On a wake that starts work, start a fresh `np-shipper`
   with the first prompt and the event unchanged.
@@ -134,7 +137,8 @@ The kinds:
   - **implement**: at a checkpoint or a join, a fresh `np-builder` with its note and `Start at item
     <k>.`; the last `DONE` starts the ship.
   - **ship**: print its report, cancel the check-in and stay subscribed. On the merge, or the
-    author's word, a fresh `np-shipper` reports the tag (`np-ship/wp.md` §7).
+    author's word, a fresh `np-shipper` with the first prompt and the event unchanged: its
+    `np-ship/wp.md` §0 sends a merged PR to §7, which reports the tag.
 
 ## 5. The rules
 

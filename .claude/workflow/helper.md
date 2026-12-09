@@ -7,7 +7,7 @@
 | ask the author | hands back `ASK` |
 | start an agent: an item's worker, `np-builder` for a fix, a read | hands back `WORKER` |
 | start a plan's two lanes (`lanes.md`, *The fan-out*) | hands back `LANES` |
-| run the `/code-review` hunt and start `np-reviewer` | hands back `REVIEW`; the main session runs the hunt |
+| run the `/code-review` hunt, or start `np-reviewer` | hands back `REVIEW`; the main session runs the hunt |
 | land, gate and push | commits, and gives its next hand-back `land: yes`, or `onto-main` where the branch is behind `main` |
 | read CI after committing | hands back `WAIT` with `land: yes` first: the PR's checks are still the old head's |
 | wait for CI, schedule a check-in | hands back `WAIT` |
@@ -16,7 +16,7 @@
 | read a digest's marks, `/np-gui collect` step 1 | hands back `MARKS`, and goes on at step 2 with the rows it is given (RUL-8.06-5) |
 | make the task list (`np-implement/wp.md`) | leaves it to the main session; sets its own items' tasks and may add tasks for steps of its stretch (RUL-p808-1) |
 | run `checkpoint.sh`, subscribe or unsubscribe, cancel a check-in | skips it |
-| print a prompt, pause, report, stop | hands back `DONE`, or `BLOCKED` where it stops on a failure |
+| print a prompt, pause, report, end the turn, stop | hands back `DONE`, or `BLOCKED` where it stops on a failure |
 
 **Every hand-back ends you** (§8.2.56 BF2). A fresh helper of your agent goes on from your hand-off
 note, so write it to need nothing else of this session. Only an `np-planner`'s `ASK` may instead be
