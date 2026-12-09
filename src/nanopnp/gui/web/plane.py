@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from nanopnp.core.errors import ComputedValueError, InvalidValueError
+from nanopnp.core.errors import ComputedValueError, InvalidValueError, UnknownNameError
 from nanopnp.core.stages import describe
 from nanopnp.density.map import PAYLOAD_NAME as DENSITY_PAYLOAD
 from nanopnp.density.map import DensityMap
@@ -21,7 +21,7 @@ from nanopnp.geometry.profile import load_profile
 from nanopnp.gui.geometry import ImageModel, density_section, lookup_table, reduced_image
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
-from nanopnp.gui.web.continuum import ContinuumModel
+from nanopnp.gui.web.continuum import PORE_RADIUS, ContinuumModel
 from nanopnp.io.case import Membrane, Reservoir
 from nanopnp.mesh.adapter import detect_format, read
 from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY, FLUID_MATERIALS, apply_groups, deployed_mesh
@@ -61,18 +61,21 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "COLOURINGS",
     "DOMAINS",
+    "HANDLE_DECIMALS",
     "IMAGES",
     "MATERIAL_COLOURS",
     "PARTS",
     "ROLE_COLOURS",
     "ROLE_TITLES",
     "SERIES",
+    "Handle",
     "Plane",
     "Stored",
     "charge_ends",
     "charge_plane",
     "deployed_layer",
     "electrolyte_chart",
+    "handle_value",
     "image_png",
     "ion_text",
     "material_names",
@@ -83,6 +86,8 @@ __all__ = [
     "physics_plane",
     "plane",
     "png",
+    "region_handles",
+    "region_preview",
     "shown_solids",
     "stored_stages",
     "unit_text",
@@ -597,6 +602,154 @@ def _labels(
     return labels
 
 
+THICKNESS = "geometry.membrane.thickness_nm"
+RESERVOIR = "geometry.reservoir.radius_nm"
+HANDLE_DECIMALS = 2
+"""A grip's value is rounded to 0.01 nm, as a typed value would be."""
+UNBUILT_PREVIEW = (
+    "The region is not built yet. Its lines are drawn from the values: build it to see its domains."
+)
+"""What Region says over the lines it draws from the values before a build ends."""
+
+
+@dataclass(frozen=True)
+class Handle:
+    """A grip on Region's drawing: a segment at ``axis`` = ``at_nm`` over ``span_nm``.
+
+    Parameters
+    ----------
+    path
+        The case path the grip sets; its value is :func:`handle_value`'s of a position.
+    """
+
+    id: str
+    label: str
+    axis: Literal["r", "z"]
+    at_nm: float
+    span_nm: tuple[float, float]
+    path: str
+
+
+def _outer_edge(loop: np.ndarray | None, z_nm: float) -> float:
+    """Return the largest r at which a closed loop crosses the plane z = ``z_nm``, else 0."""
+    if loop is None or len(loop) < 3:
+        return 0.0
+    import numpy as np
+
+    start, end = loop, np.roll(loop, -1, axis=0)
+    crossed = (start[:, 1] - z_nm) * (end[:, 1] - z_nm) <= 0.0
+    crossed &= start[:, 1] != end[:, 1]
+    if not crossed.any():
+        return 0.0
+    a, b = start[crossed], end[crossed]
+    t = (z_nm - a[:, 1]) / (b[:, 1] - a[:, 1])
+    return float((a[:, 0] + t * (b[:, 0] - a[:, 0])).max())
+
+
+def _model_loop(model: ContinuumModel) -> np.ndarray | None:
+    """Return the outline in the model frame, the membrane at z = 0, or None where it has none."""
+    case = model.case()
+    if case is None or model.own_outline() in ("geometry.pore", "inputs.mesh"):
+        return None
+    try:
+        outline = model.outline()
+    except (OSError, InvalidValueError, ValueError):
+        return None
+    if outline is None:
+        return None
+    membrane, _, _ = _values(model)
+    loop = outline.as_array()
+    loop[:, 1] -= membrane.centre_z_nm
+    return loop
+
+
+def _pore_radius(model: ContinuumModel) -> float | None:
+    case = model.case()
+    geometry = None if case is None else case.geometry
+    if geometry is None or geometry.pore is None or model.own_outline() != "geometry.pore":
+        return None
+    return geometry.pore.radius_nm
+
+
+def region_handles(model: ContinuumModel | None) -> tuple[Handle, ...]:
+    """Return Region's grips: the membrane's two faces, the reservoir's edge and a pore's wall.
+
+    The faces run from the outline's outer edge, or an idealised pore's wall, to the reservoir's
+    edge; the edge and the wall span the membrane. A value that is held, and a model that
+    supplies its mesh, get no grip.
+    """
+    if model is None or model.case() is None or model.own_outline() == "inputs.mesh":
+        return ()
+    membrane, reservoir, _ = _values(model)
+    half, radius = 0.5 * membrane.thickness_nm, reservoir.radius_nm
+    pore = _pore_radius(model)
+    loop = _model_loop(model)
+
+    def edge(z_nm: float) -> float:
+        return pore if pore is not None else _outer_edge(loop, z_nm)
+
+    found = [
+        Handle("thickness:cis", "Membrane, cis face", "z", half, (edge(half), radius), THICKNESS),
+        Handle(
+            "thickness:trans", "Membrane, trans face", "z", -half, (edge(-half), radius), THICKNESS
+        ),
+        Handle("reservoir", "Reservoir radius", "r", radius, (-half, half), RESERVOIR),
+    ]
+    if pore is not None:
+        found.append(Handle("pore", "Pore radius", "r", pore, (-half, half), PORE_RADIUS))
+    return tuple(handle for handle in found if not model.held(handle.path))
+
+
+def handle_value(model: ContinuumModel, handle: str, at_nm: float) -> tuple[str, float]:
+    """Return the case path a grip sets and the value a position gives it, to 0.01 nm.
+
+    A face at z = ±t/2 gives the thickness t = 2·|z|; the reservoir's edge and a pore's wall
+    give their radius.
+
+    Raises
+    ------
+    UnknownNameError
+        If the model has no such grip.
+    InvalidValueError
+        If the position is not a finite number.
+    """
+    found = next((each for each in region_handles(model) if each.id == handle), None)
+    if found is None:
+        raise UnknownNameError(f"Region has no grip named {handle} on model {model.name}.")
+    if not math.isfinite(at_nm):
+        raise InvalidValueError(f"The grip's position {at_nm} nm is not a finite number.")
+    value = 2.0 * abs(at_nm) if found.path == THICKNESS else at_nm
+    return found.path, round(value, HANDLE_DECIMALS)
+
+
+def region_preview(model: ContinuumModel | None) -> Plane:
+    """Return Region's lines drawn from the values, as it shows them before a build ends.
+
+    The outline is moved into the model frame; the membrane's faces run from its outer edge,
+    or an idealised pore's wall, to the reservoir's edge, which is drawn as its arc.
+    """
+    if model is None or model.case() is None:
+        return plane(model, "region", labels=False)
+    membrane, reservoir, _ = _values(model)
+    half, radius = 0.5 * membrane.thickness_nm, reservoir.radius_nm
+    layers: list[dict[str, Any]] = []
+    loop = _model_loop(model)
+    pore = _pore_radius(model)
+    if loop is not None:
+        layers.append(_polygon("contour", "contour", loop, "Outline"))
+    if pore is not None:
+        layers.append(_line("pore", "pore", [(pore, -half), (pore, half)], "Pore wall"))
+    for side, z in (("trans", -half), ("cis", half)):
+        start = pore if pore is not None else _outer_edge(loop, z)
+        layers.append(
+            _line(f"membrane-{side}", "membrane", [(start, z), (radius, z)], "Membrane faces")
+        )
+    layers.append(_line("reservoir", "reservoir", _arc(radius), "Reservoir boundary"))
+    extent = _extent(layers, (0.0, 10.0, -10.0, 10.0))
+    notes = (_unbuilt(model, UNBUILT_PREVIEW),)
+    return Plane("model", ("r (nm)", "z (nm)"), extent, tuple(layers), notes)
+
+
 MESHES_HELD = 4
 """How many meshes' elements the server keeps read: each size or scale tried makes another."""
 
@@ -938,7 +1091,7 @@ def _edited(model: ContinuumModel, layers: list[dict[str, Any]]) -> list[dict[st
     return [*kept, *original, edit]
 
 
-def plane(
+def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     model: ContinuumModel | None,
     tool: str,
     *,
@@ -948,6 +1101,7 @@ def plane(
     pick: str = "",
     mesh_held: str = "",
     marked: tuple[str, Sequence[tuple[float, float, float]]] | None = None,
+    labels: bool = True,
 ) -> Plane:
     """Return what the (r, z) view draws for one tool of a continuum model, Meso's or its own.
 
@@ -971,6 +1125,8 @@ def plane(
     marked
         A residue's key and its atoms, each ``(r_nm, z_nm, q_e)`` in stage 1's frame, marked on
         Density's and Outline's drawings.
+    labels
+        Whether Region writes its values as labels at the view's edge, which its grips replace.
 
     Raises
     ------
@@ -1024,7 +1180,7 @@ def plane(
     )
     extent = _extent(outlines, blank)
     if tool == "region":
-        layers = [*outlines, *_labels(model, extent)]
+        layers = [*outlines, *(_labels(model, extent) if labels else [])]
         return Plane("model", ("r (nm)", "z (nm)"), extent, tuple(layers), tuple(notes))
     if "mesh" not in held:
         notes.append(_unbuilt(model, "The mesh is not built yet: build it to draw it."))

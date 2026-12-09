@@ -17,9 +17,17 @@ from nicegui.elements.mixins.validation_element import ValidationElement
 
 from nanopnp.api.project import Project, ProjectError
 from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal
-from nanopnp.core.stages import walk_order
 from nanopnp.gui.web import numbers, settings
-from nanopnp.gui.web.builds import REFUSED, BuiltModel
+from nanopnp.gui.web.builds import (
+    BUILDS,
+    NO_CASE,
+    REFUSED,
+    STAGE_TITLES,
+    STATES,
+    BuiltModel,
+    covering,
+    tool_states,
+)
 from nanopnp.gui.web.fields import FIELDS, Field
 from nanopnp.gui.web.frame import Views, heading
 from nanopnp.gui.web.molecular import MolecularModel
@@ -83,47 +91,6 @@ _RAISED = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
 STRUCTURE_SUFFIXES = (".pdb", ".ent", ".cif", ".mmcif", ".gz")
 
 
-# The stage each tool's build walks to, the build's name and the colouring its view opens with;
-# a tool with no stage builds nothing.
-BUILDS: dict[str, tuple[str | None, str, str]] = {
-    "prepare": ("structure", "Build ensemble", "chain"),
-    "ensemble": ("structure", "Build ensemble", "chain"),
-    "protonation": ("protonation", "Build molecular model", "charge"),
-    "edit": ("protonation", "Build molecular model", "changed"),
-    "view": (None, "", "charge"),
-    "density": ("symmetry", "Build density", ""),
-    "outline": ("contour", "Build outline", ""),
-    "region": ("region", "Build region", ""),
-    "mesh": ("mesh", "Build mesh", ""),
-    "equations": (None, "", ""),
-    "electrolyte": (None, "", ""),
-    "conditions": (None, "", ""),
-    "names": (None, "", ""),
-    "exposed": (None, "", ""),
-    "overview": (None, "", ""),
-    "setup": (None, "", ""),
-    "sweep": (None, "", ""),
-    "charge": ("charge", "Build charge map", ""),
-    "runs": (None, "", ""),
-}
-
-STAGE_TITLES = {
-    "structure": "Ensemble",
-    "protonation": "Protonation",
-    "density": "Density",
-    "symmetry": "Reduction to (r, z)",
-    "contour": "Outline",
-    "region": "Region",
-    "mesh": "Mesh",
-    "charge": "Charge map",
-}
-# Each state's glyph and word (the glyph never stands alone), and its colour class.
-STATES = {
-    "empty": ("○", "not built", "state-none"),
-    "building": ("●", "building", "state-run"),
-    "built": ("✓", "built", "state-ok"),
-    "refused": ("✕", "blocked", "state-err"),
-}
 EDIT_STATES = typing.get_args(typing.get_args(ChargeEdit.model_fields["state"].annotation)[0])
 EDIT_KINDS = {
     "state": "Protonation state",
@@ -332,10 +299,6 @@ class _Pane[ModelT: BuiltModel]:
     def own_cards(self) -> None:
         """Draw the tool's own notes, after the refusals and warnings."""
 
-    def unbuilt(self, tool_id: str) -> str | None:
-        """Return why a tool's stage does not run for this model, its state's word, or None."""
-        return None
-
     def solids(self) -> tuple[str, ...]:
         """Return the materials a ``materials`` field has a row for."""
         return ()
@@ -452,19 +415,6 @@ class _Pane[ModelT: BuiltModel]:
                 )
         self.listen()
         self.refresh()
-
-    def covering(self, running: str | None) -> str | None:
-        """Return the stage of the suite's tools a running stage builds toward, or None.
-
-        A walk runs the stages before a tool's own, such as a continuum model's molecular
-        stages, under the first tool whose stage comes at or after the one running.
-        """
-        if running is None:
-            return None
-        order = walk_order()
-        built = [BUILDS[tool.id][0] for tool in self.suite.tools]
-        later = [s for s in built if s is not None and order.index(s) >= order.index(running)]
-        return min(later, key=order.index) if later else None
 
     def signature(self) -> object:
         """Return what else of the pane a refresh redraws when it changes."""
@@ -1005,29 +955,26 @@ class _Pane[ModelT: BuiltModel]:
         self.show_status()
         self.show_actions(running is not None, problem is None and bool(states))
         self.show_cards(problem, refusal)
-        covering = self.covering(running)
+        covered = covering(self.suite.tools, running)
+        rows = {} if model is None else tool_states(model, self.suite.tools, states)
         for tool_id, (link, glyph, word, bar) in self.tool_links.items():
             stage = BUILDS[tool_id][0]
             state = states.get(stage) if stage else None
             title = next(tool.title for tool in self.suite.tools if tool.id == tool_id)
+            row, said = rows.get(tool_id, ("none", ""))
             look = STATES[state][2] if state else ""
             glyph.text = STATES[state][0] if state else ""
-            glyph.classes(replace=f"tool-glyph {look}")
-            word.text = STATES[state][1] if state else ""
-            if (reason := self.unbuilt(tool_id)) is not None:
-                glyph.text, word.text = "\N{EN DASH}", reason
-                glyph.classes(replace="tool-glyph state-none")
-            elif problem is not None and stage is not None:
-                # A file that forms no case blocks every stage the suite builds.
-                look = STATES["refused"][2]
-                glyph.text, word.text = STATES["refused"][0], "blocked: the file forms no case"
-                glyph.classes(replace=f"tool-glyph {look}")
+            if row == "none" and said:
+                glyph.text, look = "\N{EN DASH}", "state-none"
+            elif said == NO_CASE:
+                glyph.text, look = STATES["refused"][0], STATES["refused"][2]
             elif problem is not None and (held := self.holds(tool_id, problem)) is not None:
-                glyph.text, word.text, look = held
-                glyph.classes(replace=f"tool-glyph {look}")
+                glyph.text, said, look = held
+            word.text = said
+            glyph.classes(replace=f"tool-glyph {look}")
             word.classes(replace=f"tool-word {look}")
-            bar.set_visibility(stage is not None and stage == covering)
-            if stage is not None and stage == covering:
+            bar.set_visibility(stage is not None and stage == covered)
+            if stage is not None and stage == covered:
                 bar.props(f'aria-label="{STAGE_RUNNING.get(running or "", running)}"')
             named = f"{title}{', ' + word.text if word.text else ''}"
             link.props(f'data-state={state or "none"} aria-label="{named}" title="{named}"')
