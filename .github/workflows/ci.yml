@@ -219,7 +219,11 @@ jobs:
     name: tests (${{ matrix.shard }})
     needs: changes
     if: needs.changes.outputs.mode == 'pr'
-    runs-on: ubuntu-latest
+    # Pinned: on the ubuntu-26.04 image that ubuntu-latest became in December
+    # 2026, `playwright install --with-deps` asks for font packages the release
+    # no longer has, and the tier1 leg fails before a test runs. Move it back to
+    # ubuntu-latest once Playwright's dependency list knows 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
