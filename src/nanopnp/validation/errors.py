@@ -649,7 +649,11 @@ def case_path_findings(
 
 
 STYLE_LEFT_OUT: tuple[str, ...] = ("gui/",)
-"""The paths whose texts the style check leaves out: the workbench's, until its polish pass."""
+"""The paths whose texts the style check leaves out but for ``code``: the workbench's, until its
+polish pass."""
+
+ALWAYS_RULES: frozenset[str] = frozenset({"code"})
+"""The rules every path holds, ``STYLE_LEFT_OUT`` included: no text a user reads names a clause."""
 
 _REFUSE_FRAGMENT = (
     "each raise passes refuse() the middle of a sentence, which refuse() opens with the "
@@ -685,7 +689,9 @@ _SENTENCE_END = re.compile(r"(?<=[.?!])\s+")
 
 _MODAL = re.compile(r"\b(may|might|should|shall|could|would)\b", re.IGNORECASE)
 
-_CODE = re.compile(r"\b(?:FR|QR|CON|PHY|NUM|VER|VAL|IF|WB|ADR|RSK|OPN|REV)-\d+|\b[Ss]ection \d|§")
+_CODE = re.compile(
+    r"\b(?:FR|QR|CON|PHY|NUM|VER|VAL|IF|WB|ADR|RSK|OPN|REV|RUL)-[Pp]?\d+|\b[Ss]ection \d|§"
+)
 
 _NAME_MARKS = frozenset("._/-`0123456789")
 
@@ -795,22 +801,6 @@ def _texts(
         yield from ((site, fragment, FRAGMENT_RULES) for fragment in fragments)
 
 
-def _bracketed_end(sentence: str) -> int:
-    body = sentence.rstrip()
-    body = body[:-1] if body.endswith(".") else body
-    if not body.endswith(")"):
-        return len(sentence)
-    depth = 0
-    for position in range(len(body) - 1, -1, -1):
-        if body[position] == ")":
-            depth += 1
-        elif body[position] == "(":
-            depth -= 1
-            if depth == 0:
-                return position
-    return len(sentence)
-
-
 def _style_breaks(text: str) -> Iterator[tuple[str, str]]:
     text = _PRINTF.sub(_FORMATTED, text).replace("%%", "%")
     sentences = [
@@ -839,11 +829,8 @@ def _style_breaks(text: str) -> Iterator[tuple[str, str]]:
             yield "capital", f"starts with the lower-case word {first!r}"
         if not (text.rstrip().endswith(".") or _FORMATTED in last):
             yield "stop", f"ends without a full stop, on {last!r}"
-    for sentence in sentences:
-        allowed = _bracketed_end(sentence)
-        for found in _CODE.finditer(sentence):
-            if found.start() < allowed:
-                yield "code", f"{found.group(0)!r} outside a bracket that ends its sentence"
+    for found in _CODE.finditer(text):
+        yield "code", f"{found.group(0)!r} names a clause a user does not know"
 
 
 def text_findings(
@@ -861,7 +848,8 @@ def text_findings(
     counts as one word. A keyword of ``FRAGMENT_KEYWORDS`` passed to one of the package's error
     classes is a fragment of its template and holds ``FRAGMENT_RULES`` alone. A break passes
     where ``exempt`` (``STYLE_EXEMPT`` where it is not given) lists it as ``path:function: rule``.
-    A raise that ``listed`` names (``BUILTIN_RAISES`` where it is not given) is not read.
+    A raise that ``listed`` names (``BUILTIN_RAISES`` where it is not given) is not read. A text
+    under ``STYLE_LEFT_OUT`` holds ``ALWAYS_RULES`` alone.
     """
     table = STYLE_EXEMPT if exempt is None else exempt
     index = _index_of(root, sources)
@@ -870,13 +858,12 @@ def text_findings(
     matched: set[str] = set()
     skipped = BUILTIN_RAISES if listed is None else listed
     for site, node, rules in _texts(index, errors, skipped):
-        if site.path.startswith(STYLE_LEFT_OUT):
-            continue
+        held = rules & ALWAYS_RULES if site.path.startswith(STYLE_LEFT_OUT) else rules
         text = _text_of(node)
         if text is None:
             continue
         for rule, detail in _style_breaks(text):
-            if rule not in rules:
+            if rule not in held:
                 continue
             row = f"{site.path}:{site.function}: {rule}"
             if row in table:

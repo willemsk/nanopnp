@@ -211,10 +211,14 @@ def warned():
     warnings.warn("Use the new name")
 
 
+def bracketed(name, value):
+    raise InvalidValueError(f"The radius is {value} nm at {name}. It is not positive (PHY-18).")
+
+
 def passes(name, value):
     raise InvalidValueError(
-        f"The radius is {value} nm at {name}. It must be positive (PHY-18, section 4.2). "
-        "Set it in the case file (§4.2)."
+        f"The radius is {value} nm at {name}. It must be positive: radius > 0. "
+        "Set it in the case file."
     )
 
 
@@ -253,7 +257,7 @@ def fragment_cited(failures):
 
 def fragment_passes(value):
     raise FragmentGateError(
-        criterion="gap (NUM-02)",
+        criterion="gap",
         measured=f"{value} nm, one two three four five six seven eight nine ten eleven twelve "
         "thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one",
         where="at the wall",
@@ -290,6 +294,10 @@ from nanopnp.core.errors import InvalidValueError
 
 def shown():
     raise InvalidValueError("the workbench's own words; unchecked")
+
+
+def shown_cited():
+    raise InvalidValueError("the workbench's words; the clause (NUM-18)")
 """
 
 SOURCES = {
@@ -387,6 +395,12 @@ def test_ver88_each_message_that_breaks_a_counted_style_rule_is_found(tmp_path: 
         ("cli/commands.py", _line(COMMANDS, "        args.parser.error"), "run", "modal"),
         ("cli/commands.py", _line(COMMANDS, "        _refuse(args"), "run", "semicolon"),
         ("core/errors.py", _line(BASE, '    3: "the case'), "<module>", "capital"),
+        (
+            "gui/view.py",
+            _line(LEFT_OUT, "    raise InvalidValueError(\"the workbench's words"),
+            "shown_cited",
+            "code",
+        ),
         ("texts.py", _line(TEXTS, "        super().__init__"), "__init__", "capital"),
         ("texts.py", _line(TEXTS, '        "One two'), "long", "length"),
         (
@@ -417,6 +431,12 @@ def test_ver88_each_message_that_breaks_a_counted_style_rule_is_found(tmp_path: 
         ),
         ("texts.py", _line(TEXTS, "    logger.warning"), "logged", "capital"),
         ("texts.py", _line(TEXTS, "    warnings.warn"), "warned", "stop"),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise InvalidValueError(f"The radius is {value} nm at {name}. It is'),
+            "bracketed",
+            "code",
+        ),
         (
             "texts.py",
             _line(TEXTS, '    raise FragmentGateError(criterion="gap", measured="3 nm;'),
