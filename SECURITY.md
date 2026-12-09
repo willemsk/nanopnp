@@ -27,5 +27,5 @@ own, so the reports that matter most are:
   fails where such a pull request changes a package's note, `changelog.d/wp*`, which earns a version tag at the
   merge. The job runs from the base branch and checks out nothing.
 - The agents that work on the repository take the owner's comments and reviews as instructions, and no one
-  else's: another person's new comment is reported to the owner, and no other comment is acted on.
+  else's: another person's new comment is reported to the owner, and no other comment, nor an edit of one, is acted on.
 - A new issue is labelled `triage` until the owner has read it.

@@ -97,9 +97,9 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   rows on unchanged (RUL-8.06-5), holds the pull request's subscription
   and check-in, and measures. It keeps the task list, which the two share, a task per stage and per
   work item; a helper sets its own items' tasks and may add tasks for steps of its stretch
-  (RUL-p808-1). While it waits on a pull request, only the merge, the owner's new comment or review,
-  and at the ship a CI result or the check-in start work; any other event ends its turn without a
-  word (RUL-p808-3). A helper commits under the commit hook. A helper
+  (RUL-p808-1). While it waits on a pull request, only the merge, the owner's new or edited comment or
+  review, and after a ship's `WAIT` a CI result or the check-in start work; any other event ends its
+  turn without a word (RUL-p808-3, RUL-p808-4). A helper commits under the commit hook. A helper
   runs on the 5-minute prompt cache and the main session on the 1-hour one, so a helper waits in the
   foreground on nothing longer than about four minutes: it hands back, the main session lands each
   hand-back's commits with `just land` before it serves it, and runs a longer command a helper hands
@@ -139,8 +139,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   the reviewed commits, their authors kept, onto a chore's branch from `main`, never where a protected
   path is changed, and the chore adds the records and its review fixes what it confirms. Only the
   owner's comments and reviews are the author's word to a session; another person's new comment or
-  review is reported and never acted on, and a bot's comment, but `conflicts.yml`'s, or an edited
-  one starts nothing and goes unreported (RUL-p808-3). (§8.2.49 AY5; §8.2.67 BQ2; the concurrent-development plan, D11, D12;
+  review is reported and never acted on, and a bot's comment, but `conflicts.yml`'s, or an edit of a
+  comment not the owner's starts nothing and goes unreported (RUL-p808-3, RUL-p808-4). (§8.2.49 AY5; §8.2.67 BQ2; the concurrent-development plan, D11, D12;
   `.claude/skills/np-adopt/`; `CONTRIBUTING.md`)
 * A pull request's CI tests on Linux, and a package's `/np-ship` reads no platform leg. `/np-ship phase`
   dispatches `ci.yml` on the close's head and stops while a `platforms` leg on ubuntu, macOS or Windows is
