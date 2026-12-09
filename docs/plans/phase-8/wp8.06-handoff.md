@@ -2,33 +2,31 @@
 
 ## Step
 
-implement, item 11: item 10 is ticked and its digest published; item 11 waits on the author's marks on the page.
+implement, item 11 done; the measures K1, K2, K3 and K11 over `physics.states.json` taken again after its fixes,
+which change the form, the tables and the tree, then `finish.md`.
 
 ## Done
 
-- `e00b586` docs: tick WP8.06 item 10, the digest published
-- `42f0265` chore: the main session of /np-carry publishes a helper's digest (RUL-8.06-4)
-- `4175015` chore: the main session of /np-carry reads a digest's marks for a helper (RUL-8.06-5)
-- this note's commit, `docs: WP8.06 hand-off, item 11 waits on the marks`, which also names `4175015` by sha in
-  item 10's Outcome beside `42f0265`, as changes the package's PR must name
+- `287753e` fix: Physics after the author's verdicts on WP8.06's digest (item 11 ticked, its record
+  `docs/design/reviews/2026-12-09-physics.md`, WB-78 and WB-79, REV-8.06-1 to REV-8.06-3, the changelog)
+- this note's commit, `docs: WP8.06 hand-off, item 11 done, the measures again`
 
 ## Measured
 
-- `decisions.py --check`: exit 0 after RUL-8.06-5's row and holds line.
+- 306 tests passed in 496 s: `test_gui_physics_side`, `_scenes`, `_viewmodels`, `_screens`, `_physics` (VER-104,
+  C3's (e) among them), `_views_others`, `_plugins`, `_frame`, `_views_map`, `test_extensions`, `test_switches`,
+  `test_study_runs`, `test_charge_fields`.
+- Shots of each tool at 1440 by 900 and 2560 by 1440 on the charged tube, looked at before the commit: no page
+  error but the refused value's own 422.
 
 ## Decided
 
-- RUL-8.06-5 (the author, 9 December 2026, "Yes, by default (Recommended)"): under `/np-carry` a helper hands back
-  `MARKS` at `collect.md` step 1, and the main session reads the round's rows once the author says the marks are
-  in and passes them on unchanged, as JSON.
-- The digest: <https://claude.ai/artifact/9W55yjH71pksyD7mX3goLe>, topic `physics`, round 1, in
-  `/home/user/nanopnp/.git/wp8.06/gallery/physics/url`. Its `digest.json` is
-  `/home/user/nanopnp/.git/wp8.06/digest/out/digest.json`, its round committed under `docs/design/physics/round-1/`.
-- Left to the verdicts (cards `corrections`, `exposed`, `refusal`): the corrections' model choice wraps over four
-  lines in the 270 px pane; Exposed values' label wraps mid-word and its Name box is cut; a refused value shows the
-  library's raw message (not ASD-STE100) in a narrow column. Today's *Modified only* box is not in the new form.
-- The package has no PR yet; `finish.md` opens it after item 11, and its body names `42f0265` and `4175015` as
-  outside the package's scope.
+- A fault of the move fixed, a wish a review item, per card, as the record's *Disposition* says. The three wishes for
+  WP8.16: the library's messages in plain words (REV-8.06-1), a plot's zoom and pan (REV-8.06-2), a value in SI units
+  beside its box (REV-8.06-3).
+- Python's Playwright 1.65.2 wanted Chromium build 1255; this machine had 1243 alone, so `playwright install
+  chromium chromium-headless-shell` put 1255 in `/opt/pw-browsers`. Without it the browser tests skip.
+- The kit's C1 and C2 are not taken again: no change touches the map.
 
 ## Open
 
@@ -36,11 +34,13 @@ implement, item 11: item 10 is ticked and its digest published; item 11 waits on
 
 ## Next
 
-1. The main session serves this note's `MARKS` hand-back (`.claude/skills/np-carry/SKILL.md` §4, RUL-8.06-5): once
-   the author says the marks are in, it reads the `verdicts` collection of the page above, keeps the rows whose
-   `round` is 1, and starts a fresh `np-builder` with §3's prompt, the answer being those rows unchanged, as JSON.
-2. That helper, at item 11 in `docs/plans/phase-8/wp8.06-physics.md`, starts from the marks' JSON in its prompt:
-   `.claude/skills/np-gui/collect.md` steps 2 to 5 on those rows, with the card ids and shots from
-   `/home/user/nanopnp/.git/wp8.06/digest/out/digest.json`: write `docs/design/reviews/2026-12-<dd>-physics.md`,
-   fix each fault of the move, make each wish a review item for WP8.16, render again where a fix touches a shot,
-   tick item 11. Then `.claude/skills/np-implement/finish.md`.
+1. The main session serves this note's `RUN` hand-back: the kit over `physics.states.json`, its output in
+   `/home/user/nanopnp/.git/wp8.06/kit11.json`, its log `/home/user/nanopnp/.git/wp8.06/kit11.err`, its shots in
+   `/home/user/nanopnp/.git/wp8.06/kit11/shots/`.
+2. The helper after it reads `kit11.json`. Where a mark fails, it fixes the fault (a CSS or markup fault of
+   `web/src/frame/Form.tsx`, `FormTable.tsx`, `frame.css` or `Rail.tsx` most likely), rebuilds with `uv run just web`
+   and measures the failing state alone (`--state-ids <ids>`, under 4 minutes). Then it writes the counts into
+   `docs/design/audit/wp8.06.json`'s `marks` (K1, K2, K3, K11) and adds to its `about` that they were measured again
+   after `287753e`, the digest's fixes, and commits it with item 11 (`docs: WP8.06 measures after the verdicts`).
+3. Then `.claude/skills/np-implement/finish.md`: the PR, whose body names `42f0265` and `4175015` as changes outside
+   the package's scope.
