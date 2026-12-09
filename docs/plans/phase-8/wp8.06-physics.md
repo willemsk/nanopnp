@@ -382,6 +382,14 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
   > REV-8.06-2, a plot's zoom and pan; REV-8.06-3, a value in SI units beside its box. The measures over
   > `physics.states.json` are taken again after these fixes, before the package's PR.
 
+> **Outcome — the review.** `np-reviewer` reviewed base `876f886` to head `56db877` (landed as `afc7c5e`) with the
+> hunt's 8 findings ([the report](../../code_reviews/wp8.06.md)): seven fixed and one in part, one refuted, none left
+> to the author, no row. `187b1a9` fixed a served text box that committed on each key (VER-102 (j)), a refusal
+> worded at the wrong field, the names and conditions reads' bare 500, the study's model link by path, two labels,
+> `plain`'s prefixes and an unpaired `$`; private docstrings became comments. Measured cost,
+> `usage.py --summary`: 2 sessions, 18 sub-agents, 7.7 agent hours; claude-opus-5-5 1.01 M out, claude-fable-5-2
+> 0.13 M out, to this point.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance | Command |
