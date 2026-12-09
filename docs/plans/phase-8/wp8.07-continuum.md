@@ -260,7 +260,7 @@ WP8.09.
 - [x] 1. The seam: the interface's additions, `served.py` under Physics' side, `suites/continuum.py`'s names,
   `SIDES` (D1, D2, D4); done when `uv run just web`, `tests/tier1/test_gui_plugins.py`,
   `tests/tier1/test_gui_scenes.py` and `tests/tier1/test_gui_physics_side.py` pass. **Executor:** main
-- [ ] 2. The tree's tool states, a form's primary and held actions, the guide's page and the example (D1); done
+- [x] 2. The tree's tool states, a form's primary and held actions, the guide's page and the example (D1); done
   when `tests/tier1/test_gui_frame.py`, `tests/tier1/test_gui_plugins.py` and `uv run just docs` pass.
   **Executor:** main
 - [ ] 3. The map's handles, a region chosen by keys, a stepped series, the gallery's reads (D4, D8); done when
