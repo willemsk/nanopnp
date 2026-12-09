@@ -327,7 +327,7 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
   > leave the focus on a control; a control is described by the words under it; Variable names' heads are
   > *Field* and *Name*, an ion's value *Charge number of ion 1*; the Conditions map's hint and keys follow its
   > writes, and it says a pick; a click inside a region picks nothing; a switch's default reads on or off.
-- [ ] 10. The records: the design document's Physics rows, the guide's first page and its scenes, the
+- [x] 10. The records: the design document's Physics rows, the guide's first page and its scenes, the
   changelog with each break, a knowledge note, REV-255, REV-262 and REV-8.05-3, and D13's digest published;
   done when the land's push gate passes. **Executor:** main
 
@@ -343,6 +343,8 @@ followed; one dark; one at 2560. C1 and C2 are taken on `gallery/plane?mesh=1` u
   > `render_shell.py --only physics`, today's pane on example 01's `quickstart`, the nearest state it shoots. The
   > digest ([round 1](../../design/physics/round-1/picks.json)) holds 13 cards: two feel, the layout and the screen
   > at 2560, and eleven details, ten with today's screen beside them; the 12 dark shots are unjudged.
+  > The main session published it as a new page, round 1 with the `db` capability, at
+  > <https://claude.ai/artifact/9W55yjH71pksyD7mX3goLe>.
 - [ ] 11. The digest's verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done
   when each card has its verdict. **Executor:** main
 
