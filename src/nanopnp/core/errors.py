@@ -46,8 +46,10 @@ EXIT_MEANINGS: Final[dict[int, str]] = {
     "keeping: run the command again with --traceback.",
     EXIT_USAGE: "A usage error: the command line was wrong.",
     EXIT_CASE: "The schema or the validation refused the case. A retry fails in the same way.",
-    EXIT_GATE: "A numerical gate stopped the run and named the quantity and the place (QR-12).",
-    EXIT_CONVERGENCE: "Newton or the continuation ladder did not converge (FR-17, NUM-16).",
+    # QR-12: a gate's diagnostic names the quantity and the place.
+    EXIT_GATE: "A numerical gate stopped the run and named the quantity and the place.",
+    # FR-17, NUM-16: the ladder and the damped Newton method.
+    EXIT_CONVERGENCE: "Newton or the continuation ladder did not converge.",
     EXIT_CANCELLED: "A token or SIGINT cancelled the run.",
 }
 
@@ -86,17 +88,29 @@ class NanopnpError(Exception):
         first.
     file
         The file read, or a case's label, which ``str()`` puts before the words.
+    rule
+        The identifiers of the clauses the error enforces, the class's own where none is given.
+        No text shows them: a test, an agent and ``--traceback`` read them here.
     """
 
     exit_code: ClassVar[int]
 
+    rule: tuple[str, ...] = ()
+
     def __init__(
-        self, message: str = "", *, case_paths: Sequence[str] = (), file: str | None = None
+        self,
+        message: str = "",
+        *,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
         super().__init__(message)
         self.message = message
         self.case_paths = tuple(case_paths)
         self.file = file
+        if rule:
+            self.rule = tuple(rule)
 
     def __str__(self) -> str:
         """Return the words, the file they are about first where there is one."""
@@ -136,6 +150,7 @@ class Refusal:
     case_paths: tuple[str, ...]
     file: str | None
     exit_code: int
+    rule: tuple[str, ...] = ()
 
     def __str__(self) -> str:
         """Return the words, the file they are about first where there is one."""
@@ -151,6 +166,7 @@ def refusal_of(error: BaseException) -> Refusal:
             error.case_paths,
             error.file,
             classify(error),
+            error.rule,
         )
     return Refusal(type(error).__name__, str(error), (), None, classify(error))
 

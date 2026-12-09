@@ -72,8 +72,9 @@ class CaseValidationError(NanopnpError):
         *,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
-        super().__init__(message, case_paths=case_paths, file=file)
+        super().__init__(message, case_paths=case_paths, file=file, rule=rule)
         self.errors = errors
 
 

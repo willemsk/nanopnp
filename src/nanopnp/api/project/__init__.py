@@ -112,7 +112,7 @@ class Project:
             document = read_project(root)
         except ProjectFormatError as error:
             raise ProjectError(
-                error.message, case_paths=error.case_paths, file=error.file
+                error.message, case_paths=error.case_paths, file=error.file, rule=error.rule
             ) from None
         project = cls(root, document)
         if project._folder.index():

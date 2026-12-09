@@ -54,6 +54,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         code = classify(error)
         if args.traceback:
             traceback.print_exc(file=sys.stderr)
+            # The clauses the refusal enforces, for a developer; the plain message names none.
+            rule = getattr(error, "rule", ())
+            if rule:
+                print(f"nanopnp {args.command}: rule {', '.join(rule)}", file=sys.stderr)
         else:
             print(f"nanopnp {args.command}: {error}", file=sys.stderr)
             if code == EXIT_UNEXPECTED:
