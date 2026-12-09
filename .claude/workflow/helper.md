@@ -13,12 +13,15 @@
 | run a command that takes over about 4 minutes and that the push gate does not run: the nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, a `slow` test the plan names | hands back `RUN` |
 | publish a digest, `/np-gui publish` steps 7 and 8 | builds and checks it (steps 1 to 6 and 9), commits, and hands back `PUBLISH` (RUL-8.06-4) |
 | read a digest's marks, `/np-gui collect` step 1 | hands back `MARKS`, and goes on at step 2 with the rows the next prompt gives (RUL-8.06-5) |
-| run `checkpoint.sh`, subscribe to a PR or unsubscribe, cancel a check-in, use a task tool it lacks | skips it |
+| make or rebuild the task list (`np-implement/wp.md`) | leaves it to the main session, sets its own items' tasks and may add tasks for steps of its stretch (RUL-p808-1) |
+| run `checkpoint.sh`, subscribe to a PR or unsubscribe, cancel a check-in | skips it |
 | print a prompt, pause, report, end the turn | hands back `DONE` |
 
 **Every hand-back ends you.** No helper is resumed: the answer starts a fresh helper of your agent,
 which reads your hand-off note and goes on (§8.2.56 BF2). Write the note so that it needs nothing
-else of this session.
+else of this session. An `np-planner`'s `ASK` alone may be answered by resuming it, where the author
+answers within 4 minutes (RUL-p808-2): then go on at the note's **Next** with the answers, in this
+context.
 
 **You never wait on the push gate** (§8.2.56 BF11). A helper runs on the 5-minute prompt cache and
 the main session on the 1-hour one, and the push gate takes about 8 minutes: a helper that waits on

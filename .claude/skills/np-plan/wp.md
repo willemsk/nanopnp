@@ -72,8 +72,8 @@ models of the build and the ship are the agents' (§8.2.56 BF1), not the plan's 
 **Under `/np-carry`, the plan is two helpers** (§8.2.56 BF2). The first ends here: it writes the
 draft in the plan's file, its `### Grounding` and its drafted `### Decisions` with the author's marked,
 commits it as `docs: WP<n> plan draft`, gates and pushes, and hands back `ASK` with the note
-(`.claude/workflow/helper.md`). The second, a fresh helper, reads the note and the draft, records the
-rulings, writes the rest, runs the self-check and finishes.
+(`.claude/workflow/helper.md`). The second, that helper resumed where the author answers within 4 minutes
+(RUL-p808-2), or else a fresh helper that reads the note and the draft, records the rulings, writes the rest, runs the self-check and finishes.
 
 ## Scope of one work package
 

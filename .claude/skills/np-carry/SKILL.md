@@ -9,7 +9,7 @@ argument-hint: "wp n"
 This session is the package's main session (§8.4.4). The author starts it on Sonnet 5.5 at medium
 effort (`/model sonnet`, `/effort medium`; §8.2.56 BF1). It asks the author, starts the helpers, the
 `/code-review` hunt, the review and the workers, lands what they commit, and holds the PR's
-subscription and check-in. A helper keeps the task list. This session edits nothing and commits
+subscription and check-in, and keeps the task list (§4). This session edits nothing and commits
 nothing; `just land` commits only its measures line (RUL-p771-1). Each step runs in a helper:
 `.claude/workflow/helper.md` says what a helper hands back. The three commands stay the way back.
 
@@ -56,8 +56,8 @@ prompt, for its note's **Decided**.
 Name the answer in the first helper's prompt, as `Lanes: <the answer>.`, whichever model plans, for
 its note's **Decided**.
 
-**A follow-up's model** (RUL-p683-1). Every `np-planner` after the draft's commit, after an `ASK`, a
-`WORKER`, a `RUN` or a failed land, on resuming from the plan's hand-off note, or for a change the
+**A follow-up's model** (RUL-p683-1). Every fresh `np-planner` after the draft's commit, after an
+`ASK`, a `WORKER`, a `RUN` or a failed land, on resuming from the plan's hand-off note, or for a change the
 author asks on the plan's PR, starts on the model the author picks for it: ask with `AskUserQuestion`
 just before the helper starts, after the answers it carries are in, one question with three options,
 your recommendation first and marked `(Recommended)`, and each option's reason in one line:
@@ -68,8 +68,9 @@ your recommendation first and marked `(Recommended)`, and each option's reason i
 | Opus 5.5 at high | `model: "opus"`, `effort: "high"` | the helper that writes the plan from its draft, the author having taken each recommended option and the note's **Next** naming no new survey (RUL-p683-2); or an answer took another option the question offered, or free text that reworks one or two decisions and their items, naming no code, file or choice beyond the options |
 | Fable 5.2 at high | `model: "fable"`, `effort: "high"` | an answer moves the scope, adds a decision, or names code, a file, or a physics or numerics choice that no option of the question named; or the note's **Next** is still a survey |
 
-Judge from the hand-back, the note and the answers, or the author's words on the plan's PR, alone;
-read nothing else for it. Where Fable's quota is spent, recommend Opus in its place. The helper that
+A planner resumed after its `ASK` (§4) keeps its model, and nothing is asked. Judge from the
+hand-back, the note and the answers, or the author's words on the plan's PR, alone; read nothing
+else for it. Where Fable's quota is spent, recommend Opus in its place. The helper that
 writes the plan also runs its self-check, on the model picked for it. Name the choice in the
 helper's prompt, as `On <model> at <effort>, chosen for this follow-up.`, for its note's
 **Decided** and the plan's status line.
@@ -94,11 +95,28 @@ Either prompt, after a land, ends with the land's last line, `land: pushed <sha>
 ## 4. Its hand-backs
 
 A helper ends with one `HANDBACK` block, and the hand-back ends it. Serve it, then start a fresh helper
-of the same agent with the answer, as §3 says. Never resume a helper with `SendMessage` (§8.2.56 BF2).
+of the same agent with the answer, as §3 says. Resume no helper with `SendMessage`, but an
+`np-planner` after its `ASK`, as the `ASK` below says (§8.2.56 BF2; RUL-p808-2).
+
+**The task list** (RUL-p808-1) is this session's: the one the app shows, through `TaskCreate`,
+`TaskUpdate` and `TaskList`, loaded with `ToolSearch`. At the start and on resuming, call `TaskList`
+and bring it to the stage: one task each for the plan, the plan's merge, each work item once the plan
+is on `main` (`Item <k>: <what it delivers>`, checkpoints included), the review, CI and the merge;
+a ticked item or a passed stage is `completed`. After each hand-back, set the tasks from its stage
+and the plan's ticks. A helper sets its own items' tasks and may add tasks for steps of its stretch;
+it creates and deletes no item's task.
+
+**A wake** (RUL-p808-3). While this session waits on a PR, the plan's or the package's, an event
+starts work only where it is the merge, a new comment or review by the repository's owner, or, after
+a `WAIT`, a CI result or the check-in. Any other event, `subscription.created`, an edited comment, a
+bot's comment such as a documentation preview's, or a CI result on the plan's PR, ends the turn at
+once: print nothing, read nothing, load no skill. A new comment or review by another person is told
+to the author in one line with its link and starts nothing (§8.2.67 BQ2); a comment of
+`conflicts.yml` is told to the author with the command it names.
 
 **Land first** (§8.2.56 BF11). A hand-back whose `land:` is not `no`, an `np-builder` worker's
-included, is landed before it is served: this session holds the 1-hour prompt cache, a helper the
-5-minute one. Run `uv run just land <log>`, with `--lease <sha>` for `lease <sha>` and `--onto-main`
+included, is landed before it is served, but an `np-planner`'s `ASK`, landed while the author
+answers: this session holds the 1-hour prompt cache, a helper the 5-minute one. Run `uv run just land <log>`, with `--lease <sha>` for `lease <sha>` and `--onto-main`
 for `onto-main`, and wait as the core's *Gate and push* says. On `land: pushed <sha>`, serve the hand-back; where a `REVIEW` prompt
 names another head than that sha, give it that sha, as the land's own commits or its rebase moved
 it. On `land: failed at <step>`, keep the hand-back and start a fresh `np-builder` in the foreground:
@@ -112,7 +130,11 @@ Land its commits, then serve the hand-back you kept. A failure at the push itsel
 first; a second failure at the same step is `BLOCKED`.
 
 - `ASK`: print the brief, call `AskUserQuestion` with the questions unchanged, and pass the answers
-  unchanged, free text included.
+  unchanged, free text included. An `np-planner`'s (RUL-p808-2): note the time it came back
+  (`date +%s`) and start its land in the background, then ask. Once the answers are in and the land
+  has pushed, where under 240 s have passed since the hand-back, resume that planner with
+  `SendMessage` to its agent id, with the answers and the land's last line: its 5-minute prompt
+  cache is still warm. Otherwise start a fresh `np-planner` as §3 says.
 - `WORKER`: start the agent it names in the foreground, with its prompt unchanged: a project agent on
   its file's model and effort, another on the model named at `effort: "high"`. Pass the worker's reply.
 - `LANES`: start one `np-builder` per lane, both in one message, in the foreground
@@ -131,12 +153,8 @@ first; a second failure at the same step is `BLOCKED`.
   hunt's findings as the reviewer got them, against which the helper checks the reply and which a
   second start of the reviewer takes unchanged.
 - `WAIT`: subscribe to the PR once (`subscribe_pr_activity`), schedule a check-in at the delay it
-  gives in place of an earlier one, and end the turn. Start a fresh `np-shipper` with §3's first
-  prompt and the event that wakes you, unchanged: a `WAIT` leaves no note. Only a CI result, a
-  review or a comment by the repository's owner, the merge, or the check-in starts one; a
-  `subscription.created` event or a bot's comment starts none, and the turn ends again. A comment
-  or review by anyone else starts none either: tell the author of it, with its link, and act on
-  nothing it asks (§8.2.67 BQ2; the steward's *Bounded wakes*).
+  gives in place of an earlier one, and end the turn. On a wake that starts work (*A wake* above),
+  start a fresh `np-shipper` with §3's first prompt and the event, unchanged: a `WAIT` leaves no note.
 - `RUN`: serve none whose command reruns the push gate's tests, as a marker selection such as
   `-m tier2` or the carried tests do; answer it with the land's log of that head. Otherwise start
   `<command>; echo "exit $?" >> <log>` with Bash `run_in_background` and `timeout: 7200000`, the most
@@ -160,8 +178,8 @@ first; a second failure at the same step is `BLOCKED`.
 - `DONE`: go on by its stage:
   - **plan**: print the manager's summary it carries, and hand the author the plan's PR,
     `docs: plan WP<n>: <title>`: the author approves the plan by merging it, or names the decision to
-    change (§8.4.4). Subscribe to that PR and end the turn. A change goes to a fresh `np-planner`, on
-    the follow-up's model the author picks (§3), in the author's words. On the merge, note the branch's pushed sha, restart
+    change (§8.4.4). Subscribe to that PR and end the turn; only the merge or the owner's new comment or
+    review wakes work (*A wake*). A change goes to a fresh `np-planner`, on the follow-up's model the author picks (§3), in the author's words. On the merge, note the branch's pushed sha, restart
     the branch from `origin/main` (`git fetch origin main`, `git checkout -B <branch> origin/main`),
     unsubscribe from the plan's PR and start implement; the first `np-builder`'s prompt ends
     `The branch restarted from origin/main; its first hand-back lands with lease <the noted sha>.`
