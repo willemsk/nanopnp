@@ -78,6 +78,8 @@ export interface Field {
 export interface Action {
   id: string;
   label: string;
+  /** The button drawn as one of the host's icons, `label` its name and its tooltip: a cross or a bin. */
+  icon?: "remove" | "delete";
   run?(): void | Promise<void>;
 }
 

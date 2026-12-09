@@ -381,16 +381,10 @@ class Gallery:
         resolved = resolve(case, base=case.source.base)
         declared = declaration(resolved.model)
         shown = written(declared.terms, lambda _term: True)
-        cases = {
-            term.display.name: term.verified_by
-            for term in declared.kernel_terms
-            if term.display is not None
-        }
         texts = [each.equation for each in shown]
         return scenes.equations(
             shown,
-            verified_by=cases,
-            lists=[("Terms", [f"{each.term.name} ({each.term.clause})" for each in shown])],
+            lists=[("Terms", [each.term.name for each in shown])],
             tables=[("symbols", "Symbols", ("Symbol", "Meaning", "Unit"), self.symbols(texts))],
         )
 

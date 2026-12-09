@@ -1,0 +1,26 @@
+---
+id: REV-8.06-1
+title: The library's messages, as the workbench shows them, in plain words
+area: interface
+severity: medium
+status: deferred
+ruling: 'a design wish from WP8.06''s digest, a review item for WP8.16 (RUL-P8.3-5; RUL-8.04-1)'
+---
+
+# REV-8.06-1: The library's messages, as the workbench shows them, in plain words
+
+*Area:* interface. *Severity:* medium. *Found:* WP8.06's digest, round 1, the cards `equations`, `model-note`,
+`link` and `physics` ([the record](../../design/reviews/2026-12-09-physics.md)).
+
+The author: "Explanations should used ASD-STE language: concise, no jargon."; "Also here, \"NUM\" references
+don't mean anything to a normal user."; "No PHY, NUM references". WP8.06 leaves the bracketed identifiers out of
+each message the workbench shows (`gui/web/fields.py:plain`), names no clause or verifying case in the equations,
+writes its own sentences by WB-52 and says a value the schema refuses as what it asks (WB-78). What stays is the
+library's: a study's problem reads as the pipeline writes it, with case paths and quoted values, as "physics.model
+'pnp' accepts numerics.continuation none only, not 'default_ladder'. … Set numerics.continuation: none, or choose a
+model that accepts 'default_ladder': epnp-ns, pnp-ns."; and the equations' notes, `physics/terms.py`, which the
+reference pages share.
+
+**Deferred** to WP8.16, *the wording*, with REV-269's sweep: each message a user reads in ASD-STE100, a case path
+named by its field's label where the workbench shows it, and a check that no string a screen shows holds a
+requirement identifier (WB-78), on every suite as it moves.

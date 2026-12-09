@@ -80,8 +80,12 @@ reason too. A refusal's `tone` is `blocks`, drawn as an error, where it stops a 
 drawn in the warning colour with ●, where it only warns. A section holds, in order, its `notes`, each
 with its tone, its title, its sentences, a list and its actions; its fields; its `tables`, each one box
 of rows under its columns' heads, each row with its label, its sentences, its own fields and its actions;
-and its `actions`. A row that gives `pressed` is a toggle: its label is a button, pressed where the row
-stands for what is picked, that runs its first action. A label, a hint, a note's sentence and a row's
+and its `actions`. In a table whose rows hold two fields or more, each row is a small form: its label
+beside its first field, its other fields after their columns' heads. A row that gives `pressed` is a
+toggle: its label is a button, pressed where the row stands for what is picked, that runs its first
+action. An action that names an `icon`, `remove` (a cross) or `delete` (a bin), is drawn as the icon
+alone, its label in a tooltip. A field's label stands beside its control where the pane is wide enough,
+and a reset is an icon beside the box. Words a user reads name no requirement identifier. A label, a hint, a note's sentence and a row's
 sentence write their mathematics between `$` signs, which the workbench sets with KaTeX, loaded at the
 first formula a page shows.
 
@@ -194,7 +198,7 @@ beside its page as `scenes.d.ts`:
 | `views:map` | `Arrays`: a `MapHead` and its arrays, points in nm and values in the display unit | `scenes.field(fields, quantity, look=...)`, or `scenes.from_plane(plane, look=...)` for a drawing of the plane |
 | `views:plot` | A `PlotScene`: a `scenes.Chart` with its table of values | `scenes.plot(chart, look=..., follows=...)` |
 | `views:molecule` | A `MoleculeScene`: a MolViewSpec document and the files it names | `scenes.molecule(document, files, background=...)` |
-| `views:equations` | An `EquationsScene`: a block of LaTeX per equation, each with its clause and the cases that verify it, then titled lists and tables of sentences | `scenes.equations(written, lists=..., tables=...)` |
+| `views:equations` | An `EquationsScene`: a block of LaTeX per equation, each with its definitions and notes, then titled lists and tables of sentences | `scenes.equations(written, lists=..., tables=...)` |
 | `views:table` | A `TableScene`: a title, the columns' heads, rows of sentences and notes | `scenes.table(title, columns, rows, notes=...)` |
 
 Every number a shared view shows as text is the server's: the page places points and ticks its axes, and

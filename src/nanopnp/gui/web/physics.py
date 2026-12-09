@@ -573,10 +573,10 @@ class PhysicsModel(BuiltModel):
             if not self.shown(record.path):
                 return f"{_label(record.path)} is off."
         if term.correction is not None and self.shown(term.correction) == "none":
-            return f"{FIELDS[term.correction].label} is none."
+            return f"{FIELDS[term.correction].label} is set to none."
         held = held_by(term.name, self.constant())
         if held is not None:
-            return f"{FIELDS[_correction_leaf(held)].label} is none, so the term adds nothing."
+            return f"{FIELDS[_correction_leaf(held)].label} is set to none, so this term is zero."
         return None
 
     def constant(self) -> frozenset[str]:

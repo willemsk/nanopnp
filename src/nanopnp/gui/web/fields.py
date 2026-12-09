@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Literal
 
 from nanopnp.gui.web.screens import CORRECTED
 
-__all__ = ["FIELDS", "Field", "label_of"]
+__all__ = ["FIELDS", "Field", "label_of", "plain"]
 
 
 @dataclass(frozen=True)
@@ -135,3 +136,21 @@ def label_of(path: str) -> str:
         return f"{words[:1].upper()}{words[1:]} of ion {int(index) + 1}"
     leaf = last.replace("_", " ")
     return leaf[:1].upper() + leaf[1:]
+
+
+# One identifier of the specification or its records, as PHY-23, NUM-18, RUL-8.06-1 or §5.3.1,
+# with a step, as PHY-16 step 3.
+_IDENTIFIER = r"(?:[A-Z]{2,4}-(?:[A-Za-z0-9.]+-)?\d+[a-z]?(?: step \d+)?|§\s?[\d.]*\d)"
+# A bracket that holds identifiers alone, as " (PHY-23, NUM-02)", or a section's, as
+# " (section 5.3.1 NOTE on numerics.mesh)".
+_CITED = re.compile(
+    rf"\s*\((?:{_IDENTIFIER}(?:\s*(?:,|;|and)\s*{_IDENTIFIER})*|section [\d.]+[^()]*)\)"
+)
+
+
+def plain(text: str) -> str:
+    """Return a message as a user reads it: the specification's identifiers in brackets left out.
+
+    An identifier means nothing to a user; comments, docstrings and the documentation keep them.
+    """
+    return _CITED.sub("", text)

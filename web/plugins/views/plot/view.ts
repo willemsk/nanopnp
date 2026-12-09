@@ -12,6 +12,8 @@ import { movingAt, onMoving } from "../marks";
 import { Source } from "../source";
 
 const MARGIN = { l: 72, r: 16, t: 16, b: 52 };
+/** The gap between two panels, as a fraction of a panel's height. */
+const PANEL_GAP = 0.3;
 const CURVE_WIDTH = 2;
 const SQRT_TICKS = 5;
 const BAND_ALPHA = 0.12;
@@ -137,19 +139,19 @@ function figure(
 ): { data: Data[]; layout: Partial<Layout> } {
   const { background, ink, grid, font } = colours();
   const panels = scene.panels;
-  // A series drawn in two panels, as a correction against the concentration and against the distance, is
-  // keyed once: the key named each twice.
-  const keyed = new Set<string>();
+  // Each panel has its own key beside it, and a series of one label, colour and dash is keyed once in it.
+  const keyed = panels.map(() => new Set<string>());
   const data = scene.series.map((each) => {
     const panel = panels[each.panel];
     const key = `${each.label}\u0000${each.colour}\u0000${each.dash.join(",")}`;
-    const first = !keyed.has(key);
-    keyed.add(key);
+    const first = !keyed[each.panel].has(key);
+    keyed[each.panel].add(key);
     return {
       type: "scatter",
       mode: each.marks ? "lines+markers" : "lines",
       name: each.label,
-      legendgroup: key,
+      legend: `legend${suffix(each.panel)}`,
+      legendgroup: `${each.panel}\u0000${key}`,
       showlegend: first,
       x: each.x.map((value) => placed(value, panel.x.scale)),
       y: each.y.map((value) => placed(value, panel.y.scale)),
@@ -234,28 +236,46 @@ function figure(
     paper_bgcolor: background,
     plot_bgcolor: background,
     font: { color: ink, family: font },
-    showlegend: keyed.size > 1,
-    legend: { itemclick: false, itemdoubleclick: false },
+    showlegend: keyed.some((each) => each.size > 1),
     dragmode: false,
     hovermode: "closest",
     shapes,
   };
+  // The panels stand one above the other, a gap of 0.3 of a panel's height between them; each key stands at
+  // the top of its panel, on its right.
+  const tall = 1 / (panels.length + PANEL_GAP * (panels.length - 1));
   panels.forEach((panel, index) => {
     const mine = scene.series.filter((each) => each.panel === index);
-    layout[`xaxis${suffix(index)}`] = axisLayout(
-      panel.x,
-      mine.flatMap((each) => each.x),
-      ink,
-      grid,
-    );
-    layout[`yaxis${suffix(index)}`] = axisLayout(
-      panel.y,
-      mine.flatMap((each) => each.y),
-      ink,
-      grid,
-    );
+    const top = 1 - index * tall * (1 + PANEL_GAP);
+    const end = suffix(index);
+    layout[`xaxis${end}`] = {
+      ...axisLayout(
+        panel.x,
+        mine.flatMap((each) => each.x),
+        ink,
+        grid,
+      ),
+      anchor: `y${end}`,
+    };
+    layout[`yaxis${end}`] = {
+      ...axisLayout(
+        panel.y,
+        mine.flatMap((each) => each.y),
+        ink,
+        grid,
+      ),
+      anchor: `x${end}`,
+      domain: [Math.max(0, top - tall), top],
+    };
+    layout[`legend${end}`] = {
+      itemclick: false,
+      itemdoubleclick: false,
+      x: 1.02,
+      xanchor: "left",
+      y: top,
+      yanchor: "top",
+    };
   });
-  if (panels.length > 1) layout.grid = { rows: panels.length, columns: 1, pattern: "independent" };
   return { data: data as unknown as Data[], layout: layout as Partial<Layout> };
 }
 

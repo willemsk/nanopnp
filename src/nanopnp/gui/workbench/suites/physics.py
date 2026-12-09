@@ -7,10 +7,12 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, Literal
 
+from pydantic import ValidationError
+
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.builds import REFUSED
-from nanopnp.gui.web.fields import FIELDS, label_of
+from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.web.physics import (
     CONCENTRATION,
     ELEMENTS,
@@ -488,7 +490,7 @@ class _Form:
         notes = [FormNote(id="status", tone="info", lines=[self.model.status()])]
         if self.problem is not None and self.card is not None:
             lead = self.model.lead(self.card.path)
-            message = self.problem.message
+            message = plain(self.problem.message)
             notes.append(
                 FormNote(
                     id="problem",
@@ -743,7 +745,7 @@ class _Form:
         yield FormTable(
             id="roles",
             title="Boundaries",
-            columns=["Boundary", "Conditions"],
+            columns=["Boundary conditions"],
             rows=rows,
             empty=empty,
         )
@@ -756,11 +758,9 @@ class _Form:
         yield FormTable(
             id="symbols",
             title="Symbols",
-            columns=["Symbol", "Meaning", "Unit"],
+            columns=["Symbol"],
             rows=[
-                TableRow(
-                    id=symbol.tex, label=f"${symbol.tex}$", lines=[symbol.meaning, symbol.unit]
-                )
+                TableRow(id=symbol.tex, label=_symbol_line(symbol.tex, symbol.meaning, symbol.unit))
                 for symbol in symbols_in(used)
             ],
             empty="No condition is shown.",
@@ -790,7 +790,7 @@ class _Form:
         for key, name in library.items():
             unit = unit_of(key)
             said = words.get(key, key)
-            rows.append(self.name_row(name, f"{said}, {unit.symbol}" if unit else said, table))
+            rows.append(self.name_row(name, said, table, unit.symbol if unit else None))
         for name in table:
             if name not in library.values():
                 rows.append(self.name_row(name, None if library else UNLISTED, table))
@@ -803,10 +803,13 @@ class _Form:
         )
         return [FormSection(notes=notes, tables=[names])]
 
-    def name_row(self, library: str, what: str | None, table: dict[str, str]) -> TableRow:
+    def name_row(
+        self, library: str, what: str | None, table: dict[str, str], unit: str | None = None
+    ) -> TableRow:
         """Return one field's row: what it is, its library name, and the model's name of it.
 
-        ``what`` is None for a name of the table that no field of the model has.
+        ``what`` is None for a name of the table that no field of the model has. The library's
+        name is said once, under the field; the box's reset gives it back.
         """
         path = f"{NAMES}.{library}"
         reason = UNLOADED if not self.loads else None if what else STRAY
@@ -815,13 +818,13 @@ class _Form:
             label=f"Name of {library}",
             kind="text",
             value=table.get(library),
-            hint=library,
+            unit=unit,
             changed="value" if library in table else None,
             held=reason,
             resets=library in table and what is not None,
             **self.refusal(path),
         )
-        actions = [] if what else [Action(id=f"remove:{library}", label="Remove")]
+        actions = [] if what else [Action(id=f"remove:{library}", label="Remove", icon="delete")]
         return TableRow(
             id=library, label=what or STRAY, lines=[library], fields=[box], actions=actions
         )
@@ -863,7 +866,7 @@ class _Form:
             rows.append(
                 TableRow(
                     id=entry.path,
-                    label=f"{label}, {unit}" if unit else label,
+                    label=label,
                     lines=lines,
                     fields=[
                         FormField(
@@ -886,11 +889,14 @@ class _Form:
                             label=f"Highest {label}",
                             kind="number",
                             value=high,
+                            unit=unit or None,
                             hint="any",
                             resets=high is not None,
                         ),
                     ],
-                    actions=[Action(id=f"unexpose:{entry.path}", label="Stop exposing")],
+                    actions=[
+                        Action(id=f"unexpose:{entry.path}", label="Stop exposing", icon="remove")
+                    ],
                 )
             )
         values = FormTable(
@@ -921,17 +927,19 @@ def _equations(model: PhysicsModel) -> dict[str, Any]:
         constant=model.constant(),
         driver="ionic_strength" if driver == "ionic_strength" else "average",
     )
-    # By the display's name, which ``written`` hands back; a kernel term may name itself apart.
-    cases = {
-        term.display.name: term.verified_by
-        for term in declared.kernel_terms
-        if term.display is not None
-    }
+    # A term's clause and its verifying case are the specification's: a user reads neither.
     off = [(term, model.term_state(term)) for term in declared.terms]
     lists: list[tuple[str, list[str]]] = []
     if any(why for _, why in off):
         lists.append(
-            ("Not in force", [f"{term.name} ({term.clause}). {why}" for term, why in off if why])
+            (
+                "Terms not used",
+                [
+                    why if why.startswith(term.name) else f"{term.name}: {why}"
+                    for term, why in off
+                    if why
+                ],
+            )
         )
     texts = [item.equation for item in shown]
     texts += [each for item in shown for each in (*item.defines, *item.notes)]
@@ -949,21 +957,17 @@ def _equations(model: PhysicsModel) -> dict[str, Any]:
             (
                 "Fields",
                 [
-                    f"{CANNOT_RUN}, so the fields are not shown. The equations follow the model's "
-                    "own switches."
+                    f"{CANNOT_RUN}. The fields are not shown. The equations use the switches "
+                    "of the model."
                 ],
             )
         )
-        return scenes.equations(
-            shown, verified_by=cases, lists=lists, tables=tables, topics=SCENE_TOPICS
-        )
+        return scenes.equations(shown, lists=lists, tables=tables, topics=SCENE_TOPICS)
     try:
         built = case_model(resolved)
     except (NanopnpError, KeyError, ValueError) as error:
-        lists.append(("Fields", [f"The model does not build: {error}"]))
-        return scenes.equations(
-            shown, verified_by=cases, lists=lists, tables=tables, topics=SCENE_TOPICS
-        )
+        lists.append(("Fields", [f"The model does not build: {plain(str(error))}"]))
+        return scenes.equations(shown, lists=lists, tables=tables, topics=SCENE_TOPICS)
     tables.append(
         (
             "fields",
@@ -980,16 +984,9 @@ def _equations(model: PhysicsModel) -> dict[str, Any]:
             ],
         )
     )
-    lists.append(
-        (
-            "Corrections in force",
-            corrections_in_force(resolved) or ["None. Each correction is the none model."],
-        )
-    )
+    lists.append(("Corrections used", corrections_in_force(resolved) or ["No correction is used."]))
     lists.append(("Stabilisation", [resolved.stabilisation]))
-    return scenes.equations(
-        shown, verified_by=cases, lists=lists, tables=tables, topics=SCENE_TOPICS
-    )
+    return scenes.equations(shown, lists=lists, tables=tables, topics=SCENE_TOPICS)
 
 
 def _suite_tools() -> tuple[Tool, ...]:
@@ -1025,12 +1022,71 @@ def _project(context: Context, root: str | None) -> Project:
 
 @contextmanager
 def _refused(project: Project) -> Iterator[None]:
-    """Refuse a write's failure as a value refused, its words free of the project's folder."""
+    """Refuse a write's failure as a value refused, in short words, free of the project's folder.
+
+    A value the schema refuses says what the schema asks, as ``Value > 0.``; any other refusal
+    keeps its words, the specification's identifiers left out.
+    """
     try:
         yield
     except (NanopnpError, ValueError, KeyError) as error:
+        asked = _asked(error)
         said = str(error.args[0] if isinstance(error, KeyError) and error.args else error)
-        raise InvalidValueError(said.replace(f"{project.root}/", "")) from None
+        raise InvalidValueError(asked or plain(said.replace(f"{project.root}/", ""))) from None
+
+
+# What the schema asks of a value, by pydantic's error type: the bound's key and the relation.
+_ASKS = {
+    "greater_than": ("gt", ">"),
+    "greater_than_equal": ("ge", "≥"),
+    "less_than": ("lt", "<"),
+    "less_than_equal": ("le", "≤"),
+    "multiple_of": ("multiple_of", "is a multiple of"),
+    "literal_error": ("expected", "is one of"),
+    "enum": ("expected", "is one of"),
+}
+_KINDS = {
+    "float_parsing": "Value is a number",
+    "float_type": "Value is a number",
+    "int_parsing": "Value is a whole number",
+    "int_type": "Value is a whole number",
+    "int_from_float": "Value is a whole number",
+    "bool_parsing": "Value is on or off",
+    "bool_type": "Value is on or off",
+    "string_type": "Value is text",
+    "finite_number": "Value is a finite number",
+}
+
+
+def _asked(error: BaseException) -> str | None:
+    """Return what the schema asks of a value it refused, as ``Value > 0.``, or None.
+
+    A refusal of the case's schema keeps pydantic's own error as its context, its words a
+    developer's: its types are read here.
+    """
+    found = error.__context__
+    if not isinstance(found, ValidationError):
+        return None
+    said = []
+    for problem in found.errors():
+        kind = problem["type"]
+        context = problem.get("ctx") or {}
+        if kind in _ASKS and _ASKS[kind][0] in context:
+            key, relation = _ASKS[kind]
+            bound = context[key]
+            number = isinstance(bound, int | float) and not isinstance(bound, bool)
+            shown = f"{bound:g}" if number else str(bound).replace("'", "")
+            said.append(f"Value {relation} {shown}")
+        elif kind in _KINDS:
+            said.append(_KINDS[kind])
+        else:
+            return None
+    return f"{'; '.join(dict.fromkeys(said))}." if said else None
+
+
+def _symbol_line(tex: str, meaning: str, unit: str) -> str:
+    """Return a symbol's row: the symbol, its meaning, and its unit where it has one."""
+    return f"${tex}$ {meaning}" if unit in ("", "1") else f"${tex}$ {meaning}, {unit}"
 
 
 def _file_changed(context: Context) -> None:

@@ -18,7 +18,7 @@ from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.builds import refusals
 from nanopnp.gui.web.changes import KINDS, listed_changes, unit_of
-from nanopnp.gui.web.fields import label_of
+from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.numbers import Style, shown
 from nanopnp.gui.web.queue import Entry
@@ -259,15 +259,16 @@ def _problems(opened: Opened) -> tuple[ProblemView, ...]:
             ProblemView(
                 item=p.item,
                 path=p.path,
-                message=p.message,
+                message=plain(p.message),
                 suite=p.suite,
                 label=None if p.path is None else label_of(p.path),
                 target=_target(project, p.item, p.path),
             )
             for p in every
         ]
-    if bench.refusal is not None and not any(p.message == bench.refusal for p in found):
-        found.append(ProblemView(item=None, path=None, message=bench.refusal, suite=None))
+    refusal = None if bench.refusal is None else plain(bench.refusal)
+    if refusal is not None and not any(p.message == refusal for p in found):
+        found.append(ProblemView(item=None, path=None, message=refusal, suite=None))
     return tuple(found)
 
 
