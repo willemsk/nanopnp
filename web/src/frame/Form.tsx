@@ -2,7 +2,7 @@
 // default, its changed mark, its reset and its refusal; a field held with its reason, a hint under its box and
 // a value set aside; a section's notes, tables of rows and actions.
 
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   Button,
   Input,
@@ -106,6 +106,81 @@ function Mark({ field }: { field: FieldSpec }) {
       <span aria-hidden="true">{field.changed === "override" ? "◇" : "◆"}</span>
       <span className="sr-only">, {word}</span>
     </span>
+  );
+}
+
+/** The most a file sent from this computer may hold, in bytes. */
+const FILE_MOST_BYTES = 64 * 1024 * 1024;
+
+/**
+ * A file: its name, *Browse…*, the frame's listing of the workbench's computer, and *From this computer…*, the
+ * system's picker, whose file is sent as base64 where it holds at most 64 MB.
+ */
+function FileControl({
+  field,
+  commit,
+  send,
+  refuse,
+  described,
+}: {
+  field: FieldSpec;
+  commit: (value: Value) => void;
+  send: (file: { name: string; data: string }) => void;
+  refuse: (text: string) => void;
+  described?: string;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const held = Boolean(field.held);
+  const path = field.value === null || field.value === "" ? null : String(field.value);
+  const take = (file: File): void => {
+    if (file.size > FILE_MOST_BYTES) {
+      refuse("A file over 64 MB is not sent. Put it on the workbench's computer and browse to it.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = String(reader.result);
+      send({ name: file.name, data: url.slice(url.indexOf(",") + 1) });
+    };
+    reader.onerror = () => refuse(`The browser could not read ${file.name}.`);
+    reader.readAsDataURL(file);
+  };
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a group of a name and two buttons, which no fieldset frames
+    <div className="np-File" role="group" aria-label={field.label} aria-describedby={described}>
+      <span className="np-FileName" data-file-name title={path ?? undefined}>
+        {path === null ? "None" : path.split(/[\\/]/).pop()}
+      </span>
+      <Button
+        className="np-Button"
+        isDisabled={held}
+        data-browse
+        onPress={() =>
+          store.set({
+            dialog: "file",
+            choosing: { label: field.label, accepts: field.accepts, folder: field.folder, choose: commit },
+          })
+        }
+      >
+        Browse…
+      </Button>
+      <Button className="np-Button" isDisabled={held} data-upload onPress={() => input.current?.click()}>
+        From this computer…
+      </Button>
+      <input
+        ref={input}
+        type="file"
+        hidden
+        tabIndex={-1}
+        accept={field.accepts?.join(",")}
+        data-file-input
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) take(file);
+        }}
+      />
+    </div>
   );
 }
 
@@ -318,7 +393,20 @@ export function FieldRow({
   const control = (
     <div className="np-FieldControl">
       {compact && <Mark field={field} />}
-      <Control field={field} commit={(value) => run(() => field.set?.(value))} described={described} />
+      {field.kind === "file" ? (
+        <FileControl
+          field={field}
+          commit={(value) => run(() => field.set?.(value))}
+          send={(file) => run(() => field.send?.(file))}
+          refuse={(text) => {
+            setRefusal(text);
+            setTone("blocks");
+          }}
+          described={described}
+        />
+      ) : (
+        <Control field={field} commit={(value) => run(() => field.set?.(value))} described={described} />
+      )}
       {field.reset && field.changed && !field.held ? (
         <IconButton
           icon="reset"

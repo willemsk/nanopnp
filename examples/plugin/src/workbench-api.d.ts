@@ -81,6 +81,8 @@ export interface Field {
   set?(value: Value): void | Promise<void>;
   /** Take the value back to its default; the host offers a reset where it is given. */
   reset?(): void | Promise<void>;
+  /** Take a file of this computer, its bytes in base64; a served tool's field has none, and its write takes it. */
+  send?(file: { name: string; data: string }): void | Promise<void>;
 }
 
 /** A button of a note, a row or a section. A served tool's action has no `run`: its write takes `{action: id}`. */

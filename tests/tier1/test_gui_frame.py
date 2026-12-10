@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import time
@@ -10,7 +11,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import pytest
 import yaml
@@ -47,6 +48,14 @@ def form(context, item, tool):
     if tool == "panes:other":
         label = FormField(id="panes.label", label="Label", kind="text", value="a")
         return ServedForm(sections=[FormSection(fields=[label])]).model_dump(mode="json")
+    if tool == "panes:file":
+        chosen = FormField(
+            id="panes.file", label="Structure", kind="file", value=VALUES.get("panes.file"),
+            accepts=[".pdb"], folder=str(context.project.root),
+        )
+        made = Action(id="make", label="Make")
+        section = FormSection(fields=[chosen], actions=[made])
+        return ServedForm(sections=[section]).model_dump(mode="json")
     count = VALUES.get("panes.count")
     fields = [
         FormField(
@@ -105,10 +114,16 @@ def set_state(context, value):
     context.changed("panes:form")
 
 
-def set_value(context, root, item, tool, field=None, value=None, reset=False, action=None):
+def set_value(
+    context, root, item, tool, field=None, value=None, reset=False, action=None, file=None
+):
     WRITES.append({"root": root, "item": item, "tool": tool, "field": field, "value": value,
-                   "reset": reset, "action": action})
-    if field == "panes.count" and reset:
+                   "reset": reset, "action": action, "file": file})
+    if action == "make":
+        return {"select": f"molecular/{context.project.items('molecular')[0]}"}
+    if field == "panes.file":
+        VALUES[field] = value if file is None else file["name"]
+    elif field == "panes.count" and reset:
         VALUES.pop(field, None)
     elif field == "panes.count":
         if value < 0:
@@ -149,6 +164,7 @@ PANES_MODULE = """export default {
     for (const [noun, title, paths] of [
       ["served", "Served", ["panes.count", "panes.held", "panes.mode"]],
       ["other", "Other", ["panes.label"]],
+      ["file", "File", ["panes.file"]],
     ]) {
       workbench.tools.register({
         id: `panes:${noun}`,
@@ -157,7 +173,13 @@ PANES_MODULE = """export default {
         paths,
         topics: ["panes:form"],
         served: { read: "form", write: "set", states: "states" },
-        views: (item) => [{ kind: "panes:pane", subject: { n: `${noun} ${item}` } }],
+        views: (item) =>
+          noun === "file"
+            ? [
+                { kind: "panes:pane", subject: { n: `file ${item}` } },
+                { kind: "panes:pane", subject: { n: `beside ${item}` }, beside: "right" },
+              ]
+            : [{ kind: "panes:pane", subject: { n: `${noun} ${item}` } }],
       });
     }
   },
@@ -762,3 +784,94 @@ def test_ver102_l_a_held_action_is_disabled_with_its_reason_and_a_primary_one_is
     assert described == "cancel-held"
     assert reason == "Nothing is building."
     assert accent != plain
+
+
+FILE_TOOL = "[data-tool='panes:file']"
+FILE_FIELD = f"{FILE_TOOL} [data-field='panes.file']"
+
+
+def _file_tool(page: Page, url: str) -> str:
+    page.goto(url)
+    _ready(page)
+    _execute(page, "app:show-field", {"item": STUDY, "path": "panes.file"})
+    page.wait_for_selector(FILE_FIELD, timeout=10_000)
+    root: str = page.evaluate(
+        "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
+    )
+    return root
+
+
+def test_ver102_m_a_file_field_lists_its_suffixes_files_alone_and_writes_the_path_chosen(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    root = Path(_file_tool(page, charged.url)).resolve()
+    (root / "a.pdb").write_text("ATOM\n", encoding="utf-8")
+    (root / "b.txt").write_text("text\n", encoding="utf-8")
+    before = len(_writes(page, 0))
+    page.locator(f"{FILE_FIELD} [data-browse]").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name="a.pdb").wait_for(timeout=10_000)
+    listed = dialog.locator(".np-Folders button").all_text_contents()
+    dialog.get_by_role("button", name="a.pdb").click()
+    dialog.get_by_role("button", name="Choose", exact=True).click()
+    page.wait_for_function(
+        f"() => document.querySelector(\"{FILE_FIELD} [data-file-name]\")?.textContent === 'a.pdb'",
+        timeout=10_000,
+    )
+    written = _writes(page, before + 1)[before:]
+    page.close()
+    assert any("a.pdb" in each for each in listed)
+    assert not any("b.txt" in each for each in listed)
+    assert written[-1]["field"] == "panes.file"
+    assert written[-1]["value"] == str(root / "a.pdb")
+
+
+def test_ver102_m_a_file_from_this_computer_reaches_the_write_with_its_bytes(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _file_tool(page, charged.url)
+    before = len(_writes(page, 0))
+    data = b"ATOM      1  N   GLU A  57\n\x00\xff"
+    page.locator(f"{FILE_FIELD} [data-file-input]").set_input_files(
+        files=[{"name": "c.pdb", "mimeType": "chemical/x-pdb", "buffer": data}]
+    )
+    written = _writes(page, before + 1)[before:]
+    page.close()
+    assert written[-1]["field"] == "panes.file"
+    assert written[-1]["file"]["name"] == "c.pdb"
+    assert base64.b64decode(written[-1]["file"]["data"]) == data
+
+
+def test_ver102_m_a_writes_select_selects_its_item(charged: Served, browser: Browser) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _file_tool(page, charged.url)
+    page.locator(f"{FILE_TOOL} [data-action='make']").click()
+    page.wait_for_function(
+        "() => window.__nanopnp.state().selection?.startsWith('molecular/')", timeout=10_000
+    )
+    selection = _state(page)["selection"]
+    page.close()
+    assert selection == "molecular/charged-tube"
+
+
+def test_ver102_m_a_view_named_beside_opens_in_a_second_area(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    with _serve(site, "charged-tube", tmp_path_factory) as served:
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        _file_tool(page, served.url)
+        page.wait_for_function(
+            "() => window.__nanopnp.state().groups.some((g) => g.views.some((v) => "
+            "decodeURIComponent(v).includes('beside')))",
+            timeout=10_000,
+        )
+        groups = [[unquote(view) for view in group["views"]] for group in _state(page)["groups"]]
+        page.close()
+    beside = [k for k, views in enumerate(groups) if any("n=beside" in v for v in views)]
+    first = [k for k, views in enumerate(groups) if any("n=file" in v for v in views)]
+    assert len(groups) == 2
+    assert len(beside) == 1
+    assert len(first) == 1
+    assert beside != first

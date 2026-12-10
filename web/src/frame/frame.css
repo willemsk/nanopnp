@@ -486,6 +486,24 @@ code {
   gap: 6px;
 }
 
+/* A file field: its name, cut short with an ellipsis, then its two buttons; they wrap in a narrow pane. */
+.np-File {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap);
+  flex: 1;
+  min-width: 0;
+}
+
+.np-FileName {
+  flex: 1 1 8em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .np-Number,
 .np-Text {
   display: flex;

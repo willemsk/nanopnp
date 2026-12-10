@@ -118,7 +118,8 @@ export type Dialog =
   | "import-case"
   | "export"
   | "quit"
-  | "confirm";
+  | "confirm"
+  | "file";
 
 /** The question a `confirm` dialog puts before an action that changes the project on disk (WCAG 2.2 3.3.4). */
 export interface Asking {
@@ -129,6 +130,14 @@ export interface Asking {
   run: () => void | Promise<void>;
   /** Whether the caller asked already, so that the action runs at once. */
   asked?: boolean;
+}
+
+/** What the `file` dialog chooses for a form's file field: its label, its suffixes, its folder and what takes the path. */
+export interface Choosing {
+  label: string;
+  accepts?: string[];
+  folder?: string;
+  choose: (path: string) => void;
 }
 
 export interface FrameState {
@@ -148,6 +157,8 @@ export interface FrameState {
   dialog: Dialog;
   /** The question the `confirm` dialog shows. */
   asking: Asking | null;
+  /** The file field the `file` dialog chooses for. */
+  choosing: Choosing | null;
   /** The settings' search, the palette's text, or the help's section and term (`glossary#<id>`), a dialog opens with. */
   opening: string;
 }
@@ -184,6 +195,7 @@ let current: FrameState = {
   changedOnly: false,
   dialog: null,
   asking: null,
+  choosing: null,
   opening: "",
 };
 const listeners = new Set<() => void>();
