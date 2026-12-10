@@ -2,42 +2,41 @@
 
 ## Step
 
-implement, item 11: the round's verdicts acted on and recorded, but for the card `blocked`, whose wording is put to
-the author (`ASK`); item 11 stays unticked until it is applied.
+implement, done: every item ticked, the records delivered, PR #810 opened (base `main`, head
+`claude/clever-franklin-pfsb1i`). Next is the ship.
 
 ## Done
 
-- The commit of this step: `fix: WP8.07 round 1's verdicts acted on (WP8.07 item 11)`, with this note,
-  `docs/design/reviews/2026-12-10-continuum.md`, `REV-8.07-1` and the fixes the record's table names.
+- `19ef561` fix: a blocked build in the workbench's own words (WP8.07 item 11)
+- `8807d3f` docs: tick WP8.07 item 11
+- `0a9f710` docs: WP8.07 delivered: both plans' status and the stream's position
+- this note, `docs: WP8.07 hand-off, implement done`
 
 ## Measured
 
-- `render_workbench.py --kit .git/wp8.07/r11 --states .claude/scripts/gui/continuum.states.json --only k1
-  --state-ids region,region-blocked,refused,mesh-2560,region-grip,mesh,exposed --shots .git/wp8.07/r11/shots`: K1
-  0 of 14 runs failing; the shots read and each fix seen.
-- `tests/tier1/test_gui_continuum_side.py`: 9 passed. The browser tests skip here: Playwright's Python wants
-  `chromium_headless_shell-1255`, and `/opt/pw-browsers` holds 1243; the kit (node) renders.
+- K1 0 of 22 runs failing, K2 0 of 44, K3 17 of 17 per theme (Tab 34, Shift+Tab 33), K11 met, no page error: over
+  `continuum.states.json` after `46ce8cd` and `19ef561` (`render_workbench.py --kit … --only k1,k2,k3,k11`).
+- P2 median 30.9 ms, p95 31.5 ms, 0 missed (`--frames … --marks p2`).
+- 194 tests passed in 76 s over the touched files, `NANOPNP_REQUIRE_BROWSER=1`,
+  `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`; none skipped.
+- `region-blocked` shot: K1 0 of 2 runs failing.
 
 ## Decided
 
-- `blocked`'s note asks to discuss alternatives: the question below is the `ASK`. The record's `blocked` row says
-  it was put to the author; replace it with the answer and what was done.
-- The library's message comes from `geometry/gate.py:RegionGateError` (46 criteria across stage 5's checks, each
-  `criterion`, `measured`, `threshold`, `where`); the title is `suites/continuum.py:_Form.notes`, "<Stage> blocked
-  by <check>", "a check" where `model.refused_path` names no field. REV-8.06-1 holds the library messages' wording
-  for WP8.16.
+- The author's answer on `blocked`: "Plain title and remedy, written by the workbench (Recommended)", recorded as
+  RUL-8.07-3 and WB-89; VER-105 gains (j).
+- The gate errors carry `criterion` and `numbers` (`NanopnpError`, `Refusal`), set at stages 5 and 6; the region's
+  reservoir check now names `geometry.reservoir.radius_nm`. Stage 4's checks keep the library's message under "The
+  build of the <stage> stopped", left for WP8.09's Meso.
+- Today's workbench (`gui/web/tools.py`) keeps its "blocked by" title until WP8.13.
+- The browser tests need `NANOPNP_CHROMIUM` above here: Playwright's Python wants headless shell 1255, the image
+  holds 1243.
 
 ## Open
 
-The question handed back, verbatim: "A build stopped by a check: how should the workbench say it?" with the options
-*Plain title and remedy, written by the workbench (Recommended)*, *Rewrite the library's own messages* and *A plain
-title now, the message's words in WP8.16*.
+None.
 
 ## Next
 
-The prompt gives the author's answer. Apply it in `src/nanopnp/gui/workbench/suites/continuum.py:_Form.notes` (and,
-for the second option, `src/nanopnp/geometry/gate.py` and the stage-5 criteria), render `region-blocked` again with
-the command under *Measured* (`--state-ids region-blocked`), read the shot, replace the `blocked` row's disposition
-in `docs/design/reviews/2026-12-10-continuum.md`, add item 11's Outcome to `docs/plans/phase-8/wp8.07-continuum.md`,
-and commit; then tick item 11 in its own commit and go on at `finish.md`'s *Finishing*. First command: `git log
---oneline -5`.
+The ship: `/np-ship wp 8.07` on PR #810, on Sonnet 5.5 at medium effort, from `.claude/skills/np-ship/SKILL.md`.
+First command: `git log --oneline -5`.
