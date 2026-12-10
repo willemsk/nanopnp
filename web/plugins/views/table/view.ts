@@ -47,6 +47,8 @@ const RULES = `
 .np-views-filter input:focus-visible { outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px; }
 `;
 
+let tables = 0;
+
 /** A name the program defines, as a field's library name: one word of letters, figures, `_` and `.`, no `$`. */
 const NAME = /^[A-Za-z_][\w.]*$/;
 
@@ -149,11 +151,20 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   body.tabIndex = 0;
   body.setAttribute("role", "region");
   body.setAttribute("aria-label", context.subject.title ?? "Table");
+  // The keys, said where the scene offers a pick.
+  tables += 1;
+  const keys = document.createElement("p");
+  keys.id = `np-views-table-keys-${tables}`;
+  keys.hidden = true;
+  keys.textContent = "Up and down arrows move between the rows; Enter picks the row.";
+  element.append(keys);
 
   let shown = { rows: 0, columns: 0, kept: 0 };
   let asked = 0;
   let scene: TableScene | null = null;
   let picked: string[] = [];
+  // The key of the row this table last picked, said once the scene marks it.
+  let pickedHere: string | null = null;
 
   // The filter: a box in the strip, shown where the scene asks for one, whose words keep the rows that hold each.
   const filter = document.createElement("label");
@@ -206,6 +217,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const name = scene?.writes?.pick;
     const key = row.dataset.key;
     if (!name || key === undefined) return;
+    pickedHere = key;
     void workbench.server
       .write(name, { ...(scene?.context ?? {}), key })
       .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`));
@@ -242,8 +254,19 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       scene = read;
       body.replaceChildren(...parts);
       body.setAttribute("aria-label", read.title || context.subject.title || "Table");
+      if (read.writes?.pick) body.setAttribute("aria-describedby", keys.id);
+      else body.removeAttribute("aria-describedby");
       shown = { rows: read.rows.length, columns: read.columns.length, kept: read.rows.length };
-      line.set(`${shown.rows} ${shown.rows === 1 ? "row" : "rows"}`);
+      const count = `${shown.rows} ${shown.rows === 1 ? "row" : "rows"}`;
+      const ours = pickedHere;
+      const head =
+        ours !== null && (read.picked ?? []).includes(ours)
+          ? rowsOf()
+              .find((row) => row.dataset.key === ours)
+              ?.querySelector("th")?.textContent
+          : undefined;
+      line.set(head ? `${head} picked. ${count}` : count);
+      if (head) pickedHere = null;
       // A table with no row has nothing to filter.
       filter.hidden = !read.filter || read.rows.length === 0;
       if (!read.filter) box.value = "";
