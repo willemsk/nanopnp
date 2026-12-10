@@ -320,6 +320,21 @@ WP8.09.
   > value reads *None*. Left, as the walk passed them: at 320 px the domains' names on Region's small map touch,
   > and the building bar moves unless motion is reduced.
 - [ ] 10. The records, and the digest published; done when the land's push gate passes. **Executor:** main
+
+  > **Outcome — the records and the digest.** The design document's Continuum rows say what the rebuilt workbench
+  > draws; QR-16's NOTE and its Appendix A row close the handles' gap, and record the chord's, which WP8.04
+  > closed. The guide's workbench page gains Continuum, its first page names it, and *Plugins* gains the handles
+  > and a stepped series. `changelog.d/wp8.07.md` lists the interface's additions: nothing of version 0 breaks.
+  > A knowledge concept, *The Continuum suite in the rebuilt workbench*, holds the grips, the faces, the qualities
+  > and the browser's faults. SICN and Gamma join the glossary, marked on *Coloured by*. REV-245 is fixed,
+  > REV-262 fixed in part (WP8.08 and WP8.10 keep the rest); REV-8.05-2 was placed in WP8.09 by D11. The digest's
+  > shots are the kit's 11 states at `4036799` (K1 0 of 22 runs failing there), its *before* today's Continuum on
+  > the charged tube, shot by `render_shell.py`'s own code with its states and screens narrowed to the charged
+  > tube and the three tools. The digest ([round 1](../../design/continuum/round-1/picks.json)) holds 14 cards:
+  > two feel, Region's layout and Mesh at 2560, and twelve details, five with today's screen beside them; the 11
+  > dark shots are unjudged. The crops were checked by eye in this session, not by describer agents. Two faults
+  > seen while choosing are not cards: Region's key lists the domains as Protein, Membrane, Electrolyte, and
+  > Mesh's as Electrolyte, Protein, Membrane, against D10; and Expose's empty choice reads "Select an item".
 - [ ] 11. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each
   card has its verdict. **Executor:** main
 
