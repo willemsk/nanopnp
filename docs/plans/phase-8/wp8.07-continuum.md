@@ -367,6 +367,12 @@ WP8.09.
   > ran with `NANOPNP_REQUIRE_BROWSER=1` on Chromium 1243, 194 passed over the touched files. `region-blocked` shot
   > again, K1 0 of 2 runs failing. Today's workbench keeps its own title until WP8.13 (RUL-P8.3-4).
 
+  > **Outcome — the review.** PR #810, base `ab14595a`, head `43686d63`; [the report](../../code_reviews/wp8.07.md).
+  > Of 12 findings, 10 closed in full, 1 in part and 1 refuted; commits `6161e7a9`, `fad04e95`, `4502a058`. Left to
+  > the author: REV-8.07-2, one lock over the queue's polls. Nine of `test_gui_continuum_side.py`'s 11 tests were
+  > dropped as outside the test scope; the *Verification* row says what remains. Measured cost,
+  > `usage.py --summary`: 1 session, 18 sub-agents, 6.4 agent hours; Opus 5.5 0.81 M out, Fable 5.2 0.12 M out.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
