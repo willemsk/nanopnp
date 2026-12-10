@@ -57,8 +57,9 @@ function useFocusInView(): RefObject<HTMLElement | null> {
 }
 
 // The last control focused in the pane, with the field and the section it stood in. An action that removes its own
-// control, as a note's *Undo* or a row's *Stop exposing*, or a *Reset* that hides itself, gives the focus to the
-// field's control, else to the section's first, never to the page.
+// control, as a note's *Undo* or a row's *Stop exposing*, a *Reset* that hides itself, or one that holds its own
+// control, as *Build region* while its build runs, gives the focus to the field's control, else to the section's
+// first, never to the page.
 let lastFocus: { element: Element; field: string | null; section: Element | null; tool: Element | null } | null = null;
 
 const FOCUSABLE = "input:not([disabled]), button:not([disabled]), [tabindex='0']";
@@ -74,8 +75,10 @@ const remember = (target: EventTarget | null): void => {
 };
 
 function focusKept(pane: Element): void {
-  const lost = document.activeElement === null || document.activeElement === document.body;
-  if (!lost || lastFocus === null || lastFocus.element.isConnected) return;
+  const active = document.activeElement;
+  const lost = active === null || active === document.body || active.matches(":disabled");
+  const gone = lastFocus !== null && (!lastFocus.element.isConnected || lastFocus.element.matches(":disabled"));
+  if (!lost || lastFocus === null || !gone) return;
   const { field, section, tool } = lastFocus;
   const inField = field === null ? null : pane.querySelector(`[data-field="${CSS.escape(field)}"]`);
   const place = [inField, section, tool].find((each) => each?.isConnected && each.querySelector(FOCUSABLE));
