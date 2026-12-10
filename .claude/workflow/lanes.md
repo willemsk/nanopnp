@@ -70,7 +70,9 @@ join*.
 1. A fan-out cut short leaves a worktree under `.claude/worktrees/` (`git worktree list`) on a
    `worktree-agent-*` branch. It is this package's where its commits not on `HEAD` end
    `(WP<n> item <k>)` for its lane items (a chore's bear its pieces' subjects), or where it has none
-   and sits at `HEAD`, its fan-out's base. Cherry-pick such a branch's commits in the plan's order,
+   and sits at `HEAD`, its fan-out's base. Cherry-pick such a branch's commits that `git cherry HEAD
+   <branch>` marks `+`, in the plan's order, so that a lane a cut-short join already picked is not
+   picked again,
    remove it as *The join*'s step 4 does, and give the workers only the lane items no branch held: a
    lane whose items all came back starts no worker, and where none is left go to *The join*'s step 3.
    Your own worktree, `git rev-parse --show-toplevel`, under `/np-carry` (RUL-p817-2), is none of

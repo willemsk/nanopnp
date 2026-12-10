@@ -113,7 +113,9 @@ with an empty reply.
   title=@.git/np-pr-title -F body=@.git/np-pr.md`; delete both files and give the next helper the
   PR's number. Then serve the hand-back, giving a `REVIEW` prompt that sha as its head.
 - `land: failed at <step>`: keep the hand-back; start a fresh `np-builder` with the prompt below,
-  land its commits, then serve the kept hand-back. A failure at `the push` itself, not at `the push
+  land its commits, then serve the kept hand-back. Where `git status --porcelain` is not empty after
+  the failure, the fixer starts in this checkout, with no worktree and no base line: only there can
+  it see and clean what the land left. A failure at `the push` itself, not at `the push
   gate`, is retried once first; a second failure at the same step is `BLOCKED`.
 
   ```text
