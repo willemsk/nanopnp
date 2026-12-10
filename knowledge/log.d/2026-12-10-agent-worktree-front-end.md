@@ -1,0 +1,1 @@
+* **Record**: what an agent's worktree needs of the ignored files: the `.venv` from `uv sync` in about a second, the workbench's front end from `uv run just web` in 15 s cold, 5 s warm, which a copy would not beat, and that the push gate builds the front end itself ([An agent in its own worktree](../07-software-stack/an-agent-in-its-own-worktree.md))

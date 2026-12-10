@@ -18,6 +18,10 @@
 | run `checkpoint.sh`, subscribe or unsubscribe, cancel a check-in | skips it |
 | print a prompt, pause, report, end the turn, stop | hands back `DONE`, or `BLOCKED` where it stops on a failure |
 
+**You work in a worktree of your own** where your prompt's first line names its base (RUL-p817-2):
+follow that line first. Your commits stay on your worktree's branch; the main session takes them
+before it lands, so the note and the plan's ticks you commit reach it that way.
+
 **Every hand-back ends you** (§8.2.56 BF2). A fresh helper of your agent goes on from your hand-off
 note, so write it to need nothing else of this session. Only an `np-planner`'s `ASK` may instead be
 answered by resuming you, within 4 minutes and once its land has pushed (RUL-p808-2): then go on at
@@ -26,7 +30,7 @@ the note's **Next** with the answers, in this context.
 **Wait on nothing over about 4 minutes** (§8.2.56 BF11). You run on the 5-minute prompt cache; the
 push gate takes about 8. Commit under the commit hook and hand back: the main session lands your
 commits before it serves the hand-back. Where a level's file opens a PR, write its title to
-`.git/np-pr-title` and its body to `.git/np-pr.md` instead: the main session opens it after the land,
+`np-pr-title` and its body to `np-pr.md` in `$(git rev-parse --git-common-dir)` instead: the main session opens it after the land,
 so that its first CI runs on the landed head. An open PR's body you update before the hand-back.
 
 **The land runs Tiers 1 and 2.** Where an item's done-criterion names the land's push gate, the

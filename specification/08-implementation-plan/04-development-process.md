@@ -108,11 +108,14 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   same turn, so that no turn of it ends on a helper's edits or on unpushed commits, which the
   environment's stop hook turns into another turn;
   it opens a pull request a helper wrote once the land has pushed, so that its first CI runs on the
-  landed head (RUL-p817-1). The main session edits nothing and
+  landed head (RUL-p817-1). Each agent it starts that may commit works in a worktree of its own,
+  based on the main checkout's head, and the main session cherry-picks its commits into that
+  checkout before it lands them and removes the worktree, so the checkout stays clean while an agent
+  runs, in the foreground or not (RUL-p817-2). The main session edits nothing and
   commits only what `just land` commits itself. The stage is read from the branch's commit subjects,
   the plan's ticks and the note, so the three commands stay the way back. A phase, an amendment or a
   ruling round is not carried. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1, BF2, BF11; RUL-8.06-4, RUL-8.06-5;
-  RUL-p808-1 to RUL-p808-4; RUL-p817-1; `.claude/skills/np-carry/`)
+  RUL-p808-1 to RUL-p808-4; RUL-p817-1, RUL-p817-2; `.claude/skills/np-carry/`)
 * Beside them, `/np-chore <what>` makes one change that no package owns: a branch from `origin/main`, the
   change, a review, `just land` and a `chore:` pull request that the author merges, and that nothing tags.
   Its content has no limit and it is no stream; a change that is not Markdown alone is reviewed once by

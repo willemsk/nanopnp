@@ -37,7 +37,9 @@ branch's commit subjects, the plan's ticks and the hand-off note,
 | every item ticked, the package's PR open | ship |
 | the package's PR merged | after the merge |
 
-With neither a PR nor a plan, the stage is plan: ask for no branch.
+With neither a PR nor a plan, the stage is plan: ask for no branch. On resuming, first take each
+agent worktree left by a cut-short helper as *Take its commits* says, but a lane's while a lane item
+is the first unticked one, which `lanes.md` *The fan-out* step 1 takes.
 
 **The task list** (RUL-p808-1) is this session's (`TaskCreate`, `TaskUpdate`, `TaskList`, through
 `ToolSearch`). At the start, on resuming and after each hand-back, bring it to the stage and the
@@ -49,6 +51,18 @@ plan's ticks: one task each for the plan, its merge, each work item once the pla
 
 Start each helper with `Agent`, `run_in_background: false`: `np-planner` for the plan, `np-builder` to
 implement, `np-shipper` to ship. Its file sets its model and effort; pass them only as `planner.md` says.
+
+**Its own worktree** (RUL-p817-2). Every agent this session starts that may commit, a helper, a
+`WORKER`, `np-reviewer` or a land's fixer, gets `isolation: "worktree"`, and its prompt, unchanged
+otherwise, starts with this line, `<base>` being this checkout's `HEAD`:
+
+```text
+Your worktree's base is <base>. Where `git rev-parse --show-toplevel` is under .claude/worktrees/: run `git reset --hard <base>` where HEAD is not <base>, then `uv sync --all-extras --frozen`, and `uv run just web` before a test that loads the workbench; commit there, and never push, rebase or merge.
+```
+
+This checkout then stays clean while the agent works, so the stop hook finds nothing on any turn
+that ends meanwhile. An agent that reads only, such as `ci-log-classifier`, needs none. A host that
+starts no worktree leaves the agent in this checkout, as before.
 
 **A planner's model and the lanes**: before each `np-planner`, read `planner.md` beside this file
 and ask as it says (§8.2.56 BF9; RUL-p683-1; RUL-p722-1).
@@ -74,6 +88,13 @@ continue at its Next with: <the answer>
 Serve each `HANDBACK`, then start a fresh helper of the same agent with the answer (§8.2.56 BF2).
 Only an `np-planner` after its `ASK` is resumed instead, as `ASK` says.
 
+**Take its commits** (RUL-p817-2). After each hand-back or reply of an agent started in a worktree,
+find it in `git worktree list`: the `.claude/worktrees/agent-*` entry on a `worktree-agent-*` branch,
+while a fan-out runs the joiner's, not a lane's. Run `git cherry-pick --ff $(git merge-base HEAD
+<branch>)..<branch>`; a conflict is `BLOCKED`. Then `git worktree remove --force --force <path>` and
+`git branch -D <branch>`, but for an `np-planner`'s `ASK`: that worktree stays until the planner is
+resumed and hands back again, or a fresh one starts. A hand-back with no worktree is taken as it is.
+
 **Land first** (§8.2.56 BF11): a hand-back whose `land:` is not `no`, an `np-builder` worker's
 included, is landed before it is served or passed on, but a planner's `ASK`, landed while the author
 answers. Start `uv run just land <log>` with Bash `run_in_background`, adding `--lease <sha>` or
@@ -82,7 +103,7 @@ answers. Start `uv run just land <log>` with Bash `run_in_background`, adding `-
 commits trip the environment's stop hook. The land's own notice, once its log is read, ends the turn
 with an empty reply.
 
-- `land: pushed <sha>`: where `.git/np-pr-title` exists, open the PR now, so that its first CI runs
+- `land: pushed <sha>`: where `.git/np-pr-title` exists (the main checkout's `.git`), open the PR now, so that its first CI runs
   on the landed head: `gh api "repos/{owner}/{repo}/pulls" -f head=<branch> -f base=main -F
   title=@.git/np-pr-title -F body=@.git/np-pr.md`; delete both files and give the next helper the
   PR's number. Then serve the hand-back, giving a `REVIEW` prompt that sha as its head.
@@ -151,11 +172,10 @@ The kinds:
 
 - One helper at a time; a `LANES` hand-back's two workers run together.
 - Every `Agent` call sets `run_in_background: false`, though the cloud host may run it in the
-  background anyway ([an agent in its own worktree](../../../knowledge/07-software-stack/an-agent-in-its-own-worktree.md)).
-  A helper in the background leaves its edits in the tree when this session's turn ends, and the
-  environment's stop hook turns each such end into another turn.
+  background anyway ([an agent in its own worktree](../../../knowledge/07-software-stack/an-agent-in-its-own-worktree.md)):
+  its worktree keeps this checkout clean either way.
 - A helper, a worker or the reviewer may still be running when `Agent` returns: end the turn and
-  wait for its hand-back or reply; a launch notice is not one. Meanwhile the tree is the agent's: a
-  stop hook that asks for a commit or a push gets neither, and a one-line reply.
+  wait for its hand-back or reply; a launch notice is not one. An agent left in this checkout owns it
+  meanwhile: a stop hook that asks for a commit or a push gets neither, and a one-line reply.
 - Of a helper's work, read its hand-backs, its note and the plan's ticks.
 - Start no helper or agent while a land or a `RUN` runs.
