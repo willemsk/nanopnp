@@ -319,7 +319,7 @@ WP8.09.
   > first; a part's size box is *Size, protein*; the layers are *Pore outline* and *Mesh*; a held choice with no
   > value reads *None*. Left, as the walk passed them: at 320 px the domains' names on Region's small map touch,
   > and the building bar moves unless motion is reduced.
-- [ ] 10. The records, and the digest published; done when the land's push gate passes. **Executor:** main
+- [x] 10. The records, and the digest published; done when the land's push gate passes. **Executor:** main
 
   > **Outcome — the records and the digest.** The design document's Continuum rows say what the rebuilt workbench
   > draws; QR-16's NOTE and its Appendix A row close the handles' gap, and record the chord's, which WP8.04
