@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import numbers
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, Any, Literal
@@ -55,8 +56,10 @@ __all__ = [
     "LinesLayer",
     "MapHead",
     "Marks",
+    "MoleculeBar",
     "MoleculeScene",
     "Panel",
+    "PickWrites",
     "PlotScene",
     "PointsLayer",
     "ProbeMark",
@@ -85,6 +88,7 @@ AXES = ("r (nm)", "z (nm)")
 CONTOUR_LEVELS = 12
 """How many contour lines a field's map draws, at the middles of as many equal bands of its bar."""
 
+_HEX = re.compile(r"#[0-9a-fA-F]{6}")
 _NM = DISPLAY["length"].per_SI
 
 
@@ -324,13 +328,36 @@ class PlotScene(BaseModel):
     table: dict[str, Any]
 
 
+class MoleculeBar(_Head):
+    """The bar under a molecule: its title, its ends' texts and its colours from low to high."""
+
+    title: str
+    low: str
+    high: str
+    stops: list[str]
+
+
+class PickWrites(_Head):
+    """The write, ``<plugin>/<name>``, that a residue or a row picked is sent to."""
+
+    pick: str | None = None
+
+
 class MoleculeScene(_Head):
-    """A molecule's MolViewSpec document, the addresses of the files it names, its background."""
+    """A molecule's MolViewSpec document, its files' addresses, background, picks and bar.
+
+    ``background`` is ``#rrggbb`` or ``theme``, the page's plot canvas. ``picked`` holds the
+    residues drawn selected, each ``<chain>:<number><insertion code>``.
+    """
 
     document: dict[str, Any]
     files: dict[str, str]
     background: str
     topics: list[str]
+    picked: list[str] = Field(default_factory=list)
+    bar: MoleculeBar | None = None
+    writes: PickWrites = Field(default_factory=PickWrites)
+    context: dict[str, str] = Field(default_factory=dict)
 
 
 class EquationBlock(_Head):
@@ -373,13 +400,22 @@ class EquationsScene(_Head):
 
 
 class TableScene(_Head):
-    """A table alone: its title, its columns' heads, its rows of sentences and its notes."""
+    """A table alone: its title, its columns' heads, its rows of sentences and its notes.
+
+    ``keys`` gives each row's key, None for a row that picks nothing; ``picked`` the keys drawn
+    picked; ``filter`` puts a box over the rows whose words keep the rows that hold each.
+    """
 
     title: str
     columns: list[str]
     rows: list[list[str]]
     notes: list[str]
     topics: list[str]
+    keys: list[str | None] | None = None
+    picked: list[str] = Field(default_factory=list)
+    filter: bool = False
+    writes: PickWrites = Field(default_factory=PickWrites)
+    context: dict[str, str] = Field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -920,18 +956,31 @@ def molecule(
     *,
     background: str,
     topics: Sequence[str] = (),
+    picked: Sequence[str] = (),
+    bar: Mapping[str, Any] | None = None,
+    pick: str | None = None,
+    context: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Return a MolViewSpec document as the molecule's scene.
 
     ``files`` gives each address the document names by the address, relative to the page, the
-    view reads it from; the view swaps each for the file it read.
+    view reads it from; the view swaps each for the file it read. ``pick`` names the write a
+    residue clicked is sent to, with ``context`` and its key.
     """
+    if background != "theme" and _HEX.fullmatch(background) is None:
+        raise InvalidValueError(
+            f"A molecule's background is a colour as #rrggbb or theme, not {background}."
+        )
     return _checked(
         MoleculeScene,
         document=dict(document),
         files=dict(files),
         background=background,
         topics=list(topics),
+        picked=list(picked),
+        bar=None if bar is None else dict(bar),
+        writes={"pick": pick},
+        context=dict(context or {}),
     ).model_dump(mode="json")
 
 
@@ -979,17 +1028,24 @@ def equations(
     ).model_dump(mode="json")
 
 
-def table(
+def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     title: str,
     columns: Sequence[str],
     rows: Iterable[Sequence[str]],
     *,
     notes: Sequence[str] = (),
     topics: Sequence[str] = (),
+    keys: Sequence[str | None] | None = None,
+    picked: Sequence[str] = (),
+    filter: bool = False,
+    pick: str | None = None,
+    context: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Return a table alone as ``views:table`` draws it: its cells sentences, every number text.
 
     A row holds a cell per column. A table with no row draws its first note in its place.
+    ``keys``, where given, holds a key per row, which a row picked sends to ``pick`` with
+    ``context``.
     """
     listed = [list(map(str, row)) for row in rows]
     ragged = next((k for k, row in enumerate(listed) if len(row) != len(columns)), None)
@@ -998,6 +1054,8 @@ def table(
             f"The table's row {ragged} holds {len(listed[ragged])} cells for "
             f"{len(columns)} columns."
         )
+    if keys is not None and len(keys) != len(listed):
+        raise InvalidValueError(f"The table holds {len(listed)} rows and {len(keys)} keys.")
     return _checked(
         TableScene,
         title=title,
@@ -1005,4 +1063,9 @@ def table(
         rows=listed,
         notes=list(notes),
         topics=list(topics),
+        keys=None if keys is None else list(keys),
+        picked=list(picked),
+        filter=filter,
+        writes={"pick": pick},
+        context=dict(context or {}),
     ).model_dump(mode="json")

@@ -220,13 +220,25 @@ export interface PlotScene {
   table: { columns: string[]; rows: Cell[][] };
 }
 
-/** A molecule's scene: a MolViewSpec document, the addresses of the files it names, its background. */
+/**
+ * A molecule's scene: a MolViewSpec document, the addresses of the files it names, its background, the residues
+ * drawn selected and the colour bar under it. The view loads the document again only where it or its files'
+ * names changed; a scene that changes its background or its picks alone is drawn with no file read again.
+ */
 export interface MoleculeScene {
   document: Record<string, unknown>;
   /** Each name the document holds, by the address, relative to the page, the view reads it from. */
   files: Record<string, string>;
+  /** `#rrggbb`, or `theme`, the page's plot canvas, which follows the theme. */
   background: string;
   topics: string[];
+  /** The residues drawn selected, each `<chain>:<number><insertion code>`, as `A:57`. */
+  picked?: string[];
+  /** The bar under the canvas: its title, its ends' texts and its colours from low to high, each `#rrggbb`. */
+  bar?: { title: string; low: string; high: string; stops: string[] } | null;
+  /** A residue clicked sends `{...context, key}` to `pick`, `<plugin>/<name>`. */
+  writes?: { pick?: string };
+  context?: Record<string, string>;
 }
 
 /** One equation: its LaTeX, the symbols it defines and the notes under it. */
@@ -249,7 +261,8 @@ export interface EquationsScene {
 
 /**
  * A table alone, which `views:table` draws in a named, scrolling region: each cell a sentence with its
- * mathematics between `$` signs, every number the server's text. A table with no row shows its first note.
+ * mathematics between `$` signs, every number the server's text, a cell with no `$` drawn as text. A table with
+ * no row shows its first note.
  */
 export interface TableScene {
   title: string;
@@ -257,4 +270,13 @@ export interface TableScene {
   rows: string[][];
   notes: string[];
   topics: string[];
+  /** Each row's key, null for a row that picks nothing: a keyed row picked by a click or Enter is written. */
+  keys?: (string | null)[];
+  /** The keys of the rows drawn picked; the first is scrolled into view. */
+  picked?: string[];
+  /** A box in the table's strip whose words keep the rows that hold each, with "n of N rows". */
+  filter?: boolean;
+  /** A row picked sends `{...context, key}` to `pick`, `<plugin>/<name>`. */
+  writes?: { pick?: string };
+  context?: Record<string, string>;
 }

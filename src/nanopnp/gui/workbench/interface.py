@@ -15,7 +15,7 @@ from nanopnp.gui.web.numbers import Style, shown
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
 
-__all__ = ["ARRAYS_MEDIA_TYPE", "DTYPES", "Arrays", "Context", "Look"]
+__all__ = ["ARRAYS_MEDIA_TYPE", "DTYPES", "Arrays", "Context", "Look", "Text"]
 
 ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays"
 """The media type of a read that returns :class:`Arrays`."""
@@ -132,3 +132,11 @@ class Arrays:
         head = json.dumps({"head": self.head, "arrays": described}, allow_nan=False).encode()
         lead = struct.pack("<I", len(head)) + head
         return b"".join([lead, _padding(len(lead)), *blocks])
+
+
+@dataclass(frozen=True)
+class Text:
+    """A read's value as a text sent as it is, as a structure's file, with its media type."""
+
+    text: str
+    media_type: str = "text/plain"
