@@ -280,7 +280,7 @@ def test_ver102_b_two_tabs_keep_their_selections_over_a_reload_and_idle_send_not
     for page, item in ((first, "study/charged-tube"), (second, "molecular/charged-tube")):
         page.goto(charged.url)
         _ready(page)
-        page.locator(f"[data-item='{item}']").click()
+        page.locator(f".np-Row[data-item='{item}']").click()
         page.wait_for_function(f"() => window.__nanopnp.state().selection === '{item}'")
     for page in (first, second):
         page.reload()

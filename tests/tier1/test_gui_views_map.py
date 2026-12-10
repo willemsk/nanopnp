@@ -64,9 +64,30 @@ def _opened_map(page: Page, command: str = "gallery:map", view: str = POTENTIAL)
     return _view(page, view)
 
 
+def _start_on(browser: Browser, served: Served, suite: str | None) -> Any:  # noqa: ANN401
+    # Save the project's workspace showing ``suite`` without laying out a page, and return the
+    # workspace it held.
+    context = browser.new_context()
+    try:
+        context.request.get(served.url)
+        held = context.request.get(f"{served.origin}/api/read/frame/workspace").json()["value"]
+        root = context.request.get(f"{served.origin}/api/read/frame/project").json()["value"]
+        workspace = {**(held or {}), "suite": suite}
+        answer = context.request.post(
+            f"{served.origin}/api/write/frame/workspace",
+            data={"workspace": workspace, "root": root["root"]},
+        )
+        assert answer.ok, answer.text()
+    finally:
+        context.close()
+    return held
+
+
 def test_ver103_a_before_a_view_opens_the_page_asks_only_the_plugins_module_and_styles(
     browser: Browser, served: Served
 ) -> None:
+    # Molecular, the first suite, opens its molecule at the start; Study opens no view.
+    held = _start_on(browser, served, "study")
     page, errors, asked = opened(browser, served)
     try:
         own = {
@@ -83,6 +104,7 @@ def test_ver103_a_before_a_view_opens_the_page_asks_only_the_plugins_module_and_
         assert errors == []
     finally:
         page.close()
+        _start_on(browser, served, None if held is None else held.get("suite"))
 
 
 def test_ver103_b_a_field_map_draws_the_scenes_layers_on_one_webgl_canvas_with_every_triangle(
