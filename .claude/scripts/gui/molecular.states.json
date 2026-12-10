@@ -298,7 +298,12 @@
       "steps": [
         "@reset",
         "@prepare",
-        "[data-region=\"properties\"] [data-field=\"structure.source.path\"] [data-browse]",
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"structure.source.path\"] [data-browse]"
+        },
+        {
+          "press": "Enter"
+        },
         {
           "wait": 1500
         }
@@ -560,6 +565,15 @@
       "prepare-row",
       "estimate",
       "first-row"
+    ],
+    "slow": [
+      "protonation-row",
+      "find-residue",
+      "group-row",
+      "edit-row",
+      "background",
+      "clip",
+      "settings-background"
     ],
     "actions": {
       "show-molecular": [

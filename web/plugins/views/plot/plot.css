@@ -28,23 +28,23 @@
   outline: var(--focus-width, 2px) solid var(--focus);
   outline-offset: calc(-1 * var(--focus-width, 2px));
 }
-.np-views-table {
+.np-views-plot-table {
   border-collapse: collapse;
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
 }
-.np-views-table caption {
+.np-views-plot-table caption {
   padding: var(--gap) var(--pad);
   text-align: start;
   color: var(--muted);
 }
-.np-views-table th,
-.np-views-table td {
+.np-views-plot-table th,
+.np-views-plot-table td {
   padding: 2px var(--pad);
   text-align: end;
   border-bottom: 1px solid var(--line);
 }
-.np-views-table th {
+.np-views-plot-table th {
   position: sticky;
   top: 0;
   background: var(--panel);

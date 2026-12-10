@@ -3,7 +3,7 @@
 // where it holds no `$`; every number in it is the server's text. A table with no row says its first
 // note in its place. A keyed row picked by a click, or by Enter once the arrows reach it, is written with
 // its key; the rows the scene picks are marked, the first scrolled into view. A filter's words keep the
-// rows that hold each.
+// rows that hold each. A row's head, its first cell, stays on one line (WB-84).
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
@@ -28,18 +28,18 @@ const RULES = `
   padding: 2px var(--pad); text-align: start; vertical-align: baseline; border-bottom: 1px solid var(--line);
 }
 .np-views-sheet thead th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; }
-.np-views-sheet tbody th { font-weight: 400; }
+.np-views-sheet tbody th { font-weight: 400; white-space: nowrap; }
 .np-views-sheet tbody tr:nth-child(even) { background: var(--bg); }
 .np-views-sheet-note { margin: var(--gap) var(--pad); color: var(--muted); }
 .np-views-sheet tr[data-key] { cursor: pointer; }
 .np-views-sheet tr[data-key]:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
 }
-.np-views-sheet tbody tr[data-picked] { background: var(--selected, var(--accent-soft, var(--bg))); }
-.np-views-sheet tbody tr[data-picked] > th { box-shadow: inset 3px 0 0 var(--accent); }
+.np-views-sheet tbody tr[data-picked] { background: var(--sel); border-left: 3px solid var(--accent); }
 .np-views-filter { display: flex; align-items: center; gap: var(--gap); padding: 2px var(--pad); }
 .np-views-filter input {
-  min-width: 8em; flex: 0 1 16em; font: inherit; padding: 2px 6px; color: var(--ink); background: var(--bg);
+  min-width: 8em; min-height: var(--target-min, 24px); box-sizing: border-box; flex: 0 1 16em; font: inherit;
+  padding: 2px 6px; color: var(--ink); background: var(--bg);
   border: 1px solid var(--line-strong, var(--muted)); border-radius: 4px;
 }
 .np-views-filter input:focus-visible { outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px; }
@@ -242,7 +242,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       body.setAttribute("aria-label", read.title || context.subject.title || "Table");
       shown = { rows: read.rows.length, columns: read.columns.length, kept: read.rows.length };
       line.set(`${shown.rows} ${shown.rows === 1 ? "row" : "rows"}`);
-      filter.hidden = !read.filter;
+      // A table with no row has nothing to filter.
+      filter.hidden = !read.filter || read.rows.length === 0;
       if (!read.filter) box.value = "";
       keep();
       const next = read.picked ?? [];

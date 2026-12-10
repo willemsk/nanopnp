@@ -106,14 +106,14 @@ def test_ver103_f_the_cuts_table_holds_the_same_values_in_the_servers_text(page:
     execute(page, "gallery:cut")
     _drawn(page, CUT)
     page.locator(f"{_panel(CUT)} .np-views-strip button[data-tool='table']").click()
-    page.wait_for_selector(f"{_panel(CUT)} .np-views-table tbody tr", timeout=DRAWN_WAIT_MS)
+    page.wait_for_selector(f"{_panel(CUT)} .np-views-plot-table tbody tr", timeout=DRAWN_WAIT_MS)
     cells = page.evaluate(
         """(selector) => [...document.querySelectorAll(selector)].map((row) =>
           [...row.querySelectorAll('td')].map((cell) => ({
             value: cell.dataset.value === undefined ? null : Number(cell.dataset.value),
             text: cell.textContent,
           })))""",
-        f"{_panel(CUT)} .np-views-table tbody tr",
+        f"{_panel(CUT)} .np-views-plot-table tbody tr",
     )
     scene = read(page, "gallery/cut", {"quantity": "potential", "cut": "c1"})
     assert cells == scene["table"]["rows"]
@@ -219,12 +219,12 @@ def test_ver103_k_a_stepped_series_table_has_a_row_per_interval(page: Page) -> N
     execute(page, "gallery:steps")
     _drawn(page, STEPS)
     page.locator(f"{_panel(STEPS)} .np-views-strip button[data-tool='table']").click()
-    page.wait_for_selector(f"{_panel(STEPS)} .np-views-table tbody tr", timeout=DRAWN_WAIT_MS)
+    page.wait_for_selector(f"{_panel(STEPS)} .np-views-plot-table tbody tr", timeout=DRAWN_WAIT_MS)
     cells = page.evaluate(
         """(selector) => [...document.querySelectorAll(selector)].map((row) =>
           [...row.querySelectorAll('td')].map((cell) =>
             cell.dataset.value === undefined ? null : Number(cell.dataset.value)))""",
-        f"{_panel(STEPS)} .np-views-table tbody tr",
+        f"{_panel(STEPS)} .np-views-plot-table tbody tr",
     )
     (series,) = read(page, "gallery/steps")["series"]
     assert len(cells) == len(series["x"]) - 1

@@ -133,7 +133,7 @@ export function FormTableView({ table, section }: { table: Table; section?: stri
   if (tracks.length === 0) tracks.push("minmax(0, 1fr)");
   if (acted) tracks.push("max-content");
   const titled = table.title && table.title.toLowerCase() !== section?.toLowerCase();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(!table.folded);
   const folds = Boolean(table.folds && table.title);
   const shown = open || !folds;
   const title = folds ? (
