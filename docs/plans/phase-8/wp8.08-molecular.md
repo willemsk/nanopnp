@@ -293,8 +293,14 @@ draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
   > height and Charge edit's radius scale lost their step, to which the field snapped the value shown: an
   > estimated tilt of 22.978° showed as 23.0. A states file's server names `{"project": "pore"}` through
   > `render_workbench.py:project_folder`, the whole pore built once into `<git dir>/wp8.08/pore`.
-- [ ] 8. The measures over `molecular.states.json`, each fault fixed, K4's walk, REV-241's points checked (D12,
+- [x] 8. The measures over `molecular.states.json`, each fault fixed, K4's walk, REV-241's points checked (D12,
   D13); done when `docs/design/audit/wp8.08.json` holds each mark. **Executor:** main, the walk `np-reviewer`
+  > **Outcome — every mark met; seventeen faults of the screens and two of the measures fixed, one deferred.** [The
+  > marks](../../design/audit/wp8.08.json): K1 0 of 26 runs failing, K2 0 of 52, K3 22 of 22 actions in each theme, K11
+  > met, measured again after the walk's fixes; P1 met, the groups table's first draw 3,200 ms; C3 by VER-106 (f). [K4's
+  > walk](../../design/audit/wp8.08-criteria.md): 40 pass, 15 not applicable, no fail, seven faults fixed. REV-241's
+  > points: five met, the folded rail's name and the glossary's marks fixed; the PQR point stays WP8.17's. A PQR model
+  > opening on Prepare is REV-8.08-1, WP8.17's.
 - [ ] 9. The records, and the digest published; done when the land's push gate passes. **Executor:** main
 - [ ] 10. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each card
   has its verdict. **Executor:** main

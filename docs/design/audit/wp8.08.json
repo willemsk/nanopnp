@@ -1,5 +1,5 @@
 {
-  "about": "WP8.08's Molecular measured against the Phase 8 plan's criteria 3, 4, 6 and 8 (D12, D13), over .claude/scripts/gui/molecular.states.json, on 10 December 2026, at 1440 x 900 (one state at 2560 x 1440) in Playwright's Chromium 158.0.8127.88 on SwiftShader, on the pore's whole project (pore.py: chains A to L of 2WCD, 26,844 atoms, the model pore as deposited and pore-prepared built to its protonation, 1,092 titratable groups) and the charged tube's PQR model. K1 axe-core in each of its 13 states in both themes: Prepare; Prepare blocked by the orientation check; Prepare after Estimate; the file dialog; Ensemble; Protonation; Protonation with a residue picked and the groups' table filtered; Charge edit with an edit staged; View; View cut away; Exposed values; the PQR model; Protonation at 2560 x 1440. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 22 key actions over the five tools and Exposed values, keys alone, in both themes (a residue found, a group's row picked by Enter, the table filtered, an edit added and removed, the background set, the front half cut away, a value exposed, Estimate), then 200 presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock with Structure and Titratable groups in two areas; P1 on Protonation's Structure, opened, made the active view, split off, joined again, hidden behind Exposed values and shown again, and the Titratable groups table's first draw timed from the row's click: `render_workbench.py --kit <out> --states .claude/scripts/gui/molecular.states.json --only k1,k2,k3,k11,p1 --json --shots <out>/shots`. C3 is VER-106's (f), test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter_and_filters: each number of the groups' table is the text of titration_states' value, and the form's net charge the artefact's; (b) and (c) say the tilt and its limit, and the estimated tilt, as the server's text. The marks are the run at 225afb8, after the fixes in faults_fixed at c8798e6; the filter's fix, which hides a box, came after it and was checked alone. The first run's misses are in faults_fixed: K2 22 of 52 runs failing, K3 21 of 22 actions in light, P1 met with the table's first draw at 2,912 ms.",
+  "about": "WP8.08's Molecular measured against the Phase 8 plan's criteria 3, 4, 6 and 8 (D12, D13), over .claude/scripts/gui/molecular.states.json, on 10 December 2026, at 1440 x 900 (one state at 2560 x 1440) in Playwright's Chromium 158.0.8127.88 on SwiftShader, on the pore's whole project (pore.py: chains A to L of 2WCD, 26,844 atoms, the model pore as deposited and pore-prepared built to its protonation, 1,092 titratable groups) and the charged tube's PQR model. K1 axe-core in each of its 13 states in both themes: Prepare; Prepare blocked by the orientation check; Prepare after Estimate; the file dialog; Ensemble; Protonation; Protonation with a residue picked and the groups' table filtered; Charge edit with an edit staged; View; View cut away; Exposed values; the PQR model; Protonation at 2560 x 1440. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 22 key actions over the five tools and Exposed values, keys alone, in both themes (a residue found, a group's row picked by Enter, the table filtered, an edit added and removed, the background set, the front half cut away, a value exposed, Estimate), then 200 presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock with Structure and Titratable groups in two areas; P1 on Protonation's Structure, opened, made the active view, split off, joined again, hidden behind Exposed values and shown again, and the Titratable groups table's first draw timed from the row's click: `render_workbench.py --kit <out> --states .claude/scripts/gui/molecular.states.json --only k1,k2,k3,k11,p1 --json --shots <out>/shots`. C3 is VER-106's (f), test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter_and_filters: each number of the groups' table is the text of titration_states' value, and the form's net charge the artefact's; (b) and (c) say the tilt and its limit, and the estimated tilt, as the server's text. The first marks were the run at 225afb8, after the fixes in faults_fixed at c8798e6; the filter's fix, which hides a box, came after it and was checked alone. The first run's misses are in faults_fixed: K2 22 of 52 runs failing, K3 21 of 22 actions in light, P1 met with the table's first draw at 2,912 ms. K4 is np-reviewer's walk of WCAG 2.2's A and AA criteria, wp8.08-criteria.md, which fixed seven faults at e553fe4, 2e5dc62 and 377f75e and left no fail; REV-241's points are checked on Molecular's screens in the same walk, five met and two fixed at 71387fb, the PQR point WP8.17's. K1, K2, K3 and K11 were measured again after the fixes (`render_workbench.py --kit <out> --only k1,k2,k3,k11`): at 71387fb K2 found 12 of 52 runs failing (the pKa marker) and K3 21 of 22 actions in dark (find-residue); at 2e5dc62 K2 0 of 52 and K3 21 of 22 in light; at 377f75e K1 0 of 26, K2 0 of 52, K3 22 of 22 in each theme with the six regions reached in 38 presses of Tab and 38 of Shift+Tab and none unringed, K11 3 of 3 tabs and 1 of 1 separator moved from 50 to 58, no page error. K1, K2, K3 and K11 above are that last run; at 225afb8 the six regions took 35 presses of Tab and 35 of Shift+Tab in light, 35 and 21 in dark. P1 is the run at 225afb8. P1 was not measured again: the fixes add a hover's words and a pick's status to the molecule's readout and the table's, and change no mount, build, canvas or load.",
   "marks": {
     "K1": {
       "met": true,
@@ -20,14 +20,35 @@
       },
       "tab_presses_to_every_region": {
         "light": [
-          35,
-          35
+          38,
+          38
         ],
         "dark": [
-          35,
-          21
+          38,
+          38
         ]
       }
+    },
+    "K4": {
+      "met": true,
+      "criteria": 55,
+      "pass": 40,
+      "fail": 0,
+      "not_applicable": 15,
+      "level_A": {
+        "pass": 23,
+        "fail": 0,
+        "not_applicable": 8
+      },
+      "level_AA": {
+        "pass": 17,
+        "fail": 0,
+        "not_applicable": 7
+      },
+      "failing": [],
+      "faults_fixed": 7,
+      "fixed_at": "377f75e",
+      "walk": "wp8.08-criteria.md"
     },
     "K11": {
       "met": true,
@@ -66,6 +87,20 @@
       "met": true,
       "test": "tests/tier1/test_gui_molecular.py::test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter_and_filters",
       "texts_equal": true
+    },
+    "REV-241": {
+      "met": true,
+      "walk": "wp8.08-criteria.md",
+      "points": {
+        "the tree marks the model a tool edits": "met",
+        "the tree's empty groups show their count": "met",
+        "the settings window no longer covers the view": "met",
+        "a cancelled build is not recorded as failed": "met",
+        "the folded bar shows more than a dot and names the project": "fixed at 71387fb",
+        "a dialog's backdrop dims the 3D canvas": "met",
+        "the tools' terms link to the glossary": "fixed at 71387fb"
+      },
+      "deferred": "the PQR point, WP8.17's (RUL-P8.3-4)"
     }
   },
   "faults_fixed": [
@@ -79,7 +114,16 @@
     "A file field's Browse… and From this computer… broke their words over two lines; they keep them on one (frame.css).",
     "A PQR model's Built table stood empty; it says 'Nothing to build: this model reads its atoms and charges from a PQR file.' (suites/molecular.py).",
     "The filter box stood over a table with no row, the PQR model's groups ('0 rows'): its class's display: flex outdid the hidden attribute that c8798e6 set; a hidden filter is display: none (table/view.ts), checked on the charged tube's View, the box hidden.",
-    "A PQR model opens on Prepare, whose form it cannot use; REV-8.08-1, deferred to WP8.17."
+    "A PQR model opens on Prepare, whose form it cannot use; REV-8.08-1, deferred to WP8.17.",
+    "K4 (4.1.3): a residue picked by a click, by Find a residue or by Enter on a row of the groups' table was said by no status; the molecule's readout says each pick ('Residue A:129 picked.', 'GLY 180, chain C picked.', 'Residue 103 picked in 12 chains.'), and the table 'GLU 11 A picked. 1092 rows' (molecule/view.ts, table/view.ts).",
+    "K4 (1.4.3, 1.4.13): Mol*'s label of the residue under the pointer stood over the canvas at 3.3:1, its second line at 1.6:1, could be neither dismissed nor hovered, and named the file by its blob's address; it is hidden, and the readout says 'THR 9, chain A: a click picks it.' (molecule/view.ts).",
+    "K4 (1.3.1, 4.1.2): every shared view's tab panel was described by a developer's note on the read that returns its scene; no panel is, and the groups' table describes its own keys, the arrows and Enter, where its scene offers a pick (views/index.ts, table/view.ts; VER-103).",
+    "K4 (1.4.3): a primary button hovered or pressed took the plain button's fill, 1.07:1 in light and 1.1:1 in dark; it keeps its fill, 6.7:1, and shows hover and press by an inset ring (frame.css).",
+    "K4 (2.4.3): Save as variant pressed by the keys dropped the focus to the page; it goes to the new tool's head (Properties.tsx).",
+    "K4 (2.5.8): the pKa glossary marker that 71387fb marks was 22.2 px wide, 12 of 52 runs of K2 measured again at 71387fb; a glossary term is at least 24 px wide (frame.css), fixed at 2e5dc62.",
+    "K4 (2.1.1): after a residue picked in the molecule or the table, Find a residue kept its old text, so typing the same residue again picked nothing, K3's find-residue failing in one theme at 71387fb and at 2e5dc62; a pick from the molecule, the table or Charge edit's Residue empties the box (suites/molecular.py; VER-106), fixed at 377f75e.",
+    "REV-241, point 5: the folded rail named no project; it reads 'Project pore, folded', and its unfold button and tooltip 'Unfold the project tree of pore' (Rail.tsx), fixed at 71387fb.",
+    "REV-241, point 7: no term was marked in any of the six tools' forms; point group, pH and pKa, and titration have helps that name them, the membrane note marks registration residues, the Flip sentence cis and trans, and the exposed value's help is reworded (suites/molecular.py, served.py), fixed at 71387fb; Enter on a term opens its glossary entry."
   ],
   "page_errors": 0
 }
