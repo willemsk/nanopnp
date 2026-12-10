@@ -286,8 +286,13 @@ draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
 - [x] 5. Molecular's side and front end (D2 to D11); done when `uv run just web` and
   `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [x] 6. Compaction checkpoint. **Executor:** main
-- [ ] 7. The fixture, and VER-106's test (D13); done when `tests/tier1/test_gui_molecular.py` passes.
+- [x] 7. The fixture, and VER-106's test (D13); done when `tests/tier1/test_gui_molecular.py` passes.
   **Executor:** main
+  > **Outcome — thirteen tests, about three minutes; a number field's step fixed.** The pore's project holds no
+  > study, so the server walks nothing at its start, and `pore.py` builds it in about 4 s. Prepare's angles and
+  > height and Charge edit's radius scale lost their step, to which the field snapped the value shown: an
+  > estimated tilt of 22.978° showed as 23.0. A states file's server names `{"project": "pore"}` through
+  > `render_workbench.py:project_folder`, the whole pore built once into `<git dir>/wp8.08/pore`.
 - [ ] 8. The measures over `molecular.states.json`, each fault fixed, K4's walk, REV-241's points checked (D12,
   D13); done when `docs/design/audit/wp8.08.json` holds each mark. **Executor:** main, the walk `np-reviewer`
 - [ ] 9. The records, and the digest published; done when the land's push gate passes. **Executor:** main
