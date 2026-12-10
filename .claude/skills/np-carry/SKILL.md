@@ -54,8 +54,9 @@ Start each helper with `Agent`, `run_in_background: false`: `np-planner` for the
 implement, `np-shipper` to ship. Its file sets its model and effort; pass them only as `planner.md` says.
 
 **Its own worktree** (RUL-p817-2). Every agent this session starts that may commit, a helper, a
-`WORKER`, `np-reviewer` or a land's fixer, gets `isolation: "worktree"`, and its prompt, unchanged
-otherwise, starts with this line, `<base>` being this checkout's `HEAD`:
+`WORKER`, `np-reviewer` or a land's fixer, but one of a land that left this checkout changed (§4),
+gets `isolation: "worktree"`, and its prompt, unchanged otherwise, starts with this line, `<base>`
+being this checkout's `HEAD`:
 
 ```text
 Your worktree's base is <base>. Where `git rev-parse --show-toplevel` is under .claude/worktrees/: run `git reset --hard <base>` where HEAD is not <base>, then `uv sync --all-extras --frozen`, and `uv run just web` before a test that loads the workbench; commit there, on the worktree's own branch, and never check out another branch, push, rebase or merge.
