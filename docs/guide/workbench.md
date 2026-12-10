@@ -50,7 +50,7 @@ $ nanopnp project import case.yaml <project folder>
 ```
 
 `nanopnp gui` opens the rebuilt workbench. Its suites move into it one by one through v0.9, Physics
-first; until a suite has moved, its view area says so and names the command that opens today's
+and Continuum first; until a suite has moved, its view area says so and names the command that opens today's
 workbench, which still has all six:
 
 ```console
@@ -119,6 +119,21 @@ draws the stored mesh over the region. Exposed values lists each value under its
 name, *From* and *To*. A link in the problems or the changed values selects the tool that holds the field
 and puts the cursor in it. The study shown, the boundary picked and *Show mesh* are kept while the server
 runs, shared by every tab, and forgotten when it stops.
+
+### Continuum
+
+Under each continuum model the tree lists Continuum's three tools: Region, Mesh and Exposed values. Each row
+says whether its part is built, building, not built or blocked, with a bar while it builds; a build names its
+stage, "stage k of N". Region draws the region's domains, each named inside it, on the (r, z) plane. Drag a
+grip, the membrane's cis or trans face, the reservoir's edge or an idealised pore's wall, or choose one with
+`[` or `]` and step it with the arrows, 0.01 nm a press and 0.1 nm with Shift: the value is saved as if typed,
+and the region rebuilds itself half a second after the last move, a further move cancelling that build. A
+value typed in the form waits for *Build region*; until a build ends, the map draws the outline and the grips
+from the values. `[`, `]` and Enter pick a domain too. Mesh draws the elements by material, SICN or gamma; a
+click or the keys place a probe that says its element's two qualities. *Mesh parts* is a table per group, the
+domains, the boundaries and the global size, each part's size box in its row and its name a toggle that draws
+the part. The quality plot is the elements counted by SICN or gamma, the floor of 0.3 ruled; each band is a row
+that outlines its elements on the map. Exposed values is as Physics'.
 
 ## Today's suites
 
@@ -198,6 +213,9 @@ Today's workbench meets the keyboard requirement (QR-16) in part:
 - An outline's vertex is picked only by a click.
 - Continuum's handles have no keyboard path.
 - A shortcut chord cannot be unbound.
+
+The rebuilt workbench closes the second and the third: Continuum's grips move by the keys, and Settings
+unbinds a chord.
 
 A vertex is moved by typing its r and z. It is not dragged.
 

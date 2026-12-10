@@ -224,7 +224,12 @@ that draws them, which the map hides while a corner is dragged, drawing the two 
 pointer, until the scene is read again with the corner written. A plot that draws along a
 cut says so by `follows=(cut, parameter)`: while the cut is dragged across a map, the plot reads its
 source again with `parameter` set to where the cut is, one read at a time, and the release writes the
-cut. A field's map lets the user choose a `surface` layer's colour map and type its range: it reads its
+cut. The marks' `handles` are grips, each a segment at `axis` = `at_nm` over `span_nm` of the other axis
+(`HandleMark`): dragged along its axis, stepped by the arrows, 0.01 nm a press and 0.1 nm with Shift, once
+`[` or `]` chose it, or moved to a click, each move writing `handle` with `{id, at_nm}`; the server makes the
+value, and a grip chosen out of view is brought into it. A plot's series drawn with `steps` is flat from each
+x to the next, as a histogram's bars, its last x closing the last interval. A field's map lets the user
+choose a `surface` layer's colour map and type its range: it reads its
 source again with the parameters `palette`, `low` and `high`, so a read that builds a field's map takes
 them and passes them to `scenes.field` as `palette=` and `typed=(low, high)`. A molecule's `files` maps
 each name its document reads to an address relative to the page, such as the plugin's own

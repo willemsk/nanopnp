@@ -91,6 +91,12 @@ GLOSSARY: tuple[Term, ...] = (
         "WB-35",
     ),
     Term(
+        "Gamma",
+        "A mesh triangle's quality: twice its inscribed circle's radius over its circumscribed "
+        "circle's, 1 for an equilateral triangle and near 0 for a flat one.",
+        "WB-41",
+    ),
+    Term(
         "Gate",
         "A check a stage passes before its artefact is used, such as the orientation gate or the "
         "mesh's quality gate.",
@@ -154,6 +160,13 @@ GLOSSARY: tuple[Term, ...] = (
         "WB-23",
     ),
     Term("Schematic", "A drawing that shows where a field lies, not its values."),
+    Term(
+        "SICN",
+        "A mesh triangle's quality, its signed inverse condition number: 4√3 times its area "
+        "over the sum of its sides squared, 1 for an equilateral triangle, 0 for a flat one and "
+        "negative for one turned over.",
+        "WB-41",
+    ),
     Term("Store", "Where artefacts are kept, keyed by their hash."),
     Term(
         "Study",

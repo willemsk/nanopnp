@@ -104,7 +104,7 @@ UNREAD_HELD = "The model supplies its outline, so this value is not read."
 TERMS = {
     BUILT_OVER: ["molecular-model"],
     EXPOSE: ["exposed-value"],
-    COLOUR: ["gate"],
+    COLOUR: ["sicn", "gamma", "gate"],
 }
 """The glossary's terms each field names."""
 
