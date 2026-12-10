@@ -1,0 +1,20 @@
+{
+  "title": "Molecular: where the charge colours are set",
+  "lede": "You asked to compare the two options by eye before ruling. Both draw the View tool on the same pore. In A the tool sets the 3D background and the charge colours; in B it sets the background alone, and the charge colours are changed in the settings window, which opens over the tool. Open the live board to change the boxes in each.",
+  "round": 1,
+  "label": "Round 1, the charge colours",
+  "full": true,
+  "verdicts": ["A", "B", "either", "neither"],
+  "unjudged": {
+    "patterns": ["*-dark"],
+    "why": "Dark is not this round's question; the dark shot was measured for contrast and targets with the light one."
+  },
+  "picks": [
+    {"id": "view-settings", "kind": "feel", "shot": "choices-07-molecular-view-light",
+     "title": "The View tool, A beside B",
+     "question": "Which should the View tool hold: the background and the charge colours (A), or the background alone (B)?",
+     "hint": "B is shown as you change the colours there: with the settings window open. The live board lets you close it and change each box.",
+     "live": "board/view.html",
+     "record": "WP8.08 D9; WB-30, WB-39; REV-241's settings window over the view; the author's answer at the plan, asking to compare both by eye."}
+  ]
+}

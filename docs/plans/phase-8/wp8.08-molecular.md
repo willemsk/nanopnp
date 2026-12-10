@@ -1,7 +1,9 @@
 # WP8.08 — Molecular
 
-**Status: a draft, not started; three of its decisions wait for the author.** Drafted and grounded at `4630be2` on
-10 December 2026 by Fable 5.2 at high effort. Serial, by the author. Inherits the Phase 8 plan's entry,
+**Status: a draft, not started; one decision waits for the author's marks on a choice panel.** Drafted and
+grounded at `4630be2` on 10 December 2026 by Fable 5.2 at high effort; the rulings RUL-8.08-1 and RUL-8.08-2
+recorded, D10 grounded again and D9's choice panel drawn at `3b4bf92` by Opus 5.5 at high effort. Serial, by the
+author. Inherits the Phase 8 plan's entry,
 [WP8.07's builds in the frame](wp8.07-continuum.md), [WP8.06's served form](wp8.06-physics.md), [WP8.05's
 views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
 
@@ -13,21 +15,21 @@ identifiers here are pointers.
 **What changes.** Molecular is the third suite in the new workbench. Select a molecular model in the project tree
 and six tools stand under it: Prepare structure, Ensemble, Protonation, Charge edit, View and Exposed values, each
 row showing whether its part is built. The molecule is drawn once and kept as you move between the tools. You pick
-a residue by clicking it, or by keys from a list. As recommended, the titratable groups stand in a table beside
-the molecule, with a filter, where today three windows open over it. A structure file is taken from the
-workbench's computer or from yours. A structure that lies tilted in its file, which stops every first build, is
-said in plain words with what to press. Today's workbench keeps Molecular, one flag away.
+a residue by clicking it, or by keys from a list. As you ruled, the titratable groups stand in a table beside the
+molecule, with a filter, where today three windows open over it. A structure file is taken from the
+workbench's computer or from yours. When one of the structure's seven checks stops a build, as a file
+that lies tilted stops every first one, the workbench says it in plain words with what to change. Today's workbench keeps Molecular, one flag away.
 
-**Cost.** One carried session, 8 to 12 agent hours, and about five times you act: three questions now, this plan's
-merge, the digest's cards and the package's merge. No new download.
+**Cost.** One carried session, 9 to 14 agent hours, and about six times you act: three questions, the choice
+panel's marks, this plan's merge, the digest's cards and the package's merge. No new download.
 
 **What could go wrong.** The table of a whole pore holds about a thousand rows and may draw slowly; the measures
 time it. A click on a thin cartoon may miss its residue; the list always reaches it. Without a graphics card the
 molecule turns slowly, as today.
 
-**Your call.** Three questions come before this plan is finished: where the residue lists stand, whether View
-sets the background and the charge colours itself, and which stopped builds the workbench words itself.
-*Recommendation:* the table beside the molecule, View's own two settings, and the tilt check alone for now.
+**Your call.** Mark the choice panel: View setting the charge colours beside the 3D background (A), or the
+background alone with the colours in the settings window (B). *Recommendation:* A, since the window covers the
+view whose colours it changes. Then this plan is finished for your merge.
 
 ## Execution brief
 
@@ -46,12 +48,12 @@ row per ruling; the record `specification/history/wp8.08-molecular.md`.
 | D2. The tools and their rows | Six served tools under a molecular model. Prepare and Ensemble show the ensemble's state, Protonation and Charge edit the protonation's. A model that reads a PQR builds nothing: those four rows say so and their values are held. A linked variant's three first forms are held, as its parent's | WB-39 to WB-41; RUL-8.06-1; decided by the plan |
 | D3. Two molecule views | Prepare opens *Orientation*, side on with the axis and the leaflets. The other four share *Structure*, whose look the server holds by project and model. A pick or a look that keeps the structure reads no file again | WB-40; mark P1; decided by the plan |
 | D4. Picking a residue | A click in the molecule writes the residue's key; the scene names the residues drawn selected, every chain's copy in Charge edit. No camera move. *Find a residue* is a text box, as `GLU 57`, `57` or `A:57` | WB-24; QR-16; decided by the plan |
-| D5. The residue lists | **The author's, asked.** Recommended: *Titratable groups* is a table view beside the molecule, with a filter; a row picks its residue and a pick marks its rows. The unapplied states and the warnings fold open in the form. No window opens over the view | WB-24; REV-241; the ruling at the finish |
+| D5. The residue lists | *Titratable groups* is a table view beside the molecule, with a filter; a row picks its residue and a pick marks its rows. The unapplied states and the warnings fold open in the form. No window opens over the view | WB-24, WB-90; ruled by the author, RUL-8.08-1 |
 | D6. A structure file | A new field kind, `file`: *Browse…* over the frame's folder browser, and *From this computer…*, the system's picker, sent inside the write, at most 64 MB. Either is copied into the project's inputs. The trajectory stays a typed path | WB-40, "Both"; ADR-004's five routes; decided by the plan |
 | D7. Prepare | As today: tilt, azimuth, the *cis* end, the registration residues and the centre are held by the server until *Save prepared structure*, which writes the file, names it in the model and starts *Build ensemble*. Chains are a text box and a folded table of the file's chains | WB-40; REV-243 is WP8.14's; decided by the plan |
 | D8. Charge edit | As today: edits on a model that is no variant are staged by the server until *Save as variant*, a section of the form. A write may answer with the item to select | §8.2.19 U6; §8.2.31 AG9 to AG11; decided by the plan |
-| D9. The settings and the view | **The author's, asked.** Recommended: View's form sets *Background* and *Positive charge*, the user's two settings; the settings window stays as ruled | WB-30, WB-39; REV-241; the ruling at the finish |
-| D10. A stopped build | **The author's, asked.** Recommended: the orientation check alone is said in the workbench's words, with what to press and a link to Prepare; the other checks keep the library's message | WB-89; RUL-8.07-3; the ruling at the finish |
+| D9. The settings and the view | **The author's, open.** Recommended: View's form sets *Background* and *Charge colours*, the user's two settings; the settings window stays as ruled. The author asked to compare both by eye first: the choice panel `docs/design/choices/07-molecular-view.html`, round 1 of the digest `molecular` | WB-30, WB-39; REV-241; the ruling at the panel's marks |
+| D10. A stopped build | Each of the structure's seven checks is said in the workbench's words, with its numbers, what to change and a link to the value; the channel's drift, no named check, keeps the library's message | WB-89, WB-91; ruled by the author, RUL-8.08-2 |
 | D11. Exposed values | As Physics' and Continuum's; an edit's value is labelled *Charge change of edit 1* | RUL-8.06-2, RUL-8.06-3; decided by the plan |
 | D12. REV-241's other points | Each is checked on Molecular's screens and recorded met or fixed; five glossary terms are added and marked on their fields. The PQR point stays WP8.17's | RUL-P8.3-4; decided by the plan |
 | D13. Verification, the fixture, the digest | The clauses named above. One project, built by a kept script from the repository's 2WCD file: residues 100 to 130 for the tests, the whole chains for the measures and the digest, as WP8.06's D13 | Criteria 3, 4, 6, 8; RUL-P8.3-5; decided by the plan |
@@ -129,10 +131,16 @@ Facts at `4630be2`.
 
 **D10.**
 
-- `structure/axis.py:gate_axis` and `structure/cavity.py:gate_channel` raise `SymmetryGateError` for the
-  orientation, with
-  `rule=("§5.2",)`, no `criterion` and no `numbers`; the first names no case path. `checks.py:CHECKS` words
-  stages 5 and 6 alone, by `(kind, criterion)`, and `said` returns None for any other.
+- `structure/axis.py:SymmetryGateError` has no `__init__` of its own, so it takes no `criterion` and no
+  `numbers`; `geometry/gate.py:GeometryGateError.__init__` sets both, the numbers through `core/errors.py:numbered`.
+- The structure's stage raises it at 11 places, seven named checks: `axis.py:gate_axis` the azimuthal spacing, the
+  rotation angle and the orientation; `axis.py:check_z_axis` and `cavity.py:check_z_channel` the axis
+  displacement; `cavity.py:_voids` the channel; `cavity.py:channel_axis` and `gate_channel` the coverage;
+  `gate_channel` the convergence and the orientation; `cavity.py:refit` the drift, no named check. None has a
+  `criterion` or `numbers`; `gate_axis`'s orientation names no case path.
+- `checks.py:CHECKS` words stages 5 and 6 alone, by `(kind, criterion)`, and `said` returns None for any other.
+  `tests/tier1/test_structure_axis.py`'s `test_ver48_gates_fire`, `test_ver48_axis_z_beyond_the_budget_is_refused`
+  and `test_ver48_the_channel_axis_gates_fire` raise each named check but the channel's.
 
 **D11, D12.**
 
@@ -206,9 +214,20 @@ annotation, a bar and a pick; its table keys and a filter.
 `readout(tool) -> list[tuple[str, object, str | None]]`, `warnings(tool)`, `unbuilt(tool)`, which for a PQR model
 returns "reads its atoms and charges from a PQR file", and `build_held()`; and `Draft`, `draft(model)`,
 `prepare_choices(model, draft, typed=)`, `estimate(model, draft)` and `save_prepared(model, draft) -> Path`,
-which hold what `estimate` and `save_prepared` of the pane do. The orientation raises gain
-`criterion="orientation"` and `numbers=(("tilt_deg", …), ("limit_deg", …))`; `checks.CHECKS` gains the row of
-D10, titled *The structure is tilted from the z axis*, its field `structure.source.path`. `label_of` names
+which hold what `estimate` and `save_prepared` of the pane do. `SymmetryGateError.__init__` takes `criterion`
+and `numbers` as `GeometryGateError`'s does, and each raise names them:
+
+| Criterion | Numbers | Title; field |
+|---|---|---|
+| `azimuthal spacing` | `gap_deg`, `error_deg`, `nominal_deg`, `limit_deg`, `n` | *The chains are not evenly spaced round the axis*; `structure.source.chains` |
+| `rotation angle` | `angle_deg`, `nominal_deg`, `error_deg`, `limit_deg`, `n` | *The chains do not turn into one another*; `structure.symmetry.point_group` |
+| `orientation` | `tilt_deg`, `limit_deg` | *The structure is tilted from the z axis*, *Prepare structure* the remedy; `structure.source.path` |
+| `axis displacement` | `displacement_nm`, `tilt_deg`, `offset_nm`, `budget_nm` | *The file's z axis is off the pore's axis*, the axis set to *auto*; `structure.symmetry.axis` |
+| `channel` | `atoms` | *The atoms enclose no channel*; `structure.source.chains` |
+| `channel coverage` | `planes_open`, `planes`, `limit` | *No channel runs the length of the structure*; `structure.source.chains` |
+| `channel convergence` | `iterations`, `turn_rad`, `move_nm` | *The pore's axis could not be found*, a report asked; none |
+
+`checks.CHECKS` gains these seven rows, the remedies as `_say` writes the region's. `label_of` names
 `charge.edits.<k>.<leaf>` "<Leaf> of edit <k+1>". The glossary gains `pka`, `titration`, `point-group`,
 `cis-and-trans` and `registration-residues`.
 
@@ -236,7 +255,7 @@ colouring is the charge and a protonation or a PQR stands. `file` returns `struc
 | Ensemble | Its three fields; *Frame shown*, a number; *Overlay the frames* |
 | Protonation | Its three fields; *Colour by*; *Find a residue*; the folded tables *States left unapplied*, a toggle a row, and the warnings, grouped by message |
 | Charge edit | *Residue*, a choice a pick sets; *Edit*; *State* or a number; *Add edit*; the table *Edits*, each with *Remove*; *Save as variant*: its name, *Linked* or *Full copy*, the action held until an edit is staged; *Colour by* |
-| View | *Representation*, *Colour by*, *Background*, *Positive charge*, *Cut away the front half*, *Find a residue* |
+| View | *Representation*, *Colour by*, *Background*, *Charge colours*, *Cut away the front half*, *Find a residue* |
 
 Each form ends with its `readout` as a table *Built*. The notes are the linked variant's, the PQR model's, a
 build's progress, the file's problem, the stage's warnings each with *Dismiss*, and the last refusal as
@@ -267,8 +286,9 @@ the same project.
   `uv run just docs` pass. **Executor:** main
 - [ ] 3. The molecule's pick, selection, bar and theme background, the table's keys and filter, the gallery's reads
   (D3 to D5); done when `tests/tier1/test_gui_views_others.py` passes. **Executor:** main
-- [ ] 4. The logic moved, the orientation check's numbers and words, the labels, the glossary (D1, D2, D10 to D12);
-  done when `tests/tier1/test_gui_viewmodels.py` and `tests/tier1/test_gui_screens.py` pass. **Executor:** main
+- [ ] 4. The logic moved, the seven checks' numbers and words, the labels, the glossary (D1, D2, D10 to D12);
+  done when `tests/tier1/test_structure_axis.py`, `tests/tier1/test_gui_viewmodels.py` and
+  `tests/tier1/test_gui_screens.py` pass. **Executor:** main
 - [ ] 5. Molecular's side and front end (D2 to D11); done when `uv run just web` and
   `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [ ] 6. Compaction checkpoint. **Executor:** main
@@ -284,6 +304,7 @@ the same project.
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
 |---|---|---|---|---|
+| `tests/tier1/test_structure_axis.py` | 1 | VER-48 | Each of the seven checks raised, the channel's by atoms of one plane, carries its criterion and numbers, the measured one equal to the record's, and `checks.said` words it: seven assertions | Exact |
 | `tests/tier1/test_gui_frame.py` | 1 | VER-102 (m), new | As VER-102 (m) states, on the file's fixture plugin | Exact |
 | `tests/tier1/test_gui_views_others.py` | 1 | VER-103 (l), (m), new | As VER-103 (l) and (m) state, on the gallery's reads | Exact |
 | `tests/tier1/test_gui_molecular.py`, new | 1 | VER-106, new | As VER-106 states, on `gui_molecular.py:served`, which serves `pore.py`'s project of residues 100 to 130, and `charged-tube` as `gui_physics.py:served` does | Exact: each number shown is the text `Look.text` gives of the library's value |
@@ -303,7 +324,7 @@ Each runs as `uv run pytest <its file>`. Item 8's kept scripts, not tests (N1), 
 
 ### Open questions
 
-D5, D9 and D10 are put to the author with this draft; the plan is finished on the rulings.
+D9 waits for the author's marks on its choice panel; the plan is finished on that ruling.
 
 ### Drafted for the finish
 
