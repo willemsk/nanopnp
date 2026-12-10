@@ -300,6 +300,25 @@ WP8.09.
 - [x] 8. VER-105's test (D12); done when `tests/tier1/test_gui_continuum.py` passes. **Executor:** main
 - [ ] 9. The measures over `continuum.states.json`, each fault fixed, K4's walk (D12); done when
   `docs/design/audit/wp8.07.json` holds each mark. **Executor:** main, the walk `np-reviewer`
+
+  > **Outcome — the measures.** `continuum.states.json` holds eleven states and seventeen key actions over the three
+  > tools; `frames.cjs` gains `viewsGripP2`, a states file's `measures` naming a `grip` (view, handle, steps), timed
+  > to the frame at which the bar is within 1 px of the pointer along z; `shoot.cjs` takes `{focus: <selector>}` and
+  > `kit.cjs`'s `frameSnap` gives each tool row's state. K1 0 of 22 runs failing, K2 0 of 44, K3 17 of 17 in each
+  > theme and the six regions in 34 presses of Tab and 33 of Shift+Tab, K11 met, C1 0.36 to 1.04 s over 109,694
+  > triangles, C2 median 30.3 ms and p95 47.5 ms, P2 (the cis grip, 30 steps) median 31.1 ms and p95 31.5 ms with
+  > none missed, C3 VER-105's (g) ([the record](../../design/audit/wp8.07.json)). Fixed: a tool that builds nothing
+  > read with an empty word; a blocked build left the problems count at 0; the reservoir's chosen grip wrote its
+  > label past the plot, and a membrane face's segment ran over the legend; Mesh's colour bar said `sicn`; a refused
+  > colouring listed a Python tuple. K4, `np-reviewer`'s walk of WCAG 2.2 ([the
+  > walk](../../design/audit/wp8.07-criteria.md)): 40 pass and 15 not applicable, A 23 and 8, AA 17 and 7, no fail;
+  > it fixed eight faults at `57afd91`, K1 to K3, K11 and P2 measured again after them with the same verdicts. For
+  > item 10's changelog: *Build region* and *Build mesh* give the focus to *Cancel* while they build and take it
+  > back; a domain picked on Mesh's map is drawn picked there; Region's domains and Mesh's materials are named
+  > inside their areas, the layers *Domain names* and *Material names*; the cis and trans grips say their labels
+  > first; a part's size box is *Size, protein*; the layers are *Pore outline* and *Mesh*; a held choice with no
+  > value reads *None*. Left, as the walk passed them: at 320 px the domains' names on Region's small map touch,
+  > and the building bar moves unless motion is reduced.
 - [ ] 10. The records, and the digest published; done when the land's push gate passes. **Executor:** main
 - [ ] 11. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each
   card has its verdict. **Executor:** main
