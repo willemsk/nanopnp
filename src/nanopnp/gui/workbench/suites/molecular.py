@@ -432,6 +432,8 @@ class MolecularSide:
         shown = self.model(context, model)
         look = self.look(shown)
         picked = [] if key is None or [key] == look["picked"] else [str(key)]
+        # A pick in the molecule or the table replaces the residue typed, which names another.
+        self._set_look(shown, find="")
         self._picked(context, shown, picked)
         return picked[0] if picked else None
 
@@ -705,7 +707,7 @@ class MolecularSide:
                 raise InvalidValueError(f"The structure has no residue {value}.")
             self._set_edit(model, residue=value)
             if value is not None:
-                self._set_look(model, picked=[named[str(value)]])
+                self._set_look(model, picked=[named[str(value)]], find="")
         elif field == "edit.kind":
             if value not in EDIT_KINDS:
                 raise InvalidValueError(f"An edit sets {_choices(EDIT_KINDS.values())}.")
