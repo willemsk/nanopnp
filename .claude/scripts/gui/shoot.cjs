@@ -429,16 +429,17 @@ async function act(page, step) {
     await page.waitForTimeout(step.wait);
   } else if (step.write !== undefined) {
     // A write through the server, as a plugin's form sends it; a value "@root" is the open project's
-    // folder, which a served write names.
+    // folder, which a served write names. A `refusable` write may be refused, as one that undoes what
+    // a first run of the state did.
     await page.evaluate(
-      async ([name, values]) => {
+      async ([name, values, refusable]) => {
         const at = (tail) => new URL(tail, document.baseURI);
         const root = Object.values(values).includes("@root") ? (await (await fetch(at("api/read/frame/project"))).json()).value.root : null;
         const body = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === "@root" ? root : value]));
         const answer = await fetch(at(`api/write/${name}`), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-        if (!answer.ok) throw new Error(`the write ${name} was refused: ${await answer.text()}`);
+        if (!answer.ok && !refusable) throw new Error(`the write ${name} was refused: ${await answer.text()}`);
       },
-      [step.write, step.values || {}],
+      [step.write, step.values || {}, Boolean(step.refusable)],
     );
   } else if (step.plane_vertex !== undefined) {
     // The view is fitted again as the pane beside it grows, which moves the vertex: it is found
