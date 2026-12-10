@@ -150,9 +150,10 @@ The kinds:
 ## 5. The rules
 
 - One helper at a time; a `LANES` hand-back's two workers run together.
-- Every `Agent` call sets `run_in_background: false`. A helper in the background leaves its edits
-  in the tree when this session's turn ends, and the environment's stop hook turns each such end
-  into another turn.
+- Every `Agent` call sets `run_in_background: false`, though the cloud host may run it in the
+  background anyway ([an agent in its own worktree](../../../knowledge/07-software-stack/an-agent-in-its-own-worktree.md)).
+  A helper in the background leaves its edits in the tree when this session's turn ends, and the
+  environment's stop hook turns each such end into another turn.
 - A helper, a worker or the reviewer may still be running when `Agent` returns: end the turn and
   wait for its hand-back or reply; a launch notice is not one. Meanwhile the tree is the agent's: a
   stop hook that asks for a commit or a push gets neither, and a one-line reply.
