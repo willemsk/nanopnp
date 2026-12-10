@@ -535,7 +535,9 @@ def _region_layers(
             }
         )
     # The pore's outline frames the first view, drawn by its domains.
-    layers.append({**_polygon("pore", "pore", drawing.pore_m * 1e9), "hidden": True})
+    layers.append(
+        {**_polygon("pore", "pore", drawing.pore_m * 1e9, "Pore outline"), "hidden": True}
+    )
     radius = drawing.reservoir_radius_m * 1e9
     layers.append(_line("reservoir", "reservoir", _arc(radius), "Reservoir boundary"))
     return layers, drawing
@@ -921,6 +923,7 @@ def _mesh_layer(
     return {
         "id": "mesh",
         "kind": "mesh",
+        "title": "Mesh",
         "mesh": key,
         **geometry,
         "colour": colour,
@@ -961,7 +964,39 @@ def material_names(
         if others.any():
             room = np.minimum(room, KDTree(centres[others]).query(centres[own])[0])
         at = centres[own][int(np.argmax(room))]
-        names.append({"text": name, "at_nm": [round(float(v), ROUND_NM) for v in at]})
+        # The name as the key and Region write it, Electrolyte, not the mesh's own electrolyte.
+        text = DOMAINS.get(name, name.capitalize())
+        names.append({"text": text, "at_nm": [round(float(v), ROUND_NM) for v in at]})
+    return names
+
+
+# Each region face's name at its pole of inaccessibility within the extent, its rings filling it
+# even-odd, so that its colour is not all that tells it; a face with no part there is not named.
+def _face_names(
+    faces: dict[str, list[Any]], extent: tuple[float, float, float, float]
+) -> list[dict[str, Any]]:
+    from shapely import Polygon, box
+    from shapely.ops import polylabel
+
+    r_low, r_high, z_low, z_high = extent
+    window = box(r_low, z_low, r_high, z_high)
+    names = []
+    for name, rings in faces.items():
+        shape = Polygon()
+        for ring in rings:
+            shape = shape.symmetric_difference(Polygon(ring).buffer(0))
+        inside = shape.intersection(window)
+        parts = getattr(inside, "geoms", [inside])
+        largest = max(parts, key=lambda each: each.area, default=None)
+        if largest is None or largest.is_empty or largest.area <= 0.0:
+            continue
+        at = polylabel(largest, tolerance=1e-3 * max(r_high - r_low, z_high - z_low))
+        names.append(
+            {
+                "text": DOMAINS.get(name, name.capitalize()),
+                "at_nm": [round(at.x, ROUND_NM), round(at.y, ROUND_NM)],
+            }
+        )
     return names
 
 
@@ -1252,26 +1287,33 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
             tuple(notes),
             point_pick=not outlined,
         )
-    outlines, drawing = _region_layers(
-        held, filled=tool == "region", picked=pick if tool == "region" else ""
-    )
+    # A domain picked, in Region or as Mesh's part, is drawn picked over the rest.
+    outlines, drawing = _region_layers(held, filled=tool == "region", picked=pick)
     notes = (
         [] if outlines else [_unbuilt(model, "The region is not built yet: build it to draw it.")]
     )
     extent = _extent(outlines, blank)
     if tool == "region":
         layers = [*outlines, *(_labels(model, extent) if labels else [])]
+        if drawing is not None:
+            faces = _kept(_REGION_FACES, held["region"].hash, lambda: region_faces(drawing.record))
+            names = _kept(
+                _NAMES, f"faces-{held['region'].hash}-{extent}", lambda: _face_names(faces, extent)
+            )
+            layers.append({"id": "names", "kind": "names", "title": "Domain names", "names": names})
         return Plane("model", ("r (nm)", "z (nm)"), extent, tuple(layers), tuple(notes))
     if "mesh" not in held:
         notes.append(_unbuilt(model, "The mesh is not built yet: build it to draw it."))
         return Plane("model", ("r (nm)", "z (nm)"), extent, tuple(outlines), tuple(notes))
     over = [] if drawing is None or not pick else _part_lines(drawing, pick)
-    mesh = _mesh_layer(_elements(held["mesh"]), held["mesh"].hash, colour, band, pick, mesh_held)
+    elements = _elements(held["mesh"])
+    mesh = _mesh_layer(elements, held["mesh"].hash, colour, band, pick, mesh_held)
+    names = [_names_layer(elements, held["mesh"].hash, extent)] if colour == "material" else []
     return Plane(
         "model",
         ("r (nm)", "z (nm)"),
         extent,
-        (mesh, *outlines, *over),
+        (mesh, *outlines, *over, *names),
         tuple(notes),
     )
 

@@ -507,7 +507,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     }
     if (mark.kind === "handle") {
       const handle = handleNamed(mark.id);
-      return `${handle ? handle.text : mark.id}: arrows or a click move it along ${handle?.axis ?? "its axis"}, Escape leaves.`;
+      // A grip is named by its label, as the cis face from the trans, then by the value it sets.
+      const said =
+        handle === undefined
+          ? mark.id
+          : handle.text.startsWith(handle.label)
+            ? handle.text
+            : `${handle.label}, ${handle.text.charAt(0).toLowerCase()}${handle.text.slice(1)}`;
+      return `${said}: arrows or a click move it along ${handle?.axis ?? "its axis"}, Escape leaves.`;
     }
     const point = marks?.vertices?.points[mark.index];
     return `Vertex ${mark.index + 1}${point ? ` at r = ${nm(point[0])}, z = ${nm(point[1])}` : ""}: arrows or a click move it, Escape leaves.`;

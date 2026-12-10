@@ -160,6 +160,8 @@ function Control({
           selectedKey={field.value === null ? null : String(field.value)}
           onSelectionChange={(key) => key !== null && commit(String(key))}
           isDisabled={held}
+          // A held choice with no value asks for none: it says *None*, not the library's "Select an item".
+          placeholder={held ? "None" : undefined}
           disabledKeys={(field.choices ?? []).filter((choice) => choice.held).map((choice) => choice.value)}
           aria-label={field.label}
           aria-describedby={described}

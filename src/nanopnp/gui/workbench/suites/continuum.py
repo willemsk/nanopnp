@@ -692,10 +692,11 @@ class _Form:
             )
             for name, value, unit in (self.model.readout(self.tool.id) if self.usable else [])
         ]
+        # Each row's value stands under its figure, so one head names the column.
         table = FormTable(
             id="built",
             title="Built",
-            columns=["Figure", "Value"],
+            columns=["Figure"],
             rows=rows,
             empty="Not built yet.",
         )
@@ -808,13 +809,13 @@ class _Form:
         return FormSection(title="Mesh parts", notes=notes, tables=tables)
 
     def part_field(self, path: str, row: str | None) -> FormField:
+        # A part's box is named as its size, the part's name alone naming its row's toggle.
+        label = FIELDS[GLOBAL].label if path == GLOBAL else f"Size, {FIELDS[path].label.lower()}"
         if path == WALL:
-            found = self.field(path, hint=WALL_HINT)
             # The wall's auto is no number: the box shows blank, and the hint says it.
-            return found
+            return self.field(path, label=label, hint=WALL_HINT)
         table = getattr(SIZES, row or "", None)
         hint = None if table is None else f"Blank uses the default, {table:g} nm."
-        label = None if path != GLOBAL else FIELDS[GLOBAL].label
         return self.field(path, label=label, hint=hint)
 
     def elements(self) -> FormSection:
@@ -859,7 +860,8 @@ class _Form:
         bands = FormTable(
             id="bands",
             title=COLOUR_TITLES[colour],
-            columns=["Quality", "Elements"],
+            # Each band's count stands under its range, so one head names the column.
+            columns=["Quality"],
             rows=rows,
             empty=empty,
         )
