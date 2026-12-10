@@ -33,8 +33,8 @@ export interface ViewContext {
 export type Value = number | string | boolean;
 
 /**
- * One value the host's form draws: a number with its unit, a text, a choice or a toggle, with its
- * default, its changed mark, its reset and its refusal. `set` gets the value the user committed; a
+ * One value the host's form draws: a number with its unit, a text, a choice, a toggle or a file, with
+ * its default, its changed mark, its reset and its refusal. `set` gets the value the user committed; a
  * `set` that rejects with `{ refusal }` shows the refusal at the field. A served tool's fields come
  * from its read, with no functions: the host sends each value and reset through the tool's write.
  */
@@ -42,7 +42,16 @@ export interface Field {
   /** The field's id; a served tool's is its case path, which `app:show-field` focuses. */
   id: string;
   label: string;
-  kind: "number" | "text" | "choice" | "toggle";
+  /**
+   * A `file` is drawn as the file's name, with *Browse…*, the frame's folder browser, and *From this computer…*,
+   * the system's picker: a served tool's write takes `{field, value}`, a path on the workbench's computer, or
+   * `{field, file: {name, data}}`, the chosen file's bytes in base64, at most 64 MB.
+   */
+  kind: "number" | "text" | "choice" | "toggle" | "file";
+  /** A file's suffixes, as `.pdb`, the browser lists; it lists every file where absent. */
+  accepts?: string[];
+  /** The folder on the workbench's computer the browser opens in; the project's where absent. */
+  folder?: string;
   /** The value, or null where it is unset: an unset number is drawn empty. */
   value: Value | null;
   /** The unit a number is in, drawn beside it, for example `nm` or `mol/L`. */
@@ -149,6 +158,11 @@ export interface Form {
 export interface ViewRef {
   kind: string;
   subject: Record<string, string>;
+  /**
+   * Opened newly where the dock has one area, the view stands in a second area to the right of or under the
+   * first; it opens as a tab of the active area where absent, or where the dock is split already.
+   */
+  beside?: "right" | "down";
 }
 
 /**
@@ -168,8 +182,9 @@ export type Suite = string;
  * A tool of a suite: the host lists it as a row under each item of its suite's kind in the project tree, and draws
  * its form in the properties pane. A tool's form is its `pane`, or, where it is `served`, what its plugin's read
  * returns: the host calls the read with `item` and `tool`, and the write with `{root, item, tool}` and one of
- * `{field, value}`, `{field, reset: true}` and `{action}`; a refusal shows at the field, or for an action in a
- * notice. The host reads a served form again after its own write and on each of `topics`.
+ * `{field, value}`, `{field, file}`, `{field, reset: true}` and `{action}`; a refusal shows at the field, or for
+ * an action in a notice. A write that answers `{select: "<kind>/<name>"}` has the host select that item, as a
+ * variant just saved. The host reads a served form again after its own write and on each of `topics`.
  */
 export interface Tool {
   /** `<plugin>:<noun>`, for example `example:settings`. */

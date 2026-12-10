@@ -22,7 +22,7 @@ from nanopnp.core.public import __version__
 from nanopnp.gui.web.fields import plain
 from nanopnp.gui.workbench import frame
 from nanopnp.gui.workbench.events import Events
-from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context
+from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context, Text
 from nanopnp.gui.workbench.suites import SIDES
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -196,6 +196,8 @@ def _call(
         value = handler(context, **parameters)
         if isinstance(value, Arrays):
             return Response(value.encode(), media_type=ARRAYS_MEDIA_TYPE)
+        if isinstance(value, Text):
+            return Response(value.text, media_type=value.media_type)
         return JSONResponse({"value": value})
     except NanopnpError as error:
         # A refusal is read at its field: the specification's identifiers mean nothing there.
