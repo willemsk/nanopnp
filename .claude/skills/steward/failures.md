@@ -86,4 +86,3 @@ an ordering, a seed) and fix it. If the physics or the discretisation is wrong, 
 failing quantity, its location and what it implies. Diagnosis stays with the session that fixes the
 failure, under `/np-carry` the `np-builder` it goes to (§8.2.56 BF1); any other sub-agent may only
 read a long log (`ci-log-classifier`).
-
