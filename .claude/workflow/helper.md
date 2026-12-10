@@ -20,7 +20,11 @@
 
 **You work in a worktree of your own** where your prompt's first line names its base (RUL-p817-2):
 follow that line first. Your commits stay on your worktree's branch; the main session takes them
-before it lands, so the note and the plan's ticks you commit reach it that way.
+before it lands, so the note and the plan's ticks you commit reach it that way. Skip the core's
+checkout of the package's branch (*The package's PR and branch*, step 2): that branch is the main
+checkout's, and a commit on it there would move it under that checkout. A path the level's files
+put under `<git dir>` goes under `$(git rev-parse --git-common-dir)`: your worktree's own git
+directory goes with the worktree.
 
 **Every hand-back ends you** (§8.2.56 BF2). A fresh helper of your agent goes on from your hand-off
 note, so write it to need nothing else of this session. Only an `np-planner`'s `ASK` may instead be
@@ -30,8 +34,9 @@ the note's **Next** with the answers, in this context.
 **Wait on nothing over about 4 minutes** (§8.2.56 BF11). You run on the 5-minute prompt cache; the
 push gate takes about 8. Commit under the commit hook and hand back: the main session lands your
 commits before it serves the hand-back. Where a level's file opens a PR, write its title to
-`np-pr-title` and its body to `np-pr.md` in `$(git rev-parse --git-common-dir)` instead: the main session opens it after the land,
-so that its first CI runs on the landed head. An open PR's body you update before the hand-back.
+`np-pr-title` and its body to `np-pr.md` in `$(git rev-parse --git-common-dir)` instead: the main
+session opens it after the land, so that its first CI runs on the landed head. An open PR's body
+you update before the hand-back.
 
 **The land runs Tiers 1 and 2.** Where an item's done-criterion names the land's push gate, the
 carried tests or Tier 2, run only the test files the item touches, commit, and hand back with
@@ -79,7 +84,8 @@ the branch's `HEAD`.
   ends `The hunt's findings: <to be added>` for the main session to fill in (§8.2.61 BK1); a second
   start of the same review writes them in.
 - `WAIT`: `pr: <number>` and the steward's check-in delay.
-- `RUN`: the command, its output to a log under `<git dir>`; it writes no tracked file.
+- `RUN`: the command, its output to a log under `$(git rev-parse --git-common-dir)`, by its
+  absolute path; it writes no tracked file.
 - `PUBLISH`: `folder:` the built page's folder (`<s>/digest/<topic>/out/`, or where `digest.py
   build` wrote it); `topic:`; `round:`; `url-file:` `<s>/gallery/<topic>/url`; `url:` from that
   file for a later round, or `none`.
