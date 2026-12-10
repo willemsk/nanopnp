@@ -264,6 +264,13 @@ registers as Physics' does, each tool with `served.states`.
 > the membrane's none, as it takes the global size. A first `continuum.states.json` holds Region, Mesh and Exposed
 > values: K1 passes in the 6 runs, and item 9 adds the rest.
 
+> **Outcome — VER-105's test, and what it fixed.** `tests/tier1/test_gui_continuum.py`, 11 tests in 41 s, its servers
+> on `gui_continuum.py:served`. The probe's value is now the quality the elements are coloured by, SICN by material,
+> so that (g) holds both qualities to 10⁻¹² against a third route, 4√3·A/Σℓ² and 2·r_in/R_circ from the element's
+> corners; the text keeps three decimals. The map's test hook gives `outlined`, the elements a band outlines. A grip
+> chosen out of view was framed with the box on the plot's edge, the reservoir's grip at its last pixel and out of
+> the pointer's reach: `bringIn` now frames it with a margin of 24 px.
+
 **The measures and the digest** (items 9, 10). `continuum.states.json`: each tool on `charged-tube`; Region
 with a domain picked, with a grip chosen, and not built after a typed value; Mesh by SICN with a band, and
 with a part picked; a blocked build; `refused`; one dark; one at 2560. C1 and C2 on the fixture's mesh map as

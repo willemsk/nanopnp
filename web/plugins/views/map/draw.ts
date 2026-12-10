@@ -327,6 +327,19 @@ export class Drawing {
     return total;
   }
 
+  /** The number of cells a band outlines, each drawn edged over the wash. */
+  outlined(): number {
+    const scene = this.scene;
+    if (scene === null) return 0;
+    let total = 0;
+    for (const layer of scene.head.layers) {
+      if (layer.kind !== "cells" || !layer.outlined) continue;
+      const cells = scene.triangles(layer.triangles).length / 3;
+      for (const index of scene.indices(layer.outlined)) if (index < cells) total += 1;
+    }
+    return total;
+  }
+
   dispose(): void {
     this.gl.setContainer(null);
     this.window.delete();
