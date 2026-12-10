@@ -25,4 +25,3 @@ You build one lane in your own worktree; read neither `helper.md` nor a skill's 
   passes, and stop.
 - Reply with `LANE <L>`, your branch, your worktree's path, each commit's short sha and subject, the
   checks you ran, the records for the join, and any item you stopped on and why. Nothing else.
-

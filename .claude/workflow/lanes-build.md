@@ -35,15 +35,15 @@ join*.
    An agent may start in the background anyway (the knowledge note). Then wait for both
    workers' completion notices, ending the turn between them, and touch neither the tree nor the
    branch until both replies are in: the join never starts on one. Answer a stop hook that asks
-   meanwhile for an item, a commit or a push by ending the turn again. A worker that ends with
+   meanwhile for a commit or a push by ending the turn again. A worker that ends with
    neither a `LANE` nor a `NO WORKTREE` reply was cut short: once both have ended, run this fan-out
    again from step 1.
 
    A chore's prompt names, in place of the plan's items, the lane's pieces in order, the files each
    writes and the test files that check it; its PR body records the split.
 3. Under `/np-carry`, the `np-builder` that reaches the fan-out hands back `LANES` with the two
-   prompts (`helper.md`), its note's **Next** being the join; the main session runs step 2 and a
-   fresh `np-builder` joins, given both replies unchanged. A helper resuming from that note without
+   prompts (`handbacks.md`, `LANES`), its note's **Next** being the join; the main session runs
+   step 2 and a fresh `np-builder` joins, given both replies unchanged. A helper resuming from that note without
    the replies, or with one that is neither `LANE` nor `NO WORKTREE`, runs this fan-out again from
    step 1.
 

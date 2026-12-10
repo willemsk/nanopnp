@@ -1,8 +1,8 @@
 # The records of a ruling
 
-`phase`, `amend` and `project` read this file after `round.md`, beside it. `wp` reads it when the
-author rules while a package is planned. A ruling that changes a clause amends that clause in the same commit. The ruling's row names
-the clause.
+`phase`, `amend` and `project` read this file after `round.md`, beside it. `wp` reads it, with
+`round.md`'s *Put it to the author*, when the author rules while a package is planned. A ruling that
+changes a clause amends that clause in the same commit. The ruling's row names the clause.
 
 ## Where the rulings are written (§8.2.16 R3, R4, R11, R12)
 
