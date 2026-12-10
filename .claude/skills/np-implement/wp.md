@@ -1,9 +1,8 @@
 # Implement a work package
 
 `/np-implement [wp <n>]` runs between `/np-plan wp <n>` and `/np-ship`. It executes the plan under
-`docs/plans/`, records what the execution taught, and opens the PR. It chains into `/np-ship` only
-when the author sets `NANOPNP_AUTO_SHIP=1` and the session runs on the ship's model (`finish.md`,
-*Finishing*).
+`docs/plans/`, records what the execution taught, and opens the PR. It never chains into
+`/np-ship` (`finish.md`, *Finishing*).
 
 ## Load the brief
 
@@ -67,7 +66,7 @@ several commits. Where this file or
 follows it before its commit.
 
 Write the tests of an item with the item, from the plan's *Verification* rows. The plan commits no
-tests. Each test is in the test scope and is named as `CLAUDE.md`'s *Testing* says (§8.2.13 N1).
+tests. Each test is in the test scope and is named as `.claude/rules/tests.md` says (§8.2.13 N1).
 
 - Write first the analytic test that localises an error to one term.
 - If a tolerance can pass for the wrong reason, or two routes can share a mistake, assert against a

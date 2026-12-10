@@ -262,7 +262,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   what could go wrong and how it would be noticed. Its *Your call* gives each decision that waits for
   the author, with a recommendation. The work's cost is in §8.3's units, sessions, agent hours and the
   author's touches, from measured comparable packages; a cost to a user of the program, such as
-  speed or a dependency, is in its own. (§8.2.10 J9; §8.2.37 AM10; `.claude/workflow/author.md`)
+  speed or a dependency, is in its own. (§8.2.10 J9; §8.2.37 AM10; `.claude/workflow/in-brief.md`)
 * A work-package plan is grounded in the code. Its `### Grounding` records, by symbol, what the code
   does today, the call path of the change, the shape of what it reads and writes, every variant of its
   input, the registry and layering rows it adds, and how each test gets the object it checks. The plan
@@ -299,7 +299,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   finding, gates and pushes again, and ends with a summary for the person who approves the plan,
   written for a reader who does not code. A work-package plan's review is a fixed self-check, which
   its writer also runs before the commit; another level's is `/code-review medium --fix`. (§8.2.33
-  AI2, AI3; §8.2.56 BF3, BF9; `.claude/skills/np-plan/review.md`)
+  AI2, AI3; §8.2.56 BF3, BF9; `.claude/skills/np-plan/review.md`, `self-check.md`, `summary.md`)
 * A work-package plan merges before its build. Its pull request is titled `docs: plan WP<n>: <title>`,
   with no em dash, and the author approves the plan by merging it; the merge claims the package on
   `main`, and the build opens the package's own pull request from `main`. A requirement identifier the
@@ -314,13 +314,11 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   gap in the design or the phase entry, moves the package's scope, deletes or moves a user's data, or
   trades time against quality. (§8.2.33 AI6, AI7; `.claude/workflow/author.md`)
 * A compaction checkpoint is a work item. The session ticks it, gates and pushes, prints a `/compact`
-  prompt that names the next item and the values it needs, and ends its turn. When the author sets
-  `NANOPNP_AUTO_CHECKPOINT=1`, the session goes on instead, and the hooks give the prompt to the
-  compaction that comes when the context fills; `NANOPNP_AUTO_SHIP=1` does the same for the pause
-  before `/np-ship`, where the session runs on the ship's model. Where it does not, the session
-  pauses and its prompt names the model to switch to. Under `/np-carry`, a checkpoint or a pause
-  ends a helper instead, and the next step goes to a new one. (§8.2.11 L7; §8.2.16 R11; §8.2.53
-  BC10; §8.2.56 BF1; the WP5.10 plan, D10)
+  prompt that names the next item and the values it needs, and ends its turn; at the pause before
+  `/np-ship` its prompt names the ship's model. No switch carries a session past either: `/np-carry`
+  is the unattended route (RUL-p821-5). Under `/np-carry`, a checkpoint or a pause ends a helper
+  instead, and the next step goes to a new one. (§8.2.11 L7; §8.2.16 R11; §8.2.53 BC10; §8.2.56 BF1;
+  the WP5.10 plan, D10)
 * A phase plan states each package's current scope. The text of each amendment goes to the phase's
   record, read on demand. (§8.2.16 R4)
 * A phase plan holds 2,500 words, up to 10% over, without its end-of-phase report; review checks it.
@@ -433,4 +431,4 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   script to debug it and records no finding. (§8.2.7 G7; §8.2.13 N4)
 * A review report is named after its unit: `docs/code_reviews/wp6.17.md` for a package, `pr641.md` for a
   chore or an adopted change; a second report of one unit ends `-2`, a third `-3`. The serial reports,
-  `CODE_REVIEW_001` to `CODE_REVIEW_113`, keep their names. (§8.2.67 BQ9; `CLAUDE.md`)
+  `CODE_REVIEW_001` to `CODE_REVIEW_113`, keep their names. (§8.2.67 BQ9; `.claude/agents/np-reviewer.md`)

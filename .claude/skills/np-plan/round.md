@@ -16,8 +16,8 @@ The rule for versions, tags and `CHANGELOG.md` entries is `CONTRIBUTING.md`, *Ve
 
 ## What a phase inherits
 
-1. `knowledge/index.md`, then `.claude/rules/physics-numerics.md` and `.claude/rules/python.md`. A
-   path-scoped rule does not load while you write only Markdown.
+1. `knowledge/index.md`, then `.claude/rules/physics-numerics.md`, `.claude/rules/python.md` and
+   `.claude/rules/tests.md`. A path-scoped rule does not load while you write only Markdown.
 2. `SPECIFICATION.md` §8.1: Phase n's row and its GUI and documentation increments. Then §8.4 and
    `specification/history/holds-now.yaml`, for the rulings that already bind Phase n, with the index
    for their records. Read a record only where a ruling bears on the phase. Cite a ruling already
@@ -76,6 +76,6 @@ must settle it.
 ## Finishing
 
 Gate and push (the core). Open or reuse the branch's PR against `main`, and do not ask. Its base is
-`main` and its title is the commit's subject. Its body holds an In brief (`.claude/workflow/author.md`), the
+`main` and its title is the commit's subject. Its body holds an In brief (`.claude/workflow/in-brief.md`), the
 rulings, what the level names, the open decisions, the checks run, and the attribution footer. If you
 cannot create the PR, report the blocker and the pushed branch.

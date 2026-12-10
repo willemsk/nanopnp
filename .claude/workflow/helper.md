@@ -15,7 +15,6 @@
 | publish a digest, `/np-gui publish` steps 7 and 8 | builds and checks it (steps 1 to 6 and 9), commits, and hands back `PUBLISH` (RUL-8.06-4; `handbacks.md`) |
 | read a digest's marks, `/np-gui collect` step 1 | hands back `MARKS`, and goes on at step 2 with the rows it is given (RUL-8.06-5; `handbacks.md`) |
 | make the task list (`np-implement/wp.md`) | leaves it to the main session; sets its own items' tasks and may add tasks for steps of its stretch (RUL-p808-1) |
-| run `checkpoint.sh` | skips it |
 | print a prompt, pause, report, end the turn, stop | hands back `DONE`, or `BLOCKED` where it stops on a failure |
 
 **You work in a worktree of your own** where your prompt's first line names its base (RUL-p817-2):

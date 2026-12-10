@@ -66,9 +66,8 @@ first, and stops at the first failure (§8.2.56; `.claude/scripts/land.sh`). Sta
 `until grep -q '^exit ' <log>; do sleep 10; done`, again if the 10-minute limit ends the wait. Its
 last lines are `land: pushed <sha>` or `land: failed at <step>`, and `exit <status>`. Fix a failure
 and land again, or under `/np-carry` give it to a fresh `np-builder`; end the turn only on a push.
-Where `land` cannot run, a session runs the steps by hand, as `land.md` says. Read its step 7 where a
-branch is behind `main`, where `main` took its commits in another form, or where a land stops on a
-conflict.
+Read `land.md`'s step 7 where a branch is behind `main`, where `main` took its commits in another
+form, or where a land stops on a conflict.
 
 ## Finishing
 

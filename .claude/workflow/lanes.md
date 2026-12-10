@@ -58,7 +58,7 @@ from its own pieces, and its PR body says why it split or not.
   joined A then B | the two estimates in minutes, and which point of "Can it be split" fails where
   serial; ruled by the author (RUL-p722-1) and decided by the plan`.
 - Each lane item's executor: `**Executor:** np-builder, lane A`. A lane worker is the build's own
-  agent and model, so an item `np-plan/wp.md` keeps `main` may go in a lane. After the last lane
+  agent and model, so an item `np-plan/write.md` keeps `main` may go in a lane. After the last lane
   item, a join item: `- [ ] <j>. Join lanes A and B (D<k>); done when both lanes' commits are on
   the branch and it lands. **Executor:** main`.
 - In `### Implementation details`, a table: lane, items, the files it writes, its test files.

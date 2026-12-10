@@ -15,7 +15,7 @@ start at its **Next**.
 `### Decisions`, the author's marked, commits `docs: WP<n> plan draft`, gates and pushes, and hands
 back `ASK` with the note (`.claude/workflow/helper.md`). The second, that helper resumed or a fresh
 one reading the note and the draft, as `helper.md` says (RUL-p808-2), records the rulings, writes
-the rest, runs the self-check and finishes.
+the rest, runs the self-check and finishes (`np-plan/write.md`).
 
 The main session may start you on Opus 5.5 at `xhigh` in place of this file's model, when the author
 chose it at the plan's start (§8.2.56 BF9). A helper after the plan's draft is committed

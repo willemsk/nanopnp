@@ -11,15 +11,8 @@ A compaction checkpoint is a work item (§8.2.16 R11):
    `DONE` with `land: yes` instead: the main session lands (§8.2.56 BF11).
 2. Write a prompt. It holds `/compact`, the package, the number of the next item, the values that later
    items need and that the plan and `git log` do not hold, the model of the next step (the core's
-   *Models and executors*), and "resume with `/np-implement wp <n>`".
-   Pipe it to `.claude/hooks/checkpoint.sh save implement <plan> <n>`, and print it in a `text` block.
-3. If that printed `off`, end the turn. The author compacts and resumes. The next item starts from the
-   plan and `git log`.
-4. If it printed `on`, the author set `NANOPNP_AUTO_CHECKPOINT=1`: go on with the next item in this
-   turn. No hook can compact, so Claude Code's own compaction comes when the context fills. The hooks
-   give the saved prompt to that compaction as its instructions and to the context after it, and the
-   Stop hook blocks once a turn that ends while items remain. Nothing is left to the author unless a
-   question stops the turn.
+   *Models and executors*), and "resume with `/np-implement wp <n>`". Print it in a `text` block.
+3. End the turn. The author compacts and resumes. The next item starts from the plan and `git log`.
 
 ## Keeping the record straight
 
@@ -51,7 +44,7 @@ Confirm these yourself:
   lands nothing, and its `DONE` carries `land: yes`.
 
 Then read `.claude/workflow/finish.md`, and open or reuse the PR by its *PR contract*, its In brief as
-`.claude/workflow/author.md` says. A new PR states under **Verification** that the review waits for
+`.claude/workflow/in-brief.md` says. A new PR states under **Verification** that the review waits for
 `/np-ship`. A helper of `/np-carry` writes a new PR for the main session to open, as `helper.md` says.
 
 Report the PR link, the identifiers discharged, the tag the repository gives the merge, counted in
@@ -63,15 +56,6 @@ monitor CI in this turn. Then pause (§8.2.33 AI4):
    that the plan does not hold, the values the review needs that the plan and `git log` do not hold,
    the ship's model, Sonnet 5.5 at medium effort (§8.2.56 BF1), and "resume with `/np-ship wp <n>`". Print it in a `text`
    block.
-2. Where this session runs on another model than the ship's, the ship never chains: run
-   `.claude/hooks/checkpoint.sh clear` and end the turn. The author switches the model, then compacts
-   and resumes here or starts `/np-ship` in a fresh session.
-3. Where it runs on the ship's model, pipe the prompt to
-   `.claude/hooks/checkpoint.sh save ship <plan> <n>`.
-   - If that printed `off`, end the turn. The author compacts and resumes here, or starts `/np-ship`
-     in a fresh session.
-   - If it printed `on`, the author set `NANOPNP_AUTO_SHIP=1`: run the `np-ship` skill with `wp <n>`
-     in this turn. The hooks carry the prompt across the compaction that comes when the context
-     fills, as at a checkpoint. `/np-ship` still records each finding against this session's
-     decisions that the review leaves, and that outlives the session, as an open review item
-     (§8.2.56 BF5; §8.2.58 BH1).
+2. End the turn: the ship never chains (RUL-p821-5). The author compacts and resumes here, or starts
+   `/np-ship` in a fresh session; where this session runs on another model than the ship's, the
+   author switches the model first.

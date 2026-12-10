@@ -21,7 +21,8 @@ argument-hint: <project | phase n | amend n | wp n> [review]
 4. Read the level's file, `${CLAUDE_SKILL_DIR}/<level>.md`; `project`, `phase` and `amend` also read
    `round.md` and `rulings.md` beside it.
 5. Without `review`, follow the level's file, which ends with *The pause*. With `review`, follow
-   *The review* of `${CLAUDE_SKILL_DIR}/review.md`: the self-check and the manager's summary.
+   *The review* of `${CLAUDE_SKILL_DIR}/review.md`: the self-check (`self-check.md`) and the manager's
+   summary (`summary.md`).
 
 ## The pause
 
