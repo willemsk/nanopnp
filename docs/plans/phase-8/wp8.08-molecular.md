@@ -302,6 +302,19 @@ draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
   > points: five met, the folded rail's name and the glossary's marks fixed; the PQR point stays WP8.17's. A PQR model
   > opening on Prepare is REV-8.08-1, WP8.17's.
 - [ ] 9. The records, and the digest published; done when the land's push gate passes. **Executor:** main
+
+  > **Outcome — the records and the digest.** The design document's Molecular rows say what the rebuilt workbench draws;
+  > QR-16's Appendix A row records Molecular's residue picked by keys and its walk. The guide's workbench page gains
+  > Molecular, and its first page names it. `changelog.d/wp8.08.md` lists the interface's additions: nothing of version
+  > 0 breaks. A knowledge concept, *The Molecular suite in the rebuilt workbench*, holds the one molecule, the residue's
+  > key, the worded checks and what the browser, Mol* and the queue did. REV-241 and REV-262 are fixed in part (WP8.17
+  > keeps the PQR point, WP8.10 Study setup's list). The digest's shots are the kit's 13 states at `377f75e` (K1 0 of 26
+  > runs failing there), its *before* today's Molecular on a copy of the pore's project, shot by `render_shell.py`'s own
+  > code narrowed to the six tools and the settings window, light only (`.git/wp8.08/classic/`), its model `pore`
+  > unbuilt. The digest ([round 2](../../design/molecular/round-2/picks.json)) holds 15 cards: three feel, Protonation,
+  > Protonation at 2560 and Prepare, and twelve details, three with today's screen beside them; two cards put faults
+  > seen to the author, the groups' table cut at View's width and the views' tabs of models left. The dark shots are
+  > unjudged.
 - [ ] 10. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each card
   has its verdict. **Executor:** main
 
