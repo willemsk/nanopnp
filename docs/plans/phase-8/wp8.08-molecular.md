@@ -283,7 +283,7 @@ draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
 - [x] 4. The logic moved, the seven checks' numbers and words, the labels, the glossary (D1, D2, D10 to D12);
   done when `tests/tier1/test_structure_axis.py`, `tests/tier1/test_gui_viewmodels.py` and
   `tests/tier1/test_gui_screens.py` pass. **Executor:** main
-- [ ] 5. Molecular's side and front end (D2 to D11); done when `uv run just web` and
+- [x] 5. Molecular's side and front end (D2 to D11); done when `uv run just web` and
   `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [ ] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. The fixture, and VER-106's test (D13); done when `tests/tier1/test_gui_molecular.py` passes.
