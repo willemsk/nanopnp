@@ -43,14 +43,21 @@ export function shownTool(item: string): Tool | undefined {
   return tools.find((tool) => tool.id === chosen) ?? tools[0];
 }
 
-/** Open each view a tool names for an item that is not open, then bring its first forward; false where it names none. */
+/**
+ * Open each view a tool names for an item that is not open, then bring its first forward; false where it names none.
+ * A view named `beside` and newly opened where the dock has one area stands in a second area beside it.
+ */
 export function openViews(tool: Tool, item: string | null): boolean {
   const views = tool.views?.(item) ?? [];
   if (views.length === 0) return false;
   const open = new Set(workspace.groups().flatMap((group) => group.views));
-  for (const view of [...views.filter((each) => !open.has(viewId(each.kind, each.subject))), views[0]]) {
+  const fresh = views.filter((each) => !open.has(viewId(each.kind, each.subject)));
+  for (const view of [...fresh, views[0]]) {
     try {
       workspace.open(view.kind, view.subject);
+      if (view.beside && view !== views[0] && fresh.includes(view) && workspace.groups().length === 1) {
+        workspace.split(view.beside);
+      }
     } catch (error) {
       console.warn(`the view ${view.kind} of ${tool.id} did not open`, error);
     }

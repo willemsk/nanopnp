@@ -7,6 +7,7 @@ import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { toolbox } from "../platform/tools";
 import type { Action, Field, Form, Note, Row, Section, Table, Tool } from "../workbench-api";
+import { selectItem } from "./commands";
 import { refusalOf } from "./Form";
 import { store } from "./store";
 
@@ -24,9 +25,17 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
   const served = tool.served;
   if (!served) throw new Error(`the tool ${tool.id} is not served`);
   const owner = toolbox.owner(tool.id) ?? tool.id.split(":")[0];
+  // A write that answers `{select}` names the item it made, as a variant saved: the tree selects it.
   const write = async (values: Raw): Promise<void> => {
-    await server.write(owner, served.write, { root: store.laidOut(), item, tool: tool.id, ...values });
+    const answer = await server.write<unknown>(owner, served.write, {
+      root: store.laidOut(),
+      item,
+      tool: tool.id,
+      ...values,
+    });
     written();
+    const select = (answer as Raw | null)?.select;
+    if (typeof select === "string" && select.includes("/")) selectItem(select);
   };
   const action = (each: Raw): Action => {
     const id = String(each.id);
@@ -57,6 +66,7 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
         ? { choices: parts(choices).map((choice) => present(choice)) as Field["choices"] }
         : {}),
       set: (value) => write({ field: id, value }),
+      ...(rest.kind === "file" ? { send: (file: { name: string; data: string }) => write({ field: id, file }) } : {}),
       ...(resets === true ? { reset: () => write({ field: id, reset: true }) } : {}),
     };
   };
