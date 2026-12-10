@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 import tempfile
-import typing
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from pathlib import Path
@@ -30,12 +29,23 @@ from nanopnp.gui.web.builds import (
 )
 from nanopnp.gui.web.fields import FIELDS, Field
 from nanopnp.gui.web.frame import Views, heading
-from nanopnp.gui.web.molecular import MolecularModel
+from nanopnp.gui.web.molecular import (
+    EDIT_KINDS,
+    EDIT_STATES,
+    LINKED_NOTE,
+    OVERLAY_MOST,
+    STRUCTURE_SUFFIXES,
+    Draft,
+    MolecularModel,
+    draft,
+    edit_text,
+    estimate,
+    save_prepared,
+)
 from nanopnp.gui.web.molview import (
     COLOURINGS,
     REPRESENTATIONS,
     ChargeColours,
-    _chain_id,
     frame_count,
     residues,
     titration_states,
@@ -52,52 +62,26 @@ from nanopnp.gui.web.screens import (
 )
 from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.web.shell import Shell
-from nanopnp.io.case import ChargeEdit, Membrane
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import exposable_paths, owner_of, read_model_file
 from nanopnp.io.project import INPUTS_FOLDER, ItemKind, split_reference
 from nanopnp.pipeline.checks import options_at
-from nanopnp.structure.orient import (
-    PreparationRecord,
-    angles_of_axis,
-    axis_of_angles,
-    orient_pore,
-    prepared_pore,
-    protein_chains,
-)
-from nanopnp.structure.protonated import parent_residue
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.models import Kind, ModelKind
 
 __all__ = [
-    "OVERLAY_MOST",
     "charge_colours",
     "current_model",
     "current_name",
     "tool_page",
 ]
 
-OVERLAY_MOST = 10
-"""The most frames the view draws over one another."""
-
-LINKED_NOTE = ("prepare", "ensemble", "protonation")
-"""The tools whose values a linked variant reads from its parent."""
 CARD_SHORT = 200
 """A card shows this much of a message; the rest unfolds."""
 _POWER = re.compile(r"\^([+-]?\d+)")
 _MINUS = re.compile(r"(?<![\w.)/\\-])-(?=\d)")
 _RAISED = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
-STRUCTURE_SUFFIXES = (".pdb", ".ent", ".cif", ".mmcif", ".gz")
-
-
-EDIT_STATES = typing.get_args(typing.get_args(ChargeEdit.model_fields["state"].annotation)[0])
-EDIT_KINDS = {
-    "state": "Protonation state",
-    "charge_change_e": "Charge change",
-    "radius_scale": "Radius scale",
-}
-
 STATES_COLUMNS = [
     {"name": "group", "label": "Group", "field": "group", "align": "left", "sortable": True},
     {"name": "kind", "label": "Kind", "field": "kind", "align": "left", "sortable": True},
@@ -136,25 +120,6 @@ def current_model(shell: Shell) -> MolecularModel | None:
     return MolecularModel(project, name, shell.queue)
 
 
-_DRAFTS: dict[tuple[Path, str], dict[str, Any]] = {}
-# A structure file's chains, by its path and modification time: reading them loads the file.
-_CHAINS: dict[tuple[Path, int], tuple[str, ...]] = {}
-
-
-def _draft(model: MolecularModel | None) -> dict[str, Any]:
-    fresh = {
-        "tilt": None,
-        "azimuth": None,
-        "cis_end": "wider",
-        "registration": "",
-        "centre": 0.0,
-        "typed": False,
-    }
-    if model is None:
-        return fresh
-    return _DRAFTS.setdefault((model.project.root, model.name), fresh)
-
-
 def _listed(chains: str) -> list[str]:
     return [entry.strip() for entry in chains.split(",") if entry.strip()]
 
@@ -174,25 +139,6 @@ def _default_of(path: str) -> Any:  # noqa: ANN401 - whatever the schema declare
     except UnknownCasePathError:
         return None
     return default if has_default else None
-
-
-def _angles_of(axis: tuple[float, float, float]) -> tuple[float, float]:
-    tilt, azimuth = angles_of_axis(axis)
-    tilt = round(tilt, 3)
-    # An axis whose shown tilt is 0 has no azimuth to speak of.
-    return tilt, round(azimuth, 3) if tilt else 0.0
-
-
-def _registration(text: str) -> tuple[int, int] | None:
-    if not text.strip():
-        return None
-    first, _, last = text.partition(":")
-    try:
-        return int(first), int(last)
-    except ValueError:
-        raise InvalidValueError(
-            f"registration residues {text!r}: give the first and the last as 164:186"
-        ) from None
 
 
 UNITS = {
@@ -908,15 +854,6 @@ class _Pane[ModelT: BuiltModel]:
                 ],
             )
 
-    def measure(self, value: object, unit: str) -> str:
-        return f"{self.text(value, '')}°" if unit == "deg" else self.text(value, unit)
-
-    def gate_text(self, gate: dict[str, Any]) -> str:
-        measured = next((v for k, v in gate.items() if k.startswith("measured")), None)
-        limit = next((v for k, v in gate.items() if k.startswith(("limit", "budget"))), None)
-        unit = "deg" if any(key.endswith("_deg") for key in gate) else "nm"
-        return f"{self.measure(measured, unit)} of {self.measure(limit, unit)} allowed"
-
     def show_readout(self) -> None:
         self.readout_box.clear()
         rows = self.readout()
@@ -1197,15 +1134,25 @@ class _MolecularPane(_Pane[MolecularModel]):
             "clip": False,
         }
         # What Prepare holds between a visit and a save, kept for the window: no case value does.
-        self.prepare = _draft(self.model)
-        # Edits made on a model that is no variant and holds none, until they are saved as one.
-        self.staged: list[dict[str, Any]] = []
+        self.prepare = draft(self.model) if tool.id == "prepare" else Draft()
         self.edits_box: ui.column
         self.bar_box: ui.element
         self.picked: ui.select | None = None
 
+    @property
+    def staged(self) -> list[dict[str, Any]]:
+        """The edits staged on the model, unsaved."""
+        return [] if self.model is None else self.model.staged()
+
     def usable(self) -> bool:
         return self.model is not None and self.model.has_structure()
+
+    def measure(self, value: object, unit: str) -> str:
+        """Return a number as the pane shows it, an angle with its degree sign."""
+        return f"{self.text(value, '')}°" if unit == "°" else self.text(value, unit)
+
+    def build_held(self) -> str | None:
+        return None if self.model is None else self.model.build_held()
 
     def idle(self) -> bool:
         # A model that reads a PQR has no structure for these values to act on, and a linked
@@ -1247,11 +1194,7 @@ class _MolecularPane(_Pane[MolecularModel]):
 
     def own_cards(self) -> None:
         if self.tool.id == "view" and self.model is not None and self.usable():
-            missing = [
-                STAGE_TITLES[stage]
-                for stage, state in self.model.states().items()
-                if state != "built"
-            ]
+            missing = self.model.not_built()
             if missing:
                 ui.label(
                     f"Not built: {', '.join(missing)}. Build it in its tool; the view shows "
@@ -1268,23 +1211,10 @@ class _MolecularPane(_Pane[MolecularModel]):
 
     def parent(self) -> str | None:
         """Return the model a linked variant reads its values from, or None for any other."""
-        if self.model is None:
-            return None
-        try:
-            location = self.model.project.path("molecular", self.model.name)
-            held = read_model_file("molecular", location).variant_of
-        except (NanopnpError, ValueError, OSError):
-            return None
-        return Path(held.model).stem if held is not None and held.linked else None
+        return None if self.model is None else self.model.parent()
 
     def variant(self) -> bool:
-        if self.model is None:
-            return False
-        try:
-            location = self.model.project.path("molecular", self.model.name)
-            return read_model_file("molecular", location).variant_of is not None
-        except (NanopnpError, ValueError, OSError):
-            return False
+        return self.model is not None and self.model.variant()
 
     def open_button(self) -> None:
         opened = ui.button("Open structure…", on_click=self.open_structure).props(
@@ -1294,16 +1224,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             opened.disable()
 
     def inputs(self) -> list[str]:
-        if self.project is None:
-            return []
-        folder = self.project.root / INPUTS_FOLDER
-        if not folder.is_dir():
-            return []
-        return sorted(
-            entry.name
-            for entry in folder.iterdir()
-            if entry.is_file() and entry.name.lower().endswith(STRUCTURE_SUFFIXES)
-        )
+        return [] if self.model is None else self.model.inputs()
 
     def open_structure(self) -> None:
         with ui.dialog() as dialog, ui.card().classes("dialog"):
@@ -1390,58 +1311,18 @@ class _MolecularPane(_Pane[MolecularModel]):
             finally:
                 self.writing = True
 
-    def source(self) -> Path | None:
-        case = None if self.model is None else self.model.case()
-        if case is None or case.structure is None:
-            return None
-        return Path(case.structure.source.path)
-
-    def record(self) -> PreparationRecord | None:
-        source = self.source()
-        if source is None:
-            return None
-        beside = source.with_suffix(".prepare.json")
-        try:
-            return PreparationRecord.model_validate_json(beside.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
-
     def raw_source(self) -> Path | None:
         """Return the file a preparation reads: the one a prepared file was made from, else it."""
-        source, record = self.source(), self.record()
-        if source is None or record is None:
-            return source
-        original = source.with_name(record.source.name)
-        return original if original.is_file() else source
+        return None if self.model is None else self.model.raw_source()
 
     def prepare_section(self) -> None:
-        record = self.record()
-        if record is not None and not self.prepare["typed"]:
-            tilt, azimuth = _angles_of(record.axis)
-            self.prepare.update(
-                tilt=tilt if record.method == "typed" else None,
-                azimuth=azimuth if record.method == "typed" else None,
-                cis_end=record.cis_end,
-                registration=(
-                    ""
-                    if record.registration_residues is None
-                    else f"{record.registration_residues[0]}:{record.registration_residues[1]}"
-                ),
-                centre=record.centroid_z_nm,
-            )
-        membrane, study = (Membrane(), None) if self.model is None else self.model.membrane()
-        if record is None and not self.prepare["typed"]:
-            self.prepare["centre"] = membrane.centre_z_nm
         usable = self.usable()
         heading("Orientation", 2)
-        ui.label(
-            "Left empty, the axis is estimated when the structure is saved."
-            if record is None
-            else f"Prepared from {record.source.name}, its axis {record.method}."
-        ).classes("later")
+        if self.model is not None:
+            ui.label(self.model.orientation_note()).classes("later")
         with self.named("Tilt"):
             self.tilt = ui.number(
-                value=self.prepare["tilt"],
+                value=self.prepare.tilt,
                 suffix="°",
                 min=0,
                 max=90,
@@ -1451,7 +1332,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             self.tilt.set_enabled(usable)
         with self.named("Azimuth"):
             self.azimuth = ui.number(
-                value=self.prepare["azimuth"],
+                value=self.prepare.azimuth,
                 suffix="°",
                 min=-180,
                 max=180,
@@ -1470,7 +1351,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         heading("Membrane", 2)
         with self.named("Registration"):
             ui.input(
-                value=self.prepare["registration"],
+                value=self.prepare.registration,
                 placeholder="first:last, as 164:186",
                 on_change=lambda e: self.prepare.update(registration=e.value or "", typed=True),
             ).props(
@@ -1479,7 +1360,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             ).set_enabled(usable)
         with self.named("Centre, z"):
             ui.number(
-                value=self.prepare["centre"],
+                value=self.prepare.centre,
                 suffix="nm",
                 step=0.1,
                 on_change=lambda e: self.prepare.update(centre=e.value or 0.0, typed=True),
@@ -1490,83 +1371,49 @@ class _MolecularPane(_Pane[MolecularModel]):
             "The registration residues' centre, or every C-alpha's without them, is placed on "
             "the axis at this height."
         ).classes("later")
-        shape = (
-            f"centred at {self.text(membrane.centre_z_nm, 'nm')}, "
-            f"{self.text(membrane.thickness_nm, 'nm')} thick"
-        )
-        ui.label(
-            f"The leaflets drawn are study {study}'s membrane, {shape}, set in its continuum model."
-            if study is not None
-            else f"No study names this model yet: the leaflets drawn are the default membrane, "
-            f"{shape}."
-        ).classes("later").props("data-control=prepare-membrane")
+        if self.model is not None:
+            ui.label(self.model.leaflets(self.measure)).classes("later").props(
+                "data-control=prepare-membrane"
+            )
 
     def cis_text(self) -> str:
-        return f"cis (+z): the {self.prepare['cis_end']} end"
+        return self.prepare.cis()
 
     def flip(self) -> None:
-        self.prepare["cis_end"] = "narrower" if self.prepare["cis_end"] == "wider" else "wider"
-        self.prepare["typed"] = True
+        self.prepare.flip()
         self.cis.text = self.cis_text()
 
-    def choices(self, *, typed: bool) -> dict[str, Any]:
-        case = None if self.model is None else self.model.case()
-        chains = "all"
-        if case is not None and case.structure is not None:
-            chains = str(case.structure.source.chains).replace("+", ",")
-        tilt, azimuth = self.prepare["tilt"], self.prepare["azimuth"]
-        axis = None
-        if typed and tilt is not None:
-            axis = axis_of_angles(float(tilt), float(azimuth or 0.0))
-        return {
-            "chains": chains,
-            "cis_end": self.prepare["cis_end"],
-            "registration_residues": _registration(str(self.prepare["registration"])),
-            "centroid_z_nm": float(self.prepare["centre"] or 0.0),
-            "axis": axis,
-        }
-
     async def estimate(self) -> None:
-        source = self.raw_source()
-        if source is None or self.busy:
+        model = self.model
+        if model is None or model.raw_source() is None or self.busy:
             return
         self.busy = True
         notice = ui.notification("Estimating the axis…", spinner=True, timeout=None)
         try:
-            chosen = self.choices(typed=False)
-            with tempfile.TemporaryDirectory(prefix="nanopnp-estimate-") as folder:
-                out = Path(folder) / "estimate.pdb"
-                await run.io_bound(lambda: orient_pore(source, out=out, **chosen))
-                record = PreparationRecord.model_validate_json(
-                    out.with_suffix(".prepare.json").read_text(encoding="utf-8")
-                )
+            tilt, azimuth, method = await run.io_bound(lambda: estimate(model, self.prepare))
         except (NanopnpError, ValueError, OSError) as error:
             ui.notify(str(error), type="negative", multi_line=True)
             return
         finally:
             notice.dismiss()
             self.busy = False
-        tilt, azimuth = _angles_of(record.axis)
         self.tilt.value, self.azimuth.value = tilt, azimuth
-        ui.notify(f"Axis estimated by the {record.method}: {tilt:g}° from the file's z.")
+        ui.notify(f"Axis estimated by the {method}: {tilt:g}° from the file's z.")
 
     async def save_prepared(self) -> None:
-        model, source = self.model, self.raw_source()
-        if model is None or source is None or self.busy:
+        model = self.model
+        if model is None or model.raw_source() is None or self.busy:
             return
         self.busy = True
         notice = ui.notification("Preparing the structure…", spinner=True, timeout=None)
         try:
-            chosen = self.choices(typed=True)
-            folder = model.project.root / INPUTS_FOLDER
-            written = await run.io_bound(lambda: prepared_pore(source, directory=folder, **chosen))
+            written = await run.io_bound(lambda: save_prepared(model, self.prepare))
         except (NanopnpError, ValueError, OSError) as error:
             ui.notify(str(error), type="negative", multi_line=True)
             return
         finally:
             notice.dismiss()
             self.busy = False
-        self.prepare["typed"] = False
         self.set_source(model.project.inputs.path_for("molecular", written))
         ui.notify(f"Saved {INPUTS_FOLDER}/{written.name}; building the ensemble.")
         await self.on_build()
@@ -1654,26 +1501,15 @@ class _MolecularPane(_Pane[MolecularModel]):
         dialog.open()
 
     def edits(self) -> list[dict[str, Any]]:
-        held = _value_of(self.body(), "charge.edits")
-        if not isinstance(held, list):
-            case = None if self.model is None else self.model.case()
-            if case is None or case.charge is None:
-                return []
-            held = [edit.model_dump(exclude_none=True) for edit in case.charge.edits]
-        return [dict(entry) for entry in held] + self.staged
+        return [] if self.model is None else self.model.edits()
 
     def in_place(self) -> bool:
         """Say whether an edit is written to the model itself: a variant, or one holding edits."""
-        return self.variant() or bool(_value_of(self.body(), "charge.edits"))
+        return self.model is not None and self.model.in_place()
 
     def edit_section(self) -> None:
         usable = self.usable()
-        names: dict[str, str] = {}
-        if self.model is not None:
-            for key, label in residues(self.model):
-                # An edit names the parent residue; a protonated table names its state (HSD).
-                resname, _, number = label.split(",")[0].partition(" ")
-                names.setdefault(f"{parent_residue(resname)} {number}", key)
+        names = {} if self.model is None else self.model.residue_choices()
         self.residue_keys = names
         heading("Edit a residue", 2)
         ui.label("An edit acts on the residue in every chain and frame.").classes("later")
@@ -1765,7 +1601,7 @@ class _MolecularPane(_Pane[MolecularModel]):
             if isinstance(control, ui.label):
                 control.text = f"{len(edits)} edit{'' if len(edits) == 1 else 's'}"
         else:
-            self.staged = edits
+            model.stage(edits)
             self.shown_state = ""
             self.refresh()
         self.show_edits()
@@ -1778,7 +1614,7 @@ class _MolecularPane(_Pane[MolecularModel]):
                 ui.label("None.").classes("later")
             for index, entry in enumerate(held):
                 with ui.row().classes("items-center no-wrap w-full edit-row"):
-                    ui.label(_edit_text(entry)).classes("col")
+                    ui.label(edit_text(entry)).classes("col")
                     ui.button(
                         icon="sym_o_close", on_click=lambda _, i=index: self.remove_edit(i)
                     ).props(f'flat dense aria-label="Remove the edit of {entry.get("residue")}"')
@@ -1868,9 +1704,7 @@ class _MolecularPane(_Pane[MolecularModel]):
         self.built.applied()
 
     def charged(self) -> bool:
-        if self.look["colour"] != "charge" or self.model is None:
-            return False
-        return "protonation" in self.model.artefacts() or self.model.pqr() is not None
+        return self.model is not None and self.model.charged(str(self.look["colour"]))
 
     def colour_bar(self) -> None:
         low, high = ("red", "blue") if charge_colours(self.shell) == "blue" else ("blue", "red")
@@ -1897,110 +1731,30 @@ class _MolecularPane(_Pane[MolecularModel]):
         model = self.model
         if model is None:
             return []
-        held = model.artefacts()
-        structure = held["structure"].summary if "structure" in held else None
-        table = held["protonation"].summary if "protonation" in held else None
-        rows: list[tuple[str, str, Callable[[], None] | None]] = []
-        if self.tool.id == "prepare" and structure is not None:
-            axis = _mapping(structure.get("axis"))
-            # A header written before the channel's axis names no method: a permutation's.
-            rows.append(("Axis found by", str(axis.get("method", "permutation")), None))
-            for name, gate in _mapping(structure.get("gates")).items():
-                if name == "straightness":
-                    # The straightness limit warns and does not refuse (§5.2's NOTE on stage 1).
-                    held = _mapping(gate)
-                    rows.append(
-                        (
-                            "Straightness",
-                            f"{self.measure(held.get('measured_nm'), 'nm')}, warned above "
-                            f"{self.measure(held.get('limit_nm'), 'nm')}",
-                            None,
-                        )
-                    )
-                    continue
-                rows.append((f"Gate, {name}", self.gate_text(_mapping(gate)), None))
-            check = _mapping(structure.get("frame_check"))
-            if check:
-                rows.append(
-                    ("Aligned frame, tilt", self.measure(check.get("tilt_deg"), "deg"), None)
-                )
-        elif self.tool.id == "ensemble" and structure is not None:
-            frames = _mapping(structure.get("frames"))
-            used = frames.get("indices")
-            rows.append(("Frames used", str(len(used) if isinstance(used, list) else "?"), None))
-            rows.append(("Frames available", str(frames.get("available", "?")), None))
-            rows.append(("Atoms", str(structure.get("atoms", "?")), None))
-            rows.append(
-                ("Chains, in ring order", _joined(structure.get("chains_cyclic_order")), None)
-            )
-            drift = structure.get("drift_deg")
-            if isinstance(drift, list) and drift:
-                rows.append(("Largest axis drift", self.measure(max(drift), "deg"), None))
-            if table is not None:
-                rows.append(("Net charge per frame", _joined(table.get("q_net_e"), " e"), None))
-        elif self.tool.id in {"protonation", "edit", "view"} and table is not None:
-            rows.append(("Net charge per frame", _joined(table.get("q_net_e"), " e"), None))
-            rows.append(("Residues", str(table.get("residues", "?")), None))
-            groups = len(titration_states(model))
-            rows.append(("Titratable groups", f"{groups} groups…", self.show_states))
-            unapplied = table.get("unapplied")
-            listed = unapplied if isinstance(unapplied, list) else []
-            rows.append(
-                (
-                    "States left unapplied",
-                    f"{len(listed)} states…" if listed else "0",
-                    (
-                        lambda: self.show_listed(
-                            "States left unapplied",
-                            _unapplied(listed),
-                            _unapplied_keys(listed, table.get("chains")),
-                        )
-                    )
-                    if listed
-                    else None,
-                )
-            )
-            warned = _warnings(table.get("warnings"))
-            rows.append(
-                (
-                    "PDB2PQR and PROPKA warnings",
-                    f"{len(warned)} warnings…" if warned else "0",
-                    (lambda: self.show_listed("PDB2PQR and PROPKA warnings", warned))
-                    if warned
-                    else None,
-                )
-            )
-        return rows
+        opens: dict[str, Callable[[], None]] = {
+            "groups": self.show_states,
+            "unapplied": self.show_unapplied,
+            "warnings": lambda: self.show_listed(
+                "PDB2PQR and PROPKA warnings", model.protonation_warnings()
+            ),
+        }
+        return [
+            (name, value, None if opener is None else opens[opener])
+            for name, value, opener in model.readout(self.tool.id, self.measure)
+        ]
+
+    def show_unapplied(self) -> None:
+        listed = [] if self.model is None else self.model.unapplied()
+        self.show_listed(
+            "States left unapplied", [line for line, _ in listed], [key for _, key in listed]
+        )
 
     def warnings(self) -> list[tuple[str, str]]:
         """Return the warnings the tool shows as a key and a text: its stage's, the membrane's."""
-        if self.model is None or self.tool.id not in {"prepare", "ensemble"}:
+        if self.model is None:
             return []
-        found = self.membrane_warning() if self.tool.id == "prepare" else []
-        held = self.model.artefacts()
-        listed = held["structure"].summary.get("warnings") if "structure" in held else None
-        if isinstance(listed, list):
-            found.extend((str(text), str(text)) for text in listed)
+        found = self.model.warnings(self.tool.id, self.measure)
         return [(key, text) for key, text in found if key not in self.dismissed]
-
-    def membrane_warning(self) -> list[tuple[str, str]]:
-        """Warn where the prepared registration residues sit off the paired study's membrane."""
-        record = self.record()
-        if self.model is None or record is None or record.registration_residues is None:
-            return []
-        membrane, study = self.model.membrane()
-        off = record.off_membrane_nm(membrane.centre_z_nm)
-        if off is None:
-            return []
-        whose = f"study {study}'s membrane" if study is not None else "the default membrane"
-        centre = self.text(membrane.centre_z_nm, "nm")
-        text = (
-            f"The registration residues' centre is at z = {self.text(record.centroid_z_nm, 'nm')}"
-            f" and {whose} is centred at {centre}, so the pore sits {self.text(abs(off), 'nm')} "
-            f"off it. Set Centre, z to {centre} and save, or move the membrane in the continuum "
-            "model."
-        )
-        return [(f"membrane-{record.centroid_z_nm}-{membrane.centre_z_nm}", text)]
 
     def scene_url(self) -> tuple[str | None, str]:
         model = self.model
@@ -2036,81 +1790,19 @@ class _MolecularPane(_Pane[MolecularModel]):
     async def offer_chains(self) -> None:
         """Offer the structure file's chains in the Chains field, once the file is read."""
         control = self.controls.get("structure.source.chains")
-        source = self.raw_source()
-        if not isinstance(control, ui.select) or source is None or not source.is_file():
+        model = self.model
+        if not isinstance(control, ui.select) or model is None:
             return
-        key = (source, source.stat().st_mtime_ns)
-        if key not in _CHAINS:
-            try:
-                found = await run.io_bound(protein_chains, source)
-            except (NanopnpError, ValueError, OSError):
-                return
-            _CHAINS[key] = found
+        found = await run.io_bound(model.chains)
+        if not found:
+            return
         chosen = list(control.value or [])
         self.writing = False
         try:
-            control.set_options([*_CHAINS[key], *(c for c in chosen if c not in _CHAINS[key])])
+            control.set_options([*found, *(c for c in chosen if c not in found)])
             control.value = chosen
         finally:
             self.writing = True
-
-
-def _mapping(value: object) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
-
-
-def _joined(value: object, unit: str = "") -> str:
-    if not isinstance(value, list):
-        return "?"
-    return ", ".join(f"{item}{unit}" for item in value).replace("-", "\N{MINUS SIGN}")
-
-
-def _unapplied(listed: list[object]) -> list[str]:
-    lines = []
-    for entry in listed:
-        row = _mapping(entry)
-        lines.append(
-            f"{row.get('residue', '?')}, chain {row.get('chain', '?')}: applied "
-            f"{row.get('applied_e', '?')} e, PROPKA's state expects {row.get('expected_e', '?')} e"
-            f" ({row.get('frames', '?')} frame{'' if row.get('frames') == 1 else 's'})"
-        )
-    return lines
-
-
-def _unapplied_keys(listed: list[object], recorded: object) -> list[str]:
-    # The chain characters the protonation stage wrote its PQR with, as Mol* reads them back.
-    letters = {str(k): str(v) for k, v in recorded.items()} if isinstance(recorded, dict) else {}
-    keys = []
-    for entry in listed:
-        row = _mapping(entry)
-        number = str(row.get("residue", "")).split(" ")[-1]
-        keys.append(f"{_chain_id(str(row.get('chain', '')), letters)}:{number}")
-    return keys
-
-
-def _warnings(value: object) -> list[str]:
-    if isinstance(value, list):
-        return [str(entry) for entry in value]
-    if not isinstance(value, dict):
-        return []
-    lines = []
-    for message, count in value.items():
-        # A message kept as a tuple's text reads as its parts.
-        said = " ".join(str(message).strip("()").replace("'", "").replace(",", "").split())
-        times = f" ({count} times)" if isinstance(count, int) and count > 1 else ""
-        lines.append(f"● {said}{times}")
-    return lines
-
-
-def _edit_text(entry: object) -> str:
-    if not isinstance(entry, dict):
-        return str(entry)
-    rest = ", ".join(
-        f"{EDIT_KINDS.get(str(key), str(key)).lower()} {value}"
-        for key, value in entry.items()
-        if key != "residue"
-    )
-    return f"{entry.get('residue', '?')}: {rest}"
 
 
 def tool_page(shell: Shell, tool: Tool) -> Callable[..., None]:
