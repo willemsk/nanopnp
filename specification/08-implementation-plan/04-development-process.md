@@ -103,11 +103,15 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   runs on the 5-minute prompt cache and the main session on the 1-hour one, so a helper waits in the
   foreground on nothing longer than about four minutes: it hands back, the main session lands each
   hand-back's commits with `just land` before it serves it, and runs a longer command a helper hands
-  back; a failed land goes to a fresh `np-builder` with its log. The main session edits nothing and
+  back; a failed land goes to a fresh `np-builder` with its log. The main session starts each helper
+  and agent in the foreground and waits on each land in the same turn, so that no turn of it ends on
+  a helper's edits or on unpushed commits, which the environment's stop hook turns into another turn;
+  it opens a pull request a helper wrote once the land has pushed, so that its first CI runs on the
+  landed head (RUL-p817-1). The main session edits nothing and
   commits only what `just land` commits itself. The stage is read from the branch's commit subjects,
   the plan's ticks and the note, so the three commands stay the way back. A phase, an amendment or a
   ruling round is not carried. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1, BF2, BF11; RUL-8.06-4, RUL-8.06-5;
-  RUL-p808-1 to RUL-p808-4; `.claude/skills/np-carry/`)
+  RUL-p808-1 to RUL-p808-4; RUL-p817-1; `.claude/skills/np-carry/`)
 * Beside them, `/np-chore <what>` makes one change that no package owns: a branch from `origin/main`, the
   change, a review, `just land` and a `chore:` pull request that the author merges, and that nothing tags.
   Its content has no limit and it is no stream; a change that is not Markdown alone is reviewed once by

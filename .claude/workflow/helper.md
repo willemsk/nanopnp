@@ -25,8 +25,9 @@ the note's **Next** with the answers, in this context.
 
 **Wait on nothing over about 4 minutes** (§8.2.56 BF11). You run on the 5-minute prompt cache; the
 push gate takes about 8. Commit under the commit hook and hand back: the main session lands your
-commits before it serves the hand-back. Where a level's file opens or updates the PR after a push,
-do it before the hand-back if `origin/<head>` exists; otherwise the next helper does it.
+commits before it serves the hand-back. Where a level's file opens a PR, write its title to
+`.git/np-pr-title` and its body to `.git/np-pr.md` instead: the main session opens it after the land,
+so that its first CI runs on the landed head. An open PR's body you update before the hand-back.
 
 **The land runs Tiers 1 and 2.** Where an item's done-criterion names the land's push gate, the
 carried tests or Tier 2, run only the test files the item touches, commit, and hand back with
