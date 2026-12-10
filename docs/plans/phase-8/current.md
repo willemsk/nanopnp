@@ -1,23 +1,25 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.06 delivered and merged, the last
-as `v0.9.0-alpha.4`; the rebuild planned as WP8.03 to WP8.19; WP8.07, Continuum, built and reviewed on 10 December 2026,
-its pull request #810 awaiting the merge, which the repository tags `v0.9.0-alpha.5`.** Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's
-packages edit this page (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
+**Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.06 delivered and merged, the
+last as `v0.9.0-alpha.4`; the rebuild planned as WP8.03 to WP8.19; WP8.07, Continuum, merged as `v0.9.0-alpha.5`;
+WP8.08, Molecular, planned on 10 December 2026, its plan's pull request awaiting the merge.** Navigation;
+`SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its
+word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The next step is WP8.08, Molecular, the third suite of the rebuilt workbench, after WP8.07's merge.
-It is planned first (`/np-plan wp 8.08`), with REV-241's polish points, Molecular's Exposed values and the structure's
-views on the shared kit. Continuum, the step before it, stands in pull request #810: its grips, its Mesh tables and
-its plain-worded refusals are reviewed.
+**What changes.** The next step is WP8.08, Molecular, the third suite of the rebuilt workbench: six tools under a
+molecular model, the molecule drawn once, a residue picked by a click or by keys, the titratable groups in a table
+beside the molecule, each of the structure's seven checks said in plain words, and the 3D background and charge
+colours your settings, which the View tool overrides for one model. Its plan is written and waits for your merge.
 
-**Cost.** One plan session, then one carried session. Nothing new to install.
+**Cost.** One carried session, 9 to 14 agent hours. Nothing new to install.
 
-**What could go wrong.** A plan that tries to carry two suites. The plan keeps Molecular alone; Meso and Study follow.
+**What could go wrong.** The table of a whole pore holds about a thousand rows and may draw slowly; the plan's
+measures time it.
 
-**Your call.** The merge of #810, which the repository tags `v0.9.0-alpha.5`. *Recommendation:* merge; the review
-fixed 11 of its 12 findings and left one, REV-8.07-2, a lock over the queue's polls, which predates the package.
+**Your call.** The merge of the plan's pull request, `docs: plan WP8.08: Molecular`. *Recommendation:* merge; each of
+its three questions is ruled.
 
 ## Position
 
@@ -38,10 +40,12 @@ fixed 11 of its 12 findings and left one, REV-8.07-2, a lock over the queue's po
 - **WP8.06, Physics, is merged as `v0.9.0-alpha.4`** ([its plan](wp8.06-physics.md);
   [RUL-8.06-1 to RUL-8.06-5](../../../specification/history/wp8.06-physics.md)): VER-104 passes; every mark is met
   ([the record](../../design/audit/wp8.06.json)). Open: REV-8.06-1 to REV-8.06-3 (WP8.16).
-- **WP8.07, Continuum, is delivered, in pull request #810, tagged `v0.9.0-alpha.5` at its merge** ([its plan](wp8.07-continuum.md);
+- **WP8.07, Continuum, is merged as `v0.9.0-alpha.5`** ([its plan](wp8.07-continuum.md);
   [RUL-8.07-1 to RUL-8.07-3](../../../specification/history/wp8.07-continuum.md)): VER-105 passes; every mark is met
   ([the record](../../design/audit/wp8.07.json)); its digest ruled
   ([the record](../../design/reviews/2026-12-10-continuum.md)); reviewed ([the report](../../code_reviews/wp8.07.md)).
   Open: REV-8.07-1 (WP8.16), REV-8.07-2 (a lock over the queue's polls).
-- **Next:** WP8.08, Molecular, after WP8.07's merge: `/np-plan wp 8.08`.
-- **Waiting on the author:** the merge of #810, after the review.
+- **WP8.08, Molecular, is planned** ([its plan](wp8.08-molecular.md);
+  [RUL-8.08-1 to RUL-8.08-3](../../../specification/history/wp8.08-molecular.md)): VER-106, new.
+- **Next:** `/np-plan wp 8.08 review`, then, after the plan's merge, `/np-implement wp 8.08` (or `/np-carry wp 8.08`).
+- **Waiting on the author:** the merge of the plan's pull request, `docs: plan WP8.08: Molecular`.
