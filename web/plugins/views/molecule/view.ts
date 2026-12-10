@@ -40,6 +40,7 @@ type Location = unknown;
 
 interface Structures {
   StructureProperties: {
+    atom: { auth_comp_id(location: Location): string };
     chain: { auth_asym_id(location: Location): string };
     residue: { auth_seq_id(location: Location): number; pdbx_PDB_ins_code(location: Location): string };
   };
@@ -61,7 +62,10 @@ interface Viewer {
     layout: { events: { updated: { next(): void } } };
     behaviors: {
       state: { isBusy: Stream<boolean> };
-      interaction: { click: Stream<{ current: { loci: unknown } }> };
+      interaction: {
+        click: Stream<{ current: { loci: unknown } }>;
+        hover: Stream<{ current: { loci: unknown } }>;
+      };
     };
     managers: {
       structure: {
@@ -113,8 +117,10 @@ const MOVE_MS = 0;
 
 /**
  * Mol* fills its element, which stands positioned and sized. A scene is one snapshot, so the control
- * that steps through snapshots has nothing to step; Mol*'s logo link takes a focus no ring shows. The
- * canvas covers the holder, so the holder's focus ring is drawn over it.
+ * that steps through snapshots has nothing to step; Mol*'s logo link takes a focus no ring shows. Mol*'s
+ * label of the residue under the pointer stood over the canvas at 1.6:1, named the file by its blob's
+ * address and went only as the pointer moved: the readout names that residue instead (WCAG 2.2 1.4.3,
+ * 1.4.13). The canvas covers the holder, so the holder's focus ring is drawn over it.
  */
 const RULES = `
 .np-views-molecule-holder, .np-views-molecule-viewer { position: absolute; inset: 0; }
@@ -126,7 +132,8 @@ const RULES = `
 .np-views-molecule-viewer .msp-viewport-controls,
 .np-views-molecule-viewer .msp-state-snapshot-viewport-controls,
 .np-views-molecule-viewer .msp-logo,
-.np-views-molecule-viewer .msp-logo-link { display: none; }
+.np-views-molecule-viewer .msp-logo-link,
+.np-views-molecule-viewer .msp-highlight-toast-wrapper { display: none; }
 .np-views-molecule-bar { display: flex; align-items: center; gap: var(--gap); padding: 2px var(--pad); }
 .np-views-molecule-bar-title { font-weight: 600; }
 .np-views-molecule-bar-ramp {
@@ -207,6 +214,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let loads = 0;
   let draws = 0;
   let picked: string[] = [];
+  const names = new Map<string, string>();
   let shownBackground = "";
   let scene: MoleculeScene | null = null;
   let contextLost = 0;
@@ -230,12 +238,27 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     made.plugin.canvas3d?.didDraw.subscribe(() => {
       draws += 1;
     });
+    // The residue under the pointer is named in the readout, which says the picked residues again once it
+    // leaves the molecule.
+    made.plugin.behaviors.interaction.hover.subscribe(({ current }) => {
+      const { loci } = current;
+      if (!lib.StructureElement.Loci.is(loci) || lib.StructureElement.Loci.isEmpty(loci)) {
+        line.set(picked.length > 0 ? saidPicked(picked) : "");
+        return;
+      }
+      const location = lib.StructureElement.Loci.getFirstLocation(loci);
+      const name = nameOf(location);
+      names.set(keyOf(location), name);
+      line.set(scene?.writes?.pick ? `${name}: a click picks it.` : name);
+    });
     // A residue clicked is written with the scene's context and its key; the server's scene then picks it.
     made.plugin.behaviors.interaction.click.subscribe(({ current }) => {
       const pick = scene?.writes?.pick;
       const { loci } = current;
       if (!pick || !lib.StructureElement.Loci.is(loci) || lib.StructureElement.Loci.isEmpty(loci)) return;
-      const key = keyOf(lib.StructureElement.Loci.getFirstLocation(loci));
+      const location = lib.StructureElement.Loci.getFirstLocation(loci);
+      const key = keyOf(location);
+      names.set(key, nameOf(location));
       void workbench.server
         .write(pick, { ...(scene?.context ?? {}), key })
         .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`));
@@ -254,6 +277,25 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const keyOf = (location: Location): string => {
     const code = (lib.StructureProperties.residue.pdbx_PDB_ins_code(location) || "").trim();
     return `${lib.StructureProperties.chain.auth_asym_id(location)}:${lib.StructureProperties.residue.auth_seq_id(location)}${code}`;
+  };
+
+  // A residue as the groups' table writes it, its name, number and chain.
+  const nameOf = (location: Location): string => {
+    const [chain, number] = keyOf(location).split(":");
+    return `${lib.StructureProperties.atom.auth_comp_id(location)} ${number}, chain ${chain}`;
+  };
+
+  // What is picked, in words: a residue by its name where a hover or a click read it, else by its key.
+  const saidPicked = (keys: string[]): string => {
+    if (keys.length === 0) return "Nothing picked.";
+    const [first] = keys;
+    if (keys.length === 1) return `${names.get(first) ?? `Residue ${first}`} picked.`;
+    const residue = first.split(":")[1];
+    if (keys.every((key) => key.split(":")[1] === residue)) {
+      const name = names.get(first)?.split(",")[0] ?? `Residue ${residue}`;
+      return `${name} picked in ${keys.length} chains.`;
+    }
+    return `${keys.length} residues picked.`;
   };
 
   // Select the residues of `keys`, each `<chain>:<number><insertion code>`; none clears the selection.
@@ -309,9 +351,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     await showBar(next.bar);
     const key = JSON.stringify([next.document, Object.keys(next.files).sort()]);
     // The same document over the same files is drawn again with no file read.
+    const first = shownKey === null;
     if (key !== shownKey) await load(made, next, key);
     const canvas3d = made.plugin.canvas3d;
+    const before = picked;
     select(made, next.picked ?? []);
+    // A pick, by a click, a typed residue or a row of the groups' table, is said once the scene draws it.
+    if (!first && JSON.stringify(before) !== JSON.stringify(picked)) line.set(saidPicked(picked));
     if (canvas3d) {
       background(made, next.background);
       const drawn = once(canvas3d.didDraw, () => true);

@@ -308,6 +308,18 @@ code {
   border-color: var(--accent);
 }
 
+/* The plain button's hover and press fills would put the accent's ink on --bg or --sel, at 1.1:1: a primary keeps
+   its fill and shows them by a ring of its ink inside its edge (WCAG 2.2 1.4.3). */
+.np-Primary[data-hovered],
+.np-Primary[data-pressed] {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-ink);
+}
+
+.np-Primary[data-pressed] {
+  box-shadow: inset 0 0 0 2px var(--accent-ink);
+}
+
 .np-Primary[data-disabled] {
   background: var(--panel);
   color: var(--muted);
