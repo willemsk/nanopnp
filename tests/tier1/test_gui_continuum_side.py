@@ -206,7 +206,10 @@ def test_continuum_side_a_grips_pause_rebuilds_the_region_and_a_second_move_canc
     assert bench.states()["region"] == "building"
     bench.handle("thickness:cis", 1.7)
     bench.opened.run_due(now=time.monotonic() + 1.0)
-    bench.run(lambda: bench.states()["region"] == "built")
+    model = bench.model()
+    # The child stores the region before it posts its end: the entry is done once the queue
+    # has read that end, which may come after the stage reads built.
+    bench.run(lambda: bench.states()["region"] == "built" and not model.building)
     assert bench.body()["geometry"]["membrane"]["thickness_nm"] == 3.4
     started = [entry for entry in queue.entries[first:] if entry.label == label]
     assert len(started) == 2
