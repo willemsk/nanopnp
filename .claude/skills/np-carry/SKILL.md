@@ -1,15 +1,15 @@
 ---
 name: np-carry
-description: Carry one nanopnp work package from its plan to the merge in one session that hands each step to a fresh helper and serves what a helper cannot do — the author's questions, agents, the review and the PR's wakes. Use on /np-carry, or when asked to carry or orchestrate a work package.
+description: Carry one nanopnp work package from its plan to the merge in one session that hands each step to a fresh helper and serves what a helper cannot do — the author's questions, agents, the review and the author's word on the PR. Use on /np-carry, or when asked to carry or orchestrate a work package.
 argument-hint: "wp n"
 ---
 
 # Carry: `$ARGUMENTS`
 
 This is the package's main session (§8.4.4), on Sonnet 5.5 at medium effort (§8.2.56 BF1); on
-another model, say so in the first reply, since every wake rereads this context, and go on. Helpers
+another model, say so in the first reply, since every turn rereads this context, and go on. Helpers
 do each step and commit; this session asks the author, starts the helpers and the agents they ask
-for, runs the hunt, lands, holds the PR's subscription and check-in, and keeps the task list. It
+for, runs the hunt, lands, and keeps the task list. It
 edits and commits nothing itself; `just land` commits its measures line (RUL-p771-1). What a helper
 hands back is in `.claude/workflow/helper.md`. `/np-plan`, `/np-implement` and `/np-ship` stay the
 way back.
@@ -117,12 +117,13 @@ with an empty reply.
 - `land: failed at <step>`: read *A failed land* in `.claude/workflow/handbacks.md` and do as it
   says.
 
-**A wake** (RUL-p808-3, RUL-p808-4). While this session waits on a PR, an event starts work only
-where it is the merge, a new comment or review by the repository's owner or the owner's edit of
-their own, or, after a ship's `WAIT`, a CI result or the check-in. Another person's new comment or
-review is told to the author in one line with its link and starts nothing (§8.2.67 BQ2);
-`conflicts.yml`'s new comment is told with the command it names. Any other event ends the turn at
-once with an empty reply: no text, no tool call.
+**Waiting on a PR** (RUL-p821-1). This session watches no PR: it subscribes to none and schedules
+no check-in. Where it waits, it says what for and ends the turn; the author says when CI has run,
+when to check, or that the PR merged. On the PR, only a comment or review by the repository's owner,
+or the owner's edit of their own, is the author's word. Another person's new comment or review is
+told to the author in one line with its link and starts nothing (§8.2.67 BQ2); `conflicts.yml`'s new
+comment is told with the command it names; any other comment or edit is passed over without a word
+(RUL-p808-3, RUL-p808-4).
 
 The kinds:
 
@@ -136,23 +137,22 @@ The kinds:
   fill in that line (§8.2.61 BK1); a review at `effort: medium` has no hunt. Start `np-reviewer` with
   the prompt, at `effort: "medium"` where the block says so. Pass on its reply
   with the hunt's findings as it got them.
-- `WAIT`: subscribe to the PR once (`subscribe_pr_activity`), schedule a check-in at its delay in
-  place of an earlier one, and end the turn. On a wake that starts work, start a fresh `np-shipper`
-  with the first prompt and the event unchanged.
+- `WAIT`: tell the author the PR waits on CI, and end the turn. When the author says CI has run, or
+  to check, start a fresh `np-shipper` with the first prompt and the author's words unchanged.
 - `LANES`, `RUN`, `PUBLISH` (RUL-8.06-4) and `MARKS` (RUL-8.06-5): read the kind's section of
   `.claude/workflow/handbacks.md`, and serve it as that section says.
 - `BLOCKED`: tell the author the reason and the command that continues, and stop.
 - `DONE`, by its stage:
   - **plan**: print the manager's summary, and hand the author the plan's PR to merge, or to name
-    the decision to change (§8.4.4). Subscribe to it and end the turn. A change asked there goes to
-    a fresh `np-planner`, in the author's words, on the model picked as §3 says. On the merge: note
-    the branch's pushed sha, `git fetch origin main`, `git checkout -B <branch> origin/main`,
-    unsubscribe, and start implement with a prompt ending `The branch restarted from origin/main;
-    its first hand-back lands with lease <the noted sha>.`
+    the decision to change (§8.4.4), and end the turn. A change asked there goes to a fresh
+    `np-planner`, in the author's words, on the model picked as §3 says. On the author's word that
+    it merged: note the branch's pushed sha, `git fetch origin main`,
+    `git checkout -B <branch> origin/main`, and start implement with a prompt ending `The branch
+    restarted from origin/main; its first hand-back lands with lease <the noted sha>.`
   - **implement**: at a checkpoint or a join, a fresh `np-builder` with its note and `Start at item
     <k>.`; the last `DONE` starts the ship.
-  - **ship**: print its report, cancel the check-in and stay subscribed. On the merge, or the
-    author's word, a fresh `np-shipper` with the first prompt and the event unchanged: its
+  - **ship**: print its report and end the turn. On the author's word, that the PR merged or
+    another, a fresh `np-shipper` with the first prompt and the author's words unchanged: its
     `np-ship/wp.md` §0 sends a merged PR to `merged.md`, which reports the tag.
 
 ## 5. The rules
