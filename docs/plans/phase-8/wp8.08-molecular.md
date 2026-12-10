@@ -275,7 +275,7 @@ draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
 - [x] 1. The seam: the interface's additions, `interface.Text`, `suites/molecular.py`'s names, `SIDES` (D3 to D8);
   done when `uv run just web`, `tests/tier1/test_gui_plugins.py` and `tests/tier1/test_gui_scenes.py` pass.
   **Executor:** main
-- [ ] 2. The host: the `file` field and its dialog, a write's `select`, a view `beside`, the guide's page and the
+- [x] 2. The host: the `file` field and its dialog, a write's `select`, a view `beside`, the guide's page and the
   example (D5, D6, D8); done when `tests/tier1/test_gui_frame.py`, `tests/tier1/test_gui_plugins.py` and
   `uv run just docs` pass. **Executor:** main
 - [ ] 3. The molecule's pick, selection, bar and theme background, the table's keys and filter, the gallery's reads
