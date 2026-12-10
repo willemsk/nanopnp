@@ -360,7 +360,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (!scene || !at) return;
     const each = scene.series[at.series];
     const panel = scene.panels[each.panel];
-    const [x, y] = textsOf(scene, at.series, at.sample);
+    // A stepped series' closing point, which Plotly hovers, names its last interval.
+    const [x, y] = textsOf(scene, at.series, Math.min(at.sample, samplesOf(each) - 1));
     line.set(`${each.label}: ${panel.x.label} ${x}, ${panel.y.label} ${y || "no value"}`);
   };
 

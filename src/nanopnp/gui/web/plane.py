@@ -616,6 +616,8 @@ UNBUILT_PREVIEW = (
     "The region is not built yet. Its lines are drawn from the values: build it to see its domains."
 )
 """What Region says over the lines it draws from the values before a build ends."""
+SUPPLIED_MESH = "The model supplies its mesh, so it has no region to draw."
+"""What Region says of a model that supplies its mesh, whose walk reads no region."""
 
 
 @dataclass(frozen=True)
@@ -717,7 +719,7 @@ def handle_value(model: ContinuumModel, handle: str, at_nm: float) -> tuple[str,
     UnknownNameError
         If the model has no such grip.
     InvalidValueError
-        If the position is not a finite number, or gives a length of 0.01 nm or less.
+        If the position is not a finite number, or gives a length that rounds to 0 nm or less.
     """
     found = next((each for each in region_handles(model) if each.id == handle), None)
     if found is None:
@@ -737,10 +739,15 @@ def region_preview(model: ContinuumModel | None) -> Plane:
     """Return Region's lines drawn from the values, as it shows them before a build ends.
 
     The outline is moved into the model frame; the membrane's faces run from its outer edge,
-    or an idealised pore's wall, to the reservoir's edge, which is drawn as its arc.
+    or an idealised pore's wall, to the reservoir's edge, which is drawn as its arc. A model
+    that supplies its mesh draws none, and says so.
     """
     if model is None or model.case() is None:
         return plane(model, "region", labels=False)
+    if model.own_outline() == "inputs.mesh":
+        # The walk reads no region of a supplied mesh, so its values draw nothing it uses.
+        blank = _extent([], (0.0, 10.0, -10.0, 10.0))
+        return Plane("model", ("r (nm)", "z (nm)"), blank, (), (SUPPLIED_MESH,))
     membrane, reservoir, _ = _values(model)
     half, radius = 0.5 * membrane.thickness_nm, reservoir.radius_nm
     layers: list[dict[str, Any]] = []

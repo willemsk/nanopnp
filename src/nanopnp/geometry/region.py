@@ -330,7 +330,7 @@ def lumen_interval(points: np.ndarray, z_nm: float, *, centre_z_nm: float) -> tu
             where=f"the profile over z = [{lower:.4f}, {upper:.4f}] nm. It is in the model frame, "
             f"at geometry.membrane.centre_z_nm = {centre_z_nm:g} nm",
             case_paths=("geometry.membrane.centre_z_nm",),
-            numbers={"crossings": len(crossings), "plane_z_nm": z_nm + centre_z_nm},
+            numbers={"crossings": len(crossings), "plane_z_nm": z_nm},
         )
     import numpy as np
 
@@ -414,7 +414,10 @@ def best_chord(
     return float(starts[best, 0]), float(ends[best, 0]), float(clearance[best])
 
 
-def _check_inside_reservoir(points: np.ndarray, radius_nm: float) -> None:
+def _check_inside_reservoir(
+    points: np.ndarray, radius_nm: float, offset_nm: float | None = None
+) -> None:
+    # ``offset_nm`` is the ion-exclusion shell's, where its ring is the loop checked.
     import numpy as np
 
     distances = np.hypot(points[:, 0], points[:, 1])
@@ -426,7 +429,11 @@ def _check_inside_reservoir(points: np.ndarray, radius_nm: float) -> None:
             threshold=f"a distance below the reservoir radius {radius_nm:g} nm",
             where=at_point(float(points[worst, 0]), float(points[worst, 1])),
             case_paths=("geometry.reservoir.radius_nm",),
-            numbers={"distance_nm": float(distances[worst]), "radius_nm": radius_nm},
+            numbers={
+                "distance_nm": float(distances[worst]),
+                "radius_nm": radius_nm,
+                **({} if offset_nm is None else {"offset_nm": offset_nm}),
+            },
         )
 
 
@@ -541,7 +548,7 @@ def exclusion_shell(
             threshold=f"a vertex spacing of at least h_c = {h_c_nm:g} nm",
             where="on the ring",
         )
-    _check_inside_reservoir(ring, reservoir_radius_nm)
+    _check_inside_reservoir(ring, reservoir_radius_nm, offset_nm)
     following = np.roll(ring, -1, axis=0)
     # Exact for a segment against a polygon: the least of four endpoint distances,
     # or zero where they cross (chord_clearances).

@@ -14,7 +14,6 @@ from nanopnp.gui.solver import RunRequest
 from nanopnp.gui.web.builds import REFUSED, BuiltModel, relative
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, ItemKind
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
-from nanopnp.pipeline.case import resolve
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.case import Case
@@ -80,16 +79,7 @@ class StudyModel(BuiltModel):
 
     def resolved(self) -> ResolvedCase | None:
         """Return the study resolved, or None where it does not resolve."""
-        return self._once("resolved", self._resolved)
-
-    def _resolved(self) -> ResolvedCase | None:
-        case = self.case()
-        if case is None:
-            return None
-        try:
-            return resolve(case, base=case.source.base)
-        except REFUSED:
-            return None
+        return self._resolved()
 
     # -- the run records ------------------------------------------------------------------
 
