@@ -11,7 +11,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, refusal_of
+from nanopnp.gui.web.checks import Said, said
+from nanopnp.gui.workbench.interface import Look
 from nanopnp.structure import cavity
 from nanopnp.structure.axis import (
     DISPLACEMENT_BUDGET_NM,
@@ -20,6 +22,7 @@ from nanopnp.structure.axis import (
     check_z_axis,
     detect_axis,
     frame_rotation,
+    gate_axis,
     kabsch,
     measure_axis,
     z_displacement,
@@ -793,3 +796,51 @@ def test_the_membrane_offset_warns_only_beyond_its_tolerance() -> None:
     assert record(3.0, (10, 20)).off_membrane_nm(1.0) == 2.0
     # No registration residues: the centroid is not the pore's, so nothing to compare.
     assert record(3.0, None).off_membrane_nm(0.0) is None
+
+
+def _stopped(build: object) -> SymmetryGateError:
+    with pytest.raises(SymmetryGateError) as raised:
+        build()  # type: ignore[operator]
+    return raised.value
+
+
+def _worded(error: SymmetryGateError) -> Said | None:
+    return said(refusal_of(error), Look().text)
+
+
+def test_ver48_each_structure_check_carries_its_criterion_and_numbers_and_is_worded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    spacing = measure_axis(_six_by_two(), 12)
+    angle = measure_axis(_unturned_ring(), 12)
+    tilted = measure_axis(_cn(12, _rotation(np.array([1.0, 0.0, 0.0]), math.radians(30.0))), 12)
+    outside = _cn(12, shift=np.array([0.02, 0.0, 0.0]))
+    extent = (float(outside[..., 2].min()), float(outside[..., 2].max()))
+    aside = detect_axis(outside, 12)
+    plane = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [1.0, 1.0, 0.0]])
+    rng = np.random.default_rng(3)
+    grid = np.stack(np.meshgrid(*[np.arange(-1.6, 1.6, 0.2)] * 3), axis=-1).reshape(-1, 3)
+    ball = grid[np.linalg.norm(grid, axis=1) <= 1.5] + rng.normal(0.0, 0.005, (1, 3))
+    stopped = {
+        "azimuthal spacing": _stopped(lambda: gate_axis(spacing)),
+        "rotation angle": _stopped(lambda: gate_axis(angle)),
+        "orientation": _stopped(lambda: gate_axis(tilted)),
+        "axis displacement": _stopped(lambda: check_z_axis(aside, extent)),
+        "channel": _stopped(lambda: cavity.detect_channel(plane)),
+        "channel coverage": _stopped(lambda: cavity.detect_channel(ball)),
+    }
+    monkeypatch.setattr(cavity, "MAX_ITERATIONS", 1)
+    stopped["channel convergence"] = _stopped(lambda: cavity.detect_channel(_wall(7) @ TILT.T))
+    numbers = {name: dict(error.numbers) for name, error in stopped.items()}
+    worded = {name: _worded(error) for name, error in stopped.items()}
+    displaced = z_displacement(aside.axis, aside.centroid_nm, extent).displacement_nm
+
+    assert [error.criterion for error in stopped.values()] == list(stopped)
+    assert numbers["azimuthal spacing"]["error_deg"] == spacing.spacing_error_deg
+    assert numbers["rotation angle"]["angle_deg"] == angle.angle_deg
+    assert numbers["orientation"]["tilt_deg"] == tilted.tilt_deg
+    assert numbers["axis displacement"]["displacement_nm"] == displaced
+    assert numbers["channel"]["atoms"] == len(plane)
+    assert numbers["channel coverage"]["planes_open"] == 0
+    assert numbers["channel convergence"]["iterations"] == 1
+    assert all(each is not None and each.title and len(each.lines) == 2 for each in worded.values())
