@@ -6,6 +6,7 @@ import json
 import time
 from pathlib import Path
 
+from nanopnp.api.project import Project
 from nanopnp.core.hashing import decode_floats
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import (
@@ -21,6 +22,9 @@ from nanopnp.gui.solver import (
     Stage,
     Started,
 )
+from nanopnp.gui.web.builds import _Build
+from nanopnp.gui.web.continuum import ContinuumModel
+from nanopnp.gui.web.queue import Queue
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME, open_run
 
@@ -141,3 +145,28 @@ def test_fr25_a_run_records_its_thread_count_and_keys_as_at_one_thread(
     stages = served["stages"]
     assert isinstance(stages, list) and all(stage["cached"] for stage in stages)
     assert served["threads"] == 2, "a served solve states the count it was solved with"
+
+
+def test_a_build_whose_child_is_still_spawning_is_not_taken_for_one_that_stopped(
+    tmp_path: Path,
+) -> None:
+    # The queue marks an entry running before it spawns the child, maybe on another thread; a
+    # poll meanwhile failed the build as stopped and removed its case, so its row never built.
+    project = Project.create(tmp_path / "project", name="spawning")
+    queue = Queue()
+    model = ContinuumModel(project, "tube", queue)
+    request = RunRequest(case=str(tmp_path / "tube.case.yaml"), store=str(tmp_path / "store"))
+    entry = queue.add("tube to region", start=lambda: None)
+    queue.set(entry, "running")
+    folder = tmp_path / "build"
+    folder.mkdir()
+    held = model._held
+    held.build = _Build(SolverProcess(request), entry, folder, "region", "region")
+    model.poll()
+    spawning = (held.build is not None, entry.status, folder.is_dir(), held.refusal)
+    # A start that failed ends the entry: the build is let go.
+    queue.set(entry, "failed")
+    model.poll()
+    assert spawning == (True, "running", True, None)
+    assert held.build is None
+    assert not folder.exists()
