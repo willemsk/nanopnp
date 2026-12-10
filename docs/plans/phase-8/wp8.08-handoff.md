@@ -1,47 +1,33 @@
 # WP8.08 hand-off
 
-**Step.** Implement: item 8 begun, not ticked; a helper fixed the failed land of `c8798e6`. The branch is `claude/elegant-babbage-oofv8w`; no
-package PR is open yet.
+**Step.** Implement: item 8, the measures met and recorded; K4's walk by `np-reviewer` handed back as `WORKER`,
+with REV-241's points. Not ticked. The branch is `claude/elegant-babbage-oofv8w`; no package PR is open yet.
 
 **Done.**
 
-- `c8798e6` fix: Molecular's faults from the measures (WP8.08 item 8). The plot's table class `np-views-table`
-  was also the table view's root class: every table view was set in the monospace, and its row heads stood sticky
-  over the head (the missing "Group", the rows over the head); now `np-views-plot-table`. A row head on one line, a
-  picked row's left bar (K2's "selected fill" at 1.07), the filter box at 24 px (K2's compact target) and hidden
-  with no row. `FormTable.folded`; *Chains in the file* opens folded. `numbers.shown` writes the degree against its
-  number (WB-21 amended). The file field's buttons on one line. A PQR model's *Built*: "Nothing to build: …". The
-  keys walk's `slow` actions wait for the draw (K3 light's `find-residue` timed out on the first load); the file
-  dialog opens by the keys (K2's compact "fill" was a row hovered). REV-8.08-1: a PQR model opens on Prepare,
-  deferred to WP8.17.
-- `225afb8` fix: a build whose child is still spawning is not taken for one that stopped. The land's push gate
-  failed VER-105 c and VER-106 c (a row never built). The queue marks an entry running before it spawns the
-  child, and a poll on another thread in that window failed the build as "Stopped" and removed its case folder.
-  `SolverProcess.ended` now needs an exit code; a build's and a run's poll read it.
+- `21fadad` fix: a table with no row shows no filter box. `c8798e6` hid it by the `hidden` attribute, which the
+  strip's `display: flex` outdid: the PQR model's groups showed a box over "0 rows". Checked on the charged tube's
+  View with the container's Chromium: the box hidden, `display: none`.
+- `docs/design/audit/wp8.08.json`: K1, K2, K3, K11, P1 and C3, the run at `225afb8`, and the ten faults fixed;
+  K4 and REV-241's points not yet in it.
 
-**Measured** (Chromium 158 on SwiftShader, 1440 × 900, the whole pore), the RUN before `c8798e6`.
+**Measured** (Chromium 158 on SwiftShader, 1440 × 900, the whole pore; the RUN at `225afb8`, `kit.log`).
 
-- K1: 26 runs, 0 with a violation, no page error.
-- K2: 52 runs, 22 failing: the three faults above, now fixed.
-- K3: dark 22 of 22; light 21 of 22 (`find-residue`). Regions in 47 Tab presses and 21 Shift+Tab presses.
-- K11 met: 3 tabs wired, 1 separator, 50 to 58.
-- P1 met: 1 build, 1 canvas, 1 mount, draws 33 hidden and 41 shown; the Titratable groups table's first draw
-  2,912 ms after the row's click.
-- The land fix: with a 1 s pause in the child's start, the build failed as "Stopped" before it and ended
-  `done` after it; a whole push selection rerun before it failed VER-106 g the same way.
-- After `c8798e6`, K1 on `prepare-blocked`, `protonation-picked`, `pqr`, both themes: 0 of 6 with a violation.
+- K1: 0 of 26 runs failing. K2: 0 of 52. K3: 22 of 22 actions in each theme; the six regions in 35 presses of Tab
+  and 35 of Shift+Tab (light), 35 and 21 (dark). K11: 3 of 3 tabs wired, 1 separator, 50 to 58. P1 met: 1 build,
+  1 canvas, 1 mount, draws 31 hidden and 39 shown, the groups table's first draw 3,200 ms (2,912 ms the first run).
+  No page error.
+- The shots: the groups table's head whole ("Group"), the degree against its number (22.926°), *Chains in the
+  file* folded, a picked row's bar.
+- REV-241's dialog backdrop: the file dialog dims the canvas as the page, a pixel of the molecule 184 to 138 in
+  both themes, the tree's light panel 255 to 191.
 
-**Decided.**
-
-- A hovered quiet button's fill is pointer feedback, not a state 1.4.11 asks for: the state avoids the hover.
-- The PQR model's reset (fault 4) moves WB-75 or D3, so it is REV-8.08-1's, not fixed here.
+**Decided.** None beyond the records.
 
 **Open.** None.
 
-**Next.** Once the land has pushed `225afb8`, go on as before: read the RUN's result, `<git common dir>/wp8.08/kit.log` (the JSON line before `exit`) and the shots in
-`<git common dir>/wp8.08/kit/shots/`: K2 and K3 met in both themes, the Titratable groups table's head whole, the
-degrees, Chains folded. A fault left: fix it and hand back `RUN` again. Else hand back `WORKER` for K4's walk by
-`np-reviewer`, after `docs/design/audit/wp8.07-criteria.md`, into `docs/design/audit/wp8.08-criteria.md`; check
-REV-241's points on the renders (the tree's mark of the edited model, empty groups, the settings over the view, a
-cancelled build's word, the folded bar, a dialog's backdrop over the canvas, the glossary links); and write the
-marks into `docs/design/audit/wp8.08.json` after `wp8.07.json`, with P1's table time.
+**Next.** Read the walker's report. Where it fixed faults, check its commits and that it measured again
+(`.git/wp8.08/kit-walk`). Add to `docs/design/audit/wp8.08.json`'s `marks` the K4 entry, in `wp8.07.json`'s shape
+(criteria, pass, fail, not_applicable, by level, faults_fixed, fixed_at, walk `wp8.08-criteria.md`), a `REV-241`
+entry with each point met or fixed, each walk fault in `faults_fixed`, and the about's sentence on K4 and any
+measure again. Then tick item 8 with its outcome (`np-implement/wp.md`), commit, and go on at item 9.
