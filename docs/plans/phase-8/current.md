@@ -1,27 +1,23 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.06 delivered and merged, the last
-as `v0.9.0-alpha.4`; the rebuild planned as WP8.03 to WP8.19; WP8.07, Continuum, built on 10 December 2026, its
-pull request #810 waiting for the review.** Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's
+as `v0.9.0-alpha.4`; the rebuild planned as WP8.03 to WP8.19; WP8.07, Continuum, built and reviewed on 10 December 2026,
+its pull request #810 awaiting the merge, which the repository tags `v0.9.0-alpha.5`.** Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's
 packages edit this page (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** Continuum is the second suite in the new workbench. Select a continuum model in the project tree
-and its three tools stand under it: Region, Mesh and Exposed values, each row saying whether its part is built,
-building, not built or blocked. In Region you drag a grip on a membrane face, the reservoir's edge or a tube's wall,
-or step it with the arrow keys; the value is saved and the region rebuilds itself. Mesh lists its parts in tables
-that fold, each with its size box. As you asked on the cards, a build that a check stops says what is wrong in plain
-words, with its numbers, what to change and a link to that value; the full message is one click away.
+**What changes.** The next step is WP8.08, Molecular, the third suite of the rebuilt workbench, after WP8.07's merge.
+It is planned first (`/np-plan wp 8.08`), with REV-241's polish points, Molecular's Exposed values and the structure's
+views on the shared kit. Continuum, the step before it, stands in pull request #810: its grips, its Mesh tables and
+its plain-worded refusals are reviewed.
 
-**Cost.** One carried session. Nothing new to install.
+**Cost.** One plan session, then one carried session. Nothing new to install.
 
-**What could go wrong.** Each grip's move starts a build of under a second, which a further move cancels. The plain
-words cover the checks of the region and the mesh; a check of the outline still shows the library's own message
-until the Meso step. A range of your own for a colour scale waits for a later step.
+**What could go wrong.** A plan that tries to carry two suites. The plan keeps Molecular alone; Meso and Study follow.
 
-**Your call.** The merge, after the review. *Recommendation:* merge once the review's findings are fixed; your
-verdicts on the cards are in and every check passes.
+**Your call.** The merge of #810, which the repository tags `v0.9.0-alpha.5`. *Recommendation:* merge; the review
+fixed 11 of its 12 findings and left one, REV-8.07-2, a lock over the queue's polls, which predates the package.
 
 ## Position
 
@@ -42,9 +38,10 @@ verdicts on the cards are in and every check passes.
 - **WP8.06, Physics, is merged as `v0.9.0-alpha.4`** ([its plan](wp8.06-physics.md);
   [RUL-8.06-1 to RUL-8.06-5](../../../specification/history/wp8.06-physics.md)): VER-104 passes; every mark is met
   ([the record](../../design/audit/wp8.06.json)). Open: REV-8.06-1 to REV-8.06-3 (WP8.16).
-- **WP8.07, Continuum, is built** ([its plan](wp8.07-continuum.md);
+- **WP8.07, Continuum, is delivered, in pull request #810, tagged `v0.9.0-alpha.5` at its merge** ([its plan](wp8.07-continuum.md);
   [RUL-8.07-1 to RUL-8.07-3](../../../specification/history/wp8.07-continuum.md)): VER-105 passes; every mark is met
   ([the record](../../design/audit/wp8.07.json)); its digest ruled
-  ([the record](../../design/reviews/2026-12-10-continuum.md)). Open: REV-8.07-1 (WP8.16).
-- **Next:** the review, `/np-ship wp 8.07`, on pull request #810.
+  ([the record](../../design/reviews/2026-12-10-continuum.md)); reviewed ([the report](../../code_reviews/wp8.07.md)).
+  Open: REV-8.07-1 (WP8.16), REV-8.07-2 (a lock over the queue's polls).
+- **Next:** WP8.08, Molecular, after WP8.07's merge: `/np-plan wp 8.08`.
 - **Waiting on the author:** the merge of #810, after the review.
