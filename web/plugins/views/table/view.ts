@@ -37,6 +37,8 @@ const RULES = `
 }
 .np-views-sheet tbody tr[data-picked] { background: var(--sel); border-left: 3px solid var(--accent); }
 .np-views-filter { display: flex; align-items: center; gap: var(--gap); padding: 2px var(--pad); }
+/* The display above would show a hidden filter: a table with no row, or none read yet, has none. */
+.np-views-filter[hidden] { display: none; }
 .np-views-filter input {
   min-width: 8em; min-height: var(--target-min, 24px); box-sizing: border-box; flex: 0 1 16em; font: inherit;
   padding: 2px 6px; color: var(--ink); background: var(--bg);
