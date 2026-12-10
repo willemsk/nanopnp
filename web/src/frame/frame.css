@@ -496,6 +496,13 @@ code {
   min-width: 0;
 }
 
+/* A file's buttons keep their words on one line, and wrap as wholes under the name (WB-82). */
+.np-File > .np-Button {
+  flex: none;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
 .np-FileName {
   flex: 1 1 8em;
   min-width: 0;

@@ -106,6 +106,7 @@ LINKED_HELD = "A linked variant reads this value from its parent: change it ther
 NO_STRUCTURE = "Name a structure file first."
 UNBUILT_GROUPS = "The protonation is not built yet: build it to see the titratable groups."
 PQR_GROUPS = "This model reads its charges from a PQR file: it has no titratable groups."
+PQR_BUILT = "Nothing to build: this model reads its atoms and charges from a PQR file."
 GROUP_COLUMNS = ("Group", "Kind", "pKa", "Residue's charge, e", "State expects, e", "State")
 TERMS = {
     "structure.symmetry.point_group": ["point-group"],
@@ -1000,9 +1001,8 @@ class _Form:
             )
         ]
         # Each row's value stands under its figure, so one head names the column.
-        table = FormTable(
-            id="built", title="Built", columns=["Figure"], rows=rows, empty="Not built yet."
-        )
+        empty = PQR_BUILT if self.usable and not self.structure else "Not built yet."
+        table = FormTable(id="built", title="Built", columns=["Figure"], rows=rows, empty=empty)
         return FormSection(title="Built", tables=[table])
 
     # -- each tool's sections ----------------------------------------------------------------
@@ -1032,6 +1032,7 @@ class _Form:
             ],
             empty="The file is read once a structure is named." if not found else None,
             folds=True,
+            folded=True,
         )
         fields = [self.field(path) for path in self.tool.fields]
         held_draft = draft(model) if self.structure else None

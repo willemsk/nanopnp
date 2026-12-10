@@ -713,7 +713,9 @@ async function frameAct(p, keys, action, checks = FRAME_CHECKS) {
     error = String(e.message || e);
   }
   const holds = checks[action];
-  const wait = /^open-/.test(action) ? DRAW_MS : 4000;
+  // An action that opens a view, or that a states file names `slow` as one that redraws a large scene, waits for
+  // the draw.
+  const wait = /^open-/.test(action) || (keys.slow ?? []).includes(action) ? DRAW_MS : 4000;
   let after = null;
   if (!error) {
     const deadline = Date.now() + wait;
@@ -831,7 +833,7 @@ async function written(p, name, values) {
 function plotted(id) {
   const panel = [...document.querySelectorAll("[data-view-id]")].find((node) => node.dataset.viewId === id);
   const trace = panel?.querySelector(".js-plotly-plot")?.data?.[0];
-  const rows = [...(panel?.querySelectorAll(".np-views-table tbody tr") ?? [])].map((row) => [...row.cells].map((cell) => cell.textContent));
+  const rows = [...(panel?.querySelectorAll(".np-views-plot-table tbody tr") ?? [])].map((row) => [...row.cells].map((cell) => cell.textContent));
   return { x: trace ? [...trace.x] : [], y: trace ? [...trace.y] : [], rows };
 }
 

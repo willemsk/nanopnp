@@ -300,7 +300,7 @@ function figure(
 /** The scene's table: a header of its columns, a row per sample, each cell the server's text. */
 function table(scene: PlotScene): HTMLTableElement {
   const element = document.createElement("table");
-  element.className = "np-views-table";
+  element.className = "np-views-plot-table";
   const caption = document.createElement("caption");
   caption.textContent = scene.label;
   const head = document.createElement("thead");

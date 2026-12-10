@@ -498,17 +498,17 @@ def test_ver105_f_a_part_drawn_and_sized_in_its_row_a_band_outlined_and_the_hist
     panel = f"[data-view-id='{plot}']"
     page.locator(f"[role='tab'][title='Mesh quality, {shown.name}']").click()
     page.locator(f"{panel} .np-views-strip button[data-tool='table']").click()
-    page.wait_for_selector(f"{panel} .np-views-table tbody tr", timeout=WRITTEN_WAIT_MS)
+    page.wait_for_selector(f"{panel} .np-views-plot-table tbody tr", timeout=WRITTEN_WAIT_MS)
     counts = quality_histogram(elements.sicn).counts.tolist()
     page.wait_for_function(
         "([selector, n]) => document.querySelectorAll(selector).length === n",
-        arg=[f"{panel} .np-views-table tbody tr", len(counts)],
+        arg=[f"{panel} .np-views-plot-table tbody tr", len(counts)],
         timeout=WRITTEN_WAIT_MS,
     )
     tabled = page.evaluate(
         """(selector) => [...document.querySelectorAll(selector)].map((row) =>
           Number(row.querySelectorAll('td')[1].dataset.value))""",
-        f"{panel} .np-views-table tbody tr",
+        f"{panel} .np-views-plot-table tbody tr",
     )
     assert part_drawn
     assert outlined > 0

@@ -137,8 +137,8 @@ accessibility target (WB-30, WB-31). In short, the default:
   study's override an outlined one (WB-28);
 - viridis (cividis for colour-vision deficiency) and a diverging map centred on zero by default, charge
   always diverging (VER-60), any Matplotlib map per plot, recorded with it (WB-20);
-- Inter, numbers in tabular figures, a narrow no-break space before an SI unit with an engineering prefix
-  (WB-21); icons with text, or alone with a tooltip in dense toolbars (WB-22); motion functional only,
+- Inter, numbers in tabular figures, a narrow no-break space before an SI unit with an engineering prefix,
+  none before the degree (WB-21); icons with text, or alone with a tooltip in dense toolbars (WB-22); motion functional only,
   under 200 ms (WB-23);
 - the Molecular 3D view near-black by default, a user setting (WB-26, WB-30); (r, z) views and plots on the
   theme, exported on white; every colour bar outlined at 3:1 (WB-26).
@@ -395,7 +395,7 @@ author raised nothing on any but WB-69, whose architecture they ruled in the rou
 | WB-18 | Density | Medium, adjustable | 13.5 px type and 30 px rows by default; a compact setting of 12.5 px and 26 px, saved per user. Amended by WB-31: tighter spacing |
 | WB-19 | Theme and default | Both themes, following the system | Light and dark, both held to WCAG 2.2 AA; the default follows the operating system, with a switch |
 | WB-20 | Accent and colour maps | One accent and semantic colours each with a glyph; "User-chosen maps" | One accent for selection, the primary action and focus; built, stale and refused in green, amber and red, each with a glyph and a word. viridis (cividis for colour-vision deficiency) and a diverging map centred on zero with its unit are the defaults, charge always opening diverging (VER-60); any Matplotlib map may be chosen per plot, rainbow included, and the plot records which |
-| WB-21 | Type, numbers and units | One sans and monospace numbers | Inter, shipped with the application; numbers in tabular figures, a narrow no-break space before the SI unit with an engineering prefix (1.234 nS), scientific notation only where no prefix fits; sizes in rem with a 12 px floor |
+| WB-21 | Type, numbers and units | One sans and monospace numbers | Inter, shipped with the application; numbers in tabular figures, a narrow no-break space before the SI unit with an engineering prefix (1.234 nS), none before the degree of arc (22.9°), scientific notation only where no prefix fits; sizes in rem with a 12 px floor |
 | WB-22 | Icons | Icon with text; icon alone with a tooltip in dense toolbars | One open-source icon set across the suites; every icon-only control has an accessible name and names its shortcut |
 | WB-23 | Motion | Functional only | Under 200 ms, none under reduced motion; a run shows "rung 7 of N", never a percentage the solver cannot report |
 | WB-24 | Accessibility and the keyboard | WCAG 2.2 AA, full keyboard | Non-text contrast of controls, focus rings and colour bars included; a keyboard path for every canvas action, a residue picked from a list as on the canvas; the render check gains a non-text contrast measure. A quality requirement in the specification |
