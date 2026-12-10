@@ -1,20 +1,127 @@
-"""A molecular model in the workbench: the prepared structure and its protonation, built alone."""
+"""A molecular model in the workbench: the prepared structure and its protonation, built alone.
+
+What a Molecular tool decides without drawing lives here, so the classic pane and the rebuilt
+workbench's side call the same logic (WP8.08's D1): the model's own reads, Prepare's draft, Charge
+edit's staged edits, each tool's readout and warnings.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import tempfile
+import typing
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, fields
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar, Literal
 
 from nanopnp.api.project import BUILD_UPTO
-from nanopnp.gui.web.builds import REFUSED, BuiltModel
-from nanopnp.io.case import Membrane
-from nanopnp.io.models import ModelKind
+from nanopnp.core.errors import InvalidValueError, NanopnpError
+from nanopnp.gui.web.builds import BUILDS, REFUSED, STAGE_TITLES, BuiltModel
+from nanopnp.gui.web.molview import _chain_id, residues, titration_states
+from nanopnp.io.case import ChargeEdit, Membrane
+from nanopnp.io.models import ModelKind, read_model_file
+from nanopnp.io.project import INPUTS_FOLDER
+from nanopnp.structure.orient import (
+    PreparationRecord,
+    angles_of_axis,
+    axis_of_angles,
+    orient_pore,
+    prepared_pore,
+    protein_chains,
+)
+from nanopnp.structure.protonated import parent_residue
 
-__all__ = ["STAGES", "MolecularModel"]
+__all__ = [
+    "EDIT_KINDS",
+    "EDIT_STATES",
+    "LINKED_NOTE",
+    "OVERLAY_MOST",
+    "PQR_REASON",
+    "STAGED_HELD",
+    "STAGES",
+    "STRUCTURE_SUFFIXES",
+    "Draft",
+    "MolecularModel",
+    "Readout",
+    "Shown",
+    "draft",
+    "edit_text",
+    "estimate",
+    "prepare_choices",
+    "save_prepared",
+]
 
 STAGES: tuple[str, ...] = ("structure", "protonation")
 """The stages a molecular model is built of, in the order the walk runs them."""
+
+OVERLAY_MOST = 10
+"""The most frames the view draws over one another."""
+LINKED_NOTE = ("prepare", "ensemble", "protonation")
+"""The tools whose values a linked variant reads from its parent."""
+STRUCTURE_SUFFIXES = (".pdb", ".ent", ".cif", ".mmcif", ".gz")
+"""The suffixes of a structure file a model's source may name."""
+EDIT_STATES: tuple[str, ...] = typing.get_args(
+    typing.get_args(ChargeEdit.model_fields["state"].annotation)[0]
+)
+"""The states an edit may set a residue to."""
+EDIT_KINDS = {
+    "state": "Protonation state",
+    "charge_change_e": "Charge change",
+    "radius_scale": "Radius scale",
+}
+"""What an edit sets, by its key in ``charge.edits``, and the words a form names it by."""
+PQR_REASON = "reads its atoms and charges from a PQR file"
+"""Why a model that reads a PQR file builds no stage: the building tools' rows say it."""
+STAGED_HELD = (
+    "Save the staged edits as a variant, or remove them, first: a build reads the model's file."
+)
+"""Why a build waits while edits are staged on a model that is no variant."""
+
+Shown = Callable[[object, str], str]
+"""A number as a shell shows it, its unit a symbol after it, as ``Look.text`` writes it."""
+Opens = Literal["groups", "unapplied", "warnings"]
+"""What a readout row opens: the titratable groups, the states left unapplied, the warnings."""
+Readout = tuple[str, str, Opens | None]
+"""A readout row: the figure's name, its value as shown, and what it opens, or None."""
+
+
+@dataclass
+class Draft:
+    """What Prepare holds between a visit and a save: no case value holds it.
+
+    ``typed`` says the user changed a value since the draft last followed the prepared record.
+    """
+
+    tilt: float | None = None
+    azimuth: float | None = None
+    cis_end: Literal["wider", "narrower"] = "wider"
+    registration: str = ""
+    centre: float = 0.0
+    typed: bool = False
+
+    def update(self, **values: Any) -> None:  # noqa: ANN401 - a draft's values
+        """Set the values named, each one of the draft's fields."""
+        names = {each.name for each in fields(self)}
+        for name, value in values.items():
+            if name not in names:
+                raise InvalidValueError(f"Prepare holds no value {name!r}.")
+            setattr(self, name, value)
+
+    def flip(self) -> None:
+        """Make the other end of the pore *cis*."""
+        self.update(cis_end="narrower" if self.cis_end == "wider" else "wider", typed=True)
+
+    def cis(self) -> str:
+        """Return the line that says which end is *cis*."""
+        return f"cis (+z): the {self.cis_end} end"
+
+
+# What Prepare holds of each model, by its project and name, kept for the server's life.
+_DRAFTS: dict[tuple[Path, str], Draft] = {}
+# Edits staged on each model that is no variant, until they are saved as one or removed.
+_STAGED: dict[tuple[Path, str], list[dict[str, Any]]] = {}
+# A structure file's chains, by its path and modification time: reading them loads the file.
+_CHAINS: dict[tuple[Path, int], tuple[str, ...]] = {}
 
 
 @dataclass
@@ -31,6 +138,9 @@ class MolecularModel(BuiltModel):
         The membrane is the continuum model's, in the prepared structure's frame; where no study
         names this model, it is the schema's default and the study is None.
         """
+        return self._once("membrane", self._membrane)
+
+    def _membrane(self) -> tuple[Membrane, str | None]:
         mine = self.project.path("molecular", self.name).resolve()
         for study in self.project.items("study"):
             try:
@@ -55,3 +165,479 @@ class MolecularModel(BuiltModel):
         """Say whether the model names a structure, which stage 1 reads; a PQR model names none."""
         case = self.case()
         return case is not None and case.structure is not None
+
+    def unbuilt(self, tool: str) -> str | None:
+        """Return why a tool's stage does not run for this model, its state's word, or None.
+
+        A model that reads a PQR file names no structure: none of its stages runs.
+        """
+        stage = BUILDS.get(tool, (None, "", ""))[0]
+        if stage is None or self.has_structure() or self.pqr() is None:
+            return None
+        return PQR_REASON
+
+    def build_held(self) -> str | None:
+        """Return why the model's build waits, edits staged and not saved, or None."""
+        return STAGED_HELD if self.staged() else None
+
+    # -- the model's file ----------------------------------------------------------------
+
+    def parent(self) -> str | None:
+        """Return the model a linked variant reads its values from, or None for any other."""
+        try:
+            location = self.project.path("molecular", self.name)
+            held = read_model_file("molecular", location).variant_of
+        except (NanopnpError, ValueError, OSError):
+            return None
+        return Path(held.model).stem if held is not None and held.linked else None
+
+    def variant(self) -> bool:
+        """Say whether the model is a variant of another, linked or a full copy."""
+        try:
+            location = self.project.path("molecular", self.name)
+            return read_model_file("molecular", location).variant_of is not None
+        except (NanopnpError, ValueError, OSError):
+            return False
+
+    def inputs(self) -> list[str]:
+        """Return the structure files in the project's inputs, by name."""
+        folder = self.project.root / INPUTS_FOLDER
+        if not folder.is_dir():
+            return []
+        return sorted(
+            entry.name
+            for entry in folder.iterdir()
+            if entry.is_file() and entry.name.lower().endswith(STRUCTURE_SUFFIXES)
+        )
+
+    def source(self) -> Path | None:
+        """Return the structure file the model names, or None."""
+        case = self.case()
+        if case is None or case.structure is None:
+            return None
+        return Path(case.structure.source.path)
+
+    def record(self) -> PreparationRecord | None:
+        """Return the record of the preparation that wrote the model's file, or None."""
+        source = self.source()
+        if source is None:
+            return None
+        beside = source.with_suffix(".prepare.json")
+        try:
+            return PreparationRecord.model_validate_json(beside.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    def raw_source(self) -> Path | None:
+        """Return the file a preparation reads: the one a prepared file was made from, else it."""
+        source, record = self.source(), self.record()
+        if source is None or record is None:
+            return source
+        original = source.with_name(record.source.name)
+        return original if original.is_file() else source
+
+    def chains(self) -> tuple[str, ...]:
+        """Return the protein chains of the file a preparation reads; none where it reads none.
+
+        The file is read once for each modification.
+        """
+        source = self.raw_source()
+        if source is None or not source.is_file():
+            return ()
+        key = (source, source.stat().st_mtime_ns)
+        if key not in _CHAINS:
+            try:
+                _CHAINS[key] = protein_chains(source)
+            except (NanopnpError, ValueError, OSError):
+                return ()
+        return _CHAINS[key]
+
+    def not_built(self) -> list[str]:
+        """Return the title of each stage of the model that is not built."""
+        return [STAGE_TITLES[stage] for stage, state in self.states().items() if state != "built"]
+
+    # -- Charge edit -----------------------------------------------------------------------
+
+    def staged(self) -> list[dict[str, Any]]:
+        """Return the edits staged on the model, unsaved."""
+        return [dict(entry) for entry in _STAGED.get((self.project.root, self.name), [])]
+
+    def stage(self, edits: Sequence[Mapping[str, Any]]) -> None:
+        """Hold these edits as the model's staged ones; none drops them."""
+        key = (self.project.root, self.name)
+        if edits:
+            _STAGED[key] = [dict(entry) for entry in edits]
+        else:
+            _STAGED.pop(key, None)
+
+    def edits(self, staged: bool = True) -> list[dict[str, Any]]:
+        """Return the model's edits, its file's and, where ``staged``, those staged after them."""
+        held = _value_of(self.body(), "charge.edits")
+        if not isinstance(held, list):
+            case = self.case()
+            held = (
+                []
+                if case is None or case.charge is None
+                else [edit.model_dump(exclude_none=True) for edit in case.charge.edits]
+            )
+        return [dict(entry) for entry in held] + (self.staged() if staged else [])
+
+    def in_place(self) -> bool:
+        """Say whether an edit is written to the model itself: a variant, or one holding edits."""
+        return self.variant() or bool(_value_of(self.body(), "charge.edits"))
+
+    def residue_choices(self) -> dict[str, str]:
+        """Return the residues an edit may name, as ``GLU 57``, each with its pick key.
+
+        An edit names the parent residue; a protonated table names its state, as HSD.
+        """
+        names: dict[str, str] = {}
+        for key, label in residues(self):
+            resname, _, number = label.split(",")[0].partition(" ")
+            names.setdefault(f"{parent_residue(resname)} {number}", key)
+        return names
+
+    # -- what a tool shows -------------------------------------------------------------------
+
+    def charged(self, colour: str) -> bool:
+        """Say whether the molecule coloured by ``colour`` shows a residue charge that stands."""
+        if colour != "charge":
+            return False
+        return "protonation" in self.artefacts() or self.pqr() is not None
+
+    def unapplied(self) -> list[tuple[str, str]]:
+        """Return each state PROPKA expects that was left unapplied: its line and pick key."""
+        held = self.artefacts()
+        table = held["protonation"].summary if "protonation" in held else {}
+        listed = table.get("unapplied")
+        if not isinstance(listed, list):
+            return []
+        return list(
+            zip(_unapplied(listed), _unapplied_keys(listed, table.get("chains")), strict=True)
+        )
+
+    def protonation_warnings(self) -> list[str]:
+        """Return PDB2PQR's and PROPKA's warnings, one line a message."""
+        held = self.artefacts()
+        return (
+            _warnings(held["protonation"].summary.get("warnings")) if "protonation" in held else []
+        )
+
+    def readout(self, tool: str, text: Shown) -> list[Readout]:
+        """Return the built figures a tool shows: each name, value as ``text`` shows it, opener."""
+        held = self.artefacts()
+        structure = held["structure"].summary if "structure" in held else None
+        table = held["protonation"].summary if "protonation" in held else None
+        rows: list[Readout] = []
+        if tool == "prepare" and structure is not None:
+            axis = _mapping(structure.get("axis"))
+            # A header written before the channel's axis names no method: a permutation's.
+            rows.append(("Axis found by", str(axis.get("method", "permutation")), None))
+            for name, gate in _mapping(structure.get("gates")).items():
+                if name == "straightness":
+                    # The straightness limit warns and does not refuse (§5.2's NOTE on stage 1).
+                    measured = _mapping(gate)
+                    rows.append(
+                        (
+                            "Straightness",
+                            f"{text(measured.get('measured_nm'), 'nm')}, warned above "
+                            f"{text(measured.get('limit_nm'), 'nm')}",
+                            None,
+                        )
+                    )
+                    continue
+                rows.append((f"Gate, {name}", _gate_text(_mapping(gate), text), None))
+            check = _mapping(structure.get("frame_check"))
+            if check:
+                rows.append(("Aligned frame, tilt", text(check.get("tilt_deg"), "°"), None))
+        elif tool == "ensemble" and structure is not None:
+            frames = _mapping(structure.get("frames"))
+            used = frames.get("indices")
+            rows.append(("Frames used", str(len(used) if isinstance(used, list) else "?"), None))
+            rows.append(("Frames available", str(frames.get("available", "?")), None))
+            rows.append(("Atoms", str(structure.get("atoms", "?")), None))
+            rows.append(
+                ("Chains, in ring order", _joined(structure.get("chains_cyclic_order")), None)
+            )
+            drift = structure.get("drift_deg")
+            if isinstance(drift, list) and drift:
+                rows.append(("Largest axis drift", text(max(drift), "°"), None))
+            if table is not None:
+                rows.append(("Net charge per frame", _joined(table.get("q_net_e"), " e"), None))
+        elif tool in {"protonation", "edit", "view"} and table is not None:
+            rows.append(("Net charge per frame", _joined(table.get("q_net_e"), " e"), None))
+            rows.append(("Residues", str(table.get("residues", "?")), None))
+            rows.append(("Titratable groups", f"{len(titration_states(self))} groups…", "groups"))
+            listed = table.get("unapplied")
+            count = len(listed) if isinstance(listed, list) else 0
+            rows.append(
+                (
+                    "States left unapplied",
+                    f"{count} states…" if count else "0",
+                    "unapplied" if count else None,
+                )
+            )
+            warned = len(_warnings(table.get("warnings")))
+            rows.append(
+                (
+                    "PDB2PQR and PROPKA warnings",
+                    f"{warned} warnings…" if warned else "0",
+                    "warnings" if warned else None,
+                )
+            )
+        return rows
+
+    def warnings(self, tool: str, text: Shown) -> list[tuple[str, str]]:
+        """Return the warnings a tool shows, each a key and a text: its stage's, the membrane's."""
+        if tool not in {"prepare", "ensemble"}:
+            return []
+        found = self.membrane_warning(text) if tool == "prepare" else []
+        held = self.artefacts()
+        listed = held["structure"].summary.get("warnings") if "structure" in held else None
+        if isinstance(listed, list):
+            found.extend((str(said), str(said)) for said in listed)
+        return found
+
+    def membrane_warning(self, text: Shown) -> list[tuple[str, str]]:
+        """Warn where the prepared registration residues sit off the paired study's membrane."""
+        record = self.record()
+        if record is None or record.registration_residues is None:
+            return []
+        membrane, study = self.membrane()
+        off = record.off_membrane_nm(membrane.centre_z_nm)
+        if off is None:
+            return []
+        whose = f"study {study}'s membrane" if study is not None else "the default membrane"
+        centre = text(membrane.centre_z_nm, "nm")
+        said = (
+            f"The registration residues' centre is at z = {text(record.centroid_z_nm, 'nm')}"
+            f" and {whose} is centred at {centre}, so the pore sits {text(abs(off), 'nm')} "
+            f"off it. Set Centre, z to {centre} and save, or move the membrane in the continuum "
+            "model."
+        )
+        return [(f"membrane-{record.centroid_z_nm}-{membrane.centre_z_nm}", said)]
+
+    def orientation_note(self) -> str:
+        """Say where Prepare's axis comes from: the record's preparation, else an estimate."""
+        record = self.record()
+        if record is None:
+            return "Left empty, the axis is estimated when the structure is saved."
+        return f"Prepared from {record.source.name}, its axis {record.method}."
+
+    def leaflets(self, text: Shown) -> str:
+        """Say whose membrane the leaflets drawn are, and its centre and thickness."""
+        membrane, study = self.membrane()
+        shape = (
+            f"centred at {text(membrane.centre_z_nm, 'nm')}, "
+            f"{text(membrane.thickness_nm, 'nm')} thick"
+        )
+        if study is not None:
+            return (
+                f"The leaflets drawn are study {study}'s membrane, {shape}, set in its continuum "
+                "model."
+            )
+        return (
+            f"No study names this model yet: the leaflets drawn are the default membrane, {shape}."
+        )
+
+
+def draft(model: MolecularModel | None) -> Draft:
+    """Return what Prepare holds of a model, following its prepared record until a value is typed.
+
+    Untyped, the draft takes the record's choices, a typed axis's angles among them, or, where
+    the file was not prepared, the membrane's centre. None gives a fresh draft, held nowhere.
+    """
+    if model is None:
+        return Draft()
+    held = _DRAFTS.setdefault((model.project.root, model.name), Draft())
+    if held.typed:
+        return held
+    record = model.record()
+    if record is None:
+        held.centre = model.membrane()[0].centre_z_nm
+        return held
+    tilt, azimuth = _angles_of(record.axis)
+    typed = record.method == "typed"
+    registration = record.registration_residues
+    held.update(
+        tilt=tilt if typed else None,
+        azimuth=azimuth if typed else None,
+        cis_end=record.cis_end,
+        registration="" if registration is None else f"{registration[0]}:{registration[1]}",
+        centre=record.centroid_z_nm,
+    )
+    return held
+
+
+def prepare_choices(model: MolecularModel, held: Draft, *, typed: bool) -> dict[str, Any]:
+    """Return ``orient_pore``'s choices from the model's chains and the draft.
+
+    With ``typed``, a typed tilt gives the axis; without, the axis is estimated.
+
+    Raises
+    ------
+    InvalidValueError
+        If the registration residues are not two whole numbers, as ``164:186``.
+    """
+    case = model.case()
+    chains = "all"
+    if case is not None and case.structure is not None:
+        chains = str(case.structure.source.chains).replace("+", ",")
+    axis = None
+    if typed and held.tilt is not None:
+        axis = axis_of_angles(float(held.tilt), float(held.azimuth or 0.0))
+    return {
+        "chains": chains,
+        "cis_end": held.cis_end,
+        "registration_residues": _registration(held.registration),
+        "centroid_z_nm": float(held.centre or 0.0),
+        "axis": axis,
+    }
+
+
+def estimate(model: MolecularModel, held: Draft) -> tuple[float, float, str]:
+    """Estimate the pore's axis of the file a preparation reads: its tilt, azimuth and method.
+
+    The angles are in degrees from the file's z, as the draft holds them; nothing is written
+    into the project.
+
+    Raises
+    ------
+    InvalidValueError
+        If the model names no structure file, or its registration residues do not read.
+    NanopnpError
+        If the preparation refuses the file.
+    """
+    source = model.raw_source()
+    if source is None:
+        raise InvalidValueError(
+            "The model names no structure file to estimate its axis from.",
+            case_paths=("structure.source.path",),
+        )
+    chosen = prepare_choices(model, held, typed=False)
+    with tempfile.TemporaryDirectory(prefix="nanopnp-estimate-") as folder:
+        out = Path(folder) / "estimate.pdb"
+        orient_pore(source, out=out, **chosen)
+        record = PreparationRecord.model_validate_json(
+            out.with_suffix(".prepare.json").read_text(encoding="utf-8")
+        )
+    tilt, azimuth = _angles_of(record.axis)
+    return tilt, azimuth, record.method
+
+
+def save_prepared(model: MolecularModel, held: Draft) -> Path:
+    """Write the prepared structure into the project's inputs and return it; the draft follows it.
+
+    The caller names the file in the model, ``structure.source.path``.
+
+    Raises
+    ------
+    InvalidValueError
+        If the model names no structure file, or its registration residues do not read.
+    NanopnpError
+        If the preparation refuses the file.
+    """
+    source = model.raw_source()
+    if source is None:
+        raise InvalidValueError(
+            "The model names no structure file to prepare.",
+            case_paths=("structure.source.path",),
+        )
+    chosen = prepare_choices(model, held, typed=True)
+    written = prepared_pore(source, directory=model.project.root / INPUTS_FOLDER, **chosen)
+    held.typed = False
+    return written
+
+
+def edit_text(entry: object) -> str:
+    """Return an edit as a line: its residue, then what it sets."""
+    if not isinstance(entry, dict):
+        return str(entry)
+    rest = ", ".join(
+        f"{EDIT_KINDS.get(str(key), str(key)).lower()} {value}"
+        for key, value in entry.items()
+        if key != "residue"
+    )
+    return f"{entry.get('residue', '?')}: {rest}"
+
+
+def _value_of(body: object, path: str) -> object:
+    cursor = body
+    for part in path.split("."):
+        if not isinstance(cursor, dict) or part not in cursor:
+            return None
+        cursor = cursor[part]
+    return cursor
+
+
+def _mapping(value: object) -> dict[str, Any]:
+    return dict(value) if isinstance(value, dict) else {}
+
+
+def _joined(value: object, unit: str = "") -> str:
+    if not isinstance(value, list):
+        return "?"
+    return ", ".join(f"{item}{unit}" for item in value).replace("-", "\N{MINUS SIGN}")
+
+
+def _gate_text(gate: Mapping[str, Any], text: Shown) -> str:
+    measured = next((v for k, v in gate.items() if k.startswith("measured")), None)
+    limit = next((v for k, v in gate.items() if k.startswith(("limit", "budget"))), None)
+    unit = "°" if any(key.endswith("_deg") for key in gate) else "nm"
+    return f"{text(measured, unit)} of {text(limit, unit)} allowed"
+
+
+def _angles_of(axis: tuple[float, float, float]) -> tuple[float, float]:
+    tilt, azimuth = angles_of_axis(axis)
+    tilt = round(tilt, 3)
+    # An axis whose shown tilt is 0 has no azimuth to speak of.
+    return tilt, round(azimuth, 3) if tilt else 0.0
+
+
+def _registration(text: str) -> tuple[int, int] | None:
+    if not text.strip():
+        return None
+    first, _, last = text.partition(":")
+    try:
+        return int(first), int(last)
+    except ValueError:
+        raise InvalidValueError(
+            f"registration residues {text!r}: give the first and the last as 164:186"
+        ) from None
+
+
+def _unapplied(listed: list[object]) -> list[str]:
+    lines = []
+    for entry in listed:
+        row = _mapping(entry)
+        lines.append(
+            f"{row.get('residue', '?')}, chain {row.get('chain', '?')}: applied "
+            f"{row.get('applied_e', '?')} e, PROPKA's state expects {row.get('expected_e', '?')} e"
+            f" ({row.get('frames', '?')} frame{'' if row.get('frames') == 1 else 's'})"
+        )
+    return lines
+
+
+def _unapplied_keys(listed: list[object], recorded: object) -> list[str]:
+    # The chain characters the protonation stage wrote its PQR with, as Mol* reads them back.
+    letters = {str(k): str(v) for k, v in recorded.items()} if isinstance(recorded, dict) else {}
+    keys = []
+    for entry in listed:
+        row = _mapping(entry)
+        number = str(row.get("residue", "")).split(" ")[-1]
+        keys.append(f"{_chain_id(str(row.get('chain', '')), letters)}:{number}")
+    return keys
+
+
+def _warnings(value: object) -> list[str]:
+    if isinstance(value, list):
+        return [str(entry) for entry in value]
+    if not isinstance(value, dict):
+        return []
+    lines = []
+    for message, count in value.items():
+        # A message kept as a tuple's text reads as its parts.
+        said = " ".join(str(message).strip("()").replace("'", "").replace(",", "").split())
+        times = f" ({count} times)" if isinstance(count, int) and count > 1 else ""
+        lines.append(f"● {said}{times}")
+    return lines

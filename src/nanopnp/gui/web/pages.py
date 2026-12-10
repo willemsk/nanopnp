@@ -31,7 +31,7 @@ from nanopnp.gui.web.continuum_tools import continuum_page
 from nanopnp.gui.web.frame import Route, Views, current_suite, frame, heading
 from nanopnp.gui.web.meso import VOLUMES, MesoModel
 from nanopnp.gui.web.meso_tools import meso_page
-from nanopnp.gui.web.molecular import MolecularModel
+from nanopnp.gui.web.molecular import OVERLAY_MOST, MolecularModel
 from nanopnp.gui.web.molview import (
     COLOURINGS,
     REPRESENTATIONS,
@@ -65,7 +65,7 @@ from nanopnp.gui.web.screens import SUITES, TOOL_SUITES, VIEWS, Suite, Tool, too
 from nanopnp.gui.web.settings_page import SettingsPage
 from nanopnp.gui.web.shell import Shell
 from nanopnp.gui.web.study_tools import study_page
-from nanopnp.gui.web.tools import OVERLAY_MOST, charge_colours, tool_page
+from nanopnp.gui.web.tools import charge_colours, tool_page
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.plot.data import ColourScale
 
