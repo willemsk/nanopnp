@@ -1654,6 +1654,8 @@ class _MolecularPane(_Pane[MolecularModel]):
         chosen = str(name.value or "").strip()
         try:
             model.project.models.save_variant(model.name, chosen, self.staged, copy=copy)
+            # The variant holds the edits now; left staged, they would hold the parent's builds.
+            model.stage([])
             model.project.window.open_item(f"molecular/{chosen}")
         except (NanopnpError, ValueError) as error:
             name.error = str(error).replace(f"{model.project.root}/", "")
