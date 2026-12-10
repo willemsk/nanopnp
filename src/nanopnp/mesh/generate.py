@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError, listed
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError, listed, numbered
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.pore import IdealisedRegionRecord
 from nanopnp.geometry.region import RegionRecord
@@ -63,8 +63,10 @@ class WallSizeGateError(NanopnpError):
         case_paths: Sequence[str] = (),
         file: str | None = None,
         rule: Sequence[str] = (),
+        numbers: Mapping[str, float] | None = None,
     ) -> None:
         self.criterion = criterion
+        self.numbers = numbered(numbers)
         self.measured = measured
         self.threshold = threshold
         self.where = where
@@ -145,6 +147,14 @@ def check_wall_size(statistics: WallStatistics) -> None:
             ),
             threshold=f"at most {WALL_MEAN_BOUND} x the {target:.5f} nm target",
             where=where,
+            numbers={
+                "length_nm": statistics.mean_ratio * target,
+                "target_nm": target,
+                "ratio": statistics.mean_ratio,
+                "bound": WALL_MEAN_BOUND,
+                "r_nm": r_mid,
+                "z_nm": z_mid,
+            },
         )
     if not statistics.max_ratio <= WALL_MAX_BOUND:
         raise WallSizeGateError(
@@ -154,6 +164,14 @@ def check_wall_size(statistics: WallStatistics) -> None:
             ),
             threshold=f"at most {WALL_MAX_BOUND} x the {target:.5f} nm target",
             where=where,
+            numbers={
+                "length_nm": statistics.max_ratio * target,
+                "target_nm": target,
+                "ratio": statistics.max_ratio,
+                "bound": WALL_MAX_BOUND,
+                "r_nm": r_mid,
+                "z_nm": z_mid,
+            },
         )
 
 

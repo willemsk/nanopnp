@@ -82,8 +82,27 @@ def form(context, item, tool):
                  actions=[Action(id="pick:two", label="Pick")]),
     ]
     table = FormTable(id="rows", title="Rows", columns=["Row"], rows=rows)
-    section = FormSection(title="Values", notes=[note], fields=fields, tables=[table])
+    actions = [
+        Action(id="build", label="Build", primary=True),
+        Action(id="cancel", label="Cancel", held="Nothing is building."),
+    ]
+    section = FormSection(
+        title="Values", notes=[note], fields=fields, tables=[table], actions=actions
+    )
     return ServedForm(sections=[section]).model_dump(mode="json")
+
+
+def states(context, item):
+    state = VALUES.get("state", "empty")
+    return {
+        "panes:served": {"state": state, "word": f"word {state}"},
+        "panes:other": {"state": "none", "word": "nothing built"},
+    }
+
+
+def set_state(context, value):
+    VALUES["state"] = value
+    context.changed("panes:form")
 
 
 def set_value(context, root, item, tool, field=None, value=None, reset=False, action=None):
@@ -106,7 +125,8 @@ def register(registrar):
     registrar.written_for(0)
     registrar.workbench_plugin(
         "panes", Path(__file__).parent / "panes_front", api=0,
-        reads={"form": form, "writes": writes}, writes={"set": set_value},
+        reads={"form": form, "writes": writes, "states": states},
+        writes={"set": set_value, "state": set_state},
     )
 """
 PANES_MODULE = """export default {
@@ -136,7 +156,7 @@ PANES_MODULE = """export default {
         title,
         paths,
         topics: ["panes:form"],
-        served: { read: "form", write: "set" },
+        served: { read: "form", write: "set", states: "states" },
         views: (item) => [{ kind: "panes:pane", subject: { n: `${noun} ${item}` } }],
       });
     }
@@ -676,3 +696,69 @@ def test_ver102_k_show_field_selects_the_row_of_the_tool_that_holds_the_path_and
     assert selected == [f"{STUDY}#panes:other"]
     assert shown == ["panes:other"]
     assert focused == "panes.label"
+
+
+GLYPHS = {"empty": "○", "building": "●", "built": "✓", "blocked": "✕", "none": "\u2013"}
+SERVED_ROW = f"[data-tool-row='{STUDY}#panes:served']"
+
+
+def test_ver102_l_a_tool_row_shows_its_states_glyph_and_word_and_a_bar_while_it_builds(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(charged.url)
+    _ready(page)
+    # The study's tools stand under its row once Study's suite shows.
+    _execute(page, "app:show-field", {"item": STUDY, "path": "panes.count"})
+    page.wait_for_selector(SERVED_ROW, timeout=10_000)
+    shown = {}
+    for state in ("empty", "building", "built", "blocked"):
+        page.evaluate(
+            "async (state) => await fetch('api/write/panes/state', {method: 'POST', headers: "
+            "{'content-type': 'application/json'}, body: JSON.stringify({value: state})})",
+            state,
+        )
+        page.wait_for_selector(f"{SERVED_ROW}[data-state='{state}']", timeout=10_000)
+        row = page.locator(SERVED_ROW)
+        shown[state] = (
+            row.locator(".np-ToolState").text_content(),
+            row.get_attribute("title"),
+            row.locator(".sr-only").all_text_contents(),
+            row.locator(".np-ToolBar").count(),
+        )
+    other = page.locator(f"[data-tool-row='{STUDY}#panes:other'] .np-ToolState").text_content()
+    page.close()
+    for state in ("empty", "building", "built", "blocked"):
+        glyph, title, said, bars = shown[state]
+        assert glyph == GLYPHS[state], state
+        assert title == f"Served: word {state}", state
+        assert f", word {state}" in said, state
+        assert bars == (1 if state == "building" else 0), state
+    assert other == GLYPHS["none"]
+
+
+def test_ver102_l_a_held_action_is_disabled_with_its_reason_and_a_primary_one_is_the_main(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _served(page, charged.url)
+    build = page.locator(f"{SERVED} [data-action='build']")
+    cancel = page.locator(f"{SERVED} [data-action='cancel']")
+    primary = build.get_attribute("data-primary")
+    build_class = build.get_attribute("class") or ""
+    cancel_disabled = cancel.is_disabled()
+    cancel_class = cancel.get_attribute("class") or ""
+    described = cancel.get_attribute("aria-describedby")
+    reason = page.locator(f"{SERVED} #cancel-held").text_content()
+    accent, plain = page.evaluate(
+        "() => ['build', 'cancel'].map((id) => getComputedStyle("
+        "document.querySelector(`[data-action='${id}']`)).backgroundColor)"
+    )
+    page.close()
+    assert primary == "true"
+    assert "np-Primary" in build_class
+    assert "np-Primary" not in cancel_class
+    assert cancel_disabled
+    assert described == "cancel-held"
+    assert reason == "Nothing is building."
+    assert accent != plain

@@ -1,5 +1,5 @@
-// A form's note: its tone's mark and word, its title, its sentences with their mathematics, a list, and the
-// actions it offers, such as a change's *Undo*.
+// A form's note: its tone's mark and word, its title, its sentences with their mathematics, a list, a detail
+// folded one click away, and the actions it offers, such as a change's *Undo* or a link to a field.
 
 import type { Note } from "../workbench-api";
 import { Actions } from "./Form";
@@ -39,6 +39,17 @@ export function FormNoteView({ note }: { note: Note }) {
               </li>
             ))}
           </ul>
+        )}
+        {note.detail && note.detail.length > 0 && (
+          <details className="np-FormNoteDetail">
+            <summary>Details</summary>
+            {note.detail.map((line, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a note's detail is its own, in its order
+              <p key={index} className="np-FormNoteLine">
+                {line}
+              </p>
+            ))}
+          </details>
         )}
         <Actions actions={note.actions ?? []} label={note.title} />
       </div>

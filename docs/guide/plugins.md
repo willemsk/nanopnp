@@ -78,13 +78,16 @@ now, which draws it disabled with the reason under it; and `aside`, a sentence s
 the outlined diamond, as a value the model does not apply. A choice's option may be `held` with its
 reason too. A refusal's `tone` is `blocks`, drawn as an error, where it stops a build, and `preview`,
 drawn in the warning colour with ●, where it only warns. A section holds, in order, its `notes`, each
-with its tone, its title, its sentences, a list and its actions; its fields; its `tables`, each one box
+with its tone, its title, its sentences, a list, its actions and a `detail`, sentences folded under
+*Details* one click away, as a library's full message beside the note's own words; its fields; its `tables`, each one box
 of rows under its columns' heads, each row with its label, its sentences, its own fields and its actions;
 and its `actions`. In a table whose rows hold two fields or more, each row is a small form: its label
 beside its first field, its other fields after their columns' heads. A row that gives `pressed` is a
 toggle: its label is a button, pressed where the row stands for what is picked, that runs its first
 action. An action that names an `icon`, `remove` (a cross) or `delete` (a bin), is drawn as the icon
-alone, its label in a tooltip. A field's label stands beside its control where the pane is wide enough,
+alone, its label in a tooltip. An action that names a `field`, a case path of the form's item, is drawn
+as a link: a served tool's shows that field, focused, as `app:show-field` does, and writes nothing. A
+field's label stands beside its control where the pane is wide enough,
 and a reset is an icon beside the box. Words a user reads name no requirement identifier. A label, a hint, a note's sentence and a row's
 sentence write their mathematics between `$` signs, which the workbench sets with KaTeX, loaded at the
 first formula a page shows.
@@ -111,7 +114,18 @@ the write with `root`, the folder of the project the page laid out, `item` and `
 field, or for an action in a notice. The workbench reads the form again after its own write and on each
 of the tool's `topics`, which the write names by `context.changed(topic)`. A write acts on the project it
 names alone: one whose `root` is not the folder of the project open is refused, as a tab that shows
-another project sends. The example's tool *Debye length* is served:
+another project sends. An action of a section may be `primary`, which the workbench draws as the form's main
+action, in the accent, or `held` with the reason it cannot run now, which it draws disabled with the reason
+under it. A held reason is said once a form: a later field or action held for the same reason keeps it for a
+screen reader alone. A table that `folds` has its title as a button that folds its rows away and shows them
+again; a link to a field in a folded table unfolds it.
+
+A served tool that builds a part of its item may also name a read `states`: `served: {read: "form", write:
+"set", states: "states"}`. The workbench calls it with `item` and gets each tool's `ToolState` by tool id,
+`nanopnp.gui.workbench.forms.ToolState`: a `state`, `none`, `empty`, `building`, `built` or `blocked`, and its
+`word`. The tool's row in the project tree shows the state's glyph, the word in its name and its tooltip,
+and a bar along its foot while it builds; the workbench reads the states again on the tools' `topics`.
+The example's tool *Debye length* is served, and names the valence on its row:
 
 ```python
 def set_value(context, root, item, tool, field=None, value=None, reset=False, action=None):
@@ -215,7 +229,12 @@ that draws them, which the map hides while a corner is dragged, drawing the two 
 pointer, until the scene is read again with the corner written. A plot that draws along a
 cut says so by `follows=(cut, parameter)`: while the cut is dragged across a map, the plot reads its
 source again with `parameter` set to where the cut is, one read at a time, and the release writes the
-cut. A field's map lets the user choose a `surface` layer's colour map and type its range: it reads its
+cut. The marks' `handles` are grips, each a segment at `axis` = `at_nm` over `span_nm` of the other axis
+(`HandleMark`): dragged along its axis, stepped by the arrows, 0.01 nm a press and 0.1 nm with Shift, once
+`[` or `]` chose it, or moved to a click, each move writing `handle` with `{id, at_nm}`; the server makes the
+value, and a grip chosen out of view is brought into it. A plot's series drawn with `steps` is flat from each
+x to the next, as a histogram's bars, its last x closing the last interval. A field's map lets the user
+choose a `surface` layer's colour map and type its range: it reads its
 source again with the parameters `palette`, `low` and `high`, so a read that builds a field's map takes
 them and passes them to `scenes.field` as `palette=` and `typed=(low, high)`. A molecule's `files` maps
 each name its document reads to an address relative to the page, such as the plugin's own

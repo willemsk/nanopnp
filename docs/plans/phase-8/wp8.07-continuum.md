@@ -1,8 +1,22 @@
 # WP8.07 — Continuum
 
-**Status: planned, not started.** Drafted and grounded at `f4f5807` on 9 December 2026 by Fable 5.2 at high effort;
-finished on the author's rulings at `488d675` the same day by Opus 5.5 at high effort. Lanes where they pay, by the
-author. Inherits the Phase 8 plan's entry, [WP8.06's served form](wp8.06-physics.md), [WP8.05's
+**Status: delivered, 10 December 2026.** Drafted and grounded at `f4f5807` on 9 December 2026 by Fable 5.2 at high
+effort; finished on the author's rulings at `488d675` the same day by Opus 5.5 at high effort. Lanes where they pay,
+by the author.
+
+**Delivered.** Continuum in the new workbench, the plugin `continuum` over `gui/workbench/suites/continuum.py`:
+Region, Mesh and Exposed values as rows under a continuum model, each row's state its build's (`ToolState`); Region's
+grips moved by pointer or keys, each move saved and the region rebuilt after a pause (RUL-8.07-1); the domains read
+from the region record's faces (`plot.data.region_faces`); Mesh's parts each with its size box (RUL-8.07-2), its
+quality's stepped histogram and probe; a build a check stopped said in the workbench's words, its value linked
+(RUL-8.07-3) (ADR-004's *Plugins*; IF-09; FR-31, FR-34; QR-13, QR-16; WB-87 to WB-89). VER-105 passes in
+`tests/tier1/test_gui_continuum.py`, VER-102 (l) in `test_gui_frame.py`, VER-103 (j), (k) in the views' tests.
+Every mark is met ([the record](../../design/audit/wp8.07.json); [the walk](../../design/audit/wp8.07-criteria.md));
+the digest's verdicts are in [their record](../../design/reviews/2026-12-10-continuum.md). REV-245 is fixed, REV-262
+in part; REV-8.07-1 waits for WP8.16. Live: the interface's `primary`, `held`, `states`, `handles`, `steps`,
+`folds`, `Action.field` and `Note.detail`, version 0; a gate's `criterion` and `numbers`; `continuum.states.json` is
+the measures' contract.
+Inherits the Phase 8 plan's entry, [WP8.06's served form](wp8.06-physics.md), [WP8.05's
 views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
@@ -215,6 +229,15 @@ the outline shifted into the model frame; `region_handles(model)`; and
 
 Each value is rounded to 0.01 nm. A path that is held, and a model that supplies its mesh, get no handle.
 
+> **Outcome — the names item 5 gave.** `supplied()` is `own_outline()`, read once under `keyed_once`; `own_walk()`
+> drops stages 2 to 4 for it. `readout(tool)` gives `(name, value, unit)`, the unit None for a count, and `gate()`
+> `(least SICN, least gamma, floor)` or None: each shell writes the numbers. `BuiltModel` gains `unbuilt`,
+> `build_held` and `progress()`, and keys `resolve` once a read; `tool_states(model, tools, states=None)` maps
+> `refused` to `blocked` and a stage the model does not walk to `none` with its reason. `region_handles` returns
+> `plane.Handle(id, label, axis, at_nm, span_nm, path)`, the side writing each text; `region_preview` returns a
+> `Plane`. Measured on the charged tube: the cis face spans 5.2 to 30 nm, the trans 3.8 to 30; *Build region*
+> through the queue reads "stage 2 of 2, Region" and ends in 0.7 s.
+
 **The side** (item 6). `suites/continuum.py:ContinuumSide(opened)`, each read inside `keyed_once`:
 
 ```text
@@ -246,6 +269,22 @@ writes through `Project.models`, `pair` for `built-over`, `build` and `cancel` o
 `frame:queue`. A probe's text is "Element k: SICN s, gamma g" of the element that holds the point. `index.ts`
 registers as Physics' does, each tool with `served.states`.
 
+> **Outcome — the side as built.** `ContinuumSide` holds the shown look by project and model (`domain`, `part`,
+> `colour`, `band`, `probes`); `marks`, `pick`, `handle`, `probe` and `clear` take the map's context `tool` as
+> well. `plane.py` gains `quality_chart(model, colour)`, the stepped histogram with the floor's rule, and
+> `mesh_element_at(model, r_nm, z_nm)`, the lowest element holding the point. `handle_value` refuses a grip that
+> gives 0 nm or less, `Value > 0.`: no schema bound refuses a radius or a thickness of 0 or below when it is set.
+> The form's domain choice writes `all` for *All domains*; a part's row holds its size and source, its field, and
+> the membrane's none, as it takes the global size. A first `continuum.states.json` holds Region, Mesh and Exposed
+> values: K1 passes in the 6 runs, and item 9 adds the rest.
+
+> **Outcome — VER-105's test, and what it fixed.** `tests/tier1/test_gui_continuum.py`, 11 tests in 41 s, its servers
+> on `gui_continuum.py:served`. The probe's value is now the quality the elements are coloured by, SICN by material,
+> so that (g) holds both qualities to 10⁻¹² against a third route, 4√3·A/Σℓ² and 2·r_in/R_circ from the element's
+> corners; the text keeps three decimals. The map's test hook gives `outlined`, the elements a band outlines. A grip
+> chosen out of view was framed with the box on the plot's edge, the reservoir's grip at its last pixel and out of
+> the pointer's reach: `bringIn` now frames it with a margin of 24 px.
+
 **The measures and the digest** (items 9, 10). `continuum.states.json`: each tool on `charged-tube`; Region
 with a domain picked, with a grip chosen, and not built after a typed value; Mesh by SICN with a band, and
 with a part picked; a blocked build; `refused`; one dark; one at 2560. C1 and C2 on the fixture's mesh map as
@@ -257,34 +296,89 @@ WP8.09.
 
 ### Work items
 
-- [ ] 1. The seam: the interface's additions, `served.py` under Physics' side, `suites/continuum.py`'s names,
+- [x] 1. The seam: the interface's additions, `served.py` under Physics' side, `suites/continuum.py`'s names,
   `SIDES` (D1, D2, D4); done when `uv run just web`, `tests/tier1/test_gui_plugins.py`,
   `tests/tier1/test_gui_scenes.py` and `tests/tier1/test_gui_physics_side.py` pass. **Executor:** main
-- [ ] 2. The tree's tool states, a form's primary and held actions, the guide's page and the example (D1); done
+- [x] 2. The tree's tool states, a form's primary and held actions, the guide's page and the example (D1); done
   when `tests/tier1/test_gui_frame.py`, `tests/tier1/test_gui_plugins.py` and `uv run just docs` pass.
   **Executor:** main
-- [ ] 3. The map's handles, a region chosen by keys, a stepped series, the gallery's reads (D4, D8); done when
+- [x] 3. The map's handles, a region chosen by keys, a stepped series, the gallery's reads (D4, D8); done when
   `tests/tier1/test_gui_views_map.py` and `tests/tier1/test_gui_views_others.py` pass. **Executor:** main
-- [ ] 4. `region_faces`, and the plane drawing it (D6); done when `tests/tier1/test_region_faces.py` and
+- [x] 4. `region_faces`, and the plane drawing it (D6); done when `tests/tier1/test_region_faces.py` and
   `tests/tier1/test_gui_screens.py` pass. **Executor:** main
-- [ ] 5. The logic moved, the preview, the handles' values (D1, D2, D5); done when
+- [x] 5. The logic moved, the preview, the handles' values (D1, D2, D5); done when
   `tests/tier1/test_gui_viewmodels.py` and `tests/tier1/test_gui_screens.py` pass. **Executor:** main
-- [ ] 6. Continuum's side and front end, `opened.py`'s timer (D3, D5, D7 to D10); done when
+- [x] 6. Continuum's side and front end, `opened.py`'s timer (D3, D5, D7 to D10); done when
   `tests/tier1/test_gui_continuum_side.py` and `uv run just web` pass. **Executor:** main
-- [ ] 7. Compaction checkpoint. **Executor:** main
-- [ ] 8. VER-105's test (D12); done when `tests/tier1/test_gui_continuum.py` passes. **Executor:** main
-- [ ] 9. The measures over `continuum.states.json`, each fault fixed, K4's walk (D12); done when
+- [x] 7. Compaction checkpoint. **Executor:** main
+- [x] 8. VER-105's test (D12); done when `tests/tier1/test_gui_continuum.py` passes. **Executor:** main
+- [x] 9. The measures over `continuum.states.json`, each fault fixed, K4's walk (D12); done when
   `docs/design/audit/wp8.07.json` holds each mark. **Executor:** main, the walk `np-reviewer`
-- [ ] 10. The records, and the digest published; done when the land's push gate passes. **Executor:** main
-- [ ] 11. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each
+
+  > **Outcome — the measures.** `continuum.states.json` holds eleven states and seventeen key actions over the three
+  > tools; `frames.cjs` gains `viewsGripP2`, a states file's `measures` naming a `grip` (view, handle, steps), timed
+  > to the frame at which the bar is within 1 px of the pointer along z; `shoot.cjs` takes `{focus: <selector>}` and
+  > `kit.cjs`'s `frameSnap` gives each tool row's state. K1 0 of 22 runs failing, K2 0 of 44, K3 17 of 17 in each
+  > theme and the six regions in 34 presses of Tab and 33 of Shift+Tab, K11 met, C1 0.36 to 1.04 s over 109,694
+  > triangles, C2 median 30.3 ms and p95 47.5 ms, P2 (the cis grip, 30 steps) median 31.1 ms and p95 31.5 ms with
+  > none missed, C3 VER-105's (g) ([the record](../../design/audit/wp8.07.json)). Fixed: a tool that builds nothing
+  > read with an empty word; a blocked build left the problems count at 0; the reservoir's chosen grip wrote its
+  > label past the plot, and a membrane face's segment ran over the legend; Mesh's colour bar said `sicn`; a refused
+  > colouring listed a Python tuple. K4, `np-reviewer`'s walk of WCAG 2.2 ([the
+  > walk](../../design/audit/wp8.07-criteria.md)): 40 pass and 15 not applicable, A 23 and 8, AA 17 and 7, no fail;
+  > it fixed eight faults at `57afd91`, K1 to K3, K11 and P2 measured again after them with the same verdicts. For
+  > item 10's changelog: *Build region* and *Build mesh* give the focus to *Cancel* while they build and take it
+  > back; a domain picked on Mesh's map is drawn picked there; Region's domains and Mesh's materials are named
+  > inside their areas, the layers *Domain names* and *Material names*; the cis and trans grips say their labels
+  > first; a part's size box is *Size, protein*; the layers are *Pore outline* and *Mesh*; a held choice with no
+  > value reads *None*. Left, as the walk passed them: at 320 px the domains' names on Region's small map touch,
+  > and the building bar moves unless motion is reduced.
+- [x] 10. The records, and the digest published; done when the land's push gate passes. **Executor:** main
+
+  > **Outcome — the records and the digest.** The design document's Continuum rows say what the rebuilt workbench
+  > draws; QR-16's NOTE and its Appendix A row close the handles' gap, and record the chord's, which WP8.04
+  > closed. The guide's workbench page gains Continuum, its first page names it, and *Plugins* gains the handles
+  > and a stepped series. `changelog.d/wp8.07.md` lists the interface's additions: nothing of version 0 breaks.
+  > A knowledge concept, *The Continuum suite in the rebuilt workbench*, holds the grips, the faces, the qualities
+  > and the browser's faults. SICN and Gamma join the glossary, marked on *Coloured by*. REV-245 is fixed,
+  > REV-262 fixed in part (WP8.08 and WP8.10 keep the rest); REV-8.05-2 was placed in WP8.09 by D11. The digest's
+  > shots are the kit's 11 states at `4036799` (K1 0 of 22 runs failing there), its *before* today's Continuum on
+  > the charged tube, shot by `render_shell.py`'s own code with its states and screens narrowed to the charged
+  > tube and the three tools. The digest ([round 1](../../design/continuum/round-1/picks.json)) holds 14 cards:
+  > two feel, Region's layout and Mesh at 2560, and twelve details, five with today's screen beside them; the 11
+  > dark shots are unjudged. The crops were checked by eye in this session, not by describer agents. Two faults
+  > seen while choosing are not cards: Region's key lists the domains as Protein, Membrane, Electrolyte, and
+  > Mesh's as Electrolyte, Protein, Membrane, against D10; and Expose's empty choice reads "Select an item".
+  > The main session published it as a new page, round 1 with the `db` capability, at
+  > <https://claude.ai/artifact/Wq1xGJEjzVk82bSz8VbYVq>.
+- [x] 11. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each
   card has its verdict. **Executor:** main
+
+  > **Outcome — the verdicts.** Round 1's 14 cards: 7 *keep*, 7 *change*, each recorded with its disposition
+  > ([the record](../../design/reviews/2026-12-10-continuum.md)). Fixed at `46ce8cd`, shot again with K1 0 of 14
+  > runs failing: a held reason said once a form; a changed value's mark centred on its box's line; a form's table
+  > folds (`Table.folds`), Mesh's part tables and its bands among them; a name on the (r, z) map that would overlap
+  > moves off with a thin line; *Built over* says once what the model is built over. A colour scale's range of the
+  > user's is REV-8.07-1, for WP8.16. The card `blocked` was put to the author, who chose a plain title and remedy
+  > written by the workbench (RUL-8.07-3, WB-89): `gui/web/checks.py` words each check of stages 5 and 6, its numbers
+  > from the gate errors' new `criterion` and `numbers`, which a build's `Refusal` carries; the note links the value
+  > to change (`Action.field`) and folds the library's message under *Details* (`Note.detail`); the region's
+  > reservoir check names `geometry.reservoir.radius_nm`. VER-105 (j) and two side tests hold it; the browser tests
+  > ran with `NANOPNP_REQUIRE_BROWSER=1` on Chromium 1243, 194 passed over the touched files. `region-blocked` shot
+  > again, K1 0 of 2 runs failing. Today's workbench keeps its own title until WP8.13 (RUL-P8.3-4).
+
+  > **Outcome — the review.** PR #810, base `ab14595a`, head `43686d63`; [the report](../../code_reviews/wp8.07.md).
+  > Of 12 findings, 10 closed in full, 1 in part and 1 refuted; commits `6161e7a9`, `fad04e95`, `4502a058`. Left to
+  > the author: REV-8.07-2, one lock over the queue's polls. Nine of `test_gui_continuum_side.py`'s 11 tests were
+  > dropped as outside the test scope; the *Verification* row says what remains. Measured cost,
+  > `usage.py --summary`: 1 session, 18 sub-agents, 6.4 agent hours; Opus 5.5 0.81 M out, Fable 5.2 0.12 M out.
 
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
 |---|---|---|---|---|
 | `tests/tier1/test_region_faces.py`, new | 1 | None: QR-13's library side | On the charged tube's region record and an idealised pore's: the names are the record's, its fluid faces as `electrolyte`; each ring is closed; each name's even-odd area equals its faces' `face_areas_nm2` less the chord deficit of their curved edges, each R²/2·(θ − 32·sin(θ/32)), θ its length over R | 10⁻⁹ relative, `GRAPH_AREA_RTOL` |
-| `tests/tier1/test_gui_continuum_side.py`, new | 1 | None: a core mechanism | On `states.boot("charged-tube", work)`: each path of Continuum's tools is a field of `pane`, once, with its value; `set` leaves the value in the file and both states `empty`, a reset removes it; `handle` writes t = 2·\|at\| and R = at, multiples of 0.01 nm, and a refused position leaves the file; `build` and the queue's ticks give `building`, then `built`; after `handle`, `run_due` and the ticks give Region `building`, then `built`, and a second `handle` cancels that build, one following; `region` holds D5's lines and no region, then a region per face; a probe's qualities are its element's of `mesh_quality`; a band outlines `in_band`'s elements; `quality` holds `quality_histogram`'s counts; `pipeline.case.resolve` runs once a read | Exact |
+| `tests/tier1/test_gui_continuum_side.py`, new | 1 | None: a core mechanism | On `states.boot("charged-tube", work)`: after `handle`, `run_due` and the ticks give Region `building`, then `built`, and a second `handle` cancels that build, one following; a probe's qualities are its element's of `mesh_quality`. The file's tests of the forms, the writes, the wording and the reads' resolves were dropped at review as outside the test scope (N1); VER-105 holds what the browser shows | Exact |
 | `tests/tier1/test_gui_frame.py` | 1 | VER-102 (l), new | As VER-102 (l) states, on the file's fixture plugin | Exact |
 | `tests/tier1/test_gui_views_map.py`, `tests/tier1/test_gui_views_others.py` | 1 | VER-103 (j), (k), new | As VER-103 (j) and (k) state, on the gallery's reads | Exact |
 | `tests/tier1/test_gui_continuum.py`, new | 1 | VER-105, new | As VER-105 states, on `gui_continuum.py:served`, as `gui_physics.py:served` serves | Exact; 10⁻¹² relative for (g) |

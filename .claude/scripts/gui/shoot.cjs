@@ -418,6 +418,9 @@ async function act(page, step) {
     await page.fill(step.fill, String(step.value), { timeout: 30000 });
   } else if (step.press !== undefined) {
     await page.keyboard.press(step.press);
+  } else if (step.focus !== undefined) {
+    await page.waitForSelector(step.focus, { state: "visible", timeout: 30000 });
+    await page.focus(step.focus, { timeout: 30000 });
   } else if (step.execute !== undefined) {
     await page.evaluate(([id, args]) => window.__nanopnp.execute(id, args), [step.execute, step.args || {}]);
   } else if (step.drawn !== undefined) {
@@ -461,7 +464,7 @@ async function act(page, step) {
     }
   } else {
     throw new Error(
-      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {execute, args}, {drawn}, {wait} or {write, values}: ${JSON.stringify(step)}`,
+      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {focus}, {execute, args}, {drawn}, {wait} or {write, values}: ${JSON.stringify(step)}`,
     );
   }
 }

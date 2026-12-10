@@ -23,6 +23,7 @@ __all__ = [
     "ServedForm",
     "TableRow",
     "ToolEntry",
+    "ToolState",
     "ViewRef",
 ]
 
@@ -94,11 +95,21 @@ class Action(_Part):
     icon
         Draws the button as one of the host's icons, its label its name and its tooltip:
         ``remove``, a cross, or ``delete``, a bin. None draws the label.
+    primary
+        Draws the button as the form's main action, in the accent.
+    held
+        Why the action cannot run now: the host draws it disabled, with the reason under it.
+    field
+        A case path of the form's item: the host draws the action as a link that shows that
+        field and focuses it, and writes nothing.
     """
 
     id: str
     label: str
     icon: Literal["remove", "delete"] | None = None
+    primary: bool = False
+    held: str | None = None
+    field: str | None = None
 
 
 class FormNote(_Part):
@@ -109,6 +120,9 @@ class FormNote(_Part):
     terms
         The ids of the glossary's terms its sentences use: the host marks the first word of a
         sentence that starts with each.
+    detail
+        Sentences the host shows folded under *Details*, one click away, as a library's full
+        message beside the note's own words.
     """
 
     id: str
@@ -118,6 +132,7 @@ class FormNote(_Part):
     list: builtins.list[str] | None = None
     terms: builtins.list[str] | None = None
     actions: builtins.list[Action] = Field(default_factory=builtins.list)
+    detail: builtins.list[str] | None = None
 
 
 class TableRow(_Part):
@@ -139,13 +154,17 @@ class TableRow(_Part):
 
 
 class FormTable(_Part):
-    """A table the host draws as one box of rows, its columns' heads above them."""
+    """A table the host draws as one box of rows, its columns' heads above them.
+
+    Where ``folds``, its title is a button that folds its rows away and shows them again.
+    """
 
     id: str
     title: str | None = None
     columns: list[str] = Field(default_factory=list)
     rows: list[TableRow] = Field(default_factory=list)
     empty: str | None = None
+    folds: bool = False
 
 
 class FormSection(_Part):
@@ -188,3 +207,19 @@ class ToolEntry(_Part):
     title: str
     paths: list[str] = Field(default_factory=list)
     topics: list[str] = Field(default_factory=list)
+
+
+class ToolState(_Part):
+    """What a tool's row in the project tree says of its part: a state and its word.
+
+    Parameters
+    ----------
+    state
+        ``none`` where the tool builds nothing, else whether its part is ``empty``, ``building``,
+        ``built`` or ``blocked``; the host draws its glyph, and a bar while it builds.
+    word
+        The state in words, as the row's name and tooltip say it.
+    """
+
+    state: Literal["none", "empty", "building", "built", "blocked"]
+    word: str

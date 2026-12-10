@@ -33,6 +33,7 @@ CUT = _id("views:plot", source="gallery/cut", quantity="potential", cut="c1")
 ELECTROLYTE = _id("views:plot", source="gallery/chart", which="electrolyte")
 MOLECULE = _id("views:molecule", source="gallery/molecule")
 EQUATIONS = _id("views:equations", source="gallery/equations")
+STEPS = _id("views:plot", source="gallery/steps")
 
 
 def _panel(view: str) -> str:
@@ -59,7 +60,7 @@ def _graph(page: Page, view: str) -> dict[str, Any]:
             .find((node) => node.dataset.viewId === id);
           const graph = panel.querySelector('.js-plotly-plot');
           return {
-            data: graph.data.map((trace) => ({ x: trace.x, y: trace.y })),
+            data: graph.data.map((trace) => ({ x: trace.x, y: trace.y, shape: trace.line?.shape })),
             layout: JSON.parse(JSON.stringify(graph.layout)),
             ticks: Object.fromEntries(
               [...graph.querySelectorAll(".cartesianlayer .subplot")].flatMap((subplot) => {
@@ -198,3 +199,34 @@ def test_ver103_h_a_molecule_moved_hidden_and_shown_keeps_its_one_mount_and_canv
     assert probe["canvasCreated"] == before["canvasCreated"]
     assert probe["builds"] == 1 and probe["canvases"] == 1
     assert probe["contextLost"] == 0
+
+
+def test_ver103_k_a_stepped_series_is_drawn_flat_over_each_interval(page: Page) -> None:
+    execute(page, "gallery:steps")
+    _drawn(page, STEPS)
+    scene = read(page, "gallery/steps")
+    (series,) = scene["series"]
+    trace = _graph(page, STEPS)["data"][0]
+    assert series["steps"] is True
+    assert series["y"][-1] is None
+    assert trace["shape"] == "hv"
+    assert trace["x"] == series["x"]
+    # Each value holds from its x to the next; the last interval's value stands at its closing x.
+    assert trace["y"] == [*series["y"][:-1], series["y"][-2]]
+
+
+def test_ver103_k_a_stepped_series_table_has_a_row_per_interval(page: Page) -> None:
+    execute(page, "gallery:steps")
+    _drawn(page, STEPS)
+    page.locator(f"{_panel(STEPS)} .np-views-strip button[data-tool='table']").click()
+    page.wait_for_selector(f"{_panel(STEPS)} .np-views-table tbody tr", timeout=DRAWN_WAIT_MS)
+    cells = page.evaluate(
+        """(selector) => [...document.querySelectorAll(selector)].map((row) =>
+          [...row.querySelectorAll('td')].map((cell) =>
+            cell.dataset.value === undefined ? null : Number(cell.dataset.value)))""",
+        f"{_panel(STEPS)} .np-views-table tbody tr",
+    )
+    (series,) = read(page, "gallery/steps")["series"]
+    assert len(cells) == len(series["x"]) - 1
+    assert [row[0] for row in cells] == series["x"][:-1]
+    assert [row[1] for row in cells] == series["y"][:-1]

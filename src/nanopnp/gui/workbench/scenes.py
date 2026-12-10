@@ -49,6 +49,7 @@ __all__ = [
     "EquationsScene",
     "Grid",
     "GridLayer",
+    "HandleMark",
     "Label",
     "LabelsLayer",
     "LinesLayer",
@@ -265,18 +266,33 @@ class Vertices(_Head):
     layer: str | None = None
 
 
+class HandleMark(_Head):
+    """A handle: the segment at ``axis`` = ``at_nm`` over ``span_nm`` of the other axis.
+
+    It moves along its axis alone, and ``text`` says its label and position.
+    """
+
+    id: str
+    label: str
+    axis: Literal["r", "z"]
+    at_nm: float
+    span_nm: tuple[float, float]
+    text: str
+
+
 class Writes(_Head):
-    """The writes, ``<plugin>/<name>``, that place a probe, move a cut or vertex, pick and clear."""
+    """The writes, ``<plugin>/<name>``, that place a probe, move a mark, pick and clear."""
 
     probe: str | None = None
     cut: str | None = None
     vertex: str | None = None
+    handle: str | None = None
     pick: str | None = None
     clear: str | None = None
 
 
 class Marks(_Head):
-    """A map's probes, cuts and outline's vertices, the writes that move them and their context.
+    """A map's probes, cuts, outline's vertices and handles, their writes and their context.
 
     ``context`` holds the values the map sends back with each write, as the project's folder and
     the model the map shows, so that a write can tell which of them it acts on.
@@ -285,6 +301,7 @@ class Marks(_Head):
     probes: list[ProbeMark]
     cuts: list[CutMark]
     vertices: Vertices | None = None
+    handles: list[HandleMark] = Field(default_factory=list)
     writes: Writes
     topics: list[str] = Field(default_factory=list)
     context: dict[str, str] = Field(default_factory=dict)
@@ -780,13 +797,14 @@ def from_plane(
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
 
 
-def marks(
+def marks(  # noqa: PLR0913 - each mark kind is a keyword of its own
     *,
     probes: Iterable[Mapping[str, object]] = (),
     cuts: Iterable[Mapping[str, object]] = (),
     vertices: Sequence[tuple[float, float]] | None = None,
     closed: bool = True,
     outline: str | None = None,
+    handles: Iterable[Mapping[str, object]] = (),
     writes: Mapping[str, str],
     topics: Sequence[str] = (),
     context: Mapping[str, str] | None = None,
@@ -796,6 +814,7 @@ def marks(
     Each probe is ``{r_nm, z_nm, value, text}``, its value None outside the field; each cut
     ``{id, axis, at_nm, text}``. ``vertices`` are an outline's in their order, ``closed`` where
     the last joins the first, and ``outline`` the scene's layer that draws them (`Vertices`).
+    Each handle is ``{id, label, axis, at_nm, span_nm, text}`` (`HandleMark`).
     ``topics`` are those whose writes make the map read its marks again, and ``context`` the
     values the map sends back with each write.
     """
@@ -814,6 +833,7 @@ def marks(
         vertices=None
         if vertices is None
         else {"points": [tuple(p) for p in vertices], "closed": closed, "layer": outline},
+        handles=list(handles),
         writes=dict(writes),
         topics=list(topics),
         context=dict(context or {}),
@@ -840,17 +860,26 @@ def _rows(chart: Chart, look: Look) -> tuple[list[str], list[list[Cell]]]:
             return Cell(value=None, text="")
         return Cell(value=value, text=look.text(value, ""))
 
+    def kept(each: Series) -> int:
+        # A stepped series' last x only closes its last interval: the table has a row per interval.
+        return len(each.x) - 1 if each.steps else len(each.x)
+
     series = chart.series
-    shared = bool(series) and all(each.x == series[0].x for each in series)
+    shared = bool(series) and all(
+        each.x == series[0].x and each.steps == series[0].steps for each in series
+    )
     if shared:
         columns = [chart.panels[series[0].panel].x.label, *(each.label for each in series)]
-        rows = [[cell(x), *(cell(each.y[k]) for each in series)] for k, x in enumerate(series[0].x)]
+        rows = [
+            [cell(x), *(cell(each.y[k]) for each in series)]
+            for k, x in enumerate(series[0].x[: kept(series[0])])
+        ]
         return columns, rows
     columns = ["Series", "x", "y"]
     rows = [
         [Cell(value=None, text=each.label), cell(x), cell(y)]
         for each in series
-        for x, y in zip(each.x, each.y, strict=True)
+        for x, y in zip(each.x[: kept(each)], each.y[: kept(each)], strict=True)
     ]
     return columns, rows
 

@@ -1,0 +1,708 @@
+{
+  "about": "Continuum's states, keys and measures (WP8.07's items 6 and 9), over the charged tube: kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11), and frames.cjs --states C1 and C2 on the fixture's plane with its mesh and P2 on the measures' grip, the membrane's cis grip on Region's map of the fixture's project (render_workbench.py --frames <out> --states <this file> --marks c1,c2,p2). The steps, servers, checks and as-booted macro are physics.states.json's; a step may also be {focus: <selector>}, and a check reads each tool row's state by its row (`states`). What Continuum shows (a domain, a part, a colouring, a band) is the server's, so each state that writes has a server of its own and writes alike in each theme. The keys' server is put back before each theme's run to what the walk writes, the thickness, and to what it shows; the store keeps the region it built, so the second theme's *Build region* finds it built.",
+  "servers": {
+    "charged-tube": {
+      "state": "charged-tube",
+      "recent": true
+    },
+    "picked": {
+      "state": "charged-tube",
+      "recent": true
+    },
+    "typed": {
+      "state": "charged-tube",
+      "recent": true
+    },
+    "blocked": {
+      "state": "charged-tube",
+      "recent": true
+    },
+    "banded": {
+      "state": "charged-tube",
+      "recent": true
+    },
+    "parted": {
+      "state": "charged-tube",
+      "recent": true
+    },
+    "keys": {
+      "state": "charged-tube",
+      "recent": true
+    },
+    "refused": {
+      "state": "refused",
+      "recent": true
+    },
+    "fixture": {
+      "state": "solved",
+      "recent": true,
+      "fixture": true
+    }
+  },
+  "views": {
+    "region": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fregion&title=Region%2C%20charged-tube&tool=region",
+    "mesh": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fmesh&title=Mesh%2C%20charged-tube&tool=mesh",
+    "quality": "views:plot?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fquality&title=Mesh%20quality%2C%20charged-tube&tool=mesh",
+    "exposed": "views:table?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fexposed&title=Exposed%20values%2C%20charged-tube&tool=exposed",
+    "fixture-map": "views:map?mesh=true&source=gallery%2Fplane",
+    "map": "views:map?mesh=true&source=gallery%2Fplane"
+  },
+  "macros": {
+    "reset": [
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-continuum"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "region": [
+      "[data-tool-row=\"continuum/charged-tube#continuum:region\"]",
+      {
+        "drawn": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fregion&title=Region%2C%20charged-tube&tool=region"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "mesh": [
+      "[data-tool-row=\"continuum/charged-tube#continuum:mesh\"]",
+      {
+        "drawn": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fmesh&title=Mesh%2C%20charged-tube&tool=mesh"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "exposed": [
+      "[data-tool-row=\"continuum/charged-tube#continuum:exposed\"]",
+      {
+        "drawn": "views:table?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fexposed&title=Exposed%20values%2C%20charged-tube&tool=exposed"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "as-booted": [
+      {
+        "write": "continuum/set",
+        "values": {
+          "root": "@root",
+          "item": "continuum/charged-tube",
+          "tool": "continuum:region",
+          "action": "cancel"
+        }
+      },
+      {
+        "write": "continuum/set",
+        "values": {
+          "root": "@root",
+          "item": "continuum/charged-tube",
+          "tool": "continuum:region",
+          "field": "geometry.membrane.thickness_nm",
+          "reset": true
+        }
+      },
+      {
+        "write": "continuum/pick",
+        "values": {
+          "root": "@root",
+          "model": "charged-tube",
+          "tool": "region",
+          "id": null
+        }
+      },
+      {
+        "write": "continuum/pick",
+        "values": {
+          "root": "@root",
+          "model": "charged-tube",
+          "tool": "mesh",
+          "id": null
+        }
+      },
+      {
+        "write": "continuum/clear",
+        "values": {
+          "root": "@root",
+          "model": "charged-tube",
+          "tool": "mesh"
+        }
+      },
+      {
+        "write": "continuum/set",
+        "values": {
+          "root": "@root",
+          "item": "continuum/charged-tube",
+          "tool": "continuum:mesh",
+          "field": "colour",
+          "value": "material"
+        }
+      },
+      {
+        "write": "continuum/set",
+        "values": {
+          "root": "@root",
+          "item": "continuum/charged-tube",
+          "tool": "continuum:region",
+          "action": "dismiss"
+        }
+      },
+      {
+        "wait": 1500
+      }
+    ]
+  },
+  "states": [
+    {
+      "id": "region",
+      "server": "charged-tube",
+      "steps": [
+        "@reset",
+        "@region"
+      ]
+    },
+    {
+      "id": "mesh",
+      "server": "charged-tube",
+      "steps": [
+        "@reset",
+        "@mesh"
+      ]
+    },
+    {
+      "id": "exposed",
+      "server": "charged-tube",
+      "steps": [
+        "@reset",
+        "@exposed"
+      ]
+    },
+    {
+      "id": "region-domain",
+      "server": "picked",
+      "steps": [
+        "@reset",
+        "@region",
+        {
+          "write": "continuum/pick",
+          "values": {
+            "root": "@root",
+            "model": "charged-tube",
+            "tool": "region",
+            "id": null
+          }
+        },
+        {
+          "write": "continuum/pick",
+          "values": {
+            "root": "@root",
+            "model": "charged-tube",
+            "tool": "region",
+            "id": "membrane"
+          }
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "region-grip",
+      "server": "charged-tube",
+      "steps": [
+        "@reset",
+        "@region",
+        {
+          "focus": "[data-view-id=\"views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fregion&title=Region%2C%20charged-tube&tool=region\"] .np-map"
+        },
+        {
+          "press": "]"
+        },
+        {
+          "press": "]"
+        },
+        {
+          "press": "]"
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    },
+    {
+      "id": "region-typed",
+      "server": "typed",
+      "steps": [
+        "@reset",
+        "@region",
+        {
+          "fill": "[data-region=\"properties\"] [data-field=\"geometry.membrane.thickness_nm\"] input",
+          "value": "3.3"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "region-blocked",
+      "server": "blocked",
+      "steps": [
+        "@reset",
+        "@region",
+        {
+          "write": "continuum/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/charged-tube",
+            "tool": "continuum:region",
+            "field": "geometry.reservoir.radius_nm",
+            "value": 6
+          }
+        },
+        {
+          "write": "continuum/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/charged-tube",
+            "tool": "continuum:region",
+            "action": "build"
+          }
+        },
+        {
+          "wait": 6000
+        }
+      ]
+    },
+    {
+      "id": "mesh-band",
+      "server": "banded",
+      "steps": [
+        "@reset",
+        "@mesh",
+        {
+          "write": "continuum/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/charged-tube",
+            "tool": "continuum:mesh",
+            "field": "colour",
+            "value": "sicn"
+          }
+        },
+        {
+          "write": "continuum/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/charged-tube",
+            "tool": "continuum:mesh",
+            "action": "band:0.7,0.8"
+          }
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "mesh-part",
+      "server": "parted",
+      "steps": [
+        "@reset",
+        "@mesh",
+        {
+          "write": "continuum/pick",
+          "values": {
+            "root": "@root",
+            "model": "charged-tube",
+            "tool": "mesh",
+            "id": null
+          }
+        },
+        {
+          "write": "continuum/pick",
+          "values": {
+            "root": "@root",
+            "model": "charged-tube",
+            "tool": "mesh",
+            "id": "wall"
+          }
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "refused",
+      "server": "refused",
+      "steps": [
+        "@reset",
+        "@region"
+      ]
+    },
+    {
+      "id": "mesh-2560",
+      "server": "charged-tube",
+      "viewport": [
+        2560,
+        1440
+      ],
+      "steps": [
+        "@reset",
+        "@mesh"
+      ]
+    }
+  ],
+  "dock": {
+    "server": "charged-tube",
+    "steps": [
+      "@reset",
+      "@region",
+      "@mesh",
+      {
+        "execute": "workspace:split-right"
+      },
+      {
+        "wait": 500
+      }
+    ]
+  },
+  "keys": {
+    "server": "keys",
+    "steps": [
+      "@as-booted",
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-analysis"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "regions": [
+      "title",
+      "suites",
+      "rail",
+      "views",
+      "properties",
+      "bottom"
+    ],
+    "walk": [
+      {
+        "press": "Control+k"
+      },
+      {
+        "wait": 200
+      },
+      {
+        "type": "Go to Continuum"
+      },
+      {
+        "wait": 200
+      },
+      {
+        "press": "Enter"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "order": [
+      "show-continuum",
+      "region-row",
+      "type-value",
+      "build-region",
+      "choose-grip",
+      "step-grip",
+      "pick-domain",
+      "reset-value",
+      "mesh-row",
+      "colour",
+      "band",
+      "part",
+      "probe",
+      "exposed-row",
+      "expose",
+      "unexpose",
+      "region-again"
+    ],
+    "actions": {
+      "show-continuum": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "type": "Go to Continuum"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "region-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "type-value": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"geometry.membrane.thickness_nm\"] input"
+        },
+        {
+          "press": "Control+a"
+        },
+        {
+          "type": "3.3"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "build-region": [
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"build\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "choose-grip": [
+        {
+          "focus": "[data-view-id=\"views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fregion&title=Region%2C%20charged-tube&tool=region\"] .np-map"
+        },
+        {
+          "press": "]"
+        }
+      ],
+      "step-grip": [
+        {
+          "press": "Shift+ArrowUp"
+        },
+        {
+          "press": "Escape"
+        }
+      ],
+      "pick-domain": [
+        {
+          "wait": 3000
+        },
+        {
+          "press": "["
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "reset-value": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"geometry.membrane.thickness_nm\"] button.np-Quiet"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "focus": "[role=\"alertdialog\"] .np-Primary"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "mesh-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "colour": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"colour\"] button.np-SelectButton"
+        },
+        {
+          "choose": "SICN"
+        }
+      ],
+      "band": [
+        {
+          "focus": "[data-region=\"properties\"] [data-table=\"bands\"] [data-row=\"0.7,0.8\"] [aria-pressed]",
+          "back": true
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "part": [
+        {
+          "focus": "[data-region=\"properties\"] [data-table=\"parts-boundaries\"] [data-row=\"arc\"] [aria-pressed]",
+          "back": true
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "probe": [
+        {
+          "focus": "[data-view-id=\"views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fmesh&title=Mesh%2C%20charged-tube&tool=mesh\"] .np-map",
+          "back": true
+        },
+        {
+          "press": "p"
+        },
+        {
+          "press": "Shift+ArrowRight"
+        },
+        {
+          "press": "Shift+ArrowRight"
+        },
+        {
+          "press": "Shift+ArrowRight"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "exposed-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "expose": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"expose\"] button.np-SelectButton"
+        },
+        {
+          "choose": "Membrane thickness"
+        }
+      ],
+      "unexpose": [
+        {
+          "focus": "[data-region=\"properties\"] [data-action=\"unexpose:geometry.membrane.thickness_nm\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "region-again": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "Enter"
+        }
+      ]
+    },
+    "checks": {
+      "show-continuum": "(s) => s.suite === 'continuum' && s.views.includes(V.region)",
+      "region-row": "(s) => JSON.stringify(s.rows) === '[\\\"continuum/charged-tube#continuum:region\\\"]' && s.views.includes(V.region)",
+      "type-value": "(s, b) => s.changed === b.changed + 1 && s.states['continuum/charged-tube#continuum:mesh'] === 'empty'",
+      "build-region": "(s) => s.states['continuum/charged-tube#continuum:region'] === 'built' && (s.probes[V.region]?.layers || []).some((l) => l.startsWith('domain-'))",
+      "choose-grip": "(s) => s.probes[V.region]?.chosen?.kind === 'handle'",
+      "step-grip": "(s, b) => s.probes[V.region]?.chosen === null && JSON.stringify((s.probes[V.region]?.handles || []).map((h) => h.at_nm)) !== JSON.stringify((b.probes[V.region]?.handles || []).map((h) => h.at_nm))",
+      "pick-domain": "(s) => (s.probes[V.region]?.picked || []).length === 1",
+      "reset-value": "(s, b) => s.changed === b.changed - 1",
+      "mesh-row": "(s) => JSON.stringify(s.rows) === '[\\\"continuum/charged-tube#continuum:mesh\\\"]' && s.views.includes(V.mesh) && s.views.includes(V.quality)",
+      "colour": "(s, b) => JSON.stringify(s.probes[V.mesh]?.range) !== JSON.stringify(b.probes[V.mesh]?.range)",
+      "band": "(s) => (s.probes[V.mesh]?.outlined || 0) > 0",
+      "part": "(s) => (s.probes[V.mesh]?.picked || []).some((l) => l.startsWith('part'))",
+      "probe": "(s) => (s.probes[V.mesh]?.probes || []).length === 1",
+      "exposed-row": "(s) => JSON.stringify(s.rows) === '[\\\"continuum/charged-tube#continuum:exposed\\\"]' && s.views.includes(V.exposed)",
+      "expose": "(s) => s.listed.includes('exposed/geometry.membrane.thickness_nm')",
+      "unexpose": "(s) => !s.listed.includes('exposed/geometry.membrane.thickness_nm')",
+      "region-again": "(s) => JSON.stringify(s.rows) === '[\\\"continuum/charged-tube#continuum:region\\\"]'"
+    }
+  },
+  "measures": {
+    "server": "fixture",
+    "steps": [
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-analysis"
+      },
+      {
+        "execute": "gallery:clear"
+      }
+    ],
+    "open": {
+      "map": "gallery:mesh"
+    },
+    "layers": [
+      "mesh"
+    ],
+    "grip": {
+      "view": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fregion&title=Region%2C%20charged-tube&tool=region",
+      "handle": "thickness:cis",
+      "steps": [
+        {
+          "execute": "app:suite-continuum"
+        },
+        {
+          "wait": 500
+        },
+        "[data-tool-row=\"continuum/charged-tube#continuum:region\"]",
+        {
+          "drawn": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fregion&title=Region%2C%20charged-tube&tool=region"
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    }
+  }
+}

@@ -27,7 +27,8 @@ from nanopnp.gui.assess import (
 )
 from nanopnp.gui.geometry import ProfileEditor
 from nanopnp.gui.render import ChargeRequest, RenderedElements, RenderFailed, RenderProcess
-from nanopnp.gui.web.continuum_tools import SUPPLIED, _ContinuumPane, _keyed, _mapping
+from nanopnp.gui.web.continuum import SUPPLIED
+from nanopnp.gui.web.continuum_tools import _ContinuumPane, _keyed, _mapping
 from nanopnp.gui.web.frame import Views, heading
 from nanopnp.gui.web.meso import MesoModel
 from nanopnp.gui.web.molview import (

@@ -160,6 +160,9 @@ function Control({
           selectedKey={field.value === null ? null : String(field.value)}
           onSelectionChange={(key) => key !== null && commit(String(key))}
           isDisabled={held}
+          // A choice with no value never says the library's "Select an item": a held one asks for none and says
+          // *None*, another asks for a choice.
+          placeholder={held ? "None" : "Choose one"}
           disabledKeys={(field.choices ?? []).filter((choice) => choice.held).map((choice) => choice.value)}
           aria-label={field.label}
           aria-describedby={described}
@@ -255,16 +258,19 @@ function Refusal({ text, tone, id }: { text: string; tone: FieldSpec["tone"]; id
  * One field: its label, its control, its default and reset, and its refusal at it. The label stands beside
  * its control where the form is wide enough, and the words under them take the form's width. `inline` puts
  * the label and the help on the left and the control on the right, as the settings show them; `compact`, as
- * a table's row holds it, keeps the label for a reader alone, the column's head naming it.
+ * a table's row holds it, keeps the label for a reader alone, the column's head naming it. `repeated` keeps
+ * a held reason that the form said above for a reader alone.
  */
 export function FieldRow({
   field,
   inline = false,
   compact = false,
+  repeated = false,
 }: {
   field: FieldSpec;
   inline?: boolean;
   compact?: boolean;
+  repeated?: boolean;
 }) {
   const [refusal, setRefusal] = useState<string | null>(field.refusal ?? null);
   const [tone, setTone] = useState<FieldSpec["tone"]>(field.tone);
@@ -342,8 +348,9 @@ export function FieldRow({
         </p>
       )}
       {field.held && (
-        // In a table's cell the reason is for a reader alone: the row says it once, under its fields.
-        <p className={compact ? "np-Held sr-only" : "np-Held"} data-held id={`${id}-held`}>
+        // In a table's cell the reason is for a reader alone: the row says it once, under its fields. A reason
+        // the form said above is for a reader alone too.
+        <p className={compact || repeated ? "np-Held sr-only" : "np-Held"} data-held id={`${id}-held`}>
           {field.held}
         </p>
       )}
@@ -397,8 +404,9 @@ export function FieldRow({
 }
 
 /** Buttons that run a form's actions; `label` names what they act on for a reader. An action with an icon is
- * drawn as the icon alone, its label in a tooltip. */
-export function Actions({ actions, label }: { actions: Action[]; label?: string }) {
+ * drawn as the icon alone, its label in a tooltip. The held reason of an action `quiet` names, said above, is for
+ * a reader alone. */
+export function Actions({ actions, label, quiet }: { actions: Action[]; label?: string; quiet?: ReadonlySet<string> }) {
   if (actions.length === 0) return null;
   return (
     <div className="np-Actions" data-actions>
@@ -411,11 +419,35 @@ export function Actions({ actions, label }: { actions: Action[]; label?: string 
             onPress={() => runAction(action)}
             data={{ "data-action": action.id }}
           />
-        ) : (
-          <Button key={action.id} className="np-Button" data-action={action.id} onPress={() => runAction(action)}>
+        ) : action.field ? (
+          <Button
+            key={action.id}
+            className="np-Link"
+            data-action={action.id}
+            data-field-link={action.field}
+            onPress={() => runAction(action)}
+          >
             {action.label}
-            {label && <span className="sr-only"> {label}</span>}
           </Button>
+        ) : (
+          <span key={action.id} className="np-ActionSlot">
+            <Button
+              className={action.primary ? "np-Button np-Primary" : "np-Button"}
+              data-action={action.id}
+              data-primary={action.primary || undefined}
+              isDisabled={Boolean(action.held)}
+              aria-describedby={action.held ? `${action.id}-held` : undefined}
+              onPress={() => runAction(action)}
+            >
+              {action.label}
+              {label && <span className="sr-only"> {label}</span>}
+            </Button>
+            {action.held && (
+              <p className={quiet?.has(action.id) ? "np-Held sr-only" : "np-Held"} data-held id={`${action.id}-held`}>
+                {action.held}
+              </p>
+            )}
+          </span>
         ),
       )}
     </div>
@@ -429,26 +461,40 @@ const filled = (section: Section): boolean =>
   (section.tables?.length ?? 0) > 0 ||
   (section.actions?.length ?? 0) > 0;
 
-/** A form's sections, each with its title, then its notes, its fields, its tables and its actions. */
+/** A form's sections, each with its title, then its notes, its fields, its tables and its actions. A held
+ * reason is said once a form, at its first field or action: a later one that repeats it is for a reader alone. */
 export function FormView({ form, empty }: { form: FormSpec | null; empty: string }) {
   if (!form?.sections.some(filled)) {
     return <p className="np-Empty">{empty}</p>;
   }
+  const sections = form.sections.filter(filled);
+  // Read in the order the form draws them: a section's fields, then its actions.
+  const said = new Set<string>();
+  const repeated = (held: string | null | undefined): boolean => {
+    if (!held) return false;
+    if (said.has(held)) return true;
+    said.add(held);
+    return false;
+  };
+  const quiet = sections.map((section) => ({
+    fields: section.fields.map((field) => repeated(field.held)),
+    actions: new Set((section.actions ?? []).filter((action) => repeated(action.held)).map((action) => action.id)),
+  }));
   return (
     <div className="np-Form">
-      {form.sections.filter(filled).map((section, index) => (
+      {sections.map((section, index) => (
         <section key={section.title ?? index} className="np-FormSection" aria-label={section.title}>
           {section.title && <h3 className="np-SubHead">{section.title}</h3>}
           {(section.notes ?? []).map((note) => (
             <FormNoteView key={note.id} note={note} />
           ))}
-          {section.fields.map((field) => (
-            <FieldRow key={field.id} field={field} />
+          {section.fields.map((field, at) => (
+            <FieldRow key={field.id} field={field} repeated={quiet[index]?.fields[at]} />
           ))}
           {(section.tables ?? []).map((table) => (
             <FormTableView key={table.id} table={table} section={section.title} />
           ))}
-          <Actions actions={section.actions ?? []} />
+          <Actions actions={section.actions ?? []} quiet={quiet[index]?.actions} />
         </section>
       ))}
     </div>

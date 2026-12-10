@@ -11,7 +11,13 @@ from nicegui import events, ui
 
 from nanopnp.api.project import ProjectError
 from nanopnp.gui.geometry import lookup_table
-from nanopnp.gui.web.continuum import ContinuumModel
+from nanopnp.gui.web.continuum import (
+    DOMAIN_FIELDS,
+    PART_ROWS,
+    PORE_RADIUS,
+    WALL,
+    ContinuumModel,
+)
 from nanopnp.gui.web.frame import Views, heading
 from nanopnp.gui.web.plane import (
     COLOURINGS,
@@ -25,54 +31,12 @@ from nanopnp.gui.web.shell import Shell
 from nanopnp.gui.web.tools import _Pane, current_name
 from nanopnp.io.models import Kind
 from nanopnp.mesh.quality import QUALITY_FLOOR, quality_histogram
-from nanopnp.mesh.sizing import SIZES, case_sizes
+from nanopnp.mesh.sizing import SIZES
 
 __all__ = ["continuum_page", "current_continuum"]
 
 COLOUR_TITLES = {"material": "Material", "sicn": "SICN", "gamma": "Gamma"}
 TIMES = "\N{MULTIPLICATION SIGN}"
-PORE_RADIUS = "geometry.pore.radius_nm"
-OUTLINE_STAGES = ("geometry.density.", "geometry.contour.")
-"""The values of stages 2 to 4, which a supplied outline leaves unread."""
-OUTLINE_WALK = ("density", "symmetry", "contour")
-"""Stages 2 to 4, which draw the outline from the structure: a supplied one runs none."""
-GLOBAL = "numerics.mesh.maxh_nm"
-WALL = "numerics.mesh.wall_h_nm"
-PART_ROWS: tuple[tuple[str, str, str, str | None], ...] = (
-    ("protein", "Domains", "numerics.mesh.sizes.protein_nm", "protein_nm"),
-    ("electrolyte", "Domains", "numerics.mesh.sizes.electrolyte_nm", "electrolyte_nm"),
-    ("membrane", "Domains", GLOBAL, "global_nm"),
-    ("wall", "Boundaries", WALL, None),
-    ("arc", "Boundaries", "numerics.mesh.sizes.arc_nm", "arc_nm"),
-    ("axis", "Boundaries", "numerics.mesh.sizes.axis_in_pore_nm", "axis_in_pore_nm"),
-    ("global", "", GLOBAL, "global_nm"),
-)
-"""The Mesh tool's parts: the part, its group, the case path that sizes it, and its row of the
-default sizes, which ``SizeTable`` names; the wall's size is ``auto`` or typed."""
-IDEALISED_PARTS = frozenset({"membrane", "wall", "global"})
-"""The parts an idealised pore's mesh sizes: its global size and its wall's. A typed
-``numerics.mesh.sizes`` entry is refused beside ``geometry.pore``, so none of those rows is one."""
-IDEALISED_FIXED = frozenset({"geometry.membrane.centre_z_nm", "numerics.mesh.backend"})
-"""The values an idealised pore refuses away from their defaults: it sits at 0, meshed by netgen."""
-DOMAIN_FIELDS: dict[str, tuple[str, ...]] = {
-    "protein": ("charge.exclusion_offset_nm",),
-    "exclusion": ("charge.exclusion_offset_nm",),
-    "membrane": ("geometry.membrane.thickness_nm", "geometry.membrane.centre_z_nm"),
-    "electrolyte": ("geometry.reservoir.radius_nm", PORE_RADIUS),
-}
-"""The Region tool's values each domain picked shows."""
-TOOL_STAGES = {
-    "density": "symmetry",
-    "outline": "contour",
-    "region": "region",
-    "mesh": "mesh",
-}
-"""The stage each tool of a continuum model builds to."""
-SUPPLIED = {
-    "geometry.pore": "declares an idealised pore (geometry.pore)",
-    "inputs.profile": "supplies its outline (inputs.profile)",
-    "inputs.mesh": "supplies its mesh (inputs.mesh)",
-}
 
 
 def _keyed[S: "_Pane[Any]", **P](
@@ -124,12 +88,8 @@ class _ContinuumPane(_Pane[ContinuumModel]):
     def build_pane(self) -> None:
         # Read in the pane's one keyed read: what the model walks, and what it supplies itself.
         model = self.model
-        self.walked = () if model is None else model.walked()
+        self.walked = () if model is None else model.own_walk()
         self.supplied = None if model is None else model.own_outline()
-        if self.supplied is not None:
-            # A supplied pore, outline or mesh runs no stage 2 to 4, even where its case is
-            # refused and the walk falls back to every stage.
-            self.walked = tuple(stage for stage in self.walked if stage not in OUTLINE_WALK)
         # A tool whose stage a supplied outline drops builds nothing.
         if self.stage is not None and model is not None and self.stage not in self.walked:
             self.stage = None
@@ -178,15 +138,8 @@ class _ContinuumPane(_Pane[ContinuumModel]):
         await self.built.reopen()
 
     def own_status(self) -> None:
-        if self.model is None:
-            return
-        said = SUPPLIED.get(self.supplied or "", "reads no structure")
-        if self.supplied is not None:
-            ui.label(f"This model {said}, so it reads no molecular model.")
-        elif (molecular := self.model.molecular()) is not None:
-            ui.label(f"Built over molecular model {molecular}, outside any study.")
-        else:
-            ui.label("The project holds no molecular model for this model to be built over.")
+        if self.model is not None:
+            ui.label(self.model.status())
 
     def signature(self) -> object:
         return self.model is not None and self.model.editor() is not None
@@ -195,26 +148,11 @@ class _ContinuumPane(_Pane[ContinuumModel]):
         await self.show()
 
     def build_held(self) -> str | None:
-        if self.model is not None and self.model.editor() is not None:
-            return (
-                "Save the edited outline or discard it first, in Meso \u203a Outline: a build "
-                "reads the model's file."
-            )
-        return None
-
-    def unbuilt(self, tool_id: str) -> str | None:
-        stage = TOOL_STAGES.get(tool_id)
-        if self.model is None or stage is None or stage in self.walked or not self.usable():
-            return None
-        return "outline supplied" if self.supplied == "inputs.profile" else "supplied"
+        return None if self.model is None else self.model.build_held()
 
     def field(self, path: str, body: dict[str, Any], changed: bool, exposed: bool) -> None:
         super().field(path, body, changed, exposed)
-        # A supplied outline: stages 2 to 4 do not run, so their values are shown, not set; and an
-        # idealised pore refuses a centre or a mesher of its own.
-        unread = path.startswith(OUTLINE_STAGES) and "contour" not in self.walked
-        fixed = path in IDEALISED_FIXED and self.supplied == "geometry.pore"
-        if self.model is not None and (unread or fixed):
+        if self.model is not None and self.model.held(path):
             control = self.controls[path]
             if isinstance(control, ui.select | ui.number | ui.input):
                 control.disable()
@@ -261,13 +199,9 @@ class _ContinuumPane(_Pane[ContinuumModel]):
 
     def domains(self) -> list[str]:
         """Return the domains the model's region holds, the smallest first."""
-        case = None if self.model is None else self.model.case()
-        named = list(DOMAINS)
-        if self.supplied == "geometry.pore":
-            named.remove("protein")
-        if case is None or case.charge is None or not case.charge.exclusion_offset_nm:
-            named.remove("exclusion")
-        return named
+        if self.model is None:
+            return [name for name in DOMAINS if name != "exclusion"]
+        return self.model.domains()
 
     def domain_choice(self) -> None:
         options = {"": "All domains", **{name: DOMAINS[name] for name in self.domains()}}
@@ -375,16 +309,13 @@ class _ContinuumPane(_Pane[ContinuumModel]):
         self.show_histogram()
 
     def quality_verdict(self) -> None:
-        held = {} if self.model is None or not self.usable() else self.model.artefacts()
-        if "mesh" not in held:
+        gate = None if self.model is None or not self.usable() else self.model.gate()
+        if gate is None:
             ui.label(
                 f"Quality gate: SICN and gamma each above {QUALITY_FLOOR:g}; not built yet."
             ).props("data-control=mesh-gate")
             return
-        # A stored mesh passed its gate: stage 6 refuses one below the floor it records.
-        quality = _mapping(held["mesh"].summary.get("quality"))
-        sicn, gamma = quality.get("min_sicn"), quality.get("min_gamma")
-        floor = quality.get("floor", QUALITY_FLOOR)
+        sicn, gamma, floor = gate
         ui.label(
             f"✓ Quality gate passed: least SICN {self.text(sicn, 'dimensionless')}, least "
             f"gamma {self.text(gamma, 'dimensionless')}; each must exceed {floor}."
@@ -394,67 +325,26 @@ class _ContinuumPane(_Pane[ContinuumModel]):
 
     def part_sizes(self) -> dict[str, tuple[float | None, str]]:
         """Return each part's base size in nm and where it comes from: typed, table or auto."""
-        case = None if self.model is None or not self.usable() else self.model.case()
-        if case is None:
-            return {}
-        mesh = case.numerics.mesh
-        base = case_sizes(case)
-        typed: dict[str, float | None] = {GLOBAL: mesh.maxh_nm}
-        typed |= {f"numerics.mesh.sizes.{k}": v for k, v in mesh.sizes.model_dump().items()}
-        found: dict[str, tuple[float | None, str]] = {}
-        for part, _, path, row in PART_ROWS:
-            if row is None:
-                wall = mesh.wall_h_nm
-                found[part] = (None, "auto") if wall == "auto" else (float(wall), "typed")
-            elif part == "membrane":
-                found[part] = (base.global_nm, "global")
-            else:
-                source = "typed" if typed.get(path) is not None else "default"
-                found[part] = (getattr(base, row), source)
-        return found
+        return {} if self.model is None or not self.usable() else self.model.part_sizes()
 
     def built_table(self) -> dict[str, float]:
-        """Return the scaled sizes the built mesh used, by ``SizeTable`` row, or {} unbuilt.
-
-        The store holds the mesh only while its key matches the model's values now.
-        """
-        held = {} if self.model is None or not self.usable() else self.model.artefacts()
-        if "mesh" not in held:
-            return {}
-        table = _mapping(_mapping(held["mesh"].parameters.get("sizing")).get("table"))
-        return {k: float(v) for k, v in table.items() if isinstance(v, int | float)}
+        """Return the scaled sizes the built mesh used, by ``SizeTable`` row, or {} unbuilt."""
+        return {} if self.model is None or not self.usable() else self.model.built_table()
 
     def next_table(self) -> dict[str, float]:
         """Return the scaled sizes the next build uses, from the library's table."""
-        case = None if self.model is None or not self.usable() else self.model.case()
-        if case is None:
-            return {}
-        return {
-            k: float(v)
-            for k, v in case_sizes(case).scaled(self.scale()).summary().items()
-            if isinstance(v, int | float)
-        }
+        return {} if self.model is None or not self.usable() else self.model.next_table()
 
     def built_wall_nm(self) -> float | None:
         """Return the wall size the built mesh used, scaled, or None unbuilt."""
-        held = {} if self.model is None or not self.usable() else self.model.artefacts()
-        if "mesh" not in held:
-            return None
-        sizing = _mapping(held["mesh"].parameters.get("sizing"))
-        value = _mapping(sizing.get("wall")).get("wall_h_nm")
-        return float(value) if isinstance(value, int | float) else None
+        return None if self.model is None or not self.usable() else self.model.built_wall_nm()
 
     def used(self) -> set[str]:
         """Return the parts this model's mesh is sized by: none for a supplied mesh."""
-        if self.supplied == "inputs.mesh":
-            return set()
-        if self.supplied == "geometry.pore":
-            return set(IDEALISED_PARTS)
-        return {row[0] for row in PART_ROWS}
+        return {row[0] for row in PART_ROWS} if self.model is None else self.model.used()
 
     def scale(self) -> float:
-        case = None if self.model is None or not self.usable() else self.model.case()
-        return case.numerics.mesh.size_scale if case is not None else 1.0
+        return 1.0 if self.model is None or not self.usable() else self.model.scale()
 
     @_keyed
     def show_parts(self) -> None:
@@ -606,22 +496,12 @@ class _ContinuumPane(_Pane[ContinuumModel]):
         self.picked_label = ui.label("").classes("later").props("role=status")
 
     def readout(self) -> list[tuple[str, str, Callable[[], None] | None]]:
-        model = self.model
-        if model is None:
+        if self.model is None:
             return []
-        held = model.artefacts()
-        rows: list[tuple[str, str, Callable[[], None] | None]] = []
-        if self.tool.id == "region" and "region" in held:
-            areas = _mapping(held["region"].summary.get("face_areas_nm2"))
-            for name, area in areas.items():
-                rows.append((f"Area, {name}", self.text(area, "nm²"), None))
-        elif self.tool.id == "mesh" and "mesh" in held:
-            summary = held["mesh"].summary
-            quality = _mapping(summary.get("quality"))
-            rows.append(("Elements", str(summary.get("elements", "?")), None))
-            rows.append(("Least SICN", self.text(quality.get("min_sicn"), "dimensionless"), None))
-            rows.append(("Least gamma", self.text(quality.get("min_gamma"), "dimensionless"), None))
-        return rows
+        return [
+            (name, str(value) if unit is None else self.text(value, unit), None)
+            for name, value, unit in self.model.readout(self.tool.id)
+        ]
 
     # -- the view ----------------------------------------------------------------
 

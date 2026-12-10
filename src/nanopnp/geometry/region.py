@@ -330,6 +330,7 @@ def lumen_interval(points: np.ndarray, z_nm: float, *, centre_z_nm: float) -> tu
             where=f"the profile over z = [{lower:.4f}, {upper:.4f}] nm. It is in the model frame, "
             f"at geometry.membrane.centre_z_nm = {centre_z_nm:g} nm",
             case_paths=("geometry.membrane.centre_z_nm",),
+            numbers={"crossings": len(crossings), "plane_z_nm": z_nm},
         )
     import numpy as np
 
@@ -413,7 +414,10 @@ def best_chord(
     return float(starts[best, 0]), float(ends[best, 0]), float(clearance[best])
 
 
-def _check_inside_reservoir(points: np.ndarray, radius_nm: float) -> None:
+def _check_inside_reservoir(
+    points: np.ndarray, radius_nm: float, offset_nm: float | None = None
+) -> None:
+    # ``offset_nm`` is the ion-exclusion shell's, where its ring is the loop checked.
     import numpy as np
 
     distances = np.hypot(points[:, 0], points[:, 1])
@@ -424,6 +428,12 @@ def _check_inside_reservoir(points: np.ndarray, radius_nm: float) -> None:
             measured=f"a vertex {float(distances[worst]):.4f} nm from the origin",
             threshold=f"a distance below the reservoir radius {radius_nm:g} nm",
             where=at_point(float(points[worst, 0]), float(points[worst, 1])),
+            case_paths=("geometry.reservoir.radius_nm",),
+            numbers={
+                "distance_nm": float(distances[worst]),
+                "radius_nm": radius_nm,
+                **({} if offset_nm is None else {"offset_nm": offset_nm}),
+            },
         )
 
 
@@ -497,6 +507,7 @@ def exclusion_shell(
             threshold="one face",
             where="with centroids "
             + ", ".join(f"({part.centroid.x:.4f}, {part.centroid.y:.4f}) nm" for part in parts),
+            numbers={"parts": len(parts), "offset_nm": offset_nm},
         )
     holes = [Polygon(ring) for ring in closed.interiors]
     outer = Polygon(closed.exterior)
@@ -514,6 +525,7 @@ def exclusion_shell(
             threshold=f"a body radius >= a + h_c = {offset_nm + h_c_nm:.4f} nm",
             where=f"over z = [{z_low:.4f}, {z_high:.4f}] nm. The offset reaches r = {lowest:.4f} "
             f"nm there, below h_c = {h_c_nm:g} nm, as the body's least radius is {least:.4f} nm",
+            numbers={"offset_nm": offset_nm, "least_nm": least, "h_c_nm": h_c_nm},
         )
 
     ring = np.asarray(outer.exterior.coords, dtype=np.float64)[:-1]
@@ -536,7 +548,7 @@ def exclusion_shell(
             threshold=f"a vertex spacing of at least h_c = {h_c_nm:g} nm",
             where="on the ring",
         )
-    _check_inside_reservoir(ring, reservoir_radius_nm)
+    _check_inside_reservoir(ring, reservoir_radius_nm, offset_nm)
     following = np.roll(ring, -1, axis=0)
     # Exact for a segment against a polygon: the least of four endpoint distances,
     # or zero where they cross (chord_clearances).
@@ -550,6 +562,7 @@ def exclusion_shell(
             measured=f"an outer-surface edge {float(clearance[nearest]):.5f} nm from the body",
             threshold=f"at least a - max(h_c^2/a, a/100) = {bound:.5f} nm",
             where=at_point(float(r_mid), float(z_mid)),
+            numbers={"thickness_nm": float(clearance[nearest]), "bound_nm": bound},
         )
     distance = distance_to_loop(ring, points)
     return ExclusionRecord(
@@ -657,6 +670,7 @@ def assemble_faces(record: RegionRecord) -> tuple[Shape, ...]:
                 measured=f"{len(faces)} faces",
                 threshold="exactly one face",
                 where=f"with {listed or 'none'}",
+                numbers={"faces": len(faces)},
             )
     return tuple(face for face, _ in named)
 
@@ -1054,6 +1068,7 @@ def derive_region(
                 f"from (r, z) = ({r_trans:.4f}, {-half:.4f}) to ({r_cis:.4f}, {half:.4f}) nm. "
                 "The membrane is not representable as a quadrilateral with a slanted inner edge"
             ),
+            numbers={"clearance_nm": clearance, "needed_nm": JUNCTION_CLEARANCE_NM},
         )
     record = RegionRecord(
         profile=[(float(r), float(z)) for r, z in points],

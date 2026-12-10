@@ -18,7 +18,7 @@ from nanopnp.api.project import StudyValue
 from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
-from nanopnp.gui.web.builds import REFUSED
+from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES
 from nanopnp.gui.web.chart_view import ChartView
 from nanopnp.gui.web.fields import FIELDS
 from nanopnp.gui.web.frame import Views, heading
@@ -40,7 +40,6 @@ from nanopnp.gui.web.screens import Tool, field_control
 from nanopnp.gui.web.shell import Shell
 from nanopnp.gui.web.study import StudyModel, reached
 from nanopnp.gui.web.tools import (
-    STAGE_TITLES,
     UNITS,
     _Pane,
     _range,

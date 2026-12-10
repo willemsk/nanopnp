@@ -8,7 +8,11 @@ import { type Camera, type Colour, fillOf, type Look, RECEDING } from "./draw";
 import type { MapScene } from "./scene";
 
 /** A mark the keys or a click chose, to move by the arrows. */
-export type Chosen = { kind: "cut"; id: string } | { kind: "vertex"; index: number } | { kind: "pick"; id: string };
+export type Chosen =
+  | { kind: "cut"; id: string }
+  | { kind: "vertex"; index: number }
+  | { kind: "handle"; id: string }
+  | { kind: "pick"; id: string };
 
 /**
  * The marks as the map draws them: the server's, one being placed, and one being dragged. `outline`
@@ -19,7 +23,34 @@ export interface MarksDrawn {
   outline?: boolean;
   pending: { mark: "probe" | "cut"; at: [number, number] } | null;
   chosen: Chosen | null;
-  dragged: { kind: "cut"; id: string; at: number } | { kind: "vertex"; index: number; at: [number, number] } | null;
+  dragged:
+    | { kind: "cut"; id: string; at: number }
+    | { kind: "handle"; id: string; at: number }
+    | { kind: "vertex"; index: number; at: [number, number] }
+    | null;
+}
+
+/** A handle's ends in pixels and its grip, at the middle of its part within the plot; null where none is in it. */
+export function handleOf(
+  handle: { axis: "r" | "z"; at_nm: number; span_nm: [number, number] },
+  at: number,
+  camera: Camera,
+  plot: Box,
+): { ends: [number, number, number, number]; grip: [number, number] | null } {
+  const [low, high] = handle.span_nm;
+  const [ax, ay] = handle.axis === "r" ? toPixel(camera, plot, at, low) : toPixel(camera, plot, low, at);
+  const [bx, by] = handle.axis === "r" ? toPixel(camera, plot, at, high) : toPixel(camera, plot, high, at);
+  // The grip stands at the middle of the segment's part the plot shows.
+  const along =
+    handle.axis === "r"
+      ? [Math.max(0, Math.min(ay, by)), Math.min(plot.height, Math.max(ay, by))]
+      : [Math.max(0, Math.min(ax, bx)), Math.min(plot.width, Math.max(ax, bx))];
+  const across = handle.axis === "r" ? ax : ay;
+  const extent = handle.axis === "r" ? plot.width : plot.height;
+  const seen = along[0] <= along[1] && across >= 0 && across <= extent;
+  const middle = (along[0] + along[1]) / 2;
+  const grip: [number, number] | null = seen ? (handle.axis === "r" ? [across, middle] : [middle, across]) : null;
+  return { ends: [ax, ay, bx, by], grip };
 }
 
 /** A box in CSS pixels within the map's element. */
@@ -49,7 +80,14 @@ const POINT_R = 5;
 const PROBE_R = 4;
 const CROSS_PX = 8;
 const VERTEX_PX = 5;
+// A handle's grip: a bar across the segment, long along it.
+const GRIP_LONG_PX = 14;
+const GRIP_WIDE_PX = 8;
 const TEXT_GAP_PX = 8;
+/** A name moved off a crowded place: the gap kept round it, and the farthest it moves, in its heights. */
+const NAME_GAP_PX = 4;
+const NAME_TRIES = 4;
+const ANCHOR_R = 2;
 const SVG = "http://www.w3.org/2000/svg";
 
 /** Lay out a map of `width` by `height` CSS pixels, with a column where it has bars or a legend. */
@@ -233,12 +271,74 @@ export class Furniture {
           const [x, y] = toPixel(camera, plot, label.at_nm[0], label.at_nm[1]);
           const text = made("div", "np-map-label", label.text);
           Object.assign(text.style, { left: `${x}px`, top: `${y}px` });
+          text.dataset.at = `${x},${y}`;
           texts.push(text);
         }
       }
     }
-    this.overlay.replaceChildren(...circles, this.marks);
     this.labels.replaceChildren(...texts);
+    const leaders = texts.length > 1 ? this.spread(texts, plot) : [];
+    this.overlay.replaceChildren(...circles, ...leaders, this.marks);
+  }
+
+  /**
+   * Move a name that overlaps one placed before it, or runs past the plot, to the nearest free place above or below,
+   * with a thin line from its point to it: each name stays whole and readable, and still points at its place.
+   */
+  private spread(texts: HTMLElement[], plot: Box): SVGElement[] {
+    const origin = this.labels.getBoundingClientRect();
+    const boxes = texts.map((text) => {
+      const box = text.getBoundingClientRect();
+      return { left: box.left - origin.left, top: box.top - origin.top, width: box.width, height: box.height };
+    });
+    const placed: Box[] = [];
+    const clear = (box: Box): boolean =>
+      box.left >= 0 &&
+      box.top >= 0 &&
+      box.left + box.width <= plot.width &&
+      box.top + box.height <= plot.height &&
+      placed.every(
+        (other) =>
+          box.left + box.width + NAME_GAP_PX <= other.left ||
+          other.left + other.width + NAME_GAP_PX <= box.left ||
+          box.top + box.height + NAME_GAP_PX <= other.top ||
+          other.top + other.height + NAME_GAP_PX <= box.top,
+      );
+    const leaders: SVGElement[] = [];
+    texts.forEach((text, k) => {
+      const box = boxes[k];
+      if (clear(box)) {
+        placed.push(box);
+        return;
+      }
+      const step = box.height + NAME_GAP_PX;
+      const shifts = Array.from({ length: NAME_TRIES }, (_, n) => [-(n + 1) * step, (n + 1) * step]).flat();
+      const shift = shifts.find((dy) => clear({ ...box, top: box.top + dy }));
+      if (shift === undefined) {
+        placed.push(box);
+        return;
+      }
+      const moved = { ...box, top: box.top + shift };
+      placed.push(moved);
+      text.style.top = `${Number.parseFloat(text.style.top) + shift}px`;
+      text.dataset.moved = "true";
+      const [x, y] = (text.dataset.at ?? "0,0").split(",").map(Number);
+      // The line runs from the name's point to the nearer edge of its box, at the box's left end.
+      const toY = shift < 0 ? moved.top + moved.height : moved.top;
+      const line = document.createElementNS(SVG, "line");
+      line.setAttribute("class", "np-map-leader");
+      line.setAttribute("x1", String(x));
+      line.setAttribute("y1", String(y));
+      line.setAttribute("x2", String(Math.max(moved.left + NAME_GAP_PX, x)));
+      line.setAttribute("y2", String(toY));
+      const dot = document.createElementNS(SVG, "circle");
+      dot.setAttribute("class", "np-map-anchor");
+      dot.setAttribute("cx", String(x));
+      dot.setAttribute("cy", String(y));
+      dot.setAttribute("r", String(ANCHOR_R));
+      leaders.push(line, dot);
+    });
+    return leaders;
   }
 
   private drawColumn(scene: MapScene, look: Look, at: Layout, shown: (id: string) => boolean): void {
@@ -395,6 +495,41 @@ export class Furniture {
             ? text(x + TEXT_GAP_PX / 2, TEXT_GAP_PX * 1.5, cut.text)
             : text(TEXT_GAP_PX, y - TEXT_GAP_PX, cut.text),
         );
+      }
+      parts.push(group);
+    }
+    for (const handle of marks?.handles ?? []) {
+      const moving = dragged?.kind === "handle" && dragged.id === handle.id;
+      const isChosen = (chosen?.kind === "handle" && chosen.id === handle.id) || moving;
+      const at = dragged?.kind === "handle" && moving ? dragged.at : handle.at_nm;
+      const { ends, grip } = handleOf(handle, at, camera, plot);
+      const group = shape("g", { "data-handle": handle.id }, "np-map-handle");
+      const chosenClass = isChosen ? " np-map-mark-chosen" : "";
+      if (grip !== null) {
+        // The segment is drawn within the plot alone, as a cut is: past it stand the bars and the legend.
+        const [low, high] = handle.axis === "r" ? [0, plot.height] : [0, plot.width];
+        const kept = (value: number): number => Math.max(low, Math.min(high, value));
+        const segment =
+          handle.axis === "r"
+            ? { x1: ends[0], y1: kept(ends[1]), x2: ends[2], y2: kept(ends[3]) }
+            : { x1: kept(ends[0]), y1: ends[1], x2: kept(ends[2]), y2: ends[3] };
+        group.append(shape("line", segment, "np-map-mark-halo"), shape("line", segment, `np-map-mark${chosenClass}`));
+        const [x, y] = grip;
+        const [w, h] = handle.axis === "r" ? [GRIP_WIDE_PX, GRIP_LONG_PX] : [GRIP_LONG_PX, GRIP_WIDE_PX];
+        group.append(
+          shape("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 2 }, `np-map-grip${chosenClass}`),
+        );
+        if (isChosen) {
+          // The label stands on the side of the grip with the more room, so that the plot's edge clips none of it.
+          const left = x > plot.width / 2;
+          const words = text(
+            x + (left ? -GRIP_LONG_PX : GRIP_LONG_PX),
+            y + (y < 2 * GRIP_LONG_PX ? GRIP_LONG_PX : -GRIP_LONG_PX),
+            handle.text,
+          );
+          if (left) words.setAttribute("text-anchor", "end");
+          group.append(words);
+        }
       }
       parts.push(group);
     }

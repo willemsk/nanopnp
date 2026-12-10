@@ -11,7 +11,7 @@ import { moving } from "../marks";
 import { Source, sourceOf } from "../source";
 import { inWords, reasonOf } from "../words";
 import { type Camera, type Colour, Drawing, type Look } from "./draw";
-import { type Chosen, Furniture, type Layout, layout, type MarksDrawn, toPixel, toPlane } from "./furniture";
+import { type Chosen, Furniture, handleOf, type Layout, layout, type MarksDrawn, toPixel, toPlane } from "./furniture";
 import { gestures, type Hit, type KeyAction, keyAction, ZOOM_STEP } from "./gestures";
 import { type MapScene, sceneOf } from "./scene";
 
@@ -52,6 +52,8 @@ const HIT_PROBE_PX = 8;
 // An arrow moves a mark by 0.01 nm, with Shift by 0.1 nm: the writes keep 0.01 nm.
 const FINE_NM = 0.01;
 const COARSE_NM = 0.1;
+// The margin, in CSS pixels, around what a handle brought into view is framed with.
+const BRING_MARGIN_PX = 24;
 const PAN_SHARE = 0.1;
 const SCALE_LIMITS = [1e-3, 1e7];
 // How long a pan or a zoom by the pointer rests, in ms, before a slow map is drawn again.
@@ -66,14 +68,14 @@ function hintOf(writes: Marks["writes"]): string {
         : writes.cut
           ? "C places a cut"
           : "";
-  const moving = Boolean(writes.cut || writes.vertex);
+  const moving = Boolean(writes.cut || writes.vertex || writes.handle);
   const choosing =
     moving && writes.pick
-      ? "[ and ] choose a mark to move or a line to pick"
+      ? "[ and ] choose a mark to move or a line or region to pick"
       : moving
         ? "[ and ] choose a mark to move"
         : writes.pick
-          ? "[ and ] choose a line, Enter picks it"
+          ? "[ and ] choose a line or a region, Enter picks it"
           : "";
   const marks = [placing, choosing].filter(Boolean).join("; ");
   return `Arrows pan, + and − zoom, 0 fits.${marks ? ` ${marks}.` : ""}`;
@@ -86,7 +88,7 @@ function keysOf(writes: Marks["writes"]): string {
   if (writes.cut) keys.push("C");
   if (writes.probe || writes.cut || writes.pick) keys.push("Enter");
   keys.push("Escape");
-  if (writes.cut || writes.vertex || writes.pick) keys.push("[", "]");
+  if (writes.cut || writes.vertex || writes.handle || writes.pick) keys.push("[", "]");
   return keys.join(" ");
 }
 // What a click and a drag do with each of the strip's modes; with none pressed, a drag on the plane
@@ -434,12 +436,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         .map((layer) => layer.title),
     ),
   ];
-  // The lines a pick names, each once, in the scene's order: the boundaries `[` and `]` choose among.
+  // The lines a pick names, then the regions, each once, in the scene's order: what `[` and `]` choose among.
   const pickable = (): { id: string; title: string }[] => {
     const found = new Map<string, string>();
-    for (const layer of scene?.head.layers ?? []) {
-      if (layer.kind === "lines" && layer.pick && shown(layer.id) && !found.has(layer.pick))
-        found.set(layer.pick, layer.title);
+    for (const kind of ["lines", "regions"] as const) {
+      for (const layer of scene?.head.layers ?? []) {
+        if (layer.kind === kind && layer.pick && shown(layer.id) && !found.has(layer.pick))
+          found.set(layer.pick, layer.title);
+      }
     }
     return [...found].map(([id, title]) => ({ id, title }));
   };
@@ -466,6 +470,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     ...(marks?.writes.vertex
       ? (marks?.vertices?.points ?? []).map((_, index): Chosen => ({ kind: "vertex", index }))
       : []),
+    ...(marks?.writes.handle ? (marks?.handles ?? []).map((each): Chosen => ({ kind: "handle", id: each.id })) : []),
     ...(marks?.writes.pick ? pickable().map(({ id }): Chosen => ({ kind: "pick", id })) : []),
   ];
   const same = (a: Chosen | null, b: Chosen | null): boolean =>
@@ -473,9 +478,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     b !== null &&
     ((a.kind === "cut" && b.kind === "cut" && a.id === b.id) ||
       (a.kind === "vertex" && b.kind === "vertex" && a.index === b.index) ||
+      (a.kind === "handle" && b.kind === "handle" && a.id === b.id) ||
       (a.kind === "pick" && b.kind === "pick" && a.id === b.id));
+  const handleNamed = (id: string) => marks?.handles?.find((each) => each.id === id);
   const positionOf = (mark: Chosen): [number, number] | null => {
     if (mark.kind === "pick") return null;
+    if (mark.kind === "handle") {
+      const handle = handleNamed(mark.id);
+      return handle ? (handle.axis === "r" ? [handle.at_nm, 0] : [0, handle.at_nm]) : null;
+    }
     if (mark.kind === "cut") {
       const cut = marks?.cuts.find((each) => each.id === mark.id);
       return cut ? (cut.axis === "r" ? [cut.at_nm, 0] : [0, cut.at_nm]) : null;
@@ -493,6 +504,17 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (mark.kind === "cut") {
       const cut = marks?.cuts.find((each) => each.id === mark.id);
       return `Cut ${mark.id}${cut ? `, ${cut.text}` : ""}: arrows or a click move it, Escape leaves.`;
+    }
+    if (mark.kind === "handle") {
+      const handle = handleNamed(mark.id);
+      // A grip is named by its label, as the cis face from the trans, then by the value it sets.
+      const said =
+        handle === undefined
+          ? mark.id
+          : handle.text.startsWith(handle.label)
+            ? handle.text
+            : `${handle.label}, ${handle.text.charAt(0).toLowerCase()}${handle.text.slice(1)}`;
+      return `${said}: arrows or a click move it along ${handle?.axis ?? "its axis"}, Escape leaves.`;
     }
     const point = marks?.vertices?.points[mark.index];
     return `Vertex ${mark.index + 1}${point ? ` at r = ${nm(point[0])}, z = ${nm(point[1])}` : ""}: arrows or a click move it, Escape leaves.`;
@@ -537,6 +559,25 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     schedule();
   };
 
+  // A handle chosen outside the view: the camera fits the scene's window and the handle's segment.
+  function bringIn(id: string): void {
+    const handle = handleNamed(id);
+    if (handle === undefined || camera === null || scene === null) return;
+    if (handleOf(handle, handle.at_nm, camera, at.plot).grip !== null) return;
+    const [r0, r1, z0, z1] = scene.head.window_nm;
+    const [low, high] = handle.span_nm;
+    const [rs, zs] = handle.axis === "r" ? [[handle.at_nm], [low, high]] : [[low, high], [handle.at_nm]];
+    const box = [Math.min(r0, ...rs), Math.max(r1, ...rs), Math.min(z0, ...zs), Math.max(z1, ...zs)];
+    // A margin keeps a grip on the box's edge whole inside the plot, within reach of the pointer.
+    const scale = Math.min(
+      Math.max(at.plot.width - 2 * BRING_MARGIN_PX, 1) / Math.max(box[1] - box[0], 1e-9),
+      Math.max(at.plot.height - 2 * BRING_MARGIN_PX, 1) / Math.max(box[3] - box[2], 1e-9),
+    );
+    camera = { centre: [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2], scale };
+    fitted = false;
+    schedule();
+  }
+
   function act(action: KeyAction): boolean {
     if (camera === null) return false;
     switch (action.kind) {
@@ -556,7 +597,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         if (chosen !== null && chosen.kind !== "pick") {
           const start = target !== null && same(target.chosen, chosen) ? target.at : positionOf(chosen);
           if (start === null) return true;
-          if (chosen.kind === "cut") {
+          if (chosen.kind === "handle") {
+            const handle = handleNamed(chosen.id);
+            if (!handle) return true;
+            const delta = handle.axis === "r" ? action.dr || action.dz : action.dz || action.dr;
+            const index = handle.axis === "r" ? 0 : 1;
+            const next: [number, number] = [...start];
+            next[index] = hundredths(start[index] + delta * step);
+            target = { chosen, at: next };
+            void write("handle", { id: handle.id, at_nm: next[index] });
+          } else if (chosen.kind === "cut") {
             const id = chosen.id;
             const cut = marks?.cuts.find((each) => each.id === id);
             if (!cut) return true;
@@ -639,6 +689,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           now < 0 ? (action.step > 0 ? 0 : listed.length - 1) : (now + action.step + listed.length) % listed.length;
         chosen = listed[next];
         target = null;
+        if (chosen.kind === "handle") bringIn(chosen.id);
         line.set(describe(chosen));
         drawMarks();
         return true;
@@ -682,6 +733,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         if (Math.hypot(px - x, py - y) <= HIT_VERTEX_PX) return { kind: "vertex", index };
       }
     }
+    if (marks?.writes.handle) {
+      for (const handle of marks.handles ?? []) {
+        const { ends } = handleOf(handle, handle.at_nm, camera, at.plot);
+        if (toSegment(x, y, ...ends) <= HIT_CUT_PX) return { kind: "handle", id: handle.id };
+      }
+    }
     if (marks?.writes.cut) {
       for (const cut of marks.cuts) {
         const [px, py] = toPixel(camera, at.plot, cut.at_nm, cut.at_nm);
@@ -721,6 +778,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         if (mark.kind === "cut") {
           const cut = marks?.cuts.find((each) => each.id === mark.id);
           if (cut) void write("cut", { id: cut.id, axis: cut.axis, at_nm: cut.axis === "r" ? rh : zh });
+        } else if (mark.kind === "handle") {
+          const handle = handleNamed(mark.id);
+          if (handle) void write("handle", { id: handle.id, at_nm: handle.axis === "r" ? rh : zh });
         } else void write("vertex", { index: mark.index, r_nm: rh, z_nm: zh });
         target = null;
         return;
@@ -753,7 +813,32 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     drag(hit, x, y, phase) {
       if (camera === null || hit.kind === "plane") return;
       const [r, z] = toPlane(camera, at.plot, x, y);
-      if (hit.kind === "cut") {
+      if (hit.kind === "handle") {
+        const handle = handleNamed(hit.id);
+        if (!handle) return;
+        const position = hundredths(handle.axis === "r" ? r : z);
+        if (phase === "start") {
+          chosen = hit;
+          target = null;
+          dragged = { kind: "handle", id: handle.id, at: handle.at_nm };
+          line.set(describe(hit));
+        } else if (phase === "move") {
+          dragged = { kind: "handle", id: handle.id, at: position };
+          line.set(`${handle.label}: ${handle.axis} = ${nm(position)}`);
+        } else if (phase === "end") {
+          chosen = null;
+          target = null;
+          dragged = { kind: "handle", id: handle.id, at: position };
+          void write("handle", { id: handle.id, at_nm: position })
+            .then(() => readMarks())
+            .finally(() => {
+              dragged = null;
+              drawMarks();
+            });
+        } else {
+          dragged = null;
+        }
+      } else if (hit.kind === "cut") {
         const cut = marks?.cuts.find((each) => each.id === hit.id);
         if (!cut) return;
         const position = hundredths(cut.axis === "r" ? r : z);
@@ -827,11 +912,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           ? "grab"
           : hit.kind === "vertex"
             ? "move"
-            : hit.kind === "cut"
-              ? marks?.cuts.find((each) => each.id === hit.id)?.axis === "z"
+            : hit.kind === "handle"
+              ? handleNamed(hit.id)?.axis === "z"
                 ? "ns-resize"
                 : "ew-resize"
-              : "";
+              : hit.kind === "cut"
+                ? marks?.cuts.find((each) => each.id === hit.id)?.axis === "z"
+                  ? "ns-resize"
+                  : "ew-resize"
+                : "";
       if (pending !== null || chosen !== null || dragged !== null) return;
       const [r, z] = toPlane(camera, at.plot, x, y);
       const probe = nearestProbe(x, y);
@@ -972,6 +1061,23 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         ),
       });
     }
+    if (marks?.writes.handle && (marks.handles ?? []).length > 0) {
+      sections.push({
+        title: "Handles",
+        fields: (marks.handles ?? []).map(
+          (handle): Field => ({
+            id: `handle:${handle.id}`,
+            label: `${handle.label} at ${handle.axis}`,
+            kind: "number",
+            unit: "nm",
+            step: FINE_NM,
+            digits: 2,
+            value: handle.at_nm,
+            set: (value) => void write("handle", { id: handle.id, at_nm: hundredths(Number(value)) }),
+          }),
+        ),
+      });
+    }
     return { sections };
   };
 
@@ -1051,14 +1157,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         layers: scene?.head.layers.map((layer) => layer.id) ?? [],
         shown: scene?.head.layers.filter((layer) => shown(layer.id)).map((layer) => layer.id) ?? [],
         triangles: drawing.triangles(),
+        outlined: drawing.outlined(),
         picked:
           scene?.head.layers
-            .filter((layer) => layer.kind === "lines" && layer.role === "picked")
+            .filter((layer) => (layer.kind === "lines" || layer.kind === "regions") && layer.role === "picked")
             .map((layer) => layer.id) ?? [],
         range: scene ? Object.values(scene.head.bars).map((bar) => [bar.low, bar.high]) : [],
         probes: marks?.probes ?? [],
         cuts: marks?.cuts.map(({ id, axis, at_nm }) => ({ id, axis, at_nm })) ?? [],
         vertices: marks?.vertices?.points ?? null,
+        handles: marks?.handles?.map(({ id, axis, at_nm, span_nm }) => ({ id, axis, at_nm, span_nm })) ?? [],
         chosen,
         pending,
         tool,

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import shutil
 import tempfile
-from collections.abc import Iterator
+import time
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -18,9 +19,10 @@ from nanopnp.core.errors import (
     Refusal,
     refusal_of,
 )
-from nanopnp.core.stages import describe
+from nanopnp.core.stages import describe, walk_order
 from nanopnp.gui.solver import Cancelled, Failed, Finished, RunRequest, SolverProcess, Stage
 from nanopnp.gui.web.queue import Entry, Queue, cause_of
+from nanopnp.gui.web.screens import Tool
 from nanopnp.io.models import owner_of, read_model_file
 from nanopnp.io.project import ITEM_SUITES, STORE_FOLDER, SUITES, ItemKind, Suite
 from nanopnp.pipeline.case import resolve
@@ -32,10 +34,78 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.case import Case
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.models import ModelKind
+    from nanopnp.io.resolved import ResolvedCase
 
-__all__ = ["BuiltModel", "StageState", "ToolModel", "cancel_builds", "refusals", "relative"]
+__all__ = [
+    "BUILDS",
+    "STAGE_TITLES",
+    "STATES",
+    "BuiltModel",
+    "StageState",
+    "ToolModel",
+    "cancel_builds",
+    "covering",
+    "refusals",
+    "relative",
+    "tool_states",
+]
 
 StageState = Literal["empty", "building", "built", "refused"]
+RowState = Literal["none", "empty", "building", "built", "blocked"]
+
+BUILDS: dict[str, tuple[str | None, str, str]] = {
+    "prepare": ("structure", "Build ensemble", "chain"),
+    "ensemble": ("structure", "Build ensemble", "chain"),
+    "protonation": ("protonation", "Build molecular model", "charge"),
+    "edit": ("protonation", "Build molecular model", "changed"),
+    "view": (None, "", "charge"),
+    "density": ("symmetry", "Build density", ""),
+    "outline": ("contour", "Build outline", ""),
+    "region": ("region", "Build region", ""),
+    "mesh": ("mesh", "Build mesh", ""),
+    "equations": (None, "", ""),
+    "electrolyte": (None, "", ""),
+    "conditions": (None, "", ""),
+    "names": (None, "", ""),
+    "exposed": (None, "", ""),
+    "overview": (None, "", ""),
+    "setup": (None, "", ""),
+    "sweep": (None, "", ""),
+    "charge": ("charge", "Build charge map", ""),
+    "runs": (None, "", ""),
+}
+"""The stage each tool's build walks to, the build's name and the colouring its view opens with;
+a tool with no stage builds nothing."""
+
+STAGE_TITLES = {
+    "structure": "Ensemble",
+    "protonation": "Protonation",
+    "density": "Density",
+    "symmetry": "Reduction to (r, z)",
+    "contour": "Outline",
+    "region": "Region",
+    "mesh": "Mesh",
+    "charge": "Charge map",
+}
+"""Each stage a tool builds, as a build's progress and a refusal's title name it."""
+
+STATES = {
+    "empty": ("○", "not built", "state-none"),
+    "building": ("●", "building", "state-run"),
+    "built": ("✓", "built", "state-ok"),
+    "refused": ("✕", "blocked", "state-err"),
+}
+"""Each stage state's glyph and word, the glyph never alone, and its colour class."""
+
+NO_CASE = "blocked: the file forms no case"
+"""A tool's word where its model's file forms no case: it blocks every stage the suite builds."""
+
+_ROW_STATES: dict[StageState, RowState] = {
+    "empty": "empty",
+    "building": "building",
+    "built": "built",
+    "refused": "blocked",
+}
 
 _T = TypeVar("_T")
 
@@ -50,6 +120,12 @@ class _Build:
     folder: Path
     upto: str
     stage: str
+    order: tuple[str, ...] = ()
+    """The stages the walk selects, in its order, which a build's progress counts."""
+    began: float | None = None
+    """When its process started, in seconds since the epoch; None while it waits."""
+    reported: bool = False
+    """Whether the walk has named a stage: until it does, its place is the first of ``order``."""
 
 
 @dataclass
@@ -94,6 +170,55 @@ class ToolModel(Protocol):
 
     def refused_path(self, refusal: Refusal) -> str | None:
         """Return the case path a refusal is about that the model holds, or None."""
+
+    def unbuilt(self, tool: str) -> str | None:
+        """Return why a tool's stage does not run for this model, its state's word, or None."""
+
+
+def covering(tools: Sequence[Tool], running: str | None) -> str | None:
+    """Return the stage of a suite's tools a running stage builds toward, or None.
+
+    A walk runs the stages before a tool's own, such as a continuum model's molecular stages,
+    under the first tool whose stage comes at or after the one running.
+    """
+    if running is None:
+        return None
+    order = walk_order()
+    if running not in order:
+        return None
+    built = [BUILDS[tool.id][0] for tool in tools]
+    later = [s for s in built if s is not None and order.index(s) >= order.index(running)]
+    return min(later, key=order.index) if later else None
+
+
+def tool_states(
+    model: BuiltModel,
+    tools: Sequence[Tool],
+    states: Mapping[str, StageState] | None = None,
+) -> dict[str, tuple[RowState, str]]:
+    """Return each tool's row state and its word, by tool id, as the project tree draws them.
+
+    A tool that builds nothing is ``none``; one whose stage the model does not walk is ``none``
+    with the reason as its word; a file that forms no case blocks every tool that builds.
+    ``states`` are the model's stage states where the caller has read them.
+    """
+    problem = model.problem()
+    if states is None:
+        states = model.states() if problem is None else {}
+    found: dict[str, tuple[RowState, str]] = {}
+    for tool in tools:
+        stage = BUILDS.get(tool.id, (None, "", ""))[0]
+        if stage is None:
+            found[tool.id] = ("none", "")
+        elif (reason := model.unbuilt(tool.id)) is not None:
+            found[tool.id] = ("none", reason)
+        elif problem is not None:
+            found[tool.id] = ("blocked", NO_CASE)
+        elif (state := states.get(stage)) is None:
+            found[tool.id] = ("none", "")
+        else:
+            found[tool.id] = (_ROW_STATES[state], STATES[state][1])
+    return found
 
 
 def relative(refusal: Refusal, root: Path) -> Refusal:
@@ -216,17 +341,34 @@ class BuiltModel:
         """Return the first case path a refusal is about that the model holds, or None."""
         return next((path for path in refusal.case_paths if self.owns(path)), None)
 
+    def _resolved(self) -> ResolvedCase | None:
+        def read() -> ResolvedCase | None:
+            case = self.case()
+            if case is None:
+                return None
+            try:
+                return resolve(case, base=case.source.base)
+            except REFUSED:
+                return None
+
+        return self._once("resolved", read)
+
+    def _selected(self, upto: str) -> tuple[str, ...] | None:
+        resolved = self._resolved()
+        if resolved is None:
+            return None
+        try:
+            return self._once(f"selected:{upto}", lambda: selected_stages(resolved, upto))
+        except REFUSED:
+            return None
+
     def walked(self) -> tuple[str, ...]:
         """Return the model's own stages its build walks: a supplied input drops some."""
         return self._once("walked", self._walked)
 
     def _walked(self) -> tuple[str, ...]:
-        case = self.case()
-        if case is None:
-            return self.stages
-        try:
-            wanted = selected_stages(resolve(case, base=case.source.base), self.upto)
-        except REFUSED:
+        wanted = self._selected(self.upto)
+        if wanted is None:
             return self.stages
         return tuple(stage for stage in self.stages if stage in wanted)
 
@@ -235,14 +377,13 @@ class BuiltModel:
         return dict(self._once("artefacts", self._artefacts))
 
     def _artefacts(self) -> dict[str, Artefact]:
-        case = self.case()
-        if case is None:
+        resolved = self._resolved()
+        wanted = self._selected(self.upto)
+        if resolved is None or wanted is None:
             return {}
         store = self.project.session().store
         try:
-            resolved = resolve(case, base=case.source.base)
             identities = keyed_walk(resolved, store=store, planned=set())
-            wanted = selected_stages(resolved, self.upto)
         except REFUSED:
             return {}
         found: dict[str, Artefact] = {}
@@ -270,6 +411,7 @@ class BuiltModel:
                 self._keyed.clear()
             if isinstance(event, Stage):
                 build.stage = event.name
+                build.reported = True
             elif isinstance(event, Finished):
                 self.queue.set(build.entry, "done")
                 held.build = None
@@ -305,6 +447,30 @@ class BuiltModel:
         self.poll()
         build = self._held.build
         return None if build is None else build.stage
+
+    def progress(self) -> tuple[int, int, str, float | None] | None:
+        """Return a running build's place: stage k of n, the stage's title and its start.
+
+        The start is in seconds since the epoch, None while the build waits for a slot; the
+        whole is None where no build runs.
+        """
+        self.poll()
+        build = self._held.build
+        if build is None:
+            return None
+        order = build.order or (build.stage,)
+        # Until the walk names a stage it is at the first it selects, a molecular one among them.
+        stage = build.stage if build.reported else order[0]
+        k = order.index(stage) + 1 if stage in order else 1
+        return k, len(order), STAGE_TITLES.get(stage, stage), build.began
+
+    def unbuilt(self, tool: str) -> str | None:
+        """Return why a tool's stage does not run for this model, its state's word, or None."""
+        return None
+
+    def build_held(self) -> str | None:
+        """Return why the model's build waits, such as an edit not yet saved, or None."""
+        return None
 
     def dismiss(self) -> None:
         """Forget the last build's refusal, as a value's change does."""
@@ -363,10 +529,22 @@ class BuiltModel:
         written = folder / f"{self.name}.case.yaml"
         written.write_text(case.dumps(), encoding="utf-8")
         process = SolverProcess(self.request(written, upto))
+        selected = self._selected(upto) or ()
+        order = tuple(stage for stage in walk_order() if stage in selected)
+
+        started: list[float] = []
+
+        def start() -> None:
+            process.start()
+            # The pump may start the entry before the build below is held, on the server's loop.
+            started.append(time.time())
+            if held.build is not None and held.build.process is process:
+                held.build.began = started[0]
+
         entry = self.queue.add(
             f"{self.name} to {upto}",
             suite=self.suite(),
-            start=process.start,
+            start=start,
             poll=self.poll,
             cancel=process.cancel,
         )
@@ -375,7 +553,11 @@ class BuiltModel:
         # Until the walk names its first stage, the build is at the first of the model's own that
         # it walks: a supplied outline or an idealised pore runs no density.
         walked = self.walked()
-        held.build = _Build(process, entry, folder, upto, walked[0] if walked else self.stages[0])
+        held.build = _Build(
+            process, entry, folder, upto, walked[0] if walked else self.stages[0], order
+        )
+        if started:
+            held.build.began = started[0]
         self.queue.pump()
 
     def request(self, case: Path, upto: str) -> RunRequest:
