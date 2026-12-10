@@ -340,6 +340,19 @@ WP8.09.
 - [ ] 11. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each
   card has its verdict. **Executor:** main
 
+  > **Outcome — the verdicts.** Round 1's 14 cards: 7 *keep*, 7 *change*, each recorded with its disposition
+  > ([the record](../../design/reviews/2026-12-10-continuum.md)). Fixed at `46ce8cd`, shot again with K1 0 of 14
+  > runs failing: a held reason said once a form; a changed value's mark centred on its box's line; a form's table
+  > folds (`Table.folds`), Mesh's part tables and its bands among them; a name on the (r, z) map that would overlap
+  > moves off with a thin line; *Built over* says once what the model is built over. A colour scale's range of the
+  > user's is REV-8.07-1, for WP8.16. The card `blocked` was put to the author, who chose a plain title and remedy
+  > written by the workbench (RUL-8.07-3, WB-89): `gui/web/checks.py` words each check of stages 5 and 6, its numbers
+  > from the gate errors' new `criterion` and `numbers`, which a build's `Refusal` carries; the note links the value
+  > to change (`Action.field`) and folds the library's message under *Details* (`Note.detail`); the region's
+  > reservoir check names `geometry.reservoir.radius_nm`. VER-105 (j) and two side tests hold it; the browser tests
+  > ran with `NANOPNP_REQUIRE_BROWSER=1` on Chromium 1243, 194 passed over the touched files. `region-blocked` shot
+  > again, K1 0 of 2 runs failing. Today's workbench keeps its own title until WP8.13 (RUL-P8.3-4).
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |

@@ -84,6 +84,8 @@ export interface Action {
   primary?: boolean;
   /** Why the action cannot run now: the host draws it disabled, with the reason under it. */
   held?: string;
+  /** A case path of the form's item: the host draws the action as a link; a served tool's shows that field, focused. */
+  field?: string;
   run?(): void | Promise<void>;
 }
 
@@ -98,6 +100,8 @@ export interface Note {
   /** The ids of the glossary's terms its sentences use: the first word of a sentence that starts with each is marked. */
   terms?: string[];
   actions?: Action[];
+  /** Sentences shown folded under *Details*, one click away, as a library's full message beside the note's words. */
+  detail?: string[];
 }
 
 /** One row of a table: its label and lines, its own fields, whether it is pressed, and its actions. */

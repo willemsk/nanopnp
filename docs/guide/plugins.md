@@ -78,13 +78,16 @@ now, which draws it disabled with the reason under it; and `aside`, a sentence s
 the outlined diamond, as a value the model does not apply. A choice's option may be `held` with its
 reason too. A refusal's `tone` is `blocks`, drawn as an error, where it stops a build, and `preview`,
 drawn in the warning colour with ●, where it only warns. A section holds, in order, its `notes`, each
-with its tone, its title, its sentences, a list and its actions; its fields; its `tables`, each one box
+with its tone, its title, its sentences, a list, its actions and a `detail`, sentences folded under
+*Details* one click away, as a library's full message beside the note's own words; its fields; its `tables`, each one box
 of rows under its columns' heads, each row with its label, its sentences, its own fields and its actions;
 and its `actions`. In a table whose rows hold two fields or more, each row is a small form: its label
 beside its first field, its other fields after their columns' heads. A row that gives `pressed` is a
 toggle: its label is a button, pressed where the row stands for what is picked, that runs its first
 action. An action that names an `icon`, `remove` (a cross) or `delete` (a bin), is drawn as the icon
-alone, its label in a tooltip. A field's label stands beside its control where the pane is wide enough,
+alone, its label in a tooltip. An action that names a `field`, a case path of the form's item, is drawn
+as a link: a served tool's shows that field, focused, as `app:show-field` does, and writes nothing. A
+field's label stands beside its control where the pane is wide enough,
 and a reset is an icon beside the box. Words a user reads name no requirement identifier. A label, a hint, a note's sentence and a row's
 sentence write their mathematics between `$` signs, which the workbench sets with KaTeX, loaded at the
 first formula a page shows.

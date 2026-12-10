@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, NanopnpError, numbered
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -76,8 +76,11 @@ class MeshQualityError(NanopnpError):
         case_paths: Sequence[str] = (),
         file: str | None = None,
         rule: Sequence[str] = (),
+        numbers: Mapping[str, float] | None = None,
     ) -> None:
         self.gate = gate
+        self.criterion = gate
+        self.numbers = numbered(numbers)
         self.quantity = quantity
         self.location = location
         self.detail = detail
@@ -352,6 +355,10 @@ def _gate(
         centre = ", ".join(f"{value:.6g}" for value in report.centroid(element))
         return f"element {element} of {where}, centroid ({axes}) = ({centre}) nm"
 
+    def placed(element: int) -> dict[str, float]:
+        centre = report.centroid(element)
+        return dict(zip(("r_nm", "z_nm"), centre, strict=True)) if axes == "r, z" else {}
+
     if report.inverted:
         worst = report.inverted[0]
         raise MeshQualityError(
@@ -360,6 +367,7 @@ def _gate(
             f"{report.sicn[worst]:.6g}",
             location=located(worst),
             detail=inverted_detail,
+            numbers={"elements": len(report.inverted), **placed(worst)},
         )
     for name, values in (("minimum SICN", report.sicn), ("minimum gamma", report.gamma)):
         worst = int(np.argmin(values))
@@ -372,6 +380,7 @@ def _gate(
                 detail=f"The gate requires minimum element quality above {floor:g} on both SICN "
                 "and gamma. Refine or re-mesh around that location.",
                 rule=("§5.2.2",),
+                numbers={"value": value, "floor": floor, **placed(worst)},
             )
     return report
 
@@ -398,4 +407,5 @@ def check_radii(data: MeshData, *, where: str = "this mesh") -> None:
         detail="nanopnp solves the half-plane r >= 0. A mesh mirrored about the axis integrates "
         "to negative volume under the r weight.",
         rule=("CON-01", "NUM-01"),
+        numbers={"r_nm": float(radii[worst])},
     )

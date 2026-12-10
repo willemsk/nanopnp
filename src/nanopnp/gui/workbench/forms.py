@@ -99,6 +99,9 @@ class Action(_Part):
         Draws the button as the form's main action, in the accent.
     held
         Why the action cannot run now: the host draws it disabled, with the reason under it.
+    field
+        A case path of the form's item: the host draws the action as a link that shows that
+        field and focuses it, and writes nothing.
     """
 
     id: str
@@ -106,6 +109,7 @@ class Action(_Part):
     icon: Literal["remove", "delete"] | None = None
     primary: bool = False
     held: str | None = None
+    field: str | None = None
 
 
 class FormNote(_Part):
@@ -116,6 +120,9 @@ class FormNote(_Part):
     terms
         The ids of the glossary's terms its sentences use: the host marks the first word of a
         sentence that starts with each.
+    detail
+        Sentences the host shows folded under *Details*, one click away, as a library's full
+        message beside the note's own words.
     """
 
     id: str
@@ -125,6 +132,7 @@ class FormNote(_Part):
     list: builtins.list[str] | None = None
     terms: builtins.list[str] | None = None
     actions: builtins.list[Action] = Field(default_factory=builtins.list)
+    detail: builtins.list[str] | None = None
 
 
 class TableRow(_Part):

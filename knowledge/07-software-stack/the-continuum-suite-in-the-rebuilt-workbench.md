@@ -1,7 +1,7 @@
 ---
 type: Library Behaviour
 title: The Continuum suite in the rebuilt workbench (WP8.07)
-description: How Continuum's grips save a value and rebuild the region, why its domains are read from the region record's faces, how a mesh element's SICN and gamma are checked, and what the browser did to the focus and the labels that WCAG 2.2's checks found.
+description: How Continuum's grips save a value and rebuild the region, why its domains are read from the region record's faces, how a mesh element's SICN and gamma are checked, how a blocked build is worded, and what the browser did to the focus and the labels that WCAG 2.2's checks found.
 tags:
 - software
 - library-behaviour
@@ -10,7 +10,7 @@ tags:
 sources:
 - id: wp8.07-plan
   resource: docs/plans/phase-8/wp8.07-continuum.md
-  title: WP8.07 plan, D3 to D8, and the Outcomes of items 5, 6, 8 and 9
+  title: WP8.07 plan, D3 to D8, and the Outcomes of items 5, 6, 8, 9 and 11
 - id: wp8.07-measures
   resource: docs/design/audit/wp8.07.json
   title: The record of WP8.07's measures, K1 to K4, K11, C1 to C3 and P2, and the faults fixed
@@ -49,6 +49,15 @@ three tools' forms are plain data from `suites/continuum.py`, and what is shown 
 A probe on Mesh's map says its element's SICN and gamma. SICN is signed, 4√3·A/Σℓ², and gamma is 2·r_in/R_circ;
 both are 1 for an equilateral triangle. VER-105's (g) holds the probe's two values against the element's corners
 within 10⁻¹² relative.[^plan] [tested: test_ver105_g_a_probe_placed_by_keys_says_its_elements_sicn_and_gamma_as_the_stored_mesh]
+
+### A blocked build in the workbench's words
+
+A gate's error carries the check that failed and what it measured, `criterion` and `numbers`, and a build's
+`Refusal` keeps both across the build's process. The workbench words each check of stage 5 and 6 from them
+(`gui/web/checks.py`): a plain title, what is wrong with its numbers as the workbench rounds them, what to change and
+a link to that value; the library's message stays folded under *Details* (RUL-8.07-3). A check renamed in the library
+would fall back to the library's message unseen, so a test matches each criterion the gates raise against the
+table.[^plan] [tested: test_continuum_side_each_region_and_mesh_check_is_worded_and_each_wording_is_raised]
 
 ### What the browser did
 

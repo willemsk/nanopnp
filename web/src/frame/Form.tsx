@@ -419,6 +419,16 @@ export function Actions({ actions, label, quiet }: { actions: Action[]; label?: 
             onPress={() => runAction(action)}
             data={{ "data-action": action.id }}
           />
+        ) : action.field ? (
+          <Button
+            key={action.id}
+            className="np-Link"
+            data-action={action.id}
+            data-field-link={action.field}
+            onPress={() => runAction(action)}
+          >
+            {action.label}
+          </Button>
         ) : (
           <span key={action.id} className="np-ActionSlot">
             <Button

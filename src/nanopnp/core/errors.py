@@ -25,6 +25,7 @@ __all__ = [
     "UnknownNameError",
     "classify",
     "listed",
+    "numbered",
     "refusal_of",
     "rules_in",
     "worded",
@@ -101,6 +102,12 @@ class NanopnpError(Exception):
 
     rule: tuple[str, ...] = ()
 
+    criterion: str = ""
+    """The check a gate's refusal failed, as ``chord clearance``; empty for any other error."""
+
+    numbers: tuple[tuple[str, float], ...] = ()
+    """What a gate measured, by name, in the units its words state, for a reader to word anew."""
+
     def __init__(
         self,
         message: str = "",
@@ -174,6 +181,8 @@ class Refusal:
     file: str | None
     exit_code: int
     rule: tuple[str, ...] = ()
+    criterion: str = ""
+    numbers: tuple[tuple[str, float], ...] = ()
 
     def __str__(self) -> str:
         """Return the words, the file they are about first where there is one."""
@@ -190,6 +199,8 @@ def refusal_of(error: BaseException) -> Refusal:
             error.file,
             classify(error),
             error.rule,
+            error.criterion,
+            error.numbers,
         )
     return Refusal(type(error).__name__, str(error), (), None, classify(error))
 
@@ -204,6 +215,11 @@ def classify(error: BaseException) -> int:
         if code is not None:
             return code
     return EXIT_UNEXPECTED
+
+
+def numbered(numbers: Mapping[str, float] | None) -> tuple[tuple[str, float], ...]:
+    """Return what a gate measured as a refusal carries it: its names and values, in order."""
+    return tuple((name, float(value)) for name, value in (numbers or {}).items())
 
 
 def listed(items: Iterable[object], conjunction: str = "and") -> str:

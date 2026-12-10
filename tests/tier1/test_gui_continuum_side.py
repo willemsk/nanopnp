@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 import math
+import re
 import time
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
 import yaml
 
+import nanopnp
 from nanopnp.api.project import Project
 from nanopnp.core.errors import NanopnpError
 from nanopnp.gui.web import builds
+from nanopnp.gui.web.checks import CHECKS
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.plane import UNBUILT_PREVIEW, mesh_quality
 from nanopnp.gui.web.screens import SUITES
@@ -190,6 +194,57 @@ def test_continuum_side_build_reads_building_then_built(bench: Bench) -> None:
         "cancel",
     ]
     bench.run(lambda: bench.states()["region"] == "built", due=False)
+
+
+def test_continuum_side_a_region_past_the_reservoir_says_its_number_links_its_field(
+    bench: Bench,
+) -> None:
+    # The check's numbers cross from the build's process to the form, or its words fall back.
+    bench.set("region", field=RESERVOIR, value=6)
+    bench.set("region", action="build")
+    bench.run(lambda: bench.states()["region"] == "blocked", due=False)
+    form = bench.pane("region")
+    (note,) = [n for s in form["sections"] for n in s["notes"] if n["id"] == "refusal"]
+    (field,) = [f for f in _fields(form) if f["id"] == RESERVOIR]
+    assert note["title"] == "The pore reaches outside the reservoir"
+    assert (
+        note["lines"][-1]
+        == "Make the reservoir radius larger than 6.71\N{NARROW NO-BREAK SPACE}nm."
+    )
+    assert [a["field"] for a in note["actions"]] == [RESERVOIR, None]
+    assert note["detail"][0].startswith("Stage 5 junction gate, profile inside the reservoir")
+    assert field["tone"] == "blocks"
+
+
+@pytest.mark.parametrize(
+    ("kind", "sources", "named"),
+    [
+        (
+            "RegionGateError",
+            ("geometry/region.py", "geometry/pore.py", "geometry/shapes.py"),
+            r'criterion=f?"([^"]+)"',
+        ),
+        ("WallSizeGateError", ("mesh/generate.py",), r'criterion=f?"([^"]+)"'),
+        # The two qualities' gates are named in the loop over them.
+        ("MeshQualityError", ("mesh/quality.py",), r'gate="([^"]+)"|\("(minimum \w+)", report'),
+    ],
+)
+def test_continuum_side_each_region_and_mesh_check_is_worded_and_each_wording_is_raised(
+    kind: str, sources: tuple[str, ...], named: str
+) -> None:
+    # A check renamed or added in the library falls back to its own words unseen.
+    root = Path(nanopnp.__file__).parent
+    raised = {
+        re.sub(r"\{[^}]*\}", "x", found)
+        for source in sources
+        for groups in re.findall(named, (root / source).read_text())
+        for found in ((groups,) if isinstance(groups, str) else groups)
+        if found
+    }
+    patterns = [pattern for owner, pattern, _ in CHECKS if owner == kind]
+    assert raised
+    assert [c for c in sorted(raised) if not any(re.fullmatch(p, c) for p in patterns)] == []
+    assert [p for p in patterns if not any(re.fullmatch(p, c) for c in raised)] == []
 
 
 def test_continuum_side_a_grips_pause_rebuilds_the_region_and_a_second_move_cancels_it(
