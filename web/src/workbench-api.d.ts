@@ -123,6 +123,8 @@ export interface Table {
   rows: Row[];
   /** What the table says where it has no rows. */
   empty?: string;
+  /** Where true, the table's title is a button that folds its rows away and shows them again; it opens unfolded. */
+  folds?: boolean;
 }
 
 /** One section of a form: its title, its notes, its fields, its tables and its actions, in that order. */

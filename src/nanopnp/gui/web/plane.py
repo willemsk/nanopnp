@@ -910,10 +910,24 @@ def _mesh_layer(
         low, high = band
         outlined = np.flatnonzero(in_band(quality, low, high)).tolist()
     if colour == "material":
-        values = elements.material.tolist()
-        palette = [MATERIAL_COLOURS.get(name, "#cccccc") for name in elements.materials]
+        # The key names the materials in the domains' order, as Region's does: each element's
+        # value is its material's place in that order.
+        order = sorted(
+            range(len(elements.materials)),
+            key=lambda k: (
+                list(DOMAINS).index(name)
+                if (name := elements.materials[k]) in DOMAINS
+                else len(DOMAINS),
+                k,
+            ),
+        )
+        place = np.empty(len(order), dtype=np.int64)
+        place[order] = np.arange(len(order))
+        values = place[elements.material].tolist()
+        named = [elements.materials[k] for k in order]
+        palette = [MATERIAL_COLOURS.get(name, "#cccccc") for name in named]
         scale: list[float] = [0.0, float(max(len(palette) - 1, 1))]
-        legend = [DOMAINS.get(name, name.capitalize()) for name in elements.materials]
+        legend = [DOMAINS.get(name, name.capitalize()) for name in named]
     else:
         quality = elements.sicn if colour == "sicn" else elements.gamma
         values = np.round(quality, 4).tolist()

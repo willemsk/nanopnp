@@ -146,13 +146,17 @@ class TableRow(_Part):
 
 
 class FormTable(_Part):
-    """A table the host draws as one box of rows, its columns' heads above them."""
+    """A table the host draws as one box of rows, its columns' heads above them.
+
+    Where ``folds``, its title is a button that folds its rows away and shows them again.
+    """
 
     id: str
     title: str | None = None
     columns: list[str] = Field(default_factory=list)
     rows: list[TableRow] = Field(default_factory=list)
     empty: str | None = None
+    folds: bool = False
 
 
 class FormSection(_Part):

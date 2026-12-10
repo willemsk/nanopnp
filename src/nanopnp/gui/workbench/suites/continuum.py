@@ -557,9 +557,8 @@ class _Form:
 
     def notes(self) -> FormSection:
         model = self.model
+        # What the model is built over, or that it draws its own pore, is said at Built over alone.
         notes = []
-        if self.problem is None:
-            notes.append(FormNote(id="status", tone="info", lines=[model.status()]))
         progress = model.progress()
         if progress is not None:
             k, n, title, began = progress
@@ -619,7 +618,9 @@ class _Form:
         if stage is None or (self.usable and self.model.unbuilt(self.tool.id) is not None):
             return []
         held = (
-            "The model's file forms no case."
+            UNLOADED
+            if not self.loads
+            else "The model's file forms no case."
             if not self.usable
             else "A build of the model is running."
             if building
@@ -788,6 +789,7 @@ class _Form:
                 title=group,
                 columns=["Part", column],
                 rows=rows[group],
+                folds=True,
             )
             for group in GROUPS
         ]
@@ -864,6 +866,7 @@ class _Form:
             columns=["Quality"],
             rows=rows,
             empty=empty,
+            folds=True,
         )
         return FormSection(title="Elements", fields=[choice], tables=[bands])
 

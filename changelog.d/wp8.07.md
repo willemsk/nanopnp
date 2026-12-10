@@ -25,11 +25,17 @@ Continuum against WCAG 2.2.
 - **Added** (the plugin interface, version 0; [Plugins](../docs/guide/plugins.md)): an `Action` may be `primary`,
   drawn in the accent, or `held` with its reason, drawn disabled; a served tool may name a read `states`, which
   returns a `ToolState`, `{state, word}`, by tool id, drawn on the tool's row; a map's marks may list `handles`
-  (`HandleMark`), each moved by the write `handle` with `{id, at_nm}`; a plot's series may be drawn as `steps`.
-  No part of version 0 breaks.
+  (`HandleMark`), each moved by the write `handle` with `{id, at_nm}`; a plot's series may be drawn as `steps`;
+  a form's table may set `folds`, its title a button that folds its rows away. No part of version 0 breaks.
 - **Changed** (development): `render_workbench.py --kit` measures Continuum over `continuum.states.json`; the
   states file's `measures` may name a `grip`, which `frames.cjs` drags to time P2; `shoot.cjs` takes `{focus:
   <selector>}`.
+- **Changed**: a form says a held reason once, at its first field or action held for it; the others keep it for a
+  screen reader alone. Mesh's part tables and its quality bands fold. A choice with no value reads *Choose one*,
+  not "Select an item". A changed value's mark stands centred on its box's line. A name on the (r, z) map that
+  would overlap another moves above or below it, with a thin line to its place. Continuum's form no longer
+  repeats under *Built over* what the model is built over.
+- **Fixed**: Mesh's key names the materials in the domains' order, as Region's does.
 - **Fixed**: *Build region* and *Build mesh* give the focus to *Cancel* while they build and take it back; a domain
   picked on Mesh's map is drawn picked there; the cis and trans grips say their labels first; a held choice with no
   value reads *None*; a tool that builds nothing reads with no empty word; a build blocked by a check counts its

@@ -86,6 +86,14 @@
   background: var(--canvas-plot);
   white-space: nowrap;
 }
+/* A name moved off a crowded place, and the thin line from its point to it. */
+.np-map-leader {
+  stroke: var(--canvas-plot-ink);
+  stroke-width: 1;
+}
+.np-map-anchor {
+  fill: var(--canvas-plot-ink);
+}
 
 /* The column of bars, legends and notes; below the map where it is narrow. */
 .np-map-column {
