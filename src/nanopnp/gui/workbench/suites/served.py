@@ -278,7 +278,7 @@ class Exposing:
             else UNLOADED
             if not usable
             else "Every value the model can expose is listed.",
-            help="A value to list first for the studies that use the model.",
+            help="Each exposed value is listed first for the studies that use the model.",
         )
         rows = []
         for entry in listed or ():

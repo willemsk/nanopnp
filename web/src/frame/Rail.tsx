@@ -34,14 +34,20 @@ export function KindIcon({ kind, size = 14 }: { kind: string; size?: number }) {
 export function FoldedRail() {
   const { project, frame } = useFrame();
   const unfold = (): void => store.set({ frame: { ...frame, rail_folded: false } });
+  // The folded rail names its project, as the unfolded tree's head does.
+  const named = project?.name != null ? ` of ${project.name}` : "";
   return (
-    <nav className="np-FoldedRail" data-region="rail" aria-label="Project, folded">
+    <nav
+      className="np-FoldedRail"
+      data-region="rail"
+      aria-label={`Project${project?.name != null ? ` ${project.name}` : ""}, folded`}
+    >
       <TooltipTrigger delay={300}>
-        <Button className="np-FoldedButton" aria-label="Unfold the project tree" onPress={unfold}>
+        <Button className="np-FoldedButton" aria-label={`Unfold the project tree${named}`} onPress={unfold}>
           <Icon name="unfold" size={16} />
         </Button>
         <Tooltip className="np-Tooltip" placement="end" offset={6}>
-          Unfold the project tree
+          Unfold the project tree{named}
         </Tooltip>
       </TooltipTrigger>
       {project?.name != null &&
