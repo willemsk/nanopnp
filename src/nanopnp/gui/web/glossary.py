@@ -58,6 +58,12 @@ GLOSSARY: tuple[Term, ...] = (
         "WB-28",
     ),
     Term(
+        "Cis and trans",
+        "The two sides of the membrane: cis the side the +z axis points to, trans the other. A "
+        "prepared structure names which end of the pore faces cis.",
+        "§5.2; WB-40",
+    ),
+    Term(
         "Comparison",
         "Two runs as one Data node of the tree of results, drawn on one colour scale, mirrored, "
         "side by side or as their difference.",
@@ -134,10 +140,22 @@ GLOSSARY: tuple[Term, ...] = (
         "WB-34",
     ),
     Term(
+        "pKa",
+        "The pH at which a titratable group holds its proton half the time: below it the group "
+        "mostly holds it, above it mostly not.",
+        "WB-40",
+    ),
+    Term(
         "Plot group",
         "A node of the tree of results that draws one view of its data: a 2D map with its "
         "layers, a 1D plot or a 3D revolution.",
         "WB-54, WB-56",
+    ),
+    Term(
+        "Point group",
+        "The pore's rotational symmetry: Cn for n identical chains turned into one another about "
+        "one axis.",
+        "FR-01; WB-40",
     ),
     Term(
         "Project",
@@ -146,6 +164,12 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Queue", "The builds and runs waiting, running and done, always on screen.", "WB-02, WB-03"
+    ),
+    Term(
+        "Registration residues",
+        "The first and last residue whose C-alpha atoms the prepared structure centres on the "
+        "axis, at the membrane's height.",
+        "WB-40",
     ),
     Term(
         "Resolved case file",
@@ -184,6 +208,12 @@ GLOSSARY: tuple[Term, ...] = (
         "Switch",
         "A setting away from its validated default, recorded in every result's manifest.",
         "FR-25",
+    ),
+    Term(
+        "Titration",
+        "The charge state each titratable group takes at the case's pH, set from its pKa when "
+        "the molecular model is built.",
+        "WB-40",
     ),
     Term("Tool", "One task in a suite, with its settings docked beside its live view.", "WB-07"),
     Term(

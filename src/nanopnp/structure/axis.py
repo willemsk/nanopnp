@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from nanopnp.core.errors import EXIT_GATE, ComputedValueError, InvalidValueError, NanopnpError
+from nanopnp.core.errors import (
+    EXIT_GATE,
+    ComputedValueError,
+    InvalidValueError,
+    NanopnpError,
+    numbered,
+)
 from nanopnp.core.hashing import Canonicalisable
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -27,9 +33,31 @@ _Z = (0.0, 0.0, 1.0)
 
 
 class SymmetryGateError(NanopnpError):
-    """A stage-1 symmetry gate refused the structure."""
+    """A stage-1 symmetry gate refused the structure.
+
+    Parameters
+    ----------
+    criterion
+        The check that failed, as ``orientation``; empty where the raise is no named check.
+    numbers
+        What it measured, by name, in the unit the name ends with: ``_deg``, ``_nm`` or ``_rad``.
+    """
 
     exit_code = EXIT_GATE
+
+    def __init__(
+        self,
+        message: str = "",
+        *,
+        criterion: str = "",
+        numbers: Mapping[str, float] | None = None,
+        case_paths: Sequence[str] = (),
+        file: str | None = None,
+        rule: Sequence[str] = (),
+    ) -> None:
+        self.criterion = criterion
+        self.numbers = numbered(numbers)
+        super().__init__(message, case_paths=case_paths, file=file, rule=rule)
 
 
 @dataclass(frozen=True)
@@ -257,7 +285,15 @@ def gate_axis(record: AxisRecord) -> AxisRecord:
             f"Azimuthal spacing gate: the gap after the chain position {worst} is "
             f"{record.spacings_deg[worst]:.2f} degrees. It is {record.spacing_error_deg:.2f} "
             f"degrees from the nominal {nominal:g} of C{n}, against a limit of {limit:g}, a "
-            f"quarter of the spacing. The assembly is not C{n} about one axis."
+            f"quarter of the spacing. The assembly is not C{n} about one axis.",
+            criterion="azimuthal spacing",
+            numbers={
+                "gap_deg": record.spacings_deg[worst],
+                "error_deg": record.spacing_error_deg,
+                "nominal_deg": nominal,
+                "limit_deg": limit,
+                "n": n,
+            },
         )
     angle_error = abs(record.angle_deg - nominal)
     if not angle_error <= ANGLE_TOLERANCE_DEG:
@@ -265,7 +301,15 @@ def gate_axis(record: AxisRecord) -> AxisRecord:
             f"Rotation-angle gate: superposing the assembly on its cyclic permutation is a turn "
             f"of {record.angle_deg:.3f} degrees. It is {angle_error:.3f} degrees from the "
             f"{nominal:g} of C{n}, against a limit of {ANGLE_TOLERANCE_DEG:g}. The assembly is "
-            f"not C{n}."
+            f"not C{n}.",
+            criterion="rotation angle",
+            numbers={
+                "angle_deg": record.angle_deg,
+                "nominal_deg": nominal,
+                "error_deg": angle_error,
+                "limit_deg": ANGLE_TOLERANCE_DEG,
+                "n": n,
+            },
         )
     if not record.tilt_deg <= ORIENTATION_LIMIT_DEG:
         raise SymmetryGateError(
@@ -275,6 +319,8 @@ def gate_axis(record: AxisRecord) -> AxisRecord:
             "the file's +z from trans "
             "to cis.",
             rule=("§5.2",),
+            criterion="orientation",
+            numbers={"tilt_deg": record.tilt_deg, "limit_deg": ORIENTATION_LIMIT_DEG},
         )
     return record
 
@@ -349,6 +395,13 @@ def check_z_axis(record: AxisRecord, z_extent_nm: tuple[float, float]) -> Displa
             f"[{z_extent_nm[0]:.2f}, {z_extent_nm[1]:.2f}] nm. The budget is "
             f"{DISPLACEMENT_BUDGET_NM:g} nm. Set structure.symmetry.axis: auto.",
             case_paths=("structure.symmetry.axis",),
+            criterion="axis displacement",
+            numbers={
+                "displacement_nm": found.displacement_nm,
+                "tilt_deg": found.tilt_deg,
+                "offset_nm": found.offset_nm,
+                "budget_nm": DISPLACEMENT_BUDGET_NM,
+            },
         )
     return found
 

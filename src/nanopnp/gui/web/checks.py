@@ -1,4 +1,4 @@
-"""A build a check stopped, in the workbench's own words: each check of the region and the mesh."""
+"""A build a check stopped, in the workbench's own words: the structure's, region's and mesh's."""
 
 from __future__ import annotations
 
@@ -22,6 +22,10 @@ RESERVOIR = "geometry.reservoir.radius_nm"
 OFFSET = "charge.exclusion_offset_nm"
 GLOBAL = "numerics.mesh.maxh_nm"
 SCALE = "numerics.mesh.size_scale"
+STRUCTURE_FILE = "structure.source.path"
+CHAINS = "structure.source.chains"
+POINT_GROUP = "structure.symmetry.point_group"
+AXIS = "structure.symmetry.axis"
 
 AGAIN = "If it fails again, report it with the full message below."
 OFFSET_REMEDY = "Try another ion-exclusion offset, or 0 for no shell."
@@ -71,6 +75,9 @@ class _Facts:
     def at(self) -> str:
         return f"(r, z) = ({self.nm('r_nm')}, {self.nm('z_nm')})"
 
+    def deg(self, name: str) -> str:
+        return self.text(self.numbers[name], "°")
+
 
 Words = Callable[[_Facts], str]
 
@@ -84,6 +91,11 @@ class _Check:
 
 def _say(*words: str | Words) -> tuple[Words, ...]:
     return tuple(word if callable(word) else (lambda _, said=word: said) for word in words)
+
+
+def _planes_needed(facts: _Facts) -> str:
+    # A line through the channel needs two planes, whatever fraction the gate asks for.
+    return str(max(2, math.ceil(facts["limit"] * facts["planes"] - 1e-9)))
 
 
 _REGION_ITSELF = _Check(
@@ -138,6 +150,119 @@ def _offset_limit(facts: _Facts) -> str:
 
 
 CHECKS: tuple[tuple[str, str, _Check], ...] = (
+    # Stage 1, the structure (§5.2's NOTE on stage 1; FR-01, FR-02).
+    (
+        "SymmetryGateError",
+        "azimuthal spacing",
+        _Check(
+            "The chains are not evenly spaced round the axis",
+            _say(
+                lambda f: (
+                    f"Under C{f.count('n')} the chains stand {f.deg('nominal_deg')} apart. One "
+                    f"gap is {f.deg('gap_deg')}, {f.deg('error_deg')} away from it; at most "
+                    f"{f.deg('limit_deg')} is allowed."
+                ),
+                "Choose the chains of one ring of the pore, in their order round the axis, and "
+                "build again.",
+            ),
+            CHAINS,
+        ),
+    ),
+    (
+        "SymmetryGateError",
+        "rotation angle",
+        _Check(
+            "The chains do not turn into one another",
+            _say(
+                lambda f: (
+                    f"A turn that puts each chain on the next is {f.deg('angle_deg')}, "
+                    f"{f.deg('error_deg')} away from the {f.deg('nominal_deg')} of "
+                    f"C{f.count('n')}. At most {f.deg('limit_deg')} is allowed."
+                ),
+                "Set the point group to the number of chains round the axis, or choose the "
+                "chains of one ring, and build again.",
+            ),
+            POINT_GROUP,
+        ),
+    ),
+    (
+        "SymmetryGateError",
+        "orientation",
+        _Check(
+            "The structure is tilted from the z axis",
+            _say(
+                lambda f: (
+                    f"The pore's axis is {f.deg('tilt_deg')} from the file's z axis. At most "
+                    f"{f.deg('limit_deg')} is allowed, so that +z names the cis end."
+                ),
+                "Open Prepare structure, estimate the tilt, save the prepared structure and "
+                "build again.",
+            ),
+            STRUCTURE_FILE,
+        ),
+    ),
+    (
+        "SymmetryGateError",
+        "axis displacement",
+        _Check(
+            "The file's z axis is off the pore's axis",
+            _say(
+                lambda f: (
+                    f"Along the protein the file's z axis passes {f.nm('displacement_nm')} from "
+                    f"the pore's axis: a tilt of {f.deg('tilt_deg')} and an offset of "
+                    f"{f.nm('offset_nm')}. At most {f.nm('budget_nm')} is allowed."
+                ),
+                "Set the axis to auto, so that the pore's own axis is used, and build again.",
+            ),
+            AXIS,
+        ),
+    ),
+    (
+        "SymmetryGateError",
+        "channel",
+        _Check(
+            "The atoms enclose no channel",
+            _say(
+                lambda f: (
+                    f"The {f.count('atoms')} atoms chosen lie flat or in a line, so they hold no "
+                    "space between them."
+                ),
+                "Choose all the chains of the pore, and build again.",
+            ),
+            CHAINS,
+        ),
+    ),
+    (
+        "SymmetryGateError",
+        "channel coverage",
+        _Check(
+            "No channel runs the length of the structure",
+            _say(
+                lambda f: (
+                    f"{f.count('planes_open')} of the {f.count('planes')} planes across the axis "
+                    f"hold an open channel. At least {_planes_needed(f)} must."
+                ),
+                "Choose all the chains of the pore, or set the axis to the pore's own, and build "
+                "again.",
+            ),
+            CHAINS,
+        ),
+    ),
+    (
+        "SymmetryGateError",
+        "channel convergence",
+        _Check(
+            "The pore's axis could not be found",
+            _say(
+                lambda f: (
+                    f"After {f.count('iterations')} tries the line through the channel still "
+                    f"turned {f.text(f['turn_rad'], 'rad')} and moved {f.nm('move_nm')}."
+                ),
+                "A check of the method itself failed, not of a value you typed. Report it with "
+                "the full message below.",
+            ),
+        ),
+    ),
     # Stage 5, the region (§5.2.1; FR-09).
     (
         "RegionGateError",
