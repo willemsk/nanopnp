@@ -1,48 +1,39 @@
 # WP8.08 hand-off
 
-**Step.** Implement, second helper: items 4 to 6 done and ticked; item 7 is next. The branch is
+**Step.** Implement, third helper: item 7 done and ticked; item 8 is next. The branch is
 `claude/elegant-babbage-oofv8w`; no package PR is open yet.
 
 **Done.**
 
-- `8a79dfd` refactor: Molecular's logic in its model (item 4); `4e3804f` its tick.
-- `984efd6` feat: Molecular's side and front end (item 5); `7052fa8` its tick; `6aa3493` item 6's tick.
+- `6709940` test: VER-106 on the pore's project (WP8.08 item 7); `fa6645f` its tick.
 
-**Measured.** None: the plan's measures are item 8's.
+**Measured.**
+
+- `tests/tier1/test_gui_molecular.py`: 13 tests pass in 189 s in this container, the slowest (e) at 35 s (its
+  clicks search the canvas for a residue).
+- `pore.py:build` of residues 100 to 130, both models, `pore-prepared` built to its protonation: 3.9 s.
 
 **Decided.**
 
-- `gui/web/molecular.py` holds D1's logic. `readout(tool, text)` and `warnings(tool, text)` take the shell's
-  number formatter (`Shown`, `(value, unit) -> str`, the degree as `°`); a readout row is `(name, shown, opens)`,
-  `opens` one of `groups`, `unapplied`, `warnings` or None. `edits(staged=True)`; the staged edits are the model's,
-  `staged()` and `stage(edits)`, held by project and model, and `build_held()` returns `STAGED_HELD` while any is
-  staged. `unbuilt(tool)` is `PQR_REASON` for a building tool of a PQR model. `draft(model)` follows the prepared
-  record until a value is typed; `estimate` returns `(tilt, azimuth, method)`; `save_prepared` returns the file and
-  the caller names it. Also `residue_choices()`, `unapplied()`, `protonation_warnings()`, `not_built()`,
-  `orientation_note()`, `leaflets(text)`, `charged(colour)`, `chains()`, and `membrane()` read once per
-  `keyed_once`.
-- The side's form ids beyond case paths: `prepare.{tilt,azimuth,registration,centre}`, `look.{representation,
-  colour,background,charges,clip,frame,overlay,find}`, `edit.{residue,kind,state,number}`, `variant.{name,kind}`;
-  actions `build`, `cancel`, `dismiss`, `dismiss-warning:<key>`, `estimate`, `flip`, `save-prepared`,
-  `chain:<id>`, `pick:<key>`, `add-edit`, `remove-edit:<k>`, `save-variant` (answers `{select}`), `unexpose:<path>`.
-  `look.background` and `look.charges` take `settings` to follow the setting. The look remembers the last tool
-  read or written; in `edit` the scene's `picked` names every chain's copy.
-- The molecule's background maps the setting `near-black` to `#0d0f13` (the token `--canvas-3d`), `white` to
-  `#ffffff`, `theme` to `theme`.
-- Molecular now lays out its molecule at the start, so: `workspace.keepingSelection` keeps a tab's own selection
-  while its start lays out the shared arrangement (VER-102 (b)); VER-103 (a)'s test starts the page on Study
-  (`_start_on`) and puts the suite back; VER-104 (a) and VER-105 (a) count a `blob:` of the page's own origin as
-  inside it; `test_gui_plugins.py` lists `molecular`.
-- `/np-gui render` was not run for item 5: only `charged-tube`'s PQR model exists until item 7's fixture. Item 8's
-  renders cover Molecular's screens; read each before its commit.
-- Outside the gate, `test_gui_views_map.py` (b), (c) and (i) error in this container: the `solved` state's runs hold
-  no fields (`RunData.fields()` is None) without the trial's fixture variable, as before this package.
+- The pore's project holds two molecular models and no study, so `boot_project` walks nothing at the server's
+  start. A model file is written whole after `models.new`: `set_value` refuses a first `structure.source.path`
+  alone (REV-242).
+- `gui_views.serve(..., project=<folder>)` passes the folder to `nanopnp gui`; `gui_views.script(path, name)`
+  loads a kept script. `gui_molecular.served(tmp, "pore")` builds and serves the project; another name is a state.
+- `render_workbench.start` takes a server `{"project": "pore", "recent": …}` in place of `state`, through
+  `project_folder`: built once into `<git common dir>/wp8.08/pore` (the whole chains, about 90 s the first time,
+  not yet run), then copied fresh to `<out>/projects/pore`, and started with `--project`.
+- The test servers show numbers with 4 figures, the `significant_figures` setting's default, not `Look()`'s 3.
+- Fixed in item 7: a number field's `step` snaps the value React Aria shows, so Prepare's tilt, azimuth and centre
+  and the radius scale take none; the frame and a charge change keep step 1.
+- A linked variant's `variant_of.model` is the parent's file name, `pore-prepared.yaml`.
 
 **Open.** None.
 
-**Next.** Item 7 of `docs/plans/phase-8/wp8.08-molecular.md`: write `.claude/scripts/gui/pore.py:build(folder,
-residues=None) -> Path` from *Implementation details*, "The fixture (item 7)", `gui_views.serve` taking a project's
-folder, `tests/tier1/gui_molecular.py:served` and `tests/tier1/test_gui_molecular.py` for VER-106
-(`uv run .claude/scripts/clause.py VER-106`); run that test with
-`NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome NANOPNP_REQUIRE_BROWSER=1`, commit
-`test: VER-106 on the pore's project (WP8.08 item 7)`, tick item 7, then item 8.
+**Next.** Item 8 of `docs/plans/phase-8/wp8.08-molecular.md`: write `.claude/scripts/gui/molecular.states.json`
+from *Implementation details*, "The measures and the digest", with its server `{"project": "pore"}` and one on
+`charged-tube`, after `physics.states.json` and `continuum.states.json`; extend `kit.cjs:viewsP1` to take
+`measures.molecule`; run `uv run python .claude/scripts/gui/render_workbench.py --kit <out> --states
+.claude/scripts/gui/molecular.states.json` (the first run builds the whole pore, about 90 s), read each render,
+fix each fault, hand back `WORKER` for K4's walk by `np-reviewer`, check REV-241's points, and write the marks
+into `docs/design/audit/wp8.08.json`.
