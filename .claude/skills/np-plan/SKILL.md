@@ -6,33 +6,30 @@ argument-hint: <project | phase n | amend n | wp n> [review]
 
 # Plan: `$ARGUMENTS`
 
-1. The first argument is the level, the second its number n (for `wp`, `54` or `5.01`). A last argument
-   `review` asks for the level's review. A missing or unknown level, or a level other than `project`
-   without n: print `Usage: /np-plan <project | phase n | amend n | wp n> [review]` and stop.
-2. **The planning model** (§8.2.56 BF9). Before anything else, ask the author with
-   `AskUserQuestion` which model plans: "Fable 5.2 at high (Recommended)", or "Opus 5.5 at xhigh", for
-   when Fable's quota is spent. Where this session runs on another model or effort than the one
-   chosen, print `/model fable` and `/effort high`, or `/model opus` and `/effort xhigh`, ask the
-   author to run them and to say `go`, and end the turn. A helper of `/np-carry` skips this step: the
-   main session asked. The plan's status line names the model and effort that wrote it, and under
-   `/np-carry` those of each later helper that went on with it. For `wp` without `review`, the same
-   call asks a second question, whether the build runs in parallel lanes where they pay, as
-   `.claude/workflow/lanes.md`'s *The question* says (RUL-p722-1).
-3. Read the core, `${CLAUDE_SKILL_DIR}/../../workflow/core.md` (`.claude/workflow/core.md`).
-4. Read the level's file beside this one: `${CLAUDE_SKILL_DIR}/<level>.md`, one of `project.md`,
-   `phase.md`, `amend.md` and `wp.md`. `project`, `phase` and `amend` also read `rulings.md` beside
-   it.
-5. Without `review`, follow the level's file; it ends with *The pause* below. With `review`, read
-   `${CLAUDE_SKILL_DIR}/review.md` and follow its *The review*: the self-check and the manager's
-   summary.
+1. Arguments: the level, then its number n (for `wp`, `54` or `5.01`), then optionally `review`. A
+   missing or unknown level, or n missing for a level but `project`: print
+   `Usage: /np-plan <project | phase n | amend n | wp n> [review]` and stop.
+2. **The planning model** (§8.2.56 BF9). First, ask with `AskUserQuestion` which model plans:
+   "Fable 5.2 at high (Recommended)" or "Opus 5.5 at xhigh", for when Fable's quota is spent. For
+   `wp` without `review`, the same call asks whether to build in lanes where they pay
+   (`.claude/workflow/lanes.md`'s *The question*; RUL-p722-1). Where this session's model or effort
+   differs from the choice, print `/model fable` and `/effort high`, or `/model opus` and
+   `/effort xhigh`, ask the author to run them and say `go`, and end the turn. A `/np-carry` helper
+   skips this step: the main session asked. The plan's status line names the model and effort that
+   wrote it, and under `/np-carry` each later helper's.
+3. Read the core, `${CLAUDE_SKILL_DIR}/../../workflow/core.md`.
+4. Read the level's file, `${CLAUDE_SKILL_DIR}/<level>.md`; `project`, `phase` and `amend` also read
+   `rulings.md` beside it.
+5. Without `review`, follow the level's file, which ends with *The pause*. With `review`, follow
+   *The review* of `${CLAUDE_SKILL_DIR}/review.md`: the self-check and the manager's summary.
 
 ## The pause
 
-The level's commit names `/np-plan <level> [n] review` as the next step, before the level's own next
-step: for `wp` and `amend`, in the stream's position page, `docs/plans/phase-<p>/current.md`; for
-`phase`, in the new stream's page; for `project`, in `docs/plans/current.md`. After the level's report:
+The level's commit names `/np-plan <level> [n] review` as the next step, ahead of the level's own:
+for `wp` and `amend` in `docs/plans/phase-<p>/current.md`, for `phase` in the new stream's page,
+for `project` in `docs/plans/current.md`. After the level's report:
 
-1. Print a prompt in a `text` block. It holds `/compact`, the level and n, the plan's path, the PR, the
-   commit, the close calls that the plan's text does not hold, the model of the next step (the core's
-   *Models and executors*), and "resume with `/np-plan <level> [n] review`".
-2. End the turn. The author compacts and resumes. A skill cannot run `/compact` itself.
+1. Print a prompt in a `text` block holding `/compact`, the level and n, the plan's path, the PR, the
+   commit, the close calls the plan's text lacks, the next step's model (the core's *Models and
+   executors*), and "resume with `/np-plan <level> [n] review`".
+2. End the turn. A skill cannot run `/compact`; the author compacts and resumes.
