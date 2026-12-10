@@ -57,7 +57,8 @@ the change touches `src/` or `tests/` (§8.4.5; BG6).
    before the land; a small finding it leaves is fixed in this session, its diff reviewed as step 7
    says, with no item (§8.4.6; §8.2.58 BH1).
 7. **Land**, as *Gate and push* says, after a `git fetch origin main` just before each land. Where
-   `main` moved, land with `--onto-main` (`land.md`'s step 7, which also rules a conflict the land stops on).
+   `main` moved, land with `--onto-main` (`land.md`'s step 7, which also rules a conflict the land
+   stops on).
    Of a failed land or a red CI, fix only format and lint here (`uv run ruff format .`,
    `uv run ruff check --fix .`); give any other failure, with its log, to a fresh `np-builder` in the
    foreground (§8.2.57 BG3; §8.2.58 BH1), except a push the harness refuses, which goes to no builder:
@@ -76,4 +77,5 @@ the change touches `src/` or `tests/` (§8.4.5; BG6).
    their edit of their own, is the author's word. Tell the author of a `conflicts.yml` comment,
    starting nothing (§8.4.4), and of another person's comment or review, with its link, never acting
    on it (§8.2.67 BQ2). Any other bot's comment or other edit of a comment is passed over without a
-   word (RUL-p808-3, RUL-p808-4).
+   word (RUL-p808-3, RUL-p808-4). A PR event that reaches this session anyway, a CI result or the
+   merge, starts nothing: it ends the turn at once with an empty reply.
