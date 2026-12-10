@@ -285,7 +285,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return `${lib.StructureProperties.atom.auth_comp_id(location)} ${number}, chain ${chain}`;
   };
 
-  // What is picked, in words: a residue by its name where a hover or a click read it, else by its key.
+  // What is picked, in words: a residue by its name, else by its key.
   const saidPicked = (keys: string[]): string => {
     if (keys.length === 0) return "Nothing picked.";
     const [first] = keys;
@@ -308,7 +308,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       return;
     }
     const wanted = new Set(keys);
-    const query = lib.Queries.generators.atoms({ residueTest: (at) => wanted.has(keyOf(at.element)) });
+    // A residue picked by a form is named from the structure, as a hover or a click names it.
+    const query = lib.Queries.generators.atoms({
+      residueTest: (at) => {
+        const key = keyOf(at.element);
+        if (!wanted.has(key)) return false;
+        if (!names.has(key)) names.set(key, nameOf(at.element));
+        return true;
+      },
+    });
     selection.fromLoci("set", lib.StructureSelection.toLociWithSourceUnits(query(new lib.QueryContext(structure))));
   };
 
