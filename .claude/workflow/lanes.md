@@ -132,7 +132,7 @@ You build one lane in your own worktree; read neither `helper.md` nor a skill's 
 ## The join
 
 In the package's checkout, by the `/np-implement` or `/np-chore` session, or under `/np-carry` a
-fresh `np-builder`:
+fresh `np-builder` in its own worktree (RUL-p817-2), from which the main session takes the join:
 
 1. For each lane with a commit, in the plan's order: `git cherry-pick <base>..<its branch>`. A
    conflict means the split missed a shared file: resolve it by hand and name the files in the join's

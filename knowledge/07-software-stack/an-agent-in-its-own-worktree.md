@@ -52,6 +52,17 @@ commit gate run on their trees. [verified][^probe]
   Two worktrees with their environments took about 2 GB of the session's disk; most of each `.venv`
   is linked from uv's cache.
 
+### The ignored files it needs
+
+A worktree holds only tracked files. Of the ignored ones, two matter to a builder: the `.venv`,
+which `uv sync --all-extras --frozen` makes in about a second, and the workbench's built front end,
+`src/nanopnp/gui/workbench/static/`, which browser tests load and `uv run just web` builds in 15 s
+with no `node_modules` and 5 s with them. A copy would be larger and could be stale: the `.venv`
+is about 1.5 GB and `web/node_modules` with `examples/plugin/node_modules` about 560 MB. The push
+gate, `gate.sh run`, builds the front end itself, so a land tests the current `web/` whatever a
+worktree built. Claude Code can copy listed ignored files into the worktrees it makes, through a
+`.worktreeinclude` file at the project's root; the project lists none. [verified][^web]
+
 ### Foreground is not assured
 
 The session that reviewed the lanes' chore started the project agent `np-reviewer` twice: once with no `run_in_background`,
@@ -77,3 +88,8 @@ working time between gates. A third lane would slow each gate further, so a buil
     `nanopnp-gate.log` `hook development` lines, from `gate.sh` fed a commit payload whose `cwd` was
     each worktree, after `uv sync --all-extras --frozen` and a one-line change to
     `src/nanopnp/__init__.py`: one run alone, then the two together.
+[^web]: Timed on 10 December 2026 on the claude.ai cloud host (Linux, 4 cores), Node 22.23.5:
+    `uv run just web` in the main checkout with no `node_modules`, then again; `du -sh` of the
+    folders. `.worktreeinclude`: the Claude Code documentation's page on worktrees,
+    <https://code.claude.com/docs/en/worktrees.md>, *Copy gitignored files into worktrees*, which
+    names subagent worktrees (`isolation: "worktree"`) among those it applies to.
