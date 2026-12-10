@@ -8,7 +8,7 @@ Each level of `/np-plan`, `/np-implement` and `/np-ship` reads this file, then i
 Read the plan of the level, then what the level's file lists. `/np-plan` reads
 `docs/plans/current.md` first, then the position page of the stream it plans for,
 `docs/plans/phase-<p>/current.md`; `/np-implement` and `/np-ship` open the stream's page only to
-update it. `/np-implement`, `/np-ship` and `/np-carry` then read `package.md` beside this file: *The
+update it. `/np-implement` and `/np-ship` then read `package.md` beside this file: *The
 package's PR and branch* finds the package they work on, and *Streams* rules the open streams.
 
 ## The branch

@@ -118,7 +118,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   commits only what `just land` commits itself. The stage is read from the branch's commit subjects,
   the plan's ticks and the note, so the three commands stay the way back. A phase, an amendment or a
   ruling round is not carried. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1, BF2, BF11; RUL-8.06-4, RUL-8.06-5;
-  RUL-p808-1 to RUL-p808-4; RUL-p817-1, RUL-p817-2; `.claude/skills/np-carry/`)
+  RUL-p808-1 to RUL-p808-4; RUL-p817-1, RUL-p817-2; RUL-p821-1; `.claude/skills/np-carry/`)
 * Beside them, `/np-chore <what>` makes one change that no package owns: a branch from `origin/main`, the
   change, a review, `just land` and a `chore:` pull request that the author merges, and that nothing tags.
   Its content has no limit and it is no stream; a change that is not Markdown alone is reviewed once by
@@ -318,7 +318,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   `/np-ship` its prompt names the ship's model. No switch carries a session past either: `/np-carry`
   is the unattended route (RUL-p821-5). Under `/np-carry`, a checkpoint or a pause ends a helper
   instead, and the next step goes to a new one. (§8.2.11 L7; §8.2.16 R11; §8.2.53 BC10; §8.2.56 BF1;
-  the WP5.10 plan, D10)
+  the WP5.10 plan, D10; RUL-p821-5)
 * A phase plan states each package's current scope. The text of each amendment goes to the phase's
   record, read on demand. (§8.2.16 R4)
 * A phase plan holds 2,500 words, up to 10% over, without its end-of-phase report; review checks it.
