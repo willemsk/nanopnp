@@ -118,6 +118,15 @@ TERMS = {
     EXPOSE: ["exposed-value"],
 }
 """The glossary's terms each field names."""
+HELPS = {
+    "structure.symmetry.point_group": "The point group of the pore: Cn for n chains in one ring.",
+    "charge.ph": "PROPKA sets each titratable group's state from its pKa at this pH.",
+    "charge.titration": (
+        "The titration sets each group's state: propka by PROPKA at the pH, none by the force "
+        "field's standard state."
+    ),
+}
+"""Each field's help, which names the field's glossary term, the host marking it."""
 LOOKS: dict[str, tuple[str, ...]] = {
     "look.representation": tuple(REPRESENTATIONS),
     "look.colour": tuple(COLOURINGS),
@@ -928,6 +937,7 @@ class _Form:
             hint=spec.hint if value is None and spec.hint else None,
             held=self.held(),
             resets=own is not None and path != SOURCE,
+            help=HELPS.get(path),
             terms=TERMS.get(path),
             **extra,
             **self.refused_at(path),
@@ -1064,7 +1074,10 @@ class _Form:
                 *(
                     []
                     if held_draft is None
-                    else [f"{held_draft.cis()[:1].upper()}{held_draft.cis()[1:]}."]
+                    else [
+                        f"{held_draft.cis()[:1].upper()}{held_draft.cis()[1:]}.",
+                        "Flip makes the other end cis: cis and trans change places.",
+                    ]
                 ),
             ],
             terms=TERMS["cis"],
@@ -1095,6 +1108,7 @@ class _Form:
                 "on the axis at this height.",
                 *([model.leaflets(self.text)] if self.usable else []),
             ],
+            terms=TERMS["prepare.registration"],
         )
         moves = [
             Action(
