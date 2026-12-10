@@ -1035,6 +1035,7 @@ class _Form:
         )
         fields = [self.field(path) for path in self.tool.fields]
         held_draft = draft(model) if self.structure else None
+        # No angle or height takes a step: the field would snap an estimated or typed value to it.
         orientation = [
             self.own(
                 "prepare.tilt",
@@ -1042,7 +1043,6 @@ class _Form:
                 "number",
                 None if held_draft is None else held_draft.tilt,
                 unit="°",
-                step=0.5,
                 hint="Blank: the axis is estimated when the structure is saved.",
                 held=held,
             ),
@@ -1052,7 +1052,6 @@ class _Form:
                 "number",
                 None if held_draft is None else held_draft.azimuth,
                 unit="°",
-                step=1,
                 held=held,
             ),
         ]
@@ -1084,7 +1083,6 @@ class _Form:
                 "number",
                 None if held_draft is None else held_draft.centre,
                 unit="nm",
-                step=0.1,
                 held=held,
             ),
         ]
@@ -1218,7 +1216,7 @@ class _Form:
                     "number",
                     edit["number"],
                     unit="e" if kind == "charge_change_e" else "times",
-                    step=1 if kind == "charge_change_e" else 0.05,
+                    step=1 if kind == "charge_change_e" else None,
                     held=held,
                 )
             )

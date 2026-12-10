@@ -37,7 +37,9 @@ to ``<out>/states.json`` with each state's address, and ``kit.cjs --phase frame`
 K3 and K11 over it, given the options that follow (``--json``, ``--only``, ``--state-ids``,
 ``--shots``). ``--states <file>`` after ``<out>`` names another states file, as the shared views'
 ``gallery/views.states.json``, whose ``measures`` add C3, P1 and P3 to kit.cjs's marks. A server
-marked ``fixture`` has the gallery read the trial's fixture run (``fixture.sh``). With ``--frames
+marked ``fixture`` has the gallery read the trial's fixture run (``fixture.sh``); one that names
+``{"project": "pore"}`` in place of a state opens a fresh copy of the pore's whole project
+(``pore.py``), built once into ``<git dir>/wp8.08/pore``. With ``--frames
 <out>`` in place of ``--kit``, ``frames.cjs --states`` measures C1, C2, K7 and P2 over the states
 file's ``measures``. Exits with the script's status, or 1 if a server did not start.
 """
@@ -199,12 +201,41 @@ def fixture_folder() -> Path:
     return Path(common) / "wp8.01" / "fixture"
 
 
+PROJECTS = ("pore",)
+"""The projects a states file's server may open, each a kept script's of this folder."""
+
+
+def project_folder(name: str, out: Path) -> Path:
+    """Return a fresh copy under ``out`` of the project ``name``, built once into the cache."""
+    if name not in PROJECTS:
+        raise SystemExit(f"no project {name}: the projects are {', '.join(PROJECTS)}")
+    cache = fixture_folder().parent.parent / "wp8.08" / name
+    if not (cache / "nanopnp-project.yaml").is_file():
+        spec = importlib.util.spec_from_file_location(f"{name}_fixture", HERE / f"{name}.py")
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        staged = cache.with_name(f".{name}.{os.getpid()}")
+        shutil.rmtree(staged, ignore_errors=True)
+        module.build(staged)
+        shutil.rmtree(cache, ignore_errors=True)
+        staged.rename(cache)
+    copy = out / "projects" / name
+    shutil.rmtree(copy, ignore_errors=True)
+    shutil.copytree(cache, copy)
+    return copy
+
+
 def start(
     name: str, out: Path, site: Path, servers: dict[str, Any] | None = None
 ) -> tuple[subprocess.Popen[str], str]:
     """Start the server ``name`` of the rebuilt workbench with the boards; return it, its URL."""
     listed = SPEC["servers"] if servers is None else servers
-    state, recent = listed[name]["state"], listed[name]["recent"]
+    state, recent = listed[name].get("state"), listed[name]["recent"]
+    project = listed[name].get("project")
+    opened = (
+        ["--state", state] if project is None else ["--project", str(project_folder(project, out))]
+    )
     extra: dict[str, str] = {}
     if listed[name].get("fixture"):
         folder = fixture_folder()
@@ -233,8 +264,7 @@ def start(
             "-m",
             "nanopnp.gui.web.server",
             "--no-browser",
-            "--state",
-            state,
+            *opened,
         ],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
@@ -245,7 +275,7 @@ def start(
     found = server.READY.match(process.stdout.readline().strip())
     if found is None:
         process.kill()
-        raise SystemExit(f"the server in state {state} printed no ready line")
+        raise SystemExit(f"the server {name} printed no ready line")
     return process, found.group(1)
 
 

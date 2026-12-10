@@ -27,19 +27,25 @@ if TYPE_CHECKING:
     from playwright.sync_api import Browser, Page
 
 ROOT = Path(__file__).resolve().parents[2]
-GALLERY = ROOT / ".claude" / "scripts" / "gui" / "gallery" / "gallery.py"
+SCRIPTS = ROOT / ".claude" / "scripts" / "gui"
+GALLERY = SCRIPTS / "gallery" / "gallery.py"
 
 READY = "() => document.body.dataset.ready === 'true' || document.body.dataset.ready === 'failed'"
 READY_WAIT_MS = 90_000
 
 
-def gallery() -> ModuleType:
-    """Return the gallery's module, loaded from its file."""
-    spec = importlib.util.spec_from_file_location("gallery_fixture", GALLERY)
+def script(path: Path, name: str) -> ModuleType:
+    """Return a kept script, loaded from its file as the module ``name``."""
+    spec = importlib.util.spec_from_file_location(name, path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def gallery() -> ModuleType:
+    """Return the gallery's module, loaded from its file."""
+    return script(GALLERY, "gallery_fixture")
 
 
 def require_views() -> None:
@@ -64,16 +70,21 @@ class Served:
 
 @contextmanager
 def serve(
-    tmp_path_factory: pytest.TempPathFactory, state: str = "solved", *, with_gallery: bool = True
+    tmp_path_factory: pytest.TempPathFactory,
+    state: str = "solved",
+    *,
+    with_gallery: bool = True,
+    project: Path | None = None,
 ) -> Iterator[Served]:
-    """Start the workbench in ``state``, with the gallery on its path where asked; stop it after."""
+    """Start the workbench in ``state`` or on a ``project`` folder, with the gallery where asked."""
     require_views()
     sites = [gallery().install(tmp_path_factory.mktemp("gallery-site"))] if with_gallery else []
     paths = [*map(str, sites), *filter(None, [os.environ.get("PYTHONPATH")])]
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("PYTHONPATH", os.pathsep.join(paths))
-        config = tmp_path_factory.mktemp(f"config-{state}")
-        process, found = _start("--state", state, entry=CLI, config=config)
+        config = tmp_path_factory.mktemp(f"config-{state if project is None else project.name}")
+        given = ["--state", state] if project is None else [str(project)]
+        process, found = _start(*given, entry=CLI, config=config)
     parts = urlsplit(found.group(1))
     try:
         yield Served(found.group(1), f"{parts.scheme}://{parts.netloc}", config)
