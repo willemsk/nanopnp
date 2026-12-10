@@ -84,6 +84,10 @@ const VERTEX_PX = 5;
 const GRIP_LONG_PX = 14;
 const GRIP_WIDE_PX = 8;
 const TEXT_GAP_PX = 8;
+/** A name moved off a crowded place: the gap kept round it, and the farthest it moves, in its heights. */
+const NAME_GAP_PX = 4;
+const NAME_TRIES = 4;
+const ANCHOR_R = 2;
 const SVG = "http://www.w3.org/2000/svg";
 
 /** Lay out a map of `width` by `height` CSS pixels, with a column where it has bars or a legend. */
@@ -267,12 +271,74 @@ export class Furniture {
           const [x, y] = toPixel(camera, plot, label.at_nm[0], label.at_nm[1]);
           const text = made("div", "np-map-label", label.text);
           Object.assign(text.style, { left: `${x}px`, top: `${y}px` });
+          text.dataset.at = `${x},${y}`;
           texts.push(text);
         }
       }
     }
-    this.overlay.replaceChildren(...circles, this.marks);
     this.labels.replaceChildren(...texts);
+    const leaders = texts.length > 1 ? this.spread(texts, plot) : [];
+    this.overlay.replaceChildren(...circles, ...leaders, this.marks);
+  }
+
+  /**
+   * Move a name that overlaps one placed before it, or runs past the plot, to the nearest free place above or below,
+   * with a thin line from its point to it: each name stays whole and readable, and still points at its place.
+   */
+  private spread(texts: HTMLElement[], plot: Box): SVGElement[] {
+    const origin = this.labels.getBoundingClientRect();
+    const boxes = texts.map((text) => {
+      const box = text.getBoundingClientRect();
+      return { left: box.left - origin.left, top: box.top - origin.top, width: box.width, height: box.height };
+    });
+    const placed: Box[] = [];
+    const clear = (box: Box): boolean =>
+      box.left >= 0 &&
+      box.top >= 0 &&
+      box.left + box.width <= plot.width &&
+      box.top + box.height <= plot.height &&
+      placed.every(
+        (other) =>
+          box.left + box.width + NAME_GAP_PX <= other.left ||
+          other.left + other.width + NAME_GAP_PX <= box.left ||
+          box.top + box.height + NAME_GAP_PX <= other.top ||
+          other.top + other.height + NAME_GAP_PX <= box.top,
+      );
+    const leaders: SVGElement[] = [];
+    texts.forEach((text, k) => {
+      const box = boxes[k];
+      if (clear(box)) {
+        placed.push(box);
+        return;
+      }
+      const step = box.height + NAME_GAP_PX;
+      const shifts = Array.from({ length: NAME_TRIES }, (_, n) => [-(n + 1) * step, (n + 1) * step]).flat();
+      const shift = shifts.find((dy) => clear({ ...box, top: box.top + dy }));
+      if (shift === undefined) {
+        placed.push(box);
+        return;
+      }
+      const moved = { ...box, top: box.top + shift };
+      placed.push(moved);
+      text.style.top = `${Number.parseFloat(text.style.top) + shift}px`;
+      text.dataset.moved = "true";
+      const [x, y] = (text.dataset.at ?? "0,0").split(",").map(Number);
+      // The line runs from the name's point to the nearer edge of its box, at the box's left end.
+      const toY = shift < 0 ? moved.top + moved.height : moved.top;
+      const line = document.createElementNS(SVG, "line");
+      line.setAttribute("class", "np-map-leader");
+      line.setAttribute("x1", String(x));
+      line.setAttribute("y1", String(y));
+      line.setAttribute("x2", String(Math.max(moved.left + NAME_GAP_PX, x)));
+      line.setAttribute("y2", String(toY));
+      const dot = document.createElementNS(SVG, "circle");
+      dot.setAttribute("class", "np-map-anchor");
+      dot.setAttribute("cx", String(x));
+      dot.setAttribute("cy", String(y));
+      dot.setAttribute("r", String(ANCHOR_R));
+      leaders.push(line, dot);
+    });
+    return leaders;
   }
 
   private drawColumn(scene: MapScene, look: Look, at: Layout, shown: (id: string) => boolean): void {

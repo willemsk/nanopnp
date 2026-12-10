@@ -1724,6 +1724,42 @@ code {
   overflow: hidden;
 }
 
+.np-FormTable [hidden] {
+  display: none;
+}
+
+/* A table that folds: its title a button with the tree's chevron, its rows' count beside it while folded. */
+.np-TableFold {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--icon-button);
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.np-TableFold[data-hovered] {
+  background: var(--bg);
+}
+
+.np-TableFold[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.np-TableCount {
+  margin-left: 6px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
 /* The heads and every row share the box's columns, so that a column's cells stand one under another. */
 .np-TableHeads,
 .np-TableRows,
@@ -1930,6 +1966,15 @@ code {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     column-gap: 8px;
     align-items: center;
+  }
+
+  /* A label beside its box: its changed mark stands at the column's end, centred on the box's line. */
+  .np-FieldHead > .np-Label {
+    align-items: center;
+  }
+
+  .np-FieldHead > .np-Label > .np-Mark {
+    margin-left: auto;
   }
 }
 

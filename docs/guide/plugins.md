@@ -113,7 +113,9 @@ of the tool's `topics`, which the write names by `context.changed(topic)`. A wri
 names alone: one whose `root` is not the folder of the project open is refused, as a tab that shows
 another project sends. An action of a section may be `primary`, which the workbench draws as the form's main
 action, in the accent, or `held` with the reason it cannot run now, which it draws disabled with the reason
-under it.
+under it. A held reason is said once a form: a later field or action held for the same reason keeps it for a
+screen reader alone. A table that `folds` has its title as a button that folds its rows away and shows them
+again; a link to a field in a folded table unfolds it.
 
 A served tool that builds a part of its item may also name a read `states`: `served: {read: "form", write:
 "set", states: "states"}`. The workbench calls it with `item` and gets each tool's `ToolState` by tool id,

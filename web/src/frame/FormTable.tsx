@@ -3,13 +3,15 @@
 // that runs its first action. A row's sentences take the table's width. A table whose rows hold one field or
 // none stands under its columns' heads. In a table whose rows hold two fields or more, a row is a small form of
 // its own: its label beside its first field, then its other fields, each named by its column's head, and its
-// actions, on a line that wraps.
+// actions, on a line that wraps. A table that folds has its title as a button that folds its rows away, which stay
+// in the page, hidden, so that a link to a field finds them and unfolds the table.
 
-import type { CSSProperties } from "react";
-import { ToggleButton } from "react-aria-components";
+import { type CSSProperties, useState } from "react";
+import { Button, ToggleButton } from "react-aria-components";
 import { inWords } from "../platform/words";
 import type { Row, Table } from "../workbench-api";
 import { Actions, FieldRow, runAction } from "./Form";
+import { Icon } from "./icons";
 import { Sentence } from "./Math";
 
 function RowLabel({ row }: { row: Row }) {
@@ -131,13 +133,42 @@ export function FormTableView({ table, section }: { table: Table; section?: stri
   if (tracks.length === 0) tracks.push("minmax(0, 1fr)");
   if (acted) tracks.push("max-content");
   const titled = table.title && table.title.toLowerCase() !== section?.toLowerCase();
+  const [open, setOpen] = useState(true);
+  const folds = Boolean(table.folds && table.title);
+  const shown = open || !folds;
+  const title = folds ? (
+    <h4 className="np-TableTitle">
+      <Button
+        className="np-TableFold"
+        aria-expanded={shown}
+        data-expanded={shown || undefined}
+        data-fold
+        onPress={() => setOpen(!open)}
+      >
+        <span className="np-Chevron" aria-hidden="true">
+          <Icon name="chevron" size={14} />
+        </span>
+        {table.title}
+        {!shown && <span className="np-TableCount">{table.rows.length}</span>}
+      </Button>
+    </h4>
+  ) : (
+    titled && <h4 className="np-TableTitle">{table.title}</h4>
+  );
   return (
-    <div className="np-FormTable" data-table={table.id} data-stacked={stacked || undefined}>
-      {titled && <h4 className="np-TableTitle">{table.title}</h4>}
+    <div
+      className="np-FormTable"
+      data-table={table.id}
+      data-stacked={stacked || undefined}
+      data-folded={shown ? undefined : true}
+    >
+      {title}
       {table.rows.length === 0 ? (
-        <p className="np-Empty">{table.empty ?? "None."}</p>
+        <p className="np-Empty" hidden={!shown}>
+          {table.empty ?? "None."}
+        </p>
       ) : (
-        <div className="np-TableBox" style={{ "--np-tracks": tracks.join(" ") } as CSSProperties}>
+        <div className="np-TableBox" hidden={!shown} style={{ "--np-tracks": tracks.join(" ") } as CSSProperties}>
           {!stacked && table.columns.length > 0 && (
             <div className="np-TableHeads" aria-hidden="true">
               {table.columns.map((column) => (

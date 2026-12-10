@@ -81,6 +81,13 @@ async function focusField(path: string): Promise<boolean> {
   const until = performance.now() + FIELD_WAIT_MS;
   while (performance.now() < until) {
     const field = document.querySelector<HTMLElement>(selector);
+    // A field in a folded table unfolds it first, and is focused once the table shows it.
+    const fold = field?.closest("[data-folded]")?.querySelector<HTMLElement>("[data-fold]");
+    if (fold) {
+      fold.click();
+      await new Promise((done) => requestAnimationFrame(done));
+      continue;
+    }
     const control = field?.querySelector<HTMLElement>("input:not([disabled]), button:not([disabled]), [tabindex='0']");
     if (field) {
       field.scrollIntoView({ block: "nearest" });
