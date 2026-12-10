@@ -1,11 +1,14 @@
 // The molecule: the vendored Mol* draws the scene's MolViewSpec document (D8). Mol* is loaded by
 // one script element at the first mount and the viewer is built once per view; each file the document
-// names is read from the address the scene gives and handed to Mol* as a blob. Arrows turn the molecule
-// 10°, Shift and the arrows pan, + and - zoom, 0 fits; the strip's buttons do the same.
+// names is read from the address the scene gives and handed to Mol* as a blob, only where the document
+// or its files' names changed. Arrows turn the molecule 10°, Shift and the arrows pan, + and - zoom, 0
+// fits; the strip's buttons do the same. The scene's residues `picked` are drawn selected, a residue
+// clicked is written with its key, and the scene's bar stands under the canvas.
 
 import type { MoleculeScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { frame, readout, strip } from "../chrome";
+import { sentence } from "../sentence";
 import { Source } from "../source";
 import { reasonOf } from "../words";
 import { rules, script, sheet } from "./assets";
@@ -32,11 +35,40 @@ interface Canvas3D {
   handleResize(): void;
 }
 
+/** A place in a structure, which Mol*'s properties read. */
+type Location = unknown;
+
+interface Structures {
+  StructureProperties: {
+    chain: { auth_asym_id(location: Location): string };
+    residue: { auth_seq_id(location: Location): number; pdbx_PDB_ins_code(location: Location): string };
+  };
+  Queries: {
+    generators: {
+      atoms(test: { residueTest: (context: { element: Location }) => boolean }): (query: unknown) => unknown;
+    };
+  };
+  QueryContext: new (structure: unknown) => unknown;
+  StructureSelection: { toLociWithSourceUnits(selection: unknown): unknown };
+  StructureElement: {
+    Loci: { is(loci: unknown): boolean; isEmpty(loci: unknown): boolean; getFirstLocation(loci: unknown): Location };
+  };
+}
+
 interface Viewer {
   plugin: {
     canvas3d?: Canvas3D;
     layout: { events: { updated: { next(): void } } };
-    behaviors: { state: { isBusy: Stream<boolean> } };
+    behaviors: {
+      state: { isBusy: Stream<boolean> };
+      interaction: { click: Stream<{ current: { loci: unknown } }> };
+    };
+    managers: {
+      structure: {
+        selection: { fromLoci(mode: "set", loci: unknown): void; clear(): void };
+        hierarchy: { current: { structures: { cell: { obj?: { data: unknown } } }[] } };
+      };
+    };
   };
   loadMvsData(data: string, format: "mvsj", options?: Record<string, unknown>): Promise<void>;
   dispose(): void;
@@ -44,6 +76,7 @@ interface Viewer {
 
 interface Molstar {
   Viewer: { create(element: HTMLElement, options: Record<string, unknown>): Promise<Viewer> };
+  lib: { structure: Structures };
 }
 
 /**
@@ -94,6 +127,11 @@ const RULES = `
 .np-views-molecule-viewer .msp-state-snapshot-viewport-controls,
 .np-views-molecule-viewer .msp-logo,
 .np-views-molecule-viewer .msp-logo-link { display: none; }
+.np-views-molecule-bar { display: flex; align-items: center; gap: var(--gap); padding: 2px var(--pad); }
+.np-views-molecule-bar-title { font-weight: 600; }
+.np-views-molecule-bar-ramp {
+  flex: 0 1 12em; min-width: 4em; height: 10px; border: 1px solid var(--canvas-plot-ink); border-radius: 2px;
+}
 `;
 
 let canvasesSeen = 0;
@@ -141,7 +179,12 @@ const once = <T>(stream: Stream<T>, test: (value: T) => boolean): Promise<void> 
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
   const { body, top, bottom } = frame(element, "molecule");
   const line = readout();
-  bottom.append(line.element);
+  // The bar stands above the readout, under the canvas; hidden while the scene names none.
+  const bar = document.createElement("div");
+  bar.className = "np-views-molecule-bar";
+  bar.dataset.bar = "";
+  bar.hidden = true;
+  bottom.append(bar, line.element);
   const holder = document.createElement("div");
   holder.className = "np-views-molecule-holder";
   holder.tabIndex = 0;
@@ -159,8 +202,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const molstar = (window as unknown as { molstar?: Molstar }).molstar;
   if (!molstar) throw new Error("Mol* loaded but did not start: the view cannot draw the molecule.");
 
+  const lib = molstar.lib.structure;
   let builds = 0;
+  let loads = 0;
   let draws = 0;
+  let picked: string[] = [];
+  let shownBackground = "";
+  let scene: MoleculeScene | null = null;
   let contextLost = 0;
   let canvas: HTMLCanvasElement | null = null;
   let canvasCreated = 0;
@@ -182,6 +230,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     made.plugin.canvas3d?.didDraw.subscribe(() => {
       draws += 1;
     });
+    // A residue clicked is written with the scene's context and its key; the server's scene then picks it.
+    made.plugin.behaviors.interaction.click.subscribe(({ current }) => {
+      const pick = scene?.writes?.pick;
+      const { loci } = current;
+      if (!pick || !lib.StructureElement.Loci.is(loci) || lib.StructureElement.Loci.isEmpty(loci)) return;
+      const key = keyOf(lib.StructureElement.Loci.getFirstLocation(loci));
+      void workbench.server
+        .write(pick, { ...(scene?.context ?? {}), key })
+        .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`));
+    });
     canvas = host.querySelector("canvas");
     if (canvas) {
       canvasesSeen += 1;
@@ -193,9 +251,79 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return made;
   };
 
-  const show = async (scene: MoleculeScene): Promise<void> => {
+  const keyOf = (location: Location): string => {
+    const code = (lib.StructureProperties.residue.pdbx_PDB_ins_code(location) || "").trim();
+    return `${lib.StructureProperties.chain.auth_asym_id(location)}:${lib.StructureProperties.residue.auth_seq_id(location)}${code}`;
+  };
+
+  // Select the residues of `keys`, each `<chain>:<number><insertion code>`; none clears the selection.
+  const select = (made: Viewer, keys: string[]): void => {
+    picked = [...keys];
+    const selection = made.plugin.managers.structure.selection;
+    const structure = made.plugin.managers.structure.hierarchy.current.structures[0]?.cell.obj?.data;
+    if (keys.length === 0 || !structure) {
+      selection.clear();
+      return;
+    }
+    const wanted = new Set(keys);
+    const query = lib.Queries.generators.atoms({ residueTest: (at) => wanted.has(keyOf(at.element)) });
+    selection.fromLoci("set", lib.StructureSelection.toLociWithSourceUnits(query(new lib.QueryContext(structure))));
+  };
+
+  // `theme` is the page's plot canvas, read again as the theme changes.
+  const background = (made: Viewer, given: string): void => {
+    const colour =
+      given === "theme" ? getComputedStyle(document.documentElement).getPropertyValue("--canvas-plot").trim() : given;
+    const found = /^#([0-9a-f]{6})$/i.exec(colour);
+    if (!found) return;
+    made.plugin.canvas3d?.setProps({ renderer: { backgroundColor: Number.parseInt(found[1], 16) } });
+    shownBackground = colour.toLowerCase();
+  };
+
+  const showBar = async (given: MoleculeScene["bar"]): Promise<void> => {
+    if (!given) {
+      bar.hidden = true;
+      bar.replaceChildren();
+      return;
+    }
+    const title = await sentence(workbench, document.createElement("span"), given.title);
+    title.classList.add("np-views-molecule-bar-title");
+    const low = document.createElement("span");
+    low.dataset.end = "low";
+    low.textContent = given.low;
+    const ramp = document.createElement("span");
+    ramp.className = "np-views-molecule-bar-ramp";
+    ramp.setAttribute("aria-hidden", "true");
+    ramp.style.background = `linear-gradient(to right, ${given.stops.join(", ")})`;
+    const high = document.createElement("span");
+    high.dataset.end = "high";
+    high.textContent = given.high;
+    bar.replaceChildren(title, low, ramp, high);
+    bar.hidden = false;
+  };
+
+  const show = async (next: MoleculeScene): Promise<void> => {
     if (disposed) return;
     const made = await build();
+    scene = next;
+    await showBar(next.bar);
+    const key = JSON.stringify([next.document, Object.keys(next.files).sort()]);
+    // The same document over the same files is drawn again with no file read.
+    if (key !== shownKey) await load(made, next, key);
+    const canvas3d = made.plugin.canvas3d;
+    select(made, next.picked ?? []);
+    if (canvas3d) {
+      background(made, next.background);
+      const drawn = once(canvas3d.didDraw, () => true);
+      canvas3d.requestDraw(true);
+      await drawn;
+    }
+    holder.setAttribute("aria-label", "Molecule");
+    workbench.drawn(context.id);
+  };
+
+  const load = async (made: Viewer, scene: MoleculeScene, key: string): Promise<void> => {
+    loads += 1;
     const addresses = new Map<string, string>();
     try {
       // Every read settles before a failure is thrown, so each address made is revoked below.
@@ -209,7 +337,6 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const failed = read.find((each): each is PromiseRejectedResult => each.status === "rejected");
       if (failed) throw failed.reason;
       if (disposed) throw new Error("The molecule's view was closed while its files were read.");
-      const key = JSON.stringify([scene.document, Object.keys(scene.files).sort()]);
       await made.loadMvsData(JSON.stringify(swapped(scene.document, addresses)), "mvsj", {
         replaceExisting: true,
         keepCamera: key === shownKey,
@@ -225,16 +352,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     blobs = [...addresses.values()];
     if (canvas3d) {
       canvas3d.setProps(POSTPROCESSING);
-      const colour = /^#([0-9a-f]{6})$/i.exec(scene.background);
-      if (colour) canvas3d.setProps({ renderer: { backgroundColor: Number.parseInt(colour[1], 16) } });
       made.plugin.layout.events.updated.next();
       canvas3d.handleResize();
-      const drawn = once(canvas3d.didDraw, () => true);
-      canvas3d.requestDraw(true);
-      await drawn;
     }
-    holder.setAttribute("aria-label", "Molecule");
-    workbench.drawn(context.id);
   };
 
   const source = new Source<"read", MoleculeScene>(workbench, context, "read", (scene) => {
@@ -299,6 +419,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (move(event.key, event.shiftKey)) event.preventDefault();
   });
 
+  const stopTheme = workbench.state.on("theme", () => {
+    if (!viewer || scene?.background !== "theme") return;
+    background(viewer, "theme");
+    viewer.plugin.canvas3d?.requestDraw(true);
+  });
+
   await source.read();
   await loading;
 
@@ -316,10 +442,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         canvasCreated,
         contextLost,
         draws,
+        loads,
+        picked: [...picked],
+        background: shownBackground,
       };
     },
     dispose() {
       disposed = true;
+      stopTheme();
       source.dispose();
       viewer?.dispose();
       viewer = null;
