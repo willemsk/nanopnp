@@ -103,6 +103,7 @@ BAR_STOPS = 5
 FAR_FILE = "A file over 64 MB is not sent. Put it on the workbench's computer and browse to it."
 PQR_HELD = "This model reads its atoms and charges from a PQR file: it has no structure to set."
 LINKED_HELD = "A linked variant reads this value from its parent: change it there."
+GROUPED_HELD = "The chains are named in groups, as A+B: change the groups in Chains."
 NO_STRUCTURE = "Name a structure file first."
 UNBUILT_GROUPS = "The protonation is not built yet: build it to see the titratable groups."
 PQR_GROUPS = "This model reads its charges from a PQR file: it has no titratable groups."
@@ -282,9 +283,12 @@ class MolecularSide:
             stamp = hashlib.sha256(text.encode()).hexdigest()[:12]
             structure_url = _file_url(shown.name, "structure", v=stamp)
             colour = str(look["colour"])
-            coloured = bool(annotation(shown, colour, positive=positive))  # type: ignore[arg-type]
+            rows = annotation(shown, colour, positive=positive)  # type: ignore[arg-type]
+            coloured = bool(rows)
+            # An edit moves a residue's charge, or the residues changed, and leaves the text alone.
+            tint = hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:12]
             annotation_url = (
-                _file_url(shown.name, "colours", by=colour, v=f"{stamp}-{positive}")
+                _file_url(shown.name, "colours", by=colour, v=f"{stamp}-{tint}")
                 if coloured
                 else None
             )
@@ -538,16 +542,19 @@ class MolecularSide:
 
     def _chain(self, context: Context, model: MolecularModel, chain: str) -> None:
         self._unlinked(model, "prepare")
-        case = model.case()
-        held = "all" if case is None or case.structure is None else case.structure.source.chains
-        named = [] if held == "all" else [c.strip() for c in str(held).replace("+", ",").split(",")]
+        held = _chains_of(model)
+        if "+" in held:
+            raise InvalidValueError(GROUPED_HELD, case_paths=(CHAINS,))
+        named = [] if held == "all" else [c.strip() for c in held.split(",")]
         found = model.chains()
         chosen = [c for c in named if c] if named else list(found)
         chosen = [c for c in chosen if c != chain] if chain in chosen else [*chosen, chain]
         if not chosen:
             raise InvalidValueError("Keep at least one chain.")
         whole = set(chosen) == set(found)
-        value = None if whole else ",".join(c for c in found if c in chosen)
+        # A chain named that the file's list lacks stays named, after the file's own.
+        ordered = [*(c for c in found if c in chosen), *(c for c in chosen if c not in found)]
+        value = None if whole else ",".join(ordered)
         model.project.models.set_value("molecular", model.name, CHAINS, value)
         model.dismiss()
         file_changed(context, TOPIC)
@@ -615,6 +622,8 @@ class MolecularSide:
             raise InvalidValueError("The file did not arrive whole: send it again.") from None
         if len(raw) > FILE_MOST_BYTES:
             raise InvalidValueError(FAR_FILE)
+        # A model that takes no file is refused before the file is copied into the inputs.
+        self._unlinked(model, "prepare")
         with tempfile.TemporaryDirectory(prefix="nanopnp-upload-") as folder:
             held = Path(folder) / name
             held.write_bytes(raw)
@@ -658,6 +667,7 @@ class MolecularSide:
         elif field == SOURCE:
             if value is None:
                 raise InvalidValueError("A molecular model names a structure file.")
+            self._unlinked(model, "prepare")
             copied = model.project.inputs.add(str(value))
             self._source(context, model, copied)
             return
@@ -691,8 +701,10 @@ class MolecularSide:
             self._set_look(model, **{name: bool(value)})
         elif name == "find":
             text = "" if value is None else str(value).strip()
+            # A residue the structure lacks is refused before the box or the pick changes.
+            found = _found(model, text) if text else None
             self._set_look(model, find=text)
-            self._picked(context, model, [_found(model, text)] if text else [])
+            self._picked(context, model, [] if found is None else [found])
         else:
             raise InvalidValueError(f"The view has no value {name!r}.")
         context.changed(TOPIC)
@@ -1023,12 +1035,14 @@ class _Form:
         model = self.model
         held = self.held()
         found = model.chains() if self.structure else ()
-        chosen = _value_of(self.body, CHAINS)
+        chosen = _chains_of(model)
         named = (
             set(found)
-            if chosen in (None, "all")
-            else {c.strip() for c in str(chosen).replace("+", ",").split(",")}
+            if chosen == "all"
+            else {c.strip() for c in chosen.replace("+", ",").split(",")}
         )
+        # A row toggles one chain, which would break a group apart.
+        toggles = held or (GROUPED_HELD if "+" in chosen else None)
         chains = FormTable(
             id="chains",
             title="Chains in the file",
@@ -1038,7 +1052,7 @@ class _Form:
                     id=chain,
                     label=chain,
                     pressed=chain in named,
-                    actions=[Action(id=f"chain:{chain}", label=f"Use chain {chain}", held=held)],
+                    actions=[Action(id=f"chain:{chain}", label=f"Use chain {chain}", held=toggles)],
                 )
                 for chain in found
             ],
@@ -1429,6 +1443,11 @@ def _value_of(body: object, path: str) -> object:
             return None
         cursor = cursor[part]
     return cursor
+
+
+def _chains_of(model: MolecularModel) -> str:
+    case = model.case()
+    return "all" if case is None or case.structure is None else str(case.structure.source.chains)
 
 
 def _suite_tools() -> tuple[Tool, ...]:

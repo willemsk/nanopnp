@@ -1,9 +1,4 @@
-"""A molecular model in the workbench: the prepared structure and its protonation, built alone.
-
-What a Molecular tool decides without drawing lives here, so the classic pane and the rebuilt
-workbench's side call the same logic (WP8.08's D1): the model's own reads, Prepare's draft, Charge
-edit's staged edits, each tool's readout and warnings.
-"""
+"""A molecular model in the workbench: its stages, Prepare's draft, staged edits and readouts."""
 
 from __future__ import annotations
 
