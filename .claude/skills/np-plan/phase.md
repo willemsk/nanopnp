@@ -61,7 +61,7 @@ estimate moved.
 | Section | Content |
 |---|---|
 | Title + status | `# Phase <n> (<name>): <what it achieves>`, **Status: planned, not started**, packages as planned, the date, the release `v0.<n+1>` |
-| `## In brief` | Right after the status; the template in `.claude/workflow/author.md` |
+| `## In brief` | Right after the status; the template in `.claude/workflow/in-brief.md` |
 | Normativity note | First paragraph of `## Context`, never in the In brief: `SPECIFICATION.md` governs, identifiers are pointers, the rulings are its round's, `RUL-P<n>.<k>-<j>` |
 | `## Context` | The question the phase answers; its gate; the "true of the codebase today" list; the `RSK-` it retires; what it excludes and where each goes |
 | `## Design decisions` | `Decision \| Choice \| Why`, each citing its ruling, `RUL-P<n>.<k>-<j>` |

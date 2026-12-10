@@ -7,8 +7,6 @@ CI's format and lint; the reviewer and `np-builder` write every other fix. As `n
 
 ## 0. The PR and branch
 
-Run `.claude/hooks/checkpoint.sh clear`.
-
 1. Find them as `.claude/workflow/package.md`'s *The package's PR and branch* says. With no open match, look among the
    closed PRs (`pulls?state=closed`) by the same title rule; a merged one goes to `merged.md` beside this file.
 2. No PR, and the branch holds nothing past `origin/main`: stop. A plan on `main` is not a build.
@@ -75,14 +73,14 @@ once more with the same prompt, findings filled in; still incomplete, stop and r
 1. **A small finding the reviewer left** is fixed now by `np-builder`, its diff reviewed by
    `np-reviewer` at `effort: "medium"`; it gets no row (§8.2.58 BH1).
 2. **Each other finding left to the author** is a review item, `REV-<n>-<k>`, `open`, with the
-   reviewer's recommendation (`CLAUDE.md`, *Open items*), listed under **Deliberately not done**.
+   reviewer's recommendation (the core's *Open items*), listed under **Deliberately not done**.
    The PR merges as reviewed; the author may pull an item in, which `np-builder` fixes and
    `np-reviewer` reviews on its diff alone at medium (BF5, BF8).
 3. Delete the hand-off note, `docs/plans/phase-<p>/wp<n>-handoff.md`.
 4. Bring the records to their merged state, so that nothing is committed after the merge:
    - the stream's page, `docs/plans/phase-<p>/current.md`: the package merged and tagged (§6's tag,
      or none), the next step in *Next* in place of this one, its In brief rewritten for that step
-     (`author.md`); no other stream's page, nor `docs/plans/current.md`;
+     (`.claude/workflow/in-brief.md`); no other stream's page, nor `docs/plans/current.md`;
    - the package's and the phase plan's **Status** lines: delivered, as `np-implement/finish.md`
      says. An unticked item stays unticked.
 5. Commit these with the plan's Outcome as `docs: WP<n> review recorded`, identifiers in the body.

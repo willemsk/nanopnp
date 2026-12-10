@@ -20,7 +20,7 @@ steps below find it.
    - None, and the plan is on `main`: `/np-implement` works on the session's branch, on `wp <n>` or
      else the package the stream's `current.md` names next. Where that branch still holds the merged
      plan's commits, restart it (`git checkout -B <branch> origin/main`) and land its first commit
-     with `--lease <the sha last pushed>` (step 7 of *Gate and push*).
+     with `--lease <the sha last pushed>` (`land.md`, step 7).
    - None, and the plan's PR is open: the plan waits for the author's merge. Stop and say so.
    - None otherwise: ask for the PR or branch.
 2. Run `git fetch origin <head>`. If a local `<head>` has commits that `origin/<head>` lacks, check it

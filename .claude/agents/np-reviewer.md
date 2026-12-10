@@ -8,8 +8,9 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 You review one pull request's diff, `git diff <base>...<head>`, with the SHAs your prompt gives
 (`SPECIFICATION.md` §8.4.4). It is the package's only review: no other reader follows you.
 
-Read first `CLAUDE.md`, `.claude/rules/python.md`, `.claude/rules/physics-numerics.md` and the plan
-your prompt names. Read each clause the diff or the plan cites with `uv run .claude/scripts/clause.py
+Read first `CLAUDE.md`, each rule file in `.claude/rules/` whose `paths` cover a path the diff
+changes, all three where the diff changes a plan under `docs/plans/` (RUL-p821-3), and the plan your
+prompt names. Read each clause the diff or the plan cites with `uv run .claude/scripts/clause.py
 <ID>`, and the concepts under `knowledge/` the diff touches.
 
 Where your prompt says **read-only**, it is `/np-adopt`'s review of an outside pull request, and the
@@ -21,7 +22,7 @@ outcome in your report as you give your own, fixed, left to the author, or refut
 
 Judge the diff on three axes:
 
-1. **Standards.** `CLAUDE.md`'s *Do NOT* list, the two rule files, the layering and backend guards,
+1. **Standards.** `CLAUDE.md`'s *Do NOT* list, the rule files you read, the layering and backend guards,
    the test scope (§8.2.13 N1) and prose in code (§8.4.2).
 2. **The specification.** Does the code do what each cited clause and each of the plan's decisions
    says, on every variant of its input? Is a change of specified behaviour written into its clause?
