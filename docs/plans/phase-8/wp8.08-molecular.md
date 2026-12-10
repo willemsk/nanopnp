@@ -316,8 +316,16 @@ draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
   > seen to the author, the groups' table cut at View's width and the views' tabs of models left. The dark shots are
   > unjudged. The main session published it, round 2 with the `db` capability, at
   > <https://claude.ai/artifact/DE9Bu6tK6An5tbRLiAwasA>.
-- [ ] 10. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each card
+- [x] 10. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each card
   has its verdict. **Executor:** main
+
+  > **Outcome — fifteen cards kept, two notes answered, three faults seen fixed.** [The
+  > record](../../design/reviews/2026-12-10-molecular-2.md): each card `keep`, no pin. "Scroll" is met as the table
+  > is: its region scrolls both ways, 431 px of table in 392 px at View's width; the shots hid the scroll bar. The
+  > cut that cuts nothing seen is REV-8.08-2, WP8.09's, as the author asked; today's workbench draws the same scene.
+  > A residue picked by a form is named in the molecule's readout; the groups table says its count once, beside the
+  > filter or in its readout. Prepare's deposited file stands with no axis by design, the axis drawn once stage 1 has
+  > aligned it. VER-106 (f) waits for the molecule before it picks by the keys: a race seen once in five runs.
 
 ### Verification
 
