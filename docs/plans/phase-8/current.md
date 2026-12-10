@@ -1,28 +1,27 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.06 delivered and merged, the last
-as `v0.9.0-alpha.4`; the rebuild planned as WP8.03 to WP8.19; WP8.07, Continuum, planned on 9 December 2026, #802
-waiting for the merge.** Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's
+as `v0.9.0-alpha.4`; the rebuild planned as WP8.03 to WP8.19; WP8.07, Continuum, built on 10 December 2026, its
+pull request #810 waiting for the review.** Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's
 packages edit this page (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
 **What changes.** Continuum is the second suite in the new workbench. Select a continuum model in the project tree
-and its three tools stand under it: Region, Mesh and Exposed values. Each row shows whether its part is built,
-building or blocked. In Region you drag a grip on the membrane's face, the reservoir's edge or a tube's wall, or
-step it with the arrow keys; the value is saved and, as you chose, the region rebuilds itself. The keyboard does
-all the mouse does. Mesh lists its parts each with its size box, as you chose, and plots the quality's histogram.
-The domains are read from the built region.
+and its three tools stand under it: Region, Mesh and Exposed values, each row saying whether its part is built,
+building, not built or blocked. In Region you drag a grip on a membrane face, the reservoir's edge or a tube's wall,
+or step it with the arrow keys; the value is saved and the region rebuilds itself. Mesh lists its parts in tables
+that fold, each with its size box. As you asked on the cards, a build that a check stops says what is wrong in plain
+words, with its numbers, what to change and a link to that value; the full message is one click away.
 
-**Cost.** One carried session, 8 to 11 agent hours, and about five times you act: this plan, the cards and the
-merges.
+**Cost.** One carried session. Nothing new to install.
 
-**What could go wrong.** Each grip's move starts a build of about two seconds, which a further move cancels, so
-the picture stays plain lines while you keep moving. A value typed in the form still waits for the build button.
-The grips and the rows' states are new and later suites reuse them, so a fault shows in each.
+**What could go wrong.** Each grip's move starts a build of under a second, which a further move cancels. The plain
+words cover the checks of the region and the mesh; a check of the outline still shows the library's own message
+until the Meso step. A range of your own for a colour scale waits for a later step.
 
-**Your call.** Will you merge the plan, so the step can be built? *Recommendation:* yes: your two answers are
-recorded, and its self-check is done.
+**Your call.** The merge, after the review. *Recommendation:* merge once the review's findings are fixed; your
+verdicts on the cards are in and every check passes.
 
 ## Position
 
@@ -43,9 +42,9 @@ recorded, and its self-check is done.
 - **WP8.06, Physics, is merged as `v0.9.0-alpha.4`** ([its plan](wp8.06-physics.md);
   [RUL-8.06-1 to RUL-8.06-5](../../../specification/history/wp8.06-physics.md)): VER-104 passes; every mark is met
   ([the record](../../design/audit/wp8.06.json)). Open: REV-8.06-1 to REV-8.06-3 (WP8.16).
-- **WP8.07, Continuum, is planned** ([its plan](wp8.07-continuum.md);
-  [RUL-8.07-1 and RUL-8.07-2](../../../specification/history/wp8.07-continuum.md)): the tools' states in the tree,
-  Region's grips by pointer and keys with the region rebuilt, the domains read from the region record; VER-105, new.
-- **Next:** the plan's review, `/np-plan wp 8.07 review` (under `/np-carry`, its self-check is run); the author
-  merges the plan's pull request, #802; then its build, `/np-implement wp 8.07`, from `main`.
-- **Waiting on the author:** the plan's merge.
+- **WP8.07, Continuum, is built** ([its plan](wp8.07-continuum.md);
+  [RUL-8.07-1 to RUL-8.07-3](../../../specification/history/wp8.07-continuum.md)): VER-105 passes; every mark is met
+  ([the record](../../design/audit/wp8.07.json)); its digest ruled
+  ([the record](../../design/reviews/2026-12-10-continuum.md)). Open: REV-8.07-1 (WP8.16).
+- **Next:** the review, `/np-ship wp 8.07`, on pull request #810.
+- **Waiting on the author:** the merge of #810, after the review.

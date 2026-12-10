@@ -1,8 +1,22 @@
 # WP8.07 — Continuum
 
-**Status: in progress.** Drafted and grounded at `f4f5807` on 9 December 2026 by Fable 5.2 at high effort;
-finished on the author's rulings at `488d675` the same day by Opus 5.5 at high effort. Lanes where they pay, by the
-author. Inherits the Phase 8 plan's entry, [WP8.06's served form](wp8.06-physics.md), [WP8.05's
+**Status: delivered, 10 December 2026.** Drafted and grounded at `f4f5807` on 9 December 2026 by Fable 5.2 at high
+effort; finished on the author's rulings at `488d675` the same day by Opus 5.5 at high effort. Lanes where they pay,
+by the author.
+
+**Delivered.** Continuum in the new workbench, the plugin `continuum` over `gui/workbench/suites/continuum.py`:
+Region, Mesh and Exposed values as rows under a continuum model, each row's state its build's (`ToolState`); Region's
+grips moved by pointer or keys, each move saved and the region rebuilt after a pause (RUL-8.07-1); the domains read
+from the region record's faces (`plot.data.region_faces`); Mesh's parts each with its size box (RUL-8.07-2), its
+quality's stepped histogram and probe; a build a check stopped said in the workbench's words, its value linked
+(RUL-8.07-3) (ADR-004's *Plugins*; IF-09; FR-31, FR-34; QR-13, QR-16; WB-87 to WB-89). VER-105 passes in
+`tests/tier1/test_gui_continuum.py`, VER-102 (l) in `test_gui_frame.py`, VER-103 (j), (k) in the views' tests.
+Every mark is met ([the record](../../design/audit/wp8.07.json); [the walk](../../design/audit/wp8.07-criteria.md));
+the digest's verdicts are in [their record](../../design/reviews/2026-12-10-continuum.md). REV-245 is fixed, REV-262
+in part; REV-8.07-1 waits for WP8.16. Live: the interface's `primary`, `held`, `states`, `handles`, `steps`,
+`folds`, `Action.field` and `Note.detail`, version 0; a gate's `criterion` and `numbers`; `continuum.states.json` is
+the measures' contract.
+Inherits the Phase 8 plan's entry, [WP8.06's served form](wp8.06-physics.md), [WP8.05's
 views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
